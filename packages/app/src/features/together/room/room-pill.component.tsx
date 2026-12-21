@@ -22,6 +22,7 @@ import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 const FACE_SIZE = 28;
 const GLYPH = 20;
 const DOT = 9;
+const HEARD_RING = 2;
 
 const pill = sv({
   base: {
@@ -52,6 +53,7 @@ const pill = sv({
 
 const sDefinition = styles({
   frost: backdropBlur(12),
+  heard: { borderWidth: HEARD_RING },
   rule: { w: 1, h: 18, opacity: 0.22 },
   dot: {
     position: 'absolute',
@@ -105,8 +107,14 @@ function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>)
 }
 
 function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
+  const s = useStyles(sDefinition);
   const heard = useSpeaking(person.userId);
-  return <WatcherAvatar watcher={person} size={size} badge={heard ? 'microphone' : undefined} />;
+  return (
+    <Box>
+      <WatcherAvatar watcher={person} size={size} />
+      {heard ? <Box fill radius="circle" border="text" style={s.heard} /> : null}
+    </Box>
+  );
 }
 
 function ChatGlyph({ ink, unread }: Readonly<{ ink: ColorValue; unread: boolean }>) {

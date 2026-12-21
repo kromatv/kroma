@@ -67,7 +67,7 @@ export class RoomCall {
   private links: CallLinks | null = null;
   private voice: CallVoice | null = null;
   private stops: (() => void)[] = [];
-  private running = false;
+  private run: object | null = null;
 
   constructor(options: RoomCallOptions) {
     this.options = options;
@@ -85,16 +85,17 @@ export class RoomCall {
 
   start(): void {
     this.stop();
-    this.running = true;
+    const run = {};
+    this.run = run;
     this.options.client.together
       .iceServers(this.room().id)
-      .then(({ iceServers }) => this.opened(iceServers))
+      .then(({ iceServers }) => this.opened(run, iceServers))
       .catch(() => undefined);
   }
 
   stop(): void {
     const talking = this.state.mic === 'on';
-    this.running = false;
+    this.run = null;
     this.stops.forEach((stop) => stop());
     this.stops = [];
     this.links?.close();
@@ -126,7 +127,7 @@ export class RoomCall {
   }
 
   private took(voice: CallVoice | MicrophoneRefusal): void {
-    const waited = this.running && this.state.mic === 'opening';
+    const waited = this.run !== null && this.state.mic === 'opening';
     if (typeof voice === 'string') {
       this.change({ ...this.state, mic: waited ? voice : this.state.mic });
     } else if (waited) {
@@ -136,8 +137,8 @@ export class RoomCall {
     }
   }
 
-  private opened(iceServers: readonly RTCIceServer[]): void {
-    if (!this.running) {
+  private opened(run: object, iceServers: readonly RTCIceServer[]): void {
+    if (this.run !== run) {
       return;
     }
     const { client, media, session, listen } = this.options;

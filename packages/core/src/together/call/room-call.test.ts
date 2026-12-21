@@ -245,6 +245,19 @@ describe('stopping', () => {
     expect(connections).toHaveLength(0);
   });
 
+  it('and starting again opens the call once', async () => {
+    const { call, connections, feed } = callIn(talking());
+
+    call.start();
+    call.stop();
+    call.start();
+    await settle();
+
+    expect(call.snapshot().open).toBe(true);
+    expect(connections).toHaveLength(1);
+    expect(feed.feed.listening).toBe(1);
+  });
+
   it('hangs up and takes the part back', async () => {
     const { call, server, connections } = await talkingNow();
 
