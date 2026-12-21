@@ -41,16 +41,20 @@ impl TryFrom<String> for RoomId {
     type Error = &'static str;
 
     fn try_from(id: String) -> Result<Self, Self::Error> {
-        match is_short_id(&id) {
-            true => Ok(Self(id)),
-            false => Err("not a room id"),
-        }
+        short_id(id, Self, "not a room id")
     }
 }
 
-fn is_short_id(id: &str) -> bool {
+fn short_id<T>(
+    id: String,
+    make: impl FnOnce(String) -> T,
+    refusal: &'static str,
+) -> Result<T, &'static str> {
     let allowed = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_');
-    !id.is_empty() && id.len() <= MAX_ID_BYTES && id.bytes().all(allowed)
+    match !id.is_empty() && id.len() <= MAX_ID_BYTES && id.bytes().all(allowed) {
+        true => Ok(make(id)),
+        false => Err(refusal),
+    }
 }
 
 /// Someone who watches, or may watch, a title: an account as the profile

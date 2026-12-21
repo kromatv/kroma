@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::is_short_id;
+use super::short_id;
 
 const MAX_SDP_BYTES: usize = 32 * 1024;
 const MAX_CANDIDATE_BYTES: usize = 2 * 1024;
@@ -17,10 +17,7 @@ impl TryFrom<String> for PeerId {
     type Error = &'static str;
 
     fn try_from(id: String) -> Result<Self, Self::Error> {
-        match is_short_id(&id) {
-            true => Ok(Self(id)),
-            false => Err("not a peer id"),
-        }
+        short_id(id, Self, "not a peer id")
     }
 }
 
