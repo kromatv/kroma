@@ -2,8 +2,8 @@
 //! what a named send is rendered from.
 
 use crate::model::{
-    ActionKind, ActionSpec, ActionStyle, NotificationCategory, NotificationEvent, NotificationSpec,
-    PushCategory,
+    ActionKind, ActionSpec, ActionStyle, ActionVerb, NotificationCategory, NotificationEvent,
+    NotificationSpec, PushCategory,
 };
 
 const REQUEST_QUEUE: &str = "/admin/monitoring?tab=requests";
@@ -15,126 +15,65 @@ const REQUEST_QUEUE: &str = "/admin/monitoring?tab=requests";
 pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec {
     let film = "Sample Film";
     match event {
-        NotificationEvent::RequestSubmitted => NotificationSpec::new(
-            event,
-            "notifications.request.submitted.title",
-            "notifications.request.submitted.body",
-        )
-        .param("title", film)
-        .param("user", admin)
-        .link(REQUEST_QUEUE)
-        .push_category(PushCategory::RequestReview)
-        .action(link_action(
-            "review",
-            "notifications.action.review",
-            REQUEST_QUEUE,
-        )),
-        NotificationEvent::RequestApproved => NotificationSpec::new(
-            event,
-            "notifications.request.approved.title",
-            "notifications.request.approved.body",
-        )
-        .param("title", film)
-        .link("/requests"),
-        NotificationEvent::RequestDenied => NotificationSpec::new(
-            event,
-            "notifications.request.denied.title",
-            "notifications.request.denied.body",
-        )
-        .param("title", film)
-        .param("note", "Sample reason")
-        .link("/requests"),
-        NotificationEvent::RequestAvailable => NotificationSpec::new(
-            event,
-            "notifications.request.available.title",
-            "notifications.request.available.body",
-        )
-        .param("title", film)
-        .link("/")
-        .push_category(PushCategory::MediaAvailable)
-        .action(link_action("watch", "notifications.action.watch", "/")),
-        NotificationEvent::MediaAdded => NotificationSpec::new(
-            event,
-            "notifications.media.added.title",
-            "notifications.media.added.body",
-        )
-        .param("count", "3")
-        .link("/"),
-        NotificationEvent::MediaEpisode => NotificationSpec::new(
-            event,
-            "notifications.media.episode.title",
-            "notifications.media.episode.body",
-        )
-        .param("title", "Sample Show")
-        .param("episode", "S01E01")
-        .link("/"),
-        NotificationEvent::ReportSubmitted => NotificationSpec::new(
-            event,
-            "notifications.report.submitted.title",
-            "notifications.report.submitted.body",
-        )
-        .param("title", film)
-        .param("user", admin)
-        .link("/admin/reports")
-        .action(link_action(
-            "review",
-            "notifications.action.review",
-            "/admin/reports",
-        )),
-        NotificationEvent::ReportResolved => NotificationSpec::new(
-            event,
-            "notifications.report.resolved.title",
-            "notifications.report.resolved.body",
-        )
-        .param("title", film),
-        NotificationEvent::ReportDismissed => NotificationSpec::new(
-            event,
-            "notifications.report.dismissed.title",
-            "notifications.report.dismissed.body",
-        )
-        .param("title", film),
-        NotificationEvent::DownloadImported => NotificationSpec::new(
-            event,
-            "notifications.download.imported.title",
-            "notifications.download.imported.body",
-        )
-        .param("title", film)
-        .link("/"),
-        NotificationEvent::DownloadFailed => NotificationSpec::new(
-            event,
-            "notifications.download.failed.title",
-            "notifications.download.failed.body",
-        )
-        .param("title", film)
-        .link("/admin/jobs"),
-        NotificationEvent::SystemJobFailed => NotificationSpec::new(
-            event,
-            "notifications.system.job.failed.title",
-            "notifications.system.job.failed.body",
-        )
-        .param("job", "Library scan")
-        .link("/admin/jobs"),
-        NotificationEvent::SystemDiskLow => NotificationSpec::new(
-            event,
-            "notifications.system.disk.low.title",
-            "notifications.system.disk.low.body",
-        )
-        .param("free", "4 GB")
-        .param("path", "/media")
-        .link("/admin/storage"),
-        NotificationEvent::SystemJoinRequested => NotificationSpec::new(
-            event,
-            "notifications.system.join.requested.title",
-            "notifications.system.join.requested.body",
-        )
-        .param("user", "Léa")
-        .param("provider", "Authentik")
-        .link("/admin/users")
-        .action(link_action(
-            "review",
-            "notifications.action.review",
-            "/admin/users",
-        )),
+        NotificationEvent::RequestSubmitted => keyed(event)
+            .param("title", film)
+            .param("user", admin)
+            .link(REQUEST_QUEUE)
+            .push_category(PushCategory::RequestReview)
+            .action(link_action(
+                "review",
+                "notifications.action.review",
+                REQUEST_QUEUE,
+            )),
+        NotificationEvent::RequestApproved => keyed(event).param("title", film).link("/requests"),
+        NotificationEvent::RequestDenied => keyed(event)
+            .param("title", film)
+            .param("note", "Sample reason")
+            .link("/requests"),
+        NotificationEvent::RequestAvailable => keyed(event)
+            .param("title", film)
+            .link("/")
+            .push_category(PushCategory::MediaAvailable)
+            .action(link_action("watch", "notifications.action.watch", "/")),
+        NotificationEvent::MediaAdded => keyed(event).param("count", "3").link("/"),
+        NotificationEvent::MediaEpisode => keyed(event)
+            .param("title", "Sample Show")
+            .param("episode", "S01E01")
+            .link("/"),
+        NotificationEvent::TogetherInvited => keyed(event)
+            .param("name", "Léa")
+            .link("/")
+            .action(ActionSpec::says(ActionVerb::Join, "/")),
+        NotificationEvent::ReportSubmitted => keyed(event)
+            .param("title", film)
+            .param("user", admin)
+            .link("/admin/reports")
+            .action(link_action(
+                "review",
+                "notifications.action.review",
+                "/admin/reports",
+            )),
+        NotificationEvent::ReportResolved | NotificationEvent::ReportDismissed => {
+            keyed(event).param("title", film)
+        }
+        NotificationEvent::DownloadImported => keyed(event).param("title", film).link("/"),
+        NotificationEvent::DownloadFailed => keyed(event).param("title", film).link("/admin/jobs"),
+        NotificationEvent::SystemJobFailed => keyed(event)
+            .param("job", "Library scan")
+            .link("/admin/jobs"),
+        NotificationEvent::SystemDiskLow => keyed(event)
+            .param("free", "4 GB")
+            .param("path", "/media")
+            .link("/admin/storage"),
+        NotificationEvent::SystemJoinRequested => keyed(event)
+            .param("user", "Léa")
+            .param("provider", "Authentik")
+            .link("/admin/users")
+            .action(link_action(
+                "review",
+                "notifications.action.review",
+                "/admin/users",
+            )),
         // The push self-check's own wording, so "does push work" can be asked
         // from here too and not only from a viewer's own settings.
         NotificationEvent::SystemTest => {
@@ -148,6 +87,15 @@ pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec 
             "Whatever you type here is what people read.",
         ),
     }
+}
+
+fn keyed(event: NotificationEvent) -> NotificationSpec {
+    let key = event.as_str();
+    NotificationSpec::new(
+        event,
+        &format!("notifications.{key}.title"),
+        &format!("notifications.{key}.body"),
+    )
 }
 
 // A button that only navigates. See `sample` for why nothing here POSTs.

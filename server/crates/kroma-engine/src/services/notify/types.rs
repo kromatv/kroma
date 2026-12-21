@@ -162,7 +162,7 @@ impl NotificationTypes {
                 name: event.as_str(),
                 category: event.category(),
                 pushes: true,
-                label_key: format!("notifications.{}.title", event.as_str()),
+                label_key: label_key_of(event),
                 module: None,
             });
         let declared = self
@@ -185,6 +185,13 @@ impl NotificationTypes {
     pub fn label(&self, listed: &Listed<'_>, locale: &str) -> String {
         self.wording_of(listed.module)
             .t(locale, &listed.label_key, &[])
+    }
+}
+
+fn label_key_of(event: NotificationEvent) -> String {
+    match event {
+        NotificationEvent::TogetherInvited => "notifications.together.invited.label".to_string(),
+        _ => format!("notifications.{}.title", event.as_str()),
     }
 }
 

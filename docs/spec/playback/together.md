@@ -191,12 +191,13 @@ the one handoff between devices KROMA offers (PLAY-48).
 **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and
 the place where they react and write.
 
-## Turning it off
+## Part of every server
 
 Status: **AGREED**
 
-**PLAY-139** (AGREED) - Watching together is an optional part of a server
-([`modules/`](../modules/)). An admin can leave it out, and then no client offers it.
+The first design made watching together an optional part of a server, which an admin could
+leave out or remove while people watched (PLAY-139, PLAY-140, both retired). Every server now
+holds it, so there is nothing to leave out.
 
-**PLAY-140** (AGREED) - If it is removed while people are watching, each of them keeps playing on
-their own from where they were.
+**PLAY-141** (AGREED) - A client facing a server from before watching together offers no
+*Watch together* and shows no room. It still plays every title alone.

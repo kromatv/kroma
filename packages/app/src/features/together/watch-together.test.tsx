@@ -4,23 +4,30 @@ import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
+  NO_ROOMS,
   onTitlePage,
   PEOPLE,
   press,
   stubServer,
-  togetherListed,
 } from '#app/features/together/start-flow.fixture';
 import { WatchTogether } from '#app/features/together/watch-together.component';
 import { film } from '#app/shared/catalog/film.fixture';
 
 const open = () => onTitlePage(<WatchTogether item={film('m1', 'Dune')} title="Dune" />);
 
-const listRead = (cache: QueryClient) =>
-  waitFor(() => expect(cache.getQueryState(['modules'])?.status).toBe('success'));
+const roomsAnswered = (cache: QueryClient, status: 'success' | 'error') =>
+  waitFor(() =>
+    expect(
+      cache
+        .getQueryCache()
+        .getAll()
+        .map(({ state }) => state.status),
+    ).toEqual([status]),
+  );
 
 describe('the Watch together button', () => {
-  it('shows when a module answers together', async () => {
-    stubServer({ 'GET /modules': togetherListed({ enabled: true }) });
+  it('shows on a server that holds rooms', async () => {
+    stubServer({ 'GET /together/rooms': NO_ROOMS });
 
     open();
 
@@ -28,45 +35,45 @@ describe('the Watch together button', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('is absent from a title with nothing to play', async () => {
-    stubServer({ 'GET /modules': togetherListed({ enabled: true }) });
-
-    const { cache } = onTitlePage(<WatchTogether item={null} title="Dune" />);
-    await listRead(cache);
-
-    expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
-  });
-
-  it('is absent while the module list loads', async () => {
-    stubServer({ 'GET /modules': () => new Promise<Response>(() => {}) });
+  it('shows while the rooms are read', async () => {
+    stubServer({ 'GET /together/rooms': () => new Promise<Response>(() => {}) });
 
     const { cache } = open();
     await waitFor(() => expect(cache.isFetching()).toBe(1));
 
+    expect(screen.getByRole('button', { name: 'Watch together' })).toBeTruthy();
+  });
+
+  it('is absent from a title with nothing to play', async () => {
+    stubServer({ 'GET /together/rooms': NO_ROOMS });
+
+    const { cache } = onTitlePage(<WatchTogether item={null} title="Dune" />);
+    await roomsAnswered(cache, 'success');
+
     expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
   });
 
-  it('is absent when the module that answers together is disabled', async () => {
-    stubServer({ 'GET /modules': togetherListed({ enabled: false }) });
+  it('is absent on a server that answers the rooms with a 404', async () => {
+    stubServer({});
 
     const { cache } = open();
-    await listRead(cache);
+    await roomsAnswered(cache, 'error');
 
     expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
   });
 
-  it('is absent when no module answers together', async () => {
-    stubServer({ 'GET /modules': () => Response.json([{ id: 'tv.kroma.trailers', name: 'T' }]) });
+  it('stays when the rooms cannot be read for another reason', async () => {
+    stubServer({ 'GET /together/rooms': () => Response.json({ error: 'down' }, { status: 500 }) });
 
     const { cache } = open();
-    await listRead(cache);
+    await roomsAnswered(cache, 'error');
 
-    expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Watch together' })).toBeTruthy();
   });
 
   it('opens the sheet of people for the title', async () => {
     stubServer({
-      'GET /modules': togetherListed({ enabled: true }),
+      'GET /together/rooms': NO_ROOMS,
       'GET /together/people': () => Response.json(PEOPLE),
     });
     open();
@@ -78,7 +85,7 @@ describe('the Watch together button', () => {
 
   it('puts the sheet away when it is dismissed', async () => {
     stubServer({
-      'GET /modules': togetherListed({ enabled: true }),
+      'GET /together/rooms': NO_ROOMS,
       'GET /together/people': () => Response.json(PEOPLE),
     });
     open();

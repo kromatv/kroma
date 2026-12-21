@@ -87,6 +87,9 @@
   "notifications.test.title": "푸시가 정상 작동합니다",
   "notifications.title": "알림",
   "notifications.titleNew": "알림, 새 알림 {count}개",
+  "notifications.together.invited.body": "참여하면 각자의 화면에서 같은 장면을 동시에 볼 수 있습니다.",
+  "notifications.together.invited.label": "함께 보기 초대",
+  "notifications.together.invited.title": "{name}님이 함께 보기에 초대했습니다",
   "notifications.unarchive": "받은 편지함으로 되돌리기",
   "notifications.viewAll": "전체 보기"
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { AppPlatformContext, type LandscapeTile } from '@kromatv/app';
-import { listedRoom, stubServer, testPlatform, togetherListed } from '@kromatv/app/test';
+import { listedRoom, stubServer, testPlatform } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
@@ -48,9 +48,8 @@ const listing =
   () =>
     Response.json(rooms);
 
-function serving(rooms: Rooms, modules = togetherListed({ enabled: true })) {
+function serving(rooms: Rooms) {
   stubServer({
-    'GET /modules': modules,
     'GET /together/rooms': rooms,
     'GET /items/m1': () => Response.json(mediaItem({ id: 'm1', title: 'Dune' })),
     'GET /items/m2': () => Response.json(mediaItem({ id: 'm2', title: 'Arrival' })),
@@ -93,8 +92,6 @@ async function onHome() {
   });
   return { router, cache };
 }
-
-const asked = () => JSON.stringify(vi.mocked(fetch).mock.calls.map(([url]) => url));
 
 async function settled(cache: ReturnType<typeof makeQueryClient>) {
   await waitFor(() => expect(cache.isFetching()).toBe(0));
@@ -183,14 +180,13 @@ describe('the rooms row of the home', () => {
     expect(screen.queryByRole('heading', HEADING)).toBeNull();
   });
 
-  it('draws nothing and asks for no rooms when no module answers together', async () => {
-    serving(listing([listedRoom('room-1', 'm1', ['Ana'])]), togetherListed({ enabled: false }));
+  it('draws nothing on a server that answers the rooms with a 404', async () => {
+    serving(() => Response.json({ error: 'not found' }, { status: 404 }));
 
     const { cache } = await onHome();
     await settled(cache);
 
     expect(screen.queryByRole('heading', HEADING)).toBeNull();
-    expect(asked()).not.toContain('/together/rooms');
   });
 
   it('draws nothing and asks for nothing for somebody signed out', async () => {

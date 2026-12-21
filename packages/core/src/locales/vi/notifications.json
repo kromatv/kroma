@@ -87,6 +87,9 @@
   "notifications.test.title": "Thông báo đẩy đang hoạt động",
   "notifications.title": "Thông báo",
   "notifications.titleNew": "Thông báo, {count} mới",
+  "notifications.together.invited.body": "Tham gia để xem cùng một cảnh vào cùng lúc, mỗi người trên màn hình của mình.",
+  "notifications.together.invited.label": "Lời mời xem cùng nhau",
+  "notifications.together.invited.title": "{name} mời bạn xem cùng",
   "notifications.unarchive": "Chuyển lại vào hộp thư",
   "notifications.viewAll": "Xem tất cả"
 }

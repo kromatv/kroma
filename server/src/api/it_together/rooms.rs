@@ -1,18 +1,17 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use super::{answering, holding_a_room_on, refusing};
-use crate::api::test_support::{demo_item_id, get, hold_at, rate_item, send, test_app};
+use super::household;
+use crate::api::test_support::{
+    demo_item_id, demo_library_ids, get, grant_libraries, hold_at, rate_item,
+};
 use crate::model::MaturityLevel;
 
 const ROOM: &str = "/api/together/rooms/r-7";
 
-fn every_route() -> Vec<(&'static str, String)> {
+fn every_room_route() -> Vec<(&'static str, String)> {
     let at = |rest: &str| format!("{ROOM}{rest}");
     vec![
-        ("GET", "/api/together/people?itemId=x".to_string()),
-        ("GET", "/api/together/rooms".to_string()),
-        ("POST", "/api/together/rooms".to_string()),
         ("GET", ROOM.to_string()),
         ("POST", at("/join")),
         ("POST", at("/invite")),
@@ -22,6 +21,20 @@ fn every_route() -> Vec<(&'static str, String)> {
         ("POST", at("/report")),
         ("POST", at("/reactions")),
         ("POST", at("/messages")),
+    ]
+}
+
+fn bodies() -> [Value; 9] {
+    [
+        json!(null),
+        json!(null),
+        json!({ "userIds": [] }),
+        json!(null),
+        json!(null),
+        json!({ "type": "play", "seq": 1 }),
+        json!({ "state": "watching", "seq": 1 }),
+        json!({ "reaction": "laugh" }),
+        json!({ "text": "Encore ?" }),
     ]
 }
 
@@ -35,244 +48,177 @@ fn ids(rooms: &Value) -> Vec<&str> {
 }
 
 #[tokio::test]
-async fn with_no_module_answering_every_route_is_the_api_s_not_found() {
-    let t = test_app();
+async fn a_room_nobody_opened_is_not_found_on_every_route() {
+    let h = household();
+    let owner = h.owner();
     let mut answered = Vec::new();
 
-    for (method, uri) in every_route() {
-        answered.push(send(&t.app, method, &uri, Some(&t.token), Some(json!({}))).await);
+    for ((method, uri), body) in every_room_route().into_iter().zip(bodies()) {
+        answered.push(h.call((method, &uri), &owner, Some(body)).await);
     }
 
-    let codes: Vec<(StatusCode, Value)> = answered
+    let errors: Vec<(StatusCode, Value)> = answered
         .into_iter()
-        .map(|(status, body)| (status, body["code"].clone()))
+        .map(|(status, body)| (status, body["error"].clone()))
         .collect();
-    assert_eq!(
-        codes,
-        vec![(StatusCode::NOT_FOUND, json!("error.moduleDisabled")); 12]
-    );
+    assert_eq!(errors, vec![(StatusCode::NOT_FOUND, json!("room not found")); 9]);
+}
+
+#[tokio::test]
+async fn a_room_opens_playing_at_once_for_its_starter_alone() {
+    let h = household();
+
+    let room = h.start(&demo_item_id("Big Buck Bunny"), &[]).await;
+
+    assert_eq!(room["phase"], json!("playing"));
+    assert_eq!(room["anchor"]["positionMs"], json!(0));
+    assert_eq!(room["members"].as_array().map(Vec::len), Some(1));
+    assert_eq!(room["members"][0]["userId"], json!(h.t.user_id));
+    assert_eq!(room["members"][0]["state"], json!("loading"));
 }
 
 #[tokio::test]
 async fn a_start_leaves_out_without_a_word_whoever_may_not_see_the_title() {
     let film = demo_item_id("Blade Runner 2049");
-    let h = holding_a_room_on(&film);
+    let h = household();
     rate_item(&h.t.state.db, &film, &[("US", "R")]);
     let (ana, kid) = (h.member("ana"), h.member("kid"));
     hold_at(&h.t.state.db, &kid.id, MaturityLevel::Ten);
-    let invite = json!([ana.id, kid.id, "nobody", h.t.user_id]);
-    let body = json!({ "itemId": film, "invite": invite });
 
-    let (status, room) = send(
-        &h.t.app,
-        "POST",
-        "/api/together/rooms",
-        Some(&h.t.token),
-        Some(body),
-    )
-    .await;
+    let room = h.start(&film, &[&ana, &kid]).await;
 
-    assert_eq!(status, StatusCode::OK, "{room}");
-    assert_eq!(room["itemId"], json!(film));
-    let ask = h.ask_of("start");
-    assert_eq!(ask["invite"], json!([{ "userId": ana.id, "name": "ana" }]));
-    assert_eq!(
-        (ask["by"]["userId"].clone(), ask["positionMs"].clone()),
-        (json!(h.t.user_id), json!(0))
-    );
+    let (_, for_ana) = get(&h.t.app, "/api/together/rooms", Some(&ana.token)).await;
+    let (_, for_kid) = get(&h.t.app, "/api/together/rooms", Some(&kid.token)).await;
+    assert_eq!(ids(&for_ana), [room["id"].as_str().unwrap()]);
+    assert_eq!(ids(&for_kid), Vec::<&str>::new());
+    assert_eq!(h.invitations_of(&kid).len(), 0);
 }
 
 #[tokio::test]
-async fn a_start_on_a_title_the_caller_may_not_see_reaches_no_module() {
-    let episode = demo_item_id("Islands");
-    let h = holding_a_room_on(&episode);
+async fn a_start_on_a_title_the_caller_may_not_see_opens_no_room() {
+    let h = household();
     let bob = h.film_watcher("bob");
-    let body = json!({ "itemId": episode, "invite": [] });
+    let body = json!({ "itemId": demo_item_id("Islands"), "invite": [] });
 
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        "/api/together/rooms",
-        Some(&bob.token),
-        Some(body),
-    )
-    .await;
+    let (status, _) = h.call(("POST", "/api/together/rooms"), &bob, Some(body)).await;
 
+    let (_, rooms) = get(&h.t.app, "/api/together/rooms", Some(&bob.token)).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert!(h.methods().is_empty());
+    assert_eq!(rooms, json!([]));
 }
 
 #[tokio::test]
-async fn joining_a_room_on_a_title_the_caller_may_not_see_is_refused_before_the_join() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
-    let bob = h.film_watcher("bob");
+async fn a_start_of_more_than_eight_people_is_refused() {
+    let h = household();
+    let crowd: Vec<_> = (0..8).map(|n| h.member(&format!("guest{n}"))).collect();
+    let invite: Vec<&str> = crowd.iter().map(|m| m.id.as_str()).collect();
+    let body = json!({ "itemId": demo_item_id("Big Buck Bunny"), "invite": invite });
 
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        &format!("{ROOM}/join"),
-        Some(&bob.token),
-        None,
-    )
-    .await;
+    let (status, _) = h.call(("POST", "/api/together/rooms"), &h.owner(), Some(body)).await;
 
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(h.methods(), ["room"]);
+    assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
 }
 
 #[tokio::test]
-async fn joining_reads_the_room_for_the_caller_then_joins_it_as_the_core_names_them() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
+async fn someone_invited_joins_where_the_others_are_as_the_core_names_them() {
+    let h = household();
     let ana = h.member("ana");
+    let room = h.start(&demo_item_id("Islands"), &[&ana]).await;
 
-    let (status, room) = send(
-        &h.t.app,
-        "POST",
-        &format!("{ROOM}/join"),
-        Some(&ana.token),
-        None,
-    )
-    .await;
-
-    assert_eq!((status, room["id"].clone()), (StatusCode::OK, json!("r-7")));
-    assert_eq!(h.methods(), ["room", "join"]);
-    assert_eq!(h.ask_of("room")["userId"], json!(ana.id));
-    assert_eq!(
-        h.ask_of("join")["by"],
-        json!({ "userId": ana.id, "name": "ana" })
-    );
-}
-
-#[tokio::test]
-async fn a_kids_session_joins_wearing_the_kids_experience() {
-    let film = demo_item_id("Spirited Away");
-    let h = holding_a_room_on(&film);
-    rate_item(&h.t.state.db, &film, &[("US", "G")]);
-    let kid = h.kids("Mia");
-
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        &format!("{ROOM}/join"),
-        Some(&kid.token),
-        None,
-    )
-    .await;
+    let (status, joined) = h.on_room(&room, ("/join", &ana), None).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        h.ask_of("join")["by"],
-        json!({ "userId": kid.id, "name": "Mia", "kids": true })
+        joined["members"][1],
+        json!({ "userId": ana.id, "name": "ana", "state": "loading" })
     );
+}
+
+#[tokio::test]
+async fn a_kids_session_joins_and_is_shown_like_anyone_else() {
+    let film = demo_item_id("Spirited Away");
+    let h = household();
+    rate_item(&h.t.state.db, &film, &[("US", "G")]);
+    let kid = h.kids("Mia");
+    let room = h.start(&film, &[&kid]).await;
+
+    let (status, joined) = h.on_room(&room, ("/join", &kid), None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        joined["members"][1],
+        json!({ "userId": kid.id, "name": "Mia", "state": "loading" })
+    );
+}
+
+#[tokio::test]
+async fn someone_neither_in_a_room_nor_invited_cannot_read_or_join_it() {
+    let h = household();
+    let zoe = h.member("zoe");
+    let room = h.start(&demo_item_id("Islands"), &[]).await;
+    let uri = format!("/api/together/rooms/{}", room["id"].as_str().unwrap());
+
+    let (read, _) = get(&h.t.app, &uri, Some(&zoe.token)).await;
+    let (joined, _) = h.on_room(&room, ("/join", &zoe), None).await;
+
+    assert_eq!((read, joined), (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND));
 }
 
 #[tokio::test]
 async fn an_invitation_goes_only_to_those_who_may_see_the_room_s_title() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
+    let h = household();
     let (bob, zoe) = (h.film_watcher("bob"), h.member("zoe"));
+    let room = h.start(&demo_item_id("Islands"), &[]).await;
     let body = json!({ "userIds": [bob.id, zoe.id] });
 
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        &format!("{ROOM}/invite"),
-        Some(&h.t.token),
-        Some(body),
-    )
-    .await;
+    let (status, _) = h.on_room(&room, ("/invite", &h.owner()), Some(body)).await;
 
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let ask = h.ask_of("invite");
     assert_eq!(
-        (ask["by"].clone(), ask["invite"].clone()),
-        (
-            json!(h.t.user_id),
-            json!([{ "userId": zoe.id, "name": "zoe" }])
-        )
+        (h.invitations_of(&bob).len(), h.invitations_of(&zoe).len()),
+        (0, 1)
     );
 }
 
 #[tokio::test]
-async fn an_invitation_no_one_may_accept_is_not_sent() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
-    let bob = h.film_watcher("bob");
-    let body = json!({ "userIds": [bob.id] });
+async fn an_invitation_says_who_invites_and_offers_join_and_not_now() {
+    let h = household();
+    let ana = h.member("ana");
 
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        &format!("{ROOM}/invite"),
-        Some(&h.t.token),
-        Some(body),
-    )
-    .await;
+    let room = h.start(&demo_item_id("Islands"), &[&ana]).await;
 
-    assert_eq!(status, StatusCode::NO_CONTENT);
-    assert_eq!(h.methods(), ["room"]);
+    let invitation = h.invitations_of(&ana).remove(0);
+    let room_id = room["id"].as_str().unwrap();
+    let hrefs: Vec<&str> = invitation.actions.iter().map(|a| a.href.as_str()).collect();
+    assert_eq!(invitation.actor_id, Some(h.t.user_id.clone()));
+    assert_eq!(
+        hrefs,
+        [
+            format!("/together/{room_id}"),
+            format!("/api/together/rooms/{room_id}/decline")
+        ]
+    );
 }
 
 #[tokio::test]
 async fn a_room_on_a_title_the_caller_may_no_longer_see_is_hidden() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
-    let (ana, bob) = (h.member("ana"), h.film_watcher("bob"));
+    let h = household();
+    let bob = h.member("bob");
+    let room = h.start(&demo_item_id("Islands"), &[&bob]).await;
+    grant_libraries(&h.t.state, &bob.id, &[demo_library_ids().0]);
+    let uri = format!("/api/together/rooms/{}", room["id"].as_str().unwrap());
 
-    let (_, for_ana) = get(&h.t.app, "/api/together/rooms", Some(&ana.token)).await;
-    let (_, for_bob) = get(&h.t.app, "/api/together/rooms", Some(&bob.token)).await;
-    let (one, _) = get(&h.t.app, ROOM, Some(&bob.token)).await;
+    let (_, rooms) = get(&h.t.app, "/api/together/rooms", Some(&bob.token)).await;
+    let (read, _) = get(&h.t.app, &uri, Some(&bob.token)).await;
+    let (joined, _) = h.on_room(&room, ("/join", &bob), None).await;
 
-    assert_eq!((ids(&for_ana), ids(&for_bob)), (vec!["r-7"], Vec::new()));
-    assert_eq!(one, StatusCode::NOT_FOUND);
+    assert_eq!(rooms, json!([]));
+    assert_eq!((read, joined), (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND));
 }
 
 #[tokio::test]
-async fn a_start_the_module_refuses_is_a_failed_dependency() {
-    let h = refusing();
-    let body = json!({ "itemId": demo_item_id("Blade Runner 2049"), "invite": [] });
-
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        "/api/together/rooms",
-        Some(&h.t.token),
-        Some(body),
-    )
-    .await;
-
-    assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
-}
-
-#[tokio::test]
-async fn a_start_answered_with_nothing_readable_is_a_failed_dependency() {
-    let h = answering(|_, _| json!(null));
-    let body = json!({ "itemId": demo_item_id("Blade Runner 2049"), "invite": [] });
-
-    let (status, _) = send(
-        &h.t.app,
-        "POST",
-        "/api/together/rooms",
-        Some(&h.t.token),
-        Some(body),
-    )
-    .await;
-
-    assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
-}
-
-#[tokio::test]
-async fn a_room_the_module_refuses_is_a_room_that_does_not_exist() {
-    let h = refusing();
-
-    let (status, body) = get(&h.t.app, ROOM, Some(&h.t.token)).await;
-
-    assert_eq!(
-        (status, body["error"].clone()),
-        (StatusCode::NOT_FOUND, json!("room not found"))
-    );
-}
-
-#[tokio::test]
-async fn a_path_that_is_not_a_room_id_reaches_no_module() {
-    let h = holding_a_room_on(&demo_item_id("Islands"));
+async fn a_path_that_is_not_a_room_id_is_a_bad_request() {
+    let h = household();
     let long = format!("/api/together/rooms/{}", "r".repeat(65));
 
     let (dotted, _) = get(&h.t.app, "/api/together/rooms/r.7", Some(&h.t.token)).await;
@@ -282,5 +228,4 @@ async fn a_path_that_is_not_a_room_id_reaches_no_module() {
         (dotted, too_long),
         (StatusCode::BAD_REQUEST, StatusCode::BAD_REQUEST)
     );
-    assert!(h.methods().is_empty());
 }

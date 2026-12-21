@@ -198,19 +198,9 @@ pub fn test_app_with_home_rows(home_rows: Point) -> TestApp {
     build_app_answering(None, &[], |_| {}, answering)
 }
 
-/// Like [`test_app`] but with `rooms` answering the `together` point.
-pub fn test_app_with_together(rooms: Point) -> TestApp {
-    let answering = Answering {
-        together: rooms,
-        ..Answering::nobody()
-    };
-    build_app_answering(None, &[], |_| {}, answering)
-}
-
 struct Answering {
     importers: Point,
     home_rows: Point,
-    together: Point,
 }
 
 impl Answering {
@@ -218,7 +208,6 @@ impl Answering {
         Self {
             importers: Point::absent(kroma_engine::services::importers::POINT),
             home_rows: Point::absent(kroma_engine::services::home_rows::POINT),
-            together: Point::absent(kroma_engine::services::together::POINT),
         }
     }
 }
@@ -284,8 +273,6 @@ fn build_app_answering(
         answering.importers,
         answering.home_rows,
     ));
-    let (together, rooms) = crate::boot::state::together_answering(answering.together);
-    services.insert(together, rooms);
     let state = AppState::new(
         config,
         false,

@@ -5,10 +5,11 @@ use axum::Json;
 use serde::Deserialize;
 
 use super::caller::{AtRoom, Caller};
+use crate::api::error::json_error;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, Title};
-use crate::model::together::{Room, RoomStart, Watcher};
-use crate::services::together::{self, Start, Unanswered};
+use crate::model::together::{Opening, Refused, Room, RoomStart, Watcher};
+use crate::services::together;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,22 +36,24 @@ pub async fn people(
 }
 
 /// `POST /api/together/rooms` opens a room on a title the caller may see.
-/// An invitee who may not see it is left out without a word.
+/// An invitee who may not see it is left out without a word, and a start of
+/// more than 8 people is refused (PLAY-91).
 pub async fn start(caller: Caller, Json(body): Json<RoomStart>) -> Result<Json<Room>, Response> {
     visibility::gate(&caller.state, &caller.viewer, Title::Item(&body.item_id)).await?;
     let invite = caller.invitable(&body.item_id, &body.invite).await?;
     let by = caller.watcher().await?;
     let started = caller
-        .asked(move |rooms| {
-            let start = Start {
+        .answered(move |rooms| {
+            let opening = Opening {
                 by: &by,
                 item_id: &body.item_id,
                 position_ms: body.position_ms.unwrap_or_default(),
                 invite: &invite,
             };
-            rooms.start(&start).map_err(as_failure)
+            rooms.start(&opening)
         })
-        .await?;
+        .await?
+        .map_err(unopened)?;
     caller.shown(started).await.map(Json)
 }
 
@@ -58,7 +61,7 @@ pub async fn start(caller: Caller, Json(body): Json<RoomStart>) -> Result<Json<R
 /// titles the caller may see.
 pub async fn rooms(caller: Caller) -> Result<Json<Vec<Room>>, Response> {
     let user = caller.id();
-    let found = caller.asked(move |rooms| rooms.rooms(&user)).await?;
+    let found = caller.asked(move |rooms| rooms.rooms(&user).map(Ok)).await?;
     caller.in_sight(found).await.map(Json)
 }
 
@@ -96,9 +99,6 @@ pub async fn invite(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn as_failure(why: Unanswered) -> Unanswered {
-    match why {
-        Unanswered::Refused(reason) => Unanswered::Failed(reason),
-        other => other,
-    }
+fn unopened(why: Refused) -> Response {
+    json_error(StatusCode::FAILED_DEPENDENCY, &why.to_string())
 }

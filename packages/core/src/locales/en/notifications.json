@@ -89,6 +89,9 @@
   "notifications.title": "Notifications",
   "notifications.titleNew": "Notifications, {count} new",
   "notifications.titleNew_one": "Notifications, {count} new",
+  "notifications.together.invited.body": "Join to watch in step, each on your own screen.",
+  "notifications.together.invited.label": "Invitations to watch together",
+  "notifications.together.invited.title": "{name} invites you to watch together",
   "notifications.unarchive": "Move back to inbox",
   "notifications.viewAll": "See all"
 }

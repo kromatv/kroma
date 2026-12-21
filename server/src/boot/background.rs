@@ -1,5 +1,6 @@
 //! The long-running work started once the state exists: metadata probing, the
-//! search index, the reapers that reclaim sessions and transcodes, the job
+//! search index, the reapers that reclaim sessions and transcodes, the sweep
+//! that settles the rooms people watch together in, the job
 //! scheduler and the pipeline stages a restart cut short, the one-off upgrade
 //! tasks, the database kept in the kernel's cache, the artwork renditions
 //! already cut listed once, the modules' frontends hashed ahead of the first
@@ -25,6 +26,7 @@ pub async fn spawn(state: &state::SharedState) {
         .spawn_reaper(state.db.clone(), state.events.clone());
     state.cast.spawn_reaper(state.events.clone());
     state.viewings.spawn_reaper();
+    state.together.spawn_sweep(state);
     state.metrics.spawn_sampler();
     state.network.clone().spawn_flusher();
     state.progress.clone().spawn_writer();

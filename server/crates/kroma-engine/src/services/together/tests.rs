@@ -1,204 +1,249 @@
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
-
-use serde_json::{json, Value};
+use serde_json::Value;
+use tokio::sync::broadcast::Receiver;
 
 use super::*;
+use crate::domain::NotificationEvent;
+use crate::infra::events::Envelope;
+use crate::state::SharedState;
+use crate::test_support::test_state;
 
-const CORE_POINTS: &str = include_str!("../../../../kroma/points/core.json");
-const REFUSED: &str = "400 Bad Request together.notInRoom";
-
-type Sent = Arc<Mutex<Vec<Value>>>;
-
-fn methods() -> serde_json::Map<String, Value> {
-    let contract: Value = serde_json::from_str(CORE_POINTS).unwrap();
-    contract["points"][POINT]["methods"]
-        .as_object()
-        .cloned()
-        .unwrap()
+struct Household {
+    state: SharedState,
+    ana: Watcher,
+    leo: Watcher,
+    mia: Watcher,
 }
 
-fn examples() -> Vec<(String, Value)> {
-    methods()
-        .into_iter()
-        .flat_map(|(method, stated)| {
-            let examples = stated["examples"].as_array().cloned().unwrap_or_default();
-            examples
-                .into_iter()
-                .map(move |example| (method.clone(), example))
-        })
-        .collect()
-}
-
-fn enveloped(example: &Value) -> Value {
-    match example.get("answer") {
-        Some(answer) => json!({ "Ok": answer }),
-        None => json!({ "Err": REFUSED }),
+fn person(state: &SharedState, name: &str) -> Watcher {
+    let email = format!("{name}@test.dev");
+    let user = kroma_db::create_user(&state.db, &email, name, "h", &[]).unwrap();
+    Watcher {
+        user_id: user.id,
+        name: name.into(),
+        avatar_url: None,
+        kids: false,
     }
 }
 
-fn answering(answer: Value) -> (Together, Sent) {
-    let sent: Sent = Arc::default();
-    let seen = sent.clone();
-    let point = Point::stub(POINT, move |_, body| {
-        seen.lock().unwrap().push(body.clone());
-        Some(answer.clone())
-    });
-    (Together::new(point), sent)
-}
-
-fn read<T: DeserializeOwned>(value: &Value) -> T {
-    serde_json::from_value(value.clone()).unwrap_or_else(|e| panic!("{value} does not read: {e}"))
-}
-
-fn text(value: &Value) -> String {
-    read(value)
-}
-
-fn as_json<T: Serialize>(answer: Result<T, Unanswered>) -> Result<Value, Unanswered> {
-    answer.map(|answer| json!(answer))
-}
-
-fn started(together: &Together, ask: &Value) -> Result<Value, Unanswered> {
-    let start = Start {
-        by: &read(&ask["by"]),
-        item_id: &text(&ask["itemId"]),
-        position_ms: read(&ask["positionMs"]),
-        invite: &read::<Vec<Watcher>>(&ask["invite"]),
+fn household() -> Household {
+    let state = test_state();
+    let (ana, leo) = (person(&state, "Ana"), person(&state, "Léo"));
+    let mia = Watcher {
+        kids: true,
+        ..person(&state, "Mia")
     };
-    as_json(together.start(&start))
-}
-
-fn answered_with_a_room(
-    together: &Together,
-    method: &str,
-    ask: &Value,
-) -> Option<Result<Value, Unanswered>> {
-    let room = || read::<RoomId>(&ask["roomId"]);
-    let user = || text(&ask["userId"]);
-    Some(match method {
-        "start" => started(together, ask),
-        "room" => as_json(together.room(&room(), &user())),
-        "rooms" => as_json(together.rooms(&user())),
-        "join" => as_json(together.join(&room(), &read(&ask["by"]))),
-        "command" => as_json(together.command(&room(), &user(), &read(&ask["command"]))),
-        _ => return None,
-    })
-}
-
-fn settled(together: &Together, method: &str, ask: &Value) -> Result<(), Unanswered> {
-    let room = read::<RoomId>(&ask["roomId"]);
-    let user = || text(&ask["userId"]);
-    match method {
-        "leave" => together.leave(&room, &user()),
-        "decline" => together.decline(&room, &user()),
-        "invite" => together.invite(
-            &room,
-            &text(&ask["by"]),
-            &read::<Vec<Watcher>>(&ask["invite"]),
-        ),
-        "report" => together.report(&room, &user(), &read(ask)),
-        "react" => together.react(&room, &read(&ask["by"]), read(&ask["reaction"])),
-        "message" => together.message(&room, &read(&ask["by"]), &text(&ask["text"])),
-        other => panic!("the core calls no together method {other}"),
+    Household {
+        state,
+        ana,
+        leo,
+        mia,
     }
 }
 
-fn asked_by_the_core((method, example): &(String, Value)) -> (Value, Result<Value, Unanswered>) {
-    let (together, sent) = answering(enveloped(example));
-    let ask = &example["ask"];
-    let answer = answered_with_a_room(&together, method, ask)
-        .unwrap_or_else(|| as_json(settled(&together, method, ask)));
-    let sent = sent.lock().unwrap().pop().unwrap_or_default();
-    (sent, answer)
-}
+impl Household {
+    fn rooms(&self) -> Together<'_> {
+        Together::of(&self.state)
+    }
 
-fn as_stated(example: &Value) -> Result<Value, Unanswered> {
-    match example.get("answer") {
-        Some(answer) => Ok(answer.clone()),
-        None => Err(Unanswered::Refused(REFUSED.into())),
+    fn started_with(&self, invite: &[Watcher]) -> Room {
+        let opening = Opening {
+            by: &self.ana,
+            item_id: "a1b2c3",
+            position_ms: 0,
+            invite,
+        };
+        self.rooms().start(&opening).unwrap().unwrap()
+    }
+
+    fn joined_by(&self, people: &[Watcher]) -> Room {
+        let room = self.started_with(people);
+        for by in people {
+            self.rooms().join(&room.id, by).unwrap().unwrap();
+        }
+        room
+    }
+
+    fn invitations_of(&self, watcher: &Watcher) -> Vec<kroma_db::notifications::StoredNotification> {
+        let conn = self.state.db.get().unwrap();
+        let rows =
+            kroma_db::notifications::list_notifications(&conn, &watcher.user_id, 10, false).unwrap();
+        rows.into_iter()
+            .filter(|row| row.event == NotificationEvent::TogetherInvited)
+            .collect()
     }
 }
 
-fn room_answer() -> Value {
-    methods()["room"]["examples"][0]["answer"].clone()
-}
-
-fn a_room() -> RoomId {
-    RoomId::try_from("r-7".to_string()).unwrap()
-}
-
-#[test]
-fn every_together_example_asks_what_the_core_sends_and_answers_what_it_reads() {
-    let examples = examples();
-    let stated: Vec<(Value, Result<Value, Unanswered>)> = examples
-        .iter()
-        .map(|(_, example)| (example["ask"].clone(), as_stated(example)))
-        .collect();
-
-    let asked: Vec<(Value, Result<Value, Unanswered>)> =
-        examples.iter().map(asked_by_the_core).collect();
-
-    assert_eq!(asked, stated);
+fn told_to(seen: &mut Receiver<Envelope>, people: &[&Watcher], topic: &str) -> Vec<String> {
+    let mut told = Vec::new();
+    while let Ok(envelope) = seen.try_recv() {
+        let event: Value = serde_json::from_str(envelope.payload_unrouted()).unwrap();
+        let to = people.iter().filter(|w| envelope.visible_to(&w.user_id));
+        if event["type"] == topic {
+            told.extend(to.map(|w| w.name.clone()));
+        }
+    }
+    told
 }
 
 #[test]
-fn every_together_method_is_one_the_core_calls_within_the_seconds_the_contract_gives_it() {
-    let core: BTreeMap<String, Option<u64>> = [
-        START, ROOM, ROOMS, JOIN, LEAVE, DECLINE, INVITE, COMMAND, REPORT, REACT, MESSAGE,
-    ]
-    .iter()
-    .map(|method| {
-        (
-            method.name.to_string(),
-            Some(u64::from(method.allowance.seconds)),
-        )
-    })
-    .collect();
+fn a_room_opens_playing_for_its_starter_alone() {
+    let h = household();
 
-    let stated: BTreeMap<String, Option<u64>> = methods()
-        .into_iter()
-        .map(|(method, stated)| (method, stated["limits"]["seconds"].as_u64()))
-        .collect();
+    let room = h.started_with(std::slice::from_ref(&h.leo));
 
-    assert_eq!(stated, core);
+    assert_eq!(room.phase, crate::domain::together::RoomPhase::Playing);
+    assert_eq!(room.members.len(), 1);
+    assert_eq!(room.members[0].watcher.user_id, h.ana.user_id);
 }
 
 #[test]
-fn a_point_nothing_answers_is_absent() {
-    let together = Together::new(Point::absent(POINT));
+fn each_invited_person_is_told_who_invites_them() {
+    let h = household();
 
-    let room = together.room(&a_room(), "u-2");
+    let room = h.started_with(std::slice::from_ref(&h.leo));
 
-    assert!(!together.live());
-    assert_eq!(room, Err(Unanswered::Absent));
+    let invitation = h.invitations_of(&h.leo).remove(0);
+    assert_eq!(invitation.actor_id.as_deref(), Some(h.ana.user_id.as_str()));
+    assert_eq!(invitation.link, Some(format!("/together/{}", room.id.as_str())));
+    assert_eq!(invitation.actions.len(), 2);
 }
 
 #[test]
-fn an_answer_past_what_the_method_allows_is_a_failure() {
-    let mut room = room_answer();
-    room["members"] = json!(vec![room["members"][0].clone(); 2000]);
-    let (together, _) = answering(json!({ "Ok": room }));
+fn a_room_does_not_exist_for_someone_neither_in_it_nor_invited() {
+    let h = household();
+    let room = h.started_with(&[]);
 
-    let read = together.room(&a_room(), "u-2");
+    let read = h.rooms().room(&room.id, &h.leo.user_id).unwrap();
 
-    assert!(matches!(read, Err(Unanswered::Failed(_))), "{read:?}");
+    assert_eq!(read, Err(Refused::Uninvited));
 }
 
 #[test]
-fn an_answer_that_is_not_a_room_is_a_failure() {
-    let (together, _) = answering(json!({ "Ok": { "id": "r-7" } }));
+fn a_room_nobody_opened_is_gone() {
+    let h = household();
+    let nowhere = RoomId::try_from("r-7".to_string()).unwrap();
 
-    let read = together.room(&a_room(), "u-2");
+    let read = h.rooms().room(&nowhere, &h.ana.user_id).unwrap();
 
-    assert!(matches!(read, Err(Unanswered::Failed(_))), "{read:?}");
+    assert_eq!(read, Err(Refused::Gone));
 }
 
 #[test]
-fn a_long_refusal_is_kept_to_three_hundred_characters() {
-    let (together, _) = answering(json!({ "Err": "x".repeat(1000) }));
+fn the_rooms_of_someone_invited_hold_the_room_and_a_stranger_s_none() {
+    let h = household();
+    let room = h.started_with(std::slice::from_ref(&h.leo));
 
-    let refused = together.leave(&a_room(), "u-2");
+    let invited = h.rooms().rooms(&h.leo.user_id).unwrap();
+    let stranger = h.rooms().rooms(&h.mia.user_id).unwrap();
 
-    assert_eq!(refused, Err(Unanswered::Refused("x".repeat(300))));
+    assert_eq!(invited.iter().map(|r| r.id.clone()).collect::<Vec<_>>(), [room.id]);
+    assert!(stranger.is_empty());
+}
+
+#[test]
+fn a_command_is_told_to_every_member() {
+    let h = household();
+    let room = h.joined_by(std::slice::from_ref(&h.leo));
+    let mut seen = h.state.events.subscribe();
+    let pause = RoomCommand::Pause {
+        seq: room.seq + 1,
+        position_ms: 1_000,
+    };
+
+    let after = h.rooms().command(&room.id, &h.ana.user_id, &pause).unwrap().unwrap();
+
+    assert_eq!(after.phase, crate::domain::together::RoomPhase::Paused);
+    assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.room"), ["Ana", "Léo"]);
+}
+
+#[test]
+fn a_reaction_reaches_the_other_members_only() {
+    let h = household();
+    let room = h.joined_by(std::slice::from_ref(&h.leo));
+    let mut seen = h.state.events.subscribe();
+
+    h.rooms().react(&room.id, &h.leo, Reaction::Laugh).unwrap().unwrap();
+
+    assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.reaction"), ["Ana"]);
+}
+
+#[test]
+fn a_reaction_reaches_a_member_wearing_kids() {
+    let h = household();
+    let room = h.joined_by(std::slice::from_ref(&h.mia));
+    let mut seen = h.state.events.subscribe();
+
+    h.rooms().react(&room.id, &h.ana, Reaction::Heart).unwrap().unwrap();
+
+    assert_eq!(told_to(&mut seen, &[&h.mia], "together.reaction"), ["Mia"]);
+}
+
+#[test]
+fn a_message_reaches_the_other_members_and_is_kept_nowhere() {
+    let h = household();
+    let room = h.joined_by(std::slice::from_ref(&h.leo));
+    let mut seen = h.state.events.subscribe();
+    let text = "Encore cinq minutes ?";
+
+    h.rooms().message(&room.id, &h.ana, text).unwrap().unwrap();
+
+    let conn = h.state.db.get().unwrap();
+    let body: String = conn
+        .query_row("SELECT body FROM together_rooms", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.message"), ["Léo"]);
+    assert!(!body.contains(text));
+}
+
+#[test]
+fn a_message_reaches_no_member_wearing_kids() {
+    let h = household();
+    let room = h.joined_by(&[h.leo.clone(), h.mia.clone()]);
+    let mut seen = h.state.events.subscribe();
+
+    h.rooms().message(&room.id, &h.leo, "Pop-corn ?").unwrap().unwrap();
+
+    assert_eq!(
+        told_to(&mut seen, &[&h.ana, &h.leo, &h.mia], "together.message"),
+        ["Ana"]
+    );
+}
+
+#[test]
+fn a_start_of_more_than_eight_people_is_refused_and_opens_nothing() {
+    let h = household();
+    let invite: Vec<Watcher> = (0..8).map(|n| person(&h.state, &format!("Guest {n}"))).collect();
+    let opening = Opening {
+        by: &h.ana,
+        item_id: "a1b2c3",
+        position_ms: 0,
+        invite: &invite,
+    };
+
+    let started = h.rooms().start(&opening).unwrap();
+
+    assert_eq!(started, Err(Refused::Full));
+    assert!(h.rooms().rooms(&h.ana.user_id).unwrap().is_empty());
+}
+
+#[test]
+fn joining_settles_the_joiner_s_invitation() {
+    let h = household();
+
+    h.joined_by(std::slice::from_ref(&h.leo));
+
+    let invitation = h.invitations_of(&h.leo).remove(0);
+    assert_eq!(invitation.resolved_by.as_deref(), Some(h.leo.user_id.as_str()));
+}
+
+#[test]
+fn a_room_is_gone_once_its_last_member_leaves_and_every_invitation_settles() {
+    let h = household();
+    let room = h.started_with(std::slice::from_ref(&h.leo));
+
+    h.rooms().leave(&room.id, &h.ana.user_id).unwrap().unwrap();
+
+    let read = h.rooms().room(&room.id, &h.ana.user_id).unwrap();
+    assert_eq!(read, Err(Refused::Gone));
+    assert!(h.invitations_of(&h.leo)[0].resolved_at.is_some());
 }

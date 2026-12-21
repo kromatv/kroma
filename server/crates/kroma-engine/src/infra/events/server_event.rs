@@ -5,6 +5,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::{Audience, NamedTitle, TitleKind};
+use crate::domain::together::{Change, Reaction, Room, RoomId, Watcher};
 
 /// A server-pushed event. Serialized as `{ "type": "...", ...fields }`.
 #[derive(Clone, Debug, Serialize)]
@@ -132,6 +133,28 @@ pub enum ServerEvent {
     RequestUpdated { id: String, status: String },
     #[serde(rename = "report.updated")]
     ReportUpdated { id: String, status: String },
+    #[serde(rename = "together.room")]
+    TogetherRoom {
+        room: Box<Room>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        change: Option<Box<Change>>,
+    },
+    #[serde(rename = "together.reaction")]
+    TogetherReaction {
+        #[serde(rename = "roomId")]
+        room_id: RoomId,
+        by: Box<Watcher>,
+        reaction: Reaction,
+    },
+    #[serde(rename = "together.message")]
+    TogetherMessage {
+        #[serde(rename = "roomId")]
+        room_id: RoomId,
+        by: Box<Watcher>,
+        text: String,
+        #[serde(rename = "atMs")]
+        at_ms: i64,
+    },
     // Module events (download.progress, vpn.status, ...) publish generically via
     // `HostCtx::publish(Event)`; the bus fans out the raw JSON, so the core owns
     // no module event type.
@@ -175,7 +198,7 @@ fn titled(kind: TitleKind, id: &str) -> Audience {
     Audience::Title(Arc::new(NamedTitle::new(kind, id)))
 }
 
-const CORE_FAMILIES: [&str; 9] = [
+const CORE_FAMILIES: [&str; 10] = [
     "cast.",
     "playback.",
     "screen.",
@@ -185,12 +208,13 @@ const CORE_FAMILIES: [&str; 9] = [
     "module.",
     "job.",
     "settings.",
+    "together.",
 ];
 
 /// Whether `topic` names an event only the core sends: `hello`, or one of the
 /// families a client or a module acts on as the core's word (a cast order, a
-/// playback stop, a notification, a module or job state). A module may not
-/// publish one.
+/// playback stop, a notification, a module or job state, a room watched
+/// together). A module may not publish one.
 pub fn is_core_topic(topic: &str) -> bool {
     topic == "hello" || CORE_FAMILIES.iter().any(|family| topic.starts_with(family))
 }
@@ -207,6 +231,7 @@ mod tests {
             "playback.terminate",
             "notification.created",
             "presence.browsing",
+            "together.room",
         ];
         let shared = [
             "request.updated",
@@ -218,7 +243,7 @@ mod tests {
         let reserved = core.map(is_core_topic);
         let open = shared.map(is_core_topic);
 
-        assert_eq!(reserved, [true; 5]);
+        assert_eq!(reserved, [true; 6]);
         assert_eq!(open, [false; 4]);
     }
 

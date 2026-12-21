@@ -89,6 +89,9 @@
   "notifications.title": "Notificaciones",
   "notifications.titleNew": "Notificaciones, {count} nuevas",
   "notifications.titleNew_one": "Notificaciones, {count} nueva",
+  "notifications.together.invited.body": "Únete para ver la misma escena al mismo tiempo, desde tu pantalla.",
+  "notifications.together.invited.label": "Invitaciones para ver en grupo",
+  "notifications.together.invited.title": "{name} te invita a ver en grupo",
   "notifications.unarchive": "Devolver a la bandeja de entrada",
   "notifications.viewAll": "Ver todas"
 }
