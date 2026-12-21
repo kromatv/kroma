@@ -14,7 +14,7 @@ bun run ci lcov merge <out> <report or folder...>   one lcov from several, a fil
 bun run ci build <target> [--slice]       a fleet build, with its dist path as a step output
 bun run ci version                        version, triplet, channel, build number, canary name
 bun run ci canary publish [--rename] ...  files onto the rolling `canary` prerelease, with retention
-bun run ci testflight changed | feed       whether an Apple app changed since its last upload; a TestFlight group fed
+bun run ci testflight changed | feed | crashes  whether an Apple app changed since its last upload; a TestFlight group fed; the crashes testers shared
 bun run ci cache prune --prefix X         retire older Actions cache entries under a key prefix
 bun run ci tools ffmpeg | tauri-deps      apt installs with retries
 bun run ci sonar prepare                  the tree as the scanner wants it
@@ -409,6 +409,14 @@ that testers join by their public link, with no invitation:
   workflow run testflight.yml`). A group that already has the newest build
   is left alone, so a night after a day with no app change sends nothing.
 
+A crash a tester shares from TestFlight is read with `gh workflow run
+testflight-crashes.yml -f days=3`, which runs `ci testflight crashes`: the
+date, build, device and system of each crash shared in that window, with what
+its log says, the exception, the reason (where a React Native fatal writes the
+JavaScript error) and the first frames of each backtrace. It never asks
+Apple for the tester's email or comment, since a public repository's run logs
+are public.
+
 The internal group still gets every upload. What Apple documents about groups,
 review and the API calls is in
 [reference/testflight.md](reference/testflight.md).
@@ -570,7 +578,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 
 | environment | holds | read by |
 |---|---|---|
-| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
+| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |

@@ -15,14 +15,17 @@ import {
 import { appId, type BetaGroup, type GroupWanted, resolveGroup } from './beta-groups';
 import { type Delivery, feed, settled } from './distribute';
 import { lastUpload } from './last-upload';
+import { crashesReport, testerCrashes } from './tester-crashes';
 
 const PLATFORMS: readonly Platform[] = ['IOS', 'TV_OS'];
 const WAIT_MINUTES = 45;
+const DAY_MS = 86_400_000;
 
 const USAGE = [
   'usage: bun run ci testflight changed --app mobile|appletv',
   '       bun run ci testflight feed (--group <name> [--create] | --link <public link id>)',
   '                                  [--settle]',
+  '       bun run ci testflight crashes [--days <n, default 7>]',
 ].join('\n');
 
 const isApp = (name: string | undefined): name is keyof typeof APPS =>
@@ -115,14 +118,36 @@ async function feedGroup(argv: string[]): Promise<void> {
   summary(table(group, deliveries));
 }
 
-/** `bun run ci testflight`: whether an Apple app changed, and feeding a TestFlight group. */
+async function crashes(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: { days: { type: 'string', default: '7' } } });
+  const days = Number(values.days);
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(USAGE);
+  }
+  const key = readAscKey();
+  if (!key) {
+    notice('No App Store Connect key, so no crash is read.');
+    return;
+  }
+  const asc = ascClient(key);
+  const found = await testerCrashes(asc, await appId(asc), Date.now() - days * DAY_MS);
+  const text = crashesReport(found, days);
+  console.log(text);
+  summary(text);
+}
+
+const VERBS = new Map([
+  ['changed', changed],
+  ['feed', feedGroup],
+  ['crashes', crashes],
+]);
+
+/** `bun run ci testflight`: whether an Apple app changed, feeding a TestFlight group, and the crashes testers shared. */
 export async function main(argv: string[]): Promise<void> {
   const [verb, ...rest] = argv;
-  if (verb === 'changed') {
-    return changed(rest);
+  const run = VERBS.get(verb ?? '');
+  if (!run) {
+    throw new Error(USAGE);
   }
-  if (verb === 'feed') {
-    return feedGroup(rest);
-  }
-  throw new Error(USAGE);
+  return run(rest);
 }
