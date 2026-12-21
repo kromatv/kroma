@@ -3,7 +3,7 @@
 // cannot reach (or fire OK on) anything under the panel.
 
 import { type ReactNode, useId, useMemo, useRef } from 'react';
-import { Modal, useWindowDimensions, type View } from 'react-native';
+import { useWindowDimensions, type View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
@@ -12,6 +12,7 @@ import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { useFocusNav } from '#ui/lib/focus/focus-nav.hook';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
+import { Modal } from '#ui/lib/overlay/modal.component';
 import { useModalPortalRepair } from '#ui/lib/overlay/modal-portal.hook';
 import { useOverlay, useOverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { namingProps } from '#ui/lib/a11y/naming-props';

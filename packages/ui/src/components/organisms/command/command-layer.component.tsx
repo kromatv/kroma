@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useReducer } from 'react';
-import { Animated, Modal } from 'react-native';
+import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { webDocument } from '#ui/lib/dom/dom';
+import { Modal } from '#ui/lib/overlay/modal.component';
 import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
 import { useScrollLock } from '#ui/lib/overlay/scroll-lock';
 import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';

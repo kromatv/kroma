@@ -48,6 +48,31 @@ run(
   'forwardRef',
 );
 run(
+  'no-react-native-modal',
+  [
+    "import { Modal } from '@kromatv/ui/kit';",
+    "import { View } from 'react-native';",
+    "import type { Modal } from 'react-native';",
+    "import { type Modal } from 'react-native';",
+    "export { View } from 'react-native';",
+    "export { Modal } from 'another-library';",
+    'export const value = 1;',
+    "import { Modal } from 'another-library';",
+    "import * as RN from 'react-native'; <RN.View />;",
+    'const RN = { Modal() {} }; RN.Modal();',
+  ],
+  [
+    "import { Modal } from 'react-native';",
+    "import { Modal as Sheet } from 'react-native';",
+    "import { 'Modal' as Sheet } from 'react-native';",
+    "export { Modal } from 'react-native';",
+    "import * as RN from 'react-native'; <RN.Modal visible />;",
+    "import RN from 'react-native'; const Sheet = RN.Modal;",
+    "import * as RN from 'react-native'; RN['Modal'];",
+  ],
+  'modal',
+);
+run(
   'no-comment-banners',
   [
     '// Tizen rejects ranges past EOF; clamp before sending.\nconst value = 1;',

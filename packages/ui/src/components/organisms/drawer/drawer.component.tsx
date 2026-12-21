@@ -8,7 +8,7 @@ import { styles, useStyleScope } from '#ui/core';
 // just flip `open`.
 
 import { type ReactNode, useMemo } from 'react';
-import { Modal, StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
@@ -17,6 +17,7 @@ import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { useFocusNav } from '#ui/lib/focus/focus-nav.hook';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
+import { Modal } from '#ui/lib/overlay/modal.component';
 import { useModalPortalRepair } from '#ui/lib/overlay/modal-portal.hook';
 import { useOverlay, useOverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';

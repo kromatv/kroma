@@ -2,16 +2,18 @@
 // from the trigger's position, with a press-through backdrop. Pure RN Animated,
 // reusable for any small option list (seasons, sort, ...).
 
-import { Box, Icon, styles, Text, useStyles, useWindowZoom, WindowZoom } from '@kromatv/ui/kit';
-import { useEffect, useState } from 'react';
 import {
-  Animated,
+  Box,
+  Icon,
   Modal,
-  Pressable,
-  ScrollView,
-  useWindowDimensions,
-  type View,
-} from 'react-native';
+  styles,
+  Text,
+  useStyles,
+  useWindowZoom,
+  WindowZoom,
+} from '@kromatv/ui/kit';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, useWindowDimensions, type View } from 'react-native';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 export interface PopoverAnchor {

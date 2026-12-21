@@ -169,6 +169,8 @@ export type { NativeDevice } from './lib/device/native-device';
 export { nativeDevice } from './lib/device/native-device';
 export type { SessionFlag } from './lib/device/session-flag';
 export { sessionFlag } from './lib/device/session-flag';
+export type { ModalProps } from './lib/overlay/modal.component';
+export { Modal } from './lib/overlay/modal.component';
 export { OverlayHost } from './lib/overlay/overlay-host.component';
 export type { PerfReport } from './lib/perf/perf';
 export { createPerfSampler } from './lib/perf/perf';
