@@ -1,7 +1,9 @@
 use std::sync::{Arc, PoisonError};
 
-use super::*;
+use super::{bands, now_ms, BandAsk, Browse, BrowseSort, Key, DAY_MS};
 use crate::db;
+use crate::model::Section;
+use crate::state::SharedState;
 use crate::test_support::{seed_movie, test_state};
 
 fn catalogue(state: &SharedState) {
