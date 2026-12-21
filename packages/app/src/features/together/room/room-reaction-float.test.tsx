@@ -36,6 +36,18 @@ const glide = (label: string, up: number) => {
   return node;
 };
 
+const faceBox = (label: string) => screen.getByLabelText(label).firstElementChild;
+
+const face = (label: string) => {
+  const box = faceBox(label);
+  return box?.lastElementChild instanceof HTMLElement ? box.lastElementChild : null;
+};
+
+const sparks = (label: string) =>
+  [...(faceBox(label)?.children ?? [])]
+    .slice(0, -1)
+    .filter((node): node is HTMLElement => node instanceof HTMLElement);
+
 const after = (ms: number) => {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -64,41 +76,58 @@ describe('a reaction floating over the picture of a room', () => {
     ]);
   });
 
-  it('still shows just short of two seconds', () => {
+  it('still shows just short of its time', () => {
     const { reacted } = watching();
     reacted(ANA);
 
-    after(1999);
+    after(2599);
 
     expect(screen.getByText('Ana')).toBeTruthy();
   });
 
-  it('is gone two seconds after it showed', () => {
+  it('is gone once its time is up', () => {
     const { reacted } = watching();
     reacted(ANA);
 
-    after(2000);
+    after(2600);
 
     expect(screen.queryByText('Ana')).toBeNull();
   });
 
-  it('gives the same reaction sent again its own two seconds', () => {
+  it('gives the same reaction sent again its own time', () => {
     const { reacted } = watching();
     reacted(ANA);
     after(1500);
     reacted(ANA);
 
-    after(1500);
+    after(2000);
 
     expect(screen.getByText('Ana')).toBeTruthy();
   });
 
-  it("never shows a reaction of the viewer as someone else's", () => {
+  it('floats a reaction of the viewer with no name under it', () => {
     const { reacted } = watching();
 
     reacted(MAX);
 
-    expect(screen.queryByText('Max')).toBeNull();
+    expect([screen.getByLabelText('Max reacted: Love'), screen.queryByText('Max')]).toEqual([
+      expect.anything(),
+      null,
+    ]);
+  });
+
+  it('floats at most eight at once, the latest', () => {
+    const { reacted } = watching();
+
+    for (const reaction of ['heart', 'fire', 'wow', 'sad', 'star', 'laugh', 'heart', 'fire']) {
+      reacted(ANA, reaction);
+    }
+    reacted(BEN, 'star');
+
+    expect([screen.getAllByText('Ana').length, screen.getByText('Ben')]).toEqual([
+      7,
+      expect.anything(),
+    ]);
   });
 
   it('is gone once the room is over', () => {
@@ -136,7 +165,7 @@ describe('a reaction floating over the picture of a room', () => {
     after(1000);
     reacted(BEN);
 
-    after(1500);
+    after(1700);
 
     expect([screen.queryByText('Ana'), screen.getByText('Ben')]).toEqual([null, expect.anything()]);
   });
@@ -161,19 +190,45 @@ describe('a reaction floating over the picture of a room', () => {
     expect(glide('Ana reacted: Love', 2)?.style.transform).toBe('translateX(0px) translateY(0px)');
   });
 
+  it('pops its face from small', () => {
+    const { reacted } = watching();
+
+    reacted(ANA);
+
+    expect(face('Ana reacted: Love')?.style.transform).toContain('scale(0.3)');
+  });
+
+  it('springs its face to full size once it shows', () => {
+    const { reacted } = watching();
+    reacted(ANA);
+
+    after(16);
+
+    expect(face('Ana reacted: Love')?.style.transform).toContain('scale(1)');
+  });
+
+  it('bursts two small copies off its face that fade as they fly', () => {
+    const { reacted } = watching();
+    reacted(ANA);
+
+    after(16);
+
+    expect(sparks('Ana reacted: Love').map((spark) => spark.style.opacity)).toEqual(['0', '0']);
+  });
+
   it('floats up from where it came in', () => {
     const { reacted } = watching();
     reacted(ANA);
 
     after(16);
 
-    expect(glide('Ana reacted: Love', 2)?.style.transform).toContain('translateY(-160px)');
+    expect(glide('Ana reacted: Love', 2)?.style.transform).toContain('translateY(-240px)');
   });
 
-  it('fades in the last moments of its two seconds', () => {
+  it('fades in the last moments of its time', () => {
     const { reacted } = watching();
     reacted(ANA);
-    after(1199);
+    after(1899);
     const before = glide('Ana reacted: Love', 1)?.style.opacity;
 
     after(1);

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { ReactionFace } from '#ui/components/atoms/reaction-face';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
@@ -79,6 +80,43 @@ describe('<ReactionPicker> under a pointer', () => {
     rerender(<Rate value="like" />);
 
     expect(button('Rate: Like')).toBeTruthy();
+  });
+});
+
+function Faces() {
+  return (
+    <ReactionPicker.Root label="React" presentation="panel">
+      <ReactionPicker.Trigger icon="mood-smile" />
+      <ReactionPicker.Item value="heart" label="Love">
+        <ReactionFace kind="heart" />
+      </ReactionPicker.Item>
+      <ReactionPicker.Item value="fire" label="Fire">
+        <ReactionFace kind="fire" />
+      </ReactionPicker.Item>
+    </ReactionPicker.Root>
+  );
+}
+
+describe('<ReactionPicker> of drawn faces', () => {
+  it('draws each face as a button named by its label, with no label under it', () => {
+    render(<Faces />);
+
+    fireEvent.click(button('React'));
+
+    expect([button('Fire').querySelector('svg'), screen.queryByText('Fire')]).toEqual([
+      expect.anything(),
+      null,
+    ]);
+  });
+
+  it('puts the face chosen on the trigger', () => {
+    render(<Faces />);
+    fireEvent.click(button('React'));
+
+    fireEvent.click(button('Fire'));
+    clearPressGuard();
+
+    expect(button('React: Fire').querySelector('svg')).toBeTruthy();
   });
 });
 

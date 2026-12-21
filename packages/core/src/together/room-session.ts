@@ -9,7 +9,7 @@ import {
   type RoomChange,
   type RoomCommand,
   TogetherEvent,
-  type Watcher,
+  Watcher,
 } from '@kromatv/client/together';
 import { Listeners } from '../cast/google-cast/listeners';
 import { PlaybackCoordinator } from './playback-coordinator';
@@ -173,8 +173,16 @@ export class RoomSession {
     this.coordinator.stop();
   }
 
+  /** Sends `reaction` to the others, and keeps it at once as the viewer's, so
+   * it shows here as soon as it is picked: the server tells only the others.
+   * Rejects what the server refused. */
   react(reaction: Reaction): Promise<void> {
-    return this.client.together.react(this.state.room.id, reaction);
+    const { room } = this.state;
+    const me = room.members.find(({ userId }) => userId === this.viewer);
+    if (me) {
+      this.talk.reacted({ by: Watcher.parse(me), reaction });
+    }
+    return this.client.together.react(room.id, reaction);
   }
 
   /** Sends `text`, trimmed, to the others, and keeps it as `from` said it once

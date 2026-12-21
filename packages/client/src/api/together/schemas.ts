@@ -105,7 +105,7 @@ export type RoomWatch = z.infer<typeof RoomWatch>;
 export const MemberReport = z.object({ state: ReportedMemberState, seq: Seq });
 export type MemberReport = z.infer<typeof MemberReport>;
 
-/** The six reactions, each drawn as an icon. */
+/** The six reactions, each drawn as a face. */
 export const Reaction = z.enum(['heart', 'laugh', 'wow', 'sad', 'fire', 'star']);
 export type Reaction = z.infer<typeof Reaction>;
 

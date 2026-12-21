@@ -27,12 +27,17 @@ const reactionPickerControl = defineControl('reaction-picker', {
 
 interface ReactionPickerItemProps {
   value: string;
-  icon: IconName;
+  /** The glyph. Omit it and pass `children` instead for a drawn face. */
+  icon?: IconName;
   /** The glyph while it is the one chosen, on the item and on the trigger.
    *  Defaults to `icon`. */
   activeIcon?: IconName;
-  /** Names the item and is drawn under it. */
+  /** Names the item, and is drawn under a glyph. A face is drawn alone. */
   label: string;
+  /** A drawn face (a <ReactionFace>) in place of the glyph: on no fill, with
+   *  no label under it, growing under the pointer and the focus the way a
+   *  bar of reactions does. The trigger wears it once it is chosen. */
+  children?: ReactNode;
 }
 
 type ReactionPickerState = Pick<ControlOf<typeof reactionPickerControl>, 'value' | 'choose'> & {
@@ -44,11 +49,19 @@ const [Context, useReactionPicker] = partContext<ReactionPickerState>('ReactionP
 
 const ITEM_WIDTH = 80;
 const ITEM_GAP = 8;
+const FACE_BOX = 52;
+const FACE_GROWS = 1.35;
 
 const sDefinition = styles({
   row: { row: true, align: 'flex-start', gap: ITEM_GAP },
   item: { flex: true, minW: 0, align: 'center', gap: 12 },
 });
+
+const widthOf = ({ props }: { props: ReactionPickerItemProps }) =>
+  props.children === undefined ? ITEM_WIDTH : FACE_BOX;
+
+const rowWidth = (items: readonly { props: ReactionPickerItemProps }[]) =>
+  items.reduce((sum, item) => sum + widthOf(item) + ITEM_GAP, -ITEM_GAP);
 
 interface ReactionPickerRootProps {
   /** Names the trigger and the popup. The trigger adds the label of the item
@@ -80,6 +93,7 @@ function Root({
   const s = useStyles(sDefinition);
   const [{ value, open, choose, setOpen }] = useControl(reactionPickerControl, props);
   const [items, rest] = sortParts(children, Item);
+  const width = rowWidth(partsOf(children, Item));
   const chosen = partsOf(children, Item).find((item) => item.props.value === value)?.props;
   const state = useMemo<ReactionPickerState>(
     () => ({ value, choose, label, chosen }),
@@ -89,7 +103,7 @@ function Root({
     <Context value={state}>
       <Popover.Root label={label} open={open} onOpenChange={setOpen} presentation={presentation}>
         {rest}
-        <Popover.Popup width={items.length * (ITEM_WIDTH + ITEM_GAP) - ITEM_GAP}>
+        <Popover.Popup width={width}>
           <Context value={state}>
             <FocusRegion style={s.row}>{items}</FocusRegion>
           </Context>
@@ -107,39 +121,53 @@ interface ReactionPickerTriggerProps extends Omit<
   icon: IconName;
 }
 
-/** The round button that opens the items. It wears the chosen item's glyph, in
- *  the accent, and reads the Root's label with that item's. */
+/** The round button that opens the items. It wears the chosen item's glyph or
+ *  face, in the accent, and reads the Root's label with that item's. */
 function Trigger({ icon, ...button }: Readonly<ReactionPickerTriggerProps>) {
   const { label, chosen } = useReactionPicker('Trigger');
   return (
     <Popover.Trigger asChild>
       <IconButton
         {...button}
-        icon={chosen ? (chosen.activeIcon ?? chosen.icon) : icon}
+        icon={chosen?.activeIcon ?? chosen?.icon ?? icon}
         active={chosen !== undefined}
         label={chosen ? `${label}: ${chosen.label}` : label}
-      />
+      >
+        {chosen?.children}
+      </IconButton>
     </Popover.Trigger>
   );
 }
 
-/** One reaction: a round button with its label under it. Pressing it chooses
- *  it in place of another and closes the popup; pressing the one chosen takes
- *  it back. */
-function Item({ value, icon, activeIcon, label }: Readonly<ReactionPickerItemProps>) {
-  const s = useStyles(sDefinition);
+/** One reaction: a round button with its label under it, or a drawn face on
+ *  its own. Pressing it chooses it in place of another and closes the popup;
+ *  pressing the one chosen takes it back. */
+function useItemButton({ value, label }: Pick<ReactionPickerItemProps, 'value' | 'label'>) {
   const picker = useReactionPicker('Item');
   const chosen = picker.value === value;
+  return {
+    active: chosen,
+    pressed: chosen,
+    autoFocus: chosen,
+    label,
+    onPress: () => picker.choose(value),
+  };
+}
+
+function Item({ value, icon, activeIcon, label, children }: Readonly<ReactionPickerItemProps>) {
+  const s = useStyles(sDefinition);
+  const button = useItemButton({ value, label });
+  const chosen = button.active;
+  if (children !== undefined) {
+    return (
+      <IconButton {...button} variant="ghost" diameter={FACE_BOX} focusScale={FACE_GROWS}>
+        {children}
+      </IconButton>
+    );
+  }
   return (
     <Box style={s.item}>
-      <IconButton
-        icon={chosen ? (activeIcon ?? icon) : icon}
-        active={chosen}
-        pressed={chosen}
-        autoFocus={chosen}
-        label={label}
-        onPress={() => picker.choose(value)}
-      />
+      <IconButton {...button} icon={chosen ? (activeIcon ?? icon) : icon} />
       <Text
         variant="meta"
         textAlign="center"

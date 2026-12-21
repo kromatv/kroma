@@ -68,6 +68,8 @@ export type { ProgressRingProps } from './progress-ring';
 export { ProgressRing } from './progress-ring';
 export type { RadioFaceProps, RadioProps, RadioSize } from './radio';
 export { Radio, RadioFace, radioVariants } from './radio';
+export type { ReactionFaceKind, ReactionFaceProps } from './reaction-face';
+export { ReactionFace } from './reaction-face';
 export type { ScrollAreaProps, ScrollOrientation } from './scroll-area';
 export { ScrollArea } from './scroll-area';
 export type {

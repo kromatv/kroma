@@ -2,7 +2,7 @@ import { KromaApiError } from '@kromatv/client';
 import { Watcher } from '@kromatv/client/together';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSession } from './room-session';
-import { joined, pausedAt, playingAt, roomFrame, socket } from './room-session.fixture';
+import { joined, ME, pausedAt, playingAt, roomFrame, socket } from './room-session.fixture';
 import { room, settle } from './together.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
@@ -360,6 +360,26 @@ describe('RoomSession and what is said in the room', () => {
     await session.react('fire');
 
     expect(together.react.mock.calls).toEqual([['room-1', 'fire']]);
+  });
+
+  it('keeps a reaction the viewer sends as theirs at once', () => {
+    const { session } = joined(
+      room({ phase: 'paused', seq: 3, members: [{ ...ME, state: 'watching' }] }),
+    );
+
+    void session.react('fire');
+
+    expect(session.chat.snapshot().entries).toEqual([
+      { kind: 'reaction', id: 1, by: ME, reaction: 'fire', atMs: 0 },
+    ]);
+  });
+
+  it('keeps no reaction for a viewer the room does not hold', () => {
+    const { session } = joined();
+
+    void session.react('fire');
+
+    expect(session.chat.snapshot().entries).toEqual([]);
   });
 
   it('rejects a reaction the server refused', async () => {

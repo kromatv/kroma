@@ -58,21 +58,30 @@ describe('the rows of a room conversation', () => {
     expect(kinds(entries)).toEqual(['time', 'run']);
   });
 
-  it('puts what someone did and what they sent between the runs', () => {
+  it('puts what someone did between the runs', () => {
     const entries: RoomEntry[] = [
       said(1, ANA),
       { kind: 'change', id: 2, by: ANA, move: 'pause', positionMs: 0, atMs: 2 },
-      { kind: 'reaction', id: 3, by: ANA, reaction: 'fire', atMs: 3 },
-      said(4, ANA),
+      said(3, ANA),
     ];
 
-    expect(timelineRows(entries, VIEWER).map(({ id }) => id)).toEqual([
-      't1',
-      'm1',
-      'c2',
-      'r3',
-      'm4',
-    ]);
+    expect(timelineRows(entries, VIEWER).map(({ id }) => id)).toEqual(['t1', 'm1', 'c2', 'm3']);
+  });
+
+  it('gives a reaction no row and keeps the run around it whole', () => {
+    const entries: RoomEntry[] = [
+      said(1, ANA),
+      { kind: 'reaction', id: 2, by: ANA, reaction: 'fire', atMs: 2 },
+      said(3, ANA),
+    ];
+
+    expect(timelineRows(entries, VIEWER).map(({ id }) => id)).toEqual(['t1', 'm1']);
+  });
+
+  it('has no rows when only reactions came', () => {
+    const entries: RoomEntry[] = [{ kind: 'reaction', id: 1, by: ANA, reaction: 'fire', atMs: 0 }];
+
+    expect(timelineRows(entries, VIEWER)).toEqual([]);
   });
 
   it('has no rows before anything is said', () => {

@@ -1,22 +1,31 @@
 import { View, type ViewStyle } from 'react-native';
 import type { GlideViewProps } from './glide-view.component';
 
+function transformOf({ x, y, scale }: Pick<GlideViewProps, 'x' | 'y' | 'scale'>) {
+  if (x === undefined && y === undefined && scale === undefined) {
+    return undefined;
+  }
+  const moved = [{ translateX: x ?? 0 }, { translateY: y ?? 0 }];
+  return scale === undefined ? moved : [...moved, { scale }];
+}
+
 /** Native driver on native, a compositor CSS transition on the browser targets. */
 export function GlideView({
   x,
   y,
   opacity,
+  scale,
   ms,
   easing,
   still = false,
   style,
   children,
 }: Readonly<GlideViewProps>) {
-  const moves = x !== undefined || y !== undefined;
+  const transform = transformOf({ x, y, scale });
   const motion = {
     opacity,
-    transform: moves ? [{ translateX: x ?? 0 }, { translateY: y ?? 0 }] : undefined,
-    transitionProperty: moves ? 'transform, opacity' : 'opacity',
+    transform,
+    transitionProperty: transform ? 'transform, opacity' : 'opacity',
     transitionDuration: still ? '0ms' : `${ms}ms`,
     transitionTimingFunction: easing.css,
   } as ViewStyle;
