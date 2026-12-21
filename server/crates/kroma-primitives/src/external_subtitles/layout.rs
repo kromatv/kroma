@@ -1,4 +1,5 @@
-use std::path::{Component, Path};
+use std::ffi::OsStr;
+use std::path::Path;
 
 pub const SUBTITLE_FOLDERS: &[&str] = &["subs", "subtitles", "sub", "subtitle"];
 
@@ -23,17 +24,11 @@ pub(super) fn describing_tail(video: &Path, file: &Path, holds: Release) -> Opti
 }
 
 fn folded(under: &Path) -> Option<Vec<&str>> {
-    let parts: Vec<&str> = under
-        .components()
-        .filter_map(|part| match part {
-            Component::Normal(name) => name.to_str(),
-            _ => None,
-        })
-        .collect();
-    let first = parts.first()?.to_lowercase();
+    let parts: Vec<&str> = under.iter().filter_map(OsStr::to_str).collect();
+    let (first, rest) = parts.split_first()?;
     SUBTITLE_FOLDERS
-        .contains(&first.as_str())
-        .then(|| parts[1..].to_vec())
+        .contains(&first.to_lowercase().as_str())
+        .then(|| rest.to_vec())
 }
 
 // A space is not a separator here: every convention that writes a track's

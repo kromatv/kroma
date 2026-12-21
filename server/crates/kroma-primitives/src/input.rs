@@ -57,6 +57,33 @@ mod tests {
     }
 
     #[test]
+    fn a_file_input_whitelists_only_files_ahead_of_the_input_flag() {
+        let args = file("/media/film.mkv");
+
+        assert_eq!(
+            args,
+            ["-protocol_whitelist", "file", "-i", "/media/film.mkv"]
+        );
+    }
+
+    #[test]
+    fn a_generated_input_whitelists_only_files_ahead_of_the_graph() {
+        let args = generated("testsrc=size=64x48");
+
+        assert_eq!(
+            args,
+            [
+                "-protocol_whitelist",
+                "file",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc=size=64x48"
+            ]
+        );
+    }
+
+    #[test]
     fn no_format_reads_the_input_as_file_does() {
         assert_eq!(file_as(None, "/s/a.srt"), file("/s/a.srt"));
     }
