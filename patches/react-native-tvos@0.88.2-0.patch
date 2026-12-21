@@ -11,10 +11,10 @@ index 8023963e8977ef3b9c9549e28bb9467e4a02ce25..b69472cad9803d3a2cd6286c20b3bffb
  
    [self.view addGestureRecognizer:longPressRecognizer];
 diff --git a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
-index 7ea46f8d56780c682a9a5dc65ce98084decdf2aa..454fdbe6749b9edc54751ff1cde1cd84604d69ff 100644
+index 57b492f9389091c702a7a5dd7785a206fedb8716..9b3eca5c37d059d95c1b31b46970a6a2434cfb42 100644
 --- a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
 +++ b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
-@@ -197,6 +197,9 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
+@@ -203,6 +203,9 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
                     completion:(void (^)(void))completion
  {
    UIViewController *controller = [self reactViewController];
@@ -25,10 +25,10 @@ index 7ea46f8d56780c682a9a5dc65ce98084decdf2aa..454fdbe6749b9edc54751ff1cde1cd84
  }
  
 diff --git a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm
-index 941db3b3ea0ab96461a44dc578e7354714573323..fa92938529b8d886424138571e3ab15f57c46153 100644
+index a9f0447c46087628d9330816f4d66f52a3a3fcec..6bfe648ab93e18ffd73639c6669523444c3607d8 100644
 --- a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm
 +++ b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm
-@@ -166,6 +166,9 @@
+@@ -188,6 +188,9 @@
  - (void)didUpdateFocusInContext:(UIFocusUpdateContext *)context
         withAnimationCoordinator:(UIFocusAnimationCoordinator *)coordinator
  {
@@ -39,10 +39,10 @@ index 941db3b3ea0ab96461a44dc578e7354714573323..fa92938529b8d886424138571e3ab15f
      [super didUpdateFocusInContext:context withAnimationCoordinator:coordinator];
      return;
 diff --git a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
-index b3ebe19466bdb24827e201f5e1661d39e1d2ec5f..0f2f6fbab5629070fc9eab39229a459dbaa3b125 100644
+index 3f544e740202624976e8ba13d4005a877c68241f..cb0c5504569cb09aaf3ffd4f19d2558457ad0c08 100644
 --- a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
 +++ b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
-@@ -1324,7 +1324,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
+@@ -1327,7 +1327,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
          return;
      }
      if (!_props->isTVSelectable && !hasItemSnapAlignment) {

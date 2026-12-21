@@ -31,8 +31,8 @@
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
-    "expo": "~58.0.16",
-    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "expo": "~58.1.4",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {

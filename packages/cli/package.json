@@ -39,8 +39,8 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "@babel/core": "^7.29.7",
-    "@babel/plugin-transform-block-scoping": "^7.29.7",
+    "@babel/core": "^7.29.20",
+    "@babel/plugin-transform-block-scoping": "^7.29.20",
     "@clack/prompts": "1.8.1",
     "@kromatv/i18n": "workspace:*",
     "@kromatv/i18n-tools": "workspace:*",

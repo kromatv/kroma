@@ -13,7 +13,7 @@ The gap on Android is DTS, TrueHD, and E-AC3 on sets without the licence. Video 
 not the problem: H.264, HEVC, VP9 and AV1 are hardware on any modern Android TV SoC,
 and software-decoding video is not something a Chromecast-class device can do anyway.
 
-This package is one of two halves. The other is `patches/expo-video@58.0.12.patch`,
+This package is one of two halves. The other is `patches/expo-video@58.0.14.patch`,
 which sets `EXTENSION_RENDERER_MODE_ON`. `DefaultRenderersFactory` finds these
 decoders by reflection, but only when the mode is not `OFF`, and `OFF` is the
 default. Ship one without the other and nothing changes.
@@ -24,7 +24,7 @@ picks up what is left.
 
 ## The patch has two halves
 
-`patches/expo-video@58.0.12.patch` touches two files, and it is easy to see only one
+`patches/expo-video@58.0.14.patch` touches two files, and it is easy to see only one
 of them. The renderer mode in `VideoPlayer.kt` is the visible half. The other deletes
 `android.publication` from expo-video's `expo-module.config.json`, and without it the
 first half does nothing at all.
@@ -32,7 +32,7 @@ first half does nothing at all.
 Expo SDK 58 ships prebuilt Android binaries for its own modules. expo-video carries
 
 ```
-local-maven-repo/host/exp/exponent/expo.modules.video/58.0.12/expo.modules.video-58.0.12.aar
+local-maven-repo/host/exp/exponent/expo.modules.video/58.0.14/expo.modules.video-58.0.14.aar
 ```
 
 and expo-autolinking prefers that publication over compiling `android/src`. The Gradle

@@ -64,7 +64,7 @@ inferred, the reason given. Nothing here was measured on a television.
   ([AVPlay API](https://developer.samsung.com/smarttv/develop/api-references/samsung-product-api-references/avplay-api.html)). D.
   No rate between 1 and 2 exists, so the engine has no `setRate`.
 
-### expo-video 58.0.12
+### expo-video 58.0.14
 
 - `playbackRate` is 0 to 16, `preservesPitch` defaults to true on Android, iOS
   and tvOS ([docs, SDK 58](https://docs.expo.dev/versions/latest/sdk/video/)). D.

@@ -19,6 +19,6 @@
     "expo": "*"
   },
   "devDependencies": {
-    "expo": "~58.0.16"
+    "expo": "~58.1.4"
   }
 }
