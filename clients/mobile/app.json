@@ -53,7 +53,7 @@
       "expo-router",
       "./plugins/with-cleartext-traffic",
       "@kesha-antonov/react-native-background-downloader",
-      "./plugins/with-mmkv-pin",
+      "./plugins/with-pod-pins",
       [
         "expo-secure-store",
         {
