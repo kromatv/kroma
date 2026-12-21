@@ -1,6 +1,7 @@
 // KROMA service worker: the half of Web Push that runs when the app is closed.
 import * as z from 'zod/mini';
-import { bytesToBase64Url } from './shared/lib/accounts/base64url';
+import { b64url, openKept } from '@kromatv/seal';
+import { pushKeys } from './shared/lib/device/push-keys';
 import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/push-press';
 
 // lib.webworker types `self` as the generic WorkerGlobalScope, which has no
@@ -39,6 +40,8 @@ const Payload = z.object({
   actions,
 });
 
+const Sealed = z.object({ sealed: z.string() });
+
 const NotificationData = z.pick(Payload, { id: true, link: true, actions: true });
 
 const TAKEN_MS = 1500;
@@ -56,17 +59,26 @@ interface KromaNotificationOptions extends NotificationOptions {
   actions?: { action: string; title: string; icon?: string }[];
 }
 
-function payloadOf(event: PushEvent) {
+async function unsealed(message: unknown): Promise<unknown> {
+  const { success, data } = Sealed.safeParse(message);
+  if (!success) {
+    return message;
+  }
+  return JSON.parse(String(await openKept(await pushKeys.read(), data.sealed)));
+}
+
+async function payloadOf(event: PushEvent) {
   try {
-    return Payload.safeParse(event.data?.json()).data ?? EMPTY;
+    return Payload.safeParse(await unsealed(event.data?.json())).data ?? EMPTY;
   } catch {
-    // Browsers may strip the body under storage pressure; still show something.
+    // Browsers may strip the body under storage pressure, and a sealed one may
+    // name a key this browser no longer has; still show something.
     return EMPTY;
   }
 }
 
-self.addEventListener('push', (event) => {
-  const data = payloadOf(event);
+async function show(event: PushEvent): Promise<void> {
+  const data = await payloadOf(event);
   const options: KromaNotificationOptions = {
     body: data.body ?? '',
     icon: '/apple-touch-icon.png',
@@ -79,8 +91,10 @@ self.addEventListener('push', (event) => {
     // Chrome shows at most two; the server orders them most-useful-first.
     actions: data.actions.slice(0, 2).map((a) => ({ action: a.id, title: a.label })),
   };
-  event.waitUntil(self.registration.showNotification(data.title ?? 'KROMA', options));
-});
+  await self.registration.showNotification(data.title ?? 'KROMA', options);
+}
+
+self.addEventListener('push', (event) => event.waitUntil(show(event)));
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
@@ -160,8 +174,8 @@ self.addEventListener('pushsubscriptionchange', (event) => {
         body: JSON.stringify({
           transport: 'webpush',
           endpoint: subscription.endpoint,
-          p256dh: bytesToBase64Url(p256dh),
-          auth: bytesToBase64Url(auth),
+          p256dh: b64url(p256dh),
+          auth: b64url(auth),
         }),
       });
     })(),

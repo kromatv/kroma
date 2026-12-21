@@ -17,6 +17,7 @@ export interface Harness {
   navigated: string[];
   clients: Array<Record<string, unknown>>;
   setFetch: (impl: (url: string, init?: RequestInit) => Promise<unknown>) => void;
+  keepPushKeys: (text: string) => void;
 }
 
 // Bundled from source with the same options the build ships, rather than read
@@ -80,9 +81,15 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
     return fetchImpl(url, init);
   };
 
+  let pushKeys: string | undefined;
+  const cache = {
+    match: async () => (pushKeys === undefined ? undefined : new Response(pushKeys)),
+  };
+
   // eslint-disable-next-line no-new-func
-  new Function('self', 'fetch', 'btoa', 'URL', 'Uint8Array', SOURCE)(
+  new Function('self', 'caches', 'fetch', 'btoa', 'URL', 'Uint8Array', SOURCE)(
     self,
+    { open: async () => cache },
     fetchSpy,
     (s: string) => Buffer.from(s, 'binary').toString('base64'),
     URL,
@@ -100,6 +107,9 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
     },
     setFetch: (impl) => {
       fetchImpl = impl;
+    },
+    keepPushKeys: (text) => {
+      pushKeys = text;
     },
     fire: async (type, event) => {
       const fn = listeners.get(type);

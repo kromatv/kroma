@@ -15,7 +15,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./offer": "./src/offer.ts",
-    "./test": "./src/seal-json.fixture.ts"
+    "./test": "./src/seal-json.fixture.ts",
+    "./vectors.json": "./vectors.json"
   },
   "scripts": {
     "typecheck": "bun check"

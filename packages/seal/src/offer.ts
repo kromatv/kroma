@@ -28,9 +28,8 @@ function keyFrom(secret: Uint8Array, channel: SealChannel): SealKey {
   return { id: b64url(okm.slice(KEY_BYTES)), key: b64url(okm.slice(0, KEY_BYTES)) };
 }
 
-/** Opens an agreement from 32 random bytes, which the caller supplies because
- * React Native has no random source of its own. They are the private key: use
- * them once and keep them nowhere. */
+/** Opens an agreement from 32 random bytes. They are the private key: use them
+ * once and keep them nowhere. */
 export function offerSeal(seed: Uint8Array, channel: SealChannel): SealOffer {
   const { publicKey, secretKey } = xwing.keygen(seed);
   return {

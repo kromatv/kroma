@@ -431,6 +431,7 @@
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
+        "@kromatv/seal": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@tabler/icons-react": "^3.49.0",
         "@tanstack/react-query": "^5.108.7",

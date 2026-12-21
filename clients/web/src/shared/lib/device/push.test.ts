@@ -4,13 +4,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const pushKey = vi.fn();
 const subscribePush = vi.fn();
 const unsubscribePush = vi.fn();
+const sealEndpoint = vi.fn();
 
-const { disablePush: disable, enablePush: enable } = await import('@kromatv/client/notifications');
+const {
+  disablePush: disable,
+  enablePush: enable,
+  sealPush,
+} = await import('@kromatv/client/notifications');
 const { pushBlocker, webPush } = await import('./push');
-const { bytesToBase64Url } = await import('../accounts/base64url');
+const { pushKeys } = await import('./push-keys');
+const { b64url, fromB64url, openKept } = await import('@kromatv/seal');
+const { default: vectors } = await import('@kromatv/seal/vectors.json');
 const { createWebTestClient } = await import('../providers/web-runtime.fixture');
 const pushClient = createWebTestClient({
-  notifications: { push: { key: pushKey, subscribe: subscribePush, unsubscribe: unsubscribePush } },
+  notifications: {
+    push: {
+      key: pushKey,
+      subscribe: subscribePush,
+      unsubscribe: unsubscribePush,
+      seal: sealEndpoint,
+    },
+  },
 });
 
 const enablePush = () => enable(webPush, pushClient);
@@ -77,6 +91,7 @@ function registration(existing: unknown = null) {
   const subscribe = vi.fn();
   return {
     reg: {
+      update: vi.fn(),
       pushManager: {
         getSubscription: vi.fn().mockResolvedValue(existing),
         subscribe,
@@ -86,9 +101,25 @@ function registration(existing: unknown = null) {
   };
 }
 
+function cacheStorage() {
+  const records = new Map<string, string>();
+  const cache = {
+    match: async (path: string) => {
+      const text = records.get(path);
+      return text === undefined ? undefined : new Response(text);
+    },
+    put: async (path: string, response: Response) => {
+      records.set(path, await response.text());
+    },
+  };
+  return { open: async () => cache };
+}
+
 beforeEach(() => {
   pushKey.mockReset().mockResolvedValue({ publicKey: '-_8' });
   subscribePush.mockReset().mockResolvedValue({});
+  sealEndpoint.mockReset().mockResolvedValue({ sealAnswer: vectors.ciphertext });
+  vi.stubGlobal('caches', cacheStorage());
   unsubscribePush.mockReset().mockResolvedValue(undefined);
 });
 
@@ -216,9 +247,10 @@ describe('turning push on', () => {
     expect(subscribePush).toHaveBeenCalledWith({
       transport: 'webpush',
       endpoint: 'https://push.test/abc',
-      p256dh: bytesToBase64Url(new Uint8Array([2, 3, 4])),
-      auth: bytesToBase64Url(new Uint8Array([1, 3, 4])),
+      p256dh: b64url(new Uint8Array([2, 3, 4])),
+      auth: b64url(new Uint8Array([1, 3, 4])),
       device: 'Chrome · macOS',
+      sealOffer: expect.any(String),
     });
   });
 
@@ -229,6 +261,43 @@ describe('turning push on', () => {
 
     await expect(enablePush()).rejects.toThrow('unsupported');
     expect(subscribePush).not.toHaveBeenCalled();
+  });
+});
+
+describe('sealing what this browser is pushed', () => {
+  it('keeps the key it agreed on where the service worker opens pushes from', async () => {
+    const { reg } = registration(subscription());
+    browser({ registration: reg });
+    vi.spyOn(crypto, 'getRandomValues').mockReturnValueOnce(fromB64url(vectors.seed));
+
+    await sealPush(webPush, pushClient);
+
+    expect(sealEndpoint).toHaveBeenCalledExactlyOnceWith({
+      endpoint: 'https://push.test/abc',
+      sealOffer: vectors.publicKey,
+    });
+    expect(await openKept(await pushKeys.read(), vectors.sealed)).toContain(vectors.json);
+  });
+
+  it('agrees once, not at every visit', async () => {
+    const { reg } = registration(subscription());
+    browser({ registration: reg });
+
+    await sealPush(webPush, pushClient);
+    await sealPush(webPush, pushClient);
+
+    expect(sealEndpoint).toHaveBeenCalledTimes(1);
+  });
+
+  it('agrees on nothing until the worker is known to be the current one', async () => {
+    const { reg } = registration(subscription());
+    reg.update.mockRejectedValue(new Error('offline'));
+    browser({ registration: reg });
+
+    await expect(sealPush(webPush, pushClient)).rejects.toThrow('offline');
+
+    expect(sealEndpoint).not.toHaveBeenCalled();
+    expect(await pushKeys.read()).toBeNull();
   });
 });
 

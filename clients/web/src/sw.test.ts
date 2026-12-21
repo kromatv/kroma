@@ -1,9 +1,13 @@
 // The worker's payload contract is shared with `services/notify/push.rs::payload_of`.
+import { sealJson } from '@kromatv/seal/test';
 import { describe, expect, it } from 'vitest';
 import { fetchAt, load, payload, pushEvent, shownAt } from '#web/sw.fixture';
 
 const bodyText = (body: BodyInit | null | undefined): string =>
   typeof body === 'string' ? body : 'null';
+
+const KEY = { id: 'V3VvUBxM5kA', key: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8' };
+const kept = (id: string) => ({ ...KEY, id, server: '', endpoint: 'https://push.test/abc' });
 
 describe('push', () => {
   it('shows the notification the server described', async () => {
@@ -40,6 +44,26 @@ describe('push', () => {
     expect(shownAt(sw, 0).title).toBe('KROMA');
     expect(shownAt(sw, 1).title).toBe('KROMA');
     expect(shownAt(sw, 0).options.body).toBe('');
+  });
+
+  it('opens a sealed notification with the key it names', async () => {
+    const sw = load();
+    sw.keepPushKeys(JSON.stringify([kept('b3RoZXI'), kept(KEY.id)]));
+
+    await sw.fire('push', pushEvent({ sealed: await sealJson(KEY, JSON.stringify(payload())) }));
+
+    const { title, options } = shownAt(sw);
+    expect(title).toBe('Ready to watch');
+    expect(options.body).toBe('Dune is now in your library.');
+    expect(options.data).toMatchObject({ link: '/movies/ab12' });
+  });
+
+  it('still shows something when it holds no key for a sealed one', async () => {
+    const sw = load();
+
+    await sw.fire('push', pushEvent({ sealed: await sealJson(KEY, JSON.stringify(payload())) }));
+
+    expect(shownAt(sw).title).toBe('KROMA');
   });
 
   it('shows at most two action buttons', async () => {

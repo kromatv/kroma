@@ -4,7 +4,7 @@
 
 import type { WebAuthnCredential, WebAuthnOptions } from '@kromatv/client/accounts';
 import { z } from 'zod';
-import { base64UrlToBytes, bytesToBase64Url } from '#web/shared/lib/accounts/base64url';
+import { b64url, fromB64url } from '@kromatv/seal';
 
 export function passkeysSupported(): boolean {
   return (
@@ -15,7 +15,7 @@ export function passkeysSupported(): boolean {
   );
 }
 
-const Base64UrlBytes = z.string().transform(base64UrlToBytes);
+const Base64UrlBytes = z.string().transform(fromB64url);
 
 const CredentialDescriptors = z.array(z.looseObject({ id: Base64UrlBytes })).optional();
 
@@ -43,11 +43,11 @@ export async function createPasskey(options: WebAuthnOptions): Promise<WebAuthnC
   const res = cred.response as AuthenticatorAttestationResponse;
   return {
     id: cred.id,
-    rawId: bytesToBase64Url(cred.rawId),
+    rawId: b64url(cred.rawId),
     type: cred.type,
     response: {
-      attestationObject: bytesToBase64Url(res.attestationObject),
-      clientDataJSON: bytesToBase64Url(res.clientDataJSON),
+      attestationObject: b64url(res.attestationObject),
+      clientDataJSON: b64url(res.clientDataJSON),
       transports: res.getTransports?.() ?? [],
     },
     clientExtensionResults: cred.getClientExtensionResults(),
@@ -64,13 +64,13 @@ export async function getPasskey(options: WebAuthnOptions): Promise<WebAuthnCred
   const res = cred.response as AuthenticatorAssertionResponse;
   return {
     id: cred.id,
-    rawId: bytesToBase64Url(cred.rawId),
+    rawId: b64url(cred.rawId),
     type: cred.type,
     response: {
-      authenticatorData: bytesToBase64Url(res.authenticatorData),
-      clientDataJSON: bytesToBase64Url(res.clientDataJSON),
-      signature: bytesToBase64Url(res.signature),
-      userHandle: res.userHandle ? bytesToBase64Url(res.userHandle) : null,
+      authenticatorData: b64url(res.authenticatorData),
+      clientDataJSON: b64url(res.clientDataJSON),
+      signature: b64url(res.signature),
+      userHandle: res.userHandle ? b64url(res.userHandle) : null,
     },
     clientExtensionResults: cred.getClientExtensionResults(),
   };

@@ -1,5 +1,4 @@
-import * as z from 'zod/mini';
-import type { SealKey } from './envelope';
+import { keptKeys } from './kept-keys';
 import type { SealChannel } from './offer';
 
 /** What a key was agreed for: one registration on one server. */
@@ -12,47 +11,25 @@ export interface SealedRegistration {
  * runs while the app is closed, reads as well. */
 export interface SealVault {
   channel: SealChannel;
-  /** 32 bytes from the platform's secure random source. */
-  seed(): Uint8Array | Promise<Uint8Array>;
   read(): Promise<string | null>;
   write(text: string): Promise<void>;
 }
 
-const KeptKey = z.object({
-  id: z.string(),
-  key: z.string(),
-  server: z.string(),
-  endpoint: z.string(),
-});
-const KeptKeys = z.catch(z.array(KeptKey), []);
+const SEED_BYTES = 32;
 
 // A push sealed with the key before this one may still be on its way, and a
 // phone can be registered on several servers.
 const KEPT = 8;
 
-function keptKeys(text: string | null): z.infer<typeof KeptKeys> {
-  if (text === null) {
-    return [];
-  }
-  try {
-    return KeptKeys.parse(JSON.parse(text));
-  } catch {
-    return [];
-  }
-}
-
-/** The key called `id` in what a {@link SealVault} holds. */
-export function keptKey(text: string | null, id: string): SealKey | undefined {
-  return keptKeys(text).find((key) => key.id === id);
-}
-
 /** A client's side of sealing: making offers, and keeping the keys they lead
- * to in `vault`. */
+ * to in `vault`. It draws on `crypto.getRandomValues`, which React Native has to
+ * be given. */
 export function createSealing(vault: SealVault) {
   return {
     async offer() {
+      const seed = crypto.getRandomValues(new Uint8Array(SEED_BYTES));
       const { offerSeal } = await import('./offer');
-      const half = offerSeal(await vault.seed(), vault.channel);
+      const half = offerSeal(seed, vault.channel);
       return {
         sealOffer: half.publicKey,
         async accept(sealAnswer: string, { server, endpoint }: SealedRegistration) {
