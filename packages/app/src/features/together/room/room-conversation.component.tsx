@@ -16,18 +16,18 @@ interface RoomConversationProps {
   viewer: UserId | null;
 }
 
-/** What happened in the room of `session` while the person watched, newest at
- *  the foot and followed as it grows: messages in runs, the room's changes and
- *  the reactions. Before anything, the faces of who is here and a nudge. */
+/** What was said in the room of `session` while the person watched, newest at
+ *  the foot and followed as it grows: messages in runs and the room's changes.
+ *  Before anything, the faces of who is here and a nudge. */
 export function RoomConversation({ session, members, viewer }: Readonly<RoomConversationProps>) {
   const t = useT();
-  const { entries } = useRoomChat(session);
-  if (entries.length === 0) {
+  const rows = timelineRows(useRoomChat(session).entries, viewer);
+  if (rows.length === 0) {
     return <Quiet members={members} />;
   }
   return (
     <MessageScroller.Root autoScroll label={t('together.messages')}>
-      {timelineRows(entries, viewer).map((row) => (
+      {rows.map((row) => (
         <MessageScroller.Item key={row.id} id={row.id}>
           <RoomTimelineRow row={row} />
         </MessageScroller.Item>

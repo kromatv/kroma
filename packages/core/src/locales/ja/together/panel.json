@@ -1,5 +1,5 @@
 {
-  "together.panel.emptyHint": "メッセージやリアクション、同時視聴での出来事がここに表示されます。",
+  "together.panel.emptyHint": "メッセージや同時視聴での出来事がここに表示されます。",
   "together.panel.messagesOff": "このプロフィールではメッセージはオフです",
   "together.panel.noHost": "全員が再生、一時停止、スキップできます。ホストはいません。",
   "together.panel.notice": "{name}さんからのメッセージ。同時視聴を開く",

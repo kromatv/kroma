@@ -162,7 +162,7 @@ describe('the conversation in the room panel', () => {
     expect(screen.getByText('Ana jumped to 1:01')).toBeTruthy();
   });
 
-  it('shows the reaction someone sent, with their name', () => {
+  it('leaves a reaction out of the conversation, which shows over the picture', () => {
     const { open, send } = staged();
     open();
 
@@ -170,7 +170,7 @@ describe('the conversation in the room panel', () => {
       send({ type: 'together.reaction', roomId: 'room-1', by: ANA, reaction: 'fire' });
     });
 
-    expect(screen.getByLabelText('Ana reacted: Fire')).toBeTruthy();
+    expect(screen.queryByLabelText('Ana reacted: Fire')).toBeNull();
   });
 
   it('keeps what the viewer sent, once the server took it', async () => {

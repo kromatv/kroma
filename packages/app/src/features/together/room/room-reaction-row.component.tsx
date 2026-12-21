@@ -1,13 +1,15 @@
 import { Reaction } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, IconButton, Text } from '@kromatv/ui/kit';
-import { REACTION_GLYPH } from '#app/features/together/room/reaction-glyph';
+import { Box, IconButton, ReactionFace, Text } from '@kromatv/ui/kit';
 import { useRoomReaction } from '#app/features/together/room/use-room-reaction.hook';
 
-const DIAMETER = 36;
+const DIAMETER = 44;
+const FACE = 30;
+const GROWS = 1.3;
 
-/** The six reactions in a row, each sent to the others with one press. */
+/** The six faces in a row, each sent to the others with one press and
+ *  floated over the picture. */
 export function RoomReactionRow({ session }: Readonly<{ session: RoomSession }>) {
   const t = useT();
   const react = useRoomReaction(session);
@@ -17,11 +19,14 @@ export function RoomReactionRow({ session }: Readonly<{ session: RoomSession }>)
         {Reaction.options.map((reaction) => (
           <IconButton
             key={reaction}
-            icon={REACTION_GLYPH[reaction]}
+            variant="ghost"
             diameter={DIAMETER}
+            focusScale={GROWS}
             label={t(`together.reactionName.${reaction}`)}
             onPress={() => react.send(reaction)}
-          />
+          >
+            <ReactionFace kind={reaction} size={FACE} />
+          </IconButton>
         ))}
       </Box>
       {react.failed ? (

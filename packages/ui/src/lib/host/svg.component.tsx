@@ -12,10 +12,13 @@ export {
   Ellipse,
   G,
   Line,
+  LinearGradient,
   Mask,
   Path,
   Polygon,
   Polyline,
+  RadialGradient,
   Rect,
+  Stop,
   SvgXml,
 } from 'react-native-svg';

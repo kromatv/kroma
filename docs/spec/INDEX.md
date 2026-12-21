@@ -3,7 +3,7 @@
 
 # Requirement index
 
-992 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+994 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -926,7 +926,7 @@
 - **PLAY-127** (AGREED) - Someone who may no longer see the title being watched, or may not see <sub>[together.md](playback/together.md)</sub>
 - **PLAY-128** (AGREED) - An invited person whose app is too old to watch together is told to <sub>[together.md](playback/together.md)</sub>
 - **PLAY-129** (AGREED) - A person can send a reaction. There are six: heart, laugh, wow, sad, <sub>[together.md](playback/together.md)</sub>
-- **PLAY-130** (AGREED) - A reaction floats over the picture for the others for two seconds, with <sub>[together.md](playback/together.md)</sub>
+- **PLAY-130** (AGREED) - A reaction pops up over the picture, floats up with the sender's name <sub>[together.md](playback/together.md)</sub>
 - **PLAY-131** (AGREED) - On a phone or a computer, people can write short messages to everyone <sub>[together.md](playback/together.md)</sub>
 - **PLAY-132** (AGREED) - A message from someone else shows as a banner. Until the person opens <sub>[together.md](playback/together.md)</sub>
 - **PLAY-133** (AGREED) - Messages last only as long as people are watching together and are gone <sub>[together.md](playback/together.md)</sub>
@@ -956,6 +956,8 @@
 - **PLAY-159** (AGREED) - A voice or a face that drops comes back on its own once the network <sub>[together.md](playback/together.md)</sub>
 - **PLAY-160** (AGREED) - Nobody can turn off someone else's microphone or camera. <sub>[together.md](playback/together.md)</sub>
 - **PLAY-161** (AGREED) - Leaving, closing the player, or being shown as gone (PLAY-121) turns <sub>[together.md](playback/together.md)</sub>
+- **PLAY-162** (AGREED) - The person who sends a reaction sees it float at once, with no name <sub>[together.md](playback/together.md)</sub>
+- **PLAY-163** (AGREED) - Reactions show only over the picture. The conversation keeps messages <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

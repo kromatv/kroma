@@ -28,6 +28,13 @@ export const Ellipse: El<SVGEllipseElement> = (props) => <ellipse {...props} />;
 export const G: El<SVGGElement> = (props) => <g {...props} />;
 export const Defs: El<SVGDefsElement> = (props) => <defs {...props} />;
 export const Mask: El<SVGMaskElement> = (props) => <mask {...props} />;
+export const LinearGradient: El<SVGLinearGradientElement> = (props) => (
+  <linearGradient {...props} />
+);
+export const RadialGradient: El<SVGRadialGradientElement> = (props) => (
+  <radialGradient {...props} />
+);
+export const Stop: El<SVGStopElement> = (props) => <stop {...props} />;
 
 /** Render a raw SVG document string.
  *

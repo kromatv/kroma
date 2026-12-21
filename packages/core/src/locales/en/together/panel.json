@@ -1,5 +1,5 @@
 {
-  "together.panel.emptyHint": "Messages, reactions and what happens in the session show up here.",
+  "together.panel.emptyHint": "Messages and what happens in the session show up here.",
   "together.panel.messagesOff": "Messages are off on this profile",
   "together.panel.noHost": "Everyone can play, pause and skip. There is no host.",
   "together.panel.notice": "Message from {name}. Open the session",

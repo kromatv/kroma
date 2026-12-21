@@ -1,4 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
+import { ReactionFace, type ReactionFaceKind } from '#ui/components/atoms/reaction-face';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { ReactionPicker } from './reaction-picker.component';
 
@@ -41,6 +42,28 @@ export function Opened() {
       <ReactionPicker.Item value="not-for-me" icon="thumb-down" label="Not for me" />
       <ReactionPicker.Item value="like" icon="thumb-up" label="Like" />
       <ReactionPicker.Item value="love" icon="heart" activeIcon="heart-filled" label="Love" />
+    </ReactionPicker.Root>
+  );
+}
+
+const FACES: readonly [ReactionFaceKind, string][] = [
+  ['heart', 'Love'],
+  ['laugh', 'Haha'],
+  ['wow', 'Wow'],
+  ['sad', 'Sad'],
+  ['fire', 'Fire'],
+  ['star', 'Star'],
+];
+
+export function Faces() {
+  return (
+    <ReactionPicker.Root label="React" value={null} defaultOpen presentation="panel">
+      <ReactionPicker.Trigger icon="mood-smile" />
+      {FACES.map(([kind, label]) => (
+        <ReactionPicker.Item key={kind} value={kind} label={label}>
+          <ReactionFace kind={kind} />
+        </ReactionPicker.Item>
+      ))}
     </ReactionPicker.Root>
   );
 }

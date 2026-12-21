@@ -89,8 +89,7 @@ export class RoomChat extends Watched<RoomChatState> implements RoomChatFeed {
 
   heard(said: RoomSaid): void {
     if (said.type === 'together.reaction') {
-      const { by, reaction } = said;
-      this.add((id) => ({ kind: 'reaction', id, by, reaction, atMs: Date.now() }));
+      this.reacted(said);
     } else {
       const { by, text, atMs } = said;
       this.add((id) => ({ kind: 'message', id, by, text, atMs }), 1);
@@ -99,6 +98,10 @@ export class RoomChat extends Watched<RoomChatState> implements RoomChatFeed {
 
   keep({ by, text, atMs }: Pick<RoomMessage, 'by' | 'text' | 'atMs'>): void {
     this.add((id) => ({ kind: 'message', id, by, text, atMs }));
+  }
+
+  reacted({ by, reaction }: Pick<RoomReaction, 'by' | 'reaction'>): void {
+    this.add((id) => ({ kind: 'reaction', id, by, reaction, atMs: Date.now() }));
   }
 
   moved(room: Room, change: RoomChange | null): void {

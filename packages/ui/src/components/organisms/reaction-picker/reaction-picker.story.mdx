@@ -1,5 +1,5 @@
 import { defineStory } from '@kromatv/workbench/story';
-import { Chosen, Opened, Rate } from './reaction-picker.fixtures';
+import { Chosen, Faces, Opened, Rate } from './reaction-picker.fixtures';
 
 export const story = defineStory({
   group: 'Actions',
@@ -34,6 +34,12 @@ The popup is a `<Popover>`'s, so it appears where every anchored surface of the 
   The items under the trigger, the held one in the accent.
 
   <Opened />
+</Scene>
+
+<Scene name="Faces">
+  Items that carry a drawn `<ReactionFace>` in place of a glyph: a bar of faces with no label under them, each growing under the pointer and the focus, for reactions sent rather than held.
+
+  <Faces />
 </Scene>
 
 <Do>
