@@ -1,10 +1,12 @@
 {
   "together.away": "暂时离开",
+  "together.cannotWatchNext": "{name} 播放了你无法观看的作品，你已退出一起看。",
   "together.didJoin": "{name} 已加入",
   "together.didLeave": "{name} 已离开",
   "together.didPause": "{name} 已暂停",
   "together.didPlay": "{name} 已继续播放",
   "together.didSeek": "{name} 跳到了 {time}",
+  "together.didWatch": "{name} 已开始播放下一部作品",
   "together.full": "人数已满。",
   "together.invite": "邀请",
   "together.inviteFailed": "无法发送邀请。请重试。",

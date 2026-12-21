@@ -2246,7 +2246,6 @@
     },
     {
       "files": [
-        "clients/mobile/src/player/player-body.component.tsx",
         "clients/web/src/features/accounts/account/account-page.component.tsx",
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",

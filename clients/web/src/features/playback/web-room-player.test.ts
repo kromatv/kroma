@@ -30,6 +30,7 @@ function driven(route: SeekRoute = 'inPlace', first: HTMLVideoElement | null = e
   const transport = {
     video: vi.fn(() => current.video),
     getPosition: vi.fn(() => 42.5),
+    dur: 120,
     play: vi.fn(),
     pause: vi.fn(),
     seekTo: vi.fn((): SeekRoute => route),
@@ -54,6 +55,17 @@ describe('WebRoomPlayer', () => {
     const { player } = driven();
 
     expect(player.positionMs()).toBe(42_500);
+  });
+
+  it('knows where the title ends in milliseconds once the player does', () => {
+    const { player, transport } = driven();
+    const unknown = new WebRoomPlayer();
+
+    player.drive({ ...transport, dur: 0 });
+    const before = player.endMs();
+    player.drive(transport);
+
+    expect([unknown.endMs(), before, player.endMs()]).toEqual([null, null, 120_000]);
   });
 
   it('plays through the transport the controls use', () => {

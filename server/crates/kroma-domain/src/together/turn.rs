@@ -1,8 +1,8 @@
 use std::fmt;
 
 use super::{
-    Change, Frame, Invitation, KeptRoom, MemberReport, Room, RoomCommand, RoomPhase, Settled, Told,
-    Watcher,
+    Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, Room, RoomCommand, RoomPhase,
+    Settled, Told, Watcher,
 };
 
 /// Why a call on a room changes nothing. The API answers each as a room that
@@ -71,6 +71,16 @@ impl<'a> Turn<'a> {
     pub fn command(&mut self, user_id: &str, command: &RoomCommand) -> Result<(), Refused> {
         let by = self.heard(user_id)?;
         self.step(|room, now_ms| room.command(&by, command, now_ms));
+        Ok(())
+    }
+
+    /// Moves the room on to the next title from its start, as a seek does,
+    /// unless it was based on a seq older than the last play, pause, seek,
+    /// hold or watch, or the room already watches that title. The members not
+    /// staying are taken out in the same change, and told of it.
+    pub fn watch(&mut self, user_id: &str, next: &NextTitle<'_>) -> Result<(), Refused> {
+        let by = self.heard(user_id)?;
+        self.step(|room, now_ms| room.watch(&by, next, now_ms));
         Ok(())
     }
 
@@ -183,7 +193,9 @@ impl<'a> Turn<'a> {
         }
         self.room.seq += 1;
         after.seq = self.room.seq;
-        if (after.phase, after.anchor) != (before.phase, before.anchor) {
+        if (&after.item_id, after.phase, after.anchor)
+            != (&before.item_id, before.phase, before.anchor)
+        {
             self.room.phase_seq = self.room.seq;
         }
         add_new(&mut to, self.room.member_ids());

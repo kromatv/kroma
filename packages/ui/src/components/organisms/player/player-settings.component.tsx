@@ -46,6 +46,11 @@ interface PlayerCreditsProps {
   next?: CreditsCardItem | null;
   /** Given one, the chrome also grows a "next" control. */
   onPlay?: () => void;
+  /** Told when the person turns the countdown down, with its button or Back. */
+  onCancel?: () => void;
+  /** Any value that CHANGES while the countdown runs calls it off, as turning
+   *  it down does, without telling `onCancel`. */
+  cancelOn?: unknown;
 }
 
 /** The card that offers the next episode over the closing credits. */

@@ -19,6 +19,7 @@ pub enum ChangeKind {
     Leave,
     Stall,
     CatchUp,
+    Watch,
 }
 
 impl Change {

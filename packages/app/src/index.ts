@@ -61,5 +61,7 @@ export {
   roomTransport,
   useRoomController,
 } from './features/together/room/use-room-controller.hook';
+export type { RoomNext, RoomNextOptions } from './features/together/room/use-room-next.hook';
+export { useRoomNext } from './features/together/room/use-room-next.hook';
 export type { RoomReadiness } from './features/together/room/use-room-session.hook';
 export { useLiveSession, useRoomSession } from './features/together/room/use-room-session.hook';

@@ -8925,7 +8925,7 @@
     "space": "playback",
     "number": 124,
     "status": "AGREED",
-    "text": "At the end of an episode, the next one starts for everyone after 10",
+    "text": "At the end of an episode, the next one starts for everyone, after the",
     "file": "docs/spec/playback/together.md",
     "line": 138
   },
@@ -8935,7 +8935,7 @@
     "space": "playback",
     "number": 125,
     "status": "AGREED",
-    "text": "Anyone can say *Not now* during those 10 seconds. It stops the next",
+    "text": "Anyone can say *Not now* during that countdown. It stops the next",
     "file": "docs/spec/playback/together.md",
     "line": 141
   },

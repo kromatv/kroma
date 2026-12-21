@@ -3,6 +3,8 @@
 //! socket carries them, and the rules a kept room follows. Each shape is the
 //! one `packages/client/src/api/together/schemas.ts` parses.
 
+use std::collections::HashSet;
+
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -167,6 +169,24 @@ pub enum RoomCommand {
         #[serde(deserialize_with = "whole_ms")]
         position_ms: u64,
     },
+}
+
+/// `POST /api/together/rooms/:roomId/watch`: move the room on to `item_id`,
+/// with the room's `seq` as the caller last saw it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomWatch {
+    pub item_id: String,
+    pub seq: u64,
+}
+
+/// A room moving on to another title: the title, the `seq` the call was
+/// based on, and the people who may see the title, the only members who stay.
+#[derive(Debug, Clone, Copy)]
+pub struct NextTitle<'a> {
+    pub item_id: &'a str,
+    pub seq: u64,
+    pub staying: &'a HashSet<String>,
 }
 
 /// A member's beat: its player's state, for the room's `seq` it answers.

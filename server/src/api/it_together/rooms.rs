@@ -18,13 +18,14 @@ fn every_room_route() -> Vec<(&'static str, String)> {
         ("POST", at("/leave")),
         ("POST", at("/decline")),
         ("POST", at("/commands")),
+        ("POST", at("/watch")),
         ("POST", at("/report")),
         ("POST", at("/reactions")),
         ("POST", at("/messages")),
     ]
 }
 
-fn bodies() -> [Value; 9] {
+fn bodies() -> [Value; 10] {
     [
         json!(null),
         json!(null),
@@ -32,6 +33,7 @@ fn bodies() -> [Value; 9] {
         json!(null),
         json!(null),
         json!({ "type": "play", "seq": 1 }),
+        json!({ "itemId": "a1b2c3", "seq": 1 }),
         json!({ "state": "watching", "seq": 1 }),
         json!({ "reaction": "laugh" }),
         json!({ "text": "Encore ?" }),
@@ -61,7 +63,7 @@ async fn a_room_nobody_opened_is_not_found_on_every_route() {
         .into_iter()
         .map(|(status, body)| (status, body["error"].clone()))
         .collect();
-    assert_eq!(errors, vec![(StatusCode::NOT_FOUND, json!("room not found")); 9]);
+    assert_eq!(errors, vec![(StatusCode::NOT_FOUND, json!("room not found")); 10]);
 }
 
 #[tokio::test]

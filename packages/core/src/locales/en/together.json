@@ -1,10 +1,12 @@
 {
   "together.away": "Away",
+  "together.cannotWatchNext": "{name} started a title you can't watch. You've left the session.",
   "together.didJoin": "{name} joined",
   "together.didLeave": "{name} left",
   "together.didPause": "{name} paused",
   "together.didPlay": "{name} resumed",
   "together.didSeek": "{name} jumped to {time}",
+  "together.didWatch": "{name} started the next title",
   "together.full": "The session is full.",
   "together.invite": "Invite",
   "together.inviteFailed": "Couldn't send the invites. Try again.",

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { UserId } from '@kromatv/client/accounts';
+import { ItemId } from '@kromatv/client/media';
+import { RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +17,13 @@ const MAX = { userId: 'u-max', name: 'Max' };
 
 const VIEWER = UserId.parse('u-max');
 
+const SEATED = RoomMember.array().parse([
+  { ...ANA, state: 'watching' },
+  { ...MAX, state: 'watching' },
+]);
+
+const SENT_AWAY = "Ana started a title you can't watch. You've left the session.";
+
 const running: RoomSession[] = [];
 
 function PanelShown() {
@@ -22,7 +31,7 @@ function PanelShown() {
 }
 
 function watching({ kids = false } = {}) {
-  const started = startedSession();
+  const started = startedSession(heldRoom({ members: SEATED }), VIEWER);
   running.push(started.session);
   drawn(
     <RoomPanelProvider session={started.session}>
@@ -33,9 +42,16 @@ function watching({ kids = false } = {}) {
   let seq = started.held.seq;
   const heard = (kind: string, by: object = ANA, positionMs = 30_000) => {
     seq += 1;
-    const room = heldRoom({ seq, anchor: { positionMs, atServerMs: 0 } });
+    const room = heldRoom({ seq, anchor: { positionMs, atServerMs: 0 }, members: SEATED });
     act(() => {
       started.send({ type: 'together.room', room, change: { by, kind } });
+    });
+  };
+  const leftOut = () => {
+    seq += 1;
+    const room = heldRoom({ seq, itemId: ItemId.parse('m2'), phase: 'starting' });
+    act(() => {
+      started.send({ type: 'together.room', room, change: { by: ANA, kind: 'watch' } });
     });
   };
   const wrote = (text: string, by: object = ANA) => {
@@ -43,7 +59,7 @@ function watching({ kids = false } = {}) {
       started.send({ type: 'together.message', roomId: 'room-1', by, text, atMs: 5 });
     });
   };
-  return { heard, wrote };
+  return { heard, wrote, leftOut };
 }
 
 const after = (ms: number) =>
@@ -65,6 +81,7 @@ describe('the banner of a player in a room', () => {
   it.each([
     ['play', 'Ana resumed'],
     ['pause', 'Ana paused'],
+    ['watch', 'Ana started the next title'],
     ['join', 'Ana joined'],
     ['leave', 'Ana left'],
     ['stall', 'Waiting for Ana'],
@@ -131,6 +148,25 @@ describe('the banner of a player in a room', () => {
     after(2000);
 
     expect(screen.getByText('Ben resumed')).toBeTruthy();
+  });
+
+  it('tells the viewer a room went on without them to a title they may not watch', () => {
+    const { leftOut } = watching();
+
+    leftOut();
+
+    expect(screen.getByText(SENT_AWAY)).toBeTruthy();
+  });
+
+  it('gives the viewer twice as long to read why they left', () => {
+    const { leftOut } = watching();
+    leftOut();
+
+    after(5000);
+    const stillShown = screen.queryByText(SENT_AWAY);
+    after(1000);
+
+    expect([stillShown, screen.queryByText(SENT_AWAY)]).toEqual([expect.anything(), null]);
   });
 
   it('draws nothing without a room', () => {

@@ -1,10 +1,12 @@
 {
   "together.away": "Nicht da",
+  "together.cannotWatchNext": "{name} hat einen Titel gestartet, den du nicht ansehen darfst. Du hast die Gruppe verlassen.",
   "together.didJoin": "{name} ist dabei",
   "together.didLeave": "{name} ist gegangen",
   "together.didPause": "{name} hat pausiert",
   "together.didPlay": "{name} hat fortgesetzt",
   "together.didSeek": "{name} ist zu {time} gesprungen",
+  "together.didWatch": "{name} hat den nächsten Titel gestartet",
   "together.full": "Die Gruppe ist voll.",
   "together.invite": "Einladen",
   "together.inviteFailed": "Die Einladungen konnten nicht gesendet werden. Versuche es erneut.",

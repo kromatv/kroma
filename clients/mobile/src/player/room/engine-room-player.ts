@@ -133,6 +133,11 @@ export class EngineRoomPlayer implements TogetherPlayer {
     return true;
   }
 
+  endMs(): number | null {
+    const dur = this.engine?.dur ?? 0;
+    return dur > 0 ? dur * 1000 : null;
+  }
+
   onToggle(listener: (now: RoomToggle) => void): () => void {
     this.toggles.add(listener);
     return () => this.toggles.delete(listener);

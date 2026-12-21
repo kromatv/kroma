@@ -5,7 +5,7 @@ use super::{MemberState, Room, RoomAnchor, RoomId, RoomMember, RoomPhase, Watche
 /// One room as the server keeps it, whole: what every member sees, plus who
 /// was invited, when each member was last heard from and how often they
 /// stalled. A command or a readiness based on a seq older than the last change
-/// to the phase or the anchor is out of date.
+/// to the title, the phase or the anchor is out of date.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeptRoom {

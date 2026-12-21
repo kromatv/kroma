@@ -15,12 +15,12 @@ export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
 export { roomPositionMs } from './room-position';
 export { isRoomFull } from './room-size';
+export type { RoomLeftOut, RoomSessionState } from './room-session';
 export type {
   RoomFrameListener,
   RoomSessionClient,
   RoomSessionOptions,
-  RoomSessionState,
-} from './room-session';
+} from './room-session-options';
 export { RoomSession } from './room-session';
 export type { Schedule } from './timing';
 export type { TogetherPlayer } from './together-player';

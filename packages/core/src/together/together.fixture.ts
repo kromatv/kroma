@@ -22,6 +22,8 @@ export function room(overrides: Partial<Omit<Room, 'id' | 'itemId'>> = {}): Room
   });
 }
 
+export const onAnotherTitle = (held: Room): Room => Room.parse({ ...held, itemId: 'item-2' });
+
 export const playingFromZero = () => room({ anchor: { positionMs: 0, atServerMs: serverNow() } });
 
 export const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -35,13 +37,15 @@ export class FakePlayer implements TogetherPlayer {
   rate = 1;
   seekMs = 0;
   changesRate = true;
+  endsAtMs: number | null = null;
   private baseMs = 0;
   private sinceMs = Date.now();
   private seeking = false;
 
   positionMs(): number {
     const moving = this.playing && !this.seeking;
-    return moving ? this.baseMs + (Date.now() - this.sinceMs) * this.rate : this.baseMs;
+    const atMs = moving ? this.baseMs + (Date.now() - this.sinceMs) * this.rate : this.baseMs;
+    return Math.min(atMs, this.endsAtMs ?? atMs);
   }
 
   play(): void {
@@ -71,6 +75,10 @@ export class FakePlayer implements TogetherPlayer {
 
   canChangeRate(): boolean {
     return this.changesRate;
+  }
+
+  endMs(): number | null {
+    return this.endsAtMs;
   }
 
   skew(byMs: number): void {

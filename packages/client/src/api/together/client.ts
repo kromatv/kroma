@@ -8,6 +8,7 @@ import {
   Room,
   type RoomCommand,
   type RoomStart,
+  type RoomWatch,
   Watcher,
 } from './schemas';
 
@@ -46,6 +47,11 @@ export default function togetherApi(ctx: RequestContext) {
      * when the command was based on an older `seq`. */
     command: (roomId: RoomId, command: RoomCommand) =>
       ctx.post(`${ROOM}/commands`, Room, { ...at(roomId), body: command }),
+
+    /** Resolves with the room after the move, unchanged when the watch was
+     * based on an older `seq` or names the title the room already watches. */
+    watch: (roomId: RoomId, watch: RoomWatch) =>
+      ctx.post(`${ROOM}/watch`, Room, { ...at(roomId), body: watch }),
 
     report: (roomId: RoomId, report: MemberReport) =>
       ctx.post(`${ROOM}/report`, { ...at(roomId), body: report }),

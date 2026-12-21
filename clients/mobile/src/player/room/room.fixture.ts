@@ -32,7 +32,13 @@ export function playerRoom(held: Room = heldRoom()) {
   const api = roomServer(held);
   const wire = roomSocket();
   const player = new EngineRoomPlayer();
-  const session = new RoomSession({ client: api, room: held, player, listen: wire.listen });
+  const session = new RoomSession({
+    client: api,
+    room: held,
+    viewer: null,
+    player,
+    listen: wire.listen,
+  });
   session.start();
   const room: PlayerRoom = { player, session, see: vi.fn() };
   return { room, session, ...api, ...wire };

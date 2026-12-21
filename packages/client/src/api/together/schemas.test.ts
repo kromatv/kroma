@@ -57,6 +57,12 @@ describe('the together frames', () => {
     expect(TogetherEvent.parse(frame)).toMatchObject({ change: { kind: 'pause' } });
   });
 
+  it('name the move to another title', () => {
+    const frame = { type: 'together.room', room: ROOM, change: { by: ANA, kind: 'watch' } };
+
+    expect(TogetherEvent.parse(frame)).toMatchObject({ change: { kind: 'watch' } });
+  });
+
   it('refuse a reaction there is no icon for', () => {
     const frame = { type: 'together.reaction', roomId: 'r-1', by: ANA, reaction: 'clap' };
 

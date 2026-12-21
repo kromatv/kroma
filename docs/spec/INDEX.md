@@ -920,8 +920,8 @@
 - **PLAY-121** (AGREED) - Someone silent for 2 minutes is shown as gone: they leave the list of who <sub>[together.md](playback/together.md)</sub>
 - **PLAY-122** (AGREED) - Leaving, or closing the player, stops only the person who left. The <sub>[together.md](playback/together.md)</sub>
 - **PLAY-123** (AGREED) - Watching together ends when the last person leaves. <sub>[together.md](playback/together.md)</sub>
-- **PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone after 10 <sub>[together.md](playback/together.md)</sub>
-- **PLAY-125** (AGREED) - Anyone can say *Not now* during those 10 seconds. It stops the next <sub>[together.md](playback/together.md)</sub>
+- **PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone, after the <sub>[together.md](playback/together.md)</sub>
+- **PLAY-125** (AGREED) - Anyone can say *Not now* during that countdown. It stops the next <sub>[together.md](playback/together.md)</sub>
 - **PLAY-126** (AGREED) - After the last episode of a show, or the end of a film, nothing starts <sub>[together.md](playback/together.md)</sub>
 - **PLAY-127** (AGREED) - Someone who may no longer see the title being watched, or may not see <sub>[together.md](playback/together.md)</sub>
 - **PLAY-128** (AGREED) - An invited person whose app is too old to watch together is told to <sub>[together.md](playback/together.md)</sub>

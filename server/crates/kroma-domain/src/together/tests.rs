@@ -156,6 +156,38 @@ fn a_start_may_leave_its_position_out() {
 }
 
 #[test]
+fn a_watch_names_the_next_title_and_the_seq_its_sender_saw() {
+    let watch = json!({ "itemId": "d4e5f6", "seq": 5 });
+
+    let read: RoomWatch = serde_json::from_value(watch).unwrap();
+
+    assert_eq!(
+        read,
+        RoomWatch {
+            item_id: "d4e5f6".into(),
+            seq: 5
+        }
+    );
+}
+
+#[test]
+fn a_change_of_title_is_told_as_a_watch() {
+    let change = Change::new(
+        &Watcher {
+            user_id: "u-1".into(),
+            name: "Ana".into(),
+            avatar_url: None,
+            kids: false,
+        },
+        ChangeKind::Watch,
+    );
+
+    let written = serde_json::to_value(change).unwrap();
+
+    assert_eq!(written["kind"], json!("watch"));
+}
+
+#[test]
 fn a_watcher_wearing_kids_says_so_and_one_who_does_not_leaves_kids_out() {
     let people = json!([
         { "userId": "u-4", "name": "Mia", "kids": true },

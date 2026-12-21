@@ -4,6 +4,22 @@ import type { PlayerMarker } from '../media-types';
 const CREDITS_TAIL = 30;
 const AUTO_NEXT = 5;
 
+interface CallOff {
+  on: unknown;
+  running: boolean;
+  callOff: () => void;
+}
+
+function useCalledOff({ on, running, callOff }: CallOff): void {
+  const [seen, setSeen] = useState(on);
+  if (seen !== on) {
+    setSeen(on);
+    if (running) {
+      callOff();
+    }
+  }
+}
+
 export interface CreditsState {
   show: boolean;
   secondsLeft: number;
@@ -16,6 +32,8 @@ export interface CreditsState {
  * the `credits` marker (or the last {@link CREDITS_TAIL}s when unmarked), runs a
  * fixed 5s countdown that advances at 0, and also advances on the real end. The
  * countdown is frozen during a scrub, so seeking near the end never teleports.
+ * `cancelOn` changing while the card shows calls it off, as `cancel` does, and
+ * only `cancel` tells `onCancel`.
  */
 export function usePlayerCredits(opts: {
   markers?: readonly PlayerMarker[];
@@ -25,8 +43,10 @@ export function usePlayerCredits(opts: {
   endedNonce: number;
   hasNext: boolean;
   onAdvance: () => void;
+  onCancel?: () => void;
+  cancelOn?: unknown;
 }): CreditsState {
-  const { markers, dur, cur, seeking, endedNonce, hasNext, onAdvance } = opts;
+  const { markers, dur, cur, seeking, endedNonce, hasNext, onAdvance, onCancel, cancelOn } = opts;
   const [cancelled, setCancelled] = useState(false);
   const advancedRef = useRef(false);
 
@@ -41,6 +61,7 @@ export function usePlayerCredits(opts: {
   const credits = (markers ?? []).find((m) => m.kind === 'credits');
   const creditsAt = credits ? credits.startMs / 1000 : dur - CREDITS_TAIL;
   const show = hasNext && !cancelled && !seeking && creditsAt > 0 && cur >= creditsAt;
+  useCalledOff({ on: cancelOn, running: show, callOff: () => setCancelled(true) });
 
   const [secondsLeft, setSecondsLeft] = useState(AUTO_NEXT);
   const [wasShown, setWasShown] = useState(show);
@@ -69,5 +90,9 @@ export function usePlayerCredits(opts: {
     }
   }, [endedNonce, hasNext, cancelled, advance]);
 
-  return { show, secondsLeft, total: AUTO_NEXT, cancel: () => setCancelled(true) };
+  const cancel = () => {
+    setCancelled(true);
+    onCancel?.();
+  };
+  return { show, secondsLeft, total: AUTO_NEXT, cancel };
 }

@@ -2,10 +2,11 @@ use serde_json::Value;
 use tokio::sync::broadcast::Receiver;
 
 use super::*;
-use crate::domain::NotificationEvent;
+use crate::domain::together::RoomPhase;
+use crate::domain::{LibraryScope, NotificationEvent};
 use crate::infra::events::Envelope;
 use crate::state::SharedState;
-use crate::test_support::test_state;
+use crate::test_support::{seed_movie, test_state};
 
 struct Household {
     state: SharedState,
@@ -153,6 +154,44 @@ fn a_command_is_told_to_every_member() {
     let after = h.rooms().command(&room.id, &h.ana.user_id, &pause).unwrap().unwrap();
 
     assert_eq!(after.phase, crate::domain::together::RoomPhase::Paused);
+    assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.room"), ["Ana", "Léo"]);
+}
+
+#[test]
+fn a_watch_moves_every_member_on_to_the_next_title_from_its_start() {
+    let h = household();
+    seed_movie(&h.state, "m-2");
+    let room = h.joined_by(std::slice::from_ref(&h.leo));
+    let mut seen = h.state.events.subscribe();
+    let watch = RoomWatch {
+        item_id: "m-2".into(),
+        seq: room.seq + 1,
+    };
+
+    let after = h.rooms().watch(&room.id, &h.leo.user_id, &watch).unwrap().unwrap();
+
+    assert_eq!((after.item_id.as_str(), after.phase), ("m-2", RoomPhase::Starting));
+    assert_eq!(after.members.len(), 2);
+    assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.room"), ["Ana", "Léo"]);
+}
+
+#[test]
+fn a_member_who_may_not_see_the_next_title_leaves_the_room_and_is_told() {
+    let h = household();
+    seed_movie(&h.state, "m-2");
+    let elsewhere = LibraryScope::Only(vec!["lib-shows".into()]);
+    kroma_db::set_user_libraries(&h.state.db, &h.leo.user_id, &elsewhere).unwrap();
+    let room = h.joined_by(std::slice::from_ref(&h.leo));
+    let mut seen = h.state.events.subscribe();
+    let watch = RoomWatch {
+        item_id: "m-2".into(),
+        seq: room.seq + 1,
+    };
+
+    let after = h.rooms().watch(&room.id, &h.ana.user_id, &watch).unwrap().unwrap();
+
+    let members: Vec<&str> = after.members.iter().map(|m| m.watcher.name.as_str()).collect();
+    assert_eq!(members, ["Ana"]);
     assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.room"), ["Ana", "Léo"]);
 }
 

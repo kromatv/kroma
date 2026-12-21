@@ -2,10 +2,11 @@ import { loadSession } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router';
 import { Player } from '#web/features/playback/player.component';
 import { playerKey, roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
 import { isAuthed } from '#web/shared/lib/connection/api';
+import { followRoom } from '#web/shared/ui/navigation/room-navigation';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const sDefinition = styles({ black: { position: 'fixed', inset: 0, bg: 'black' } });
@@ -41,6 +42,7 @@ function WatchPage() {
     data: { item, next, following },
   } = useSuspenseQuery(webRuntime.queries.catalogQueries.watch(id));
   const navigate = useNavigate();
+  const router = useRouter();
   return (
     <Player
       key={playerKey(item.id, room)}
@@ -48,8 +50,8 @@ function WatchPage() {
       item={item}
       next={next}
       following={following}
-      onPlayNext={next ? () => navigate({ to: '/watch/$id', params: { id: next.id } }) : undefined}
       onPlayItem={(itemId) => navigate({ to: '/watch/$id', params: { id: itemId } })}
+      onFollowRoom={(moved) => followRoom(router, moved)}
       onGoHome={() => navigate({ to: '/', replace: true })}
       // Back returns to the detail page of what was playing: the series page for an
       // episode, otherwise the movie page (mirrors the catalog cards' deep-link rule).

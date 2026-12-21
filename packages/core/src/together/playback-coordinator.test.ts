@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   coordinated,
   FakePlayer,
+  onAnotherTitle,
   playingFromZero,
   room,
   serverNow,
@@ -120,5 +121,41 @@ describe('PlaybackCoordinator placing the player', () => {
     await settle();
 
     expect(player.playing).toBe(true);
+  });
+});
+
+const minuteIn = () => room({ anchor: { positionMs: 60_000, atServerMs: serverNow() } });
+
+const movedOn = () => onAnotherTitle(room({ phase: 'starting', seq: 2 }));
+
+describe('PlaybackCoordinator and a room that moved on', () => {
+  it('pauses its player where it is when the room moved on to another title', async () => {
+    const { coordinator, player } = coordinated(minuteIn());
+    await settle();
+
+    coordinator.update(movedOn());
+    await settle();
+
+    expect([player.playing, player.seeks]).toEqual([false, [60_000]]);
+  });
+
+  it('reports nothing for the room on the other title', async () => {
+    const { coordinator, reports } = coordinated(minuteIn());
+
+    coordinator.update(movedOn());
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(reports.map(({ seq }) => seq)).not.toContain(2);
+  });
+
+  it('lets go of a command answered with the room on another title', async () => {
+    const { coordinator, player, reports, answer } = coordinated(minuteIn());
+    await settle();
+
+    coordinator.pause();
+    answer(movedOn());
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect([player.seeks, reports.map(({ seq }) => seq)]).toEqual([[60_000], [1, 1]]);
   });
 });

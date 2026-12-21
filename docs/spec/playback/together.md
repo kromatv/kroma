@@ -1,7 +1,7 @@
 # Watching together
 
-Status: **AGREED**. Nothing here is built yet. The design and the reasons for it are in
-[RFC 1289](../../rfcs/1289-watch-together.md).
+Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none. The
+design and the reasons for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to
@@ -135,10 +135,10 @@ others keep watching and are told who left.
 
 **PLAY-123** (AGREED) - Watching together ends when the last person leaves.
 
-**PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone after 10
-seconds.
+**PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone, after the
+same countdown a person watching alone sees.
 
-**PLAY-125** (AGREED) - Anyone can say *Not now* during those 10 seconds. It stops the next
+**PLAY-125** (AGREED) - Anyone can say *Not now* during that countdown. It stops the next
 episode for everyone, who stay together on the episode that ended, and anyone can start the
 next one later.
 
