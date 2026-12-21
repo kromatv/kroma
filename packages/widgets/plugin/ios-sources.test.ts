@@ -5,7 +5,6 @@ import {
   appKeychainGroups,
   extensionEntitlements,
   imageSetJson,
-  extensionInfoPlist,
   localizableStrings,
   widgetBundleSwift,
 } from './ios-sources.ts';
@@ -71,30 +70,6 @@ describe('localizableStrings', () => {
     const odd = widget('odd', { name: { '../x': 'x' }, description: { en: 'x' } });
 
     expect(() => localizableStrings(bundleOf(odd))).toThrow('../x');
-  });
-});
-
-describe('extensionInfoPlist', () => {
-  it('declares the WidgetKit extension point with the app version pair', () => {
-    const plist = extensionInfoPlist({ version: '0.1.3', build: '42', displayName: 'KROMA' });
-
-    expect(plist).toContain(
-      '<key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>',
-    );
-    expect(plist).toContain('<key>CFBundleShortVersionString</key><string>0.1.3</string>');
-    expect(plist).toContain('<key>CFBundleVersion</key><string>42</string>');
-  });
-
-  it('lets the extension load images from a plain-http server', () => {
-    const plist = extensionInfoPlist({ version: '1', build: '1', displayName: 'KROMA' });
-
-    expect(plist).toContain('<key>NSAllowsArbitraryLoads</key><true/>');
-  });
-
-  it('escapes a display name for XML', () => {
-    const plist = extensionInfoPlist({ version: '1', build: '1', displayName: 'A & <B>' });
-
-    expect(plist).toContain('<string>A &amp; &lt;B&gt;</string>');
   });
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Family, type TemplateBundle, type WidgetTemplate } from '../src/template/schema.ts';
+import { PLIST_HEADER } from './extension-info-plist.ts';
 import { widgetTypeName } from './widget-type-name.ts';
 
 /** The keychain group the app writes widget data to and the extension reads it from. */
@@ -18,10 +19,6 @@ export function appKeychainGroups(groups: unknown): string[] {
 
 const SOURCE_LOCALE = 'en';
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/;
-
-const plistHeader = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">`;
 
 function widgetDeclaration(widget: WidgetTemplate): string {
   const families = Family.options
@@ -102,46 +99,10 @@ export function localizableStrings(bundle: TemplateBundle): Record<string, strin
   );
 }
 
-function xml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
-/** What the extension's Info.plist carries from the app's config. */
-export type ExtensionIdentity = { version: string; build: string; displayName: string };
-
-/** The extension's Info.plist. It repeats the app's version pair, which App
- * Store validation requires, and its ATS exception, because the artwork comes
- * from a plain-http server on the local network. */
-export function extensionInfoPlist({ version, build, displayName }: ExtensionIdentity): string {
-  return `${plistHeader}
-<dict>
-  <key>CFBundleDevelopmentRegion</key><string>${SOURCE_LOCALE}</string>
-  <key>CFBundleDisplayName</key><string>${xml(displayName)}</string>
-  <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-  <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
-  <key>CFBundlePackageType</key><string>XPC!</string>
-  <key>CFBundleShortVersionString</key><string>${xml(version)}</string>
-  <key>CFBundleVersion</key><string>${xml(build)}</string>
-  <key>NSAppTransportSecurity</key>
-  <dict>
-    <key>NSAllowsArbitraryLoads</key><true/>
-    <key>NSAllowsLocalNetworking</key><true/>
-  </dict>
-  <key>NSExtension</key>
-  <dict>
-    <key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>
-  </dict>
-</dict>
-</plist>
-`;
-}
-
 /** The extension's entitlements: the keychain group it shares with the app, and
  * nothing else. */
 export function extensionEntitlements(): string {
-  return `${plistHeader}
+  return `${PLIST_HEADER}
 <dict>
   <key>keychain-access-groups</key>
   <array><string>${KEYCHAIN_GROUP}</string></array>

@@ -237,6 +237,10 @@ stops accepting is dropped rather than retried forever.
 **ACCT-67** (SHIPPED) - A banner that cannot be delivered costs the banner, never the
 notification. The row is written first and waits in the inbox whatever the device does.
 
+**ACCT-203** (SHIPPED) - A banner on a phone shows the artwork its row carries, the poster of
+the film or show it is about, on an iPhone as on Android. A picture that cannot be fetched in
+time leaves the banner as it is, without one.
+
 **ACCT-68** (AGREED) - Every delivery attempt is recorded with its outcome (delivered, failed,
 muted, held back, device gone) and kept for thirty days, so "why didn't my phone ring?" has an
 answer. A person sees their own devices' record and an admin sees the server's. Neither view

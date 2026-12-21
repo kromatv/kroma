@@ -5,11 +5,11 @@ import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/c
 import { withDangerousMod, withEntitlementsPlist, withXcodeProject } from 'expo/config-plugins';
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
+import { extensionInfoPlist } from './extension-info-plist.ts';
 import {
   appKeychainGroups,
   assetCatalogJson,
   extensionEntitlements,
-  extensionInfoPlist,
   imageSetJson,
   localizableStrings,
   widgetBundleSwift,
@@ -20,6 +20,7 @@ const KEYCHAIN_GROUPS = 'keychain-access-groups';
 const TEMPLATES = 'widget-templates.json';
 const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI'];
 const SHARED_SWIFT = ['SharedKeychain.swift', 'WidgetPayload.swift'];
+const WIDGET_POINT = { identifier: 'com.apple.widgetkit-extension' };
 
 const BUILD_SETTINGS = {
   SDKROOT: 'iphoneos',
@@ -116,7 +117,7 @@ function writeExtension(cfg: ExportedConfigWithProps, options: WidgetsPluginOpti
     build: cfg.ios?.buildNumber ?? '1',
     displayName: cfg.name,
   };
-  writeFile(folder, `${TARGET}-Info.plist`, extensionInfoPlist(identity));
+  writeFile(folder, `${TARGET}-Info.plist`, extensionInfoPlist(identity, WIDGET_POINT));
   writeFile(folder, `${TARGET}.entitlements`, extensionEntitlements());
 }
 

@@ -19,7 +19,8 @@
     "./jsx-runtime": "./src/jsx/jsx-runtime.ts",
     "./jsx-dev-runtime": "./src/jsx/jsx-dev-runtime.ts",
     "./package.json": "./package.json",
-    "./plugin": "./plugin/index.ts"
+    "./plugin": "./plugin/index.ts",
+    "./plugin/extension-info-plist": "./plugin/extension-info-plist.ts"
   },
   "scripts": {
     "typecheck": "bun check"

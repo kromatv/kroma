@@ -17,6 +17,7 @@ SPEC.loader.exec_module(mint)
 APP = "tv.kroma.app"
 TOP_SHELF = "tv.kroma.app.TopShelf"
 WIDGETS = "tv.kroma.app.Widgets"
+NOTIFICATIONS = "tv.kroma.app.NotificationService"
 
 
 def profile_name(bundle: str, profile_type: str) -> str:
@@ -40,7 +41,9 @@ def profile(profile_id: str, name: str, state: str) -> dict:
 
 class FakeAsc:
     def __init__(self, **account):
-        self.bundles = account.get("bundles", {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3"})
+        self.bundles = account.get(
+            "bundles", {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3", NOTIFICATIONS: "B4"}
+        )
         self.capabilities = account.get("capabilities", ["PUSH_NOTIFICATIONS"])
         self.certificates = account.get(
             "certificates", [certificate("C1", "DISTRIBUTION", "2027-01-01")]
@@ -108,6 +111,7 @@ class MintProfilesTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("using certificate C2", printed)
         self.assertEqual(self.written(), {
+            "ios-notifications.b64": f"minted {profile_name(NOTIFICATIONS, 'IOS_APP_STORE')}",
             "ios-widgets.b64": f"minted {profile_name(WIDGETS, 'IOS_APP_STORE')}",
             "ios.b64": f"minted {profile_name(APP, 'IOS_APP_STORE')}",
             "tvos-topshelf.b64": f"minted {profile_name(TOP_SHELF, 'TVOS_APP_STORE')}",
@@ -203,6 +207,17 @@ class MintProfilesTests(unittest.TestCase):
             "ios-widgets.b64": f"minted {profile_name(WIDGETS, 'IOS_APP_STORE')}",
             "ios.b64": f"minted {profile_name(APP, 'IOS_APP_STORE')}",
         })
+
+    def test_registers_the_notification_service_app_id_and_mints_its_profile(self):
+        fake = FakeAsc(bundles={APP: "B1", WIDGETS: "B3"})
+
+        code, printed = self.run_mint(fake, "--only", "ios,ios-widgets,ios-notifications")
+
+        self.assertEqual(code, 0)
+        self.assertIn(f"registered the App ID {NOTIFICATIONS}", printed)
+        self.assertEqual(
+            sorted(self.written()), ["ios-notifications.b64", "ios-widgets.b64", "ios.b64"]
+        )
 
     def test_registers_no_app_id_the_run_does_not_mint(self):
         fake = FakeAsc(bundles={APP: "B1"})
