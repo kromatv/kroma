@@ -5,11 +5,12 @@ use serde_json::json;
 use super::*;
 use crate::services::notify::push::credentials::{credentials, keys_for};
 use crate::services::notify::push::test_support::notification;
-use crate::services::notify::push::{is_subscribed, public_key, VAPID_PRIVATE_KEY};
+use crate::services::notify::push::{is_subscribed, public_key, send_behind, VAPID_PRIVATE_KEY};
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use kroma_db::push_subs::{self, NewSubscription};
@@ -608,9 +609,41 @@ fn a_delivery_past_its_deadline_contacts_no_more_endpoints() {
         deadline: Instant::now(),
     };
 
-    let sent = deliver_until(&state, &sender(&state), &delivery);
+    let sent = deliver_until(&Outbox::of(&state), &sender(&state), &delivery);
 
     assert_eq!((sent, service.hits()), (0, 0));
     assert_eq!(records(&state, &user)[0].status, DeliveryStatus::Failed);
     assert_eq!(subscription_count(&state, &user), 1);
+}
+
+fn answering_once_told(told: mpsc::Receiver<()>) -> (String, JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let endpoint = format!("http://{}/push/abc", listener.local_addr().unwrap());
+    let service = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        drain_request(&stream);
+        told.recv().expect("told to answer");
+        let answer = "HTTP/1.1 201 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let _ = stream.write_all(answer.as_bytes());
+    });
+    (endpoint, service)
+}
+
+#[test]
+fn a_push_sent_behind_lets_its_caller_go_before_the_service_answers() {
+    let (tell, told) = mpsc::channel();
+    let (endpoint, service) = answering_once_told(told);
+    let (state, user) = state_with_endpoint(&endpoint, PushTransport::WebPush, true);
+    let pushes = vec![(user.clone(), notification(NotificationCategory::Requests))];
+
+    let pushing = send_behind(&state, pushes).expect("a thread of its own");
+    let while_waiting = records(&state, &user);
+    tell.send(()).unwrap();
+    pushing.join().unwrap();
+    service.join().unwrap();
+
+    assert!(while_waiting.is_empty());
+    let written = records(&state, &user);
+    assert_eq!(written.len(), 1);
+    assert_eq!(written[0].status, DeliveryStatus::Sent);
 }

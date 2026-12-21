@@ -58,8 +58,9 @@ fn recipients_of<S: HostStorage>(audience: &Audience, state: &S) -> anyhow::Resu
 ///
 /// Per recipient: skip if they muted the category, persist a row rendered in
 /// their language on read, then wake their open clients with an addressed bus
-/// event. Returns how many were actually notified, none for a spec that has
-/// already expired.
+/// event. Their devices are pushed to after, on a thread of their own, so the
+/// caller never waits on a push service. Returns how many were actually
+/// notified, none for a spec that has already expired.
 ///
 /// Failures are contained per recipient a notification is never the point of
 /// the operation that triggered it, so one bad row must not fail an approval.
@@ -95,10 +96,10 @@ pub fn emit_to<S: HostStorage>(state: &S, recipients: &[User], spec: &Notificati
         );
         return 0;
     };
-    let push = push::sender(state);
+    let mut pushes = Vec::new();
     let mut sent = 0;
     for user in recipients {
-        match deliver(state, user, &spec, &push, &types) {
+        match deliver(state, user, &spec, &mut pushes, &types) {
             Ok(true) => sent += 1,
             Ok(false) => {}
             Err(e) => {
@@ -109,6 +110,7 @@ pub fn emit_to<S: HostStorage>(state: &S, recipients: &[User], spec: &Notificati
             }
         }
     }
+    push::send_behind(state, pushes);
     sent
 }
 
@@ -118,13 +120,12 @@ fn deliver<S: HostStorage>(
     state: &S,
     user: &User,
     spec: &NotificationSpec,
-    push: &push::Sender,
+    pushes: &mut Vec<push::Push>,
     types: &types::NotificationTypes,
 ) -> anyhow::Result<bool> {
     let category = spec.category();
     // One connection for the whole DB half of the delivery: the checks and the
-    // insert run on it instead of taking two from the pool. It is released
-    // before the push, which is blocking network I/O with bookkeeping of its own.
+    // insert run on it instead of taking two from the pool.
     let conn = state.db().get()?;
     let (in_app, push_allowed) =
         db::notifications::allows(&conn, &user.id, category, types.kind_of(spec))?;
@@ -179,8 +180,7 @@ fn deliver<S: HostStorage>(
             render::render(&stored, render::locale_of(user), &subjects, types),
             &state.setting_str(crate::services::media_ticket::SIGNING_KEY_SETTING, ""),
         );
-        drop(conn);
-        push::deliver(state, push, &user.id, &rendered);
+        pushes.push((user.id.clone(), rendered));
     } else {
         drop(conn);
         record::withheld(state, &user.id, &stored.id, DeliveryStatus::Throttled);
@@ -258,7 +258,9 @@ mod request_news;
 
 #[cfg(test)]
 mod tests {
-    use kroma_domain::{NotificationCategory, NotificationEvent, Permission};
+    use std::time::{Duration, Instant};
+
+    use kroma_domain::{NotificationCategory, NotificationDelivery, NotificationEvent, Permission};
 
     use super::*;
     use crate::test_support;
@@ -571,6 +573,34 @@ mod tests {
         assert!(!written
             .iter()
             .any(|d| d.status == DeliveryStatus::SkippedMuted));
+    }
+
+    fn attempts_once_written(host: &RecordingHost, user: &str) -> Vec<NotificationDelivery> {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let conn = host.db().get().unwrap();
+            let written = db::notification_deliveries::deliveries_for_user(&conn, user, 10).unwrap();
+            if !written.is_empty() || Instant::now() >= deadline {
+                return written;
+            }
+            drop(conn);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn the_push_for_a_row_leaves_after_it_and_is_written_down_against_it() {
+        let host = recording_host();
+        let ana = user(&host, "ana@t.dev", "Ana", &[]);
+        register_device(&host, &ana);
+
+        emit(&host, &Audience::user(ana.clone()), &failing_job());
+
+        let attempts = attempts_once_written(&host, &ana);
+        let row = rows(&host, &ana)[0].id.clone();
+        assert_eq!(attempts.len(), 1);
+        assert_eq!(attempts[0].status, DeliveryStatus::Failed);
+        assert_eq!(attempts[0].notification_id.as_deref(), Some(row.as_str()));
     }
 
     #[test]
