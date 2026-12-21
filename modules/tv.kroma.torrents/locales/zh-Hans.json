@@ -215,7 +215,7 @@
   "naming.tokens": "变量",
   "naming.tokensTitle": "文件名变量",
   "nav.downloads": "下载",
-  "notifications.completed.body": "《{title}》已下载完成。",
+  "notifications.completed.body": "《{title}》",
   "notifications.completed.label": "下载完成",
   "notifications.completed.title": "下载完成",
   "protocol.torrent": "种子",

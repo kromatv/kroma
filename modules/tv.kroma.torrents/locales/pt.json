@@ -223,7 +223,7 @@
   "naming.tokens": "Variáveis",
   "naming.tokensTitle": "Variáveis do nome de arquivo",
   "nav.downloads": "Downloads",
-  "notifications.completed.body": "Download concluído: {title}.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "Downloads concluídos",
   "notifications.completed.title": "Download concluído",
   "protocol.torrent": "Torrent",

@@ -215,7 +215,7 @@
   "naming.tokens": "토큰",
   "naming.tokensTitle": "파일 이름 토큰",
   "nav.downloads": "다운로드",
-  "notifications.completed.body": "{title} 다운로드가 완료되었습니다.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "완료된 다운로드",
   "notifications.completed.title": "다운로드 완료",
   "protocol.torrent": "토렌트",

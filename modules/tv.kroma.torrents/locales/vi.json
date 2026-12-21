@@ -215,7 +215,7 @@
   "naming.tokens": "Biến",
   "naming.tokensTitle": "Biến trong tên tệp",
   "nav.downloads": "Nội dung tải xuống",
-  "notifications.completed.body": "{title} đã tải xuống xong.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "Bản tải xuống đã xong",
   "notifications.completed.title": "Đã tải xuống xong",
   "protocol.torrent": "Torrent",

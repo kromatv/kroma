@@ -206,3 +206,31 @@ async fn a_completion_the_ledger_cannot_record_asks_nothing_of_acquisition() {
     assert_eq!(asked, 0);
     assert_eq!(download.status, "downloading");
 }
+
+#[tokio::test]
+async fn a_finished_download_is_announced_by_the_title_and_poster_of_its_request() {
+    let fake = Fake::holding(vec![torrent("aaa", 1.0, "seeding")]);
+    let host = holding("poll-notice", &[downloading("d1", "aaa")], &fake).await;
+    host.db()
+        .get()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO requests (id,kind,tmdb_id,title,poster_url,status,created_at,updated_at) \
+             VALUES ('r1','movie',42,'Dune: Part One','https://image.tmdb.org/t/p/w500/d.jpg','approved',0,0);\
+             UPDATE downloads SET request_id = 'r1' WHERE id = 'd1';",
+        )
+        .unwrap();
+
+    let notices = blocking(move || {
+        restarted(&host).tick(&host);
+        host.notifications()
+    })
+    .await;
+
+    let [(_, spec)] = notices.as_slice() else {
+        panic!("one notice, got {}", notices.len());
+    };
+    let json = serde_json::to_value(spec).unwrap();
+    assert_eq!(json["params"]["title"]["value"], "Dune: Part One");
+    assert_eq!(json["imageUrl"], "https://image.tmdb.org/t/p/w500/d.jpg");
+}

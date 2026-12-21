@@ -215,7 +215,7 @@
   "naming.tokens": "トークン",
   "naming.tokensTitle": "ファイル名のトークン",
   "nav.downloads": "ダウンロード",
-  "notifications.completed.body": "「{title}」のダウンロードが完了しました。",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "完了したダウンロード",
   "notifications.completed.title": "ダウンロード完了",
   "protocol.torrent": "トレント",
