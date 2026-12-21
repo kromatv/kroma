@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { $ } from 'bun';
+import { git } from './git';
 import { sourceFiles, underPaths } from './sources';
 
 /** Every file git tracks that is still on disk, as paths from the repository root. */
 export async function trackedFiles(root: string): Promise<string[]> {
-  const listed = await $`git ls-files -z`.cwd(root).quiet().text();
+  const listed = await git(root, ['ls-files', '-z']);
   return listed.split('\0').filter((path) => path.length > 0 && existsSync(join(root, path)));
 }
 
