@@ -3,7 +3,7 @@
 
 # Requirement index
 
-972 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+992 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -936,6 +936,26 @@
 - **PLAY-137** (AGREED) - Someone watching together on a phone can move onto a KROMA television on <sub>[together.md](playback/together.md)</sub>
 - **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and <sub>[together.md](playback/together.md)</sub>
 - **PLAY-141** (AGREED) - A client facing a server from before watching together offers no <sub>[together.md](playback/together.md)</sub>
+- **PLAY-142** (AGREED) - On a phone or a computer, a person can turn on their microphone, and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-143** (AGREED) - The microphone and the camera are off whenever a person joins, <sub>[together.md](playback/together.md)</sub>
+- **PLAY-144** (AGREED) - Turning the microphone off stops the others hearing that person at <sub>[together.md](playback/together.md)</sub>
+- **PLAY-145** (AGREED) - The list of who is watching (PLAY-101), and every face the player <sub>[together.md](playback/together.md)</sub>
+- **PLAY-146** (AGREED) - While someone talks, the film plays about half as loud on everyone <sub>[together.md](playback/together.md)</sub>
+- **PLAY-147** (AGREED) - On a computer, the first time a person turns their microphone on in a <sub>[together.md](playback/together.md)</sub>
+- **PLAY-148** (AGREED) - On a phone or a computer, a person can turn on their camera. The others <sub>[together.md](playback/together.md)</sub>
+- **PLAY-149** (AGREED) - Each person can move the face tiles to any corner of their own screen. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-150** (DRAFT) - At most four cameras are on at once in a room, because every face goes <sub>[together.md](playback/together.md)</sub>
+- **PLAY-151** (AGREED) - A person talks from one device at a time. Turning the microphone or <sub>[together.md](playback/together.md)</sub>
+- **PLAY-152** (AGREED) - A device never plays the voice of its own account: someone who <sub>[together.md](playback/together.md)</sub>
+- **PLAY-153** (AGREED) - A television plays the others' voices and shows their faces, and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-154** (AGREED) - A television that cannot play voices still marks who is talking in the <sub>[together.md](playback/together.md)</sub>
+- **PLAY-155** (AGREED) - A Kids profile has no microphone or camera in a room, and hears and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-156** (AGREED) - Nothing anyone says or shows is recorded or kept. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-157** (AGREED) - Only the people watching together hear and see each other. The server <sub>[together.md](playback/together.md)</sub>
+- **PLAY-158** (AGREED) - When a device refuses the microphone or the camera, the player says so <sub>[together.md](playback/together.md)</sub>
+- **PLAY-159** (AGREED) - A voice or a face that drops comes back on its own once the network <sub>[together.md](playback/together.md)</sub>
+- **PLAY-160** (AGREED) - Nobody can turn off someone else's microphone or camera. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-161** (AGREED) - Leaving, closing the player, or being shown as gone (PLAY-121) turns <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

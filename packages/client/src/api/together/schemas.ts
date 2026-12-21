@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { UserId } from '../accounts';
 import { ItemId } from '../media';
+import { MemberCall } from './call';
 import { RoomId } from './ids';
 
 const Position = z.number().nonnegative();
@@ -44,8 +45,9 @@ export const Watcher = z.object({
 });
 export type Watcher = z.infer<typeof Watcher>;
 
-/** One person in a room, with what their player is doing. */
-export const RoomMember = Watcher.extend({ state: MemberState });
+/** One person in a room, with what their player is doing and their part in
+ * the room's call, if they have one. */
+export const RoomMember = Watcher.extend({ state: MemberState, call: MemberCall.nullish() });
 export type RoomMember = z.infer<typeof RoomMember>;
 
 /** A room as every member sees it. `seq` grows with every change, and every

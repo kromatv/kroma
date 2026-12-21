@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
+mod call;
 mod kept_room;
 mod rules;
 #[cfg(test)]
@@ -15,11 +16,12 @@ mod test_support;
 mod told;
 mod turn;
 
+pub use call::{Call, Candidate, Peer, PeerId, Signal, SignalSend, Speaking, Text};
 pub use kept_room::KeptRoom;
 pub use told::{Change, ChangeKind, Frame, Invitation, Settled, Told};
 pub use turn::{Refused, Turn};
 
-const MAX_ROOM_ID_BYTES: usize = 64;
+const MAX_ID_BYTES: usize = 64;
 const MAX_MESSAGE_UNITS: usize = 200;
 const MAX_SAFE_MS: f64 = 9_007_199_254_740_991.0;
 
@@ -39,11 +41,19 @@ impl TryFrom<String> for RoomId {
     type Error = &'static str;
 
     fn try_from(id: String) -> Result<Self, Self::Error> {
-        let allowed = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_');
-        match !id.is_empty() && id.len() <= MAX_ROOM_ID_BYTES && id.bytes().all(allowed) {
-            true => Ok(Self(id)),
-            false => Err("not a room id"),
-        }
+        short_id(id, Self, "not a room id")
+    }
+}
+
+fn short_id<T>(
+    id: String,
+    make: impl FnOnce(String) -> T,
+    refusal: &'static str,
+) -> Result<T, &'static str> {
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_');
+    match !id.is_empty() && id.len() <= MAX_ID_BYTES && id.bytes().all(allowed) {
+        true => Ok(make(id)),
+        false => Err(refusal),
     }
 }
 
@@ -86,12 +96,15 @@ pub enum ReportedState {
     Away,
 }
 
-/// One person in a room, with what their player is doing.
+/// One person in a room, with what their player is doing and their part in
+/// the room's call, if they have one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RoomMember {
     #[serde(flatten)]
     pub watcher: Watcher,
     pub state: MemberState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<Call>,
 }
 
 /// Where a room stands. A phase this build does not know reads as `Paused`.
