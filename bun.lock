@@ -1284,6 +1284,7 @@
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
     "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
     "react-native-svg@15.16.0": "patches/react-native-svg-rnsvg-utils-alias-resolution.patch",
+    "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
   },
   "overrides": {
     "@types/react": "19.3.0",
