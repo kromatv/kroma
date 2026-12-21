@@ -20,6 +20,28 @@ export interface PushSubscribeContext {
   applicationServerKey: string;
 }
 
+/** Which registration a key was agreed for. */
+export interface PushRegistration {
+  server: string;
+  endpoint: string;
+}
+
+/** This device's half of one key agreement. */
+export interface PushSealOffer {
+  sealOffer: string;
+  /** Keeps the key `sealAnswer` leads to where the code that opens a push
+   * finds it. */
+  accept(sealAnswer: string, registration: PushRegistration): Promise<void>;
+}
+
+/** How a device gets pushes that nobody between the server and itself can
+ * read. `@kromatv/seal`'s `createSealing` is the implementation. */
+export interface PushSealing {
+  offer(): Promise<PushSealOffer>;
+  /** Whether a key for this registration is kept already. */
+  covers(registration: PushRegistration): Promise<boolean>;
+}
+
 /** The per-platform half: reaching this device's push system. Implementations
  * do no orchestration and talk to no API; throwing a {@link PushBlocker} as the
  * error message from `subscribe` is how a platform reports a refusal it could
@@ -29,6 +51,8 @@ export interface PushCapability {
   subscribe(context: PushSubscribeContext): Promise<SubscribeBody>;
   endpoint(): Promise<string | null>;
   unsubscribe(): Promise<void>;
+  /** Absent where nothing can open a sealed push. */
+  sealing?: PushSealing;
 }
 
 /** Turn push on for this device. Throws with a {@link PushBlocker} as the
@@ -43,7 +67,65 @@ export async function enablePush(capability: PushCapability, client: KromaClient
 
   const { publicKey } = await client.notifications.push.key();
   const subscription = await capability.subscribe({ applicationServerKey: publicKey });
-  await client.notifications.push.subscribe(subscription);
+  await registerPush(subscription, { client, sealing: capability.sealing });
+}
+
+/** Tell the server about this device, sealing its pushes when both can. A device
+ * that cannot make a key, or keep the one agreed on, is registered without. */
+export async function registerPush(
+  subscription: SubscribeBody,
+  { client, sealing }: { client: KromaClient; sealing: PushSealing | undefined },
+): Promise<void> {
+  const { push } = client.notifications;
+  const half = await sealing?.offer().catch(() => undefined);
+  const { sealAnswer } = await push.subscribe({ ...subscription, sealOffer: half?.sealOffer });
+  if (half && sealAnswer) {
+    await keepOrUnseal(half.accept(sealAnswer, registrationOf(client, subscription)), {
+      client,
+      endpoint: subscription.endpoint,
+    });
+  }
+}
+
+/** Seal the pushes of a device that registered before it or its server could.
+ * Does nothing for one that already has a key, and leaves the registration as it
+ * is when the server refuses. */
+export async function sealPush(capability: PushCapability, client: KromaClient): Promise<void> {
+  const { sealing } = capability;
+  const endpoint = await capability.endpoint();
+  if (!sealing || !endpoint) {
+    return;
+  }
+  const registration = registrationOf(client, { endpoint });
+  if (await sealing.covers(registration)) {
+    return;
+  }
+  const half = await sealing.offer();
+  const { sealAnswer } = await client.notifications.push.seal({
+    endpoint,
+    sealOffer: half.sealOffer,
+  });
+  if (sealAnswer) {
+    await keepOrUnseal(half.accept(sealAnswer, registration), { client, endpoint });
+  }
+}
+
+const registrationOf = (client: KromaClient, { endpoint }: { endpoint: string }) => ({
+  server: client.baseUrl,
+  endpoint,
+});
+
+// The server seals with a key from the moment it answers, so one this device
+// could not keep has to be given up, or every push would arrive unreadable.
+async function keepOrUnseal(
+  keeping: Promise<void>,
+  { client, endpoint }: { client: KromaClient; endpoint: string },
+): Promise<void> {
+  try {
+    await keeping;
+  } catch {
+    await client.notifications.push.seal({ endpoint });
+  }
 }
 
 /** Turn push off for this device, both sides. The platform subscription goes

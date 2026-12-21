@@ -9,6 +9,9 @@
 //! - [`relay`] iOS + Android when the server holds neither credential — the
 //!   normal self-hosted path, since those belong to whoever publishes the app.
 //!
+//! The last two hops belong to somebody else, so a device that agreed on a key
+//! gets [`sealed`] text through [`webpush`] and [`relay`].
+//!
 //! Every transport does no I/O: it returns a URL, headers and a body, so every
 //! cryptographic claim is testable against published vectors without a network.
 
@@ -18,6 +21,7 @@ mod jwt;
 pub mod apns;
 pub mod fcm;
 pub mod relay;
+pub mod sealed;
 pub mod webpush;
 
 /// What a push carries beyond its text, in the one shape every transport reads.

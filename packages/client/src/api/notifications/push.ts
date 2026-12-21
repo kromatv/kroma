@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { RequestContext } from '../../core/http';
-import type { SubscribeBody } from './schemas';
+import { SealAnswer, type SealBody, type SubscribeBody } from './schemas';
 
 const PushKey = z.object({ publicKey: z.string(), subscribed: z.boolean() });
 const Delivered = z.object({ delivered: z.number() });
@@ -13,8 +13,12 @@ export function pushApi(ctx: RequestContext) {
     key: () => ctx.get('/push/key', PushKey),
 
     /** Re-registering the same endpoint updates it rather than duplicating, and
-     * moves it to the calling account. */
-    subscribe: (body: SubscribeBody) => ctx.post('/push/subscribe', { body }),
+     * moves it to the calling account. One without a `sealOffer` has its pushes
+     * sent unsealed from then on. */
+    subscribe: (body: SubscribeBody) => ctx.post('/push/subscribe', SealAnswer, { body }),
+
+    /** Changes only what this account's own endpoint is sealed with. */
+    seal: (body: SealBody) => ctx.post('/push/seal', SealAnswer, { body }),
 
     unsubscribe: (endpoint: string) => ctx.delete('/push/subscribe', { body: { endpoint } }),
 

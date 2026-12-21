@@ -87,4 +87,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0062_tmdb_answers"),
     sql_step!("0063_notification_expiry"),
     sql_step!("0064_together_rooms"),
+    sql_step!("0065_push_seal"),
 ];

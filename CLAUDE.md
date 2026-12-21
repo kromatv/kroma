@@ -45,8 +45,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   signed-in client takes straight to its server on the same network, what
   proves it is the same server, and what each shell does with it.
 - [`docs/cryptography.md`](docs/cryptography.md) for every place the code uses
-  cryptography, which of them a quantum computer would break, and the TLS
-  provider a new endpoint or client goes through.
+  cryptography, which of them a quantum computer would break, the TLS
+  provider a new endpoint or client goes through, and the rule for a relay: it
+  carries what it cannot read, sealed with `kroma-seal` and `@kromatv/seal`.
 - [`docs/third-party-licenses.md`](docs/third-party-licenses.md) for how each
   build lists the third-party code it ships, what to do when a crate has no
   license text, and the `third-party.json` a vendored font or sound needs.

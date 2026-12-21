@@ -34,12 +34,64 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 | Your own reverse proxy | its TLS library | Depends on it (Caddy 2.10+, nginx on OpenSSL 3.5+: yes) |
 | Direct connection on the LAN (`docs/direct-connection.md`) | plain HTTP | No TLS at all |
 | VPN module | WireGuard (X25519) through wireproxy | No, unless the imported config carries a `PresharedKey`, which the module keeps and which protects the tunnel. Configs the module makes for Mullvad carry none |
-| Web Push payloads (`kroma-push`) | ECDH P-256 and AES-128-GCM (RFC 8291) | No: fixed by the Web Push standard |
+| Web Push payloads (`kroma-push`) | ECDH P-256 and AES-128-GCM (RFC 8291) | No: fixed by the Web Push standard. A sealed notification inside one is |
 | Android TV pairing (`packages/installer`) | SPAKE2 over P-256, then TLS | No: fixed by adb |
+| Sealed notifications (`kroma-seal`, `packages/seal`) | X-Wing: X25519 and ML-KEM-768 together | Yes |
 
 A new TLS endpoint or client in the server uses the process-wide provider that
 `tls::install_crypto_provider` installs at boot, never a config built on ring,
 which has no ML-KEM.
+
+## Relays
+
+A relay is any server between a KROMA server and its people that neither of them
+runs. Encryption on the way in and on the way out does not hide anything from
+the relay itself, so what matters is what it can read.
+
+| Relay | What it can read |
+| --- | --- |
+| `push.kroma.tv`, then Apple or Google | A sealed notification: its random id, its urgency, its size to the nearest 256 bytes, and which phone it goes to. From a phone whose app is too old to open one: the whole notification |
+| The push service of the browser (Google, Mozilla, Apple) | The same. An unsealed one is still encrypted, by RFC 8291, but not against a quantum computer |
+| `mail.kroma.tv`, then the recipient's mail provider | The whole mail. A mailbox opens nothing we could seal, so a mail never carries a password or the code a reset asks for, and the link in one works once, for a limited time |
+| Cloudflare, under KROMA Link and every tunnel | Everything: it ends the TLS connection of the browser and opens another one to the server. A direct HTTPS connection avoids it |
+| `stats.kroma.tv` | What it is sent. It is the recipient, not a relay |
+
+### How a notification is sealed
+
+1. The app makes a key pair from 32 random bytes and sends the public key, its
+   offer, with its push registration. The key pair is X-Wing
+   (draft-connolly-cfrg-xwing-kem): an X25519 and an ML-KEM-768 one, whose
+   secret stays safe as long as either algorithm holds.
+2. The server answers with a ciphertext. Both ends now hold the same secret, and
+   HKDF-SHA256 (salt `kroma.seal.v1`, info `push`) turns it into an AES-256 key
+   and its 8-byte id. The key pair is forgotten.
+3. Every notification to that app travels as `v1.<key id>.<nonce, ciphertext and
+   tag>`, in base64url, sealed with AES-256-GCM. The part before the last dot is
+   the additional data. The JSON is padded with spaces to a multiple of 256
+   bytes first.
+4. The app opens it on the device, before it is shown.
+
+The offer and the answer go between the app and its server only, never through a
+relay. `packages/seal/vectors.json` holds the Rust and the TypeScript side to
+the same bytes, and to the published X-Wing vector.
+
+A server never sends a notification in the clear to a device it holds a key for.
+One too long to fit loses its picture and then the end of its text, and one that
+still does not fit fails.
+
+### A new relay
+
+- It carries bytes it cannot read. Either it passes a TLS connection on without
+  ending it, or what it carries is sealed with `kroma-seal` on the server and
+  `packages/seal` in the client.
+- It gets a channel of its own in both (`Channel` and `SealChannel`), so a key
+  agreed for one relay opens nothing on another.
+- The two ends agree on the key without it, over the connection they already
+  have.
+- What it has to see (an address, a size, a time) is listed in the table above,
+  in the pull request that adds it.
+- If the far end can open nothing, as with mail, the table says so, and what is
+  sent carries no secret.
 
 ## Signatures
 
@@ -64,4 +116,5 @@ All of these are safe against a quantum computer as they are:
 - media tickets and remote artwork URLs: HMAC-SHA256;
 - encrypted backups: a PBKDF2 key and ChaCha20-Poly1305;
 - relay grants (`packages/relay-grant`): HKDF-SHA256 and AES-256-GCM;
+- sealed notifications: HKDF-SHA256 and AES-256-GCM;
 - the integrity of downloads, modules and migrations: SHA-256.

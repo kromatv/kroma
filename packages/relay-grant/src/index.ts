@@ -1,4 +1,4 @@
-export { b64url, fromB64url, fromB64urlOrNull } from './b64';
+export { b64url, fromB64url, fromB64urlOrNull } from '@kromatv/seal';
 export { firstIssue } from './first-issue';
 export { jsonBody } from './json-body';
 export {

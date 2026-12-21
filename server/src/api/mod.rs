@@ -230,6 +230,8 @@ mod it_viewings;
 #[cfg(test)]
 mod it_presence;
 #[cfg(test)]
+mod it_push_seal;
+#[cfg(test)]
 mod it_licenses;
 #[cfg(test)]
 mod it_offline_downloads;

@@ -156,6 +156,22 @@ describe('spending a grant', () => {
     }
   });
 
+  it('passes a sealed notification on without having read it', async () => {
+    const calls = stubApple(200);
+    const grant = await seal(SECRET, { t: 'apns', d: 'DEVICE-A', e: 4_000_000_000 });
+    const sealed = 'v1.V3VvUBxM5kA.AAECAwQFBgcICQoL';
+
+    const res = await worker.fetch(
+      post('/v1/push', { grant, notification: { id: 'n1', sealed, urgency: 'low' } }),
+      env,
+    );
+
+    const sent = await new Response(calls[0]?.init.body).json();
+    expect(res.status).toBe(200);
+    expect(sent).toMatchObject({ id: 'n1', sealed });
+    expect(calls[0]?.init.headers).toMatchObject({ 'apns-priority': '5' });
+  });
+
   it('retries the other Apple host before believing a token is dead', async () => {
     // A development build's token is BadDeviceToken against production. Trusting
     // that would evict a live phone, which is the single most common APNs

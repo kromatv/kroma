@@ -56,6 +56,28 @@ pub struct SubscribeBody {
     // Human label for the "your devices" list (e.g. "iPhone", "Firefox on Mac").
     #[serde(default)]
     pub device: Option<String>,
+    // The device's half of a `kroma-seal` agreement. Absent from an app built
+    // before pushes were sealed.
+    #[serde(default)]
+    pub seal_offer: Option<String>,
+}
+
+/// `POST /api/push/seal`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SealBody {
+    pub endpoint: String,
+    #[serde(default)]
+    pub seal_offer: Option<String>,
+}
+
+impl PushTransport {
+    /// Whether a push this way can be sealed. The app only ever registers a
+    /// relay grant or a browser subscription, so nothing opens a sealed push
+    /// that arrives any other way.
+    pub fn seals(self) -> bool {
+        matches!(self, Self::WebPush | Self::Relay)
+    }
 }
 
 /// What became of one attempt to reach a device. `SkippedMuted` is the reader's

@@ -18,16 +18,17 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use kroma_seal::{Agreement, Channel};
 use serde::Deserialize;
 
-use crate::api::error::lerr;
+use crate::api::error::{lerr, lerr_for};
 use crate::api::extract::AuthUser;
 use crate::api::util::{blocking, query};
 use crate::api::visibility::AuthViewer;
 use crate::db;
 use crate::db::notifications::StoredNotification;
 use crate::i18n;
-use crate::model::{DeliveriesView, NotificationsView, PushTransport, SubscribeBody};
+use crate::model::{DeliveriesView, NotificationsView, PushTransport, SealBody, SubscribeBody, User};
 use crate::services::auth::random_token;
 use crate::services::jobs::now_ms;
 use crate::services::notify;
@@ -68,6 +69,7 @@ pub fn routes() -> Router<SharedState> {
         )
         .route("/push/key", get(push_key))
         .route("/push/subscribe", post(subscribe).delete(unsubscribe))
+        .route("/push/seal", post(seal))
         .route("/push/test", post(push_test))
 }
 
@@ -168,6 +170,8 @@ pub async fn push_key(
 /// `POST /api/push/subscribe` register this device's push endpoint. Keyed on
 /// `(transport, endpoint)`, so re-subscribing the same browser updates its row
 /// instead of piling up duplicates, and follows the browser to a new account.
+/// A device that sends a `sealOffer` gets `{sealAnswer}` back, and nothing in
+/// the clear from then on; one that sends none gets 204.
 pub async fn subscribe(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
@@ -182,6 +186,9 @@ pub async fn subscribe(
             "error.pushBadEndpoint",
         ));
     }
+    let offer = body.seal_offer.as_deref().filter(|_| body.transport.seals());
+    let agreed = agree_on_a_seal(&user, offer)?;
+    let seal_key = agreed.as_ref().map(|a| a.key.to_stored());
     let uid = user.id.clone();
     query(&state.db, move |pool| {
         let id = short_hash(&format!("push|{uid}|{}|{}", body.endpoint, random_token()));
@@ -195,12 +202,51 @@ pub async fn subscribe(
                 p256dh: body.p256dh,
                 auth: body.auth,
                 device: body.device,
+                seal_key,
             },
             now_ms(),
         )
     })
     .await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    Ok(seal_answer(agreed))
+}
+
+/// `POST /api/push/seal` agree on the key an endpoint the caller already
+/// registered has its pushes sealed with, for a device that registered before it
+/// could. A body with no `sealOffer` drops the key, for one that could not keep
+/// it. 404 when the endpoint is not the caller's.
+pub async fn seal(
+    State(state): State<SharedState>,
+    AuthUser(user): AuthUser,
+    Json(body): Json<SealBody>,
+) -> Result<Response, Response> {
+    let agreed = agree_on_a_seal(&user, body.seal_offer.as_deref())?;
+    let seal_key = agreed.as_ref().map(|a| a.key.to_stored());
+    let uid = user.id.clone();
+    let found = query(&state.db, move |pool| {
+        db::push_subs::set_seal_key(&pool, &uid, &body.endpoint, seal_key.as_deref())
+    })
+    .await?;
+    if !found {
+        return Err(lerr_for(&user, StatusCode::NOT_FOUND, "error.pushBadEndpoint"));
+    }
+    Ok(seal_answer(agreed))
+}
+
+fn agree_on_a_seal(user: &User, offer: Option<&str>) -> Result<Option<Agreement>, Response> {
+    offer
+        .map(|offer| kroma_seal::agree(offer, Channel::Push))
+        .transpose()
+        .map_err(|_| lerr_for(user, StatusCode::BAD_REQUEST, "error.pushBadEndpoint"))
+}
+
+fn seal_answer(agreed: Option<Agreement>) -> Response {
+    match agreed {
+        Some(agreed) => {
+            Json(serde_json::json!({ "sealAnswer": agreed.ciphertext })).into_response()
+        }
+        None => StatusCode::NO_CONTENT.into_response(),
+    }
 }
 
 /// `DELETE /api/push/subscribe` drop this device's endpoint (the user turned

@@ -11,9 +11,10 @@
 //! authorisation. See `packages/push-relay/worker/grant.ts`.
 
 use anyhow::Result;
-use serde_json::json;
+use kroma_seal::SealKey;
+use serde_json::{json, Value};
 
-use crate::{PushRequest, Urgency};
+use crate::{sealed, PushRequest, Urgency};
 
 // A constant rather than a setting: it is the same address for every KROMA
 // server, and letting an operator point notifications at an arbitrary host
@@ -24,15 +25,32 @@ pub use crate::Alert;
 
 /// Build the request that asks the relay to deliver `alert` to `grant`'s device.
 pub fn build_request(grant: &str, alert: &Alert<'_>, urgency: Urgency) -> Result<PushRequest> {
-    if grant.trim().is_empty() {
-        anyhow::bail!("relay grant is empty");
-    }
+    let mut notification = notification(alert);
+    notification["urgency"] = json!(urgency.as_str());
+    post(grant, &notification)
+}
 
+/// [`build_request`] for a device that agreed on a key: the relay learns the
+/// notification's id and its urgency, and passes the rest on unread.
+pub fn build_sealed_request(
+    grant: &str,
+    alert: &Alert<'_>,
+    urgency: Urgency,
+    key: &SealKey,
+) -> Result<PushRequest> {
+    let notification = json!({
+        "id": alert.id,
+        "sealed": sealed::seal(key, notification(alert))?,
+        "urgency": urgency.as_str(),
+    });
+    post(grant, &notification)
+}
+
+fn notification(alert: &Alert<'_>) -> Value {
     let mut notification = json!({
         "id": alert.id,
         "title": alert.title,
         "body": alert.body,
-        "urgency": urgency.as_str(),
     });
     if let Some(key) = alert.collapse_key {
         notification["collapseKey"] = json!(key);
@@ -59,7 +77,13 @@ pub fn build_request(grant: &str, alert: &Alert<'_>, urgency: Urgency) -> Result
             .map(|(id, method, href)| json!({ "id": id, "method": method, "href": href }))
             .collect::<Vec<_>>());
     }
+    notification
+}
 
+fn post(grant: &str, notification: &Value) -> Result<PushRequest> {
+    if grant.trim().is_empty() {
+        anyhow::bail!("relay grant is empty");
+    }
     Ok(PushRequest {
         url: format!("{RELAY_URL}/v1/push"),
         headers: vec![("content-type".into(), "application/json".into())],
@@ -181,6 +205,28 @@ mod tests {
             body["notification"]["actions"][0]["href"],
             "/api/r1/approve"
         );
+    }
+
+    #[test]
+    fn a_sealed_request_tells_the_relay_an_id_an_urgency_and_nothing_else() {
+        use kroma_seal::testing::{open, Client};
+        let agreed =
+            kroma_seal::agree(&Client::default().offer(), kroma_seal::Channel::Push).unwrap();
+
+        let request =
+            build_sealed_request("v1.SEALED", &alert(), Urgency::High, &agreed.key).unwrap();
+
+        let body = body_of(&request);
+        let sealed = body["notification"]["sealed"].as_str().unwrap();
+        assert_eq!(
+            body,
+            json!({
+                "grant": "v1.SEALED",
+                "notification": { "id": "n1", "sealed": sealed, "urgency": "high" },
+            })
+        );
+        let opened: Value = serde_json::from_str(&open(&agreed.key, sealed).unwrap()).unwrap();
+        assert_eq!(opened, notification(&alert()));
     }
 
     #[test]

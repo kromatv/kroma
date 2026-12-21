@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { b64url, fromB64url } from './b64';
+import { b64url, fromB64url } from '@kromatv/seal';
 import { open, type Sealing, type Shape, seal, sealedKind, subjectKey } from './seal';
 
 const SEALING: Sealing = { secret: 'a-test-sealing-secret-that-is-long-enough', salt: 'test' };

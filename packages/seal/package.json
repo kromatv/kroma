@@ -1,0 +1,31 @@
+{
+  "name": "@kromatv/seal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end sealing for what KROMA sends through a relay: a hybrid X25519 + ML-KEM-768 key agreement between a client and its server, and the AES-256-GCM envelope the relay carries without reading.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/seal"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./offer": "./src/offer.ts",
+    "./test": "./src/seal-json.fixture.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
+    "zod": "^4.6.7"
+  }
+}

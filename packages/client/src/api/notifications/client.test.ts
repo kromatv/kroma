@@ -1,5 +1,6 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
+import { recordingClient } from '../../kroma-client.fixture';
 import { NotificationId } from './ids';
 
 const notification = NotificationId.parse('n 1');
@@ -152,6 +153,13 @@ describe('the push endpoints', () => {
       body: { transport: 'webpush', endpoint: 'https://push/x' },
     },
     {
+      name: 'seal',
+      call: (c) => c.notifications.push.seal({ endpoint: 'v1.GRANT', sealOffer: 'offer' }),
+      method: 'POST',
+      path: '/push/seal',
+      body: { endpoint: 'v1.GRANT', sealOffer: 'offer' },
+    },
+    {
       name: 'unsubscribe',
       call: (c) => c.notifications.push.unsubscribe('https://push/x'),
       method: 'DELETE',
@@ -160,4 +168,20 @@ describe('the push endpoints', () => {
     },
     { name: 'test', call: (c) => c.notifications.push.test(), method: 'POST', path: '/push/test' },
   ])('$name', checkEndpoint);
+});
+
+const registering = (json: unknown, status = 200) =>
+  recordingClient(() => ({ status, json })).client.notifications.push.subscribe({
+    transport: 'relay',
+    endpoint: 'v1.GRANT',
+  });
+
+describe('what a registration answers', () => {
+  it("is the server's half of the key it was offered", async () => {
+    await expect(registering({ sealAnswer: 'answer' })).resolves.toEqual({ sealAnswer: 'answer' });
+  });
+
+  it('is nothing from a server that agreed on none', async () => {
+    await expect(registering(undefined, 204)).resolves.toEqual({});
+  });
 });

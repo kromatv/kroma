@@ -18,7 +18,7 @@ use kroma_domain::PushTransport;
 /// dead endpoint reaches it and stops costing us requests.
 pub const MAX_FAILURES: i64 = 8;
 
-const SUB_COLS: &str = "id, user_id, transport, endpoint, p256dh, auth, device";
+const SUB_COLS: &str = "id, user_id, transport, endpoint, p256dh, auth, device, seal_key";
 const KEPT_PER_USER: i64 = 20;
 
 /// One device's push endpoint.
@@ -32,6 +32,9 @@ pub struct PushSubscription {
     pub p256dh: Option<String>,
     pub auth: Option<String>,
     pub device: Option<String>,
+    // What this device agreed to have its pushes sealed with, as
+    // `kroma_seal::SealKey::to_stored` writes it. `None` for an older app.
+    pub seal_key: Option<String>,
 }
 
 fn row_to_sub(r: &Row) -> rusqlite::Result<PushSubscription> {
@@ -47,6 +50,7 @@ fn row_to_sub(r: &Row) -> rusqlite::Result<PushSubscription> {
         p256dh: r.get(4)?,
         auth: r.get(5)?,
         device: r.get(6)?,
+        seal_key: r.get(7)?,
     })
 }
 
@@ -59,6 +63,7 @@ pub struct NewSubscription {
     pub p256dh: Option<String>,
     pub auth: Option<String>,
     pub device: Option<String>,
+    pub seal_key: Option<String>,
 }
 
 /// Register (or re-register) an endpoint.
@@ -72,10 +77,12 @@ pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> R
     let tx = conn.transaction()?;
     tx.execute(
         "INSERT INTO push_subscriptions \
-         (id, user_id, transport, endpoint, p256dh, auth, device, failures, created_at, last_ok_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, NULL) \
+         (id, user_id, transport, endpoint, p256dh, auth, device, failures, created_at, last_ok_at, \
+          seal_key) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, NULL, ?9) \
          ON CONFLICT(transport, endpoint) DO UPDATE SET \
-           user_id = ?2, p256dh = ?5, auth = ?6, device = ?7, failures = 0",
+           user_id = ?2, p256dh = ?5, auth = ?6, device = ?7, failures = 0, \
+           seal_key = ?9",
         params![
             sub.id,
             sub.user_id,
@@ -84,7 +91,8 @@ pub fn upsert_subscription(pool: &Pool, sub: &NewSubscription, now_ms: i64) -> R
             sub.p256dh,
             sub.auth,
             sub.device,
-            now_ms
+            now_ms,
+            sub.seal_key
         ],
     )?;
     keep_newest(&tx, sub)?;
@@ -138,6 +146,23 @@ pub fn find_by_endpoint(
     let sql = format!("SELECT {SUB_COLS} FROM push_subscriptions WHERE endpoint = ?1");
     conn.query_row(&sql, params![endpoint], row_to_sub)
         .optional()
+}
+
+/// Replace what a browser or a phone has its pushes sealed with, or clear it.
+/// Scoped to the owner, like [`delete_subscription`]; false when `user_id` has no
+/// such endpoint that seals.
+pub fn set_seal_key(
+    pool: &Pool,
+    user_id: &str,
+    endpoint: &str,
+    seal_key: Option<&str>,
+) -> Result<bool> {
+    let changed = pool.execute(
+        "UPDATE push_subscriptions SET seal_key = ?3 \
+         WHERE user_id = ?1 AND endpoint = ?2 AND transport IN ('webpush', 'relay')",
+        params![user_id, endpoint, seal_key],
+    )?;
+    Ok(changed > 0)
 }
 
 const DELETE_SUBSCRIPTION: &str =
@@ -207,6 +232,7 @@ mod tests {
             p256dh: Some("BCVxsr7N".into()),
             auth: Some("BTBZMqHH".into()),
             device: Some("Firefox on Mac".into()),
+            seal_key: None,
         }
     }
 
@@ -278,6 +304,49 @@ mod tests {
         let list = subscriptions_for_user(&conn, &a).unwrap();
         assert_eq!(list.len(), 1, "one endpoint, one row");
         assert_eq!(list[0].p256dh.as_deref(), Some("ROTATED"));
+    }
+
+    #[test]
+    fn subscribing_again_replaces_the_seal_or_drops_it() {
+        let (p, a, _) = pool();
+        let sealed = |key: Option<&str>| NewSubscription {
+            seal_key: key.map(Into::into),
+            ..sub("s1", &a, "https://push.example/1")
+        };
+        let kept = || {
+            let conn = p.get().unwrap();
+            subscriptions_for_user(&conn, &a).unwrap()[0].seal_key.clone()
+        };
+
+        upsert_subscription(&p, &sealed(Some("first")), 1_000).unwrap();
+        assert_eq!(kept().as_deref(), Some("first"));
+
+        upsert_subscription(&p, &sealed(Some("second")), 2_000).unwrap();
+        assert_eq!(kept().as_deref(), Some("second"));
+
+        upsert_subscription(&p, &sealed(None), 3_000).unwrap();
+        assert_eq!(kept(), None);
+    }
+
+    #[test]
+    fn a_seal_is_only_ever_set_on_ones_own_browser_or_phone() {
+        let (p, a, b) = pool();
+        let raw_token = NewSubscription {
+            transport: PushTransport::Apns,
+            ..sub("s2", &a, "APNS-TOKEN")
+        };
+        upsert_subscription(&p, &sub("s1", &a, "https://push.example/1"), 1_000).unwrap();
+        upsert_subscription(&p, &raw_token, 1_000).unwrap();
+        let seal = |user: &str, endpoint| set_seal_key(&p, user, endpoint, Some("key")).unwrap();
+
+        assert!(seal(&a, "https://push.example/1"));
+        assert!(!seal(&b, "https://push.example/1"));
+        assert!(!seal(&a, "APNS-TOKEN"));
+
+        let conn = p.get().unwrap();
+        let kept = |endpoint| find_by_endpoint(&conn, endpoint).unwrap().unwrap().seal_key;
+        assert_eq!(kept("https://push.example/1").as_deref(), Some("key"));
+        assert_eq!(kept("APNS-TOKEN"), None);
     }
 
     #[test]

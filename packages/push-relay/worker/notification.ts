@@ -1,13 +1,23 @@
-/** The two payloads a validated notification becomes; they mirror `kroma-push`'s
- * `apns.rs` and `fcm.rs` field for field. */
+/** The two payloads a validated notification becomes; in the clear they mirror
+ * `kroma-push`'s `apns.rs` and `fcm.rs` field for field. */
 
-import type { Notification } from './schemas';
+import type { ClearNotification, Notification, SealedNotification } from './schemas';
 
 export type { Action, Notification, Subject, Urgency } from './schemas';
 
-/** The Apple payload. `mutable-content` lets a Notification Service Extension
- * attach `imageUrl`; harmless when the app ships no extension. */
+/** The Apple payload. `mutable-content` lets the app's Notification Service
+ * Extension open a sealed notification and attach a picture. Until it has, all
+ * a sealed one can say is who sent it. */
 export function apnsPayload(n: Notification): Record<string, unknown> {
+  return 'sealed' in n ? sealedApnsPayload(n) : clearApnsPayload(n);
+}
+
+function sealedApnsPayload(n: SealedNotification): Record<string, unknown> {
+  const aps = { alert: { title: 'KROMA' }, sound: 'default', 'mutable-content': 1 };
+  return { aps, id: n.id, sealed: n.sealed };
+}
+
+function clearApnsPayload(n: ClearNotification): Record<string, unknown> {
   const aps: Record<string, unknown> = {
     alert: { title: n.title, body: n.body },
     sound: 'default',
@@ -44,7 +54,7 @@ function channelOf(category: string | undefined): string {
 
 // `data` is the only part that survives both the foreground and background
 // delivery paths, so everything the app needs on tap rides there.
-function fcmData(n: Notification): Record<string, string> {
+function fcmData(n: ClearNotification): Record<string, string> {
   const data: Record<string, string> = { id: n.id };
   if (n.subject) {
     data.subject = JSON.stringify(n.subject);
@@ -64,13 +74,17 @@ function fcmData(n: Notification): Record<string, string> {
 
 type Priority = 'normal' | 'high';
 
-function buttonsMessage(n: Notification & { category: string }, token: string, priority: Priority) {
+function buttonsMessage(
+  n: ClearNotification & { category: string },
+  token: string,
+  priority: Priority,
+) {
   const shown = { title: n.title, message: n.body, categoryId: n.category };
   const data = { ...fcmData(n), ...shown, channelId: channelOf(n.category) };
   return { message: { token, data, android: { priority } } };
 }
 
-function shadeMessage(n: Notification, token: string, priority: Priority) {
+function shadeMessage(n: ClearNotification, token: string, priority: Priority) {
   const notification: Record<string, unknown> = { title: n.title, body: n.body };
   if (n.imageUrl) {
     notification.image = n.imageUrl;
@@ -97,9 +111,13 @@ function shadeMessage(n: Notification, token: string, priority: Priority) {
  * Android hands it to the app, which draws it with the buttons its category
  * registered; a `notification` message in the background is drawn by the
  * system with none. That message has no picture: the app reads one only off
- * `notification`. */
+ * `notification`. A sealed one is data only too, for the app to open. */
 export function fcmMessage(n: Notification, deviceToken: string): Record<string, unknown> {
   const priority = n.urgency === 'low' ? 'normal' : 'high';
+  if ('sealed' in n) {
+    const data = { id: n.id, sealed: n.sealed };
+    return { message: { token: deviceToken, data, android: { priority } } };
+  }
   return n.category && n.actions.length
     ? buttonsMessage({ ...n, category: n.category }, deviceToken, priority)
     : shadeMessage(n, deviceToken, priority);
