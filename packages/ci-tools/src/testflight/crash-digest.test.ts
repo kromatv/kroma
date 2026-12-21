@@ -73,6 +73,19 @@ describe('crashDigest', () => {
     expect(digest.at(-1)).toBe('29 KROMA f29');
   });
 
+  it('masks the addresses an error message carries', () => {
+    const reason = {
+      exceptionReason: {
+        composed_message:
+          'TypeError: Network request failed for https://kroma.example.test:4443/api/x?a=1 from 192.168.1.2 for ana@example.test',
+      },
+    };
+
+    expect(crashDigest(ips(reason))[0]).toBe(
+      'Reason: TypeError: Network request failed for [url] from [ip] for [email]',
+    );
+  });
+
   it('reads a log whose body is not JSON as text', () => {
     expect(crashDigest(`${header}\nException Type: EXC_CRASH`)).toEqual([
       'Exception Type: EXC_CRASH',

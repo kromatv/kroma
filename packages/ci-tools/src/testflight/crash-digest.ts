@@ -3,6 +3,10 @@ import { z } from 'zod';
 const FRAMES = 30;
 const KEPT = /^(Exception|Termination|Triggered by|Crashed Thread|Application Specific)/;
 const BACKTRACE = /^(Last Exception Backtrace|Thread \d+ Crashed)/;
+const ADDRESSES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\b[a-z][a-z\d+.-]*:\/\/[^\s"')]+/gi, '[url]'],
+  [/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]'],
+];
 
 const Frame = z.object({
   imageIndex: z.number().optional(),
@@ -82,12 +86,20 @@ function textDigest(log: string): string[] {
   return kept;
 }
 
+const mailbox = (word: string) => word.indexOf('@') > 0 && word.indexOf('@') < word.length - 1;
+
+function masked(line: string): string {
+  const words = line.split(' ').map((word) => (mailbox(word) ? '[email]' : word));
+  return ADDRESSES.reduce((text, [address, mask]) => text.replace(address, mask), words.join(' '));
+}
+
 /**
  * What a crash log says about the crash: the exception, its reason (where a
  * React Native app writes the JavaScript error), and the backtraces, from an
- * `.ips` log or a text `.crash` one alike.
+ * `.ips` log or a text `.crash` one alike. Every URL, email and IP address in
+ * it is masked, since the digest goes to a public log.
  */
 export function crashDigest(log: string): string[] {
   const ips = ipsBody(log);
-  return ips ? ipsDigest(ips) : textDigest(log);
+  return (ips ? ipsDigest(ips) : textDigest(log)).map(masked);
 }
