@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/config-plugins';
 import { withDangerousMod, withXcodeProject } from 'expo/config-plugins';
-import { extensionInfoPlist } from '@kromatv/widgets/plugin/extension-info-plist';
+import {
+  extensionIdentity,
+  extensionInfoPlist,
+} from '@kromatv/widgets/plugin/extension-info-plist';
 import { z } from 'zod';
 
 /** The app extension that puts a notification's picture on the banner. */
@@ -29,12 +32,10 @@ function writeService(cfg: ExportedConfigWithProps): void {
   const folder = path.join(cfg.modRequest.platformProjectRoot, SERVICE_TARGET);
   fs.mkdirSync(folder, { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'notification-service', SOURCE), path.join(folder, SOURCE));
-  const identity = {
-    version: cfg.version ?? '1.0.0',
-    build: cfg.ios?.buildNumber ?? '1',
-    displayName: cfg.name,
-  };
-  fs.writeFileSync(path.join(folder, PLIST), extensionInfoPlist(identity, SERVICE_POINT));
+  fs.writeFileSync(
+    path.join(folder, PLIST),
+    extensionInfoPlist(extensionIdentity(cfg), SERVICE_POINT),
+  );
 }
 
 const ConfigurationList = z.object({

@@ -5,7 +5,7 @@ import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/c
 import { withDangerousMod, withEntitlementsPlist, withXcodeProject } from 'expo/config-plugins';
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
-import { extensionInfoPlist } from './extension-info-plist.ts';
+import { extensionIdentity, extensionInfoPlist } from './extension-info-plist.ts';
 import {
   appKeychainGroups,
   assetCatalogJson,
@@ -112,12 +112,11 @@ function writeExtension(cfg: ExportedConfigWithProps, options: WidgetsPluginOpti
   for (const [locale, strings] of Object.entries(localizableStrings(bundle))) {
     writeFile(path.join(folder, `${locale}.lproj`), 'Localizable.strings', strings);
   }
-  const identity = {
-    version: cfg.version ?? '1.0.0',
-    build: cfg.ios?.buildNumber ?? '1',
-    displayName: cfg.name,
-  };
-  writeFile(folder, `${TARGET}-Info.plist`, extensionInfoPlist(identity, WIDGET_POINT));
+  writeFile(
+    folder,
+    `${TARGET}-Info.plist`,
+    extensionInfoPlist(extensionIdentity(cfg), WIDGET_POINT),
+  );
   writeFile(folder, `${TARGET}.entitlements`, extensionEntitlements());
 }
 

@@ -1,10 +1,31 @@
+import { z } from 'zod';
+
 /** The XML prologue every property list this plugin writes opens with. */
 export const PLIST_HEADER = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">`;
 
+const Identity = z.object({
+  version: z.string().default('1.0.0'),
+  build: z.string().default('1'),
+  displayName: z.string(),
+});
+
 /** What an app extension's Info.plist carries from the app's config. */
-export type ExtensionIdentity = { version: string; build: string; displayName: string };
+export type ExtensionIdentity = z.infer<typeof Identity>;
+
+/** The part of an Expo config an extension's identity is read from. */
+export type IdentitySource = { name: string; version?: string; ios?: { buildNumber?: string } };
+
+/** The app's display name and version pair, a first version where the config
+ * names none, as the Info.plist of each of its extensions must repeat them. */
+export function extensionIdentity(config: IdentitySource): ExtensionIdentity {
+  return Identity.parse({
+    version: config.version,
+    build: config.ios?.buildNumber,
+    displayName: config.name,
+  });
+}
 
 /** The extension point an app extension plugs into, and the class iOS loads for
  * one that names it in the plist rather than in a storyboard. */
