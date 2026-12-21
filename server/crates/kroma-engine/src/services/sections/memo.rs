@@ -17,7 +17,7 @@ use crate::model::{Section, SectionItem};
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
-use super::{featured, BandAsk};
+use super::{featured, BandAsk, Browse, BrowseSort};
 
 mod ahead;
 mod behind;
@@ -49,7 +49,7 @@ struct Stamp {
 struct Key {
     user_id: String,
     locale: String,
-    scope: String,
+    band: Option<(Browse, BrowseSort)>,
 }
 
 impl Key {
@@ -57,8 +57,18 @@ impl Key {
         Self {
             user_id: user_id.to_string(),
             locale: locale.to_string(),
-            scope: String::new(),
+            band: None,
         }
+    }
+
+    fn band_ask(&self, day: i64) -> Option<BandAsk<'_>> {
+        self.band.map(|(browse, sort)| BandAsk {
+            user_id: &self.user_id,
+            locale: &self.locale,
+            browse,
+            sort,
+            day,
+        })
     }
 }
 
@@ -168,6 +178,15 @@ impl HomeMemo {
         let held = self.sections.held.lock().unwrap_or_else(PoisonError::into_inner);
         held.contains_key(&Key::new(user_id, locale))
     }
+
+    pub(super) fn holds_bands(&self, user_id: &str, locale: &str, browse: Browse) -> bool {
+        let held = self.bands.held.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = Key {
+            band: Some((browse, BrowseSort::default())),
+            ..Key::new(user_id, locale)
+        };
+        held.contains_key(&key)
+    }
 }
 
 #[derive(Default)]
@@ -208,31 +227,27 @@ pub fn hero(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
     remember(state, pool, recipe)
 }
 
-/// [`super::build_bands`] for one viewer, page, order and day, reused like
+/// [`super::build_bands`] for one viewer, page and order, reused like
 /// [`home`]. A page with no section is remembered too, so a thin catalogue is
-/// not ranked on every visit.
+/// not ranked on every visit. The sections held for another of the viewer's
+/// days are served while that day's build behind them, as a home is on a new
+/// day.
 #[tracing::instrument(level = "trace", skip_all, name = "bands_memo")]
 pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>> {
-    let (browse, sort, day) = (ask.browse, ask.sort, ask.day);
-    let scope = format!("{browse:?}:{sort:?}:{day}");
+    let day = ask.day;
     let key = Key {
-        scope,
+        band: Some((ask.browse, ask.sort)),
         ..Key::new(ask.user_id, ask.locale)
     };
-    let recipe = Recipe::new(
+    let mut recipe = Recipe::new(
         |memo| &memo.bands,
         key,
         move |state, pool, key| {
-            let ask = BandAsk {
-                user_id: &key.user_id,
-                locale: &key.locale,
-                browse,
-                sort,
-                day,
-            };
+            let ask = key.band_ask(day)?;
             Some(Arc::new(super::build_bands(state, pool, ask)))
         },
     );
+    recipe.day = Some(day);
     remember(state, pool, recipe).unwrap_or_default()
 }
 
@@ -244,7 +259,7 @@ where
 {
     let now = now_ms();
     let inputs = match Inputs::read(state, &recipe.key.user_id, now) {
-        Ok(inputs) => inputs,
+        Ok(inputs) => recipe.dated(inputs),
         Err(e) => {
             tracing::warn!(target: "sections", "reading the home's stamp failed: {e:#}");
             return (recipe.build)(state, pool, &recipe.key);
@@ -261,6 +276,8 @@ where
     }
 }
 
+#[cfg(test)]
+mod band_tests;
 #[cfg(test)]
 mod store_tests;
 #[cfg(test)]

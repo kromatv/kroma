@@ -7,7 +7,7 @@ use std::thread::{self, JoinHandle};
 use crate::db::Pool;
 use crate::state::SharedState;
 
-use super::{Held, HomeMemo, Key, Shelf, Stamp};
+use super::{Held, HomeMemo, Inputs, Key, Shelf, Stamp};
 
 const CLAIMED_FOR_MS: i64 = 2 * 60_000;
 
@@ -15,6 +15,7 @@ pub(super) struct Recipe<V, B> {
     shelf: fn(&HomeMemo) -> &Shelf<V>,
     pub(super) key: Key,
     pub(super) build: B,
+    pub(super) day: Option<i64>,
 }
 
 impl<V, B> Recipe<V, B>
@@ -23,7 +24,19 @@ where
     B: FnOnce(&SharedState, &Pool, &Key) -> Option<V> + Send + 'static,
 {
     pub(super) fn new(shelf: fn(&HomeMemo) -> &Shelf<V>, key: Key, build: B) -> Self {
-        Self { shelf, key, build }
+        Self {
+            shelf,
+            key,
+            build,
+            day: None,
+        }
+    }
+
+    pub(super) fn dated(&self, inputs: Inputs) -> Inputs {
+        Inputs {
+            day: self.day.unwrap_or(inputs.day),
+            ..inputs
+        }
     }
 
     pub(super) fn shelf<'a>(&self, state: &'a SharedState) -> &'a Shelf<V> {
@@ -36,7 +49,9 @@ where
         pool: &Pool,
         stamp: Stamp,
     ) -> Option<V> {
-        let Self { shelf, key, build } = self;
+        let Self {
+            shelf, key, build, ..
+        } = self;
         let value = build(state, pool, &key)?;
         shelf(&state.home).keep(key, stamp, value.clone());
         Some(value)

@@ -1,6 +1,7 @@
-//! The first homes after a start, built before anyone asks for them. Everything
-//! a home reads is cold then (the embedder's model, the title vectors, the
-//! catalogue, the pages SQLite reads), and the first viewer paid for all of it.
+//! The first homes after a start, and the sections across the films and the
+//! series pages, built before anyone asks for them. Everything a home reads is
+//! cold then (the embedder's model, the title vectors, the catalogue, the pages
+//! SQLite reads), and the first viewer paid for all of it.
 //! The phrases a home ranks titles against are embedded ahead of it too.
 
 use tokio::task::JoinHandle;
@@ -10,15 +11,17 @@ use crate::i18n;
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
-use super::{generate, themes};
+use super::{generate, themes, BandAsk, Browse, BrowseSort};
 
 const RECENT_FOR_SECS: i64 = 2 * 86_400;
+const DAY_MS: i64 = 86_400_000;
 
 /// Build the home of every viewer seen in the last two days, and of the one
-/// seen last however long ago, in each language their devices ask in, in the
-/// background, so what every home reads is warm by the time someone opens one. Call it once the installed modules are
-/// up: the embedder loads its model on the first call it answers. Returns the
-/// build it started.
+/// seen last however long ago, in each language their devices ask in, with
+/// the sections of their films and series pages in the order a page opens in,
+/// in the background, so what every home reads is warm by the time someone
+/// opens one. Call it once the installed modules are up: the embedder loads its
+/// model on the first call it answers. Returns the build it started.
 pub fn warm_up(state: SharedState) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || kroma_perf::job("sections.warm_up", || warm(&state)))
 }
@@ -31,6 +34,25 @@ fn warm(state: &SharedState) {
     embed_phrases(state);
     for (user_id, locale) in viewers {
         super::home(state, &state.db, locale, &user_id);
+        warm_bands(state, &user_id, locale);
+    }
+}
+
+fn warm_bands(state: &SharedState, user_id: &str, locale: &str) {
+    let day = now_ms().div_euclid(DAY_MS);
+    for browse in [Browse::Movies, Browse::Shows] {
+        let sort = BrowseSort::default();
+        super::bands(
+            state,
+            &state.db,
+            BandAsk {
+                user_id,
+                locale,
+                browse,
+                sort,
+                day,
+            },
+        );
     }
 }
 
