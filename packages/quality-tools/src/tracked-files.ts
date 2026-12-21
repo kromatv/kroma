@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { git } from './git';
+import { git } from '@kromatv/bundler/git';
 import { sourceFiles, underPaths } from './sources';
 
 /** Every file git tracks that is still on disk, as paths from the repository root. */

@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { addedFile, basePath, type ChangedFile, parseDiff } from './changes';
-import { git } from './git';
+import { git } from '@kromatv/bundler/git';
 
 /** The commit a branch left `ref` at: what its changes are measured against. */
 export async function mergeBase(root: string, ref: string): Promise<string> {

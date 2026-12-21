@@ -10,8 +10,7 @@
 // way a component moved by a folder restructure reports the date it was written
 // rather than the date it was moved.
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { git } from '../git/git.ts';
 import {
   attribute,
   entriesOf,
@@ -24,12 +23,6 @@ import {
 } from './git-history-parse.ts';
 
 export type { GitHistory, HistoryCommit, HistoryEntry } from './git-history-parse.ts';
-
-const run = promisify(execFile);
-
-// The whole log with its name-status is megabytes on a repository of any age,
-// and the default buffer is one.
-const MAX_OUTPUT = 256 * 1024 * 1024;
 
 // What a panel can show without becoming a changelog. The dates are read from
 // the whole history either way.
@@ -45,11 +38,6 @@ export interface GitHistoryOptions {
 /** Nothing at all: what a build made from a tarball, or with no git on the
  * path, ships. */
 export const NO_HISTORY: GitHistory = { entries: {}, shallow: false };
-
-async function git(repo: string, args: readonly string[]): Promise<string> {
-  const { stdout } = await run('git', [...args], { cwd: repo, maxBuffer: MAX_OUTPUT });
-  return stdout;
-}
 
 const statusArgs = (root: string) => [
   'status',

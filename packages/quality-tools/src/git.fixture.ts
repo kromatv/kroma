@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { git } from './git';
+import { git } from '@kromatv/bundler/git';
 
 const SETTINGS = [
   ['user.name', 'Test'],
