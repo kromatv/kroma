@@ -203,7 +203,7 @@ export function PlayerBody({
           onCast={() => setCastOpen(true)}
           onSettings={() => setSheet('menu')}
         >
-          <RoomActions title={item.title} />
+          <RoomActions />
         </PortraitHeader>
       }
       transport={

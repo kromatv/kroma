@@ -157,6 +157,11 @@ export { reactNativeImage, useImageBackend } from './lib/image/image-backend.hoo
 export { htmlVideoEngines } from './lib/player/html-video';
 export { createInputGate, InputGateProvider, useInputGate } from './lib/input/input-gate';
 export { PageMain } from './lib/a11y/landmark.component';
+export type { Ease } from './lib/motion/ease';
+export { ease } from './lib/motion/ease';
+export type { GlideViewProps } from './lib/motion/glide-view.component';
+export { GlideView } from './lib/motion/glide-view.component';
+export { useKeyboardInset } from './lib/layout/keyboard-inset';
 export type { LoopKind } from './lib/motion/loop.hook';
 export { useLoop } from './lib/motion/loop.hook';
 export { monoFont } from './lib/style/mono-font';

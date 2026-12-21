@@ -1,0 +1,8 @@
+{
+  "together.panel.emptyHint": "消息、表情回应和一起看时发生的事都会显示在这里。",
+  "together.panel.messagesOff": "此资料已关闭消息",
+  "together.panel.noHost": "每个人都可以播放、暂停和跳转，没有主持人。",
+  "together.panel.notice": "来自 {name} 的消息，打开一起看",
+  "together.panel.people": "成员",
+  "together.panel.watching": "正在观看"
+}

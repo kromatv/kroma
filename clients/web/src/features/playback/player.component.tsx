@@ -1,9 +1,9 @@
 import {
   RoomBanner,
-  RoomMessages,
-  RoomPeople,
+  RoomPill,
   RoomReactionFloat,
   RoomReactions,
+  RoomStage,
   useRoomController,
 } from '@kromatv/app';
 import type { MediaItem } from '@kromatv/client/media';
@@ -154,7 +154,7 @@ export function Player({
     </video>
   );
 
-  return (
+  const player = (
     <UnifiedPlayer.Root
       controller={controller}
       flags={flags}
@@ -167,8 +167,7 @@ export function Player({
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
       <UnifiedPlayer.Actions>
         <RoomReactions session={session} />
-        <RoomMessages session={session} viewer={viewer} kids={kids} />
-        <RoomPeople session={session} title={item.title} />
+        <RoomPill session={session} kids={kids} />
       </UnifiedPlayer.Actions>
       <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
       <UnifiedPlayer.Subtitles
@@ -212,5 +211,10 @@ export function Player({
         </UnifiedPlayer.Panel>
       ) : null}
     </UnifiedPlayer.Root>
+  );
+  return (
+    <RoomStage session={session} viewer={viewer} kids={kids} title={item.title}>
+      {player}
+    </RoomStage>
   );
 }

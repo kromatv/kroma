@@ -64,7 +64,8 @@ export interface RoomSessionOptions {
  * when the server answers that the room is gone or the person leaves, which
  * leaves the player playing on its own. `subscribe` and `snapshot` are the shape
  * `useSyncExternalStore` takes. `chat` holds what is said in the room while it
- * runs, the person's own messages among them, and forgets it once it stops. */
+ * runs, the person's own messages and changes among them, and forgets it once
+ * it stops. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
   private readonly listen: RoomSessionOptions['listen'];
@@ -232,6 +233,7 @@ export class RoomSession {
       return;
     }
     this.state = { room, change };
+    this.talk.moved(room, change);
     if (room.phase === 'ended') {
       this.stop();
     }

@@ -20,7 +20,10 @@ vi.mock('./player-chrome.component', () => ({
     <span>{compact ? 'compact chrome' : 'full chrome'}</span>
   ),
 }));
-vi.mock('./room/room-chrome.component', () => ({ RoomSight: () => null }));
+vi.mock('./room/room-chrome.component', () => ({
+  RoomSight: () => null,
+  RoomBeside: ({ children }: { children: ReactNode }) => children,
+}));
 
 const { PlayerVideo } = await import('./player-video.component');
 

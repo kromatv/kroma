@@ -1,0 +1,8 @@
+{
+  "together.panel.emptyHint": "Les messages, les réactions et ce qui se passe dans la séance s'affichent ici.",
+  "together.panel.messagesOff": "Les messages sont désactivés sur ce profil",
+  "together.panel.noHost": "Tout le monde peut lancer, mettre en pause et avancer. Personne ne mène la séance.",
+  "together.panel.notice": "Message de {name}. Ouvrir la séance",
+  "together.panel.people": "Participants",
+  "together.panel.watching": "Devant l'écran"
+}

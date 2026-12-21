@@ -5,7 +5,8 @@ import type { RoomSession } from '@kromatv/core';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomBanner } from '#app/features/together/room/room-banner.component';
-import { drawn } from '#app/features/together/room/room-chrome.fixture';
+import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
+import { RoomPanelProvider, useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
@@ -16,10 +17,19 @@ const VIEWER = UserId.parse('u-max');
 
 const running: RoomSession[] = [];
 
+function PanelShown() {
+  return useRoomPanel().open ? <span>panel open</span> : null;
+}
+
 function watching({ kids = false } = {}) {
   const started = startedSession();
   running.push(started.session);
-  drawn(<RoomBanner session={started.session} viewer={VIEWER} kids={kids} />);
+  drawn(
+    <RoomPanelProvider session={started.session}>
+      <RoomBanner session={started.session} viewer={VIEWER} kids={kids} />
+      <PanelShown />
+    </RoomPanelProvider>,
+  );
   let seq = started.held.seq;
   const heard = (kind: string, by: object = ANA, positionMs = 30_000) => {
     seq += 1;
@@ -198,6 +208,29 @@ describe('the message banner of a player in a room', () => {
     wrote('Popcorn?');
 
     expect(screen.queryByText('Popcorn?')).toBeNull();
+  });
+
+  it('opens the room panel when pressed', () => {
+    const { wrote } = watching();
+    wrote('Popcorn?');
+
+    act(() => {
+      press(screen.getByRole('button', { name: 'Message from Ana. Open the session' }));
+    });
+
+    expect(screen.getByText('panel open')).toBeTruthy();
+  });
+
+  it('shows no message while the room panel shows the conversation', () => {
+    const { wrote } = watching();
+    wrote('Popcorn?');
+    act(() => {
+      press(screen.getByRole('button', { name: 'Message from Ana. Open the session' }));
+    });
+
+    wrote('Salted', BEN);
+
+    expect(screen.queryByText('Salted')).toBeNull();
   });
 
   it('hangs its banners from the top it is given', () => {
