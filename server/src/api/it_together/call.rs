@@ -2,16 +2,8 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use super::{heard, household, Household, Member};
-use crate::api::test_support::{demo_item_id, rate_item};
 
-async fn watched_by(h: &Household, member: &Member) -> Value {
-    let film = demo_item_id("Spirited Away");
-    rate_item(&h.t.state.db, &film, &[("US", "G")]);
-    let room = h.start(&film, &[member]).await;
-    h.on_room(&room, ("/join", member), None).await.1
-}
-
-async fn part(h: &Household, room: &Value, by: &Member, body: Value) -> (StatusCode, Value) {
+async fn part(h: &Household, (room, by): (&Value, &Member), body: Value) -> (StatusCode, Value) {
     let uri = format!(
         "/api/together/rooms/{}/call",
         room["id"].as_str().unwrap_or_default()
@@ -31,10 +23,10 @@ fn offer(to: &Member, sdp: &str) -> Value {
 async fn a_member_s_part_in_the_call_is_in_the_room_everyone_reads() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let talking = json!({ "peer": "ana-phone", "mic": true, "camera": false });
 
-    let (status, after) = part(&h, &room, &ana, talking.clone()).await;
+    let (status, after) = part(&h, (&room, &ana), talking.clone()).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(after["members"][1]["call"], talking);
@@ -45,10 +37,10 @@ async fn a_member_s_part_in_the_call_is_in_the_room_everyone_reads() {
 async fn a_kids_session_neither_talks_nor_sets_up_a_call() {
     let h = household();
     let kid = h.kids("Léo");
-    let room = watched_by(&h, &kid).await;
+    let room = h.watched_by(&kid).await;
     let talking = json!({ "peer": "leo-tab", "mic": true, "camera": false });
 
-    let called = part(&h, &room, &kid, talking).await.0;
+    let called = part(&h, (&room, &kid), talking).await.0;
     let signalled = h
         .on_room(
             &room,
@@ -73,7 +65,7 @@ async fn a_kids_session_neither_talks_nor_sets_up_a_call() {
 async fn a_setup_message_reaches_the_account_it_names_as_it_was_sent() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut seen = h.t.state.events.subscribe();
 
     let (status, _) = h
@@ -101,7 +93,7 @@ async fn a_setup_message_reaches_the_account_it_names_as_it_was_sent() {
 async fn a_setup_message_to_the_caller_s_own_account_finds_no_one() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
 
     let (status, _) = h
         .on_room(&room, ("/call/signals", &ana), Some(offer(&ana, "v=0")))
@@ -114,7 +106,7 @@ async fn a_setup_message_to_the_caller_s_own_account_finds_no_one() {
 async fn an_offer_of_thirty_kib_passes_and_one_past_thirty_two_is_refused() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut answered = Vec::new();
 
     for size in [30 * 1024, 33 * 1024] {
@@ -134,7 +126,7 @@ async fn an_offer_of_thirty_kib_passes_and_one_past_thirty_two_is_refused() {
 async fn who_is_speaking_reaches_the_others_in_the_room() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut seen = h.t.state.events.subscribe();
 
     let body = Some(json!({ "speaking": true }));
@@ -156,7 +148,7 @@ async fn who_is_speaking_reaches_the_others_in_the_room() {
 async fn a_member_finds_cloudflare_s_stun_for_the_call_and_a_kids_session_nothing() {
     let h = household();
     let kid = h.kids("Léo");
-    let room = watched_by(&h, &kid).await;
+    let room = h.watched_by(&kid).await;
     let uri = format!(
         "/api/together/rooms/{}/call/ice-servers",
         room["id"].as_str().unwrap_or_default()
