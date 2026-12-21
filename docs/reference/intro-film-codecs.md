@@ -121,7 +121,7 @@ the [Android 7.0 CDD](https://source.android.com/docs/compatibility/7.0/android-
 AndroidX Media3 1.9.1 (`DefaultTrackSelector`, `MediaCodecVideoRenderer`), the
 [Apple TV HD technical specifications](https://support.apple.com/en-us/111928),
 the [Expo SDK version table](https://docs.expo.dev/versions/latest/) and the
-expo-video 58.0.12 sources. Documented, except where marked.
+expo-video 58.0.14 sources. Documented, except where marked.
 
 - Android requires an HEVC decoder on handhelds and televisions ("[5.3/H-0-2]",
   "[5.3.5/T-0-3]") but guarantees only Main Profile Level 3 (SD). 1080p60 HEVC

@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
-    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
     "typescript": "^7.0.2"
   }
 }

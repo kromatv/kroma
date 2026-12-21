@@ -21,7 +21,7 @@
     "@kromatv/ui": "workspace:*",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native-web": "^0.21.2"
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@kromatv/bundler": "workspace:*",

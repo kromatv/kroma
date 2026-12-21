@@ -120,9 +120,9 @@ Seen on Maxime's Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
 
 ## Turning to every side
 
-Sources, read at the versions the app pins: react-native-screens 4.30.0
+Sources, read at the versions the app pins: react-native-screens 4.31.0
 `ios/RNSScreen.mm` (`UIInterfaceOrientationMask:`), expo-screen-orientation
-58.0.3 `ios/ScreenOrientationUtilities.swift`,
+58.0.4 `ios/ScreenOrientationUtilities.swift`,
 `ios/ScreenOrientationViewController.swift` and
 `ios/ScreenOrientationRegistry.swift`.
 

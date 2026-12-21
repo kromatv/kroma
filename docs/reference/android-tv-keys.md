@@ -6,7 +6,7 @@ What the focus engine relies on when it reads the remote on Android TV
 
 ## Sources
 
-- **T**: `react-native-tvos` 0.88.0-0, the version this repository resolves
+- **T**: `react-native-tvos` 0.88.2-0, the version this repository resolves
   `react-native` to, read in `node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/`:
   `uimanager/JSKeyDispatcher.kt`, `uimanager/events/KeyEvent.kt`,
   `modules/core/ReactAndroidHWInputDeviceHelper.java`,

@@ -133,7 +133,7 @@
     "playwright": "^1.66.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native-web": "^0.21.2",
+    "react-native-web": "^0.21.4",
     "typescript": "^7.0.2",
     "vite": "8.3.7",
     "vitest": "^5.1.2",
@@ -166,22 +166,22 @@
   "overrides": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "expo-modules-core": "58.0.29",
-    "expo-modules-jsi": "58.0.21",
-    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "expo-modules-core": "58.2.3",
+    "expo-modules-jsi": "58.0.24",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
     "vite": "8.3.7"
   },
   "dependencies": {
-    "expo-modules-core": "58.0.29",
-    "react-native": "npm:react-native-tvos@0.88.0-0"
+    "expo-modules-core": "58.2.3",
+    "react-native": "npm:react-native-tvos@0.88.2-0"
   },
   "patchedDependencies": {
     "react-native-svg@15.16.0": "patches/react-native-svg-rnsvg-utils-alias-resolution.patch",
-    "expo-video@58.0.12": "patches/expo-video@58.0.12.patch",
-    "react-native-web@0.21.2": "patches/react-native-web@0.21.2.patch",
-    "react-native-tvos@0.88.0-0": "patches/react-native-tvos@0.88.0-0.patch",
+    "expo-video@58.0.14": "patches/expo-video@58.0.14.patch",
+    "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
+    "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
-    "@expo/cli@58.1.13": "patches/@expo%2Fcli@58.1.13.patch"
+    "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch"
   },
   "//overrides": [
     "ONE copy of every type-bearing package, forced onto transitive peers.",
@@ -210,8 +210,9 @@
     "",
     "It and `expo-modules-jsi` are pinned exactly, in `overrides` too. Its iOS",
     "framework ships precompiled against upstream React Native: from 58.0.30 it",
-    "links `RCTStatusBarAppearance`, which react-native-tvos 0.88.0-0 lacks, so the",
-    "app dies at launch. 58.0.29 was built against expo-modules-jsi 58.0.21. Move",
-    "the two together, to a release whose framework asks React for nothing new."
+    "links `RCTStatusBarAppearance`, which react-native-tvos has only from 0.88.2-0,",
+    "and on an older fork the app dies at launch. 58.2.3 was built against",
+    "expo-modules-jsi 58.0.24. Move the two together, to a release whose framework",
+    "asks React for nothing the pinned react-native-tvos lacks."
   ]
 }

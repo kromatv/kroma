@@ -59,7 +59,7 @@ Sources: [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216) and its successor,
 
 ### Media3
 
-expo-video 58.0.12 depends on Media3 1.9.1 (`android/build.gradle`) and sets no
+expo-video 58.0.14 depends on Media3 1.9.1 (`android/build.gradle`) and sets no
 live configuration of its own. Read at the
 [1.9.1 tag](https://github.com/androidx/media/tree/1.9.1/libraries/exoplayer_hls/src/main/java/androidx/media3/exoplayer/hls).
 

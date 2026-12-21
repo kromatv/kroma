@@ -13,7 +13,7 @@ Three halves:
 | --- | --- | --- |
 | build | `packages/ui/vite/atomic/` | evaluates a declaration statically, resolves it through the engine, compiles it, rewrites the call, collects the rules |
 | runtime | `src/core/atomic/` | what a compiled module imports: the leaf the build writes, the merge a recipe runs, the dev server's injector |
-| renderer | `patches/react-native-web@0.21.2.patch` | react-native-web compiles a static style to its classes and inserts nothing |
+| renderer | `patches/react-native-web@0.21.4.patch` | react-native-web compiles a static style to its classes and inserts nothing |
 
 ## What a build does
 
