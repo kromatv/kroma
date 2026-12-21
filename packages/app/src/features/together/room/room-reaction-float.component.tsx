@@ -1,59 +1,127 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomReaction, RoomSession } from '@kromatv/core';
+import type { RoomEntry, RoomReaction, RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, backdropBlur, Icon, Text, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, ease, GlideView, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { useEffect, useState } from 'react';
 import { REACTION_GLYPH } from '#app/features/together/room/reaction-glyph';
-import { useBriefly } from '#app/features/together/room/use-briefly.hook';
-import { fromOthers, useRoomChat } from '#app/features/together/room/use-room-chat.hook';
+import { RoomGlass } from '#app/features/together/room/room-glass.component';
+import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 
 const SHOWN_MS = 2000;
-const GLYPH_SIZE = 28;
-const BELOW_ACTIONS = 96;
+const FADE_MS = 800;
+const RISE = 160;
+const DISC = 56;
+const GLYPH_SIZE = 26;
+const LANES = [
+  { end: 0, drift: -14 },
+  { end: 64, drift: 10 },
+  { end: 28, drift: -6 },
+] as const;
+const [FIRST_LANE] = LANES;
 
 const sDefinition = styles({
-  corner: { position: 'absolute', end: 32, z: 30, pointerEvents: 'none' },
-  frost: backdropBlur(12),
+  corner: {
+    position: 'absolute',
+    end: 32,
+    bottom: 176,
+    w: 160,
+    h: RISE + DISC,
+    z: 30,
+    pointerEvents: 'none',
+  },
+  float: { position: 'absolute', bottom: 0 },
 });
 
-/** The reaction someone other than `viewer` sent last, over the picture with
- *  their name, `top` points down, for two seconds, whether the controls show
- *  or not. Nothing without a room. */
+type Phase = 'still' | 'rising' | 'fading';
+
+function useFloating(entries: readonly RoomEntry[], viewer: UserId | null): RoomReaction[] {
+  const [settled, setSettled] = useState(() => Math.max(0, ...entries.map(({ id }) => id)));
+  const floating = entries.filter(
+    (entry): entry is RoomReaction =>
+      entry.kind === 'reaction' && entry.id > settled && entry.by.userId !== viewer,
+  );
+  const oldest = floating[0];
+  useEffect(() => {
+    if (!oldest) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setSettled(oldest.id), oldest.atMs + SHOWN_MS - Date.now());
+    return () => clearTimeout(timer);
+  }, [oldest]);
+  return floating;
+}
+
+function usePhase(): Phase {
+  const [phase, setPhase] = useState<Phase>('still');
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setPhase('rising'));
+    const fade = setTimeout(() => setPhase('fading'), SHOWN_MS - FADE_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(fade);
+    };
+  }, []);
+  return phase;
+}
+
+/** The reactions someone other than `viewer` sends, each glyph floating up
+ *  from the bottom end of the picture with their name and fading over two
+ *  seconds, several at once side by side, whether the controls show or not.
+ *  Nothing without a room. */
 export function RoomReactionFloat({
   session,
   viewer,
-  top = BELOW_ACTIONS,
-}: Readonly<{ session: RoomSession | null; viewer: UserId | null; top?: number }>) {
-  const { reaction } = useRoomChat(session);
-  const shown = useBriefly(fromOthers(reaction, viewer), SHOWN_MS);
-  return shown ? <Float shown={shown} top={top} /> : null;
+}: Readonly<{ session: RoomSession | null; viewer: UserId | null }>) {
+  const s = useStyles(sDefinition);
+  const floating = useFloating(useRoomChat(session).entries, viewer);
+  if (!session) {
+    return null;
+  }
+  return (
+    <Box style={s.corner} accessibilityLiveRegion="polite">
+      {floating.map((reaction) => (
+        <Float key={reaction.id} reaction={reaction} />
+      ))}
+    </Box>
+  );
 }
 
-function Float({ shown: { by, reaction }, top }: Readonly<{ shown: RoomReaction; top: number }>) {
-  const t = useT();
+function Float({ reaction: { id, by, reaction } }: Readonly<{ reaction: RoomReaction }>) {
   const s = useStyles(sDefinition);
+  const phase = usePhase();
+  const lane = LANES[id % LANES.length] ?? FIRST_LANE;
+  const moving = phase !== 'still';
+  return (
+    <GlideView
+      x={moving ? lane.drift : 0}
+      y={moving ? -RISE : 0}
+      ms={SHOWN_MS}
+      easing={ease.out}
+      style={[s.float, { end: lane.end }]}
+    >
+      <GlideView opacity={phase === 'fading' ? 0 : 1} ms={FADE_MS} easing={ease.out}>
+        <Glyph by={by} reaction={reaction} />
+      </GlideView>
+    </GlideView>
+  );
+}
+
+function Glyph({ by, reaction }: Readonly<Pick<RoomReaction, 'by' | 'reaction'>>) {
+  const t = useT();
   const said = t('together.reacted', {
     name: by.name,
     reaction: t(`together.reactionName.${reaction}`),
   });
   return (
-    <Box style={[s.corner, { top }]} accessibilityLiveRegion="polite">
-      <Box
-        row
-        align="center"
-        gap={8}
-        ps={8}
-        pe={16}
-        py={6}
-        radius="pill"
-        bg="black/60"
-        style={s.frost}
-        accessibilityLabel={said}
-      >
+    <Box align="center" gap={6} accessible accessibilityLabel={said}>
+      <RoomGlass w={DISC} h={DISC} center radius="circle">
         <Icon name={REACTION_GLYPH[reaction]} size={GLYPH_SIZE} color="white" />
-        <Text variant="label" color="white">
+      </RoomGlass>
+      <RoomGlass h={20} px={8} center radius="pill">
+        <Text variant="meta" color="white">
           {by.name}
         </Text>
-      </Box>
+      </RoomGlass>
     </Box>
   );
 }

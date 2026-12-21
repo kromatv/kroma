@@ -1,0 +1,50 @@
+import type { Room } from '@kromatv/client/together';
+import { useT } from '@kromatv/ui';
+import { Box, Button, ScrollArea, Text } from '@kromatv/ui/kit';
+import { RoomPanelSubHeader } from '#app/features/together/room/room-panel-header.component';
+import { useRoomInvite } from '#app/features/together/room/use-room-invite.hook';
+import { PeopleList } from '#app/features/together/people-list.component';
+
+/** The people who may still join `room`, in a room's panel, and Invite, which
+ *  sends them their invitation and goes back to who is here. */
+export function RoomInviteView({ room, onBack }: Readonly<{ room: Room; onBack: () => void }>) {
+  const t = useT();
+  const invite = useRoomInvite({ room, listed: true, onSent: onBack });
+  return (
+    <>
+      <RoomPanelSubHeader title={t('together.people')} onBack={onBack} />
+      <ScrollArea flex>
+        <Box gap={12} p={16}>
+          <PeopleList
+            people={invite.people}
+            invite={invite.picks}
+            onInvite={invite.setPicks}
+            watching={room.members.length}
+          />
+          {invite.failed ? (
+            <Text variant="meta" color="danger">
+              {t('together.inviteFailed')}
+            </Text>
+          ) : null}
+        </Box>
+      </ScrollArea>
+      <InviteButton invite={invite} />
+    </>
+  );
+}
+
+function InviteButton({ invite }: Readonly<{ invite: ReturnType<typeof useRoomInvite> }>) {
+  const t = useT();
+  return (
+    <Box p={16}>
+      <Button
+        variant="primary"
+        icon="user-plus"
+        label={t('together.invite')}
+        loading={invite.busy}
+        disabled={invite.picks.length === 0}
+        onPress={invite.send}
+      />
+    </Box>
+  );
+}

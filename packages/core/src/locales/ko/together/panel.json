@@ -1,0 +1,8 @@
+{
+  "together.panel.emptyHint": "메시지와 반응, 함께 보기에서 일어난 일이 여기에 표시됩니다.",
+  "together.panel.messagesOff": "이 프로필에서는 메시지가 꺼져 있습니다",
+  "together.panel.noHost": "누구나 재생, 일시정지, 건너뛰기를 할 수 있습니다. 호스트는 없습니다.",
+  "together.panel.notice": "{name}님의 메시지. 함께 보기 열기",
+  "together.panel.people": "참여자",
+  "together.panel.watching": "시청 중"
+}

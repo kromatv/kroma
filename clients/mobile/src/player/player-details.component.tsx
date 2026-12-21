@@ -7,7 +7,7 @@ import { ExpandableText } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { PlayerRelated } from './player-related.component';
-import { OutsideRoom } from './room/room-chrome.component';
+import { OutsideRoom, RoomInstead } from './room/room-chrome.component';
 import { PlayerTitleActions } from './player-title-actions.component';
 import type { SheetView } from './track-sheet.component';
 
@@ -43,7 +43,7 @@ export function PlayerDetails({
     ? [episodeTag(item), item.metadata?.title ?? item.title].filter(Boolean).join(' · ')
     : null;
   const meta = [item.year, titleRuntime(t, item), qualityBadge(item)].filter(Boolean).join(' · ');
-  return (
+  const details = (
     <ScrollView
       style={s.body}
       showsVerticalScrollIndicator={false}
@@ -98,6 +98,7 @@ export function PlayerDetails({
       <PlayerRelated next={next} similar={similar} onPlay={onPlay} />
     </ScrollView>
   );
+  return <RoomInstead title={item.title}>{details}</RoomInstead>;
 }
 
 function SelectionRow({

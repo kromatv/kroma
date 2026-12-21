@@ -1,32 +1,56 @@
 import {
   RoomBanner,
-  RoomMessages,
-  RoomPeople,
+  RoomDock,
+  RoomPanel,
+  RoomPill,
   RoomReactionFloat,
   RoomReactions,
   useLiveSession,
+  useRoomPanel,
 } from '@kromatv/app';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
 import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 
-/** The room's buttons in a player's bar: reactions, messages but to a Kids
- *  profile, and the people pill listing who watches `title`. Nothing outside a
- *  room. */
-export function RoomActions({ title }: Readonly<{ title: string }>) {
-  const { session, viewer, kids } = useRoomViewer();
+/** The room's two controls in a player's bar: the reactions, and the pill
+ *  that opens the room's panel. Nothing outside a room. */
+export function RoomActions() {
+  const { session, kids } = useRoomViewer();
   return (
     <>
       <RoomReactions session={session} />
-      <RoomMessages session={session} viewer={viewer} kids={kids} />
-      <RoomPeople session={session} title={title} />
+      <RoomPill session={session} kids={kids} />
     </>
   );
 }
 
+function PlayerRoomPanel({ title }: Readonly<{ title: string }>) {
+  const { session, viewer, kids } = useRoomViewer();
+  return <RoomPanel session={session} viewer={viewer} kids={kids} title={title} />;
+}
+
+/** The picture of a phone player in `children`, with the room's panel about
+ *  `title` docked beside it while open in `fullscreen`, where the details that
+ *  take it in portrait are gone. */
+export function RoomBeside({
+  fullscreen,
+  title,
+  children,
+}: Readonly<{ fullscreen: boolean; title: string; children: ReactNode }>) {
+  return (
+    <RoomDock panel={fullscreen ? <PlayerRoomPanel title={title} /> : null}>{children}</RoomDock>
+  );
+}
+
+/** The details under the picture in `children`, or in their place the room's
+ *  panel about `title` while it is open. */
+export function RoomInstead({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+  return useRoomPanel().open ? <PlayerRoomPanel title={title} /> : children;
+}
+
 /** The room's banners and the others' reactions over the picture, `top`
- *  points down, out of sight while the `controls` show so they never cover
- *  them. Nothing outside a room. */
+ *  points down, out of sight and out of reach while the `controls` show so
+ *  they never cover them. Nothing outside a room. */
 export function RoomOverlay({ top, controls }: Readonly<{ top: number; controls: boolean }>) {
   const s = useStyles(sDefinition);
   const { session, viewer, kids } = useRoomViewer();
@@ -34,9 +58,9 @@ export function RoomOverlay({ top, controls }: Readonly<{ top: number; controls:
     return null;
   }
   return (
-    <Box fill pointerEvents="none" style={controls ? s.unseen : null}>
+    <Box fill pointerEvents={controls ? 'none' : 'box-none'} style={controls ? s.unseen : null}>
       <RoomBanner session={session} viewer={viewer} kids={kids} top={top} />
-      <RoomReactionFloat session={session} viewer={viewer} top={top} />
+      <RoomReactionFloat session={session} viewer={viewer} />
     </Box>
   );
 }

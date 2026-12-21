@@ -321,17 +321,46 @@ describe('RoomSession and what is said in the room', () => {
 
     send(messageFrame());
 
-    expect(session.chat.snapshot().messages).toEqual([
-      { id: 1, by: ANA, text: 'Popcorn?', atMs: 5 },
+    expect(session.chat.snapshot().entries).toEqual([
+      { kind: 'message', id: 1, by: ANA, text: 'Popcorn?', atMs: 5 },
     ]);
   });
 
-  it('holds the latest reaction heard for its room', () => {
+  it('keeps a reaction heard for its room', () => {
     const { session, send } = joined();
 
     send(reactionFrame());
 
-    expect(session.chat.snapshot().reaction).toEqual({ by: ANA, reaction: 'heart' });
+    expect(session.chat.snapshot().entries).toEqual([
+      { kind: 'reaction', id: 1, by: ANA, reaction: 'heart', atMs: 0 },
+    ]);
+  });
+
+  it('keeps what someone did to its room, as the frame that said it came', () => {
+    const { session, send } = joined();
+
+    send(roomFrame(pausedAt(4), { by: ANA, kind: 'pause' }));
+
+    expect(session.chat.snapshot().entries).toEqual([
+      { kind: 'change', id: 1, by: ANA, move: 'pause', positionMs: 0, atMs: 0 },
+    ]);
+  });
+
+  it('keeps nothing of a change older than the room it holds', () => {
+    const { session, send } = joined(pausedAt(6));
+
+    send(roomFrame(pausedAt(5), { by: ANA, kind: 'pause' }));
+
+    expect(session.chat.snapshot().entries).toEqual([]);
+  });
+
+  it('keeps nothing of a room fetched again, which names no change', async () => {
+    const { session, open } = joined(pausedAt(3));
+
+    open();
+    await settle();
+
+    expect(session.chat.snapshot().entries).toEqual([]);
   });
 
   it.each([
@@ -342,7 +371,7 @@ describe('RoomSession and what is said in the room', () => {
 
     send(frame);
 
-    expect(session.chat.snapshot()).toEqual({ messages: [], reaction: null });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('tells the watchers of what is said', () => {
@@ -362,7 +391,7 @@ describe('RoomSession and what is said in the room', () => {
 
     session.stop();
 
-    expect(session.chat.snapshot()).toEqual({ messages: [], reaction: null });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('forgets what was said once the room ends', () => {
@@ -371,7 +400,7 @@ describe('RoomSession and what is said in the room', () => {
 
     send(roomFrame(room({ phase: 'ended', seq: 4 })));
 
-    expect(session.chat.snapshot().messages).toEqual([]);
+    expect(session.chat.snapshot().entries).toEqual([]);
   });
 
   it('sends a reaction for its room', async () => {
@@ -403,8 +432,8 @@ describe('RoomSession and what is said in the room', () => {
 
     await session.message('  Popcorn?  ', BEN);
 
-    expect(session.chat.snapshot().messages).toEqual([
-      { id: 1, by: BEN, text: 'Popcorn?', atMs: 42 },
+    expect(session.chat.snapshot().entries).toEqual([
+      { kind: 'message', id: 1, by: BEN, text: 'Popcorn?', atMs: 42 },
     ]);
   });
 
@@ -415,7 +444,7 @@ describe('RoomSession and what is said in the room', () => {
     const sent = session.message('Popcorn?', BEN);
 
     await expect(sent).rejects.toBeInstanceOf(KromaApiError);
-    expect(session.chat.snapshot().messages).toEqual([]);
+    expect(session.chat.snapshot().entries).toEqual([]);
   });
 
   it.each([
@@ -445,7 +474,7 @@ describe('RoomSession and what is said in the room', () => {
     session.stop();
     await sent;
 
-    expect(session.chat.snapshot().messages).toEqual([]);
+    expect(session.chat.snapshot().entries).toEqual([]);
   });
 });
 

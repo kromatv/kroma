@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import { RoomPanelProvider } from '@kromatv/app';
 import { heldRoom } from '@kromatv/app/test';
 import { RoomMember } from '@kromatv/client/together';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerRoomContext } from '#mobile/player/room/player-room';
@@ -13,7 +14,7 @@ const account = vi.hoisted(() => ({ user: { id: 'u-max', kids: false } }));
 
 vi.mock('#mobile/lib/session', () => ({ useSession: () => account }));
 
-const { OutsideRoom, RoomActions, RoomOverlay, RoomSight } =
+const { OutsideRoom, RoomActions, RoomBeside, RoomInstead, RoomOverlay, RoomSight } =
   await import('#mobile/player/room/room-chrome.component');
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
@@ -28,7 +29,9 @@ function inRoom(ui: ReactElement) {
   render(
     onScreen(
       <QueryClientProvider client={new QueryClient()}>
-        <PlayerRoomContext value={started.room}>{ui}</PlayerRoomContext>
+        <PlayerRoomContext value={started.room}>
+          <RoomPanelProvider session={started.session}>{ui}</RoomPanelProvider>
+        </PlayerRoomContext>
       </QueryClientProvider>,
     ),
   );
@@ -90,26 +93,65 @@ describe('the banners over a phone player in a room', () => {
 });
 
 describe('the room buttons of a phone player', () => {
-  it('offers reactions, messages and who is watching', () => {
-    inRoom(<RoomActions title="Dune" />);
+  it('offers the reactions and the room pill', () => {
+    inRoom(<RoomActions />);
 
     expect(screen.getByRole('button', { name: 'React' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Messages' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '2 people watching' })).toBeTruthy();
   });
 
-  it('offers no messages to a Kids profile', () => {
-    account.user.kids = true;
-
-    inRoom(<RoomActions title="Dune" />);
-
-    expect(screen.queryByRole('button', { name: 'Messages' })).toBeNull();
-  });
-
   it('offers nothing outside a room', () => {
-    const { container } = render(onScreen(<RoomActions title="Dune" />));
+    const { container } = render(onScreen(<RoomActions />));
 
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('the room panel of a phone player', () => {
+  it('takes the place of the details once the pill opens it', () => {
+    inRoom(
+      <>
+        <RoomActions />
+        <RoomInstead title="Dune">details</RoomInstead>
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2 people watching' }));
+
+    expect([screen.queryByText('details'), screen.getByText('No messages yet.')]).toEqual([
+      null,
+      expect.anything(),
+    ]);
+  });
+
+  it('leaves the details alone while it is shut', () => {
+    inRoom(<RoomInstead title="Dune">details</RoomInstead>);
+
+    expect(screen.getByText('details')).toBeTruthy();
+  });
+
+  it('docks beside the picture once opened in fullscreen', () => {
+    inRoom(
+      <RoomBeside fullscreen title="Dune">
+        <RoomActions />
+      </RoomBeside>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2 people watching' }));
+
+    expect(screen.getByText('No messages yet.')).toBeTruthy();
+  });
+
+  it('stays shut beside a picture that is not fullscreen', () => {
+    inRoom(
+      <RoomBeside fullscreen={false} title="Dune">
+        <RoomActions />
+      </RoomBeside>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2 people watching' }));
+
+    expect(screen.queryByText('No messages yet.')).toBeNull();
   });
 });
 

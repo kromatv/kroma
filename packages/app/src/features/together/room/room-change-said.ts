@@ -1,0 +1,21 @@
+import type { RoomChange } from '@kromatv/client/together';
+import type { RoomMove } from '@kromatv/core';
+import type { MessageKey } from '@kromatv/i18n';
+
+/** What a room's history says of each thing someone did to it, `{name}` who
+ *  did it and `{time}` where the room stood after. */
+export const MOVE_SAID: Readonly<Record<RoomMove, MessageKey>> = {
+  play: 'together.didPlay',
+  pause: 'together.didPause',
+  seek: 'together.didSeek',
+  join: 'together.didJoin',
+  leave: 'together.didLeave',
+};
+
+/** What a banner says of each change of a room: null for one it does not name. */
+export const CHANGE_SAID: Readonly<Record<RoomChange['kind'], MessageKey | null>> = {
+  ...MOVE_SAID,
+  stall: 'together.waitingFor',
+  catchUp: 'together.willCatchUp',
+  other: null,
+};

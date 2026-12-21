@@ -3,9 +3,13 @@ import type { Watcher } from '@kromatv/client/together';
 import type { RoomChatFeed, RoomChatState, RoomSession } from '@kromatv/core';
 import { useSyncExternalStore } from 'react';
 
-const QUIET: RoomChatState = { messages: [], reaction: null };
+const QUIET: RoomChatState = { entries: [], unread: 0 };
 
-const SILENT: RoomChatFeed = { subscribe: () => () => undefined, snapshot: () => QUIET };
+const SILENT: RoomChatFeed = {
+  subscribe: () => () => undefined,
+  snapshot: () => QUIET,
+  read: () => undefined,
+};
 
 /** What is said in the room `session` watches in while it runs: nothing
  * without a session. */

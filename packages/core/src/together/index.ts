@@ -2,7 +2,15 @@ export type { Correction, DriftReading } from './drift-correction';
 export { driftCorrection } from './drift-correction';
 export type { PlaybackCoordinatorOptions, RoomSink } from './playback-coordinator';
 export { PlaybackCoordinator } from './playback-coordinator';
-export type { RoomChatFeed, RoomChatState, RoomMessage, RoomReaction } from './room-chat';
+export type {
+  RoomChatFeed,
+  RoomChatState,
+  RoomEntry,
+  RoomMessage,
+  RoomMove,
+  RoomMoved,
+  RoomReaction,
+} from './room-chat';
 export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
 export { roomPositionMs } from './room-position';

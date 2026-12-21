@@ -1,12 +1,16 @@
+import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { RoomMember, Watcher } from '@kromatv/client/together';
 import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, Text } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+import { RoomPill } from '#app/features/together/room/room-pill.component';
+import { RoomStage } from '#app/features/together/room/room-stage.component';
+import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 
@@ -25,6 +29,18 @@ export function watcher(userId: string, name: string): Watcher {
 export function member(userId: string, name: string, state = 'watching'): RoomMember {
   return RoomMember.parse({ ...watcher(userId, name), state });
 }
+
+/** The viewer of the rooms a test draws. */
+export const VIEWER = UserId.parse('u-max');
+
+const ANA = watcher('u-ana', 'Ana');
+
+/** Who is in the room {@link stagedRoom} draws. */
+export const STAGED_MEMBERS = [
+  member('u-max', 'Max'),
+  member('u-ana', 'Ana', 'loading'),
+  member('u-ben', 'Ben', 'away'),
+];
 
 interface Drawn {
   people?: readonly Watcher[];
@@ -63,4 +79,37 @@ export function drawn(ui: ReactNode, { people = [], invite }: Drawn = {}) {
 export function press(control: HTMLElement) {
   inputHost.clearPressGuard();
   fireEvent.click(control);
+}
+
+function pill(): HTMLElement {
+  const [first] = screen.getAllByRole('button', { name: /watching|New messages/ });
+  if (!first) {
+    throw new Error('no room pill');
+  }
+  return first;
+}
+
+interface Staged extends Drawn {
+  members?: RoomMember[];
+  kids?: boolean;
+}
+
+/** A started room of `members`, by default Max the viewer, Ana loading and Ben
+ *  away, drawn as a player's stage holding its room pill, for `kids` or not.
+ *  `open` presses the pill; the test stops the session. */
+export function stagedRoom({ members = STAGED_MEMBERS, kids = false, ...drawing }: Staged = {}) {
+  const started = startedSession(heldRoom({ members }));
+  const sent = drawn(
+    <RoomStage session={started.session} viewer={VIEWER} kids={kids} title="Dune">
+      <RoomPill session={started.session} kids={kids} />
+      <Text>picture</Text>
+    </RoomStage>,
+    drawing,
+  );
+  const open = () => act(() => press(pill()));
+  const wrote = (text: string, by: Watcher = ANA) =>
+    act(() => {
+      started.send({ type: 'together.message', roomId: 'room-1', by, text, atMs: Date.now() });
+    });
+  return { ...started, sent, pill, open, wrote };
 }
