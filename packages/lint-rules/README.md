@@ -68,6 +68,15 @@ accesses. Aliases and computed string properties are covered; shadowed variables
 and unrelated libraries are allowed. Use a plain component with `ref` as a prop.
 Run `bun run --cwd packages/lint-rules rules no-react-forward-ref` for repair steps.
 
+### no-react-native-modal
+
+Reject React Native's `Modal` imported or re-exported by name, aliases included,
+and read as a member of a default or namespace import of `react-native`.
+React Native's own turns only to portrait on an iPhone, and iOS closes a release
+build that opens one over a screen on its side. Import the kit's `Modal`, which
+turns to every side; its own file is the one exception.
+Run `bun run --cwd packages/lint-rules rules no-react-native-modal` for repair steps.
+
 ### no-platform-branch
 
 Reject any platform branch in `packages/ui/src/components` and `packages/tv/src`:
