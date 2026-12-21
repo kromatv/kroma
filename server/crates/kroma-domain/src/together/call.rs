@@ -98,5 +98,20 @@ pub struct Speaking {
     pub speaking: bool,
 }
 
+/// `GET /api/together/rooms/{roomId}/call/ice-servers`: where a device of
+/// the room's call finds its own address, as a browser's `RTCPeerConnection`
+/// takes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IceServers {
+    pub ice_servers: Vec<IceServer>,
+}
+
+/// One server in [`IceServers`], reached at any of its `urls`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IceServer {
+    pub urls: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests;

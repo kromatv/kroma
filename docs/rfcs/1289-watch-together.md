@@ -85,17 +85,20 @@ beside SharePlay (PLAY-142 to PLAY-161). Voice comes first, on the web and the p
 - **Their own frames.** `together.signal` and `together.speaking` are not part of
   `TogetherEvent`, so a room's session passes over them and the call parses its own
   (`CallEvent`).
-- **Routes through networks.** Cloudflare's free STUN finds each device's address. When two
-  devices cannot reach each other, a TURN relay forwards the encrypted packets; the relay
-  Worker hands out short-lived TURN credentials, so the key stays out of the server and the
-  apps, as for push.
+- **Routes through networks.** Cloudflare's free STUN finds each device's address, and
+  `GET .../call/ice-servers` gives it to the members of the call only. When two devices
+  cannot reach each other, a TURN relay would forward the encrypted packets. The relay Worker
+  cannot hand out TURN credentials yet: a server holds no secret, so the Worker cannot tell a
+  KROMA server from anyone else, and would relay any stranger's traffic on our bill. Until
+  that is solved, calls go direct or not at all (see Unresolved).
 - **Echo.** iOS uses voice processing, with advanced ducking from iOS 17 to lower the film
   only while someone speaks. Android uses call mode, and KROMA lowers the film itself. A
   browser's echo canceller is not sure to remove the page's own video, so the web lowers the
   film while a voice is heard and suggests headphones (PLAY-146, PLAY-147).
 - **Steps**, one pull request each: these wire shapes and requirements; the server's routes
-  and TURN credentials; web voice; voices on Apple TV and Android TV; phone voice, with a new
-  app build for react-native-webrtc; faces on the web and the phone; faces on televisions.
+  and where devices find each other; web voice; voices on Apple TV and Android TV; phone
+  voice, with a new app build for react-native-webrtc; faces on the web and the phone; faces
+  on televisions.
 - **Compatibility.** An older client ignores `call` and the two frames. A client facing a
   server from before calls gets 404 from `PUT .../call` and shows no call buttons for it.
 
@@ -231,6 +234,9 @@ new; it can still play the title alone. A newer client against an older server s
 ## Unresolved
 
 - Voice and faces on Samsung and LG televisions: which years of Tizen and webOS carry WebRTC.
+- TURN for the calls that cannot go direct (some mobile networks, strict company networks):
+  an operator's own TURN server in the server's settings, or credentials from the relay
+  Worker once it can tell a KROMA server from a stranger.
 - Watching with someone on another server: out of scope until servers can vouch for each other.
 - Whether 8 is the right ceiling: decided after the third gate, a session of four on a real
   server.

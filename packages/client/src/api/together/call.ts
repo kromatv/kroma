@@ -60,3 +60,10 @@ export const CallEvent = z.discriminatedUnion('type', [
   }),
 ]);
 export type CallEvent = z.infer<typeof CallEvent>;
+
+/** `GET /api/together/rooms/{roomId}/call/ice-servers`: where a device of the
+ * room's call finds its own address, as `RTCPeerConnection` takes it. */
+export const IceServers = z.object({
+  iceServers: z.array(z.object({ urls: z.array(z.string()).min(1) })),
+});
+export type IceServers = z.infer<typeof IceServers>;

@@ -1,21 +1,14 @@
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::json;
 
-use super::{heard, household, Household, Member};
-use crate::api::test_support::{demo_item_id, get, rate_item};
-
-async fn watched_by(h: &Household, member: &Member) -> Value {
-    let film = demo_item_id("Spirited Away");
-    rate_item(&h.t.state.db, &film, &[("US", "G")]);
-    let room = h.start(&film, &[member]).await;
-    h.on_room(&room, ("/join", member), None).await.1
-}
+use super::{heard, household};
+use crate::api::test_support::{demo_item_id, get};
 
 #[tokio::test]
 async fn a_reaction_from_a_kids_session_reaches_the_others_as_it_was_sent() {
     let h = household();
     let kid = h.kids("Léo");
-    let room = watched_by(&h, &kid).await;
+    let room = h.watched_by(&kid).await;
     let mut seen = h.t.state.events.subscribe();
     let reaction = json!({ "reaction": "laugh" });
 
@@ -37,7 +30,7 @@ async fn a_reaction_from_a_kids_session_reaches_the_others_as_it_was_sent() {
 async fn a_kids_session_sends_no_message() {
     let h = household();
     let kid = h.kids("Léo");
-    let room = watched_by(&h, &kid).await;
+    let room = h.watched_by(&kid).await;
 
     let (status, _) = h
         .on_room(&room, ("/messages", &kid), Some(json!({ "text": "coucou" })))
@@ -50,7 +43,7 @@ async fn a_kids_session_sends_no_message() {
 async fn a_message_reaches_the_others_trimmed_and_stamped() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut seen = h.t.state.events.subscribe();
     let text = json!({ "text": "  Encore ?  " });
 
@@ -67,7 +60,7 @@ async fn a_message_reaches_the_others_trimmed_and_stamped() {
 async fn a_message_of_nothing_or_past_two_hundred_characters_is_refused() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut answered = Vec::new();
 
     for text in ["   ".to_string(), "a".repeat(201)] {
@@ -82,7 +75,7 @@ async fn a_message_of_nothing_or_past_two_hundred_characters_is_refused() {
 async fn a_command_answers_the_room_after_it_and_names_whole_milliseconds() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let pause = json!({ "type": "pause", "seq": room["seq"], "positionMs": 754300.4 });
 
     let (status, after) = h.on_room(&room, ("/commands", &ana), Some(pause)).await;
@@ -97,7 +90,7 @@ async fn a_command_answers_the_room_after_it_and_names_whole_milliseconds() {
 async fn every_member_hears_the_room_change_and_who_changed_it() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut seen = h.t.state.events.subscribe();
     let pause = json!({ "type": "pause", "seq": room["seq"], "positionMs": 1000 });
 
@@ -132,7 +125,7 @@ async fn joining_settles_the_joiner_s_invitation() {
     let h = household();
     let ana = h.member("ana");
 
-    watched_by(&h, &ana).await;
+    h.watched_by(&ana).await;
 
     assert_eq!(h.invitations_of(&ana)[0].resolved_by, Some(ana.id.clone()));
 }
@@ -152,7 +145,7 @@ async fn a_room_ends_once_its_last_member_leaves() {
 async fn a_member_reports_their_player_and_may_not_report_catching_up() {
     let h = household();
     let ana = h.member("ana");
-    let room = watched_by(&h, &ana).await;
+    let room = h.watched_by(&ana).await;
     let mut answered = Vec::new();
 
     for state in ["stalled", "catchingUp"] {

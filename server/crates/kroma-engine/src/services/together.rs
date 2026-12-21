@@ -1,4 +1,4 @@
-//! Watching together (PLAY-87 to PLAY-141): rooms where people watch one title
+//! Watching together (PLAY-87 to PLAY-161): rooms where people watch one title
 //! at the same moment, each on their own device. The API checks who may see a
 //! title before it asks anything here, so a room trusts the people it is sent
 //! and checks only who is in it or invited to it. A room moving on to another
@@ -11,8 +11,8 @@ mod tell;
 
 use crate::db;
 use crate::domain::together::{
-    KeptRoom, MemberReport, NextTitle, Opening, Reaction, Refused, Room, RoomCommand, RoomId,
-    RoomWatch, Told, Turn, Watcher,
+    Call, IceServer, IceServers, KeptRoom, MemberReport, NextTitle, Opening, Peer, Reaction, Refused, Room, RoomCommand,
+    RoomId, RoomWatch, SignalSend, Speaking, Told, Turn, Watcher,
 };
 use crate::infra::events::ServerEvent;
 use crate::state::SharedState;
@@ -22,6 +22,10 @@ pub use people::{invitable, watcher, who_may_watch};
 pub use sweep::Sweeper;
 
 const ROOM_ID_BYTES: usize = 9;
+const STUN: [&str; 2] = [
+    "stun:stun.cloudflare.com:3478",
+    "stun:stun.cloudflare.com:443",
+];
 
 /// What a call on a room answers: the room's refusal, or the database's
 /// failure around it.
@@ -67,10 +71,7 @@ impl<'a> Together<'a> {
 
     /// Also settles the joiner's invitation on every device.
     pub fn join(&self, room: &RoomId, by: &Watcher) -> Answer<Room> {
-        self.in_room(room, |turn| {
-            turn.join(by)?;
-            turn.shown_to(&by.user_id)
-        })
+        self.then_shown(room, &by.user_id, |turn| turn.join(by))
     }
 
     pub fn leave(&self, room: &RoomId, user_id: &str) -> Answer<()> {
@@ -88,10 +89,7 @@ impl<'a> Together<'a> {
     /// The room after the command, which is the room unchanged when the
     /// command was based on an older `seq`.
     pub fn command(&self, room: &RoomId, user_id: &str, command: &RoomCommand) -> Answer<Room> {
-        self.in_room(room, |turn| {
-            turn.command(user_id, command)?;
-            turn.shown_to(user_id)
-        })
+        self.then_shown(room, user_id, |turn| turn.command(user_id, command))
     }
 
     /// The room after `user_id` moved it on to the next title, which is the
@@ -105,10 +103,7 @@ impl<'a> Together<'a> {
             seq: watch.seq,
             staying: &staying,
         };
-        self.in_room(room, |turn| {
-            turn.watch(user_id, &next)?;
-            turn.shown_to(user_id)
-        })
+        self.then_shown(room, user_id, |turn| turn.watch(user_id, &next))
     }
 
     pub fn report(&self, room: &RoomId, user_id: &str, report: &MemberReport) -> Answer<()> {
@@ -122,8 +117,7 @@ impl<'a> Together<'a> {
             by: Box::new(by.clone()),
             reaction,
         };
-        let others = self.in_room(room, |turn| turn.others(by))?;
-        Ok(others.map(|to| tell::to_each(self.state, to.iter(), &event)))
+        self.pass_on(room, |turn| turn.others(by), &event)
     }
 
     /// Passes a message on to every member but `by`, stamped with the
@@ -136,8 +130,82 @@ impl<'a> Together<'a> {
             text: text.to_owned(),
             at_ms: now_ms(),
         };
-        let others = self.in_room(room, |turn| turn.others(by))?;
-        Ok(others.map(|to| tell::to_each(self.state, to.iter().filter(|w| !w.kids), &event)))
+        let grown = |turn: &mut Turn| {
+            let others = turn.others(by)?;
+            Ok(others.into_iter().filter(|w| !w.kids).collect())
+        };
+        self.pass_on(room, grown, &event)
+    }
+
+    /// The room after `user_id` set their part in its call, which everyone in
+    /// the room sees. A part set from another device replaces the one before
+    /// (PLAY-151).
+    pub fn call(&self, room: &RoomId, user_id: &str, part: &Call) -> Answer<Room> {
+        self.then_shown(room, user_id, |turn| turn.call(user_id, part))
+    }
+
+    /// Passes one setup message from a device of `by` on to the account of
+    /// the device it names, and to no one else. It is kept nowhere (PLAY-157).
+    pub fn signal(&self, room: &RoomId, by: &str, send: SignalSend) -> Answer<()> {
+        let callee = self.in_room(room, |turn| turn.callee(by, &send.to.user_id))?;
+        Ok(callee.map(|to| {
+            let from = Peer {
+                user_id: by.to_owned(),
+                peer: send.from,
+            };
+            let event = ServerEvent::TogetherSignal {
+                room_id: room.clone(),
+                from: Box::new(from),
+                to: send.to.peer,
+                signal: Box::new(send.signal),
+            };
+            self.state.events.publish_to(&to.user_id, event);
+        }))
+    }
+
+    /// Tells everyone else in the room, but anyone wearing Kids, whether `by`
+    /// is heard right now (PLAY-145).
+    pub fn speaking(&self, room: &RoomId, by: &str, speaking: Speaking) -> Answer<()> {
+        let event = ServerEvent::TogetherSpeaking {
+            room_id: room.clone(),
+            user_id: by.to_owned(),
+            speaking: speaking.speaking,
+        };
+        self.pass_on(room, |turn| turn.hearers(by), &event)
+    }
+
+    /// Where the devices of `user_id` find their own address for the room's
+    /// call, refused to anyone who takes no part in it.
+    pub fn ice_servers(&self, room: &RoomId, user_id: &str) -> Answer<IceServers> {
+        let member = self.in_room(room, |turn| turn.in_call(user_id))?;
+        let stun = IceServer {
+            urls: STUN.map(str::to_owned).to_vec(),
+        };
+        Ok(member.map(|_| IceServers {
+            ice_servers: vec![stun],
+        }))
+    }
+
+    fn then_shown(
+        &self,
+        room: &RoomId,
+        user_id: &str,
+        act: impl FnOnce(&mut Turn) -> Result<(), Refused>,
+    ) -> Answer<Room> {
+        self.in_room(room, |turn| {
+            act(turn)?;
+            turn.shown_to(user_id)
+        })
+    }
+
+    fn pass_on(
+        &self,
+        room: &RoomId,
+        to: impl FnOnce(&mut Turn) -> Result<Vec<Watcher>, Refused>,
+        event: &ServerEvent,
+    ) -> Answer<()> {
+        let to = self.in_room(room, to)?;
+        Ok(to.map(|people| tell::to_each(self.state, people.iter(), event)))
     }
 
     fn in_room<T>(

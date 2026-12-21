@@ -1,3 +1,4 @@
+mod call;
 mod members;
 mod people;
 mod rooms;
@@ -9,7 +10,8 @@ use serde_json::{json, Value};
 use tokio::sync::broadcast::Receiver;
 
 use crate::api::test_support::{
-    demo_library_ids, grant_libraries, seed_session, send, test_app, TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, rate_item, seed_session, send, test_app,
+    TestApp,
 };
 use crate::db;
 use crate::model::{LibraryScope, MaturityLevel, NotificationEvent, Permission};
@@ -71,6 +73,13 @@ impl Household {
             .await;
         assert_eq!(status, StatusCode::OK, "{room}");
         room
+    }
+
+    async fn watched_by(&self, member: &Member) -> Value {
+        let film = demo_item_id("Spirited Away");
+        rate_item(&self.t.state.db, &film, &[("US", "G")]);
+        let room = self.start(&film, &[member]).await;
+        self.on_room(&room, ("/join", member), None).await.1
     }
 
     async fn on_room(&self, room: &Value, (route, by): (&str, &Member), body: Option<Value>) -> (StatusCode, Value) {

@@ -3,11 +3,13 @@ import { UserId } from '../accounts';
 import { ItemId } from '../media';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
 import { recordingClient } from '../../kroma-client.fixture';
-import { RoomId } from './ids';
+import { PeerId, RoomId } from './ids';
 
 const room = RoomId.parse('r-1');
 const ana = UserId.parse('u-ana');
 const film = ItemId.parse('film-1');
+const anaPhone = PeerId.parse('ana-phone');
+const leoTv = PeerId.parse('leo-tv');
 
 const ROOM = {
   id: 'r-1',
@@ -100,6 +102,42 @@ describe('the together endpoints', () => {
       path: '/together/rooms/r-1/messages',
       body: { text: 'On revient au début ?' },
     },
+    {
+      name: 'call',
+      call: (c) => c.together.call(room, { peer: anaPhone, mic: true, camera: false }),
+      method: 'PUT',
+      path: '/together/rooms/r-1/call',
+      body: { peer: 'ana-phone', mic: true, camera: false },
+    },
+    {
+      name: 'signal',
+      call: (c) =>
+        c.together.signal(room, {
+          from: leoTv,
+          to: { userId: ana, peer: anaPhone },
+          signal: { type: 'candidate', candidate: null },
+        }),
+      method: 'POST',
+      path: '/together/rooms/r-1/call/signals',
+      body: {
+        from: 'leo-tv',
+        to: { userId: 'u-ana', peer: 'ana-phone' },
+        signal: { type: 'candidate', candidate: null },
+      },
+    },
+    {
+      name: 'iceServers',
+      call: (c) => c.together.iceServers(room),
+      method: 'GET',
+      path: '/together/rooms/r-1/call/ice-servers',
+    },
+    {
+      name: 'speaking',
+      call: (c) => c.together.speaking(room, { speaking: true }),
+      method: 'POST',
+      path: '/together/rooms/r-1/call/speaking',
+      body: { speaking: true },
+    },
   ])('$name', checkEndpoint);
 });
 
@@ -121,5 +159,28 @@ describe('moving the room on', () => {
     const after = await client.together.watch(room, { itemId: ItemId.parse('ep-2'), seq: 4 });
 
     expect(after).toMatchObject({ itemId: 'ep-2', phase: 'starting', seq: 5 });
+  });
+});
+
+describe('taking a part in the call', () => {
+  it('resolves with the room that shows the part', async () => {
+    const call = { peer: 'ana-phone', mic: true, camera: false };
+    const answer = { ...ROOM, seq: 5, members: [{ ...ROOM.members[0], call }] };
+    const { client } = recordingClient(() => ({ json: answer }));
+
+    const after = await client.together.call(room, { peer: anaPhone, mic: true, camera: false });
+
+    expect(after.members[0]?.call).toEqual(call);
+  });
+});
+
+describe('finding where to reach the call', () => {
+  it('resolves with the servers as RTCPeerConnection takes them', async () => {
+    const answer = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }] };
+    const { client } = recordingClient(() => ({ json: answer }));
+
+    const servers = await client.together.iceServers(room);
+
+    expect(servers).toEqual(answer);
   });
 });
