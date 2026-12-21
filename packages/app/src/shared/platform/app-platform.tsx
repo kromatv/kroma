@@ -1,7 +1,7 @@
 import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import type { Room } from '@kromatv/client/together';
-import type { LanDiscoveryBridge } from '@kromatv/core';
+import type { CallMedia, LanDiscoveryBridge } from '@kromatv/core';
 import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
@@ -80,6 +80,8 @@ export interface EdgeDockProps {
  *  `client` is the signed-in client, its reads also query options, null
  *  before anyone has signed in.
  *  `lan` is the device's own DNS-SD browser, on a shell that carries one.
+ *  `callMedia` is the device's own sound in a room's call, on a shell that
+ *  can talk and listen there.
  *  `feedback` answers with a touch, where the device can.
  *  `TitleLink` is the element a control hands its host to where the browser
  *  follows links: a real anchor to a title's page, to open in a tab or copy.
@@ -107,6 +109,7 @@ export interface AppPlatform {
   imageUrl: (path: string) => string | null;
   client: QueryClient | null;
   lan?: LanDiscoveryBridge;
+  callMedia?: CallMedia;
   feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;
   openTitle: (target: TitleTarget) => void;

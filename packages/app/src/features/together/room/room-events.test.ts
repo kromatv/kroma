@@ -36,6 +36,18 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
 
 const { roomEvents } = await import('#app/features/together/room/room-events');
 
+function newListener() {
+  return { onOpen: vi.fn(), onEvent: vi.fn() };
+}
+
+function only(): Opened {
+  const [stream] = streams;
+  if (!stream) {
+    throw new Error('the room opened no socket');
+  }
+  return stream;
+}
+
 function listening() {
   streams.length = 0;
   const client = {
@@ -43,13 +55,10 @@ function listening() {
     sessionToken: 'tok-1',
     refreshSession: vi.fn(() => Promise.resolve('tok-2')),
   };
-  const listener = { onOpen: vi.fn(), onEvent: vi.fn() };
-  const stop = roomEvents(client)(listener);
-  const [stream] = streams;
-  if (!stream) {
-    throw new Error('the room opened no socket');
-  }
-  return { client, listener, stop, stream };
+  const heard = newListener();
+  const listen = roomEvents(client);
+  const stop = listen(heard);
+  return { client, listener: heard, listen, stop, stream: only() };
 }
 
 describe('roomEvents', () => {
@@ -97,5 +106,40 @@ describe('roomEvents', () => {
     const { stream } = listening();
 
     expect(stream.closed).toBe(0);
+  });
+
+  it('shares the one socket with a second listener', () => {
+    const { listen, stream } = listening();
+    const second = newListener();
+
+    listen(second);
+    stream.handlers.onOpen();
+    stream.handlers.onEvent({ type: 'together.signal' });
+
+    expect(streams).toHaveLength(1);
+    expect(second.onOpen).toHaveBeenCalledOnce();
+    expect(second.onEvent).toHaveBeenCalledWith({ type: 'together.signal' });
+  });
+
+  it('keeps the socket open while another listener still hears it', () => {
+    const { listen, stop, stream } = listening();
+    const stopSecond = listen(newListener());
+
+    stop();
+    stop();
+
+    expect(stream.closed).toBe(0);
+    stopSecond();
+    expect(stream.closed).toBe(1);
+  });
+
+  it('opens a new socket for a listener after the last one stopped', () => {
+    const { listen, stop } = listening();
+
+    stop();
+    listen(newListener());
+
+    expect(streams).toHaveLength(2);
+    expect(streams[1]?.connected).toBe(1);
   });
 });

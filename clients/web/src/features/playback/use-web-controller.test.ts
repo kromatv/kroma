@@ -20,7 +20,10 @@ vi.mock('#web/features/playback/web-stats', () => ({
   },
 }));
 vi.mock('@kromatv/ui', () => ({
-  useAudioFilter: () => H.filter,
+  useAudioFilter: (_video: unknown, _key: string, gain: number) => {
+    H.filterGain = gain;
+    return H.filter;
+  },
   useLocale: () => 'en',
   useT: () => (k: string) => k,
 }));
@@ -38,9 +41,9 @@ const { useWebController } = await import('#web/features/playback/use-web-contro
 
 installHarness();
 
-function render() {
+function render(gain?: number) {
   const runtime = createWebTestRuntime({});
-  return renderHook(() => useWebController(item), {
+  return renderHook(() => useWebController(item, undefined, gain), {
     wrapper: ({ children }: { children: ReactNode }) =>
       createElement(WebRuntimeProvider, { value: runtime }, children),
   });
@@ -67,6 +70,18 @@ describe('useWebController controller mapping', () => {
     H.filter = { mode: 'off', setMode: vi.fn(), supported: false };
 
     expect(render().result.current.controller.volumeMax).toBe(1);
+  });
+
+  it('plays the film as loud as the person set it by default', () => {
+    render();
+
+    expect(H.filterGain).toBe(1);
+  });
+
+  it('lowers the film by the gain it is given', () => {
+    render(0.4);
+
+    expect(H.filterGain).toBe(0.4);
   });
 
   it('passes the subtitle bundle through and derives the audio label', () => {

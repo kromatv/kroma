@@ -1,17 +1,30 @@
 import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, type Mock, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
+interface Harness {
+  pb: Record<string, unknown> | null;
+  subs: Record<string, unknown> | null;
+  filter: { mode: string; setMode: () => void; supported: boolean };
+  filterGain: number | null;
+  endedHandler: (() => void) | null;
+  handlers: Record<string, () => void>;
+  badge: string | null;
+  statsInput: Record<string, unknown> | null;
+  rememberAudio: Mock<(code: string) => void>;
+}
+
 /** The engine/subtitle surface the `useWebController` suites stub out. */
-export const H = {
-  pb: null as Record<string, unknown> | null,
-  subs: null as Record<string, unknown> | null,
+export const H: Harness = {
+  pb: null,
+  subs: null,
   filter: { mode: 'off', setMode: vi.fn(), supported: true },
-  endedHandler: null as (() => void) | null,
-  handlers: {} as Record<string, () => void>,
-  badge: 'HDR' as string | null,
-  statsInput: null as Record<string, unknown> | null,
-  rememberAudio: vi.fn(),
+  filterGain: null,
+  endedHandler: null,
+  handlers: {},
+  badge: 'HDR',
+  statsInput: null,
+  rememberAudio: vi.fn<(code: string) => void>(),
 };
 
 function fakeVideo() {
@@ -103,6 +116,7 @@ export function installHarness(): void {
     H.badge = 'HDR';
     H.statsInput = null;
     H.filter = { mode: 'off', setMode: vi.fn(), supported: true };
+    H.filterGain = null;
     H.pb = makePb();
     H.subs = makeSubs();
     H.rememberAudio.mockClear();

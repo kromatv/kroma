@@ -1,9 +1,12 @@
 import {
   RoomBanner,
+  RoomMic,
   RoomPill,
   RoomReactionFloat,
   RoomReactions,
   RoomStage,
+  useFilmDuck,
+  useRoomCall,
   useRoomController,
   useRoomNext,
 } from '@kromatv/app';
@@ -71,10 +74,13 @@ export function Player({
   const t = useT();
   const cast = useCast();
   const [held] = useState(() => heldStartIn(room));
-  const wc = useWebController(item, held);
+  const [filmGain, setFilmGain] = useState(1);
+  const wc = useWebController(item, held, filmGain);
   const { videoRef, pb, subtitleGen } = wc;
   const viewer = useViewerId();
   const session = useWebRoomSession({ room, viewer, pb, pip: wc.controller.pipActive });
+  const call = useRoomCall(session, viewer);
+  useFilmDuck(call, viewer, setFilmGain);
   const goOn = useRoomNext(session, {
     itemId: item.id,
     next,
@@ -173,6 +179,7 @@ export function Player({
       <UnifiedPlayer.Subtitle>{playerSubtitle(t, item)}</UnifiedPlayer.Subtitle>
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
       <UnifiedPlayer.Actions>
+        <RoomMic headphones />
         <RoomReactions session={session} />
         <RoomPill session={session} kids={kids} />
       </UnifiedPlayer.Actions>
@@ -222,7 +229,7 @@ export function Player({
     </UnifiedPlayer.Root>
   );
   return (
-    <RoomStage session={session} viewer={viewer} kids={kids} title={item.title}>
+    <RoomStage session={session} call={call} viewer={viewer} kids={kids} title={item.title}>
       {player}
     </RoomStage>
   );

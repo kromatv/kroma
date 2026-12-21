@@ -1,7 +1,7 @@
 # Watching together
 
-Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none, and
-talking and faces are not built. The design and the reasons for it are in
+Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none.
+Talking works on a computer only, and faces are not built. The design and the reasons for it are in
 [RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
@@ -180,7 +180,8 @@ and sees reactions, and neither sends nor sees messages (see
 
 ## Talking and faces
 
-Status: **AGREED**. Not built yet.
+Status: **AGREED**. Talking is built on a computer. Phones, televisions and faces are not
+built yet.
 
 People watching together can talk while they watch, and show their faces, the way a call
 does beside a film. On a phone or a computer, the player gains a microphone button and a

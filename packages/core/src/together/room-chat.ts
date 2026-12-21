@@ -1,5 +1,5 @@
 import type { Reaction, Room, RoomChange, TogetherEvent, Watcher } from '@kromatv/client/together';
-import { Listeners } from '../cast/google-cast/listeners';
+import { Watched } from './watched';
 
 /** How many things said a room keeps, the oldest dropped first. */
 export const ROOM_CHAT_KEPT = 200;
@@ -73,15 +73,13 @@ const isMove = (kind: RoomChange['kind']): kind is RoomMove => MOVES.has(kind);
 /** What happens in one room while a session runs, held in memory and nowhere
  * else: every reaction a new one, even the same sent twice, and every change
  * kept once, however often its room is heard. */
-export class RoomChat implements RoomChatFeed {
-  private readonly watchers = new Listeners();
-  private state = QUIET;
+export class RoomChat extends Watched<RoomChatState> implements RoomChatFeed {
   private kept = 0;
   private movedAt = -1;
 
-  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
-
-  snapshot = (): RoomChatState => this.state;
+  constructor() {
+    super(QUIET);
+  }
 
   read = (): void => {
     if (this.state.unread > 0) {
@@ -117,7 +115,7 @@ export class RoomChat implements RoomChatFeed {
   takeOver(from: RoomChat): void {
     this.kept = from.kept;
     this.movedAt = from.movedAt;
-    this.change(from.state);
+    this.change(from.snapshot());
   }
 
   clear(): void {
@@ -131,10 +129,5 @@ export class RoomChat implements RoomChatFeed {
     this.kept += 1;
     const entries = [...this.state.entries, numbered(this.kept)].slice(-ROOM_CHAT_KEPT);
     this.change({ entries, unread: this.state.unread + unread });
-  }
-
-  private change(state: RoomChatState): void {
-    this.state = state;
-    this.watchers.notify();
   }
 }

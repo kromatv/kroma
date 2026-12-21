@@ -1,0 +1,279 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '../together.fixture';
+import { RoomCall } from './room-call';
+import {
+  ANA,
+  callIn,
+  FakeVoice,
+  ME,
+  member,
+  NAME,
+  peer,
+  roomOf,
+  signalFrame,
+} from './call.fixture';
+
+const talking = () => roomOf([member(ME), member(ANA, 'tana')]);
+const quiet = () => roomOf([member(ME), member(ANA)]);
+const offerFromAna = signalFrame(peer(ANA, 'lana'), `t${NAME}`, { type: 'offer', sdp: 'v=0 ana' });
+
+async function started(held = quiet(), setup?: Parameters<typeof callIn>[1]) {
+  const call = callIn(held, setup);
+  call.call.start();
+  await settle();
+  return call;
+}
+
+async function talkingNow(setup?: Parameters<typeof callIn>[1]) {
+  const call = await started(quiet(), setup);
+  await call.call.talk();
+  return call;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('hearing the others', () => {
+  it('offers to the device of every other member who talks, once the server takes calls', async () => {
+    const { call, connections, server } = await started(talking());
+
+    expect(call.snapshot().open).toBe(true);
+    expect(connections).toHaveLength(1);
+    expect(server.signals[0]).toEqual({
+      from: `l${NAME}`,
+      to: peer(ANA, 'tana'),
+      signal: { type: 'offer', sdp: 'v=0 offer' },
+    });
+  });
+
+  it('never offers to a device of the viewer s own account', async () => {
+    const { connections } = await started(roomOf([member(ME, 'tphone'), member(ANA)]));
+
+    expect(connections).toHaveLength(0);
+  });
+
+  it('hangs up on a member once they stop talking', async () => {
+    const { session, connections } = await started(talking());
+
+    session.set(quiet());
+
+    expect(connections[0]?.closed).toBe(true);
+  });
+
+  it('takes the answer of the talker it offered to', async () => {
+    const { feed, connections } = await started(talking());
+
+    feed.send(signalFrame(peer(ANA, 'tana'), `l${NAME}`, { type: 'answer', sdp: 'v=0 back' }));
+    await settle();
+
+    expect(connections[0]?.accepted).toEqual(['v=0 back']);
+  });
+
+  it('stays closed on a server older than calls, and never opens the microphone', async () => {
+    const { call, server } = await started(talking(), { old: true });
+    await call.talk();
+
+    expect(call.snapshot()).toMatchObject({ open: false, mic: 'off' });
+    expect(server.parts).toEqual([]);
+  });
+
+  it('passes over a setup message for another room', async () => {
+    const { feed, connections } = await talkingNow();
+
+    feed.send({ ...offerFromAna, roomId: 'room-2' });
+    await settle();
+
+    expect(connections).toHaveLength(0);
+  });
+});
+
+describe('the microphone', () => {
+  it('starts off, and turned on takes a part in the call from this device', async () => {
+    const { call, server } = await talkingNow();
+
+    expect(call.snapshot().mic).toBe('on');
+    expect(server.parts).toEqual([{ peer: `t${NAME}`, mic: true, camera: false }]);
+  });
+
+  it('says why it did not open, and the person keeps listening', async () => {
+    const { call, server } = await talkingNow({ voice: 'refused' });
+
+    expect(call.snapshot()).toMatchObject({ open: true, mic: 'refused' });
+    expect(server.parts).toEqual([]);
+  });
+
+  it('answers a listener s offer with the voice while it is on', async () => {
+    const { feed, connections, server } = await talkingNow();
+
+    feed.send(offerFromAna);
+    await settle();
+
+    expect(connections[0]?.answered).toEqual(['v=0 ana']);
+    expect(server.signals.at(-1)).toEqual({
+      from: `t${NAME}`,
+      to: peer(ANA, 'lana'),
+      signal: { type: 'answer', sdp: 'v=0 answer' },
+    });
+  });
+
+  it('answers no offer while it is off', async () => {
+    const { feed, connections } = await started();
+
+    feed.send(offerFromAna);
+    await settle();
+
+    expect(connections).toHaveLength(0);
+  });
+
+  it('turned off closes the microphone and every listener at once, and ends the part', async () => {
+    const voice = new FakeVoice();
+    const { call, feed, connections, server } = await talkingNow({ voice });
+    feed.send(offerFromAna);
+    await settle();
+
+    call.mute();
+
+    expect(voice.stopped).toBe(true);
+    expect(connections[0]?.closed).toBe(true);
+    expect(server.parts.at(-1)).toEqual({ peer: `t${NAME}`, mic: false, camera: false });
+  });
+
+  it('goes off here once the person talks from another device, leaving that part alone', async () => {
+    const voice = new FakeVoice();
+    const { call, session, server } = await talkingNow({ voice });
+
+    session.set(roomOf([member(ME, 'tphone'), member(ANA)]));
+
+    expect(call.snapshot().mic).toBe('off');
+    expect(voice.stopped).toBe(true);
+    expect(server.parts).toHaveLength(1);
+  });
+
+  it('goes off again when the server refuses the part', async () => {
+    const { call, server } = await started();
+    server.client.together.call.mockRejectedValueOnce(new Error('gone'));
+
+    await call.talk();
+    await settle();
+
+    expect(call.snapshot().mic).toBe('off');
+  });
+
+  it('opens once when turned on twice', async () => {
+    const { call, server } = await started();
+
+    await Promise.all([call.talk(), call.talk()]);
+    await call.talk();
+
+    expect(server.parts).toHaveLength(1);
+  });
+
+  it('closes a microphone that opened after the person turned it off', async () => {
+    const voice = new FakeVoice();
+    const { call } = await started(quiet(), { voice });
+
+    const opening = call.talk();
+    call.mute();
+    await opening;
+
+    expect(call.snapshot().mic).toBe('off');
+    expect(voice.stopped).toBe(true);
+  });
+});
+
+describe('who is heard', () => {
+  it('marks a member the room says is speaking, until they stop talking', async () => {
+    const { call, feed, session } = await started(talking());
+
+    feed.send({ type: 'together.speaking', roomId: 'room-1', userId: ANA, speaking: true });
+    const heard = new Set(call.snapshot().speaking);
+    session.set(quiet());
+
+    expect(heard).toEqual(new Set([ANA]));
+    expect(call.snapshot().speaking.size).toBe(0);
+  });
+
+  it('unmarks a member the room says stopped speaking', async () => {
+    const { call, feed } = await started(talking());
+    const speaking = { type: 'together.speaking', roomId: 'room-1', userId: ANA };
+
+    feed.send({ ...speaking, speaking: true });
+    feed.send({ ...speaking, speaking: false });
+
+    expect(call.snapshot().speaking.size).toBe(0);
+  });
+
+  it('marks the person while their own voice is heard, and tells the room', async () => {
+    const voice = new FakeVoice([0.4, 0.4, 0.4]);
+    const { call, server } = await talkingNow({ voice });
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(call.snapshot().speaking).toEqual(new Set([ME]));
+    expect(server.spoken).toEqual([true]);
+  });
+});
+
+describe('its names', () => {
+  it('are random hex unless given, one to talk by and one to listen by', async () => {
+    const setup = callIn(talking());
+    const call = new RoomCall({ ...setup.options });
+
+    call.start();
+    await settle();
+    await call.talk();
+
+    expect(setup.server.parts[0]?.peer).toMatch(/^t[0-9a-f]{16}$/);
+    expect(setup.server.signals[0]?.from).toMatch(/^l[0-9a-f]{16}$/);
+  });
+});
+
+describe('stopping', () => {
+  it('before the server answered leaves the call closed', async () => {
+    const { call, connections } = callIn(talking());
+
+    call.start();
+    call.stop();
+    await settle();
+
+    expect(call.snapshot().open).toBe(false);
+    expect(connections).toHaveLength(0);
+  });
+
+  it('and starting again opens the call once', async () => {
+    const { call, connections, feed } = callIn(talking());
+
+    call.start();
+    call.stop();
+    call.start();
+    await settle();
+
+    expect(call.snapshot().open).toBe(true);
+    expect(connections).toHaveLength(1);
+    expect(feed.feed.listening).toBe(1);
+  });
+
+  it('hangs up and takes the part back', async () => {
+    const { call, server, connections } = await talkingNow();
+
+    call.stop();
+
+    expect(call.snapshot()).toMatchObject({ open: false, mic: 'off' });
+    expect(server.parts.at(-1)?.mic).toBe(false);
+    expect(connections.every((connection) => connection.closed)).toBe(true);
+  });
+
+  it('happens on its own once the room ends', async () => {
+    const { call, session, connections } = await started(talking());
+
+    session.set(roomOf([member(ME), member(ANA, 'tana')], 'ended'));
+
+    expect(call.snapshot().open).toBe(false);
+    expect(connections[0]?.closed).toBe(true);
+  });
+});

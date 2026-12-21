@@ -155,10 +155,10 @@ export function createAudioFilterOwner() {
   let generation = 0;
   // Once a graph exists the element's audio always flows through it, so "off"
   // becomes a straight source → boost wire rather than a teardown. The boost is
-  // the volume past the element's own ceiling; the limiter only sits in the path
+  // the gain on top of the element's own volume; the limiter only sits in the path
   // while it is above unity, so a plain 100% is never coloured by it.
   function wire(el: HTMLMediaElement, mode: AudioFilterMode, boost: number): void {
-    if (mode === 'off' && boost <= 1 && !graphs.has(el)) {
+    if (mode === 'off' && boost === 1 && !graphs.has(el)) {
       return;
     }
     const ctx = audioCtx();
@@ -179,7 +179,7 @@ export function createAudioFilterOwner() {
       configure(g, mode);
       g.source.connect(g.comp);
     }
-    g.boost.gain.value = Math.max(1, boost);
+    g.boost.gain.value = boost;
     g.boost.disconnect();
     g.boost.connect(boost > 1 ? g.limiter : ctx.destination);
     publishDebugHandle({ ctx, graph: g, mode });
@@ -236,8 +236,9 @@ function persistAudioFilter(m: AudioFilterMode, store: DeviceStore | null): void
 }
 
 /** `remountKey` must change whenever the parent remounts the <video>, so the
- * graph re-attaches to the fresh element. `boost` is the gain past the
- * element's own ceiling (1 = none), the web's volume above 100%. */
+ * graph re-attaches to the fresh element. `boost` is the gain on top of the
+ * element's own volume (1 = none): above 1 the web's volume past 100%, below
+ * 1 the film made quieter without moving the volume the person set. */
 export function useAudioFilter(
   videoRef: RefObject<HTMLVideoElement | null>,
   remountKey: string,

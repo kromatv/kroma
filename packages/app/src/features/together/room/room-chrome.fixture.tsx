@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+import type { HeardCall } from '#app/features/together/room/room-call-context.component';
 import { RoomPill } from '#app/features/together/room/room-pill.component';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
 import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
@@ -92,15 +93,21 @@ function pill(): HTMLElement {
 interface Staged extends Drawn {
   members?: RoomMember[];
   kids?: boolean;
+  call?: HeardCall;
 }
 
 /** A started room of `members`, by default Max the viewer, Ana loading and Ben
- *  away, drawn as a player's stage holding its room pill, for `kids` or not.
- *  `open` presses the pill; the test stops the session. */
-export function stagedRoom({ members = STAGED_MEMBERS, kids = false, ...drawing }: Staged = {}) {
+ *  away, drawn as a player's stage holding its room pill, for `kids` or not,
+ *  in `call`. `open` presses the pill; the test stops the session. */
+export function stagedRoom({
+  members = STAGED_MEMBERS,
+  kids = false,
+  call,
+  ...drawing
+}: Staged = {}) {
   const started = startedSession(heldRoom({ members }));
   const sent = drawn(
-    <RoomStage session={started.session} viewer={VIEWER} kids={kids} title="Dune">
+    <RoomStage session={started.session} call={call} viewer={VIEWER} kids={kids} title="Dune">
       <RoomPill session={started.session} kids={kids} />
       <Text>picture</Text>
     </RoomStage>,

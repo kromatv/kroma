@@ -53,7 +53,9 @@ export interface RoomSessionState {
  * them, and forgets it once the room is over for the person. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
-  private readonly listen: RoomSessionOptions['listen'];
+  /** The event socket the session hears, for another part of the room, such
+   * as its call, to hear the same frames. */
+  readonly listen: RoomSessionOptions['listen'];
   private readonly viewer: UserId | null;
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;

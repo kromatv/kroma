@@ -1,4 +1,4 @@
-import type { Room } from '@kromatv/client/together';
+import type { Room, Watcher } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
@@ -12,14 +12,17 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
+import { useSpeaking } from '#app/features/together/room/room-call-context.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
-import { RoomFaces } from '#app/features/together/room-faces.component';
+import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
+import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 
 const FACE_SIZE = 28;
 const GLYPH = 20;
 const DOT = 9;
+const HEARD_RING = 2;
 
 const pill = sv({
   base: {
@@ -50,6 +53,7 @@ const pill = sv({
 
 const sDefinition = styles({
   frost: backdropBlur(12),
+  heard: { borderWidth: HEARD_RING },
   rule: { w: 1, h: 18, opacity: 0.22 },
   dot: {
     position: 'absolute',
@@ -93,12 +97,23 @@ function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>)
       expanded={panel.open}
       onPress={panel.toggle}
     >
-      <RoomFaces people={room.members} size={FACE_SIZE} ring={ring} />
+      <RoomFaces people={room.members} size={FACE_SIZE} ring={ring} face={HeardFace} />
       <Text variant="label" color={ink}>
         {String(count)}
       </Text>
       {kids ? null : <ChatGlyph ink={ink} unread={unread} />}
     </Focusable>
+  );
+}
+
+function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
+  const s = useStyles(sDefinition);
+  const heard = useSpeaking(person.userId);
+  return (
+    <Box>
+      <WatcherAvatar watcher={person} size={size} />
+      {heard ? <Box fill radius="circle" border="text" style={s.heard} /> : null}
+    </Box>
   );
 }
 

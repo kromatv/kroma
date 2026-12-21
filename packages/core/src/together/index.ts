@@ -1,3 +1,18 @@
+export type {
+  CallConnection,
+  CallConnectionEvents,
+  CallMedia,
+  CallVoice,
+  MicrophoneRefusal,
+} from './call/call-media';
+export type {
+  CallRoomSource,
+  MicState,
+  RoomCallClient,
+  RoomCallOptions,
+  RoomCallState,
+} from './call/room-call';
+export { RoomCall } from './call/room-call';
 export type { Correction, DriftReading } from './drift-correction';
 export { driftCorrection } from './drift-correction';
 export type { PlaybackCoordinatorOptions, RoomSink } from './playback-coordinator';
