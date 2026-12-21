@@ -5,6 +5,7 @@ import {
   RoomPill,
   RoomReactionFloat,
   RoomReactions,
+  RoomStartButton,
   useLiveSession,
   useRoomPanel,
 } from '@kromatv/app';
@@ -12,12 +13,13 @@ import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
 import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 
-/** The room's two controls in a player's bar: the reactions, and the pill
- *  that opens the room's panel. Nothing outside a room. */
+/** The room's two controls in a player's bar, the reactions and the pill that
+ *  opens the room's panel, or outside a room the button that starts one. */
 export function RoomActions() {
   const { session, kids } = useRoomViewer();
   return (
     <>
+      <RoomStartButton />
       <RoomReactions session={session} />
       <RoomPill session={session} kids={kids} />
     </>

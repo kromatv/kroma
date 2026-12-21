@@ -561,3 +561,63 @@ fn a_new_episode_reaches_no_follower_kept_from_the_show() {
     assert_eq!(summary.sent, 0);
     assert_eq!(unread(&state, &user), 0);
 }
+
+#[test]
+fn a_new_episode_offers_to_watch_its_show() {
+    let (state, user) = seeded();
+    add_show(&state, "shw", "Severance", &user);
+    adopt(&state);
+    add_episode(&state, "e1", "shw", 1, 4, "2026-02-01T00:00:00Z");
+    run(&state).unwrap();
+
+    let conn = state.db.get().unwrap();
+    let rows = db::notifications::list_notifications(&conn, &user, 10, false).unwrap();
+    let [watch] = rows[0].actions.as_slice() else {
+        panic!("one button, got {}", rows[0].actions.len());
+    };
+    assert_eq!(watch.verb, Some(ActionVerb::Watch));
+    assert_eq!(watch.href, "/shows/shw");
+}
+
+#[test]
+fn a_season_drop_is_titled_and_counted_as_several_episodes() {
+    let (state, user) = seeded();
+    add_show(&state, "shw", "Severance", &user);
+    adopt(&state);
+    for ep in 1..=3 {
+        add_episode(
+            &state,
+            &format!("e{ep}"),
+            "shw",
+            2,
+            ep,
+            "2026-02-01T00:00:00Z",
+        );
+    }
+    run(&state).unwrap();
+
+    let conn = state.db.get().unwrap();
+    let rows = db::notifications::list_notifications(&conn, &user, 10, false).unwrap();
+    assert_eq!(rows[0].title_key, "notifications.media.episodeMany.title");
+    assert_eq!(
+        rows[0].params.get("count"),
+        Some(&ParamValue::Text("3".into()))
+    );
+}
+
+#[test]
+fn a_single_episode_keeps_the_singular_title_and_its_number() {
+    let (state, user) = seeded();
+    add_show(&state, "shw", "Severance", &user);
+    adopt(&state);
+    add_episode(&state, "e1", "shw", 1, 4, "2026-02-01T00:00:00Z");
+    run(&state).unwrap();
+
+    let conn = state.db.get().unwrap();
+    let rows = db::notifications::list_notifications(&conn, &user, 10, false).unwrap();
+    assert_eq!(rows[0].title_key, "notifications.media.episode.title");
+    assert_eq!(
+        rows[0].params.get("episode"),
+        Some(&ParamValue::Text("S01E04".into()))
+    );
+}

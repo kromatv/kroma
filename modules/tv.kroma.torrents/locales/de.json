@@ -218,7 +218,7 @@
   "naming.tokens": "Platzhalter",
   "naming.tokensTitle": "Platzhalter für Dateinamen",
   "nav.downloads": "Downloads",
-  "notifications.completed.body": "„{title}“ wurde heruntergeladen.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "Abgeschlossene Downloads",
   "notifications.completed.title": "Download abgeschlossen",
   "protocol.torrent": "Torrent",

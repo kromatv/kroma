@@ -9,12 +9,11 @@
 // iOS blur needs a uniform native corner mask. Extending the docked edges
 // beyond a rectangular clip leaves only the exposed corners rounded.
 
-import { Box, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
+import { Box, Modal, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -59,7 +58,6 @@ export function PlayerPanel({
       transparent
       animationType={landscape ? 'fade' : 'slide'}
       onRequestClose={onRequestClose ?? onClose}
-      supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
     >
       <WindowZoom>
         {/* A panel can hold a field (the code a television the server could not

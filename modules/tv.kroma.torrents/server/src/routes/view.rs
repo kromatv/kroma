@@ -9,7 +9,8 @@ use std::collections::HashMap;
 
 use rusqlite::Connection;
 
-use crate::db::{self, DownloadRow};
+use crate::db::DownloadRow;
+use crate::downloads::about::{about, About};
 use crate::downloads::LiveStat;
 use crate::DownloadView;
 
@@ -19,36 +20,12 @@ pub struct RowContext<'a> {
     pub live: &'a HashMap<String, LiveStat>,
 }
 
-fn display_title(row: &DownloadRow, request_title: Option<&str>) -> String {
-    request_title
-        .map(str::to_string)
-        .or_else(|| {
-            row.title
-                .as_ref()
-                .filter(|t| !t.trim().is_empty())
-                .cloned()
-                .filter(|_| row.tmdb_id.is_some())
-        })
-        .unwrap_or_else(|| row.release_title.clone())
-}
-
-fn local_id(conn: &Connection, row: &DownloadRow, request_tmdb: Option<u64>) -> Option<String> {
-    let tmdb = request_tmdb.or(row.tmdb_id).filter(|id| *id != 0)?;
-    if row.kind == "movie" {
-        db::movie_item_by_tmdb(conn, tmdb).ok().flatten()
-    } else {
-        db::show_by_tmdb(conn, tmdb).ok().flatten()
-    }
-}
-
 pub fn to_view(conn: &Connection, ctx: &RowContext, row: DownloadRow) -> DownloadView {
-    let request = row
-        .request_id
-        .as_deref()
-        .and_then(|id| db::get_request(conn, id).ok().flatten());
-    let title = display_title(&row, request.as_ref().map(|r| r.title.as_str()));
-    let poster_url = request.as_ref().and_then(|r| r.poster_url.clone());
-    let local_id = local_id(conn, &row, request.as_ref().map(|r| r.tmdb_id));
+    let About {
+        title,
+        poster_url,
+        local_id,
+    } = about(conn, &row);
     let indexer_name = row
         .indexer_id
         .as_deref()
@@ -91,72 +68,5 @@ pub fn to_view(conn: &Connection, ctx: &RowContext, row: DownloadRow) -> Downloa
         lifetime_downloaded_bytes: row.lifetime_downloaded_bytes,
         lifetime_uploaded_bytes: row.lifetime_uploaded_bytes,
         protocol: row.protocol,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn row(tmdb_id: Option<u64>, title: Option<&str>) -> DownloadRow {
-        DownloadRow {
-            tmdb_id,
-            title: title.map(str::to_string),
-            release_title: "The.Matrix.1999.1080p.BluRay-GRP".into(),
-            ..blank()
-        }
-    }
-
-    fn blank() -> DownloadRow {
-        DownloadRow {
-            id: String::new(),
-            client_id: String::new(),
-            client_ref: String::new(),
-            request_id: None,
-            kind: "movie".into(),
-            tmdb_id: None,
-            title: None,
-            year: None,
-            season: None,
-            episodes: None,
-            release_title: String::new(),
-            indexer_id: None,
-            info_hash: None,
-            magnet_or_url: String::new(),
-            size_bytes: None,
-            score: None,
-            score_breakdown: None,
-            status: "queued".into(),
-            progress: 0.0,
-            save_path: None,
-            imported_paths: None,
-            error: None,
-            grabbed_at: 0,
-            completed_at: None,
-            imported_at: None,
-            details_url: None,
-            only_files: None,
-            upgrade: false,
-            lifetime_downloaded_bytes: 0,
-            lifetime_uploaded_bytes: 0,
-            match_source: None,
-            protocol: "torrent".into(),
-        }
-    }
-
-    #[test]
-    fn a_linked_row_shows_its_pinned_title_and_an_unlinked_one_shows_the_release() {
-        let linked = row(Some(603), Some("The Matrix"));
-        let orphan = row(None, Some("stale guess"));
-
-        assert_eq!(display_title(&linked, None), "The Matrix");
-        assert_eq!(display_title(&orphan, None), orphan.release_title);
-    }
-
-    #[test]
-    fn the_request_title_outranks_the_rows_own() {
-        let linked = row(Some(603), Some("The Matrix"));
-
-        assert_eq!(display_title(&linked, Some("Matrix, The")), "Matrix, The");
     }
 }

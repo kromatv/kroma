@@ -8,14 +8,16 @@ use kroma_domain::{
     PushTransport, User,
 };
 
+use crate::db::Pool;
 use crate::infra::reach::public_reach;
 use crate::services::jobs::now_ms;
 use crate::services::notify::art;
 use crate::services::notify::record;
 
 use super::credentials::sender;
+use super::outbox::Outbox;
 use super::transports;
-use super::{payload_of, public_url_of, urgency_of, Sender};
+use super::{payload_of, urgency_of, Sender};
 
 #[cfg(test)]
 mod tests;
@@ -33,37 +35,42 @@ pub fn deliver<S: HostStorage>(
     user_id: &str,
     notification: &Notification,
 ) -> usize {
-    let delivery = Delivery {
-        user_id,
-        notification,
-        deadline: Instant::now() + DELIVERY_BUDGET,
-    };
-    deliver_until(state, sender, &delivery)
+    deliver_until(&Outbox::of(state), sender, &Delivery::new(user_id, notification))
 }
 
-struct Delivery<'a> {
+pub(super) struct Delivery<'a> {
     user_id: &'a str,
     notification: &'a Notification,
     deadline: Instant,
 }
 
-fn deliver_until<S: HostStorage>(state: &S, sender: &Sender, delivery: &Delivery<'_>) -> usize {
+impl<'a> Delivery<'a> {
+    pub(super) fn new(user_id: &'a str, notification: &'a Notification) -> Self {
+        Self {
+            user_id,
+            notification,
+            deadline: Instant::now() + DELIVERY_BUDGET,
+        }
+    }
+}
+
+pub(super) fn deliver_until(outbox: &Outbox, sender: &Sender, delivery: &Delivery<'_>) -> usize {
     let Delivery {
         user_id,
         notification,
         deadline,
     } = *delivery;
-    let subs = subscriptions_of(state, user_id);
+    let subs = subscriptions_of(&outbox.db, user_id);
     if subs.is_empty() {
         return 0;
     }
     let payload = payload_of(notification);
-    let out = outgoing(state, notification, &payload);
+    let out = outgoing(outbox, notification, &payload);
 
     let mut sent = 0;
     for sub in subs {
         let attempt = if Instant::now() < deadline {
-            send_one(state, sender, &sub, &out)
+            send_one(&outbox.db, sender, &sub, &out)
         } else {
             Attempt::failed(PAST_DEADLINE)
         };
@@ -73,13 +80,13 @@ fn deliver_until<S: HostStorage>(state: &S, sender: &Sender, delivery: &Delivery
         if let Some(error) = &attempt.error {
             tracing::warn!(error = %error, endpoint = %sub.endpoint, "push failed");
         }
-        record::attempt(state, &notification.id, &sub, attempt.status, attempt.error);
+        record::attempt(&outbox.db, &notification.id, &sub, attempt.status, attempt.error);
     }
     sent
 }
 
-fn outgoing<'a, S: HostStorage>(
-    state: &S,
+fn outgoing<'a>(
+    outbox: &Outbox,
     notification: &'a Notification,
     payload: &'a [u8],
 ) -> transports::Outgoing<'a> {
@@ -88,13 +95,13 @@ fn outgoing<'a, S: HostStorage>(
         web_payload: payload,
         urgency: urgency_of(notification),
         actions: transports::native_actions(notification),
-        native_image: art::native_image_url(notification, public_url_of(state).as_deref()),
+        native_image: art::native_image_url(notification, outbox.public_url.as_deref()),
         category: transports::push_category(notification),
     }
 }
 
-fn subscriptions_of<S: HostStorage>(state: &S, user_id: &str) -> Vec<PushSubscription> {
-    let Ok(conn) = state.db().get() else {
+fn subscriptions_of(db: &Pool, user_id: &str) -> Vec<PushSubscription> {
+    let Ok(conn) = db.get() else {
         return Vec::new();
     };
     push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
@@ -159,8 +166,8 @@ impl Attempt {
     }
 }
 
-fn send_one<S: HostStorage>(
-    state: &S,
+fn send_one(
+    db: &Pool,
     sender: &Sender,
     sub: &PushSubscription,
     out: &transports::Outgoing<'_>,
@@ -174,19 +181,19 @@ fn send_one<S: HostStorage>(
     };
     let mut response = match send_to(sub, &request) {
         Ok(response) => response,
-        Err(e) => return unanswered(state, sub, &e),
+        Err(e) => return unanswered(db, sub, &e),
     };
 
     if transports::retry(sub, &mut request, response.status, &response.text()) {
         tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
         response = match send_to(sub, &request) {
             Ok(response) => response,
-            Err(e) => return unanswered(state, sub, &e),
+            Err(e) => return unanswered(db, sub, &e),
         };
     }
 
     if (200..300).contains(&response.status) {
-        let _ = push_subs::record_success(state.db(), &sub.id, now_ms());
+        let _ = push_subs::record_success(db, &sub.id, now_ms());
         return Attempt::sent();
     }
     let body = response.text();
@@ -195,7 +202,7 @@ fn send_one<S: HostStorage>(
             endpoint = %sub.endpoint, status = response.status,
             "dropping dead push endpoint"
         );
-        let _ = push_subs::drop_subscription(state.db(), &sub.id);
+        let _ = push_subs::drop_subscription(db, &sub.id);
         return Attempt::gone();
     }
     if is_transient(response.status) {
@@ -205,21 +212,21 @@ fn send_one<S: HostStorage>(
             response.status
         ));
     }
-    strike(state, sub);
+    strike(db, sub);
     Attempt::failed(format!("push service returned {} {body}", response.status))
 }
 
-fn unanswered<S: HostStorage>(state: &S, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {
+fn unanswered(db: &Pool, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {
     if sub.transport == PushTransport::WebPush {
-        strike(state, sub);
+        strike(db, sub);
     }
     Attempt::failed(format!("{error:#}"))
 }
 
-fn strike<S: HostStorage>(state: &S, sub: &PushSubscription) {
-    if push_subs::record_failure(state.db(), &sub.id).unwrap_or(false) {
+fn strike(db: &Pool, sub: &PushSubscription) {
+    if push_subs::record_failure(db, &sub.id).unwrap_or(false) {
         tracing::info!(endpoint = %sub.endpoint, "dropping push endpoint after repeated failures");
-        let _ = push_subs::drop_subscription(state.db(), &sub.id);
+        let _ = push_subs::drop_subscription(db, &sub.id);
     }
 }
 

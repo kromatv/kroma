@@ -5,6 +5,7 @@ import {
   RoomReactionFloat,
   RoomReactions,
   RoomStage,
+  RoomStartButton,
   useFilmDuck,
   useRoomCall,
   useRoomController,
@@ -89,6 +90,11 @@ export function Player({
   });
   const kids = useKidsSession();
   const controller = useRoomController(wc.controller, session, pb.getPosition);
+  const { getPosition } = pb;
+  const together = useMemo(
+    () => ({ item, at: () => getPosition() * 1000, onStarted: onFollowRoom }),
+    [item, getPosition, onFollowRoom],
+  );
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(item.id);
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
@@ -182,6 +188,7 @@ export function Player({
         <RoomMic headphones />
         <RoomReactions session={session} />
         <RoomPill session={session} kids={kids} />
+        <RoomStartButton />
       </UnifiedPlayer.Actions>
       <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
       <UnifiedPlayer.Subtitles
@@ -229,7 +236,14 @@ export function Player({
     </UnifiedPlayer.Root>
   );
   return (
-    <RoomStage session={session} call={call} viewer={viewer} kids={kids} title={item.title}>
+    <RoomStage
+      session={session}
+      call={call}
+      offer={together}
+      viewer={viewer}
+      kids={kids}
+      title={item.title}
+    >
       {player}
     </RoomStage>
   );

@@ -43,6 +43,7 @@
     "no-constant-condition": "error",
     "no-var": "error",
     "kroma/no-react-forward-ref": "error",
+    "kroma/no-react-native-modal": "error",
     "kroma/no-comment-banners": "error",
     "kroma/no-constructed-context-value": "error",
     "kroma/index-reexports-only": "error",
@@ -706,6 +707,12 @@
       ],
       "rules": {
         "kroma/import-boundaries": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/lib/overlay/modal.component.tsx"],
+      "rules": {
+        "kroma/no-react-native-modal": "off"
       }
     },
     {

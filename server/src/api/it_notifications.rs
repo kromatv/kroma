@@ -1155,7 +1155,7 @@ async fn an_address_a_push_service_quoted_back_reaches_neither_view() {
     };
 
     crate::services::notify::record::attempt(
-        &t.state,
+        &t.state.db,
         "n1",
         &sub,
         crate::model::DeliveryStatus::Failed,

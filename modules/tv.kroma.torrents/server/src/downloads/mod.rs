@@ -1,6 +1,7 @@
 //! The download manager: the rqbit helper's lifecycle, the grab ledger and the
 //! kill-switch gate. Everything here is blocking.
 
+pub mod about;
 pub mod monitor;
 
 use std::collections::{HashMap, HashSet};

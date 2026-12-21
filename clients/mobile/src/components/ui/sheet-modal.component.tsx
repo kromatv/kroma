@@ -7,6 +7,7 @@ import {
 import {
   Box,
   Dialog,
+  Modal,
   OverlayHost,
   type SurfaceWidth,
   useStyleScope,
@@ -27,7 +28,6 @@ import {
 import {
   FlatList,
   type FlatListProps,
-  Modal,
   Platform,
   type StyleProp,
   TextInput,

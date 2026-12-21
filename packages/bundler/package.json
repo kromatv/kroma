@@ -18,6 +18,7 @@
     "./deps-without-maps": "./src/deps-without-maps.ts",
     "./exit-after-build": "./src/prerender/exit-after-build.ts",
     "./finish-build": "./src/prerender/finish-build.ts",
+    "./git": "./src/git/git.ts",
     "./git-history": "./src/git-history/git-history.ts",
     "./legacy-css": "./src/legacy/legacy-css.ts",
     "./legacy-finalize": "./src/legacy/legacy-finalize.ts",

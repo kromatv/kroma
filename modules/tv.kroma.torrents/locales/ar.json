@@ -231,7 +231,7 @@
   "naming.tokens": "المتغيرات",
   "naming.tokensTitle": "متغيرات اسم الملف",
   "nav.downloads": "التنزيلات",
-  "notifications.completed.body": "اكتمل تنزيل {title}.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "التنزيلات المكتملة",
   "notifications.completed.title": "اكتمل التنزيل",
   "protocol.torrent": "تورنت",

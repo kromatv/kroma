@@ -208,40 +208,45 @@ fn episode_spec(show_id: &str, eps: &[AddedTitle]) -> Option<NotificationSpec> {
         .clone()
         .unwrap_or_else(|| newest.title.clone());
     let single = eps.len() == 1;
-    let (body_key, (var, value)) = episode_body(eps.len(), newest);
-    let spec = NotificationSpec::new(
-        NotificationEvent::MediaEpisode,
-        "notifications.media.episode.title",
-        body_key,
-    )
-    .param("title", show_title)
-    .param(var, value)
-    .subject(NotificationSubject::show(show_id))
-    .data(&MediaEpisodeData {
-        show_id: show_id.to_string(),
-        count: eps.len() as u32,
-        season: single.then_some(newest.season).flatten(),
-        episode: single.then_some(newest.episode).flatten(),
-    })
-    .link(format!("/shows/{show_id}"))
-    .image(newest.poster_url.clone())
-    .push_category(PushCategory::MediaAvailable);
+    let words = episode_words(eps.len(), newest);
+    let page = format!("/shows/{show_id}");
+    let spec = NotificationSpec::new(NotificationEvent::MediaEpisode, words.title, words.body)
+        .param("title", show_title)
+        .param(words.param.0, words.param.1)
+        .subject(NotificationSubject::show(show_id))
+        .data(&MediaEpisodeData {
+            show_id: show_id.to_string(),
+            count: eps.len() as u32,
+            season: single.then_some(newest.season).flatten(),
+            episode: single.then_some(newest.episode).flatten(),
+        })
+        .link(page.clone())
+        .image(newest.poster_url.clone())
+        .push_category(PushCategory::MediaAvailable)
+        .action(ActionSpec::says(ActionVerb::Watch, page));
     Some(spec)
 }
 
-// "S01E04" for a single episode, "4 new episodes" for a batch a season drop
-// should read as one arrival, not four. Only the body key and its one var
-// differ; title key, link, push category and audience are the same either way.
-fn episode_body(count: usize, newest: &AddedTitle) -> (&'static str, (&'static str, String)) {
+struct EpisodeWords {
+    title: &'static str,
+    body: &'static str,
+    param: (&'static str, String),
+}
+
+// "S01E04" for a single episode; a season drop reads as one arrival of
+// "4 episodes", not four.
+fn episode_words(count: usize, newest: &AddedTitle) -> EpisodeWords {
     match (count, newest.season, newest.episode) {
-        (1, Some(s), Some(e)) => (
-            "notifications.media.episode.body",
-            ("episode", format!("S{s:02}E{e:02}")),
-        ),
-        (n, ..) => (
-            "notifications.media.episodeMany.body",
-            ("count", n.to_string()),
-        ),
+        (1, Some(s), Some(e)) => EpisodeWords {
+            title: "notifications.media.episode.title",
+            body: "notifications.media.episode.body",
+            param: ("episode", format!("S{s:02}E{e:02}")),
+        },
+        (n, ..) => EpisodeWords {
+            title: "notifications.media.episodeMany.title",
+            body: "notifications.media.episodeMany.body",
+            param: ("count", n.to_string()),
+        },
     }
 }
 

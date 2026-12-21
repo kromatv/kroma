@@ -59,9 +59,10 @@ one takes, so each person's preferences still decide whether it reaches them
 Status: **SHIPPED**.
 
 **ACCT-42** (SHIPPED) - A row says what happened in the reader's own language, names the
-title, show or job it is about, and carries that title's artwork where there is one. The
-wording is chosen when the row is read, so a person who changes language sees the rows they
-already have in the new one.
+title, show or job it is about once, and carries that title's artwork where there is one. Its
+heading says what happened and its text names what it is about, so neither repeats the other.
+The wording is chosen when the row is read, so a person who changes language sees the rows
+they already have in the new one.
 
 **ACCT-43** (SHIPPED) - A row leads to the screen it is about, and opening it goes there. A
 row with nowhere to go offers nothing rather than a link that fails.

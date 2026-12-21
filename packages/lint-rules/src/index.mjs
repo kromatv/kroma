@@ -11,6 +11,7 @@ import noPlatformBranch from './rules/no-platform-branch.mjs';
 import noNestedTemplates from './rules/no-nested-templates.mjs';
 import noRawDesignValues from './rules/no-raw-design-values.mjs';
 import noReactForwardRef from './rules/no-react-forward-ref.mjs';
+import noReactNativeModal from './rules/no-react-native-modal.mjs';
 import noRedundantJsdocTags from './rules/no-redundant-jsdoc-tags.mjs';
 import noRelativeWorkspaceImports from './rules/no-relative-workspace-imports.mjs';
 import noUnknownRecordAssertions from './rules/no-unknown-record-assertions.mjs';
@@ -37,6 +38,7 @@ export default {
     'no-relative-workspace-imports': noRelativeWorkspaceImports,
     'no-module-mutable-bindings': noModuleMutableBindings,
     'no-react-forward-ref': noReactForwardRef,
+    'no-react-native-modal': noReactNativeModal,
     'no-comment-banners': noCommentBanners,
     'no-constructed-context-value': noConstructedContextValue,
     're-export-from': reExportFrom,

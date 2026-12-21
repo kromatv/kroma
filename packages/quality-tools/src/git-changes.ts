@@ -1,16 +1,18 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { $ } from 'bun';
 import { addedFile, basePath, type ChangedFile, parseDiff } from './changes';
+import { git } from '@kromatv/bundler/git';
 
 /** The commit a branch left `ref` at: what its changes are measured against. */
 export async function mergeBase(root: string, ref: string): Promise<string> {
-  const found = await $`git merge-base ${ref} HEAD`.cwd(root).quiet().nothrow();
-  if (found.exitCode !== 0) {
-    throw new Error(`no common commit with ${ref}: fetch it, or name another with --base`);
+  try {
+    return (await git(root, ['merge-base', ref, 'HEAD'])).trim();
+  } catch (cause) {
+    throw new Error(`no common commit with ${ref}: fetch it, or name another with --base`, {
+      cause,
+    });
   }
-  return found.stdout.toString().trim();
 }
 
 /**
@@ -18,11 +20,8 @@ export async function mergeBase(root: string, ref: string): Promise<string> {
  * or not, with its changed lines. A file git does not track yet counts as added.
  */
 export async function changedFiles(root: string, base: string): Promise<ChangedFile[]> {
-  const diff = await $`git diff -U0 --find-renames --diff-filter=AMR ${base}`
-    .cwd(root)
-    .quiet()
-    .text();
-  const untracked = await $`git ls-files -z --others --exclude-standard`.cwd(root).quiet().text();
+  const diff = await git(root, ['diff', '-U0', '--find-renames', '--diff-filter=AMR', base]);
+  const untracked = await git(root, ['ls-files', '-z', '--others', '--exclude-standard']);
   const added = untracked.split('\0').filter((file) => file.length > 0);
   return [...parseDiff(diff), ...added.map(addedFile)].filter((change) =>
     existsSync(join(root, change.file)),
@@ -40,21 +39,21 @@ export interface BaseCopy {
  * has now, so a moved file is compared with what it was before the move.
  */
 export async function checkOutBase(copy: BaseCopy, changes: readonly ChangedFile[]): Promise<void> {
-  const archive = mkdtempSync(join(tmpdir(), 'kroma-quality-archive-'));
+  if (changes.length === 0) {
+    return;
+  }
+  const tree = mkdtempSync(join(tmpdir(), 'kroma-quality-tree-'));
   try {
-    if (changes.length > 0) {
-      await $`git archive ${copy.base} -- ${changes.map(basePath)} | tar -x -C ${archive}`
-        .cwd(copy.root)
-        .quiet();
-    }
-    changes.forEach((change) => placeBase(archive, copy.into, change));
+    const restore = ['restore', `--source=${copy.base}`, '--worktree', '--'];
+    await git(copy.root, [`--work-tree=${tree}`, ...restore, ...changes.map(basePath)]);
+    changes.forEach((change) => placeBase(tree, copy.into, change));
   } finally {
-    rmSync(archive, { recursive: true, force: true });
+    rmSync(tree, { recursive: true });
   }
 }
 
-function placeBase(archive: string, into: string, change: ChangedFile): void {
+function placeBase(tree: string, into: string, change: ChangedFile): void {
   const target = join(into, change.file);
   mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(join(archive, basePath(change)), target);
+  copyFileSync(join(tree, basePath(change)), target);
 }
