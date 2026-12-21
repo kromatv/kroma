@@ -51,9 +51,10 @@ export interface WebController {
  * Adapts the web engine (`useVideoPlayback`) + subtitle / audio-filter /
  * scrub / stats state into the shared {@link PlayerController} the unified
  * `<Player>` consumes. Everything web-specific (HLS remux, PiP-as-shell, the
- * one-shot bitrate probe) is hidden behind the contract.
+ * one-shot bitrate probe) is hidden behind the contract. `gain` lowers the
+ * film without moving the volume the person set (1 = as set).
  */
-export function useWebController(item: MovieView, held?: HeldStart): WebController {
+export function useWebController(item: MovieView, held?: HeldStart, gain = 1): WebController {
   const webRuntime = useWebRuntime();
 
   const t = useT();
@@ -61,7 +62,7 @@ export function useWebController(item: MovieView, held?: HeldStart): WebControll
   const pb = useVideoPlayback(item, held);
   const subs = useWebSubtitles(item, t);
   const loud = useVolumeBoost(pb);
-  const filter = useAudioFilter(pb.videoRef, `${pb.anchor}:${pb.audioIndex}`, loud.boost);
+  const filter = useAudioFilter(pb.videoRef, `${pb.anchor}:${pb.audioIndex}`, loud.boost * gain);
 
   // Switching audio track also stores the language as the preference, refined
   // by the dub variant its title betrays ('fre' + "VFF …" → 'fr-FR'). A track

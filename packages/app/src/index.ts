@@ -58,6 +58,7 @@ export { RoomReactionFloat } from './features/together/room/room-reaction-float.
 export { RoomReactions } from './features/together/room/room-reactions.component';
 export { RoomStage } from './features/together/room/room-stage.component';
 export { useRoomCall } from './features/together/room/use-room-call.hook';
+export { useFilmDuck } from './features/together/room/use-film-duck.hook';
 export type { RoomTransport } from './features/together/room/use-room-controller.hook';
 export {
   roomTransport,

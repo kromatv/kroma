@@ -5,6 +5,7 @@ import {
   RoomReactionFloat,
   RoomReactions,
   RoomStage,
+  useFilmDuck,
   useRoomCall,
   useRoomController,
   useRoomNext,
@@ -73,11 +74,13 @@ export function Player({
   const t = useT();
   const cast = useCast();
   const [held] = useState(() => heldStartIn(room));
-  const wc = useWebController(item, held);
+  const [filmGain, setFilmGain] = useState(1);
+  const wc = useWebController(item, held, filmGain);
   const { videoRef, pb, subtitleGen } = wc;
   const viewer = useViewerId();
   const session = useWebRoomSession({ room, viewer, pb, pip: wc.controller.pipActive });
   const call = useRoomCall(session, viewer);
+  useFilmDuck(call, viewer, setFilmGain);
   const goOn = useRoomNext(session, {
     itemId: item.id,
     next,

@@ -2389,7 +2389,7 @@
     "clients/web/src/features/playback/use-video-playback.test.ts": 24,
     "clients/web/src/features/playback/use-video-transport.hook.ts": 1,
     "clients/web/src/features/playback/use-web-controller-pip.test.ts": 3,
-    "clients/web/src/features/playback/use-web-controller.fixture.ts": 8,
+    "clients/web/src/features/playback/use-web-controller.fixture.ts": 2,
     "clients/web/src/features/playback/use-web-subtitles-generation.test.ts": 2,
     "clients/web/src/features/playback/use-web-subtitles.fixture.ts": 5,
     "clients/web/src/features/playback/use-web-subtitles.test.ts": 2,
