@@ -90,6 +90,13 @@ pub fn put_image(data_dir: &Path, name: &str, contents: &str) -> PathBuf {
     dir.join(name)
 }
 
+pub async fn cut_behind(data_dir: &Path, name: &str, width: u32) {
+    super::make_sized_rendition_behind(data_dir, name, width)
+        .expect("nothing else is cutting it")
+        .await
+        .expect("the cut ran to its end");
+}
+
 pub fn metadata(poster: &str, backdrop: &str, logo: &str, profile: &str) -> Metadata {
     serde_json::from_value(serde_json::json!({
         "tmdbId": 1,

@@ -12,6 +12,8 @@ use super::images_dir;
 use super::rendition::ffmpeg_rendition;
 use super::scratch::finalize;
 
+mod listed;
+
 /// What a cached image has on hand for the `?w=` query on
 /// `GET /api/images/:name`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,7 +48,7 @@ pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedR
     let key = (images_dir(data_dir).join(name), width);
     let found = found(&key.0, width)?;
     if found != SizedRendition::Unmade {
-        hold(key, found.clone());
+        keep(data_dir, key, found.clone());
     }
     Some(found)
 }
@@ -59,12 +61,14 @@ pub fn held_sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<S
     locked(&HELD).get(&key).cloned()
 }
 
-/// Reads the images folder once on the blocking pool (job
-/// `image.renditions`) and holds every rendition cut before this start, so the
-/// first ask for one after a start does not look for it on the disk.
+/// Holds, on the blocking pool (job `image.renditions`), every rendition cut
+/// and every width a master answers itself before this start, so the first ask
+/// for one after a start does not look for it on the disk. They are read from
+/// the list kept beside the images folder; the folder itself is read only
+/// when there is no list yet, and the list is written from what it holds.
 pub fn hold_cut_renditions(data_dir: PathBuf) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || {
-        kroma_perf::job("image.renditions", || hold_on_disk(&data_dir));
+        kroma_perf::job("image.renditions", || hold_kept(&data_dir));
     })
 }
 
@@ -79,22 +83,27 @@ pub fn make_sized_rendition_behind(
     width: u32,
 ) -> Option<JoinHandle<()>> {
     let claim = Claim::take((images_dir(data_dir).join(name), width))?;
+    let data_dir = data_dir.to_path_buf();
     Some(tokio::spawn(async move {
         let _turn = CUTTERS.acquire().await;
-        let (src, width) = claim.0.clone();
+        let key = claim.0.clone();
         let done = tokio::task::spawn_blocking(move || {
-            kroma_perf::job("image.rendition", || cut(&src, width))
+            kroma_perf::job("image.rendition", || cut(&data_dir, key));
         });
-        if let Ok(Some(sized)) = done.await {
-            hold(claim.0.clone(), sized);
-        }
+        let _ = done.await;
+        drop(claim);
     }))
 }
 
 /// Drop what [`sized_rendition`] holds for `name` at `width`, once the file it
-/// answered with is gone, so the next ask looks again.
-pub fn forget_sized_rendition(data_dir: &Path, name: &str, width: u32) {
-    locked(&HELD).remove(&(images_dir(data_dir).join(name), width));
+/// answered with is gone, so the next ask looks again, and strike it from the
+/// list on the blocking pool so the next start does not hold it either. Call it
+/// inside the runtime.
+pub fn forget_sized_rendition(data_dir: &Path, name: &str, width: u32) -> JoinHandle<()> {
+    let key = (images_dir(data_dir).join(name), width);
+    locked(&HELD).remove(&key);
+    let data_dir = data_dir.to_path_buf();
+    tokio::task::spawn_blocking(move || listed::append(&data_dir, &key, None))
 }
 
 struct Claim(Key);
@@ -127,15 +136,15 @@ fn hold(key: Key, sized: SizedRendition) {
     }
 }
 
-fn hold_on_disk(data_dir: &Path) {
-    let made: Vec<_> = cut_on_disk(&images_dir(data_dir))
-        .into_iter()
-        .map(|((src, width), format)| {
-            let (extension, content_type) = CUT_FORMATS[format];
-            let path = sized_path(&src, width, extension);
-            ((src, width), SizedRendition::Made(path, content_type))
-        })
-        .collect();
+fn keep(data_dir: &Path, key: Key, sized: SizedRendition) {
+    listed::append(data_dir, &key, Some(&sized));
+    hold(key, sized);
+}
+
+fn hold_kept(data_dir: &Path) {
+    let made = listed::read(data_dir)
+        .or_else(|| on_disk(data_dir).map(|made| listed::write(data_dir, made)))
+        .unwrap_or_default();
     let mut held = locked(&HELD);
     for (key, sized) in made {
         if held.len() >= HELD_MAX {
@@ -145,23 +154,36 @@ fn hold_on_disk(data_dir: &Path) {
     }
 }
 
-fn cut_on_disk(dir: &Path) -> HashMap<Key, usize> {
+fn on_disk(data_dir: &Path) -> Option<HashMap<Key, SizedRendition>> {
+    let cut = cut_on_disk(&images_dir(data_dir))?;
+    Some(cut.into_iter().map(made_as).collect())
+}
+
+fn made_as(((src, width), format): (Key, usize)) -> (Key, SizedRendition) {
+    let (extension, content_type) = CUT_FORMATS[format];
+    let path = sized_path(&src, width, extension);
+    ((src, width), SizedRendition::Made(path, content_type))
+}
+
+fn cut_format(extension: &str) -> Option<usize> {
+    CUT_FORMATS.iter().position(|(cut, _)| *cut == extension)
+}
+
+fn cut_on_disk(dir: &Path) -> Option<HashMap<Key, usize>> {
     let mut cut = HashMap::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return cut;
-    };
+    let entries = std::fs::read_dir(dir).ok()?;
     for name in entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()) {
         if let Some((key, format)) = rendition_named(dir, &name) {
             let kept = cut.entry(key).or_insert(format);
             *kept = (*kept).min(format);
         }
     }
-    cut
+    Some(cut)
 }
 
 fn rendition_named(dir: &Path, name: &str) -> Option<(Key, usize)> {
     let (stem, extension) = name.rsplit_once('.')?;
-    let format = CUT_FORMATS.iter().position(|(cut, _)| *cut == extension)?;
+    let format = cut_format(extension)?;
     let (master, width) = stem.rsplit_once(".w")?;
     let width = width.parse().ok()?;
     let src = Some(master).filter(|m| !m.is_empty())?;
@@ -194,10 +216,18 @@ fn made(src: &Path, width: u32) -> Option<SizedRendition> {
         .map(|(path, content_type)| SizedRendition::Made(path, content_type))
 }
 
-fn cut(src: &Path, width: u32) -> Option<SizedRendition> {
-    match found(src, width)? {
-        SizedRendition::Unmade => Some(encode(src, width).unwrap_or(SizedRendition::Master)),
-        on_hand => Some(on_hand),
+fn cut(data_dir: &Path, key: Key) {
+    match found(&key.0, key.1) {
+        Some(SizedRendition::Unmade) => cut_unmade(data_dir, key),
+        Some(on_hand) => keep(data_dir, key, on_hand),
+        None => {}
+    }
+}
+
+fn cut_unmade(data_dir: &Path, key: Key) {
+    match encode(&key.0, key.1) {
+        Some(made) => keep(data_dir, key, made),
+        None => hold(key, SizedRendition::Master),
     }
 }
 

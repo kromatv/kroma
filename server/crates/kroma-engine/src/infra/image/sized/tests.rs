@@ -1,14 +1,7 @@
 use std::path::Path;
 
-use super::super::test_support::{put_image, scoped_dir};
+use super::super::test_support::{cut_behind, put_image, scoped_dir};
 use super::*;
-
-async fn cut_behind(data_dir: &Path, name: &str, width: u32) {
-    make_sized_rendition_behind(data_dir, name, width)
-        .expect("nothing else is cutting it")
-        .await
-        .expect("the cut ran to its end");
-}
 
 fn made_at(data_dir: &Path, name: &str, width: u32) -> (PathBuf, &'static str, String) {
     let Some(SizedRendition::Made(path, content_type)) = sized_rendition(data_dir, name, width)
@@ -82,7 +75,9 @@ async fn a_forgotten_rendition_is_looked_for_again() {
     let (path, _, _) = made_at(dir.path(), "forgotten.webp", 400);
 
     std::fs::remove_file(&path).unwrap();
-    forget_sized_rendition(dir.path(), "forgotten.webp", 400);
+    forget_sized_rendition(dir.path(), "forgotten.webp", 400)
+        .await
+        .unwrap();
     let again = sized_rendition(dir.path(), "forgotten.webp", 400);
 
     assert_eq!(again, Some(SizedRendition::Unmade));
