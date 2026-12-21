@@ -1,7 +1,7 @@
+import { enterRoom, type RoomWatcher, roomWatched } from '@kromatv/app';
 import type { UserId } from '@kromatv/client/accounts';
 import { type Room, RoomId } from '@kromatv/client/together';
 import { redirect } from '@tanstack/react-router';
-import { enterRoom, type RoomWatcher, roomWatched } from '#web/features/together/room-entry';
 
 /** The player's search params. */
 export interface RoomSearch {

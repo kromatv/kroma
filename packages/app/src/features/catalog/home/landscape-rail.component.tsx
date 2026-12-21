@@ -16,41 +16,15 @@ import {
   useStyles,
   VirtualRail,
 } from '@kromatv/ui/kit';
+import { type LandscapeTile, landscapeWidth } from '#app/shared/layout/landscape-tile';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import type { ReactElement, ReactNode } from 'react';
-import {
-  type AppPlatform,
-  type HeldTitle,
-  type PlayTarget,
-  type TitleTarget,
-  useAppPlatform,
-} from '#app/shared/platform/app-platform';
+import { type AppPlatform, useAppPlatform } from '#app/shared/platform/app-platform';
 import { railFrame } from './rail-frame';
 
 const GAP = 12;
 const TITLE_GAP = 6;
 const LINE = Math.round(typeSpec.meta.size * typeSpec.meta.ratio);
-
-/** A landscape tile: `progress` is 0..1; `over` is laid on the art and places
- *  itself there; `target` links it to a title, `play` to the player, and `held`
- *  is what its long press offers quick actions on. */
-export interface LandscapeTile {
-  key: string;
-  title: string;
-  detail?: string | null;
-  art: string | null;
-  progress?: number | null;
-  over?: ReactNode;
-  onPress: () => void;
-  target?: TitleTarget;
-  play?: PlayTarget;
-  held: HeldTitle;
-}
-
-/** How wide a landscape tile, and the art it asks for, is drawn in a page `pageWidth` wide. */
-export function landscapeWidth(pageWidth: number): number {
-  return Math.min(300, pageWidth * 0.55);
-}
 
 const sDefinition = styles({
   hit: { w: '100%' },

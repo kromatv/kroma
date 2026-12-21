@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import type { LandscapeTile } from '@kromatv/app';
+import { AppPlatformContext, type LandscapeTile } from '@kromatv/app';
+import { listedRoom, stubServer, testPlatform, togetherListed } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
@@ -13,13 +14,12 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { listedRoom } from '#web/features/together/listed-room.fixture';
-import { stubServer, togetherListed } from '#web/features/together/start-flow.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
+import { imageUrl } from '#web/shared/lib/connection/api';
 import { makeQueryClient } from '#web/shared/lib/providers/query';
-import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
+import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
+import { openRoom } from '#web/shared/ui/navigation/room-navigation';
 
 const viewer = vi.hoisted((): { user: { id: string; kids?: boolean } | null } => ({
   user: { id: 'u-max' },
@@ -74,12 +74,13 @@ function homeRouter() {
 async function onHome() {
   const cache = makeQueryClient();
   cache.setDefaultOptions({ queries: { ...cache.getDefaultOptions().queries, retry: false } });
-  const runtime = createWebTestRuntime({ sessionToken: 'bearer' }, () => cache);
+  const client = createWebTestClient({ sessionToken: 'bearer' });
   const router = homeRouter();
+  const platform = testPlatform({ client, imageUrl, openRoom: (room) => openRoom(router, room) });
   await router.load();
   await act(async () => {
     render(
-      <WebRuntimeProvider value={runtime}>
+      <AppPlatformContext value={platform}>
         <QueryClientProvider client={cache}>
           <I18nProvider locale="en">
             <Sidebar.Root>
@@ -87,7 +88,7 @@ async function onHome() {
             </Sidebar.Root>
           </I18nProvider>
         </QueryClientProvider>
-      </WebRuntimeProvider>,
+      </AppPlatformContext>,
     );
   });
   return { router, cache };

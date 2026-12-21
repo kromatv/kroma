@@ -1,7 +1,8 @@
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { continueData } from './continue-data';
-import { client, episode, film, resume, WATCHING } from './continue.fixture';
+import { film } from '#app/shared/catalog/film.fixture';
+import { client, episode, resume, WATCHING } from './continue.fixture';
 
 const en = createTranslator('en');
 const fr = createTranslator('fr');

@@ -6,7 +6,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
-import { LandscapeRail, type LandscapeTile } from './landscape-rail.component';
+import type { LandscapeTile } from '#app/shared/layout/landscape-tile';
+import { LandscapeRail } from './landscape-rail.component';
 import { startedFilm } from './row-entry.fixture';
 
 const SHELL = testPlatform();

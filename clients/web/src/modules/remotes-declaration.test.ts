@@ -1,8 +1,9 @@
+import { modulesQuery } from '@kromatv/app';
 import { createKromaClient } from '@kromatv/client';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createModuleRuntime } from './registry';
-import { modulesQuery, prefetchModules, readDeclaration } from './remotes';
+import { prefetchModules, readDeclaration } from './remotes';
 
 const URL = 'http://localhost:3000/modules/vpn/shared.json';
 

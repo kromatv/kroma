@@ -640,6 +640,7 @@
         "@kromatv/i18n": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/widgets": "workspace:*",
+        "@tanstack/react-query": "^5.108.7",
       },
       "devDependencies": {
         "@types/react": "^19.3.0",

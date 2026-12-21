@@ -60,6 +60,8 @@ const PHONE: AppPlatform = {
   PageInFront: ({ children }) => children(true),
   EdgeDock: ({ children }) => children,
   TitleMenu: ({ children }) => children(undefined),
+  openRoom: () => undefined,
+  watchInRoom: () => undefined,
 };
 
 const movie = (id: string, title: string, overview?: string) => movieEntry(id, { title, overview });

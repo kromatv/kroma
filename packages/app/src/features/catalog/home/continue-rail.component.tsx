@@ -2,7 +2,8 @@ import type { ContinueItem, ItemId } from '@kromatv/client/media';
 import { continueLabel, watchedFraction } from '@kromatv/core';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
-import { LandscapeRail, type LandscapeTile, landscapeWidth } from './landscape-rail.component';
+import { type LandscapeTile, landscapeWidth } from '#app/shared/layout/landscape-tile';
+import { LandscapeRail } from './landscape-rail.component';
 
 interface ContinueTilesProps {
   entries: readonly ContinueItem[];

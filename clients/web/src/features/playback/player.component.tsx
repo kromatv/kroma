@@ -1,3 +1,11 @@
+import {
+  RoomBanner,
+  RoomMessages,
+  RoomPeople,
+  RoomReactionFloat,
+  RoomReactions,
+  useRoomController,
+} from '@kromatv/app';
 import type { MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
 import { audioSupport, playerSubtitle } from '@kromatv/core';
@@ -14,16 +22,10 @@ import { Box, Button, backdropBlur, classes, Icon, styles, Text, useStyles } fro
 import { useCallback, useMemo, useState } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
 import { castOffer } from '#web/features/playback/cast/cast-offer';
-import { RoomBanner } from '#web/features/playback/room/room-banner.component';
-import { RoomMessages } from '#web/features/playback/room/room-messages.component';
-import { RoomPeople } from '#web/features/playback/room/room-people.component';
-import { RoomReactionFloat } from '#web/features/playback/room/room-reaction-float.component';
-import { RoomReactions } from '#web/features/playback/room/room-reactions.component';
 import { useAirPlay } from '#web/features/playback/use-airplay.hook';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
-import { useRoomController } from '#web/features/playback/use-room-controller.hook';
-import { heldStartIn, useRoomSession } from '#web/features/playback/use-room-session.hook';
+import { heldStartIn, useWebRoomSession } from '#web/features/playback/use-web-room-session.hook';
 import { useWebController } from '#web/features/playback/use-web-controller.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
@@ -70,7 +72,7 @@ export function Player({
   const [held] = useState(() => heldStartIn(room));
   const wc = useWebController(item, held);
   const { videoRef, pb, subtitleGen } = wc;
-  const session = useRoomSession({ room, pb, pip: wc.controller.pipActive });
+  const session = useWebRoomSession({ room, pb, pip: wc.controller.pipActive });
   const viewer = useViewerId();
   const kids = useKidsSession();
   const controller = useRoomController(wc.controller, session, pb.getPosition);

@@ -1,5 +1,6 @@
-import type { KromaClient } from '@kromatv/client';
 import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
+import type { QueryClient } from '@kromatv/client/query';
+import type { Room } from '@kromatv/client/together';
 import type { LanDiscoveryBridge } from '@kromatv/core';
 import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
@@ -76,7 +77,8 @@ export interface EdgeDockProps {
  *  server names an image by into the address to load it from, and gives null
  *  where the shell has no server to reach it on; an address that is already
  *  absolute comes back unchanged.
- *  `client` is the signed-in client, null before anyone has signed in.
+ *  `client` is the signed-in client, its reads also query options, null
+ *  before anyone has signed in.
  *  `lan` is the device's own DNS-SD browser, on a shell that carries one.
  *  `feedback` answers with a touch, where the device can.
  *  `TitleLink` is the element a control hands its host to where the browser
@@ -97,10 +99,13 @@ export interface EdgeDockProps {
  *  while the page scrolls under them.
  *  `TitleMenu` draws a tile with the quick actions a long press opens on its
  *  title: the system's own menu where the device has one, nothing more where a
- *  link already carries the browser's. */
+ *  link already carries the browser's.
+ *  `openRoom` opens a room the viewer is in or was invited to, joining it
+ *  first where they were only invited.
+ *  `watchInRoom` opens the player in a room the viewer already watches in. */
 export interface AppPlatform {
   imageUrl: (path: string) => string | null;
-  client: KromaClient | null;
+  client: QueryClient | null;
   lan?: LanDiscoveryBridge;
   feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;
@@ -113,6 +118,8 @@ export interface AppPlatform {
   PageInFront: ComponentType<PageInFrontProps>;
   EdgeDock: ComponentType<EdgeDockProps>;
   TitleMenu: ComponentType<TitleMenuProps>;
+  openRoom: (room: Room) => void;
+  watchInRoom: (room: Room) => void;
 }
 
 function unmounted(): never {
@@ -138,10 +145,22 @@ export const AppPlatformContext = createContext<AppPlatform>({
   PageInFront: unmounted,
   EdgeDock: unmounted,
   TitleMenu: unmounted,
+  openRoom: unmounted,
+  watchInRoom: unmounted,
 });
 
 /** The shell's platform. Outside an `AppPlatformContext`, asking it for
  *  anything every shell gives throws. */
 export function useAppPlatform(): AppPlatform {
   return useContext(AppPlatformContext);
+}
+
+/** The shell's signed-in client, for a part drawn only once someone has
+ *  signed in. Throws before that. */
+export function useSignedInClient(): QueryClient {
+  const { client } = useAppPlatform();
+  if (!client) {
+    throw new Error('This part is drawn only once someone has signed in');
+  }
+  return client;
 }

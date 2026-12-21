@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createKromaClient } from '@kromatv/client';
+import { createQueryClient } from '@kromatv/client/query';
 import { Metadata } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
@@ -13,7 +13,7 @@ import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { BillboardSkeleton, HeroBillboard } from './hero-billboard.component';
 import { movieEntry, showEntry } from './row-entry.fixture';
 
-const client = createKromaClient({ baseUrl: 'https://nas.test' });
+const client = createQueryClient({ baseUrl: 'https://nas.test' });
 
 function draw(ui: ReactElement, over: Partial<AppPlatform> = {}) {
   const shell = testPlatform({ client, ...over });

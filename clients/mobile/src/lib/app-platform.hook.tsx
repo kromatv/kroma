@@ -10,6 +10,7 @@ import type {
   PlayTarget,
   TitleTarget,
 } from '@kromatv/app';
+import type { Room } from '@kromatv/client/together';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
@@ -51,6 +52,10 @@ function PlayHost(props: PlayTarget & ViewProps) {
   return <View {...props} />;
 }
 
+function playerIn(room: Room) {
+  return { pathname: '/player/[id]', params: { id: room.itemId, room: room.id } } as const;
+}
+
 function PageGutters({ children }: Readonly<PageGuttersProps>) {
   return children(useGutters().style);
 }
@@ -90,7 +95,8 @@ function EdgeDock({ children }: Readonly<EdgeDockProps>) {
  *  and a row running to the page's edges keeps the page's gutters, the page
  *  padding nothing itself. A film plays
  *  here or on the television the phone drives, and a page is in front while its
- *  screen is the focused one. A held tile opens its title's quick actions. */
+ *  screen is the focused one. A held tile opens its title's quick actions.
+ *  A room opens the player on its title, handed the room it plays in. */
 export function useMobileAppPlatform(): AppPlatform {
   const { serverUrl, client } = useSession();
   const clientFor = useClientCache();
@@ -111,6 +117,8 @@ export function useMobileAppPlatform(): AppPlatform {
       PageInFront,
       EdgeDock,
       TitleMenu,
+      openRoom: (room) => router.push(playerIn(room)),
+      watchInRoom: (room) => router.push(playerIn(room)),
     }),
     [serverUrl, clientFor, client, router],
   );

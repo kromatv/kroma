@@ -39,6 +39,7 @@ import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
 import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.component';
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
 import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
+import { openRoom, watchInRoom } from '#web/shared/ui/navigation/room-navigation';
 import { PAGE_GUTTER, PAGE_TOP } from '#web/shared/ui/page/page';
 import { EdgeDock } from '#web/shared/ui/page/edge-dock.component';
 import {
@@ -130,6 +131,8 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       PageInFront: TabInFront,
       EdgeDock,
       TitleMenu: BrowserTitleMenu,
+      openRoom: (room) => openRoom(router, room),
+      watchInRoom: (room) => watchInRoom(router, room),
     }),
     [runtime.client, router],
   );
