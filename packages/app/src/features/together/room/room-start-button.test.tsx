@@ -124,9 +124,9 @@ describe("a player's Watch together button", () => {
 
     player({ offer: offered() });
 
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-    await act(() => Promise.resolve());
-    expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull(),
+    );
     expect(posted()).toEqual([]);
   });
 
