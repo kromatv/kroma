@@ -152,12 +152,13 @@ fn parse(credentials: &Credentials) -> Keys {
 
 /// The server's push identity for this emission.
 pub fn sender<S: HostStorage>(state: &S) -> Sender {
-    let keys = keys_for(&credentials(state));
+    sender_for(&credentials(state), subject_of(state))
+}
+
+pub(super) fn sender_for(credentials: &Credentials, subject: String) -> Sender {
+    let keys = keys_for(credentials);
     transports::Senders {
-        web: keys.web.clone().map(|key| transports::WebPush {
-            key,
-            subject: subject_of(state),
-        }),
+        web: keys.web.clone().map(|key| transports::WebPush { key, subject }),
         apns: keys.apns.clone().map(|key| transports::Apns { key }),
         // The token exchange is a network call: once per emission, not per device.
         fcm: keys

@@ -9,6 +9,7 @@ use kroma_module_host::HostStorage;
 
 use kroma_domain::DeliveryStatus;
 
+use crate::db::Pool;
 use crate::services::auth::random_token;
 use crate::services::jobs::now_ms;
 use crate::services::scan::short_hash;
@@ -51,14 +52,14 @@ fn readable(error: String, endpoint: &str) -> String {
 }
 
 /// Write down one attempt against the device it was aimed at.
-pub fn attempt<S: HostStorage>(
-    state: &S,
+pub fn attempt(
+    db: &Pool,
     notification_id: &str,
     sub: &PushSubscription,
     status: DeliveryStatus,
     error: Option<String>,
 ) {
-    let Ok(conn) = state.db().get() else {
+    let Ok(conn) = db.get() else {
         return;
     };
     let delivery = NewDelivery {
@@ -94,7 +95,7 @@ pub fn withheld<S: HostStorage>(
         kroma_db::push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
     };
     for sub in subs {
-        attempt(state, notification_id, &sub, status, None);
+        attempt(state.db(), notification_id, &sub, status, None);
     }
 }
 

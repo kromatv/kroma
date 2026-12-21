@@ -5,6 +5,7 @@
 mod credentials;
 mod deliver;
 mod endpoint;
+mod outbox;
 mod transports;
 
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod test_support;
 pub use credentials::{public_key, sender};
 pub use deliver::{deliver, send_test};
 pub use endpoint::accepts_web_push_endpoint;
+pub use outbox::{send_behind, Push};
 
 use kroma_module_host::HostStorage;
 use kroma_push::Urgency;
