@@ -121,7 +121,7 @@ export function DetailActions({
   onToggleWatched?(): void;
   onReport?(): void;
   item: MediaItem;
-  listed?: MediaItem | undefined;
+  listed?: MediaItem;
 }>) {
   const s = useStyles(sDefinition);
 
