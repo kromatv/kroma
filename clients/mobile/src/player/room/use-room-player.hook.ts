@@ -2,7 +2,7 @@ import { useLiveSession, useRoomSession } from '@kromatv/app';
 import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 import type { PlayerRoom } from '#mobile/player/room/player-room';
 
@@ -11,7 +11,9 @@ const heedApp = (changed: () => void) => {
   return () => subscription.remove();
 };
 
-const inBackground = () => AppState.currentState === 'background';
+const OUT_OF_SIGHT: ReadonlySet<AppStateStatus> = new Set(['background', 'inactive']);
+
+const outOfSight = () => OUT_OF_SIGHT.has(AppState.currentState);
 
 function useOutsideToggles({
   session,
@@ -34,14 +36,15 @@ function useOutsideToggles({
 
 /** Runs the session of `room` over the phone's engine for as long as the
  *  caller is mounted, as `useRoomSession` does over any player: the room hears
- *  this person is away while the app is in the background with the picture on
- *  no other screen, and a play or pause they make outside the player's
- *  controls is asked of the room. */
+ *  this person is away while the app is in the background or covered, by a
+ *  phone call for one, with the picture on no other screen, and a play or
+ *  pause they make outside the player's controls while in sight is asked of
+ *  the room. */
 export function useRoomPlayer(room: Room): PlayerRoom {
   const [player] = useState(() => new EngineRoomPlayer());
   const [elsewhere, setElsewhere] = useState(false);
   const readiness = useSyncExternalStore(player.subscribe, player.readiness);
-  const away = useSyncExternalStore(heedApp, inBackground) && !elsewhere;
+  const away = useSyncExternalStore(heedApp, outOfSight) && !elsewhere;
   const session = useRoomSession({ room, player, readiness, away });
   useOutsideToggles({ session: useLiveSession(session), player, away });
   return useMemo(() => ({ player, session, see: setElsewhere }), [player, session]);

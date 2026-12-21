@@ -5,6 +5,7 @@ import { createQueryClient } from '@kromatv/client/query';
 import type { RoomFrameListener } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stillEngine } from '#mobile/player/room/room.fixture';
 
@@ -60,6 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   Reflect.deleteProperty(document, 'visibilityState');
 });
 
@@ -83,6 +85,15 @@ describe('useRoomPlayer', () => {
     const { states } = opened();
 
     act(() => app('hidden'));
+
+    expect(states()).toEqual(['loading', 'away']);
+  });
+
+  it('tells the room when a phone call covers the app', () => {
+    const { states } = opened();
+
+    vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('inactive');
+    act(() => app('visible'));
 
     expect(states()).toEqual(['loading', 'away']);
   });
