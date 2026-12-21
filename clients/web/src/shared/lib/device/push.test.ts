@@ -88,7 +88,7 @@ function registration(existing: unknown = null) {
 
 beforeEach(() => {
   pushKey.mockReset().mockResolvedValue({ publicKey: '-_8' });
-  subscribePush.mockReset().mockResolvedValue(undefined);
+  subscribePush.mockReset().mockResolvedValue({});
   unsubscribePush.mockReset().mockResolvedValue(undefined);
 });
 
