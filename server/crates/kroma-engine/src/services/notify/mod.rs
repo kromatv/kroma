@@ -579,7 +579,8 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             let conn = host.db().get().unwrap();
-            let written = db::notification_deliveries::deliveries_for_user(&conn, user, 10).unwrap();
+            let written =
+                db::notification_deliveries::deliveries_for_user(&conn, user, 10).unwrap();
             if !written.is_empty() || Instant::now() >= deadline {
                 return written;
             }

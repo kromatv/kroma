@@ -10,7 +10,7 @@ use crate::services::notify::push::{is_subscribed, public_key, send_behind, VAPI
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread::{self, JoinHandle};
+use std::thread;
 use std::time::Instant;
 
 use kroma_db::push_subs::{self, NewSubscription};
@@ -274,6 +274,28 @@ fn an_endpoint_that_keeps_being_refused_is_still_retired() {
     }
     assert_eq!(deliver(&state, &sender(&state), &user, &note), 0);
     assert_eq!(subscription_count(&state, &user), 0);
+}
+
+#[test]
+fn a_refusal_the_server_could_not_count_leaves_the_device_registered() {
+    let service = FakeService::answering(400);
+    let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
+    let note = notification(NotificationCategory::Requests);
+
+    state
+        .db
+        .get()
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER uncounted BEFORE UPDATE OF failures ON push_subscriptions \
+             BEGIN SELECT RAISE(ABORT, 'uncounted'); END;",
+        )
+        .unwrap();
+
+    let sent = deliver(&state, &sender(&state), &user, &note);
+
+    assert_eq!((sent, service.hits()), (0, 1));
+    assert_eq!(subscription_count(&state, &user), 1);
 }
 
 #[test]
@@ -616,23 +638,23 @@ fn a_delivery_past_its_deadline_contacts_no_more_endpoints() {
     assert_eq!(subscription_count(&state, &user), 1);
 }
 
-fn answering_once_told(told: mpsc::Receiver<()>) -> (String, JoinHandle<()>) {
+fn answering_once_told(told: mpsc::Receiver<()>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let endpoint = format!("http://{}/push/abc", listener.local_addr().unwrap());
-    let service = thread::spawn(move || {
+    thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("accept");
         drain_request(&stream);
         told.recv().expect("told to answer");
         let answer = "HTTP/1.1 201 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         let _ = stream.write_all(answer.as_bytes());
     });
-    (endpoint, service)
+    endpoint
 }
 
 #[test]
 fn a_push_sent_behind_lets_its_caller_go_before_the_service_answers() {
     let (tell, told) = mpsc::channel();
-    let (endpoint, service) = answering_once_told(told);
+    let endpoint = answering_once_told(told);
     let (state, user) = state_with_endpoint(&endpoint, PushTransport::WebPush, true);
     let pushes = vec![(user.clone(), notification(NotificationCategory::Requests))];
 
@@ -640,7 +662,6 @@ fn a_push_sent_behind_lets_its_caller_go_before_the_service_answers() {
     let while_waiting = records(&state, &user);
     tell.send(()).unwrap();
     pushing.join().unwrap();
-    service.join().unwrap();
 
     assert!(while_waiting.is_empty());
     let written = records(&state, &user);
