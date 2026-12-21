@@ -251,6 +251,15 @@ describe('useAudioFilter', () => {
       expect(boost.connect).toHaveBeenLastCalledWith(ctx.destination);
     });
 
+    it('builds the graph to play quieter, with no limiter', () => {
+      stubAudio();
+      const ref = videoRef();
+      renderHook(() => useAudioFilter(ref, 'k1', 0.4));
+      expect(ctx.createMediaElementSource).toHaveBeenCalledTimes(1);
+      expect(boost.gain.value).toBe(0.4);
+      expect(boost.connect).toHaveBeenLastCalledWith(ctx.destination);
+    });
+
     it('leaves the make-up gain of the mode alone', () => {
       stubAudio();
       const ref = videoRef();
