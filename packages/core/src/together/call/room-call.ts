@@ -1,13 +1,13 @@
 import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
 import { CallEvent, PeerId, type Room } from '@kromatv/client/together';
-import { Listeners } from '../../cast/google-cast/listeners';
 import type { RoomFrameListener } from '../room-session-options';
 import { type Schedule, scheduleTimeout } from '../timing';
+import { Watched } from '../watched';
 import type { CallMedia, CallVoice, MicrophoneRefusal } from './call-media';
 import { CallLinks, type CallNames } from './call-links';
 import { talksElsewhere, voicesFor } from './call-plan';
-import { VoiceWatch } from './voice-watch';
+import { watchVoice } from './voice-watch';
 
 /** Where the person's microphone stands in a room's call. */
 export type MicState = 'off' | 'opening' | 'on' | MicrophoneRefusal;
@@ -47,6 +47,8 @@ export interface RoomCallOptions {
 
 const QUIET: RoomCallState = { open: false, mic: 'off', speaking: new Set() };
 
+const idle = (): void => undefined;
+
 function randomName(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -58,30 +60,21 @@ function randomName(): string {
  * (PLAY-143), and goes off here when the person talks from another device
  * (PLAY-151). Nothing is kept once the call stops. `subscribe` and `snapshot`
  * are the shape `useSyncExternalStore` takes. */
-export class RoomCall {
+export class RoomCall extends Watched<RoomCallState> {
   private readonly options: RoomCallOptions;
   private readonly names: CallNames;
-  private readonly watchers = new Listeners();
-  private readonly watch: VoiceWatch;
-  private state: RoomCallState = QUIET;
+  private unwatch: () => void = idle;
   private links: CallLinks | null = null;
   private voice: CallVoice | null = null;
   private stops: (() => void)[] = [];
   private run: object | null = null;
 
   constructor(options: RoomCallOptions) {
+    super(QUIET);
     this.options = options;
     const name = (options.name ?? randomName)();
     this.names = { talker: PeerId.parse(`t${name}`), listener: PeerId.parse(`l${name}`) };
-    this.watch = new VoiceWatch({
-      schedule: options.schedule ?? scheduleTimeout,
-      onChange: (heard) => this.spoke(heard),
-    });
   }
-
-  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
-
-  snapshot = (): RoomCallState => this.state;
 
   start(): void {
     this.stop();
@@ -156,14 +149,19 @@ export class RoomCall {
   private speakWith(voice: CallVoice): void {
     this.voice = voice;
     this.links?.speak(voice);
-    this.watch.start(voice);
+    this.unwatch();
+    this.unwatch = watchVoice(voice, {
+      schedule: this.options.schedule ?? scheduleTimeout,
+      onChange: (heard) => this.spoke(heard),
+    });
     this.change({ ...this.state, mic: 'on' });
     this.takePart();
   }
 
   private silence(): void {
     this.links?.speak(null);
-    this.watch.stop();
+    this.unwatch();
+    this.unwatch = idle;
     this.voice?.stop();
     this.voice = null;
     this.hearing(this.options.viewer, { speaking: false });
@@ -234,10 +232,5 @@ export class RoomCall {
 
   private room(): Room {
     return this.options.session.snapshot().room;
-  }
-
-  private change(state: RoomCallState): void {
-    this.state = state;
-    this.watchers.notify();
   }
 }
