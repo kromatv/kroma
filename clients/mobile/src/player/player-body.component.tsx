@@ -26,6 +26,7 @@ import { useSubAppearance } from '#mobile/player/use-sub-appearance.hook';
 import { useSubtitles } from '#mobile/player/use-subtitles.hook';
 import { PortraitHeader } from './portrait-header.component';
 import { RoomActions } from './room/room-chrome.component';
+import { OfferRoom } from './room/room-offer.component';
 import { usePlayerNext } from './room/use-player-next.hook';
 import { useResumedAt, useRoomEngine } from './room/use-room-engine.hook';
 import { useExternalPlayback } from './use-external-playback.hook';
@@ -196,96 +197,98 @@ export function PlayerBody({
   }
 
   return (
-    <PlayerLayout
-      fullscreen={presentation.fullscreen}
-      fold={presentation.fold}
-      header={
-        <PortraitHeader
-          onBack={exit}
-          casting={airPlay}
-          onCast={() => setCastOpen(true)}
-          onSettings={() => setSheet('menu')}
-        >
-          <RoomActions />
-        </PortraitHeader>
-      }
-      transport={
-        <PortraitPlaybackStrip
-          engine={engine}
-          chapters={chapters}
-          tileFor={tileFor}
-          onFullscreen={presentation.toggle}
-          folded={presentation.fold !== null}
-        />
-      }
-      details={
-        <PlayerDetails
+    <OfferRoom item={item} engine={engine}>
+      <PlayerLayout
+        fullscreen={presentation.fullscreen}
+        fold={presentation.fold}
+        header={
+          <PortraitHeader
+            onBack={exit}
+            casting={airPlay}
+            onCast={() => setCastOpen(true)}
+            onSettings={() => setSheet('menu')}
+          >
+            <RoomActions />
+          </PortraitHeader>
+        }
+        transport={
+          <PortraitPlaybackStrip
+            engine={engine}
+            chapters={chapters}
+            tileFor={tileFor}
+            onFullscreen={presentation.toggle}
+            folded={presentation.fold !== null}
+          />
+        }
+        details={
+          <PlayerDetails
+            item={item}
+            audio={
+              audioOptions(engine, item, t).find((track) => track.index === engine.audioIndex)
+                ?.label ?? t('player.noAudioTracks')
+            }
+            subtitle={subtitleLabel(subs, t)}
+            rate={engine.rate}
+            next={next.data}
+            similar={similar.data ?? []}
+            onOpenSheet={setSheet}
+            onPip={() => video.current?.startPip()}
+            onPlay={(related) => goOn.playItem(related.id)}
+            online={!localUri}
+            onLeave={leaveFor}
+          />
+        }
+        video={
+          <PlayerVideo
+            ref={video}
+            engine={engine}
+            item={item}
+            cue={subs.cueAt(engine.cur)}
+            appearance={appearance}
+            statsOn={statsOn}
+            onToggleStats={() => setStatsOn((v) => !v)}
+            fill={fill}
+            onZoom={setFill}
+            notice={subNotice}
+            resumedAt={resumedAt}
+            onBack={presentation.fullscreen ? presentation.collapse : exit}
+            onOpenSheet={(view) => setSheet(view ?? 'menu')}
+            onCast={() => setCastOpen(true)}
+            nativeSubtitle={pipSubtitle(
+              { subtitles: item.subtitles, localUri },
+              subs.active,
+              subtitle,
+            )}
+            fullscreen={presentation.fullscreen}
+            folded={presentation.fold !== null}
+            onFullscreen={presentation.toggle}
+            tileFor={tileFor}
+            next={next.data ?? null}
+            onPlayNext={goOn.playNext}
+          />
+        }
+      >
+        <CastPanel
+          visible={castOpen}
+          onClose={() => setCastOpen(false)}
           item={item}
-          audio={
-            audioOptions(engine, item, t).find((track) => track.index === engine.audioIndex)
-              ?.label ?? t('player.noAudioTracks')
-          }
-          subtitle={subtitleLabel(subs, t)}
-          rate={engine.rate}
-          next={next.data}
-          similar={similar.data ?? []}
-          onOpenSheet={setSheet}
-          onPip={() => video.current?.startPip()}
-          onPlay={(related) => goOn.playItem(related.id)}
-          online={!localUri}
-          onLeave={leaveFor}
+          positionMs={() => Math.round(engine.cur * 1000)}
+          airPlay={airPlay}
+          onHanded={exit}
         />
-      }
-      video={
-        <PlayerVideo
-          ref={video}
+        <TrackSheet
+          visible={sheet !== null}
+          initialView={sheet ?? 'menu'}
+          onClose={() => setSheet(null)}
           engine={engine}
+          subs={subs}
           item={item}
-          cue={subs.cueAt(engine.cur)}
           appearance={appearance}
+          onAppearance={setAppearance}
           statsOn={statsOn}
           onToggleStats={() => setStatsOn((v) => !v)}
-          fill={fill}
-          onZoom={setFill}
-          notice={subNotice}
-          resumedAt={resumedAt}
-          onBack={presentation.fullscreen ? presentation.collapse : exit}
-          onOpenSheet={(view) => setSheet(view ?? 'menu')}
-          onCast={() => setCastOpen(true)}
-          nativeSubtitle={pipSubtitle(
-            { subtitles: item.subtitles, localUri },
-            subs.active,
-            subtitle,
-          )}
-          fullscreen={presentation.fullscreen}
-          folded={presentation.fold !== null}
-          onFullscreen={presentation.toggle}
-          tileFor={tileFor}
-          next={next.data ?? null}
-          onPlayNext={goOn.playNext}
         />
-      }
-    >
-      <CastPanel
-        visible={castOpen}
-        onClose={() => setCastOpen(false)}
-        item={item}
-        positionMs={() => Math.round(engine.cur * 1000)}
-        airPlay={airPlay}
-        onHanded={exit}
-      />
-      <TrackSheet
-        visible={sheet !== null}
-        initialView={sheet ?? 'menu'}
-        onClose={() => setSheet(null)}
-        engine={engine}
-        subs={subs}
-        item={item}
-        appearance={appearance}
-        onAppearance={setAppearance}
-        statsOn={statsOn}
-        onToggleStats={() => setStatsOn((v) => !v)}
-      />
-    </PlayerLayout>
+      </PlayerLayout>
+    </OfferRoom>
   );
 }

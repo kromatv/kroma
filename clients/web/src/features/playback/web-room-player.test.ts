@@ -86,6 +86,55 @@ describe('WebRoomPlayer', () => {
     expect(transport.play).not.toHaveBeenCalled();
   });
 
+  it('plays again once the element can play, when a load cut its first play short', async () => {
+    const video = element({ readyState: 0 });
+    const { player, transport } = driven('inPlace', video.el);
+
+    player.play();
+    video.settle('canplay');
+    await settles(Promise.resolve());
+
+    expect(transport.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a playing element alone once it can play', async () => {
+    const video = element({ readyState: 0, paused: false });
+    const { player, transport } = driven('inPlace', video.el);
+
+    player.play();
+    video.settle('canplay');
+    await settles(Promise.resolve());
+
+    expect(transport.play).toHaveBeenCalledOnce();
+  });
+
+  it('does not play again once the room paused', async () => {
+    const video = element({ readyState: 0 });
+    const { player, transport } = driven('inPlace', video.el);
+
+    player.play();
+    player.pause();
+    video.settle('canplay');
+    await settles(Promise.resolve());
+
+    expect(transport.play).toHaveBeenCalledOnce();
+  });
+
+  it('plays the element a re-anchored seek mounted while the room plays', async () => {
+    const { player, transport, current } = driven('reanchor');
+    player.play();
+    await settles(Promise.resolve());
+    transport.play.mockClear();
+    const seek = player.seek(600_000);
+    const next = element({ readyState: 1 });
+    current.video = next.el;
+
+    next.settle('canplay');
+    await seek;
+
+    expect(transport.play).toHaveBeenCalledOnce();
+  });
+
   it('stands still at the start until a player drives it', async () => {
     const player = new WebRoomPlayer();
 

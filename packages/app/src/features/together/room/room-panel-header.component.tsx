@@ -55,22 +55,25 @@ function Faces({ room, onPress }: Readonly<{ room: Room; onPress: () => void }>)
 interface RoomPanelSubHeaderProps {
   title: string;
   hint?: string;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
-/** The head of a view inside a room's panel: Back, its title, and Close. */
+/** The head of a view inside a room's panel: Back, without `onBack` none, its
+ *  title, and Close. */
 export function RoomPanelSubHeader({ title, hint, onBack }: Readonly<RoomPanelSubHeaderProps>) {
   const t = useT();
   const s = useStyles(sDefinition);
   return (
     <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
-      <IconButton
-        icon="chevron-left"
-        variant="ghost"
-        diameter={BUTTON}
-        label={t('common.back')}
-        onPress={onBack}
-      />
+      {onBack ? (
+        <IconButton
+          icon="chevron-left"
+          variant="ghost"
+          diameter={BUTTON}
+          label={t('common.back')}
+          onPress={onBack}
+        />
+      ) : null}
       <Box style={s.title}>
         <Text variant="cardTitle" color="text" lines={1}>
           {title}
