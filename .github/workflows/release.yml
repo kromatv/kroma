@@ -91,6 +91,7 @@ on:
       - '!.github/workflows/apple-signing-doctor.yml'
       - '!.github/workflows/deploy.yml'
       - '!.github/workflows/testflight.yml'
+      - '!.github/workflows/testflight-crashes.yml'
       - 'releases/**'
   workflow_dispatch:
     inputs:

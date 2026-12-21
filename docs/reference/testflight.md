@@ -19,7 +19,10 @@ Each fact names its source. Read 2026-11-22.
   `post-v1-betagroups-_id_-relationships-builds`, `get-v1-apps-_id_-betagroups`,
   `get-v1-builds`, `build/attributes-data.dictionary`,
   `get-v1-builds-_id_-buildbetadetail`, `externalbetastate`,
-  `post-v1-betaappreviewsubmissions`, `betareviewstate`.
+  `post-v1-betaappreviewsubmissions`, `betareviewstate`,
+  `get-v1-apps-_id_-betafeedbackcrashsubmissions`,
+  `betafeedbackcrashsubmission/attributes-data.dictionary`,
+  `betacrashlog/attributes-data.dictionary` (read 2026-12-21).
 
 ## Testers and groups
 
@@ -71,6 +74,21 @@ Each fact names its source. Read 2026-11-22.
   `WAITING_FOR_BETA_REVIEW`, `IN_BETA_REVIEW`, `BETA_REJECTED`,
   `BETA_APPROVED`, and further values. The pipeline submits a build only in
   `READY_FOR_BETA_SUBMISSION`. (A)
+
+## Crashes testers share
+
+- A crash a tester shares from TestFlight is a `betaFeedbackCrashSubmissions`
+  resource (API 4.0). `GET /v1/apps/{id}/betaFeedbackCrashSubmissions` lists
+  them, with `fields[...]`, `include` (`build`, `tester`), `sort`, `limit`, and
+  filters on `build`, `devicePlatform`, `deviceModel`, `osVersion` and
+  `tester`. (A)
+- A submission carries `createdDate`, `appPlatform`, `deviceModel`,
+  `osVersion`, `architecture`, `appUptimeInMilliseconds`, the device's battery,
+  disk, screen, locale and connection, and the tester's `email` and `comment`.
+  `ci testflight crashes` asks for the first four only. (A)
+- `GET /v1/betaFeedbackCrashSubmissions/{id}/crashLog` answers a
+  `betaCrashLogs` resource whose one attribute, `logText`, is the log. The
+  ADMIN, APP MANAGER or DEVELOPER role reads them. (A)
 
 ## Export compliance
 
