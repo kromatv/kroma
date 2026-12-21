@@ -1,10 +1,21 @@
-//! Watching together (PLAY-87 to PLAY-140): a room, the people in it and what
-//! they ask of each other, as the `together` point carries them and
-//! `/api/together/*` answers them. Each shape is the one
-//! `packages/client/src/api/together/schemas.ts` parses.
+//! Watching together (PLAY-87 to PLAY-141): a room, the people in it and what
+//! they ask of each other, as `/api/together/*` answers them and the event
+//! socket carries them, and the rules a kept room follows. Each shape is the
+//! one `packages/client/src/api/together/schemas.ts` parses.
 
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
+
+mod kept_room;
+mod rules;
+#[cfg(test)]
+mod test_support;
+mod told;
+mod turn;
+
+pub use kept_room::KeptRoom;
+pub use told::{Change, ChangeKind, Frame, Invitation, Settled, Told};
+pub use turn::{Refused, Turn};
 
 const MAX_ROOM_ID_BYTES: usize = 64;
 const MAX_MESSAGE_UNITS: usize = 200;
@@ -49,8 +60,8 @@ pub struct Watcher {
     pub kids: bool,
 }
 
-/// What one member's player is doing. A state a newer module invents reads as
-/// `Watching`.
+/// What one member's player is doing. A state this build does not know reads
+/// as `Watching`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MemberState {
@@ -81,7 +92,7 @@ pub struct RoomMember {
     pub state: MemberState,
 }
 
-/// Where a room stands. A phase a newer module invents reads as `Paused`.
+/// Where a room stands. A phase this build does not know reads as `Paused`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum RoomPhase {
@@ -95,7 +106,7 @@ pub enum RoomPhase {
 
 /// The room's position at one instant of the server's clock, in unix
 /// milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RoomAnchor {
     pub position_ms: u64,
@@ -123,6 +134,16 @@ pub struct RoomStart {
     pub invite: Vec<String>,
     #[serde(default, deserialize_with = "some_whole_ms")]
     pub position_ms: Option<u64>,
+}
+
+/// A room to open: who opens it, on which title and from where, and the
+/// others invited, each of whom may see the title.
+#[derive(Debug, Clone, Copy)]
+pub struct Opening<'a> {
+    pub by: &'a Watcher,
+    pub item_id: &'a str,
+    pub position_ms: u64,
+    pub invite: &'a [Watcher],
 }
 
 /// What a member asks of everyone, with the room's `seq` as that member last

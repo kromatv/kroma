@@ -9070,24 +9070,14 @@
     "line": 191
   },
   {
-    "id": "PLAY-139",
+    "id": "PLAY-141",
     "domain": "PLAY",
     "space": "playback",
-    "number": 139,
+    "number": 141,
     "status": "AGREED",
-    "text": "Watching together is an optional part of a server",
+    "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 198
-  },
-  {
-    "id": "PLAY-140",
-    "domain": "PLAY",
-    "space": "playback",
-    "number": 140,
-    "status": "AGREED",
-    "text": "If it is removed while people are watching, each of them keeps playing on",
-    "file": "docs/spec/playback/together.md",
-    "line": 201
+    "line": 202
   },
   {
     "id": "SURF-1",

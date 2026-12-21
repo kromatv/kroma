@@ -3,7 +3,7 @@
 
 # Requirement index
 
-973 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+972 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -935,8 +935,7 @@
 - **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-137** (AGREED) - Someone watching together on a phone can move onto a KROMA television on <sub>[together.md](playback/together.md)</sub>
 - **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and <sub>[together.md](playback/together.md)</sub>
-- **PLAY-139** (AGREED) - Watching together is an optional part of a server <sub>[together.md](playback/together.md)</sub>
-- **PLAY-140** (AGREED) - If it is removed while people are watching, each of them keeps playing on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-141** (AGREED) - A client facing a server from before watching together offers no <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

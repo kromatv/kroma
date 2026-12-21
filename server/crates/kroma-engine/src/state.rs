@@ -69,6 +69,7 @@ pub struct AppState {
     pub handoff: Handoff,
     pub playback: Registry,
     pub viewings: Viewings,
+    pub together: crate::services::together::Sweeper,
     pub presence: crate::services::presence::Presence,
     pub last_seen: crate::services::last_seen::LastSeen,
     pub progress: Arc<ProgressWriter>,
@@ -145,25 +146,20 @@ impl AppState {
         apply_media_settings(&settings);
         let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
-        let network = Arc::new(crate::services::network::Network::new(
-            db.clone(),
-            settings.clone(),
-            crate::point::Point::new(crate::services::network::NETWORK_POINT, contributions.clone()),
-        )
-        .with_middleware(crate::point::Point::new(
-            crate::services::network::POLICY_POINT,
-            contributions.clone(),
-        ))
-        .with_providers(network_providers)
-        .with_listeners(network_listeners)
-        .with_core_ports(config.port, config.https_port_override)
-        .with_declared(permissions));
+        let network = Arc::new(
+            network_points(&db, &settings, &contributions)
+                .with_providers(network_providers)
+                .with_listeners(network_listeners)
+                .with_core_ports(config.port, config.https_port_override)
+                .with_declared(permissions),
+        );
         let events = Bus::new();
         Arc::new_cyclic(|weak| AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             storyboard: Storyboard::new(&config.data_dir),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
+            together: crate::services::together::Sweeper::default(),
             presence: crate::services::presence::Presence::new(events.clone()),
             config,
             ffprobe_available,
@@ -206,6 +202,17 @@ impl AppState {
             scratch_dir: std::sync::OnceLock::new(),
         })
     }
+}
+
+fn network_points(
+    db: &Pool,
+    settings: &Settings,
+    contributions: &Contributions,
+) -> crate::services::network::Network {
+    use crate::services::network::{NETWORK_POINT, Network, POLICY_POINT};
+    let point = |name| crate::point::Point::new(name, contributions.clone());
+    Network::new(db.clone(), settings.clone(), point(NETWORK_POINT))
+        .with_middleware(point(POLICY_POINT))
 }
 
 fn job_manager(

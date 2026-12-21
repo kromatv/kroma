@@ -1,25 +1,20 @@
-use std::sync::Arc;
-
 use axum::extract::{FromRequestParts, Path};
 use axum::http::request::Parts;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use crate::api::error::{json_error, lerr_for};
+use crate::api::error::json_error;
 use crate::api::extract::profile_of;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, AuthViewer, Viewer};
-use crate::model::together::{Room, RoomId, Watcher};
-use crate::model::User;
-use crate::services::together::{self, Together, Unanswered};
+use crate::model::together::{Refused, Room, RoomId, Watcher};
+use crate::services::together::{self, Answer, Together};
 use crate::state::SharedState;
 
-/// The session's account and the module answering `together`. Rejects with
-/// the API's 404 when no module answers.
+/// The session's account, as every room route takes it.
 pub(super) struct Caller {
     pub(super) state: SharedState,
     pub(super) viewer: Viewer,
-    rooms: Arc<Together>,
 }
 
 impl FromRequestParts<SharedState> for Caller {
@@ -30,13 +25,9 @@ impl FromRequestParts<SharedState> for Caller {
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
         let AuthViewer(viewer) = AuthViewer::from_request_parts(parts, state).await?;
-        let rooms = kroma_module_host::service::<Together>(state.as_ref())
-            .filter(|rooms| rooms.live())
-            .ok_or_else(|| module_absent(&viewer.user))?;
         Ok(Self {
             state: state.clone(),
             viewer,
-            rooms,
         })
     }
 }
@@ -67,20 +58,29 @@ impl Caller {
         Ok(together::watcher(&self.viewer.user, &profile))
     }
 
-    /// `call` on the module, off the runtime, with its silence answered as
-    /// the API answers it.
+    /// `call` on the rooms, off the runtime, with a refusal answered as a room
+    /// that does not exist.
     pub(super) async fn asked<T, F>(&self, call: F) -> Result<T, Response>
     where
         T: Send + 'static,
-        F: FnOnce(&Together) -> Result<T, Unanswered> + Send + 'static,
+        F: FnOnce(&Together) -> Answer<T> + Send + 'static,
     {
-        let rooms = Arc::clone(&self.rooms);
-        let answer = blocking(move || Ok(call(&rooms))).await?;
-        answer.map_err(|why| unanswered(&self.viewer.user, why))
+        self.answered(call).await?.map_err(refused)
     }
 
-    /// The room as the module answers it for the caller, when the caller may
-    /// see its title too.
+    /// `call` on the rooms, off the runtime, with its refusal left to the
+    /// route.
+    pub(super) async fn answered<T, F>(&self, call: F) -> Result<Result<T, Refused>, Response>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Together) -> Answer<T> + Send + 'static,
+    {
+        let state = self.state.clone();
+        blocking(move || call(&Together::of(&state))).await
+    }
+
+    /// The room as the caller may read it, when the caller may see its title
+    /// too.
     pub(super) async fn room(&self, room: RoomId) -> Result<Room, Response> {
         let user = self.id();
         let found = self.asked(move |rooms| rooms.room(&room, &user)).await?;
@@ -117,27 +117,11 @@ impl Caller {
     }
 }
 
-fn module_absent(user: &User) -> Response {
-    lerr_for(user, StatusCode::NOT_FOUND, "error.moduleDisabled")
-}
-
 fn room_not_found() -> Response {
     json_error(StatusCode::NOT_FOUND, "room not found")
 }
 
-fn unanswered(user: &User, why: Unanswered) -> Response {
-    match why {
-        Unanswered::Absent => module_absent(user),
-        Unanswered::Refused(reason) => {
-            tracing::debug!(%reason, "the together module refused");
-            room_not_found()
-        }
-        Unanswered::Failed(detail) => {
-            tracing::warn!(%detail, "the together module could not answer");
-            json_error(
-                StatusCode::FAILED_DEPENDENCY,
-                "the module watching together could not answer",
-            )
-        }
-    }
+fn refused(why: Refused) -> Response {
+    tracing::debug!(%why, "a call on a room was refused");
+    room_not_found()
 }

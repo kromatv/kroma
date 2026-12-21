@@ -165,6 +165,7 @@ const EVENT_GLYPH: Record<string, { name: IconName; color: string }> = {
   'request.available': { name: 'sparkles', color: 'accentText' },
   'media.added': { name: 'player-play-filled', color: 'info' },
   'media.episode': { name: 'device-tv', color: 'info' },
+  'together.invited': { name: 'users-group', color: 'accentText' },
   'report.submitted': { name: 'flag-3', color: 'hdr' },
   'report.resolved': { name: 'circle-check', color: 'success' },
   'report.dismissed': { name: 'circle-minus', color: 'textMuted' },

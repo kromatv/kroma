@@ -293,6 +293,10 @@
       "broke": 1,
       "changed": 1
     },
+    "together_rooms": {
+      "broke": 64,
+      "changed": 64
+    },
     "translations": {
       "broke": 1,
       "changed": 53
@@ -326,5 +330,5 @@
       "changed": 1
     }
   },
-  "version": 63
+  "version": 64
 }

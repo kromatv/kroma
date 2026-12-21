@@ -1,190 +1,164 @@
-//! Watching together, the core's half. Whichever module answers the
-//! `together` point holds the rooms. The core sends it only people who may
-//! see the room's title, named as the core knows them, and reads no more of
-//! an answer than its method allows.
+//! Watching together (PLAY-87 to PLAY-141): rooms where people watch one title
+//! at the same moment, each on their own device. The API checks who may see a
+//! title before it asks anything here, so a room trusts the people it is sent
+//! and checks only who is in it or invited to it.
 
-mod asks;
+mod invitation;
 mod people;
+mod sweep;
+mod tell;
 
-use serde::de::{DeserializeOwned, IgnoredAny};
-use serde::Serialize;
+use crate::db;
+use crate::domain::together::{
+    KeptRoom, MemberReport, Opening, Reaction, Refused, Room, RoomCommand, RoomId, Told, Turn,
+    Watcher,
+};
+use crate::infra::events::ServerEvent;
+use crate::state::AppState;
+use kroma_primitives::{now_ms, random_bytes};
 
-use crate::domain::together::{MemberReport, Reaction, Room, RoomCommand, RoomId, Watcher};
-use crate::point::{Allowance, Point, Silence};
-
-pub use asks::Start;
 pub use people::{invitable, watcher, who_may_watch};
+pub use sweep::Sweeper;
 
-use asks::{ByUser, Commanding, InRoom, Inviting, Joining, Messaging, Reacting, Reporting};
+const ROOM_ID_BYTES: usize = 9;
 
-pub const POINT: &str = "together";
+/// What a call on a room answers: the room's refusal, or the database's
+/// failure around it.
+pub type Answer<T> = anyhow::Result<Result<T, Refused>>;
 
-const KIB: usize = 1024;
-const ROOM_BYTES: usize = 64 * KIB;
-const UNIT_BYTES: usize = 4 * KIB;
-const MAX_REASON_CHARS: usize = 300;
-
-struct Method {
-    name: &'static str,
-    allowance: Allowance,
+/// The rooms of this server, each taken in one write. Every call blocks on
+/// the database, and tells the members of whatever it changed.
+pub struct Together<'a> {
+    state: &'a AppState,
 }
 
-const fn method(name: &'static str, seconds: u32, bytes: usize) -> Method {
-    Method {
-        name,
-        allowance: Allowance { seconds, bytes },
-    }
-}
-
-const START: Method = method("start", 5, ROOM_BYTES);
-const ROOM: Method = method("room", 2, ROOM_BYTES);
-const ROOMS: Method = method("rooms", 2, 512 * KIB);
-const JOIN: Method = method("join", 5, ROOM_BYTES);
-const LEAVE: Method = method("leave", 2, UNIT_BYTES);
-const DECLINE: Method = method("decline", 2, UNIT_BYTES);
-const INVITE: Method = method("invite", 5, UNIT_BYTES);
-const COMMAND: Method = method("command", 2, ROOM_BYTES);
-const REPORT: Method = method("report", 2, UNIT_BYTES);
-const REACT: Method = method("react", 2, UNIT_BYTES);
-const MESSAGE: Method = method("message", 2, UNIT_BYTES);
-
-/// Why the module gave the core nothing to use: nothing answers the point,
-/// the module refused (the room is gone, or the user is neither in it nor
-/// invited), or the call failed, ran late or answered past the contract.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Unanswered {
-    Absent,
-    Refused(String),
-    Failed(String),
-}
-
-/// The module answering the `together` point.
-pub struct Together {
-    point: Point,
-}
-
-impl Together {
-    pub fn new(point: Point) -> Self {
-        Self { point }
+impl<'a> Together<'a> {
+    pub fn of(state: &'a AppState) -> Self {
+        Self { state }
     }
 
-    /// Whether a module answers the point right now.
-    pub fn live(&self) -> bool {
-        self.point.live()
-    }
-
-    pub fn start(&self, start: &Start) -> Result<Room, Unanswered> {
-        self.ask(&START, start)
+    /// Opens a room playing at once for its starter, and invites the others.
+    pub fn start(&self, opening: &Opening<'_>) -> Answer<Room> {
+        let opened = match KeptRoom::open(room_id(), opening, now_ms()) {
+            Ok(room) => room,
+            Err(refused) => return Ok(Err(refused)),
+        };
+        db::together_rooms::open(&self.state.db, &opened)?;
+        self.state.together.wake();
+        let by = opening.by;
+        self.in_room(&opened.id, |turn| {
+            turn.invite(&by.user_id, opening.invite)?;
+            turn.shown_to(&by.user_id)
+        })
     }
 
     /// The room as `user_id` sees it: refused unless they are in it or
     /// invited to it.
-    pub fn room(&self, room: &RoomId, user_id: &str) -> Result<Room, Unanswered> {
-        self.in_room(&ROOM, room, ByUser { user_id })
+    pub fn room(&self, room: &RoomId, user_id: &str) -> Answer<Room> {
+        self.in_room(room, |turn| turn.shown_to(user_id))
     }
 
     /// The rooms `user_id` is in or invited to.
-    pub fn rooms(&self, user_id: &str) -> Result<Vec<Room>, Unanswered> {
-        self.ask(&ROOMS, &ByUser { user_id })
+    pub fn rooms(&self, user_id: &str) -> anyhow::Result<Vec<Room>> {
+        let shown = self.every_room(|turn| turn.shown_to(user_id).ok())?;
+        Ok(shown.into_iter().flatten().collect())
     }
 
     /// Also settles the joiner's invitation on every device.
-    pub fn join(&self, room: &RoomId, by: &Watcher) -> Result<Room, Unanswered> {
-        self.in_room(&JOIN, room, Joining { by })
+    pub fn join(&self, room: &RoomId, by: &Watcher) -> Answer<Room> {
+        self.in_room(room, |turn| {
+            turn.join(by)?;
+            turn.shown_to(&by.user_id)
+        })
     }
 
-    pub fn leave(&self, room: &RoomId, user_id: &str) -> Result<(), Unanswered> {
-        self.settled(&LEAVE, room, ByUser { user_id })
+    pub fn leave(&self, room: &RoomId, user_id: &str) -> Answer<()> {
+        self.in_room(room, |turn| turn.leave(user_id))
     }
 
-    pub fn decline(&self, room: &RoomId, user_id: &str) -> Result<(), Unanswered> {
-        self.settled(&DECLINE, room, ByUser { user_id })
+    pub fn decline(&self, room: &RoomId, user_id: &str) -> Answer<()> {
+        self.in_room(room, |turn| turn.decline(user_id))
     }
 
-    pub fn invite(&self, room: &RoomId, by: &str, invite: &[Watcher]) -> Result<(), Unanswered> {
-        self.settled(&INVITE, room, Inviting { by, invite })
+    pub fn invite(&self, room: &RoomId, by: &str, invite: &[Watcher]) -> Answer<()> {
+        self.in_room(room, |turn| turn.invite(by, invite))
     }
 
     /// The room after the command, which is the room unchanged when the
     /// command was based on an older `seq`.
-    pub fn command(
+    pub fn command(&self, room: &RoomId, user_id: &str, command: &RoomCommand) -> Answer<Room> {
+        self.in_room(room, |turn| {
+            turn.command(user_id, command)?;
+            turn.shown_to(user_id)
+        })
+    }
+
+    pub fn report(&self, room: &RoomId, user_id: &str, report: &MemberReport) -> Answer<()> {
+        self.in_room(room, |turn| turn.report(user_id, report))
+    }
+
+    /// Passes a reaction on to every member but `by`.
+    pub fn react(&self, room: &RoomId, by: &Watcher, reaction: Reaction) -> Answer<()> {
+        let event = ServerEvent::TogetherReaction {
+            room_id: room.clone(),
+            by: Box::new(by.clone()),
+            reaction,
+        };
+        let others = self.in_room(room, |turn| turn.others(by))?;
+        Ok(others.map(|to| tell::to_each(self.state, to.iter(), &event)))
+    }
+
+    /// Passes a message on to every member but `by`, stamped with the
+    /// server's clock, except to anyone wearing Kids (PLAY-135). It is kept
+    /// nowhere.
+    pub fn message(&self, room: &RoomId, by: &Watcher, text: &str) -> Answer<()> {
+        let event = ServerEvent::TogetherMessage {
+            room_id: room.clone(),
+            by: Box::new(by.clone()),
+            text: text.to_owned(),
+            at_ms: now_ms(),
+        };
+        let others = self.in_room(room, |turn| turn.others(by))?;
+        Ok(others.map(|to| tell::to_each(self.state, to.iter().filter(|w| !w.kids), &event)))
+    }
+
+    fn in_room<T>(
         &self,
         room: &RoomId,
-        user_id: &str,
-        command: &RoomCommand,
-    ) -> Result<Room, Unanswered> {
-        self.in_room(&COMMAND, room, Commanding { user_id, command })
+        act: impl FnOnce(&mut Turn) -> Result<T, Refused>,
+    ) -> Answer<T> {
+        let taken = db::together_rooms::on_room(&self.state.db, room, |kept| taken(kept, act))?;
+        let Some((answer, told)) = taken else {
+            return Ok(Err(Refused::Gone));
+        };
+        tell::told(self.state, told);
+        Ok(answer)
     }
 
-    pub fn report(
-        &self,
-        room: &RoomId,
-        user_id: &str,
-        report: &MemberReport,
-    ) -> Result<(), Unanswered> {
-        self.settled(&REPORT, room, Reporting { user_id, report })
-    }
-
-    pub fn react(&self, room: &RoomId, by: &Watcher, reaction: Reaction) -> Result<(), Unanswered> {
-        self.settled(&REACT, room, Reacting { by, reaction })
-    }
-
-    pub fn message(&self, room: &RoomId, by: &Watcher, text: &str) -> Result<(), Unanswered> {
-        self.settled(&MESSAGE, room, Messaging { by, text })
-    }
-
-    fn settled<A: Serialize>(
-        &self,
-        method: &Method,
-        room: &RoomId,
-        ask: A,
-    ) -> Result<(), Unanswered> {
-        self.in_room::<_, IgnoredAny>(method, room, ask).map(|_| ())
-    }
-
-    fn in_room<A: Serialize, T: DeserializeOwned>(
-        &self,
-        method: &Method,
-        room_id: &RoomId,
-        ask: A,
-    ) -> Result<T, Unanswered> {
-        self.ask(method, &InRoom { room_id, ask })
-    }
-
-    fn ask<A: Serialize, T: DeserializeOwned>(
-        &self,
-        method: &Method,
-        ask: &A,
-    ) -> Result<T, Unanswered> {
-        let module = self
-            .point
-            .answering()
+    fn every_room<T>(&self, look: impl Fn(&mut Turn) -> T) -> anyhow::Result<Vec<T>> {
+        let taken = db::together_rooms::on_every_room(&self.state.db, |kept| taken(kept, &look))?;
+        Ok(taken
             .into_iter()
-            .next()
-            .ok_or(Unanswered::Absent)?;
-        let bytes = self
-            .point
-            .bytes_from(&module, method.name, ask, method.allowance)
-            .map_err(|silence| unanswered(method, silence))?;
-        let answer: Result<T, String> = serde_json::from_slice(&bytes)
-            .map_err(|e| Unanswered::Failed(clipped(&e.to_string())))?;
-        answer.map_err(|reason| Unanswered::Refused(clipped(&reason)))
+            .map(|(answer, told)| {
+                tell::told(self.state, told);
+                answer
+            })
+            .collect())
     }
 }
 
-fn unanswered(method: &Method, silence: Silence) -> Unanswered {
-    match silence {
-        Silence::Absent => Unanswered::Absent,
-        Silence::Failed(error) => Unanswered::Failed(clipped(&error)),
-        Silence::TooLarge => Unanswered::Failed(format!(
-            "an answer to {} past {} bytes",
-            method.name, method.allowance.bytes
-        )),
-    }
+fn taken<T>(kept: &mut KeptRoom, act: impl FnOnce(&mut Turn) -> T) -> (T, Told) {
+    let mut turn = Turn::new(kept, now_ms());
+    let answer = act(&mut turn);
+    (answer, turn.finish())
 }
 
-fn clipped(said: &str) -> String {
-    said.chars().take(MAX_REASON_CHARS).collect()
+fn room_id() -> RoomId {
+    let hex: String = random_bytes(ROOM_ID_BYTES)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    RoomId::try_from(hex).expect("hex digits make a room id")
 }
 
 #[cfg(test)]

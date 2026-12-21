@@ -47,7 +47,7 @@ afterEach(() => {
 const INVITE = Notification.parse({
   id: 'n1',
   category: 'media',
-  event: 'tv.kroma.together/room.invite',
+  event: 'together.invited',
   title: 'Ana invites you to watch Dune',
   body: 'They are 42 minutes in.',
   read: false,

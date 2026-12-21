@@ -21,19 +21,8 @@ export const PEOPLE = [
   { userId: 'u-ben', name: 'Ben', avatarUrl: null },
 ];
 
-/** A module list in which `tv.kroma.together` answers `together`, enabled or not. */
-export function togetherListed({ enabled }: Readonly<{ enabled: boolean }>): Answer {
-  return () =>
-    Response.json([
-      { id: 'tv.kroma.trailers', name: 'Trailers', enabled: true, contributes: [] },
-      {
-        id: 'tv.kroma.together',
-        name: 'Watch together',
-        enabled,
-        contributes: [{ point: 'together' }],
-      },
-    ]);
-}
+/** The viewer's rooms as `GET /api/together/rooms` lists them: none. */
+export const NO_ROOMS: Answer = () => Response.json([]);
 
 /** The room `POST /api/together/rooms` answers with, on `itemId`. */
 export function startedRoom(itemId: string): Answer {

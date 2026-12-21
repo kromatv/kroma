@@ -2,23 +2,19 @@ mod members;
 mod people;
 mod rooms;
 
-use std::sync::{Arc, Mutex};
-
-use kroma_engine::point::Point;
-use kroma_engine::services::together::POINT;
+use axum::http::StatusCode;
+use kroma_engine::infra::events::Envelope;
 use serde_json::{json, Value};
+use tokio::sync::broadcast::Receiver;
 
 use crate::api::test_support::{
-    demo_library_ids, grant_libraries, seed_session, test_app_with_together, TestApp,
+    demo_library_ids, grant_libraries, seed_session, send, test_app, TestApp,
 };
 use crate::db;
-use crate::model::{LibraryScope, MaturityLevel, Permission};
-
-type Asked = Arc<Mutex<Vec<(String, Value)>>>;
+use crate::model::{LibraryScope, MaturityLevel, NotificationEvent, Permission};
 
 struct Household {
     t: TestApp,
-    asked: Asked,
 }
 
 struct Member {
@@ -26,53 +22,8 @@ struct Member {
     token: String,
 }
 
-fn room_on(item: &str) -> Value {
-    json!({
-        "id": "r-7",
-        "itemId": item,
-        "phase": "playing",
-        "anchor": { "positionMs": 120000, "atServerMs": 1766230120000_i64 },
-        "seq": 3,
-        "members": [{ "userId": "u-1", "name": "Ana", "state": "watching" }]
-    })
-}
-
-fn started(ask: &Value) -> Value {
-    let mut room = room_on(ask["itemId"].as_str().unwrap_or_default());
-    room["members"] =
-        json!([{ "userId": ask["by"]["userId"], "name": ask["by"]["name"], "state": "loading" }]);
-    room
-}
-
-fn answer(method: &str, ask: &Value, room: &Value) -> Value {
-    match method {
-        "start" => json!({ "Ok": started(ask) }),
-        "room" | "join" | "command" => json!({ "Ok": room }),
-        "rooms" => json!({ "Ok": [room] }),
-        _ => json!({ "Ok": null }),
-    }
-}
-
-fn answering(point: impl Fn(&str, &Value) -> Value + Send + Sync + 'static) -> Household {
-    let asked = Asked::default();
-    let seen = asked.clone();
-    let point = Point::stub(POINT, move |method, ask| {
-        seen.lock().unwrap().push((method.to_string(), ask.clone()));
-        Some(point(method, ask))
-    });
-    Household {
-        t: test_app_with_together(point),
-        asked,
-    }
-}
-
-fn holding_a_room_on(item: &str) -> Household {
-    let room = room_on(item);
-    answering(move |method, ask| answer(method, ask, &room))
-}
-
-fn refusing() -> Household {
-    answering(|_, _| json!({ "Err": "400 Bad Request together.notInRoom" }))
+fn household() -> Household {
+    Household { t: test_app() }
 }
 
 impl Household {
@@ -100,20 +51,53 @@ impl Household {
         Member { id: kid.id, token }
     }
 
-    fn methods(&self) -> Vec<String> {
-        self.asked
-            .lock()
-            .unwrap()
-            .iter()
-            .map(|(method, _)| method.clone())
-            .collect()
+    fn owner(&self) -> Member {
+        Member {
+            id: self.t.user_id.clone(),
+            token: self.t.token.clone(),
+        }
     }
 
-    fn ask_of(&self, method: &str) -> Value {
-        let asked = self.asked.lock().unwrap();
-        let found = asked.iter().rev().find(|(name, _)| name == method);
-        found.map(|(_, ask)| ask.clone()).unwrap_or_default()
+    async fn call(&self, (method, uri): (&str, &str), by: &Member, body: Option<Value>) -> (StatusCode, Value) {
+        send(&self.t.app, method, uri, Some(&by.token), body).await
     }
+
+    async fn start(&self, item: &str, invite: &[&Member]) -> Value {
+        let ids: Vec<&str> = invite.iter().map(|m| m.id.as_str()).collect();
+        let body = json!({ "itemId": item, "invite": ids });
+        let (status, room) = self
+            .call(("POST", "/api/together/rooms"), &self.owner(), Some(body))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{room}");
+        room
+    }
+
+    async fn on_room(&self, room: &Value, (route, by): (&str, &Member), body: Option<Value>) -> (StatusCode, Value) {
+        let uri = format!("/api/together/rooms/{}{route}", room["id"].as_str().unwrap_or_default());
+        self.call(("POST", &uri), by, body).await
+    }
+
+    fn invitations_of(&self, member: &Member) -> Vec<db::notifications::StoredNotification> {
+        let conn = self.t.state.db.get().unwrap();
+        let rows = db::notifications::list_notifications(&conn, &member.id, 10, false).unwrap();
+        rows.into_iter()
+            .filter(|row| row.event == NotificationEvent::TogetherInvited)
+            .collect()
+    }
+}
+
+fn heard(seen: &mut Receiver<Envelope>, member: &Member, topic: &str) -> Vec<Value> {
+    let mut found = Vec::new();
+    while let Ok(envelope) = seen.try_recv() {
+        let Some(payload) = envelope.payload_for(&member.id) else {
+            continue;
+        };
+        let event: Value = serde_json::from_str(payload).unwrap();
+        if event["type"] == topic {
+            found.push(event);
+        }
+    }
+    found
 }
 
 fn names(people: &Value) -> Vec<&str> {

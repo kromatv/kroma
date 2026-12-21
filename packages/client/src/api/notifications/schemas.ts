@@ -15,6 +15,7 @@ export const KnownNotificationEvent = z.enum([
   'request.available',
   'media.added',
   'media.episode',
+  'together.invited',
   'report.submitted',
   'report.resolved',
   'report.dismissed',
