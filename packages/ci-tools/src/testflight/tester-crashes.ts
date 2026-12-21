@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Asc } from './asc-client';
+import { type Asc, AscError } from './asc-client';
 import { crashDigest } from './crash-digest';
 
 const NEWEST = 50;
@@ -23,6 +23,8 @@ const Submissions = z.object({
     .array(z.object({ id: z.string(), attributes: z.object({ version: z.string() }).partial() }))
     .optional(),
 });
+
+const CrashLogLink = z.object({ data: z.object({ id: z.string() }).nullish() });
 
 const CrashLog = z.object({
   data: z.object({ attributes: z.object({ logText: z.string().nullish() }) }),
@@ -53,9 +55,27 @@ function buildOf(listed: Listed, submission: Listed['data'][number]): string {
   return listed.included?.find((build) => build.id === id)?.attributes.version ?? '?';
 }
 
-async function digestOf(asc: Asc, id: string): Promise<string[]> {
-  const { data } = await asc.get(`betaFeedbackCrashSubmissions/${id}/crashLog`, CrashLog);
-  return crashDigest(data.attributes.logText ?? '');
+async function logOf(asc: Asc, id: string): Promise<string> {
+  const link = await asc.get(
+    `betaFeedbackCrashSubmissions/${id}/relationships/crashLog`,
+    CrashLogLink,
+  );
+  if (!link.data) {
+    return '';
+  }
+  const { data } = await asc.get(`betaCrashLogs/${link.data.id}`, CrashLog);
+  return data.attributes.logText ?? '';
+}
+
+const unread = (error: unknown): string[] => {
+  if (error instanceof AscError) {
+    return [`No crash log: App Store Connect answered ${error.status}.`];
+  }
+  throw error;
+};
+
+function digestOf(asc: Asc, id: string): Promise<string[]> {
+  return logOf(asc, id).then(crashDigest, unread);
 }
 
 /** The crashes testers of `app` shared since `sinceMs`, newest first, at most 50. */
