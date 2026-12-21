@@ -5,6 +5,7 @@ use kroma::host::{Event, HostCtx};
 use kroma::primitives::now_ms;
 use serde_json::json;
 
+use super::super::about::{about, About};
 use super::super::DownloadManager;
 use super::notice;
 
@@ -84,8 +85,19 @@ impl DownloadManager {
             "download.completed",
             json!({ "id": row.id, "title": row.release_title }),
         ));
-        host.notify(&notice::audience(), &notice::completed(row));
+        host.notify(&notice::audience(), &notice::completed(row, &self.about(row)));
         true
+    }
+
+    fn about(&self, row: &db::DownloadRow) -> About {
+        match self.core().get() {
+            Ok(conn) => about(&conn, row),
+            Err(_) => About {
+                title: row.release_title.clone(),
+                poster_url: None,
+                local_id: None,
+            },
+        }
     }
 }
 

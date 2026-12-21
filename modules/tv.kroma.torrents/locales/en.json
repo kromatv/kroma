@@ -219,7 +219,7 @@
   "naming.tokens": "Tokens",
   "naming.tokensTitle": "Filename tokens",
   "nav.downloads": "Downloads",
-  "notifications.completed.body": "{title} finished downloading.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "Finished downloads",
   "notifications.completed.title": "Download finished",
   "protocol.torrent": "Torrent",

@@ -219,7 +219,7 @@
   "naming.tokens": "Jetons",
   "naming.tokensTitle": "Jetons de nom de fichier",
   "nav.downloads": "Téléchargements",
-  "notifications.completed.body": "Téléchargement terminé : {title}.",
+  "notifications.completed.body": "{title}",
   "notifications.completed.label": "Téléchargements terminés",
   "notifications.completed.title": "Téléchargement terminé",
   "protocol.torrent": "Torrent",
