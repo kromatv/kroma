@@ -1,3 +1,4 @@
+import type { TileHold } from '@kromatv/app';
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { sizedImageUrl, titleRuntime } from '@kromatv/core';
 import {
@@ -123,7 +124,7 @@ interface EpisodeRowProps {
 export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
   return (
     <TitleMenu title={{ kind: 'episode', item: props.episode }} radius={radius.md}>
-      {(onLongPress) => <EpisodeTile {...props} onLongPress={onLongPress} />}
+      {(hold) => <EpisodeTile {...props} hold={hold} />}
     </TitleMenu>
   );
 }
@@ -186,14 +187,14 @@ function EpisodeTile({
   episode,
   progress,
   watched,
-  onLongPress,
-}: Readonly<EpisodeRowProps & { onLongPress?: () => void }>) {
+  hold,
+}: Readonly<EpisodeRowProps & { hold?: TileHold }>) {
   const s = useStyles(sDefinition);
   const { play } = usePlay();
   return (
     <Pressable
+      {...hold}
       onPress={() => void play(episode.id)}
-      onLongPress={onLongPress}
       style={({ pressed }) => [s.episode, pressed && s.episodePressed]}
     >
       <EpisodeThumb episode={episode} share={watchedShare(episode, progress)} />

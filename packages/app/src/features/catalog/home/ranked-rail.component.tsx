@@ -92,11 +92,11 @@ function RankedTile({ row, size }: Readonly<RankedTileProps>) {
   return (
     <Box {...hoverProps}>
       <TitleMenu title={heldPage(row.entry)}>
-        {(onLongPress) => (
+        {(hold) => (
           <Focusable
+            {...hold}
             label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
             onPress={() => openTitle(target)}
-            onLongPress={onLongPress}
             style={s.hit}
             asChild
           >

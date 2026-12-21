@@ -60,12 +60,19 @@ export type HeldTitle =
   | { kind: 'show'; id: ShowId; name: string }
   | { kind: 'resume'; item: MediaItem };
 
+/** How a tile takes its long press: what the press does, and how long a finger
+ *  stays down before it is a long press and no longer a tap. */
+export interface TileHold {
+  onLongPress: () => void;
+  delayLongPress?: number;
+}
+
 /** What a shell's `TitleMenu` is handed: the title a tile stands for, and what to
- *  draw given the long press that opens its quick actions, left out where the
- *  device opens them on its own. */
+ *  draw given the hold that opens its quick actions, left out where a link
+ *  already carries the browser's own menu. */
 export interface TitleMenuProps {
   title: HeldTitle;
-  children: (onLongPress: (() => void) | undefined) => ReactNode;
+  children: (hold: TileHold | undefined) => ReactNode;
 }
 
 /** What a shell's `EdgeDock` is handed: what to pin to the screen's end edge. */

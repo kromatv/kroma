@@ -73,6 +73,8 @@ interface FocusableProps<R extends AnySv = AnySv> {
   onPress?: () => void;
   /** A finger or OK held down; given, OK acts on its release, not its press. */
   onLongPress?: () => void;
+  /** How long a finger stays down before the press is a long press, never a tap, in milliseconds; 500 by default. */
+  delayLongPress?: number;
   /** A remote press while this control holds the focus, before the navigator moves: return true to keep it. */
   onKey?: (direction: Direction) => boolean;
   /** Where a remote move into this control's group lands, over the nearest control or the last one left. */
@@ -194,6 +196,7 @@ interface TouchAt extends HostAt {
   hitSlop: FocusableProps['hitSlop'];
   onPress: () => void;
   onLongPress: FocusableProps['onLongPress'];
+  delayLongPress: FocusableProps['delayLongPress'];
 }
 
 /** Tab reachability, plus whichever activation keys the form underneath does
