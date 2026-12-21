@@ -107,6 +107,20 @@ fn a_kind_is_labelled_in_its_readers_language_from_its_own_catalog() {
 }
 
 #[test]
+fn an_invitation_to_watch_together_is_labelled_without_naming_who_invites() {
+    let types = declaring_torrents();
+    let listed = types.listed(|_| true);
+    let invited = listed
+        .iter()
+        .find(|l| l.name == "together.invited")
+        .unwrap();
+
+    let label = types.label(invited, "en");
+
+    assert_eq!(label, "Invitations to watch together");
+}
+
+#[test]
 fn a_module_whose_catalogs_do_not_load_still_declares_its_types() {
     let broken = ModuleNotifications {
         catalogs: vec![("en".into(), "{ not json".into())],

@@ -87,6 +87,9 @@
   "notifications.test.title": "プッシュ通知は正常に動作しています",
   "notifications.title": "通知",
   "notifications.titleNew": "通知（新着{count}件）",
+  "notifications.together.invited.body": "参加すると、それぞれの画面で同じ場面を同時に視聴できます。",
+  "notifications.together.invited.label": "同時視聴の招待",
+  "notifications.together.invited.title": "{name}さんから同時視聴に招待されました",
   "notifications.unarchive": "受信トレイに戻す",
   "notifications.viewAll": "すべて表示"
 }

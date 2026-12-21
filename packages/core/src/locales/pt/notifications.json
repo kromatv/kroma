@@ -91,6 +91,9 @@
   "notifications.titleNew": "Notificações, {count} novas",
   "notifications.titleNew_zero": "Notificações, {count} novas",
   "notifications.titleNew_one": "Notificações, {count} nova",
+  "notifications.together.invited.body": "Entre para ver a mesma cena no mesmo momento, na sua tela.",
+  "notifications.together.invited.label": "Convites para assistir junto",
+  "notifications.together.invited.title": "{name} convida você para assistir junto",
   "notifications.unarchive": "Voltar para a caixa de entrada",
   "notifications.viewAll": "Ver todas"
 }

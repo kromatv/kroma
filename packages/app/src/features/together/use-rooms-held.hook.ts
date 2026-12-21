@@ -1,20 +1,13 @@
-import type { ModuleInfo } from '@kromatv/client/modules';
+import { KromaApiError } from '@kromatv/client';
 import { useQuery } from '@tanstack/react-query';
-import { modulesQuery } from '#app/shared/modules/modules-query';
 import { useSignedInClient } from '#app/shared/platform/app-platform';
 
-const TOGETHER_POINT = 'together';
+const ABSENT = 404;
 
-const answersTogether = (modules: readonly ModuleInfo[]) =>
-  modules.some(
-    ({ enabled, contributes = [] }) =>
-      enabled !== false && contributes.some(({ point }) => point === TOGETHER_POINT),
-  );
-
-/** Whether the server can hold rooms: an enabled module answers `together`.
- *  False while the module list loads or cannot be read. */
+/** Whether the server holds rooms: true unless it answers the list of the
+ *  viewer's rooms with a 404, as a server from before rooms does. */
 export function useRoomsHeld(): boolean {
   const client = useSignedInClient();
-  const { data = false } = useQuery({ ...modulesQuery(client), select: answersTogether });
-  return data;
+  const { error } = useQuery(client.query.together.rooms());
+  return !(error instanceof KromaApiError && error.status === ABSENT);
 }

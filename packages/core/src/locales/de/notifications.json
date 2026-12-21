@@ -88,6 +88,9 @@
   "notifications.test.title": "Push funktioniert",
   "notifications.title": "Benachrichtigungen",
   "notifications.titleNew": "Benachrichtigungen, {count} neu",
+  "notifications.together.invited.body": "Tritt bei und schaut im selben Moment, alle auf dem eigenen Bildschirm.",
+  "notifications.together.invited.label": "Einladungen zum gemeinsamen Schauen",
+  "notifications.together.invited.title": "{name} lädt dich zum gemeinsamen Schauen ein",
   "notifications.unarchive": "Zurück in den Posteingang",
   "notifications.viewAll": "Alle anzeigen"
 }

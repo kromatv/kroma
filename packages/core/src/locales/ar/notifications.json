@@ -97,6 +97,9 @@
   "notifications.titleNew_two": "الإشعارات، إشعاران جديدان",
   "notifications.titleNew_zero": "الإشعارات، لا جديد",
   "notifications.titleNew_one": "الإشعارات، إشعار جديد واحد",
+  "notifications.together.invited.body": "انضمّ لمشاهدة المشهد نفسه في اللحظة نفسها، كلٌّ على شاشته.",
+  "notifications.together.invited.label": "دعوات المشاهدة معًا",
+  "notifications.together.invited.title": "يدعوك {name} إلى المشاهدة معًا",
   "notifications.unarchive": "إعادة إلى صندوق الوارد",
   "notifications.viewAll": "عرض الكل"
 }

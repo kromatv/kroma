@@ -10,7 +10,6 @@ use kroma_engine::services::home_rows::{self, HomeRows};
 use kroma_engine::services::importers::{self, Importers};
 use kroma_engine::services::notify::types::DeclaredTypes;
 use kroma_engine::services::settings::Settings;
-use kroma_engine::services::together::{self, Together};
 use kroma_engine::{infra, state};
 use kroma_module_supervisor::{Supervisor, SupervisorConfig};
 
@@ -141,11 +140,9 @@ pub(crate) fn declared_types(supervisor: &Arc<Supervisor>) -> DeclaredTypes {
 
 type Service = (std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>);
 
-fn point_services(supervisor: &Arc<Supervisor>, contributions: &state::Contributions) -> [Service; 3] {
+fn point_services(supervisor: &Arc<Supervisor>, contributions: &state::Contributions) -> [Service; 2] {
     let answering = |name| Point::new(name, contributions.clone());
-    let [imports, rows] =
-        services_answering(supervisor, answering(importers::POINT), answering(home_rows::POINT));
-    [imports, rows, together_answering(answering(together::POINT))]
+    services_answering(supervisor, answering(importers::POINT), answering(home_rows::POINT))
 }
 
 /// The services the core asks a point through: an import from another server,
@@ -162,11 +159,6 @@ pub(crate) fn services_answering(
         (std::any::TypeId::of::<Importers>(), Arc::new(Importers::new(importers))),
         (std::any::TypeId::of::<HomeRows>(), Arc::new(HomeRows::new(rows, catalogs))),
     ]
-}
-
-/// Watching together, answered by `rooms`.
-pub(crate) fn together_answering(rooms: Point) -> Service {
-    (std::any::TypeId::of::<Together>(), Arc::new(Together::new(rooms)))
 }
 
 /// Whether `settings` leave a module turned on, asked afresh on every call.
@@ -246,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn the_importers_the_home_rows_and_the_rooms_are_asked_through_their_points() {
+    fn the_importers_and_the_home_rows_are_asked_through_their_points() {
         let supervisor = Supervisor::new(supervisor_config(&Config::default(), "token".into()));
         let nobody: state::Contributions = Arc::new(|_| Vec::new());
 
@@ -258,7 +250,6 @@ mod tests {
             [
                 std::any::TypeId::of::<Importers>(),
                 std::any::TypeId::of::<HomeRows>(),
-                std::any::TypeId::of::<Together>(),
             ]
         );
     }

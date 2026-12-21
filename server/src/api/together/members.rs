@@ -6,7 +6,7 @@ use serde::Deserialize;
 use super::caller::{AtRoom, Caller};
 use crate::api::error::json_error;
 use crate::model::together::{self, MemberReport, Reaction, Room, RoomCommand};
-use crate::services::together::{Together, Unanswered};
+use crate::services::together::{Answer, Together};
 
 #[derive(Debug, Deserialize)]
 pub struct ReactionBody {
@@ -93,7 +93,7 @@ pub async fn message(
 
 async fn settled<F>(caller: Caller, call: F) -> Result<StatusCode, Response>
 where
-    F: FnOnce(&Together, &str) -> Result<(), Unanswered> + Send + 'static,
+    F: FnOnce(&Together, &str) -> Answer<()> + Send + 'static,
 {
     let user = caller.id();
     caller.asked(move |rooms| call(rooms, &user)).await?;

@@ -20,6 +20,24 @@ The core owns the contract, the clock and the player side. A first-party module,
 `tv.kroma.together`, owns the sessions, the way the `acquisition` point carries requests today.
 A server without the module shows no button.
 
+## 2026-12-21: the rooms move to the core
+
+Before any server shipped the `together` point, the rooms moved into the core and
+`tv.kroma.together` was removed. The core already held the routes, the clock, the player side
+and every screen, so the feature was core code that did nothing without a module. Keeping the
+two in step across separate tags was the first cost listed under *What this costs*, and *All in
+the core* was the fallback kept for that case.
+
+- The rules are in `kroma-domain`, the rooms in the core database (`together_rooms`, one row per
+  room), the service and the sweep in `kroma-engine`. `core.json` has no `together` point.
+- The routes, their bodies and the socket frames did not change.
+- An invitation is the core notification `together.invited`, with the same *Join* and *Not now*.
+- A client offers the feature unless `GET /api/together/rooms` answers 404, as a server from
+  before it does.
+- `tv.kroma.together` 0.1.0 and 0.1.1 stay in the official catalog, because a registry has no
+  way to withdraw a released module. Both need a server of 0.1.40 or later, which never calls
+  the point, so an installed copy does nothing.
+
 ## Motivation
 
 [Issue #1289](https://github.com/kromatv/kroma/issues/1289) asks for it, and the big services

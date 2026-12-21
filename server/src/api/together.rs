@@ -1,9 +1,7 @@
-//! `/api/together/*`: watching together (PLAY-87 to PLAY-140). The module
-//! answering the `together` point holds the rooms. Every route here checks
-//! that the caller may see a room's title before it reaches the module, and
-//! sends the module only people who may see it too, so a module cannot widen
-//! what anyone sees. A Kids session watches together, without messages
-//! (PLAY-135).
+//! `/api/together/*`: watching together (PLAY-87 to PLAY-141). Every route
+//! here checks that the caller may see a room's title before it reaches the
+//! room, and lets in only people who may see it too. A Kids session watches
+//! together, without messages (PLAY-135).
 
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{get, post};

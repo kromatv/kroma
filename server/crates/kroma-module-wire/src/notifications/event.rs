@@ -53,6 +53,8 @@ pub enum NotificationEvent {
     MediaAdded,
     #[serde(rename = "media.episode")]
     MediaEpisode,
+    #[serde(rename = "together.invited")]
+    TogetherInvited,
     #[serde(rename = "report.submitted")]
     ReportSubmitted,
     #[serde(rename = "report.resolved")]
@@ -84,6 +86,7 @@ crate::spellings! {
         RequestAvailable => "request.available",
         MediaAdded => "media.added",
         MediaEpisode => "media.episode",
+        TogetherInvited => "together.invited",
         ReportSubmitted => "report.submitted",
         ReportResolved => "report.resolved",
         ReportDismissed => "report.dismissed",
@@ -100,13 +103,14 @@ crate::spellings! {
 impl NotificationEvent {
     /// The admin console's test bench walks this, so an event missing here is
     /// an event nobody can preview.
-    pub const ALL: [NotificationEvent; 15] = [
+    pub const ALL: [NotificationEvent; 16] = [
         NotificationEvent::RequestSubmitted,
         NotificationEvent::RequestApproved,
         NotificationEvent::RequestDenied,
         NotificationEvent::RequestAvailable,
         NotificationEvent::MediaAdded,
         NotificationEvent::MediaEpisode,
+        NotificationEvent::TogetherInvited,
         NotificationEvent::ReportSubmitted,
         NotificationEvent::ReportResolved,
         NotificationEvent::ReportDismissed,
@@ -124,9 +128,9 @@ impl NotificationEvent {
             | NotificationEvent::RequestApproved
             | NotificationEvent::RequestDenied
             | NotificationEvent::RequestAvailable => NotificationCategory::Requests,
-            NotificationEvent::MediaAdded | NotificationEvent::MediaEpisode => {
-                NotificationCategory::Media
-            }
+            NotificationEvent::MediaAdded
+            | NotificationEvent::MediaEpisode
+            | NotificationEvent::TogetherInvited => NotificationCategory::Media,
             NotificationEvent::ReportSubmitted
             | NotificationEvent::ReportResolved
             | NotificationEvent::ReportDismissed => NotificationCategory::Reports,
@@ -176,6 +180,10 @@ mod tests {
         );
         assert_eq!(
             NotificationEvent::MediaEpisode.category(),
+            NotificationCategory::Media
+        );
+        assert_eq!(
+            NotificationEvent::TogetherInvited.category(),
             NotificationCategory::Media
         );
         assert_eq!(
