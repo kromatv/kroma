@@ -140,6 +140,8 @@ describe('pathDestination', () => {
     ['/search', '/search'],
     ['/downloads', '/downloads'],
     ['/watch/m1?t=90', '/player/m1?t=90'],
+    ['/watch/m1?room=r1', '/player/m1?room=r1'],
+    ['/together/r1', '/together/r1'],
   ])("opens the web app's %s on the app's %s", (path, href) => {
     expect(pathDestination(path, SERVER, PAGES)).toEqual({ kind: 'screen', href });
   });

@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { AppPlatformContext } from '@kromatv/app';
+import { heldRoom, roomServer, testPlatform } from '@kromatv/app/test';
+import { createQueryClient } from '@kromatv/client/query';
+import type { RoomFrameListener } from '@kromatv/core';
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stillEngine } from '#mobile/player/room/room.fixture';
+
+const wire = vi.hoisted((): { heard: RoomFrameListener | null } => ({ heard: null }));
+
+vi.mock('@kromatv/client/events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  KromaEvents: class {
+    constructor(_base: string, listener: RoomFrameListener) {
+      wire.heard = listener;
+    }
+
+    connect() {
+      wire.heard?.onOpen();
+    }
+
+    close() {
+      wire.heard = null;
+    }
+  },
+}));
+
+const { useRoomPlayer } = await import('#mobile/player/room/use-room-player.hook');
+
+function app(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+function opened(room = heldRoom()) {
+  const api = roomServer(room);
+  const client = createQueryClient({ baseUrl: 'http://kroma.test', fetch: vi.fn() });
+  Object.assign(client.together, api.together);
+  Object.assign(client.server, api.server);
+  const platform = testPlatform({ client });
+  const wrapper = ({ children }: { children?: ReactNode }) => (
+    <AppPlatformContext value={platform}>{children}</AppPlatformContext>
+  );
+  const hook = renderHook(() => useRoomPlayer(room), { wrapper });
+  const states = () => api.reports.map(({ state }) => state);
+  return { hook, states, ...api };
+}
+
+function drawn(hook: ReturnType<typeof opened>['hook'], over: Parameters<typeof stillEngine>[0]) {
+  act(() => {
+    hook.result.current.player.drive(stillEngine(over));
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  app('visible');
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(document, 'visibilityState');
+});
+
+describe('useRoomPlayer', () => {
+  it('runs the session of the room while the player is mounted', () => {
+    const { hook } = opened();
+
+    expect(hook.result.current.session).not.toBeNull();
+    expect(wire.heard).not.toBeNull();
+  });
+
+  it('tells the room once the engine can play', () => {
+    const { hook, states } = opened();
+
+    drawn(hook, {});
+
+    expect(states()).toEqual(['loading', 'watching']);
+  });
+
+  it('tells the room when the app goes to the background', () => {
+    const { states } = opened();
+
+    act(() => app('hidden'));
+
+    expect(states()).toEqual(['loading', 'away']);
+  });
+
+  it('tells the room when a phone call covers the app', () => {
+    const { states } = opened();
+
+    vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('inactive');
+    act(() => app('visible'));
+
+    expect(states()).toEqual(['loading', 'away']);
+  });
+
+  it('keeps watching in the background while the picture shows elsewhere', () => {
+    const { hook, states } = opened();
+    act(() => hook.result.current.see(true));
+
+    act(() => app('hidden'));
+
+    expect(states()).toEqual(['loading']);
+  });
+
+  it('asks the room to play when the person plays outside the player', () => {
+    const { hook, commands } = opened();
+    drawn(hook, {});
+
+    drawn(hook, { playing: true });
+
+    expect(commands).toEqual([{ type: 'play', seq: 4 }]);
+  });
+
+  it('asks the room to pause when the person pauses outside the player', () => {
+    const { hook, commands } = opened(heldRoom({ phase: 'playing' }));
+    drawn(hook, { playing: true });
+    drawn(hook, { playing: true, cur: 31 });
+
+    drawn(hook, {});
+
+    expect(commands).toEqual([{ type: 'pause', seq: 4, positionMs: 40_000 }]);
+  });
+
+  it('asks the room nothing for what the person does while away', () => {
+    const { hook, commands } = opened();
+    drawn(hook, {});
+    act(() => app('hidden'));
+
+    drawn(hook, { playing: true });
+
+    expect(commands).toEqual([]);
+  });
+});

@@ -8,6 +8,7 @@ import { AirPlayBackdrop } from './chrome/airplay-backdrop.component';
 import { ChromeSurface } from './chrome/chrome-surface.component';
 import { ControlsLayer } from './chrome/controls-layer.component';
 import { PortraitControls } from './chrome/portrait-controls.component';
+import { RoomOverlay } from './room/room-chrome.component';
 import { usePhoneStats } from './use-phone-stats.hook';
 import { CueLine, SkipIntroButton, UpNextCard } from './chrome/overlays.component';
 import type { Engine } from './engine';
@@ -85,6 +86,7 @@ export function PlayerChrome({
         <>
           <AirPlayBackdrop item={item} shown={external} />
           <CueLine cue={cue} bottom={lift} appearance={appearance} />
+          <RoomOverlay top={top} controls={visible} />
 
           {statsOn ? (
             <StatsPanel

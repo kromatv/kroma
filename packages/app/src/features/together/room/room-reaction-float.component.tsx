@@ -11,23 +11,24 @@ const GLYPH_SIZE = 28;
 const BELOW_ACTIONS = 96;
 
 const sDefinition = styles({
-  corner: { position: 'absolute', top: BELOW_ACTIONS, end: 32, z: 30, pointerEvents: 'none' },
+  corner: { position: 'absolute', end: 32, z: 30, pointerEvents: 'none' },
   frost: backdropBlur(12),
 });
 
 /** The reaction someone other than `viewer` sent last, over the picture with
- *  their name, for two seconds, whether the controls show or not. Nothing
- *  without a room. */
+ *  their name, `top` points down, for two seconds, whether the controls show
+ *  or not. Nothing without a room. */
 export function RoomReactionFloat({
   session,
   viewer,
-}: Readonly<{ session: RoomSession | null; viewer: UserId | null }>) {
+  top = BELOW_ACTIONS,
+}: Readonly<{ session: RoomSession | null; viewer: UserId | null; top?: number }>) {
   const { reaction } = useRoomChat(session);
   const shown = useBriefly(fromOthers(reaction, viewer), SHOWN_MS);
-  return shown ? <Float shown={shown} /> : null;
+  return shown ? <Float shown={shown} top={top} /> : null;
 }
 
-function Float({ shown: { by, reaction } }: Readonly<{ shown: RoomReaction }>) {
+function Float({ shown: { by, reaction }, top }: Readonly<{ shown: RoomReaction; top: number }>) {
   const t = useT();
   const s = useStyles(sDefinition);
   const said = t('together.reacted', {
@@ -35,7 +36,7 @@ function Float({ shown: { by, reaction } }: Readonly<{ shown: RoomReaction }>) {
     reaction: t(`together.reactionName.${reaction}`),
   });
   return (
-    <Box style={s.corner} accessibilityLiveRegion="polite">
+    <Box style={[s.corner, { top }]} accessibilityLiveRegion="polite">
       <Box
         row
         align="center"

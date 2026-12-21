@@ -400,6 +400,14 @@ describe('handleTap on a server that presses buttons', () => {
     expect(route).toEqual(screen('/item/ab12'));
   });
 
+  it('opens the room a Join button invites to', async () => {
+    const { client } = current({ json: { href: '/together/r1', unread: 0, unseen: 0 } });
+
+    const route = await handleTap(response({ id: 'n1', actions: [] }, 'join'), client);
+
+    expect(route).toEqual(screen('/together/r1'));
+  });
+
   it('opens the app, and runs nothing again, when the server refused the press', async () => {
     const { client, calls } = current({ ok: false, status: 409, json: { error: 'settled' } });
 

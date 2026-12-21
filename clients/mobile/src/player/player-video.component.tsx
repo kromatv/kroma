@@ -1,6 +1,7 @@
 import type { ComponentProps, Ref } from 'react';
 import type { NativeSubtitle } from './native-subtitle';
 import { PlayerChrome } from './player-chrome.component';
+import { RoomSight } from './room/room-chrome.component';
 import { type PlayerVideoHandle, VideoSurface } from './video-surface.component';
 
 type PlayerVideoProps = Omit<
@@ -26,13 +27,16 @@ export function PlayerVideo({
       nativeSubtitle={nativeSubtitle}
     >
       {({ external, elsewhere, startPip }) => (
-        <PlayerChrome
-          {...chrome}
-          compact={!fullscreen}
-          external={external}
-          cue={elsewhere ? '' : chrome.cue}
-          onPip={startPip}
-        />
+        <>
+          <RoomSight elsewhere={elsewhere} />
+          <PlayerChrome
+            {...chrome}
+            compact={!fullscreen}
+            external={external}
+            cue={elsewhere ? '' : chrome.cue}
+            onPip={startPip}
+          />
+        </>
       )}
     </VideoSurface>
   );

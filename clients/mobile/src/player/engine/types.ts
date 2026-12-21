@@ -45,6 +45,7 @@ export interface Engine extends EngineState {
   setFilter(mode: AudioFilterMode): void;
   setRate(rate: number): void;
   rate: number;
+  positionSec(): number;
   // Idempotent; called from every exit path rather than trusting unmount timing.
   shutdown(): void;
 }

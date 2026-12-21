@@ -145,6 +145,7 @@ function ItemDetail({ id }: Readonly<{ id: ItemId }>) {
             onToggleWatched={watched.toggle}
             onReport={() => router.push(reportPath(media, title))}
             item={media}
+            listed={item.data}
           />
         }
         right={

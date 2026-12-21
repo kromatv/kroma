@@ -4,6 +4,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useT } from '#mobile/lib/i18n';
 import type { Engine } from '#mobile/player/engine';
 import type { SheetView } from '#mobile/player/track-sheet.component';
+import { OutsideRoom, RoomActions } from '#mobile/player/room/room-chrome.component';
 import { usePlayerChapters } from '#mobile/player/use-player-chapters.hook';
 import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
 import { ControlsFrame, RowShortcut } from './controls-frame.component';
@@ -70,6 +71,7 @@ export function ControlsLayer({
       hold={hold}
       onBack={onBack}
       onBarLayout={onBarLayout}
+      actions={<RoomActions title={item.title} />}
       start={
         <>
           {audioCount > 1 ? (
@@ -84,7 +86,9 @@ export function ControlsLayer({
             label={t('player.subtitles')}
             onPress={() => open('subtitles')}
           />
-          <RowShortcut icon="gauge" label={t('player.speed')} onPress={() => open('speed')} />
+          <OutsideRoom>
+            <RowShortcut icon="gauge" label={t('player.speed')} onPress={() => open('speed')} />
+          </OutsideRoom>
         </>
       }
       end={

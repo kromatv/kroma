@@ -3,7 +3,8 @@
 // reports the playback heartbeat, and autoplays the next episode on end.
 
 import { ItemId, type MediaItem } from '@kromatv/client/media';
-import { resumeSeconds } from '@kromatv/core';
+import type { Room, RoomId } from '@kromatv/client/together';
+import { resumeSeconds, roomPositionMs } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -19,9 +20,12 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
+import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { PlayerInRoom } from '#mobile/player/room/player-in-room.component';
+import { useRoomWatched } from '#mobile/player/room/use-room-watched.hook';
 import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 import { nativePlaybackFailure, playbackFailureCopy } from '#mobile/player/playback-failure';
 
@@ -29,7 +33,7 @@ export default function PlayerRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
   return id ? (
     <SafeAreaProvider>
-      <PlayerScreen key={id} id={ItemId.parse(id)} />
+      <PlayerIn key={id} id={ItemId.parse(id)} />
     </SafeAreaProvider>
   ) : (
     <Redirect href="/" />
@@ -73,7 +77,7 @@ function UnkeptTitle() {
 }
 
 interface Waiting {
-  item: UseQueryResult<MediaItem>;
+  item: UseQueryResult;
   progress: { isPending: boolean };
   unreachable: boolean;
 }
@@ -103,6 +107,59 @@ function waitingScreen(
     );
   }
   return null;
+}
+
+function PlayerIn({ id }: Readonly<{ id: ItemId }>) {
+  const roomId = roomParam(useLocalSearchParams<{ room?: string }>().room);
+  return roomId ? (
+    <RoomPlayerScreen key={roomId} id={id} roomId={roomId} />
+  ) : (
+    <PlayerScreen id={id} />
+  );
+}
+
+function RoomPlayer({ item, room }: Readonly<{ item: MediaItem; room: Room }>) {
+  const [startSec, setStartSec] = useState(() => roomPositionMs(room, Date.now()) / 1000);
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <PlayerBody
+      key={attempt}
+      item={item}
+      startSec={startSec}
+      onRetry={(positionSec) => {
+        setStartSec(positionSec);
+        setAttempt((value) => value + 1);
+      }}
+      onPosition={setStartSec}
+    />
+  );
+}
+
+function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId }>) {
+  const t = useT();
+  const client = useClient();
+  const router = useRouter();
+  const focused = useIsFocused();
+  const room = useRoomWatched(roomId, id);
+  const item = useQuery(client.query.media.item(id));
+  useKeepAwake();
+  if (!focused) {
+    return null;
+  }
+  if (room.data === null) {
+    return <Redirect href={roomEntry(roomId)} />;
+  }
+  if (room.isSuccess && item.isSuccess) {
+    return (
+      <PlayerInRoom room={room.data}>
+        <RoomPlayer item={item.data} room={room.data} />
+      </PlayerInRoom>
+    );
+  }
+  return (
+    waitingScreen({ item: room, progress: item, unreachable: false }, router, t) ??
+    waitingScreen({ item, progress: room, unreachable: false }, router, t)
+  );
 }
 
 function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {

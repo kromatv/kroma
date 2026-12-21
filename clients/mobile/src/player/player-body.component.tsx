@@ -25,6 +25,8 @@ import { useStoryboard } from '#mobile/player/use-storyboard.hook';
 import { useSubAppearance } from '#mobile/player/use-sub-appearance.hook';
 import { useSubtitles } from '#mobile/player/use-subtitles.hook';
 import { PortraitHeader } from './portrait-header.component';
+import { RoomActions } from './room/room-chrome.component';
+import { useResumedAt, useRoomEngine } from './room/use-room-engine.hook';
 import { useExternalPlayback } from './use-external-playback.hook';
 import { PortraitPlaybackStrip } from './portrait-playback-strip.component';
 import { pipSubtitle } from './native-subtitle';
@@ -56,9 +58,10 @@ export function PlayerBody({
   const startAudio = localUri ? 0 : (preferredAudioIndex(audioTracksOf(item), prefs.audio) ?? 0);
   const subs = useSubtitles(client, item, offline, prefs.subtitle);
   const subtitle = subs.tracks.find((track) => track.index === subs.active)?.nativeSource ?? null;
-  const engine = useHeldSeek(
-    useKromaEngine(client, item, startSec, localUri, startAudio, subtitle),
+  const engine = useRoomEngine(
+    useHeldSeek(useKromaEngine(client, item, startSec, localUri, startAudio, subtitle)),
   );
+  const resumedAt = useResumedAt(startSec);
   const presentation = usePlayerPresentation();
   const rememberPosition = useEffectEvent(() => onPosition(engine.cur));
   useEffect(() => () => rememberPosition(), []);
@@ -199,7 +202,9 @@ export function PlayerBody({
           casting={airPlay}
           onCast={() => setCastOpen(true)}
           onSettings={() => setSheet('menu')}
-        />
+        >
+          <RoomActions title={item.title} />
+        </PortraitHeader>
       }
       transport={
         <PortraitPlaybackStrip
@@ -240,7 +245,7 @@ export function PlayerBody({
           fill={fill}
           onZoom={setFill}
           notice={subNotice}
-          resumedAt={startSec}
+          resumedAt={resumedAt}
           onBack={presentation.fullscreen ? presentation.collapse : exit}
           onOpenSheet={(view) => setSheet(view ?? 'menu')}
           onCast={() => setCastOpen(true)}
