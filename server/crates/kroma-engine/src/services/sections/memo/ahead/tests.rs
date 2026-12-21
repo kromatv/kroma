@@ -4,7 +4,8 @@ use super::*;
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::{Section, SectionItem};
-use crate::services::sections::memo::home;
+use crate::services::sections::memo::{bands, home};
+use crate::services::sections::{BandAsk, Browse, BrowseSort};
 use crate::test_support::{seed_movie, test_state};
 
 fn catalogue(state: &SharedState) {
@@ -96,7 +97,8 @@ fn a_home_held_past_its_keep_is_not_built_again() {
     let kept = state.home.sections.held_keys(now_ms());
     let past = state.home.sections.held_keys(now_ms() + KEPT_FOR_MS);
 
-    assert_eq!(kept, [Key::new(&ann, "en")]);
+    let keys: Vec<&Key> = kept.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, [&Key::new(&ann, "en")]);
     assert!(past.is_empty());
 }
 
@@ -113,4 +115,53 @@ async fn the_server_builds_a_held_home_again_once_the_catalogue_settles() {
     watcher.abort();
 
     assert!(titles(&ahead).contains(&"Renamed".to_string()));
+}
+
+fn films(user_id: &str, day: i64) -> BandAsk<'_> {
+    BandAsk {
+        user_id,
+        locale: "en",
+        browse: Browse::Movies,
+        sort: BrowseSort::Title,
+        day,
+    }
+}
+
+fn held_films(state: &SharedState, user_id: &str) -> (Arc<Vec<Section>>, i64) {
+    let key = Key {
+        band: Some((Browse::Movies, BrowseSort::Title)),
+        ..Key::new(user_id, "en")
+    };
+    let shelf = state.home.bands.held.lock().unwrap();
+    let entry = shelf.get(&key).unwrap();
+    (Arc::clone(&entry.value), entry.stamp.inputs.day)
+}
+
+#[test]
+fn held_films_sections_whose_catalogue_moved_are_built_again_for_the_day_they_were_asked() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = bands(&state, &state.db, films(&ann, 7));
+    renamed_and_announced(&state);
+
+    rebuild_held(&state);
+    let (ahead, day) = held_films(&state, &ann);
+    let visit = bands(&state, &state.db, films(&ann, 7));
+
+    assert!(!Arc::ptr_eq(&first, &ahead));
+    assert!(Arc::ptr_eq(&ahead, &visit));
+    assert_eq!(day, 7);
+}
+
+#[test]
+fn held_films_sections_nothing_moved_are_left_as_they_are() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = bands(&state, &state.db, films(&ann, 7));
+
+    rebuild_held(&state);
+
+    assert!(Arc::ptr_eq(&first, &held_films(&state, &ann).0));
 }

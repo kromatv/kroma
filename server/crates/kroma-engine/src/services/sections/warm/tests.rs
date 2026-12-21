@@ -67,6 +67,23 @@ fn every_viewer_seen_lately_finds_their_home_already_built() {
 }
 
 #[test]
+fn every_viewer_seen_lately_finds_their_films_and_series_sections_already_built() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let ann = viewer(&state, "ann");
+    db::touch_last_seen(&state.db, &ann).unwrap();
+
+    warm(&state);
+
+    assert!(state
+        .home
+        .holds_bands(&ann, i18n::DEFAULT_LOCALE, Browse::Movies));
+    assert!(state
+        .home
+        .holds_bands(&ann, i18n::DEFAULT_LOCALE, Browse::Shows));
+}
+
+#[test]
 fn a_viewer_away_for_days_is_left_to_their_first_visit() {
     let calls = Arc::new(AtomicUsize::new(0));
     let state = counted(&calls);
