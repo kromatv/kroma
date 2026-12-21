@@ -4,8 +4,8 @@ use std::collections::HashSet;
 
 use super::kept_room::{Invitee, Member};
 use super::{
-    Change, ChangeKind, KeptRoom, MemberState, Opening, Refused, RoomAnchor, RoomCommand, RoomId,
-    RoomPhase, Watcher,
+    Change, ChangeKind, KeptRoom, MemberState, NextTitle, Opening, Refused, RoomAnchor,
+    RoomCommand, RoomId, RoomPhase, Watcher,
 };
 
 const MAX_PEOPLE: usize = 8;
@@ -74,6 +74,23 @@ impl KeptRoom {
             }
         };
         Some(Change::new(by, kind))
+    }
+
+    pub(crate) fn watch(
+        &mut self,
+        by: &Watcher,
+        next: &NextTitle<'_>,
+        now_ms: i64,
+    ) -> Option<Change> {
+        let moves = next.item_id != self.item_id && next.staying.contains(&by.user_id);
+        if next.seq < self.phase_seq || !moves {
+            return None;
+        }
+        self.members
+            .retain(|m| next.staying.contains(&m.watcher.user_id));
+        next.item_id.clone_into(&mut self.item_id);
+        self.seek(0, now_ms);
+        Some(Change::new(by, ChangeKind::Watch))
     }
 
     pub(crate) fn join(&mut self, by: &Watcher, now_ms: i64) -> Option<Change> {

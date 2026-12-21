@@ -1165,7 +1165,6 @@
     "packages/ui/src/components/organisms/menu/menu.fixtures.tsx": 1,
     "packages/ui/src/components/organisms/nearby-tv-list/nearby-tv-list.component.tsx": 1,
     "packages/ui/src/components/organisms/perf-hud/perf-hud.component.tsx": 1,
-    "packages/ui/src/components/organisms/player/hooks/use-player-credits.hook.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-player-ending.hook.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-player-nav.hook.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-player-root.hook.ts": 1,
@@ -2146,7 +2145,6 @@
     "packages/ui/src/lib/pointer/scrub-gesture.hook.ts": 5
   },
   "react/exhaustive-effect-dependencies": {
-    "clients/mobile/src/player/player-body.component.tsx": 1,
     "clients/web/src/features/accounts/account/account-page.component.tsx": 1,
     "clients/web/src/features/notifications/use-notifications.ts": 1,
     "clients/web/src/features/playback/use-web-subtitles.hook.ts": 1,
@@ -2331,7 +2329,7 @@
     "clients/mobile/src/player/engine/engine.fixture.ts": 6,
     "clients/mobile/src/player/engine/lifecycle.test.ts": 1,
     "clients/mobile/src/player/playback-failure.test.ts": 1,
-    "clients/mobile/src/player/player-body.component.tsx": 3,
+    "clients/mobile/src/player/player-body.component.tsx": 1,
     "clients/mobile/src/player/track-options.test.ts": 14,
     "clients/mobile/src/player/track-sheet.component.tsx": 1,
     "clients/mobile/src/player/trailer-player.test.tsx": 2,
@@ -3360,7 +3358,7 @@
     "clients/mobile/src/player/engine/engine.fixture.ts": 2,
     "clients/mobile/src/player/engine/lifecycle.test.ts": 1,
     "clients/mobile/src/player/playback-failure.test.ts": 1,
-    "clients/mobile/src/player/player-body.component.tsx": 3,
+    "clients/mobile/src/player/player-body.component.tsx": 1,
     "clients/mobile/src/player/track-options.test.ts": 10,
     "clients/mobile/src/player/track-sheet.component.tsx": 1,
     "clients/mobile/src/player/use-phone-stats.test.ts": 2,

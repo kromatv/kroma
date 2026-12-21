@@ -65,7 +65,7 @@ export type Room = z.infer<typeof Room>;
 export const RoomChange = z.object({
   by: Watcher,
   kind: z
-    .enum(['play', 'pause', 'seek', 'join', 'leave', 'stall', 'catchUp', 'other'])
+    .enum(['play', 'pause', 'seek', 'watch', 'join', 'leave', 'stall', 'catchUp', 'other'])
     .catch('other'),
 });
 export type RoomChange = z.infer<typeof RoomChange>;
@@ -89,6 +89,13 @@ export const RoomCommand = z.discriminatedUnion('type', [
   z.object({ type: z.literal('seek'), seq: Seq, positionMs: Position }),
 ]);
 export type RoomCommand = z.infer<typeof RoomCommand>;
+
+/** `POST /api/together/rooms/{roomId}/watch`: everyone moves on to `itemId`,
+ * from its start. Like a command, a watch based on an older `seq` than the
+ * room's last play, pause, seek or watch changes nothing. Whoever may not see
+ * `itemId` leaves the room in the same change. */
+export const RoomWatch = z.object({ itemId: ItemId, seq: Seq });
+export type RoomWatch = z.infer<typeof RoomWatch>;
 
 /** A member's beat, sent whenever its player's state changes and every 15
  * seconds; a member silent for two minutes leaves the room. `seq` is the room's

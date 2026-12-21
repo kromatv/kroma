@@ -1,4 +1,5 @@
 import { useLiveSession, useRoomSession } from '@kromatv/app';
+import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -34,18 +35,18 @@ function useOutsideToggles({
   }, [session, player, away]);
 }
 
-/** Runs the session of `room` over the phone's engine for as long as the
- *  caller is mounted, as `useRoomSession` does over any player: the room hears
- *  this person is away while the app is in the background or covered, by a
- *  phone call for one, with the picture on no other screen, and a play or
- *  pause they make outside the player's controls while in sight is asked of
- *  the room. */
-export function useRoomPlayer(room: Room): PlayerRoom {
+/** Runs the session of `room` for `viewer` over the phone's engine for as
+ *  long as the caller is mounted, as `useRoomSession` does over any player:
+ *  the room hears this person is away while the app is in the background or
+ *  covered, by a phone call for one, with the picture on no other screen, and
+ *  a play or pause they make outside the player's controls while in sight is
+ *  asked of the room. */
+export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const [player] = useState(() => new EngineRoomPlayer());
   const [elsewhere, setElsewhere] = useState(false);
   const readiness = useSyncExternalStore(player.subscribe, player.readiness);
   const away = useSyncExternalStore(heedApp, outOfSight) && !elsewhere;
-  const session = useRoomSession({ room, player, readiness, away });
+  const session = useRoomSession({ room, viewer, player, readiness, away });
   useOutsideToggles({ session: useLiveSession(session), player, away });
   return useMemo(() => ({ player, session, see: setElsewhere }), [player, session]);
 }

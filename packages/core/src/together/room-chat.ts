@@ -6,7 +6,10 @@ export const ROOM_CHAT_KEPT = 200;
 
 /** What someone does to a room that its history keeps: the room's own waits
  * for a stalled player only hold it a moment, and are left out. */
-export type RoomMove = Extract<RoomChange['kind'], 'play' | 'pause' | 'seek' | 'join' | 'leave'>;
+export type RoomMove = Extract<
+  RoomChange['kind'],
+  'play' | 'pause' | 'seek' | 'watch' | 'join' | 'leave'
+>;
 
 interface RoomEntryBase {
   id: number;
@@ -56,7 +59,14 @@ export type RoomSaid = Exclude<TogetherEvent, { type: 'together.room' }>;
 
 const QUIET: RoomChatState = { entries: [], unread: 0 };
 
-const MOVES: ReadonlySet<RoomChange['kind']> = new Set(['play', 'pause', 'seek', 'join', 'leave']);
+const MOVES: ReadonlySet<RoomChange['kind']> = new Set([
+  'play',
+  'pause',
+  'seek',
+  'watch',
+  'join',
+  'leave',
+]);
 
 const isMove = (kind: RoomChange['kind']): kind is RoomMove => MOVES.has(kind);
 
@@ -101,6 +111,13 @@ export class RoomChat implements RoomChatFeed {
     const { positionMs } = room.anchor;
     const { by, kind } = change;
     this.add((id) => ({ kind: 'change', id, by, move: kind, positionMs, atMs: Date.now() }));
+  }
+
+  /** Holds what `from` held, in place of what it held itself. */
+  takeOver(from: RoomChat): void {
+    this.kept = from.kept;
+    this.movedAt = from.movedAt;
+    this.change(from.state);
   }
 
   clear(): void {

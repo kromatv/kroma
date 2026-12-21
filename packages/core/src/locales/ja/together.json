@@ -1,10 +1,12 @@
 {
   "together.away": "離席中",
+  "together.cannotWatchNext": "{name}さんが視聴できない作品を再生したため、同時視聴から退出しました。",
   "together.didJoin": "{name}さんが参加しました",
   "together.didLeave": "{name}さんが退出しました",
   "together.didPause": "{name}さんが一時停止しました",
   "together.didPlay": "{name}さんが再生しました",
   "together.didSeek": "{name}さんが{time}に移動しました",
+  "together.didWatch": "{name}さんが次の作品を再生しました",
   "together.full": "定員に達しました。",
   "together.invite": "招待",
   "together.inviteFailed": "招待を送信できませんでした。もう一度お試しください。",

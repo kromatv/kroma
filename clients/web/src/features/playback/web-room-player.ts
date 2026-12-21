@@ -9,7 +9,7 @@ const SETTLING = ['loadeddata', 'canplay', 'seeked', 'playing'] as const;
  * controls use, and the element it is playing on right now. */
 export interface RoomTransport extends Pick<
   VideoPlayback,
-  'getPosition' | 'play' | 'pause' | 'seekTo'
+  'getPosition' | 'play' | 'pause' | 'seekTo' | 'dur'
 > {
   video: () => HTMLVideoElement | null;
 }
@@ -51,6 +51,7 @@ export type RoomToggle = 'play' | 'pause';
 const IDLE: RoomTransport = {
   video: () => null,
   getPosition: () => 0,
+  dur: 0,
   play: () => undefined,
   pause: () => undefined,
   seekTo: () => 'none',
@@ -118,5 +119,10 @@ export class WebRoomPlayer implements TogetherPlayer {
 
   canChangeRate(): boolean {
     return true;
+  }
+
+  endMs(): number | null {
+    const { dur } = this.transport;
+    return dur > 0 ? dur * 1000 : null;
   }
 }

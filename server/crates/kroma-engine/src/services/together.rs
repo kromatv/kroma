@@ -1,7 +1,8 @@
 //! Watching together (PLAY-87 to PLAY-141): rooms where people watch one title
 //! at the same moment, each on their own device. The API checks who may see a
 //! title before it asks anything here, so a room trusts the people it is sent
-//! and checks only who is in it or invited to it.
+//! and checks only who is in it or invited to it. A room moving on to another
+//! title keeps only the members who may see that one.
 
 mod invitation;
 mod people;
@@ -10,11 +11,11 @@ mod tell;
 
 use crate::db;
 use crate::domain::together::{
-    KeptRoom, MemberReport, Opening, Reaction, Refused, Room, RoomCommand, RoomId, Told, Turn,
-    Watcher,
+    KeptRoom, MemberReport, NextTitle, Opening, Reaction, Refused, Room, RoomCommand, RoomId,
+    RoomWatch, Told, Turn, Watcher,
 };
 use crate::infra::events::ServerEvent;
-use crate::state::AppState;
+use crate::state::SharedState;
 use kroma_primitives::{now_ms, random_bytes};
 
 pub use people::{invitable, watcher, who_may_watch};
@@ -29,11 +30,11 @@ pub type Answer<T> = anyhow::Result<Result<T, Refused>>;
 /// The rooms of this server, each taken in one write. Every call blocks on
 /// the database, and tells the members of whatever it changed.
 pub struct Together<'a> {
-    state: &'a AppState,
+    state: &'a SharedState,
 }
 
 impl<'a> Together<'a> {
-    pub fn of(state: &'a AppState) -> Self {
+    pub fn of(state: &'a SharedState) -> Self {
         Self { state }
     }
 
@@ -89,6 +90,23 @@ impl<'a> Together<'a> {
     pub fn command(&self, room: &RoomId, user_id: &str, command: &RoomCommand) -> Answer<Room> {
         self.in_room(room, |turn| {
             turn.command(user_id, command)?;
+            turn.shown_to(user_id)
+        })
+    }
+
+    /// The room after `user_id` moved it on to the next title, which is the
+    /// room unchanged when the watch was based on an older `seq`. Each member
+    /// who may not see that title, by their own access, leaves in the same
+    /// change.
+    pub fn watch(&self, room: &RoomId, user_id: &str, watch: &RoomWatch) -> Answer<Room> {
+        let staying = people::who_may_see(self.state, &watch.item_id)?;
+        let next = NextTitle {
+            item_id: &watch.item_id,
+            seq: watch.seq,
+            staying: &staying,
+        };
+        self.in_room(room, |turn| {
+            turn.watch(user_id, &next)?;
             turn.shown_to(user_id)
         })
     }

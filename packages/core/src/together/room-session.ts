@@ -1,4 +1,6 @@
-import { type KromaClient, KromaApiError } from '@kromatv/client';
+import { KromaApiError } from '@kromatv/client';
+import type { UserId } from '@kromatv/client/accounts';
+import type { ItemId } from '@kromatv/client/media';
 import {
   type MemberReport,
   MessageText,
@@ -13,62 +15,46 @@ import { Listeners } from '../cast/google-cast/listeners';
 import { PlaybackCoordinator } from './playback-coordinator';
 import { RoomChat, type RoomChatFeed } from './room-chat';
 import { RoomClock } from './room-clock';
-import { monotonicNow, type Schedule, scheduleTimeout } from './timing';
-import type { TogetherPlayer } from './together-player';
+import type { RoomSessionClient, RoomSessionOptions } from './room-session-options';
+import { monotonicNow, scheduleTimeout } from './timing';
 
 const GONE = 404;
 
 const roomIdOf = (event: TogetherEvent) =>
   event.type === 'together.room' ? event.room.id : event.roomId;
 
-/** What hears the event socket for a {@link RoomSession}: `onOpen` on every
- * connect and reconnect, `onEvent` with every frame as it came. */
-export interface RoomFrameListener {
-  onOpen: () => void;
-  onEvent: (frame: unknown) => void;
-}
+const isWatching = (room: Room, viewer: UserId) =>
+  room.members.some(({ userId }) => userId === viewer);
 
-/** The calls a {@link RoomSession} makes. */
-export interface RoomSessionClient {
-  together: Pick<
-    KromaClient['together'],
-    'room' | 'command' | 'report' | 'leave' | 'react' | 'message'
-  >;
-  server: Pick<KromaClient['server'], 'time'>;
-}
+/** Why a room went on without this person: `nextTitle` once it moved on to a
+ * title they may not watch. */
+export type RoomLeftOut = 'nextTitle';
 
 /** The room as the session last heard it, and the change its frame came with:
  * null when it came from a fetch or from this person's own command. `room`
- * reads `ended` once the server no longer knows it, and once this person left. */
+ * reads `ended` once the server no longer knows it, once this person left, and
+ * once the room went on without them, which `leftOut` says why. */
 export interface RoomSessionState {
   room: Room;
   change: RoomChange | null;
-}
-
-/** `room` is the room as joined or started. `listen` hears the event socket
- * until the function it returns is called. `now` is a local monotonic clock in
- * ms, by default `performance.now()`. */
-export interface RoomSessionOptions {
-  client: RoomSessionClient;
-  room: Room;
-  player: TogetherPlayer;
-  listen: (listener: RoomFrameListener) => () => void;
-  now?: () => number;
-  schedule?: Schedule;
+  leftOut: RoomLeftOut | null;
 }
 
 /** One person watching in one room, on any screen: one {@link RoomClock} and one
  * {@link PlaybackCoordinator} fed with every frame for this room, the room
  * fetched again on every open of the socket, and the person's commands and
  * reports sent for it. It stops when the room ends, which halts the player, and
- * when the server answers that the room is gone or the person leaves, which
- * leaves the player playing on its own. `subscribe` and `snapshot` are the shape
- * `useSyncExternalStore` takes. `chat` holds what is said in the room while it
- * runs, the person's own messages and changes among them, and forgets it once
- * it stops. */
+ * when the server answers that the room is gone, the person leaves, or the room
+ * moves on to a title they may not watch, which leaves the player playing on its
+ * own. A room that moves on to another title with them is one this player no
+ * longer follows: the player of that title takes over. `subscribe` and
+ * `snapshot` are the shape `useSyncExternalStore` takes. `chat` holds what is
+ * said in the room while it runs, the person's own messages and changes among
+ * them, and forgets it once the room is over for the person. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
   private readonly listen: RoomSessionOptions['listen'];
+  private readonly viewer: UserId | null;
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;
   private readonly watchers = new Listeners();
@@ -82,7 +68,8 @@ export class RoomSession {
     const { client, room, player, now = monotonicNow, schedule = scheduleTimeout } = options;
     this.client = client;
     this.listen = options.listen;
-    this.state = { room, change: null };
+    this.viewer = options.viewer;
+    this.state = { room, change: null, leftOut: null };
     this.clock = new RoomClock({
       readServerMs: () => client.server.time().then(({ nowMs }) => nowMs),
       now,
@@ -149,6 +136,28 @@ export class RoomSession {
     this.coordinator.foreground();
   }
 
+  /** Moves everyone on to `itemId`, from its start, based on the room as the
+   * session holds it: someone else's play, pause, seek or move heard first
+   * makes it change nothing. */
+  watch(itemId: ItemId): void {
+    if (this.running) {
+      const { id, seq } = this.state.room;
+      this.take(this.client.together.watch(id, { itemId, seq }));
+    }
+  }
+
+  /** Takes on what `previous`, the session of a player that opened in the same
+   * room before this one, heard: what was said there, and the move of the room
+   * on to this session's title, which brought this player. */
+  carryOn(previous: RoomSession): void {
+    this.talk.takeOver(previous.talk);
+    const { room, change } = previous.state;
+    if (change?.kind === 'watch' && room.itemId === this.state.room.itemId) {
+      this.state = { ...this.state, change };
+      this.tell();
+    }
+  }
+
   async leave(): Promise<void> {
     this.end();
     await this.client.together.leave(this.state.room.id).catch(() => undefined);
@@ -160,7 +169,6 @@ export class RoomSession {
     this.unlisten = null;
     this.clock.stop();
     this.coordinator.stop();
-    this.talk.clear();
   }
 
   react(reaction: Reaction): Promise<void> {
@@ -185,11 +193,11 @@ export class RoomSession {
   private heard(frame: unknown): void {
     const event = TogetherEvent.safeParse(frame).data;
     if (event && roomIdOf(event) === this.state.room.id) {
-      this.take(event);
+      this.hear(event);
     }
   }
 
-  private take(event: TogetherEvent): void {
+  private hear(event: TogetherEvent): void {
     if (event.type === 'together.room') {
       const { room, change = null } = event;
       this.follow(room, change);
@@ -200,11 +208,15 @@ export class RoomSession {
 
   private fetch(): void {
     if (this.running) {
-      void this.client.together.room(this.state.room.id).then(
-        (room) => this.follow(room, null),
-        (error: unknown) => this.failed(error),
-      );
+      this.take(this.client.together.room(this.state.room.id));
     }
+  }
+
+  private take(answer: Promise<Room>): void {
+    void answer.then(
+      (room) => this.follow(room, null),
+      (error: unknown) => this.failed(error),
+    );
   }
 
   private command(command: RoomCommand): Promise<Room> {
@@ -223,8 +235,17 @@ export class RoomSession {
   }
 
   private follow(room: Room, change: RoomChange | null): void {
+    if (this.leavesOut(room, change)) {
+      this.end({ room, change, leftOut: 'nextTitle' });
+      return;
+    }
     this.coordinator.update(room);
     this.hold(room, change);
+  }
+
+  private leavesOut(room: Room, change: RoomChange | null): boolean {
+    const moved = change?.kind === 'watch' && room.seq >= this.state.room.seq;
+    return moved && this.viewer !== null && !isWatching(room, this.viewer);
   }
 
   private hold(room: Room, change: RoomChange | null): void {
@@ -232,11 +253,12 @@ export class RoomSession {
     if (room.seq < held || (room.seq === held && change === null)) {
       return;
     }
-    this.state = { room, change };
-    this.talk.moved(room, change);
     if (room.phase === 'ended') {
-      this.stop();
+      this.end({ room, change, leftOut: null });
+      return;
     }
+    this.state = { room, change, leftOut: null };
+    this.talk.moved(room, change);
     this.tell();
   }
 
@@ -246,10 +268,15 @@ export class RoomSession {
     }
   }
 
-  private end(): void {
+  private end(last: RoomSessionState = this.unchanged()): void {
     this.stop();
-    this.state = { room: { ...this.state.room, phase: 'ended' }, change: null };
+    this.talk.clear();
+    this.state = { ...last, room: { ...last.room, phase: 'ended' } };
     this.tell();
+  }
+
+  private unchanged(): RoomSessionState {
+    return { room: this.state.room, change: null, leftOut: null };
   }
 
   private tell(): void {

@@ -28,6 +28,8 @@ export function usePlayerEnding(opts: {
   markers?: readonly PlayerMarker[];
   postPlay?: PostPlayItem | null;
   onPlayNext?: () => void;
+  onCancelNext?: () => void;
+  cancelNextOn?: unknown;
   onPlayItem?: (item: UpNextItem) => void;
   onGoHome?: () => void;
   /** Leave the player: the post-play's fallback home, and where an end with
@@ -47,6 +49,8 @@ export function usePlayerEnding(opts: {
     endedNonce: c.endedNonce,
     hasNext,
     onAdvance: () => onPlayNext?.(),
+    onCancel: opts.onCancelNext,
+    cancelOn: opts.cancelNextOn,
   });
 
   const [over, setOver] = useState(false);

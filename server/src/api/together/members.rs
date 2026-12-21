@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use super::caller::{AtRoom, Caller};
 use crate::api::error::json_error;
-use crate::model::together::{self, MemberReport, Reaction, Room, RoomCommand};
+use crate::model::together::{self, MemberReport, Reaction, Room, RoomCommand, RoomWatch};
 use crate::services::together::{Answer, Together};
 
 #[derive(Debug, Deserialize)]
@@ -39,6 +39,22 @@ pub async fn command(
     let user = caller.id();
     let after = caller
         .asked(move |rooms| rooms.command(&room, &user, &command))
+        .await?;
+    caller.shown(after).await.map(Json)
+}
+
+/// `POST /api/together/rooms/:roomId/watch` moves the room on to a title the
+/// caller may see, and answers the room after it. Whoever may not see that
+/// title leaves the room in the same change (PLAY-127).
+pub async fn watch(
+    caller: Caller,
+    AtRoom(room): AtRoom,
+    Json(watch): Json<RoomWatch>,
+) -> Result<Json<Room>, Response> {
+    caller.may_see(&watch.item_id).await?;
+    let user = caller.id();
+    let after = caller
+        .asked(move |rooms| rooms.watch(&room, &user, &watch))
         .await?;
     caller.shown(after).await.map(Json)
 }

@@ -73,6 +73,13 @@ describe('the together endpoints', () => {
       body: { type: 'pause', seq: 4, positionMs: 61_250 },
     },
     {
+      name: 'watch',
+      call: (c) => c.together.watch(room, { itemId: film, seq: 4 }),
+      method: 'POST',
+      path: '/together/rooms/r-1/watch',
+      body: { itemId: 'film-1', seq: 4 },
+    },
+    {
       name: 'report',
       call: (c) => c.together.report(room, { state: 'stalled', seq: 4 }),
       method: 'POST',
@@ -103,5 +110,16 @@ describe('sending a command', () => {
     const after = await client.together.command(room, { type: 'pause', seq: 4, positionMs: 1000 });
 
     expect(after).toMatchObject({ phase: 'paused', seq: 5 });
+  });
+});
+
+describe('moving the room on', () => {
+  it('resolves with the room on the next title', async () => {
+    const answer = { ...ROOM, itemId: 'ep-2', phase: 'starting', seq: 5 };
+    const { client } = recordingClient(() => ({ json: answer }));
+
+    const after = await client.together.watch(room, { itemId: ItemId.parse('ep-2'), seq: 4 });
+
+    expect(after).toMatchObject({ itemId: 'ep-2', phase: 'starting', seq: 5 });
   });
 });

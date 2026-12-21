@@ -1,6 +1,7 @@
 mod members;
 mod people;
 mod rooms;
+mod titles;
 
 use axum::http::StatusCode;
 use kroma_engine::infra::events::Envelope;

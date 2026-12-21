@@ -1,5 +1,5 @@
 import type { RoomChange } from '@kromatv/client/together';
-import type { RoomMove } from '@kromatv/core';
+import type { RoomLeftOut, RoomMove } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 
 /** What a room's history says of each thing someone did to it, `{name}` who
@@ -8,6 +8,7 @@ export const MOVE_SAID: Readonly<Record<RoomMove, MessageKey>> = {
   play: 'together.didPlay',
   pause: 'together.didPause',
   seek: 'together.didSeek',
+  watch: 'together.didWatch',
   join: 'together.didJoin',
   leave: 'together.didLeave',
 };
@@ -18,4 +19,10 @@ export const CHANGE_SAID: Readonly<Record<RoomChange['kind'], MessageKey | null>
   stall: 'together.waitingFor',
   catchUp: 'together.willCatchUp',
   other: null,
+};
+
+/** What a banner says to someone a room went on without, `{name}` who moved
+ *  it on. */
+export const LEFT_OUT_SAID: Readonly<Record<RoomLeftOut, MessageKey>> = {
+  nextTitle: 'together.cannotWatchNext',
 };

@@ -6,7 +6,7 @@ use axum::response::{IntoResponse, Response};
 use crate::api::error::json_error;
 use crate::api::extract::profile_of;
 use crate::api::util::blocking;
-use crate::api::visibility::{self, AuthViewer, Viewer};
+use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::model::together::{Refused, Room, RoomId, Watcher};
 use crate::services::together::{self, Answer, Together};
 use crate::state::SharedState;
@@ -103,6 +103,17 @@ impl Caller {
             .into_iter()
             .filter(|room| seen.contains(&room.item_id))
             .collect())
+    }
+
+    /// Refused as a room that does not exist unless the caller may see
+    /// `item_id`.
+    pub(super) async fn may_see(&self, item_id: &str) -> Result<(), Response> {
+        visibility::gate(&self.state, &self.viewer, Title::Item(item_id))
+            .await
+            .map_err(|refusal| match refusal.status() {
+                StatusCode::NOT_FOUND => room_not_found(),
+                _ => refusal,
+            })
     }
 
     /// Those of `user_ids` the caller may invite to watch `item_id`.

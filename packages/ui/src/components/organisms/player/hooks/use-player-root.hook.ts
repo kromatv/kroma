@@ -15,6 +15,7 @@ import type { StageFlash } from '../parts/stage-flash';
 import { deriveChrome, hasUpNext, initialSettingsView } from '../player-chrome-state';
 import { playerInputHandlers } from '../player-input';
 import { sortSlots } from '../player-parts';
+import type { PlayerCreditsProps } from '../player-settings.component';
 import type {
   PlayerCloseReason,
   PlayerController,
@@ -39,6 +40,7 @@ interface UsePlayerRootArgs {
 }
 
 const NO_UP_NEXT: UpNextData = { nextEpisodes: [], recommendations: [] };
+const NO_CREDITS: PlayerCreditsProps = {};
 const NO_TILE = () => null;
 const NO_APPEARANCE_CHANGE = () => undefined;
 const NO_SUBTITLE_GEN: SubtitleGenBundle = {
@@ -66,9 +68,9 @@ function usePlayerRoot({
   const slots = useMemo(() => sortSlots(children), [children]);
   const upNext = slots.upNext?.data ?? NO_UP_NEXT;
   const onPlayItem = slots.upNext?.onPlay;
-  const markers = slots.credits?.markers;
-  const nextTitle = slots.credits?.next ?? null;
-  const onPlayNext = slots.credits?.onPlay;
+  const creditsPart = slots.credits ?? NO_CREDITS;
+  const { markers, onPlay: onPlayNext } = creditsPart;
+  const nextTitle = creditsPart.next ?? null;
   const postPlay = slots.postPlay?.item ?? null;
   const onGoHome = slots.postPlay?.onHome;
   const introActive = slots.skipIntro?.active;
@@ -154,6 +156,8 @@ function usePlayerRoot({
     markers,
     postPlay,
     onPlayNext,
+    onCancelNext: creditsPart.onCancel,
+    cancelNextOn: creditsPart.cancelOn,
     onPlayItem,
     onGoHome,
     onLeave: () => close('ended'),

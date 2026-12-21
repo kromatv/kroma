@@ -38,7 +38,15 @@ const { heldStartIn, useWebRoomSession } =
 
 type Engine = Pick<
   VideoPlayback,
-  'videoRef' | 'getPosition' | 'play' | 'pause' | 'seekTo' | 'ready' | 'waiting' | 'waitReason'
+  | 'videoRef'
+  | 'getPosition'
+  | 'dur'
+  | 'play'
+  | 'pause'
+  | 'seekTo'
+  | 'ready'
+  | 'waiting'
+  | 'waitReason'
 >;
 
 interface Opening {
@@ -50,6 +58,7 @@ function engine(over: Partial<Engine> = {}): Engine {
   return {
     videoRef: { current: null },
     getPosition: () => 30,
+    dur: 120,
     play: vi.fn(),
     pause: vi.fn(),
     seekTo: vi.fn((): SeekRoute => 'none'),
@@ -74,10 +83,13 @@ function open(room: Room | null = heldRoom(), first: Opening = { pb: engine(), p
   const wrapper = ({ children }: { children?: ReactNode }) => (
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
-  const hook = renderHook(({ pb, pip }: Opening) => useWebRoomSession({ room, pb, pip }), {
-    wrapper,
-    initialProps: first,
-  });
+  const hook = renderHook(
+    ({ pb, pip }: Opening) => useWebRoomSession({ room, viewer: null, pb, pip }),
+    {
+      wrapper,
+      initialProps: first,
+    },
+  );
   const states = () => api.reports.map(({ state }) => state);
   return { hook, socket, states, ...api };
 }

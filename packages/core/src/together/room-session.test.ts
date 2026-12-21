@@ -1,22 +1,12 @@
 import { KromaApiError } from '@kromatv/client';
-import { type MemberReport, type Room, type RoomCommand, Watcher } from '@kromatv/client/together';
+import { Watcher } from '@kromatv/client/together';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type RoomFrameListener, RoomSession } from './room-session';
-import { FakePlayer, playingFromZero, room, serverNow, settle } from './together.fixture';
+import type { RoomSession } from './room-session';
+import { joined, pausedAt, playingAt, roomFrame, socket } from './room-session.fixture';
+import { room, settle } from './together.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const BEN = Watcher.parse({ userId: 'u-ben', name: 'Ben' });
-
-const pausedAt = (seq: number) =>
-  room({ phase: 'paused', anchor: { positionMs: 0, atServerMs: 0 }, seq });
-
-const playingAt = (seq: number) => ({ ...playingFromZero(), seq });
-
-const roomFrame = (held: object, change?: object) => ({
-  type: 'together.room',
-  room: held,
-  change,
-});
 
 const reactionFrame = (roomId = 'room-1') => ({
   type: 'together.reaction',
@@ -34,64 +24,6 @@ const messageFrame = (roomId = 'room-1', text = 'Popcorn?') => ({
 });
 
 const gone = () => new KromaApiError(404, 'room not found');
-
-function socket({ openAtOnce = false } = {}) {
-  const feed: { listening: number; closes: number; last: RoomFrameListener | null } = {
-    listening: 0,
-    closes: 0,
-    last: null,
-  };
-  const listen = (listener: RoomFrameListener) => {
-    feed.listening += 1;
-    feed.last = listener;
-    if (openAtOnce) {
-      listener.onOpen();
-    }
-    return () => {
-      feed.listening -= 1;
-      feed.closes += 1;
-    };
-  };
-  const open = () => feed.last?.onOpen();
-  const send = (frame: unknown) => feed.last?.onEvent(frame);
-  return { feed, listen, open, send };
-}
-
-function server(held: Room) {
-  const commands: RoomCommand[] = [];
-  const reports: MemberReport[] = [];
-  const together = {
-    room: vi.fn(async () => held),
-    command: vi.fn(async (_roomId: string, command: RoomCommand) => {
-      commands.push(command);
-      return held;
-    }),
-    report: vi.fn(async (_roomId: string, report: MemberReport) => {
-      reports.push(report);
-    }),
-    leave: vi.fn(async () => undefined),
-    react: vi.fn(async () => undefined),
-    message: vi.fn(async () => undefined),
-  };
-  const time = vi.fn(async () => ({ nowMs: serverNow() }));
-  return { client: { together, server: { time } }, together, time, commands, reports };
-}
-
-function joined(held: Room = pausedAt(3), wire = socket()) {
-  const player = new FakePlayer();
-  const api = server(held);
-  const session = new RoomSession({
-    client: api.client,
-    room: held,
-    player,
-    listen: wire.listen,
-    now: () => Date.now(),
-  });
-  session.start();
-  const told = vi.fn();
-  session.subscribe(told);
-  return { session, player, told, ...wire, ...api };
-}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -132,7 +64,11 @@ describe('RoomSession hearing the room', () => {
 
     send(roomFrame(next, { by: ANA, kind: 'play' }));
 
-    expect(session.snapshot()).toEqual({ room: next, change: { by: ANA, kind: 'play' } });
+    expect(session.snapshot()).toEqual({
+      room: next,
+      change: { by: ANA, kind: 'play' },
+      leftOut: null,
+    });
   });
 
   it('holds no change for a frame that came without one', () => {
@@ -215,7 +151,10 @@ describe('RoomSession and the server', () => {
     open();
     await settle();
 
-    expect([player.playing, session.snapshot()]).toEqual([true, { room: next, change: null }]);
+    expect([player.playing, session.snapshot()]).toEqual([
+      true,
+      { room: next, change: null, leftOut: null },
+    ]);
   });
 
   it.each([
@@ -242,7 +181,10 @@ describe('RoomSession and the server', () => {
     session.play();
     await settle();
 
-    expect([player.playing, session.snapshot()]).toEqual([true, { room: next, change: null }]);
+    expect([player.playing, session.snapshot()]).toEqual([
+      true,
+      { room: next, change: null, leftOut: null },
+    ]);
   });
 
   it('reports for its room', () => {
@@ -384,12 +326,21 @@ describe('RoomSession and what is said in the room', () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets what was said once stopped', () => {
+  it('keeps what was said once stopped, for a player opening next in its room', () => {
+    const { session, send } = joined();
+    send(messageFrame());
+
+    session.stop();
+
+    expect(session.chat.snapshot().entries).toHaveLength(1);
+  });
+
+  it('forgets what was said once left', async () => {
     const { session, send } = joined();
     send(messageFrame());
     send(reactionFrame());
 
-    session.stop();
+    await session.leave();
 
     expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
@@ -527,7 +478,12 @@ describe('RoomSession stopping', () => {
       running.player.playing,
       running.feed.listening,
       running.told.mock.calls.length,
-    ]).toEqual([{ room: { ...playingAt(1), phase: 'ended' }, change: null }, true, 0, 1]);
+    ]).toEqual([
+      { room: { ...playingAt(1), phase: 'ended' }, change: null, leftOut: null },
+      true,
+      0,
+      1,
+    ]);
   });
 
   it.each([
@@ -611,7 +567,7 @@ describe('RoomSession stopping', () => {
     await session.leave();
 
     expect([session.snapshot(), player.playing, told.mock.calls.length]).toEqual([
-      { room: { ...playingAt(1), phase: 'ended' }, change: null },
+      { room: { ...playingAt(1), phase: 'ended' }, change: null, leftOut: null },
       true,
       1,
     ]);

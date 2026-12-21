@@ -1,10 +1,12 @@
 {
   "together.away": "Đang vắng mặt",
+  "together.cannotWatchNext": "{name} đã phát phim bạn không được xem. Bạn đã rời phiên xem chung.",
   "together.didJoin": "{name} đã tham gia",
   "together.didLeave": "{name} đã rời đi",
   "together.didPause": "{name} đã tạm dừng",
   "together.didPlay": "{name} đã phát tiếp",
   "together.didSeek": "{name} đã chuyển đến {time}",
+  "together.didWatch": "{name} đã phát phim tiếp theo",
   "together.full": "Phiên xem chung đã đủ người.",
   "together.invite": "Mời",
   "together.inviteFailed": "Không thể gửi lời mời. Hãy thử lại.",

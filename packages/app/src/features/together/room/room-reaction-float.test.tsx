@@ -6,7 +6,7 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawn } from '#app/features/together/room/room-chrome.fixture';
 import { RoomReactionFloat } from '#app/features/together/room/room-reaction-float.component';
-import { startedSession } from '#app/features/together/room/room.fixture';
+import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const MAX = { userId: 'u-max', name: 'Max' };
@@ -102,11 +102,11 @@ describe('a reaction floating over the picture of a room', () => {
   });
 
   it('is gone once the room is over', () => {
-    const { reacted, session } = watching();
+    const { reacted, send } = watching();
     reacted(ANA);
 
     act(() => {
-      session.stop();
+      send({ type: 'together.room', room: heldRoom({ phase: 'ended', seq: 5 }) });
     });
 
     expect(screen.queryByText('Ana')).toBeNull();

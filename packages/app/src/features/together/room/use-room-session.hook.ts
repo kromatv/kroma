@@ -1,3 +1,4 @@
+import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import { RoomSession, type TogetherPlayer } from '@kromatv/core';
 import { useEffect, useRef, useState } from 'react';
@@ -12,11 +13,12 @@ export interface RoomReadiness {
   stalled: boolean;
 }
 
-/** A player opening in `room`, through `player`: how ready it is, and `away`
- *  while nobody can see it play. `player` stays the same for as long as the
- *  player is mounted. */
+/** A player opening in `room` for `viewer`, through `player`: how ready it is,
+ *  and `away` while nobody can see it play. `player` stays the same for as long
+ *  as the player is mounted. */
 export interface RoomOpening {
   room: Room | null;
+  viewer: UserId | null;
   player: TogetherPlayer;
   readiness: RoomReadiness;
   away: boolean;
@@ -69,10 +71,11 @@ export function useLiveSession(session: RoomSession | null): RoomSession | null 
  * player opens in that room again. It tells the room when the player can play,
  * when it stalls, and when it goes away and comes back, until the room is over
  * or the person left it. Null without a room. */
-export function useRoomSession({ room, player, readiness, away }: RoomOpening): RoomSession | null {
+export function useRoomSession(opening: RoomOpening): RoomSession | null {
+  const { room, viewer, player, readiness, away } = opening;
   const client = useSignedInClient();
   const [session] = useState(
-    () => room && new RoomSession({ client, room, player, listen: roomEvents(client) }),
+    () => room && new RoomSession({ client, room, viewer, player, listen: roomEvents(client) }),
   );
   useRunning(session);
   const live = useLiveSession(session);

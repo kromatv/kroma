@@ -1,10 +1,12 @@
 {
   "together.away": "Pas devant l'écran",
+  "together.cannotWatchNext": "{name} a lancé un titre que vous ne pouvez pas regarder : vous avez quitté la séance.",
   "together.didJoin": "{name} a rejoint la séance",
   "together.didLeave": "{name} a quitté la séance",
   "together.didPause": "{name} a mis en pause",
   "together.didPlay": "{name} a repris la lecture",
   "together.didSeek": "{name} a déplacé la lecture à {time}",
+  "together.didWatch": "{name} a lancé le titre suivant",
   "together.full": "La séance est complète.",
   "together.invite": "Inviter",
   "together.inviteFailed": "Impossible d'envoyer les invitations. Réessayez.",

@@ -1,5 +1,11 @@
 import type { PlayerController } from '@kromatv/ui';
-import { type MemberReport, Room, type RoomCommand } from '@kromatv/client/together';
+import type { UserId } from '@kromatv/client/accounts';
+import {
+  type MemberReport,
+  Room,
+  type RoomCommand,
+  type RoomWatch,
+} from '@kromatv/client/together';
 import { type RoomFrameListener, RoomSession, type TogetherPlayer } from '@kromatv/core';
 import { vi } from 'vitest';
 
@@ -16,8 +22,9 @@ export function heldRoom(over: Partial<Room> = {}): Room {
   });
 }
 
-/** The room calls of a server that answers every command with `held` and
- * takes every reaction and message, and the commands and reports it was sent. */
+/** The room calls of a server that answers every command and move with `held`
+ * and takes every reaction and message, and the commands and reports it was
+ * sent. */
 export function roomServer(held: Room = heldRoom()) {
   const commands: RoomCommand[] = [];
   const reports: MemberReport[] = [];
@@ -27,6 +34,7 @@ export function roomServer(held: Room = heldRoom()) {
       commands.push(command);
       return Promise.resolve(held);
     }),
+    watch: vi.fn((_roomId: string, _watch: RoomWatch) => Promise.resolve(held)),
     report: vi.fn((_roomId: string, report: MemberReport) => {
       reports.push(report);
       return Promise.resolve();
@@ -65,14 +73,16 @@ function stillPlayer(): TogetherPlayer {
   };
 }
 
-/** A {@link RoomSession} on `held`, started over {@link roomServer} and
- * {@link roomSocket}, and its server and socket. The test stops it. */
-export function startedSession(held: Room = heldRoom()) {
+/** A {@link RoomSession} on `held` for `viewer`, started over
+ * {@link roomServer} and {@link roomSocket}, and its server and socket. The
+ * test stops it. */
+export function startedSession(held: Room = heldRoom(), viewer: UserId | null = null) {
   const api = roomServer(held);
   const wire = roomSocket();
   const session = new RoomSession({
     client: api,
     room: held,
+    viewer,
     player: stillPlayer(),
     listen: wire.listen,
   });

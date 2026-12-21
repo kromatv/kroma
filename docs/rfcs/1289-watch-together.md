@@ -38,6 +38,23 @@ the core* was the fallback kept for that case.
   way to withdraw a released module. Both need a server of 0.1.40 or later, which never calls
   the point, so an installed copy does nothing.
 
+## 2026-12-21: the room moves on to the next title
+
+A room held one title for its whole life, so the next episode took each person out of the
+room. Now the room moves on, and every player follows it.
+
+- `POST /api/together/rooms/{roomId}/watch` with `{ itemId, seq }` changes the room's title.
+  The room starts the new title from 0, as a seek does, and plays once everyone is ready. The
+  change is `watch`, and it is a phase change: a command based on an older `seq` changes
+  nothing, so when every player's countdown ends at once, only the first moves the room.
+- A member who may not see the new title leaves in the same change and still gets its frame,
+  which is how their player says why (PLAY-127).
+- In a room, the player's own up-next countdown plays the next episode for everyone, and
+  *Not now* pauses the room where it is, which calls off everyone's countdown. There is no
+  second, room-only countdown (PLAY-124, PLAY-125).
+- A player at the end of its title no longer follows a room whose clock ran past that end. It
+  used to seek there again on every frame, a few dozen changes a second for every member.
+
 ## Motivation
 
 [Issue #1289](https://github.com/kromatv/kroma/issues/1289) asks for it, and the big services

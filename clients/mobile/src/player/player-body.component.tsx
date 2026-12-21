@@ -1,4 +1,4 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { ItemId, MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, langCode, preferredAudioIndex } from '@kromatv/core';
 import { useHeldSeek } from '@kromatv/core/react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,6 +26,7 @@ import { useSubAppearance } from '#mobile/player/use-sub-appearance.hook';
 import { useSubtitles } from '#mobile/player/use-subtitles.hook';
 import { PortraitHeader } from './portrait-header.component';
 import { RoomActions } from './room/room-chrome.component';
+import { usePlayerNext } from './room/use-player-next.hook';
 import { useResumedAt, useRoomEngine } from './room/use-room-engine.hook';
 import { useExternalPlayback } from './use-external-playback.hook';
 import { PortraitPlaybackStrip } from './portrait-playback-strip.component';
@@ -105,6 +106,20 @@ export function PlayerBody({
     staleTime: 10 * 60_000,
   });
 
+  const playAlone = (itemId: ItemId) => {
+    navigatedRef.current = true;
+    engine.shutdown();
+    router.replace(`/player/${itemId}` as never);
+  };
+  const goOn = usePlayerNext({ item, next: next.data, alone: playAlone });
+  const playFollowing = useEffectEvent((following: MediaItem | null) => {
+    if (following) {
+      goOn.playItem(following.id);
+    } else {
+      goBack(router);
+    }
+  });
+
   const airPlay = useExternalPlayback(engine.player);
   // Not the app's bottom sheet: this screen is a native fullScreenModal, which
   // @gorhom's host sits behind. <CastPanel> is the player's own shell.
@@ -149,16 +164,9 @@ export function PlayerBody({
       return;
     }
     navigatedRef.current = true;
-    engine.shutdown();
     void client.playback
       .nextEpisode(item.id)
-      .then((following) => {
-        if (following) {
-          router.replace(`/player/${following.id}` as never);
-        } else {
-          goBack(router);
-        }
-      })
+      .then((following) => playFollowing(following))
       .catch(() => goBack(router));
   }, [engine.endedNonce, engine, client, item.id, router]);
 
@@ -170,11 +178,6 @@ export function PlayerBody({
     navigatedRef.current = true;
     engine.shutdown();
     router.dismissTo(href);
-  };
-  const playRelated = (related: MediaItem) => {
-    navigatedRef.current = true;
-    engine.shutdown();
-    router.replace(`/player/${related.id}` as never);
   };
 
   if (terminated != null) {
@@ -228,7 +231,7 @@ export function PlayerBody({
           similar={similar.data ?? []}
           onOpenSheet={setSheet}
           onPip={() => video.current?.startPip()}
-          onPlay={playRelated}
+          onPlay={(related) => goOn.playItem(related.id)}
           online={!localUri}
           onLeave={leaveFor}
         />
@@ -259,13 +262,7 @@ export function PlayerBody({
           onFullscreen={presentation.toggle}
           tileFor={tileFor}
           next={next.data ?? null}
-          onPlayNext={() => {
-            navigatedRef.current = true;
-            engine.shutdown();
-            if (next.data) {
-              router.replace(`/player/${next.data.id}` as never);
-            }
-          }}
+          onPlayNext={goOn.playNext}
         />
       }
     >

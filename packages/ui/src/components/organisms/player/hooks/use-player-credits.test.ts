@@ -163,4 +163,48 @@ describe('usePlayerCredits', () => {
     renderHook(() => usePlayerCredits(base({ cur: 10, endedNonce: 1, hasNext: false, onAdvance })));
     expect(onAdvance).not.toHaveBeenCalled();
   });
+
+  it('tells who turned the countdown down', () => {
+    const onCancel = vi.fn();
+    const { result } = renderHook(() =>
+      usePlayerCredits(base({ markers: creditsAt(500_000), cur: 540, onCancel })),
+    );
+
+    act(() => {
+      result.current.cancel();
+    });
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls the countdown off when what it is cancelled on changes while it runs', () => {
+    const onAdvance = vi.fn();
+    const onCancel = vi.fn();
+    const running = { markers: creditsAt(500_000), cur: 540, onAdvance, onCancel };
+    const { result, rerender } = renderHook((opts: Opts) => usePlayerCredits(opts), {
+      initialProps: base({ ...running, cancelOn: 'playing' }),
+    });
+
+    rerender(base({ ...running, cancelOn: 'paused' }));
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    expect([result.current.show, onAdvance.mock.calls, onCancel.mock.calls]).toEqual([
+      false,
+      [],
+      [],
+    ]);
+  });
+
+  it('keeps a countdown that rises after what it is cancelled on changed', () => {
+    const { result, rerender } = renderHook((opts: Opts) => usePlayerCredits(opts), {
+      initialProps: base({ markers: creditsAt(500_000), cur: 400, cancelOn: 'playing' }),
+    });
+
+    rerender(base({ markers: creditsAt(500_000), cur: 400, cancelOn: 'paused' }));
+    rerender(base({ markers: creditsAt(500_000), cur: 540, cancelOn: 'paused' }));
+
+    expect(result.current.show).toBe(true);
+  });
 });

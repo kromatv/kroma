@@ -45,6 +45,11 @@ pub fn invitable(
     })
 }
 
+pub(super) fn who_may_see(state: &SharedState, item_id: &str) -> anyhow::Result<HashSet<String>> {
+    let found = watchers(state, item_id, |_| true)?;
+    Ok(found.into_iter().map(|watcher| watcher.user_id).collect())
+}
+
 fn watchers(
     state: &SharedState,
     item_id: &str,

@@ -1,6 +1,6 @@
 import { Room } from '@kromatv/client/together';
 import { describe, expect, it, vi } from 'vitest';
-import { openRoom, watchInRoom } from './room-navigation';
+import { followRoom, openRoom, watchInRoom } from './room-navigation';
 
 const ROOM = Room.parse({
   id: 'room-1',
@@ -34,6 +34,19 @@ describe('the way to a room', () => {
       to: '/watch/$id',
       params: { id: 'm1' },
       search: { room: 'room-1' },
+    });
+  });
+
+  it('takes the player over to the title the room moved on to, in its place', () => {
+    const router = navigator();
+
+    followRoom(router, ROOM);
+
+    expect(router.navigate).toHaveBeenCalledWith({
+      to: '/watch/$id',
+      params: { id: 'm1' },
+      search: { room: 'room-1' },
+      replace: true,
     });
   });
 });

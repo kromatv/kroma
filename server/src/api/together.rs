@@ -25,6 +25,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/together/rooms/{room_id}/leave", post(members::leave))
         .route("/together/rooms/{room_id}/decline", post(members::decline))
         .route("/together/rooms/{room_id}/commands", post(members::command))
+        .route("/together/rooms/{room_id}/watch", post(members::watch))
         .route("/together/rooms/{room_id}/report", post(members::report))
         .route("/together/rooms/{room_id}/reactions", post(members::react))
         .route("/together/rooms/{room_id}/messages", post(members::message))

@@ -5,8 +5,9 @@ import {
   RoomReactions,
   RoomStage,
   useRoomController,
+  useRoomNext,
 } from '@kromatv/app';
-import type { MediaItem } from '@kromatv/client/media';
+import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
 import { audioSupport, playerSubtitle } from '@kromatv/core';
 import {
@@ -48,8 +49,8 @@ export function Player({
   item,
   next,
   following,
-  onPlayNext,
   onPlayItem,
+  onFollowRoom,
   onGoHome,
   onClose,
   room,
@@ -57,8 +58,8 @@ export function Player({
   item: MovieView;
   next?: MediaItem | null;
   following?: MediaItem[];
-  onPlayNext?: () => void;
-  onPlayItem?: (id: string) => void;
+  onPlayItem: (id: ItemId) => void;
+  onFollowRoom: (room: Room) => void;
   onGoHome?: () => void;
   onClose: () => void;
   room: Room | null;
@@ -72,8 +73,14 @@ export function Player({
   const [held] = useState(() => heldStartIn(room));
   const wc = useWebController(item, held);
   const { videoRef, pb, subtitleGen } = wc;
-  const session = useWebRoomSession({ room, pb, pip: wc.controller.pipActive });
   const viewer = useViewerId();
+  const session = useWebRoomSession({ room, viewer, pb, pip: wc.controller.pipActive });
+  const goOn = useRoomNext(session, {
+    itemId: item.id,
+    next,
+    alone: onPlayItem,
+    follow: onFollowRoom,
+  });
   const kids = useKidsSession();
   const controller = useRoomController(wc.controller, session, pb.getPosition);
   const [appearance, setAppearance] = useSubtitleAppearance();
@@ -175,11 +182,13 @@ export function Player({
         onAppearanceChange={setAppearance}
         gen={subtitleGen}
       />
-      <UnifiedPlayer.UpNext data={upNext.data} onPlay={(i) => onPlayItem?.(i.id)} />
+      <UnifiedPlayer.UpNext data={upNext.data} onPlay={(i) => goOn.playItem(ItemId.parse(i.id))} />
       <UnifiedPlayer.Credits
         markers={item.markers ?? undefined}
         next={nextTitle}
-        onPlay={onPlayNext}
+        onPlay={goOn.playNext}
+        onCancel={goOn.notNow}
+        cancelOn={goOn.calledOff}
       />
       <UnifiedPlayer.PostPlay item={upNext.postPlay} onHome={onGoHome} />
       {intro ? (

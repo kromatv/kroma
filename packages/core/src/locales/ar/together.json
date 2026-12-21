@@ -1,10 +1,12 @@
 {
   "together.away": "غير متواجد",
+  "together.cannotWatchNext": "بدأ {name} عنوانًا لا يمكنك مشاهدته، فغادرت المشاهدة الجماعية.",
   "together.didJoin": "انضم {name}",
   "together.didLeave": "غادر {name}",
   "together.didPause": "أوقف {name} التشغيل مؤقتًا",
   "together.didPlay": "استأنف {name} التشغيل",
   "together.didSeek": "انتقل {name} إلى {time}",
+  "together.didWatch": "بدأ {name} العنوان التالي",
   "together.full": "اكتمل عدد المشاهدين.",
   "together.invite": "دعوة",
   "together.inviteFailed": "تعذّر إرسال الدعوات. أعد المحاولة.",

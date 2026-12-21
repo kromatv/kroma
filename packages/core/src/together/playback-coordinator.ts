@@ -1,9 +1,11 @@
+import type { ItemId } from '@kromatv/client/media';
 import type { MemberReport, Room, RoomCommand } from '@kromatv/client/together';
 import { driftCorrection } from './drift-correction';
 import { MemberReporter } from './member-reporter';
 import { PlayerSeeker } from './player-seeker';
 import type { RoomClock } from './room-clock';
 import { roomPositionMs } from './room-position';
+import { pastTheEnd, withinTitle } from './title-end';
 import { monotonicNow, repeat, type Schedule, scheduleTimeout } from './timing';
 import type { TogetherPlayer } from './together-player';
 
@@ -36,9 +38,12 @@ export interface PlaybackCoordinatorOptions {
  * moves this screen alone while the person drags, until `seek` drops or
  * `cancelPreview` lets go. `ready`, `stalled`, `background` and `foreground`
  * are the player's and the app's events, which it reports; in the background
- * only `foreground` is heard. */
+ * only `foreground` is heard. A room that moved on to another title is one this
+ * player cannot follow: it stops there, the player paused, and reports nothing
+ * more. */
 export class PlaybackCoordinator {
   private room: Room;
+  private readonly itemId: ItemId;
   private readonly clock: Pick<RoomClock, 'serverNow'>;
   private readonly player: TogetherPlayer;
   private readonly sink: RoomSink;
@@ -61,6 +66,7 @@ export class PlaybackCoordinator {
     schedule = scheduleTimeout,
   }: PlaybackCoordinatorOptions) {
     this.room = room;
+    this.itemId = room.itemId;
     this.clock = clock;
     this.player = player;
     this.sink = sink;
@@ -158,13 +164,23 @@ export class PlaybackCoordinator {
   }
 
   private follow(): void {
-    if (!this.following()) {
-      return;
+    if (this.room.itemId !== this.itemId) {
+      this.letGo();
+    } else if (this.following()) {
+      this.place();
+      this.answerStart();
     }
-    this.place();
+  }
+
+  private answerStart(): void {
     if (this.room.phase === 'starting' && this.reporter.state() !== 'loading') {
       this.reporter.answer();
     }
+  }
+
+  private letGo(): void {
+    this.stop();
+    this.halt();
   }
 
   private place(): void {
@@ -195,20 +211,33 @@ export class PlaybackCoordinator {
   }
 
   private correct(): void {
-    const serverMs = this.serverMsOnceStarted();
-    if (serverMs === null || !this.following() || this.seeker.busy()) {
+    const roomMs = this.roomMsToFollow();
+    if (roomMs === null) {
       return;
     }
     const correction = driftCorrection({
-      driftMs: this.player.positionMs() - roomPositionMs(this.room, serverMs),
+      driftMs: this.player.positionMs() - roomMs,
       rate: this.player.canChangeRate() ? this.rate : null,
       sinceSeekMs: this.seeker.sinceLastMs(),
     });
     if (correction.kind === 'rate') {
       this.setRate(correction.rate);
     } else if (correction.kind === 'seek') {
-      this.seekTo(roomPositionMs(this.room, serverMs + this.seeker.aheadMs()));
+      this.seekTo(withinTitle(this.endMs(), roomMs + this.seeker.aheadMs()));
     }
+  }
+
+  private roomMsToFollow(): number | null {
+    const serverMs = this.serverMsOnceStarted();
+    if (serverMs === null || !this.following() || this.seeker.busy()) {
+      return null;
+    }
+    const roomMs = roomPositionMs(this.room, serverMs);
+    return pastTheEnd(this.endMs(), roomMs, this.player.positionMs()) ? null : roomMs;
+  }
+
+  private endMs(): number | null {
+    return this.player.endMs?.() ?? null;
   }
 
   private seekIfOff(positionMs: number): void {

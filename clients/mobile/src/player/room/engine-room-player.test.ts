@@ -146,6 +146,15 @@ describe('a room playing and pausing the phone player', () => {
   it('can change the speed', () => {
     expect(new EngineRoomPlayer().canChangeRate()).toBe(true);
   });
+
+  it('knows where the title ends in milliseconds once the engine does', () => {
+    const { room } = driven();
+    const unknown = new EngineRoomPlayer();
+    const loading = new EngineRoomPlayer();
+    loading.drive(engine({ dur: 0 }));
+
+    expect([unknown.endMs(), loading.endMs(), room.endMs()]).toEqual([null, null, 100_000]);
+  });
 });
 
 describe('a room seeking the phone player', () => {

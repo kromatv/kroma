@@ -44,7 +44,7 @@ function opened(room = heldRoom()) {
   const wrapper = ({ children }: { children?: ReactNode }) => (
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
-  const hook = renderHook(() => useRoomPlayer(room), { wrapper });
+  const hook = renderHook(() => useRoomPlayer(room, null), { wrapper });
   const states = () => api.reports.map(({ state }) => state);
   return { hook, states, ...api };
 }
