@@ -16,7 +16,9 @@ mod test_support;
 mod told;
 mod turn;
 
-pub use call::{Call, Candidate, Peer, PeerId, Signal, SignalSend, Speaking, Text};
+pub use call::{
+    Call, Candidate, IceServer, IceServers, Peer, PeerId, Signal, SignalSend, Speaking, Text,
+};
 pub use kept_room::KeptRoom;
 pub use told::{Change, ChangeKind, Frame, Invitation, Settled, Told};
 pub use turn::{Refused, Turn};

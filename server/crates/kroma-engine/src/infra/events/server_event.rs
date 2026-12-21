@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::{Audience, NamedTitle, TitleKind};
-use crate::domain::together::{Change, Reaction, Room, RoomId, Watcher};
+use crate::domain::together::{Change, Peer, PeerId, Reaction, Room, RoomId, Signal, Watcher};
 
 /// A server-pushed event. Serialized as `{ "type": "...", ...fields }`.
 #[derive(Clone, Debug, Serialize)]
@@ -154,6 +154,22 @@ pub enum ServerEvent {
         text: String,
         #[serde(rename = "atMs")]
         at_ms: i64,
+    },
+    #[serde(rename = "together.signal")]
+    TogetherSignal {
+        #[serde(rename = "roomId")]
+        room_id: RoomId,
+        from: Box<Peer>,
+        to: PeerId,
+        signal: Box<Signal>,
+    },
+    #[serde(rename = "together.speaking")]
+    TogetherSpeaking {
+        #[serde(rename = "roomId")]
+        room_id: RoomId,
+        #[serde(rename = "userId")]
+        user_id: String,
+        speaking: bool,
     },
     // Module events (download.progress, vpn.status, ...) publish generically via
     // `HostCtx::publish(Event)`; the bus fans out the raw JSON, so the core owns

@@ -1,6 +1,7 @@
 import type { RequestContext } from '../../core/client';
 import type { UserId } from '../accounts';
 import type { ItemId } from '../media';
+import { IceServers, type MemberCall, type SignalSend } from './call';
 import type { RoomId } from './ids';
 import {
   type MemberReport,
@@ -61,6 +62,23 @@ export default function togetherApi(ctx: RequestContext) {
 
     message: (roomId: RoomId, text: string) =>
       ctx.post(`${ROOM}/messages`, { ...at(roomId), body: { text } }),
+
+    /** Sets the caller's part in the room's call, and resolves with the room
+     * after it. A part with neither the microphone nor the camera on ends it.
+     * A server older than the call answers 404. */
+    call: (roomId: RoomId, part: MemberCall) =>
+      ctx.put(`${ROOM}/call`, Room, { ...at(roomId), body: part }),
+
+    /** Passes one setup message on to the device it names in the room. */
+    signal: (roomId: RoomId, send: SignalSend) =>
+      ctx.post(`${ROOM}/call/signals`, { ...at(roomId), body: send }),
+
+    /** Where the caller's device finds its own address for the room's call. */
+    iceServers: (roomId: RoomId) => ctx.get(`${ROOM}/call/ice-servers`, IceServers, at(roomId)),
+
+    /** Tells the others in the room whether the caller is heard right now. */
+    speaking: (roomId: RoomId, heard: { speaking: boolean }) =>
+      ctx.post(`${ROOM}/call/speaking`, { ...at(roomId), body: heard }),
   };
 }
 
