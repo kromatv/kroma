@@ -55,6 +55,50 @@ room. Now the room moves on, and every player follows it.
 - A player at the end of its title no longer follows a room whose clock ran past that end. It
   used to seek there again on every frame, a few dozen changes a second for every member.
 
+## 2026-12-21: talking and faces
+
+People in a room can talk while they watch, and later show their faces, as FaceTime does
+beside SharePlay (PLAY-142 to PLAY-161). Voice comes first, on the web and the phone.
+
+- **Device to device.** Sound and pictures go straight from each device to every other one
+  (WebRTC, a mesh). A voice is about 32 kbit/s in Opus, so a full room of 8, the room's
+  ceiling, sends 7 of them: about 0.25 Mbit/s up. The server forwards no media; a forwarding
+  server in the core (an SFU, str0m) is the step after, if rooms grow past 8. A face is small,
+  180p at 15 frames a second, about 0.15 Mbit/s, but it goes to every other device too: one
+  camera in a full room sends about 1 Mbit/s up, and four cameras bring each device about
+  0.6 Mbit/s down. That is why at most four are on (PLAY-150, a draft until a room of eight
+  tries it).
+- **The server passes the setup.** `POST /api/together/rooms/{roomId}/call/signals` with
+  `{ from, to: { userId, peer }, signal }` hands one offer, answer or network path to the
+  account of the device it names, as a `together.signal` frame, only while both accounts are
+  members of the room. It keeps none. A candidate of `null` ends the paths, as a browser's
+  last `icecandidate` does.
+- **A part in the call.** A member who talks or shows their face has `call: { peer, mic,
+  camera }` on the room, set with `PUT /api/together/rooms/{roomId}/call`. `peer` names the
+  device, chosen by the device for the room, so one account on a phone and a television is two
+  devices. A person talks from one device at a time (PLAY-151). A device that only listens
+  has no part: it offers a connection to each device that has one, skipping its own account's
+  (PLAY-152).
+- **Who is heard.** `POST /api/together/rooms/{roomId}/call/speaking` with `{ speaking }`
+  sends `together.speaking` to the room, for the screens that show who talks without playing
+  voices (PLAY-154). A device that plays the voices measures them itself.
+- **Their own frames.** `together.signal` and `together.speaking` are not part of
+  `TogetherEvent`, so a room's session passes over them and the call parses its own
+  (`CallEvent`).
+- **Routes through networks.** Cloudflare's free STUN finds each device's address. When two
+  devices cannot reach each other, a TURN relay forwards the encrypted packets; the relay
+  Worker hands out short-lived TURN credentials, so the key stays out of the server and the
+  apps, as for push.
+- **Echo.** iOS uses voice processing, with advanced ducking from iOS 17 to lower the film
+  only while someone speaks. Android uses call mode, and KROMA lowers the film itself. A
+  browser's echo canceller is not sure to remove the page's own video, so the web lowers the
+  film while a voice is heard and suggests headphones (PLAY-146, PLAY-147).
+- **Steps**, one pull request each: these wire shapes and requirements; the server's routes
+  and TURN credentials; web voice; voices on Apple TV and Android TV; phone voice, with a new
+  app build for react-native-webrtc; faces on the web and the phone; faces on televisions.
+- **Compatibility.** An older client ignores `call` and the two frames. A client facing a
+  server from before calls gets 404 from `PUT .../call` and shows no call buttons for it.
+
 ## Motivation
 
 [Issue #1289](https://github.com/kromatv/kroma/issues/1289) asks for it, and the big services
@@ -186,7 +230,7 @@ new; it can still play the title alone. A newer client against an older server s
 
 ## Unresolved
 
-- Voice: left out of version 1; people use the call they already have.
+- Voice and faces on Samsung and LG televisions: which years of Tizen and webOS carry WebRTC.
 - Watching with someone on another server: out of scope until servers can vouch for each other.
 - Whether 8 is the right ceiling: decided after the third gate, a session of four on a real
   server.

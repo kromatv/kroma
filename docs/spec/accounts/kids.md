@@ -212,9 +212,9 @@ show.
 **ACCT-140** (SHIPPED) - Search stays on in a Kids session and finds only what the profile
 may see (ACCT-112).
 
-A Kids session may watch together on titles it may see, with reactions and without messages
-(PLAY-135). That happens in the player, not on a module page, so ACCT-139 does not stand in
-its way.
+A Kids session may watch together on titles it may see. It sends and sees reactions, and has
+no messages (PLAY-135), voices or faces (PLAY-155). That happens in the player, not on a
+module page, so ACCT-139 does not stand in its way.
 
 ### Titles made for children
 

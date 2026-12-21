@@ -1,7 +1,8 @@
 # Watching together
 
-Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none. The
-design and the reasons for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
+Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none, and
+talking and faces are not built. The design and the reasons for it are in
+[RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to
@@ -11,8 +12,8 @@ things on screen and changes nothing else.
 A person here is an account, which is what the profile picker shows, Kids profiles included
 ([`accounts/kids.md`](../accounts/kids.md)). Each person still plays their own stream
 ([Multiple clients at once](README.md#multiple-clients-at-once)), and who may see a title is
-decided as everywhere else ([`accounts/`](../accounts/)). There is no voice: people who want to
-talk use the call they already have.
+decided as everywhere else ([`accounts/`](../accounts/)). People can also talk and show their
+faces while they watch ([Talking and faces](#talking-and-faces)).
 
 ## Starting and inviting
 
@@ -177,6 +178,74 @@ neither. People send theirs from a phone or a computer.
 and sees reactions, and neither sends nor sees messages (see
 [`accounts/kids.md`](../accounts/kids.md)).
 
+## Talking and faces
+
+Status: **AGREED**. Not built yet.
+
+People watching together can talk while they watch, and show their faces, the way a call
+does beside a film. On a phone or a computer, the player gains a microphone button and a
+camera button, and nothing else changes: audio track, subtitles and volume stay each
+person's own (PLAY-107).
+
+**PLAY-142** (AGREED) - On a phone or a computer, a person can turn on their microphone, and
+everyone watching with them hears them.
+
+**PLAY-143** (AGREED) - The microphone and the camera are off whenever a person joins,
+rejoining included. Nothing turns them on but that person.
+
+**PLAY-144** (AGREED) - Turning the microphone off stops the others hearing that person at
+once.
+
+**PLAY-145** (AGREED) - The list of who is watching (PLAY-101), and every face the player
+shows, marks whoever is talking at that moment.
+
+**PLAY-146** (AGREED) - While someone talks, the film plays about half as loud on everyone
+else's screen, and at its full volume again once they stop. The volume each person set does
+not change (PLAY-107).
+
+**PLAY-147** (AGREED) - On a computer, the first time a person turns their microphone on in a
+room, the player suggests headphones, so the others do not hear the film again through them.
+
+**PLAY-148** (AGREED) - On a phone or a computer, a person can turn on their camera. The others
+see the face of each person whose camera is on in a small round tile over the picture.
+
+**PLAY-149** (AGREED) - Each person can move the face tiles to any corner of their own screen.
+
+**PLAY-150** (DRAFT) - At most four cameras are on at once in a room, because every face goes
+to every other screen. A fifth person who turns theirs on is told the room has four, and
+their camera stays off. The number is checked in a room of eight before it is agreed.
+
+**PLAY-151** (AGREED) - A person talks from one device at a time. Turning the microphone or
+the camera on from a second device turns both off on the first.
+
+**PLAY-152** (AGREED) - A device never plays the voice of its own account: someone who
+watches on a television and talks through their phone does not hear themselves.
+
+**PLAY-153** (AGREED) - A television plays the others' voices and shows their faces, and
+sends neither. Someone on a television talks from their phone (PLAY-138).
+
+**PLAY-154** (AGREED) - A television that cannot play voices still marks who is talking in the
+list of who is watching.
+
+**PLAY-155** (AGREED) - A Kids profile has no microphone or camera in a room, and hears and
+sees no one's (see [`accounts/kids.md`](../accounts/kids.md)).
+
+**PLAY-156** (AGREED) - Nothing anyone says or shows is recorded or kept.
+
+**PLAY-157** (AGREED) - Only the people watching together hear and see each other. The server
+they watch from neither hears nor sees them.
+
+**PLAY-158** (AGREED) - When a device refuses the microphone or the camera, the player says so
+and where to allow it, and the person keeps watching.
+
+**PLAY-159** (AGREED) - A voice or a face that drops comes back on its own once the network
+allows. The film never waits for one.
+
+**PLAY-160** (AGREED) - Nobody can turn off someone else's microphone or camera.
+
+**PLAY-161** (AGREED) - Leaving, closing the player, or being shown as gone (PLAY-121) turns
+that person's microphone and camera off.
+
 ## On a television
 
 Status: **AGREED**
@@ -189,7 +258,7 @@ the same network ([`discovery/`](../discovery/)), keeping their place with the o
 the one handoff between devices KROMA offers (PLAY-48).
 
 **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and
-the place where they react and write.
+the place where they react, write and talk.
 
 ## Part of every server
 
