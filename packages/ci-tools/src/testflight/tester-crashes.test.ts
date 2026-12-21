@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import type { Asc } from './asc-client';
+import { type Asc, AscError } from './asc-client';
 import { crashesReport, testerCrashes } from './tester-crashes';
 
 const LISTED = {
@@ -27,24 +27,36 @@ const LISTED = {
   included: [{ id: 'b-1', attributes: { version: '3667216' } }],
 };
 
-const LOGS: Readonly<Record<string, string | null>> = {
-  'betaFeedbackCrashSubmissions/c-new/crashLog': 'Exception Type: EXC_CRASH (SIGABRT)',
-  'betaFeedbackCrashSubmissions/c-bare/crashLog': null,
+const LINKS: Readonly<Record<string, string | null>> = {
+  'betaFeedbackCrashSubmissions/c-new/relationships/crashLog': 'log-new',
+  'betaFeedbackCrashSubmissions/c-bare/relationships/crashLog': null,
+  'betaFeedbackCrashSubmissions/c-lost/relationships/crashLog': 'log-lost',
 };
 
-function answer(path: string): Promise<unknown> {
+const LOGS: Readonly<Record<string, string | null>> = {
+  'betaCrashLogs/log-new': 'Exception Type: EXC_CRASH (SIGABRT)',
+};
+
+function answer(path: string, listed: object): Promise<unknown> {
   if (path.startsWith('apps/app-1/betaFeedbackCrashSubmissions?')) {
-    return Promise.resolve(LISTED);
+    return Promise.resolve(listed);
   }
-  return Promise.resolve({ data: { attributes: { logText: LOGS[path] } } });
+  if (path in LINKS) {
+    const id = LINKS[path];
+    return Promise.resolve({ data: id ? { type: 'betaCrashLogs', id } : null });
+  }
+  if (path in LOGS) {
+    return Promise.resolve({ data: { attributes: { logText: LOGS[path] } } });
+  }
+  return Promise.reject(new AscError(404, 'no such resource', `GET ${path}`));
 }
 
-function apple() {
+function apple(listed: object = LISTED) {
   const asked: string[] = [];
   const asc: Asc = {
     get: async <T>(path: string, schema: z.ZodType<T>) => {
       asked.push(path);
-      return schema.parse(await answer(path));
+      return schema.parse(await answer(path, listed));
     },
     post: vi.fn(() => Promise.resolve()),
     create: vi.fn(() => Promise.reject(new Error('not used'))),
@@ -66,6 +78,29 @@ describe('testerCrashes', () => {
         digest: ['Exception Type: EXC_CRASH (SIGABRT)'],
       },
       { at: '2026-12-20T09:00:00Z', platform: '?', build: '?', device: '?', os: '?', digest: [] },
+    ]);
+  });
+
+  it('reads a log through its own id', async () => {
+    const { asc, asked } = apple();
+
+    await testerCrashes(asc, 'app-1', Date.parse('2026-12-21T00:00:00Z'));
+
+    expect(asked.slice(1)).toEqual([
+      'betaFeedbackCrashSubmissions/c-new/relationships/crashLog',
+      'betaCrashLogs/log-new',
+    ]);
+  });
+
+  it('says which log it could not read and goes on with the others', async () => {
+    const lost = { id: 'c-lost', attributes: { createdDate: '2026-12-21T19:00:00Z' } };
+    const { asc } = apple({ ...LISTED, data: [lost, ...LISTED.data] });
+
+    const crashes = await testerCrashes(asc, 'app-1', Date.parse('2026-12-21T00:00:00Z'));
+
+    expect(crashes.map(({ digest }) => digest)).toEqual([
+      ['No crash log: App Store Connect answered 404.'],
+      ['Exception Type: EXC_CRASH (SIGABRT)'],
     ]);
   });
 

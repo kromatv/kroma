@@ -86,9 +86,16 @@ Each fact names its source. Read 2026-11-22.
   `osVersion`, `architecture`, `appUptimeInMilliseconds`, the device's battery,
   disk, screen, locale and connection, and the tester's `email` and `comment`.
   `ci testflight crashes` asks for the first four only. (A)
-- `GET /v1/betaFeedbackCrashSubmissions/{id}/crashLog` answers a
-  `betaCrashLogs` resource whose one attribute, `logText`, is the log. The
-  ADMIN, APP MANAGER or DEVELOPER role reads them. (A)
+- A submission's log is a `betaCrashLogs` resource with its own id, whose one
+  attribute, `logText`, is the log. `GET
+  /v1/betaFeedbackCrashSubmissions/{id}/relationships/crashLog` answers that
+  id, or none while Apple has no log, and `GET /v1/betaCrashLogs/{id}` reads
+  it. The ADMIN, APP MANAGER or DEVELOPER role reads them. (A)
+- `GET /v1/betaFeedbackCrashSubmissions/{id}/crashLog` is documented too, but
+  on 2026-12-21 it answered 404 "There is no resource of type 'betaCrashLogs'
+  with id" the submission's own id, for a submission listed a moment before.
+  `ci testflight crashes` goes through the relationship instead, and prints
+  one line for a log it cannot read and goes on with the others.
 
 ## Export compliance
 
