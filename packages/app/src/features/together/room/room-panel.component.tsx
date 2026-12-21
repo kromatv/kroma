@@ -2,10 +2,12 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { Room, Watcher } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { Box, backdropBlur, styles, useKeyboardInset, useStyles } from '@kromatv/ui/kit';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import { RoomChatView } from '#app/features/together/room/room-chat-view.component';
 import { RoomInviteView } from '#app/features/together/room/room-invite-view.component';
+import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { RoomPeopleView } from '#app/features/together/room/room-people-view.component';
+import { RoomStartView } from '#app/features/together/room/room-start-view.component';
 import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
 
@@ -75,14 +77,20 @@ const sDefinition = styles({
 /** One panel for a room, docked beside or under the picture and never over it:
  *  who is here, the conversation with the room's history and its reactions,
  *  and the composer, but to a Kids profile, which sees the people and the
- *  reactions alone. Seeing it reads every message. Nothing without a room,
- *  once it is over, and once the person left it. */
+ *  reactions alone. Seeing it reads every message. Without a room, once it is
+ *  over, and once the person left it, the people to start one with where the
+ *  player offers it, else nothing. */
 export function RoomPanel({ session, viewer, kids, title }: Readonly<RoomPanelProps>) {
   const seat = seatOf(useLiveRoom(session), viewer);
-  if (!session || !seat) {
-    return null;
+  const { offer } = useRoomPanel();
+  if (session && seat) {
+    return <Panel session={session} room={seat.room} me={seat.me} kids={kids} title={title} />;
   }
-  return <Panel session={session} room={seat.room} me={seat.me} kids={kids} title={title} />;
+  return offer ? (
+    <PanelFrame>
+      <RoomStartView offer={offer} title={title} />
+    </PanelFrame>
+  ) : null;
 }
 
 function seatOf(room: Room | null, viewer: UserId | null): Seat | null {
@@ -99,14 +107,22 @@ function useReadWhileShown(session: RoomSession): void {
   }, [session, unread]);
 }
 
-function Panel(shown: Readonly<Omit<ViewProps, 'go'>>) {
+function PanelFrame({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
+  return (
+    <Box style={[s.frame, s.frost]} pb={useKeyboardInset()}>
+      {children}
+    </Box>
+  );
+}
+
+function Panel(shown: Readonly<Omit<ViewProps, 'go'>>) {
   const [view, setView] = useState<PanelView>('chat');
   const View = VIEWS[view];
   useReadWhileShown(shown.session);
   return (
-    <Box style={[s.frame, s.frost]} pb={useKeyboardInset()}>
+    <PanelFrame>
       <View {...shown} go={setView} />
-    </Box>
+    </PanelFrame>
   );
 }

@@ -60,7 +60,9 @@ const IDLE: RoomTransport = {
 /** A {@link TogetherPlayer} over the web player, driven through the transport
  * `drive` last handed it. A seek goes through the player's own re-anchoring
  * seek and settles once the element that plays the target can play there, or
- * after 20 s; the rate is the element's, pitch kept. `outside` tells a play or
+ * after 20 s; the rate is the element's, pitch kept. While the room plays, an
+ * element that can play but sits paused, its play cut short by a load or a
+ * re-anchored element that came up paused, is played again. `outside` tells a play or
  * pause the room asked for from one the person made without the player's
  * controls. */
 export class WebRoomPlayer implements TogetherPlayer {
@@ -78,6 +80,7 @@ export class WebRoomPlayer implements TogetherPlayer {
   play(): void {
     this.wanted = 'play';
     this.transport.play();
+    void until(() => playable(this.transport.video(), null)).then(() => this.keepPlaying());
   }
 
   pause(): void {
@@ -106,7 +109,7 @@ export class WebRoomPlayer implements TogetherPlayer {
       return Promise.resolve();
     }
     const replaced = route === 'reanchor' ? from : null;
-    return until(() => playable(this.transport.video(), replaced));
+    return until(() => playable(this.transport.video(), replaced)).then(() => this.keepPlaying());
   }
 
   setRate(rate: number): void {
@@ -124,5 +127,11 @@ export class WebRoomPlayer implements TogetherPlayer {
   endMs(): number | null {
     const { dur } = this.transport;
     return dur > 0 ? dur * 1000 : null;
+  }
+
+  private keepPlaying(): void {
+    if (this.wanted === 'play' && this.transport.video()?.paused === true) {
+      this.transport.play();
+    }
   }
 }
