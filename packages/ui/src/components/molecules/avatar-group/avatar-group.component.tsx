@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { sharedStyle, useStyleScope } from '#ui/core';
+import { type ColorValue, sharedStyle, useStyleScope } from '#ui/core';
 import { AvatarStackContext, useAvatarStack } from '#ui/lib/parts/avatar-stack';
 
 const RING = 2;
@@ -12,25 +12,28 @@ interface AvatarGroupRootProps {
   label: string;
   /** Diameter in px of every member, each drawn as a disc. Defaults to 40. */
   size?: number;
+  /** The ring round each disc that parts it from the one behind: the colour the
+   *  group sits on. Defaults to the page's. */
+  ring?: ColorValue;
   /** The members: <Avatar>s, then an <AvatarGroup.Ellipsis> for the rest. */
   children: ReactNode;
 }
 
-/** Overlapping discs, each ringed in the page colour so the one in front reads
- *  as in front: a team, the people watching, the cast of a scene. */
-function Root({ label, size = 40, children }: Readonly<AvatarGroupRootProps>) {
+/** Overlapping discs, each ringed in the colour behind them so the one in front
+ *  reads as in front: a team, the people watching, the cast of a scene. */
+function Root({ label, size = 40, ring = 'bg', children }: Readonly<AvatarGroupRootProps>) {
   const scope = useStyleScope();
   const stack = useMemo(() => ({ size }), [size]);
   const overlap = sharedStyle(`avatar-group:overlap:${size}`, { ms: -Math.round(size / 4) }, scope);
   return (
     <AvatarStackContext value={stack}>
-      <Box row self="flex-start" role="group" accessibilityLabel={label}>
+      <Box row role="group" accessibilityLabel={label}>
         {Children.toArray(children).map((child, index) => (
           <Box
             key={isValidElement(child) && child.key !== null ? child.key : index}
             p={RING}
             radius="circle"
-            bg="bg"
+            bg={ring}
             style={index > 0 ? overlap : undefined}
           >
             {child}

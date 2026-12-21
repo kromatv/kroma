@@ -1,5 +1,5 @@
 import type { Watcher } from '@kromatv/client/together';
-import { AvatarGroup } from '@kromatv/ui/kit';
+import { AvatarGroup, type ColorValue } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 
@@ -15,6 +15,7 @@ interface RoomFacesProps<T extends Watcher> {
   people: readonly T[];
   size: number;
   face?: ComponentType<RoomFaceProps<T>>;
+  ring?: ColorValue;
 }
 
 function Plain({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
@@ -23,14 +24,16 @@ function Plain({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
 
 /** The faces of the first three people in a room, overlapping, `size` px
  *  across, named together to assistive tech; `face` draws each, by default
- *  their avatar alone. */
+ *  their avatar alone, and `ring` is the colour they sit on, by default the
+ *  page's. */
 export function RoomFaces<T extends Watcher>({
   people,
   size,
   face: Face = Plain,
+  ring,
 }: Readonly<RoomFacesProps<T>>) {
   return (
-    <AvatarGroup.Root label={people.map(({ name }) => name).join(', ')} size={size}>
+    <AvatarGroup.Root label={people.map(({ name }) => name).join(', ')} size={size} ring={ring}>
       {people.slice(0, FACES).map((person) => (
         <Face key={person.userId} person={person} size={size} />
       ))}
