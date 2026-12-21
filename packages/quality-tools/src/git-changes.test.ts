@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -62,6 +62,7 @@ describe('changedFiles', () => {
 describe('checkOutBase', () => {
   it('writes the base version of each changed file at the path it has now', async () => {
     const { root, base } = await repo({ 'a.ts': 'one\n', 'b.ts': 'moved\n' });
+    write(root, { 'a.ts': 'two\n' });
     const into = mkdtempSync(join(tmpdir(), 'kroma-quality-into-'));
     made.push(into);
     const changes = [
@@ -75,5 +76,17 @@ describe('checkOutBase', () => {
       'one\n',
       'moved\n',
     ]);
+    expect(readFileSync(join(root, 'a.ts'), 'utf8')).toBe('two\n');
+    expect(await gitIn(root, 'status', '--porcelain')).toBe(' M a.ts\n');
+  });
+
+  it('writes nothing when no file changed', async () => {
+    const { root, base } = await repo({ 'a.ts': 'one\n' });
+    const into = mkdtempSync(join(tmpdir(), 'kroma-quality-into-'));
+    made.push(into);
+
+    await checkOutBase({ root, base, into }, []);
+
+    expect(readdirSync(into)).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { addedFile, basePath, type ChangedFile, parseDiff } from './changes';
 import { git } from './git';
@@ -38,11 +39,21 @@ export interface BaseCopy {
  * has now, so a moved file is compared with what it was before the move.
  */
 export async function checkOutBase(copy: BaseCopy, changes: readonly ChangedFile[]): Promise<void> {
-  await Promise.all(changes.map((change) => placeBase(copy, change)));
+  if (changes.length === 0) {
+    return;
+  }
+  const tree = mkdtempSync(join(tmpdir(), 'kroma-quality-tree-'));
+  try {
+    const restore = ['restore', `--source=${copy.base}`, '--worktree', '--'];
+    await git(copy.root, [`--work-tree=${tree}`, ...restore, ...changes.map(basePath)]);
+    changes.forEach((change) => placeBase(tree, copy.into, change));
+  } finally {
+    rmSync(tree, { recursive: true });
+  }
 }
 
-async function placeBase({ root, base, into }: BaseCopy, change: ChangedFile): Promise<void> {
+function placeBase(tree: string, into: string, change: ChangedFile): void {
   const target = join(into, change.file);
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, await git(root, ['show', `${base}:${basePath(change)}`]));
+  copyFileSync(join(tree, basePath(change)), target);
 }
