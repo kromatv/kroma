@@ -103,12 +103,25 @@ fn a_title_the_library_holds_has_a_page_on_its_shelf() {
 fn a_title_the_library_lacks_has_no_page() {
     let pool = test_db();
     let conn = pool.get().unwrap();
+
+    assert_eq!(
+        about(&conn, &download("d1", "completed", 0)).page("movie"),
+        None
+    );
+}
+
+#[test]
+fn a_row_without_a_tmdb_id_is_not_matched_to_a_title_stored_without_one() {
+    let pool = test_db();
+    let conn = pool.get().unwrap();
+    conn.execute_batch(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t');\
+         INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m0','movie','Home video','mkv','films','t');\
+         INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('item','m0',0,0);",
+    )
+    .unwrap();
     let mut unmatched = download("d1", "completed", 0);
     unmatched.tmdb_id = Some(0);
 
-    assert_eq!(
-        about(&conn, &download("d2", "completed", 0)).page("movie"),
-        None
-    );
     assert_eq!(about(&conn, &unmatched).local_id, None);
 }

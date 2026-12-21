@@ -580,7 +580,7 @@ fn a_new_episode_offers_to_watch_its_show() {
 }
 
 #[test]
-fn a_season_drop_is_titled_as_several_episodes() {
+fn a_season_drop_is_titled_and_counted_as_several_episodes() {
     let (state, user) = seeded();
     add_show(&state, "shw", "Severance", &user);
     adopt(&state);
@@ -599,10 +599,14 @@ fn a_season_drop_is_titled_as_several_episodes() {
     let conn = state.db.get().unwrap();
     let rows = db::notifications::list_notifications(&conn, &user, 10, false).unwrap();
     assert_eq!(rows[0].title_key, "notifications.media.episodeMany.title");
+    assert_eq!(
+        rows[0].params.get("count"),
+        Some(&ParamValue::Text("3".into()))
+    );
 }
 
 #[test]
-fn a_single_episode_keeps_the_singular_title() {
+fn a_single_episode_keeps_the_singular_title_and_its_number() {
     let (state, user) = seeded();
     add_show(&state, "shw", "Severance", &user);
     adopt(&state);
@@ -612,4 +616,8 @@ fn a_single_episode_keeps_the_singular_title() {
     let conn = state.db.get().unwrap();
     let rows = db::notifications::list_notifications(&conn, &user, 10, false).unwrap();
     assert_eq!(rows[0].title_key, "notifications.media.episode.title");
+    assert_eq!(
+        rows[0].params.get("episode"),
+        Some(&ParamValue::Text("S01E04".into()))
+    );
 }
