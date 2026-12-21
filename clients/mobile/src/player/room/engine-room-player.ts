@@ -1,5 +1,5 @@
 import type { RoomReadiness } from '@kromatv/app';
-import type { TogetherPlayer } from '@kromatv/core';
+import { Listeners, type TogetherPlayer } from '@kromatv/core';
 import type { VideoPlayer } from 'expo-video';
 import type { Engine } from '#mobile/player/engine';
 
@@ -68,7 +68,7 @@ export class EngineRoomPlayer implements TogetherPlayer {
   private seeking: PendingSeek | null = null;
   private loadedAtMs = Number.NEGATIVE_INFINITY;
   private shown = UNREADY;
-  private readonly watchers = new Set<() => void>();
+  private readonly watchers = new Listeners();
   private readonly toggles = new Set<(now: RoomToggle) => void>();
 
   drive(engine: RoomEngine | null): void {
@@ -138,10 +138,7 @@ export class EngineRoomPlayer implements TogetherPlayer {
     return () => this.toggles.delete(listener);
   }
 
-  subscribe = (watcher: () => void): (() => void) => {
-    this.watchers.add(watcher);
-    return () => this.watchers.delete(watcher);
-  };
+  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
 
   readiness = (): RoomReadiness => this.shown;
 
@@ -211,9 +208,7 @@ export class EngineRoomPlayer implements TogetherPlayer {
     const next = readinessOf(this.engine, this.seeking);
     if (next.playable !== this.shown.playable || next.stalled !== this.shown.stalled) {
       this.shown = next;
-      for (const watcher of this.watchers) {
-        watcher();
-      }
+      this.watchers.notify();
     }
   }
 }
