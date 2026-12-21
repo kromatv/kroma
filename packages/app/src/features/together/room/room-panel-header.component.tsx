@@ -1,7 +1,6 @@
 import type { Room } from '@kromatv/client/together';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, Icon, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
 import { RoomFaceStack } from '#app/features/together/room/room-face.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 
@@ -23,8 +22,9 @@ interface RoomPanelHeaderProps {
  *  the list of people and its Leave, then Invite and Close. */
 export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanelHeaderProps>) {
   const t = useT();
+  const s = useStyles(sDefinition);
   return (
-    <Bar>
+    <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
       <Faces room={room} onPress={onPeople} />
       <IconButton
         icon="user-plus"
@@ -33,7 +33,7 @@ export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanel
         onPress={onInvite}
       />
       <CloseButton />
-    </Bar>
+    </Box>
   );
 }
 
@@ -63,7 +63,7 @@ export function RoomPanelSubHeader({ title, hint, onBack }: Readonly<RoomPanelSu
   const t = useT();
   const s = useStyles(sDefinition);
   return (
-    <Bar>
+    <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
       <IconButton
         icon="chevron-left"
         variant="ghost"
@@ -82,15 +82,6 @@ export function RoomPanelSubHeader({ title, hint, onBack }: Readonly<RoomPanelSu
         ) : null}
       </Box>
       <CloseButton />
-    </Bar>
-  );
-}
-
-function Bar({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-  return (
-    <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
-      {children}
     </Box>
   );
 }
