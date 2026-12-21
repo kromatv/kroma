@@ -135,6 +135,12 @@ describe('summarizeDry', () => {
     expect(summary.largestClusters.map((cluster) => cluster.forms.length)).toEqual([3, 2]);
   });
 
+  it('weighs a pair by the lines it would fold times its score', () => {
+    const split = { production: [pair(0.2, D, E), pair(1, A, B)], test: [] };
+
+    expect(summarizeDry(split, 2).largestPairs).toEqual([pair(1, A, B), pair(0.2, D, E)]);
+  });
+
   it('orders two pairs of one weight by their left span', () => {
     const split = { production: [pair(1, B, C), pair(1, A, C)], test: [] };
 

@@ -111,10 +111,15 @@ describe('underPaths', () => {
   it('keeps every file when no path narrows the list', () => {
     expect(underPaths(files, [])).toEqual(files);
     expect(underPaths(files, ['.'])).toEqual(files);
+    expect(underPaths(files, ['/'])).toEqual(files);
   });
 
   it('keeps what is inside a directory, and not a sibling that shares its prefix', () => {
     expect(underPaths(files, ['./packages/core/'])).toEqual(['packages/core/src/hevc.ts']);
+  });
+
+  it('takes a directory whose name is one letter', () => {
+    expect(underPaths(['a/x.ts', 'b/y.ts'], ['a'])).toEqual(['a/x.ts']);
   });
 
   it('takes a file by its own path and several paths at once', () => {

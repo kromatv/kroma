@@ -79,7 +79,7 @@ export function renderCrap(report: CrapReport): string {
   return [
     '## CRAP',
     '',
-    reports.length > 0 ? `Coverage read from ${reports}.` : 'No coverage report was found.',
+    reports === '' ? 'No coverage report was found.' : `Coverage read from ${reports}.`,
     '',
     table(
       ['Language', 'Functions', 'CRAP 10 or more', 'CRAP 30 or more', 'At 0% coverage'],

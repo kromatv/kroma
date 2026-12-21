@@ -135,14 +135,19 @@ describe('serve', { timeout: 60_000 }, () => {
   it('kills a mutant through a test that reaches it only through an importer', async () => {
     await engine.ask({ op: 'select', file: at('math/add.ts') });
 
+    const started = performance.now();
     const ran = await engine.ask({
       op: 'run',
       file: at('math/add.ts'),
       text: SUBTRACTS,
       tests: [at('math/double.test.ts')],
     });
+    const wall = (performance.now() - started) / 1000;
 
-    expect(ran).toMatchObject({ failed: true, seconds: expect.any(Number) });
+    expect(ran).toMatchObject({
+      failed: true,
+      seconds: expect.toSatisfy((seconds: number) => seconds > 0 && seconds <= wall),
+    });
   });
 
   it('lets an equivalent mutant survive and serves the disk again after a mutant', async () => {

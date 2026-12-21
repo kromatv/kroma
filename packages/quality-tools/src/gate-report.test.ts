@@ -68,6 +68,14 @@ describe('renderGate', () => {
     );
   });
 
+  it('writes a score that is not whole with one decimal', () => {
+    const crap: Finding = { ...added, measure: 'crap', value: 12.34, limit: 10 };
+
+    expect(renderGate(result({ limits: [crap] }))).toContain(
+      '`walk`: crap 12.3, limit 10 (test it or split it)',
+    );
+  });
+
   it('lists an inherited finding apart, and does not fail on it', () => {
     const touched = result({ limits: [inherited] });
 

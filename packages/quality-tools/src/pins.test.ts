@@ -45,6 +45,7 @@ describe('parsePins', () => {
   it('rejects a tool it does not know and a line with a fourth field', () => {
     expect(() => parsePins(`linter https://github.com/a/b ${SHA.dryer}`)).toThrow(/linter/);
     expect(() => parsePins(`${PINS[0]} extra`)).toThrow(/extra/);
+    expect(() => parsePins([...PINS, 'x'].join('\n'))).toThrow(/is not 'name url commit'/);
   });
 
   it('wants every tool pinned exactly once', () => {

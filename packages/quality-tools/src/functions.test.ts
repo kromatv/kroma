@@ -23,6 +23,7 @@ describe('parseFunctions', () => {
 
   it('refuses a line that is not a function', () => {
     expect(() => parseFunctions('{"file": "a.rs"}')).toThrow();
+    expect(() => parseFunctions('x')).toThrow();
   });
 });
 
@@ -55,5 +56,17 @@ describe('outsideRustTests', () => {
     const kept = outsideRustTests(functions, read);
 
     expect(kept.map((scored) => scored.name)).toEqual(['walk', 'read']);
+  });
+
+  it('drops a function that fills its test-only span exactly', () => {
+    const source = ['fn walk() {', '}', '#[cfg(test)]', 'fn helper() {', '}'].join('\n');
+    const filling = RUST.replace('"walk"', '"helper"').replace(
+      '"start": 3, "end": 9',
+      '"start": 3, "end": 5',
+    );
+
+    const kept = outsideRustTests(parseFunctions(filling), () => source);
+
+    expect(kept).toEqual([]);
   });
 });
