@@ -220,10 +220,8 @@ export function NetworkMiddleware() {
     MIDDLEWARE_POLL_MS,
   );
   return (
-    <>
-      <Polled poll={poll} rows={3}>
-        {(data) => <MiddlewareList list={data.middleware} reload={poll.reload} />}
-      </Polled>
-    </>
+    <Polled poll={poll} rows={3}>
+      {(data) => <MiddlewareList list={data.middleware} reload={poll.reload} />}
+    </Polled>
   );
 }

@@ -62,11 +62,9 @@ function JobList() {
   const { client } = useAdminHost();
   const poll = usePoll(['admin', 'jobs'], () => client.jobs.list(), POLL_MS);
   return (
-    <>
-      <Polled poll={poll} rows={6}>
-        {(data) => <JobGroups all={data.jobs} reload={poll.reload} />}
-      </Polled>
-    </>
+    <Polled poll={poll} rows={6}>
+      {(data) => <JobGroups all={data.jobs} reload={poll.reload} />}
+    </Polled>
   );
 }
 

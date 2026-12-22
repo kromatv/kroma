@@ -105,10 +105,8 @@ export function NetworkListeners() {
     LISTENERS_POLL_MS,
   );
   return (
-    <>
-      <Polled poll={poll} rows={4}>
-        {(data) => <ListenerTable listeners={data.listeners} />}
-      </Polled>
-    </>
+    <Polled poll={poll} rows={4}>
+      {(data) => <ListenerTable listeners={data.listeners} />}
+    </Polled>
   );
 }

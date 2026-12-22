@@ -98,11 +98,9 @@ type OverviewPoll = PolledState & { data: PerfOverview | null };
 
 function Measured({ tab, poll }: Readonly<{ tab: MeasuredTab; poll: OverviewPoll }>) {
   return (
-    <>
-      <Polled poll={poll} rows={10}>
-        {(data) => MEASURED[tab](data)}
-      </Polled>
-    </>
+    <Polled poll={poll} rows={10}>
+      {(data) => MEASURED[tab](data)}
+    </Polled>
   );
 }
 

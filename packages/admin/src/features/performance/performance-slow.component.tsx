@@ -76,9 +76,5 @@ export function PerfSlowList({ window }: Readonly<{ window: PerfWindow }>) {
     () => client.performance.slow(window),
     10000,
   );
-  return (
-    <>
-      <Polled poll={poll}>{(data) => <SlowTable requests={data.requests} />}</Polled>
-    </>
-  );
+  return <Polled poll={poll}>{(data) => <SlowTable requests={data.requests} />}</Polled>;
 }
