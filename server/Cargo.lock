@@ -2736,6 +2736,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-relay"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "axum",
+ "base64 0.23.1",
+ "bytes",
+ "hex",
+ "kroma-pass",
+ "kroma-testing",
+ "kroma-tunnel",
+ "rcgen",
+ "reqwest",
+ "rustix",
+ "rustls",
+ "serde_json",
+ "socket2",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "kroma-requests"
 version = "0.1.0"
 dependencies = [
@@ -2872,6 +2898,21 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "kroma-tunnel"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "bytes",
+ "kroma-pass",
+ "sha2 0.10.9",
+ "socket2",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
 ]
@@ -5162,6 +5203,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

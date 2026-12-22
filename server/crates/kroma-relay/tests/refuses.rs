@@ -1,0 +1,161 @@
+//! Who a relay does not serve, and what it cannot be made to do.
+#![cfg(target_os = "linux")]
+#![allow(clippy::disallowed_methods, reason = "a visitor connects to the relay")]
+
+mod world;
+
+use std::time::Duration;
+
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use kroma_pass::{Identity, Purpose};
+use kroma_tunnel::{Refusal, ServerName, Standing};
+use rustls::{ClientConnection, RootCertStore};
+use serde_json::json;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+use tokio::time::{sleep, timeout};
+use world::{client, echoed, identity, now, pass, relay, server, SOON, ZONE};
+
+const NOBODY_BY_THAT_NAME: [u8; 7] = [21, 3, 3, 0, 2, 2, 112];
+
+async fn stands(shown: String) -> Standing {
+    let relay = relay(|_| {}).await;
+    let server = server(relay.at, identity(3), shown).await;
+    let standing = server.standing.borrow().clone();
+    standing
+}
+
+fn signed_by(signer: &Identity, payload: &str) -> String {
+    let signature = signer.sign(Purpose::Pass, &[payload.as_bytes()]);
+    format!("v1.{}.{signature}", URL_SAFE_NO_PAD.encode(payload))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pass_out_of_date_or_that_the_service_did_not_sign_is_refused() {
+    let key = identity(3);
+    let old = pass(&key, json!({ "iat": now() - 7200, "exp": now() - 3600 }));
+    let payload = json!({
+        "lic": "one",
+        "srv": key.public().to_string(),
+        "iat": now(),
+        "exp": now() + 60,
+        "bps": null,
+    });
+    let own = signed_by(&key, &payload.to_string());
+
+    for shown in [old, own, "v1.a.b".to_owned()] {
+        assert_eq!(stands(shown).await, Standing::Refused(Refusal::Pass));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pass_of_another_server_opens_nothing() {
+    let stolen = pass(&identity(9), json!({}));
+
+    assert_eq!(stands(stolen).await, Standing::Refused(Refusal::Key));
+}
+
+async fn told(relay: &world::Running, said: &[u8]) -> Vec<u8> {
+    let mut stream = TcpStream::connect(relay.at).await.unwrap();
+    stream.write_all(said).await.unwrap();
+    let mut heard = Vec::new();
+    let _ = timeout(SOON, stream.read_to_end(&mut heard)).await.unwrap();
+    heard
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_nobody_answers_to_is_told_so_in_tls() {
+    let relay = relay(|_| {}).await;
+    let mut stream = TcpStream::connect(relay.at).await.unwrap();
+    let host = ServerName::of(&identity(8).public()).host(ZONE);
+    let trusting_nobody = client(RootCertStore::empty());
+    let mut client = ClientConnection::new(trusting_nobody, host.try_into().unwrap()).unwrap();
+    let mut said = Vec::new();
+    client.write_tls(&mut said).unwrap();
+
+    stream.write_all(&said).await.unwrap();
+    let mut heard = Vec::new();
+    timeout(SOON, stream.read_to_end(&mut heard))
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(heard, NOBODY_BY_THAT_NAME);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn somebody_who_speaks_neither_language_hears_nothing_back() {
+    let relay = relay(|_| {}).await;
+
+    assert_eq!(told(&relay, b"GET / HTTP/1.1\r\n\r\n").await, b"");
+    assert_eq!(
+        told(&relay, b"KROMA/T9 and then some more bytes").await,
+        b""
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let mut stream = TcpStream::connect(relay.at).await.unwrap();
+    let pass = pass(&key, json!({}));
+    let length = u16::try_from(pass.len()).unwrap().to_be_bytes();
+    let hello = [b"KROMA/T1", &[7; 32][..], &length, pass.as_bytes()].concat();
+    stream.write_all(&hello).await.unwrap();
+    let mut asked = [0; 33];
+    stream.read_exact(&mut asked).await.unwrap();
+    let signed = key.answer(world::NAME, &asked[1..]);
+    let length = u16::try_from(signed.len()).unwrap().to_be_bytes();
+    stream
+        .write_all(&[&length, signed.as_bytes()].concat())
+        .await
+        .unwrap();
+    assert_eq!(stream.read_u8().await.unwrap(), 0);
+
+    stream.write_all(b"!").await.unwrap();
+
+    let closed = timeout(SOON, stream.read(&mut [0; 1])).await.unwrap();
+    assert!(matches!(closed, Ok(0) | Err(_)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_address_takes_so_many_places_and_the_servers_connections_none() {
+    let relay = relay(|config| config.most_each = 2).await;
+    let key = identity(3);
+    let server = server(relay.at, key.clone(), pass(&key, json!({}))).await;
+    sleep(Duration::from_millis(300)).await;
+
+    let mut first = server.visited(relay.at).await.unwrap();
+    let second = server.visited(relay.at).await.unwrap();
+
+    assert!(server.visited(relay.at).await.is_err());
+    drop(second);
+    sleep(Duration::from_millis(300)).await;
+    assert!(server.visited(relay.at).await.is_ok());
+    assert_eq!(echoed(&mut first, b"hello").await, b"hello");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pass_that_runs_out_sends_the_server_away_and_the_next_one_is_let_in() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let short = pass(&key, json!({ "exp": now() + 2 }));
+    let mut server = server(relay.at, key.clone(), short).await;
+    assert_eq!(*server.standing.borrow(), Standing::Open);
+
+    let out = |standing: &Standing| *standing == Standing::Refused(Refusal::Pass);
+    timeout(SOON, server.standing.wait_for(out))
+        .await
+        .unwrap()
+        .unwrap();
+    server.pass.send_replace(pass(&key, json!({})));
+
+    let open = |standing: &Standing| *standing == Standing::Open;
+    timeout(SOON, server.standing.wait_for(open))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(server.visited(relay.at).await.is_ok());
+}

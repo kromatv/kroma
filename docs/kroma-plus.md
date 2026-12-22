@@ -43,6 +43,7 @@ preceded by its length in bytes as a 4-byte big-endian number.
 | `pass` | the licence service | the pass's payload |
 | `plus` | a server | the payload of a request to the licence service |
 | `relay` | a server | the relay's name, the relay's challenge |
+| `visit` | a relay | the nonce of the server's connection, the visitor's address, the bytes they already sent |
 | `usage` | a relay | the payload of its report |
 
 A signature made for one purpose proves nothing for another, and the lengths
@@ -95,7 +96,8 @@ loses the relay.
 
 A pass is not a secret worth stealing. When a server connects, the relay sends
 it a random challenge and lets it in only if the answer is signed by `srv` over
-the relay's own name and that challenge.
+the relay's own name and that challenge. [The relay](relay.md) has the rest of
+that conversation.
 
 ## The traffic report
 

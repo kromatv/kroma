@@ -1,0 +1,163 @@
+# The relay
+
+The relay brings a visitor to a server that nobody can reach from outside: one
+behind a router that opens no port, or behind a provider that shares one address
+between many homes. It is what a [KROMA+](kroma-plus.md) licence pays for. A
+client that can reach its server directly does so and never uses it
+([direct connection](direct-connection.md)).
+
+It carries bytes it cannot read. The TLS session runs from the visitor's app to
+the server, and the relay has no key for it.
+
+| Part | Where |
+| --- | --- |
+| The relay itself, a program for Linux | `server/crates/kroma-relay` |
+| What a server does to be reached through one | `server/crates/kroma-tunnel` |
+| Passes, challenges and reports | `server/crates/kroma-pass` |
+
+## How a visitor reaches a server
+
+There is one kind of connection and no control channel. A server keeps eight
+connections open to the relay, each one ready for a visitor. When one is used,
+the server opens another.
+
+1. **The server connects**, over plain TCP. It sends `KROMA/T1`, a random nonce
+   and its pass. The relay checks the pass, sends a random challenge, and the
+   server signs it with its own key. The relay answers one byte: welcome, or why
+   not.
+2. **A visitor connects** to `<name>.<zone>`, on the same port. The first message
+   of a TLS session names the host it is for in the clear, so the relay reads
+   the name there and answers nothing. A name nobody holds gets the TLS alert
+   `unrecognized_name`.
+3. **The relay introduces the visitor** on one of the server's waiting
+   connections: the address they come from and the bytes they already sent, both
+   signed with the relay's key for that connection's nonce.
+4. **The kernel copies the rest.** The relay moves bytes from one socket to the
+   other with `splice(2)`, through a pipe, without ever taking them into its own
+   memory.
+
+The visitor waits for no round trip between the relay and the server, because
+the connection is already there.
+
+A server's name is the first 20 letters, in base32, of the SHA-256 of its public
+key. It is not chosen and cannot be taken: a server gets the name of the key it
+proves it holds.
+
+## What the relay learns
+
+It reads the server's name, the visitor's address, the licence id and the number
+of bytes. It has them in memory for as long as the connection lives. It writes
+none of them down: its only file is its own key, and its log has no address and
+no name.
+
+The [traffic report](kroma-plus.md#the-traffic-report) it sends each minute has a
+licence id and a byte count, and nothing else.
+
+What a dishonest relay, or anyone on the way, could try:
+
+| Attempt | Why it fails |
+| --- | --- |
+| Read or change what is carried | TLS ends in the server, with a key that never leaves it |
+| Pretend to be the server | It has no certificate for the name |
+| Put another address on a visitor, or send other bytes under theirs | The introduction is signed, for one connection |
+| Reuse a server's proof on another relay | The signature covers the name of the relay it was made for |
+| Take a server's place with a stolen pass | The pass is worth nothing without the key it names |
+
+## Limits
+
+- **By licence.** The licence service answers each report with a speed and
+  whether the licence is blocked. A blocked licence loses its open connections at
+  once. A speed is shared by all the connections of that licence, whatever their
+  number.
+- **By address.** One address holds 512 connections at most, and the relay 20,000
+  in all. An IPv6 home counts as one address.
+- **By server.** 32 connections wait at most.
+- **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
+  seconds for a server that has no connection ready.
+
+## What it costs to run
+
+Measured on 2026-12-22 on a 4-core cloud machine, over its own loopback, so the
+network is not in these numbers.
+
+| What | Result |
+| --- | --- |
+| One film as fast as it goes | 15.9 Gb/s |
+| Processor, for each gigabyte carried | 0.47 s, against 0.80 s when a program copies it |
+| 100 films at 20 Mb/s at once | 6.5 % of one core |
+| Added to a round trip | 0.04 ms |
+| Added to the opening of a connection | 0.3 ms |
+| Memory, with nobody | 8 MB |
+| Memory, for each quiet visitor | 7 KB |
+
+The bill is the bandwidth: every byte comes in once and goes out once.
+
+## Run one
+
+It needs a Linux machine with a public address, port 443 free, and nothing else.
+
+1. Build it, on the machine or on one with the same system:
+
+   ```bash
+   cd server
+   cargo build --release --package kroma-relay
+   sudo install target/release/kroma-relay /usr/local/bin/
+   ```
+
+2. Create its user, and copy the two files from
+   [`server/crates/kroma-relay/deploy`](../server/crates/kroma-relay/deploy):
+
+   ```bash
+   sudo useradd --system --no-create-home --shell /usr/sbin/nologin kroma-relay
+   sudo cp crates/kroma-relay/deploy/kroma-relay@.service /etc/systemd/system/
+   sudo cp crates/kroma-relay/deploy/90-kroma-relay.conf /etc/sysctl.d/
+   sudo sysctl --system
+   ```
+
+3. Write `/etc/kroma-relay.env`:
+
+   ```bash
+   KROMA_RELAY_NAME=<the name servers know it by>
+   KROMA_RELAY_ZONE=<the domain the servers' names are under>
+   KROMA_RELAY_ISSUERS=<the licence service's public key>
+   KROMA_RELAY_REPORTS=<where it sends its traffic reports>
+   ```
+
+4. Start it: `sudo systemctl enable --now kroma-relay@blue`. Its log gives its
+   public key, which the licence service needs to believe its reports and the
+   servers to believe its introductions.
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `KROMA_RELAY_NAME` | none, required | the name a server's proof is made for |
+| `KROMA_RELAY_ZONE` | none, required | the domain of the servers' names |
+| `KROMA_RELAY_ISSUERS` | none, required | the keys passes are accepted from, separated by commas |
+| `KROMA_RELAY_REPORTS` | nowhere | where the traffic of each licence is reported |
+| `KROMA_RELAY_LISTEN` | `0.0.0.0:443` | the address and port |
+| `KROMA_RELAY_KEY_FILE` | `/var/lib/kroma-relay/key` | its own key, made on the first start |
+| `KROMA_RELAY_MOST` | `20000` | connections at once |
+| `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
+
+The unit gives the program no right but to listen on port 443. It sees no home
+folder and no device, writes in its own folder alone, and may make no system
+call it does not need.
+
+### Update it without cutting a film
+
+Two instances may listen on the same port. Install the new program, then:
+
+```bash
+sudo systemctl start kroma-relay@green
+sudo systemctl stop --no-block kroma-relay@blue
+```
+
+The old one takes nobody new, sends its servers to the new one at once, and has
+an hour to finish what it carries.
+
+## Not there yet
+
+- **The servers' certificates.** A name under the zone needs one, issued to the
+  server without its key ever leaving it.
+- **The connection from the server.** `kroma-tunnel` has it; the server does not
+  start it yet. When it does, it has to refuse a visitor whose address is not a
+  public one, or a relay could pass one off as a device of the house.

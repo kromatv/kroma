@@ -1,0 +1,21 @@
+[package]
+name = "kroma-tunnel"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "How a server and a KROMA+ relay talk: the connections a server keeps open, the proof each side gives, and the visitors the relay brings over them."
+license.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+bytes = { workspace = true }
+kroma-pass = { workspace = true }
+sha2 = { workspace = true }
+socket2 = { version = "0.6", features = ["all"] }
+thiserror = "2"
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
