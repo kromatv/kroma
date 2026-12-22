@@ -1,0 +1,172 @@
+//! One statement on a connection already checked out, as
+//! [`Pool`](crate::Pool) runs one on a connection of its own.
+
+use rusqlite::{params_from_iter, Connection, Params, Result, Row, ToSql};
+
+use crate::chunked::{placeholders, IN_CHUNK};
+
+pub(crate) trait Statements {
+    /// Every row `sql` returns, through `map`, collected into `C`.
+    fn query_map<T, C, P, F>(&self, sql: &str, params: P, map: F) -> Result<C>
+    where
+        C: FromIterator<T>,
+        P: Params,
+        F: FnMut(&Row<'_>) -> Result<T>;
+
+    /// The same for a list of ids, [`IN_CHUNK`] at a time. `sql` is given the
+    /// `?,?,…` of its `IN (…)`.
+    fn query_in<T, C, F>(
+        &self,
+        ids: &[impl ToSql],
+        sql: impl Fn(&str) -> String,
+        map: F,
+    ) -> Result<C>
+    where
+        C: FromIterator<T>,
+        F: FnMut(&Row<'_>) -> Result<T>;
+
+    /// Runs `sql` for `ids`, [`IN_CHUNK`] ids at a time, binding `lead` before
+    /// them; how many rows it changed.
+    fn execute_in(
+        &self,
+        lead: &[&dyn ToSql],
+        ids: &[impl ToSql],
+        sql: impl Fn(&str) -> String,
+    ) -> Result<usize>;
+}
+
+impl Statements for Connection {
+    fn query_map<T, C, P, F>(&self, sql: &str, params: P, map: F) -> Result<C>
+    where
+        C: FromIterator<T>,
+        P: Params,
+        F: FnMut(&Row<'_>) -> Result<T>,
+    {
+        self.prepare(sql)?.query_map(params, map)?.collect()
+    }
+
+    fn query_in<T, C, F>(
+        &self,
+        ids: &[impl ToSql],
+        sql: impl Fn(&str) -> String,
+        mut map: F,
+    ) -> Result<C>
+    where
+        C: FromIterator<T>,
+        F: FnMut(&Row<'_>) -> Result<T>,
+    {
+        let mut rows = Vec::with_capacity(ids.len());
+        for chunk in ids.chunks(IN_CHUNK) {
+            let sql = sql(&placeholders(chunk.len()));
+            let found: Vec<T> = self.query_map(&sql, params_from_iter(chunk), &mut map)?;
+            rows.extend(found);
+        }
+        Ok(rows.into_iter().collect())
+    }
+
+    fn execute_in(
+        &self,
+        lead: &[&dyn ToSql],
+        ids: &[impl ToSql],
+        sql: impl Fn(&str) -> String,
+    ) -> Result<usize> {
+        let mut changed = 0;
+        for chunk in ids.chunks(IN_CHUNK) {
+            let bound = lead
+                .iter()
+                .copied()
+                .chain(chunk.iter().map(|id| id as &dyn ToSql));
+            changed += self.execute(&sql(&placeholders(chunk.len())), params_from_iter(bound))?;
+        }
+        Ok(changed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rusqlite::params;
+
+    use super::*;
+
+    const PAST_ONE_CHUNK: usize = IN_CHUNK + 1;
+
+    fn seats(taken: usize) -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE seats (id INTEGER PRIMARY KEY, holder TEXT)")
+            .unwrap();
+        for id in 0..taken {
+            conn.execute("INSERT INTO seats (id) VALUES (?1)", params![id as i64])
+                .unwrap();
+        }
+        conn
+    }
+
+    fn numbered(count: usize) -> Vec<i64> {
+        (0..count as i64).collect()
+    }
+
+    fn held_by(conn: &Connection, holder: &str) -> usize {
+        conn.query_row(
+            "SELECT COUNT(*) FROM seats WHERE holder = ?1",
+            params![holder],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap() as usize
+    }
+
+    #[test]
+    fn a_list_longer_than_one_statement_binds_is_read_whole() {
+        let conn = seats(PAST_ONE_CHUNK + 5);
+
+        let found: Vec<i64> = conn
+            .query_in(
+                &numbered(PAST_ONE_CHUNK),
+                |ph| format!("SELECT id FROM seats WHERE id IN ({ph}) ORDER BY id"),
+                |r| r.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(found, numbered(PAST_ONE_CHUNK));
+    }
+
+    #[test]
+    fn a_list_longer_than_one_statement_binds_is_written_whole() {
+        let conn = seats(PAST_ONE_CHUNK + 5);
+
+        let changed = conn
+            .execute_in(&[&"ana"], &numbered(PAST_ONE_CHUNK), |ph| {
+                format!("UPDATE seats SET holder = ? WHERE id IN ({ph})")
+            })
+            .unwrap();
+
+        assert_eq!(changed, PAST_ONE_CHUNK);
+        assert_eq!(held_by(&conn, "ana"), PAST_ONE_CHUNK);
+    }
+
+    #[test]
+    fn an_empty_list_runs_no_statement() {
+        let conn = Connection::open_in_memory().unwrap();
+        let none: [i64; 0] = [];
+
+        let read: Vec<i64> = conn
+            .query_in(&none, |_| "not sql".to_string(), |r| r.get(0))
+            .unwrap();
+        let written = conn.execute_in(&[], &none, |_| "not sql".to_string());
+
+        assert!(read.is_empty());
+        assert_eq!(written, Ok(0));
+    }
+
+    #[test]
+    fn a_row_that_cannot_be_read_fails_the_whole_read() {
+        let conn = seats(2);
+
+        let read = conn.query_in::<String, Vec<_>, _>(
+            &numbered(2),
+            |ph| format!("SELECT id FROM seats WHERE id IN ({ph})"),
+            |r| r.get(0),
+        );
+
+        assert!(read.is_err());
+    }
+}

@@ -7,7 +7,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use super::here::{merge_into, Title, TITLES};
 use super::Merged;
-use crate::Result;
+use crate::{Result, Statements};
 
 const STATE_COLS: &str = "watched_at, position_ms, duration_ms, resumed_at, listed";
 
@@ -81,20 +81,20 @@ struct Reached {
 }
 
 fn reached(conn: &Connection) -> rusqlite::Result<Vec<Reached>> {
-    let mut stmt = conn.prepare(
+    conn.query_map(
         "SELECT h.abs_path, h.user_id, f.item_id, \
                 h.watched_at, h.position_ms, h.duration_ms, h.resumed_at, h.listed \
          FROM import_held_states h JOIN files f ON f.abs_path = h.abs_path",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(Reached {
-            path: r.get(0)?,
-            account: r.get(1)?,
-            item: r.get(2)?,
-            state: row_to_state(r, 3)?,
-        })
-    })?;
-    rows.collect()
+        [],
+        |r| {
+            Ok(Reached {
+                path: r.get(0)?,
+                account: r.get(1)?,
+                item: r.get(2)?,
+                state: row_to_state(r, 3)?,
+            })
+        },
+    )
 }
 
 /// Merges every held state whose file a title now has into what its account

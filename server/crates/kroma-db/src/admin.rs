@@ -52,24 +52,21 @@ pub fn settings_all(pool: &Pool) -> Result<StoredSettings> {
 
 /// Upsert one setting (value stored as compact JSON).
 pub fn settings_set(pool: &Pool, key: &str, value: &serde_json::Value) -> Result<()> {
-    let conn = pool.get()?;
     let json = serde_json::to_string(value)?;
-    conn.execute(
+    pool.write(
         "INSERT INTO settings (key,value,updated_at) VALUES (?1,?2,?3) \
          ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
         params![key, json, now_or_blank()],
-    )?;
-    Ok(())
+    )
 }
 
 /// Delete every setting whose key starts with `prefix`, and answer how many went.
 pub fn settings_delete_prefixed(pool: &Pool, prefix: &str) -> Result<usize> {
-    let conn = pool.get()?;
     let length = i64::try_from(prefix.chars().count())?;
-    Ok(conn.execute(
+    pool.execute(
         "DELETE FROM settings WHERE substr(key, 1, ?2) = ?1",
         params![prefix, length],
-    )?)
+    )
 }
 
 fn row_to_admin_user(r: &Row) -> rusqlite::Result<User> {
@@ -86,25 +83,24 @@ fn row_to_admin_user(r: &Row) -> rusqlite::Result<User> {
 /// then goes stale and stops showing. An account that waits on an invitation
 /// says where that invitation stands.
 pub fn admin_users(pool: &Pool) -> Result<Vec<kroma_domain::AdminUser>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc();
     let cutoff = (now - time::Duration::days(RESET_REQUEST_FRESH_DAYS))
         .format(&time::format_description::well_known::Rfc3339)
         .unwrap_or_default();
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT users.id,email,username,avatar_url,users.created_at,permissions,last_seen,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,(email_verified_at IS NOT NULL),(rr.created_at IS NOT NULL),waiting,\
          (SELECT expires_at FROM invites WHERE user_id = users.id AND used_at IS NULL),users.kids \
          FROM users LEFT JOIN reset_requests rr ON rr.user_id = users.id AND rr.created_at > ?1 \
          ORDER BY users.created_at",
-    )?;
-    let rows = stmt.query_map([cutoff], |r| {
-        let invitation = r
-            .get::<_, bool>(13)?
-            .then_some(r.get::<_, Option<i64>>(14)?)
-            .map(|lapses| kroma_domain::InvitationState::at(lapses, now.unix_timestamp()));
-        admin_user(row_to_admin_user(r)?, r, invitation)
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [cutoff],
+        |r| {
+            let invitation = r
+                .get::<_, bool>(13)?
+                .then_some(r.get::<_, Option<i64>>(14)?)
+                .map(|lapses| kroma_domain::InvitationState::at(lapses, now.unix_timestamp()));
+            admin_user(row_to_admin_user(r)?, r, invitation)
+        },
+    )
 }
 
 fn admin_user(
@@ -145,13 +141,11 @@ pub fn get_user(pool: &Pool, id: &str) -> Result<Option<User>> {
 
 /// Replace a user's permission set.
 pub fn update_user_permissions(pool: &Pool, id: &str, permissions: &[Permission]) -> Result<()> {
-    let conn = pool.get()?;
     let perms_json = serde_json::to_string(permissions).unwrap_or_else(|_| "[\"playback\"]".into());
-    conn.execute(
+    pool.write(
         "UPDATE users SET permissions = ?2 WHERE id = ?1",
         params![id, perms_json],
-    )?;
-    Ok(())
+    )
 }
 
 const SET_USERNAME: &str = "UPDATE users SET username = ?2 WHERE id = ?1";

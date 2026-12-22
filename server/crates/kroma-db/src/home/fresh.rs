@@ -36,9 +36,7 @@ pub struct FreshShow {
 /// Shows with an episode added at or after `since` (Unix seconds), the most
 /// recently fed first.
 pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(FED_SINCE)?;
-    let rows = stmt.query_map(params![since, n as i64], |r| {
+    pool.query_map(FED_SINCE, params![since, n as i64], |r| {
         let newest: i64 = r.get::<_, Option<i64>>(4)?.unwrap_or(0);
         Ok(FreshShow {
             show_id: r.get(0)?,
@@ -48,8 +46,7 @@ pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> 
             season: (newest / 100_000) as u32,
             episode: (newest % 100_000) as u32,
         })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    })
 }
 
 /// Show ids by when their first episode arrived, newest first.

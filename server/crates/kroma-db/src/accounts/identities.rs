@@ -53,8 +53,7 @@ fn identity_id() -> String {
 /// Whether the pair was free. `false` means it already belongs to an account,
 /// this one or another, and nothing was written.
 pub fn link_identity(pool: &Pool, user_id: &str, identity: &ProviderIdentity) -> Result<bool> {
-    let conn = pool.get()?;
-    let written = conn.execute(
+    Ok(pool.execute(
         "INSERT OR IGNORE INTO identities (id,user_id,issuer,subject,label,created_at,last_used) \
          VALUES (?1,?2,?3,?4,?5,?6,NULL)",
         params![
@@ -65,8 +64,7 @@ pub fn link_identity(pool: &Pool, user_id: &str, identity: &ProviderIdentity) ->
             identity.label,
             now_or_blank()
         ],
-    )?;
-    Ok(written == 1)
+    )? == 1)
 }
 
 /// The account a provider identity signs in as, stamping the identity used.
@@ -94,21 +92,20 @@ pub fn identity_user(pool: &Pool, issuer: &str, subject: &str) -> Result<Option<
 
 /// Newest first.
 pub fn list_identities(pool: &Pool, user_id: &str) -> Result<Vec<IdentityRow>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT id,issuer,label,created_at,last_used FROM identities \
          WHERE user_id = ?1 ORDER BY created_at DESC, rowid DESC",
-    )?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok(IdentityRow {
-            id: r.get(0)?,
-            issuer: r.get(1)?,
-            label: r.get(2)?,
-            created_at: r.get(3)?,
-            last_used: r.get(4)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![user_id],
+        |r| {
+            Ok(IdentityRow {
+                id: r.get(0)?,
+                issuer: r.get(1)?,
+                label: r.get(2)?,
+                created_at: r.get(3)?,
+                last_used: r.get(4)?,
+            })
+        },
+    )
 }
 
 const UNLINK: &str = "DELETE FROM identities WHERE id = ?1 AND user_id = ?2";

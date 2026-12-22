@@ -17,8 +17,7 @@ pub struct Slot<'a> {
 
 /// Show the picture served under `url` in `slot`, in place of any chosen before.
 pub fn choose(pool: &Pool, slot: Slot<'_>, url: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT OR REPLACE INTO art_chosen (subject_kind, subject_id, role, url, chosen_at) \
          VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
@@ -28,28 +27,25 @@ pub fn choose(pool: &Pool, slot: Slot<'_>, url: &str) -> Result<()> {
             url,
             kroma_primitives::now_ms()
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// Hand `slot` back to the picture beside the title's files, or to fetched art.
 pub fn clear(pool: &Pool, slot: Slot<'_>) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "DELETE FROM art_chosen WHERE subject_kind = ?1 AND subject_id = ?2 AND role = ?3",
         params![slot.kind, slot.id, slot.role],
-    )?;
-    Ok(())
+    )
 }
 
 /// What an admin chose for the `kind` title `id`: the URL of each picture, by
 /// its role.
 pub fn chosen(pool: &Pool, kind: &str, id: &str) -> Result<HashMap<String, String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn
-        .prepare("SELECT role, url FROM art_chosen WHERE subject_kind = ?1 AND subject_id = ?2")?;
-    let rows = stmt.query_map(params![kind, id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(
+        "SELECT role, url FROM art_chosen WHERE subject_kind = ?1 AND subject_id = ?2",
+        params![kind, id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
 }
 
 /// The URL of every chosen picture.

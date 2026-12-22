@@ -5,7 +5,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use kroma_domain::{MinAvailability, MonitoredSummary, MonitoredTitle, RequestKind};
 
 use super::wanted::AIRED;
-use crate::{Pool, Result};
+use crate::{Pool, Result, Statements};
 
 const MONITORED_COLS: &str = "m.kind, m.tmdb_id, m.title, m.year, m.poster_url, m.seasons, \
     m.monitor_new_seasons, m.min_availability, m.last_season, m.added_by, m.added_at, m.updated_at, \
@@ -38,8 +38,7 @@ fn row_to_monitored(r: &Row) -> rusqlite::Result<MonitoredTitle> {
 
 /// Inserts the title, or rewrites everything but who added it and when.
 pub fn upsert_monitored(pool: &Pool, title: &MonitoredTitle) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO monitored (kind, tmdb_id, title, year, poster_url, seasons, \
              monitor_new_seasons, min_availability, last_season, added_by, added_at, updated_at, \
              original_language, air_status, refreshed_at, known_episodes, aliases) \
@@ -70,8 +69,7 @@ pub fn upsert_monitored(pool: &Pool, title: &MonitoredTitle) -> Result<()> {
             serde_json::to_string(&title.known_episodes).unwrap_or_else(|_| "{}".into()),
             serde_json::to_string(&title.aliases).unwrap_or_else(|_| "[]".into()),
         ],
-    )?;
-    Ok(())
+    )
 }
 
 pub fn get_monitored(
@@ -88,11 +86,11 @@ pub fn get_monitored(
 }
 
 pub fn list_monitored(conn: &Connection) -> rusqlite::Result<Vec<MonitoredTitle>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {MONITORED_COLS} FROM monitored m ORDER BY m.title COLLATE NOCASE"
-    ))?;
-    let rows = stmt.query_map([], row_to_monitored)?;
-    rows.collect()
+    conn.query_map(
+        &format!("SELECT {MONITORED_COLS} FROM monitored m ORDER BY m.title COLLATE NOCASE"),
+        [],
+        row_to_monitored,
+    )
 }
 
 /// Every monitored title with its ledger tallied: `missing` counts the rows
@@ -101,28 +99,30 @@ pub fn monitored_summaries(
     conn: &Connection,
     today: &str,
 ) -> rusqlite::Result<Vec<MonitoredSummary>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {MONITORED_COLS}, \
-             COUNT(w.id), \
-             COALESCE(SUM(w.status = 'available'), 0), \
-             COALESCE(SUM(w.status = 'wanted' AND {AIRED}), 0), \
-             COALESCE(SUM(w.status = 'grabbed'), 0) \
-         FROM monitored m \
-         LEFT JOIN wanted w ON w.tmdb_id = m.tmdb_id \
-             AND w.kind = CASE m.kind WHEN 'show' THEN 'episode' ELSE 'movie' END \
-         GROUP BY m.kind, m.tmdb_id \
-         ORDER BY m.title COLLATE NOCASE"
-    ))?;
-    let rows = stmt.query_map(params![today], |r| {
-        Ok(MonitoredSummary {
-            title: row_to_monitored(r)?,
-            monitored: r.get(17)?,
-            available: r.get(18)?,
-            missing: r.get(19)?,
-            grabbed: r.get(20)?,
-        })
-    })?;
-    rows.collect()
+    conn.query_map(
+        &format!(
+            "SELECT {MONITORED_COLS}, \
+                 COUNT(w.id), \
+                 COALESCE(SUM(w.status = 'available'), 0), \
+                 COALESCE(SUM(w.status = 'wanted' AND {AIRED}), 0), \
+                 COALESCE(SUM(w.status = 'grabbed'), 0) \
+             FROM monitored m \
+             LEFT JOIN wanted w ON w.tmdb_id = m.tmdb_id \
+                 AND w.kind = CASE m.kind WHEN 'show' THEN 'episode' ELSE 'movie' END \
+             GROUP BY m.kind, m.tmdb_id \
+             ORDER BY m.title COLLATE NOCASE"
+        ),
+        params![today],
+        |r| {
+            Ok(MonitoredSummary {
+                title: row_to_monitored(r)?,
+                monitored: r.get(17)?,
+                available: r.get(18)?,
+                missing: r.get(19)?,
+                grabbed: r.get(20)?,
+            })
+        },
+    )
 }
 
 /// Stops monitoring a title: its row and the wanted rows monitoring held go
@@ -328,5 +328,22 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn monitored_titles_are_listed_by_title_whatever_the_case() {
+        let p = pool();
+        for (tmdb_id, title) in [(1, "severance"), (2, "Andor")] {
+            let title = MonitoredTitle {
+                title: title.into(),
+                ..show(tmdb_id, vec![1])
+            };
+            upsert_monitored(&p, &title).unwrap();
+        }
+
+        let listed = list_monitored(&p.get().unwrap()).unwrap();
+
+        let ids: Vec<u64> = listed.iter().map(|title| title.tmdb_id).collect();
+        assert_eq!(ids, [2, 1]);
     }
 }
