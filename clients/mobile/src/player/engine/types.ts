@@ -69,6 +69,7 @@ export interface EngineCore {
   elSec: number;
   bufSec: number;
   fellBack: boolean;
+  av1Refused: boolean;
   forceAac: boolean;
   resumeOnLoad: boolean;
   pendingSeek: number | null;
