@@ -5,7 +5,7 @@
 </div>
 
 > Part of the [KROMA](../../README.md) monorepo. Deep charcoal and amber,
-> Bricolage Grotesque / Hanken Grotesk, no emoji. The design language is not
+> Schibsted Grotesk / Hanken Grotesk, no emoji. The design language is not
 > written down anywhere else: `src/core/tokens/*.ts` is the source, and this
 > file is the prose around it.
 

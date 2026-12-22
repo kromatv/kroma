@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hardwareFirst } from '#mobile/lib/call/hardware-first';
+import { hardwareFirst } from './hardware-first';
 
 const offer = (...lines: string[]) => lines.map((line) => `${line}\r\n`).join('');
 

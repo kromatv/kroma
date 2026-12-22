@@ -39,6 +39,7 @@ jobs:
       fleet: ${{ steps.lanes.outputs.fleet }}
       android: ${{ steps.lanes.outputs.android }}
       ios: ${{ steps.lanes.outputs.ios }}
+      tvos: ${{ steps.lanes.outputs.tvos }}
       desktop: ${{ steps.lanes.outputs.desktop }}
       rust: ${{ steps.lanes.outputs.rust }}
       rust_shards: ${{ steps.lanes.outputs.rust_shards }}
@@ -460,6 +461,95 @@ jobs:
           path: ~/Library/Caches/ccache
           key: ccache-mobile-ios-sim-v1-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'patches/**') }}
 
+  # The same for the Apple TV app, whose Swift, pods and tvOS floor only the
+  # signed archive on main compiled before. The bundle is left out, so `src/`
+  # stays out of the lane too.
+  tv-apple:
+    name: Apple TV compile
+    needs: lanes
+    if: needs.lanes.outputs.tvos == 'true'
+    runs-on: macos-26
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    # No CCACHE_SLOPPINESS: it would override React Native's ccache.conf,
+    # whose `modules` is what lets ccache take a Clang modules compile.
+    env:
+      CCACHE_MAXSIZE: 1G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      # The release job's selection without its iOS 27 SDK floor, which is
+      # about App Store uploads. Expo's Swift packages need Swift tools 6.2.
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          [ -n "$newest" ] || { echo "no Xcode on this runner"; exit 1; }
+          sudo xcode-select -s "$newest"
+          echo "using $newest"
+          xcodebuild -version
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
+          swift_version=$(swift --version 2>&1 | sed -nE 's/.*Swift version ([0-9]+\.[0-9]+).*/\1/p' | head -1)
+          echo "swift $swift_version"
+          if [ "$(printf '%s\n6.2\n' "$swift_version" | sort -V | head -1)" != "6.2" ]; then
+            echo "::error::Swift $swift_version is too old for the Expo SDK (needs 6.2+). Bump the runner image."
+            exit 1
+          fi
+      - run: bun install --frozen-lockfile
+      # The pods' C, Objective-C and C++ are most of the build. The install
+      # and prebuild give every source a new mtime, so DerivedData would not
+      # survive them; ccache matches by content. Keyed on the install and
+      # written from main.
+      - name: Install ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install ccache
+      - name: Restore the compiler cache
+        id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ccache-tvnative-debug-v1-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'patches/**') }}
+          restore-keys: ccache-tvnative-debug-v1-${{ env.XCODE_VERSION }}-
+      - name: Prebuild the tvOS project
+        env:
+          USE_CCACHE: '1'
+        run: |
+          bun run --filter '@kromatv/tv-native' prebuild -- --platform ios --no-install
+          cd clients/tv-native/ios
+          REACT_NATIVE_NODE_MODULES_DIR="$PWD/../node_modules" pod install
+      # For the device, as the archive is: the call engine and libVLC ship a
+      # library per system, and this proves the ones the release links.
+      - name: Build for the device
+        working-directory: clients/tv-native/ios
+        env:
+          SKIP_BUNDLING: '1'
+        run: |
+          CCACHE_BINARY=$(command -v ccache)
+          export CCACHE_BINARY
+          ccache --zero-stats
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Debug -sdk appletvos \
+            -destination 'generic/platform=tvOS' \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build
+          ccache --show-stats
+      - name: Save the compiler cache
+        if: github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ccache-tvnative-debug-v1-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'patches/**') }}
+
   # The Linux binary-engine path (mpv IPC) a macOS laptop cannot check.
   # --no-default-features leaves the in-process libmpv out: ubuntu-22.04's
   # libmpv is too old for the libmpv2 crate, and the Linux release ships the
@@ -711,7 +801,7 @@ jobs:
   # changes.
   required:
     name: Required
-    needs: [lanes, checks, test-report, build, tv-native, mobile-ios, sdk, desktop, rust-shard, rust-components, module-audit]
+    needs: [lanes, checks, test-report, build, tv-native, tv-apple, mobile-ios, sdk, desktop, rust-shard, rust-components, module-audit]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -729,8 +819,8 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           LANE_OF: >-
             {"checks": "code", "test-report": "code", "build": "fleet",
-            "tv-native": "android", "mobile-ios": "ios", "sdk": "sdk",
-            "desktop": "desktop", "rust-shard": "rust",
+            "tv-native": "android", "tv-apple": "tvos", "mobile-ios": "ios",
+            "sdk": "sdk", "desktop": "desktop", "rust-shard": "rust",
             "rust-components": "components", "module-audit": "audit"}
       - run: bun run spec:check
         if: ${{ !cancelled() && needs.lanes.outputs.spec == 'true' }}

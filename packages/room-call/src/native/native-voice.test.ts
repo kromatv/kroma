@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openPhoneMicrophone, PhoneVoice, type VoiceSender } from '#mobile/lib/call/phone-voice';
+import { openNativeMicrophone, NativeVoice, type VoiceSender } from './native-voice';
 
 const webrtc = vi.hoisted(() => ({ getUserMedia: vi.fn() }));
 
@@ -17,9 +17,9 @@ function refused(name: string): void {
   webrtc.getUserMedia.mockRejectedValue({ name, message: 'Permission denied' });
 }
 
-async function opened(): Promise<PhoneVoice> {
-  const voice = await openPhoneMicrophone(lost);
-  if (!(voice instanceof PhoneVoice)) {
+async function opened(): Promise<NativeVoice> {
+  const voice = await openNativeMicrophone(lost);
+  if (!(voice instanceof NativeVoice)) {
     throw new Error('the microphone did not open');
   }
   return voice;
@@ -39,17 +39,18 @@ function sender(...reports: unknown[]): VoiceSender & { getStats: ReturnType<typ
 }
 
 function waiting(): { sender: VoiceSender; land: (report: unknown) => void } {
-  const { promise, resolve } = Promise.withResolvers<unknown>();
-  return { sender: { getStats: () => promise }, land: resolve };
+  const asked: ((report: unknown) => void)[] = [];
+  const report = new Promise<unknown>((resolve) => asked.push(resolve));
+  return { sender: { getStats: () => report }, land: (given) => asked[0]?.(given) };
 }
 
 const tick = () => vi.advanceTimersByTimeAsync(100);
 
-describe('openPhoneMicrophone', () => {
+describe('openNativeMicrophone', () => {
   it('asks the phone for the voice alone', async () => {
     recorded();
 
-    await openPhoneMicrophone(lost);
+    await openNativeMicrophone(lost);
 
     expect(webrtc.getUserMedia).toHaveBeenCalledWith({ audio: true });
   });
@@ -74,23 +75,23 @@ describe('openPhoneMicrophone', () => {
   it('says the phone has no microphone when the recording holds no voice', async () => {
     recorded([]);
 
-    expect(await openPhoneMicrophone(lost)).toBe('missing');
+    expect(await openNativeMicrophone(lost)).toBe('missing');
   });
 
   it('says the device settings keep the microphone from the app after a no', async () => {
     refused('SecurityError');
 
-    expect(await openPhoneMicrophone(lost)).toBe('settings');
+    expect(await openNativeMicrophone(lost)).toBe('settings');
   });
 
   it('says the phone has no microphone when none is found', async () => {
     refused('NotFoundError');
 
-    expect(await openPhoneMicrophone(lost)).toBe('missing');
+    expect(await openNativeMicrophone(lost)).toBe('missing');
   });
 });
 
-describe('PhoneVoice', () => {
+describe('NativeVoice', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

@@ -38,6 +38,9 @@ describe('matchLanes', () => {
   it('compiles the native TV app when a native module it links changes', () => {
     expect(matchLanes(['packages/lan-reach/android/src/PinnedRequest.kt']).android).toBe(true);
     expect(matchLanes(['packages/lan-beacon/android/src/Beacon.kt']).android).toBe(true);
+    expect(matchLanes(['packages/room-call/android/build.gradle']).android).toBe(true);
+    expect(matchLanes(['packages/room-call/android-linking.json']).android).toBe(true);
+    expect(matchLanes(['packages/room-call/src/native/native-voice.ts']).android).toBe(false);
     expect(matchLanes(['packages/lan-reach/README.md']).android).toBe(false);
   });
 
@@ -48,12 +51,30 @@ describe('matchLanes', () => {
       matchLanes(['clients/mobile/modules/app-language/ios/AppLanguageModule.swift']).ios,
     ).toBe(true);
     expect(matchLanes(['packages/lan-reach/ios/LanReach.swift']).ios).toBe(true);
+    expect(matchLanes(['packages/room-call/ios/RoomCallModule.swift']).ios).toBe(true);
   });
 
   it('leaves the iOS compile out of a change to the phone app the simulator build never bundles', () => {
     expect(matchLanes(['clients/mobile/src/app/index.tsx'])).toEqual(only('code', 'fleet'));
     expect(matchLanes(['clients/mobile/metro.config.ts'])).toEqual(only('code', 'fleet'));
     expect(matchLanes(['clients/mobile/README.md'])).toEqual(only());
+  });
+
+  it('compiles the Apple TV app when its native config or a module it links changes', () => {
+    expect(matchLanes(['clients/tv-native/app.json'])).toEqual(
+      only('code', 'fleet', 'android', 'tvos'),
+    );
+    expect(matchLanes(['clients/tv-native/modules/vlc-player/ios/VlcPlayerView.swift']).tvos).toBe(
+      true,
+    );
+    expect(matchLanes(['packages/room-call/ios/RoomCallModule.swift']).tvos).toBe(true);
+  });
+
+  it('leaves the Apple TV compile out of a change to its screens or to its Android side', () => {
+    expect(matchLanes(['clients/tv-native/src/app.component.tsx']).tvos).toBe(false);
+    expect(matchLanes(['clients/tv-native/modules/vlc-player/android/build.gradle']).tvos).toBe(
+      false,
+    );
   });
 
   it('runs the wasm host on every system only when the host or what it is built with changes', () => {
@@ -66,7 +87,7 @@ describe('matchLanes', () => {
 
   it('opens every lane for a lockfile change', () => {
     expect(matchLanes(['bun.lock'])).toEqual(
-      only('code', 'fleet', 'android', 'ios', 'desktop', 'synology', 'site', 'sdk'),
+      only('code', 'fleet', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site', 'sdk'),
     );
   });
 
@@ -123,7 +144,7 @@ describe('matchLanes', () => {
 describe('forPush', () => {
   it('leaves the client builds and the SDK package to Build & Release', () => {
     expect(forPush(matchLanes(['bun.lock']))).toEqual(
-      only('code', 'android', 'ios', 'desktop', 'synology', 'site'),
+      only('code', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site'),
     );
   });
 

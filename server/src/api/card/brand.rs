@@ -11,7 +11,7 @@ use super::{bundled, draw_text, text_width, TextStyle, MARGIN, WHITE};
 
 static WORDMARK_FONT: LazyLock<Font> = LazyLock::new(|| {
     bundled(include_bytes!(
-        "../../../../packages/ui/src/assets/fonts/BricolageGrotesque-ExtraBold.ttf"
+        "../../../../packages/ui/src/assets/fonts/SchibstedGrotesk-ExtraBold.ttf"
     ))
 });
 

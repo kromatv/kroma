@@ -5,7 +5,7 @@ const face = (family: string, file: string) =>
   `@font-face { font-family: "${family}"; src: url("/${file}.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }`;
 
 const TOKENS = `
-${face(fonts.display, 'bricolage-grotesque-latin')}
+${face(fonts.display, 'schibsted-grotesk-latin')}
 ${face(fonts.ui, 'hanken-grotesk-latin')}
 :root {
   color-scheme: dark;

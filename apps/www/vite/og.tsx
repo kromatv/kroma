@@ -24,10 +24,10 @@ function rendererFactory(getRoot: () => string) {
       const root = getRoot();
       const renderer = new Renderer();
       const [display, ui] = await Promise.all([
-        readFile(kitFont(root, 'BricolageGrotesque-ExtraBold.ttf')),
+        readFile(kitFont(root, 'SchibstedGrotesk-ExtraBold.ttf')),
         readFile(kitFont(root, 'HankenGrotesk.ttf')),
       ]);
-      await renderer.registerFont({ name: 'Bricolage Grotesque', data: display, weight: 800 });
+      await renderer.registerFont({ name: 'Schibsted Grotesk', data: display, weight: 800 });
       // No `weight` on the variable file: pinning one collapses its axes, and the card's
       // 400 and 600 runs would then both render at that single weight.
       await renderer.registerFont({ name: 'Hanken Grotesk', data: ui });

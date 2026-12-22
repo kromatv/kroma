@@ -75,7 +75,7 @@ code and builds nothing (`synology.yml` reaches the synology lane).
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
 that commit elsewhere: Build & Release the TV clients and the SDK package,
-Synology the web SPA, `site.yml` the site. A break still turns a run red. **android**, **ios** and **desktop** stay on:
+Synology the web SPA, `site.yml` the site. A break still turns a run red. **android**, **ios**, **tvos** and **desktop** stay on:
 their jobs write the Gradle, ccache and cargo caches the pull requests read, and only
 main writes a cache.
 
@@ -199,6 +199,16 @@ job compiles, and `src/` takes most of the app's commits (123 since September,
 against 25 for the config, plugins and modules). Each run holds one of the
 org's five macOS runners, so the lane stays that narrow. It is part of
 `required`.
+
+`Apple TV compile` does the same for the Apple TV app: prebuild, `pod install`,
+then a Debug, unsigned compile of arm64 for tvOS, with `SKIP_BUNDLING` leaving
+the Metro bundle out. It builds for the device and not the simulator, because
+the call engine and libVLC ship one library per system and the archive links the
+device's. A library that does not compile for tvOS, or a pod that wants a later
+tvOS than the app's, stops here and not in `_release-appletv.yml` on main. Its
+lane, **tvos**, is the app's Expo config, its `modules/`, `plugins/` and
+`targets/` without the modules' Android sources, the packages it links and the
+install. It is part of `required`.
 
 `Module audit` runs `kroma audit` on every module a change can reach, and on
 every module when the audit host or a crate under it changed (the supervisor,
@@ -633,7 +643,7 @@ copies go before anything a run still reads.
 | `ccache-tvnative-v2-*`, `ccache-mobile-ios-v2-*` | measured on their first save | the Apple jobs, keyed by Xcode and `bun.lock` |
 | Gradle dependencies + build cache, per app | ~0.9 GB each | the release Android jobs |
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
-| `ccache-mobile-ios-sim-v1-*` | measured on its first save, at most 1 GB | ci.yml on main |
+| `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
 | `kmod` (wasm32-wasip2) | ~0.1 GB | modules.yml |
 | `rust-server-clippy`, `rust-components`, `rust-audit`, `rust-modules` | measured on their first save | ci.yml on main |

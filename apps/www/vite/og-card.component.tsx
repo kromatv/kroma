@@ -30,7 +30,7 @@ function Headline({ text }: Readonly<{ text: string }>) {
       style={{
         display: 'flex',
         flexWrap: 'wrap',
-        fontFamily: 'Bricolage Grotesque',
+        fontFamily: 'Schibsted Grotesk',
         fontSize: 60,
         fontWeight: 800,
         lineHeight: 1.04,
@@ -135,7 +135,7 @@ export function OgCard({ title, sub }: Readonly<OgCardProps>) {
           <Wheel size={84} />
           <span
             style={{
-              fontFamily: 'Bricolage Grotesque',
+              fontFamily: 'Schibsted Grotesk',
               fontSize: 72,
               fontWeight: 800,
               letterSpacing: '0.01em',
