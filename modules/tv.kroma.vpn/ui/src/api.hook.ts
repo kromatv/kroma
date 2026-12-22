@@ -1,7 +1,3 @@
-// This module's own admin API. The routes belong to the module, not to the core
-// client: they are served by the module under the mount the host derives from
-// its id, which `moduleApiHook` binds without the module naming itself.
-
 import { moduleApiHook } from '@kromatv/module-sdk';
 import { type SaveVpnBody, SaveVpnResult } from './api.gen';
 import {
@@ -9,6 +5,7 @@ import {
   MullvadConnectResult,
   MullvadLocations,
   type MullvadPlaceBody,
+  type SavedConfig,
   SavedConfigs,
   VpnAdminView,
   type VpnBandwidthRange,
@@ -35,18 +32,15 @@ export const useVpnApi = moduleApiHook((api) => ({
   /** Free one of the account's device slots. */
   mullvadRemoveDevice: (accountNumber: string, deviceId: string) =>
     api.post('/vpn/mullvad/devices/remove', { accountNumber, deviceId }),
-  /** Keep WireGuard configs for one-click switching; with `use`, the first one
-   *  becomes the tunnel's at once. */
-  saveConfigs: (configs: string[], use: boolean) =>
-    api.post('/vpn/saved', { configs, use }, SavedConfigs),
+  /** Keep WireGuard configs for one-click switching; the first one becomes the
+   *  tunnel's at once. */
+  keepConfigs: (configs: string[]) => api.post('/vpn/saved', { configs, use: true }, SavedConfigs),
   /** Switch the tunnel to a kept config. */
-  useSaved: (id: string) => api.post(`/vpn/saved/${encodeURIComponent(id)}/use`, {}, SavedConfigs),
+  switchTo: (id: string) => api.post(`/vpn/saved/${encodeURIComponent(id)}/use`, {}, SavedConfigs),
   /** Give a kept config a tunnel of its own that a network rule can pick, or
    *  take it back. A full router answers 409 `{ code: "routerFull", max }`. */
-  setRoutable: (id: string, on: boolean) =>
-    api.put(`/vpn/saved/${encodeURIComponent(id)}/network`, { on }, SavedConfigs),
-  /** Forget a kept config; the tunnel stops when it was the one in use. */
-  removeSaved: (id: string) => api.delete(`/vpn/saved/${encodeURIComponent(id)}`, SavedConfigs),
+  flipRoutable: ({ id, routable }: SavedConfig) =>
+    api.put(`/vpn/saved/${encodeURIComponent(id)}/network`, { on: !routable }, SavedConfigs),
   /** `null` when no download module is installed to answer. */
   bandwidth: (range: VpnBandwidthRange) =>
     api.get(`/vpn/bandwidth?range=${range}`, VpnBandwidthView.nullable()),

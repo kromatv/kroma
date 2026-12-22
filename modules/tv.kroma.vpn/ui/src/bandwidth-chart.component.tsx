@@ -1,12 +1,18 @@
 import { useFormat, useLocale, useT } from '@kromatv/module-sdk';
-import { Box, Chart, Text } from '@kromatv/ui/kit';
+import { Box, Chart } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { type BandwidthDirection, bandwidthPoints, bandwidthScale } from './bandwidth-points';
+import { MetaLine } from './meta-line.component';
 import type { VpnBandwidthView } from './schemas';
 
-const HEIGHT = 208;
+const FRAME = { x: 'at', height: 208 } as const;
+const SEALED_TOTAL = { down: 'sealedDownBytes', up: 'sealedUpBytes' } as const;
 
-const BAND = { sealed: 'success', unsealed: 'danger', bypass: 'glyphDim' } as const;
+const BANDS = [
+  { series: 'sealed', label: 'vpnBandwidth.inTunnel', color: 'success', stack: false },
+  { series: 'unsealed', label: 'vpnBandwidth.outsideTunnel', color: 'danger', stack: true },
+  { series: 'bypass', label: 'vpnBandwidth.otherClient', color: 'glyphDim', stack: true },
+] as const;
 
 export function BandwidthChart({
   view,
@@ -14,44 +20,37 @@ export function BandwidthChart({
 }: Readonly<{ view: VpnBandwidthView; direction: BandwidthDirection }>) {
   const t = useT();
   const fmt = useFormat();
-  const nameAt = useBucketName();
-  const points = useMemo(() => bandwidthPoints(view, direction, nameAt), [view, direction, nameAt]);
-  const scale = bandwidthScale(points);
-  const sealed = direction === 'down' ? view.totals.sealedDownBytes : view.totals.sealedUpBytes;
+  const { points, max, ticks } = useBars(view, direction);
+  const sealed = fmt.bytes(view.totals[SEALED_TOTAL[direction]]);
   return (
     <Box mt={12} gap={10}>
       <Chart.Root
+        {...FRAME}
         data={points}
-        x="at"
-        height={HEIGHT}
-        max={scale.max}
+        max={max}
         format={fmt.bytes}
         label={t('vpnBandwidth.title')}
       >
-        <Chart.Grid ticks={scale.ticks} />
-        <Chart.Bar series="sealed" label={t('vpnBandwidth.inTunnel')} color={BAND.sealed} />
-        <Chart.Bar
-          series="unsealed"
-          label={t('vpnBandwidth.outsideTunnel')}
-          color={BAND.unsealed}
-          stack
-        />
-        <Chart.Bar
-          series="bypass"
-          label={t('vpnBandwidth.otherClient')}
-          color={BAND.bypass}
-          stack
-        />
-        <Chart.Axis edge="left" ticks={scale.ticks} />
+        <Chart.Grid ticks={ticks} />
+        {BANDS.map(({ label, ...band }) => (
+          <Chart.Bar key={band.series} {...band} label={t(label)} />
+        ))}
+        <Chart.Axis edge="left" ticks={ticks} />
         <Chart.Axis edge="bottom" />
         <Chart.Tooltip />
         <Chart.Legend />
       </Chart.Root>
-      <Text variant="meta" color="textDim">
-        {t('vpnBandwidth.throughTunnel', { total: fmt.bytes(sealed) })}
-      </Text>
+      <MetaLine text={t('vpnBandwidth.throughTunnel', { total: sealed })} />
     </Box>
   );
+}
+
+function useBars(view: VpnBandwidthView, direction: BandwidthDirection) {
+  const nameAt = useBucketName();
+  return useMemo(() => {
+    const points = bandwidthPoints(view, direction, nameAt);
+    return { points, ...bandwidthScale(points) };
+  }, [view, direction, nameAt]);
 }
 
 function useBucketName(): (atSec: number) => string {

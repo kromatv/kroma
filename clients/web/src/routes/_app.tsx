@@ -6,7 +6,7 @@ import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { NotificationPresses } from '#web/features/notifications/notification-presses.component';
 import { SealPush } from '#web/features/notifications/seal-push.component';
-import { useNotificationStream } from '#web/features/notifications/use-notifications';
+import { useNotificationStream } from '#web/features/notifications/use-notifications.hook';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
 import { isAuthed } from '#web/shared/lib/connection/api';

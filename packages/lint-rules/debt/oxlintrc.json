@@ -80,9 +80,6 @@
         "clients/web/src/features/catalog/detail/title-detail.component.tsx",
         "clients/web/src/features/catalog/detail/title-hero.component.tsx",
         "clients/web/src/features/catalog/rematch/rematch-dialog.component.tsx",
-        "clients/web/src/features/notifications/notification-row.component.tsx",
-        "clients/web/src/features/notifications/panel-body.component.tsx",
-        "clients/web/src/features/notifications/panel-header.component.tsx",
         "clients/web/src/features/playback/engine-stats.ts",
         "clients/web/src/features/playback/player.component.tsx",
         "clients/web/src/features/playback/use-playback-session.hook.ts",
@@ -114,7 +111,6 @@
         "modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx",
         "modules/tv.kroma.roku/ui/src/roku-page.component.tsx",
         "modules/tv.kroma.torrents/ui/src/download-clients.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/mullvad-panel.component.tsx",
         "packages/admin/src/features/modules/module-install.component.tsx",
         "packages/admin/src/shared/monitoring/monitoring-index-model.ts",
         "packages/bundler/src/git-history/git-history-parse.ts",
@@ -641,12 +637,6 @@
         "clients/web/src/features/catalog/saved/saved-titles-bar.component.tsx",
         "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
         "clients/web/src/features/errors/error-page.component.tsx",
-        "clients/web/src/features/notifications/notification-row.component.tsx",
-        "clients/web/src/features/notifications/panel-body.component.tsx",
-        "clients/web/src/features/notifications/panel-header.component.tsx",
-        "clients/web/src/features/notifications/panel.component.tsx",
-        "clients/web/src/features/notifications/use-archive.hook.ts",
-        "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/cast/cast-bar.component.tsx",
         "clients/web/src/features/playback/media-events.ts",
         "clients/web/src/features/playback/player.component.tsx",
@@ -735,14 +725,6 @@
         "modules/tv.kroma.torrents/ui/src/remove-download-dialog.component.tsx",
         "modules/tv.kroma.torrents/ui/src/use-downloads-table.hook.ts",
         "modules/tv.kroma.torrents/ui/src/use-live-stats.hook.ts",
-        "modules/tv.kroma.vpn/ui/src/bandwidth-chart.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/bandwidth-panel.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/mullvad-panel.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/mullvad-router.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/proton-panel.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/router-tunnels.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/saved-switcher.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/vpn-config-dialog.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-metrics.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-most-watched.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-now-playing.component.tsx",
@@ -1311,7 +1293,6 @@
         "clients/tv-build/store-art.ts",
         "clients/web/src/features/catalog/browse/browse-screen.component.tsx",
         "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
-        "clients/web/src/features/notifications/notification-row.component.tsx",
         "clients/web/src/features/playback/media-events.ts",
         "clients/web/src/features/playback/video-engine.test.ts",
         "clients/web/src/shared/lib/catalog/queries.test.ts",
@@ -1790,10 +1771,6 @@
         "clients/web/src/features/catalog/detail/episode-row.test.tsx",
         "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
-        "clients/web/src/features/notifications/panel.component.tsx",
-        "clients/web/src/features/notifications/use-notifications-read.test.ts",
-        "clients/web/src/features/notifications/use-notifications.fixture.ts",
-        "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/media-events.ts",
         "clients/web/src/features/playback/use-video-playback.fixture.ts",
         "clients/web/src/modules/host.fixture.ts",
@@ -1810,10 +1787,6 @@
         "modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx",
         "modules/tv.kroma.remote/ui/src/remote-page.component.tsx",
         "modules/tv.kroma.torrents/ui/src/download-clients.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/api.hook.ts",
-        "modules/tv.kroma.vpn/ui/src/mullvad-panel.component.tsx",
-        "modules/tv.kroma.vpn/ui/src/seal-note.test.ts",
-        "modules/tv.kroma.vpn/ui/src/vpn-config-dialog.component.tsx",
         "packages/admin/src/features/modules/module-data.hook.ts",
         "packages/admin/src/features/modules/module-deps.component.tsx",
         "packages/admin/src/features/modules/module-install.component.tsx",
@@ -2062,7 +2035,6 @@
         "clients/web/src/features/admin/use-admin-commands.hook.ts",
         "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts",
         "modules/tv.kroma.torrents/ui/src/download-columns.ts",
-        "modules/tv.kroma.vpn/ui/src/mullvad-panel.component.tsx",
         "packages/bundler/src/notices/notices.ts",
         "packages/client/src/api/media/client.ts",
         "packages/core/src/handoff/sources.ts",
@@ -2103,7 +2075,6 @@
         "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/player/engine/engine.hook.ts",
         "clients/mobile/src/player/heartbeat.ts",
-        "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-stream-probe.hook.ts",
         "clients/web/src/features/playback/use-web-controller.hook.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
@@ -2153,7 +2124,6 @@
     {
       "files": [
         "clients/web/src/features/accounts/account/account-page.component.tsx",
-        "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "clients/web/src/features/releases/use-mark-release-seen.hook.ts",
         "packages/i18n-devtools/src/server/editors.ts",
@@ -2176,7 +2146,6 @@
     },
     {
       "files": [
-        "modules/tv.kroma.vpn/ui/src/saved-switcher.component.tsx",
         "packages/tv/src/features/accounts/settings-rows.component.tsx",
         "packages/tv/src/features/accounts/settings/group-summary.component.tsx"
       ],
@@ -2207,8 +2176,6 @@
     {
       "files": [
         "clients/mobile/src/lib/downloads/queue.hook.ts",
-        "clients/web/src/features/notifications/use-archive.hook.ts",
-        "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "packages/core/src/react/handoff-picker.ts",
         "packages/tv/src/app/use-catalogue.hook.ts"
@@ -2245,12 +2212,6 @@
       "files": ["clients/web/src/shared/ui/posters/poster.component.tsx"],
       "rules": {
         "react/no-unstable-nested-components": "off"
-      }
-    },
-    {
-      "files": ["clients/web/src/features/notifications/notification-time.hook.tsx"],
-      "rules": {
-        "react/purity": "off"
       }
     },
     {
@@ -2437,7 +2398,6 @@
         "clients/web/src/features/catalog/saved/saved-titles.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
         "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
-        "clients/web/src/features/notifications/use-notifications.fixture.ts",
         "clients/web/src/features/playback/engine-stats.test.ts",
         "clients/web/src/features/playback/media-events.test.ts",
         "clients/web/src/features/playback/use-stall-recovery.test.ts",
@@ -3504,7 +3464,6 @@
         "clients/web/src/features/catalog/saved/saved-titles.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
         "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
-        "clients/web/src/features/notifications/use-notifications.fixture.ts",
         "clients/web/src/features/playback/engine-stats.test.ts",
         "clients/web/src/features/playback/media-events.test.ts",
         "clients/web/src/features/playback/use-stall-recovery.test.ts",
