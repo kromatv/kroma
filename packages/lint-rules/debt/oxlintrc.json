@@ -374,7 +374,6 @@
     },
     {
       "files": [
-        "clients/mobile/src/app/\\(app\\)/downloads.tsx",
         "clients/mobile/src/lib/downloads/queue.hook.ts",
         "clients/mobile/src/player/engine/engine.hook.ts",
         "packages/core/src/i18n/lang-table.ts",
@@ -498,7 +497,6 @@
         "clients/mobile/src/components/catalogue-screen.component.tsx",
         "clients/mobile/src/components/connect/scan-code.component.tsx",
         "clients/mobile/src/components/detail-actions.component.tsx",
-        "clients/mobile/src/components/download-button.component.tsx",
         "clients/mobile/src/components/genre-picker-sheet.component.tsx",
         "clients/mobile/src/components/home-filter-chips.component.tsx",
         "clients/mobile/src/components/lang-picker-sheet.component.tsx",
