@@ -1,15 +1,15 @@
 import type { Notification, NotificationId, PressAnswer } from '@kromatv/client/notifications';
 import { Listeners } from '@kromatv/core';
 import type { EventTap } from '#tv/shared/events/event-tap';
-import type { DeepLink } from '#tv/shared/preview/types';
+import { type AppLink, linkOf } from '#tv/shared/together/app-link';
 
 /** What the notices are fed from while a server is signed in to: the event
- *  socket, the reader's inbox, the press route, and where a title link opens. */
+ *  socket, the reader's inbox, the press route, and where a link opens. */
 export interface UrgentSources {
   tap: EventTap;
   inbox: () => Promise<readonly Notification[]>;
   press: (id: NotificationId, action: string) => Promise<PressAnswer>;
-  open: (link: DeepLink) => void;
+  open: (link: AppLink) => void;
 }
 
 /** The urgent notification this television puts in front of the room, one at
@@ -31,16 +31,6 @@ export interface UrgentNotices {
 export function isUrgent(row: Notification, now: number): boolean {
   const open = !row.resolved && row.actions.length > 0;
   return open && row.interruption === 'time_sensitive' && (row.expiresAt ?? Infinity) > now;
-}
-
-/** The title a link of the web's address space names, for a television that
- *  opens titles and nothing else by address. */
-export function titleLinkOf(href: string): DeepLink | null {
-  const match = /^\/(movies|shows)\/([^/?#]+)/.exec(href);
-  if (!match?.[2]) {
-    return null;
-  }
-  return { type: match[1] === 'shows' ? 'show' : 'movie', id: match[2] };
 }
 
 const LONGEST_WAIT = 2 ** 31 - 1;
@@ -66,7 +56,7 @@ class Board implements UrgentNotices {
       return;
     }
     const answer = await fed.press(row.id, action).finally(() => this.show(null));
-    const link = answer.href ? titleLinkOf(answer.href) : null;
+    const link = answer.href ? linkOf(answer.href) : null;
     if (link) {
       fed.open(link);
     }

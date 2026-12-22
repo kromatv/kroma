@@ -28,6 +28,15 @@ describe('the service', () => {
     expect(logged).toHaveBeenCalledOnce();
   });
 
+  it('sends whoever opens its address to the page about KROMA+', async () => {
+    const plus = await service();
+
+    const response = await worker.fetch(get('/'), plus.env);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://kroma.tv/plus');
+  });
+
   it('offers nothing else', async () => {
     const plus = await service();
     const app = createApp((env) => d1Store(env.PLUS_DB));

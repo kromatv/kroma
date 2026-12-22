@@ -1,6 +1,6 @@
 import { fakeClient } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeListeners, movie } from './engine.fixture';
+import { fakeListeners, movie } from '#tv/shared/playback/engine.fixture';
 import { ExpoVideoEngine } from './expo-video-engine';
 import { type FakeVideoPlayer, players } from './expo-video.fixture';
 

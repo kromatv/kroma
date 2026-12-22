@@ -11,7 +11,7 @@ import type {
   AvplayTrack,
   EngineListeners,
 } from '#tv/shared/playback/engine';
-import { bilingual } from './engine.fixture';
+import { bilingual } from '#tv/shared/playback/engine.fixture';
 
 const noop = () => undefined;
 

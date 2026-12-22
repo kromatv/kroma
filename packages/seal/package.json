@@ -22,7 +22,7 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@noble/hashes": "2.5.0",

@@ -1,14 +1,18 @@
-# Phone: talking in a room
+# Phone: talking and showing faces in a room
 
-What the phone app's voice in a watch-together room rests on: the WebRTC
+What the phone app's call in a watch-together room rests on: the WebRTC
 library, how iOS and Android share the sound between the film and the voices,
-and what is still to check on a real phone. The code is in
-`clients/mobile/src/lib/call/`. Each fact names its source. Read 2026-12-22.
+how a face is recorded and drawn, and what is still to check on a real phone.
+The code is in `clients/mobile/src/lib/call/` and, for the native half,
+`clients/mobile/modules/room-call/`. Each fact names its source. Read
+2026-12-22.
 
 ## Sources
 
 - **LK**: `@livekit/react-native-webrtc` 150.1.0, its `src/AudioDeviceModule.ts`,
   `ios/RCTWebRTC/`, `android/src/main/`, podspec and `build.gradle`.
+- **RN**: React Native 0.88, `ReactPackageTurboModuleManagerDelegate` and the
+  autolinking of `@react-native-community/cli`.
 - **POD**: the `LiveKitWebRTC` versions on the CocoaPods CDN. 150.7871.04 is not
   there.
 - **SDK**: `webrtc-sdk/webrtc`, branch `m150_release`, as it stood before the
@@ -33,8 +37,13 @@ and what is still to check on a real phone. The code is in
   CocoaPods does not have, so the iOS build cannot install them. (LK, POD)
 - Its module builds the whole engine as it loads: on Android the constructor
   makes the peer connection factory and a graphics context. `call-on-demand.ts`
-  loads it the first time a call needs it, not at launch. (LK)
-- It ships no permission. `app.json` asks for the microphone on both systems.
+  asks for it the first time a call needs it. (LK)
+- That is enough on iOS. On Android the library's package is of the older kind,
+  whose modules React Native makes as the app launches, called or not. So
+  `react-native.config.ts` links `CallEnginePackage` in its place, which makes
+  the same module when it is first asked for. (LK, RN)
+- It ships no permission. `app.json` asks for the microphone and the camera on
+  both systems.
   Its Android manifest declares a screen sharing service that KROMA never
   starts. (LK)
 - Its Android library names a generated class, `JniZeroJni`, that it does not
@@ -73,6 +82,30 @@ The library has no way to measure sound in JavaScript. The level is the
 connection that carries the voice. With nobody to send to there is nothing to
 read, and nobody to show the ring to. (LK, STATS)
 
+## Faces
+
+- The front camera records 640 by 480 at 30 frames a second. The library takes
+  plain numbers, not the ranges a browser does. (LK)
+- An iPhone names H.264 first in its answer, because it makes H.264 in a chip of
+  its own and every other format on the processor. An Android phone keeps the
+  order it is offered: how good its H.264 chip is differs from one maker to
+  another.
+- On iOS the library draws a face in a view like any other, and a round box cuts
+  it round. On Android its view is a `SurfaceView`, a window behind the app's
+  that no box can cut, so `FaceView` draws the same track in a `TextureView`.
+  (LK)
+- Both systems stop the camera of an app that is not on screen, and the others
+  would see a frozen face. The player turns the camera off as the person leaves
+  the app and on again when they come back. An iPad that allows two apps at once
+  keeps it on beside the other one.
+
+## Keys
+
+Both engines are told to offer X25519 and ML-KEM-768 together
+(`WebRTC-EnableDtlsPqc`), before anything starts them: `KMCallEngine` on iOS,
+`CallEnginePackage` on Android. See
+[`docs/cryptography.md`](../cryptography.md#voices-and-faces).
+
 ## To check on a real phone
 
 - Android: the echo of the film through the speaker. The library uses the
@@ -80,3 +113,5 @@ read, and nobody to show the ring to. (LK, STATS)
   another, and the app does not switch the phone to its call mode.
 - iPhone with AirPods: how the film sounds while the microphone is open.
 - iPhone: that the film keeps playing while the microphone opens and closes.
+- Android: that a face is round, and that the film stays smooth with four of them.
+- iPhone: how warm the phone gets with the camera on for a whole film.

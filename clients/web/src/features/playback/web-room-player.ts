@@ -1,4 +1,5 @@
 import type { TogetherPlayer } from '@kromatv/core';
+import type { PlayerToggle } from '@kromatv/core/react';
 import type { VideoPlayback } from '#web/features/playback/video-engine';
 
 const HAVE_FUTURE_DATA = 3;
@@ -45,9 +46,6 @@ function aside(v: HTMLVideoElement, target: EventTarget | null): boolean {
   return target !== v || !v.isConnected || v.ended || unseen;
 }
 
-/** What the element now does: play or pause. */
-export type RoomToggle = 'play' | 'pause';
-
 const IDLE: RoomTransport = {
   video: () => null,
   getPosition: () => 0,
@@ -67,7 +65,7 @@ const IDLE: RoomTransport = {
  * controls. */
 export class WebRoomPlayer implements TogetherPlayer {
   private transport = IDLE;
-  private wanted: RoomToggle | null = null;
+  private wanted: PlayerToggle | null = null;
 
   drive(transport: RoomTransport): void {
     this.transport = transport;
@@ -93,12 +91,12 @@ export class WebRoomPlayer implements TogetherPlayer {
    * picture window. Null before the room asked anything, for another element,
    * at the end, and in a hidden tab outside picture in picture, where the
    * browser pauses on its own. */
-  outside(event: Event): RoomToggle | null {
+  outside(event: Event): PlayerToggle | null {
     const v = this.transport.video();
     if (v === null || this.wanted === null || aside(v, event.target)) {
       return null;
     }
-    const now: RoomToggle = v.paused ? 'pause' : 'play';
+    const now: PlayerToggle = v.paused ? 'pause' : 'play';
     return now === this.wanted ? null : now;
   }
 
