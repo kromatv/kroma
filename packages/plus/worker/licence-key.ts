@@ -1,8 +1,7 @@
 import { b64url } from '@kromatv/relay-grant';
 import { z } from 'zod';
 
-// Crockford's base32: no I, L, O or U, so a key read off a screen has one spelling.
-const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CROCKFORD_BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const PREFIX = 'KROMA';
 const GROUPS = 5;
 const GROUP_LENGTH = 5;
@@ -29,13 +28,13 @@ export const LicenceKey = z
   .string()
   .max(64)
   .transform(spelled)
-  .pipe(z.string().regex(new RegExp(`^[${ALPHABET}]{${GROUPS * GROUP_LENGTH}}$`), 'not a key'))
+  .pipe(z.string().regex(new RegExp(`^[${CROCKFORD_BASE32}]{${GROUPS * GROUP_LENGTH}}$`), 'not a key'))
   .transform(grouped);
 
 /** A new licence key: 125 random bits, `KROMA-` and five groups of five. */
 export function newLicenceKey(): string {
   const random = crypto.getRandomValues(new Uint8Array(GROUPS * GROUP_LENGTH));
-  const characters = Array.from(random, (byte) => ALPHABET.charAt(byte % ALPHABET.length));
+  const characters = Array.from(random, (byte) => CROCKFORD_BASE32.charAt(byte % CROCKFORD_BASE32.length));
   return grouped(characters.join(''));
 }
 
