@@ -10,8 +10,6 @@
 use super::{params, parse_metadata, Pool, Result};
 use crate::media::present_show;
 
-use rusqlite::OptionalExtension;
-
 use kroma_domain::Metadata;
 
 mod find_titles;
@@ -64,27 +62,23 @@ pub fn get_title(pool: &Pool, query: &str) -> Result<Option<TitleFull>> {
     if q.is_empty() {
         return Ok(None);
     }
-    let conn = pool.get()?;
     let sql = format!(
         "{CAT_CTE}SELECT id,title,year,kind,metadata,genres,overview,directors,actors FROM cat \
          WHERE id = ?1 OR title = ?1 COLLATE NOCASE \
          ORDER BY (id = ?1) DESC, CAST(json_extract(cat.metadata,'$.rating') AS REAL) DESC LIMIT 1"
     );
-    let row = conn
-        .query_row(&sql, params![q], |r| {
-            let meta = parse_metadata(r.get::<_, Option<String>>(4)?);
-            let full = full_from(r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, meta);
-            let written = r.get::<_, Option<String>>(7)?;
-            Ok(TitleFull {
-                genres: list_in(r.get(5)?),
-                overview: r.get(6)?,
-                directors: written.map_or(full.directors, |names| list_in(Some(names))),
-                cast: names_in(r.get(8)?),
-                ..full
-            })
+    pool.query_optional(&sql, params![q], |r| {
+        let meta = parse_metadata(r.get::<_, Option<String>>(4)?);
+        let full = full_from(r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, meta);
+        let written = r.get::<_, Option<String>>(7)?;
+        Ok(TitleFull {
+            genres: list_in(r.get(5)?),
+            overview: r.get(6)?,
+            directors: written.map_or(full.directors, |names| list_in(Some(names))),
+            cast: names_in(r.get(8)?),
+            ..full
         })
-        .optional()?;
-    Ok(row)
+    })
 }
 
 fn list_in(json: Option<String>) -> Vec<String> {
@@ -110,19 +104,14 @@ fn names_in(json: Option<String>) -> Vec<String> {
 
 /// Every genre present, with how many titles carry it (most common first).
 pub fn genre_counts(pool: &Pool) -> Result<Vec<(String, usize)>> {
-    let conn = pool.get()?;
     let sql = format!(
         "{CAT_CTE}SELECT g.value AS genre, COUNT(*) AS n \
          FROM cat, json_each(cat.genres) g \
          GROUP BY genre ORDER BY n DESC, genre"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt
-        .query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+    pool.query_map(&sql, [], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
+    })
 }
 
 /// Most-credited people for a `role` (`"director"` default | `"actor"`), with
@@ -146,14 +135,9 @@ pub fn people_counts(pool: &Pool, role: &str, limit: usize) -> Result<Vec<(Strin
              GROUP BY name ORDER BY n DESC, name LIMIT {lim}"
         ),
     };
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt
-        .query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+    pool.query_map(&sql, [], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
+    })
 }
 
 fn full_from(

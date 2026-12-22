@@ -244,6 +244,16 @@ describe('the gate', () => {
     expect(session.enterOffline).toHaveBeenCalledWith(ana, undefined);
   });
 
+  it('reads a profile as a button, with what is wrong with its server', async () => {
+    world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { down: true } } });
+
+    open();
+
+    expect(
+      await screen.findByRole('button', { name: /Ana.*profiles\.serverOffline/ }),
+    ).toBeTruthy();
+  });
+
   it('asks the password of a profile the phone does not remember', async () => {
     const online = { [ATTIC]: { profiles: [ANA, LEO], login: () => Promise.resolve(SIGNED_IN) } };
     const session = world({ accounts: [account(ATTIC, ANA)], online });

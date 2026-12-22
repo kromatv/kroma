@@ -44,7 +44,7 @@ export function titleInvocations(pending: readonly AppIntentInvocation[]): AppIn
 /** The newest ask among `pending`: one made earlier is out of date by the time
  *  the app is on screen. */
 export function latestAsk(pending: readonly AppIntentInvocation[]): TitleAsk | null {
-  const asks = pending.toSorted((a, b) => b.createdAt - a.createdAt).map(askOf);
+  const asks = [...pending].sort((a, b) => b.createdAt - a.createdAt).map(askOf);
   return asks.find((ask) => ask !== null) ?? null;
 }
 

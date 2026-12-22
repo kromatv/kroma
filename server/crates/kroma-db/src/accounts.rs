@@ -73,9 +73,8 @@ pub fn create_owner_if_first(
     username: &str,
     password_hash: &str,
 ) -> Result<Option<User>> {
-    let conn = pool.get()?;
     let user = minted_user(email, username, &Permission::all());
-    let granted = conn.execute(
+    let granted = pool.execute(
         "INSERT INTO users (id,email,username,password_hash,avatar_url,permissions,created_at) \
          SELECT ?1,?2,?3,?4,NULL,?5,?6 WHERE NOT EXISTS (SELECT 1 FROM users)",
         params![
@@ -149,20 +148,19 @@ pub fn user_by_id(pool: &Pool, id: &str) -> Result<Option<User>> {
 /// The accounts a person can sign in to, oldest first. One that waits on an
 /// invitation is not among them.
 pub fn list_users(pool: &Pool) -> Result<Vec<PublicUser>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT id,username,avatar_url,(pin_hash IS NOT NULL) FROM users \
          WHERE waiting = 0 AND kids = 0 ORDER BY created_at",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(PublicUser {
-            id: r.get(0)?,
-            username: r.get(1)?,
-            avatar_url: r.get(2)?,
-            has_pin: r.get(3)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [],
+        |r| {
+            Ok(PublicUser {
+                id: r.get(0)?,
+                username: r.get(1)?,
+                avatar_url: r.get(2)?,
+                has_pin: r.get(3)?,
+            })
+        },
+    )
 }
 
 const HOUSEHOLD: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE waiting = 0 ORDER BY created_at";

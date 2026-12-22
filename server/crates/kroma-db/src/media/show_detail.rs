@@ -13,12 +13,9 @@ use crate::{
 };
 
 pub fn show_title(pool: &Pool, id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    Ok(conn
-        .query_row("SELECT title FROM shows WHERE id = ?1", params![id], |r| {
-            r.get(0)
-        })
-        .optional()?)
+    pool.query_optional("SELECT title FROM shows WHERE id = ?1", params![id], |r| {
+        r.get(0)
+    })
 }
 
 /// Whether an episode of the season a [`season_id`](crate::art_beside::season_id)
@@ -27,13 +24,12 @@ pub fn season_on_disk(pool: &Pool, id: &str) -> Result<bool> {
     let Some((show, number)) = season_of(id) else {
         return Ok(false);
     };
-    let conn = pool.get()?;
-    Ok(conn.query_row(
+    pool.query_row(
         "SELECT EXISTS(SELECT 1 FROM items \
          WHERE show_id = ?1 AND season = ?2 AND absent_since IS NULL)",
         params![show, number],
         |r| r.get(0),
-    )?)
+    )
 }
 
 /// `metadata.posterUrl`, when enrichment found one.
@@ -199,5 +195,24 @@ mod tests {
         assert!(show_poster_art(&p, "s2").unwrap().is_none());
         assert!(show_poster_art(&p, "s3").unwrap().is_none());
         assert!(show_poster_art(&p, "missing").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_season_is_on_disk_while_one_of_its_episodes_is() {
+        let p = pool();
+        p.get()
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+                 INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+                 INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode,absent_since)
+                   VALUES ('e1','episode','E','mkv','lib','t','s1',1,1,NULL),
+                          ('e2','episode','E','mkv','lib','t','s1',2,1,5);",
+            )
+            .unwrap();
+
+        assert!(season_on_disk(&p, "s1:1").unwrap());
+        assert!(!season_on_disk(&p, "s1:2").unwrap());
+        assert!(!season_on_disk(&p, "s1").unwrap());
     }
 }

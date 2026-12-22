@@ -1,6 +1,3 @@
-// The candidate grid of the rematch modal: the probable matches, then the long
-// shots, each band an even grid of same-sized cards.
-
 import type { MatchCandidate } from '@kromatv/client/media';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -8,6 +5,7 @@ import { Box, Section } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { CandidateCard } from '#web/features/catalog/rematch/rematch-card.component';
 import { type CandidateBand, rankCandidates } from '#web/features/catalog/rematch/rematch-ranking';
+import type { Applying } from '#web/features/catalog/rematch/use-match.hook';
 import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 const BAND_LABEL: Record<CandidateBand, MessageKey> = {
@@ -17,8 +15,7 @@ const BAND_LABEL: Record<CandidateBand, MessageKey> = {
 
 export interface RematchResultsProps {
   results: readonly MatchCandidate[];
-  /** The TMDB id being applied, `reset` while the pin is being cleared. */
-  applying: number | 'reset' | null;
+  applying: Applying;
   onPick: (tmdbId: number) => void;
 }
 

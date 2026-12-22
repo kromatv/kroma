@@ -10,7 +10,7 @@ use super::PAUSE_POLL_S;
 // Blocks while the global pipeline pause is set, or (for a playback-sensitive
 // stage) a stream is live or someone browses. Logs the hold/resume transition
 // once per worker.
-pub(super) fn wait_while_held(ctx: &JobContext, paused: &AtomicBool, pause_for_playback: bool) {
+pub(crate) fn wait_while_held(ctx: &JobContext, paused: &AtomicBool, pause_for_playback: bool) {
     loop {
         if ctx.cancelled() {
             return;

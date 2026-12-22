@@ -1,6 +1,6 @@
 //! Moving a row between read and unread, and deleting it.
 
-use crate::{Pool, IN_CHUNK};
+use crate::{Pool, Statements};
 use anyhow::Result;
 use rusqlite::params;
 
@@ -8,7 +8,11 @@ use rusqlite::params;
 /// `user_id` so an id guessed from another account is a no-op, not a leak.
 /// Returns how many rows changed.
 pub fn mark_read(pool: &Pool, user_id: &str, ids: Option<&[String]>, now_ms: i64) -> Result<usize> {
-    set_read_at(pool, user_id, ids, Some(now_ms))
+    let read = Side::of("read_at", Some(now_ms));
+    match ids {
+        Some(ids) => read.take(pool, user_id, ids),
+        None => read.take_all(pool, user_id),
+    }
 }
 
 /// Put rows back in the unread pile, so a reader who marked one read by mistake
@@ -16,52 +20,43 @@ pub fn mark_read(pool: &Pool, user_id: &str, ids: Option<&[String]>, now_ms: i64
 /// [`mark_read`]. There is no `None` case on purpose: "mark everything unread"
 /// is not an affordance anyone wants.
 pub fn mark_unread(pool: &Pool, user_id: &str, ids: &[String]) -> Result<usize> {
-    set_read_at(pool, user_id, Some(ids), None)
+    Side::of("read_at", None).take(pool, user_id, ids)
 }
 
-fn set_read_at(
-    pool: &Pool,
-    user_id: &str,
-    ids: Option<&[String]>,
-    read_at: Option<i64>,
-) -> Result<usize> {
-    let mut conn = pool.get()?;
-    // Only rows on the far side of the transition, so the count is what moved.
-    let side = if read_at.is_some() {
-        "read_at IS NULL"
-    } else {
-        "read_at IS NOT NULL"
-    };
-    let Some(ids) = ids else {
-        return Ok(conn.execute(
-            &format!("UPDATE notifications SET read_at = ?2 WHERE user_id = ?1 AND {side}"),
-            params![user_id, read_at],
-        )?);
-    };
-    if ids.is_empty() {
-        return Ok(0);
+/// The side of a mark a reader's rows move to: past it since `at`, or back
+/// before it when `at` is `None`. Only rows on the other side move, so what a
+/// move counts is what changed.
+pub(super) struct Side {
+    column: &'static str,
+    at: Option<i64>,
+}
+
+impl Side {
+    pub(super) fn of(column: &'static str, at: Option<i64>) -> Self {
+        Self { column, at }
     }
 
-    // One transaction over the chunks: a caller that marks a list read sees all
-    // of it move or none of it, whatever the list's length.
-    let tx = conn.transaction()?;
-    let mut changed = 0;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let placeholders = vec!["?"; chunk.len()].join(",");
-        let sql = format!(
-            "UPDATE notifications SET read_at = ? WHERE user_id = ? AND {side} \
-             AND id IN ({placeholders})"
-        );
-        let mut args: Vec<&dyn rusqlite::ToSql> = Vec::with_capacity(chunk.len() + 2);
-        args.push(&read_at);
-        args.push(&user_id);
-        for id in chunk {
-            args.push(id);
-        }
-        changed += tx.execute(&sql, args.as_slice())?;
+    fn update_sql(&self) -> String {
+        let column = self.column;
+        let other_side = self.at.map_or("IS NOT NULL", |_| "IS NULL");
+        format!("UPDATE notifications SET {column} = ? WHERE user_id = ? AND {column} {other_side}")
     }
-    tx.commit()?;
-    Ok(changed)
+
+    fn take_all(&self, pool: &Pool, user_id: &str) -> Result<usize> {
+        pool.execute(&self.update_sql(), params![self.at, user_id])
+    }
+
+    /// Moves all of `ids` or none of them, whatever the list's length.
+    pub(super) fn take(&self, pool: &Pool, user_id: &str, ids: &[String]) -> Result<usize> {
+        let mut conn = pool.get()?;
+        let tx = conn.transaction()?;
+        let update = self.update_sql();
+        let moved = tx.execute_in(&[&self.at, &user_id], ids, |ph| {
+            format!("{update} AND id IN ({ph})")
+        })?;
+        tx.commit()?;
+        Ok(moved)
+    }
 }
 
 const DELETE_ONE: &str = "DELETE FROM notifications WHERE user_id = ?1 AND id = ?2";

@@ -23,7 +23,9 @@ export interface Loser {
 
 async function wayTo({ links, site, now }: LostKeys, { id, plan }: Bought) {
   const token = await links.make(id, now);
-  return token ? [{ href: `${site}/recover#${token}`, accounts: PLANS[plan].accounts }] : [];
+  return token
+    ? [{ href: `${site}/recover#${token}`, monthlyBytes: PLANS[plan].monthlyBytes }]
+    : [];
 }
 
 /** Sends one letter with a link for each licence bought with `email` that still runs. It goes to

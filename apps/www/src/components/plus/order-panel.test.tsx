@@ -6,7 +6,7 @@ import { OrderPanel } from './order-panel.component';
 
 const ORDER = `cs_live_${'a'.repeat(58)}`;
 const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
-const READY = { state: 'ready', key: KEY, plan: 'plus-10' };
+const READY = { state: 'ready', key: KEY, plan: 'plus-home' };
 
 type Told = Record<string, string> | Error;
 
@@ -56,7 +56,7 @@ describe('OrderPanel', () => {
     fireEvent.change(screen.getByLabelText('Your KROMA server address'), address);
     fireEvent.click(screen.getByRole('button', { name: 'Activate KROMA+' }));
 
-    expect(title()).toBe('Your licence is ready.');
+    expect(title()).toBe('Your licence is ready');
     expect(screen.getByText(KEY)).toBeTruthy();
     expect(open.mock.calls[0]?.[0]).toBe(`http://192.168.1.50:4040/admin/remote#plus=${KEY}`);
   });
@@ -71,7 +71,7 @@ describe('OrderPanel', () => {
     await later();
     await returned();
 
-    expect(title()).toBe('KROMA+ is on.');
+    expect(title()).toBe('KROMA+ is on');
     expect(screen.queryByText(KEY)).toBeNull();
     expect(fetched).toHaveBeenCalledTimes(2);
     expect(keptOrder()).toBeNull();
@@ -84,7 +84,7 @@ describe('OrderPanel', () => {
 
     await later();
 
-    expect(title()).toBe('Your licence is ready.');
+    expect(title()).toBe('Your licence is ready');
   });
 
   it('keeps the licence for the next visit', async () => {
@@ -101,7 +101,7 @@ describe('OrderPanel', () => {
 
     await comeBack();
 
-    expect(title()).toBe('This licence has ended.');
+    expect(title()).toBe('This licence has ended');
     expect(keptOrder()).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('OrderPanel', () => {
 
     await later();
 
-    expect(title()).toBe('Your licence is ready.');
+    expect(title()).toBe('Your licence is ready');
   });
 
   it('keeps showing the licence when a later question fails', async () => {
@@ -130,7 +130,7 @@ describe('OrderPanel', () => {
 
     await comeBack();
 
-    expect(title()).toBe('Thank you.');
+    expect(title()).toBe('Thank you');
     expect(screen.getByText(/bought KROMA\+ from your server/)).toBeTruthy();
     expect(fetched).not.toHaveBeenCalled();
   });

@@ -4,8 +4,7 @@ use anyhow::Result;
 use rusqlite::{params, Connection};
 
 use super::wanted::{row_to_wanted, WantedRow, AIRED, WANTED_COLS};
-use crate::chunked::IN_CHUNK;
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Rows ready for an automatic search pass: still wanted, their date passed,
 /// and past their backoff. Ordered freshest air date first, so an episode that
@@ -17,15 +16,17 @@ pub fn wanted_searchable(
     now_ms: i64,
     limit: usize,
 ) -> rusqlite::Result<Vec<WantedRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {WANTED_COLS} FROM wanted w \
-         WHERE w.status = 'wanted' AND {AIRED} \
-           AND (w.next_search_at IS NULL OR w.next_search_at <= ?2) \
-         ORDER BY w.air_date IS NULL, w.air_date DESC, \
-                  w.next_search_at IS NOT NULL, w.next_search_at, w.season, w.episode LIMIT ?3"
-    ))?;
-    let rows = stmt.query_map(params![today, now_ms, limit as i64], row_to_wanted)?;
-    rows.collect()
+    conn.query_map(
+        &format!(
+            "SELECT {WANTED_COLS} FROM wanted w \
+             WHERE w.status = 'wanted' AND {AIRED} \
+               AND (w.next_search_at IS NULL OR w.next_search_at <= ?2) \
+             ORDER BY w.air_date IS NULL, w.air_date DESC, \
+                      w.next_search_at IS NOT NULL, w.next_search_at, w.season, w.episode LIMIT ?3"
+        ),
+        params![today, now_ms, limit as i64],
+        row_to_wanted,
+    )
 }
 
 fn update_wanted_chunked(
@@ -34,21 +35,9 @@ fn update_wanted_chunked(
     set_sql: &str,
     lead: &[&dyn rusqlite::ToSql],
 ) -> Result<()> {
-    if ids.is_empty() {
-        return Ok(());
-    }
-    let conn = pool.get()?;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut params_vec: Vec<&dyn rusqlite::ToSql> = lead.to_vec();
-        for id in chunk {
-            params_vec.push(id);
-        }
-        conn.execute(
-            &format!("UPDATE wanted SET {set_sql} WHERE id IN ({ph})"),
-            params_vec.as_slice(),
-        )?;
-    }
+    pool.get()?.execute_in(lead, ids, |ph| {
+        format!("UPDATE wanted SET {set_sql} WHERE id IN ({ph})")
+    })?;
     Ok(())
 }
 

@@ -1,3 +1,4 @@
+import { setFormatScore } from './profile-draft';
 import type { CustomFormat, QualityProfile } from './rules-schemas';
 
 /** The dub ladder, best first. */
@@ -28,7 +29,7 @@ export function dubFormats(formats: readonly CustomFormat[]): Map<Dub, CustomFor
 
 function matches(name: string, dub: Dub): boolean {
   const lowered = name.toLowerCase();
-  return (ALIASES[dub] ?? []).some((alias) => lowered.includes(alias));
+  return ALIASES[dub].some((alias) => lowered.includes(alias));
 }
 
 function topOtherScore(profile: QualityProfile, dubs: ReadonlyMap<Dub, CustomFormat>): number {
@@ -48,10 +49,9 @@ export interface DubScore {
 export function dubScores(profile: QualityProfile, formats: readonly CustomFormat[]): DubScore[] {
   const dubs = dubFormats(formats);
   const floor = topOtherScore(profile, dubs);
-  const rungs = [...dubs.keys()];
-  return rungs.map((dub, at) => ({
+  return [...dubs].map(([dub, format], at) => ({
     dub,
-    format: dubs.get(dub) as CustomFormat,
+    format,
     score: dub === 'VO' ? 0 : floor + TOP_SCORE - at * STEP,
   }));
 }
@@ -60,18 +60,12 @@ export function withDubScores(
   profile: QualityProfile,
   scores: readonly DubScore[],
 ): QualityProfile {
-  const formatScores = { ...profile.formatScores };
-  for (const { format, score } of scores) {
-    if (score === 0) {
-      delete formatScores[format.id];
-    } else {
-      formatScores[format.id] = score;
-    }
-  }
-  return { ...profile, formatScores };
+  return scores.reduce(
+    (edited, { format, score }) => setFormatScore(edited, format.id, score),
+    profile,
+  );
 }
 
 export function bestPositiveScore(profile: QualityProfile): number {
-  const positive = Object.values(profile.formatScores).filter((score) => score > 0);
-  return positive.length === 0 ? 0 : Math.max(...positive);
+  return Math.max(0, ...Object.values(profile.formatScores));
 }

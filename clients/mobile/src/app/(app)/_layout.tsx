@@ -1,4 +1,4 @@
-import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
+import { color, useTheme } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { CompatGate } from '#mobile/components/compat-gate.component';
@@ -30,15 +30,14 @@ const PLAYER_SCREEN = {
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
 function AppStack() {
-  const scope = useStyleScope();
-  useThemeVersion();
+  const theme = useTheme();
   const upright = useUprightOrientation();
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+        contentStyle: { backgroundColor: color('bg', theme) },
         orientation: upright,
       }}
     >

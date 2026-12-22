@@ -1,14 +1,13 @@
-import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
+import { Box } from '@kromatv/ui/kit/atoms/box';
 import { Button } from '@kromatv/ui/kit/atoms/button';
-import { IconWell } from '@kromatv/ui/kit/atoms/icon-well';
-import { Text } from '@kromatv/ui/kit/atoms/text';
-import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
 import { PageHeader } from '@kromatv/ui/kit/molecules/page-header';
-import { createFileRoute, useLocation } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { EmptyNotice } from '#site/components/empty-notice.component';
+import { HowItWorks } from '#site/components/how-it-works.component';
 import { LinguaPage } from '#site/components/lingua-page.component';
 import { ProjectCard } from '#site/components/project-card.component';
 import { RouteLink } from '#site/components/route-link.component';
-import { signInUrl } from '#site/lib/api-client';
+import { SignInButton } from '#site/components/sign-in-button.component';
 import { getHome } from '#site/lib/loaders';
 import { usePollWhileReading } from '#site/lib/use-poll-while-reading.hook';
 import { useSite } from '#site/lib/use-site.hook';
@@ -19,81 +18,19 @@ export const Route = createFileRoute('/')({
   component: Home,
 });
 
-const STEPS = [
-  {
-    icon: 'language',
-    title: 'Pick a language',
-    hint: 'Open a project and the language you speak.',
-  },
-  { icon: 'pencil', title: 'Translate', hint: 'Fix or add messages; each one saves as you go.' },
-  {
-    icon: 'git-pull-request',
-    title: 'Send',
-    hint: 'Your changes reach the repository as your pull request.',
-  },
-] as const;
-
-function HowItWorks() {
-  return (
-    <Row gap={12} wrap align="stretch">
-      {STEPS.map((step, at) => (
-        <Row
-          key={step.title}
-          gap={12}
-          align="flex-start"
-          grow={1}
-          shrink={1}
-          basis={240}
-          p={16}
-          radius="xl"
-          border="border"
-        >
-          <IconWell name={step.icon} size="sm" tone="accent" />
-          <Column gap={2} shrink={1} minW={0}>
-            <Text variant="label">{`${at + 1}. ${step.title}`}</Text>
-            <Text variant="meta" color="textMuted">
-              {step.hint}
-            </Text>
-          </Column>
-        </Row>
-      ))}
-    </Row>
-  );
-}
-
-function NoProject() {
-  return (
-    <EmptyState.Root icon="language">
-      <EmptyState.Title>No project yet</EmptyState.Title>
-      <EmptyState.Hint>
-        Lingua translates the public repositories its LINGUA_PROJECTS variable lists, each with a
-        lingua.json at its root. None is listed yet, or none has been read yet.
-      </EmptyState.Hint>
-      <EmptyState.Actions>
+function Projects({ projects }: Readonly<{ projects: readonly ProjectSummary[] }>) {
+  if (projects.length === 0) {
+    return (
+      <EmptyNotice
+        icon="language"
+        title="No project yet"
+        hint="Lingua translates the public repositories its LINGUA_PROJECTS variable lists, each with a lingua.json at its root. None is listed yet, or none has been read yet."
+      >
         <Button icon="settings" label="Set up Lingua" asChild>
           <RouteLink to="/setup" />
         </Button>
-      </EmptyState.Actions>
-    </EmptyState.Root>
-  );
-}
-
-function SignInButton() {
-  const here = useLocation({ select: (location) => location.href });
-  return (
-    <Button
-      size="sm"
-      icon="brand-github"
-      label="Sign in to translate"
-      href={signInUrl(here)}
-      role="link"
-    />
-  );
-}
-
-function Projects({ projects }: Readonly<{ projects: readonly ProjectSummary[] }>) {
-  if (projects.length === 0) {
-    return <NoProject />;
+      </EmptyNotice>
+    );
   }
   return (
     <Box gap={16} row={{ base: false, md: true }} wrap={{ base: false, md: true }} align="stretch">
@@ -108,7 +45,7 @@ function Projects({ projects }: Readonly<{ projects: readonly ProjectSummary[] }
 
 function Home() {
   const { viewer, projects } = Route.useLoaderData();
-  const signIn = useSite()?.signIn ?? false;
+  const site = useSite();
   usePollWhileReading(projects.map((project) => project.sync));
   return (
     <LinguaPage>
@@ -117,19 +54,14 @@ function Home() {
         <PageHeader.Subtitle>
           Pick a project and a language, fix or add messages, and send them as one pull request.
         </PageHeader.Subtitle>
-        {viewer === null && signIn ? (
+        {viewer === null && site?.signIn ? (
           <PageHeader.Actions>
-            <SignInButton />
+            <SignInButton size="sm" label="Sign in to translate" />
           </PageHeader.Actions>
         ) : null}
       </PageHeader.Root>
       <Projects projects={projects} />
-      <Column gap={12}>
-        <Text variant="overline" color="textDim">
-          How it works
-        </Text>
-        <HowItWorks />
-      </Column>
+      <HowItWorks />
     </LinguaPage>
   );
 }

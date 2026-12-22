@@ -11,6 +11,7 @@ use serde_json::json;
 use super::AuthMember;
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
+use crate::api::patch::present;
 use crate::api::util::{blocking, query};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
@@ -19,31 +20,17 @@ use crate::state::SharedState;
 
 const AVATAR_MAX_WIDTH: u32 = 512;
 
-// Distinguishes an absent field (leave unchanged) from an explicit `null` (clear
-// it), so `PATCH /auth/me` touches only the fields the client actually sent.
-fn double_option<'de, T, D>(de: D) -> Result<Option<Option<T>>, D::Error>
-where
-    T: Deserialize<'de>,
-    D: serde::Deserializer<'de>,
-{
-    Deserialize::deserialize(de).map(Some)
-}
-
 #[derive(Debug, Deserialize)]
 pub struct UpdateMeBody {
-    #[serde(default, deserialize_with = "double_option")]
+    #[serde(default, deserialize_with = "present")]
     pub language: Option<Option<String>>,
-    #[serde(default, deserialize_with = "double_option")]
+    #[serde(default, deserialize_with = "present")]
     pub username: Option<Option<String>>,
-    #[serde(default, deserialize_with = "double_option")]
+    #[serde(default, deserialize_with = "present")]
     pub email: Option<Option<String>>,
-    #[serde(rename = "audioLanguage", default, deserialize_with = "double_option")]
+    #[serde(rename = "audioLanguage", default, deserialize_with = "present")]
     pub audio_language: Option<Option<String>>,
-    #[serde(
-        rename = "subtitleLanguage",
-        default,
-        deserialize_with = "double_option"
-    )]
+    #[serde(rename = "subtitleLanguage", default, deserialize_with = "present")]
     pub subtitle_language: Option<Option<String>>,
 }
 
@@ -58,162 +45,137 @@ fn norm_media_lang(v: Option<String>) -> Option<String> {
 pub async fn update_me(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
-    AuthUser(mut user): AuthUser,
+    AuthUser(user): AuthUser,
     Json(body): Json<UpdateMeBody>,
-) -> Response {
-    if let Err(refused) = super::kids::refuse_kids_identity(&state, &user, &body).await {
-        return refused;
+) -> Result<Response, Response> {
+    super::kids::refuse_kids_identity(&state, &user, &body).await?;
+    let mut edit = AccountEdit {
+        state: &state,
+        loc,
+        user,
+    };
+    if let Some(name) = &body.username {
+        edit.rename(name.as_deref().unwrap_or_default().trim())
+            .await?;
     }
-    if let Err(resp) = apply_username(&state, loc, &mut user, body.username).await {
-        return resp;
+    if let Some(email) = &body.email {
+        edit.readdress(email.as_deref().unwrap_or_default().trim())
+            .await?;
     }
-    if let Err(resp) = apply_email(&state, loc, &mut user, body.email).await {
-        return resp;
-    }
-    if let Err(resp) = apply_language(&state, &mut user, body.language).await {
-        return resp;
-    }
-    if let Err(resp) = apply_audio_language(&state, &mut user, body.audio_language).await {
-        return resp;
-    }
-    if let Err(resp) = apply_subtitle_language(&state, &mut user, body.subtitle_language).await {
-        return resp;
-    }
-    Json(json!({ "user": user })).into_response()
+    edit.set_languages(body).await?;
+    Ok(Json(json!({ "user": edit.user })).into_response())
 }
 
-async fn apply_username(
-    state: &SharedState,
-    loc: &str,
-    user: &mut User,
-    field: Option<Option<String>>,
-) -> Result<(), Response> {
-    let Some(name) = field else { return Ok(()) };
-    let name = name.unwrap_or_default().trim().to_string();
-    if name.is_empty() {
-        return Err(lerr(loc, StatusCode::BAD_REQUEST, "auth.usernameInvalid"));
-    }
-    let check = name.clone();
-    let self_id = user.id.clone();
-    match query(&state.db, move |pool| {
-        db::username_taken(&pool, &check, Some(&self_id))
-    })
-    .await
-    {
-        Ok(true) => return Err(lerr(loc, StatusCode::CONFLICT, "auth.usernameTaken")),
-        Ok(false) => {}
-        Err(resp) => return Err(resp),
-    }
-    let uid = user.id.clone();
-    let n = name.clone();
-    query(&state.db, move |pool| {
-        db::set_user_username(&pool, &uid, &n)
-    })
-    .await?;
-    user.username = name;
-    Ok(())
+struct AccountEdit<'a> {
+    state: &'a SharedState,
+    loc: &'static str,
+    user: User,
 }
 
-async fn apply_email(
-    state: &SharedState,
-    loc: &str,
-    user: &mut User,
-    field: Option<Option<String>>,
-) -> Result<(), Response> {
-    let Some(email) = field else { return Ok(()) };
-    let email = email.unwrap_or_default().trim().to_lowercase();
-    if email.is_empty() || !email.contains('@') {
-        return Err(lerr(loc, StatusCode::BAD_REQUEST, "auth.emailInvalid"));
+impl AccountEdit<'_> {
+    fn refused(&self, status: StatusCode, key: &str) -> Response {
+        lerr(self.loc, status, key)
     }
-    let check = email.clone();
-    match query(&state.db, move |pool| db::find_user_by_email(&pool, &check)).await {
-        Ok(Some((other, _))) if other.id != user.id => {
-            return Err(lerr(loc, StatusCode::CONFLICT, "auth.emailTaken"));
+
+    async fn rename(&mut self, name: &str) -> Result<(), Response> {
+        if name.is_empty() {
+            return Err(self.refused(StatusCode::BAD_REQUEST, "auth.usernameInvalid"));
         }
-        Ok(_) => {}
-        Err(resp) => return Err(resp),
+        if self.is_a_login_of_another(name).await? {
+            return Err(self.refused(StatusCode::CONFLICT, "auth.usernameTaken"));
+        }
+        self.user.username = self
+            .stored(name.to_string(), |pool, id, name| {
+                db::set_user_username(pool, id, name)
+            })
+            .await?;
+        Ok(())
     }
-    let check = email.clone();
-    let self_id = user.id.clone();
-    match query(&state.db, move |pool| {
-        db::username_taken(&pool, &check, Some(&self_id))
-    })
-    .await
-    {
-        Ok(true) => return Err(lerr(loc, StatusCode::CONFLICT, "auth.emailTaken")),
-        Ok(false) => {}
-        Err(resp) => return Err(resp),
+
+    async fn readdress(&mut self, typed: &str) -> Result<(), Response> {
+        let email = typed.to_lowercase();
+        if !email.contains('@') {
+            return Err(self.refused(StatusCode::BAD_REQUEST, "auth.emailInvalid"));
+        }
+        if self.is_address_of_another(&email).await? || self.is_a_login_of_another(&email).await? {
+            return Err(self.refused(StatusCode::CONFLICT, "auth.emailTaken"));
+        }
+        self.user.email = self.stored_address(email).await?;
+        Ok(())
     }
-    let uid = user.id.clone();
-    let e = email.clone();
-    if let Err(resp) = query(&state.db, move |pool| db::set_user_email(&pool, &uid, &e)).await {
+
+    async fn stored_address(&self, email: String) -> Result<String, Response> {
+        let written = self.stored(email.clone(), |pool, id, email| {
+            db::set_user_email(pool, id, email)
+        });
+        let Err(failed) = written.await else {
+            return Ok(email);
+        };
         // A concurrent request can take the address between the check and the
         // write; re-confirm so the UNIQUE(email) failure surfaces as 409, not 500.
-        let check = email.clone();
-        let self_id = user.id.clone();
-        if let Ok(Some((other, _))) =
-            query(&state.db, move |pool| db::find_user_by_email(&pool, &check)).await
-        {
-            if other.id != self_id {
-                return Err(lerr(loc, StatusCode::CONFLICT, "auth.emailTaken"));
-            }
+        match self.is_address_of_another(&email).await {
+            Ok(true) => Err(self.refused(StatusCode::CONFLICT, "auth.emailTaken")),
+            _ => Err(failed),
         }
-        return Err(resp);
     }
-    user.email = email;
-    Ok(())
-}
 
-async fn store_user_lang<F>(
-    state: &SharedState,
-    user_id: &str,
-    value: Option<String>,
-    set: F,
-) -> Result<Option<String>, Response>
-where
-    F: FnOnce(&db::Pool, &str, Option<&str>) -> anyhow::Result<()> + Send + 'static,
-{
-    let uid = user_id.to_string();
-    let v = value.clone();
-    query(&state.db, move |pool| set(&pool, &uid, v.as_deref())).await?;
-    Ok(value)
-}
+    async fn is_a_login_of_another(&self, login: &str) -> Result<bool, Response> {
+        let (login, own) = (login.to_string(), self.user.id.clone());
+        query(&self.state.db, move |pool| {
+            db::username_taken(&pool, &login, Some(&own))
+        })
+        .await
+    }
 
-async fn apply_language(
-    state: &SharedState,
-    user: &mut User,
-    field: Option<Option<String>>,
-) -> Result<(), Response> {
-    let Some(lang) = field else { return Ok(()) };
-    let language = lang
-        .and_then(|tag| i18n::normalize(&tag))
-        .map(|c| c.to_string());
-    user.language = store_user_lang(state, &user.id, language, db::set_user_language).await?;
-    Ok(())
-}
+    async fn is_address_of_another(&self, email: &str) -> Result<bool, Response> {
+        let email = email.to_string();
+        let found = query(&self.state.db, move |pool| {
+            db::find_user_by_email(&pool, &email)
+        })
+        .await?;
+        Ok(found.is_some_and(|(holder, _)| holder.id != self.user.id))
+    }
 
-async fn apply_audio_language(
-    state: &SharedState,
-    user: &mut User,
-    field: Option<Option<String>>,
-) -> Result<(), Response> {
-    let Some(audio) = field else { return Ok(()) };
-    let audio = norm_media_lang(audio);
-    user.audio_language =
-        store_user_lang(state, &user.id, audio, db::set_user_audio_language).await?;
-    Ok(())
-}
+    async fn set_languages(&mut self, body: UpdateMeBody) -> Result<(), Response> {
+        if let Some(language) = body.language {
+            let known = language
+                .and_then(|tag| i18n::normalize(&tag))
+                .map(str::to_string);
+            self.user.language = self
+                .stored(known, |pool, id, tag| {
+                    db::set_user_language(pool, id, tag.as_deref())
+                })
+                .await?;
+        }
+        if let Some(audio) = body.audio_language {
+            self.user.audio_language = self
+                .stored(norm_media_lang(audio), |pool, id, tag| {
+                    db::set_user_audio_language(pool, id, tag.as_deref())
+                })
+                .await?;
+        }
+        if let Some(subtitle) = body.subtitle_language {
+            self.user.subtitle_language = self
+                .stored(norm_media_lang(subtitle), |pool, id, tag| {
+                    db::set_user_subtitle_language(pool, id, tag.as_deref())
+                })
+                .await?;
+        }
+        Ok(())
+    }
 
-async fn apply_subtitle_language(
-    state: &SharedState,
-    user: &mut User,
-    field: Option<Option<String>>,
-) -> Result<(), Response> {
-    let Some(sub) = field else { return Ok(()) };
-    let sub = norm_media_lang(sub);
-    user.subtitle_language =
-        store_user_lang(state, &user.id, sub, db::set_user_subtitle_language).await?;
-    Ok(())
+    async fn stored<T, F>(&self, value: T, set: F) -> Result<T, Response>
+    where
+        T: Send + 'static,
+        F: FnOnce(&db::Pool, &str, &T) -> anyhow::Result<()> + Send + 'static,
+    {
+        let id = self.user.id.clone();
+        query(&self.state.db, move |pool| {
+            set(&pool, &id, &value)?;
+            Ok(value)
+        })
+        .await
+    }
 }
 
 /// `POST /api/users/avatar` (Bearer, body = raw `image/*`) → `{ avatarUrl }`.

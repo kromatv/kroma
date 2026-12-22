@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PlanId } from '../plans';
+import type { SoldPlanId } from '../plans';
 import type { Offers } from './offers';
 import { portalForm } from './portal';
 import { type Currencies, priced, productOf } from './shelf';
@@ -19,7 +19,7 @@ const EVENTS = [
  *  currencies, and the addresses of this Worker and of the site. Whoever pays in another
  *  currency pays the first one converted. */
 export interface Shelf {
-  prices: ReadonlyMap<PlanId, number>;
+  prices: ReadonlyMap<SoldPlanId, number>;
   currencies: Currencies;
   service: string;
   site: string;

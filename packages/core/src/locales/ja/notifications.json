@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "ダウンロードに失敗しました",
   "notifications.download.imported.body": "{title}がライブラリに追加されました。",
   "notifications.download.imported.title": "ダウンロード完了",
+  "notifications.download.ready.body": "{title}の軽量版ができました。KROMAを開くと、ダウンロードが完了します。",
+  "notifications.download.ready.title": "ダウンロードの準備ができました",
   "notifications.empty": "新しい通知はありません",
   "notifications.emptyArchived": "アーカイブした通知はありません",
   "notifications.emptyArchivedHint": "既読の通知をアーカイブすると、ここに保管されます。",

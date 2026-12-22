@@ -75,7 +75,7 @@ function sdk() {
 }
 
 function lastCall(method: string): unknown[] | undefined {
-  return native.calls.findLast((call) => call.method === method)?.args;
+  return [...native.calls].reverse().find((call) => call.method === method)?.args;
 }
 
 beforeEach(() => {

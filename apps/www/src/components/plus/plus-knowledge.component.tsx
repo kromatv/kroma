@@ -2,8 +2,9 @@ import { IconCheck, IconLock, IconX, type TablerIcon } from '@tabler/icons-react
 import spring from '#site/assets/plus/spring.webp?url';
 import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
-import { Band } from '#site/components/plus/spectrum-heading.component';
+import { Band } from '#site/components/plus/plus-band.component';
 import { sealedText } from '#site/lib/sealed-text';
+import { textLink } from '#site/components/text-link';
 import { m } from '#site/paraglide/messages';
 
 const SEALED = sealedText(1_977, 3_000);
@@ -18,13 +19,13 @@ const SIDES: readonly {
     id: 'never',
     Icon: IconX,
     title: m.plus_know_never_title,
-    items: [m.plus_know_never_watched, m.plus_know_never_names, m.plus_know_never_library],
+    items: [m.plus_know_never_watched, m.plus_know_never_accounts, m.plus_know_never_library],
   },
   {
     id: 'seen',
     Icon: IconCheck,
     title: m.plus_know_seen_title,
-    items: [m.plus_know_seen_volume, m.plus_know_seen_accounts, m.plus_know_seen_address],
+    items: [m.plus_know_seen_volume, m.plus_know_seen_address],
   },
 ];
 
@@ -47,8 +48,8 @@ function Sealed() {
 function Seam() {
   return (
     <div aria-hidden>
-      <span className="bg-spectrum absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 shadow-[0_0_30px_rgb(168_85_247/0.8)] sm:inset-x-auto sm:inset-y-0 sm:left-1/2 sm:top-0 sm:h-full sm:w-[3px] sm:-translate-x-1/2 sm:translate-y-0" />
-      <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black text-accent-text shadow-pop">
+      <span className="absolute bg-white inset-x-0 top-1/2 h-[3px] -translate-y-1/2 sm:inset-x-auto sm:inset-y-0 sm:left-1/2 sm:top-0 sm:h-full sm:w-[3px] sm:-translate-x-1/2 sm:translate-y-0" />
+      <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black text-white shadow-pop">
         <IconLock size={24} stroke={2} />
       </span>
     </div>
@@ -86,12 +87,7 @@ function Sides() {
           <ul className="mt-5 flex flex-col gap-3.5 leading-relaxed text-muted">
             {items.map((item) => (
               <li key={item()} className="flex items-start gap-3">
-                <Icon
-                  size={19}
-                  stroke={2.4}
-                  aria-hidden
-                  className="mt-1 shrink-0 text-accent-text"
-                />
+                <Icon size={19} stroke={2.4} aria-hidden className="mt-1 shrink-0 text-text" />
                 {item()}
               </li>
             ))}
@@ -107,15 +103,11 @@ export function PlusKnowledge() {
   return (
     <section className="py-16 sm:py-24">
       <Container>
-        <Band
-          eyebrow={m.plus_know_eyebrow()}
-          heading={m.plus_know_heading()}
-          lead={m.plus_road_sealed_body()}
-        />
+        <Band heading={m.plus_know_heading()} lead={m.plus_road_sealed_body()} />
         <TwoViews />
         <Sides />
-        <p className="mt-8 text-center">
-          <L to="/privacy" className="font-semibold text-accent-text hover:underline">
+        <p className="mt-8">
+          <L to="/privacy" className={textLink}>
             {m.privacy_title()}
           </L>
         </p>

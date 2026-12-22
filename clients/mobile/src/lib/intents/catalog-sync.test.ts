@@ -80,15 +80,18 @@ describe('serially', () => {
   it('starts a task once the one before it has settled, failed or not', async () => {
     const run = serially();
     const order: string[] = [];
-    const held = Promise.withResolvers<void>();
+    const gate: { open?: () => void } = {};
+    const held = new Promise<void>((resolve) => {
+      gate.open = resolve;
+    });
 
     run(async () => {
-      await held.promise;
+      await held;
       order.push('first');
       throw new Error('refused');
     });
     run(async () => void order.push('second'));
-    held.resolve();
+    gate.open?.();
 
     await vi.waitFor(() => expect(order).toEqual(['first', 'second']));
   });

@@ -1,6 +1,6 @@
 use anyhow::Result;
 use kroma_domain::playback::Reaction;
-use rusqlite::{Params, params};
+use rusqlite::params;
 
 use crate::Pool;
 
@@ -16,12 +16,12 @@ const FORGET_NOT_FOR_ME: &str =
 /// Notes what `user_id` said of the movie or show `title_id`, in place of
 /// anything they said of it before. Saying it again moves the moment it was said.
 pub fn react(pool: &Pool, user_id: &str, (title_id, reaction): (&str, Reaction)) -> Result<()> {
-    write(pool, REACT, params![user_id, title_id, reaction.score()])
+    pool.write(REACT, params![user_id, title_id, reaction.score()])
 }
 
 /// Forgets what `user_id` said of `title_id`. Idempotent.
 pub fn unreact(pool: &Pool, user_id: &str, title_id: &str) -> Result<()> {
-    write(pool, FORGET, [user_id, title_id])
+    pool.write(FORGET, [user_id, title_id])
 }
 
 /// Notes that `user_id` is not interested in `title_id`: the same as reacting
@@ -33,11 +33,7 @@ pub fn mark_not_interested(pool: &Pool, user_id: &str, title_id: &str) -> Result
 /// Takes back that `user_id` is not interested in `title_id`, leaving a like
 /// or a love alone. Idempotent.
 pub fn unmark_not_interested(pool: &Pool, user_id: &str, title_id: &str) -> Result<()> {
-    write(pool, FORGET_NOT_FOR_ME, [user_id, title_id])
-}
-
-fn write(pool: &Pool, sql: &str, values: impl Params) -> Result<()> {
-    pool.get()?.execute(sql, values).map(|_| ()).map_err(Into::into)
+    pool.write(FORGET_NOT_FOR_ME, [user_id, title_id])
 }
 
 /// Every reaction of `user_id`, with the Unix second each was said at, the

@@ -1,118 +1,110 @@
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-// Client-side authentication context: one authed KromaClient plus the
-// web-specific login, passkey and registration flows over `useAuthSession`.
-
-import type { AuthResult, InviteToken, StoredSession } from '@kromatv/client/accounts';
-import { type ActivateResult, useAuthSession } from '@kromatv/ui';
+import type { AuthResult, User } from '@kromatv/client/accounts';
+import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useCallback, useMemo } from 'react';
-import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
-
 import { getPasskey } from '#web/shared/lib/accounts/webauthn';
+import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
+import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export type { AuthValue } from '#web/shared/lib/providers/auth-context';
 export { useAuth, useViewerId } from '#web/shared/lib/providers/auth-context';
 
-export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const webRuntime = useWebRuntime();
+type Client = AuthValue['client'];
+type SignIn = Pick<AuthValue, 'enter' | 'login' | 'loginPasskey' | 'register' | 'activate'>;
+type SignOut = Pick<AuthValue, 'logout' | 'switchProfile'>;
 
-  const client = webRuntime.client;
-  const auth = useAuthSession(client);
+async function storedAvatar({ accounts }: Client, avatar: File): Promise<Partial<User>> {
+  try {
+    const { avatarUrl } = await accounts.uploadAvatar(avatar);
+    return { avatarUrl };
+  } catch {
+    return {};
+  }
+}
+
+async function passkeySession({ accounts }: Client): Promise<AuthResult> {
+  const { ceremonyId, options } = await accounts.passkeys.authStart();
+  const credential = await getPasskey(options);
+  return accounts.passkeys.authFinish({ ceremonyId, credential });
+}
+
+function useAskAgain(): () => void {
+  const { queryClient } = useWebRuntime();
   const router = useRouter();
-
-  const login = useCallback(
-    async (email: string, password: string) => {
-      auth.apply(await client.accounts.login(email, password));
-      void router.invalidate();
-      void webRuntime.queryClient.invalidateQueries();
-    },
-    [client, auth, router, webRuntime.queryClient],
-  );
-
-  const loginPasskey = useCallback(async () => {
-    const { ceremonyId, options } = await client.accounts.passkeys.authStart();
-    const credential = await getPasskey(options);
-    auth.apply(await client.accounts.passkeys.authFinish({ ceremonyId, credential }));
+  return useCallback(() => {
     void router.invalidate();
-    void webRuntime.queryClient.invalidateQueries();
-  }, [client, auth, router, webRuntime.queryClient]);
+    void queryClient.invalidateQueries();
+  }, [router, queryClient]);
+}
 
-  const enter = useCallback(
-    (result: AuthResult) => {
+function useSignIn(client: Client, auth: AuthSession): SignIn {
+  const askAgain = useAskAgain();
+  return useMemo(() => {
+    const enter = (result: AuthResult) => {
       auth.apply(result);
-      void router.invalidate();
-      void webRuntime.queryClient.invalidateQueries();
-    },
-    [auth, router, webRuntime.queryClient],
-  );
-
-  const register = useCallback(
-    async (
-      email: string,
-      username: string,
-      password: string,
-      avatar?: File | null,
-      inviteToken?: InviteToken,
-    ) => {
-      const res = await client.accounts.register(email, username, password, inviteToken);
-      auth.apply(res);
-      if (avatar) {
-        try {
-          const { avatarUrl } = await client.accounts.uploadAvatar(avatar);
-          auth.updateUser({ avatarUrl });
-        } catch {
-          /* avatar is optional keep the account without it */
+      askAgain();
+    };
+    return {
+      enter,
+      login: async (email, password) => enter(await client.accounts.login(email, password)),
+      loginPasskey: async () => enter(await passkeySession(client)),
+      async register(email, username, password, avatar, inviteToken) {
+        const result = await client.accounts.register(email, username, password, inviteToken);
+        auth.apply(result);
+        if (avatar) {
+          auth.updateUser({ id: result.user.id, ...(await storedAvatar(client, avatar)) });
         }
-      }
-      void router.invalidate();
-      void webRuntime.queryClient.invalidateQueries();
-    },
-    [client, auth, router, webRuntime.queryClient],
+        askAgain();
+      },
+      async activate(account, pin) {
+        const outcome = await auth.activate(account, pin);
+        if (outcome.ok) {
+          askAgain();
+        }
+        return outcome;
+      },
+    };
+  }, [client, auth, askAgain]);
+}
+
+function useSignOut(auth: AuthSession): SignOut {
+  const { queryClient } = useWebRuntime();
+  // Every cached per-user entry must go, or it leaks into the next session.
+  return useMemo(
+    () => ({
+      async logout() {
+        await auth.logout();
+        queryClient.clear();
+      },
+      switchProfile() {
+        auth.switchProfile();
+        queryClient.clear();
+      },
+    }),
+    [auth, queryClient],
   );
+}
 
-  const activate = useCallback(
-    async (s: StoredSession, pin?: string): Promise<ActivateResult> => {
-      const res = await auth.activate(s, pin);
-      if (res.ok) {
-        void router.invalidate();
-        void webRuntime.queryClient.invalidateQueries();
-      }
-      return res;
-    },
-    [auth, router, webRuntime.queryClient],
-  );
-
-  const logout = useCallback(async () => {
-    await auth.logout();
-    // Every cached per-user entry must go, or it leaks into the next session.
-    webRuntime.queryClient.clear();
-  }, [
-    auth, // Every cached per-user entry must go, or it leaks into the next session.
-    webRuntime.queryClient,
-  ]);
-
-  const switchProfile = useCallback(() => {
-    auth.switchProfile();
-    webRuntime.queryClient.clear();
-  }, [auth, webRuntime.queryClient]);
+/** The browser's session: the one KromaClient of the page, and the ways in and out
+ * of an account. */
+export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const client = useKromaClient();
+  const auth = useAuthSession(client);
+  const signIn = useSignIn(client, auth);
+  const signOut = useSignOut(auth);
 
   const value = useMemo<AuthValue>(
     () => ({
+      client,
       user: auth.user,
       ready: auth.ready,
-      client,
       accounts: auth.accounts,
-      login,
-      loginPasskey,
-      enter,
-      register,
-      activate,
-      switchProfile,
       forget: auth.forget,
-      logout,
       updateUser: auth.updateUser,
+      ...signIn,
+      ...signOut,
     }),
-    [auth, client, login, loginPasskey, enter, register, activate, logout, switchProfile],
+    [client, auth, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -134,10 +134,7 @@ fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Enga
 /// Which titles each viewer of the household played, as `(user, movie or show)`
 /// pairs: what "people who watch what you watch" is computed from.
 pub fn household_plays(pool: &Pool) -> Result<Vec<(String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(HOUSEHOLD_PLAYS)?;
-    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(HOUSEHOLD_PLAYS, [], |r| Ok((r.get(0)?, r.get(1)?)))
 }
 
 #[cfg(test)]

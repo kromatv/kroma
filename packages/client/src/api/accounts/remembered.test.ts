@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadLocalePref, saveLocalePref } from '../../core/session';
 import { MemStorage } from '../../core/session/storage.fixture';
 import { UserId } from './ids';
@@ -11,22 +11,32 @@ import {
   loadServers,
   loadSession,
   migrateStorage,
-  normalizeServerUrl,
-  type StoredSession,
   saveServer,
   saveSession,
   touchServer,
 } from './remembered';
 import type { User } from './schemas';
+import { normalizeServerUrl } from './server-url';
+import type { StoredSession } from './stored-session';
+
+let store: MemStorage;
 
 beforeEach(() => {
-  (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage;
+  store = new MemStorage();
+  vi.stubGlobal('localStorage', store);
 });
 afterEach(() => {
-  delete (globalThis as { localStorage?: Storage }).localStorage;
+  vi.unstubAllGlobals();
 });
 
-const U = (id: string): User => ({ id }) as unknown as User;
+const U = (id: string): User => ({
+  id: UserId.parse(id),
+  email: '',
+  username: id,
+  permissions: [],
+  createdAt: '',
+  hasPin: false,
+});
 const session = (id: string, serverUrl?: string): StoredSession => ({
   accessToken: `tok-${id}`,
   user: U(id),
@@ -62,11 +72,23 @@ describe('active session', () => {
     expect(loadAccounts().map((a) => a.user.id)).toEqual(['u1', 'u2']);
   });
 
+  it('de-dupes an account whose server is spelled with a trailing slash', () => {
+    saveSession(session('u1', 'http://a'));
+    saveSession(session('u1', 'http://a/'));
+    expect(loadAccounts()).toHaveLength(1);
+  });
+
+  it('saves the server of the session, and none for a client that knows only one', () => {
+    saveSession(session('u1'));
+    expect(loadServers()).toEqual([]);
+    saveSession(session('u1', 'http://a/'));
+    expect(loadServers().map((s) => s.url)).toEqual(['http://a']);
+  });
+
   it('keeps same user id on different servers as distinct profiles', () => {
     saveSession(session('u1', 'http://a'));
     saveSession(session('u1', 'http://b'));
-    expect(loadAccounts()).toHaveLength(2);
-    expect(loadAccounts('http://a').map((a) => a.user.id)).toEqual(['u1']);
+    expect(loadAccounts().map((a) => a.serverUrl)).toEqual(['http://b', 'http://a']);
   });
 
   it('clearSession drops only the active session, not the roster', () => {
@@ -88,8 +110,18 @@ describe('forgetAccount', () => {
   it('scopes the removal to a server when one is given', () => {
     saveSession(session('u1', 'http://a'));
     saveSession(session('u1', 'http://b'));
-    forgetAccount(UserId.parse('u1'), 'http://a');
+    forgetAccount(UserId.parse('u1'), 'http://a/');
     expect(loadAccounts().map((a) => a.serverUrl)).toEqual(['http://b']);
+    expect(loadSession()?.serverUrl).toBe('http://b');
+  });
+
+  it('removes the account from every server when none is given, and leaves the others', () => {
+    saveSession(session('u2', 'http://a'));
+    saveSession(session('u1', 'http://a'));
+    saveSession(session('u1', 'http://b'));
+    forgetAccount(UserId.parse('u1'));
+    expect(loadAccounts().map((a) => a.user.id)).toEqual(['u2']);
+    expect(loadSession()).toBeNull();
   });
 });
 
@@ -102,12 +134,43 @@ describe('saved servers', () => {
     expect(loadServers()[0]?.url).toBe('http://a');
   });
 
+  it('orders by last use whatever the order they were saved in', () => {
+    saveServer({ url: 'http://a', lastUsedAt: 300 });
+    saveServer({ url: 'http://b', lastUsedAt: 100 });
+    saveServer({ url: 'http://c', lastUsedAt: 200 });
+    expect(loadServers().map((s) => s.url)).toEqual(['http://a', 'http://c', 'http://b']);
+  });
+
+  it('takes an empty name and a last use of zero as given', () => {
+    saveServer({ url: 'http://a', name: 'A', lastUsedAt: 100 });
+    saveServer({ url: 'http://a', name: '', lastUsedAt: 0 });
+    expect(loadServers()).toEqual([{ url: 'http://a', name: '', lastUsedAt: 0 }]);
+  });
+
   it('is idempotent on the normalized URL and preserves a known name', () => {
     saveServer({ url: 'http://a', name: 'A' });
     saveServer({ url: 'http://a/' });
     const list = loadServers();
     expect(list).toHaveLength(1);
     expect(list[0]?.name).toBe('A');
+  });
+
+  it('keeps the name and the last use of a server that is saved again without them', () => {
+    saveServer({ url: 'http://a', name: 'A', lastUsedAt: 100 });
+    expect(saveServer({ url: 'http://a' })).toEqual([
+      { url: 'http://a', name: 'A', lastUsedAt: 100 },
+    ]);
+    expect(saveServer({ url: 'http://a', name: 'B', lastUsedAt: 200 })).toEqual([
+      { url: 'http://a', name: 'B', lastUsedAt: 200 },
+    ]);
+  });
+
+  it('forgetServer leaves the other servers and their accounts', () => {
+    saveSession(session('u1', 'http://a'));
+    saveSession(session('u2', 'http://b'));
+    forgetServer('http://a/');
+    expect(loadServers().map((s) => s.url)).toEqual(['http://b']);
+    expect(loadAccounts().map((a) => a.user.id)).toEqual(['u2']);
   });
 
   it('forgetServer drops the server, its accounts, and a matching active session', () => {
@@ -127,27 +190,23 @@ describe('saved servers', () => {
   });
 
   it('reads a stored server that predates the recency stamp as never used', () => {
-    (globalThis as { localStorage: Storage }).localStorage.setItem(
-      'kroma.servers',
-      JSON.stringify([{ url: 'http://a/' }]),
-    );
+    store.setItem('kroma.servers', JSON.stringify([{ url: 'http://a/' }]));
     expect(loadServers()).toEqual([{ url: 'http://a', name: null, lastUsedAt: 0 }]);
   });
 });
 
 describe('migrateStorage', () => {
   it('seeds servers, stamps accounts/session and drops the legacy key', () => {
-    const ls = (globalThis as { localStorage: Storage }).localStorage;
-    ls.setItem('kroma.serverUrl', 'http://old/');
-    ls.setItem('kroma.accounts', JSON.stringify([{ accessToken: 't', user: { id: 'u1' } }]));
-    ls.setItem('kroma.session', JSON.stringify({ accessToken: 't', user: { id: 'u1' } }));
+    store.setItem('kroma.serverUrl', 'http://old/');
+    store.setItem('kroma.accounts', JSON.stringify([{ accessToken: 't', user: { id: 'u1' } }]));
+    store.setItem('kroma.session', JSON.stringify({ accessToken: 't', user: { id: 'u1' } }));
 
     migrateStorage();
 
     expect(loadServers().map((s) => s.url)).toEqual(['http://old']);
     expect(loadAccounts()[0]?.serverUrl).toBe('http://old');
     expect(loadSession()?.serverUrl).toBe('http://old');
-    expect(ls.getItem('kroma.serverUrl')).toBeNull();
+    expect(store.getItem('kroma.serverUrl')).toBeNull();
   });
 
   it('is a no-op without a legacy key', () => {
@@ -155,40 +214,62 @@ describe('migrateStorage', () => {
     expect(loadServers()).toHaveLength(0);
   });
 
+  it('seeds a server that was never named, and writes nothing nobody had', () => {
+    store.setItem('kroma.serverUrl', 'http://old');
+
+    migrateStorage();
+
+    expect(loadServers()).toEqual([
+      { url: 'http://old', name: null, lastUsedAt: expect.any(Number) },
+    ]);
+    expect(store.getItem('kroma.accounts')).toBeNull();
+    expect(store.getItem('kroma.session')).toBeNull();
+  });
+
+  it('stamps only the accounts that had no server', () => {
+    store.setItem('kroma.serverUrl', 'http://old');
+    store.setItem('kroma.accounts', JSON.stringify([session('u1'), session('u2', 'http://new')]));
+
+    migrateStorage();
+
+    expect(loadAccounts().map((a) => a.serverUrl)).toEqual(['http://old', 'http://new']);
+    expect(loadSession()).toBeNull();
+  });
+
   it('leaves an already-scoped store alone but still drops the legacy key', () => {
-    const ls = (globalThis as { localStorage: Storage }).localStorage;
-    ls.setItem('kroma.serverUrl', 'http://old');
-    ls.setItem('kroma.servers', JSON.stringify([{ url: 'http://new', name: 'N', lastUsedAt: 5 }]));
+    store.setItem('kroma.serverUrl', 'http://old');
+    store.setItem(
+      'kroma.servers',
+      JSON.stringify([{ url: 'http://new', name: 'N', lastUsedAt: 5 }]),
+    );
     const scoped = { accessToken: 't', user: { id: 'u1' }, serverUrl: 'http://new' };
-    ls.setItem('kroma.accounts', JSON.stringify([scoped]));
-    ls.setItem('kroma.session', JSON.stringify(scoped));
+    store.setItem('kroma.accounts', JSON.stringify([scoped]));
+    store.setItem('kroma.session', JSON.stringify(scoped));
 
     migrateStorage();
 
     expect(loadServers().map((s) => s.url)).toEqual(['http://new']);
     expect(loadAccounts()[0]?.serverUrl).toBe('http://new');
     expect(loadSession()?.serverUrl).toBe('http://new');
-    expect(ls.getItem('kroma.serverUrl')).toBeNull();
+    expect(store.getItem('kroma.serverUrl')).toBeNull();
   });
 });
 
-const store = () => (globalThis as { localStorage: Storage }).localStorage;
-
 describe('malformed storage', () => {
   it('falls back gracefully on unparseable JSON', () => {
-    store().setItem('kroma.session', '{not json');
+    store.setItem('kroma.session', '{not json');
     expect(loadSession()).toBeNull();
   });
 
   it('reads a roster that is valid JSON but not a list as an empty roster', () => {
-    store().setItem('kroma.accounts', '{"0":"tampered"}');
+    store.setItem('kroma.accounts', '{"0":"tampered"}');
     expect(loadAccounts()).toEqual([]);
     expect(() => saveSession(session('a'))).not.toThrow();
     expect(loadAccounts().map((a) => a.user.id)).toEqual(['a']);
   });
 
   it('drops roster entries whose account is not an account', () => {
-    store().setItem(
+    store.setItem(
       'kroma.accounts',
       JSON.stringify([{ accessToken: 'tok', user: 'not-an-object' }, session('b')]),
     );
@@ -196,18 +277,18 @@ describe('malformed storage', () => {
   });
 
   it('reads a session whose user is not an account as signed out', () => {
-    store().setItem('kroma.session', JSON.stringify({ accessToken: 'tok', user: 42 }));
+    store.setItem('kroma.session', JSON.stringify({ accessToken: 'tok', user: 42 }));
     expect(loadSession()).toBeNull();
   });
 
   it('reads a server list that is not a list as no saved servers', () => {
-    store().setItem('kroma.servers', '"https://tv.example"');
+    store.setItem('kroma.servers', '"https://tv.example"');
     expect(loadServers()).toEqual([]);
   });
 
   it('migrates over a roster that is not a list without throwing', () => {
-    store().setItem('kroma.serverUrl', 'https://tv.example/');
-    store().setItem('kroma.accounts', '17');
+    store.setItem('kroma.serverUrl', 'https://tv.example/');
+    store.setItem('kroma.accounts', '17');
     expect(() => migrateStorage()).not.toThrow();
     expect(loadServers().map((s) => s.url)).toEqual(['https://tv.example']);
   });

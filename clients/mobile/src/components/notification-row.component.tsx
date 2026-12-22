@@ -171,6 +171,7 @@ const EVENT_GLYPH: Record<string, { name: IconName; color: string }> = {
   'report.dismissed': { name: 'circle-minus', color: 'textMuted' },
   'download.imported': { name: 'download', color: 'h265' },
   'download.failed': { name: 'alert-triangle', color: DANGER_INK },
+  'download.ready': { name: 'download', color: 'accentText' },
   'system.job.failed': { name: 'server-bolt', color: DANGER_INK },
   'system.disk.low': { name: 'database', color: 'accentText' },
   'system.join.requested': { name: 'user-plus', color: 'accentText' },

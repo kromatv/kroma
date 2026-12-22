@@ -1,6 +1,6 @@
 import { monthStart } from '../calendar';
 import type { Answer, Desk } from '../desk';
-import type { PlanId } from '../plans';
+import type { SoldPlanId } from '../plans';
 import { viewOf } from '../view';
 import type { Market } from './market';
 import type { Offers } from './offers';
@@ -25,7 +25,7 @@ export interface Till {
 export async function buy(
   { store, till, now }: Desk,
   server: string,
-  plan: PlanId,
+  plan: SoldPlanId,
 ): Promise<Answer> {
   const offer = till?.offers.get(plan);
   if (!till || !offer) {

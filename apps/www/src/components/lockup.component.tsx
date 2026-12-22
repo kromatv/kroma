@@ -33,7 +33,7 @@ export function Lockup({ className }: Readonly<LockupProps>) {
       className={['inline-flex items-center text-text', className].filter(Boolean).join(' ')}
     >
       {letters(KR)}
-      <WheelMark size={KROMA_LOCKUP.height} className="h-full w-auto" />
+      <WheelMark size={KROMA_LOCKUP.height} className="lockup-wheel h-full w-auto" />
       {letters(MA)}
     </span>
   );

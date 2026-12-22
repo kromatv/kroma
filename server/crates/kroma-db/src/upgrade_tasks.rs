@@ -10,32 +10,29 @@ use crate::Pool;
 
 /// The names of every task that has finished.
 pub fn finished(pool: &Pool) -> Result<HashSet<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT name FROM upgrade_tasks WHERE done_at IS NOT NULL")?;
-    let names = stmt
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(names)
+    pool.query_map(
+        "SELECT name FROM upgrade_tasks WHERE done_at IS NOT NULL",
+        [],
+        |r| r.get(0),
+    )
 }
 
 /// Marks `name` finished at `at` (ms), counting the attempt that did it.
 pub fn record_done(pool: &Pool, name: &str, at: i64) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "INSERT INTO upgrade_tasks (name, done_at, attempts, last_error) VALUES (?1, ?2, 1, NULL) \
          ON CONFLICT(name) DO UPDATE SET done_at = ?2, attempts = attempts + 1, last_error = NULL",
         params![name, at],
-    )?;
-    Ok(())
+    )
 }
 
 /// Counts a failed attempt at `name` and keeps its error for the next look.
 pub fn record_failure(pool: &Pool, name: &str, error: &str) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "INSERT INTO upgrade_tasks (name, attempts, last_error) VALUES (?1, 1, ?2) \
          ON CONFLICT(name) DO UPDATE SET attempts = attempts + 1, last_error = ?2",
         params![name, error],
-    )?;
-    Ok(())
+    )
 }
 
 #[cfg(test)]

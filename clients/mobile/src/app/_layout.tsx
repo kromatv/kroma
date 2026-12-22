@@ -5,6 +5,7 @@ import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } fr
 import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import {
+  closeNewestModal,
   configureKit,
   KitProvider,
   onPaper,
@@ -51,6 +52,7 @@ import { SessionProvider, useSession } from '#mobile/lib/session';
 import { MOBILE, mobileTheme } from '#mobile/lib/theme';
 import { tvReach } from '#mobile/lib/tv-reach';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
+import { useKeyboardEscape } from '../../modules/escape-key';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -192,6 +194,7 @@ export default function RootLayout() {
 function RootShell() {
   const s = useStyles(sDefinition);
   useSystemGround();
+  useKeyboardEscape(closeNewestModal);
   const paper = onPaper(useTheme());
   return (
     <GestureHandlerRootView style={s.root}>

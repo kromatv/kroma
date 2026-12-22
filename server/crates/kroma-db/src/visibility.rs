@@ -3,7 +3,8 @@
 
 use std::collections::HashMap;
 
-use super::{params, Connection, IN_CHUNK, Pool, Result};
+use super::{params, Connection, Pool, Result};
+use crate::Statements;
 
 use kroma_domain::{LibraryScope, RequestKind};
 
@@ -11,12 +12,10 @@ use kroma_domain::{LibraryScope, RequestKind};
 /// which is also how every account reads before an admin has ever set one.
 pub fn set_user_libraries(pool: &Pool, user_id: &str, scope: &LibraryScope) -> Result<()> {
     let stored = crate::rows::stored_library_scope(scope)?;
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "UPDATE users SET libraries = ?2 WHERE id = ?1",
         params![user_id, stored],
-    )?;
-    Ok(())
+    )
 }
 
 const ITEM_LIBRARY: &str = "SELECT library FROM items WHERE id = ?1";
@@ -51,25 +50,16 @@ pub fn subject_libraries(pool: &Pool, subject_ids: &[String]) -> Result<HashMap<
 }
 
 fn libraries_of(pool: &Pool, tables: &[&str], ids: &[String]) -> Result<HashMap<String, String>> {
-    if ids.is_empty() {
-        return Ok(HashMap::new());
-    }
     let conn = pool.get()?;
-    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
     let mut out = HashMap::with_capacity(ids.len());
     for table in tables {
-        for chunk in ids.chunks(IN_CHUNK) {
-            let ph = vec!["?"; chunk.len()].join(",");
-            let mut stmt = conn.prepare(&format!(
-                "SELECT id,library FROM {table} WHERE id IN ({ph})"
-            ))?;
-            let rows = stmt.query_map(rusqlite::params_from_iter(chunk), |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })?;
-            for row in rows {
-                let (id, library) = row?;
-                out.entry(id).or_insert(library);
-            }
+        let rows: Vec<(String, String)> = conn.query_in(
+            ids,
+            |ph| format!("SELECT id,library FROM {table} WHERE id IN ({ph})"),
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        for (id, library) in rows {
+            out.entry(id).or_insert(library);
         }
     }
     Ok(out)
@@ -96,9 +86,7 @@ pub fn titles_by_tmdb(
              WHERE c.subject_kind = 'show' AND c.tmdb_id = ?1"
         }
     };
-    let mut stmt = conn.prepare(sql)?;
-    let rows = stmt.query_map(params![tmdb_id as i64], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    rows.collect()
+    conn.query_map(sql, params![tmdb_id as i64], |r| Ok((r.get(0)?, r.get(1)?)))
 }
 
 /// The first catalogue row matched to `tmdb_id`, whichever library it is in.

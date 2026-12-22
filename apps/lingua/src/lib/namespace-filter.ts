@@ -19,6 +19,19 @@ export function matchesNamespace(namespace: NamespaceSummary, filter: NamespaceF
   }
 }
 
+/** The catalog files `filter` lists whose name holds `query`, ignoring case and the spaces around it. */
+export function listedNamespaces(
+  namespaces: readonly NamespaceSummary[],
+  filter: NamespaceFilter,
+  query: string,
+): NamespaceSummary[] {
+  const wanted = query.trim().toLocaleLowerCase();
+  return namespaces.filter(
+    (namespace) =>
+      matchesNamespace(namespace, filter) && namespace.file.toLocaleLowerCase().includes(wanted),
+  );
+}
+
 /** How many catalog files each filter lists. */
 export function namespaceCounts(
   namespaces: readonly NamespaceSummary[],

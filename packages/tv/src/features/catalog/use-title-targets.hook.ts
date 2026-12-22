@@ -1,31 +1,16 @@
+import type { KromaClient } from '@kromatv/client';
 import type { ShowId, UpNext } from '@kromatv/client/media';
-import { useEffect, useState } from 'react';
+import { useAnswer } from '#tv/features/catalog/use-answer.hook';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useClient, useNav } from '#tv/shared/navigation/router';
+
+const readUpNext = (client: KromaClient, showId: ShowId | null) =>
+  showId === null ? Promise.resolve(null) : client.playback.upNext(showId);
 
 /** The episode a series continues with, as the series screen asks for it;
  * null until the server answers, and for no series at all. */
 export function useUpNext(showId: ShowId | null): UpNext | null {
-  const client = useClient();
-  const [answer, setAnswer] = useState<{ showId: ShowId; next: UpNext | null } | null>(null);
-  useEffect(() => {
-    if (showId === null) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.playback
-      .upNext(showId)
-      .then((next) => {
-        if (!cancelled) {
-          setAnswer({ showId, next });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, showId]);
-  return answer?.showId === showId ? answer.next : null;
+  return useAnswer(readUpNext, showId).value;
 }
 
 /** Opens a series' screen from its id: the loaded catalogue's copy when it

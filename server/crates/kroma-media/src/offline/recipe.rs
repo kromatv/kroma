@@ -18,13 +18,15 @@ const TRAILER: [&str; 7] = [
 ];
 
 /// What happens to the picture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Video {
     /// Copied as it is; `hevc` tags it `hvc1`, without which Apple's decoders
     /// play the sound alone.
     Copy { hevc: bool },
     /// Re-encoded to 8-bit H.264 on this pipeline.
     Reencode(Pipeline),
+    /// Taken from the small picture made at this path ([`super::small`]).
+    Small(PathBuf),
 }
 
 /// A text subtitle the download carries as a track of its own, so the phone's
@@ -60,7 +62,7 @@ impl Recipe {
     /// Every argument up to the output, which the caller appends.
     pub fn args(&self) -> Vec<OsString> {
         let mut args = words(&["-v", "error", "-nostdin"]);
-        if let Video::Reencode(pipeline) = self.video {
+        if let Video::Reencode(pipeline) = &self.video {
             args.extend(words(&pipeline.accel.input_args(pipeline.effort)));
         }
         args.extend(input::file(&self.input));
@@ -68,7 +70,12 @@ impl Recipe {
             self.subtitle_files()
                 .flat_map(|path| input::file_as(Some("webvtt"), path)),
         );
-        args.extend(words(&["-map", "0:v:0"]));
+        if let Video::Small(picture) = &self.video {
+            args.extend(words(&["-seek_timestamp", "1"]));
+            args.extend(input::file(picture));
+        }
+        args.push("-map".into());
+        args.push(self.picture_stream().into());
         args.extend(self.picture().into_iter().map(OsString::from));
         args.extend(self.audio.iter().map(OsString::from));
         args.extend(self.subtitle_tracks().into_iter().map(OsString::from));
@@ -91,7 +98,7 @@ impl Recipe {
     /// The same download with the re-encode taken off the device, or None where
     /// nothing runs on one.
     pub fn in_software(&self) -> Option<Self> {
-        let Video::Reencode(pipeline) = self.video else {
+        let Video::Reencode(pipeline) = &self.video else {
             return None;
         };
         Some(Self {
@@ -105,6 +112,7 @@ impl Recipe {
             Video::Copy { hevc: false } => "copy",
             Video::Copy { hevc: true } => "copy-hvc1",
             Video::Reencode(_) => "h264",
+            Video::Small(_) => "small",
         };
         let audio = self.audio.join(" ");
         if self.subtitles.is_empty() {
@@ -142,10 +150,19 @@ impl Recipe {
         args
     }
 
+    fn picture_stream(&self) -> String {
+        let input = match self.video {
+            Video::Small(_) => 1 + self.subtitle_files().count(),
+            Video::Copy { .. } | Video::Reencode(_) => 0,
+        };
+        format!("{input}:v:0")
+    }
+
     fn picture(&self) -> Vec<String> {
-        match self.video {
+        match &self.video {
+            Video::Small(_) => ["-c:v", "copy"].map(str::to_owned).to_vec(),
             Video::Copy { hevc } => {
-                let tag: &[&str] = if hevc { &["-tag:v", "hvc1"] } else { &[] };
+                let tag: &[&str] = if *hevc { &["-tag:v", "hvc1"] } else { &[] };
                 ["-c:v", "copy"]
                     .iter()
                     .chain(tag)

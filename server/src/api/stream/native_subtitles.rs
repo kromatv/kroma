@@ -10,6 +10,8 @@ use crate::api::media_ticket::{MediaViewer, TicketQuery};
 use crate::api::visibility::{self, Title};
 use crate::state::SharedState;
 
+const MAX_TRACK_BYTES: usize = 32 * 1024 * 1024;
+
 pub(super) fn valid_source(source: &str) -> bool {
     if source.parse::<usize>().is_ok() {
         return true;
@@ -70,51 +72,59 @@ pub(super) async fn rendition(
     MediaViewer(viewer): MediaViewer,
     Path((id, source, duration, file)): Path<(String, String, u64, String)>,
     axum::extract::Query(ticket): axum::extract::Query<TicketQuery>,
-) -> Response {
+) -> Result<Response, Response> {
     if !valid_source(&source) || duration == 0 {
-        return json_error(StatusCode::BAD_REQUEST, "invalid subtitle rendition");
+        return Err(json_error(
+            StatusCode::BAD_REQUEST,
+            "invalid subtitle rendition",
+        ));
     }
-    if let Err(response) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return response;
-    }
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
     match file.as_str() {
-        "index.m3u8" => {
-            let body = format!(
-                "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{duration}\n\
-                 #EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n\
-                 #EXTINF:{duration},\ncues.vtt{}\n#EXT-X-ENDLIST\n",
-                ticket.credential().query(),
-            );
-            Response::builder()
-                .header(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")
-                .header(header::CACHE_CONTROL, "no-store")
-                .body(Body::from(body))
-                .unwrap()
-        }
-        "cues.vtt" => {
-            let response = if let Some(generated) = source.strip_prefix("g:") {
-                crate::api::online_subs::file(
-                    State(state),
-                    MediaViewer(viewer),
-                    Path((id, generated.to_string())),
-                )
-                .await
-            } else {
-                super::subtitles(State(state), MediaViewer(viewer), Path((id, source))).await
-            };
-            if !response.status().is_success() {
-                return response;
-            }
-            let Ok(bytes) = to_bytes(response.into_body(), 32 * 1024 * 1024).await else {
-                return json_error(StatusCode::UNPROCESSABLE_ENTITY, "subtitle too large");
-            };
-            match timestamped_vtt(&bytes) {
-                Some(body) => super::vtt_response(body.into_bytes()),
-                None => json_error(StatusCode::UNPROCESSABLE_ENTITY, "invalid WebVTT"),
-            }
-        }
-        _ => json_error(StatusCode::NOT_FOUND, "subtitle rendition not found"),
+        "index.m3u8" => Ok(playlist(duration, &ticket.credential())),
+        "cues.vtt" => cues(State(state), MediaViewer(viewer), (id, source)).await,
+        _ => Err(json_error(
+            StatusCode::NOT_FOUND,
+            "subtitle rendition not found",
+        )),
     }
+}
+
+fn playlist(duration: u64, credential: &Credential) -> Response {
+    let body = format!(
+        "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{duration}\n\
+         #EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n\
+         #EXTINF:{duration},\ncues.vtt{}\n#EXT-X-ENDLIST\n",
+        credential.query(),
+    );
+    Response::builder()
+        .header(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")
+        .header(header::CACHE_CONTROL, "no-store")
+        .body(Body::from(body))
+        .unwrap()
+}
+
+async fn cues(
+    state: State<SharedState>,
+    viewer: MediaViewer,
+    (id, source): (String, String),
+) -> Result<Response, Response> {
+    let track = match source.strip_prefix("g:") {
+        Some(generated) => {
+            let named = Path((id, generated.to_string()));
+            crate::api::online_subs::file(state, viewer, named).await
+        }
+        None => super::subtitles(state, viewer, Path((id, source))).await,
+    };
+    if !track.status().is_success() {
+        return Err(track);
+    }
+    let unusable = |message| json_error(StatusCode::UNPROCESSABLE_ENTITY, message);
+    let bytes = to_bytes(track.into_body(), MAX_TRACK_BYTES)
+        .await
+        .map_err(|_| unusable("subtitle too large"))?;
+    let body = timestamped_vtt(&bytes).ok_or_else(|| unusable("invalid WebVTT"))?;
+    Ok(super::vtt_response(body.into_bytes()))
 }
 
 fn timestamped_vtt(bytes: &[u8]) -> Option<String> {

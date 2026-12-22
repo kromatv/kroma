@@ -184,39 +184,8 @@ pub async fn send(
 }
 
 fn compose(body: &SendBody, admin: &str) -> Result<NotificationSpec, &'static str> {
-    if let Some(title) = body
-        .title
-        .as_deref()
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
-    {
-        let category = match body.category.as_deref() {
-            None => NotificationCategory::System,
-            Some(raw) => NotificationCategory::parse(raw).ok_or("unknown notification category")?,
-        };
-        let text = body.body.clone().unwrap_or_default();
-        within(title, MAX_TITLE, "title is too long")?;
-        within(&text, MAX_BODY, "body is too long")?;
-
-        let mut spec = NotificationSpec::custom(category, title, text);
-        if let Some(link) = body
-            .link
-            .as_deref()
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-        {
-            within(link, MAX_LINK, "link is too long")?;
-            spec = spec.link(link);
-        }
-        let image = body
-            .image_url
-            .as_deref()
-            .map(str::trim)
-            .filter(|u| !u.is_empty());
-        if let Some(image) = image {
-            within(image, MAX_IMAGE_URL, "image URL is too long")?;
-        }
-        return Ok(spec.image(image.map(str::to_string)));
+    if let Some(title) = written(body.title.as_deref()) {
+        return custom(body, title);
     }
     let event = body
         .event
@@ -224,6 +193,38 @@ fn compose(body: &SendBody, admin: &str) -> Result<NotificationSpec, &'static st
         .and_then(NotificationEvent::parse)
         .ok_or("unknown notification event")?;
     Ok(sample(event, admin))
+}
+
+fn custom(body: &SendBody, title: &str) -> Result<NotificationSpec, &'static str> {
+    let category = match body.category.as_deref() {
+        None => NotificationCategory::System,
+        Some(raw) => NotificationCategory::parse(raw).ok_or("unknown notification category")?,
+    };
+    let text = body.body.clone().unwrap_or_default();
+    let link = written(body.link.as_deref());
+    let image = written(body.image_url.as_deref());
+    let limits = [
+        (title, MAX_TITLE, "title is too long"),
+        (&text, MAX_BODY, "body is too long"),
+        (link.unwrap_or_default(), MAX_LINK, "link is too long"),
+        (
+            image.unwrap_or_default(),
+            MAX_IMAGE_URL,
+            "image URL is too long",
+        ),
+    ];
+    for (value, longest, refusal) in limits {
+        within(value, longest, refusal)?;
+    }
+    let spec = NotificationSpec::custom(category, title, text).image(image.map(str::to_string));
+    Ok(match link {
+        Some(link) => spec.link(link),
+        None => spec,
+    })
+}
+
+fn written(text: Option<&str>) -> Option<&str> {
+    text.map(str::trim).filter(|text| !text.is_empty())
 }
 
 #[cfg(test)]

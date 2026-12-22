@@ -7,8 +7,8 @@ export const textOf = async (response: Response) => (await response.text()).repl
 /** A licence with a day left, and the server that holds it. */
 async function licensed(plus: Service) {
   const server = await party();
-  const { key, id } = await plus.grant('plus-10', NOW + DAY);
-  await plus.ask(server, { act: 'activate', key, accounts: 3 });
+  const { key, id } = await plus.grant('plus-home', NOW + DAY);
+  await plus.ask(server, { act: 'activate', key });
   return { id, server };
 }
 

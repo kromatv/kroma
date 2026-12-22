@@ -141,8 +141,8 @@ fn who_is_speaking_reaches_everyone_else_but_anyone_wearing_kids() {
 fn speaking_in_a_room_nobody_opened_is_refused() {
     let h = household();
     let room = with_leo(&h);
-    h.rooms().leave(&room.id, &h.ana.user_id).unwrap().unwrap();
-    h.rooms().leave(&room.id, &h.leo.user_id).unwrap().unwrap();
+    h.rooms().leave(&room.id, &h.ana.user_id, None).unwrap().unwrap();
+    h.rooms().leave(&room.id, &h.leo.user_id, None).unwrap().unwrap();
 
     let spoken = h
         .rooms()

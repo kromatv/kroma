@@ -13,7 +13,7 @@ export function MonthHeading({ month }: Readonly<MonthHeadingProps>) {
   const lang = useLang();
 
   return (
-    <h4 className="pb-2 pt-6 font-sans text-xs font-bold uppercase tracking-wider text-dim first:pt-0">
+    <h4 className="pb-2 pt-6 font-sans text-[0.95rem] font-semibold tracking-normal first:pt-0">
       {month ? formatMonth(month, lang) : m.archive_undated()}
     </h4>
   );

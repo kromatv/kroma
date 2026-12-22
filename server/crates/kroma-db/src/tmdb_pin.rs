@@ -15,14 +15,12 @@ use super::{params, Connection, Pool, Result};
 /// Pin `tmdb_id` to one catalog subject (`kind` is `metadata_core::ITEM` or
 /// `SHOW`). Upsert: re-pinning replaces the previous choice.
 pub fn set(pool: &Pool, kind: &str, id: &str, tmdb_id: u64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO tmdb_pin (subject_kind,subject_id,tmdb_id,updated_at) VALUES (?1,?2,?3,?4) \
          ON CONFLICT(subject_kind,subject_id) DO UPDATE SET \
              tmdb_id=excluded.tmdb_id, updated_at=excluded.updated_at",
         params![kind, id, tmdb_id as i64, kroma_primitives::now_ms()],
-    )?;
-    Ok(())
+    )
 }
 
 const CLEAR: &str = "DELETE FROM tmdb_pin WHERE subject_kind=?1 AND subject_id=?2";
@@ -48,18 +46,11 @@ pub fn get(conn: &Connection, kind: &str, id: &str) -> Result<Option<u64>> {
 /// Every pin for one subject kind, keyed by subject id. Used by the metadata
 /// stage's enumeration so a changed pin re-signs the element and re-queues it.
 pub fn all_for_kind(pool: &Pool, kind: &str) -> Result<HashMap<String, u64>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT subject_id, tmdb_id FROM tmdb_pin WHERE subject_kind=?1")?;
-    let rows = stmt.query_map(params![kind], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
-    })?;
-    let mut out = HashMap::new();
-    for row in rows {
-        let (id, tmdb) = row?;
-        out.insert(id, tmdb);
-    }
-    Ok(out)
+    pool.query_map(
+        "SELECT subject_id, tmdb_id FROM tmdb_pin WHERE subject_kind=?1",
+        params![kind],
+        |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u64)),
+    )
 }
 
 #[cfg(test)]

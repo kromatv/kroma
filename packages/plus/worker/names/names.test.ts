@@ -35,8 +35,8 @@ async function holder(paidUntil?: number): Promise<Holder> {
   const plus = await service();
   const zone = cloudflare(plus);
   const server = await party();
-  const { key, id } = await plus.grant('plus-10', paidUntil);
-  await plus.ask(server, { act: 'activate', key, accounts: 1 });
+  const { key, id } = await plus.grant('plus-home', paidUntil);
+  await plus.ask(server, { act: 'activate', key });
   return { plus, zone, server, host: await hostOf(server.publicKey, ZONE), key, id };
 }
 
@@ -178,7 +178,7 @@ describe('the name of a server', () => {
 });
 
 describe('the zone', () => {
-  const pass = { act: 'pass', accounts: 1 };
+  const pass = { act: 'pass' };
 
   it('forgets a server that gave its licence back, and has it again with the licence', async () => {
     const { plus, zone, server, host } = await holder();
@@ -186,7 +186,7 @@ describe('the zone', () => {
 
     const { key } = await (await plus.ask(server, { act: 'release' })).json();
     const released = zone.of(host);
-    await plus.ask(server, { act: 'activate', key, accounts: 1 });
+    await plus.ask(server, { act: 'activate', key });
 
     expect(released).toEqual([]);
     expect(zone.of(host)).toEqual(recordsFor(host, ACCOUNT));
@@ -211,7 +211,7 @@ describe('the zone', () => {
     const { plus, zone, server, host, key } = await holder();
     await askName(plus, server);
 
-    await plus.ask(await party(), { act: 'activate', key, accounts: 1 });
+    await plus.ask(await party(), { act: 'activate', key });
 
     expect(zone.of(host)).toEqual([]);
   });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { UserId } from '../accounts';
 import { ItemId } from '../media';
 import { MemberCall } from './call';
-import { RoomId } from './ids';
+import { PeerId, RoomId } from './ids';
 
 const Position = z.number().nonnegative();
 const Seq = z.number().int().nonnegative();
@@ -45,9 +45,14 @@ export const Watcher = z.object({
 });
 export type Watcher = z.infer<typeof Watcher>;
 
-/** One person in a room, with what their player is doing and their part in
- * the room's call, if they have one. */
-export const RoomMember = Watcher.extend({ state: MemberState, call: MemberCall.nullish() });
+/** One person in a room, with what their player is doing, the device it plays
+ * on (`seat`, absent from a client or a server older than it), and their part
+ * in the room's call, if they have one. */
+export const RoomMember = Watcher.extend({
+  state: MemberState,
+  seat: PeerId.nullish(),
+  call: MemberCall.nullish(),
+});
 export type RoomMember = z.infer<typeof RoomMember>;
 
 /** A room as every member sees it. `seq` grows with every change, and every
@@ -101,8 +106,13 @@ export type RoomWatch = z.infer<typeof RoomWatch>;
 
 /** A member's beat, sent whenever its player's state changes and every 15
  * seconds; a member silent for two minutes leaves the room. `seq` is the room's
- * that the state answers, so being ready for an older seek releases nothing. */
-export const MemberReport = z.object({ state: ReportedMemberState, seq: Seq });
+ * that the state answers, so being ready for an older seek releases nothing. One
+ * from a `seat` the person no longer watches on changes nothing. */
+export const MemberReport = z.object({
+  state: ReportedMemberState,
+  seq: Seq,
+  seat: PeerId.optional(),
+});
 export type MemberReport = z.infer<typeof MemberReport>;
 
 /** The six reactions, each drawn as a face. */

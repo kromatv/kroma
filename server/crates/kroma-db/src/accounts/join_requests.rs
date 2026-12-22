@@ -112,32 +112,29 @@ pub fn file_join_request(
 
 /// Oldest first: the waiting ones, or the declined ones when `blocked`.
 pub fn list_join_requests(pool: &Pool, blocked: bool) -> Result<Vec<JoinRequest>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLUMNS} FROM join_requests WHERE blocked = ?1 ORDER BY created_at, rowid"
-    ))?;
-    let rows = stmt.query_map(params![blocked], row_to_request)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!(
+            "SELECT {COLUMNS} FROM join_requests WHERE blocked = ?1 ORDER BY created_at, rowid"
+        ),
+        params![blocked],
+        row_to_request,
+    )
 }
 
 pub fn join_request(pool: &Pool, id: &str) -> Result<Option<JoinRequest>> {
-    let conn = pool.get()?;
-    Ok(conn
-        .query_row(
-            &format!("SELECT {COLUMNS} FROM join_requests WHERE id = ?1"),
-            params![id],
-            row_to_request,
-        )
-        .optional()?)
+    pool.query_optional(
+        &format!("SELECT {COLUMNS} FROM join_requests WHERE id = ?1"),
+        params![id],
+        row_to_request,
+    )
 }
 
 pub fn is_identity_blocked(pool: &Pool, issuer: &str, subject: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    Ok(conn.query_row(
+    pool.query_row(
         "SELECT EXISTS (SELECT 1 FROM join_requests WHERE issuer = ?1 AND subject = ?2 AND blocked = 1)",
         params![issuer, subject],
         |r| r.get(0),
-    )?)
+    )
 }
 
 const BLOCK: &str = "UPDATE join_requests SET blocked = 1 WHERE id = ?1 AND blocked = 0";

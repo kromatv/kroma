@@ -1,65 +1,27 @@
-import type { ShowDetail } from '@kromatv/client/media';
-import { ageRatingOf, episodeTag, qualityBadgeForVideo, tmdbIdOf } from '@kromatv/core';
-import { useT, useThemeAudio } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  FocusSlot,
-  Row,
-  styles,
-  Text,
-  typeSpec as textRoles,
-  useFocusNav,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { useWatched } from '#tv/shared/providers/watched.component';
-import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
+import { entryBackdrop, qualityBadgeForVideo } from '@kromatv/core';
+import { useT } from '@kromatv/ui';
+import { useFocusNav } from '@kromatv/ui/kit';
 import { TvDetailScaffold } from '#tv/features/catalog/detail/detail-scaffold.component';
-import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
-import { CastRow, EndsAtHint } from '#tv/features/catalog/detail/parts.component';
-import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
-import { SeasonRow } from '#tv/features/catalog/detail/season-row.component';
-import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
-import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
+import { EndsAtHint } from '#tv/features/catalog/detail/ends-at-hint.component';
+import { ShowActions } from '#tv/features/catalog/detail/show-actions.component';
+import { episodeToPlay, showLine } from '#tv/features/catalog/detail/show-lines';
+import { ShowSeasons } from '#tv/features/catalog/detail/show-seasons.component';
+import { titleStory } from '#tv/features/catalog/detail/title-story';
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useShowDetail } from '#tv/features/catalog/detail/use-show-detail.hook';
-
-// The backdrop fills the stage and no more: the original is several times
-// this on a modern release.
-const STAGE_W = 1920;
+import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
+import { STAGE_W } from '#tv/shared/stage';
 
 export function TvShowDetail() {
-  const s = useStyles(sDefinition);
-
-  const nav = useNav();
   const { show } = useParams('show');
-  const client = useClient();
   const t = useT();
-  const watched = useWatched();
-  const { detail, error, setSeason, activeSeason, epProgress, toggleEpisodeWatched, upNext } =
-    useShowDetail(show.id);
+  const client = useClient();
+  const page = useShowDetail(show.id);
+  const { onBack, onPopupChange } = usePopupBack(useNav().back);
+  useFocusNav({ onBack });
 
-  const back = usePopupBack(nav.back);
-  useFocusNav({ onBack: back.onBack });
-
-  const meta = show.metadata;
-  const credits = fetchedMetadata(detail);
-  const backdrop =
-    client.media.artwork.backdropFor(show, STAGE_W) ??
-    client.media.artwork.showPosterFor(show, STAGE_W);
-  const theme = useThemeAudio(client.media.artwork.themeFor(show));
-
-  const firstEpisode = activeSeason?.episodes[0] ?? null;
-  const playTarget = upNext?.item ?? firstEpisode;
-  const playLabelKey = upNext?.resume ? 'player.resumeEpisode' : 'player.playEpisode';
-
-  const metaLong = [
-    show.year ? String(show.year) : null,
-    t('content.seasonCount', { count: show.seasonCount }),
-    t('content.episodeCount', { count: show.episodeCount }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const backdrop = entryBackdrop(client, { type: 'show', show }, STAGE_W);
+  const next = episodeToPlay(page.upNext, page.season);
 
   return (
     <TvDetailScaffold
@@ -67,149 +29,15 @@ export function TvShowDetail() {
       kind={t('content.series')}
       title={show.title}
       backdrop={backdrop}
-      rating={meta?.rating}
-      ageRating={ageRatingOf(meta)}
-      meta={metaLong}
+      meta={showLine(t, show)}
       badge={qualityBadgeForVideo(show.video)}
-      overview={meta?.overview}
-      // The action row: Left and Right move between the buttons. It belongs to
-      // the header rather than to the rows below it, which is why the scaffold
-      // takes it as a prop (see TvDetailScaffold).
+      {...titleStory(show.metadata)}
       actions={
-        <TitleActionRow
-          onPopupChange={back.onPopupChange}
-          id={show.id}
-          trailer={{ kind: 'tv', tmdbId: tmdbIdOf(meta?.tmdbId), title: show.title }}
-          extras={[themeEntry(t, theme)]}
-          onReport={() =>
-            nav.go('report', {
-              kind: 'show',
-              id: show.id,
-              title: show.title,
-              // The loaded season travels with the route, so the report screen
-              // can offer "one episode" without fetching the series again.
-              episodes: (activeSeason?.episodes ?? []).map((ep) => ({
-                id: ep.id,
-                label: episodeTag(ep) || `${ep.episode}`,
-              })),
-            })
-          }
-        >
-          <Button
-            size="lg"
-            autoFocus
-            icon="player-play-filled"
-            // NOT disabled while the episodes load: the navigator registers a
-            // node when it mounts and never re-registers it, so a button that
-            // becomes focusable later joins the row at its END - the remote
-            // walked past the leftmost button on the screen. It simply does
-            // nothing until there is something to play.
-            label={
-              playTarget
-                ? t(playLabelKey, {
-                    season: playTarget.season ?? 0,
-                    episode: playTarget.episode ?? 0,
-                  })
-                : t('player.play')
-            }
-            onPress={() => playTarget && nav.go('player', { item: playTarget })}
-          />
-        </TitleActionRow>
+        <ShowActions show={show} season={page.season} next={next} onPopupChange={onPopupChange} />
       }
     >
-      {/* Match the Play button's target (resume/next episode), not always ep 1. */}
-      <EndsAtHint title={playTarget} />
-
-      {error ? (
-        <Text variant="title" color="textMuted" style={s.status}>
-          {t('content.loadEpisodesFailed', { error })}
-        </Text>
-      ) : null}
-      {!detail && !error ? (
-        <Text variant="title" color="textMuted" style={s.status}>
-          {t('content.loadingEpisodes')}
-        </Text>
-      ) : null}
-
-      {/* Three <FocusSlot>s, always rendered even while empty. The navigator
-          orders siblings by registration order, and these three don't arrive
-          together (cast comes from the route immediately, seasons/episodes
-          wait on `client.show()`). Without the slots, Down from the actions
-          could land on the cast and then jump back up once seasons appeared
-          above it. A slot claims its position at first render regardless. */}
-      <FocusSlot>
-        {detail && detail.seasons.length > 1 ? (
-          <SeasonRow
-            seasons={detail.seasons}
-            current={activeSeason?.number}
-            posterFor={(season, w) =>
-              client.media.artwork.resolve(season.posterUrl, w) ??
-              client.media.artwork.showPosterFor(show, w)
-            }
-            onPick={setSeason}
-          />
-        ) : null}
-      </FocusSlot>
-
-      {/* Cast for the selected season (TMDB season credits), falling back to the
-          show's overall cast until the season is enriched. */}
-      <FocusSlot>
-        <CastRow
-          cast={activeSeason?.cast?.length ? activeSeason.cast : credits?.cast}
-          crew={credits?.crew}
-        />
-      </FocusSlot>
-
-      <FocusSlot>
-        {activeSeason ? (
-          <Box mt={40} gap={18}>
-            <SeasonAbout season={activeSeason} />
-            {/* The design's header line: the label, how far through the season
-                you are, and the remote legend pushed to the column's far edge. */}
-            <Row gap={18} wrap>
-              <Text style={s.episodesLabel} color="text/55">
-                {t('content.episodesHeader')}
-              </Text>
-              <Text style={s.episodesProgress} color="text/34">
-                {t('content.episodesWatched', {
-                  watched: activeSeason.episodes.filter((ep) => watched.has(ep.id)).length,
-                  count: activeSeason.episodes.length,
-                })}
-              </Text>
-            </Row>
-            <EpisodeGrid
-              episodes={activeSeason.episodes}
-              stillFor={(ep, w) => client.media.artwork.backdropFor(ep, w) ?? backdrop}
-              isWatched={(id) => watched.has(id)}
-              progressOf={(id) => epProgress[id] ?? null}
-              onPlay={(ep) => nav.go('player', { item: ep })}
-              onToggleWatched={toggleEpisodeWatched}
-              onReport={(ep) =>
-                nav.go('report', {
-                  kind: 'episode',
-                  id: ep.id,
-                  title: [show.title, episodeTag(ep)].filter(Boolean).join(' · '),
-                })
-              }
-            />
-          </Box>
-        ) : null}
-      </FocusSlot>
+      <EndsAtHint title={next?.item} />
+      <ShowSeasons show={show} page={page} backdrop={backdrop} />
     </TvDetailScaffold>
   );
 }
-
-function fetchedMetadata(detail: ShowDetail | null) {
-  return detail?.show.metadata;
-}
-
-const sDefinition = styles({
-  status: { mt: 24, fontWeight: '400' },
-  episodesLabel: {
-    fontSize: textRoles.label.size,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  episodesProgress: { fontSize: textRoles.label.size, fontWeight: '500' },
-});

@@ -1,0 +1,44 @@
+import { styles, useStyles } from '@kromatv/ui/kit';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { PageHeader } from '#mobile/components/page-header.component';
+import { IdentityForm } from '#mobile/components/profile/identity-form.component';
+import { PasswordForm } from '#mobile/components/profile/password-form.component';
+import { PlaybackLanguages } from '#mobile/components/profile/playback-languages.component';
+import { ProfilePhoto } from '#mobile/components/profile/profile-photo.component';
+import { ProfileSection } from '#mobile/components/profile/profile-section.component';
+import { Screen } from '#mobile/components/ui';
+import { useT } from '#mobile/lib/i18n';
+import { boxed, contentWidth } from '#mobile/lib/layout';
+import { spacing } from '#mobile/lib/theme';
+
+export default function EditProfileScreen() {
+  const s = useStyles(sDefinition);
+  const t = useT();
+
+  return (
+    <Screen padded={false}>
+      <PageHeader title={t('account.title')} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+          <ProfilePhoto />
+          <ProfileSection title={t('account.sectionInfo')}>
+            <IdentityForm />
+          </ProfileSection>
+          <ProfileSection title={t('account.sectionPrefs')}>
+            <PlaybackLanguages />
+          </ProfileSection>
+          <ProfileSection title={t('account.sectionSecurity')}>
+            <PasswordForm />
+          </ProfileSection>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+const sDefinition = styles({
+  body: { gap: spacing.lg, p: spacing.md, pb: spacing.xl * 2, ...boxed(contentWidth.form) },
+});

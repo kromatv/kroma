@@ -1,4 +1,5 @@
 import { rollingReleases } from './src/server/downloads';
+import { inParts } from './src/server/parts';
 import serverEntry from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from './src/paraglide/server.js';
 import {
@@ -19,7 +20,9 @@ import {
   versionAt,
 } from './src/server/canary/github.ts';
 
-type Env = CanaryEnv;
+interface Env extends CanaryEnv {
+  ASSETS: { fetch: (request: Request) => Promise<Response> };
+}
 
 // Everything that is not the API is a page. In production Cloudflare answers
 // those from the prerendered assets before this script wakes, so this runs in
@@ -30,6 +33,11 @@ type Env = CanaryEnv;
 // rewritten URL makes both ends rewrite and every /fr page 307 to itself.
 const renderPage = (request: Request): Promise<Response> =>
   paraglideMiddleware(request, () => serverEntry.fetch(request));
+
+const FILMS = '/reel/';
+
+const renderRest = async (request: Request, pathname: string, { ASSETS }: Env) =>
+  pathname.startsWith(FILMS) ? inParts(request, await ASSETS.fetch(request)) : renderPage(request);
 
 type ExecCtx = { waitUntil(p: Promise<unknown>): void };
 
@@ -144,7 +152,7 @@ async function download(env: Env, runId: number, target: string): Promise<Respon
 /**
  * The canary channel, served from the site's own origin.
  *
- * Only `/api/*` reaches this script (`run_worker_first` in wrangler.jsonc);
+ * Only `/api/*` and the films reach this script (`run_worker_first` in wrangler.jsonc);
  * every page is a prerendered asset Cloudflare serves without running anything.
  * It exists because a run artifact is the one document a public repository
  * still refuses to serve anonymously, so the token has to live somewhere.
@@ -158,7 +166,7 @@ export default {
     const path = (trimTrailingSlashes(url.pathname) || '/').slice(BASE.length) || '/';
 
     if (!url.pathname.startsWith(BASE)) {
-      return renderPage(request);
+      return renderRest(request, url.pathname, env);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json({ error: 'method not allowed' }, 405);

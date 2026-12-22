@@ -1,14 +1,14 @@
 import type { MediaCard, Show } from '@kromatv/client/media';
-import { EmptyState, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
-import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import { searchKept } from '#mobile/lib/offline/kept-search';
-import { gridMetrics } from '#mobile/lib/poster-columns';
+import { usePosterPage } from '#mobile/lib/poster-page.hook';
 import { useClient } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 import { sectionCard } from './cards';
+import { EmptyPage } from './empty-page.component';
 import { PosterGrid } from './poster-grid.component';
 
 const NO_MOVIES: MediaCard[] = [];
@@ -20,8 +20,7 @@ export function KeptSearchResults({ query }: Readonly<{ query: string }>) {
   const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
-  const gutters = useGutters();
-  const { cardW } = gridMetrics(usePageWidth(), gutters.left + gutters.right);
+  const { gutters, cardW } = usePosterPage();
   const movies = useQuery({ ...client.query.media.movieCards(), enabled: false }).data;
   const shows = useQuery({ ...client.query.media.showCards(), enabled: false }).data;
   const entries = useMemo(
@@ -30,12 +29,7 @@ export function KeptSearchResults({ query }: Readonly<{ query: string }>) {
   );
 
   if (entries.length === 0) {
-    return (
-      <EmptyState.Root layout="fill" icon="search">
-        <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
-        <EmptyState.Hint>{t('offline.searchKept')}</EmptyState.Hint>
-      </EmptyState.Root>
-    );
+    return <EmptyPage icon="search" title={t('search.noResults')} hint={t('offline.searchKept')} />;
   }
   return (
     <PosterGrid

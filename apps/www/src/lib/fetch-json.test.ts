@@ -23,12 +23,12 @@ describe('fetchJson', () => {
   it('sends a body as JSON', async () => {
     const fetched = answering('{"n":3}');
 
-    await fetchJson(URL, { schema, body: { plan: 'plus-10' } });
+    await fetchJson(URL, { schema, body: { plan: 'plus-home' } });
 
     expect(fetched.mock.calls[0]?.[1]).toMatchObject({
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{"plan":"plus-10"}',
+      body: '{"plan":"plus-home"}',
     });
   });
 

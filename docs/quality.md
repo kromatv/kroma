@@ -118,8 +118,10 @@ per mutant spends most of its time starting up:
   `target/mutation/rust/`, from one run to the next. A mutant is written into
   the copy and costs an incremental build of its crate and its unit tests
   (`cargo test -p <crate> --lib`, or `--bins` for a binary). The first run of a
-  crate builds it once per worker; later runs start warm. Half the cores run
-  Rust mutants, since each build already uses more than one.
+  crate builds it once per worker; later runs start warm. Every run first puts
+  the copy back to what the working tree holds, so a mutant left there by a run
+  that was killed does no harm. Half the cores run Rust mutants, since each
+  build already uses more than one.
 
 A test file that fails when its package's tests first run, and again when it
 runs on its own, is left out of every file's tests, so one broken or slow test

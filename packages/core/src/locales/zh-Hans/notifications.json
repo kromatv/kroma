@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "下载失败",
   "notifications.download.imported.body": "《{title}》已加入媒体库。",
   "notifications.download.imported.title": "下载完成",
+  "notifications.download.ready.body": "《{title}》的小体积版本已准备好。打开 KROMA 即可完成下载。",
+  "notifications.download.ready.title": "可以下载了",
   "notifications.empty": "暂无新通知",
   "notifications.emptyArchived": "暂无已归档通知",
   "notifications.emptyArchivedHint": "你归档的已读通知会保存在这里。",

@@ -6,9 +6,12 @@ const TERABYTE = 1024 ** 4;
 const MEGABIT = 1_000_000;
 const MONTHS = 12;
 
+/** A film in HD: two hours at eight megabits a second. */
+const FILM_BPS = 8 * MEGABIT;
+const FILM_BYTES = (FILM_BPS / 8) * 2 * 60 * 60;
+
 const PlusPlan = z.object({
   id: z.string(),
-  accounts: z.number(),
   monthlyBytes: z.number(),
   bps: z.number(),
   yearly: z.object({ amount: z.number(), currencies: z.tuple([z.string()], z.string()) }),
@@ -24,9 +27,10 @@ export function fetchPlusPlans(signal?: AbortSignal): Promise<PriceList> {
   return fetchJson(`${site.plusUrl}/v1/plans`, { schema: PriceList, signal });
 }
 
-/** A plan's figures as `locale` writes them, its price in `currency`. */
+/** A plan's figures as `locale` writes them, its price in `currency`, and how many films in HD
+ *  go through it in a month and at once. */
 export function plusPlanFigures(
-  { accounts, monthlyBytes, bps, yearly }: PlusPlan,
+  { monthlyBytes, bps, yearly }: PlusPlan,
   { locale, currency }: Readonly<{ locale: string; currency: string }>,
 ) {
   const written = (value: number, options: Intl.NumberFormatOptions) =>
@@ -38,9 +42,10 @@ export function plusPlanFigures(
       minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     });
   return {
-    count: written(accounts, {}),
     size: written(monthlyBytes / TERABYTE, { style: 'unit', unit: 'terabyte' }),
     speed: written(bps / MEGABIT, {}),
+    films: written(Math.floor(monthlyBytes / FILM_BYTES / 10) * 10, {}),
+    count: written(Math.floor(bps / FILM_BPS), {}),
     price: money(yearly.amount),
     monthly: money(Math.ceil(yearly.amount / MONTHS)),
   };
