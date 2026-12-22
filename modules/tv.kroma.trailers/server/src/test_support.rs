@@ -53,6 +53,7 @@ pub(crate) struct Recorded {
     sent: Mutex<Vec<Sent>>,
     files: HashMap<u32, Vec<u8>>,
     downloads: Mutex<usize>,
+    profiles: Option<String>,
 }
 
 impl Recorded {
@@ -66,7 +67,13 @@ impl Recorded {
             sent: Mutex::new(Vec::new()),
             files: files.into_iter().collect(),
             downloads: Mutex::new(0),
+            profiles: None,
         }
+    }
+
+    pub(crate) fn with_profiles(mut self, text: &str) -> Self {
+        self.profiles = Some(text.to_string());
+        self
     }
 
     pub(crate) fn sent(&self, index: usize) -> Sent {
@@ -118,6 +125,6 @@ impl Web for Recorded {
     }
 
     fn profiles(&self, _url: &str) -> Result<String> {
-        Err(anyhow!("offline"))
+        self.profiles.clone().ok_or_else(|| anyhow!("offline"))
     }
 }
