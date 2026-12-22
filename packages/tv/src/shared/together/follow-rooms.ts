@@ -13,37 +13,30 @@ async function readRooms(client: KromaClient): Promise<RoomPlaying[]> {
   return read.flatMap((room) => (room.status === 'fulfilled' ? [room.value] : []));
 }
 
-class RoomsReader {
-  private latest = 0;
-  private waiting: ReturnType<typeof setTimeout> | undefined;
-
-  constructor(
-    private readonly client: KromaClient,
-    private readonly onRooms: OnRooms,
-  ) {}
-
-  readonly read = (): void => {
-    this.forget();
-    const asked = this.latest;
-    readRooms(this.client).then(
+function roomsReader(client: KromaClient, onRooms: OnRooms) {
+  let latest = 0;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const forget = () => {
+    latest += 1;
+    clearTimeout(waiting);
+    waiting = undefined;
+  };
+  const read = () => {
+    forget();
+    const asked = latest;
+    readRooms(client).then(
       (rooms) => {
-        if (asked === this.latest) {
-          this.onRooms(rooms);
+        if (asked === latest) {
+          onRooms(rooms);
         }
       },
       () => undefined,
     );
   };
-
-  readSoon(): void {
-    this.waiting ??= setTimeout(this.read, ROOM_WINDOW_MS);
-  }
-
-  forget(): void {
-    this.latest += 1;
-    clearTimeout(this.waiting);
-    this.waiting = undefined;
-  }
+  const readSoon = () => {
+    waiting ??= setTimeout(read, ROOM_WINDOW_MS);
+  };
+  return { read, readSoon, forget };
 }
 
 /** Tells `onRooms` the rooms the viewer is in or invited to whose title could
@@ -51,7 +44,7 @@ class RoomsReader {
  *  invitation arrives or a room changes. A server that does not answer leaves
  *  what was told. The returned function stops. */
 export function followRooms(client: KromaClient, events: EventTap, onRooms: OnRooms): () => void {
-  const reader = new RoomsReader(client, onRooms);
+  const reader = roomsReader(client, onRooms);
   const stop = events.listen({
     onOpen: reader.read,
     onEvent: ({ type }) => {
