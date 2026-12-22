@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   allowedQualities,
+  bestFormatFirst,
   copyOfProfile,
   freeId,
   moveTier,
+  scoreOf,
   setFormatScore,
   setTierAllowed,
   termsOf,
   termsText,
 } from './profile-draft';
-import { profile } from './rules.fixtures';
+import { customFormat, profile } from './rules.fixtures';
 
 describe('allowedQualities', () => {
   it('lists the qualities of the allowed rungs, best first', () => {
@@ -28,6 +30,13 @@ describe('moveTier', () => {
       ['remux-2160p'],
       ['webdl-720p'],
     ]);
+  });
+
+  it('swaps a rung with the one below it', () => {
+    const moved = moveTier(profile(), 0, 1);
+
+    expect(moved.tiers[0]?.qualities).toEqual(['webdl-1080p', 'bluray-1080p']);
+    expect(moved.tiers[1]?.qualities).toEqual(['remux-2160p']);
   });
 
   it('leaves the ladder alone at the end it is moving towards', () => {
@@ -70,6 +79,25 @@ describe('setFormatScore', () => {
   });
 });
 
+describe('scoreOf', () => {
+  it('is zero for a format the profile does not name', () => {
+    expect(scoreOf(profile(), 'hevc')).toBe(400);
+    expect(scoreOf(profile(), 'vff')).toBe(0);
+  });
+});
+
+describe('bestFormatFirst', () => {
+  it('orders the formats by their score, one without any between the good and the bad', () => {
+    const formats = ['cam', 'vff', 'hevc', 'hdr'].map((id) => customFormat({ id }));
+    const scored = profile({ formatScores: { hevc: 400, hdr: 900, cam: -500 } });
+
+    const sorted = bestFormatFirst(scored, formats);
+
+    expect(sorted.map((format) => format.id)).toEqual(['hdr', 'hevc', 'vff', 'cam']);
+    expect(formats[0]?.id).toBe('cam');
+  });
+});
+
 describe('copyOfProfile', () => {
   it('carries the ladder and the scores under a free id', () => {
     const copy = copyOfProfile(profile(), 'Quebec 4K', ['default']);
@@ -100,6 +128,14 @@ describe('freeId', () => {
     expect(freeId('Films', ['films', 'films-2'])).toBe('films-3');
   });
 
+  it('drops the dashes a name would start or end with', () => {
+    expect(freeId(' (4K) ', [])).toBe('4k');
+  });
+
+  it('stops at forty-eight characters', () => {
+    expect(freeId('a'.repeat(60), [])).toBe('a'.repeat(48));
+  });
+
   it('falls back to a usable id for a name that slugs to nothing', () => {
     expect(freeId('***', [])).toBe('profile');
   });
@@ -108,6 +144,10 @@ describe('freeId', () => {
 describe('termsOf', () => {
   it('reads one term per line and drops the blanks', () => {
     expect(termsOf(' MULTi \n\n VFF, VFQ ')).toEqual(['MULTi', 'VFF', 'VFQ']);
+  });
+
+  it('keeps a term of one letter', () => {
+    expect(termsOf('X')).toEqual(['X']);
   });
 
   it('round-trips through the text the editor shows', () => {

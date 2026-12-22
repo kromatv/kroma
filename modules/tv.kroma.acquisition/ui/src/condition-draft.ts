@@ -1,4 +1,4 @@
-import type { Condition, ConditionType } from './rules-schemas';
+import { CONDITION_TYPES, type Condition, type ConditionType } from './rules-schemas';
 
 const BLANK: { [Type in ConditionType]: () => Extract<Condition, { type: Type }> } = {
   releaseTitle: () => ({ negate: false, required: false, type: 'releaseTitle', pattern: '' }),
@@ -24,6 +24,11 @@ const BLANK: { [Type in ConditionType]: () => Extract<Condition, { type: Type }>
 
 export function blankCondition(type: ConditionType): Condition {
   return BLANK[type]();
+}
+
+/** The criterion named `name`, the release name for one nothing knows. */
+export function conditionTypeOf(name: string): ConditionType {
+  return CONDITION_TYPES.find((type) => type === name) ?? 'releaseTitle';
 }
 
 /** `negate` and `required` carry over to the new type. */
@@ -72,4 +77,10 @@ export function withCondition(
 
 export function withoutCondition(rows: readonly DraftCondition[], id: string): DraftCondition[] {
   return rows.filter((row) => row.id !== id);
+}
+
+/** The row under `id`, or the one over it when it is the last. */
+export function neighbourOf(rows: readonly DraftCondition[], id: string): DraftCondition | null {
+  const at = rows.findIndex((row) => row.id === id);
+  return rows[at + 1] ?? rows[at - 1] ?? null;
 }

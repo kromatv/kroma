@@ -34,6 +34,18 @@ export function declaredValues(
   return Object.fromEntries(fields.map((f) => [f.key, values[f.key] ?? '']));
 }
 
+/** The save body that changes nothing, to spread under what does change. */
+export const UNCHANGED: SaveDownloadClientBody = {
+  kind: null,
+  name: null,
+  url: null,
+  username: null,
+  password: null,
+  settings: null,
+  enabled: null,
+  priority: null,
+};
+
 /** The save body for an engine's form values: the URL and credentials in their
  * own fields, every other declared field under `settings`. An empty secret or
  * setting is sent empty, which keeps what the server stores. */
