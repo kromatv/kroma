@@ -38,9 +38,9 @@ export function useReport({ subjectKind, subjectId }: ReportSubject): ReportDraf
     client.reports
       .create({ subjectKind, subjectId, category, message: message.trim() || undefined })
       .then(() => setPhase('sent'))
-      .catch((refusal: unknown) => {
+      .catch((error_: unknown) => {
         setPhase('writing');
-        setError(apiErrorText(refusal, t('report.failed')));
+        setError(apiErrorText(error_, t('report.failed')));
       });
   };
 

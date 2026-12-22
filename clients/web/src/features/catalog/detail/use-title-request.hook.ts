@@ -46,7 +46,7 @@ function useFiledRequests(initial: TitleView, onFiled: () => void) {
         setFiled((before) => [...before, { ...wish, status }]);
         onFiled();
       })
-      .catch((refusal: unknown) => setError(apiErrorText(refusal, t('discover.requestFailed'))))
+      .catch((error_: unknown) => setError(apiErrorText(error_, t('discover.requestFailed'))))
       .finally(() => setBusy(false));
   };
 
