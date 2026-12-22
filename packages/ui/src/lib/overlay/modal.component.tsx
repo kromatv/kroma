@@ -1,19 +1,32 @@
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useEffect, useEffectEvent } from 'react';
 import { Modal as HostModal } from 'react-native';
+import { holdModalClose } from './modal-escape';
 
-type ModalProps = Omit<ComponentProps<typeof HostModal>, 'supportedOrientations'>;
+type HostModalProps = ComponentProps<typeof HostModal>;
 
-const EVERY_SIDE: ComponentProps<typeof HostModal>['supportedOrientations'] = [
+type ModalProps = Omit<HostModalProps, 'supportedOrientations' | 'onRequestClose'> & {
+  /** Asks the modal to close: Back on Android, Escape on a keyboard. Only the
+   *  newest open modal is asked. */
+  onRequestClose?: () => void;
+};
+
+const EVERY_SIDE: HostModalProps['supportedOrientations'] = [
   'portrait',
   'portrait-upside-down',
   'landscape-left',
   'landscape-right',
 ];
 
+function useEscapeSlot({ visible = true, onRequestClose }: Readonly<ModalProps>): void {
+  const close = useEffectEvent(() => onRequestClose?.());
+  useEffect(() => (visible ? holdModalClose(() => close()) : undefined), [visible]);
+}
+
 /** React Native's `<Modal>`, which turns to every side the screen under it
  *  turns to. React Native's own allows only portrait on an iPhone, and iOS
  *  closes the app when one opens over a screen turned on its side. */
 function Modal(props: Readonly<ModalProps>) {
+  useEscapeSlot(props);
   return <HostModal {...props} supportedOrientations={EVERY_SIDE} />;
 }
 

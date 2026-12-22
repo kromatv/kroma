@@ -78,8 +78,4 @@ describe('the shipped woff2 faces', () => {
   it.each(faces)('%s carries no weight the stylesheet cannot reach', (face) => {
     expect(fvarAxes(`${DIR}${face}`).wght).toEqual(declared[0]);
   });
-
-  it('keeps the optical-size axis Bricolage renders with', () => {
-    expect(fvarAxes(`${DIR}bricolage-grotesque-latin.woff2`).opsz).toEqual([12, 96]);
-  });
 });

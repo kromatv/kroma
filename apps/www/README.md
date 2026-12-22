@@ -49,6 +49,47 @@ Other scripts (run with `bun run --filter '@kromatv/site' <script>`):
 
 The social cards are not a script: `ogPlugin()` redraws them during `build`.
 
+## How a page looks
+
+Every page is built from the same few pieces, so a new one does not invent its
+own look.
+
+- **Titles** come from [`title.component.tsx`](./src/components/title.component.tsx):
+  `PageTitle` once at the top, `Title` for a band, `Lead` for the sentence that
+  goes with it. One colour, no gradient, no small label above.
+- **A band** is `Section`: its title on the left, its lead on the right, its
+  content under both. Rows and columns are separated by a hairline, not boxed.
+- **The colour is in the light.** Links, bullets and icons are neutral. The six
+  colours of the KROMA ring belong to the beams, and amber to the one button that
+  matters on the page.
+- **A stage page** is always dark, like a cinema: its route sets
+  `staticData: { stage: true }`. The others follow the reader's theme.
+
+### The beams
+
+The beams of the KROMA intro come out of a point on the page and cross it. They
+are one fragment shader on a WebGL 2 canvas, in [`src/lib/beams/`](./src/lib/beams).
+
+| File | What it holds |
+| --- | --- |
+| `beams.frag.glsl` | the light itself: six wide lobes, the streaks and what is behind the words |
+| `voyage.ts` | where the beams are after a number of seconds: a burst, then a drift |
+| `pace.ts` | lowers the resolution on a device that draws too slowly |
+| `beams.ts` | puts the canvas, the lamp and the words together, and draws only while in sight |
+
+`useBeams()` gives a component the refs to place: the `canvas`, the `lamp` the
+light comes from, and the `words` it stays dim behind. `LitTop` is the top of a
+page with beams, `LitName` the end of one. A reader who asked for less motion sees
+the beams already out and still, and a browser without WebGL 2 sees the page
+without them.
+
+### The films
+
+The home page plays five open films of the [Blender Studio](https://studio.blender.org/films/),
+under CC BY: `Spring`, `Sprite Fright`, `Cosmos Laundromat`, `WING IT!` and
+`Charge`. [`src/lib/reel.ts`](./src/lib/reel.ts) says when each one starts in
+`public/reel/`, and the end of the page names them with their licence.
+
 ## Add a page
 
 Drop a file in `src/routes/` and it becomes a route by its path
@@ -104,15 +145,16 @@ generated, typed function for the one it needs.
 
 ```
 messages/
-  en.json      the base locale, 505 keys
-  fr.json      the same 505 keys, in French
+  en.json      the base locale
+  fr.json      the same keys, in French, and one file per language
+  fr.lock      what each translation was made from
 project.inlang/settings.json    the locale list
 ```
 
 ```tsx
 import { m } from '#site/paraglide/messages';
 
-<h2>{m.home_features_title()}</h2>
+<Title>{m.home_modules_title()}</Title>
 ```
 
 Paraglide compiles those JSON files into one tree-shakeable module per message
@@ -152,12 +194,12 @@ Messages are plain strings, so markup travels as three markers, parsed by
 
 | Marker | Renders as |
 | --- | --- |
-| `[amber]` | the brand accent |
+| `[link]` | a link to where the caller says, with `<Rich to="/docs">` |
 | `` `mono` `` | inline code: a command, a codec, an env var |
 | `*bright*` | full-strength text, for an OS or product name |
 
-A heading therefore stays ONE translatable sentence (`'Six containers. [One
-server.]'`) instead of three fragments that only reassemble in English word order.
+A sentence with a link in it therefore stays ONE translatable sentence, instead of
+three fragments that only reassemble in English word order.
 
 ### Long-form and blog content
 
@@ -175,7 +217,8 @@ a TSX component ([`vite/og-card.component.tsx`](./vite/og-card.component.tsx)) w
 [Takumi](https://github.com/kane50613/takumi) (`takumi-js`), a Rust renderer that
 goes JSX → PNG in one step. No
 browser and no network: the brand faces are read from `@kromatv/ui`'s own font files,
-and the colours come from its tokens, so a card cannot drift from the design.
+and the lockup from its drawing, so a card cannot drift from the design. The light
+behind the title is `vite/og-beams.jpg`, a picture of the site's own beams.
 
 A card is an image, so it cannot be translated at request time. One per locale is
 the only way a link shared in French previews in French.
@@ -208,12 +251,13 @@ apps/www/
 ├─ messages/           the Paraglide catalogs, one .json per locale
 ├─ vite/               the build's own plugins: og (Takumi, JSX -> PNG), mdx,
 │                      modules, releases, fetch-body, reading-time, llms
-├─ public/             static assets served as-is (favicon, og image, robots)
+├─ public/             static assets served as-is (favicon, reel, og image, robots)
 ├─ src/
 │  ├─ components/      site chrome + per-page section components (Tailwind v4)
 │  ├─ lib/
+│  │  ├─ beams/        the light of the KROMA intro, as a WebGL shader
 │  │  ├─ i18n.ts       the app-shaped adapter over Paraglide's runtime
-│  │  ├─ rich.ts       the [amber]/`mono`/*bright* marker parser
+│  │  ├─ rich.ts       the [link]/`mono`/*bright* marker parser
 │  │  ├─ legal.ts      resolves content/legal into a per-locale component
 │  │  ├─ blog.ts       resolves content/blog into typed posts
 │  │  └─ seo.ts        the <head> helper (title, canonical, OG, hreflang)

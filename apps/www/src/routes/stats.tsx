@@ -11,6 +11,7 @@ import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/stats')({
+  staticData: { stage: true },
   head: () =>
     seo({
       lang: getLocale(),
@@ -39,7 +40,7 @@ function StatsPage() {
     <>
       <StatsHero state={state} />
       <Container>
-        <div className="flex flex-col gap-14 pb-20 sm:gap-16 sm:pb-24">
+        <div className="flex flex-col gap-20 pb-20 pt-6 sm:gap-28 sm:pb-28 sm:pt-12">
           {state.kind === 'loading' && <Loading />}
           {state.kind === 'ready' && (
             <>

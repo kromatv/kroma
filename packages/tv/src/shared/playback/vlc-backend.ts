@@ -24,6 +24,7 @@ export interface VlcPlaneProps {
   audioTrack?: number;
   audioFilter?: string;
   rate?: number;
+  gain?: number;
   style?: unknown;
   accessibilityLabel?: string;
   onPlayerTime?: (e: {

@@ -22,7 +22,7 @@ describe('kromaFontPreload', () => {
     const hrefs = built().map((tag) => tag.attrs.href ?? '');
 
     expect(hrefs.map((href) => basename(href))).toEqual([
-      'bricolage-grotesque-latin.woff2',
+      'schibsted-grotesk-latin.woff2',
       'hanken-grotesk-latin.woff2',
     ]);
     expect(hrefs.some((href) => href.includes('latin-ext'))).toBe(false);
@@ -62,7 +62,7 @@ describe('kromaFontPreload', () => {
       (tag) => tag.attrs.href ?? '',
     );
 
-    expect(href).toBe('./assets/fonts/bricolage-grotesque-latin.woff2');
+    expect(href).toBe('./assets/fonts/schibsted-grotesk-latin.woff2');
   });
 
   it('hands the dev server the /@fs URL its own stylesheet resolves to', () => {
@@ -84,6 +84,6 @@ describe('kromaFontPreload', () => {
       server: { config: { root: REPO.replace(/\/$/, ''), base: '/app/' } },
     }).map((tag) => tag.attrs.href ?? '');
 
-    expect(href).toBe('/app/packages/ui/src/assets/fonts/bricolage-grotesque-latin.woff2');
+    expect(href).toBe('/app/packages/ui/src/assets/fonts/schibsted-grotesk-latin.woff2');
   });
 });

@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Expresión cron no válida",
   "jobs.database.tidy.desc": "Cada noche, elimina los inicios de sesión y los tokens de dispositivo caducados, y las tareas de procesamiento que dejaron archivos eliminados; después actualiza las estadísticas con las que SQLite elige sus índices y reduce su registro de escritura anticipada.",
   "jobs.database.tidy.name": "Mantenimiento de la base de datos",
+  "jobs.downloads.small.desc": "Crea en AV1 las versiones reducidas que se han pedido desde un teléfono, un minuto de película cada vez. Solo trabaja cuando nadie ve nada ni navega, y continúa donde se quedó.",
+  "jobs.downloads.small.name": "Descargas reducidas",
   "jobs.editSchedule": "Editar la programación",
   "jobs.empty": "No hay tareas registradas.",
   "jobs.history": "Historial",

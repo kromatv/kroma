@@ -215,6 +215,13 @@ reconciliation cost is not worth paying five times.
   included: the server makes the file ahead, then the device downloads it like an original.
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
   device, to keep only their preferred audio language; a title without it keeps them all.
+- **SURF-65** (AGREED) - A device that decodes AV1 can ask for a **smaller download** instead:
+  a 720p or 480p picture the server makes itself, offered with about how much it will weigh
+  only when it saves at least 30 % of the file. The original stays as it is.
+- **SURF-66** (AGREED) - The server makes smaller downloads only while nobody watches or
+  browses, stops as soon as somebody does, and goes on from there later. It measures itself
+  first, so a modest server makes a plainer picture and one that is too slow offers none.
+  The person who asked is told when theirs is ready, and can give it up before that.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and

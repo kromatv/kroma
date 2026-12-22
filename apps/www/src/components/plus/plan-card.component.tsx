@@ -29,12 +29,7 @@ function Included({ films, speed, count }: Readonly<Pick<Figures, 'films' | 'spe
     <ul className="mt-7 flex flex-col gap-3 border-t border-white/10 pt-7 text-[0.95rem] text-muted">
       {lines.map((line) => (
         <li key={line} className="flex items-start gap-3">
-          <IconCheck
-            size={18}
-            stroke={2.6}
-            aria-hidden
-            className="mt-0.5 shrink-0 text-accent-text"
-          />
+          <IconCheck size={18} stroke={2.6} aria-hidden className="mt-0.5 shrink-0 text-text" />
           {line}
         </li>
       ))}
@@ -42,7 +37,7 @@ function Included({ films, speed, count }: Readonly<Pick<Figures, 'films' | 'spe
   );
 }
 
-/** One plan with its price, the middle one ringed in the colours of the wheel. */
+/** One plan with its price, the middle one ringed. */
 export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   const id = useId();
   const isFeatured = plan.id === FEATURED;
@@ -52,7 +47,7 @@ export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   });
   return (
     <article className={`plus-tile h-full p-7 sm:p-8 ${isFeatured ? 'plus-ring' : ''}`}>
-      <p className="text-sm font-semibold text-accent-text">{FOR[plan.id]?.()}</p>
+      <p className="text-sm font-semibold text-muted">{FOR[plan.id]?.()}</p>
       <h3 id={id} className="mt-2 font-display text-2xl font-bold text-text">
         {m.plus_plan_size({ size })}
       </h3>

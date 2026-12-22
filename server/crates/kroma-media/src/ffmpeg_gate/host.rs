@@ -18,6 +18,10 @@ impl Memory {
     pub(super) fn reserve(self) -> u64 {
         (self.total / RESERVE_SHARE).max(RESERVE_FLOOR)
     }
+
+    pub(super) fn has_room_for(self, need: u64) -> bool {
+        need <= self.total.saturating_sub(self.reserve())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,8 +69,12 @@ fn rate(pages: u64, window: Duration) -> Swap {
     }
 }
 
+pub(super) fn memory() -> Option<Memory> {
+    parse_meminfo(&std::fs::read_to_string("/proc/meminfo").ok()?)
+}
+
 pub(super) fn read(watch: &mut SwapWatch, at: Instant) -> Option<Reading> {
-    let memory = parse_meminfo(&std::fs::read_to_string("/proc/meminfo").ok()?)?;
+    let memory = memory()?;
     let swap = std::fs::read_to_string("/proc/vmstat")
         .ok()
         .and_then(|text| parse_swapped_in(&text))
@@ -144,6 +152,19 @@ mod tests {
         let reserves = [small.reserve(), large.reserve()];
 
         assert_eq!(reserves, [256 * MIB, 2048 * MIB]);
+    }
+
+    #[test]
+    fn a_host_with_a_gigabyte_has_no_room_for_an_av1_encoder() {
+        let rooms = [1024, 2048].map(|total| {
+            let host = Memory {
+                total: total * MIB,
+                available: 0,
+            };
+            host.has_room_for(800 * MIB)
+        });
+
+        assert_eq!(rooms, [false, true]);
     }
 
     #[test]

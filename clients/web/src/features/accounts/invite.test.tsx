@@ -260,6 +260,28 @@ describe('the invitations that wait', () => {
     expect(await screen.findByText('No pending invitations')).toBeTruthy();
   });
 
+  it.each([
+    { name: 'in its own words', body: { error: 'Someone used it' }, said: 'Someone used it' },
+    {
+      name: 'in general words',
+      body: undefined,
+      said: 'The server hit an unexpected error. Try again in a moment.',
+    },
+  ])('says $name why the server would not revoke one', async ({ body, said }) => {
+    invites.mockResolvedValue([invite()]);
+    revokeInvite.mockRejectedValue(new KromaApiError(409, 'DELETE /invites failed (409)', body));
+    await open();
+    await press('Revoke');
+
+    await press('Revoke');
+
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Revoke' }).getAttribute('aria-busy')).not.toBe(
+      'true',
+    );
+    expect(screen.getByText('3 days left')).toBeTruthy();
+  });
+
   it('keeps one when the person changes their mind', async () => {
     invites.mockResolvedValue([invite()]);
     await open();

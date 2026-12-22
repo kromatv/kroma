@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DiscoverCard } from './discover-card.component';
 import { discoverFilm, filmRequest } from './requests.fixture';
@@ -11,6 +13,18 @@ const lists = (over: { list?: string[]; watched?: string[] } = {}) => ({
   'GET /api/my-list': over.list ?? [],
   'GET /api/watched': over.watched ?? [],
 });
+
+function ReadAgain({ entry }: Readonly<{ entry: DiscoverEntry }>) {
+  const [shown, setShown] = useState(discoverFilm());
+  return (
+    <>
+      <button type="button" onClick={() => setShown(entry)}>
+        Read again
+      </button>
+      <DiscoverCard entry={shown} />
+    </>
+  );
+}
 
 const actions = () =>
   screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
@@ -106,7 +120,19 @@ describe('requesting a title from its card', () => {
     expect(screen.queryByRole('button', { name: 'Request' })).toBeNull();
   });
 
-  it('can be tried again after a refusal', async () => {
+  it('follows the title when the list is read again', async () => {
+    serve({ ...lists(), 'POST /api/requests': filmRequest({ tmdbId: 841 }) });
+    await showPage(<ReadAgain entry={discoverFilm({ requestStatus: 'approved' })} />);
+    await pressWhenShown('Request');
+    expect(await screen.findByText('Pending')).toBeTruthy();
+
+    await pressWhenShown('Read again');
+
+    expect(screen.getByText('Approved')).toBeTruthy();
+    expect(screen.queryByText('Pending')).toBeNull();
+  });
+
+  it('can be tried again after a refusal, which it says', async () => {
     serve({ ...lists(), 'POST /api/requests': refusal });
     await showPage(<DiscoverCard entry={discoverFilm()} />);
 
@@ -117,6 +143,7 @@ describe('requesting a title from its card', () => {
         screen.getByRole('button', { name: 'Request' }).getAttribute('aria-disabled'),
       ).not.toBe('true'),
     );
+    expect(screen.getByText('Request failed')).toBeTruthy();
   });
 });
 

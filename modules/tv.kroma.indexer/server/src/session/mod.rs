@@ -86,10 +86,14 @@ impl Session {
     }
 
     fn url_for(&self, path: &str) -> Result<String> {
+        self.own_site_url(&self.render(path), "the definition sends this request")
+    }
+
+    fn own_site_url(&self, path: &str, asked: &str) -> Result<String> {
         let base = self.rendered_base();
-        let url = engine::join_url(&base, &self.render(path));
+        let url = engine::join_url(&base, path);
         if !engine::on_site(&url, &base) {
-            bail!("the definition sends this request off the indexer's own site");
+            bail!("{asked} off the indexer's own site");
         }
         Ok(url)
     }

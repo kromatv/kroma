@@ -40,7 +40,7 @@ describe('RecoverPanel', () => {
 
     await askFor('jo@home.test');
 
-    expect(title()).toBe('Check your inbox.');
+    expect(title()).toBe('Check your inbox');
     expect(fetched.mock.calls[0]).toEqual([
       'https://plus.kroma.tv/v1/recovery',
       expect.objectContaining({ body: '{"email":"jo@home.test","lang":"en"}' }),
@@ -64,7 +64,7 @@ describe('RecoverPanel', () => {
 
     await press('Make a new key');
 
-    expect(title()).toBe('Your new key is ready.');
+    expect(title()).toBe('Your new key is ready');
     expect(screen.getByText(KEY)).toBeTruthy();
     expect(screen.getByText(/We cannot show it again/)).toBeTruthy();
     expect(fetched.mock.calls[0]).toEqual([

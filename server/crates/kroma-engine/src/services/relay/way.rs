@@ -1,0 +1,67 @@
+use anyhow::{Context, Result};
+use kroma_pass::PublicKey;
+use kroma_tunnel::{Relay, ServerName};
+use serde::Deserialize;
+use serde_json::Value;
+
+/// What the licence service gave this server to be reached with, as the module
+/// that looks after the licence wrote it in the `remoteRelay` setting.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Way {
+    pub pass: String,
+    /// The domain every server's name is under.
+    pub zone: String,
+    pub relays: Vec<Relay>,
+    /// Where the licence service is told which authority account may have a
+    /// certificate for this server's name signed.
+    #[serde(default)]
+    pub names: Option<String>,
+}
+
+impl Way {
+    /// Reads the setting, `None` while it is `null`.
+    pub fn read(setting: &Value) -> Result<Option<Self>> {
+        Option::<Self>::deserialize(setting).context("the relays in the settings make no sense")
+    }
+
+    /// The host name the server whose key is `key` is reached by.
+    pub fn host(&self, key: &PublicKey) -> String {
+        ServerName::of(key).host(&self.zone)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use kroma_pass::Identity;
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn what_the_licence_service_answers_is_read_and_a_later_field_is_no_matter() {
+        let key = Identity::from_seed(&[4; 32]).unwrap().public();
+        let relay = json!({ "name": "eu1", "address": "203.0.113.7:443", "key": key });
+
+        let way = Way::read(&json!({
+            "pass": "v1.a.b",
+            "zone": "kroma.test",
+            "relays": [relay],
+            "names": "https://plus.kroma.test/v1/name",
+            "later": true,
+        }))
+        .unwrap()
+        .unwrap();
+
+        assert_eq!(way.relays[0].key, key);
+        assert_eq!(way.relays[0].name, "eu1");
+        assert_eq!(way.names.as_deref(), Some("https://plus.kroma.test/v1/name"));
+        assert!(way.host(&key).ends_with(".kroma.test"));
+    }
+
+    #[test]
+    fn null_is_no_relay_and_anything_else_an_error() {
+        assert_eq!(Way::read(&Value::Null).unwrap(), None);
+        assert!(Way::read(&json!({ "pass": "v1.a.b" })).is_err());
+        assert!(Way::read(&json!("off")).is_err());
+    }
+}

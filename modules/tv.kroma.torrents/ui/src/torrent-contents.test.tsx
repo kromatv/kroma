@@ -24,7 +24,7 @@ function show(analysis: TorrentAnalysis, episodes: EpisodeInfo[] = []) {
   return open(
     <TorrentContents
       analysis={analysis}
-      episodes={new Map(episodes.map((one) => [one.episode, one]))}
+      episodes={{ season: 1, byNumber: new Map(episodes.map((one) => [one.episode, one])) }}
     />,
   );
 }
