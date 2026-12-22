@@ -15,7 +15,7 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 interface TrackPickerSheetProps {
   title: string;
   tracks: CastTrack[];
-  activeIndex: number | null;
+  activeIndex: number | undefined;
   offLabel?: string;
   onPick: (index: number | null) => void;
   ref?: Ref<SheetHandle>;
@@ -40,7 +40,11 @@ export function TrackPickerSheet({
               the other end. */}
         <ScrollView style={s.list} bounces={false}>
           {offLabel ? (
-            <Row label={offLabel} selected={activeIndex == null} onPress={() => onPick(null)} />
+            <Row
+              label={offLabel}
+              selected={activeIndex === undefined}
+              onPress={() => onPick(null)}
+            />
           ) : null}
           {tracks.map((track) => (
             <Row

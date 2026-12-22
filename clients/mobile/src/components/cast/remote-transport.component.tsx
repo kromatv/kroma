@@ -1,3 +1,4 @@
+import type { CastState } from '@kromatv/client/cast';
 import { SKIP_BACK_ICON, SKIP_FORWARD_ICON } from '@kromatv/ui';
 import {
   Box,
@@ -14,13 +15,11 @@ import { spacing } from '#mobile/lib/theme';
 const SKIP_MS = 10_000;
 
 export function RemoteTransport({
-  isPlaying,
-  buffering,
+  state,
   onSkip,
   onTogglePlay,
 }: Readonly<{
-  isPlaying: boolean;
-  buffering: boolean;
+  state: CastState;
   onSkip(deltaMs: number): void;
   onTogglePlay(): void;
 }>) {
@@ -32,8 +31,12 @@ export function RemoteTransport({
       <Round icon={SKIP_BACK_ICON} label={t('player.back10')} onPress={() => onSkip(-SKIP_MS)} />
       <Round
         big
-        icon={isPlaying || buffering ? 'player-pause-filled' : 'player-play-filled'}
-        label={t(isPlaying ? 'player.pause' : 'player.play')}
+        icon={
+          state === 'playing' || state === 'buffering'
+            ? 'player-pause-filled'
+            : 'player-play-filled'
+        }
+        label={t(state === 'playing' ? 'player.pause' : 'player.play')}
         onPress={onTogglePlay}
       />
       <Round icon={SKIP_FORWARD_ICON} label={t('player.fwd10')} onPress={() => onSkip(SKIP_MS)} />
