@@ -63,13 +63,19 @@ where
     let hello = [&GREETING[..], &ours, &sized(pass.as_bytes())?].concat();
     stream.write_all(&hello).await?;
     verdict(stream).await?;
+    prove(stream, relay, identity).await?;
+    Ok(ours)
+}
 
+async fn prove<S>(stream: &mut S, relay: &str, identity: &Identity) -> Result<(), Unmet>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let mut challenge = Nonce::default();
     stream.read_exact(&mut challenge).await?;
     let answer = identity.answer(relay, &challenge);
     stream.write_all(&sized(answer.as_bytes())?).await?;
-    verdict(stream).await?;
-    Ok(ours)
+    verdict(stream).await
 }
 
 async fn verdict<S: AsyncRead + Unpin>(stream: &mut S) -> Result<(), Unmet> {

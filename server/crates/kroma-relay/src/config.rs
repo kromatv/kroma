@@ -41,12 +41,6 @@ impl Config {
     fn read(set: impl Fn(&str) -> Option<String>) -> Result<Self> {
         let needed = |name: &str| set(name).with_context(|| format!("{name} is not set"));
         let or = |name: &str, usual: &str| set(name).unwrap_or_else(|| usual.to_owned());
-        let count = |name: &str, usual: usize| match set(name) {
-            Some(value) => value
-                .parse()
-                .with_context(|| format!("{name} is not a number")),
-            None => Ok(usual),
-        };
         Ok(Self {
             listen: or("KROMA_RELAY_LISTEN", LISTEN)
                 .parse()
@@ -56,10 +50,22 @@ impl Config {
             issuers: issuers(&needed("KROMA_RELAY_ISSUERS")?)?,
             key_file: or("KROMA_RELAY_KEY_FILE", KEY_FILE).into(),
             reports: set("KROMA_RELAY_REPORTS"),
-            most: count("KROMA_RELAY_MOST", MOST)?,
-            most_each: count("KROMA_RELAY_MOST_EACH", MOST_EACH)?,
+            most: number("KROMA_RELAY_MOST", set("KROMA_RELAY_MOST"), MOST)?,
+            most_each: number(
+                "KROMA_RELAY_MOST_EACH",
+                set("KROMA_RELAY_MOST_EACH"),
+                MOST_EACH,
+            )?,
         })
     }
+}
+
+fn number(name: &str, set: Option<String>, usual: usize) -> Result<usize> {
+    set.map_or(Ok(usual), |value| {
+        value
+            .parse()
+            .with_context(|| format!("{name} is not a number"))
+    })
 }
 
 fn issuers(keys: &str) -> Result<Vec<PublicKey>> {

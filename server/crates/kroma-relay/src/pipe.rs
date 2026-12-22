@@ -12,6 +12,14 @@ const KEPT: usize = 256;
 
 static IDLE: Mutex<Vec<Pipe>> = Mutex::new(Vec::new());
 
+/// What a turn took from a connection: all it had ready, which may be nothing,
+/// or its word that it sends no more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Taken {
+    WhatWasReady,
+    TheLast,
+}
+
 /// A pipe bytes rest in between two sockets. They stay in the kernel's pages:
 /// this process never sees them. Dropped with bytes still inside, it closes.
 pub(crate) struct Pipe {
@@ -45,14 +53,24 @@ impl Pipe {
         }
     }
 
-    /// Takes in what `from` has ready, without waiting. 0 when it said it
-    /// would send no more.
-    pub(crate) fn fill(&mut self, from: &TcpStream) -> io::Result<usize> {
+    pub(crate) fn holding(&self) -> usize {
+        self.holding
+    }
+
+    /// Takes in what `from` has ready, without waiting.
+    pub(crate) fn fill(&mut self, from: &TcpStream) -> io::Result<Taken> {
         let took = from.try_io(Interest::READABLE, || {
             Ok(splice(from, None, &self.into, None, HOLDS, moving())?)
-        })?;
-        self.holding += took;
-        Ok(took)
+        });
+        match took {
+            Ok(0) => Ok(Taken::TheLast),
+            Ok(took) => {
+                self.holding += took;
+                Ok(Taken::WhatWasReady)
+            }
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(Taken::WhatWasReady),
+            Err(e) => Err(e),
+        }
     }
 
     /// Lets everything out into `to`, waiting for it to take the bytes.

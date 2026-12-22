@@ -5,7 +5,7 @@ use socket2::SockRef;
 use tokio::net::TcpStream;
 
 use crate::licence::Licence;
-use crate::pipe::Pipe;
+use crate::pipe::{Pipe, Taken};
 
 /// Copies bytes both ways between a visitor and a server until each side has
 /// said its last, at the pace the licence allows and on its account.
@@ -26,20 +26,13 @@ async fn one_way(from: &TcpStream, to: &TcpStream, licence: &Licence) -> io::Res
         licence.turn().await;
         from.readable().await?;
         let mut pipe = Pipe::take()?;
-        let took = match pipe.fill(from) {
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                pipe.give_back();
-                continue;
-            }
-            took => took?,
-        };
-        if took == 0 {
-            pipe.give_back();
-            return hang_up(to);
-        }
-        licence.carried(took);
+        let taken = pipe.fill(from)?;
+        licence.carried(pipe.holding());
         pipe.drain(to).await?;
         pipe.give_back();
+        if taken == Taken::TheLast {
+            return hang_up(to);
+        }
     }
 }
 
