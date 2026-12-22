@@ -7,6 +7,12 @@ describe('a11yState', () => {
     expect(a11yState(state)).toEqual({ accessibilityState: state });
   });
 
+  it('keeps a refused value off the object, which React Native has no field for', () => {
+    expect(a11yState({ invalid: true, busy: true })).toEqual({
+      accessibilityState: { busy: true },
+    });
+  });
+
   it('says a toggle button is on the only way its platforms hear it', () => {
     expect(a11yState({ pressed: true })).toEqual({ accessibilityState: { selected: true } });
   });

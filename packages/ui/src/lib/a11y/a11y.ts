@@ -11,13 +11,14 @@ import { WEB } from '../platform';
 export type { A11yFlags, A11yProps, AdjustableValue };
 
 /** Spread onto the control that HAS the state, never onto a face inside it. */
-export function a11yState({ pressed, ...state }: A11yFlags): A11yProps {
+export function a11yState({ pressed, invalid, ...state }: A11yFlags): A11yProps {
   if (WEB) {
     return {
       'aria-busy': state.busy,
       'aria-checked': state.checked,
       'aria-disabled': state.disabled,
       'aria-expanded': state.expanded,
+      'aria-invalid': invalid,
       // The web keeps the role ARIA has for a toggle button, where native falls
       // back to `selected`.
       'aria-pressed': pressed,

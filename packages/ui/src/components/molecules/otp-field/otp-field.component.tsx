@@ -17,6 +17,7 @@ import { Pressable, TextInput } from 'react-native';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { a11yState } from '#ui/lib/a11y/a11y';
 import { type ChangeDetails, useControl } from '#ui/lib/control';
 import { NO_ZOOM_FONT_SIZE } from '#ui/lib/field/field-shell';
 import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
@@ -157,6 +158,7 @@ function Root({
               autoCapitalize="characters"
               spellCheck={false}
               accessibilityLabel={label}
+              {...a11yState({ invalid })}
               caretHidden
               style={s.entry}
             />

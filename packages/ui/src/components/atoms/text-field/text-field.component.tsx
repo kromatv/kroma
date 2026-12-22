@@ -20,6 +20,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
+import { a11yState } from '#ui/lib/a11y/a11y';
 import { Caret } from '#ui/lib/field/caret.component';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import {
@@ -199,6 +200,7 @@ function TextField({
           placeholder={placeholder}
           placeholderTextColor={color(PLACEHOLDER, activeTheme(scope.theme))}
           accessibilityLabel={label}
+          {...a11yState({ invalid })}
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="none"
