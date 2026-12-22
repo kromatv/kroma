@@ -11,10 +11,9 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   CategoryTile,
-  EmptyState,
   FocusScroll,
-  Grid,
   genreIcon,
+  Grid,
   styles,
   Text,
   tintGradient,
@@ -22,27 +21,74 @@ import {
   useFocusNav,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useCallback, useMemo } from 'react';
-import { useConnection } from '#tv/shared/providers/connection';
-import { useClient, useNav } from '#tv/shared/navigation/router';
+import { type ComponentProps, useMemo } from 'react';
+import { BrowseEmpty } from '#tv/features/catalog/browse/browse-empty.component';
 import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
+import { useClient, useNav } from '#tv/shared/navigation/router';
+import { useConnection } from '#tv/shared/providers/connection';
 
-/** Genre picker: every genre in the library, most common first. Selecting one
- * drills into {@link TvGenreGrid}. Derives the list from the already-loaded
- * catalogue: no extra request, like {@link TvPerson}. */
-export function TvGenres() {
-  const s = useStyles(sDefinition);
+const CARD_MIN = 320;
+const GAP = 12;
 
-  const { movies, shows } = useConnection();
-  const client = useClient();
+type GenreTileProps = Pick<ComponentProps<typeof CategoryTile>, 'art' | 'autoFocus' | 'onPress'> & {
+  genre: GenreCount;
+};
+
+function GenreTile({ genre: { slug, name, count }, ...tile }: Readonly<GenreTileProps>) {
   const t = useT();
-  const nav = useNav();
-  useFocusNav({ onBack: nav.back });
+  return (
+    <CategoryTile
+      {...tile}
+      label={genreLabel(t, name)}
+      icon={genreIcon(slug)}
+      meta={t('person.titleCount', { count })}
+      background={tintGradient(genreColors(slug))}
+      wash={genreTint(slug)}
+      accent={genreAccent(slug)}
+    />
+  );
+}
 
-  const catalogue = useMemo(() => [...movies, ...shows], [movies, shows]);
-  const genres = useMemo(() => collectGenres(catalogue), [catalogue]);
-  const showcases = useMemo(() => genreShowcases(catalogue), [catalogue]);
-  const openGenre = useCallback((slug: string) => nav.go('genre', { slug }), [nav]);
+function useLibraryGenres() {
+  const { movies, shows } = useConnection();
+  return useMemo(() => {
+    const titles = [...movies, ...shows];
+    return { genres: collectGenres(titles), showcases: genreShowcases(titles) };
+  }, [movies, shows]);
+}
+
+function GenreTiles({ genres, showcases }: Readonly<ReturnType<typeof useLibraryGenres>>) {
+  const s = useStyles(sDefinition);
+  const { artwork } = useClient().media;
+  const { go } = useNav();
+  return (
+    <TopFade>
+      <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={120}>
+        <Grid min={CARD_MIN} gap={GAP}>
+          {genres.map((genre, index) => {
+            const showcase = showcases.get(genre.slug);
+            return (
+              <GenreTile
+                key={genre.slug}
+                genre={genre}
+                autoFocus={index === 0}
+                art={showcase ? artwork.backdropFor(showcase, CARD_MIN) : null}
+                onPress={() => go('genre', { slug: genre.slug })}
+              />
+            );
+          })}
+        </Grid>
+      </FocusScroll>
+    </TopFade>
+  );
+}
+
+/** Genre picker: every genre in the library, most common first, each opening
+ * {@link TvGenreGrid}. Read from the loaded catalogue, with no request. */
+export function TvGenres() {
+  const t = useT();
+  const { genres, showcases } = useLibraryGenres();
+  useFocusNav({ onBack: useNav().back });
 
   return (
     <Box fill bg="bg" overflow="hidden">
@@ -51,79 +97,16 @@ export function TvGenres() {
           {t('nav.genres')}
         </Text>
       </Box>
-
-      {genres.length ? (
-        <TopFade>
-          <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={120}>
-            <Grid min={CARD_MIN} gap={GAP}>
-              {genres.map((g, index) => {
-                const pick = showcases.get(g.slug);
-                return (
-                  <GenreCard
-                    autoFocus={index === 0}
-                    key={g.slug}
-                    genre={g}
-                    count={t('person.titleCount', { count: g.count })}
-                    backdrop={pick ? client.media.artwork.backdropFor(pick, CARD_MIN) : null}
-                    onSelect={openGenre}
-                  />
-                );
-              })}
-            </Grid>
-          </FocusScroll>
-        </TopFade>
+      {genres.length > 0 ? (
+        <GenreTiles genres={genres} showcases={showcases} />
       ) : (
-        <Box flex px={64}>
-          <EmptyState.Root size="tv" layout="fill" icon="category">
-            <EmptyState.Title>{t('genres.empty')}</EmptyState.Title>
-          </EmptyState.Root>
-        </Box>
+        <BrowseEmpty icon="category" title={t('genres.empty')} />
       )}
     </Box>
   );
 }
 
-function GenreCard({
-  genre,
-  count,
-  backdrop,
-  onSelect,
-  autoFocus,
-}: Readonly<{
-  genre: GenreCount;
-  count: string;
-  backdrop: string | null;
-  onSelect: (slug: string) => void;
-  autoFocus?: boolean;
-}>) {
-  const t = useT();
-  return (
-    <CategoryTile
-      label={genreLabel(t, genre.name)}
-      icon={genreIcon(genre.slug)}
-      meta={count}
-      art={backdrop}
-      background={tintGradient(genreColors(genre.slug))}
-      wash={genreTint(genre.slug)}
-      accent={genreAccent(genre.slug)}
-      onPress={() => onSelect(genre.slug)}
-      autoFocus={autoFocus}
-    />
-  );
-}
-
-// The design's card at 1920 (5 across the content width), as the narrowest one
-// rather than a count: a wider window earns a sixth column instead of stretching
-// five, a narrower one drops to four instead of running off the edge.
-const CARD_MIN = 320;
-
-// One number for both directions: the lines' own gap and the gap BETWEEN them
-// are the same seam.
-const GAP = 12;
-
 const sDefinition = styles({
   scroll: { flex: true, minH: 0 },
-  // Padding belongs on the content, not the scroller box: on the box it would
-  // pad the viewport and clip the last row instead of the list.
   content: { px: 64, pt: 32, pb: 72, gap: GAP },
 });

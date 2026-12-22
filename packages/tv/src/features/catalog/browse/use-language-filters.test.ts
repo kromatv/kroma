@@ -2,7 +2,7 @@
 
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useLanguageFilters } from '#tv/features/catalog/use-language-filters.hook';
+import { useLanguageFilters } from '#tv/features/catalog/browse/use-language-filters.hook';
 
 afterEach(cleanup);
 
@@ -36,16 +36,6 @@ describe('useLanguageFilters', () => {
 
     expect(result.current.filter.audio).toBe('fr');
     expect(result.current.chips[0]?.value).toBe('fr');
-  });
-
-  it('keeps every title until a pick, then only the titles it matches', () => {
-    const { result } = filters();
-    const before = result.current.narrow(FILMS);
-
-    act(() => result.current.chips[0]?.onValueChange('en'));
-
-    expect(before).toEqual(FILMS);
-    expect(result.current.narrow(FILMS)).toEqual([FILMS[0]]);
   });
 
   it('forgets the picks when the section changes', () => {

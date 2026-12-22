@@ -1,0 +1,76 @@
+import type { MediaItem } from '@kromatv/client/media';
+import { endsAtClock, useLocale, useT } from '@kromatv/ui';
+import { Badge, Icon, Row, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import {
+  type EpisodeSeen,
+  percentUnderWay,
+  remainingMs,
+} from '#tv/features/catalog/detail/episode-facts';
+
+interface EpisodeTextProps {
+  episode: MediaItem;
+  seen: EpisodeSeen;
+  lit: boolean;
+}
+
+/** An episode's name, whether it was seen, when it would end if it started now
+ * and its recap, which brightens with the row. */
+export function EpisodeText({ episode, seen, lit }: Readonly<EpisodeTextProps>) {
+  const s = useStyles(sDefinition);
+  const recap = episode.metadata?.overview;
+  return (
+    <>
+      <Row gap={12} wrap>
+        <Text variant="h2" lines={1} style={s.title}>
+          {episode.episodeTitle ?? episode.title}
+        </Text>
+        <SeenBadge seen={seen} />
+      </Row>
+      <EndsAt remaining={remainingMs(episode, seen)} />
+      {recap ? (
+        <Text lines={3} style={s.recap} color={lit ? 'text/78' : 'text/60'}>
+          {recap}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+function SeenBadge({ seen }: Readonly<{ seen: EpisodeSeen }>) {
+  const t = useT();
+  if (seen.watched) {
+    return (
+      <Badge tone="success" size="tv">
+        {t('content.watched')}
+      </Badge>
+    );
+  }
+  return percentUnderWay(seen) === null ? null : (
+    <Badge tone="4K" size="tv">
+      {t('content.inProgress')}
+    </Badge>
+  );
+}
+
+function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const time = endsAtClock(remaining, useLocale());
+  if (!time) {
+    return null;
+  }
+  return (
+    <Row gap={9}>
+      <Icon name="clock" size={14} thickness={1.8} color="accentText" />
+      <Text style={s.endsAt} color="textDim">
+        {t('content.endsAtShort', { time })}
+      </Text>
+    </Row>
+  );
+}
+
+const sDefinition = styles({
+  title: { shrink: 1 },
+  endsAt: { fontSize: textRoles.label.size, fontWeight: '500' },
+  recap: { fontSize: textRoles.body.size, lineHeight: 23, fontWeight: '400', maxW: 660 },
+});

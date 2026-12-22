@@ -2,15 +2,13 @@ import {
   type LanguageFilter,
   type LanguageStream,
   languagesByStream,
-  matchesLanguages,
   type Spoken,
 } from '@kromatv/core';
 import { useMemo, useState } from 'react';
-import type { LanguageChipProps } from '#tv/features/catalog/language-chip.component';
+import type { LanguageChipProps } from '#tv/features/catalog/browse/language-chip.component';
 
 export interface LanguageFilters {
   filter: LanguageFilter;
-  narrow: <T extends Spoken>(titles: readonly T[]) => T[];
   chips: LanguageChipProps[];
 }
 
@@ -18,9 +16,9 @@ interface Picked extends LanguageFilter {
   section: string;
 }
 
-/** The language filters of one browse section: what is picked, the titles the
- * picks keep, and a chip for each stream that the section's titles name a
- * language on. Changing `section` clears the picks. */
+/** The language filters of one browse section: what is picked, and a chip for
+ * each stream that the section's titles name a language on. Changing `section`
+ * clears the picks. */
 export function useLanguageFilters(items: readonly Spoken[], section: string): LanguageFilters {
   const [picked, setPicked] = useState<Picked>({ section });
   const current = picked.section === section ? picked : null;
@@ -37,7 +35,6 @@ export function useLanguageFilters(items: readonly Spoken[], section: string): L
     };
     return {
       filter,
-      narrow: (titles) => titles.filter((title) => matchesLanguages(title, filter)),
       chips: counts.map(({ stream, languages }) => ({
         stream,
         languages,
