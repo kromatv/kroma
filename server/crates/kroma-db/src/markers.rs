@@ -1,6 +1,6 @@
 //! Segment markers of episodes and films: one row per `(item_id, kind)`, bounds in ms.
 
-use super::{params, Connection, Pool, Result};
+use super::{params, Connection, Pool, Result, Row, Statements};
 use kroma_domain::{Marker, MarkerKind};
 use rusqlite::OptionalExtension;
 
@@ -17,6 +17,16 @@ fn kind_from_str(s: &str) -> Option<MarkerKind> {
         "credits" => Some(MarkerKind::Credits),
         _ => None,
     }
+}
+
+fn marker_at(r: &Row, first: usize) -> rusqlite::Result<Option<Marker>> {
+    let kind: String = r.get(first)?;
+    let (start, end): (i64, i64) = (r.get(first + 1)?, r.get(first + 2)?);
+    Ok(kind_from_str(&kind).map(|kind| Marker {
+        kind,
+        start_ms: start.max(0) as u64,
+        end_ms: end.max(0) as u64,
+    }))
 }
 
 pub fn item_ids_with_markers(pool: &Pool) -> Result<std::collections::HashSet<String>> {
@@ -42,28 +52,12 @@ pub fn credits_start_ms(conn: &Connection, item_id: &str) -> rusqlite::Result<Op
 
 /// Unknown kinds are skipped, so a future kind cannot break older clients.
 pub fn markers_for_item(conn: &Connection, item_id: &str) -> rusqlite::Result<Vec<Marker>> {
-    let mut stmt = conn.prepare(
+    let rows: Vec<Option<Marker>> = conn.query_map(
         "SELECT kind, start_ms, end_ms FROM markers WHERE item_id = ?1 ORDER BY start_ms",
+        params![item_id],
+        |r| marker_at(r, 0),
     )?;
-    let rows = stmt.query_map(params![item_id], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, i64>(1)?,
-            r.get::<_, i64>(2)?,
-        ))
-    })?;
-    let mut out = Vec::new();
-    for r in rows {
-        let (kind, start, end) = r?;
-        if let Some(kind) = kind_from_str(&kind) {
-            out.push(Marker {
-                kind,
-                start_ms: start.max(0) as u64,
-                end_ms: end.max(0) as u64,
-            });
-        }
-    }
-    Ok(out)
+    Ok(rows.into_iter().flatten().collect())
 }
 
 /// [`markers_for_item`] over many items; ids absent from the result have none.
@@ -71,30 +65,20 @@ pub(crate) fn markers_for_items(
     conn: &Connection,
     item_ids: &[&str],
 ) -> rusqlite::Result<std::collections::HashMap<String, Vec<Marker>>> {
+    let rows: Vec<(String, Option<Marker>)> = conn.query_in(
+        item_ids,
+        |ph| {
+            format!(
+                "SELECT item_id, kind, start_ms, end_ms FROM markers \
+                 WHERE item_id IN ({ph}) ORDER BY start_ms"
+            )
+        },
+        |r| Ok((r.get(0)?, marker_at(r, 1)?)),
+    )?;
     let mut out: std::collections::HashMap<String, Vec<Marker>> = std::collections::HashMap::new();
-    for chunk in item_ids.chunks(super::IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT item_id, kind, start_ms, end_ms FROM markers \
-             WHERE item_id IN ({ph}) ORDER BY start_ms",
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, i64>(2)?,
-                r.get::<_, i64>(3)?,
-            ))
-        })?;
-        for row in rows {
-            let (item_id, kind, start, end) = row?;
-            if let Some(kind) = kind_from_str(&kind) {
-                out.entry(item_id).or_default().push(Marker {
-                    kind,
-                    start_ms: start.max(0) as u64,
-                    end_ms: end.max(0) as u64,
-                });
-            }
+    for (item_id, marker) in rows {
+        if let Some(marker) = marker {
+            out.entry(item_id).or_default().push(marker);
         }
     }
     Ok(out)
@@ -110,8 +94,7 @@ pub fn set_marker(
     end_ms: u64,
     source: &str,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO markers (item_id, kind, start_ms, end_ms, source, updated_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, datetime('now')) \
          ON CONFLICT(item_id, kind) DO UPDATE SET \
@@ -119,19 +102,23 @@ pub fn set_marker(
            source = excluded.source, updated_at = excluded.updated_at \
          WHERE (CASE excluded.source WHEN 'manual' THEN 3 WHEN 'fingerprint' THEN 2 WHEN 'video' THEN 2 WHEN 'chapters' THEN 1 ELSE 0 END) \
             >= (CASE markers.source WHEN 'manual' THEN 3 WHEN 'fingerprint' THEN 2 WHEN 'video' THEN 2 WHEN 'chapters' THEN 1 ELSE 0 END)",
-        params![item_id, kind_str(kind), start_ms as i64, end_ms as i64, source],
-    )?;
-    Ok(())
+        params![
+            item_id,
+            kind_str(kind),
+            start_ms as i64,
+            end_ms as i64,
+            source
+        ],
+    )
 }
 
 /// Drops what an earlier detection wrote for `kind` on `item_id`, leaving a
 /// manual marker in place, so a new run's verdict replaces the old one.
 pub fn clear_detected_marker(pool: &Pool, item_id: &str, kind: MarkerKind) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "DELETE FROM markers WHERE item_id = ?1 AND kind = ?2 AND source <> 'manual'",
         params![item_id, kind_str(kind)],
-    )?;
-    Ok(())
+    )
 }
 
 #[cfg(test)]

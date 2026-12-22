@@ -7,22 +7,18 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
-use serde_json::json;
 
 use super::AuthMember;
-use crate::api::error::lerr;
+use crate::api::error::{cooldown, lerr};
 use crate::api::extract::AuthToken;
 use crate::api::util::{client_ip, query};
 use crate::db;
-use crate::i18n::{self, ReqLocale};
+use crate::i18n::ReqLocale;
 use crate::services::auth;
 use crate::services::loginguard;
 use crate::state::SharedState;
 
-use super::registration::{
-    create_owner, from_lan, invite_open, invited_user, names_free, registrant, NameCheck,
-};
-use super::waiting::{claim, invited_account, Joining};
+use super::registration::{from_lan, open_account, registrant, Arrival};
 use super::{issue_tokens, ThisDevice};
 
 pub(crate) const MIN_PASSWORD_LEN: usize = 8;
@@ -51,67 +47,16 @@ pub async fn register(
     ThisDevice(device): ThisDevice,
     headers: HeaderMap,
     Json(body): Json<RegisterBody>,
-) -> Response {
-    let Some(who) = registrant(&body) else {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.registerInvalid");
+) -> Result<Response, Response> {
+    let who = registrant(&body)
+        .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "auth.registerInvalid"))?;
+    let arrival = Arrival {
+        who,
+        invite: body.invite_token,
+        is_local: from_lan(&state, &headers, &addr),
     };
-
-    let count = match query(&state.db, move |pool| db::user_count(&pool)).await {
-        Ok(n) => n,
-        Err(resp) => return resp,
-    };
-
-    if count > 0 {
-        if let Err(resp) = invite_open(&state, loc, body.invite_token.clone()).await {
-            return resp;
-        }
-    }
-
-    let waiting = match invited_account(&state, body.invite_token.as_deref()).await {
-        Ok(account) => account,
-        Err(resp) => return resp,
-    };
-
-    // Reject a duplicate email before consuming any invite, or a retry spends the
-    // single-use invite. `create_user`'s UNIQUE constraint is the atomic backstop.
-    // Same for the username, and before the invite too: a duplicate would make
-    // username login ambiguous.
-    let names = NameCheck {
-        email: who.email.clone(),
-        username: who.username.clone(),
-        own: waiting.clone(),
-    };
-    if let Err(resp) = names_free(&state, loc, names).await {
-        return resp;
-    }
-
-    if count == 0 {
-        if !from_lan(&state, &headers, &addr) {
-            return lerr(loc, StatusCode::FORBIDDEN, "auth.firstRunLocalOnly");
-        }
-        match create_owner(&state, &who).await {
-            Ok(Some(owner)) => return issue_tokens(state, owner, device.clone()).await,
-            Ok(None) => {}
-            Err(resp) => return resp,
-        }
-    }
-
-    let Some(token) = body.invite_token.clone().filter(|t| !t.trim().is_empty()) else {
-        return lerr(loc, StatusCode::FORBIDDEN, "auth.inviteOnly");
-    };
-    let joining = Joining {
-        token,
-        email: who.email,
-        username: who.username,
-        password: who.password,
-    };
-    if waiting.is_some() {
-        return claim(state, loc, device, joining).await;
-    }
-    match invited_user(&state, loc, joining).await {
-        Ok(user) => issue_tokens(state, user, device.clone()).await,
-        Err(resp) => resp,
-    }
+    let user = open_account(&state, loc, arrival).await?;
+    Ok(issue_tokens(state, user, device).await)
 }
 
 #[derive(Debug, Deserialize)]
@@ -140,7 +85,7 @@ pub async fn login(
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let armed = match loginguard::reserve(&ip) {
         Ok(armed) => armed,
-        Err(secs) => return login_locked(loc, secs),
+        Err(secs) => return cooldown(loc, "auth.loginLocked", secs),
     };
 
     let user = match account_for(&state, &body).await {
@@ -185,18 +130,10 @@ fn password_admits(state: &SharedState, user: &crate::model::User) -> bool {
 
 fn login_failed(armed: i64, loc: &str) -> Response {
     if armed > 0 {
-        login_locked(loc, armed)
+        cooldown(loc, "auth.loginLocked", armed)
     } else {
         lerr(loc, StatusCode::UNAUTHORIZED, "auth.invalidCredentials")
     }
-}
-
-fn login_locked(loc: &str, secs: i64) -> Response {
-    (
-        StatusCode::TOO_MANY_REQUESTS,
-        Json(json!({ "error": i18n::t(loc, "auth.loginLocked", &[]), "retryAfter": secs })),
-    )
-        .into_response()
 }
 
 #[derive(Debug, Deserialize)]

@@ -39,6 +39,7 @@ mod notifications;
 pub mod online_subs;
 mod origin;
 mod passkeys;
+mod patch;
 mod people;
 mod permission;
 mod pin;

@@ -8,22 +8,20 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
-use crate::api::util::{blocking, query};
-use crate::db;
-use crate::i18n::ContentLocale;
+use crate::api::util::blocking;
 use crate::infra::image::SizedRendition;
-use crate::model::Kind;
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
 
+mod card;
 mod posters;
 
 pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/shows/{id}/poster", get(posters::show_poster))
         .route("/items/{id}/poster", get(posters::item_poster))
-        .route("/items/{id}/card", get(item_card))
+        .route("/items/{id}/card", get(card::item_card))
         .route("/images/{name}", get(image))
 }
 
@@ -215,122 +213,6 @@ fn image_response(bytes: Vec<u8>, content_type: &str) -> Response {
         .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
         .body(Body::from(bytes))
         .unwrap()
-}
-
-#[derive(Debug, Deserialize)]
-pub struct CardQuery {
-    pub label: Option<String>,
-    pub progress: Option<f32>,
-    pub w: Option<u32>,
-}
-
-/// `GET /api/items/:id/card?label=&progress=&w=` → a 16:9 landscape JPEG "card"
-/// (backdrop + category badge + KROMA brand logo + title-treatment logo):
-/// 640×360 for Samsung TV Smart Hub preview tiles, 1280×720 (`w>640`) for the
-/// Apple TV Top Shelf.
-pub async fn item_card(
-    State(state): State<SharedState>,
-    Path(id): Path<String>,
-    Query(q): Query<CardQuery>,
-    ContentLocale(locale): ContentLocale,
-) -> Result<Response, Response> {
-    let item = posters::localized_item(&state, id, locale).await?;
-
-    // An episode's own metadata holds only its w300 still (in `backdropUrl`),
-    // which upscales badly and has no title logo: art and logo come from the
-    // show instead, so an episode card looks like a movie card.
-    let show_meta = match (item.kind, item.show_id.clone()) {
-        (Kind::Episode, Some(show_id)) => {
-            query(&state.db, move |pool| {
-                let Some(mut meta) = db::show_metadata(&pool, &show_id)? else {
-                    return Ok(None);
-                };
-                db::localize::overlay_show_metadata(&pool, &show_id, &mut meta, locale)?;
-                Ok(Some(meta))
-            })
-            .await?
-        }
-        _ => None,
-    };
-    let show_meta = show_meta.as_ref();
-
-    // Prefer the 16:9 backdrop; fall back to the episode still, then the
-    // poster. All must be locally cached (a `/api/images/<hash>.webp` path)
-    // to composite.
-    let meta = item.metadata.as_ref();
-    let webp = show_meta
-        .and_then(|m| m.backdrop_url.as_deref())
-        .and_then(cache_name)
-        .or_else(|| {
-            meta.and_then(|m| m.backdrop_url.as_deref())
-                .and_then(cache_name)
-        })
-        .or_else(|| {
-            meta.and_then(|m| m.poster_url.as_deref())
-                .and_then(cache_name)
-        })
-        .or_else(|| {
-            show_meta
-                .and_then(|m| m.poster_url.as_deref())
-                .and_then(cache_name)
-        })
-        .map(str::to_string);
-    let Some(webp) = webp else {
-        return Err(json_error(StatusCode::NOT_FOUND, "no artwork for card"));
-    };
-
-    // Optional title-treatment logo (cached PNG → bounded overlay PNG).
-    let logo = meta
-        .and_then(|m| m.logo_url.as_deref())
-        .or_else(|| show_meta.and_then(|m| m.logo_url.as_deref()))
-        .and_then(cache_name)
-        .map(str::to_string);
-
-    let art = CardArt {
-        webp,
-        logo,
-        label: q.label.unwrap_or_default(),
-        progress: q.progress,
-        scale: if q.w.unwrap_or(640) > 640 { 2 } else { 1 },
-    };
-    let data_dir = state.config.data_dir.clone();
-
-    let rendered = blocking(move || composite_card(&data_dir, art)).await?;
-
-    let resp = match rendered {
-        Some(jpg) => image_response(jpg, "image/jpeg"),
-        None => json_error(StatusCode::NOT_FOUND, "artwork unavailable"),
-    };
-    Ok(resp)
-}
-
-struct CardArt {
-    webp: String,
-    logo: Option<String>,
-    label: String,
-    progress: Option<f32>,
-    scale: u32,
-}
-
-fn composite_card(data_dir: &std::path::Path, art: CardArt) -> anyhow::Result<Option<Vec<u8>>> {
-    let Some(base_path) = crate::infra::image::card_base_png(data_dir, &art.webp, art.scale) else {
-        return Ok(None);
-    };
-    let base = std::fs::read(&base_path)?;
-    let logo_bytes = art
-        .logo
-        .and_then(|name| crate::infra::image::card_logo_png(data_dir, &name, art.scale))
-        .and_then(|path| std::fs::read(&path).ok());
-    Ok(crate::api::card::render(&crate::api::card::Card {
-        base_png: &base,
-        label: &art.label,
-        logo_png: logo_bytes.as_deref(),
-        progress: art.progress,
-    }))
-}
-
-fn cache_name(url: &str) -> Option<&str> {
-    url.strip_prefix(crate::infra::image::PUBLIC_PREFIX)
 }
 
 #[cfg(test)]

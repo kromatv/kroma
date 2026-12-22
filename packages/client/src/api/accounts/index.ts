@@ -5,4 +5,7 @@ export * from './maturity';
 export type { WebAuthnCeremony, WebAuthnCredential, WebAuthnOptions } from './passkeys';
 export * from './remembered';
 export * from './rules';
+export { SavedServer } from './saved-servers';
 export * from './schemas';
+export * from './server-url';
+export type { StoredSession } from './stored-session';

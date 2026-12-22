@@ -1,9 +1,9 @@
 //! Keeping a recommendation row to titles that share a genre with its seed.
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, params_from_iter};
 
-use crate::Pool;
+use crate::{placeholders, Pool, Statements};
 
 /// Of `candidates`, the subset sharing ≥1 genre with `seed` a coherence guard
 /// for the single-seed "Because you watched" row. The lexical embedder is weakly
@@ -23,34 +23,30 @@ pub fn genre_coherent_ids(
     // Seed + candidates can both be movies *or* shows (recommendation rows mix
     // them), so look in both tables querying `items` alone would silently drop
     // every show id from the keep-set and defeat the movie/show mixing.
-    let mut gstmt = conn.prepare(
+    let seed_genres: Vec<String> = conn.query_map(
         "SELECT g.value FROM items i, json_each(i.metadata,'$.genres') g WHERE i.id = ?1 \
          UNION SELECT g.value FROM shows s, json_each(s.metadata,'$.genres') g WHERE s.id = ?1",
+        params![seed],
+        |r| r.get(0),
     )?;
-    let seed_genres: Vec<String> = gstmt
-        .query_map(params![seed], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
     if seed_genres.is_empty() {
         return Ok(None);
     }
-    let cand_ph = vec!["?"; candidates.len()].join(",");
-    let genre_ph = vec!["?"; seed_genres.len()].join(",");
+    let cand_ph = placeholders(candidates.len());
+    let genre_ph = placeholders(seed_genres.len());
     let sql = format!(
         "SELECT DISTINCT i.id FROM items i, json_each(i.metadata,'$.genres') g \
          WHERE i.id IN ({cand_ph}) AND g.value IN ({genre_ph}) \
          UNION SELECT DISTINCT s.id FROM shows s, json_each(s.metadata,'$.genres') g \
          WHERE s.id IN ({cand_ph}) AND g.value IN ({genre_ph})"
     );
-    let mut stmt = conn.prepare(&sql)?;
     // Placeholders appear twice (items arm + shows arm), so bind the args twice.
     let args = candidates
         .iter()
         .chain(seed_genres.iter())
         .chain(candidates.iter())
         .chain(seed_genres.iter());
-    let kept = stmt
-        .query_map(rusqlite::params_from_iter(args), |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<std::collections::HashSet<_>>>()?;
+    let kept = conn.query_map(&sql, params_from_iter(args), |r| r.get(0))?;
     Ok(Some(kept))
 }
 
@@ -94,24 +90,20 @@ pub fn ids_with_genres(
     if candidates.is_empty() || genres.is_empty() || kinds.is_empty() {
         return Ok(None);
     }
-    let conn = pool.get()?;
-    let cand_ph = vec!["?"; candidates.len()].join(",");
-    let genre_ph = vec!["?"; genres.len()].join(",");
-    let kind_ph = vec!["?"; kinds.len()].join(",");
+    let cand_ph = placeholders(candidates.len());
+    let genre_ph = placeholders(genres.len());
+    let kind_ph = placeholders(kinds.len());
     let sql = format!(
         "SELECT DISTINCT t.subject_id FROM translations t, json_each(t.data -> '$.genres') g \
          WHERE t.lang = 'en' AND t.subject_kind IN ({kind_ph}) \
          AND t.subject_id IN ({cand_ph}) AND g.value IN ({genre_ph})"
     );
-    let mut stmt = conn.prepare(&sql)?;
     let args = kinds
         .iter()
-        .map(|k| (*k).to_string())
-        .chain(candidates.iter().cloned())
-        .chain(genres.iter().cloned());
-    let kept = stmt
-        .query_map(rusqlite::params_from_iter(args), |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<std::collections::HashSet<_>>>()?;
+        .copied()
+        .chain(candidates.iter().map(String::as_str))
+        .chain(genres.iter().map(String::as_str));
+    let kept = pool.query_map(&sql, params_from_iter(args), |r| r.get(0))?;
     Ok(Some(kept))
 }
 

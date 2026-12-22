@@ -7,16 +7,6 @@ import {
   UserId,
 } from '@kromatv/client/accounts';
 import { createStyleTestHost } from '#ui/testing-style';
-
-//
-// The session state machine every client's <AuthProvider> is.
-//
-// Its branches are the ones a viewer actually meets: a PIN-locked profile, a
-// PIN typed wrong too many times, an access token revoked on another device,
-// and the silent re-exchange that keeps a long session alive. Getting any of
-// them wrong strands somebody at a login screen with a token that is fine, or
-// - worse - leaves a "signed in" state whose every request 401s.
-
 import { fakeClient } from '@kromatv/client/test';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,10 +56,29 @@ const deviceStore: SessionStorage = {
 };
 const testHost = createStyleTestHost({ deviceStore });
 const { renderHook } = testHost;
-const { clearSession, saveSession } = createAccountStorage(deviceStore);
+const { clearSession, saveSession, loadSession, loadAccounts } = createAccountStorage(deviceStore);
 function memoryStore() {
   map.clear();
   return map;
+}
+
+type Client = ReturnType<typeof sessionClient>;
+
+const lastBearer = (client: Client) => client.setAuthToken.mock.lastCall?.[0];
+
+async function mount(client: Client | null) {
+  const view = renderHook(() => useAuthSession(client));
+  await waitFor(() => expect(view.result.current.ready).toBe(true));
+  return view;
+}
+
+async function renewBearer(client: Client): Promise<string | undefined> {
+  const handler = client.setRefreshHandler.mock.calls[0]?.[0];
+  let token: string | undefined;
+  await act(async () => {
+    token = await handler?.();
+  });
+  return token;
 }
 
 beforeEach(() => {
@@ -181,6 +190,157 @@ describe('boot', () => {
     });
     expect(result.current.user?.id).toBe('u1');
     expect(createAccountStorage(deviceStore).loadSession()).not.toBeNull();
+  });
+});
+
+describe('a refused access token', () => {
+  it.each([401, 403])(
+    'at boot leaves the account on the picker, signed out (%s)',
+    async (status) => {
+      saveSession(stored());
+      const client = sessionClient({ exchangeToken: vi.fn().mockRejectedValue(apiError(status)) });
+
+      const { result } = await mount(client);
+
+      expect(result.current.session).toBeNull();
+      expect(result.current.accounts.map((a) => a.user.id)).toEqual(['u1']);
+      expect(loadSession()).toBeNull();
+      expect(loadAccounts()).toHaveLength(1);
+      expect(lastBearer(client)).toBeUndefined();
+    },
+  );
+
+  it.each([401, 403])('at a refresh signs out and keeps the account (%s)', async (status) => {
+    saveSession(stored());
+    const exchangeToken = vi
+      .fn()
+      .mockResolvedValueOnce({ token: 'session-1', user: user() })
+      .mockRejectedValueOnce(apiError(status));
+    const client = sessionClient({ exchangeToken });
+    const { result } = await mount(client);
+
+    const token = await renewBearer(client);
+
+    expect(token).toBeUndefined();
+    expect(result.current.user).toBeNull();
+    expect(loadSession()).toBeNull();
+    expect(loadAccounts()).toHaveLength(1);
+    expect(lastBearer(client)).toBeUndefined();
+  });
+});
+
+describe('a silent refresh', () => {
+  it('signs the next requests with a new bearer and keeps what changed of the account', async () => {
+    saveSession(stored());
+    const exchangeToken = vi
+      .fn()
+      .mockResolvedValueOnce({ token: 'session-1', user: user() })
+      .mockResolvedValueOnce({ token: 'session-2', user: user({ username: 'grace' }) });
+    const client = sessionClient({ exchangeToken });
+    const { result } = await mount(client);
+
+    const token = await renewBearer(client);
+
+    expect(token).toBe('session-2');
+    expect(lastBearer(client)).toBe('session-2');
+    expect(result.current.user?.username).toBe('grace');
+    expect(loadSession()).toMatchObject({ accessToken: 'access-1', user: { username: 'grace' } });
+  });
+
+  it('asks the server nothing while nobody is signed in', async () => {
+    const client = sessionClient();
+    await mount(client);
+
+    const token = await renewBearer(client);
+
+    expect(token).toBeUndefined();
+    expect(client.accounts.exchangeToken).not.toHaveBeenCalled();
+  });
+
+  it('shows nobody when the account in use was signed in by another tab', async () => {
+    const client = sessionClient();
+    const { result } = await mount(client);
+    saveSession(stored());
+
+    const token = await renewBearer(client);
+
+    expect(token).toBe('session-1');
+    expect(result.current.user).toBeNull();
+  });
+
+  it('keeps the bearer it had when the server cannot be reached', async () => {
+    saveSession(stored());
+    const exchangeToken = vi
+      .fn()
+      .mockResolvedValueOnce({ token: 'session-1', user: user() })
+      .mockRejectedValueOnce(new TypeError('offline'));
+    const client = sessionClient({ exchangeToken });
+    await mount(client);
+
+    const token = await renewBearer(client);
+
+    expect(token).toBeUndefined();
+    expect(lastBearer(client)).toBe('session-1');
+  });
+});
+
+describe('an app closed during the boot exchange', () => {
+  it('drops the answer that comes back after it', async () => {
+    saveSession(stored());
+    const client = sessionClient();
+    const { unmount } = renderHook(() => useAuthSession(client));
+
+    unmount();
+    await new Promise((settled) => setTimeout(settled, 0));
+
+    expect(client.setAuthToken).not.toHaveBeenCalled();
+  });
+
+  it('drops the refusal that comes back after it', async () => {
+    saveSession(stored());
+    const client = sessionClient({ exchangeToken: vi.fn().mockRejectedValue(apiError(401)) });
+    const { unmount } = renderHook(() => useAuthSession(client));
+
+    unmount();
+    await new Promise((settled) => setTimeout(settled, 0));
+
+    expect(loadSession()?.user.id).toBe('u1');
+  });
+});
+
+describe('the accounts remembered on this device', () => {
+  it('are listed before there is a server to ask', async () => {
+    saveSession(stored());
+
+    const { result } = await mount(null);
+
+    expect(result.current.accounts.map((a) => a.user.id)).toEqual(['u1']);
+    expect(result.current.user).toBeNull();
+  });
+});
+
+describe('the media ticket', () => {
+  it('is handed over by the boot exchange', async () => {
+    saveSession(stored());
+    const client = sessionClient({
+      exchangeToken: vi.fn(async () => ({ token: 't', user: user(), mediaTicket: 'boot-ticket' })),
+    });
+
+    await mount(client);
+
+    expect(client.session.sessionMediaTicket()).toBe('boot-ticket');
+  });
+
+  it('is handed over by a sign in', async () => {
+    const client = sessionClient();
+    const { result } = await mount(client);
+
+    act(() =>
+      result.current.apply({ accessToken: 'a', token: 's', user: user(), mediaTicket: 'ticket' }),
+    );
+
+    expect(client.session.sessionMediaTicket()).toBe('ticket');
+    expect(lastBearer(client)).toBe('s');
   });
 });
 
@@ -298,6 +458,50 @@ describe('activate', () => {
     expect(out).toEqual({ ok: false, needsPin: false, unreachable: true });
   });
 
+  it.each([401, 403, 500])('passes on what the server said of a refusal (%s)', async (status) => {
+    const client = sessionClient({
+      exchangeToken: vi.fn().mockRejectedValue(apiError(status, { error: ' Compte suspendu ' })),
+    });
+    const { result } = await mount(client);
+
+    const out = await result.current.activate(stored());
+
+    expect(out).toEqual({ ok: false, needsPin: false, error: 'Compte suspendu' });
+  });
+
+  it.each([{ tokenInvalid: true }, { pinRequired: true }])(
+    'reads %j only on a 401',
+    async (body) => {
+      const client = sessionClient({
+        exchangeToken: vi.fn().mockRejectedValue(apiError(500, body)),
+      });
+      const { result } = await mount(client);
+
+      const out = await result.current.activate(stored({ user: user({ hasPin: true }) }));
+
+      expect(out).toEqual({ ok: false, needsPin: false, error: '' });
+    },
+  );
+
+  it('leaves the account in use signed in when the other one is refused', async () => {
+    saveSession(stored());
+    const exchangeToken = vi
+      .fn()
+      .mockResolvedValueOnce({ token: 'session-1', user: user() })
+      .mockRejectedValueOnce(apiError(401, { pinRequired: true, error: 'PIN' }));
+    const client = sessionClient({ exchangeToken });
+    const { result } = await mount(client);
+
+    const out = await result.current.activate(
+      stored({ accessToken: 'access-2', user: user({ id: UserId.parse('u2') }) }),
+    );
+
+    expect(out).toEqual({ ok: false, needsPin: true, error: 'PIN' });
+    expect(result.current.user?.id).toBe('u1');
+    expect(lastBearer(client)).toBe('session-1');
+    expect(loadSession()?.user.id).toBe('u1');
+  });
+
   it('fails as unreachable without a client', async () => {
     const { result } = renderHook(() => useAuthSession(null));
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -333,6 +537,39 @@ describe('switchProfile', () => {
     act(() => result.current.switchProfile());
     expect(client.accounts.relock).toHaveBeenCalledWith('access-1');
     expect(result.current.user).toBeNull();
+    expect(lastBearer(client)).toBeUndefined();
+    expect(loadSession()).toBeNull();
+    expect(loadAccounts()).toHaveLength(1);
+  });
+
+  it('returns to the picker even when the server cannot be told', async () => {
+    saveSession(stored());
+    const client = sessionClient({ relock: vi.fn().mockRejectedValue(new TypeError('offline')) });
+    const { result } = await mount(client);
+
+    act(() => result.current.switchProfile());
+
+    expect(result.current.user).toBeNull();
+    expect(loadSession()).toBeNull();
+  });
+
+  it('has nothing to lock while nobody is signed in', async () => {
+    const client = sessionClient();
+    const { result } = await mount(client);
+
+    act(() => result.current.switchProfile());
+
+    expect(client.accounts.relock).not.toHaveBeenCalled();
+  });
+
+  it('clears the active account with no server to tell', async () => {
+    saveSession(stored());
+    const { result } = await mount(null);
+
+    act(() => result.current.switchProfile());
+
+    expect(loadSession()).toBeNull();
+    expect(result.current.accounts).toHaveLength(1);
   });
 });
 
@@ -345,6 +582,55 @@ describe('forget', () => {
     act(() => result.current.forget(UserId.parse('u1')));
     expect(client.accounts.logout).toHaveBeenCalledWith('access-1');
     expect(result.current.user).toBeNull();
+    expect(lastBearer(client)).toBeUndefined();
+    expect(result.current.accounts).toEqual([]);
+    expect(loadSession()).toBeNull();
+  });
+
+  it('takes another account off the list without revoking anything', async () => {
+    saveSession(stored({ accessToken: 'access-2', user: user({ id: UserId.parse('u2') }) }));
+    saveSession(stored());
+    const client = sessionClient();
+    const { result } = await mount(client);
+
+    act(() => result.current.forget(UserId.parse('u2')));
+
+    expect(result.current.accounts.map((a) => a.user.id)).toEqual(['u1']);
+    expect(client.accounts.logout).not.toHaveBeenCalled();
+    expect(lastBearer(client)).toBe('session-1');
+  });
+
+  it('forgets the account even when the server cannot be told', async () => {
+    saveSession(stored());
+    const client = sessionClient({ logout: vi.fn().mockRejectedValue(new TypeError('offline')) });
+    const { result } = await mount(client);
+
+    act(() => result.current.forget(UserId.parse('u1')));
+
+    expect(result.current.user).toBeNull();
+    expect(loadAccounts()).toEqual([]);
+  });
+
+  it('takes an account off the picker while nobody is signed in', async () => {
+    saveSession(stored());
+    clearSession();
+    const client = sessionClient();
+    const { result } = await mount(client);
+
+    act(() => result.current.forget(UserId.parse('u1')));
+
+    expect(result.current.accounts).toEqual([]);
+    expect(client.accounts.logout).not.toHaveBeenCalled();
+  });
+
+  it('forgets an account with no server to tell', async () => {
+    saveSession(stored());
+    const { result } = await mount(null);
+
+    act(() => result.current.forget(UserId.parse('u1')));
+
+    expect(result.current.accounts).toEqual([]);
+    expect(loadSession()).toBeNull();
   });
 
   it('leaves the session alone when another account is forgotten', async () => {
@@ -366,8 +652,34 @@ describe('logout', () => {
     await act(async () => {
       await result.current.logout();
     });
+    expect(client.accounts.logout).toHaveBeenCalledWith('access-1');
     expect(result.current.user).toBeNull();
     expect(result.current.accounts.some((a) => a.user.id === 'u1')).toBe(false);
+    expect(lastBearer(client)).toBeUndefined();
+    expect(loadSession()).toBeNull();
+    expect(loadAccounts()).toEqual([]);
+  });
+
+  it('closes the server session and keeps the list while nobody is signed in', async () => {
+    saveSession(stored());
+    clearSession();
+    const client = sessionClient();
+    const { result } = await mount(client);
+
+    await act(() => result.current.logout());
+
+    expect(client.accounts.logout).toHaveBeenCalledWith(undefined);
+    expect(result.current.accounts).toHaveLength(1);
+  });
+
+  it('forgets the device with no server to tell', async () => {
+    saveSession(stored());
+    const { result } = await mount(null);
+
+    await act(() => result.current.logout());
+
+    expect(result.current.accounts).toEqual([]);
+    expect(loadSession()).toBeNull();
   });
 
   // Best-effort: the server may be unreachable, and the viewer still expects
@@ -396,6 +708,8 @@ describe('updateUser', () => {
     await waitFor(() => expect(result.current.user).not.toBeNull());
     act(() => result.current.updateUser({ username: 'grace' }));
     expect(result.current.user?.username).toBe('grace');
+    expect(loadSession()).toMatchObject({ accessToken: 'access-1', user: { username: 'grace' } });
+    expect(loadAccounts().map((a) => a.user.username)).toEqual(['grace']);
   });
 
   it('does nothing when signed out', async () => {

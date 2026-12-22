@@ -7,6 +7,7 @@ use kroma_domain::{NotificationEvent, NotificationSubject};
 
 use super::stored::{row_to_notification, NOTIFICATION_COLS};
 use super::{Connection, StoredNotification};
+use crate::Statements;
 
 /// Who settled a row, `None` when the server did, and when.
 #[derive(Debug, Clone, Copy)]
@@ -38,13 +39,11 @@ pub fn settle_subject(
     about: AboutSubject<'_>,
     settling: Settling<'_>,
 ) -> rusqlite::Result<Vec<HeldRow>> {
-    let mut stmt = conn.prepare(
+    conn.query_map(
         "UPDATE notifications SET resolved_at = ?4, resolved_by = ?5 \
          WHERE subject_kind = ?1 AND subject_id = ?2 AND event = ?3 AND resolved_at IS NULL \
            AND (?6 IS NULL OR user_id = ?6) \
          RETURNING user_id, id",
-    )?;
-    let moved = stmt.query_map(
         params![
             about.subject.kind,
             about.subject.id,
@@ -59,8 +58,7 @@ pub fn settle_subject(
                 id: r.get(1)?,
             })
         },
-    )?;
-    moved.collect()
+    )
 }
 
 /// Settle the one row a reader answered. Returns whether it moved: a row

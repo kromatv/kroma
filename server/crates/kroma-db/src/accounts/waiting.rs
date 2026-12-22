@@ -143,23 +143,19 @@ pub struct Invitee {
 /// `None` for an invitation that creates an account, and for one that is
 /// unknown, used or expired.
 pub fn invitee(pool: &Pool, token: &str) -> Result<Option<Invitee>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let found = conn
-        .query_row(
-            "SELECT u.id,u.username,u.email FROM invites i JOIN users u ON u.id = i.user_id \
-             WHERE i.token = ?1 AND i.used_at IS NULL AND i.expires_at > ?2 AND u.waiting = 1",
-            params![token, now],
-            |r| {
-                Ok(Invitee {
-                    user_id: r.get(0)?,
-                    username: r.get(1)?,
-                    email: r.get(2)?,
-                })
-            },
-        )
-        .optional()?;
-    Ok(found)
+    pool.query_optional(
+        "SELECT u.id,u.username,u.email FROM invites i JOIN users u ON u.id = i.user_id \
+         WHERE i.token = ?1 AND i.used_at IS NULL AND i.expires_at > ?2 AND u.waiting = 1",
+        params![token, now],
+        |r| {
+            Ok(Invitee {
+                user_id: r.get(0)?,
+                username: r.get(1)?,
+                email: r.get(2)?,
+            })
+        },
+    )
 }
 
 /// What gives a waiting account its way in.

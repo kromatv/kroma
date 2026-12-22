@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Lean item row for the elements list: only the columns the view needs, with
 /// poster/genre/has-metadata pulled out of the JSON via `json_extract` so we
@@ -36,50 +36,48 @@ pub struct RawShow {
 
 /// All items, lean (no full-metadata parse). One query.
 pub fn raw_items(pool: &Pool) -> Result<Vec<RawItem>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT id,kind,title,year,duration_ms,show_id,show_title,season,episode,episode_title,\
            (metadata IS NOT NULL), json_extract(metadata,'$.posterUrl'), json_extract(metadata,'$.genres[0]') \
          FROM items",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(RawItem {
-            id: r.get(0)?,
-            kind: r.get(1)?,
-            title: r.get(2)?,
-            year: r.get(3)?,
-            duration_ms: r.get(4)?,
-            show_id: r.get(5)?,
-            show_title: r.get(6)?,
-            season: r.get(7)?,
-            episode: r.get(8)?,
-            episode_title: r.get(9)?,
-            has_meta: r.get::<_, i64>(10)? != 0,
-            poster: r.get(11)?,
-            genre: r.get(12)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [],
+        |r| {
+            Ok(RawItem {
+                id: r.get(0)?,
+                kind: r.get(1)?,
+                title: r.get(2)?,
+                year: r.get(3)?,
+                duration_ms: r.get(4)?,
+                show_id: r.get(5)?,
+                show_title: r.get(6)?,
+                season: r.get(7)?,
+                episode: r.get(8)?,
+                episode_title: r.get(9)?,
+                has_meta: r.get::<_, i64>(10)? != 0,
+                poster: r.get(11)?,
+                genre: r.get(12)?,
+            })
+        },
+    )
 }
 
 /// All shows, lean. One query.
 pub fn raw_shows(pool: &Pool) -> Result<Vec<RawShow>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT id,title,year,(metadata IS NOT NULL), \
            json_extract(metadata,'$.posterUrl'), json_extract(metadata,'$.genres[0]') FROM shows",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(RawShow {
-            id: r.get(0)?,
-            title: r.get(1)?,
-            year: r.get(2)?,
-            has_meta: r.get::<_, i64>(3)? != 0,
-            poster: r.get(4)?,
-            genre: r.get(5)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [],
+        |r| {
+            Ok(RawShow {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                year: r.get(2)?,
+                has_meta: r.get::<_, i64>(3)? != 0,
+                poster: r.get(4)?,
+                genre: r.get(5)?,
+            })
+        },
+    )
 }
 
 /// Titles for a set of item ids, one query (ids without a row are simply absent
@@ -98,24 +96,11 @@ pub fn show_titles(pool: &Pool, ids: &[String]) -> Result<HashMap<String, String
 // never user input), one `IN (...)` query per chunk. Empty ids yields an empty
 // map.
 fn titles_in(pool: &Pool, table: &str, ids: &[String]) -> Result<HashMap<String, String>> {
-    if ids.is_empty() {
-        return Ok(HashMap::new());
-    }
-    let conn = pool.get()?;
-    let mut titles = HashMap::with_capacity(ids.len());
-    for chunk in ids.chunks(crate::IN_CHUNK) {
-        let placeholders = vec!["?"; chunk.len()].join(",");
-        let sql = format!("SELECT id, title FROM {table} WHERE id IN ({placeholders})");
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        for row in rows {
-            let (id, title) = row?;
-            titles.insert(id, title);
-        }
-    }
-    Ok(titles)
+    Ok(pool.get()?.query_in(
+        ids,
+        |ph| format!("SELECT id, title FROM {table} WHERE id IN ({ph})"),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?)
 }
 
 #[cfg(test)]

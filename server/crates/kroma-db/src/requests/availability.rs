@@ -3,6 +3,8 @@
 use kroma_domain::RequestKind;
 use rusqlite::{params, Connection};
 
+use crate::Statements;
+
 pub fn movie_item_by_tmdb(conn: &Connection, tmdb_id: u64) -> rusqlite::Result<Option<String>> {
     crate::visibility::title_by_tmdb(conn, RequestKind::Movie, tmdb_id)
 }
@@ -40,15 +42,17 @@ pub fn movie_files_by_tmdb(
     tmdb_id: u64,
     library: Option<&str>,
 ) -> rusqlite::Result<Vec<LibraryFile>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT f.abs_path, f.item_id, f.edition, {SPANS_EPISODES} FROM files f \
-         JOIN items i ON i.id = f.item_id \
-         JOIN metadata_core c ON c.subject_id = i.id AND c.subject_kind = 'item' \
-         WHERE c.tmdb_id = ?1 AND i.kind IN ('movie', 'video') \
-           AND (?2 IS NULL OR i.library = ?2)"
-    ))?;
-    let rows = stmt.query_map(params![tmdb_id as i64, library], library_file)?;
-    rows.collect()
+    conn.query_map(
+        &format!(
+            "SELECT f.abs_path, f.item_id, f.edition, {SPANS_EPISODES} FROM files f \
+             JOIN items i ON i.id = f.item_id \
+             JOIN metadata_core c ON c.subject_id = i.id AND c.subject_kind = 'item' \
+             WHERE c.tmdb_id = ?1 AND i.kind IN ('movie', 'video') \
+               AND (?2 IS NULL OR i.library = ?2)"
+        ),
+        params![tmdb_id as i64, library],
+        library_file,
+    )
 }
 
 /// The files backing one episode of a show, restricted to one library when
@@ -62,15 +66,17 @@ pub fn episode_files(
     episode: u32,
     library: Option<&str>,
 ) -> rusqlite::Result<Vec<LibraryFile>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT f.abs_path, f.item_id, f.edition, {SPANS_EPISODES} FROM files f \
-         JOIN items i ON i.id = f.item_id \
-         WHERE i.show_id = ?1 AND i.season = ?2 \
-           AND ?3 BETWEEN i.episode AND COALESCE(i.episode_end, i.episode) \
-           AND (?4 IS NULL OR i.library = ?4)"
-    ))?;
-    let rows = stmt.query_map(params![show_id, season, episode, library], library_file)?;
-    rows.collect()
+    conn.query_map(
+        &format!(
+            "SELECT f.abs_path, f.item_id, f.edition, {SPANS_EPISODES} FROM files f \
+             JOIN items i ON i.id = f.item_id \
+             WHERE i.show_id = ?1 AND i.season = ?2 \
+               AND ?3 BETWEEN i.episode AND COALESCE(i.episode_end, i.episode) \
+               AND (?4 IS NULL OR i.library = ?4)"
+        ),
+        params![show_id, season, episode, library],
+        library_file,
+    )
 }
 
 /// Every `(season, episode)` of `show_id` the library holds, a file that holds a
@@ -291,5 +297,37 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].item_id, "e3");
         assert!(files[0].spans_episodes);
+    }
+
+    #[test]
+    fn a_movies_files_are_found_by_tmdb_id_and_kept_to_one_library_when_asked() {
+        let p = pool();
+        let conn = p.get().unwrap();
+        seed_library(&conn);
+        insert_movie_item(&conn, "m1", 603);
+        conn.execute(
+            "INSERT INTO files (id,item_id,abs_path,container,edition,probed) \
+             VALUES ('f1','m1','/media/m1.mkv','mkv','Extended',1)",
+            [],
+        )
+        .unwrap();
+
+        let found = movie_files_by_tmdb(&conn, 603, None).unwrap();
+
+        let expected = LibraryFile {
+            path: "/media/m1.mkv".into(),
+            item_id: "m1".into(),
+            edition: Some("Extended".into()),
+            spans_episodes: false,
+        };
+        assert_eq!(found, [expected]);
+        assert_eq!(
+            movie_files_by_tmdb(&conn, 603, Some("lib1")).unwrap(),
+            found
+        );
+        assert!(movie_files_by_tmdb(&conn, 603, Some("lib2"))
+            .unwrap()
+            .is_empty());
+        assert!(movie_files_by_tmdb(&conn, 604, None).unwrap().is_empty());
     }
 }

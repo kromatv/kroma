@@ -6,9 +6,9 @@
 //! answers what the library already holds. All re-exported flat here so the
 //! public `db::<item>` paths resolve unchanged.
 
-use rusqlite::OptionalExtension;
+use rusqlite::{params_from_iter, OptionalExtension};
 
-use super::{params, Connection, Pool, Result, Row};
+use super::{params, Connection, Pool, Result, Row, Statements};
 use kroma_domain::{EpisodeRef, MediaRequest, RequestKind, RequestStatus};
 
 mod availability;
@@ -38,6 +38,8 @@ pub use wanted::*;
 const REQUEST_COLS: &str = "r.id, r.kind, r.tmdb_id, r.title, r.year, r.poster_url, r.seasons, \
     r.status, r.requested_by, u.username, r.reviewed_by, r.note, r.created_at, r.updated_at, \
     r.episodes, r.air_status, r.next_air_date, r.last_refresh_at";
+
+const REQUESTS: &str = "requests r LEFT JOIN users u ON u.id = r.requested_by";
 
 fn row_to_request(r: &Row) -> rusqlite::Result<MediaRequest> {
     let kind: String = r.get(1)?;
@@ -81,16 +83,7 @@ pub struct NewRequest {
 }
 
 pub fn insert_request(pool: &Pool, req: &NewRequest, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    let seasons = req
-        .seasons
-        .as_ref()
-        .map(|s| serde_json::to_string(s).unwrap_or_default());
-    let episodes = req
-        .episodes
-        .as_ref()
-        .map(|e| serde_json::to_string(e).unwrap_or_default());
-    conn.execute(
+    pool.write(
         "INSERT INTO requests (id, kind, tmdb_id, title, year, poster_url, seasons, status, requested_by, episodes, created_at, updated_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)",
         params![
@@ -100,14 +93,13 @@ pub fn insert_request(pool: &Pool, req: &NewRequest, now_ms: i64) -> Result<()> 
             req.title,
             req.year,
             req.poster_url,
-            seasons,
+            asked_json(req.seasons.as_deref()),
             req.status.as_str(),
             req.requested_by,
-            episodes,
+            asked_json(req.episodes.as_deref()),
             now_ms
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// All requests newest-first, optionally scoped to one requester.
@@ -115,30 +107,21 @@ pub fn list_requests(
     conn: &Connection,
     only_user: Option<&str>,
 ) -> rusqlite::Result<Vec<MediaRequest>> {
-    let base =
-        format!("SELECT {REQUEST_COLS} FROM requests r LEFT JOIN users u ON u.id = r.requested_by");
-    match only_user {
-        Some(uid) => {
-            let mut stmt = conn.prepare(&format!(
-                "{base} WHERE r.requested_by = ?1 ORDER BY r.created_at DESC"
-            ))?;
-            let rows = stmt.query_map(params![uid], row_to_request)?;
-            rows.collect()
-        }
-        None => {
-            let mut stmt = conn.prepare(&format!("{base} ORDER BY r.created_at DESC"))?;
-            let rows = stmt.query_map([], row_to_request)?;
-            rows.collect()
-        }
-    }
+    let scope = only_user.map_or("", |_| "WHERE r.requested_by = ?1");
+    conn.query_map(
+        &format!("SELECT {REQUEST_COLS} FROM {REQUESTS} {scope} ORDER BY r.created_at DESC"),
+        params_from_iter(only_user),
+        row_to_request,
+    )
 }
 
 pub fn get_request(conn: &Connection, id: &str) -> rusqlite::Result<Option<MediaRequest>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {REQUEST_COLS} FROM requests r LEFT JOIN users u ON u.id = r.requested_by WHERE r.id = ?1"
-    ))?;
-    let mut rows = stmt.query_map(params![id], row_to_request)?;
-    rows.next().transpose()
+    conn.query_row(
+        &format!("SELECT {REQUEST_COLS} FROM {REQUESTS} WHERE r.id = ?1"),
+        params![id],
+        row_to_request,
+    )
+    .optional()
 }
 
 /// Of the wanted rows handed in, those an OPEN request answers to: a row the
@@ -180,14 +163,17 @@ pub fn find_open_request(
     kind: RequestKind,
     tmdb_id: u64,
 ) -> rusqlite::Result<Option<MediaRequest>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {REQUEST_COLS} FROM requests r LEFT JOIN users u ON u.id = r.requested_by \
+    conn.query_row(
+        &format!(
+            "SELECT {REQUEST_COLS} FROM {REQUESTS} \
          WHERE r.kind = ?1 AND r.tmdb_id = ?2 \
            AND r.status IN ('pending', 'approved', 'partially_available') \
          ORDER BY r.created_at DESC LIMIT 1"
-    ))?;
-    let mut rows = stmt.query_map(params![kind.as_str(), tmdb_id as i64], row_to_request)?;
-    rows.next().transpose()
+        ),
+        params![kind.as_str(), tmdb_id as i64],
+        row_to_request,
+    )
+    .optional()
 }
 
 pub fn latest_request_for(
@@ -218,14 +204,16 @@ pub fn set_request_status(
     note: Option<&str>,
     now_ms: i64,
 ) -> Result<bool> {
-    let conn = pool.get()?;
-    let n = conn.execute(
+    Ok(pool.execute(
         "UPDATE requests SET status = ?2, \
          reviewed_by = COALESCE(?3, reviewed_by), note = COALESCE(?4, note), updated_at = ?5 \
          WHERE id = ?1",
         params![id, status.as_str(), reviewed_by, note, now_ms],
-    )?;
-    Ok(n > 0)
+    )? > 0)
+}
+
+fn asked_json<T: serde::Serialize>(asked: Option<&[T]>) -> Option<String> {
+    asked.map(|asked| serde_json::to_string(asked).unwrap_or_default())
 }
 
 /// `None` = the whole show.
@@ -235,13 +223,10 @@ pub fn set_request_seasons(
     seasons: Option<&[u32]>,
     now_ms: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    let json = seasons.map(|s| serde_json::to_string(s).unwrap_or_default());
-    conn.execute(
+    pool.write(
         "UPDATE requests SET seasons = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, json, now_ms],
-    )?;
-    Ok(())
+        params![id, asked_json(seasons), now_ms],
+    )
 }
 
 /// `None` = no per-episode ask.
@@ -251,13 +236,10 @@ pub fn set_request_episodes(
     episodes: Option<&[EpisodeRef]>,
     now_ms: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    let json = episodes.map(|e| serde_json::to_string(e).unwrap_or_default());
-    conn.execute(
+    pool.write(
         "UPDATE requests SET episodes = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, json, now_ms],
-    )?;
-    Ok(())
+        params![id, asked_json(episodes), now_ms],
+    )
 }
 
 /// Set outright, not COALESCE'd: an ended show clearing `next_air_date` back to
@@ -270,12 +252,10 @@ pub fn set_request_air(
     next_air_date: Option<&str>,
     refreshed_at: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "UPDATE requests SET air_status = ?2, next_air_date = ?3, last_refresh_at = ?4 WHERE id = ?1",
         params![id, air_status, next_air_date, refreshed_at],
-    )?;
-    Ok(())
+    )
 }
 
 /// Cascades its wanted rows. False when absent.

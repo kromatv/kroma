@@ -5,6 +5,7 @@ use rusqlite::{Connection, params};
 
 use super::monitored_summaries;
 use crate::media::present_show;
+use crate::Statements;
 
 const MOVIES: &str = "SELECT i.id, i.title, \
         COALESCE(i.year, CAST(substr(c.release_date, 1, 4) AS INTEGER)), \
@@ -99,11 +100,9 @@ fn library_rows(conn: &Connection) -> rusqlite::Result<Vec<LibraryTitle>> {
 }
 
 fn next_airings(conn: &Connection, today: &str) -> rusqlite::Result<HashMap<u64, String>> {
-    let mut stmt = conn.prepare(NEXT_AIRING)?;
-    let rows = stmt.query_map(params![today], |r| {
+    conn.query_map(NEXT_AIRING, params![today], |r| {
         Ok((r.get::<_, i64>(0)? as u64, r.get::<_, String>(1)?))
-    })?;
-    rows.collect()
+    })
 }
 
 /// Every title the library holds and every title monitoring wants, as one list.

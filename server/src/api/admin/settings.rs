@@ -16,9 +16,10 @@ use crate::api::util::query;
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::infra::events::ServerEvent;
-use crate::model::Permission;
+use crate::model::{Permission, User};
 use crate::services::email::{self, RelayError};
 use crate::services::settings::{self, EmailDelivery};
+use crate::services::updates;
 use crate::state::SharedState;
 use axum::routing::{get, post};
 use axum::Router;
@@ -72,62 +73,77 @@ pub async fn put_settings(
     super::require(&user, Permission::SettingsManage)?;
     patch.retain(|key, _| !KEYS_WITH_THEIR_OWN_ENDPOINT.contains(&key.as_str()));
     if let Some(list) = patch.get("libraries").cloned() {
-        let refused = query(&state.db, move |pool| settings::refusal(&pool, &list)).await?;
-        if let Some(refusal) = refused {
-            let notice = refusal.notice();
-            return Err(lerr_with(
-                super::user_locale(&user),
-                StatusCode::BAD_REQUEST,
-                notice.key,
-                &[("libraries", &notice.libraries)],
-            ));
-        }
+        refuse_library_loss(&state, &user, list).await?;
     }
-    // Automatic installation requires discovery. Turning discovery off also
-    // revokes permission to install without a manual confirmation.
+    pair_update_switches(&mut patch);
+    let written = state.settings.set_patch(&state.db, patch);
+    for key in &written {
+        apply_live(&state, key);
+    }
+    state.events.publish(ServerEvent::SettingsUpdated);
+    Ok(Json(json!({ "updated": written })).into_response())
+}
+
+async fn refuse_library_loss(
+    state: &SharedState,
+    user: &User,
+    list: Value,
+) -> Result<(), Response> {
+    let refused = query(&state.db, move |pool| settings::refusal(&pool, &list)).await?;
+    let Some(refusal) = refused else {
+        return Ok(());
+    };
+    let notice = refusal.notice();
+    Err(lerr_with(
+        super::user_locale(user),
+        StatusCode::BAD_REQUEST,
+        notice.key,
+        &[("libraries", &notice.libraries)],
+    ))
+}
+
+// Automatic installation requires discovery. Turning discovery off also
+// revokes permission to install without a manual confirmation.
+fn pair_update_switches(patch: &mut BTreeMap<String, Value>) {
     if patch.get("autoUpdate") == Some(&json!(false)) {
         patch.insert("autoInstallUpdates".into(), json!(false));
     } else if patch.get("autoInstallUpdates") == Some(&json!(true)) {
         patch.insert("autoUpdate".into(), json!(true));
     }
-    let written = state.settings.set_patch(&state.db, patch);
-    // The HLS engine caches its disk budget; refresh it so a new
-    // `transcodeCacheLimit` takes effect live (next reaper sweep) without a restart.
-    if written.iter().any(|k| k == "transcodeCacheLimit") {
-        state
-            .hls
-            .set_cache_budget(settings::transcode_cache_limit_bytes(&state.settings));
+}
+
+fn apply_live(state: &SharedState, key: &str) {
+    let stored = &state.settings;
+    match key {
+        "transcodeCacheLimit" => {
+            let budget = settings::transcode_cache_limit_bytes(stored);
+            state.hls.set_cache_budget(budget);
+        }
+        "mediaConcurrency" => {
+            kroma_media::ffmpeg_gate::set_capacity(settings::media_workers(stored));
+        }
+        settings::ENCODER_KEY => settings::apply_encoder_choice(stored),
+        // A server that booted with the switch off has no identifier, and the moment
+        // it is switched on the settings page has to name one: it is what an operator
+        // quotes to have their row erased.
+        settings::stats::ENABLED_KEY => {
+            settings::stats::ensure_identity(stored, &state.db);
+        }
+        updates::CHANNEL_KEY => check_the_new_channel(state),
+        _ => {}
     }
-    // The ffmpeg concurrency gate caches its budget; refresh it so a new
-    // `mediaConcurrency` throttles (or opens up) background media work live.
-    if written.iter().any(|k| k == "mediaConcurrency") {
-        kroma_media::ffmpeg_gate::set_capacity(settings::media_workers(&state.settings));
+}
+
+fn check_the_new_channel(state: &SharedState) {
+    if !state.settings.get_bool(updates::AUTO_KEY, true) {
+        return;
     }
-    if written.iter().any(|k| k == settings::ENCODER_KEY) {
-        settings::apply_encoder_choice(&state.settings);
-    }
-    // A server that booted with the switch off has no identifier, and the moment
-    // it is switched on the settings page has to name one: it is what an operator
-    // quotes to have their row erased.
-    if written.iter().any(|k| k == settings::stats::ENABLED_KEY) {
-        settings::stats::ensure_identity(&state.settings, &state.db);
-    }
-    if written
-        .iter()
-        .any(|k| k == crate::services::updates::CHANNEL_KEY)
-        && state
-            .settings
-            .get_bool(crate::services::updates::AUTO_KEY, true)
-    {
-        let state = state.clone();
-        tokio::task::spawn_blocking(move || {
-            if let Err(error) = crate::services::updates::check(&state) {
-                tracing::warn!(%error, "the update check after a channel change failed");
-            }
-        });
-    }
-    state.events.publish(ServerEvent::SettingsUpdated);
-    Ok(Json(json!({ "updated": written })).into_response())
+    let state = state.clone();
+    tokio::task::spawn_blocking(move || {
+        if let Err(error) = updates::check(&state) {
+            tracing::warn!(%error, "the update check after a channel change failed");
+        }
+    });
 }
 
 /// `POST /api/admin/settings/smtp-test` → send a short probe to the caller's own

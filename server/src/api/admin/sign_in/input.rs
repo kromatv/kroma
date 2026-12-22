@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use serde::Deserialize;
 
+use crate::api::admin::users::library_scope;
 use crate::model::Permission;
 use crate::services::settings::{
     BuiltIn, Method, NewPeople, Provider, SignIn, ENV_PROVIDER_ID, PASSKEY_ID, PASSWORD_ID,
@@ -14,6 +15,7 @@ use crate::services::sso::discovery::is_callable;
 const MAX_LABEL_CHARS: usize = 40;
 const MAX_FIELD_CHARS: usize = 512;
 const MAX_LIST_ENTRIES: usize = 32;
+const PROVIDER_INVALID: &str = "sso.providerInvalid";
 
 /// One method as the admin page sends it, in the order it should be offered.
 #[derive(Deserialize)]
@@ -83,63 +85,89 @@ fn is_icon_name(icon: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn provider_from(input: ProviderInput, from_env: bool) -> Result<Provider, &'static str> {
-    let defaults = Provider::default();
-    let preset = input.preset.trim().to_string();
-    if is_reserved_id(input.id.trim()) || !is_icon_name(&preset) {
-        return Err("sso.providerInvalid");
+fn provider_from(mut input: ProviderInput, from_env: bool) -> Result<Provider, &'static str> {
+    check_name(&input)?;
+    if !from_env {
+        check_issuer(input.issuer.trim())?;
     }
-    let label = input.label.trim().to_string();
+    if is_too_long(&input.client_id) {
+        return Err(PROVIDER_INVALID);
+    }
+    let libraries = library_scope(input.libraries.take());
+    let provider = typed(input);
+    if !is_within_limits(&provider) {
+        return Err(PROVIDER_INVALID);
+    }
+    Ok(Provider {
+        libraries: libraries.ok_or("admin.tooManyLibraries")?,
+        from_env,
+        ..provider
+    })
+}
+
+fn check_name(input: &ProviderInput) -> Result<(), &'static str> {
+    if is_reserved_id(input.id.trim()) || !is_icon_name(input.preset.trim()) {
+        return Err(PROVIDER_INVALID);
+    }
+    let label = input.label.trim();
     if label.is_empty() || label.chars().count() > MAX_LABEL_CHARS {
         return Err("sso.labelInvalid");
     }
-    let issuer = input.issuer.trim().to_string();
-    if !from_env && (issuer.len() > MAX_FIELD_CHARS || !is_callable(&issuer)) {
+    Ok(())
+}
+
+fn check_issuer(issuer: &str) -> Result<(), &'static str> {
+    if is_too_long(issuer) || !is_callable(issuer) {
         return Err("sso.issuerInvalid");
     }
-    let scopes = cleaned(input.scopes);
-    let required_groups = cleaned(input.required_groups);
-    let group_claim = Some(input.group_claim.trim().to_string())
-        .filter(|claim| !claim.is_empty())
-        .unwrap_or(defaults.group_claim);
-    let too_long = |value: &String| value.len() > MAX_FIELD_CHARS;
-    let icon = Some(input.icon.trim().to_string())
-        .filter(|icon| !icon.is_empty())
-        .unwrap_or(defaults.icon);
-    if scopes.len() > MAX_LIST_ENTRIES
-        || required_groups.len() > MAX_LIST_ENTRIES
-        || scopes.iter().any(|scope| too_long(scope) || !is_scope_token(scope))
-        || required_groups.iter().any(too_long)
-        || too_long(&group_claim)
-        || too_long(&input.client_id)
-        || input.client_secret.as_ref().is_some_and(too_long)
-        || !is_icon_name(&icon)
-    {
-        return Err("sso.providerInvalid");
-    }
-    let libraries = crate::api::admin::users::library_scope(input.libraries).ok_or("admin.tooManyLibraries")?;
-    Ok(Provider {
+    Ok(())
+}
+
+fn is_too_long(value: &str) -> bool {
+    value.len() > MAX_FIELD_CHARS
+}
+
+fn is_within_limits(provider: &Provider) -> bool {
+    let lists = [&provider.scopes, &provider.required_groups];
+    let mut texts = lists
+        .into_iter()
+        .flatten()
+        .chain([&provider.group_claim, &provider.client_secret]);
+    lists.iter().all(|list| list.len() <= MAX_LIST_ENTRIES)
+        && !texts.any(|text| is_too_long(text))
+        && provider.scopes.iter().all(|scope| is_scope_token(scope))
+        && is_icon_name(&provider.icon)
+}
+
+fn typed(input: ProviderInput) -> Provider {
+    let defaults = Provider::default();
+    Provider {
         id: input.id.trim().to_string(),
-        label,
-        preset,
-        icon,
-        issuer,
+        label: input.label.trim().to_string(),
+        preset: input.preset.trim().to_string(),
+        icon: typed_or(&input.icon, defaults.icon),
+        issuer: input.issuer.trim().to_string(),
         client_id: input.client_id.trim().to_string(),
         client_secret: input.client_secret.unwrap_or_default(),
-        scopes,
-        group_claim,
-        required_groups,
+        scopes: cleaned(input.scopes),
+        group_claim: typed_or(&input.group_claim, defaults.group_claim),
+        required_groups: cleaned(input.required_groups),
         new_people: input.new_people,
         permissions: if input.permissions.is_empty() {
             defaults.permissions
         } else {
             input.permissions
         },
-        libraries,
         enabled: input.enabled,
-        tested: String::new(),
-        from_env,
-    })
+        ..defaults
+    }
+}
+
+fn typed_or(value: &str, default: String) -> String {
+    match value.trim() {
+        "" => default,
+        typed => typed.to_string(),
+    }
 }
 
 fn with_ids(mut methods: Vec<Method>, stored: &SignIn) -> Vec<Method> {
