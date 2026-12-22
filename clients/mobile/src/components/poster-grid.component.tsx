@@ -1,54 +1,20 @@
-// Responsive poster grid, sizing cards to fill the row exactly. It measures its
-// own width rather than the window's: inside a <Screen> the horizontal
-// safe-area insets are already consumed, and window-width math overflows.
-//
-// Rows are a known height, so the grid also knows where every item sits: it
-// reports which rows are on screen without a cell ever having been measured.
-// The cells recycle (FlashList), so a library of thousands costs a screenful.
-
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import {
-  type ReactElement,
-  type Ref,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { type ReactElement, type Ref, useImperativeHandle, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  type GridGeometry,
-  type ItemRange,
-  rowOffset,
-  visibleItems,
-} from '#mobile/lib/grid-scroll';
-import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
+import { type ItemRange, rowOffset } from '#mobile/lib/grid-scroll';
+import { POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
-import { usePosterLabelHeight } from '#mobile/lib/poster-label';
-import { type CardModel, PosterCard, posterHeight } from './cards';
+import { type CardModel, PosterCard } from './cards';
 import { GridFooter, type GridSection } from './grid-footer.component';
+import { type Gutters, usePosterGridLayout } from './poster-grid-layout.hook';
 
 export interface PosterGridHandle {
   /** Scrolls the row holding `index` to just under the safe-area top. */
   scrollToItem(index: number): void;
 }
 
-export function PosterGrid({
-  cards,
-  header,
-  footer,
-  more,
-  empty,
-  refreshing,
-  onRefresh,
-  gutters,
-  ref,
-  onVisibleItems,
-}: Readonly<{
+interface PosterGridProps {
   cards: CardModel[];
   header?: ReactElement;
   footer?: ReactElement;
@@ -56,104 +22,63 @@ export function PosterGrid({
   empty?: ReactElement;
   refreshing?: boolean;
   onRefresh?: () => void;
-  gutters?: { left: number; right: number };
+  gutters?: Gutters;
   ref?: Ref<PosterGridHandle>;
   /** The items whose rows are on screen, each time that changes. */
   onVisibleItems?: (items: ItemRange | null) => void;
-}>) {
-  const s = useStyles(sDefinition);
+}
 
-  const insets = useSafeAreaInsets();
-  const [listW, setListW] = useState<number | null>(null);
-  const [headerH, setHeaderH] = useState(0);
+const CONTENT = { flexGrow: 1, paddingBottom: TAB_BAR_CLEARANCE };
+
+function useGridHandle(ref: PosterGridProps['ref'], offsetOf: (index: number) => number) {
   const list = useRef<FlashListRef<CardModel>>(null);
-  const scroll = useRef({ y: 0, height: 0 });
-  const reported = useRef<ItemRange | null>(null);
-  const pad = gutters ?? { left: spacing.md, right: spacing.md };
-  const { cols, cardW } = gridMetrics(listW ?? 0, pad.left + pad.right);
-  const labelH = usePosterLabelHeight();
-  const geometry = useMemo<GridGeometry>(
-    () => ({
-      header: headerH,
-      gap: spacing.md,
-      rowH: posterHeight(cardW) + labelH,
-      cols,
-      count: cards.length,
-    }),
-    [headerH, cardW, labelH, cols, cards.length],
-  );
-
+  const { top } = useSafeAreaInsets();
   useImperativeHandle(ref, () => ({
     scrollToItem(index) {
-      const offset = rowOffset(geometry, Math.floor(index / cols)) - insets.top - spacing.sm;
-      list.current?.scrollToOffset({ offset: Math.max(0, offset), animated: false });
+      const offset = Math.max(0, offsetOf(index) - top - spacing.sm);
+      list.current?.scrollToOffset({ offset, animated: false });
     },
   }));
+  return list;
+}
 
-  const spy = useCallback(() => {
-    if (!onVisibleItems) {
-      return;
-    }
-    const { y, height } = scroll.current;
-    const next = height === 0 ? null : visibleItems(geometry, y + insets.top, y + height);
-    const prev = reported.current;
-    if (prev?.first === next?.first && prev?.last === next?.last) {
-      return;
-    }
-    reported.current = next;
-    onVisibleItems(next);
-  }, [geometry, insets.top, onVisibleItems]);
-  useEffect(() => spy(), [spy]);
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, layoutMeasurement } = e.nativeEvent;
-    scroll.current = { y: contentOffset.y, height: layoutMeasurement.height };
-    spy();
-  };
-
-  // The cells carry the gaps, half on each side, so the content padding is
-  // the gutter less that half; the header undoes it to bleed edge to edge.
-  const bleed = { marginStart: POSTER_GAP / 2 - pad.left, marginEnd: POSTER_GAP / 2 - pad.right };
-
+/** Posters in rows filled exactly. The cells recycle, so a library of
+ *  thousands costs a screenful. */
+export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
+  const { cards, header, footer, more, empty, refreshing, onRefresh } = props;
+  const layout = usePosterGridLayout({ ...props, count: cards.length });
+  const { measured, geometry, cardW, bleed } = layout;
+  const { cols } = geometry;
+  const list = useGridHandle(ref, (index) => rowOffset(geometry, Math.floor(index / cols)));
+  const head = { style: bleed, onLayout: layout.onHeaderLayout };
   return (
     <FlashList
       ref={list}
-      onLayout={(e) => {
-        scroll.current.height = e.nativeEvent.layout.height;
-        setListW(e.nativeEvent.layout.width);
-      }}
-      onScroll={onScroll}
+      onLayout={layout.onLayout}
+      onScroll={layout.onScroll}
       scrollEventThrottle={32}
-      data={listW === null ? [] : cards}
+      data={measured ? cards : []}
       extraData={cardW}
       numColumns={cols}
       drawDistance={600}
-      keyExtractor={(c) => c.key}
-      renderItem={({ item }) => (
-        <Box style={s.cell}>
-          <PosterCard card={item} width={cardW} labelled />
-        </Box>
-      )}
-      contentContainerStyle={{
-        flexGrow: 1,
-        paddingStart: pad.left - POSTER_GAP / 2,
-        paddingEnd: pad.right - POSTER_GAP / 2,
-        paddingBottom: TAB_BAR_CLEARANCE,
-      }}
-      ListHeaderComponent={
-        header ? (
-          <Box style={bleed} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
-            {header}
-          </Box>
-        ) : undefined
-      }
-      ListFooterComponent={
-        <GridFooter footer={footer} more={more} bleed={bleed} cols={cols} cardW={cardW} />
-      }
-      ListEmptyComponent={listW === null ? undefined : empty}
+      keyExtractor={(card) => card.key}
+      renderItem={({ item }) => <Cell card={item} width={cardW} />}
+      contentContainerStyle={{ ...CONTENT, ...layout.content }}
+      ListHeaderComponent={header && <Box {...head}>{header}</Box>}
+      ListFooterComponent={<GridFooter {...{ footer, more, bleed, cols, cardW }} />}
+      ListEmptyComponent={measured ? empty : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     />
+  );
+}
+
+function Cell({ card, width }: Readonly<{ card: CardModel; width: number }>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Box style={s.cell}>
+      <PosterCard card={card} width={width} labelled />
+    </Box>
   );
 }
 

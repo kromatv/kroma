@@ -1,66 +1,57 @@
-import { Box, Button, Field, styles, useStyles } from '@kromatv/ui/kit';
+import { Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { type Note, ProfileNote } from '#mobile/components/profile/profile-note.component';
+import { ProfileForm } from '#mobile/components/profile/profile-form.component';
+import type { Note } from '#mobile/components/profile/profile-note.component';
+import { useSaving } from '#mobile/components/profile/saving.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
-import { radius, spacing } from '#mobile/lib/theme';
+
+const FIELDS = ['currentPassword', 'newPassword', 'confirmPassword'] as const;
+const BLANK = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export function PasswordForm() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const client = useClient();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [passwordNote, setPasswordNote] = useState<Note>(null);
+  const saving = useSaving();
+  const [typed, setTyped] = useState(BLANK);
+  const { currentPassword, newPassword, confirmPassword } = typed;
 
-  const savePassword = async () => {
-    if (next !== confirm) {
-      setPasswordNote({ text: t('account.passwordMismatch'), ok: false });
-      return;
-    }
-    setSavingPassword(true);
-    setPasswordNote(null);
+  const change = async (): Promise<Note> => {
     try {
-      await client.accounts.changePassword(current, next);
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      setPasswordNote({ text: t('account.profileSaved'), ok: true });
+      await client.accounts.changePassword(currentPassword, newPassword);
+      setTyped(BLANK);
+      return { text: t('account.profileSaved'), ok: true };
     } catch {
-      setPasswordNote({ text: t('account.saveFailed'), ok: false });
-    } finally {
-      setSavingPassword(false);
+      return { text: t('account.saveFailed'), ok: false };
     }
   };
 
+  const save = () => {
+    if (newPassword === confirmPassword) {
+      void saving.run(change);
+      return;
+    }
+    saving.setNote({ text: t('account.passwordMismatch'), ok: false });
+  };
+
   return (
-    <Box style={s.card}>
-      <Field.Root label={t('account.currentPassword')} value={current} onValueChange={setCurrent}>
-        <Field.Input icon="lock" type="password" />
-      </Field.Root>
-      <Field.Root label={t('account.newPassword')} value={next} onValueChange={setNext}>
-        <Field.Input icon="lock" type="password" />
-      </Field.Root>
-      <Field.Root label={t('account.confirmPassword')} value={confirm} onValueChange={setConfirm}>
-        <Field.Input icon="lock" type="password" />
-      </Field.Root>
-      <Button
-        variant="glass"
-        label={t('account.updatePassword')}
-        onPress={() => void savePassword()}
-        loading={savingPassword}
-        disabled={!current || next.length < 4}
-        style={s.submit}
-      />
-      <ProfileNote note={passwordNote} />
-    </Box>
+    <ProfileForm
+      variant="glass"
+      label={t('account.updatePassword')}
+      disabled={!currentPassword || newPassword.length < 4}
+      saving={saving}
+      onSave={save}
+    >
+      {FIELDS.map((name) => (
+        <Field.Root
+          key={name}
+          label={t(`account.${name}`)}
+          value={typed[name]}
+          onValueChange={(value) => setTyped((was) => ({ ...was, [name]: value }))}
+        >
+          <Field.Input icon="lock" type="password" />
+        </Field.Root>
+      ))}
+    </ProfileForm>
   );
 }
-
-const sDefinition = styles({
-  card: { gap: 10, p: spacing.md, bg: 'surface1', radius: radius.lg, border: 'border' },
-  submit: { mt: 4 },
-});
