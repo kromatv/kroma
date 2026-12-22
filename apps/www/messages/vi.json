@@ -580,6 +580,7 @@
   "plus_plans_heading": "Một mức giá [cho cả năm].",
   "plus_plans_lead": "Gói nào cũng có tính năng như nhau. Hãy chọn theo số tài khoản trên máy chủ của bạn.",
   "plus_plans_note": "Giá đã gồm thuế. Khi dùng hết lưu lượng của tháng, dịch vụ chuyển tiếp chậm lại cho đến tháng sau nhưng không bị ngắt. Dữ liệu đi thẳng tới máy chủ không được tính.",
+  "plus_plans_sold_in": "Chỉ bán tại: {countries}. Đơn hàng từ quốc gia khác được hoàn tiền toàn bộ.",
   "plus_plans_buy": "Để mua giấy phép, hãy mở trang quản trị của máy chủ rồi chọn Truy cập từ xa.",
   "plus_plans_soon": "KROMA+ chưa được bán.",
   "plus_plans_failed": "Không tải được giá. Hãy tải lại trang để thử lại.",
@@ -607,7 +608,7 @@
   "plus_terms_intro": "Bạn mua gì, giá bao nhiêu và cách dừng lại.",
   "plus_thanks_title": "Cảm ơn bạn.",
   "plus_thanks_intro": "Giấy phép đang được gửi tới máy chủ của bạn. Hãy quay lại trang Truy cập từ xa: KROMA+ sẽ tự bật ở đó, thường trong chưa đầy một phút.",
-  "plus_thanks_receipt": "Biên lai được gửi qua email từ Link, dịch vụ của Stripe xử lý khoản thanh toán.",
+  "plus_thanks_receipt": "Biên lai được gửi qua email từ Stripe, bên xử lý khoản thanh toán.",
   "plus_thanks_help_title": "Sau mười phút vẫn chưa thấy gì?",
   "plus_thanks_help_body": "Hãy viết cho KROMA và ghi rõ ngày thanh toán. Đừng thanh toán lần thứ hai."
 }

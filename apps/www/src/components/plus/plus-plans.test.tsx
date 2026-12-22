@@ -19,10 +19,10 @@ const PLAN = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const selling = (plans: unknown[]) =>
+const selling = (plans: unknown[], soldIn: string[] = []) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>(async () => Response.json({ plans })),
+    vi.fn<typeof fetch>(async () => Response.json({ plans, soldIn })),
   );
 
 describe('PlusPlans', () => {
@@ -36,6 +36,23 @@ describe('PlusPlans', () => {
     expect(screen.getByText('1 TB through the relay each month')).toBeTruthy();
     expect(screen.getByText('Up to 100 Mb/s')).toBeTruthy();
     expect(screen.getByText('Terms of sale').getAttribute('href')).toBe('/plus/terms');
+  });
+
+  it('names the countries a buyer may live in', async () => {
+    selling([PLAN], ['CH', 'LI']);
+
+    render(<PlusPlans id="plans" />);
+
+    expect(await screen.findByText(/^Sold only in: Switzerland, Liechtenstein\./)).toBeTruthy();
+  });
+
+  it('names no country when it sells in all of them', async () => {
+    selling([PLAN]);
+
+    render(<PlusPlans id="plans" />);
+
+    await screen.findByText('Up to 10 accounts');
+    expect(screen.queryByText(/^Sold only in/)).toBeNull();
   });
 
   it('says it is not on sale while the service sells nothing', async () => {

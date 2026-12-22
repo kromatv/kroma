@@ -15,13 +15,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('fetchPlusPlans', () => {
   it('reads the price list of the licence service', async () => {
-    const fetched = vi.fn<typeof fetch>(async () => Response.json({ plans: [PLAN] }));
+    const list = { plans: [PLAN], soldIn: ['CH'] };
+    const fetched = vi.fn<typeof fetch>(async () => Response.json(list));
     vi.stubGlobal('fetch', fetched);
 
-    const plans = await fetchPlusPlans();
+    const read = await fetchPlusPlans();
 
     expect(fetched.mock.calls[0]?.[0]).toBe('https://plus.kroma.tv/v1/plans');
-    expect(plans).toEqual([PLAN]);
+    expect(read).toEqual(list);
   });
 });
 

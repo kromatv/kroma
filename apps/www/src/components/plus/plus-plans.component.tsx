@@ -3,8 +3,14 @@ import { Container } from '#site/components/container.component';
 import { BandHeading } from '#site/components/home/heading.component';
 import { L } from '#site/components/localized-link';
 import { Card } from '#site/components/stats/card.component';
+import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
-import { fetchPlusPlans, type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
+import {
+  fetchPlusPlans,
+  type PlusPlan,
+  plusPlanFigures,
+  type PriceList,
+} from '#site/lib/plus-plans';
 import { type Fetched, useFetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
@@ -30,7 +36,16 @@ function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   );
 }
 
-function OnSale({ plans }: Readonly<{ plans: readonly PlusPlan[] }>) {
+function SoldIn({ codes }: Readonly<{ codes: readonly string[] }>) {
+  const countries = codes.map(displayName('region', intlLocale(getLocale()))).join(', ');
+  return (
+    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-dim">
+      {m.plus_plans_sold_in({ countries })}
+    </p>
+  );
+}
+
+function OnSale({ plans, soldIn }: Readonly<PriceList>) {
   return (
     <>
       <ul className={GRID}>
@@ -41,6 +56,7 @@ function OnSale({ plans }: Readonly<{ plans: readonly PlusPlan[] }>) {
         ))}
       </ul>
       <p className="mt-6 max-w-2xl text-sm leading-relaxed text-dim">{m.plus_plans_note()}</p>
+      {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
       <p className="mt-6 max-w-2xl leading-relaxed text-text">{m.plus_plans_buy()}</p>
       <L
         to="/plus/terms"
@@ -52,7 +68,7 @@ function OnSale({ plans }: Readonly<{ plans: readonly PlusPlan[] }>) {
   );
 }
 
-function Prices({ state }: Readonly<{ state: Fetched<PlusPlan[]> }>) {
+function Prices({ state }: Readonly<{ state: Fetched<PriceList> }>) {
   if (state.kind === 'loading') {
     return (
       <output aria-label={m.plus_plans_loading()} className={GRID}>
@@ -62,8 +78,8 @@ function Prices({ state }: Readonly<{ state: Fetched<PlusPlan[]> }>) {
       </output>
     );
   }
-  if (state.kind === 'ready' && state.value.length > 0) {
-    return <OnSale plans={state.value} />;
+  if (state.kind === 'ready' && state.value.plans.length > 0) {
+    return <OnSale {...state.value} />;
   }
   return (
     <p className="mt-10 text-lg text-text">

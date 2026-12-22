@@ -580,6 +580,7 @@
   "plus_plans_heading": "[一年]只付一次。",
   "plus_plans_lead": "所有方案的功能都相同。请根据服务器的账户数量选择。",
   "plus_plans_note": "价格含税。当月流量用完后，中继会限速到下个月，但不会中断。直接连接服务器的流量不计算在内。",
+  "plus_plans_sold_in": "仅在以下国家或地区销售：{countries}。来自其他国家或地区的订单将全额退款。",
   "plus_plans_buy": "要购买许可证，请打开服务器的管理页面，进入“远程访问”。",
   "plus_plans_soon": "KROMA+ 尚未开售。",
   "plus_plans_failed": "无法加载价格。请刷新页面重试。",
@@ -607,7 +608,7 @@
   "plus_terms_intro": "购买的内容、价格以及如何停止使用。",
   "plus_thanks_title": "感谢购买。",
   "plus_thanks_intro": "许可证很快就会送达你的服务器。请回到服务器的“远程访问”页面，KROMA+ 会自动开启，通常不到一分钟。",
-  "plus_thanks_receipt": "收据会由负责收款的 Stripe 服务 Link 通过邮件发送给你。",
+  "plus_thanks_receipt": "收据会由负责收款的 Stripe 通过邮件发送给你。",
   "plus_thanks_help_title": "过了十分钟仍没有变化？",
   "plus_thanks_help_body": "请写信给我们并注明付款日期。不要重复付款。"
 }

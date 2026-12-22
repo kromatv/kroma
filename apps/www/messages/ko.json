@@ -580,6 +580,7 @@
   "plus_plans_heading": "요금은 [1년에 한 번].",
   "plus_plans_lead": "모든 요금제의 기능은 같습니다. 서버의 계정 수에 맞춰 선택하세요.",
   "plus_plans_note": "세금이 포함된 가격입니다. 이번 달 트래픽을 모두 사용하면 다음 달까지 릴레이가 느려지지만 끊기지는 않습니다. 서버로 바로 연결된 트래픽은 포함되지 않습니다.",
+  "plus_plans_sold_in": "판매 국가: {countries}. 다른 국가에서 주문하면 전액 환불됩니다.",
   "plus_plans_buy": "라이선스를 구매하려면 서버 관리 화면에서 원격 접속을 여세요.",
   "plus_plans_soon": "KROMA+는 아직 판매하지 않습니다.",
   "plus_plans_failed": "가격을 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
@@ -607,7 +608,7 @@
   "plus_terms_intro": "무엇을 구매하고, 얼마이며, 어떻게 그만둘 수 있는지 설명합니다.",
   "plus_thanks_title": "감사합니다.",
   "plus_thanks_intro": "라이선스가 곧 서버에 도착합니다. 서버의 원격 접속 페이지로 돌아가세요. 보통 1분 안에 KROMA+가 자동으로 켜집니다.",
-  "plus_thanks_receipt": "영수증은 결제를 처리하는 Stripe의 서비스인 Link에서 이메일로 보냅니다.",
+  "plus_thanks_receipt": "영수증은 결제를 처리하는 Stripe에서 이메일로 보냅니다.",
   "plus_thanks_help_title": "10분이 지나도 그대로인가요?",
   "plus_thanks_help_body": "결제한 날짜를 적어 메일을 보내 주세요. 다시 결제하지는 마세요."
 }

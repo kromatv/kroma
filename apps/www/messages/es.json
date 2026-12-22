@@ -583,6 +583,7 @@
   "plus_plans_heading": "Un solo precio [al año].",
   "plus_plans_lead": "Todos los planes hacen lo mismo. Elige según las cuentas que tenga tu servidor.",
   "plus_plans_note": "Impuestos incluidos. Cuando se agota el tráfico del mes, el relay va más lento hasta el mes siguiente, pero nunca se corta. Lo que va directo a tu servidor no cuenta.",
+  "plus_plans_sold_in": "Solo a la venta en estos países: {countries}. Los pedidos desde otro país se reembolsan por completo.",
   "plus_plans_buy": "Para comprar una licencia, abre la administración de tu servidor y entra en Acceso remoto.",
   "plus_plans_soon": "KROMA+ todavía no está a la venta.",
   "plus_plans_failed": "No se han podido cargar los precios. Vuelve a cargar la página para intentarlo de nuevo.",
@@ -610,7 +611,7 @@
   "plus_terms_intro": "Qué compras, cuánto cuesta y cómo dejarlo.",
   "plus_thanks_title": "Gracias.",
   "plus_thanks_intro": "Tu licencia va camino de tu servidor. Vuelve a su página Acceso remoto: KROMA+ se activa allí solo, normalmente en menos de un minuto.",
-  "plus_thanks_receipt": "El recibo te llega por correo de parte de Link, el servicio de Stripe que cobra el pago.",
+  "plus_thanks_receipt": "El recibo te llega por correo de parte de Stripe, que cobra el pago.",
   "plus_thanks_help_title": "¿Sigue sin aparecer después de diez minutos?",
   "plus_thanks_help_body": "Escríbenos e indica la fecha del pago. No pagues una segunda vez."
 }

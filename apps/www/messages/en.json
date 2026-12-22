@@ -584,6 +584,7 @@
   "plus_plans_heading": "One price [a year].",
   "plus_plans_lead": "Every plan does the same thing. Choose by how many accounts your server has.",
   "plus_plans_note": "Taxes included. Once the month's traffic is used up, the relay slows down until the next month. It never cuts you off. What goes straight to your server is not counted.",
+  "plus_plans_sold_in": "Sold only in: {countries}. An order from any other country is refunded in full.",
   "plus_plans_buy": "To buy a licence, open the administration of your server, then Remote access.",
   "plus_plans_soon": "KROMA+ is not on sale yet.",
   "plus_plans_failed": "The prices could not be loaded. Reload the page to try again.",
@@ -611,7 +612,7 @@
   "plus_terms_intro": "What you buy, what it costs, and how to stop.",
   "plus_thanks_title": "Thank you.",
   "plus_thanks_intro": "Your licence is on its way to your server. Go back to its Remote access page: KROMA+ turns on there by itself, usually within a minute.",
-  "plus_thanks_receipt": "Your receipt arrives by email from Link, the Stripe service that takes the payment.",
+  "plus_thanks_receipt": "Your receipt arrives by email from Stripe, which takes the payment.",
   "plus_thanks_help_title": "Still nothing after ten minutes?",
   "plus_thanks_help_body": "Write to us with the date of the payment. Do not pay a second time."
 }

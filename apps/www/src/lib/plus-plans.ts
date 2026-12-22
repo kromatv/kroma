@@ -14,12 +14,13 @@ const PlusPlan = z.object({
 });
 export type PlusPlan = z.infer<typeof PlusPlan>;
 
-const PriceList = z.object({ plans: z.array(PlusPlan) });
+const PriceList = z.object({ plans: z.array(PlusPlan), soldIn: z.array(z.string()) });
+export type PriceList = z.infer<typeof PriceList>;
 
-/** The KROMA+ plans on sale now, none before the first sale opens. */
-export async function fetchPlusPlans(signal?: AbortSignal): Promise<PlusPlan[]> {
-  const { plans } = await fetchJson(`${site.plusUrl}/v1/plans`, { schema: PriceList, signal });
-  return plans;
+/** The KROMA+ plans on sale now, none before the first sale opens, and the countries a buyer
+ *  may live in. */
+export function fetchPlusPlans(signal?: AbortSignal): Promise<PriceList> {
+  return fetchJson(`${site.plusUrl}/v1/plans`, { schema: PriceList, signal });
 }
 
 /** A plan's figures as `locale` writes them. */
