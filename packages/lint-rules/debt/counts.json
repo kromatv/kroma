@@ -77,7 +77,6 @@
     "clients/web/src/features/playback/web-stats.ts": 4,
     "clients/web/src/features/releases/whats-new-page.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
-    "clients/web/src/routes/_app.my-list.tsx": 1,
     "clients/web/src/routes/_app.people.$person.tsx": 1,
     "clients/web/src/routes/join.tsx": 1,
     "clients/web/src/routes/verify-email.tsx": 1,
