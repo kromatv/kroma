@@ -112,6 +112,8 @@ pub use kroma_sqlite::{
     apply_migrations, init_scoped, open, Generation, Grant, Pool, PoolInner, PooledConn,
     MAPPED_BYTES,
 };
+#[cfg(not(target_family = "wasm"))]
+pub use kroma_sqlite::journal_of;
 pub use reports::*;
 pub use requests::*;
 pub(crate) use rows::*;
