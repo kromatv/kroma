@@ -67,6 +67,12 @@ mapfile -t ARGS < /work/configure.args
   --extra-ldflags="$FF_LDFLAGS" --extra-ldexeflags='-Wl,-rpath,\\\$\$ORIGIN/../lib' \
   --cc="$CC" --cxx="$CXX" --ar="$AR" --ranlib="$RANLIB" --nm="$NM" \
   --extra-version=kroma || { tail -50 ffbuild/config.log; exit 1; }
+while read -r kind names; do
+  for name in ${names//,/ }; do
+    component="${name}_$kind"
+    grep -qx "#define CONFIG_${component^^} 1" config_components.h || { echo "configure left out the $kind $name"; exit 1; }
+  done
+done < <(sed -n 's/^--enable-\([a-z]*\)=\(.*\)$/\1 \2/p' /work/configure.args)
 make -j"$(nproc)"
 make install
 mkdir -p "/build/$NAME/bin" "/build/$NAME/lib"
