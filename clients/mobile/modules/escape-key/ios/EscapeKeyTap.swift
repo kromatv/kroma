@@ -29,7 +29,7 @@ final class EscapeKeyTap {
   private func tap() {
     guard !tapped,
       let own = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.sendEvent(_:))),
-      let seen = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.km_sendEvent(_:)))
+      let seen = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.kmSendEvent(_:)))
     else {
       return
     }
@@ -39,8 +39,8 @@ final class EscapeKeyTap {
 }
 
 extension UIApplication {
-  @objc fileprivate func km_sendEvent(_ event: UIEvent) {
+  @objc fileprivate func kmSendEvent(_ event: UIEvent) {
     EscapeKeyTap.shared.saw(event)
-    km_sendEvent(event)
+    kmSendEvent(event)
   }
 }
