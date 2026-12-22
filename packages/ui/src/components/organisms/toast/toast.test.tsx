@@ -50,6 +50,17 @@ const anchor = (message: string) => {
   return { top: column.top, bottom: column.bottom, align: column.alignItems };
 };
 
+const px = (text: string) => getComputedStyle(screen.getByText(text)).fontSize;
+
+function noticeAt(size?: 'tv') {
+  const { container, unmount } = render(<Toaster size={size} />);
+  act(() => toast({ message: 'Ben', detail: 'Look behind him', icon: 'cast' }));
+  const glyph = container.querySelector('svg')?.getAttribute('width');
+  const read = [px('Ben'), px('Look behind him'), glyph];
+  unmount();
+  return read;
+}
+
 describe('<Toaster>', () => {
   it('says what a caller anywhere in the app asked it to say', () => {
     render(<Toaster />);
@@ -95,6 +106,22 @@ describe('<Toaster>', () => {
     );
 
     expect(container.querySelector('svg')?.getAttribute('stroke')).toBe('var(--kroma-danger)');
+  });
+
+  it.each([
+    [undefined, 'nowrap'],
+    [3, 'pre-wrap'],
+  ])('keeps a detail to %s lines', (detailLines, wrap) => {
+    render(<Toaster />);
+
+    act(() => toast({ message: 'Ana', detail: 'What a long scene', detailLines }));
+
+    expect(getComputedStyle(screen.getByText('What a long scene')).whiteSpace).toBe(wrap);
+  });
+
+  it('reads larger on a television, its glyph with it', () => {
+    expect(noticeAt()).toEqual(['17px', '14px', '22']);
+    expect(noticeAt('tv')).toEqual(['23px', '19px', '28']);
   });
 
   it('is silent, not fatal, with nothing mounted', () => {

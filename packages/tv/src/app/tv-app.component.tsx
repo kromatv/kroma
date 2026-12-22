@@ -227,6 +227,7 @@ export function TvApp({
                                                     {/* Above the router so notices survive a screen
                                 change; they never take focus. */}
                                                     <Toaster
+                                                      size="tv"
                                                       position="top-end"
                                                       inset={TOAST_INSET}
                                                     />

@@ -1,0 +1,12 @@
+{
+  "accounts": "Accounts: {accounts}",
+  "bought.action": "Activate KROMA+",
+  "bought.body": "Thank you. Your KROMA+ licence is ready, and one step is left: activate it on your server.",
+  "bought.keep": "Keep this email. Its link shows your licence key until a server uses it.",
+  "bought.subject": "Your KROMA+ licence",
+  "help": "A question? Reply to this email.",
+  "lost.action": "Make a new key",
+  "lost.body": "Here is the link you asked for. It makes a new key for your KROMA+ licence, and the key you had stops working. A server that already has the licence keeps it.",
+  "lost.expiry": "The link works once, for one hour. If you did not ask for it, ignore this email: nothing changes.",
+  "lost.subject": "A new key for your KROMA+ licence"
+}

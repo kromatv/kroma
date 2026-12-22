@@ -8,6 +8,7 @@ import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export interface DiscoverSearchState {
   loading: boolean;
+  failed: boolean;
   local: SearchHit[];
   people: PersonHit[];
   discover: DiscoverEntry[];
@@ -16,7 +17,12 @@ export interface DiscoverSearchState {
 
 const NO_LOCAL: { results: SearchHit[]; people: PersonHit[] } = { results: [], people: [] };
 const NO_DISCOVER: DiscoverEntry[] = [];
-const NOTHING_FOUND = { local: NO_LOCAL.results, people: NO_LOCAL.people, discover: NO_DISCOVER };
+const NOTHING_FOUND = {
+  failed: false,
+  local: NO_LOCAL.results,
+  people: NO_LOCAL.people,
+  discover: NO_DISCOVER,
+};
 
 function narrowLocal(local: SearchHit[], type: DiscoverType): SearchHit[] {
   if (type === 'all') {
@@ -38,21 +44,26 @@ function searchDiscovery({ client, q, type, canDiscover }: Readonly<SearchAsk>) 
   }
   return client.discovery
     .search(q, { type })
-    .then((r) => r.results.filter((entry) => !entry.inLibrary))
-    .catch(() => NO_DISCOVER);
+    .then((r) => r.results.filter((entry) => !entry.inLibrary));
 }
 
 async function searchEverywhere(ask: Readonly<SearchAsk>) {
   const { client, q, type } = ask;
-  const [{ results, people }, discover] = await Promise.all([
-    client.media.search(q, { limit: 24 }).catch(() => NO_LOCAL),
+  const [library, provider] = await Promise.allSettled([
+    client.media.search(q, { limit: 24 }),
     searchDiscovery(ask),
   ]);
-  return { local: narrowLocal(results, type), people, discover };
+  const { results, people } = library.status === 'fulfilled' ? library.value : NO_LOCAL;
+  return {
+    failed: [library, provider].some(({ status }) => status === 'rejected'),
+    local: narrowLocal(results, type),
+    people,
+    discover: provider.status === 'fulfilled' ? provider.value : NO_DISCOVER,
+  };
 }
 
 /** What the library, and for someone who may request the provider, hold of `query`,
- * asked once the typing pauses. */
+ * asked once the typing pauses. It has `failed` when either could not answer. */
 export function useDiscoverSearch(query: string, type: DiscoverType): DiscoverSearchState {
   const { client } = useWebRuntime();
   const canDiscover = usePermission('requests.create');

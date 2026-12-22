@@ -124,6 +124,8 @@
   "admin.modulesUpload": "Importer un .kmod",
   "admin.modulesUploadTitle": "Installer {name} v{version}",
   "admin.modulesVersion": "Version",
+  "admin.modulesWithdrawn": "N'est plus proposé",
+  "admin.modulesWithdrawnHint": "Aucun registre ne propose plus ce module : il ne reçoit plus de mises à jour. S'il ne vous sert pas, vous pouvez le désinstaller.",
   "admin.registriesAdd": "Ajouter un registre",
   "admin.registriesCheck": "Vérifier",
   "admin.registriesCommunity": "Communauté",

@@ -1,32 +1,12 @@
 // @vitest-environment jsdom
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { REQUESTED } from './request.fixture';
 import { ledgerSeason, requestLedger } from './request-ledger.fixture';
 import { type Opening, openShow, routesOf, seasonChip } from './request-search-panel.fixture';
 import { isHeld, press, pressButton } from './stage.fixture';
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
-
-const REQUESTED = {
-  id: 'r1',
-  kind: 'show',
-  tmdbId: 126308,
-  title: 'Shogun',
-  year: 2024,
-  posterUrl: null,
-  status: 'approved',
-  requestedBy: null,
-  requestedByName: null,
-  reviewedBy: null,
-  note: null,
-  createdAt: 0,
-  updatedAt: 0,
-  progress: null,
-  airStatus: null,
-  nextAirDate: null,
-  seasons: null,
-  episodes: null,
-};
 
 async function editShow(opening: Opening = {}) {
   const stage = await openShow(opening);
@@ -119,5 +99,17 @@ describe('editing what a request covers', () => {
     expect(await screen.findByText('requests.actionFailed')).toBeTruthy();
     expect(screen.getByText('requests.coverageCount {"count":10}')).toBeTruthy();
     expect(isHeld('requests.coverageSave')).toBe(false);
+  });
+
+  it('opens the next pick with no word of the save that failed before it', async () => {
+    await editShow({ answers: { 'PUT /requests/r1/coverage': new Error('locked') } });
+    pressButton('requests.coverageSave');
+    await screen.findByText('requests.actionFailed');
+    pressButton('common.cancel');
+
+    pressButton('requests.editCoverage');
+
+    expect(screen.getByText('requests.coverageCount {"count":10}')).toBeTruthy();
+    expect(screen.queryByText('requests.actionFailed')).toBeNull();
   });
 });

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Noto Emoji",
+    "version": "2.051",
+    "license": "Apache-2.0",
+    "source": "https://github.com/googlefonts/noto-emoji",
+    "files": ["reaction-art.ts"],
+    "notice": "Apache-2.0-noto-emoji.txt"
+  }
+]

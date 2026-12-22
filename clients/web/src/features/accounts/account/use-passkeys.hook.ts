@@ -1,8 +1,8 @@
+import { apiErrorText } from '@kromatv/client';
 import type { PasskeyInfo } from '@kromatv/client/accounts';
 import { deviceInfo } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { ceremonyError } from '#web/features/accounts/account/ceremony-error';
 import { isPromptClosed } from '#web/features/accounts/prompt-closed';
 import { useAttempt } from '#web/features/accounts/use-attempt.hook';
@@ -21,17 +21,14 @@ export function usePasskeys({ supported }: { supported: boolean }) {
 
 export function useDeletePasskey(passkey: PasskeyInfo, onDeleted: () => void) {
   const { client } = useWebRuntime();
-  const [deleting, setDeleting] = useState(false);
-  const remove = async () => {
-    setDeleting(true);
-    try {
-      await client.accounts.passkeys.delete(passkey.id);
-      onDeleted();
-    } finally {
-      setDeleting(false);
-    }
-  };
-  return { deleting, remove };
+  const t = useT();
+  const { busy, error, run } = useAttempt();
+  const remove = () =>
+    run(
+      () => client.accounts.passkeys.delete(passkey.id).then(onDeleted),
+      (reason) => apiErrorText(reason, t('admin.deleteFailed')),
+    );
+  return { busy, error, remove };
 }
 
 interface AddPasskeyOptions {

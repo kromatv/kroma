@@ -157,6 +157,21 @@ describe('redeeming a link', () => {
     expect(router.state.location.pathname).toBe('/start');
   });
 
+  it('opens nothing when the server answers after the person has left', async () => {
+    vi.useFakeTimers();
+    const answer = pendingAnswer<void>();
+    check.mockResolvedValue({ valid: true });
+    redeem.mockReturnValue(answer.promise);
+    const router = await showPage(<Page token="t1" />);
+    await press('Confirm');
+    cleanup();
+
+    answer.answer();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(router.state.location.pathname).toBe('/start');
+  });
+
   it('sends the form when it is submitted from a field', async () => {
     check.mockResolvedValue({ valid: true });
     redeem.mockResolvedValue(undefined);

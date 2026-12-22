@@ -3,7 +3,7 @@ import type { Watcher } from '@kromatv/client/together';
 import type { RoomChatFeed, RoomChatState, RoomSession } from '../../together';
 import { useSyncExternalStore } from 'react';
 
-const QUIET: RoomChatState = { entries: [], unread: 0 };
+const QUIET: RoomChatState = { entries: [], unread: 0, takenOver: 0 };
 
 const SILENT: RoomChatFeed = {
   subscribe: () => () => undefined,

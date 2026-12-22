@@ -23,6 +23,7 @@ import { ContinueRail } from '#tv/features/catalog/home/continue-rail.component'
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import { heroSlides } from '#tv/features/catalog/home/hero-slides';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
+import { RoomsRail } from '#tv/features/catalog/home/rooms-rail.component';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 const ROW_CHUNK = 3;
@@ -108,6 +109,9 @@ export function TvHome() {
           </FocusSlot>
 
           <ScrollMask inset={NAV_BOTTOM} ground>
+            <FocusSlot>
+              <RoomsRail onHold={hold} />
+            </FocusSlot>
             {/* Rails below the fold mount only once focus comes near them. Bench
               (clients/tv-build/perf-bench.ts, TV-throttled CPU): 480 mounted
               controls run at 46fps/73ms frames, 128 runs clean. */}

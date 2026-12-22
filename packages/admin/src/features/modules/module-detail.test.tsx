@@ -183,6 +183,15 @@ describe('a module the server holds', () => {
     expect(await screen.findByText('Module restarted')).toBeTruthy();
   });
 
+  it('says that no registry offers it any more, and that it can go', async () => {
+    const origin = { kind: 'registry', installedAt: 0, localBuild: false, official: true } as const;
+    api.fetchAdminModules.mockResolvedValue([heldModule('tv.kroma.together', { origin })]);
+    show({ id: 'tv.kroma.together' });
+
+    expect(await screen.findByText(/^No registry offers this module any more/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Uninstall' })).toBeTruthy();
+  });
+
   it('switches it off', async () => {
     show();
     api.setModuleEnabled.mockResolvedValue({ id: ModuleId.parse('tv.kroma.vpn'), enabled: false });

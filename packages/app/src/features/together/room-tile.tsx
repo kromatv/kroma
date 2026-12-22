@@ -1,7 +1,7 @@
 import type { LandscapeTile } from '#app/shared/layout/landscape-tile';
 import type { MediaItem } from '@kromatv/client/media';
-import type { Room, Watcher } from '@kromatv/client/together';
-import { continueLabel } from '@kromatv/core';
+import type { Room } from '@kromatv/client/together';
+import { continueLabel, whoWatches } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { Box } from '@kromatv/ui/kit';
 import { RoomFaces } from '#app/features/together/room-faces.component';
@@ -15,19 +15,6 @@ export interface RoomTileParts {
   t: Translate;
   artOf: (item: MediaItem) => string | null;
   open: (room: Room) => void;
-}
-
-function whoWatches(t: Translate, [first, second, ...rest]: readonly Watcher[]): string {
-  if (!first) {
-    return '';
-  }
-  if (!second) {
-    return t('together.whoWatches.one', { name: first.name });
-  }
-  if (rest.length === 0) {
-    return t('together.whoWatches.two', { first: first.name, second: second.name });
-  }
-  return t('together.whoWatches.more', { name: first.name, count: rest.length + 1 });
 }
 
 /** The landscape tile of `room`, which plays `item`: the title's art with the

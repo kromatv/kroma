@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { b64url } from '@kromatv/relay-grant';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import type { D1Database, D1Statement } from './database';
 import { newGrant } from './grant';
 import { message, type Purpose } from './identity';
+import type { EmailSender } from './mail/postman';
 import { d1Ledger } from './operator/ledger';
 import type { PlanId } from './plans';
 import { createApp, type Env } from './plus-worker';
@@ -16,6 +18,7 @@ export const DAY = 86_400;
 export const HOST = 'plus.kroma.tv';
 export const RELAY = 'fsn-1';
 export const RELAY_ADDRESS = 'fsn-1.relay.test:443';
+export const RELAY_IP = '192.0.2.7';
 
 const MIGRATIONS = new URL('migrations/', import.meta.url);
 const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
@@ -26,6 +29,7 @@ const Vectors = z.object({
   relay: Pair,
   pass: z.object({ lic: z.string(), iat: z.number(), bps: z.number(), text: z.string() }),
   usage: z.object({ ts: z.number(), payload: z.string(), signature: z.string() }),
+  name: z.object({ host: z.string(), payload: z.string(), signature: z.string() }),
 });
 
 /** The keys `kroma-pass` tests itself with, so both sides check the same signatures. */
@@ -38,7 +42,8 @@ export const VECTORS = Vectors.parse(
   ),
 );
 
-/** The Worker's own schema and statements over a real SQLite, shaped like D1. */
+/** The Worker's own schema and statements over a real SQLite, shaped like D1: an
+ *  answer takes a while to come back, so requests made together overlap. */
 export function database(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
   for (const name of readdirSync(MIGRATIONS).sort((a, b) => a.localeCompare(b))) {
@@ -47,7 +52,11 @@ export function database(): D1Database {
   const statement = (sql: string, values: unknown[]): D1Statement => ({
     bind: (...bound) => statement(sql, bound),
     run: async () => sqlite.prepare(sql).run(...Bound.parse(values)),
-    all: async () => ({ results: sqlite.prepare(sql).all(...Bound.parse(values)) }),
+    async all() {
+      const results = sqlite.prepare(sql).all(...Bound.parse(values));
+      await nextTurn();
+      return { results };
+    },
   });
   return {
     prepare: (sql) => statement(sql, []),
@@ -81,12 +90,19 @@ export async function party(): Promise<Party> {
 export const allow = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
 export const deny = () => ({ limit: vi.fn().mockResolvedValue({ success: false }) });
 
+/** A letter as the mail service was given it. */
+export type Letter = Parameters<EmailSender['send']>[0];
+
 export interface Service {
   db: D1Database;
   store: Store;
   env: Env;
   app: ReturnType<typeof createApp>;
   relay: Party;
+  /** The letters that were sent. */
+  letters: Letter[];
+  /** Waits for what the service goes on doing after it answered. */
+  settled(): Promise<void>;
   /** Stores a licence and answers its key and its id. */
   grant(plan: PlanId, paidUntil?: number): Promise<{ key: string; id: string }>;
   post(path: string, body: unknown): Promise<Response>;
@@ -106,14 +122,25 @@ type Post = Service['post'];
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-function poster(app: Service['app'], env: Env): Post {
+interface Running {
+  app: Service['app'];
+  env: Env;
+  errands: Promise<unknown>[];
+}
+
+function poster({ app, env, errands }: Running): Post {
+  const context = {
+    waitUntil: (errand: Promise<unknown>) => void errands.push(errand),
+    passThroughOnException: () => {},
+    props: {},
+  };
   return async (path, body) => {
     const json = JSON.stringify(body);
     const headers = {
       'content-type': 'application/json',
       'content-length': String(new TextEncoder().encode(json).byteLength),
     };
-    return app.request(path, { method: 'POST', headers, body: json }, env);
+    return await app.request(path, { method: 'POST', headers, body: json }, env, context);
   };
 }
 
@@ -134,31 +161,40 @@ const reporter =
     return post('/v1/relay/usage', { relay: RELAY, payload, signature });
   };
 
-/** The whole service over a fresh database, with the clock at `NOW`. */
-export async function service(): Promise<Service> {
-  vi.useFakeTimers({ now: NOW * 1000, toFake: ['Date'] });
-  const db = database();
-  const relay = await party();
-  const env: Env = {
+function settings(db: D1Database, relay: Party, letters: Letter[]): Env {
+  return {
     PLUS_DB: db,
+    EMAIL: { send: async (letter) => letters.push(letter) },
     PASS_SEED: VECTORS.issuer.seed,
     PUBLIC_URL: `https://${HOST}`,
     SITE_URL: 'https://kroma.tv/plus',
     ORDERS_URL: 'https://billing.stripe.com/p/login/1',
     SELLER: 'operator',
     SOLD_IN: ['CH'],
-    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey } },
+    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey, ips: [RELAY_IP] } },
     RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };
+}
+
+/** The whole service over a fresh database, with the clock at `NOW`. */
+export async function service(): Promise<Service> {
+  vi.useFakeTimers({ now: NOW * 1000, toFake: ['Date'] });
+  const db = database();
+  const relay = await party();
+  const letters: Letter[] = [];
+  const errands: Promise<unknown>[] = [];
+  const env = settings(db, relay, letters);
   const app = createApp((bound) => d1Store(bound.PLUS_DB));
-  const post = poster(app, env);
+  const post = poster({ app, env, errands });
   return {
     db,
     store: d1Store(db),
     env,
     app,
     relay,
+    letters,
+    settled: async () => void (await Promise.all(errands)),
     grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
     post,
     ask: asker(post),

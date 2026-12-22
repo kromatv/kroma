@@ -1,0 +1,12 @@
+{
+  "accounts": "Konten: {accounts}",
+  "bought.action": "KROMA+ einschalten",
+  "bought.body": "Danke für deinen Kauf. Deine Lizenz für KROMA+ ist bereit. Jetzt musst du sie nur noch auf deinem Server einschalten.",
+  "bought.keep": "Bewahre diese E-Mail auf: Der Link zeigt dir deinen Lizenzschlüssel, bis ein Server ihn nutzt.",
+  "bought.subject": "Deine Lizenz für KROMA+",
+  "help": "Noch Fragen? Antworte einfach auf diese E-Mail.",
+  "lost.action": "Neuen Schlüssel erstellen",
+  "lost.body": "Hier ist der Link, den du angefordert hast. Er erstellt einen neuen Schlüssel für deine Lizenz für KROMA+. Der alte funktioniert dann nicht mehr. Ein Server, der die Lizenz schon hat, behält sie.",
+  "lost.expiry": "Der Link funktioniert einmal und eine Stunde lang. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail. Es ändert sich nichts.",
+  "lost.subject": "Ein neuer Schlüssel für KROMA+"
+}

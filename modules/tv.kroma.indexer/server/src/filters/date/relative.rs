@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use chrono::{Duration, Months, NaiveDateTime, NaiveTime};
 use regex::Regex;
 
 static AGO: LazyLock<Regex> = LazyLock::new(|| {
@@ -22,37 +22,30 @@ fn midnight(at: NaiveDateTime) -> NaiveDateTime {
 
 fn some_time_ago(phrase: &str, now: NaiveDateTime) -> Option<NaiveDateTime> {
     let caps = AGO.captures(phrase)?;
-    let count = caps
-        .get(1)
-        .and_then(|digits| digits.as_str().parse().ok())
-        .unwrap_or(1);
-    Some(go_back(now, count, &caps[2]))
+    let count = match caps.get(1) {
+        Some(digits) => digits.as_str().parse().ok()?,
+        None => 1,
+    };
+    go_back(now, count, &caps[2])
 }
 
-fn go_back(now: NaiveDateTime, count: i64, unit: &str) -> NaiveDateTime {
-    match unit {
-        "sec" => now - Duration::seconds(count),
-        "min" => now - Duration::minutes(count),
-        "hour" => now - Duration::hours(count),
-        "day" => now - Duration::days(count),
-        "week" => now - Duration::weeks(count),
-        "month" => sub_months(now, count),
-        _ => now.with_year(now.year() - count as i32).unwrap_or(now),
-    }
-}
-
-fn sub_months(dt: NaiveDateTime, months: i64) -> NaiveDateTime {
-    let total = dt.year() as i64 * 12 + (dt.month0() as i64) - months;
-    let year = (total.div_euclid(12)) as i32;
-    let month0 = total.rem_euclid(12) as u32;
-    let day = dt.day().min(28); // clamp to avoid invalid dates
-    NaiveDate::from_ymd_opt(year, month0 + 1, day)
-        .and_then(|d| d.and_hms_opt(dt.hour(), dt.minute(), dt.second()))
-        .unwrap_or(dt)
+fn go_back(now: NaiveDateTime, count: u32, unit: &str) -> Option<NaiveDateTime> {
+    let span = match unit {
+        "sec" => Duration::seconds(count.into()),
+        "min" => Duration::minutes(count.into()),
+        "hour" => Duration::hours(count.into()),
+        "day" => Duration::days(count.into()),
+        "week" => Duration::weeks(count.into()),
+        "month" => return now.checked_sub_months(Months::new(count)),
+        _ => return now.checked_sub_months(Months::new(count.checked_mul(12)?)),
+    };
+    now.checked_sub_signed(span)
 }
 
 #[cfg(test)]
 mod tests {
+    use chrono::NaiveDate;
+
     use super::*;
 
     fn at(date: (i32, u32, u32), time: (u32, u32, u32)) -> NaiveDateTime {
@@ -105,16 +98,40 @@ mod tests {
     }
 
     #[test]
-    fn a_month_back_from_a_day_that_month_lacks_lands_on_the_28th() {
-        let landed = sub_months(at((2023, 3, 31), (12, 0, 0)), 1);
+    fn a_month_back_from_a_day_that_month_lacks_lands_on_its_last_day() {
+        let landed = parse_relative("1 month ago", at((2024, 3, 31), (12, 0, 0)));
 
-        assert_eq!(landed, at((2023, 2, 28), (12, 0, 0)));
+        assert_eq!(landed, Some(at((2024, 2, 29), (12, 0, 0))));
+    }
+
+    #[test]
+    fn a_year_back_from_a_leap_day_lands_on_the_last_of_february() {
+        let landed = parse_relative("1 year ago", at((2024, 2, 29), (12, 0, 0)));
+
+        assert_eq!(landed, Some(at((2023, 2, 28), (12, 0, 0))));
     }
 
     #[test]
     fn going_back_past_january_lands_in_the_year_before() {
-        let landed = sub_months(at((2023, 1, 15), (0, 0, 0)), 2);
+        let landed = parse_relative("2 months ago", at((2023, 1, 15), (0, 0, 0)));
 
-        assert_eq!(landed, at((2022, 11, 15), (0, 0, 0)));
+        assert_eq!(landed, Some(at((2022, 11, 15), (0, 0, 0))));
+    }
+
+    #[test]
+    fn a_count_that_reaches_past_the_first_date_is_not_a_date() {
+        let now = at((2024, 3, 15), (12, 30, 45));
+
+        let read = ["days", "weeks", "months", "years"]
+            .map(|unit| parse_relative(&format!("4294967295 {unit} ago"), now));
+
+        assert_eq!(read, [None; 4]);
+    }
+
+    #[test]
+    fn a_count_too_large_to_read_is_not_a_date() {
+        let now = at((2024, 3, 15), (12, 30, 45));
+
+        assert_eq!(parse_relative("99999999999 seconds ago", now), None);
     }
 }
