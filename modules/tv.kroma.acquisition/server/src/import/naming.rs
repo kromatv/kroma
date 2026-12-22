@@ -3,13 +3,16 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Result};
+use anyhow::{Result, anyhow};
 
-use crate::points::torrents::DownloadRow;
 use kroma::db;
 use kroma::domain::RequestKind;
 use kroma::host::HostStorage;
 use kroma_naming as naming;
+
+use super::episodes::EpisodeFile;
+use crate::auto::title_kind;
+use crate::points::torrents::DownloadRow;
 
 pub(super) struct ImportMeta {
     pub(super) kind: RequestKind,
@@ -28,18 +31,13 @@ pub(super) fn movie_ctx(meta: &ImportMeta, src: &Path) -> naming::NameContext {
     }
 }
 
-pub(super) fn episode_ctx(
-    meta: &ImportMeta,
-    season: u32,
-    episode: u32,
-    parsed: &kroma_scene::ParsedRelease,
-) -> naming::NameContext {
-    let ctx = base_ctx(meta, parsed);
+pub(super) fn episode_ctx(meta: &ImportMeta, file: &EpisodeFile) -> naming::NameContext {
+    let ctx = base_ctx(meta, &file.parsed);
     naming::NameContext {
         title: meta.title.clone(),
         year: meta.year,
-        season: Some(season),
-        episode: Some(episode),
+        season: Some(file.season),
+        episode: Some(file.episode),
         ..ctx
     }
 }
@@ -59,46 +57,54 @@ fn base_ctx(meta: &ImportMeta, parsed: &kroma_scene::ParsedRelease) -> naming::N
     }
 }
 
+/// What the download was requested as, or else what the ledger recorded of it,
+/// or else what its release name says: a bare magnet carries nothing more.
 pub(super) fn resolve_meta<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<ImportMeta> {
-    let kind = if row.kind == "movie" {
-        RequestKind::Movie
-    } else {
-        RequestKind::Show
-    };
-    let tmdb_id = (row.tmdb_id != 0).then_some(row.tmdb_id);
-
-    if let Some(rid) = row.request_id.as_deref() {
-        let conn = state.db().get()?;
-        if let Some(req) = db::get_request(&conn, rid)? {
-            return Ok(ImportMeta {
-                kind: req.kind,
-                title: req.title,
-                year: req.year,
-                tmdb_id,
-            });
-        }
+    if let Some(requested) = requested(state, row)? {
+        return Ok(requested);
     }
-    if let Some(title) = row.title.as_deref().filter(|t| !t.trim().is_empty()) {
-        return Ok(ImportMeta {
-            kind,
-            title: title.to_string(),
-            year: row.year,
-            tmdb_id,
-        });
-    }
-    // Last resort: derive from the release name (bare magnet with no metadata).
-    let parsed = kroma_scene::parse_release_name(&row.release_title);
-    if parsed.title.trim().is_empty() {
-        bail!(
+    let (title, year) = recorded(row).or_else(|| parsed(row)).ok_or_else(|| {
+        anyhow!(
             "could not determine a title to import under (no request, no metadata, unparseable name)"
-        );
-    }
+        )
+    })?;
     Ok(ImportMeta {
-        kind,
-        title: parsed.title,
-        year: parsed.year,
-        tmdb_id,
+        kind: title_kind(&row.kind),
+        title,
+        year,
+        tmdb_id: known_tmdb_id(row),
     })
+}
+
+fn requested<S: HostStorage>(state: &S, row: &DownloadRow) -> Result<Option<ImportMeta>> {
+    let Some(request_id) = row.request_id.as_deref() else {
+        return Ok(None);
+    };
+    let conn = state.db().get()?;
+    let request = db::get_request(&conn, request_id)?;
+    Ok(request.map(|request| ImportMeta {
+        kind: request.kind,
+        title: request.title,
+        year: request.year,
+        tmdb_id: known_tmdb_id(row),
+    }))
+}
+
+fn recorded(row: &DownloadRow) -> Option<(String, Option<u32>)> {
+    let title = row
+        .title
+        .as_ref()
+        .filter(|title| !title.trim().is_empty())?;
+    Some((title.clone(), row.year))
+}
+
+fn parsed(row: &DownloadRow) -> Option<(String, Option<u32>)> {
+    let parsed = kroma_scene::parse_release_name(&row.release_title);
+    (!parsed.title.trim().is_empty()).then_some((parsed.title, parsed.year))
+}
+
+fn known_tmdb_id(row: &DownloadRow) -> Option<u64> {
+    (row.tmdb_id != 0).then_some(row.tmdb_id)
 }
 
 pub(super) fn stem_of(path: &Path) -> &str {

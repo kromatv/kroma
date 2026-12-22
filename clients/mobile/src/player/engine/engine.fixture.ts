@@ -70,10 +70,12 @@ vi.doMock('expo-video', async () => {
 vi.doMock('#mobile/player/caps', () => ({
   decideSource: () => ({ direct: true, aacMaster: false }),
   mobileVideoCodecs: () => ['hevc', 'h264'],
+  streamingVideoCodecs: () => ['hevc', 'h264', 'av1'],
   downloadCopyCodecs: () => ['aac', 'ac3', 'eac3'],
 }));
 
 const { useKromaEngine } = await import('./index');
+export const { useClipEngine } = await import('../clip/use-clip-engine.hook');
 import { PlaybackOwnerProvider } from '../playback-owner';
 
 export function renderHook<T>(callback: () => T) {
