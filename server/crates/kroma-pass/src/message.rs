@@ -1,13 +1,15 @@
 const CONTEXT: &[u8] = b"kroma-identity/1";
 
 /// What a signature is made for: a pass, a server's request to the licence
-/// service, its answer to a relay's challenge, or a relay's traffic report. One
-/// made for a purpose proves nothing for another.
+/// service, its answer to a relay's challenge, a relay's word on a visitor it
+/// brings to a server, or its traffic report. One made for a purpose proves
+/// nothing for another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Purpose {
     Pass,
     Plus,
     Relay,
+    Visit,
     Usage,
 }
 
@@ -17,6 +19,7 @@ impl Purpose {
             Self::Pass => "pass",
             Self::Plus => "plus",
             Self::Relay => "relay",
+            Self::Visit => "visit",
             Self::Usage => "usage",
         }
     }

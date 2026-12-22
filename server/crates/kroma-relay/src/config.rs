@@ -1,0 +1,140 @@
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+use kroma_pass::PublicKey;
+
+const LISTEN: &str = "0.0.0.0:443";
+const KEY_FILE: &str = "/var/lib/kroma-relay/key";
+const MOST: usize = 20_000;
+const MOST_EACH: usize = 512;
+
+/// How a relay is set up, from its environment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Config {
+    /// `KROMA_RELAY_LISTEN`: where servers and visitors connect.
+    pub listen: SocketAddr,
+    /// `KROMA_RELAY_NAME`: the name servers know this relay by.
+    pub name: String,
+    /// `KROMA_RELAY_ZONE`: the domain the servers' names are under.
+    pub zone: String,
+    /// `KROMA_RELAY_ISSUERS`: the public keys passes are accepted from,
+    /// separated by commas.
+    pub issuers: Vec<PublicKey>,
+    /// `KROMA_RELAY_KEY_FILE`: where this relay's own key is, made when it is
+    /// not there.
+    pub key_file: PathBuf,
+    /// `KROMA_RELAY_REPORTS`: where the traffic of each licence is reported,
+    /// nowhere when it is not set.
+    pub reports: Option<String>,
+    /// `KROMA_RELAY_MOST`: how many visitors at once.
+    pub most: usize,
+    /// `KROMA_RELAY_MOST_EACH`: how many of them from one address.
+    pub most_each: usize,
+}
+
+impl Config {
+    pub fn from_env() -> Result<Self> {
+        Self::read(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+    }
+
+    fn read(set: impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let needed = |name: &str| set(name).with_context(|| format!("{name} is not set"));
+        let or = |name: &str, usual: &str| set(name).unwrap_or_else(|| usual.to_owned());
+        let count = |name: &str, usual: usize| match set(name) {
+            Some(value) => value
+                .parse()
+                .with_context(|| format!("{name} is not a number")),
+            None => Ok(usual),
+        };
+        Ok(Self {
+            listen: or("KROMA_RELAY_LISTEN", LISTEN)
+                .parse()
+                .context("KROMA_RELAY_LISTEN is not an address and a port")?,
+            name: needed("KROMA_RELAY_NAME")?,
+            zone: needed("KROMA_RELAY_ZONE")?.to_ascii_lowercase(),
+            issuers: issuers(&needed("KROMA_RELAY_ISSUERS")?)?,
+            key_file: or("KROMA_RELAY_KEY_FILE", KEY_FILE).into(),
+            reports: set("KROMA_RELAY_REPORTS"),
+            most: count("KROMA_RELAY_MOST", MOST)?,
+            most_each: count("KROMA_RELAY_MOST_EACH", MOST_EACH)?,
+        })
+    }
+}
+
+fn issuers(keys: &str) -> Result<Vec<PublicKey>> {
+    keys.split(',')
+        .map(|key| key.trim().parse())
+        .collect::<Result<_>>()
+        .context("KROMA_RELAY_ISSUERS has a key that is not one")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kroma_pass::Identity;
+
+    fn key(seed: u8) -> PublicKey {
+        Identity::from_seed(&[seed; 32]).unwrap().public()
+    }
+
+    fn read(set: &[(&str, &str)]) -> Result<Config> {
+        let least = [
+            ("KROMA_RELAY_NAME", "eu1.example.net".to_owned()),
+            ("KROMA_RELAY_ZONE", "Example.net".to_owned()),
+            ("KROMA_RELAY_ISSUERS", format!("{}, {}", key(1), key(2))),
+        ];
+        Config::read(|name| {
+            let given = set.iter().find(|(known, _)| *known == name);
+            given.map(|(_, value)| (*value).to_owned()).or_else(|| {
+                let usual = least.iter().find(|(known, _)| *known == name)?;
+                Some(usual.1.clone())
+            })
+        })
+    }
+
+    #[test]
+    fn a_name_a_zone_and_the_keys_of_the_licence_service_are_enough() {
+        let config = read(&[]).unwrap();
+
+        assert_eq!(config.listen, LISTEN.parse().unwrap());
+        assert_eq!(config.zone, "example.net");
+        assert_eq!(config.issuers, [key(1), key(2)]);
+        assert_eq!(config.key_file, PathBuf::from(KEY_FILE));
+        assert_eq!(config.reports, None);
+        assert_eq!((config.most, config.most_each), (MOST, MOST_EACH));
+    }
+
+    #[test]
+    fn everything_else_can_be_set() {
+        let config = read(&[
+            ("KROMA_RELAY_LISTEN", "127.0.0.1:8443"),
+            ("KROMA_RELAY_REPORTS", "https://plus.example.net/usage"),
+            ("KROMA_RELAY_MOST", "50"),
+            ("KROMA_RELAY_MOST_EACH", "5"),
+        ])
+        .unwrap();
+
+        assert_eq!(config.listen.port(), 8443);
+        assert_eq!(
+            config.reports.as_deref(),
+            Some("https://plus.example.net/usage")
+        );
+        assert_eq!((config.most, config.most_each), (50, 5));
+    }
+
+    #[test]
+    fn a_value_that_makes_no_sense_is_named() {
+        for (name, value) in [
+            ("KROMA_RELAY_LISTEN", "here"),
+            ("KROMA_RELAY_ISSUERS", "abc"),
+            ("KROMA_RELAY_MOST", "many"),
+        ] {
+            let told = read(&[(name, value)]).unwrap_err().to_string();
+
+            assert!(told.contains(name), "{told}");
+        }
+        let missing = Config::read(|_| None).unwrap_err().to_string();
+        assert!(missing.contains("KROMA_RELAY_NAME"), "{missing}");
+    }
+}
