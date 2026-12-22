@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { rules } from './rules.fixtures';
 import { SizesView } from './sizes-view.component';
-import { fieldOf, fill, isHeld, onStage, pressButton, pressSegment } from './stage.fixture';
+import { edge, fieldOf, fill, isHeld, onStage, pressButton, pressSegment } from './stage.fixture';
 
 const SAVE = 'PUT /acquisition/sizes';
 
@@ -91,9 +91,13 @@ describe('the sizes a quality may have', () => {
 
   it('name the length that is wrong once the other table is shown', () => {
     openSizes();
+    const sound = edge(`${MOVIE} acq.sizeMin`);
     fill('acq.defaultRuntime', '0');
+    expect(edge('acq.defaultRuntime')).not.toBe(sound);
 
     pressSegment('acq.sizesEpisodes');
+
+    expect(edge('acq.defaultRuntime')).toBe(sound);
 
     expect(screen.getByText('acq.sizesMovies · acq.defaultRuntime')).toBeTruthy();
   });

@@ -78,6 +78,13 @@ describe('the value of a condition', () => {
     expect(changes).toEqual([{ ...condition, minGb: 1 }]);
   });
 
+  it('shows a limit of zero as one', () => {
+    edit('size', { minGb: 0 });
+
+    expect(fieldOf('acq.conditionMinGb').value).toBe('0');
+    expect(fieldOf('acq.conditionMaxGb').value).toBe('');
+  });
+
   it('marks a size that is not a number', () => {
     edit('size');
     fill('acq.conditionMinGb', '4');
