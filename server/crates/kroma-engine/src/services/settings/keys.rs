@@ -89,6 +89,7 @@ fn declared() -> Declared {
     let mut m = Declared::new();
     m.module_declared("serverName", json!("KROMA"));
     m.minted("instanceId");
+    m.minted(crate::services::server_key::SEED_SETTING);
     module_keys(&mut m);
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);
@@ -130,6 +131,7 @@ fn declared() -> Declared {
     // Cloudflare Tunnel token for the `cloudflared` child the remote-access
     // module supervises. Never returned to clients.
     m.module_declared("remoteAccessToken", json!(""));
+    m.module_declared(crate::services::server_key::RELAY_SETTING, json!(null));
     m.module_declared("upLimit", json!("Illimité"));
     m.module_declared("https", json!("Préférées"));
     // Self-signed HTTPS listener: browsers only expose Web Crypto (passkeys) on a

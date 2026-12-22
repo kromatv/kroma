@@ -21,7 +21,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new().route("/_host/config", get(own_config))
 }
 
-fn caller(supervisor: &Supervisor, headers: &HeaderMap) -> Option<String> {
+pub(super) fn caller(supervisor: &Supervisor, headers: &HeaderMap) -> Option<String> {
     let bearer = headers
         .get(axum::http::header::AUTHORIZATION)?
         .to_str()
