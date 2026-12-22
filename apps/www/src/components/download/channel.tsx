@@ -19,7 +19,7 @@ const ChannelContext = createContext<ChannelState>({
 });
 
 export function DownloadChannelProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { channel } = useDownloadChannelChoice();
+  const { channel, choose } = useDownloadChannelChoice();
   const builds = useCanaryDownloads(canary, channel === 'canary');
   const value = useMemo<ChannelState>(
     () => ({
@@ -27,7 +27,7 @@ export function DownloadChannelProvider({ children }: Readonly<{ children: React
       release: channel === 'canary' ? canaryRelease(builds) : release,
       choose,
     }),
-    [channel, builds],
+    [channel, choose, builds],
   );
   return <ChannelContext.Provider value={value}>{children}</ChannelContext.Provider>;
 }
