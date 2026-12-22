@@ -31,10 +31,8 @@
         "clients/mobile/src/app/\\(app\\)/item/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/notifications.tsx",
         "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
-        "clients/mobile/src/app/\\(app\\)/profile-pin.tsx",
         "clients/mobile/src/app/\\(app\\)/settings/notifications.tsx",
         "clients/mobile/src/app/\\(app\\)/show/\\[id\\].tsx",
-        "clients/mobile/src/app/sign-in.tsx",
         "clients/mobile/src/components/cast/cast-mini-bar.component.tsx",
         "clients/mobile/src/components/cast/remote-artwork.component.tsx",
         "clients/mobile/src/components/catalogue-screen.component.tsx",
@@ -515,14 +513,11 @@
         "clients/mobile/src/app/\\(app\\)/item/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/notifications.tsx",
         "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
-        "clients/mobile/src/app/\\(app\\)/profile-pin.tsx",
         "clients/mobile/src/app/\\(app\\)/report/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/settings/notifications.tsx",
         "clients/mobile/src/app/\\(app\\)/show/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/trailer/\\[kind\\]/\\[tmdbId\\].tsx",
         "clients/mobile/src/app/_layout.tsx",
-        "clients/mobile/src/app/connect.tsx",
-        "clients/mobile/src/app/sign-in.tsx",
         "clients/mobile/src/components/auth-phases.component.tsx",
         "clients/mobile/src/components/cast/cast-device-list.component.tsx",
         "clients/mobile/src/components/cast/cast-icon-button.component.tsx",
@@ -543,7 +538,6 @@
         "clients/mobile/src/components/popover-menu.component.tsx",
         "clients/mobile/src/components/poster-grid.component.tsx",
         "clients/mobile/src/components/profile-gate.component.tsx",
-        "clients/mobile/src/components/profile-lock.component.tsx",
         "clients/mobile/src/components/profile/identity-form.component.tsx",
         "clients/mobile/src/components/profile/password-form.component.tsx",
         "clients/mobile/src/components/profile/profile-photo.component.tsx",
@@ -1785,7 +1779,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/notes/notes-model.ts"],
+      "files": [
+        "packages/ci-tools/src/notes/notes-model.ts"
+      ],
       "rules": {
         "import/no-named-as-default-member": "off"
       }
@@ -1824,7 +1820,6 @@
         "apps/www/src/lib/use-canary-downloads.hook.ts",
         "clients/bench/mount.tsx",
         "clients/desktop/src/gamepad.ts",
-        "clients/mobile/src/app/\\(app\\)/profile-pin.tsx",
         "clients/mobile/src/components/sign-in-hooks.ts",
         "clients/mobile/src/lib/downloads/transfer.ts",
         "clients/mobile/src/lib/notifications/notifications.hook.tsx",
@@ -2330,7 +2325,9 @@
       }
     },
     {
-      "files": ["packages/workbench/src/workbench.component.tsx"],
+      "files": [
+        "packages/workbench/src/workbench.component.tsx"
+      ],
       "rules": {
         "sonarjs/cognitive-complexity": "off"
       }
@@ -3275,7 +3272,9 @@
       }
     },
     {
-      "files": ["packages/i18n/src/registry.ts"],
+      "files": [
+        "packages/i18n/src/registry.ts"
+      ],
       "rules": {
         "typescript/no-duplicate-type-constituents": "off"
       }
@@ -3327,14 +3326,16 @@
       }
     },
     {
-      "files": ["packages/i18n-tools/src/status.test.ts", "packages/i18n/src/messages.test.ts"],
+      "files": [
+        "packages/i18n-tools/src/status.test.ts",
+        "packages/i18n/src/messages.test.ts"
+      ],
       "rules": {
         "typescript/no-non-null-assertion": "off"
       }
     },
     {
       "files": [
-        "clients/mobile/src/app/sign-in.tsx",
         "packages/cli/src/style.ts",
         "packages/cli/src/subcommands/audit.ts",
         "packages/cli/src/subcommands/check.ts",
@@ -4241,13 +4242,17 @@
       }
     },
     {
-      "files": ["packages/ui/src/testing-style.tsx"],
+      "files": [
+        "packages/ui/src/testing-style.tsx"
+      ],
       "rules": {
         "typescript/no-useless-default-assignment": "off"
       }
     },
     {
-      "files": ["packages/i18n/vite/folder.test.ts"],
+      "files": [
+        "packages/i18n/vite/folder.test.ts"
+      ],
       "rules": {
         "typescript/require-array-sort-compare": "off"
       }
@@ -4269,7 +4274,6 @@
     },
     {
       "files": [
-        "clients/mobile/src/app/sign-in.tsx",
         "clients/mobile/src/player/heartbeat.ts",
         "packages/i18n/src/define.ts",
         "packages/i18n/src/react/provider.component.tsx",
@@ -4314,13 +4318,17 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/npm/registry.test.ts"],
+      "files": [
+        "packages/ci-tools/src/npm/registry.test.ts"
+      ],
       "rules": {
         "unicorn/no-thenable": "off"
       }
     },
     {
-      "files": ["packages/core/src/playback/player.test.ts"],
+      "files": [
+        "packages/core/src/playback/player.test.ts"
+      ],
       "rules": {
         "unicorn/no-useless-spread": "off"
       }
@@ -4341,7 +4349,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/cli.ts"],
+      "files": [
+        "packages/ci-tools/src/cli.ts"
+      ],
       "rules": {
         "unicorn/require-module-specifiers": "off"
       }

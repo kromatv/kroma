@@ -1,7 +1,3 @@
-// Presentation for the profile-lock page: the titled section cards, the
-// biometric switch row and the step-at-a-time masked PIN wizard. All state
-// and auth calls stay in the route (app/(app)/profile-pin.tsx).
-
 import {
   Box,
   Button,
@@ -14,6 +10,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
+import { PIN_LENGTH } from '#mobile/lib/profile-lock';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { ErrorBanner } from './ui';
 
@@ -60,33 +57,20 @@ export function BioSwitchRow({
   );
 }
 
-/** One masked 4-digit entry step; the parent advances on the fourth digit. */
-export function PinWizard({
-  subtitle,
-  pin,
-  busy,
-  error,
-  onChange,
-  onCancel,
-}: Readonly<{
-  subtitle: string;
+interface PinPadProps {
   pin: string;
   busy: boolean;
-  error: string | null;
   onChange(next: string): void;
-  onCancel(): void;
-}>) {
-  const s = useStyles(sDefinition);
+}
 
-  const t = useT();
+function PinPad({ pin, busy, onChange }: Readonly<PinPadProps>) {
   return (
-    <Box style={s.wizard}>
-      <Text style={s.wizardSub}>{subtitle}</Text>
+    <>
       {/* The kit's own pad, like <ConnectDevice>: it taps back, it cannot be
           cropped by a system keyboard, and iOS puts no AutoFill chip over it. */}
       <OtpField.Root
         self="center"
-        maxLength={4}
+        maxLength={PIN_LENGTH}
         value={pin}
         onValueChange={onChange}
         mask
@@ -101,7 +85,25 @@ export function PinWizard({
           onDelete={() => onChange(pin.slice(0, -1))}
         />
       </Box>
-      {busy ? (
+    </>
+  );
+}
+
+interface PinWizardProps extends PinPadProps {
+  subtitle: string;
+  error: string | null;
+  onCancel(): void;
+}
+
+/** One masked PIN entry step; the parent advances on the last digit. */
+export function PinWizard({ subtitle, error, onCancel, ...pad }: Readonly<PinWizardProps>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  return (
+    <Box style={s.wizard}>
+      <Text style={s.wizardSub}>{subtitle}</Text>
+      <PinPad {...pad} />
+      {pad.busy ? (
         <Box self="center">
           <Spinner size={24} color="textMuted" />
         </Box>
