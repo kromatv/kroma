@@ -1,12 +1,6 @@
 import { Box, Chip, Icon, type IconName } from '@kromatv/ui/kit';
-import { useRef, useState } from 'react';
-import type { View } from 'react-native';
-import {
-  measureAnchor,
-  type PopoverAnchor,
-  type PopoverItem,
-  PopoverMenu,
-} from './popover-menu.component';
+import { type PopoverItem, PopoverMenu } from './popover-menu.component';
+import { usePopoverMenu } from './popover-menu.hook';
 
 export interface MenuChipProps {
   label: string;
@@ -18,18 +12,12 @@ export interface MenuChipProps {
 /** A filter chip that names the current pick and opens `items` in a menu from
  *  where it sits, its chevron saying so. */
 export function MenuChip({ label, items, icon, active = false }: Readonly<MenuChipProps>) {
-  const button = useRef<View>(null);
-  const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
+  const { trigger, open, menu } = usePopoverMenu();
 
   return (
     <>
-      <Box ref={button}>
-        <Chip
-          icon={icon}
-          active={active}
-          label={label}
-          onPress={() => measureAnchor(button.current, setAnchor)}
-        >
+      <Box ref={trigger}>
+        <Chip icon={icon} active={active} label={label} onPress={open}>
           <Icon
             name="chevron-down"
             size={14}
@@ -38,12 +26,7 @@ export function MenuChip({ label, items, icon, active = false }: Readonly<MenuCh
           />
         </Chip>
       </Box>
-      <PopoverMenu
-        visible={anchor !== null}
-        anchor={anchor}
-        onClose={() => setAnchor(null)}
-        items={items}
-      />
+      <PopoverMenu {...menu} items={items} />
     </>
   );
 }

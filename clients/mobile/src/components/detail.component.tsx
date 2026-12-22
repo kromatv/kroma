@@ -14,13 +14,10 @@ import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 
-export { DetailActions } from './detail-actions.component';
-
 const MAX_GENRE_CHIPS = 4;
 
 export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undefined }>) {
   const s = useStyles(sDefinition);
-
   const router = useRouter();
   const t = useT();
   const slugs = genreSlugs(meta).slice(0, MAX_GENRE_CHIPS);
@@ -34,7 +31,7 @@ export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undef
         <Chip
           key={slug}
           label={labels[index] ?? slug}
-          onPress={() => router.push(`/genre/${genreSegment(slug)}` as never)}
+          onPress={() => router.push(`/genre/${genreSegment(slug)}`)}
         />
       ))}
     </Box>
@@ -44,13 +41,9 @@ export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undef
 /** Circular cast photos; tapping a member opens their credits page. */
 export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
   const s = useStyles(sDefinition);
-
   const client = useClient();
   const router = useRouter();
   const gutters = useGutters();
-  if (cast.length === 0) {
-    return null;
-  }
   return (
     <ScrollView
       horizontal
@@ -65,7 +58,7 @@ export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
           role={member.character}
           photo={sizedImageUrl(client.media.artwork.resolve(member.profileUrl), 320)}
           gradient={tintGradient(posterColors(member.name))}
-          onPress={() => router.push(`/person/${encodeURIComponent(member.name)}` as never)}
+          onPress={() => router.push(`/person/${encodeURIComponent(member.name)}`)}
         />
       ))}
     </ScrollView>
