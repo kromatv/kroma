@@ -120,6 +120,8 @@
   "admin.modulesUpload": "上传 .kmod",
   "admin.modulesUploadTitle": "安装“{name}”v{version}",
   "admin.modulesVersion": "版本",
+  "admin.modulesWithdrawn": "已不再提供",
+  "admin.modulesWithdrawnHint": "已没有模块源提供此模块，它不会再收到更新。如果不用，可以卸载它。",
   "admin.registriesAdd": "添加模块源",
   "admin.registriesCheck": "验证",
   "admin.registriesHttps": "模块源 URL 必须以 https:// 开头",

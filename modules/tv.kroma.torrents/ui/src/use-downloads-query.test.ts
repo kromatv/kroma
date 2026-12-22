@@ -57,4 +57,19 @@ describe('what the queue is asked for', () => {
 
     expect(result.current.query).toEqual({ page: 2, q: 'dune' });
   });
+
+  it('stays on its page when a word is typed and deleted after a search was cleared', () => {
+    const { result } = renderHook(() => useDownloadsQuery());
+    act(() => result.current.setSearch('dune'));
+    wait(350);
+    act(() => result.current.setSearch(''));
+    wait(350);
+    act(() => result.current.setQuery((current) => ({ ...current, page: 2 })));
+
+    act(() => result.current.setSearch('d'));
+    act(() => result.current.setSearch(''));
+    wait(350);
+
+    expect(result.current.query).toEqual({ page: 2 });
+  });
 });

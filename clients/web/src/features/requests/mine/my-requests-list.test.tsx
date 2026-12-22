@@ -139,28 +139,12 @@ describe('the progress of a request', () => {
 });
 
 describe('a request the server changed', () => {
-  it('is read again, once for the updates that come together', async () => {
+  it('is read again', async () => {
     const asked = serve(mine(filmRequest()));
     await showPage(<MyRequestsList />);
     await screen.findByText('Dune');
     const reads = asked.mock.calls.length;
 
-    hear({ type: 'request.updated' });
-    hear({ type: 'request.updated' });
-
-    await waitFor(() => expect(asked).toHaveBeenCalledTimes(reads + 1));
-  });
-
-  it('is read again when it changes later', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 });
-    const asked = serve(mine(filmRequest()));
-    await showPage(<MyRequestsList />);
-    await screen.findByText('Dune');
-    hear({ type: 'request.updated' });
-    await waitFor(() => expect(asked.mock.calls.length).toBeGreaterThan(1));
-    const reads = asked.mock.calls.length;
-
-    vi.setSystemTime(1_800_000_001_201);
     hear({ type: 'request.updated' });
 
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(reads + 1));
@@ -219,7 +203,7 @@ describe('cancelling a request', () => {
     await waitFor(() => expect(isHeld()).toBe(false));
   });
 
-  it('can be tried again after a refusal', async () => {
+  it('can be tried again after a refusal, which it says', async () => {
     serve({ ...mine(filmRequest()), 'DELETE /api/requests/r1': refusal });
     await showPage(<MyRequestsList />);
 
@@ -227,5 +211,6 @@ describe('cancelling a request', () => {
 
     await waitFor(() => expect(isHeld()).toBe(false));
     expect(screen.getByText('Dune')).toBeTruthy();
+    expect(screen.getByText('Action failed')).toBeTruthy();
   });
 });

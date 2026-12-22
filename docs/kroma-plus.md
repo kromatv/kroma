@@ -35,6 +35,9 @@ This page is the contract between the three programs involved:
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
   the server.
+- A buyer's email address passes through the service twice, when it writes to them
+  after a purchase and when they ask for a new key. It stores neither the address nor
+  the letter. Cloudflare carries the letter, and lists for a month who was written to.
 
 The service forgets by itself: a day's traffic after two months, a relay's
 report after eight days, a change of server after a month, a server's name three
@@ -143,6 +146,20 @@ can look a key up again, so showing one makes a new one. The one exception is th
 first key of a licence that was paid for: the service works it out from its own
 seed and the subscription, so it can show it to the buyer until a server uses it.
 
+A buyer who lost their key asks the site, which sends `POST /v1/recovery`, `{email,
+lang}`. The service looks for that address among the provider's customers, compares it
+whole, and writes to the address the provider holds. The letter has a link for each of
+their licences that still runs. The answer is the same `202` for every address and
+comes before anything is looked up, so it tells nobody who is a customer.
+
+What the link holds is after its `#`, 256 random bits of which the service stores the
+hash. It works once, for an hour, and a licence gets three a day at most. The page makes
+the key when the reader presses a button, with `POST /v1/recovery/key`, `{token}`,
+because mail services open the links they carry. The new key replaces the old one and
+ends the other links. The server that holds the licence keeps it.
+
+A licence that was given has no address to write to. The operator makes its new key.
+
 ## Buying one
 
 `GET /v1/plans` is the price list. A licence is a subscription that renews every
@@ -153,13 +170,14 @@ a key: the licence belongs to that server the first time the subscription is
 announced, and follows its own key after that. A server whose licence still runs is
 refused another.
 
-The site asks with `POST /v1/orders`, `{plan}`, for somebody who has picked a plan
+The site asks with `POST /v1/orders`, `{plan, lang}`, for somebody who has picked a plan
 there. The provider sends them back with the name of their purchase, which only
 their browser is given. `POST /v1/orders/state`, `{order}`, answers what became of
 it: `{state: "ready", key, plan}` while no server uses the licence, then `used`,
 `unpaid` before the payment is through, `ended` once it was given back. The page
 opens the buyer's own server with the key after the `#` of the address, which a
-browser sends to nobody, and the administrator turns it on there with one press.
+browser sends to nobody, and the administrator turns it on there with one press. A
+letter in their language takes the buyer back to that page if they closed it.
 
 The provider announces every change to `POST /v1/stripe`, signed. The service
 believes no announcement for what it says: it reads the subscription again and

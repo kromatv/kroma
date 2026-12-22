@@ -118,6 +118,16 @@ describe('useFreeSearch', () => {
     expect(result.current.asked.target).toBe('season');
   });
 
+  it('waits for nothing once the target changes while a search runs', () => {
+    const { result, search } = open('movie');
+    search.mockReturnValue(new Promise(() => undefined));
+    act(() => result.current.run());
+
+    act(() => result.current.pickTarget('season'));
+
+    expect(result.current).toMatchObject({ busy: false, view: null, error: null });
+  });
+
   it('ignores the answer to a target that was changed while it ran', async () => {
     const { result, search } = open('movie');
     const slow = slowSweep();
