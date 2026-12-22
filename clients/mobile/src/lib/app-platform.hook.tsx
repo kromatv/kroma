@@ -19,6 +19,7 @@ import { Linking, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
 import { callOnDemand } from '#mobile/lib/call/call-on-demand';
+import { PhoneFacePicture } from '#mobile/lib/call/phone-face-picture.component';
 import { TitleMenu } from '#mobile/components/title-menu/title-menu.component';
 import { titleRoute } from '#mobile/lib/home-sections';
 import { useGutters } from '#mobile/lib/layout';
@@ -98,7 +99,7 @@ function openSettings(): void {
  *  here or on the television the phone drives, and a page is in front while its
  *  screen is the focused one. A held tile opens its title's quick actions.
  *  A room opens the player on its title, handed the room it plays in, where
- *  the phone talks and listens through its own WebRTC module. */
+ *  the phone talks, listens and shows faces through its own WebRTC module. */
 export function useMobileAppPlatform(): AppPlatform {
   const { serverUrl, client } = useSession();
   const clientFor = useClientCache();
@@ -109,6 +110,7 @@ export function useMobileAppPlatform(): AppPlatform {
       client,
       lan,
       callMedia: callOnDemand,
+      FacePicture: PhoneFacePicture,
       openSettings,
       feedback,
       TitleLink: TitleHost,

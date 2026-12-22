@@ -37,6 +37,19 @@ describe('useSeekGesture scrub (pointer drag)', () => {
   });
 });
 
+describe('useSeekGesture dropping a preview', () => {
+  it('forgets the spot, so a commit seeks nowhere', () => {
+    const { result, seekTo } = gesture();
+    act(() => result.current.scrub(500));
+
+    act(() => result.current.scrub(null));
+    act(() => result.current.commit());
+
+    expect(result.current.preview).toBeNull();
+    expect(seekTo).not.toHaveBeenCalled();
+  });
+});
+
 describe('useSeekGesture commit with nothing pending', () => {
   it('seeks nowhere when no scrub is in flight', () => {
     const { result, seekTo } = gesture();

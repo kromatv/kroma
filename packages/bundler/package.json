@@ -68,7 +68,7 @@
     "postcss": "^8.5.35",
     "postcss-custom-properties": "^15.0.5",
     "remark-gfm": "^4.0.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "zod": "^4.6.7",
     "@babel/preset-typescript": "^7.29.17"
   },

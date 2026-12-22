@@ -5,7 +5,7 @@ import { fakeClient } from '@kromatv/client/test';
 import { decodableAudioCodecs, decodableVideoCodecs } from '@kromatv/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
-import { fakeListeners } from './engine.fixture';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 import { HtmlEngine } from './html-engine';
 

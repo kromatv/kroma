@@ -24,6 +24,10 @@ impl Head {
         };
         Ok(Self { kind, header, size })
     }
+
+    pub(crate) fn fits(&self, remaining: u64) -> bool {
+        (u64::from(self.header)..=remaining).contains(&self.size)
+    }
 }
 
 pub(crate) struct Child<'a> {
@@ -44,18 +48,18 @@ pub(crate) fn children(buf: &[u8]) -> Result<Vec<Child<'_>>> {
     let mut out = Vec::new();
     let mut at = 0usize;
     while at < buf.len() {
-        let head = Head::read(&buf[at..], (buf.len() - at) as u64)?;
-        let header = usize::from(head.header);
-        let size = usize::try_from(head.size).map_err(|_| anyhow!("a box too large"))?;
-        if size < header || at + size > buf.len() {
+        let remaining = (buf.len() - at) as u64;
+        let head = Head::read(&buf[at..], remaining)?;
+        if !head.fits(remaining) {
             bail!("a {} box overruns its parent", printable(head.kind));
         }
+        let whole = &buf[at..at + head.size as usize];
         out.push(Child {
             kind: head.kind,
-            body: &buf[at + header..at + size],
-            whole: &buf[at..at + size],
+            body: &whole[usize::from(head.header)..],
+            whole,
         });
-        at += size;
+        at += whole.len();
     }
     Ok(out)
 }

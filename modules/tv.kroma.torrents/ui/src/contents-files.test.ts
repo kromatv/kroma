@@ -1,6 +1,13 @@
 import type { TorrentFileView } from '@kromatv/module-acquisition/schemas';
 import { describe, expect, it } from 'vitest';
-import { bytesOf, contentsLayout, groupContents, withFilesSelected } from './contents-files';
+import {
+  bytesOf,
+  contentsLayout,
+  fileNameOf,
+  groupContents,
+  pickedOf,
+  withFilesSelected,
+} from './contents-files';
 
 function file(
   index: number,
@@ -14,6 +21,8 @@ function file(
 ): TorrentFileView {
   return { index, path, sizeBytes: size, isVideo: video, season, episode };
 }
+
+const onSelectedChange = () => undefined;
 
 describe('how a torrent is laid out', () => {
   it('groups episodes by season, in season and episode order', () => {
@@ -107,5 +116,24 @@ describe('picking a group of files', () => {
     });
 
     expect([...next]).toEqual([9]);
+  });
+
+  it.each([
+    ['only the files that were picked', { selected: new Set([1]), onSelectedChange }, [1]],
+    ['nothing when none was', { selected: new Set<number>(), onSelectedChange }, []],
+    ['every file where nothing is chosen', undefined, [0, 1]],
+  ])('takes %s', (_what, selection, indexes) => {
+    const taken = pickedOf(selection, [file(0, 'a'), file(1, 'b')]);
+
+    expect(taken.map((f) => f.index)).toEqual(indexes);
+  });
+});
+
+describe('the name of a file', () => {
+  it.each([
+    ['Show/S01/e01.mkv', 'e01.mkv'],
+    ['film.mkv', 'film.mkv'],
+  ])('is the last part of %s', (path, name) => {
+    expect(fileNameOf(path)).toBe(name);
   });
 });
