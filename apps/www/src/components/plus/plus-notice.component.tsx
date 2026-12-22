@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PlusLead } from '#site/components/plus/plus-lead.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
 import { SpectrumHeading } from '#site/components/plus/spectrum-heading.component';
 
@@ -18,9 +19,7 @@ export function PlusNotice({ title, lead, children }: Readonly<PlusNoticeProps>)
         <h1 className="mt-9 text-balance font-display text-5xl font-extrabold leading-none text-text sm:text-7xl">
           <SpectrumHeading text={title} />
         </h1>
-        <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted">
-          {lead}
-        </p>
+        <PlusLead text={lead} />
       </div>
       {children ? <div className="mt-11 flex w-full justify-center">{children}</div> : null}
     </div>
