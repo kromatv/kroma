@@ -130,6 +130,8 @@ kroma-push = { path = "crates/kroma-push" }
 kroma-seal = { path = "crates/kroma-seal" }
 # The request and monitoring workflows, below the engine so a module runs them too.
 kroma-requests = { path = "crates/kroma-requests" }
+# The certificates the HTTPS listener shows: self-signed, and signed by an authority.
+kroma-tls = { path = "crates/kroma-tls" }
 kroma-config = { path = "crates/kroma-config" }
 kroma-primitives = { path = "crates/kroma-primitives" }
 # Dev-only leaf: the `TempDir` every test harness scratches in.
@@ -243,18 +245,9 @@ rand = "0.10"
 # serve_subsecond_with_args, the re-entrant loop boot/hot.rs runs its router in.
 dioxus-devtools = { version = "0.7", optional = true, features = ["serve"] }
 
-# Optional HTTPS listener with an auto-generated self-signed certificate (src/tls.rs).
-# `axum-server` terminates TLS with rustls while keeping axum's make-service +
-# SocketAddr connect-info; `rcgen` mints the self-signed cert (LAN SANs). The
-# process-wide rustls provider is aws-lc-rs, installed at boot, because it is
-# the one that offers the hybrid post-quantum X25519MLKEM768 key exchange;
-# `prefer-post-quantum` puts it first. It serves the HTTPS listener and every
-# reqwest client (registries, artwork, metadata).
+# Optional HTTPS listener (boot/https.rs) and the certificates it shows.
+kroma-tls = { workspace = true }
 axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
-rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum"] }
-# Cross-platform hostname for the certificate's DNS SANs (<host>, <host>.local).
-hostname = "0.4"
 
 # Smart Hub preview "cards" (api/card.rs): composite a backdrop + logo + title
 # into a JPEG in-process. tiny-skia raster, fontdue glyphs, jpeg-encoder output.

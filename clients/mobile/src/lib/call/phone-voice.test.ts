@@ -5,7 +5,9 @@ const webrtc = vi.hoisted(() => ({ getUserMedia: vi.fn() }));
 
 vi.mock('@livekit/react-native-webrtc', () => ({ mediaDevices: webrtc }));
 
-function recorded(tracks = [{ stop: vi.fn() }]) {
+const lost = vi.fn();
+
+function recorded(tracks = [{ stop: vi.fn(), addEventListener: vi.fn() }]) {
   const stream = { getAudioTracks: () => tracks, getTracks: () => tracks };
   webrtc.getUserMedia.mockResolvedValue(stream);
   return stream;
@@ -16,7 +18,7 @@ function refused(name: string): void {
 }
 
 async function opened(): Promise<PhoneVoice> {
-  const voice = await openPhoneMicrophone();
+  const voice = await openPhoneMicrophone(lost);
   if (!(voice instanceof PhoneVoice)) {
     throw new Error('the microphone did not open');
   }
@@ -47,7 +49,7 @@ describe('openPhoneMicrophone', () => {
   it('asks the phone for the voice alone', async () => {
     recorded();
 
-    await openPhoneMicrophone();
+    await openPhoneMicrophone(lost);
 
     expect(webrtc.getUserMedia).toHaveBeenCalledWith({ audio: true });
   });
@@ -61,22 +63,30 @@ describe('openPhoneMicrophone', () => {
     expect(voice.track).toBe(stream.getAudioTracks()[0]);
   });
 
+  it('says when the phone takes the microphone back', async () => {
+    const stream = recorded();
+
+    await opened();
+
+    expect(stream.getTracks()[0]?.addEventListener).toHaveBeenCalledWith('ended', lost);
+  });
+
   it('says the phone has no microphone when the recording holds no voice', async () => {
     recorded([]);
 
-    expect(await openPhoneMicrophone()).toBe('missing');
+    expect(await openPhoneMicrophone(lost)).toBe('missing');
   });
 
   it('says the device settings keep the microphone from the app after a no', async () => {
     refused('SecurityError');
 
-    expect(await openPhoneMicrophone()).toBe('settings');
+    expect(await openPhoneMicrophone(lost)).toBe('settings');
   });
 
   it('says the phone has no microphone when none is found', async () => {
     refused('NotFoundError');
 
-    expect(await openPhoneMicrophone()).toBe('missing');
+    expect(await openPhoneMicrophone(lost)).toBe('missing');
   });
 });
 

@@ -1,9 +1,9 @@
-import { b64url } from '@kromatv/relay-grant';
+import { b64url, type RateLimit } from '@kromatv/relay-grant';
 import { vi } from 'vitest';
 import { Marks, sealPending } from './activation';
 import type { OutboundMessage } from './deliver';
 import { INSTANCE_TTL_SECS, sealInstance } from './identity';
-import type { Env, RateLimit } from './index';
+import type { Env } from './index';
 import type { Counters } from './limits';
 
 export const SECRET = 'a-test-sealing-secret-that-is-long-enough';

@@ -24,7 +24,7 @@ impl Module for RemoteModule {
 
     async fn on_disable(&self, ctx: Ctx) {
         if let Ok(remote) = ctx.state::<RemoteAccess>() {
-            remote.shutdown().await;
+            remote.shutdown(&*ctx).await;
         }
     }
 }

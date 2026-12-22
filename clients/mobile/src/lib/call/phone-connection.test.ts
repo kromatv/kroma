@@ -1,26 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
+import type { CallSending } from '@kromatv/core';
+import { FakePeer } from '@kromatv/core/test';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhoneConnection } from '#mobile/lib/call/phone-connection';
+import { PhonePicture } from '#mobile/lib/call/phone-picture';
 import { PhoneVoice } from '#mobile/lib/call/phone-voice';
 
-const peer = vi.hoisted(() => ({
-  opened: vi.fn(),
-  sender: { getStats: vi.fn(() => Promise.resolve(new Map())) },
-  addTrack: vi.fn(),
-  setRemoteDescription: vi.fn(() => Promise.resolve()),
-  setLocalDescription: vi.fn(() => Promise.resolve()),
-  createAnswer: vi.fn(() => Promise.resolve({ type: 'answer', sdp: 'v=0 answer' })),
-  close: vi.fn(),
-}));
+const phone = vi.hoisted((): { opened: (config: unknown) => object } => ({ opened: () => ({}) }));
 
-function FakePeerConnection(config: unknown) {
-  peer.opened(config);
-  peer.addTrack.mockReturnValue(peer.sender);
-  return peer;
+function PeerOfPhone(config: unknown) {
+  return phone.opened(config);
+}
+
+function StreamOfPhone(tracks: unknown) {
+  return { id: 'a stream', tracks };
 }
 
 vi.mock('@livekit/react-native-webrtc', () => ({
   mediaDevices: {},
-  RTCPeerConnection: FakePeerConnection,
+  MediaStream: StreamOfPhone,
+  RTCPeerConnection: PeerOfPhone,
 }));
 
 const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
@@ -31,50 +29,79 @@ function phoneVoice(): PhoneVoice {
   return Reflect.construct(PhoneVoice, [stream, track]);
 }
 
+const alone = (voice: CallSending['voice']): CallSending => ({ voice, camera: null });
+
+let peer = new FakePeer();
+
+beforeEach(() => {
+  phone.opened = (config) => {
+    peer = new FakePeer(config);
+    return peer;
+  };
+});
+
 describe('PhoneConnection', () => {
   it('opens through the servers the room was given', () => {
     const connection = new PhoneConnection(SERVERS);
 
     expect(connection).toBeInstanceOf(PhoneConnection);
-    expect(peer.opened).toHaveBeenCalledWith({ iceServers: SERVERS });
+    expect(peer.config).toEqual({ iceServers: SERVERS, bundlePolicy: 'max-bundle' });
   });
 
   it('sends the voice it answers with', async () => {
     const voice = phoneVoice();
     const connection = new PhoneConnection(SERVERS);
 
-    expect(await connection.answer('v=0 offer', voice)).toBe('v=0 answer');
-    expect(peer.addTrack).toHaveBeenCalledWith(voice.track, voice.stream);
+    expect(await connection.answer('v=0 offer', alone(voice))).toBe('v=0 answer');
+    expect(peer.sends('audio').track).toBe(voice.track);
   });
 
-  it('reads the level of that voice from what sends it', async () => {
+  it('reads the level of that voice from what sends it, once', async () => {
     const voice = phoneVoice();
-    const reading = vi.spyOn(voice, 'sentBy');
+    const reading = vi.spyOn(voice, 'sentBy').mockReturnValue(undefined);
+    const connection = new PhoneConnection(SERVERS);
 
-    await new PhoneConnection(SERVERS).answer('v=0 offer', voice);
+    await connection.answer('v=0 offer', alone(voice));
+    await connection.send(alone(voice));
 
-    expect(reading).toHaveBeenCalledWith(peer.sender);
+    expect(reading.mock.calls).toEqual([[peer.sends('audio')]]);
   });
 
-  it('stops reading that level once it closes', async () => {
+  it.each([
+    ['the voice is off', (connection: PhoneConnection) => connection.send(alone(null))],
+    ['it closes', async (connection: PhoneConnection) => connection.close()],
+  ])('stops reading that level once %s', async (_when, ends) => {
     const voice = phoneVoice();
+    vi.spyOn(voice, 'sentBy').mockReturnValue(undefined);
     const stopped = vi.spyOn(voice, 'unsentBy');
     const connection = new PhoneConnection(SERVERS);
-    await connection.answer('v=0 offer', voice);
+    await connection.answer('v=0 offer', alone(voice));
 
-    connection.close();
+    await ends(connection);
     connection.close();
 
-    expect(stopped).toHaveBeenCalledOnce();
-    expect(stopped).toHaveBeenCalledWith(peer.sender);
-    expect(peer.close).toHaveBeenCalled();
+    expect(stopped.mock.calls).toEqual([[peer.sends('audio')]]);
+    expect(peer.closed).toBe(true);
   });
 
   it('sends nothing for a voice the phone did not record', async () => {
     const connection = new PhoneConnection(SERVERS);
 
-    await connection.answer('v=0 offer', { level: () => 0, stop: vi.fn() });
+    await connection.answer('v=0 offer', alone({ level: () => 0, stop: vi.fn() }));
 
-    expect(peer.addTrack).not.toHaveBeenCalled();
+    expect(peer.sends('audio').track).toBeNull();
+  });
+
+  it('lets the voice it brings play, and hands over the face', () => {
+    const face = vi.fn();
+    const voice = { kind: 'audio', enabled: false };
+    new PhoneConnection(SERVERS).on({ path: vi.fn(), state: vi.fn(), face });
+
+    peer.fire('track', { track: voice });
+    peer.fire('track', { track: { kind: 'video' } });
+
+    expect(voice.enabled).toBe(true);
+    expect(face.mock.calls).toEqual([[expect.any(PhonePicture)]]);
+    expect(face.mock.calls[0]?.[0].id).toBe('a stream');
   });
 });

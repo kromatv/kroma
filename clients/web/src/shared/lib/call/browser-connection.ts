@@ -1,15 +1,15 @@
-import { type CallVoice, PeerCallConnection } from '@kromatv/core';
+import { type CallSending, PeerCallConnection } from '@kromatv/core';
+import { BrowserCamera, BrowserPicture } from '#web/shared/lib/call/browser-camera';
 import { BrowserVoice } from '#web/shared/lib/call/browser-voice';
 
 /** One connection of a room's call in the browser: it carries one person's
- * voice to one listener, and plays the voice it brings through an element of
- * its own until it closes. */
-export class BrowserConnection extends PeerCallConnection<RTCPeerConnection> {
+ * voice and face to one listener, and plays the voice it brings through an
+ * element of its own until it closes. */
+export class BrowserConnection extends PeerCallConnection<MediaStreamTrack, RTCPeerConnection> {
   private readonly speaker = new Audio();
 
   constructor(iceServers: readonly RTCIceServer[]) {
-    super(new RTCPeerConnection({ iceServers: [...iceServers] }));
-    this.peer.addEventListener('track', ({ streams }) => this.play(streams));
+    super(new RTCPeerConnection({ iceServers: [...iceServers], bundlePolicy: 'max-bundle' }));
   }
 
   override close(): void {
@@ -18,14 +18,16 @@ export class BrowserConnection extends PeerCallConnection<RTCPeerConnection> {
     this.speaker.srcObject = null;
   }
 
-  protected send(voice: CallVoice): void {
-    if (voice instanceof BrowserVoice) {
-      this.peer.addTrack(voice.track, voice.stream);
-    }
+  protected trackOf(sent: CallSending['voice' | 'camera']): MediaStreamTrack | null {
+    return sent instanceof BrowserVoice || sent instanceof BrowserCamera ? sent.track : null;
   }
 
-  private play(streams: readonly MediaStream[]): void {
-    this.speaker.srcObject = streams[0] ?? null;
+  protected play(track: MediaStreamTrack): void {
+    this.speaker.srcObject = new MediaStream([track]);
     this.speaker.play().catch(() => undefined);
+  }
+
+  protected picture(track: MediaStreamTrack): BrowserPicture {
+    return new BrowserPicture(new MediaStream([track]));
   }
 }

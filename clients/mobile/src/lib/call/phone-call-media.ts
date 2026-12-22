@@ -2,6 +2,7 @@ import type { CallMedia } from '@kromatv/core';
 import {
   AudioDeviceModule,
   type AutomaticAudioSessionConfiguration,
+  permissions,
 } from '@livekit/react-native-webrtc';
 import { Platform } from 'react-native';
 import { PhoneConnection } from '#mobile/lib/call/phone-connection';
@@ -31,9 +32,10 @@ function tuneAppleAudio(): void {
  * speaker, not the earpiece, while the microphone is open, and the system
  * lowers it only while someone talks (docs/reference/phone-voice.md). */
 export const phoneCallMedia: CallMedia = {
-  microphone: () => {
+  allowed: async (device) => (await permissions.query({ name: device })) === 'granted',
+  microphone: (lost) => {
     tuneAppleAudio();
-    return openPhoneMicrophone();
+    return openPhoneMicrophone(lost);
   },
   connect: (iceServers) => {
     tuneAppleAudio();

@@ -67,6 +67,7 @@ Ensuite, les bibliothèques se gèrent là, et les variables sont ignorées.
 | `KROMA_HTTPS` | `0` | `1` sert aussi HTTPS, avec un certificat créé par KROMA. Consultez [HTTPS sur votre réseau local](network.md#activer-https-sur-votre-réseau-local). |
 | `KROMA_HTTPS_PORT` | `4443` | Le port HTTPS. |
 | `KROMA_TLS_SANS` | aucune | Adresses et noms supplémentaires pour le certificat, comme `192.168.1.50,nas.home`. Nécessaire dans Docker. |
+| `KROMA_ACME_DIRECTORY` | Let's Encrypt | L'annuaire ACME de l'autorité qui signe le certificat de votre adresse publique. Consultez [un port sur votre routeur](network.md#par-un-port-sur-votre-routeur). |
 | `KROMA_HTTPS_REDIRECT` | `0` | `1` redirige chaque visiteur HTTP vers HTTPS. Bloque les apps TV qui ne peuvent pas faire confiance au certificat. |
 | `KROMA_TRUSTED_PROXIES` | aucune | Adresses ou plages des reverse proxys dont KROMA croit l'en-tête `X-Forwarded-For`. Consultez [reverse proxy](network.md#derrière-votre-propre-reverse-proxy). |
 | `KROMA_ALLOWED_ORIGINS` | aucune | Adresses web supplémentaires dont les pages peuvent utiliser l'API. Consultez [une autre adresse](network.md#servir-lapplication-web-depuis-une-autre-adresse). |

@@ -9184,7 +9184,7 @@
     "domain": "PLAY",
     "space": "playback",
     "number": 150,
-    "status": "DRAFT",
+    "status": "AGREED",
     "text": "At most four cameras are on at once in a room, because every face goes",
     "file": "docs/spec/playback/together.md",
     "line": 221
