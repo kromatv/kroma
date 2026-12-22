@@ -1,56 +1,15 @@
-import type { Highlight, Release } from '@kromatv/client/releases';
+import type { Release } from '@kromatv/client/releases';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Box,
-  Callout,
-  Icon,
-  type IconName,
-  Row,
-  Section,
-  Text,
-  useBreakpoint,
-} from '@kromatv/ui/kit';
-import { HighlightCard } from '#web/features/releases/highlight-card.component';
-import {
-  formatReleaseDate,
-  highlightLayout,
-  releaseCounts,
-} from '#web/features/releases/release-model';
+import { Box, Callout, Icon, type IconName, Row, Section, Text } from '@kromatv/ui/kit';
+import { HighlightGrid } from '#web/features/releases/highlight-grid.component';
+import { formatReleaseDate, releaseCounts } from '#web/features/releases/release-model';
 
 export function ReleaseArticle({ release }: Readonly<{ release: Release }>) {
   const t = useT();
-  const locale = useLocale();
-  const date = formatReleaseDate(release.date, locale, 'long');
-  const counts = releaseCounts(release)
-    .map(({ key, count }) => t(key, { count }))
-    .join(' · ');
   return (
     <Box gap={28}>
-      <Box gap={10}>
-        {date ? (
-          <Text variant="overline" color="accentText">
-            {date}
-          </Text>
-        ) : null}
-        <Row wrap gap={14} align="baseline">
-          <Text variant="heading" accessibilityRole="header">
-            {t('releases.version', { version: release.version })}
-          </Text>
-          {counts ? (
-            <Text variant="meta" color="textDim">
-              {counts}
-            </Text>
-          ) : null}
-        </Row>
-      </Box>
-      {release.action.length > 0 ? (
-        <Callout.Root tone="accent" icon="info-circle">
-          <Callout.Title>{t('releases.action')}</Callout.Title>
-          {release.action.map((line) => (
-            <Callout.Detail key={line}>{line}</Callout.Detail>
-          ))}
-        </Callout.Root>
-      ) : null}
+      <ReleaseHeading release={release} />
+      <OwnerAction lines={release.action} />
       <HighlightGrid highlights={release.highlights} />
       <NoteList title={t('releases.fixed')} icon="check" ink="success" lines={release.fixed} />
       <NoteList title={t('releases.owner')} icon="server" ink="glyph" lines={release.owner} />
@@ -58,26 +17,43 @@ export function ReleaseArticle({ release }: Readonly<{ release: Release }>) {
   );
 }
 
-function HighlightGrid({ highlights }: Readonly<{ highlights: readonly Highlight[] }>) {
-  const columns = useBreakpoint() === 'base' ? 1 : 2;
-  const { lead, rows } = highlightLayout(highlights, columns);
-  if (!lead && rows.length === 0) {
+function ReleaseHeading({ release }: Readonly<{ release: Release }>) {
+  const t = useT();
+  const date = formatReleaseDate(release.date, useLocale(), 'long');
+  const counts = releaseCounts(release).map(({ key, count }) => t(key, { count }));
+  return (
+    <Box gap={10}>
+      {date ? (
+        <Text variant="overline" color="accentText">
+          {date}
+        </Text>
+      ) : null}
+      <Row wrap gap={14} align="baseline">
+        <Text variant="heading" accessibilityRole="header">
+          {t('releases.version', { version: release.version })}
+        </Text>
+        {counts.length > 0 ? (
+          <Text variant="meta" color="textDim">
+            {counts.join(' · ')}
+          </Text>
+        ) : null}
+      </Row>
+    </Box>
+  );
+}
+
+function OwnerAction({ lines }: Readonly<{ lines: readonly string[] }>) {
+  const t = useT();
+  if (lines.length === 0) {
     return null;
   }
   return (
-    <Box gap={16}>
-      {lead ? <HighlightCard highlight={lead} lead /> : null}
-      {rows.map((row) => (
-        <Box key={row.map(({ title }) => title).join('\n')} row gap={16}>
-          {row.map((highlight) => (
-            <Box key={highlight.title} flex>
-              <HighlightCard highlight={highlight} />
-            </Box>
-          ))}
-          {row.length < columns ? <Box flex /> : null}
-        </Box>
+    <Callout.Root tone="accent" icon="info-circle">
+      <Callout.Title>{t('releases.action')}</Callout.Title>
+      {lines.map((line) => (
+        <Callout.Detail key={line}>{line}</Callout.Detail>
       ))}
-    </Box>
+    </Callout.Root>
   );
 }
 
