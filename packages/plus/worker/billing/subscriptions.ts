@@ -18,7 +18,7 @@ const Subscription = z.object({
   cancel_at_period_end: z.boolean(),
   ended_at: z.number().nullable(),
   cancellation_details: z.object({ reason: z.string().nullable() }).nullable(),
-  metadata: z.object({ server: PublicKey }),
+  metadata: z.object({ server: PublicKey.nullable().default(null) }),
   latest_invoice: z.object({ billing_reason: z.string().nullable() }).nullable(),
   items: z.object({ data: z.tuple([Item], z.unknown()) }),
 });
@@ -29,7 +29,8 @@ export type Subscription = z.infer<typeof Subscription>;
 export interface Paid {
   subscription: string;
   customer: string;
-  server: string;
+  /** The server it was bought from, `null` when it was bought with none. */
+  server: string | null;
   plan: PlanId;
   paidUntil: number;
   renews: boolean;

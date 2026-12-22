@@ -9,13 +9,15 @@ import type { Stripe } from './stripe';
 import { readSubscription } from './subscriptions';
 
 /** What selling takes: Stripe, what is on sale, who sells it and where, the site a buyer comes
- *  back to, and the page where anyone who paid finds their own orders. */
+ *  back to, the page where anyone who paid finds their own orders, and what a buyer may change
+ *  there, the account's default when left out. */
 export interface Till {
   stripe: Stripe;
   offers: Offers;
   market: Market;
   site: string;
   orders: string;
+  portal?: string;
 }
 
 /** Answers where `server`'s administrator buys a year of `plan`. A server whose licence still
@@ -45,9 +47,9 @@ export async function manage({ store, till, now }: Desk, server: string): Promis
   if (!till || !subscription) {
     return { status: 409, body: { error: 'not-paid-here' } };
   }
-  const { stripe, site, orders } = till;
+  const { stripe, site, orders, portal } = till;
   const { customer, metadata } = await readSubscription(stripe, subscription);
   const url =
-    metadata.server === server ? await managementPage(stripe, { customer, site }) : orders;
+    metadata.server === server ? await managementPage(stripe, { customer, site, portal }) : orders;
   return { status: 200, body: { url } };
 }
