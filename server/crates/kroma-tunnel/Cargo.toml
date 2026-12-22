@@ -18,4 +18,5 @@ thiserror = "2"
 tokio = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
