@@ -27,7 +27,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 
 | Where | How | Post-quantum |
 | --- | --- | --- |
-| Built-in HTTPS listener (`server/src/tls.rs`) | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 otherwise |
+| Built-in HTTPS listener (`server/crates/kroma-tls`), at home and at the public address | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 otherwise |
 | Server's reqwest clients (registries, artwork, metadata) and SMTP (lettre) | the same rustls provider | Yes: X25519MLKEM768 offered first |
 | Server's curl transport (`kroma-http`) | the system's curl and its TLS library | Docker: yes (Debian 13, OpenSSL 3.5). Synology: whatever DSM's curl offers |
 | KROMA Link (`tv.kroma.remote`) | cloudflared to Cloudflare's edge, the browser to the edge | Yes on both legs with a current browser: cloudflared and Cloudflare use X25519MLKEM768 by default |
@@ -37,9 +37,10 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 | Web Push payloads (`kroma-push`) | ECDH P-256 and AES-128-GCM (RFC 8291) | No: fixed by the Web Push standard. A sealed notification inside one is |
 | Android TV pairing (`packages/installer`) | SPAKE2 over P-256, then TLS | No: fixed by adb |
 | Sealed notifications (`kroma-seal`, `packages/seal`) | X-Wing: X25519 and ML-KEM-768 together | Yes |
+| Voices and faces while watching together (`packages/core/src/together/call`) | WebRTC, from device to device: DTLS makes the keys of SRTP, with ML-KEM-768 and X25519 together where both ends have it | Yes between Chromium browsers from version 150. No with Safari, which has it off, and then X25519 alone |
 
 A new TLS endpoint or client in the server uses the process-wide provider that
-`tls::install_crypto_provider` installs at boot, never a config built on ring,
+`kroma_tls::install_crypto_provider` installs at boot, never a config built on ring,
 which has no ML-KEM.
 
 ## Relays
@@ -55,6 +56,30 @@ the relay itself, so what matters is what it can read.
 | `mail.kroma.tv`, then the recipient's mail provider | The whole mail. A mailbox opens nothing we could seal, so a mail never carries a password or the code a reset asks for, and the link in one works once, for a limited time |
 | Cloudflare, under KROMA Link and every tunnel | Everything: it ends the TLS connection of the browser and opens another one to the server. A direct HTTPS connection avoids it |
 | `stats.kroma.tv` | What it is sent. It is the recipient, not a relay |
+
+### Voices and faces
+
+People who watch together hear and see each other from device to device, through
+no relay. A connection that finds no direct path is not made, rather than sent
+through one. Every packet is encrypted by the device that records it and opened
+by the one that plays it, with keys that exist on those two alone.
+
+The two browsers choose how they agree on those keys, and a page has no say in
+it. Chromium has offered X25519 and ML-KEM-768 together since version 150, and
+the handshake of a call between two Chrome 158 shows them taking it. Firefox's
+source has it on too, not yet seen in a call here. A pair where one end lacks it
+falls back to X25519 alone.
+
+The server passes on the messages that set a connection up. They hold the
+addresses of the two devices and the SHA-256 of the certificate each one made for
+that connection. So the server, and a tunnel in front of it, learn who is in a
+call with whom and from which addresses, and nothing they carry opens what is
+said or shown.
+
+What rests on them is that they pass those messages on unchanged. A server that
+swaps both certificates for its own could stand between the two devices. A call
+trusts the server as the web page and the sign-in do, since both come from it,
+and a direct HTTPS connection leaves nobody else to trust.
 
 ### How a notification is sealed
 
@@ -103,11 +128,13 @@ still does not fit fails.
 | --- | --- | --- |
 | Module artifacts | Ed25519 author signature, key pinned on first install | KROMA. The `ed25519-` prefix of the key leaves room for another algorithm |
 | Self-signed HTTPS certificate | ECDSA P-256 (rcgen) | Browsers, which accept no ML-DSA certificate yet |
+| Certificate of the public address, and the account that asks for it | ECDSA P-256 keys (instant-acme on aws-lc-rs) | Let's Encrypt, which signs no ML-DSA certificate yet. A certificate lives about six days |
 | Passkeys | ES256, RS256 or EdDSA | The authenticator |
 | SSO ID tokens | RS256 or ES256 | The identity provider |
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
 | KROMA+ passes, relay challenges and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
+| Sign-in to the KROMA+ operator's page | ECDSA P-256 passkeys (WebAuthn) | Phones and browsers, which offer no post-quantum passkey yet |
 | Desktop updates | minisign (Ed25519) | Tauri's updater |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |
@@ -119,7 +146,11 @@ All of these are safe against a quantum computer as they are:
 - passwords: PBKDF2-HMAC-SHA256, 600,000 iterations;
 - sessions and access tokens: 32 random bytes, stored as their SHA-256;
 - media tickets and remote artwork URLs: HMAC-SHA256;
+- the KROMA+ operator's sessions: a relay grant's sealing;
+- what the payment provider announces to the KROMA+ licence service: HMAC-SHA256;
 - encrypted backups: a PBKDF2 key and ChaCha20-Poly1305;
 - relay grants (`packages/relay-grant`): HKDF-SHA256 and AES-256-GCM;
+- voices and faces: SRTP, whose AES-128 the browsers and WebRTC choose. Grover's
+  algorithm leaves it far out of reach too;
 - sealed notifications: HKDF-SHA256 and AES-256-GCM;
 - the integrity of downloads, modules and migrations: SHA-256.

@@ -1,7 +1,7 @@
 import { recordingClient } from '@kromatv/client/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectDirect } from './connect-direct';
-import { CANONICAL, clientOffering, LAN, network, OFFER } from './direct.fixture';
+import { CANONICAL, clientOffering, LAN, network, OFFER, PUBLIC } from './direct.fixture';
 
 const OUR_SERVER = { instanceId: 'srv-1', proofs: { n1: 'a1' } };
 
@@ -34,7 +34,45 @@ describe('connectDirect', () => {
     expect(seen.every((probe) => !probe.headers.has('Authorization'))).toBe(true);
   });
 
-  it('never probes an address that is not a private http one', async () => {
+  it('takes the public address of the server from outside its house', async () => {
+    const { client } = clientOffering({ ...OFFER, routes: [LAN, PUBLIC], sameNetwork: false });
+    const { fetch } = network({ [PUBLIC]: OUR_SERVER });
+
+    const outcome = await connectDirect(client, { fetch });
+
+    expect(outcome).toEqual({ kind: 'direct', route: PUBLIC });
+    expect(client.route.media()).toBe(PUBLIC);
+  });
+
+  it('probes only the side it is told to', async () => {
+    const { client } = clientOffering({ ...OFFER, routes: [LAN, PUBLIC] });
+    const house = network({});
+    const internet = network({});
+
+    await connectDirect(client, { fetch: house.fetch, through: 'house' });
+    await connectDirect(client, { fetch: internet.fetch, through: 'internet' });
+
+    expect(house.seen.map((probe) => probe.url)).toEqual([`${LAN}/api/health`]);
+    expect(internet.seen.map((probe) => probe.url)).toEqual([`${PUBLIC}/api/health`]);
+  });
+
+  it('waits longer for the internet than for the house', async () => {
+    vi.useFakeTimers();
+    const { client } = clientOffering({ ...OFFER, routes: [LAN, PUBLIC] });
+    const { fetch } = network({ [LAN]: { hangs: true }, [PUBLIC]: { hangs: true } });
+    const ended = vi.fn();
+
+    const attempt = connectDirect(client, { fetch }).then(ended);
+    await vi.advanceTimersByTimeAsync(4999);
+    const early = ended.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    await attempt;
+
+    expect(early).toBe(0);
+    expect(ended).toHaveBeenCalledWith({ kind: 'canonical', reason: 'unreachable' });
+  });
+
+  it('never probes an address that is neither a private http one nor a public https one', async () => {
     const { client } = clientOffering({
       ...OFFER,
       routes: ['http://203.0.113.7:4040', 'https://192.168.1.2:4443', 'http://kroma.local:4040'],

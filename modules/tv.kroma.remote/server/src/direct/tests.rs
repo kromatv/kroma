@@ -1,98 +1,11 @@
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::AtomicBool;
 
 use kroma::host::HostCtx;
-use kroma::host::lan::LanReply;
 use kroma::testing::{FakeUpstream, StubHost};
 use serde_json::json;
 
+use super::street::{CLIENT, DESCRIPTION, Street, fault, gateway_answering, notice, soap};
 use super::*;
-
-const CLIENT: &str = "192.168.1.2";
-const IGD: &str = "urn:schemas-upnp-org:device:InternetGatewayDevice:2";
-const OLDEST_IGD: &str = "urn:schemas-upnp-org:device:InternetGatewayDevice:1";
-
-#[derive(Default)]
-struct Street {
-    heard: Mutex<Vec<LanReply>>,
-    answered: Vec<LanReply>,
-    trouble: Option<String>,
-    searches: AtomicUsize,
-}
-
-impl Street {
-    fn announcing(gateway: &FakeUpstream) -> Self {
-        let street = Self::default();
-        street.announce(gateway);
-        street
-    }
-
-    fn announce(&self, gateway: &FakeUpstream) {
-        self.heard.lock().unwrap().push(notice(gateway));
-    }
-}
-
-fn notice(gateway: &FakeUpstream) -> LanReply {
-    let location = format!("{}/gatedesc.xml", gateway.url());
-    LanReply {
-        source: address::host_of(&location).unwrap().to_string(),
-        headers: vec![("location".into(), location), ("nt".into(), IGD.into())],
-    }
-}
-
-impl Neighbourhood for Street {
-    fn heard(&self, target: &str) -> Result<Vec<LanReply>, String> {
-        if let Some(trouble) = &self.trouble {
-            return Err(trouble.clone());
-        }
-        Ok(if target == IGD {
-            self.heard.lock().unwrap().clone()
-        } else {
-            Vec::new()
-        })
-    }
-
-    fn search(&self, target: &str) -> Result<Vec<LanReply>, String> {
-        self.searches.fetch_add(1, Ordering::SeqCst);
-        Ok(if target == OLDEST_IGD {
-            self.answered.clone()
-        } else {
-            Vec::new()
-        })
-    }
-
-    fn address(&self) -> Option<String> {
-        Some(CLIENT.into())
-    }
-}
-
-const DESCRIPTION: &str = "<root><device><serviceList><service>\
-<serviceType>urn:schemas-upnp-org:service:WANIPConnection:2</serviceType>\
-<controlURL>/ctl</controlURL></service></serviceList></device></root>";
-
-fn soap(body: &str) -> String {
-    format!("<s:Envelope><s:Body>{body}</s:Body></s:Envelope>")
-}
-
-fn fault(code: u16, description: &str) -> String {
-    soap(&format!(
-        "<s:Fault><detail><UPnPError><errorCode>{code}</errorCode>\
-<errorDescription>{description}</errorDescription></UPnPError></detail></s:Fault>"
-    ))
-}
-
-fn gateway_answering(public: &'static str) -> FakeUpstream {
-    FakeUpstream::local()
-        .get("/gatedesc.xml", |_| DESCRIPTION)
-        .post("/ctl", move |call| {
-            let action = call.header("soapaction").unwrap_or_default();
-            if action.ends_with("#GetExternalIPAddress\"") {
-                return soap(&format!(
-                    "<NewExternalIPAddress>{public}</NewExternalIPAddress>"
-                ));
-            }
-            soap("<u:Done/>")
-        })
-}
 
 fn actions(gateway: &FakeUpstream) -> Vec<String> {
     gateway
@@ -104,6 +17,20 @@ fn actions(gateway: &FakeUpstream) -> Vec<String> {
                 .trim_matches('"')
                 .rsplit_once('#')
                 .map(|(_, name)| name.to_string())
+        })
+        .collect()
+}
+
+fn forwarded(gateway: &FakeUpstream) -> Vec<String> {
+    let asked = |text: &str, field: &str| xml::text_of(text, field).unwrap_or_default();
+    gateway
+        .requests()
+        .iter()
+        .map(|call| call.text())
+        .filter(|text| text.contains("<u:AddPortMapping"))
+        .map(|text| {
+            let outside = asked(&text, "NewExternalPort");
+            format!("{outside} to {}", asked(&text, "NewInternalPort"))
         })
         .collect()
 }
@@ -130,8 +57,9 @@ fn a_router_heard_announcing_itself_forwards_the_https_port_to_this_machine() {
 
     let status = direct.status();
     assert_eq!(status.state, DirectState::Open);
-    assert_eq!(status.address.as_deref(), Some("203.0.113.7:4443"));
+    assert_eq!(status.address.as_deref(), Some("203.0.113.7:443"));
     assert!(!status.behind_another_router);
+    assert!(status.certifiable);
     assert_eq!(
         actions(&gateway),
         ["AddPortMapping", "GetExternalIPAddress"]
@@ -163,6 +91,8 @@ fn a_router_with_a_private_or_shared_address_of_its_own_stands_behind_another() 
         direct.step(Wish::Open(4443));
 
         assert!(direct.status().behind_another_router, "{public}");
+        assert!(!direct.status().certifiable, "{public}");
+        assert_eq!(direct.reached_at(), "", "{public}");
     }
 }
 
@@ -226,7 +156,7 @@ fn another_port_closes_the_one_held_before_opening_it() {
     direct.step(Wish::Open(8443));
 
     assert_eq!(actions(&gateway)[2], "DeletePortMapping");
-    assert_eq!(direct.status().address.as_deref(), Some("203.0.113.7:8443"));
+    assert_eq!(forwarded(&gateway), ["443 to 4443", "443 to 8443"]);
 }
 
 #[test]
@@ -289,7 +219,72 @@ fn a_port_another_device_holds_is_reported_and_tried_again_later() {
         status.detail.as_deref(),
         Some("ConflictInMappingEntry (718)")
     );
-    assert_eq!(actions(&gateway), ["AddPortMapping"]);
+    assert_eq!(forwarded(&gateway), ["443 to 4443", "4443 to 4443"]);
+}
+
+fn gateway_keeping_443(held: Arc<AtomicBool>) -> FakeUpstream {
+    FakeUpstream::local()
+        .get("/gatedesc.xml", |_| DESCRIPTION)
+        .post("/ctl", move |call| {
+            let asked = call.text();
+            if asked.contains("GetExternalIPAddress") {
+                let ip = "<NewExternalIPAddress>203.0.113.7</NewExternalIPAddress>";
+                return (200, soap(ip));
+            }
+            let taken = asked.contains("<NewExternalPort>443</NewExternalPort>");
+            if taken && held.load(Ordering::SeqCst) {
+                return (500, fault(718, "ConflictInMappingEntry"));
+            }
+            (200, soap("<u:Done/>"))
+        })
+}
+
+#[test]
+fn a_router_whose_port_443_is_taken_forwards_the_servers_own_port() {
+    let gateway = gateway_keeping_443(Arc::new(AtomicBool::new(true)));
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+
+    direct.step(Wish::Open(4443));
+
+    let status = direct.status();
+    assert_eq!(status.state, DirectState::Open);
+    assert_eq!(status.address.as_deref(), Some("203.0.113.7:4443"));
+    assert!(!status.certifiable);
+}
+
+#[test]
+fn port_443_is_taken_over_once_it_is_free_and_the_other_one_closed() {
+    let held = Arc::new(AtomicBool::new(true));
+    let gateway = gateway_keeping_443(held.clone());
+    let pace = Pace {
+        renew: Duration::ZERO,
+        ..quick()
+    };
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), pace);
+
+    direct.step(Wish::Open(4443));
+    held.store(false, Ordering::SeqCst);
+    direct.step(Wish::Open(4443));
+
+    assert_eq!(direct.reached_at(), "203.0.113.7:443");
+    let closed = gateway.requests().last().unwrap().text();
+    assert!(closed.contains("DeletePortMapping"));
+    assert!(closed.contains("<NewExternalPort>4443</NewExternalPort>"));
+}
+
+#[test]
+fn a_server_already_on_port_443_is_refused_once() {
+    let gateway = gateway_keeping_443(Arc::new(AtomicBool::new(true)));
+    let pace = Pace {
+        retry: Duration::from_secs(60),
+        ..quick()
+    };
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), pace);
+
+    direct.step(Wish::Open(443));
+
+    assert_eq!(direct.status().state, DirectState::Taken);
+    assert_eq!(forwarded(&gateway), ["443 to 443"]);
 }
 
 #[test]

@@ -1,8 +1,6 @@
-import type { ReleaseVerdict } from '@kromatv/client/requests';
 import { TABULAR, useT } from '@kromatv/module-sdk';
 import { Badge, Box, Row, Text } from '@kromatv/ui/kit';
 import { scoredFirst } from './matched-formats';
-import { verdictLabelKey, verdictReasonKey, verdictTone } from './release-verdict';
 import { useQualityLabel } from './use-quality-label.hook';
 
 export function QualityPill({
@@ -45,7 +43,7 @@ export function FormatPills({
           <Text variant="meta" color="text">
             {format.name}
           </Text>
-          <Text variant="meta" color={scoreColor(format.score)} style={TABULAR}>
+          <Text variant="meta" color={format.score > 0 ? 'success' : 'dangerHover'} style={TABULAR}>
             {signed(format.score)}
           </Text>
         </Row>
@@ -71,26 +69,15 @@ export function FlagBadges({ flags }: Readonly<{ flags: readonly string[] }>) {
   );
 }
 
-export function VerdictLine({ verdict }: Readonly<{ verdict: ReleaseVerdict }>) {
-  const t = useT();
-  const reason = verdictReasonKey(verdict);
-  return (
-    <Row wrap gapX={6} align="center">
-      <Text variant="meta" color={verdictTone(verdict)}>
-        {t(verdictLabelKey(verdict))}
-      </Text>
-      {reason ? (
-        <Text variant="meta" color="textDim" lines={1}>
-          {t(reason)}
-        </Text>
-      ) : null}
-    </Row>
-  );
-}
+const PAINT = {
+  loss: { bg: 'danger/12', ink: 'dangerHover' },
+  none: { bg: 'tint/6', ink: 'textDim' },
+  gain: { bg: 'accentWash/14', ink: 'accentText' },
+} as const;
 
 /** A release's or a file's total, painted by its sign: a zero is not a win. */
 export function ScorePill({ score }: Readonly<{ score: number }>) {
-  const paint = SCORE_PAINT[Math.sign(score) as -1 | 0 | 1];
+  const paint = PAINT[signOf(score)];
   return (
     <Box self="flex-start" radius="pill" bg={paint.bg} px={8} py={2}>
       <Text variant="meta" color={paint.ink} style={TABULAR}>
@@ -100,19 +87,13 @@ export function ScorePill({ score }: Readonly<{ score: number }>) {
   );
 }
 
-const SCORE_PAINT = {
-  [-1]: { bg: 'danger/12', ink: 'dangerHover' },
-  0: { bg: 'tint/6', ink: 'textDim' },
-  1: { bg: 'accentWash/14', ink: 'accentText' },
-} as const;
+function signOf(score: number): keyof typeof PAINT {
+  if (score === 0) {
+    return 'none';
+  }
+  return score > 0 ? 'gain' : 'loss';
+}
 
 function signed(score: number): string {
   return score >= 0 ? `+${score}` : String(score);
-}
-
-function scoreColor(score: number): 'success' | 'dangerHover' | 'textDim' {
-  if (score > 0) {
-    return 'success';
-  }
-  return score < 0 ? 'dangerHover' : 'textDim';
 }

@@ -5,6 +5,7 @@ import { createRoute, type Route } from './route';
 
 const CANONICAL = 'https://kroma.example';
 const LAN = 'http://192.168.1.2:4040';
+const PUBLIC = 'https://81.2.69.160';
 const Item = z.object({ id: z.string() });
 
 const answer = (status = 200) =>
@@ -67,6 +68,15 @@ describe('the route', () => {
 
     expect(kept.media()).toBe(CANONICAL);
     expect(followed.media()).toBe(LAN);
+  });
+
+  it('hands media to an encrypted direct route whatever it was built with, and not artwork', () => {
+    const route = createRoute(CANONICAL);
+
+    route.useDirect(PUBLIC);
+
+    expect(route.media()).toBe(PUBLIC);
+    expect(route.artwork()).toBe(CANONICAL);
   });
 
   it('sends artwork where media goes unless it was built to keep artwork on the canonical base', () => {

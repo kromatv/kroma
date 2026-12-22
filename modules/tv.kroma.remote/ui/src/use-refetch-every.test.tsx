@@ -12,7 +12,7 @@ const VIEW: RemoteAccessView = {
   hasToken: true,
   status: { running: true, connecting: false, connections: 1, binaryFound: true, logs: [] },
   direct: false,
-  directStatus: { state: 'off', behindAnotherRouter: false },
+  directStatus: { state: 'off', behindAnotherRouter: false, certifiable: false },
 };
 
 function useLiveStatus(): RemoteAccessView {

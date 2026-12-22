@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FlowsView, InboundSummary, ListenersView, NetworkSummary, RulesView } from './schemas';
+import {
+  FlowsView,
+  InboundSummary,
+  ListenersView,
+  NetworkSummary,
+  PublicRoute,
+  RulesView,
+} from './schemas';
 
 const FLOW = {
   id: 1029,
@@ -193,5 +200,18 @@ describe('the incoming tally', () => {
     const rows = [{ ...ROW, via: 'carrier-pigeon' }];
 
     expect(() => InboundSummary.parse({ ...INBOUND_SUMMARY, rows })).toThrow();
+  });
+});
+
+describe('the public route', () => {
+  it('reads every state the server answers with', () => {
+    for (const route of [
+      { state: 'closed' },
+      { state: 'asking' },
+      { state: 'refused', why: 'nothing answered on port 443', retryMs: 1_761_820_800_000 },
+      { state: 'open', ip: '81.2.69.160', untilMs: 1_761_820_800_000 },
+    ]) {
+      expect(PublicRoute.parse(route)).toEqual(route);
+    }
   });
 });

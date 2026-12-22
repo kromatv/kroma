@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLanBase, isLanRoute } from './lan-base';
+import { isLanBase, isLanRoute, isPublicRoute } from './lan-base';
 
 describe('isLanRoute', () => {
   it('is a plain http address in a private range', () => {
@@ -25,6 +25,31 @@ describe('isLanRoute', () => {
       'http://192.168.1.2:4040/api',
     ]) {
       expect(isLanRoute(route), route).toBe(false);
+    }
+  });
+});
+
+describe('isPublicRoute', () => {
+  it('is an https address on the internet', () => {
+    for (const route of ['https://81.2.69.160', 'https://1.1.1.1', 'https://223.255.255.254']) {
+      expect(isPublicRoute(route), route).toBe(true);
+    }
+  });
+
+  it('is nothing private, in the clear, named, out of range or with a port or a path', () => {
+    for (const route of [
+      'https://192.168.1.2',
+      'https://10.0.0.4',
+      'https://127.0.0.1',
+      'https://0.0.0.0',
+      'https://224.0.0.1',
+      'https://81.2.69.256',
+      'https://81.2.69.160:4443',
+      'https://81.2.69.160/api',
+      'https://kroma.example',
+      'http://81.2.69.160',
+    ]) {
+      expect(isPublicRoute(route), route).toBe(false);
     }
   });
 });

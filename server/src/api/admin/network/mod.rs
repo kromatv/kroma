@@ -1,6 +1,7 @@
 //! Network admin API (`/api/admin/network/*`): the journal of outbound flows,
 //! their daily summary, the rules that route them, the sockets this server
-//! listens on, and the clients that reach it. Hostnames say what the household downloads, so every route
+//! listens on, the clients that reach it, and the address it is reached at from
+//! the internet. Hostnames say what the household downloads, so every route
 //! needs the settings capability rather than any admin one.
 
 use axum::body::Bytes;
@@ -23,6 +24,7 @@ use crate::state::SharedState;
 
 mod listeners;
 mod middleware;
+mod public_route;
 
 const DEFAULT_FLOWS: usize = 200;
 const DEFAULT_SUMMARY_DAYS: u32 = 7;
@@ -70,6 +72,7 @@ pub fn routes() -> Router<SharedState> {
                 .layer(DefaultBodyLimit::max(middleware::MAX_BODY_BYTES)),
         )
         .route("/network/networks", get(networks))
+        .route("/network/public-route", get(public_route::show))
 }
 
 #[derive(Deserialize)]

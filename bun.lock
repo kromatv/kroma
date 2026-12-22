@@ -543,6 +543,7 @@
       "name": "@kromatv/module-remote",
       "version": "0.0.0",
       "dependencies": {
+        "@kromatv/client": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.7",
@@ -957,6 +958,20 @@
         "react": "^19.3.0",
       },
     },
+    "packages/plus": {
+      "name": "@kromatv/plus",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/relay-grant": "workspace:*",
+        "hono": "^4.13.27",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "typescript": "^7.0.2",
+        "wrangler": "^4.171.0",
+      },
+    },
     "packages/push-relay": {
       "name": "@kromatv/push-relay",
       "version": "0.0.0",
@@ -1300,6 +1315,7 @@
     "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
     "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
     "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
+    "@livekit/react-native-webrtc@150.1.0": "patches/@livekit%2Freact-native-webrtc@150.1.0.patch",
     "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
   },
@@ -1961,6 +1977,8 @@
     "@kromatv/modules-site": ["@kromatv/modules-site@workspace:apps/modules"],
 
     "@kromatv/package-source": ["@kromatv/package-source@workspace:apps/packages"],
+
+    "@kromatv/plus": ["@kromatv/plus@workspace:packages/plus"],
 
     "@kromatv/push-relay": ["@kromatv/push-relay@workspace:packages/push-relay"],
 

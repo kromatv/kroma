@@ -25,6 +25,7 @@ export const GUTTER = 34;
 // zero here would draw the skip-intro pill through the seek bar.
 export const TRANSPORT_HEIGHT = 164;
 export const ROW_GAP = 24;
+export const TOP_BAR_HEIGHT = 96;
 
 const TRANSPORT: ReadonlySet<ControlId> = new Set<ControlId>(['rewind', 'play', 'forward']);
 

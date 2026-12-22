@@ -1,32 +1,38 @@
+import type { CallSending } from '@kromatv/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  BrowserPeer,
   callBrowser,
-  FakePeer,
   FakeSpeaker,
+  FakeStream,
+  FakeTrack,
   only,
 } from '#web/shared/lib/call/browser-call.fixture';
+import { BrowserPicture, openCamera } from '#web/shared/lib/call/browser-camera';
 import { BrowserConnection } from '#web/shared/lib/call/browser-connection';
 import { openMicrophone } from '#web/shared/lib/call/browser-voice';
 
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+const NOTHING = () => undefined;
 
-const PATH = {
-  candidate: 'candidate:1 1 udp 1 192.0.2.1 5000 typ host',
-  sdpMid: '0',
-  sdpMLineIndex: 0,
-};
-
-function connected() {
-  callBrowser();
+function connected(getUserMedia?: Parameters<typeof callBrowser>[0]) {
+  callBrowser(getUserMedia);
   const connection = new BrowserConnection(STUN);
-  const events = { path: vi.fn(), failed: vi.fn() };
+  const events = { path: vi.fn(), state: vi.fn(), face: vi.fn() };
   connection.on(events);
   return {
     connection,
     events,
-    peer: only(FakePeer.made, 'peer connection'),
+    peer: only(BrowserPeer.made, 'peer connection'),
     speaker: only(FakeSpeaker.made, 'audio element'),
   };
+}
+
+function open<T extends object>(opened: T | string): T {
+  if (typeof opened === 'string') {
+    throw new TypeError(opened);
+  }
+  return opened;
 }
 
 afterEach(() => {
@@ -34,116 +40,60 @@ afterEach(() => {
 });
 
 describe('BrowserConnection', () => {
-  it('finds its way through the servers it was given', () => {
+  it('sends the voice and the face over one path, found through the servers it was given', () => {
     const { peer } = connected();
 
-    expect(peer.config).toEqual({ iceServers: STUN });
+    expect(peer.config).toEqual({ iceServers: STUN, bundlePolicy: 'max-bundle' });
   });
 
-  it('asks for the other side voice when it listens', async () => {
-    const { connection, peer } = connected();
+  it('answers a listener with the voice and the face the browser records', async () => {
+    const voice = new FakeTrack('audio');
+    const face = new FakeTrack('video');
+    const recorded = vi.fn(() => Promise.resolve(new FakeStream([voice])));
+    recorded.mockResolvedValueOnce(new FakeStream([face]));
+    const { connection, peer } = connected(recorded);
+    const camera = open(await openCamera(NOTHING));
+    const sending: CallSending = { camera, voice: open(await openMicrophone(NOTHING)) };
 
-    const sdp = await connection.offer();
-
-    expect(sdp).toBe('v=0 offer');
-    expect(peer.transceivers).toEqual([['audio', { direction: 'recvonly' }]]);
-    expect(peer.setLocalDescription.mock.calls).toEqual([[{ type: 'offer', sdp: 'v=0 offer' }]]);
-  });
-
-  it('answers a listener with the voice it sends', async () => {
-    const { connection, peer } = connected();
-    const voice = await openMicrophone();
-    if (typeof voice === 'string') {
-      throw new Error(voice);
-    }
-
-    const sdp = await connection.answer('v=0 offer', voice);
+    const sdp = await connection.answer('v=0 offer', sending);
 
     expect(sdp).toBe('v=0 answer');
-    expect(peer.added).toHaveLength(1);
-    expect(peer.setRemoteDescription.mock.calls).toEqual([[{ type: 'offer', sdp: 'v=0 offer' }]]);
-    expect(peer.setLocalDescription.mock.calls).toEqual([[{ type: 'answer', sdp: 'v=0 answer' }]]);
+    expect(peer.sends('audio').track).toBe(voice);
+    expect(peer.sends('video').track).toBe(face);
   });
 
-  it('sends nothing with a voice another platform recorded', async () => {
+  it('sends nothing another platform recorded', async () => {
     const { connection, peer } = connected();
+    const camera = { picture: { id: 'elsewhere' }, stop: NOTHING };
 
-    await connection.answer('v=0 offer', { level: () => 0, stop: () => undefined });
+    await connection.answer('v=0 offer', { voice: { level: () => 0, stop: NOTHING }, camera });
 
-    expect(peer.added).toEqual([]);
-  });
-
-  it('takes the talker answer', async () => {
-    const { connection, peer } = connected();
-
-    await connection.accept('v=0 answer');
-
-    expect(peer.setRemoteDescription.mock.calls).toEqual([[{ type: 'answer', sdp: 'v=0 answer' }]]);
-  });
-
-  it('tries each path the other side found', async () => {
-    const { connection, peer } = connected();
-
-    await connection.path(PATH);
-
-    expect(peer.addIceCandidate.mock.calls).toEqual([[PATH]]);
-  });
-
-  it('passes on each path it finds', () => {
-    const { events, peer } = connected();
-
-    peer.fire('icecandidate', { candidate: { ...PATH, usernameFragment: 'u1' } });
-
-    expect(events.path).toHaveBeenCalledWith({ ...PATH, usernameFragment: 'u1' });
-  });
-
-  it('says when it found its last path', () => {
-    const { events, peer } = connected();
-
-    peer.fire('icecandidate', { candidate: null });
-
-    expect(events.path).toHaveBeenCalledWith(null);
-  });
-
-  it('says when it failed for good', () => {
-    const { events, peer } = connected();
-    peer.connectionState = 'failed';
-
-    peer.fire('connectionstatechange');
-
-    expect(events.failed).toHaveBeenCalledOnce();
-  });
-
-  it('keeps quiet while it still connects', () => {
-    const { events, peer } = connected();
-    peer.connectionState = 'connecting';
-
-    peer.fire('connectionstatechange');
-
-    expect(events.failed).not.toHaveBeenCalled();
+    expect(peer.sends('audio').track).toBeNull();
+    expect(peer.sends('video').track).toBeNull();
   });
 
   it('plays the voice it brings', () => {
     const { peer, speaker } = connected();
-    const stream = { id: 'voice' };
+    const track = new FakeTrack('audio');
 
-    peer.fire('track', { streams: [stream] });
+    peer.fire('track', { track });
 
-    expect(speaker.srcObject).toBe(stream);
+    expect(speaker.srcObject).toEqual(new FakeStream([track]));
     expect(speaker.play).toHaveBeenCalledOnce();
   });
 
-  it('plays nothing for a track that came with no stream', () => {
-    const { peer, speaker } = connected();
+  it('hands over the face it brings, and plays nothing for it', () => {
+    const { events, peer, speaker } = connected();
 
-    peer.fire('track', { streams: [] });
+    peer.fire('track', { track: new FakeTrack('video') });
 
-    expect(speaker.srcObject).toBeNull();
+    expect(events.face).toHaveBeenCalledWith(expect.any(BrowserPicture));
+    expect(speaker.play).not.toHaveBeenCalled();
   });
 
   it('stops playing once it closes', () => {
     const { connection, peer, speaker } = connected();
-    peer.fire('track', { streams: [{ id: 'voice' }] });
+    peer.fire('track', { track: new FakeTrack('audio') });
 
     connection.close();
 
