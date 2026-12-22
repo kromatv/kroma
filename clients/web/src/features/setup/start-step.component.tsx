@@ -1,6 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { ChoiceList, GuidedFlow } from '@kromatv/ui/kit';
 import { isSetupStart, type SetupStart } from '#web/features/setup/setup-steps';
+import { StepFooter } from '#web/features/setup/step-footer.component';
+import { StepHeader } from '#web/features/setup/step-header.component';
 
 interface StartProps {
   start: SetupStart;
@@ -44,19 +46,13 @@ export function StartStep({ start, onStart, onBack, onContinue }: Readonly<Start
   const t = useT();
   return (
     <>
-      <GuidedFlow.Header>
-        <GuidedFlow.Title>{t('setup.startTitle')}</GuidedFlow.Title>
-        <GuidedFlow.Subtitle>{t('setup.startSub')}</GuidedFlow.Subtitle>
-      </GuidedFlow.Header>
+      <StepHeader title={t('setup.startTitle')} subtitle={t('setup.startSub')} />
       <GuidedFlow.Panel>
         <StartChoice start={start} onStart={onStart} />
       </GuidedFlow.Panel>
-      <GuidedFlow.Footer>
-        <GuidedFlow.Previous onPress={onBack} />
-        <GuidedFlow.Actions>
-          <GuidedFlow.Next onPress={onContinue} />
-        </GuidedFlow.Actions>
-      </GuidedFlow.Footer>
+      <StepFooter onBack={onBack}>
+        <GuidedFlow.Next onPress={onContinue} />
+      </StepFooter>
     </>
   );
 }
