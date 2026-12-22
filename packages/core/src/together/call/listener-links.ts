@@ -5,11 +5,16 @@ import { type CallLinksOptions, linkBetween } from './call-links-options';
 import type { CallSending } from './call-media';
 import { peerKey } from './call-plan';
 import { faceBitrate } from './face-bitrate';
+import { TALKER_STAYS_MS } from './staying-open';
+
+const NOTHING: CallSending = { voice: null, camera: null };
 
 /** A device's connections to everyone who hears and sees it, one from each
  * device that offered, which this one answers while it sends something. It
  * answers only the people it is told are in the room, and hangs up on whoever
- * leaves it. */
+ * leaves it. Once this device goes quiet, the connections it has carry nothing
+ * and rest, so turning the microphone or the camera on again reaches everyone
+ * at once. */
 export class ListenerLinks {
   private readonly options: CallLinksOptions;
   private readonly links = new Map<string, { from: Peer; link: CallLink }>();
@@ -30,17 +35,24 @@ export class ListenerLinks {
     }
   }
 
-  /** Sends `sending` to everyone from now on, or hangs up on them all with
-   * null. */
+  /** Sends `sending` to everyone from now on, or nothing with null, which also
+   * leaves offers unanswered. */
   send(sending: CallSending | null): void {
     this.sending = sending;
-    for (const { from, link } of this.links.values()) {
+    for (const { link } of this.links.values()) {
+      void link.send(sending ?? NOTHING);
       if (sending) {
-        void link.send(sending);
+        link.wake();
       } else {
-        this.hangUp(from, link);
+        link.rest(TALKER_STAYS_MS);
       }
     }
+  }
+
+  /** Hangs up on everyone. */
+  close(): void {
+    this.sending = null;
+    this.allow(new Set());
   }
 
   /** A setup message a listener sent. */

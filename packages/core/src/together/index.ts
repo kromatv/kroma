@@ -2,6 +2,7 @@ export type {
   CallCamera,
   CallConnection,
   CallConnectionEvents,
+  CallDevice,
   CallMedia,
   CallPathState,
   CallPicture,

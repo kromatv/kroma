@@ -101,6 +101,17 @@ describe('the talking side', () => {
     expect(sdp).toBe('a=msid:call one\r\na=msid:call two\r\n');
   });
 
+  it('starts the picture at its best', async () => {
+    const { connection, peer } = connected();
+
+    await connection.answer('a=rtpmap:96 VP8/90000\r\n', BOTH);
+
+    expect(peer.setRemoteDescription).toHaveBeenCalledWith({
+      type: 'offer',
+      sdp: 'a=rtpmap:96 VP8/90000\r\na=fmtp:96 x-google-start-bitrate=600\r\n',
+    });
+  });
+
   it('turns a face on and a voice off with no new setup', async () => {
     const { connection, peer } = await answered({ ...BOTH, camera: null });
     const before = peer.sends('video').track;

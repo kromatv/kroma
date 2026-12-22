@@ -4,6 +4,7 @@ import { settle } from '../together.fixture';
 import { ANA, FakeCamera, FakeVoice, ME, peer } from './call.fixture';
 import { ANA_LISTENS, linking, PATH } from './call-links.fixture';
 import { ListenerLinks } from './listener-links';
+import { TALKER_STAYS_MS } from './staying-open';
 
 const VOICE = { voice: new FakeVoice(), camera: null };
 const LEO_LISTENS = peer(ME, 'lleo');
@@ -78,10 +79,36 @@ describe('ListenerLinks', () => {
     expect(connections[0]?.sent.at(-1)).toBe(both);
   });
 
-  it('hangs up on everyone once it sends nothing', async () => {
-    const { links, connections } = await sendingTo(ANA_LISTENS, LEO_LISTENS);
+  it('sends nothing at once when it goes quiet, on connections it keeps for a while', async () => {
+    const { links, connections } = await sendingTo(ANA_LISTENS);
 
     links.send(null);
+    const kept = !connections[0]?.closed;
+    await vi.advanceTimersByTimeAsync(TALKER_STAYS_MS);
+
+    expect(connections[0]?.sent.at(-1)).toEqual({ voice: null, camera: null });
+    expect(kept).toBe(true);
+    expect(connections[0]?.closed).toBe(true);
+  });
+
+  it('sends again on the connections it kept', async () => {
+    const { links, connections } = await sendingTo(ANA_LISTENS);
+    links.send(null);
+
+    links.send(VOICE);
+    await vi.advanceTimersByTimeAsync(TALKER_STAYS_MS);
+
+    expect(connections).toHaveLength(1);
+    expect(connections[0]?.sent.at(-1)).toBe(VOICE);
+    expect(connections[0]?.closed).toBe(false);
+  });
+
+  it('hangs up on everyone at once when closed, and answers nobody after', async () => {
+    const { links, connections } = await sendingTo(ANA_LISTENS, LEO_LISTENS);
+
+    links.close();
+    links.heard(ANA_LISTENS, { type: 'offer', sdp: 'v=0 again' });
+    await settle();
 
     expect(connections.map(({ closed }) => closed)).toEqual([true, true]);
   });

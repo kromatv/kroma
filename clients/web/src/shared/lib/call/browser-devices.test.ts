@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callBrowser, FakeStream, FakeTrack } from '#web/shared/lib/call/browser-call.fixture';
-import { openDevice } from '#web/shared/lib/call/browser-devices';
+import { deviceAllowed, openDevice } from '#web/shared/lib/call/browser-devices';
 
 function named(name: string): Error {
   const error = new Error(name);
@@ -12,6 +12,26 @@ const open = (lost = vi.fn()) => openDevice({ audio: true }, { from: (opened) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('deviceAllowed', () => {
+  it.each([
+    ['granted', true],
+    ['prompt', false],
+    ['denied', false],
+  ])('for a camera that is %s says %s', async (state, allowed) => {
+    const query = vi.fn(() => Promise.resolve({ state }));
+    vi.stubGlobal('navigator', { permissions: { query } });
+
+    expect(await deviceAllowed('camera')).toBe(allowed);
+    expect(query).toHaveBeenCalledWith({ name: 'camera' });
+  });
+
+  it('rejects in a browser that cannot say', async () => {
+    vi.stubGlobal('navigator', {});
+
+    await expect(deviceAllowed('microphone')).rejects.toThrow(TypeError);
+  });
 });
 
 describe('openDevice', () => {

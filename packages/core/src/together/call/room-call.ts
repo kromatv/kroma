@@ -6,7 +6,7 @@ import { type Schedule, scheduleTimeout } from '../timing';
 import { Watched } from '../watched';
 import { CallLinks } from './call-links';
 import type { CallNames } from './call-links-options';
-import type { CallCamera, CallMedia, CallRefusal, CallVoice } from './call-media';
+import type { CallCamera, CallDevice, CallMedia, CallRefusal, CallVoice } from './call-media';
 import { CallPart, type PartOn } from './call-part';
 import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
 import { CLOSED_CALL, facedIn, heardIn, hushedIn, type RoomCallState } from './call-state';
@@ -74,8 +74,17 @@ export class RoomCall extends Watched<RoomCallState> {
     const name = (options.name ?? randomName)();
     this.names = { talker: PeerId.parse(`t${name}`), listener: PeerId.parse(`l${name}`) };
     const onChange = () => this.turned();
-    this.mic = new OwnDevice({ open: (lost) => media.microphone(lost), onChange });
-    this.camera = new OwnDevice({ open: (lost) => media.camera?.(lost) ?? noCamera(), onChange });
+    const allowed = (device: CallDevice) => async () => media.allowed?.(device) ?? false;
+    this.mic = new OwnDevice({
+      allowed: allowed('microphone'),
+      open: (lost) => media.microphone(lost),
+      onChange,
+    });
+    this.camera = new OwnDevice({
+      allowed: allowed('camera'),
+      open: (lost) => media.camera?.(lost) ?? noCamera(),
+      onChange,
+    });
     this.part = new CallPart({
       viewer,
       put: (on) => options.client.together.call(this.room().id, { peer: this.names.talker, ...on }),
@@ -160,19 +169,20 @@ export class RoomCall extends Watched<RoomCallState> {
   private turned(): void {
     const voice = this.mic.recorded;
     const camera = this.camera.recorded;
-    this.links?.send(voice || camera ? { voice, camera } : null);
+    const on = { mic: this.mic.coming, camera: this.camera.coming };
+    this.links?.send(on.mic || on.camera ? { voice, camera } : null);
     this.watch(voice);
     const { viewer } = this.options;
     const now = { ...this.state, mic: this.mic.state, camera: this.camera.state };
     this.change(viewer ? facedIn(now, viewer, camera?.picture ?? null) : now);
-    this.part.tell({ mic: voice !== null, camera: camera !== null });
+    this.part.tell(on);
   }
 
   private refused(kept: PartOn, why: 'full' | 'off'): void {
-    if (!kept.mic && this.mic.recorded) {
+    if (!kept.mic && this.mic.coming) {
       this.mic.turnOff();
     }
-    if (!kept.camera && this.camera.recorded) {
+    if (!kept.camera && this.camera.coming) {
       this.camera.turnOff(why);
     }
   }

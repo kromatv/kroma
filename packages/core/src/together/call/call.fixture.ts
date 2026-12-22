@@ -124,11 +124,13 @@ export class FakeCamera implements CallCamera {
 }
 
 interface FakeDevices {
+  allowed?: boolean;
   voice?: CallVoice | CallRefusal;
   camera?: CallCamera | CallRefusal;
 }
 
 export function fakeMedia({
+  allowed,
   voice = new FakeVoice(),
   camera = new FakeCamera(),
 }: FakeDevices = {}) {
@@ -141,6 +143,7 @@ export function fakeMedia({
       return Promise.resolve(answer);
     };
   const media: CallMedia = {
+    allowed: allowed === undefined ? undefined : () => Promise.resolve(allowed),
     microphone: opening(voice),
     camera: opening(camera),
     connect: () => {
