@@ -8,6 +8,7 @@ import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/sponsor')({
+  staticData: { stage: true },
   head: () =>
     seo({
       lang: getLocale(),

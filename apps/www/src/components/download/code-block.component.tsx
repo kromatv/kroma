@@ -9,13 +9,13 @@ export interface CodeBlockProps {
 export function CodeBlock({ code, label = 'bash' }: Readonly<CodeBlockProps>) {
   const lines = code.split('\n');
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface-1 shadow-card">
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-surface-2/40 px-4 py-2">
-        <span className="font-mono text-[0.7rem] uppercase tracking-wider text-dim">{label}</span>
+    <div className="overflow-hidden rounded-xl bg-bg ring-1 ring-border">
+      <div className="flex items-center justify-between gap-3 px-4 pt-2.5">
+        <span className="text-sm text-muted">{label}</span>
         <CopyButton value={code} />
       </div>
       <div className="overflow-x-auto">
-        <pre className="px-4 py-3.5 text-[0.82rem] leading-relaxed">
+        <pre className="px-4 pb-4 pt-2 text-[0.85rem] leading-relaxed">
           <code className="font-mono">
             {lines.map((line, i) => {
               const isComment = line.trimStart().startsWith('#');

@@ -13,6 +13,8 @@
 @import "@kromatv/ui/css/theme";
 @import "@kromatv/ui/css/language";
 @import "./plus.css";
+@import "./stage.css";
+@import "./home.css";
 
 /* Tailwind v4 scans this app's own sources automatically; nothing outside
    apps/www contributes class names, so no extra @source is needed. */
@@ -58,6 +60,37 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   font-family: var(--font-sans);
 }
 
+/* Clear over the top of a page, ground and hairline once the reader scrolls. */
+.site-header {
+  isolation: isolate;
+}
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  animation: arrive linear both;
+  animation-timeline: scroll();
+  animation-range: 0 7rem;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.lockup-wheel {
+  transition: rotate 0.6s var(--ease-out);
+}
+
+.site-logo:hover .lockup-wheel {
+  rotate: 60deg;
+}
+
 [dir="rtl"]
   :is(
     .tabler-icon-arrow-right,
@@ -70,6 +103,7 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 
 @layer base {
   html {
+    --site-header: 4rem;
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
     /* The header is sticky; anchored section links land below it, not under it. */
@@ -112,50 +146,6 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
    variant-aware (`hover:`, `md:`…) and ordered correctly against the generated
    utilities, unlike a plain class in `@layer utilities`. */
 
-@utility text-gradient-amber {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--kroma-accent-text) 78%, var(--kroma-tint)),
-    var(--kroma-accent-text)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* The same top-lit hairline trick the app's raised cards use. */
-@utility surface-hairline {
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.05),
-    rgba(255, 255, 255, 0) 120px
-  );
-}
-
-@utility glow-amber {
-  background: radial-gradient(
-    60% 60% at 50% 40%,
-    color-mix(in srgb, var(--kroma-accent) 18%, transparent),
-    transparent 70%
-  );
-}
-
-/* A plain class rather than an `@utility`, unlike the three above: it is
-   applied once, to <body>, so it never needs a variant, and a real selector
-   gives its ::before an explicit scoping root instead of a bare nesting `&`. */
-.page-grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(color-mix(in srgb, var(--kroma-tint) 1.5%, transparent) 1px, transparent 1px),
-    radial-gradient(color-mix(in srgb, var(--kroma-tint) 1%, transparent) 1px, transparent 1px);
-  background-size: 3px 3px, 4px 4px;
-  background-position: 0 0, 1px 2px;
-}
-
 /* Scoped to `.prose-kroma`, styling the raw elements MDX emits.
    rehype-slug puts ids on headings; rehype-pretty-code tokenises the code. */
 .prose-kroma {
@@ -190,14 +180,14 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   color: color-mix(in srgb, var(--kroma-text) 82%, transparent);
 }
 .prose-kroma a {
-  color: var(--kroma-accent-text);
+  color: var(--kroma-text);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--kroma-accent-wash) 40%, transparent);
+  text-decoration-color: var(--kroma-text-dim);
   transition: text-decoration-color 0.2s;
 }
 .prose-kroma a:hover {
-  text-decoration-color: var(--kroma-accent-text);
+  text-decoration-color: currentColor;
 }
 .prose-kroma strong {
   color: var(--kroma-text);
@@ -205,7 +195,7 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 }
 .prose-kroma ul,
 .prose-kroma ol {
-  padding-left: 1.4em;
+  padding-inline-start: 1.4em;
 }
 .prose-kroma ul {
   list-style: none;
@@ -216,12 +206,12 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 .prose-kroma ul > li::before {
   content: "";
   position: absolute;
-  left: -1.1em;
+  inset-inline-start: -1.1em;
   top: 0.72em;
   width: 6px;
   height: 6px;
   border-radius: 2px;
-  background: var(--kroma-accent-text);
+  background: var(--kroma-text-dim);
 }
 .prose-kroma ol {
   list-style: decimal;
@@ -230,8 +220,8 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   color: var(--kroma-text-dim);
 }
 .prose-kroma blockquote {
-  border-left: 2px solid var(--kroma-accent-text);
-  padding-left: 1.1em;
+  border-inline-start: 2px solid var(--kroma-border);
+  padding-inline-start: 1.1em;
   color: var(--kroma-text-muted);
   font-style: italic;
 }
@@ -242,7 +232,7 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   border: 1px solid var(--kroma-border);
   border-radius: 6px;
   padding: 0.12em 0.4em;
-  color: var(--kroma-accent-text);
+  color: var(--kroma-text);
 }
 .prose-kroma pre {
   background: var(--kroma-surface-1);
@@ -314,8 +304,9 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 .prose-docs th,
 .prose-docs td {
   border-bottom: 1px solid var(--kroma-border);
-  padding: 0.6em 0.9em 0.6em 0;
-  text-align: left;
+  padding-block: 0.6em;
+  padding-inline: 0 0.9em;
+  text-align: start;
   vertical-align: top;
 }
 .prose-docs th {
@@ -329,7 +320,7 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 }
 .prose-docs .callout {
   border: 1px solid var(--kroma-border);
-  border-left: 3px solid var(--callout-accent, var(--kroma-accent-text));
+  border-inline-start: 3px solid var(--callout-accent, var(--kroma-border-strong));
   border-radius: 10px;
   background: var(--kroma-surface-1);
   padding: 0.9em 1.1em;
@@ -338,11 +329,9 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   margin-top: 0.6em;
 }
 .prose-docs .callout-title {
-  color: var(--callout-accent, var(--kroma-accent-text));
-  font-size: 0.78rem;
+  color: var(--callout-accent, var(--kroma-text));
+  font-size: 0.92rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 .prose-docs .callout-warning,
 .prose-docs .callout-caution {

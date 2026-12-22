@@ -5,6 +5,7 @@ import { DocAnchor } from '#site/components/docs/doc-anchor.component';
 import { DOC_NAV_LABEL, DOC_SECTION_LABEL } from '#site/components/docs/doc-labels';
 import { DocsNav } from '#site/components/docs/docs-nav.component';
 import { L } from '#site/components/localized-link';
+import { PageTitle } from '#site/components/title.component';
 import { getDoc, listed, neighbours } from '#site/lib/doc-pages';
 import { type DocSlug, docPath } from '#site/lib/docs';
 import { useLang } from '#site/lib/i18n';
@@ -18,17 +19,17 @@ function Pager({ slug }: Readonly<{ slug: DocSlug }>) {
     return null;
   }
   return (
-    <div className="mt-16 grid gap-3 border-t border-border pt-8 sm:grid-cols-2">
+    <div className="mt-16 grid gap-3 sm:grid-cols-2">
       {prev ? (
         <L
           to={docPath(prev)}
-          className="group rounded-xl border border-border p-4 transition-colors hover:border-border-strong"
+          className="group rounded-2xl bg-surface-1 p-5 transition-colors hover:bg-surface-2"
         >
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-dim">
+          <span className="flex items-center gap-1.5 text-sm text-muted">
             <IconArrowLeft size={14} aria-hidden />
             {m.docs_prev()}
           </span>
-          <span className="mt-1.5 block font-display font-bold text-text">
+          <span className="mt-1 block font-display text-xl font-bold tracking-[-0.02em]">
             {DOC_NAV_LABEL[prev]()}
           </span>
         </L>
@@ -38,13 +39,13 @@ function Pager({ slug }: Readonly<{ slug: DocSlug }>) {
       {next && (
         <L
           to={docPath(next)}
-          className="group rounded-xl border border-border p-4 text-right transition-colors hover:border-border-strong"
+          className="group rounded-2xl bg-surface-1 p-5 text-end transition-colors hover:bg-surface-2"
         >
-          <span className="flex items-center justify-end gap-1.5 text-xs font-semibold uppercase tracking-wider text-dim">
+          <span className="flex items-center justify-end gap-1.5 text-sm text-muted">
             {m.docs_next()}
             <IconArrowRight size={14} aria-hidden />
           </span>
-          <span className="mt-1.5 block font-display font-bold text-text">
+          <span className="mt-1 block font-display text-xl font-bold tracking-[-0.02em]">
             {DOC_NAV_LABEL[next]()}
           </span>
         </L>
@@ -73,15 +74,10 @@ export function DocPage({ slug }: Readonly<{ slug: DocSlug }>) {
 
       <article className="min-w-0 max-w-[46rem]">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3">
-          <p className="col-span-2 font-sans text-xs font-bold uppercase tracking-[0.18em] text-accent-text sm:col-span-1">
-            {DOC_SECTION_LABEL[doc.section]()}
-          </p>
-          <h1
-            dir="auto"
-            className="col-span-2 text-balance font-display text-4xl font-extrabold leading-[1.08] text-text sm:text-5xl"
-          >
-            {doc.title}
-          </h1>
+          <p className="col-span-2 text-muted sm:col-span-1">{DOC_SECTION_LABEL[doc.section]()}</p>
+          <PageTitle className="col-span-2 text-[clamp(2.4rem,4.8vw,3.6rem)]">
+            <span dir="auto">{doc.title}</span>
+          </PageTitle>
           <DocActions
             title={doc.title}
             markdown={doc.markdown}
@@ -90,7 +86,7 @@ export function DocPage({ slug }: Readonly<{ slug: DocSlug }>) {
         </header>
 
         {!doc.translated && lang !== 'en' && (
-          <p className="mt-6 flex items-center gap-2 rounded-lg border border-border bg-surface-1/60 px-4 py-3 text-sm text-muted">
+          <p className="mt-6 flex items-center gap-2 rounded-xl bg-surface-1 px-4 py-3 text-sm text-muted">
             <IconLanguage size={16} aria-hidden className="shrink-0" />
             {m.docs_untranslated()}
           </p>

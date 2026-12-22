@@ -1,4 +1,3 @@
-import { IconBrandDocker } from '@tabler/icons-react';
 import { useDownloadChannel, useDownloadRelease } from '#site/components/download/channel';
 import { CodeBlock } from '#site/components/download/code-block.component';
 import { IMAGE } from '#site/components/download/image-channels.component';
@@ -14,7 +13,6 @@ export function DockerPanel() {
   const tag = channel === 'canary' ? 'latest' : release?.version;
   return (
     <PlatformEntry
-      icon={IconBrandDocker}
       name="Docker"
       badge={m.download_docker_badge()}
       description={m.download_docker_body()}

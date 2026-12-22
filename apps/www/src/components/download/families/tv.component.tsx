@@ -37,8 +37,6 @@ export function TvFamily() {
     >
       {selected === 'samsung' && (
         <PlatformEntry
-          icon={SamsungIcon}
-          wideIcon
           name={m.download_tv_samsung_title()}
           badge="Tizen 6.0+"
           description={m.download_tv_samsung_body()}
@@ -51,10 +49,7 @@ export function TvFamily() {
                   m.download_tv_samsung_step_3(),
                 ]}
               />
-              <L
-                to="/docs/samsung-tv"
-                className="text-accent-text underline decoration-accent-text/40 underline-offset-2 hover:decoration-accent-text"
-              >
+              <L to="/docs/samsung-tv" className="font-semibold underline underline-offset-4">
                 {m.download_tv_signing_guide()}
               </L>
             </div>
@@ -66,7 +61,6 @@ export function TvFamily() {
       )}
       {selected === 'lg' && (
         <PlatformEntry
-          icon={LgIcon}
           name={m.download_tv_lg_title()}
           badge="webOS 4.0+"
           description={m.download_tv_lg_body()}
@@ -79,10 +73,7 @@ export function TvFamily() {
                   m.download_tv_lg_step_3(),
                 ]}
               />
-              <L
-                to="/docs/lg-tv"
-                className="text-accent-text underline decoration-accent-text/40 underline-offset-2 hover:decoration-accent-text"
-              >
+              <L to="/docs/lg-tv" className="font-semibold underline underline-offset-4">
                 {m.download_ui_detailed_steps()}
               </L>
             </div>
@@ -93,7 +84,6 @@ export function TvFamily() {
       )}
       {selected === 'android' && (
         <PlatformEntry
-          icon={IconBrandAndroid}
           name="Android TV"
           badge="Google Play · Google TV · Shield"
           description={m.download_tv_android_body()}
@@ -117,7 +107,6 @@ export function TvFamily() {
       )}
       {selected === 'apple' && (
         <PlatformEntry
-          icon={IconBrandApple}
           name="Apple TV"
           badge="TestFlight"
           description={m.download_tv_apple_body()}
