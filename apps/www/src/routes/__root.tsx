@@ -39,13 +39,16 @@ declare module '@tanstack/react-router' {
 
 const STAGE = { 'data-theme': 'dark', className: 'stage' } as const;
 
-function useStage() {
-  return useMatches({ select: (matches) => matches.some(({ staticData }) => staticData.stage) });
+function useGround() {
+  const isStage = useMatches({
+    select: (matches) => matches.some(({ staticData }) => staticData.stage),
+  });
+  return isStage ? STAGE : undefined;
 }
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const lang = useLang();
-  const isStage = useStage();
+  const ground = useGround();
   // React hoists a `data-precedence` stylesheet to the top of the head, and a
   // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
   // so the route's own links land after the stylesheet. `preload()` puts the
@@ -66,7 +69,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body className="bg-bg text-text antialiased">
-        <div {...(isStage ? STAGE : {})}>
+        <div {...ground}>
           <div className="flex min-h-screen flex-col overflow-x-clip bg-bg text-text">
             <SiteHeader />
             <main className="flex-1">{children}</main>

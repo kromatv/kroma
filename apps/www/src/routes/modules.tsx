@@ -1,3 +1,4 @@
+import { catalog } from 'virtual:kroma-modules';
 import { createFileRoute } from '@tanstack/react-router';
 import { CatalogList } from '#site/components/modules/catalog-list.component';
 import { HowItWorks } from '#site/components/modules/how-it-works.component';
@@ -22,7 +23,7 @@ function Modules() {
   return (
     <>
       <LitTop title={m.modules_hero_title()} lead={m.modules_hero_lead()} />
-      <CatalogList />
+      <CatalogList catalog={catalog} />
       <HowItWorks />
     </>
   );

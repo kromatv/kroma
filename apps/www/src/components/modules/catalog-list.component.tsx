@@ -1,15 +1,14 @@
-import { catalog } from 'virtual:kroma-modules';
 import { site } from '@kromatv/site-meta';
 import { Container } from '#site/components/container.component';
 import { ModuleEntry } from '#site/components/modules/module-entry.component';
 import { textLink } from '#site/components/text-link';
 import { Lead } from '#site/components/title.component';
 import { useLang } from '#site/lib/i18n';
-import { catalogDay, needsOf, ordered, spoken } from '#site/lib/modules';
+import { catalogDay, needsOf, ordered, type SiteCatalog, spoken } from '#site/lib/modules';
 import { m } from '#site/paraglide/messages';
 
 /** Every module of the official catalog, in the words its author gave it. */
-export function CatalogList() {
+export function CatalogList({ catalog }: Readonly<{ catalog: SiteCatalog }>) {
   const all = spoken(catalog.modules, useLang());
   const mods = ordered(all).filter(({ library }) => !library);
   const day = catalogDay(catalog.generatedAt);
