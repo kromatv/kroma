@@ -1,6 +1,7 @@
+import { type User, UserId } from '@kromatv/client/accounts';
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
+import { ConfirmHost, KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -11,7 +12,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act, fireEvent, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { vi } from 'vitest';
 import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
@@ -24,6 +25,19 @@ export const pageHost = createInputTestHost();
 
 export const nothing = () => undefined;
 export const settled = () => Promise.resolve(undefined);
+
+/** The account called `name`. */
+export function person(name: string, permissions: string[] = []): User {
+  return {
+    id: UserId.parse(name),
+    email: `${name}@kroma.test`,
+    username: name,
+    createdAt: '2026-01-01T00:00:00Z',
+    hasPin: false,
+    permissions,
+    libraries: null,
+  };
+}
 
 /** The session of a signed-out visitor to the server behind `client`. */
 export function sessionOf(client: AuthValue['client'], over: Partial<AuthValue> = {}): AuthValue {
@@ -47,25 +61,30 @@ export function sessionOf(client: AuthValue['client'], over: Partial<AuthValue> 
 
 interface ProvidersProps {
   runtime: WebRuntime;
-  session: AuthValue;
+  auth?: Partial<AuthValue>;
   locale?: Locale;
   children: ReactNode;
 }
 
-/** What the app puts around every page: its server, its session, its language
- * and the kit. */
+/** What the app puts around every page: its server, its session (signed out
+ * but for `auth`), its language, the kit, and the hosts of its questions and
+ * notices. */
 export function PageProviders({
   runtime,
-  session,
+  auth,
   locale = 'en',
   children,
 }: Readonly<ProvidersProps>) {
+  const session = useMemo(() => sessionOf(runtime.client, auth), [runtime, auth]);
   return (
     <QueryClientProvider client={runtime.queryClient}>
       <WebRuntimeProvider value={runtime}>
         <AuthContext value={session}>
           <I18nProvider locale={locale}>
-            <KitProvider config={KEYBOARD}>{children}</KitProvider>
+            <KitProvider config={KEYBOARD}>
+              <ConfirmHost>{children}</ConfirmHost>
+              <Toaster />
+            </KitProvider>
           </I18nProvider>
         </AuthContext>
       </WebRuntimeProvider>
@@ -83,9 +102,7 @@ function routerOf(ui: ReactNode) {
   });
 }
 
-interface PageStage {
-  runtime: WebRuntime;
-  session: AuthValue;
+interface PageStage extends Pick<ProvidersProps, 'runtime' | 'auth'> {
   /** The providers this page needs besides `PageProviders`. */
   around?: (page: ReactNode) => ReactNode;
 }
@@ -94,15 +111,13 @@ const alone = (page: ReactNode) => page;
 
 /** Shows `ui` at `/start` of a real router, and waits for what it loads first.
  * Hands back the router, for where the page went. */
-export async function showOnStage(ui: ReactNode, { runtime, session, around = alone }: PageStage) {
+export async function showOnStage(ui: ReactNode, { around = alone, ...app }: PageStage) {
   vi.spyOn(window, 'scrollTo').mockImplementation(nothing);
   const router = routerOf(ui);
   await router.load();
   await act(() => {
     pageHost.render(
-      <PageProviders runtime={runtime} session={session}>
-        {around(<RouterProvider router={router} />)}
-      </PageProviders>,
+      <PageProviders {...app}>{around(<RouterProvider router={router} />)}</PageProviders>,
     );
     return settled();
   });

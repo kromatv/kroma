@@ -36,6 +36,19 @@ describe('useLater', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('takes no callback once the component is gone', () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    const { result, unmount } = renderHook(() => useLater());
+    unmount();
+
+    result.current(run, 100);
+    vi.advanceTimersByTime(100);
+
+    expect(run).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('runs a callback that came due before the unmount', () => {
     vi.useFakeTimers();
     const run = vi.fn();

@@ -1,3 +1,4 @@
+import { StepFailure } from '@kromatv/admin';
 import { useT } from '@kromatv/ui';
 import { Button, Callout, GuidedFlow, ListRow } from '@kromatv/ui/kit';
 import { InvitationRow } from '#web/features/setup/people/invitation-row.component';
@@ -59,6 +60,7 @@ export function PeopleStep({
     <>
       <StepHeader title={t('setup.peopleTitle')} subtitle={t('setup.peopleSub')} />
       <GuidedFlow.Panel>
+        <StepFailure error={people.error} />
         <InvitationList people={people} />
         <InviteMore busy={people.busy} onInvite={() => void people.create()} />
       </GuidedFlow.Panel>
