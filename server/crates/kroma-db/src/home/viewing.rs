@@ -79,10 +79,7 @@ fn what(r: &rusqlite::Row<'_>) -> rusqlite::Result<Viewing> {
 /// Every viewer's events, oldest first. It reads every progress, watched, play
 /// and saved row, so it is for a job and never for a request.
 pub fn viewing_events(pool: &Pool, played_percent: i64) -> Result<Vec<ViewingEvent>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&events_sql(played_percent))?;
-    let rows = stmt.query_map([], event)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(&events_sql(played_percent), [], event)
 }
 
 #[cfg(test)]

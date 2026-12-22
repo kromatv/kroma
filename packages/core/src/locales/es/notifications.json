@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "No se ha podido descargar",
   "notifications.download.imported.body": "{title} ya está en la biblioteca.",
   "notifications.download.imported.title": "Descarga terminada",
+  "notifications.download.ready.body": "La versión reducida de {title} está lista. Abre KROMA para terminar la descarga.",
+  "notifications.download.ready.title": "Listo para descargar",
   "notifications.empty": "No hay novedades",
   "notifications.emptyArchived": "No hay nada archivado",
   "notifications.emptyArchivedHint": "Aquí se guardan las notificaciones leídas que archives.",

@@ -9,6 +9,7 @@ import {
   NetworksView,
   NetworkSummary,
   PublicRoute,
+  RelayRoute,
   RulesView,
   type RulesUpdate,
 } from './schemas';
@@ -40,6 +41,9 @@ export default function networkApi(ctx: RequestContext) {
 
     /** Whether signed-in apps are offered the server's own public address. */
     publicRoute: () => ctx.get('/admin/network/public-route', PublicRoute),
+
+    /** Whether a KROMA+ relay leads visitors to the server, and at which address. */
+    relay: () => ctx.get('/admin/network/relay', RelayRoute),
 
     networks: () => ctx.get('/admin/network/networks', NetworksView),
 

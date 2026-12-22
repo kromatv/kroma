@@ -1,16 +1,15 @@
 import { Faq } from '#site/components/contact/faq.component';
 import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
+import { textLink } from '#site/components/text-link';
+import { Title } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 function LostKey() {
   return (
     <>
       <p>{m.plus_a_lost()}</p>
-      <L
-        to="/plus/recover"
-        className="mt-3 inline-block font-semibold text-accent-text hover:underline"
-      >
+      <L to="/plus/recover" className={`mt-3 inline-block ${textLink}`}>
         {m.plus_lost_make()}
       </L>
     </>
@@ -31,9 +30,7 @@ export function PlusQuestions() {
   return (
     <section className="py-16 sm:py-24">
       <Container size="prose">
-        <h2 className="mb-10 text-center font-display text-4xl font-extrabold text-text sm:text-5xl">
-          {m.plus_questions_heading()}
-        </h2>
+        <Title className="mb-10">{m.plus_questions_heading()}</Title>
         <Faq items={items} />
       </Container>
     </section>

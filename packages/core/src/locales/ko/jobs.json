@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "잘못된 Cron 식",
   "jobs.database.tidy.desc": "매일 밤 만료된 로그인과 기기 토큰, 삭제된 파일이 남긴 처리 작업을 제거한 뒤, SQLite가 인덱스를 고르는 데 쓰는 통계를 새로 고치고 미리 쓰기 로그를 정리합니다.",
   "jobs.database.tidy.name": "데이터베이스 정리",
+  "jobs.downloads.small.desc": "휴대폰에서 요청한 저용량 버전을 AV1으로 1분 분량씩 만듭니다. 아무도 시청하거나 둘러보지 않을 때만 작업하고, 멈춘 지점부터 이어서 진행합니다.",
+  "jobs.downloads.small.name": "저용량 다운로드",
   "jobs.editSchedule": "일정 편집",
   "jobs.empty": "등록된 작업이 없습니다.",
   "jobs.history": "기록",

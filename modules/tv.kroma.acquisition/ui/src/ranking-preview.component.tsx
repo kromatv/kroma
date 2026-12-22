@@ -2,7 +2,7 @@ import { TABULAR, useT } from '@kromatv/module-sdk';
 import { Box, Row, Skeleton, Surface, Text } from '@kromatv/ui/kit';
 import { QualityPill, ScorePill } from './judgement-pills.component';
 import type { QualityProfile } from './rules-schemas';
-import { useRankingPreview } from './use-ranking-preview.hook';
+import { type RankedSample, useRankingPreview } from './use-ranking-preview.hook';
 
 export function RankingPreview({ profile }: Readonly<{ profile: QualityProfile }>) {
   const t = useT();
@@ -20,25 +20,26 @@ export function RankingPreview({ profile }: Readonly<{ profile: QualityProfile }
           </Text>
         </Box>
         {preview.busy ? <Skeleton h={88} radius="md" /> : null}
-        {preview.rows.map((row, at) => (
-          <Row key={row.name} gap={10} align="center">
-            <Text variant="meta" color="textDim" style={TABULAR} w={20} shrink={0}>
-              {row.rank === null ? '-' : at + 1}
-            </Text>
-            <Text
-              variant="meta"
-              color={row.rank === null ? 'textDim' : 'text'}
-              lines={1}
-              flex
-              minW={0}
-            >
-              {row.name}
-            </Text>
-            <QualityPill quality={row.quality} allowed={row.rank !== null} />
-            <ScorePill score={row.score} />
-          </Row>
+        {preview.rows.map((sample, at) => (
+          <SampleRow key={sample.name} sample={sample} place={at + 1} />
         ))}
       </Box>
     </Surface>
+  );
+}
+
+function SampleRow({ sample, place }: Readonly<{ sample: RankedSample; place: number }>) {
+  const allowed = sample.rank !== null;
+  return (
+    <Row gap={10} align="center">
+      <Text variant="meta" color="textDim" style={TABULAR} w={20} shrink={0}>
+        {allowed ? place : '-'}
+      </Text>
+      <Text variant="meta" color={allowed ? 'text' : 'textDim'} lines={1} flex minW={0}>
+        {sample.name}
+      </Text>
+      <QualityPill quality={sample.quality} allowed={allowed} />
+      <ScorePill score={sample.score} />
+    </Row>
   );
 }

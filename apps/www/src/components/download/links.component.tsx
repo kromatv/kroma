@@ -31,7 +31,7 @@ export function ProseLink({ href, children }: Readonly<ProseLinkProps>) {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="text-accent-text underline decoration-accent-text/40 underline-offset-2 hover:decoration-accent-text"
+      className="font-semibold text-text underline underline-offset-4"
     >
       {children}
     </a>

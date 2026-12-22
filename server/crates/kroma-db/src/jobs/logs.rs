@@ -46,7 +46,7 @@ const ORPHAN_LOGS: &str = "DELETE FROM job_logs WHERE run_id NOT IN (SELECT id F
 /// finish both failed to land leaves behind. A whole-table pass: run it once,
 /// at startup.
 pub fn drop_orphan_job_logs(pool: &Pool) -> Result<usize> {
-    Ok(pool.get()?.execute(ORPHAN_LOGS, [])?)
+    pool.execute(ORPHAN_LOGS, [])
 }
 
 /// The last `limit` lines, in chronological order.

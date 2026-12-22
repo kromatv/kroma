@@ -91,7 +91,10 @@ function open(room: Room | null = heldRoom(), first: Opening = { pb: engine(), p
       initialProps: first,
     },
   );
-  const states = () => api.reports.map(({ state }) => state);
+  const states = async () => {
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    return api.reports.map(({ state }) => state);
+  };
   return { hook, socket, states, ...api };
 }
 
@@ -132,12 +135,12 @@ describe('useWebRoomSession', () => {
   it.each<Partial<Engine>>([
     { ready: true, waiting: false, waitReason: null },
     { ready: true, waiting: true, waitReason: 'buffering' },
-  ])('tells nobody what a player alone is doing: %j', (state) => {
+  ])('tells nobody what a player alone is doing: %j', async (state) => {
     const { hook, states } = open(null);
 
     hook.rerender({ pb: engine(state), pip: false });
 
-    expect(states()).toEqual([]);
+    expect(await states()).toEqual([]);
   });
 
   it('listens to the room as the player opens', () => {
@@ -172,7 +175,7 @@ describe('useWebRoomSession', () => {
     hook.unmount();
     vi.advanceTimersByTime(2000);
 
-    expect(together.leave).toHaveBeenCalledWith('room-1');
+    expect(together.leave).toHaveBeenCalledWith('room-1', expect.any(String));
   });
 
   it('leaves a room only once when the person left it before the player closed', async () => {
@@ -204,24 +207,24 @@ describe('useWebRoomSession', () => {
 
     vi.advanceTimersByTime(2000);
 
-    expect(first.together.leave).toHaveBeenCalledWith('room-1');
+    expect(first.together.leave).toHaveBeenCalledWith('room-1', expect.any(String));
   });
 
-  it('says it is loading while the player opens', () => {
+  it('says it is loading while the player opens', async () => {
     const { states } = open();
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
-  it('tells the room once this player can play', () => {
+  it('tells the room once this player can play', async () => {
     const { hook, states } = open();
 
     hook.rerender({ pb: engine({ ready: true, waiting: false, waitReason: null }), pip: false });
 
-    expect(states()).toEqual(['loading', 'watching']);
+    expect(await states()).toEqual(['loading', 'watching']);
   });
 
-  it('tells the room when this player runs out of data', () => {
+  it('tells the room when this player runs out of data', async () => {
     const { hook, states } = open();
 
     hook.rerender({
@@ -229,10 +232,10 @@ describe('useWebRoomSession', () => {
       pip: false,
     });
 
-    expect(states()).toEqual(['loading', 'stalled']);
+    expect(await states()).toEqual(['loading', 'stalled']);
   });
 
-  it('says nothing while the player is still waiting for its first frames', () => {
+  it('says nothing while the player is still waiting for its first frames', async () => {
     const { hook, states } = open();
 
     hook.rerender({
@@ -240,48 +243,48 @@ describe('useWebRoomSession', () => {
       pip: false,
     });
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
-  it('says nothing before the player is ready', () => {
+  it('says nothing before the player is ready', async () => {
     const { hook, states } = open();
 
     hook.rerender({ pb: engine({ ready: false, waiting: false, waitReason: null }), pip: false });
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
-  it('tells the room when the tab goes to the background', () => {
+  it('tells the room when the tab goes to the background', async () => {
     const { states } = open();
 
     act(() => tab('hidden'));
 
-    expect(states()).toEqual(['loading', 'away']);
+    expect(await states()).toEqual(['loading', 'away']);
   });
 
-  it('tells the room when the tab comes back', () => {
+  it('tells the room when the tab comes back', async () => {
     const { states } = open();
     act(() => tab('hidden'));
 
     act(() => tab('visible'));
 
-    expect(states()).toEqual(['loading', 'away', 'watching']);
+    expect(await states()).toEqual(['loading', 'away', 'watching']);
   });
 
-  it('keeps watching in a hidden tab while the picture floats', () => {
+  it('keeps watching in a hidden tab while the picture floats', async () => {
     const { states } = open(heldRoom(), { pb: engine(), pip: true });
 
     act(() => tab('hidden'));
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
-  it('says nothing of a tab that was never hidden', () => {
+  it('says nothing of a tab that was never hidden', async () => {
     const { hook, states } = open();
 
     hook.rerender({ pb: engine(), pip: true });
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
   it('drives the player through the engine the controls use', () => {

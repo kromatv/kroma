@@ -1,9 +1,17 @@
-import type { QualityId, Sizes } from './rules-schemas';
+import type { QualityId, SizeLimit, Sizes } from './rules-schemas';
+import { typedNumber } from './typed-number';
 
 export type SizeTable = 'movie' | 'episode';
 export type SizeField = 'min' | 'preferred' | 'max';
 
+export const SIZE_TABLES: readonly SizeTable[] = ['movie', 'episode'];
 export const SIZE_FIELDS: readonly SizeField[] = ['min', 'preferred', 'max'];
+
+/** The field that holds how long a table's titles usually run, in minutes. */
+export const RUNTIME_OF = {
+  movie: 'movieRuntime',
+  episode: 'episodeRuntime',
+} as const satisfies Record<SizeTable, string>;
 
 export interface SizesDraft {
   cells: Readonly<Record<string, string>>;
@@ -15,20 +23,27 @@ export function cellKey(table: SizeTable, quality: QualityId, field: SizeField):
   return `${table}.${quality}.${field}`;
 }
 
+/** What was typed in a cell, blank for one the draft does not hold. */
+export function typedIn(draft: SizesDraft, key: string): string {
+  return draft.cells[key] ?? '';
+}
+
 const PLACES = 10;
 
 function text(value: number | null | undefined): string {
   return value == null ? '' : String(Math.round(value * PLACES) / PLACES);
 }
 
+const NO_LIMIT: Omit<SizeLimit, 'quality'> = { min: 0 };
+
 export function draftOfSizes(sizes: Sizes, qualities: readonly QualityId[]): SizesDraft {
   const cells: Record<string, string> = {};
-  for (const table of ['movie', 'episode'] as const) {
+  for (const table of SIZE_TABLES) {
     for (const quality of qualities) {
-      const limit = sizes[table].find((row) => row.quality === quality);
-      cells[cellKey(table, quality, 'min')] = text(limit?.min ?? 0);
-      cells[cellKey(table, quality, 'preferred')] = text(limit?.preferred);
-      cells[cellKey(table, quality, 'max')] = text(limit?.max);
+      const limit = sizes[table].find((row) => row.quality === quality) ?? NO_LIMIT;
+      for (const field of SIZE_FIELDS) {
+        cells[cellKey(table, quality, field)] = text(limit[field]);
+      }
     }
   }
   return {
@@ -42,57 +57,48 @@ export function setCell(draft: SizesDraft, key: string, value: string): SizesDra
   return { ...draft, cells: { ...draft.cells, [key]: value } };
 }
 
-function read(value: string | undefined): number | null | 'bad' {
-  const trimmed = (value ?? '').trim();
-  if (trimmed === '') {
-    return null;
-  }
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 'bad';
+function isUnreadable(typed: string): boolean {
+  const value = typedNumber(typed);
+  return value !== null && !(Number.isFinite(value) && value >= 0);
+}
+
+function read(typed: string): number | null {
+  return isUnreadable(typed) ? null : typedNumber(typed);
+}
+
+type Range = ReturnType<typeof rangeOf>;
+
+function rangeOf(draft: SizesDraft, table: SizeTable, quality: QualityId) {
+  const held = (field: SizeField) => read(typedIn(draft, cellKey(table, quality, field)));
+  return { min: held('min') ?? 0, preferred: held('preferred'), max: held('max') };
 }
 
 /** The first cell that holds something unreadable or a range out of order;
  *  `null` when the draft is sound. */
 export function badCell(draft: SizesDraft, qualities: readonly QualityId[]): string | null {
-  for (const runtime of ['movieRuntime', 'episodeRuntime'] as const) {
-    const minutes = read(draft[runtime]);
-    if (minutes === 'bad' || minutes === null || minutes < 1) {
-      return runtime;
-    }
-  }
-  for (const table of ['movie', 'episode'] as const) {
-    for (const quality of qualities) {
-      const bad = badLimit(draft, table, quality);
-      if (bad) {
-        return bad;
-      }
-    }
-  }
-  return null;
+  const runtime = SIZE_TABLES.map((table) => RUNTIME_OF[table]).find(
+    (field) => (read(draft[field]) ?? 0) < 1,
+  );
+  const limits = SIZE_TABLES.flatMap((table) =>
+    qualities.map((quality) => badLimit(draft, table, quality)),
+  );
+  return runtime ?? limits.find((key) => key !== null) ?? null;
 }
 
 function badLimit(draft: SizesDraft, table: SizeTable, quality: QualityId): string | null {
-  const values = SIZE_FIELDS.map((field) => read(draft.cells[cellKey(table, quality, field)]));
-  const bad = SIZE_FIELDS.find((_, at) => values[at] === 'bad');
-  if (bad) {
-    return cellKey(table, quality, bad);
-  }
-  const [min, preferred, max] = values as (number | null)[];
-  const ceiling = max ?? Number.POSITIVE_INFINITY;
-  const floor = min ?? 0;
-  if (floor > ceiling) {
-    return cellKey(table, quality, 'max');
-  }
-  const wanted = preferred ?? floor;
-  if (wanted < floor || wanted > ceiling) {
-    return cellKey(table, quality, 'preferred');
-  }
-  return null;
+  const bad =
+    SIZE_FIELDS.find((field) => isUnreadable(typedIn(draft, cellKey(table, quality, field)))) ??
+    outOfOrder(rangeOf(draft, table, quality));
+  return bad && cellKey(table, quality, bad);
 }
 
-function number(value: string | undefined): number | null {
-  const parsed = read(value);
-  return parsed === 'bad' ? null : parsed;
+function outOfOrder({ min, preferred, max }: Range): SizeField | null {
+  const ceiling = max ?? Number.POSITIVE_INFINITY;
+  if (min > ceiling) {
+    return 'max';
+  }
+  const wanted = preferred ?? min;
+  return wanted < min || wanted > ceiling ? 'preferred' : null;
 }
 
 const MEGABYTE = 1_048_576;
@@ -101,28 +107,20 @@ const MEGABYTE = 1_048_576;
  *  minute can be read as the file it allows. Null while either box is empty or
  *  unreadable. The megabyte is the server's, which counts it as 1024 KiB. */
 export function limitBytes(draft: SizesDraft, table: SizeTable, quality: QualityId): number | null {
-  const minutes = number(draft[table === 'movie' ? 'movieRuntime' : 'episodeRuntime']);
-  const max = number(draft.cells[cellKey(table, quality, 'max')]);
-  if (minutes === null || max === null || minutes < 1 || max <= 0) {
-    return null;
-  }
-  return max * minutes * MEGABYTE;
+  const minutes = read(draft[RUNTIME_OF[table]]) ?? 0;
+  const max = rangeOf(draft, table, quality).max ?? 0;
+  return minutes < 1 || max === 0 ? null : max * minutes * MEGABYTE;
 }
 
 /** The payload for `PUT /acquisition/sizes`. Call it on a draft `badCell`
  *  cleared, which is where unreadable text is caught. */
 export function toSizes(draft: SizesDraft, qualities: readonly QualityId[]): Sizes {
-  const table = (which: SizeTable) =>
-    qualities.map((quality) => ({
-      quality,
-      min: number(draft.cells[cellKey(which, quality, 'min')]) ?? 0,
-      preferred: number(draft.cells[cellKey(which, quality, 'preferred')]),
-      max: number(draft.cells[cellKey(which, quality, 'max')]),
-    }));
+  const limits = (table: SizeTable) =>
+    qualities.map((quality) => ({ quality, ...rangeOf(draft, table, quality) }));
   return {
-    movie: table('movie'),
-    episode: table('episode'),
-    movieRuntime: number(draft.movieRuntime) ?? 1,
-    episodeRuntime: number(draft.episodeRuntime) ?? 1,
+    movie: limits('movie'),
+    episode: limits('episode'),
+    movieRuntime: read(draft.movieRuntime) ?? 1,
+    episodeRuntime: read(draft.episodeRuntime) ?? 1,
   };
 }

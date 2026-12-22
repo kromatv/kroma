@@ -277,6 +277,10 @@
       "broke": 1,
       "changed": 1
     },
+    "small_downloads": {
+      "broke": 66,
+      "changed": 66
+    },
     "text_beside": {
       "broke": 61,
       "changed": 61
@@ -330,5 +334,5 @@
       "changed": 1
     }
   },
-  "version": 65
+  "version": 66
 }

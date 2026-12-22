@@ -96,7 +96,7 @@ fn recompute_item_representative(conn: &Connection, item_id: &str) -> Result<()>
 }
 
 pub(super) fn recompute_all_representatives(pool: &Pool) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "UPDATE items AS i \
             SET container = b.container, abs_path = b.abs_path, \
                 rel_path = b.rel_path, duration_ms = b.duration_ms \
@@ -108,8 +108,7 @@ pub(super) fn recompute_all_representatives(pool: &Pool) -> Result<()> {
             AND (i.container IS NOT b.container OR i.abs_path IS NOT b.abs_path \
               OR i.rel_path IS NOT b.rel_path OR i.duration_ms IS NOT b.duration_ms)",
         [],
-    )?;
-    Ok(())
+    )
 }
 
 #[cfg(test)]

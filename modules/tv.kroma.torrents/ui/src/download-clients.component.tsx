@@ -1,111 +1,68 @@
-// The "Clients de téléchargement" section of the downloads page: one card per
-// configured client with enable toggle, live connection test and the add/edit
-// modal, whatever engine module answers for it.
-
-import { apiErrorText, useAddEngine, useEnabledEngines, usePoll, useT } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/module-sdk';
 import { Button, EmptyState, Grid, Section, TableSkeleton } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { useTorrentsApi } from './api.hook';
-import { clientBody } from './client-fields';
-import { type ClientTestState, DownloadClientCard } from './download-client-card.component';
+import type { ReactNode } from 'react';
+import { DownloadClientCard } from './download-client-card.component';
 import { DownloadClientModal } from './download-client-modals.component';
-import type { DownloadClientView } from './schemas';
+import { useClientTests } from './use-client-tests.hook';
+import { useDownloadClients } from './use-download-clients.hook';
 
+/** The download clients of the server: one card each, with its switch, its
+ *  connection test and its editor. */
 export function DownloadClientsSection() {
-  const addEngine = useAddEngine();
   const t = useT();
-  const torrents = useTorrentsApi();
-  const engines = useEnabledEngines('tv.kroma.torrents/client');
-  const [tests, setTests] = useState<Record<string, ClientTestState>>({});
-  const { data, reload } = usePoll(['admin', 'downloadClients'], () => torrents.clients(), 30000);
-  const clients = data?.clients ?? [];
-
-  const openAdd = async () => {
-    const changed = await addEngine({
-      engines,
-      title: t('dlclients.addTitle'),
-      onSubmit: async (kind, v) => {
-        await torrents.createClient({ kind, ...clientBody(v), enabled: true, priority: null });
-      },
-    });
-    if (changed) {
-      await reload();
-    }
-  };
-  const openEdit = async (c: DownloadClientView) => {
-    if (await DownloadClientModal.call({ client: c })) {
-      await reload();
-    }
-  };
-
-  const toggle = (c: DownloadClientView, enabled: boolean) => {
-    torrents
-      .updateClient(c.id, {
-        kind: null,
-        name: null,
-        url: null,
-        username: null,
-        password: null,
-        settings: null,
-        enabled,
-        priority: null,
-      })
-      .then(reload)
-      .catch(() => reload());
-  };
-  const test = (c: DownloadClientView) => {
-    setTests((prev) => ({ ...prev, [c.id]: { busy: true } }));
-    torrents
-      .testClient(c.id)
-      .then((result) => setTests((prev) => ({ ...prev, [c.id]: { result } })))
-      .catch((e) =>
-        setTests((prev) => ({
-          ...prev,
-          [c.id]: { error: apiErrorText(e, t('dlclients.testFailed')) },
-        })),
-      );
-  };
-
-  // One button reused by the section header and the empty state (only when an
-  // external download-client engine is enabled).
-  const addButton =
-    engines.length > 0 ? (
-      <Button
-        variant="glass"
-        size="sm"
-        icon="plus"
-        label={t('dlclients.add')}
-        onPress={() => void openAdd()}
-      />
-    ) : null;
-
+  const { clients, canAdd, add, ...changes } = useDownloadClients();
+  const addButton = canAdd ? (
+    <Button
+      variant="glass"
+      size="sm"
+      icon="plus"
+      label={t('dlclients.add')}
+      onPress={() => void add()}
+    />
+  ) : null;
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('dlclients.sectionTitle')}</Section.Title>
         {addButton ? <Section.Actions>{addButton}</Section.Actions> : null}
       </Section.Header>
-      {data === null ? <TableSkeleton rows={3} /> : null}
-      <Grid min={360} gap={16}>
-        {clients.map((c) => (
-          <DownloadClientCard
-            key={c.id}
-            client={c}
-            test={tests[c.id]}
-            onToggle={(enabled) => toggle(c, enabled)}
-            onTest={() => test(c)}
-            onEdit={c.builtin ? undefined : () => void openEdit(c)}
-          />
-        ))}
-      </Grid>
-      {data && clients.length === 0 ? (
-        <EmptyState.Root size="sm" icon="server">
-          <EmptyState.Title>{t('dlclients.empty')}</EmptyState.Title>
-          {addButton ? <EmptyState.Actions>{addButton}</EmptyState.Actions> : null}
-        </EmptyState.Root>
-      ) : null}
-
+      {clients ? <ClientCards clients={clients} {...changes} /> : <TableSkeleton rows={3} />}
+      {clients?.length === 0 ? <NoClient action={addButton} /> : null}
       <DownloadClientModal />
     </Section.Root>
+  );
+}
+
+type ClientList = ReturnType<typeof useDownloadClients>;
+
+interface ClientCardsProps extends Pick<ClientList, 'edit' | 'change'> {
+  clients: NonNullable<ClientList['clients']>;
+}
+
+function ClientCards({ clients, edit, change }: Readonly<ClientCardsProps>) {
+  const { tests, test } = useClientTests();
+  return (
+    <Grid min={360} gap={16}>
+      {clients.map((client) => (
+        <DownloadClientCard
+          key={client.id}
+          client={client}
+          test={tests[client.id]}
+          onToggle={(enabled) => void change(client.id, { enabled })}
+          onTest={() => void test(client.id)}
+          onEdit={client.builtin ? undefined : () => void edit(client)}
+        />
+      ))}
+    </Grid>
+  );
+}
+
+function NoClient({ action }: Readonly<{ action: ReactNode }>) {
+  const t = useT();
+  return (
+    <EmptyState.Root size="sm" icon="server">
+      <EmptyState.Title>{t('dlclients.empty')}</EmptyState.Title>
+      {action ? <EmptyState.Actions>{action}</EmptyState.Actions> : null}
+    </EmptyState.Root>
   );
 }

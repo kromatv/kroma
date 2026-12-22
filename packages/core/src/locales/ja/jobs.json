@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "cron式が正しくありません",
   "jobs.database.tidy.desc": "毎晩、期限切れのログイン情報とデバイストークン、削除されたファイルの処理タスクを削除し、SQLiteがインデックスの選択に使う統計情報を更新して、WAL（先行書き込みログ）を縮小します。",
   "jobs.database.tidy.name": "データベースの整理",
+  "jobs.downloads.small.desc": "スマートフォンからリクエストされた軽量版を、AV1で1分ずつ作成します。誰も視聴や閲覧をしていない間だけ実行し、中断したところから再開します。",
+  "jobs.downloads.small.name": "軽量版のダウンロード",
   "jobs.editSchedule": "スケジュールを編集",
   "jobs.empty": "登録されているタスクはありません。",
   "jobs.history": "履歴",

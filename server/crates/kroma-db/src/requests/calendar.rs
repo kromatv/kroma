@@ -1,8 +1,9 @@
-use rusqlite::{Connection, Params, Row, Statement, params};
+use rusqlite::{params, Connection, Params, Row};
 
 use kroma_domain::{CalendarEntry, RequestKind};
 
 use super::wanted::AIRED;
+use crate::Statements;
 
 const SELECT: &str = "SELECT w.request_id, w.tmdb_id, w.kind, w.title, w.year, \
                 COALESCE(r.poster_url, m.poster_url), \
@@ -24,9 +25,7 @@ fn calendar_rows<P: Params>(
     tail: &str,
     args: P,
 ) -> rusqlite::Result<Vec<CalendarEntry>> {
-    let mut stmt: Statement = conn.prepare(&format!("{SELECT} {tail}"))?;
-    let rows = stmt.query_map(args, row_to_calendar_entry)?;
-    rows.collect()
+    conn.query_map(&format!("{SELECT} {tail}"), args, row_to_calendar_entry)
 }
 
 fn row_to_calendar_entry(r: &Row) -> rusqlite::Result<CalendarEntry> {

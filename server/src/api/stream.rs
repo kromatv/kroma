@@ -28,7 +28,7 @@ mod hls_query;
 mod native_subtitles;
 mod subtitle_track;
 
-use download::{download_item, prepare_download};
+use download::{download_item, give_up_small, prepare_download, small_offer};
 use hls::{hls_file, hls_master};
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
@@ -74,6 +74,10 @@ pub fn protected_routes() -> Router<SharedState> {
     Router::new()
         .route("/items/{id}/download", get(download_item))
         .route("/items/{id}/download/prepare", post(prepare_download))
+        .route(
+            "/items/{id}/download/small",
+            get(small_offer).delete(give_up_small),
+        )
 }
 
 #[derive(Debug, Deserialize)]

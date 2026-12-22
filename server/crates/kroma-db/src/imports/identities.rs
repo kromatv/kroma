@@ -198,7 +198,7 @@ pub fn answer_identities(
     asked: &Elsewhere,
     found: Option<u64>,
 ) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "UPDATE import_identities SET found_tmdb_id = ?1 \
          WHERE subject = ?2 AND tmdb_id IS NULL AND imdb_id IS ?3 AND tvdb_id IS ?4",
         params![
@@ -207,6 +207,5 @@ pub fn answer_identities(
             asked.imdb,
             stored(asked.tvdb)
         ],
-    )?;
-    Ok(())
+    )
 }

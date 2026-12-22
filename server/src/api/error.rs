@@ -27,3 +27,10 @@ pub fn lerr_with(locale: &str, status: StatusCode, key: &str, vars: &[(&str, &st
     )
         .into_response()
 }
+
+/// `429` with the localised message `key` and the seconds left to wait.
+pub fn cooldown(locale: &str, key: &str, secs: i64) -> Response {
+    let message = crate::i18n::t(locale, key, &[]);
+    let body = serde_json::json!({ "error": message, "retryAfter": secs });
+    (StatusCode::TOO_MANY_REQUESTS, Json(body)).into_response()
+}

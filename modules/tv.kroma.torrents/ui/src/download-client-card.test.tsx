@@ -4,26 +4,13 @@ import { createStyleTestHost, declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type ClientTestState, DownloadClientCard } from './download-client-card.component';
-import { DownloadClientId, type DownloadClientView } from './schemas';
+import { aClient } from './download-client.fixture';
+import { mount } from './module-stage.fixture';
+import type { DownloadClientView } from './schemas';
 
 const styleHost = createStyleTestHost();
 
-const ENGINE: DownloadClientView = {
-  id: DownloadClientId.parse('embedded'),
-  kind: 'embedded',
-  name: 'Moteur intégré du serveur',
-  url: '',
-  username: '',
-  hasPassword: false,
-  configuredSettings: [],
-  protocols: ['torrent'],
-  enabled: true,
-  priority: 0,
-  createdAt: 1,
-  builtin: true,
-  state: 'ready',
-  startingForMs: null,
-};
+const ENGINE = aClient();
 
 function card(
   client: DownloadClientView,
@@ -105,6 +92,40 @@ describe('a download client card', () => {
 
   it('says a client whose engine state is unknown was never tested', () => {
     card({ ...ENGINE, state: 'unknown' });
+
+    expect(screen.getByText('dlclients.notTested')).toBeTruthy();
+  });
+
+  it.each(['ready', 'starting', 'stopped'] as const)('says its engine is %s', (state) => {
+    card(aClient({ state }));
+
+    expect(screen.getByText(`dlclients.state.${state}`)).toBeTruthy();
+  });
+
+  it.each([
+    [44_999, 'dlclients.state.starting'],
+    [45_000, 'dlclients.state.startingSlow {"minutes":"0"}'],
+    [150_000, 'dlclients.state.startingSlow {"minutes":"2"}'],
+  ])('counts the minutes of an engine %i ms into a start', (startingForMs, line) => {
+    mount(
+      <DownloadClientCard
+        client={aClient({ state: 'starting', startingForMs })}
+        onToggle={() => undefined}
+        onTest={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
+  it('counts no minutes once the engine is up', () => {
+    card(aClient({ state: 'ready', startingForMs: 150_000 }));
+
+    expect(screen.getByText('dlclients.state.ready')).toBeTruthy();
+  });
+
+  it('says nothing went wrong when a test gave neither a version nor a reason', () => {
+    card(ENGINE, { test: { result: { ok: false } } });
 
     expect(screen.getByText('dlclients.notTested')).toBeTruthy();
   });

@@ -131,6 +131,15 @@ mod tests {
     }
 
     #[test]
+    fn a_name_is_asked_for_as_the_licence_service_reads_it() {
+        let payload = text("/name/payload");
+
+        let signature = identity("server").sign(Purpose::Name, &[payload.as_bytes()]);
+
+        assert_eq!(signature, text("/name/signature"));
+    }
+
+    #[test]
     fn a_seed_of_another_length_is_refused() {
         assert!(Identity::from_seed(&[7; 31]).is_err());
         assert!(Identity::from_seed(&[7; 33]).is_err());

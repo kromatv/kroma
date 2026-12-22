@@ -70,3 +70,6 @@ fn kick(state: &SharedState, full_key: &str) {
 fn unknown_stage() -> Response {
     json_error(StatusCode::NOT_FOUND, "unknown pipeline stage")
 }
+
+#[cfg(test)]
+mod tests;

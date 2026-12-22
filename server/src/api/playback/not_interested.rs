@@ -1,11 +1,9 @@
 //! The titles a person said they are not interested in (BROWSE-52).
 
 use axum::extract::{Path, State};
-use axum::response::{IntoResponse, Response};
-use axum::Json;
+use axum::response::Response;
 
-use super::choose;
-use crate::api::util::query;
+use super::{choose, visible_ids, Answer};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
 use crate::state::SharedState;
@@ -29,19 +27,20 @@ pub async fn unmark(
     AuthViewer(viewer): AuthViewer,
     Path(title_id): Path<String>,
 ) -> Response {
-    choose(&state, (viewer.user.id, title_id), db::unmark_not_interested).await
+    choose(
+        &state,
+        (viewer.user.id, title_id),
+        db::unmark_not_interested,
+    )
+    .await
 }
 
 /// `GET /api/not-interested` (Bearer) → `string[]`, the latest first, keeping
 /// only the titles the caller may still see.
-pub async fn list(State(state): State<SharedState>, AuthViewer(viewer): AuthViewer) -> Response {
-    let uid = viewer.user.id.clone();
-    let ids: Vec<String> = match query(&state.db, move |pool| db::not_interested(&pool, &uid)).await {
-        Ok(titles) => titles.into_iter().map(|(id, _)| id).collect(),
-        Err(resp) => return resp,
-    };
-    match visibility::visible_saved_ids(&state, &viewer, ids.clone()).await {
-        Ok(visible) => Json(ids.into_iter().filter(|id| visible.contains(id)).collect::<Vec<_>>()).into_response(),
-        Err(resp) => resp,
-    }
+pub async fn list(State(state): State<SharedState>, viewer: AuthViewer) -> Answer {
+    visible_ids(&state, viewer, |pool, uid| {
+        let titles = db::not_interested(pool, uid)?;
+        Ok(titles.into_iter().map(|(id, _)| id).collect())
+    })
+    .await
 }

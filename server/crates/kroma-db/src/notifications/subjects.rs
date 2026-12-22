@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use kroma_domain::{NotificationActor, RequestKind, SubjectKind};
 
 use super::StoredNotification;
-use crate::{Connection, IN_CHUNK};
+use crate::{Connection, Statements};
 
 /// Where a requested title lives in the catalogue, once it is there.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,38 +59,29 @@ pub fn requested_titles(
     conn: &Connection,
     request_ids: &[&str],
 ) -> rusqlite::Result<HashMap<String, RequestedTitle>> {
-    let mut out = HashMap::with_capacity(request_ids.len());
-    for chunk in request_ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let sql = format!(
-            "SELECT r.id, r.kind, \
-                COALESCE( \
-                    (SELECT i.id FROM metadata_core c JOIN items i ON i.id = c.subject_id \
-                     WHERE c.subject_kind = 'item' AND c.tmdb_id = r.tmdb_id \
-                       AND i.kind IN ('movie', 'video') AND r.kind = 'movie' LIMIT 1), \
-                    (SELECT s.id FROM metadata_core c JOIN shows s ON s.id = c.subject_id \
-                     WHERE c.subject_kind = 'show' AND c.tmdb_id = r.tmdb_id \
-                       AND r.kind = 'show' LIMIT 1) \
-                ) \
-             FROM requests r WHERE r.id IN ({ph})"
-        );
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk), |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, Option<String>>(2)?,
-            ))
-        })?;
-        for row in rows {
-            let (request_id, kind, title_id) = row?;
-            let Some((kind, id)) = RequestKind::parse(&kind).zip(title_id) else {
-                continue;
-            };
-            out.insert(request_id, RequestedTitle { kind, id });
-        }
-    }
-    Ok(out)
+    let rows: Vec<(String, String, Option<String>)> = conn.query_in(
+        request_ids,
+        |ph| {
+            format!(
+                "SELECT r.id, r.kind, \
+                    COALESCE( \
+                        (SELECT i.id FROM metadata_core c JOIN items i ON i.id = c.subject_id \
+                         WHERE c.subject_kind = 'item' AND c.tmdb_id = r.tmdb_id \
+                           AND i.kind IN ('movie', 'video') AND r.kind = 'movie' LIMIT 1), \
+                        (SELECT s.id FROM metadata_core c JOIN shows s ON s.id = c.subject_id \
+                         WHERE c.subject_kind = 'show' AND c.tmdb_id = r.tmdb_id \
+                           AND r.kind = 'show' LIMIT 1) \
+                    ) \
+                 FROM requests r WHERE r.id IN ({ph})"
+            )
+        },
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    let titled = rows.into_iter().filter_map(|(request_id, kind, title_id)| {
+        let (kind, id) = RequestKind::parse(&kind).zip(title_id)?;
+        Some((request_id, RequestedTitle { kind, id }))
+    });
+    Ok(titled.collect())
 }
 
 /// The display name and avatar each named account carries now, skipping the
@@ -99,25 +90,18 @@ pub fn actors(
     conn: &Connection,
     user_ids: &[&str],
 ) -> rusqlite::Result<HashMap<String, NotificationActor>> {
-    let mut out = HashMap::with_capacity(user_ids.len());
-    for chunk in user_ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT id, username, avatar_url FROM users WHERE id IN ({ph})"
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk), |r| {
-            Ok(NotificationActor {
+    conn.query_in(
+        user_ids,
+        |ph| format!("SELECT id, username, avatar_url FROM users WHERE id IN ({ph})"),
+        |r| {
+            let actor = NotificationActor {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 avatar_url: r.get(2)?,
-            })
-        })?;
-        for actor in rows {
-            let actor = actor?;
-            out.insert(actor.id.clone(), actor);
-        }
-    }
-    Ok(out)
+            };
+            Ok((actor.id.clone(), actor))
+        },
+    )
 }
 
 #[cfg(test)]

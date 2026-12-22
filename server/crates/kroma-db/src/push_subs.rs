@@ -11,6 +11,7 @@
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Pool, Result, Row};
+use crate::Statements;
 use kroma_domain::PushTransport;
 
 /// Consecutive failures after which an endpoint is dropped. Transient outages
@@ -123,9 +124,7 @@ pub fn subscriptions_for_user(
     user_id: &str,
 ) -> rusqlite::Result<Vec<PushSubscription>> {
     let sql = format!("SELECT {SUB_COLS} FROM push_subscriptions WHERE user_id = ?1");
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![user_id], row_to_sub)?;
-    rows.collect()
+    conn.query_map(&sql, params![user_id], row_to_sub)
 }
 
 /// Whether this user has any push endpoint at all (drives the settings toggle).

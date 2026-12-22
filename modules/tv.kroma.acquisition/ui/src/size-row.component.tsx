@@ -4,10 +4,12 @@ import type { QualityId } from './rules-schemas';
 import {
   cellKey,
   limitBytes,
+  RUNTIME_OF,
   SIZE_FIELDS,
   type SizeField,
   type SizesDraft,
   type SizeTable,
+  typedIn,
 } from './sizes-draft';
 import { useQualityLabel } from './use-quality-label.hook';
 
@@ -68,7 +70,7 @@ function QualityCeiling({ table, quality, draft }: SizeRowProps) {
   const fmt = useFormat();
   const label = useQualityLabel();
   const ceiling = limitBytes(draft, table, quality);
-  const minutes = table === 'movie' ? draft.movieRuntime : draft.episodeRuntime;
+  const minutes = draft[RUNTIME_OF[table]];
   return (
     <Box gap={2}>
       <Text variant="meta" lines={1}>
@@ -101,7 +103,7 @@ function SizeEntry({
       hideLabel={hideLabel}
       size="sm"
       invalid={bad === key}
-      value={draft.cells[key] ?? ''}
+      value={typedIn(draft, key)}
       onValueChange={(next) => onCell(key, next)}
     >
       <Field.Input type="number" placeholder="0" />

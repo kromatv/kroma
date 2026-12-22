@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kroma_pass::{Identity, PublicKey};
+use serde::Deserialize;
 use tokio::net::TcpStream;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
@@ -22,7 +23,7 @@ const AHEAD: usize = 8;
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 
 /// One relay a server may be reached through.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Relay {
     /// The name it goes by, which a server signs its challenge for.
     pub name: String,
