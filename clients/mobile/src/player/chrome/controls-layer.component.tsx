@@ -71,7 +71,7 @@ export function ControlsLayer({
       hold={hold}
       onBack={onBack}
       onBarLayout={onBarLayout}
-      actions={<RoomActions />}
+      actions={<RoomActions hold={hold} />}
       start={
         <>
           {audioCount > 1 ? (

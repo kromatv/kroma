@@ -4,9 +4,9 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { PANEL_BACKDROP, PANEL_SHELL } from '#ui/lib/popup/anchored-panel';
 import { useBesidePlacement } from '#ui/lib/popup/beside-placement.hook';
 import { useOutsidePress } from '#ui/lib/popup/outside-press.hook';
+import { PopupLayer } from '#ui/lib/popup/popup-layer.component';
 import { PopupNest, useNestedPopups } from '#ui/lib/popup/use-nested-popups.hook';
 import type { AnchorAlign, AnchorSide } from '#ui/lib/popup/place-beside';
-import { Portal } from '#ui/lib/overlay/portal.component';
 import { useTDefault } from '#ui/services/i18n';
 
 const PAD = 16;
@@ -66,7 +66,7 @@ export function BesidePopup({ pad = PAD, ...props }: Readonly<BesidePopupProps>)
   const popups = useNestedPopups(nativeID);
   const outside = onOutside ? { anchor, nativeID, nested: popups.ids, onOutside } : null;
   return (
-    <Portal>
+    <PopupLayer onClose={onOutside}>
       {outside ? <OutsideBackdrop {...outside} /> : null}
       <Box
         {...rest}
@@ -84,6 +84,6 @@ export function BesidePopup({ pad = PAD, ...props }: Readonly<BesidePopupProps>)
       >
         <PopupNest value={popups.nest}>{children}</PopupNest>
       </Box>
-    </Portal>
+    </PopupLayer>
   );
 }

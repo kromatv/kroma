@@ -93,6 +93,17 @@ describe('the banners over a phone player in a room', () => {
 });
 
 describe('the room buttons of a phone player', () => {
+  it('keeps the bar they sit in up while the reactions are open', () => {
+    const release = vi.fn();
+    const hold = vi.fn(() => release);
+    inRoom(<RoomActions hold={hold} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'React' }));
+
+    expect(hold).toHaveBeenCalledOnce();
+    expect(release).not.toHaveBeenCalled();
+  });
+
   it('offers the reactions and the room pill', () => {
     inRoom(<RoomActions />);
 
