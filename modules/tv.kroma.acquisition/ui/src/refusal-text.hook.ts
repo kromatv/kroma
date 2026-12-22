@@ -1,6 +1,7 @@
 import { useFormat, useT } from '@kromatv/module-sdk';
 import { useCallback } from 'react';
 import { qualityLabel } from './fact-labels';
+import { unitTag } from './unit-tag';
 
 export interface RefusalLike {
   rule: string;
@@ -27,10 +28,6 @@ function text(params: Params, key: string): string {
 function count(params: Params, key: string): number {
   const value = params[key];
   return typeof value === 'number' ? value : 0;
-}
-
-function unit(season: number, episode: number): string {
-  return `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
 }
 
 function shapeName(t: Translate, params: Params, key: string): string {
@@ -114,8 +111,8 @@ const SENTENCES = new Map<string, Sentence>([
     'wrong-episode',
     ({ t, params }) =>
       t('acq.refusal.wrongEpisode', {
-        unit: unit(count(params, 'season'), count(params, 'episode')),
-        wanted: unit(count(params, 'wantedSeason'), count(params, 'wantedEpisode')),
+        unit: unitTag(count(params, 'season'), count(params, 'episode')),
+        wanted: unitTag(count(params, 'wantedSeason'), count(params, 'wantedEpisode')),
       }),
   ],
   ['blocklist', ({ t }) => t('acq.refusal.blocklist')],

@@ -25,18 +25,12 @@ beforeEach(() => {
 });
 
 describe('the request ledger', () => {
-  it('reads the whole ledger once the page wants it', async () => {
-    const { result } = renderHook(() => useRequestLedger(REQUEST, true), { wrapper });
+  it('reads the whole ledger of the request', async () => {
+    const { result } = renderHook(() => useRequestLedger(REQUEST), { wrapper });
 
     await waitFor(() => expect(result.current.data).toEqual({ seasons: [] }));
 
     expect(client.requests.ledger).toHaveBeenCalledWith(REQUEST);
-  });
-
-  it('asks for nothing while the page has not opened it', () => {
-    renderHook(() => useRequestLedger(REQUEST, false), { wrapper });
-
-    expect(client.requests.ledger).not.toHaveBeenCalled();
   });
 });
 
