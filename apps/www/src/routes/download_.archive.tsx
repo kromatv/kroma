@@ -1,3 +1,4 @@
+import { canary, releases } from 'virtual:kroma-releases';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ArchiveFilters } from '#site/components/archive/archive-filters.component';
@@ -46,7 +47,7 @@ function Runs({ filter }: Readonly<{ filter: BuildFilter }>) {
 }
 
 function ArchivePage() {
-  const archive = useArchive();
+  const archive = useArchive({ releases, canary });
   return (
     <Container className="pb-20 pt-10 sm:pb-28 sm:pt-16">
       <BackLink to="/download">{m.archive_back()}</BackLink>

@@ -1,6 +1,7 @@
 import { canary, release } from 'virtual:kroma-releases';
-import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from 'react';
-import { canaryRelease, type DownloadChannel, channelFromSearch } from '#site/lib/download-channel';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import { useDownloadChannelChoice } from '#site/components/download/use-channel-choice.hook';
+import { canaryRelease, type DownloadChannel } from '#site/lib/download-channel';
 import { useCanaryDownloads } from '#site/lib/use-canary-downloads.hook';
 import type { SiteRelease } from '#site/lib/releases';
 import { m } from '#site/paraglide/messages';
@@ -11,45 +12,11 @@ interface ChannelState {
   choose: (channel: DownloadChannel) => void;
 }
 
-const CHANGED = 'kroma:download-channel';
-
-const subscribe = (notify: () => void) => {
-  globalThis.addEventListener('popstate', notify);
-  globalThis.addEventListener(CHANGED, notify);
-  return () => {
-    globalThis.removeEventListener('popstate', notify);
-    globalThis.removeEventListener(CHANGED, notify);
-  };
-};
-const clientChannel = (): DownloadChannel => channelFromSearch(globalThis.location.search);
-const serverChannel = (): DownloadChannel => 'stable';
-
-const choose = (next: DownloadChannel) => {
-  const url = new URL(globalThis.location.href);
-  if (next === 'canary') {
-    url.searchParams.set('channel', 'canary');
-  } else {
-    url.searchParams.delete('channel');
-  }
-  globalThis.history.replaceState(globalThis.history.state, '', url);
-  globalThis.dispatchEvent(new Event(CHANGED));
-};
-
 const ChannelContext = createContext<ChannelState>({
   channel: 'stable',
   release,
   choose: () => undefined,
 });
-
-/**
- * Which channel the page hands over. Stable during the prerender and the first
- * paint, then whatever `?channel=` asks for: the page is built once for every
- * reader, so the query can only be read after mount.
- */
-export function useDownloadChannelChoice() {
-  const channel = useSyncExternalStore(subscribe, clientChannel, serverChannel);
-  return { channel, choose };
-}
 
 export function DownloadChannelProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { channel } = useDownloadChannelChoice();

@@ -4,12 +4,14 @@ import { Container } from '#site/components/container.component';
 import { ModuleEntry } from '#site/components/modules/module-entry.component';
 import { textLink } from '#site/components/text-link';
 import { Lead } from '#site/components/title.component';
-import { catalogDay, needsOf, ordered } from '#site/lib/modules';
+import { useLang } from '#site/lib/i18n';
+import { catalogDay, needsOf, ordered, spoken } from '#site/lib/modules';
 import { m } from '#site/paraglide/messages';
 
-/** Every module of the official catalog, in the catalog's own words. */
+/** Every module of the official catalog, in the words its author gave it. */
 export function CatalogList() {
-  const mods = ordered(catalog.modules).filter(({ library }) => !library);
+  const all = spoken(catalog.modules, useLang());
+  const mods = ordered(all).filter(({ library }) => !library);
   const day = catalogDay(catalog.generatedAt);
 
   return (
@@ -20,7 +22,7 @@ export function CatalogList() {
         ) : (
           <ul className="grid gap-x-20 lg:grid-cols-2">
             {mods.map((mod) => (
-              <ModuleEntry key={mod.id} mod={mod} needs={needsOf(mod, catalog.modules)} />
+              <ModuleEntry key={mod.id} mod={mod} needs={needsOf(mod, all)} />
             ))}
           </ul>
         )}

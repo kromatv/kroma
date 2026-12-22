@@ -6,11 +6,10 @@ import { StatsHeading } from '#site/components/stats/heading.component';
 import { displayName } from '#site/lib/display-name';
 import { flagUrl } from '#site/lib/flags';
 import { getLocale } from '#site/lib/i18n';
+import { spoken } from '#site/lib/modules';
 import type { Stats } from '#site/lib/stats';
 import { targetName } from '#site/lib/target-name';
 import { m } from '#site/paraglide/messages';
-
-const modules = new Map(catalog.modules.map((mod) => [mod.id, mod]));
 
 const buildAges: Record<string, () => string> = {
   week: m.stats_build_week,
@@ -22,6 +21,7 @@ const buildAges: Record<string, () => string> = {
 
 export function Fleet({ stats }: Readonly<{ stats: Stats }>) {
   const locale = getLocale();
+  const modules = new Map(spoken(catalog.modules, locale).map((mod) => [mod.id, mod]));
   const count = (n: number) => n.toLocaleString(intlLocale(locale));
   const regions = displayName('region', locale);
   const languages = displayName('language', locale);

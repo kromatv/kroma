@@ -72,9 +72,12 @@ vec3 rod(Set set, float cell, vec2 at) {
   float taper = smoothstep(0.0, 0.22, along) * smoothstep(1.0, 0.35, along);
   float angle = (cell + 0.5 + (b - 0.5) * 0.7) / set.count * TAU - TAU * 0.5;
   float off = at.x - angle;
-  float away = off / (set.width * mix(0.45, 1.25, b) * (0.25 + 0.75 * taper));
-  float core = exp(-1.6 * away * away);
-  float halo = 0.2 / (1.0 + 0.35 * away * away);
+  float width = set.width * mix(0.45, 1.25, b) * (0.25 + 0.75 * taper);
+  float pixel = uSize.x / (uResolution.x * uUnit * max(at.y, 0.02));
+  float drawn = max(width, pixel);
+  float away = off / drawn;
+  float core = exp(-1.6 * away * away) * width / drawn;
+  float halo = 0.2 / (1.0 + 0.35 * away * away) * width / drawn;
   float strands = 0.72 + 0.5 * noise(vec2(off / set.width * 9.0 + n * 31.0, depth * 2.0));
   float fog = exp(-0.55 * depth);
   vec3 tint = vivid(uWheel[int(mod(n * 7.0 + floor(set.seed), 6.0))]);

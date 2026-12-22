@@ -7,6 +7,8 @@ import { megabytes } from '#site/lib/releases';
 import { TARGETS, type TargetId } from '#site/lib/release-targets';
 import { m } from '#site/paraglide/messages';
 
+const leftToRight = (text: string) => `\u2066${text}\u2069`;
+
 export function DesktopFamily({
   platform = 'macos',
 }: Readonly<{ platform?: 'macos' | 'windows' | 'linux' }>) {
@@ -58,7 +60,7 @@ export function DesktopFamily({
             label={
               platform === 'macos'
                 ? m.download_for_chip({ chip: label })
-                : `${m.download_ui_download()} ${label}`
+                : `${m.download_ui_download()} ${leftToRight(label)}`
             }
             prominent={target === computer.targets[0]}
             showChecksum={false}

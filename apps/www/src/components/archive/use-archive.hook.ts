@@ -1,7 +1,6 @@
-import { canary, releases } from 'virtual:kroma-releases';
 import { useState } from 'react';
-import { useDownloadChannelChoice } from '#site/components/download/channel';
 import { docs } from '#site/components/download/links.component';
+import { useDownloadChannelChoice } from '#site/components/download/use-channel-choice.hook';
 import { type BuildFilter, NO_FILTER, selectBuilds } from '#site/lib/build-select';
 import type { ChannelBuild } from '#site/lib/channels';
 import type { DownloadChannel } from '#site/lib/download-channel';
@@ -34,8 +33,13 @@ const fromCanary = (build: ChannelBuild): ArchiveBuild => ({
   notesUrl: docs.releases,
 });
 
+export interface Published {
+  releases: readonly SiteRelease[];
+  canary: readonly ChannelBuild[];
+}
+
 /** Every build of the channel the reader is on, narrowed to what they asked for. */
-export function useArchive() {
+export function useArchive({ releases, canary }: Published) {
   const { channel, choose } = useDownloadChannelChoice();
   const [filter, setFilter] = useState<BuildFilter>(NO_FILTER);
   const [limit, setLimit] = useState(PAGE_SIZE);

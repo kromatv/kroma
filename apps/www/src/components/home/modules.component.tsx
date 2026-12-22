@@ -3,12 +3,13 @@ import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
 import { textLink } from '#site/components/text-link';
 import { Lead, Title } from '#site/components/title.component';
-import { ordered } from '#site/lib/modules';
+import { useLang } from '#site/lib/i18n';
+import { ordered, spoken } from '#site/lib/modules';
 import { m } from '#site/paraglide/messages';
 
 /** Every official module by name, set as one long line of type. */
 export function Modules() {
-  const mods = ordered(catalog.modules).filter(({ library }) => !library);
+  const mods = ordered(spoken(catalog.modules, useLang())).filter(({ library }) => !library);
 
   return (
     <section className="py-24 sm:py-36">
