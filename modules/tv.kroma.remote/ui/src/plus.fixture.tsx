@@ -46,6 +46,7 @@ export async function mount(page: ReactNode, answers: Answers, lent?: LentByShel
         </ConfirmHost>
       </KitProvider>,
     );
+    await Promise.resolve();
   });
   return host;
 }
