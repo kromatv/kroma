@@ -14,6 +14,7 @@ these:
 | --- | --- | --- |
 | [Remote access module](#with-the-remote-access-module) | a free Cloudflare account and a domain on Cloudflare | most people: no port to open on your router |
 | [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address, HTTPS turned on in KROMA | the fastest way: nothing between your device and the server |
+| [KROMA+](#with-kroma) | a KROMA+ licence, paid yearly | when your router cannot open a port, and you want nothing to set up |
 | [Your own reverse proxy](#behind-your-own-reverse-proxy) | a domain name, a reverse proxy such as Caddy or nginx, port 443 open on your router | people who already run one |
 | A VPN to your home, such as WireGuard or Tailscale | the VPN app on each device | people who do not want KROMA on the internet at all |
 
@@ -99,6 +100,52 @@ router, but nothing from the internet reaches it. Use the tunnel instead.
 > then appears in public certificate logs, and everyone with an account on your
 > server can see it. At home, `https://192.168.1.50:4443` keeps the certificate
 > KROMA makes itself.
+
+### With KROMA+
+
+KROMA+ is a yearly licence for KROMA's own relay. Your server connects to the
+relay, and your apps reach the server through it, so there is no port to open and
+no domain to buy. The connection is encrypted between the app and your server:
+the relay carries it without being able to read it. Everything else in KROMA
+stays free, the direct connection above included.
+
+1. Open **Server** > **Modules** and install **Remote access**.
+2. Open **Server** > **Remote access**. Under **KROMA+**, select **See the
+   plans**, then choose one. The payment page opens in your browser.
+3. Pay, then come back to KROMA. The licence appears by itself.
+
+The plans name the countries KROMA+ is sold in. An order with a billing address
+anywhere else is refunded in full, and no licence appears.
+
+If you already have a licence, enter its key in **Licence key** and select **Use
+this licence** instead.
+
+A plan includes an amount of traffic a month and a top speed, shared by everyone
+who watches through the relay. The number of accounts on your server does not
+matter. The page shows how much traffic is used. What you watch at home, or over
+a direct connection, does not count.
+
+| KROMA shows | What it means |
+| --- | --- |
+| **Active** | The licence is paid. |
+| **Slowed down** | This month's traffic is used up. The relay still works, at 4 Mb/s, until the first of the next month. |
+| **Blocked** | KROMA stopped the relay for this server. The reason is shown below the status. |
+| **Ended** | The licence was cancelled, paid back or not renewed. When a renewal cannot be paid, the relay goes on for 14 days first. |
+
+A licence works on one server at a time. To move it, select **Stop using it
+here**, keep the key KROMA shows, and enter that key on the other server. Select
+**Get a licence key** now and keep it safe if you want to be able to move the
+licence after this server breaks down.
+
+If you lose the key of a licence you bought, open
+[kroma.tv/plus/recover](https://kroma.tv/plus/recover) and enter the email
+address you paid with. KROMA sends a link that makes a new key, once and within
+an hour. The old key stops working.
+
+> [!NOTE]
+> The licence service receives how much data went through the relay each day, never
+> who watches or what. [Privacy](https://kroma.tv/privacy) says what it keeps
+> and for how long.
 
 ### Behind your own reverse proxy
 

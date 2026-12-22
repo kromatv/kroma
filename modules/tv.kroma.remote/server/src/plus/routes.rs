@@ -1,0 +1,131 @@
+use std::sync::Arc;
+
+use kroma::prelude::*;
+use kroma::serde_json::json;
+
+use super::licence::PriceList;
+use super::service::{NewKey, Page, Problem};
+use super::{Plus, PlusView};
+use crate::access::RemoteAccess;
+
+pub(crate) fn routes() -> Routes {
+    routes![plus, plans, activate, new_key, release, buy, manage]
+}
+
+/// What an act on the licence did, with the licence as it stands after it.
+#[derive(Serialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct PlusOutcome {
+    view: PlusView,
+    problem: Option<Problem>,
+    /// The new licence key, shown this once.
+    key: Option<String>,
+    /// The page to open.
+    url: Option<String>,
+}
+
+#[kroma::dto]
+pub struct Activation {
+    key: String,
+}
+
+#[kroma::dto]
+pub struct Purchase {
+    plan: String,
+}
+
+fn held(ctx: &Ctx) -> Result<Arc<Plus>> {
+    Ok(ctx.state::<RemoteAccess>()?.plus.clone())
+}
+
+fn outcome(ctx: &Ctx, plus: &Plus, problem: Option<Problem>) -> PlusOutcome {
+    PlusOutcome {
+        view: plus.view(&**ctx),
+        problem,
+        key: None,
+        url: None,
+    }
+}
+
+#[kroma::get("/plus", requires = "settings.manage")]
+async fn plus(ctx: Ctx) -> Result<PlusView> {
+    let plus = held(&ctx)?;
+    plus.is_read();
+    Ok(plus.view(&**ctx))
+}
+
+#[kroma::get("/plus/plans", requires = "settings.manage")]
+async fn plans(ctx: Ctx) -> Result<PriceList> {
+    held(&ctx)?.plans().await
+}
+
+#[kroma::put("/plus/key", requires = "settings.manage")]
+async fn activate(ctx: Ctx, asked: Activation) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    let act = json!({ "act": "activate", "key": asked.key.trim() });
+    let problem = plus.admit(&ctx, act).await?;
+    Ok(outcome(&ctx, &plus, problem))
+}
+
+#[kroma::post("/plus/key", requires = "settings.manage")]
+async fn new_key(ctx: Ctx) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    Ok(
+        match plus.ask::<NewKey>(&ctx, json!({ "act": "key" })).await? {
+            Ok(NewKey { key }) => PlusOutcome {
+                key: Some(key),
+                ..outcome(&ctx, &plus, None)
+            },
+            Err(problem) => outcome(&ctx, &plus, Some(problem)),
+        },
+    )
+}
+
+#[kroma::delete("/plus/key", requires = "settings.manage")]
+async fn release(ctx: Ctx) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    Ok(
+        match plus
+            .ask::<NewKey>(&ctx, json!({ "act": "release" }))
+            .await?
+        {
+            Ok(NewKey { key }) => {
+                plus.leave(&**ctx);
+                PlusOutcome {
+                    key: Some(key),
+                    ..outcome(&ctx, &plus, None)
+                }
+            }
+            Err(problem) => outcome(&ctx, &plus, Some(problem)),
+        },
+    )
+}
+
+#[kroma::post("/plus/purchase", requires = "settings.manage")]
+async fn buy(ctx: Ctx, asked: Purchase) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    let act = json!({ "act": "buy", "plan": asked.plan });
+    let answered = plus.ask::<Page>(&ctx, act).await?;
+    if answered.is_ok() {
+        plus.is_bought();
+    }
+    Ok(opening(&ctx, &plus, answered))
+}
+
+#[kroma::post("/plus/management", requires = "settings.manage")]
+async fn manage(ctx: Ctx) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    let answered = plus.ask::<Page>(&ctx, json!({ "act": "manage" })).await?;
+    Ok(opening(&ctx, &plus, answered))
+}
+
+fn opening(ctx: &Ctx, plus: &Plus, answered: Result<Page, Problem>) -> PlusOutcome {
+    let (url, problem) = match answered {
+        Ok(Page { url }) => (Some(url), None),
+        Err(problem) => (None, Some(problem)),
+    };
+    PlusOutcome {
+        url,
+        ..outcome(ctx, plus, problem)
+    }
+}

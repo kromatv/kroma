@@ -31,13 +31,15 @@ describe('givenName', () => {
 
 describe('pathToReturnTo', () => {
   it.each([
-    { pathname: '/movies', search: '?sort=recent', back: '/movies?sort=recent' },
-    { pathname: '/movies', search: '?redirect=/shows', back: '/movies?redirect=/shows' },
-    { pathname: '/login', search: '?redirect=/shows', back: '/shows' },
-    { pathname: '/login', search: '?redirect=https://evil.test', back: '/' },
-    { pathname: '/login', search: '', back: '/' },
-    { pathname: '/sso', search: '?flow=f1', back: '/' },
-  ])('comes back to $back from $pathname$search', ({ pathname, search, back }) => {
-    expect(pathToReturnTo({ pathname, search })).toBe(back);
+    { pathname: '/admin/remote', search: '', hash: '#plus=KEY', back: '/admin/remote#plus=KEY' },
+    { pathname: '/login', search: '?redirect=/shows%23cast', hash: '', back: '/shows#cast' },
+    { pathname: '/movies', search: '?sort=recent', hash: '', back: '/movies?sort=recent' },
+    { pathname: '/movies', search: '?redirect=/shows', hash: '', back: '/movies?redirect=/shows' },
+    { pathname: '/login', search: '?redirect=/shows', hash: '', back: '/shows' },
+    { pathname: '/login', search: '?redirect=https://evil.test', hash: '', back: '/' },
+    { pathname: '/login', search: '', hash: '', back: '/' },
+    { pathname: '/sso', search: '?flow=f1', hash: '', back: '/' },
+  ])('comes back to $back from $pathname$search$hash', ({ pathname, search, hash, back }) => {
+    expect(pathToReturnTo({ pathname, search, hash })).toBe(back);
   });
 });

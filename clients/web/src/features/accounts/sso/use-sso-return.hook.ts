@@ -28,7 +28,7 @@ function useArrival() {
   const { enter } = useAuth();
   const navigate = useNavigate();
   const goBackTo = (returnTo: string) =>
-    void navigate({ to: safeRedirect(returnTo) ?? '/', replace: true });
+    void navigate({ href: safeRedirect(returnTo) ?? '/', replace: true });
 
   return (end: FlowEnd): SsoEnding | null => {
     const { purpose, provider, result, returnTo } = end;
