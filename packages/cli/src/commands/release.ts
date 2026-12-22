@@ -8,6 +8,7 @@ import { floorBeyondRelease } from '../server-floor';
 import { byCodeUnit } from '../sort';
 import { DEFAULT_CATALOG, defaultHistory, loadHistory, loadPublished } from './published';
 import { resolveDir } from './registry';
+import { withoutDeleted } from './withdrawn';
 
 /** The git tag a module's release is cut under. Kept in one place: the workflow,
  *  the catalog URLs and the recovery path must all agree on it. */
@@ -72,6 +73,8 @@ export interface Plan {
   /** In the live catalog but not packed here: kept, so a partial run cannot
    *  delete the rest from everyone's Store. */
   carried: string[];
+  /** In the live catalog, but their source is gone from the repository: left out. */
+  withdrawn: string[];
 }
 
 export interface Decisions {
@@ -99,7 +102,7 @@ export function decide(
       `https://github.com/${repo}/releases/download/${tagFor(b.manifest.id, b.manifest.version)}`,
   );
 
-  const plan: Plan = { publish: [], unchanged: [], carried: [] };
+  const plan: Plan = { publish: [], unchanged: [], carried: [], withdrawn: [] };
   const stale: string[] = [];
   const errors: string[] = [];
   const entries: Entry[] = [];
@@ -179,6 +182,9 @@ function report(plan: Plan, stale: string[], errors: string[], strict: boolean):
   for (const id of plan.carried) {
     console.log(`  carried  ${id} (not built in this run)`);
   }
+  for (const id of plan.withdrawn) {
+    console.log(`  withdrawn ${id} (its source is gone)`);
+  }
   if (stale.length > 0) {
     console.warn(`\n${stale.length} module(s) changed without a version bump, NOT published:\n`);
     for (const s of stale) {
@@ -222,7 +228,8 @@ export async function releaseCommand(options: ReleaseOptions): Promise<number> {
   const outDir = resolveDir(options.out, 'dist/registry', cwd);
 
   const bundles = readBundles(modulesDir);
-  const published = await loadPublished(options.published ?? DEFAULT_CATALOG);
+  const live = await loadPublished(options.published ?? DEFAULT_CATALOG);
+  const { catalog: published, withdrawn } = withoutDeleted(live, cwd);
   const publishedHistory = await loadHistory(options.publishedHistory ?? defaultHistory(repo));
   const now = new Date().toISOString();
   const { plan, catalog, stale, errors } = decide(
@@ -232,6 +239,7 @@ export async function releaseCommand(options: ReleaseOptions): Promise<number> {
     now,
     versions(cwd).server,
   );
+  plan.withdrawn = withdrawn;
   report(plan, stale, errors, options.strict === true);
   if (errors.length > 0) {
     return 1;

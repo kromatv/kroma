@@ -561,7 +561,8 @@ five-minute edge copy at `modules.kroma.tv`. A module whose version moved
 publishes on its own `<id>@<version>` prerelease; one whose bytes are identical
 is left as it is; one whose bytes moved under the same version, which `kroma
 stamp` no longer leaves, is named in the run and left out, while the others
-still ship. `publish-modules.sh` cuts the releases, then
+still ship. A module the catalog lists but `modules/` no longer holds leaves the
+catalog. `publish-modules.sh` cuts the releases, then
 refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
 run with `dry_run` prints the plan and publishes nothing.
 

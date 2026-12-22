@@ -190,6 +190,46 @@ describe('releaseCommand', () => {
     expect(written<Plan>('plan.json').unchanged).toEqual(['tv.acme.notes']);
   });
 
+  it('leaves out a module the repository deleted, and keeps its versions in the history', async () => {
+    await firstRelease('tv.acme.gone', '0.1.0');
+    pack('tv.acme.notes', '0.1.0');
+    await releaseCommand({ repo: REPO, cwd: dir });
+    stubCatalog(written<Catalog>('modules.json'), written<VersionHistory>('history.json'));
+    rmSync(join(dir, 'modules', 'tv.acme.gone'), { recursive: true });
+    rmSync(join(dir, 'dist', 'modules', 'tv.acme.gone.kmod'));
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<Catalog>('modules.json').modules.map((entry) => entry.id)).toEqual([
+      'tv.acme.notes',
+    ]);
+    expect(written<Plan>('plan.json')).toMatchObject({ carried: [], withdrawn: ['tv.acme.gone'] });
+    expect(Object.keys(written<VersionHistory>('history.json').modules)).toContain('tv.acme.gone');
+  });
+
+  it('keeps a module it did not build while the repository has its source', async () => {
+    await firstRelease('tv.acme.notes', '0.1.0');
+    stubCatalog(written<Catalog>('modules.json'));
+    rmSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'));
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<Plan>('plan.json')).toMatchObject({ carried: ['tv.acme.notes'], withdrawn: [] });
+  });
+
+  it('withdraws nothing from a directory that holds no modules', async () => {
+    const live = await firstRelease('tv.acme.notes', '0.1.0');
+    stubCatalog(live);
+    rmSync(join(dir, 'modules'), { recursive: true });
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<Plan>('plan.json')).toMatchObject({
+      unchanged: ['tv.acme.notes'],
+      withdrawn: [],
+    });
+  });
+
   it('starts the version history with the version it publishes', async () => {
     await firstRelease('tv.acme.notes', '0.1.0');
 
