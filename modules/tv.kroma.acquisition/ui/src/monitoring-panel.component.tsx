@@ -7,14 +7,15 @@ import { useTitleQuality } from './use-title-quality.hook';
 
 export function MonitoringPanel(asked: Readonly<SlotProps['monitoring.detail']>) {
   const t = useT();
-  const { title, rules, goal, loading } = useTitleQuality(asked.kind, asked.tmdbId);
-  const reload = () => void title.reload();
+  const { title, rules, goal, ...read } = useTitleQuality(asked.kind, asked.tmdbId);
   return (
     <Section.Root gap={14}>
       <Section.Header>
         <Section.Title>{t('acq.titleQuality')}</Section.Title>
       </Section.Header>
-      {title.failed ? <TitleRulesFailure error={title.error} onRetry={reload} /> : null}
+      {read.failed ? (
+        <TitleRulesFailure error={read.error} onRetry={() => void read.reload()} />
+      ) : null}
       {title.data && goal ? (
         <TitleGoal
           asked={asked}
@@ -24,7 +25,7 @@ export function MonitoringPanel(asked: Readonly<SlotProps['monitoring.detail']>)
           onChanged={title.reload}
         />
       ) : null}
-      {loading ? <CardSkeleton fields={3} /> : null}
+      {read.loading ? <CardSkeleton fields={3} /> : null}
       {title.data ? (
         <TitleFilesTable kind={asked.kind} files={title.data.files} goal={goal} />
       ) : null}

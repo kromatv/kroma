@@ -63,7 +63,8 @@ function subset(c: UserConfig): Record<string, string> {
   if (typeof load !== 'function') {
     throw new Error('the site must subset the catalogs');
   }
-  return JSON.parse((load.call(null as never, EN, undefined) as string) ?? '{}');
+  const out = load.call(null as never, EN, { rawId: EN, attributes: {}, phase: 'evaluation' });
+  return JSON.parse((out as string) ?? '{}');
 }
 
 describe('kromaSite', () => {

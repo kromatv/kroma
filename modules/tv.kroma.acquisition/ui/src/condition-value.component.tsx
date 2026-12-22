@@ -47,6 +47,7 @@ function LanguageValue({ condition, onChange }: ValueProps<Of<'language' | 'subt
   const t = useT();
   return (
     <ConditionLanguage
+      key={condition.type}
       label={t(`acq.condition.${condition.type}`)}
       value={condition.value}
       onPick={(value) => onChange({ ...condition, value })}

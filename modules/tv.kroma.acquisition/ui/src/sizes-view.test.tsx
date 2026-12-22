@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { rules } from './rules.fixtures';
 import { SizesView } from './sizes-view.component';
-import { fieldOf, fill, isHeld, onStage, pressButton, pressSegment } from './stage.fixture';
+import { edge, fieldOf, fill, isHeld, onStage, pressButton, pressSegment } from './stage.fixture';
 
 const SAVE = 'PUT /acquisition/sizes';
 
@@ -78,6 +78,28 @@ describe('the sizes a quality may have', () => {
 
     expect(screen.getByText('acq.sizesBad')).toBeTruthy();
     expect(isHeld('common.save')).toBe(true);
+  });
+
+  it('name the cell that is wrong once the other table is shown', () => {
+    openSizes();
+    fill(`${MOVIE} acq.sizeMax`, '1');
+
+    pressSegment('acq.sizesEpisodes');
+
+    expect(screen.getByText(`acq.sizesMovies · ${MOVIE} acq.sizeMax`)).toBeTruthy();
+  });
+
+  it('name the length that is wrong once the other table is shown', () => {
+    openSizes();
+    const sound = edge(`${MOVIE} acq.sizeMin`);
+    fill('acq.defaultRuntime', '0');
+    expect(edge('acq.defaultRuntime')).not.toBe(sound);
+
+    pressSegment('acq.sizesEpisodes');
+
+    expect(edge('acq.defaultRuntime')).toBe(sound);
+
+    expect(screen.getByText('acq.sizesMovies · acq.defaultRuntime')).toBeTruthy();
   });
 
   it('say why the save was refused and keep what was typed', async () => {

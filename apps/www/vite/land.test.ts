@@ -33,7 +33,13 @@ function resolve(plugin: Plugin, id: string): string | null {
   if (typeof plugin.resolveId !== 'function') {
     throw new Error('the plugin lost its resolveId');
   }
-  const resolved = plugin.resolveId.call({} as never, id, undefined, { isEntry: false });
+  const resolved = plugin.resolveId.call({} as never, id, undefined, {
+    isEntry: false,
+    attributes: {},
+    importerRawId: undefined,
+    importerAttributes: {},
+    importerPhase: 'evaluation',
+  });
   return typeof resolved === 'string' ? resolved : null;
 }
 
@@ -41,7 +47,11 @@ async function load(plugin: Plugin, id: string): Promise<string | null> {
   if (typeof plugin.load !== 'function') {
     throw new Error('the plugin lost its load');
   }
-  const loaded = await plugin.load.call({} as never, id, undefined);
+  const loaded = await plugin.load.call({} as never, id, {
+    rawId: id,
+    attributes: {},
+    phase: 'evaluation',
+  });
   return typeof loaded === 'string' ? loaded : null;
 }
 

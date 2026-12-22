@@ -73,23 +73,32 @@ function rangeOf(draft: SizesDraft, table: SizeTable, quality: QualityId) {
   return { min: held('min') ?? 0, preferred: held('preferred'), max: held('max') };
 }
 
+/** What a draft cannot be sent with: one limit of a quality, or the length of a
+ *  table's titles when `limit` is left out. */
+export interface BadCell {
+  key: string;
+  table: SizeTable;
+  limit?: { quality: QualityId; field: SizeField };
+}
+
 /** The first cell that holds something unreadable or a range out of order;
  *  `null` when the draft is sound. */
-export function badCell(draft: SizesDraft, qualities: readonly QualityId[]): string | null {
-  const runtime = SIZE_TABLES.map((table) => RUNTIME_OF[table]).find(
-    (field) => (read(draft[field]) ?? 0) < 1,
-  );
+export function badCell(draft: SizesDraft, qualities: readonly QualityId[]): BadCell | null {
+  const endless = SIZE_TABLES.find((table) => (read(draft[RUNTIME_OF[table]]) ?? 0) < 1);
+  if (endless) {
+    return { key: RUNTIME_OF[endless], table: endless };
+  }
   const limits = SIZE_TABLES.flatMap((table) =>
     qualities.map((quality) => badLimit(draft, table, quality)),
   );
-  return runtime ?? limits.find((key) => key !== null) ?? null;
+  return limits.find((bad) => bad !== null) ?? null;
 }
 
-function badLimit(draft: SizesDraft, table: SizeTable, quality: QualityId): string | null {
-  const bad =
-    SIZE_FIELDS.find((field) => isUnreadable(typedIn(draft, cellKey(table, quality, field)))) ??
+function badLimit(draft: SizesDraft, table: SizeTable, quality: QualityId): BadCell | null {
+  const field =
+    SIZE_FIELDS.find((one) => isUnreadable(typedIn(draft, cellKey(table, quality, one)))) ??
     outOfOrder(rangeOf(draft, table, quality));
-  return bad && cellKey(table, quality, bad);
+  return field && { key: cellKey(table, quality, field), table, limit: { quality, field } };
 }
 
 function outOfOrder({ min, preferred, max }: Range): SizeField | null {

@@ -39,7 +39,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "react-native-web": "^0.21.4",
     "typescript": "^7.1.2",
-    "vite": "^8.3.7",
+    "vite": "^8.4.4",
     "wrangler": "^4.175.0"
   }
 }

@@ -87,6 +87,24 @@ describe('the quality of a monitored title', () => {
   });
 });
 
+describe('the profiles the quality of a title is read against', () => {
+  it('say why they could not be read, and are read again', async () => {
+    const answers: Record<string, unknown> = {
+      [RULES]: new Error('the module is starting'),
+      [TITLE]: view(),
+    };
+    onStage(PANEL, answers);
+    await screen.findByText('the module is starting');
+    expect(screen.getByText('Matrix.mkv')).toBeTruthy();
+    answers[RULES] = rules({ profiles: [MAIN] });
+
+    pressButton('error.retry');
+
+    expect(await goalShown()).toBeTruthy();
+    expect(screen.queryByText('acq.titleRulesFailed')).toBeNull();
+  });
+});
+
 describe('the profile of a monitored title', () => {
   it('follows the default one, which it names', async () => {
     openPanel();

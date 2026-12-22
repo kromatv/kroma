@@ -1,6 +1,6 @@
 import { AdminHostProvider, brandedId, useAdminHost } from '@kromatv/module-sdk';
 import { type Answers, type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
-import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
+import { ConfirmHost, KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, layout } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { type ReactNode, useMemo } from 'react';
@@ -49,6 +49,7 @@ export function mount(
       <ConfirmHost>
         <SignedIn permissions={permissions}>{ui}</SignedIn>
       </ConfirmHost>
+      <Toaster />
     </KitProvider>,
     { wrapper: host.wrapper },
   );

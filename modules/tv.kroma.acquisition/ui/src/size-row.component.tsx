@@ -22,7 +22,7 @@ export const FIELD_LABEL: Record<SizeField, string> = {
 export interface SizeEdit {
   table: SizeTable;
   draft: SizesDraft;
-  bad: string | null;
+  bad?: string;
   onCell: (key: string, value: string) => void;
 }
 

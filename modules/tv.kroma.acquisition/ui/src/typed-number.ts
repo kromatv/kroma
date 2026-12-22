@@ -1,8 +1,8 @@
-/** The number typed in a field: null while it is blank, `NaN` for anything
- *  that is not one. */
+/** The number typed in a field, its decimals after a point or a comma: null
+ *  while it is blank, `NaN` for anything that is not one. */
 export function typedNumber(text: string): number | null {
   const trimmed = text.trim();
-  return trimmed === '' ? null : Number(trimmed);
+  return trimmed === '' ? null : Number(trimmed.replace(',', '.'));
 }
 
 /** {@link typedNumber}, null for anything that is not a number too. */

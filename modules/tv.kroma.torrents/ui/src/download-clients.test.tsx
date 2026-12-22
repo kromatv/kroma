@@ -42,6 +42,21 @@ describe('the download clients', () => {
     expect(screen.queryByText('dlclients.empty')).toBeNull();
   });
 
+  it('say why they could not be read, and are read again', async () => {
+    const answers: Record<string, unknown> = {
+      [LIST]: new Error('the module is starting'),
+      [MODULES]: ONE_ENGINE,
+    };
+    await open(UI, { answers });
+    expect(screen.getByText('the module is starting')).toBeTruthy();
+    answers[LIST] = { clients: [NAS] };
+
+    await press('error.retry');
+    measure();
+
+    expect(screen.getByText('NAS')).toBeTruthy();
+  });
+
   it('say so when there is none, and offer to add one twice', async () => {
     await section({ [LIST]: { clients: [] } });
 
@@ -89,10 +104,12 @@ describe('switching a download client off', () => {
     expect(sent(host, LIST)).toHaveLength(2);
   });
 
-  it('reads the list again when it was refused', async () => {
+  it('says why it was refused and reads the list again', async () => {
     const host = await section({ [UPDATE]: new Error('read only') });
 
     await pressOn(screen.getByRole('switch', { name: 'NAS' }));
+
+    expect(screen.getByText('read only')).toBeTruthy();
 
     expect(sent(host, LIST)).toHaveLength(2);
     expect(screen.getByRole('switch', { name: 'NAS' }).getAttribute('aria-checked')).toBe('true');

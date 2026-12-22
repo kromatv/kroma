@@ -1,4 +1,4 @@
-import { Table, type TableColumn, useT } from '@kromatv/module-sdk';
+import { ModuleFailed, Table, type TableColumn, useT } from '@kromatv/module-sdk';
 import { Box, Button, Row, Surface, TableSkeleton } from '@kromatv/ui/kit';
 import { useAcquisitionApi } from './api.hook';
 import { CutoffRow } from './cutoff-row.component';
@@ -12,11 +12,13 @@ const COLUMNS: TableColumn[] = [{ min: 200 }, { width: 150 }, { width: 160 }, { 
 export function CutoffView() {
   const t = useT();
   const cutoff = useCutoffTitles();
-  const entries = cutoff.data ?? [];
   if (cutoff.loading) {
     return <TableSkeleton rows={5} />;
   }
-  if (entries.length === 0) {
+  if (!cutoff.data) {
+    return <ModuleFailed error={cutoff.error} retry={() => void cutoff.reload()} />;
+  }
+  if (cutoff.data.length === 0) {
     return (
       <Surface radius="xl" pad="lg">
         <EmptyNote icon="target" title={t('acq.cutoffEmpty')} />
@@ -28,7 +30,7 @@ export function CutoffView() {
       <Row justify="flex-end">
         <ImproveAll />
       </Row>
-      <CutoffTable entries={entries} />
+      <CutoffTable entries={cutoff.data} />
     </Box>
   );
 }
