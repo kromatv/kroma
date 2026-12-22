@@ -12,6 +12,7 @@ use crate::services::reco::{genre, Catalog, Feature, Scored, Title, Viewer};
 use crate::state::SharedState;
 
 use super::context::Context;
+use super::shelves::lists_facts;
 
 /// A row before it is checked against the rest of the page and hydrated.
 #[derive(Debug, Clone)]
@@ -23,9 +24,6 @@ pub(super) struct Draft {
     /// More than the row shows, so it still fills once other rows took theirs.
     pub ids: Vec<String>,
     pub notes: HashMap<String, String>,
-    /// A list of facts (what was added, what is trending) shows what it lists
-    /// whatever the other rows hold. A recommendation never repeats one.
-    pub factual: bool,
     /// Set on a row that claims something of every member ("with this actor",
     /// "like that film"): the lower, the scarcer its members tend to be, and
     /// the earlier it is promised its minimum. `None` for a row any good title
@@ -54,16 +52,16 @@ impl Draft {
             layout: Layout::Rail,
             ids,
             notes: HashMap::new(),
-            factual: false,
             claim: None,
             min: MIN_ITEMS,
             cap: ROW_CAP,
         }
     }
 
-    pub(super) fn factual(mut self) -> Self {
-        self.factual = true;
-        self
+    /// A list of facts (what was added, what is trending) shows what it lists
+    /// whatever the other rows hold. A recommendation never repeats one.
+    pub(super) fn factual(&self) -> bool {
+        lists_facts(&self.id)
     }
 
     pub(super) fn claiming(mut self, claim: u8) -> Self {

@@ -1,0 +1,96 @@
+//! What is held for a viewer, brought up to what they watched since it was
+//! built, so a page is served at once when they come back from a title and is
+//! still true of it: nothing recommends what they have begun, their list drops
+//! what they finished, and a show's card says how far they are.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use anyhow::Result;
+
+use crate::db::{self, Pool};
+use crate::model::{Section, SectionItem};
+use crate::services::sections::shelves::still_shows;
+
+use super::Inputs;
+
+/// An entry only what may lag, or what the viewer watched, has moved past.
+pub(super) struct Stale<V> {
+    pub(super) value: V,
+    pub(super) watched_past: Option<Box<Inputs>>,
+}
+
+impl<V: CatchUp> Stale<V> {
+    /// The entry as it may be served now, `None` when it must be built again.
+    pub(super) fn caught_up(self, pool: &Pool, user_id: &str) -> Option<V> {
+        let Some(built_from) = self.watched_past else {
+            return Some(self.value);
+        };
+        let watched = WatchedOn::since(pool, user_id, &built_from)
+            .inspect_err(|e| {
+                tracing::warn!(target: "sections", "what a viewer watched since their home was built failed to read: {e:#}");
+            })
+            .ok()?;
+        self.value.caught_up(&watched)
+    }
+}
+
+/// The titles a viewer watched since an entry was built, by id.
+pub(super) struct WatchedOn {
+    finished: HashMap<String, bool>,
+    progress: HashMap<String, Option<u8>>,
+}
+
+impl WatchedOn {
+    #[tracing::instrument(level = "trace", skip_all, name = "watched_since_built")]
+    fn since(pool: &Pool, user_id: &str, built_from: &Inputs) -> Result<Self> {
+        let titles = db::watched_since(pool, user_id, &built_from.activity)?;
+        let mut progress = HashMap::new();
+        for show in titles.iter().filter(|title| title.show) {
+            let through = db::show_progress_one(pool, (user_id, &show.id), built_from.thresholds)?;
+            progress.insert(show.id.clone(), through);
+        }
+        let finished = titles.into_iter().map(|title| (title.id, title.finished)).collect();
+        Ok(Self { finished, progress })
+    }
+
+    fn leaves(&self, row: &str, entry: &SectionItem) -> bool {
+        self.finished
+            .get(entry.id())
+            .is_some_and(|finished| !still_shows(row, *finished))
+    }
+
+    fn dress(&self, entry: &mut SectionItem) {
+        if let SectionItem::Show { show } = entry {
+            if let Some(through) = self.progress.get(&show.id) {
+                show.progress = *through;
+            }
+        }
+    }
+}
+
+pub(super) trait CatchUp: Sized {
+    fn caught_up(&self, watched: &WatchedOn) -> Option<Self>;
+}
+
+impl CatchUp for Arc<Vec<Section>> {
+    fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
+        let mut sections = Vec::clone(self);
+        for section in &mut sections {
+            let row = section.id.clone();
+            section.keep(|entry| !watched.leaves(&row, entry));
+            section.items.iter_mut().for_each(|entry| watched.dress(entry));
+        }
+        sections.retain(|section| !section.items.is_empty());
+        Some(Arc::new(sections))
+    }
+}
+
+impl CatchUp for SectionItem {
+    fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
+        (!watched.finished.contains_key(self.id())).then(|| self.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests;
