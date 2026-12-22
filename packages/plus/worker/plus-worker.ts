@@ -118,7 +118,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   app.use('*', async (c, next) => {
     await next();
     if (!c.res.headers.has('cache-control')) {
-      c.header('cache-control', 'no-store');
+      c.header('cache-control', 'no-store, no-transform');
     }
   });
   app.use('*', httpsOnly);

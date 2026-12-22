@@ -35,7 +35,8 @@ moves that no longer count, and the licences that ended a year ago.
 - `worker/door/` is how the operator signs in: the passkeys, the invitations and
   the session.
 - `worker/operator/` is the page behind that door. It is drawn on the
-  server, runs no script and loads nothing.
+  server, runs no script and loads nothing. Every answer says `no-transform`, or
+  Cloudflare would add its analytics script to it.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
 

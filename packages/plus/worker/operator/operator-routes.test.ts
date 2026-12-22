@@ -82,6 +82,12 @@ describe('the operator page', () => {
     expect(await response.text()).toContain(`<style nonce="${nonce}">`);
   });
 
+  it('is passed on by Cloudflare as it was drawn', async () => {
+    const response = await desk.read();
+
+    expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
+  });
+
   it('sends anybody who is not signed in to the door', async () => {
     const response = await desk.read({});
 

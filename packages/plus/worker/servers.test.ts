@@ -46,7 +46,7 @@ describe('a server with a key', () => {
     const response = await activate(plus, server, key.toLowerCase());
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
     expect(await payloadOf(response)).toEqual({
       lic: id,
       srv: server.publicKey,
