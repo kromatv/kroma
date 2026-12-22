@@ -121,7 +121,7 @@ describe('the name of a server', () => {
     await plus.db.prepare("UPDATE licences SET hold = 'blocked' WHERE id = ?1").bind(id).run();
     const blocked = await askName(plus, server);
     await plus.db.prepare('UPDATE licences SET hold = NULL WHERE id = ?1').bind(id).run();
-    vi.setSystemTime((NOW + DAY + GRACE_SECS) * 1000);
+    vi.setSystemTime((NOW + DAY) * 1000);
     const ended = await askName(plus, server);
 
     expect([stranger.status, blocked.status, ended.status]).toEqual([403, 403, 403]);
@@ -216,17 +216,21 @@ describe('the zone', () => {
     expect(zone.of(host)).toEqual([]);
   });
 
-  it('forgets at night a licence that ended, once its days of grace are over', async () => {
-    const { plus, zone, server, host } = await holder(NOW + DAY);
+  it.each([
+    { kind: 'was given for a time', renews: 0, end: NOW + DAY },
+    { kind: 'renews and is late', renews: 1, end: NOW + DAY + GRACE_SECS },
+  ])('forgets at night a licence that $kind, on the day it stops', async ({ renews, end }) => {
+    const { plus, zone, server, host, id } = await holder(NOW + DAY);
+    await plus.db.prepare('UPDATE licences SET renews = ?2 WHERE id = ?1').bind(id, renews).run();
     await askName(plus, server);
 
-    vi.setSystemTime((NOW + DAY + GRACE_SECS - 1) * 1000);
+    vi.setSystemTime((end - 1) * 1000);
     await worker.scheduled({}, plus.env);
-    const late = zone.of(host);
-    vi.setSystemTime((NOW + DAY + GRACE_SECS) * 1000);
+    const before = zone.of(host);
+    vi.setSystemTime(end * 1000);
     await worker.scheduled({}, plus.env);
 
-    expect(late).toEqual(recordsFor(host, ACCOUNT));
+    expect(before).toEqual(recordsFor(host, ACCOUNT));
     expect(zone.of(host)).toEqual([]);
   });
 

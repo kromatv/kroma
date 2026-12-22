@@ -16,11 +16,11 @@ function heldInMemory() {
     of: (host: string) => [...records.values()].filter(({ name }) => name === host),
     idsOf: (host: string | null) =>
       [...records].filter(([, { name }]) => name === host).map(([id]) => ({ id })),
-    keep(host: string, left: number) {
+    keep: (host: string, left: number) => {
       const ids = [...records.keys()].filter((id) => records.get(id)?.name === host);
       ids.slice(left).forEach((id) => records.delete(id));
     },
-    change(body: unknown) {
+    change: (body: unknown) => {
       const { deletes, posts } = Batch.parse(JSON.parse(String(body)));
       deletes.forEach(({ id }) => records.delete(id));
       posts.forEach((record) => records.set(`record-${++last}`, record));
@@ -45,7 +45,7 @@ export interface Cloudflare {
 export function cloudflare(plus: Service): Cloudflare {
   Object.assign(plus.env, { RELAY_ZONE_ID: ZONE_ID, RELAY_ZONE_TOKEN: ZONE_TOKEN });
   const zone = heldInMemory();
-  const fake: Cloudflare = { of: zone.of, keep: zone.keep, calls: [], status: 200 };
+  const fake: Cloudflare = { ...zone, calls: [], status: 200 };
   vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
     const { pathname, searchParams } = new URL(input);
     fake.calls.push(`${init.method} ${pathname}`);

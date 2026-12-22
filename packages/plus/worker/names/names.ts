@@ -1,8 +1,7 @@
-import { log } from '@kromatv/relay-grant';
+import { logFailure } from '@kromatv/relay-grant';
 import { dayOf } from '../calendar';
 import type { D1Database } from '../database';
 import { Relays } from '../schemas';
-import { GRACE_SECS } from '../standing';
 import { hostOf } from './host';
 import { type NameStore, nameStore, type Stale } from './name-store';
 import { type Zone, zoneWith } from './zone';
@@ -55,7 +54,7 @@ export async function correctNames(
 ): Promise<number> {
   const stale = await names.store.stale({
     prefix: `${names.ips.join(' ')} `,
-    endedBefore: now - GRACE_SECS,
+    now,
     server,
     most: MOST_AT_ONCE,
   });
@@ -91,7 +90,7 @@ export async function follow(env: NamesEnv, server: string | null, now: number):
     const names = namesOf(env);
     await (names && correctNames(names, now, server));
   } catch (failure) {
-    log('plus.names', { message: String(failure) });
+    logFailure('plus.names', failure);
   }
 }
 

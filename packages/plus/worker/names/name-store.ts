@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { D1Database } from '../database';
+import { GRACE_SECS } from '../standing';
 
 /** Every request a day beyond this is refused: a certificate takes one, every other month. */
 export const MAX_ASKS = 20;
@@ -16,11 +17,11 @@ export interface Ask {
   now: number;
 }
 
-/** Which names to look at: what those of the servers with a licence paid after `endedBefore`
- *  start with, for one server or for `most` of them. */
+/** Which names to look at: what those of the servers that have a licence `now` start with, for
+ *  one server or for `most` of them. */
 export interface Look {
   prefix: string;
-  endedBefore: number;
+  now: number;
   server: string | null;
   most: number;
 }
@@ -43,7 +44,7 @@ const ASK = `INSERT INTO names (server, account, asked_at, day, asks) VALUES (?1
 const STALE = `SELECT * FROM (
   SELECT n.server, n.account, n.shown,
     CASE WHEN EXISTS (SELECT 1 FROM licences l WHERE l.server = n.server
-                         AND (l.paid_until IS NULL OR l.paid_until > ?2))
+                         AND (l.paid_until IS NULL OR l.paid_until + l.renews * ${GRACE_SECS} > ?2))
       THEN ?1 || n.account END AS wanted
     FROM names n)
   WHERE shown IS NOT wanted`;
@@ -55,10 +56,10 @@ export function nameStore(db: D1Database): NameStore {
       const { results } = await db.prepare(ASK).bind(server, account, now, day).all();
       return results.length > 0;
     },
-    async stale({ prefix, endedBefore, server, most }) {
+    async stale({ prefix, now, server, most }) {
       const statement = server
-        ? db.prepare(`${STALE} AND server = ?3`).bind(prefix, endedBefore, server)
-        : db.prepare(`${STALE} LIMIT ?3`).bind(prefix, endedBefore, most);
+        ? db.prepare(`${STALE} AND server = ?3`).bind(prefix, now, server)
+        : db.prepare(`${STALE} LIMIT ?3`).bind(prefix, now, most);
       const { results } = await statement.all();
       return z.array(Stale).parse(results);
     },
