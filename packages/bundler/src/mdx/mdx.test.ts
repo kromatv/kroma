@@ -16,9 +16,15 @@ describe('the Vite half', () => {
       throw new Error('kromaMdx() lost its transform hook');
     }
 
-    const out = await transform.call({} as never, '# Anatomy\n', '/kit/list-row.docs.mdx');
+    const id = '/kit/list-row.docs.mdx';
+    const out = await transform.call({} as never, '# Anatomy\n', id, {
+      moduleType: 'js',
+      rawId: id,
+      attributes: {},
+      phase: 'evaluation',
+    });
     const code = typeof out === 'string' ? out : (out?.code ?? '');
 
-    expect(code).toBe(await compileMdx('# Anatomy\n', '/kit/list-row.docs.mdx'));
+    expect(code).toBe(await compileMdx('# Anatomy\n', id));
   });
 });
