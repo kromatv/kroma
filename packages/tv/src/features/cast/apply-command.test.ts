@@ -47,7 +47,7 @@ function deps(bridge: CastBridge): CastDeps & {
       playback: { nextEpisode: vi.fn(async () => item('s01e02')) },
       together: { room: vi.fn(async () => heldRoom()) },
     } as unknown as CastDeps['client'],
-    viewer: UserId.parse('u-ana'),
+    user: { id: UserId.parse('u-ana') },
     nav: { reset: vi.fn(), swap: vi.fn(), home: vi.fn() },
   } as never;
 }

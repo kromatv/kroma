@@ -1,7 +1,7 @@
 import type { CastAnnounceBody } from '@kromatv/client/cast';
 import type { MediaItem } from '@kromatv/client/media';
 import type { RoomId } from '@kromatv/client/together';
-import { audioTrackLabel, langName } from '@kromatv/core';
+import { audioTrackLabel, langName, reportedState } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController } from '@kromatv/ui';
 
@@ -19,15 +19,6 @@ export interface CastTarget {
   item: MediaItem;
   controller: PlayerController;
   room?: CastRoom | null;
-}
-
-// `buffering` is "playing, stalled": the sender keeps the pause button and
-// adds a spinner.
-function transportState(controller: PlayerController): 'buffering' | 'playing' | 'paused' {
-  if (controller.waiting) {
-    return 'buffering';
-  }
-  return controller.playing ? 'playing' : 'paused';
 }
 
 /** How far ahead the player holds, in ms, or `undefined` for a player with no buffered range to report. */
@@ -49,7 +40,7 @@ export function signatureOf(target: CastTarget | null): string {
   return [
     item.id,
     room?.id ?? 'alone',
-    transportState(controller),
+    reportedState(controller),
     controller.audioIndex,
     controller.subtitleIndex ?? 'off',
     controller.audioTracks.length,
@@ -83,7 +74,7 @@ export function reportOf({ item, controller, room }: CastTarget, t: Translate): 
     positionMs: Math.max(0, Math.round(controller.cur * 1000)),
     durationMs: controller.dur > 0 ? Math.round(controller.dur * 1000) : null,
     bufferedMs: bufferedMsOf(controller.bufEnd),
-    state: transportState(controller),
+    state: reportedState(controller),
     audioTracks: audioRows(controller, t),
     audioIndex: controller.audioIndex,
     subtitles: subtitleRows(controller, t),

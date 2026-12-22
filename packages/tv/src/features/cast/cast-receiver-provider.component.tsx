@@ -76,14 +76,13 @@ function CastReceiver({
   const nav = useNav();
   const t = useT();
   const { user, ready } = useAuth();
-  const viewer = user?.id ?? null;
   const { platform } = useEnv();
   const [castable] = useStoredPref(useDevicePreferences().castReceiver);
 
   // Read through a ref so the effect below doesn't reconnect on every render.
-  const deps = useRef({ client, nav, t, platform, name, bridge, viewer });
+  const deps = useRef({ client, nav, t, platform, name, bridge, user });
   useEffect(() => {
-    deps.current = { client, nav, t, platform, name, bridge, viewer };
+    deps.current = { client, nav, t, platform, name, bridge, user };
   });
 
   const applied = useRef(0);

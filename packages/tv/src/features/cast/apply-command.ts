@@ -18,7 +18,7 @@ export interface CastRouter {
 
 export interface CastDeps {
   client: Pick<KromaClient, 'media' | 'playback' | 'together'>;
-  viewer: UserId | null;
+  user: { id: UserId } | null | undefined;
   nav: CastRouter;
   bridge: CastBridge;
 }
@@ -49,7 +49,7 @@ async function launch(command: Play, deps: CastDeps): Promise<void> {
 }
 
 async function launchIn(roomId: RoomId, command: Play, deps: CastDeps): Promise<void> {
-  const playing = await playingOnceIn(deps.client, roomId, deps.viewer).catch(() => null);
+  const playing = await playingOnceIn(deps.client, roomId, deps.user?.id ?? null).catch(() => null);
   if (!playing) {
     return launch(command, deps);
   }
