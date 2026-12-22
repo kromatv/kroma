@@ -230,6 +230,18 @@ async fn another_relay_is_added_and_the_first_keeps_its_connections() {
 }
 
 #[tokio::test]
+async fn a_relay_that_says_nothing_does_not_hide_the_one_that_answers() {
+    let f = Fixture::new().await;
+    let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let both = vec![f.relay_at(&silent, "eu1"), f.relay_at(&f.relay, "eu2")];
+
+    f.led_by("a pass", both);
+    let _waiting = f.welcomed().await;
+
+    f.becomes(|route| matches!(route, RelayRoute::Connected { .. })).await;
+}
+
+#[tokio::test]
 async fn a_server_given_no_relay_any_more_closes_what_it_had() {
     let f = Fixture::new().await;
     f.led();

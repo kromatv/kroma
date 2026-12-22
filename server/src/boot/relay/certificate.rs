@@ -60,3 +60,31 @@ fn signed(certificate: Certificate<HostName>) -> Signed {
         _ => Signed::NotYet,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kroma_tls::Authority;
+
+    use super::*;
+
+    const NOBODY_THERE: &str = "http://127.0.0.1:1/directory";
+
+    #[tokio::test]
+    async fn no_certificate_is_asked_for_until_a_relay_leads_here() {
+        kroma_tls::install_crypto_provider();
+        let folder = kroma_testing::temp_dir("relay-certificate");
+        let authority = Authority::new(NOBODY_THERE.into(), folder.path().join("account.json"));
+        let shown = Arc::new(Shown::nothing_yet());
+        let mut keeper = Keeper::new(folder.path().to_path_buf(), authority, shown);
+        let reached = |standing| Reached {
+            host: Some(HostName("abc.kroma.test".into())),
+            standing,
+        };
+
+        let before = tend(&mut keeper, reached(Standing::Dialling)).await;
+        let after = tend(&mut keeper, reached(Standing::Open)).await;
+
+        assert_eq!(signed(before), Signed::NotYet);
+        assert!(matches!(signed(after), Signed::No(_)));
+    }
+}
