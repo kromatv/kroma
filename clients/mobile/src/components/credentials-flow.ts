@@ -23,11 +23,11 @@ export async function signInWithPassword(deps: CredentialsDeps, who: string): Pr
   try {
     await deps.login(who.trim(), form.password);
     deps.enterApp();
-  } catch (err) {
-    const refused = err instanceof KromaApiError;
+  } catch (error) {
+    const refused = error instanceof KromaApiError;
     form.setBusy(null);
     form.setError(
-      refused ? apiErrorText(err, t('auth.invalidCredentials')) : t('auth.loginFailed'),
+      refused ? apiErrorText(error, t('auth.invalidCredentials')) : t('auth.loginFailed'),
     );
   }
 }

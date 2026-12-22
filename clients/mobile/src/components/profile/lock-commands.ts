@@ -27,8 +27,8 @@ async function savePin(deps: LockDeps, pin: string, current?: string): Promise<N
     deps.setUser(user);
     await followNewPin(profile, { pin, biometric });
     return showSaved;
-  } catch (err) {
-    return showFailure(apiErrorText(err, t('account.saveFailed')));
+  } catch (error) {
+    return showFailure(apiErrorText(error, t('account.saveFailed')));
   }
 }
 
@@ -38,8 +38,8 @@ async function removePin({ profile, accounts, setUser, t }: LockDeps, pin: strin
     setUser(user);
     await deletePinBehindBiometrics(profile.serverUrl, profile.userId);
     return showSaved;
-  } catch (err) {
-    return askAgain(apiErrorText(err, t('auth.pinIncorrect')));
+  } catch (error) {
+    return askAgain(apiErrorText(error, t('auth.pinIncorrect')));
   }
 }
 
@@ -51,8 +51,8 @@ async function unlockByFace({ profile, accounts, setBiometric, t }: LockDeps, pi
     }
     setBiometric(true);
     return showSaved;
-  } catch (err) {
-    return askAgain(apiErrorText(err, t('auth.pinIncorrect')));
+  } catch (error) {
+    return askAgain(apiErrorText(error, t('auth.pinIncorrect')));
   }
 }
 
