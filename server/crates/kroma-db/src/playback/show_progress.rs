@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use kroma_domain::WatchThresholds;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, Params};
 
 use crate::{Pool, Statements};
 
@@ -20,6 +20,32 @@ const EPISODES_OF_SHOW: &str = "SELECT COUNT(*) FROM items WHERE kind = 'episode
 const WATCHED_OF_SHOW: &str = "SELECT COUNT(*) FROM watched w JOIN items i ON i.id = w.item_id \
      WHERE w.user_id = ?1 AND i.kind = 'episode' AND i.show_id = ?2";
 
+fn episodes_by_show(
+    conn: &Connection,
+    sql: &str,
+    params: impl Params,
+) -> rusqlite::Result<HashMap<String, i64>> {
+    conn.query_map(sql, params, |r| Ok((r.get(0)?, r.get(1)?)))
+}
+
+// Watched and in-progress are disjoint: mark_watched deletes the progress row.
+fn latest_fraction_by_show(
+    conn: &Connection,
+    user_id: &str,
+    thresholds: WatchThresholds,
+) -> rusqlite::Result<HashMap<String, f64>> {
+    conn.query_map(
+        &format!(
+            "SELECT i.show_id, p.position_ms, p.duration_ms FROM progress p JOIN items i ON i.id = p.item_id \
+             WHERE p.user_id = ?1 AND i.kind = 'episode' AND i.show_id IS NOT NULL AND {} \
+             ORDER BY p.updated_at",
+            super::resumable_sql(thresholds)
+        ),
+        [user_id],
+        |r| Ok((r.get(0)?, fraction(r.get(1)?, r.get(2)?))),
+    )
+}
+
 /// Per-user progress through each show, as a percent 0–100 (only shows with >0).
 /// `(watched episodes + the in-progress episode's fraction) / total episodes`
 /// a Plex-style series completion bar for show cards.
@@ -29,28 +55,16 @@ pub fn show_progress(
     thresholds: WatchThresholds,
 ) -> Result<HashMap<String, u8>> {
     let conn = pool.get()?;
-    let totals: HashMap<String, i64> =
-        conn.query_map(EPISODES_PER_SHOW, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    let watched: HashMap<String, i64> =
-        conn.query_map(WATCHED_PER_SHOW, [user_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    // Watched and in-progress are disjoint: mark_watched deletes the progress row.
-    let resumed: Vec<(String, f64)> = conn.query_map(
-        &format!(
-            "SELECT i.show_id, p.position_ms, p.duration_ms FROM progress p JOIN items i ON i.id = p.item_id \
-             WHERE p.user_id = ?1 AND i.kind = 'episode' AND i.show_id IS NOT NULL AND {} \
-             ORDER BY p.updated_at DESC",
-            super::resumable_sql(thresholds)
-        ),
-        [user_id],
-        |r| Ok((r.get(0)?, fraction(r.get(1)?, r.get(2)?))),
-    )?;
-    let latest: HashMap<String, f64> = resumed.into_iter().rev().collect();
+    let watched = episodes_by_show(&conn, WATCHED_PER_SHOW, [user_id])?;
+    let latest = latest_fraction_by_show(&conn, user_id, thresholds)?;
+    let seen = |show: &String| {
+        watched.get(show).map_or(0.0, |count| *count as f64) + latest.get(show).unwrap_or(&0.0)
+    };
 
-    let shares = totals.into_iter().filter_map(|(show, total)| {
-        let finished = watched.get(&show).copied().unwrap_or(0) as f64;
-        let seen = finished + latest.get(&show).unwrap_or(&0.0);
-        Some((show, percent(seen, total)?))
-    });
+    let totals = episodes_by_show(&conn, EPISODES_PER_SHOW, [])?;
+    let shares = totals
+        .into_iter()
+        .filter_map(|(show, total)| percent(seen(&show), total).map(|share| (show, share)));
     Ok(shares.collect())
 }
 

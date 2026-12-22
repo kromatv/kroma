@@ -12,6 +12,7 @@ mod continue_watching;
 mod on_deck;
 mod removals;
 mod saves;
+mod show_artwork;
 mod show_progress;
 mod stamped;
 mod up_next;

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use kroma_domain::{LibraryTitle, RequestKind};
+use kroma_domain::{LibraryTitle, MonitoredSummary, MonitoredTitle, RequestKind};
 use rusqlite::{Connection, params};
 
 use super::monitored_summaries;
@@ -11,7 +11,7 @@ const MOVIES: &str = "SELECT i.id, i.title, \
         COALESCE(i.year, CAST(substr(c.release_date, 1, 4) AS INTEGER)), \
         COALESCE(c.tmdb_id, json_extract(i.metadata, '$.tmdbId')), \
         COALESCE(c.poster_url, json_extract(i.metadata, '$.posterUrl')), i.added_at, \
-        (SELECT COALESCE(SUM(f.size), 0) FROM files f WHERE f.item_id = i.id) \
+        (SELECT COALESCE(SUM(f.size), 0) FROM files f WHERE f.item_id = i.id), 1, 0 \
      FROM items i \
      LEFT JOIN metadata_core c ON c.subject_kind = 'item' AND c.subject_id = i.id \
      WHERE i.kind IN ('movie', 'video') AND i.absent_since IS NULL";
@@ -61,42 +61,32 @@ fn blank(kind: RequestKind, title: String) -> LibraryTitle {
     }
 }
 
+fn held_titles(
+    conn: &Connection,
+    kind: RequestKind,
+    sql: &str,
+) -> rusqlite::Result<Vec<LibraryTitle>> {
+    conn.query_map(sql, [], |r| {
+        let (local_id, title, year, tmdb_id, poster_url, added_at, size_bytes, on_disk, seasons) =
+            r.try_into()?;
+        Ok(LibraryTitle {
+            local_id,
+            year,
+            tmdb_id: Option::map(tmdb_id, |id: i64| id as u64),
+            poster_url,
+            added_at,
+            size_bytes,
+            on_disk,
+            season_count: seasons,
+            ..blank(kind, title)
+        })
+    })
+}
+
 fn library_rows(conn: &Connection) -> rusqlite::Result<Vec<LibraryTitle>> {
-    let mut out = Vec::new();
-    let mut movies = conn.prepare(MOVIES)?;
-    let rows = movies.query_map([], |r| {
-        Ok(LibraryTitle {
-            local_id: r.get(0)?,
-            year: r.get(2)?,
-            tmdb_id: r.get::<_, Option<i64>>(3)?.map(|id| id as u64),
-            poster_url: r.get(4)?,
-            added_at: r.get(5)?,
-            size_bytes: r.get(6)?,
-            on_disk: 1,
-            ..blank(RequestKind::Movie, r.get(1)?)
-        })
-    })?;
-    for row in rows {
-        out.push(row?);
-    }
-    let mut shows = conn.prepare(SHOWS)?;
-    let rows = shows.query_map([], |r| {
-        Ok(LibraryTitle {
-            local_id: r.get(0)?,
-            year: r.get(2)?,
-            tmdb_id: r.get::<_, Option<i64>>(3)?.map(|id| id as u64),
-            poster_url: r.get(4)?,
-            added_at: r.get(5)?,
-            size_bytes: r.get(6)?,
-            on_disk: r.get(7)?,
-            season_count: r.get(8)?,
-            ..blank(RequestKind::Show, r.get(1)?)
-        })
-    })?;
-    for row in rows {
-        out.push(row?);
-    }
-    Ok(out)
+    let mut rows = held_titles(conn, RequestKind::Movie, MOVIES)?;
+    rows.extend(held_titles(conn, RequestKind::Show, SHOWS)?);
+    Ok(rows)
 }
 
 fn next_airings(conn: &Connection, today: &str) -> rusqlite::Result<HashMap<u64, String>> {
@@ -105,40 +95,52 @@ fn next_airings(conn: &Connection, today: &str) -> rusqlite::Result<HashMap<u64,
     })
 }
 
+fn first_of_each_title(rows: &[LibraryTitle]) -> HashMap<(RequestKind, u64), usize> {
+    let mut held = HashMap::new();
+    for (at, row) in rows.iter().enumerate() {
+        if let Some(tmdb_id) = row.tmdb_id {
+            held.entry((row.kind, tmdb_id)).or_insert(at);
+        }
+    }
+    held
+}
+
+fn not_on_disk(title: &MonitoredTitle) -> LibraryTitle {
+    LibraryTitle {
+        tmdb_id: Some(title.tmdb_id),
+        year: title.year,
+        poster_url: title.poster_url.clone(),
+        ..blank(title.kind, title.title.clone())
+    }
+}
+
+fn follow(row: &mut LibraryTitle, summary: MonitoredSummary, next_air_date: Option<String>) {
+    row.monitored = true;
+    row.monitored_units = summary.monitored;
+    row.available = summary.available;
+    row.missing = summary.missing;
+    row.grabbed = summary.grabbed;
+    row.air_status = summary.title.air_status;
+    row.next_air_date = next_air_date;
+}
+
 /// Every title the library holds and every title monitoring wants, as one list.
 /// `today` dates "missing" and the next airing against the server's own clock,
 /// so the index agrees with the search gate.
 pub fn library_index(conn: &Connection, today: &str) -> rusqlite::Result<Vec<LibraryTitle>> {
     let mut rows = library_rows(conn)?;
     let airings = next_airings(conn, today)?;
-    let mut held: HashMap<(RequestKind, u64), usize> = HashMap::new();
-    for (at, row) in rows.iter().enumerate() {
-        if let Some(tmdb_id) = row.tmdb_id {
-            held.entry((row.kind, tmdb_id)).or_insert(at);
-        }
-    }
+    let held = first_of_each_title(&rows);
     for summary in monitored_summaries(conn, today)? {
-        let key = (summary.title.kind, summary.title.tmdb_id);
-        let at = match held.get(&key) {
-            Some(at) => *at,
-            None => {
-                rows.push(LibraryTitle {
-                    tmdb_id: Some(summary.title.tmdb_id),
-                    year: summary.title.year,
-                    poster_url: summary.title.poster_url.clone(),
-                    ..blank(summary.title.kind, summary.title.title.clone())
-                });
-                rows.len() - 1
-            }
-        };
-        let Some(row) = rows.get_mut(at) else { continue };
-        row.monitored = true;
-        row.monitored_units = summary.monitored;
-        row.available = summary.available;
-        row.missing = summary.missing;
-        row.grabbed = summary.grabbed;
-        row.air_status = summary.title.air_status.clone();
-        row.next_air_date = airings.get(&summary.title.tmdb_id).cloned();
+        let (kind, tmdb_id) = (summary.title.kind, summary.title.tmdb_id);
+        let airing = airings.get(&tmdb_id).cloned();
+        if let Some(row) = held.get(&(kind, tmdb_id)).and_then(|at| rows.get_mut(*at)) {
+            follow(row, summary, airing);
+        } else {
+            let mut row = not_on_disk(&summary.title);
+            follow(&mut row, summary, airing);
+            rows.push(row);
+        }
     }
     rows.sort_by_key(|row| row.title.to_lowercase());
     Ok(rows)
@@ -149,7 +151,7 @@ mod tests {
     use super::*;
     use crate::requests::tests::*;
     use crate::requests::{WantedRow, insert_wanted, upsert_monitored};
-    use kroma_domain::{MinAvailability, MonitoredTitle};
+    use kroma_domain::MinAvailability;
 
     const SEVERANCE: u64 = 95396;
 
