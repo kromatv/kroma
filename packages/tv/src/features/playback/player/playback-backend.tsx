@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import type { PlaybackCapabilities, PlayEnv } from '@kromatv/core';
+import type { CallMedia, FacePictureProps, PlaybackCapabilities, PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { type ComponentType, createContext, type ReactNode, use } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
@@ -53,9 +53,17 @@ export interface SurfaceProps {
   pip: PipBinding;
 }
 
+/** How a shell takes part in a room's call: `media` plays the others' voices,
+ * and `Face` draws one of their faces. */
+export interface RoomCallParts {
+  media: CallMedia;
+  Face: ComponentType<FacePictureProps>;
+}
+
 /** One shell's playback: how it plans and builds an engine, the surface the
- * engine draws on, and whether that surface can hand its picture to the
- * system's picture-in-picture window. */
+ * engine draws on, whether that surface can hand its picture to the system's
+ * picture-in-picture window, and its part in a room's call, on a set that can
+ * play voices. */
 export interface PlaybackBackend<P extends EnginePlan = EnginePlan> {
   planEngine(
     item: MediaItem,
@@ -66,6 +74,7 @@ export interface PlaybackBackend<P extends EnginePlan = EnginePlan> {
   createTvEngine(args: CreateEngineArgs<P>): TvEngine | null;
   Surface: ComponentType<SurfaceProps>;
   pictureInPicture: (surface: Surface) => boolean;
+  call?: RoomCallParts;
 }
 
 /** What a shell hands `TvApp` for playback: the player screen and the trailer

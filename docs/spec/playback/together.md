@@ -1,8 +1,9 @@
 # Watching together
 
-Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none.
-Talking and faces work on a computer and on a phone. The design and the reasons for it are in
-[RFC 1289](../../rfcs/1289-watch-together.md).
+Status: **AGREED**. Not released yet: the web and the phone hold most of it. A television joins
+from the invitation and plays in step, and has the rest to come. Talking and faces work on a
+computer and on a phone, and a Samsung or LG television plays and shows them. The design and the
+reasons for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to
@@ -186,8 +187,9 @@ and sees reactions, and neither sends nor sees messages (see
 
 ## Talking and faces
 
-Status: **AGREED**. Talking and faces are built on a computer and on a phone. Televisions have
-neither yet.
+Status: **AGREED**. Talking and faces are built on a computer and on a phone. Samsung and LG
+televisions play the voices and show the faces when their system can. Apple TV and Android TV
+do not yet.
 
 People watching together can talk while they watch, and show their faces, the way a call
 does beside a film. On a phone or a computer, the player gains a microphone button and a
@@ -216,7 +218,8 @@ room, the player suggests headphones, so the others do not hear the film again t
 **PLAY-148** (AGREED) - On a phone or a computer, a person can turn on their camera. The others
 see the face of each person whose camera is on in a small round tile over the picture.
 
-**PLAY-149** (AGREED) - Each person can move the face tiles to any corner of their own screen.
+**PLAY-149** (AGREED) - On a phone or a computer, each person can move the face tiles to any
+corner of their own screen. A television keeps them in one corner, clear of its controls.
 
 **PLAY-150** (AGREED) - At most four cameras are on at once in a room, because every face goes
 to every other screen. A fifth person who turns theirs on is told the room has four, and

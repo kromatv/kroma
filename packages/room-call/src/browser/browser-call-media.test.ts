@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BrowserPeer, callBrowser, only } from '#web/shared/lib/call/browser-call.fixture';
-import { browserCallMedia } from '#web/shared/lib/call/browser-call-media';
+import { BrowserPeer, callBrowser, only } from './browser-call.fixture';
+import { browserCallMedia } from './browser-call-media';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -9,6 +9,12 @@ afterEach(() => {
 describe('browserCallMedia', () => {
   it('gives a browser with no peer connections no call', () => {
     vi.stubGlobal('RTCPeerConnection', undefined);
+
+    expect(browserCallMedia()).toBeUndefined();
+  });
+
+  it('gives a browser whose peer connections never say where they stand no call', () => {
+    vi.stubGlobal('RTCPeerConnection', vi.fn());
 
     expect(browserCallMedia()).toBeUndefined();
   });

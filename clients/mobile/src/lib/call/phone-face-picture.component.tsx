@@ -1,4 +1,4 @@
-import type { FacePictureProps } from '@kromatv/app';
+import type { FacePictureProps } from '@kromatv/core';
 
 type PhoneFaceModule = typeof import('#mobile/lib/call/phone-face.component');
 

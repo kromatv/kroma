@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callBrowser, FakeStream, FakeTrack } from '#web/shared/lib/call/browser-call.fixture';
-import { deviceAllowed, openDevice } from '#web/shared/lib/call/browser-devices';
+import { callBrowser, FakeStream, FakeTrack } from './browser-call.fixture';
+import { deviceAllowed, openDevice } from './browser-devices';
 
 function named(name: string): Error {
   const error = new Error(name);

@@ -1,6 +1,14 @@
 import type { Room } from '@kromatv/client/together';
-import { roomPositionMs } from '@kromatv/core';
-import { useLiveSession, useOutsideToggles, useRoomSession } from '@kromatv/core/react';
+import { type RoomSession, roomPositionMs } from '@kromatv/core';
+import {
+  type HeardCall,
+  RoomCallContext,
+  useFilmDuck,
+  useLiveSession,
+  useOutsideToggles,
+  useRoomCall,
+  useRoomSession,
+} from '@kromatv/core/react';
 import { useForeground } from '@kromatv/ui';
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
@@ -32,15 +40,28 @@ function useRoomPlayer(room: Room): { player: TvRoomPlayer; seat: PlayerRoom } {
   };
 }
 
+function useCallInRoom(session: RoomSession | null, player: TvRoomPlayer): HeardCall | null {
+  const client = useClient();
+  const viewer = useAuth().user?.id ?? null;
+  const media = usePlaybackBackend().call?.media ?? null;
+  const call = useRoomCall({ client, session, viewer, media });
+  useFilmDuck(call, viewer, player.duck);
+  return call;
+}
+
 /** The player drawn in `children` plays in `room` for as long as it is mounted:
- *  the title opens where the others are, and its engine follows them. */
+ *  the title opens where the others are, and its engine follows them. The
+ *  others' voices play beside it, the film lower while one of them talks. */
 export function PlayerInRoom({ room, children }: Readonly<{ room: Room; children: ReactNode }>) {
   const backend = usePlaybackBackend();
   const { player, seat } = useRoomPlayer(room);
+  const call = useCallInRoom(seat.session, player);
   const inRoom = useMemo(() => backendInRoom(backend, player), [backend, player]);
   return (
     <PlaybackBackendProvider value={inRoom}>
-      <PlayerRoomContext value={seat}>{children}</PlayerRoomContext>
+      <PlayerRoomContext value={seat}>
+        <RoomCallContext value={call}>{children}</RoomCallContext>
+      </PlayerRoomContext>
     </PlaybackBackendProvider>
   );
 }

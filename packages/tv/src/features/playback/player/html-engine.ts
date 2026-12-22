@@ -279,6 +279,10 @@ export class HtmlEngine implements TvEngine {
     }
   }
 
+  setGain(gain: number): void {
+    this.v.volume = gain;
+  }
+
   setAudioRendition(rendition: number): void {
     if (rendition === this.rendition || this.opts.direct) {
       return;
@@ -294,6 +298,7 @@ export class HtmlEngine implements TvEngine {
     this.cleanupEvents();
     this.release();
     this.v.defaultPlaybackRate = 1;
+    this.v.volume = 1;
     this.v.load();
   }
 }

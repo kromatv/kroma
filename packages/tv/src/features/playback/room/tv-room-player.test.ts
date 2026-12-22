@@ -174,6 +174,16 @@ describe('a television player in a room', () => {
     expect(() => player.setRate(1.05)).not.toThrow();
   });
 
+  it('lowers the film on this engine and on any that takes over', () => {
+    const { engine, player } = ready();
+    const next = new StubEngine();
+
+    player.duck(0.4);
+    player.open({ startSec: 0, listeners: fakeListeners() }, () => next);
+
+    expect([engine.gain, next.gain]).toEqual([0.4, 0.4]);
+  });
+
   it('is stalled while it buffers, and playable again once it plays', () => {
     const { player, on } = ready();
     const told = vi.fn();
