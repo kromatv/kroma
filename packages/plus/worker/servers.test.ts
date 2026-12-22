@@ -206,6 +206,35 @@ describe('a pass', () => {
   });
 });
 
+describe('a server that tries to get more than its licence', () => {
+  it('starts no new month of too many accounts by giving the licence back and taking it again', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key } = await plus.grant('plus-10');
+    await activate(plus, server, key);
+    await plus.ask(server, { act: 'pass', accounts: 11 });
+
+    vi.setSystemTime((NOW + OVER_SECS - DAY) * 1000);
+    const { key: fresh } = await (await plus.ask(server, { act: 'release' })).json();
+    const taken = await plus.ask(server, { act: 'activate', key: fresh, accounts: 11 });
+
+    expect((await taken.json()).licence.accounts.slowedAt).toBe(NOW + OVER_SECS);
+  });
+
+  it('gets no second key from a request that was already answered', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key } = await plus.grant('plus-10');
+    await activate(plus, server, key);
+
+    const { key: fresh } = await (await plus.ask(server, { act: 'release', ts: NOW })).json();
+    await activate(plus, server, fresh);
+    const replayed = await plus.ask(server, { act: 'release', ts: NOW });
+
+    expect(replayed.status).toBe(409);
+  });
+});
+
 describe('a request nobody should believe', () => {
   it('is one another key signed', async () => {
     const plus = await service();
