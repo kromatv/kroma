@@ -17,7 +17,7 @@ pub(crate) fn top_level(file: &mut File) -> Result<Vec<TopBox>> {
     while at + 8 <= end {
         let head = read_head(file, at, end - at)?;
         let size = head.size;
-        if size < u64::from(head.header) || at + size > end {
+        if !head.fits(end - at) {
             bail!(
                 "the {} box at {at} runs past the end of the file",
                 printable(head.kind)
@@ -100,6 +100,17 @@ mod tests {
 
         let runs_past = "the moov box at 8 runs past the end of the file".to_string();
         assert_eq!(refusals, [None, Some(runs_past)]);
+    }
+
+    #[test]
+    fn a_size_that_wraps_back_to_the_start_of_the_file_is_refused() {
+        let wrapping = [&[0, 0, 0, 1][..], b"moov", &(u64::MAX - 7).to_be_bytes()].concat();
+        let bytes = [boxed(b"ftyp", &[]), wrapping].concat();
+
+        let refused = refusal(&bytes);
+
+        let runs_past = "the moov box at 8 runs past the end of the file";
+        assert_eq!(refused.as_deref(), Some(runs_past));
     }
 
     #[test]

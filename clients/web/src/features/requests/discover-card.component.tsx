@@ -1,163 +1,40 @@
-import { RequestStatusChip } from '@kromatv/admin';
-import { type DiscoverEntry, tmdbKindOf } from '@kromatv/client/discovery';
-import type { SubjectId } from '@kromatv/client/media';
-import type { RequestStatus } from '@kromatv/client/requests';
-import { posterColors, sizedImageUrl } from '@kromatv/core';
-import type { Translate } from '@kromatv/i18n';
-import { useT } from '@kromatv/ui';
-import { Box, Img, rhythm, Text } from '@kromatv/ui/kit';
-import { type ReactNode, useState } from 'react';
-import { imageUrl } from '#web/shared/lib/connection/api';
-import { useAuth } from '#web/shared/lib/providers/auth';
-import { useMyList } from '#web/shared/lib/providers/mylist';
-import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
-import { useWatched } from '#web/shared/lib/providers/watched';
-import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.component';
-import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
+import type { DiscoverEntry } from '@kromatv/client/discovery';
+import { posterColors } from '@kromatv/core';
+import { CardArt } from '#web/features/requests/discover/card-art.component';
+import { heldId } from '#web/features/requests/discover/held-id';
+import { useDiscoverCard } from '#web/features/requests/discover/use-discover-card.hook';
+import { discoverLink } from '#web/features/requests/discover-link';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
+import { PosterTile } from '#web/shared/ui/posters/poster-tile.component';
 import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
 
-function detailLink(entry: DiscoverEntry, owned: boolean): ReactNode {
-  if (owned) {
-    return (
-      <RouteLink
-        to={entry.kind === 'show' ? '/shows/$id' : '/movies/$id'}
-        params={{ id: entry.localId ?? '' }}
-      />
-    );
+function linkOf(entry: DiscoverEntry) {
+  const id = heldId(entry);
+  if (!id) {
+    return discoverLink(entry);
   }
-  return (
-    <RouteLink
-      to="/discover/$type/$tmdbId"
-      params={{ type: tmdbKindOf(entry.kind), tmdbId: String(entry.tmdbId) }}
-    />
-  );
+  return <RouteLink to={entry.kind === 'show' ? '/shows/$id' : '/movies/$id'} params={{ id }} />;
 }
 
-function statusChip(entry: DiscoverEntry, owned: boolean, status: RequestStatus | null): ReactNode {
-  if (owned) {
-    return <RequestStatusChip status="available" variant="card" />;
-  }
-  if (!status) {
-    return null;
-  }
-  return <RequestStatusChip status={status} variant="card" progress={entry.requestProgress} />;
-}
-
-interface TileToggles {
-  listId: SubjectId | null;
-  canRequest: boolean;
-  requesting: boolean;
-  bookmarked: boolean;
-  seen: boolean;
-  onRequest: () => void;
-  onToggleList: (id: SubjectId) => void;
-  onToggleWatched: (id: SubjectId) => void;
-}
-
-function cardActions(t: Translate, toggles: Readonly<TileToggles>): PosterAction[] {
-  const { listId, bookmarked, seen } = toggles;
-  const actions: PosterAction[] = [];
-  if (toggles.canRequest) {
-    actions.push({
-      key: 'request',
-      icon: 'download',
-      label: t('discover.request'),
-      disabled: toggles.requesting,
-      onSelect: toggles.onRequest,
-    });
-  }
-  if (listId) {
-    actions.push(
-      {
-        key: 'list',
-        icon: bookmarked ? 'bookmark-filled' : 'bookmark',
-        label: t(bookmarked ? 'content.removeFromList' : 'content.addToList'),
-        active: bookmarked,
-        onSelect: () => toggles.onToggleList(listId),
-      },
-      {
-        key: 'watched',
-        icon: 'eye',
-        label: t(seen ? 'content.markUnwatched' : 'content.markWatched'),
-        active: seen,
-        onSelect: () => toggles.onToggleWatched(listId),
-      },
-    );
-  }
-  return actions;
-}
-
+/** The card of a title to discover: it opens the title once the library holds it, and the
+ * page that describes it until then. */
 export function DiscoverCard({ entry, width }: Readonly<{ entry: DiscoverEntry; width?: number }>) {
-  const t = useT();
-  const { client } = useAuth();
-  const { isWatched, toggleWatched } = useWatched();
-  const { inList, toggle: toggleMyList } = useMyList();
-  const [imgOk, setImgOk] = useState(true);
-  const [requesting, setRequesting] = useState(false);
-  const [optimisticStatus, setOptimisticStatus] = useState(entry.requestStatus);
-  const [c1, c2] = posterColors(String(entry.tmdbId));
-  const poster = sizedImageUrl(imageUrl(entry.posterUrl), width ?? rhythm.cardWidth);
-  const showImg = Boolean(poster) && imgOk;
-  const owned = Boolean(entry.inLibrary && entry.localId);
-  const listId = savedTitleId(entry.kind, owned ? entry.localId : null, entry.tmdbId);
-  const tint = `linear-gradient(158deg, ${c1} 0%, ${c2} 70%)`;
-
-  const request = () => {
-    setRequesting(true);
-    client.requests
-      .create({ kind: entry.kind, tmdbId: entry.tmdbId, seasons: null })
-      .then((req) => setOptimisticStatus(req.status))
-      .catch(() => undefined)
-      .finally(() => setRequesting(false));
-  };
-
-  const seen = listId != null && isWatched(listId);
-  const actions = cardActions(t, {
-    listId,
-    canRequest: !owned && !optimisticStatus,
-    requesting,
-    bookmarked: listId != null && inList(listId),
-    seen,
-    onRequest: request,
-    onToggleList: toggleMyList,
-    onToggleWatched: toggleWatched,
-  });
-
+  const { status, seen, actions } = useDiscoverCard(entry);
+  const [from, to] = posterColors(String(entry.tmdbId));
+  const { title, kind, year, rating } = entry;
+  const art = <CardArt entry={entry} width={width} status={status} />;
   return (
     <PosterTile
-      label={entry.title}
+      label={title}
       asChild
       width={width}
-      background={tint}
+      background={`linear-gradient(158deg, ${from} 0%, ${to} 70%)`}
       watched={seen}
       actions={actions}
-      footer={
-        <TileCaption
-          title={entry.title}
-          kind={entry.kind}
-          year={entry.year ?? null}
-          rating={entry.rating ?? null}
-        />
-      }
-      art={() => (
-        <>
-          {showImg ? (
-            <Img src={poster} alt={entry.title} radius="xl" fill onError={() => setImgOk(false)} />
-          ) : (
-            <Box fill justify="flex-end" p={12}>
-              <Text variant="label" color="white/90" lines={3}>
-                {entry.title}
-              </Text>
-            </Box>
-          )}
-          <Box absolute start={12} top={12} gap={8}>
-            {statusChip(entry, owned, optimisticStatus)}
-          </Box>
-        </>
-      )}
+      footer={<TileCaption title={title} kind={kind} year={year} rating={rating} />}
+      art={() => art}
     >
-      {detailLink(entry, owned)}
+      {linkOf(entry)}
     </PosterTile>
   );
 }

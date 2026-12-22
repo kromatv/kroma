@@ -128,6 +128,9 @@ kroma-module-supervisor = { path = "crates/kroma-module-supervisor" }
 kroma-push = { path = "crates/kroma-push" }
 # End-to-end sealing of what goes through a relay.
 kroma-seal = { path = "crates/kroma-seal" }
+# The KROMA+ pass, and how a server and a relay talk: linked by both ends.
+kroma-pass = { path = "crates/kroma-pass" }
+kroma-tunnel = { path = "crates/kroma-tunnel" }
 # The request and monitoring workflows, below the engine so a module runs them too.
 kroma-requests = { path = "crates/kroma-requests" }
 # The certificates the HTTPS listener shows: self-signed, and signed by an authority.
@@ -195,6 +198,7 @@ kroma-module-host = { workspace = true }
 # `crate::model` wire types come through `kroma-engine`.
 kroma-config = { workspace = true }
 kroma-db = { workspace = true }
+kroma-pass = { workspace = true }
 kroma-seal = { workspace = true }
 # The byte routes are a thin shell over this: the HLS engine, the per-request
 # program over it, and the range streamer.

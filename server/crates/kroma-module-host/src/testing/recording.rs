@@ -123,6 +123,12 @@ impl<H: HostCtx> HostCtx for Recording<H> {
     ) -> Result<kroma_module_wire::PinnedAnswer, kroma_module_wire::LanFailure> {
         self.inner.lan_request(device, request)
     }
+    fn server_key(&self) -> Option<String> {
+        self.inner.server_key()
+    }
+    fn sign_for_plus(&self, payload: &str) -> Option<String> {
+        self.inner.sign_for_plus(payload)
+    }
     fn metadata_language(&self) -> String {
         self.inner.metadata_language()
     }

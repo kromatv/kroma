@@ -3,8 +3,9 @@
 //! ten minutes, which bounds what no stamp sees (trending decaying with the
 //! clock, an embedder coming up). Past that, or once only what may lag a visit
 //! moved (the household's plays, the title vectors, the time of day), it is
-//! still served while a fresh one builds behind it. What the viewer did, the
-//! catalogue and the settings always build afresh before answering, unless
+//! still served while a fresh one builds behind it. So is one the viewer
+//! watched something past, without what they have begun since. What they chose,
+//! the catalogue and the settings always build afresh before answering, unless
 //! [`keep_homes_ahead`] built it again first once the catalogue settled. The
 //! titles a hero is picked from depend on the catalogue alone, so they are read
 //! once for every viewer.
@@ -22,15 +23,19 @@ use super::{featured, BandAsk, Browse, BrowseSort};
 mod ahead;
 mod behind;
 mod candidates;
+mod caught_up;
 mod inputs;
 mod miss;
+mod moves;
 mod phrases;
 
 pub use ahead::keep_homes_ahead;
 use behind::Recipe;
 use candidates::Slot;
+use caught_up::{CatchUp, Stale};
 use inputs::{Activity, Inputs};
 use miss::Miss;
+use moves::Moves;
 use phrases::Phrases;
 
 pub(super) use candidates::hero_candidates;
@@ -80,7 +85,7 @@ struct Held<V> {
 
 enum Recalled<V> {
     Fresh(V),
-    Stale(V),
+    Stale(Stale<V>),
     Missing(Miss),
 }
 
@@ -105,14 +110,16 @@ impl<V: Clone> Shelf<V> {
         else {
             return Recalled::Missing(Miss::Unheld);
         };
-        if !h.stamp.inputs.alike_but_for_what_may_lag(&stamp.inputs) {
-            return Recalled::Missing(Miss::between(&h.stamp.inputs, &stamp.inputs));
+        let (built_from, now) = (&h.stamp.inputs, &stamp.inputs);
+        if !built_from.alike_but_for_what_may_lag(now) {
+            return Recalled::Missing(Miss::between(built_from, now));
         }
-        if h.stamp.inputs == stamp.inputs && stamp.at_ms - h.stamp.at_ms < FRESH_FOR_MS {
-            Recalled::Fresh(h.value.clone())
-        } else {
-            Recalled::Stale(h.value.clone())
+        let value = h.value.clone();
+        if built_from == now && stamp.at_ms - h.stamp.at_ms < FRESH_FOR_MS {
+            return Recalled::Fresh(value);
         }
+        let watched_past = (!built_from.watched_as(now)).then(|| Box::new(built_from.clone()));
+        Recalled::Stale(Stale { value, watched_past })
     }
 
     fn keep(&self, key: Key, stamp: Stamp, value: V) {
@@ -163,12 +170,13 @@ impl HomeMemo {
         }
     }
 
-    /// Has every remembered home and hero of `user_id` built again on the next
-    /// visit. For a write the stamps of [`HomeActivity`] cannot see: a row
-    /// rewritten with an older time keeps its table's count and newest time.
+    /// Has everything remembered for `user_id` built again before it is served,
+    /// ahead of their next visit when [`keep_homes_ahead`] gets there first. For
+    /// what they chose (a reaction, their list), and for a write the stamps of
+    /// [`HomeActivity`] cannot see: a row rewritten with an older time keeps its
+    /// table's count and newest time.
     pub fn moved(&self, user_id: &str) {
-        let mut moves = self.moves.0.lock().unwrap_or_else(PoisonError::into_inner);
-        *moves.entry(user_id.to_string()).or_default() += 1;
+        self.moves.add(user_id);
     }
 }
 
@@ -186,16 +194,6 @@ impl HomeMemo {
             ..Key::new(user_id, locale)
         };
         held.contains_key(&key)
-    }
-}
-
-#[derive(Default)]
-struct Moves(Mutex<HashMap<String, u64>>);
-
-impl Moves {
-    fn of(&self, user_id: &str) -> u64 {
-        let moves = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        moves.get(user_id).copied().unwrap_or_default()
     }
 }
 
@@ -254,7 +252,7 @@ pub fn bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Arc<Vec<Section>
 // A stamp that cannot be read builds afresh rather than trusting an old entry.
 fn remember<V, B>(state: &SharedState, pool: &Pool, recipe: Recipe<V, B>) -> Option<V>
 where
-    V: Clone + Send + 'static,
+    V: CatchUp + Clone + Send + 'static,
     B: FnOnce(&SharedState, &Pool, &Key) -> Option<V> + Send + 'static,
 {
     let now = now_ms();
@@ -266,14 +264,18 @@ where
         }
     };
     let stamp = Stamp { inputs, at_ms: now };
-    match recipe.shelf(state).recall(&recipe.key, &stamp) {
-        Recalled::Fresh(value) => Some(value),
-        Recalled::Stale(value) => {
-            recipe.build_behind(state, pool, stamp);
-            Some(value)
-        }
-        Recalled::Missing(miss) => miss.built(|| recipe.build_and_keep(state, pool, stamp)),
-    }
+    let miss = match recipe.shelf(state).recall(&recipe.key, &stamp) {
+        Recalled::Fresh(value) => return Some(value),
+        Recalled::Stale(held) => match held.caught_up(pool, &recipe.key.user_id) {
+            Some(value) => {
+                recipe.build_behind(state, pool, stamp);
+                return Some(value);
+            }
+            None => Miss::Watching,
+        },
+        Recalled::Missing(miss) => miss,
+    };
+    miss.built(|| recipe.build_and_keep(state, pool, stamp))
 }
 
 #[cfg(test)]

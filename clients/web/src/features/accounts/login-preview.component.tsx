@@ -2,8 +2,8 @@ import type { SignInPreviewProps } from '@kromatv/admin';
 import { signInLayout } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Field } from '@kromatv/ui/kit';
-import { OrRule } from '#web/shared/ui/accounts/or-rule.component';
-import { PressButtons } from '#web/shared/ui/accounts/press-buttons.component';
+import { passwordLeads } from '#web/features/accounts/login/password-leads';
+import { SignInGroups } from '#web/features/accounts/login/sign-in-groups.component';
 
 const still = () => undefined;
 
@@ -40,25 +40,14 @@ function PasswordStandIn({ primary }: Readonly<{ primary: boolean }>) {
  * admin's preview. */
 export function LoginPreview({ methods }: Readonly<SignInPreviewProps>) {
   const layout = signInLayout(methods);
-  const formLeads = layout.lead === 'password' || layout.presses.length === 0;
-  const buttons =
-    layout.presses.length > 0 ? (
-      <PressButtons
-        presses={layout.presses}
-        primary={!formLeads}
+  return (
+    <div inert>
+      <SignInGroups
+        layout={layout}
+        form={layout.password ? <PasswordStandIn primary={passwordLeads(layout)} /> : null}
         disabled={false}
         onPress={still}
       />
-    ) : null;
-  const password = layout.password ? <PasswordStandIn primary={formLeads} /> : null;
-  const [first, second] = formLeads ? [password, buttons] : [buttons, password];
-  return (
-    <div inert>
-      <Box w="100%" gap={20}>
-        {first}
-        {first && second ? <OrRule /> : null}
-        {second}
-      </Box>
     </div>
   );
 }

@@ -130,15 +130,10 @@ fn a_run_promising_more_samples_than_a_trailer_holds_is_refused() {
         after_init(&[&[&traf(&[&tfhd, &first, &trun])]])
     };
 
-    let refusals = [1_999_999, 2_000_000].map(|count| refusal(&run(count)));
+    let refusals = [1_999_999, 2_000_000, u32::MAX].map(|count| refusal(&run(count)));
 
-    assert_eq!(
-        refusals,
-        [
-            "read 2000000 samples",
-            "more samples than this remuxer takes"
-        ]
-    );
+    let too_many = "more samples than this remuxer takes";
+    assert_eq!(refusals, ["read 2000000 samples", too_many, too_many]);
 }
 
 #[test]

@@ -38,10 +38,11 @@ it('counted', () => {
 const NOISY = `import { expect, it } from 'vitest';
 import { noisy } from './noisy';
 
-it('noisy', () => {
+it('noisy', async () => {
   setTimeout(() => {
     throw new Error('late');
   }, 0);
+  await new Promise((resolve) => setTimeout(resolve, 20));
   expect(noisy).toBe(1);
 });
 `;

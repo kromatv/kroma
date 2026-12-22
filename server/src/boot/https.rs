@@ -8,6 +8,7 @@ use std::sync::Arc;
 use anyhow::Context;
 use axum_server::Handle;
 use kroma_engine::state;
+use kroma_module_host::HostCtx;
 use kroma_tls::{ByPeer, Shown};
 use tracing::{info, warn};
 
@@ -132,18 +133,11 @@ pub fn redirects(state: &state::SharedState) -> bool {
 
 /// The port the HTTPS listener binds, `None` while HTTPS is off.
 pub fn https_port(state: &state::SharedState) -> Option<u16> {
-    let config = &state.config;
-    let enabled = config
-        .https_override
-        .unwrap_or_else(|| state.settings.get_bool("httpsEnabled", false));
-    if !enabled {
+    if !state.setting_bool("httpsEnabled", false) {
         return None;
     }
-    Some(
-        config
-            .https_port_override
-            .unwrap_or_else(|| state.settings.get_i64("httpsPort", 4443).clamp(1, 65535) as u16),
-    )
+    let port = state.setting_i64("httpsPort", 4443).clamp(1, 65535);
+    u16::try_from(port).ok()
 }
 
 #[cfg(test)]

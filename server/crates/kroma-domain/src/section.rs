@@ -3,7 +3,7 @@
 //! generically it doesn't know what each section *means*, just how to draw a
 //! titled row of cards. Adding/retuning sections is therefore a server-only change.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -69,6 +69,13 @@ impl Section {
             notes: HashMap::new(),
             items,
         }
+    }
+
+    /// Leaves out the entries `keep` refuses, with what was said of them.
+    pub fn keep(&mut self, keep: impl Fn(&SectionItem) -> bool) {
+        self.items.retain(keep);
+        let shown: HashSet<&str> = self.items.iter().map(SectionItem::id).collect();
+        self.notes.retain(|id, _| shown.contains(id.as_str()));
     }
 }
 
@@ -193,6 +200,21 @@ mod tests {
 
         assert_eq!(cards["layout"], json!("wide"));
         assert_eq!(cards["notes"]["s1"], json!("3 nouveaux épisodes"));
+    }
+
+    #[test]
+    fn an_entry_left_out_takes_what_was_said_of_it_along() {
+        let mut without_the_show = rail();
+        let mut without_the_film = rail();
+
+        without_the_show.keep(|entry| entry.id() != "s1");
+        without_the_film.keep(|entry| entry.id() != "m1");
+
+        let shown = |section: &Section| section.items.iter().map(|e| e.id().to_string()).collect::<Vec<_>>();
+        assert_eq!(shown(&without_the_show), ["m1"]);
+        assert!(without_the_show.notes.is_empty());
+        assert_eq!(shown(&without_the_film), ["s1"]);
+        assert!(without_the_film.notes.contains_key("s1"));
     }
 
     #[test]

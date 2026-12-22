@@ -13,8 +13,8 @@ import { Box, Button, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RegisterFields, type RegisterValues } from '#web/features/accounts/auth-fields.component';
-import { Spinner } from '#web/features/accounts/auth-gate.component';
 import { PublicScreen } from '#web/features/accounts/public-screen.component';
+import { Spinner } from '#web/features/accounts/spinner.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
 

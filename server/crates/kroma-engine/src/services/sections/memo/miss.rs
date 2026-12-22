@@ -15,7 +15,7 @@ pub(super) enum Miss {
 impl Miss {
     pub(super) fn between(held: &Inputs, now: &Inputs) -> Self {
         let (was, is) = (&held.activity, &now.activity);
-        if (&was.progress, &was.watched) != (&is.progress, &is.watched) {
+        if !held.watched_as(now) {
             Self::Watching
         } else if (&was.listed, was.taste, held.moved) != (&is.listed, is.taste, now.moved) {
             Self::Choosing
