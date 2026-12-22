@@ -1,3 +1,5 @@
+import type { KromaClient } from '@kromatv/client';
+import type { User } from '@kromatv/client/accounts';
 import { Avatar, Box, Text } from '@kromatv/ui/kit';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -16,12 +18,11 @@ const GROUP_PANES: readonly SettingsPane[] = PROFILE_GROUPS.map((group) => ({
 export function TvProfileMenu() {
   const { activeServerUrl, client } = useConnection();
   const { user, switchProfile, logout, forget } = useAuth();
-
   if (!user || !client) {
     return null;
   }
 
-  const onSignOut = () => {
+  const signOut = () => {
     if (activeServerUrl) {
       forget(user.id, activeServerUrl);
     } else {
@@ -29,25 +30,27 @@ export function TvProfileMenu() {
     }
   };
 
-  const account = accountPanes(user, { switchProfile, signOut: onSignOut });
-
   return (
     <SettingsPanes
-      header={
-        <Box row align="center" gap={20}>
-          <Avatar
-            name={user.username}
-            seed={user.id}
-            size={72}
-            roundness={0.27}
-            src={client.media.artwork.resolve(user.avatarUrl, 72)}
-          />
-          <Text variant="headingTv" lines={1}>
-            {user.username}
-          </Text>
-        </Box>
-      }
-      sections={[GROUP_PANES, account, appPanes]}
+      header={<SignedInProfile user={user} client={client} />}
+      sections={[GROUP_PANES, accountPanes(user, { switchProfile, signOut }), appPanes]}
     />
+  );
+}
+
+function SignedInProfile({ user, client }: Readonly<{ user: User; client: KromaClient }>) {
+  return (
+    <Box row align="center" gap={20}>
+      <Avatar
+        name={user.username}
+        seed={user.id}
+        size={72}
+        roundness={0.27}
+        src={client.media.artwork.resolve(user.avatarUrl, 72)}
+      />
+      <Text variant="headingTv" lines={1}>
+        {user.username}
+      </Text>
+    </Box>
   );
 }

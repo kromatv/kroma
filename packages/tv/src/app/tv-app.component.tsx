@@ -68,6 +68,9 @@ export interface TvAppProps {
   searchRequests?: SearchRequests;
   deepLinks?: DeepLinks;
   decoderFrameLimits?: DecoderFrameLimits;
+  /** Whether this set opens AV1 files. A shell that leaves it out has the
+   * browser it runs in answer. */
+  playsAv1Files?: boolean;
   platform?: string;
   capabilities?: TvEnvOverrides;
   voiceSearch?: VoiceSearchBackend | null;
@@ -124,6 +127,7 @@ export function TvApp({
   searchRequests: suppliedSearchRequests,
   deepLinks,
   decoderFrameLimits,
+  playsAv1Files,
   lan,
   deviceName,
   wake,
@@ -163,7 +167,7 @@ export function TvApp({
       <ArtworkPrefProvider value={artworkPref}>
         <EnginePrefProvider value={enginePref}>
           <KitProvider config={kitConfig}>
-            <PlaybackCapabilitiesProvider limits={decoderFrameLimits}>
+            <PlaybackCapabilitiesProvider limits={decoderFrameLimits} av1={playsAv1Files}>
               <SearchRequestsProvider value={searchRequests}>
                 <PerfProvider debug>
                   <LauncherProvider value={launcher}>

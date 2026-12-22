@@ -17,9 +17,11 @@ import {
   type PlaybackCapabilities,
 } from '@kromatv/core';
 import { Platform } from 'react-native';
+import { decodesAv1 } from '../../modules/video-decoders';
 
-// AVPlayer: HEVC/H264 hardware decode, Dolby (AC3/EAC3) native, no VP9/AV1
-// (AV1 is A17+ only; report false rather than fail opaquely), no DTS/TrueHD.
+// AVPlayer: HEVC/H264 hardware decode, Dolby (AC3/EAC3) native, no VP9, no
+// DTS/TrueHD. AV1 is A17 Pro and later only, so the table says no and
+// `streamingCaps` asks the phone.
 // VideoToolbox's H.264 block is 8-bit 4:2:0 only, whatever its HEVC block does
 // with Main10, and a 10-bit stream handed to it plays black.
 export const IOS_CAPS: PlaybackCapabilities = {
@@ -45,7 +47,7 @@ export const IOS_CAPS: PlaybackCapabilities = {
 };
 
 // ExoPlayer: wide container/codec demux; HEVC/VP9 hardware decode is
-// ubiquitous on phones, AV1 is not (pre-2023 SoCs). Dolby/DTS decoders are TV
+// ubiquitous on phones, AV1 is not (`streamingCaps` asks the phone). Dolby/DTS decoders are TV
 // licenses phones usually lack, so surround masters transcode to AAC. Dolby
 // Vision is per-device and nothing here can ask, so it claims support rather
 // than forcing a transcode on a handset that would have decoded it.
@@ -75,6 +77,10 @@ export function mobileCaps(): PlaybackCapabilities {
   return Platform.OS === 'ios' ? IOS_CAPS : ANDROID_CAPS;
 }
 
+function streamingCaps(): PlaybackCapabilities {
+  return { ...mobileCaps(), av1: decodesAv1() };
+}
+
 // Containers AVPlayer demuxes from a plain ranged URL (no MKV, ever).
 const IOS_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'isom']);
 // Containers ExoPlayer demuxes from a plain ranged URL.
@@ -100,14 +106,19 @@ export function downloadCopyCodecs(): string[] {
   return [...FMP4_COPY_CODECS].filter((codec) => decodable.has(codec));
 }
 
-/** The `?video=` set this runtime declares, on a master and on `/download`
- * alike: what it draws, which for H.264 stops at 8 bits. A source outside the
- * set is re-encoded to H.264 server-side rather than copied into a black
- * picture, and offline that is the only chance to get it right: a download has
- * no master to fall back to (AV1 on a pre-A17 iPhone played as audio under a
- * black frame). */
+/** The `?video=` set every phone on this runtime declares: what it draws, which
+ * for H.264 stops at 8 bits. A source outside the set is re-encoded to H.264
+ * server-side rather than copied into a black picture, and offline that is the
+ * only chance to get it right: a download has no master to fall back to (AV1 on
+ * a pre-A17 iPhone played as audio under a black frame). */
 export function mobileVideoCodecs(): string[] {
   return decodableVideoCodecs(mobileCaps());
+}
+
+/** The `?video=` set THIS phone declares on a master: {@link mobileVideoCodecs},
+ * and AV1 where its own chip decodes it. */
+export function streamingVideoCodecs(): string[] {
+  return decodableVideoCodecs(streamingCaps());
 }
 
 /** Whether the ORIGINAL file can be downloaded raw (byte-identical, zero
@@ -135,7 +146,7 @@ export function canRawDownload(item: MediaItem): boolean {
 }
 
 export function decideSource(item: MediaItem): SourceDecision {
-  const caps = mobileCaps();
+  const caps = streamingCaps();
   const containers = Platform.OS === 'ios' ? IOS_CONTAINERS : ANDROID_CONTAINERS;
   const container = (item.container ?? '').toLowerCase();
   const aacMaster = masterNeedsAac(item, caps);
