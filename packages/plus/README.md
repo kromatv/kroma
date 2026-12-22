@@ -83,13 +83,18 @@ all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
 `SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
 Checkout cannot refuse a country, so a purchase whose billing address is outside
 the list is paid back in full and ended the moment Stripe announces it. The price
-list names the countries, so that a page can say it before anyone pays. It
-holds the countries whose taxes Managed Payments sees to. Two are left out: Belarus,
-for the sanctions against it, and India, which asks whoever carries traffic to keep
-logs this service does not make. The European Union, Iceland, Liechtenstein, Norway
-and the United Kingdom each ask a seller from elsewhere for a representative there,
-and Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand and Turkey do or may: take
-them out until one is appointed.
+list names the countries, so that a page can say it before anyone pays.
+
+Managed Payments sees to the taxes of 82 countries. These are not in the list yet:
+
+| Countries | What they wait for |
+|---|---|
+| The European Union, Iceland, Liechtenstein, Norway, the United Kingdom | a representative there, for the GDPR and the Digital Services Act |
+| Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand, Turkey | a representative there, which their law asks for or may |
+| Canada, Indonesia, Japan, Singapore, Vietnam | a look at their register of network services, and an entry in it if a relay belongs there |
+| Egypt, Kazakhstan, Kyrgyzstan, Laos, Qatar, Saudi Arabia, Tajikistan, Uganda | a sure answer on what they allow a VPN, which a relay looks like |
+| India | nothing: it asks whoever carries traffic to keep logs this service does not make |
+| Belarus | nothing: the sanctions against it |
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
