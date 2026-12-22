@@ -12,6 +12,7 @@ const client = {
   requests: { autoSearch: vi.fn(), create: vi.fn() },
 };
 let permissions: string[] = [];
+const refused = vi.fn();
 
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions }, client }),
@@ -21,6 +22,8 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
     queries: { userQueries: { missing: () => ({ queryKey: ['missing'] }) } },
   }),
 }));
+
+vi.mock('#web/shared/lib/use-refused.hook', () => ({ useRefused: () => refused }));
 
 const { useMissingActions } =
   await import('#web/features/requests/missing/use-missing-actions.hook');
@@ -52,6 +55,7 @@ function mount(entries: CalendarEntry[]) {
 beforeEach(() => {
   queries = new QueryClient();
   permissions = [];
+  refused.mockReset();
   client.monitoring.search.mockReset().mockResolvedValue({ started: true });
   client.monitoring.monitor.mockReset().mockResolvedValue(undefined);
   client.monitoring.setEpisodes.mockReset().mockResolvedValue(undefined);
@@ -181,13 +185,13 @@ describe('running a group', () => {
     expect(result.current.startedKeys.size).toBe(0);
   });
 
-  it('swallows a failed call and clears the busy mark', async () => {
+  it('says why the server refused, and clears the busy mark', async () => {
     client.requests.create.mockRejectedValue(new Error('boom'));
     const { result, groups } = mount([GAP]);
 
     act(() => result.current.run(pick(groups, 0), pick(groups, 0).items));
 
-    await waitFor(() => expect(client.requests.create).toHaveBeenCalled());
+    await waitFor(() => expect(refused).toHaveBeenCalledExactlyOnceWith(new Error('boom')));
     await waitFor(() => expect(result.current.busyKeys.size).toBe(0));
     expect(result.current.startedKeys.size).toBe(0);
   });
@@ -202,7 +206,9 @@ describe('running a group', () => {
     });
     expect(result.current.startedKeys.size).toBe(1);
 
-    act(() => void vi.advanceTimersByTime(30_000));
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
 
     expect(result.current.startedKeys.size).toBe(0);
   });

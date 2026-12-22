@@ -1,13 +1,12 @@
-import { apiErrorText } from '@kromatv/client';
 import type { ActionOutcome, ActionTitle } from '@kromatv/client/ui';
 import { actionEntries, actionTitleOf } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { useRefused } from '#web/shared/lib/use-refused.hook';
 
 /** One entry a module adds to a title's More menu. */
 export interface ModuleEntry {
@@ -44,7 +43,7 @@ export function useModuleEntries(
   kind: TitleView['kind'],
   localId: string | null | undefined,
 ): ModuleEntry[] {
-  const t = useT();
+  const refused = useRefused();
   const { client, queries } = useWebRuntime();
   const { data } = useQuery(queries.userQueries.moduleActions());
   const shown = useOutcome();
@@ -57,7 +56,6 @@ export function useModuleEntries(
     known: hasGlyph,
     fallback: 'puzzle',
     shown: shown(title),
-    failed: (error) =>
-      toast({ message: apiErrorText(error, t('error.serverBody')), icon: 'alert-triangle' }),
+    failed: refused,
   });
 }

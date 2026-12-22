@@ -6,6 +6,7 @@ import { PendingInviteRow } from '#web/features/accounts/invite/pending-invite-r
 import { usePendingInvites } from '#web/features/accounts/invite/use-pending-invites.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
+import { Unread } from '#web/shared/ui/page/unread.component';
 
 interface NoticeProps {
   icon: IconName;
@@ -44,7 +45,7 @@ function PendingInvites({
 
 function Invitations() {
   const t = useT();
-  const { pending, refresh } = usePendingInvites();
+  const { pending, error, refresh } = usePendingInvites();
   return (
     <>
       <PageHeader.Root>
@@ -54,6 +55,11 @@ function Invitations() {
       <Box mt={24}>
         <InviteForm onMade={refresh} />
       </Box>
+      {error ? (
+        <Box mt={28}>
+          <Unread error={error} />
+        </Box>
+      ) : null}
       {pending ? <PendingInvites pending={pending} onChange={refresh} /> : null}
     </>
   );

@@ -13,6 +13,7 @@ import { usePermission } from '#web/features/requests/use-permission.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { useLater } from '#web/shared/lib/use-later.hook';
+import { useRefused } from '#web/shared/lib/use-refused.hook';
 
 export interface MissingActions {
   selected: ReadonlySet<string>;
@@ -38,11 +39,13 @@ function useRun(rights: MissingRights, onStarted: (keys: readonly string[]) => v
   const busy = useKeySet();
   const started = useKeySet();
   const later = useLater();
+  const refused = useRefused();
 
   const start = async (group: MissingGroup, items: readonly CalendarEntry[]) => {
     const keys = items.map(epKey);
     busy.add(keys);
-    if (await carryOut({ client, rights, group, items }).catch(() => false)) {
+    const done = await carryOut({ client, rights, group, items }).catch(refused);
+    if (done) {
       started.add(keys);
       onStarted(keys);
       later(() => started.drop(keys), STARTED_MARK_MS);

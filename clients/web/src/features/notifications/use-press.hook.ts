@@ -1,22 +1,20 @@
-import { apiErrorText } from '@kromatv/client';
-import { useT } from '@kromatv/ui';
-import { toast } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type Press, pressNotification } from '#web/features/notifications/press-notification';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { useRefused } from '#web/shared/lib/use-refused.hook';
 
 /** Presses a row's button with this tab's session, and says a refusal in a
  *  notice. Resolves where a link button goes, once the server answered. */
 export function usePress(): (press: Press) => Promise<string | undefined> {
   const runtime = useWebRuntime();
   const queryClient = useQueryClient();
-  const t = useT();
+  const refused = useRefused();
   return async (press) => {
     try {
       return await pressNotification(runtime, queryClient, press);
     } catch (error) {
-      toast({ message: apiErrorText(error, t('error.serverBody')), icon: 'alert-triangle' });
+      refused(error);
       return undefined;
     }
   };
