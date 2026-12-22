@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { D1Database, D1Statement } from './database';
 import { newGrant } from './grant';
 import { message, type Purpose } from './identity';
+import type { EmailSender } from './mail/postman';
 import { d1Ledger } from './operator/ledger';
 import type { PlanId } from './plans';
 import { createApp, type Env } from './plus-worker';
@@ -81,12 +82,19 @@ export async function party(): Promise<Party> {
 export const allow = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
 export const deny = () => ({ limit: vi.fn().mockResolvedValue({ success: false }) });
 
+/** A letter as the mail service was given it. */
+export type Letter = Parameters<EmailSender['send']>[0];
+
 export interface Service {
   db: D1Database;
   store: Store;
   env: Env;
   app: ReturnType<typeof createApp>;
   relay: Party;
+  /** The letters that were sent. */
+  letters: Letter[];
+  /** Waits for what the service goes on doing after it answered. */
+  settled(): Promise<void>;
   /** Stores a licence and answers its key and its id. */
   grant(plan: PlanId, paidUntil?: number): Promise<{ key: string; id: string }>;
   post(path: string, body: unknown): Promise<Response>;
@@ -106,14 +114,25 @@ type Post = Service['post'];
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-function poster(app: Service['app'], env: Env): Post {
+interface Running {
+  app: Service['app'];
+  env: Env;
+  errands: Promise<unknown>[];
+}
+
+function poster({ app, env, errands }: Running): Post {
+  const context = {
+    waitUntil: (errand: Promise<unknown>) => void errands.push(errand),
+    passThroughOnException: () => {},
+    props: {},
+  };
   return async (path, body) => {
     const json = JSON.stringify(body);
     const headers = {
       'content-type': 'application/json',
       'content-length': String(new TextEncoder().encode(json).byteLength),
     };
-    return app.request(path, { method: 'POST', headers, body: json }, env);
+    return app.request(path, { method: 'POST', headers, body: json }, env, context);
   };
 }
 
@@ -134,13 +153,10 @@ const reporter =
     return post('/v1/relay/usage', { relay: RELAY, payload, signature });
   };
 
-/** The whole service over a fresh database, with the clock at `NOW`. */
-export async function service(): Promise<Service> {
-  vi.useFakeTimers({ now: NOW * 1000, toFake: ['Date'] });
-  const db = database();
-  const relay = await party();
-  const env: Env = {
+function settings(db: D1Database, relay: Party, letters: Letter[]): Env {
+  return {
     PLUS_DB: db,
+    EMAIL: { send: async (letter) => letters.push(letter) },
     PASS_SEED: VECTORS.issuer.seed,
     PUBLIC_URL: `https://${HOST}`,
     SITE_URL: 'https://kroma.tv/plus',
@@ -151,14 +167,26 @@ export async function service(): Promise<Service> {
     RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };
+}
+
+/** The whole service over a fresh database, with the clock at `NOW`. */
+export async function service(): Promise<Service> {
+  vi.useFakeTimers({ now: NOW * 1000, toFake: ['Date'] });
+  const db = database();
+  const relay = await party();
+  const letters: Letter[] = [];
+  const errands: Promise<unknown>[] = [];
+  const env = settings(db, relay, letters);
   const app = createApp((bound) => d1Store(bound.PLUS_DB));
-  const post = poster(app, env);
+  const post = poster({ app, env, errands });
   return {
     db,
     store: d1Store(db),
     env,
     app,
     relay,
+    letters,
+    settled: async () => void (await Promise.all(errands)),
     grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
     post,
     ask: asker(post),

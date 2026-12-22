@@ -11,6 +11,8 @@ import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
 import { signingKey } from './identity';
 import { operatorRoutes } from './operator/operator-routes';
+import { d1Links } from './recovery/links';
+import { recoveryRoutes } from './recovery/recovery-routes';
 import { settle } from './relays';
 import {
   RelayEnvelope,
@@ -121,6 +123,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/relay', relayRoutes(storeFor));
   app.route('/v1/orders', orderRoutes());
+  app.route('/v1/recovery', recoveryRoutes());
   app.route('/v1', billingRoutes());
   app.route('/operator/door', doorRoutes());
   app.route('/operator', operatorRoutes());
@@ -146,5 +149,6 @@ export default {
     const now = nowSecs();
     await sweep(d1Store(env.PLUS_DB), now);
     await d1Keyring(env.PLUS_DB).prune(now);
+    await d1Links(env.PLUS_DB).prune(now);
   },
 };

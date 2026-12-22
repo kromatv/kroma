@@ -78,6 +78,8 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The letters to buyers. kroma.tv is already set up to send for kroma-mail.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@kroma.tv"] }],
   "ratelimits": [
     {
       // A server asks for a pass a few times a day; a household behind one
