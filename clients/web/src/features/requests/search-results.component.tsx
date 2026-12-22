@@ -1,3 +1,4 @@
+import { StepFailure } from '@kromatv/admin';
 import type { SearchHit } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { Box, Button, EmptyState } from '@kromatv/ui/kit';
@@ -62,8 +63,19 @@ function OtherPart({ state, scope, onScopeChange }: Readonly<SearchResultsProps>
   );
 }
 
+function FailedSearch({ answers }: Readonly<{ answers: SearchAnswers }>) {
+  const t = useT();
+  return (
+    <Box mt={28}>
+      <StepFailure error={t('requests.searchFailed')} detail={t('error.serverBody')} />
+      <Answers {...answers} />
+    </Box>
+  );
+}
+
 /** What a search found, in the part `scope` names, or the way to the other part when that
- * one holds nothing. Someone who may not request has the library alone, whatever the scope. */
+ * one holds nothing. Someone who may not request has the library alone, whatever the scope.
+ * A search that failed says so above what it still found. */
 export function SearchResults(props: Readonly<SearchResultsProps>) {
   const { state, scope } = props;
   if (state.loading) {
@@ -73,9 +85,12 @@ export function SearchResults(props: Readonly<SearchResultsProps>) {
       </Box>
     );
   }
+  const answers = within(state, state.canDiscover ? scope : 'all');
+  if (state.failed) {
+    return <FailedSearch answers={answers} />;
+  }
   if (foundNothing(state)) {
     return <NoTitles title="discover.noResults" hint="discover.noResultsHint" />;
   }
-  const answers = within(state, state.canDiscover ? scope : 'all');
   return foundNothing(answers) ? <OtherPart {...props} /> : <Answers {...answers} />;
 }

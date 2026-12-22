@@ -1,6 +1,6 @@
 import type { ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { logFailure } from './log';
+import { logFailure, logKind } from './log';
 
 /** The handler that logs a failure no route expected under `event`, and answers a 500 that says
  *  nothing about it. What a middleware refused keeps the answer it was refused with. */
@@ -12,4 +12,14 @@ export function unhandled(event: string): ErrorHandler {
     logFailure(event, failure);
     return c.json({ error: 'internal error' }, 500);
   };
+}
+
+/** Waits for `errand` and logs under `event` what kind of failure it met, never its message:
+ *  what a mail service says of a refusal can name whoever the mail was for. */
+export async function quietly(event: string, errand: Promise<unknown>): Promise<void> {
+  try {
+    await errand;
+  } catch (failure) {
+    logKind(event, failure);
+  }
 }

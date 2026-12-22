@@ -7094,7 +7094,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 50,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A module that has disappeared from every configured registry is flagged",
     "file": "docs/spec/modules/README.md",
     "line": 363

@@ -1,4 +1,4 @@
-import type { RequestCoverage, RequestId } from '@kromatv/client/requests';
+import type { LedgerSeason, RequestId } from '@kromatv/client/requests';
 import { useAdminHost, useAsyncAction, useT } from '@kromatv/module-sdk';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -18,39 +18,61 @@ export interface CoverageEdit {
   failure: string | null;
 }
 
-function useSaveCoverage(requestId: RequestId, onSaved: () => void) {
+interface OpenPick {
+  opened: CoverageDraft;
+  draft: CoverageDraft;
+}
+
+function useOpenPick() {
+  const [pick, setPick] = useState<OpenPick | null>(null);
+  return {
+    pick,
+    open: (opened: CoverageDraft) => setPick({ opened, draft: opened }),
+    change: (next: CoverageDraft | null) =>
+      setPick((now) => now && next && { ...now, draft: next }),
+    close: ({ opened }: OpenPick) => setPick((now) => (now?.opened === opened ? null : now)),
+  };
+}
+
+function useSaveCoverage(requestId: RequestId, onSaved: (pick: OpenPick) => void) {
   const t = useT();
   const { client } = useAdminHost();
   const queries = useQueryClient();
   const { busy, error, run } = useAsyncAction();
-  const save = (body: RequestCoverage) =>
-    run(
+  const [sent, setSent] = useState<CoverageDraft | null>(null);
+
+  const save = (pick: OpenPick, seasons: readonly LedgerSeason[]) => {
+    setSent(pick.opened);
+    return run(
       async () => {
-        await client.requests.setCoverage(requestId, body);
-        onSaved();
+        await client.requests.setCoverage(requestId, toBody(pick.draft, seasons));
+        onSaved(pick);
         void queries.invalidateQueries({ queryKey: ['admin', 'requests'] });
       },
       () => t('requests.actionFailed'),
     );
-  return { save, saving: busy, failure: error };
+  };
+  const failureOf = (pick: OpenPick | null) => (pick?.opened === sent ? error : null);
+
+  return { save, saving: busy, failureOf };
 }
 
 export function useCoverageEdit({ requestId, ledger }: RequestCatalog): CoverageEdit {
-  const [draft, setDraft] = useState<CoverageDraft | null>(null);
-  const { save, saving, failure } = useSaveCoverage(requestId, () => setDraft(null));
+  const { pick, open, change, close } = useOpenPick();
+  const { save, saving, failureOf } = useSaveCoverage(requestId, close);
   const seasons = ledger?.seasons ?? [];
-  const startable = draft ? null : ledger;
+  const startable = pick ? null : ledger;
   return {
-    draft,
-    episodeCount: draft ? coveredCount(draft, seasons) : 0,
-    change: setDraft,
-    start: startable && (() => setDraft(draftOf(startable.coverage, startable.seasons))),
+    draft: pick?.draft ?? null,
+    episodeCount: pick ? coveredCount(pick.draft, seasons) : 0,
+    change,
+    start: startable && (() => open(draftOf(startable.coverage, startable.seasons))),
     save: () => {
-      if (draft) {
-        void save(toBody(draft, seasons));
+      if (pick) {
+        void save(pick, seasons);
       }
     },
     saving,
-    failure,
+    failure: failureOf(pick),
   };
 }

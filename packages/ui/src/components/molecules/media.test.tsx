@@ -5,6 +5,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cellWidth } from '#ui/components/atoms/grid';
+import { Text } from '#ui/components/atoms/text';
 
 import { declared, onScreen } from '#ui/testing';
 import { MediaCard, tintGradient } from './media-card';
@@ -65,6 +66,15 @@ describe('MediaCard', () => {
     rerender(onScreen(<MediaCard title="Dune" art={null} tint={TINT} watched progress={0.4} />));
     expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
     expect(screen.getByLabelText('Watched')).toBeTruthy();
+  });
+
+  it('draws its children over the art, inside the one press of the tile', () => {
+    render(
+      <MediaCard title="Dune" art={null} tint={TINT}>
+        <Text>2 watching</Text>
+      </MediaCard>,
+    );
+    expect(tile('Dune').contains(screen.getByText('2 watching'))).toBe(true);
   });
 
   it('fires onPress once the mount guard has elapsed', () => {

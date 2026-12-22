@@ -120,6 +120,8 @@
   "admin.modulesUpload": ".kmod 업로드",
   "admin.modulesUploadTitle": "{name} v{version} 설치",
   "admin.modulesVersion": "버전",
+  "admin.modulesWithdrawn": "더 이상 제공되지 않음",
+  "admin.modulesWithdrawnHint": "이 모듈을 제공하는 레지스트리가 더 이상 없어 업데이트를 받지 못합니다. 사용하지 않는다면 제거해도 됩니다.",
   "admin.registriesAdd": "레지스트리 추가",
   "admin.registriesCheck": "확인",
   "admin.registriesHttps": "레지스트리 URL은 https://로 시작해야 합니다",

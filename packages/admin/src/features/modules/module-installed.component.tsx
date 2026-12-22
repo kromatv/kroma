@@ -26,6 +26,7 @@ import {
 import { type ModuleToggle, useModuleToggle } from '#admin/features/modules/module-data.hook';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 import { ModuleIcon, useInstalledIcon } from '#admin/features/modules/module-icon.component';
+import { isWithdrawn } from '#admin/features/modules/module-withdrawn';
 import { pointLabel } from '#admin/features/modules/module-points';
 import { Pill } from '#admin/shared/pills/pill.component';
 
@@ -74,7 +75,27 @@ function Flag({ shown, tone, hint, children }: Readonly<FlagProps>) {
   return hint ? <Tooltip label={hint}>{pill}</Tooltip> : pill;
 }
 
-function Flags({ m, update }: Readonly<{ m: AdminModule; update: string | undefined }>) {
+interface FlagsProps {
+  m: AdminModule;
+  update: string | undefined;
+  withdrawn: boolean;
+}
+
+function RegistryFlags({ update, withdrawn }: Readonly<Omit<FlagsProps, 'm'>>) {
+  const t = useT();
+  return (
+    <>
+      <Flag shown={withdrawn} tone="danger" hint={t('admin.modulesWithdrawnHint')}>
+        {t('admin.modulesWithdrawn')}
+      </Flag>
+      <Flag shown={update !== undefined} tone="accent">
+        {t('admin.modulesUpdateChip', { version: update ?? '' })}
+      </Flag>
+    </>
+  );
+}
+
+function Flags({ m, ...registry }: Readonly<FlagsProps>) {
   const t = useT();
   const unmet = m.enabled ? (m.unmet ?? []) : [];
   return (
@@ -89,9 +110,7 @@ function Flags({ m, update }: Readonly<{ m: AdminModule; update: string | undefi
       >
         {t('admin.modulesLocalBuild')}
       </Flag>
-      <Flag shown={update !== undefined} tone="accent">
-        {t('admin.modulesUpdateChip', { version: update ?? '' })}
-      </Flag>
+      <RegistryFlags {...registry} />
       <Flag
         shown={unmet.length > 0}
         tone="danger"
@@ -103,7 +122,7 @@ function Flags({ m, update }: Readonly<{ m: AdminModule; update: string | undefi
   );
 }
 
-function Identity({ m, update }: Readonly<{ m: AdminModule; update: string | undefined }>) {
+function Identity({ m, ...flags }: Readonly<FlagsProps>) {
   const t = useT();
   const { name } = moduleWords(m, useLocale());
   const source = sourceKey(m);
@@ -113,7 +132,7 @@ function Identity({ m, update }: Readonly<{ m: AdminModule; update: string | und
       <Box minW={0} flex>
         <Row wrap gap={8}>
           <Text variant="label">{name}</Text>
-          <Flags m={m} update={update} />
+          <Flags m={m} {...flags} />
         </Row>
         <Text variant="meta" color="textDim">
           {m.id} · v{m.version}
@@ -144,19 +163,17 @@ function StateCell({ m, toggler }: Readonly<{ m: AdminModule; toggler: ModuleTog
   );
 }
 
-interface InstalledRowProps {
-  m: AdminModule;
-  update: string | undefined;
+interface InstalledRowProps extends FlagsProps {
   onOpen: () => void;
   onChanged: () => void;
 }
 
-function InstalledRow({ m, update, onOpen, onChanged }: Readonly<InstalledRowProps>) {
+function InstalledRow({ m, update, withdrawn, onOpen, onChanged }: Readonly<InstalledRowProps>) {
   const toggler = useModuleToggle(m.id, onChanged);
   return (
     <>
       <Table.Row onPress={onOpen}>
-        <Identity m={m} update={update} />
+        <Identity m={m} update={update} withdrawn={withdrawn} />
         <Table.Cell row wrap align="center" gap={6} justify="flex-end">
           {(m.contributes ?? []).slice(0, 3).map((c) => (
             <Badge key={`${c.point}:${c.id ?? ''}`} tone="neutral">
@@ -237,6 +254,7 @@ export function InstalledList({
           key={m.id}
           m={m}
           update={updates.get(m.id)}
+          withdrawn={isWithdrawn(m, catalog)}
           onOpen={() => onOpen(m.id)}
           onChanged={onChanged}
         />
