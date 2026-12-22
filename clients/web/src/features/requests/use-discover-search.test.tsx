@@ -61,6 +61,7 @@ describe('the trending rail', () => {
   it('hands back this week’s titles for a user who can request', async () => {
     const { result } = renderHook(() => useTrending({ enabled: true }), { wrapper });
 
+    expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.entries).toEqual([ENTRY]));
 
     expect(result.current.loading).toBe(false);
