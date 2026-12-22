@@ -39,7 +39,7 @@ moves that no longer count, and the licences that ended a year ago.
 - `worker/look/` is how a page the operator sees is dressed: the design's own
   colours and type, and its fonts, which the Worker serves as files.
 - `worker/operator/` is the page behind that door. It is drawn on the
-  server, runs no script and loads nothing. Every answer says `no-transform`, or
+  server, runs no script and loads nothing but its fonts. Every answer says `no-transform`, or
   Cloudflare would add its analytics script to it.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
