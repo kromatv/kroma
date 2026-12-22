@@ -3,6 +3,8 @@
 //! list (`GET /pipeline/elements`), and the failed-task drill-down with resolved
 //! titles (`GET /pipeline/:stage/failed`). Reads need any admin capability.
 
+use std::collections::HashMap;
+
 use axum::extract::{Path as AxPath, Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -12,6 +14,7 @@ use serde_json::json;
 use crate::api::admin::require_any_admin;
 use crate::api::extract::AuthUser;
 use crate::api::util::blocking;
+use crate::db;
 use crate::model::{PipelineTaskView, PipelineView};
 use crate::services::pipeline::elements::Filter;
 use crate::services::pipeline::STAGE_KEYS;
@@ -61,9 +64,7 @@ pub async fn list_pipeline(
     let stages = blocking(move || {
         let mut out = Vec::with_capacity(STAGE_KEYS.len());
         for (short, key, kind) in STAGE_KEYS.iter().copied() {
-            out.push(crate::db::pipeline::stage_stat(
-                &state.db, short, key, kind,
-            )?);
+            out.push(db::pipeline::stage_stat(&state.db, short, key, kind)?);
         }
         Ok(out)
     })
@@ -81,7 +82,7 @@ pub async fn failed_tasks(
     require_any_admin(&user)?;
     let (short, ..) = resolve(&stage).ok_or_else(unknown_stage)?;
     let tasks = blocking(move || {
-        let mut tasks = crate::db::pipeline::failed_tasks(&state.db, short, FAILED_LIMIT)?;
+        let mut tasks = db::pipeline::failed_tasks(&state.db, short, FAILED_LIMIT)?;
         resolve_titles(&state.db, &mut tasks)?;
         Ok(tasks)
     })
@@ -89,43 +90,39 @@ pub async fn failed_tasks(
     Ok(Json(json!({ "tasks": tasks })).into_response())
 }
 
-// Best-effort human titles, resolved in TWO batch queries (items + shows)
-// rather than a per-task catalog lookup - never the heavy `get_show`. Seasons
-// (`"{show}#{n}"`) resolve to the show title + `S{n}`; anything unresolved
-// falls back to the raw id.
-fn resolve_titles(pool: &crate::db::Pool, tasks: &mut [PipelineTaskView]) -> anyhow::Result<()> {
-    // Candidate ids: item/file/show subjects use their id directly; season
-    // subjects ("{show}#{n}") contribute their show id.
-    let mut ids: Vec<String> = Vec::with_capacity(tasks.len());
-    for task in tasks.iter() {
-        match task.subject_kind.as_str() {
-            "season" => {
-                if let Some((show_id, _)) = task.subject_id.rsplit_once('#') {
-                    ids.push(show_id.to_string());
-                }
-            }
-            _ => ids.push(task.subject_id.clone()),
-        }
-    }
-    let items = crate::db::pipeline::item_titles(pool, &ids)?;
-    let shows = crate::db::pipeline::show_titles(pool, &ids)?;
-    for task in tasks.iter_mut() {
-        task.title = match task.subject_kind.as_str() {
-            "season" => match task.subject_id.rsplit_once('#') {
-                Some((show_id, num)) => shows
-                    .get(show_id)
-                    .map(|title| format!("{title} S{num}"))
-                    .unwrap_or_else(|| task.subject_id.clone()),
-                None => task.subject_id.clone(),
-            },
-            // item / file: a movie/episode item, or a show (metadata/embed
-            // subjects are item-kind but their id may be a show).
-            _ => items
-                .get(&task.subject_id)
-                .or_else(|| shows.get(&task.subject_id))
-                .cloned()
-                .unwrap_or_else(|| task.subject_id.clone()),
-        };
+type Titles = HashMap<String, String>;
+
+// Two batch queries for the whole list, never one catalog lookup per task.
+fn resolve_titles(pool: &db::Pool, tasks: &mut [PipelineTaskView]) -> anyhow::Result<()> {
+    let ids: Vec<String> = tasks
+        .iter()
+        .filter_map(titled_by)
+        .map(str::to_string)
+        .collect();
+    let items = db::pipeline::item_titles(pool, &ids)?;
+    let shows = db::pipeline::show_titles(pool, &ids)?;
+    for task in tasks {
+        task.title = title_of(task, &items, &shows).unwrap_or_else(|| task.subject_id.clone());
     }
     Ok(())
+}
+
+fn titled_by(task: &PipelineTaskView) -> Option<&str> {
+    if is_season(task) {
+        return task.subject_id.rsplit_once('#').map(|(show, _)| show);
+    }
+    Some(&task.subject_id)
+}
+
+fn title_of(task: &PipelineTaskView, items: &Titles, shows: &Titles) -> Option<String> {
+    if is_season(task) {
+        let (show, number) = task.subject_id.rsplit_once('#')?;
+        return Some(format!("{} S{number}", shows.get(show)?));
+    }
+    let itself = items.get(&task.subject_id);
+    itself.or_else(|| shows.get(&task.subject_id)).cloned()
+}
+
+fn is_season(task: &PipelineTaskView) -> bool {
+    task.subject_kind == "season"
 }

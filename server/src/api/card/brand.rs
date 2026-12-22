@@ -2,22 +2,18 @@
 //! "MA"). Mirrors the official lockup export (kroma-lockup-*.svg), but drawn
 //! from tiny-skia primitives so a card needs no SVG rasteriser and no system font.
 
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use fontdue::Font;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
 
-use super::{draw_text, text_width, TextStyle, MARGIN, WHITE};
+use super::{bundled, draw_text, text_width, TextStyle, MARGIN, WHITE};
 
-fn font() -> &'static Font {
-    static FONT: OnceLock<Font> = OnceLock::new();
-    FONT.get_or_init(|| {
-        let bytes = include_bytes!(
-            "../../../../packages/ui/src/assets/fonts/SchibstedGrotesk-ExtraBold.ttf"
-        ) as &[u8];
-        Font::from_bytes(bytes, fontdue::FontSettings::default()).expect("bundled font parses")
-    })
-}
+static WORDMARK_FONT: LazyLock<Font> = LazyLock::new(|| {
+    bundled(include_bytes!(
+        "../../../../packages/ui/src/assets/fonts/SchibstedGrotesk-ExtraBold.ttf"
+    ))
+});
 
 // Wheel segment colours, in paint order: clockwise from 12 o'clock.
 const WHEEL: [(u8, u8, u8); 6] = [
@@ -33,7 +29,7 @@ const WHEEL: [(u8, u8, u8); 6] = [
 /// The em ratios come from the official export; `s` scales every metric off the
 /// 640×360 layout (2.0 on the 1280×720 Top Shelf card).
 pub(super) fn paint(pm: &mut Pixmap, cy: f32, s: f32) {
-    let f = font();
+    let f = &*WORDMARK_FONT;
     let size = 20.0 * s;
     let tracking = size * -0.014;
     let wheel = size * 0.91;

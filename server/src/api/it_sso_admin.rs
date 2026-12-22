@@ -345,6 +345,10 @@ async fn an_address_is_read_before_it_is_saved() {
 async fn a_provider_that_is_not_valid_is_not_saved() {
     let t = test_app();
     let idp = FakeProvider::start();
+    let too_long = "x".repeat(513);
+    let many = |name: &str, count: usize| -> Value {
+        (0..count).map(|n| format!("{name}{n}")).collect()
+    };
     let broken = |field: &str, value: Value| {
         let mut input = provider_input(&idp);
         input[field] = value;
@@ -360,6 +364,31 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
         ),
         (broken("scopes", json!(["two words"])), "sso.providerInvalid"),
         (broken("icon", json!("<svg>")), "sso.providerInvalid"),
+        (broken("preset", json!("<svg>")), "sso.providerInvalid"),
+        (
+            broken("scopes", json!([too_long])),
+            "sso.providerInvalid",
+        ),
+        (broken("scopes", many("scope", 33)), "sso.providerInvalid"),
+        (
+            broken("requiredGroups", many("group", 33)),
+            "sso.providerInvalid",
+        ),
+        (
+            broken("requiredGroups", json!([too_long])),
+            "sso.providerInvalid",
+        ),
+        (broken("groupClaim", json!(too_long)), "sso.providerInvalid"),
+        (broken("clientId", json!(too_long)), "sso.providerInvalid"),
+        (broken("clientSecret", json!(too_long)), "sso.providerInvalid"),
+        (
+            broken("issuer", json!(format!("https://id.test/{too_long}"))),
+            "sso.issuerInvalid",
+        ),
+        (
+            broken("libraries", many("library", 257)),
+            "admin.tooManyLibraries",
+        ),
         (
             config_with(json!(vec![provider_input(&idp); 9])),
             "sso.tooManyProviders",
@@ -370,6 +399,34 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
         assert_eq!(refused["code"], json!(code));
     }
     assert_eq!(read(&t).await["methods"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn a_provider_is_saved_without_the_blanks_and_the_repeats_typed_around_it() {
+    let t = test_app();
+    let idp = FakeProvider::start();
+    let mut input = provider_input(&idp);
+    input["label"] = json!("  Home  ");
+    input["icon"] = json!("  ");
+    input["groupClaim"] = json!(" ");
+    input["scopes"] = json!([" openid ", "", "email", "openid"]);
+    input["requiredGroups"] = json!(["family", " family "]);
+    input["permissions"] = json!(["playback", "requests.create"]);
+
+    let (status, _) = save(&t, &t.token, config_with(json!([input]))).await;
+
+    let config = read(&t).await;
+    let provider = provider_of(&config);
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(provider["label"], json!("Home"));
+    assert_eq!(provider["icon"], json!("key"));
+    assert_eq!(provider["groupClaim"], json!("groups"));
+    assert_eq!(provider["scopes"], json!(["openid", "email"]));
+    assert_eq!(provider["requiredGroups"], json!(["family"]));
+    assert_eq!(
+        provider["permissions"],
+        json!(["playback", "requests.create"])
+    );
 }
 
 #[tokio::test]

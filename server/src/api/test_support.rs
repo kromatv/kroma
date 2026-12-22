@@ -11,6 +11,7 @@ mod importers;
 mod mail_relay;
 mod media;
 mod modules;
+mod passkey;
 mod requests;
 mod socket;
 mod sso;
@@ -44,6 +45,7 @@ pub use modules::{
     installed_module, point_store_at, read_setting, registry_offering, registry_serving,
     store_settings, write_settings,
 };
+pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use requests::{fetch, get, get_from, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, ORIGIN};
