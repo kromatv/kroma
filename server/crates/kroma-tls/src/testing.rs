@@ -148,6 +148,10 @@ impl State {
     }
 
     fn registers(&mut self, at: &str, received: &Received) -> Response {
+        let asked = payload(received);
+        if asked["termsOfServiceAgreed"] != true || asked["onlyReturnExisting"] == true {
+            return refused("userActionRequired");
+        }
         self.accounts += 1;
         let jwk = &protected(received)["jwk"];
         let canonical = format!(
