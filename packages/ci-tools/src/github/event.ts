@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { z } from 'zod';
 
 const Sha = z.string().regex(/^[0-9a-f]{40}$/);
@@ -50,4 +51,24 @@ export function readRepo(env: NodeJS.ProcessEnv = process.env): Repo {
     throw new Error('GITHUB_REPOSITORY is not set');
   }
   return { slug, token: env.GITHUB_TOKEN || env.GH_TOKEN };
+}
+
+const RunEnv = z.object({
+  GITHUB_WORKFLOW_REF: z.string().regex(/\/\.github\/workflows\/[\w.-]+@/),
+  GITHUB_REF_NAME: z.string().nonempty(),
+  GITHUB_RUN_NUMBER: z.coerce.number().int().positive(),
+});
+
+export interface Run {
+  /** The workflow's file name, `ci.yml`. */
+  workflow: string;
+  branch: string;
+  number: number;
+}
+
+/** Which run of which workflow this is, on which branch. */
+export function readRun(env: NodeJS.ProcessEnv = process.env): Run {
+  const run = RunEnv.parse(env);
+  const [path = ''] = run.GITHUB_WORKFLOW_REF.split('@');
+  return { workflow: basename(path), branch: run.GITHUB_REF_NAME, number: run.GITHUB_RUN_NUMBER };
 }

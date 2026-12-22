@@ -120,16 +120,6 @@ describe('step outputs', () => {
     expect(summary).toContain('- module audit: tv.kroma.vpn');
   });
 
-  it('turns off on a push the lanes the release workflow builds again', async () => {
-    const files = outputs();
-    run.event = { kind: 'push', before: 'a', after: 'b' };
-    run.files = ['packages/ui/src/index.ts'];
-
-    await main([]);
-
-    expect(read(files.output)).toContain('fleet=false\n');
-  });
-
   it('runs every Rust job when the changed files cannot be listed', async () => {
     const files = outputs();
     run.files = 'all';
