@@ -23,10 +23,9 @@ export interface Beams {
 const wantsStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function measured({ canvas, lamp, words }: Stage) {
-  const [room, light, text] = [canvas, lamp, words].map((part) => part.getBoundingClientRect());
-  if (!room || !light || !text) {
-    return null;
-  }
+  const room = canvas.getBoundingClientRect();
+  const light = lamp.getBoundingClientRect();
+  const text = words.getBoundingClientRect();
   return {
     size: [room.width, room.height] as const,
     lamp: [light.x - room.x + light.width / 2, light.y - room.y + light.height / 2] as const,
@@ -42,9 +41,6 @@ function measured({ canvas, lamp, words }: Stage) {
 
 function place({ gl, uniform }: Shader, stage: Stage, scale: number) {
   const at = measured(stage);
-  if (!at) {
-    return;
-  }
   const { canvas } = stage;
   canvas.width = Math.max(1, Math.round(at.size[0] * scale));
   canvas.height = Math.max(1, Math.round(at.size[1] * scale));
@@ -130,8 +126,8 @@ export function shineBeams(stage: Stage): Beams | null {
   shader.gl.uniform3fv(shader.uniform('uWheel'), WHEEL_COLORS.flatMap(lightOf));
   const { loop, redraw } = animated(shader, stage);
   const change = whileWatched(loop);
-  const sight = new IntersectionObserver(([entry]) =>
-    change({ isSeen: entry?.isIntersecting ?? false }),
+  const sight = new IntersectionObserver((entries) =>
+    change({ isSeen: entries.at(-1)?.isIntersecting === true }),
   );
   const shape = new ResizeObserver(redraw);
   sight.observe(stage.canvas);

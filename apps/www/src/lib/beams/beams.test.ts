@@ -3,9 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shineBeams } from './beams.ts';
 import { fakeGl } from './shader.fixture.ts';
-import { ARRIVED } from './voyage.ts';
+import { ARRIVED, voyageAt } from './voyage.ts';
 
-let see: (isIntersecting: boolean) => void;
+let see: (...isIntersecting: boolean[]) => void;
 let reshape: () => void;
 const forget = vi.fn();
 const frames = new Map<number, FrameRequestCallback>();
@@ -18,11 +18,12 @@ function box(at: { x: number; y: number; width: number; height: number }) {
 
 function stage(context: unknown) {
   const canvas = Object.assign(document.createElement('canvas'), { getContext: () => context });
-  canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 100, width: 1000, height: 600 });
+  canvas.getBoundingClientRect = () =>
+    DOMRect.fromRect({ x: 50, y: 100, width: 1000, height: 600 });
   return {
     canvas,
-    lamp: box({ x: 800, y: 400, width: 0, height: 0 }),
-    words: box({ x: 100, y: 200, width: 400, height: 200 }),
+    lamp: box({ x: 840, y: 380, width: 20, height: 40 }),
+    words: box({ x: 150, y: 200, width: 400, height: 200 }),
   };
 }
 
@@ -51,7 +52,7 @@ beforeEach(() => {
       observe = vi.fn();
       disconnect = forget;
       constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
-        see = (isIntersecting) => tell([{ isIntersecting }]);
+        see = (...seen) => tell(seen.map((isIntersecting) => ({ isIntersecting })));
       }
     },
   );
@@ -80,8 +81,47 @@ describe('shineBeams', () => {
   it('gives up when the shader does not compile or link', () => {
     expect(shineBeams(stage(fakeGl({ getShaderParameter: () => false }).context))).toBeNull();
     expect(shineBeams(stage(fakeGl({ getProgramParameter: () => false }).context))).toBeNull();
-    expect(shineBeams(stage(fakeGl({ createShader: () => null }).context))).toBeNull();
-    expect(shineBeams(stage(fakeGl({ createProgram: () => null }).context))).toBeNull();
+  });
+
+  it.each([
+    ['a program', { createProgram: () => null }],
+    ['the corners', { createShader: (kind: string) => (kind === 'vertex' ? null : {}) }],
+    ['the picture', { createShader: (kind: string) => (kind === 'fragment' ? null : {}) }],
+  ])('gives up before it links when the browser refuses %s', (_part, answers) => {
+    const { context, calls } = fakeGl(answers);
+
+    expect(shineBeams(stage(context))).toBeNull();
+    expect(calls.map(([name]) => name)).not.toContain('linkProgram');
+  });
+
+  it('paints one triangle that covers the whole picture', () => {
+    const { context, calls } = fakeGl();
+    shineBeams(stage(context));
+
+    reshape();
+
+    expect(calls).toContainEqual(['bindAttribLocation', {}, 0, 'corner']);
+    expect(calls).toContainEqual([
+      'bufferData',
+      'corners',
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      'once',
+    ]);
+    expect(calls).toContainEqual(['enableVertexAttribArray', 0]);
+    expect(calls).toContainEqual(['vertexAttribPointer', 0, 2, 'float', false, 0, 0]);
+    expect(calls).toContainEqual(['viewport', 0, 0, 1000, 600]);
+    expect(calls.at(-1)).toEqual(['drawArrays', 'triangles', 0, 3]);
+  });
+
+  it('keeps a picture of one pixel while the page gives it no room', () => {
+    const { context, uniforms } = fakeGl();
+    const folded = stage(context);
+    folded.canvas.getBoundingClientRect = () => DOMRect.fromRect({ width: 0, height: 0 });
+    shineBeams(folded);
+
+    reshape();
+
+    expect(uniforms.uResolution).toEqual([1, 1]);
   });
 
   it('puts the lamp and the words where they are on the page', () => {
@@ -110,8 +150,44 @@ describe('shineBeams', () => {
     expect(frames.size).toBe(0);
     see(true);
     beams?.pause();
+    expect(frames.size).toBe(0);
+    see(true);
 
     expect(frames.size).toBe(0);
+  });
+
+  it('waits to be asked, even in sight', () => {
+    shineBeams(stage(fakeGl().context));
+
+    see(true);
+
+    expect(frames.size).toBe(0);
+  });
+
+  it('goes by the last thing it heard about being in sight', () => {
+    shineBeams(stage(fakeGl().context))?.play();
+
+    see(true, false);
+    expect(frames.size).toBe(0);
+    see(false, true);
+    expect(frames.size).toBe(1);
+    see();
+
+    expect(frames.size).toBe(0);
+  });
+
+  it('starts from the source and follows the clock', () => {
+    const { context, uniforms } = fakeGl();
+    shineBeams(stage(context))?.play();
+
+    reshape();
+    expect(uniforms.uTravel).toEqual([0]);
+    see(true);
+    nextFrame(16);
+    nextFrame(48);
+
+    expect(uniforms.uTravel?.[0]).toBeCloseTo(voyageAt(0.048).travel, 10);
+    expect(uniforms.uStretch?.[0]).toBeCloseTo(voyageAt(0.048).stretch, 10);
   });
 
   it('does not jump after a long pause between two frames', () => {

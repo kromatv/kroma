@@ -4,6 +4,7 @@ export interface Uniforms {
 
 export interface FakeGl {
   uniforms: Uniforms;
+  calls: unknown[][];
   context: Record<string, unknown>;
 }
 
@@ -23,6 +24,12 @@ const SILENT = [
 ];
 
 const ANSWERS = {
+  FLOAT: 'float',
+  ARRAY_BUFFER: 'corners',
+  STATIC_DRAW: 'once',
+  TRIANGLES: 'triangles',
+  VERTEX_SHADER: 'vertex',
+  FRAGMENT_SHADER: 'fragment',
   createShader: () => ({}),
   createProgram: () => ({}),
   createBuffer: () => ({}),
@@ -34,11 +41,14 @@ const ANSWERS = {
 /** A WebGL 2 context that draws nothing and remembers what it was told. */
 export function fakeGl(answers: Record<string, unknown> = {}): FakeGl {
   const uniforms: Uniforms = {};
+  const calls: unknown[][] = [];
   const keep = (name: string, ...values: number[]) => {
     uniforms[name] = values;
   };
   const context = {
-    ...Object.fromEntries(SILENT.map((name) => [name, () => undefined])),
+    ...Object.fromEntries(
+      SILENT.map((name) => [name, (...told: unknown[]) => void calls.push([name, ...told])]),
+    ),
     ...ANSWERS,
     uniform1f: keep,
     uniform2f: keep,
@@ -46,5 +56,5 @@ export function fakeGl(answers: Record<string, unknown> = {}): FakeGl {
     uniform3fv: (name: string, values: number[]) => keep(name, ...values),
     ...answers,
   };
-  return { uniforms, context };
+  return { uniforms, calls, context };
 }
