@@ -21,7 +21,8 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import * as Device from 'expo-device';
-import { Stack, useSegments } from 'expo-router';
+import { useAppIntents } from 'expo-app-intents';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -175,6 +176,17 @@ function Shell() {
   );
 }
 
+function ProbeIntents() {
+  const path = usePathname();
+  useEffect(() => {
+    console.log('PROBE path', path);
+  }, [path]);
+  useAppIntents((pending, fresh) => {
+    console.log('PROBE intents', JSON.stringify({ pending, fresh }));
+  });
+  return null;
+}
+
 export default function RootLayout() {
   const [kitConfig] = useState(() => {
     const deviceStore = createDeviceStore();
@@ -184,6 +196,7 @@ export default function RootLayout() {
     <KitProvider config={kitConfig}>
       <WindowZoom by={APP_ZOOM}>
         <PlaybackOwnerProvider>
+          <ProbeIntents />
           <RootShell />
         </PlaybackOwnerProvider>
       </WindowZoom>
