@@ -14,7 +14,6 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useEnv } from '#tv/shared/providers/env';
 import { usePlayerSlot } from '#tv/shared/playback/player-dock';
 import { useClient } from '#tv/shared/navigation/router';
-import { useCastTarget } from '#tv/shared/cast/cast-bridge';
 import { revealNativeSurface } from '#tv/features/playback/player/native-surface';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
@@ -25,6 +24,7 @@ import { PlayerInRoom } from '#tv/features/playback/room/player-in-room.componen
 import { RoomFaces } from '#tv/features/playback/room/room-faces.component';
 import { RoomReactions } from '#tv/features/playback/room/room-reactions.component';
 import { RoomWatchers } from '#tv/features/playback/room/room-watchers.component';
+import { useCastInRoom } from '#tv/features/playback/room/use-cast-in-room.hook';
 import { useControllerInRoom } from '#tv/features/playback/room/use-controller-in-room.hook';
 import { useRoomNotices } from '#tv/features/playback/room/use-room-notices.hook';
 import { useDockedPlayer } from '#tv/features/playback/use-docked-player.hook';
@@ -125,7 +125,7 @@ function PlayerScreen() {
 
   // Publish this player to the cast receiver, so a phone can drive it (and pick
   // up the position a cast "play" asked to start from).
-  useCastTarget(item, controller);
+  useCastInRoom({ item, controller, goOn });
   useRevealedPlane(pb);
   useRoomNotices();
   useNowPlaying({

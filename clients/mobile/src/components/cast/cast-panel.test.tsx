@@ -106,7 +106,7 @@ describe('the player cast panel', () => {
     await pick(SALON);
 
     expect(onClose).toHaveBeenCalledOnce();
-    expect(hold.playOn).toHaveBeenCalledWith(SALON, ITEM.id, 42_000);
+    expect(hold.playOn).toHaveBeenCalledWith(SALON, ITEM.id, { positionMs: 42_000 });
     expect(onHanded).toHaveBeenCalledOnce();
   });
 

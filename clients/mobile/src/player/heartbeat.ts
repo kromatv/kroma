@@ -10,6 +10,7 @@ import { KromaApiError, type KromaClient } from '@kromatv/client';
 import { KromaEvents } from '@kromatv/client/events';
 import type { MediaItem } from '@kromatv/client/media';
 import { PlaybackSessionId } from '@kromatv/client/playback';
+import { reportedState } from '@kromatv/core';
 import { useStableCallback } from '@kromatv/ui/kit';
 import * as Device from 'expo-device';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -42,13 +43,6 @@ const END_OF_FILE_SEC = 5;
  *  applied when the save lands. */
 export function reachedEnd(s: HeartbeatSnapshot): boolean {
   return s.durationSec > 0 && s.positionSec >= s.durationSec - END_OF_FILE_SEC;
-}
-
-function pingState(s: HeartbeatSnapshot): 'buffering' | 'playing' | 'paused' {
-  if (s.waiting) {
-    return 'buffering';
-  }
-  return s.playing ? 'playing' : 'paused';
 }
 
 function pingMode(s: HeartbeatSnapshot): 'direct' | 'remux' | 'transcode' {
@@ -156,7 +150,7 @@ export function useHeartbeat(
         live.opened = false;
       }
       if (!live.opened) {
-        if (pingState(s) !== 'playing') {
+        if (reportedState(s) !== 'playing') {
           return;
         }
         // Re-opening across a gap takes a playhead that moved through it: the
@@ -172,7 +166,7 @@ export function useHeartbeat(
           itemId: item.id,
           positionMs: Math.round(s.positionSec * 1000),
           durationMs: Math.round(s.durationSec * 1000) || null,
-          state: pingState(s),
+          state: reportedState(s),
           mode: pingMode(s),
           player: 'Kroma Mobile',
           device,

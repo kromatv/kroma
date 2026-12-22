@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { goBack } from '#mobile/lib/nav';
 import { spacing } from '#mobile/lib/theme';
+import { playerHere } from './player-here';
 import { RemoteActions } from './remote-actions.component';
 import { RemoteArtwork } from './remote-artwork.component';
 import { RemoteScrub } from './remote-scrub.component';
@@ -20,19 +21,19 @@ interface RemotePlaybackProps {
 function useHandOver(playing: CastNowPlaying) {
   const router = useRouter();
   const { position, send, select } = useCast();
-  const letGo = () => {
-    void send({ type: 'stop' });
-    select(null);
-  };
   return {
     stop: () => {
-      letGo();
+      void send({ type: 'stop' });
+      select(null);
       goBack(router);
     },
     continueHere: () => {
-      const at = Math.round(position() / 1000);
-      letGo();
-      router.replace(`/player/${playing.item.id}?start=${at}`);
+      const here = playerHere(playing, position());
+      if (!playing.roomId) {
+        void send({ type: 'stop' });
+      }
+      select(null);
+      router.replace(here);
     },
   };
 }

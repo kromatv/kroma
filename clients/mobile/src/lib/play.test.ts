@@ -46,7 +46,7 @@ describe('while driving a TV', () => {
 
     await result.current.play('item-1', 42_000);
 
-    expect(cast.playOn).toHaveBeenCalledWith('tv-salon-01', 'item-1', 42_000);
+    expect(cast.playOn).toHaveBeenCalledWith('tv-salon-01', 'item-1', { positionMs: 42_000 });
     // The viewer just started something on another screen; this is where they
     // say what happens to it next.
     expect(push).toHaveBeenCalledWith('/cast');
@@ -56,7 +56,7 @@ describe('while driving a TV', () => {
   it('resumes from the account’s own position when none is given', async () => {
     const { result } = renderHook(() => usePlay());
     await result.current.play('item-1');
-    expect(cast.playOn).toHaveBeenCalledWith('tv-salon-01', 'item-1', 0);
+    expect(cast.playOn).toHaveBeenCalledWith('tv-salon-01', 'item-1', { positionMs: 0 });
   });
 
   it('plays here when the set refuses, rather than doing nothing at all', async () => {

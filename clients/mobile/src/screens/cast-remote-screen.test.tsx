@@ -185,6 +185,17 @@ describe('the remote of a television that plays', () => {
     expect(cast.select).toHaveBeenCalledWith(null);
     expect(signedInPhone.router.replace).toHaveBeenCalledWith('/player/i1?start=61');
   });
+
+  it('carries on here in the room of the television, which nothing stops', () => {
+    playing(movie([]), { roomId: 'room-1' });
+    openScreen(<CastRemote />);
+
+    fireEvent.click(screen.getByText('cast.continueHere'));
+
+    expect(cast.send).not.toHaveBeenCalled();
+    expect(cast.select).toHaveBeenCalledWith(null);
+    expect(signedInPhone.router.replace).toHaveBeenCalledWith('/player/i1?room=room-1');
+  });
 });
 
 describe('the sheets of the remote', () => {

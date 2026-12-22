@@ -3,18 +3,22 @@
 // sits on its home screen is a no-op instead of a crash.
 
 import type { KromaClient } from '@kromatv/client';
+import type { UserId } from '@kromatv/client/accounts';
 import type { CastCommand } from '@kromatv/client/cast';
-import type { MediaItem } from '@kromatv/client/media';
+import type { RoomId } from '@kromatv/client/together';
 import type { CastBridge } from '#tv/shared/cast/cast-bridge';
+import type { Playing } from '#tv/shared/playback/playing';
+import { playingOnceIn } from '#tv/shared/together/playing-in';
 
 export interface CastRouter {
-  reset: (name: 'player', params: { item: MediaItem }) => void;
-  swap: (name: 'player', params: { item: MediaItem }) => void;
+  reset: (name: 'player', params: Playing) => void;
+  swap: (name: 'player', params: Playing) => void;
   home: () => void;
 }
 
 export interface CastDeps {
-  client: Pick<KromaClient, 'media' | 'playback'>;
+  client: Pick<KromaClient, 'media' | 'playback' | 'together'>;
+  user: { id: UserId } | null | undefined;
   nav: CastRouter;
   bridge: CastBridge;
 }
@@ -44,22 +48,38 @@ async function launch(command: Play, deps: CastDeps): Promise<void> {
   deps.nav.reset('player', { item });
 }
 
-function play(
+async function launchIn(roomId: RoomId, command: Play, deps: CastDeps): Promise<void> {
+  const playing = await playingOnceIn(deps.client, roomId, deps.user?.id ?? null).catch(() => null);
+  if (!playing) {
+    return launch(command, deps);
+  }
+  deps.nav.reset('player', playing);
+}
+
+async function play(
   command: Play,
   deps: CastDeps,
   target: ReturnType<CastBridge['castTarget']>,
 ): Promise<void> {
+  if (command.roomId) {
+    return command.roomId === target?.room?.id
+      ? undefined
+      : launchIn(command.roomId, command, deps);
+  }
   if (target?.item.id !== command.itemId) {
     return launch(command, deps);
   }
   carryOn(target.controller, command.positionMs ?? 0);
-  return Promise.resolve();
 }
 
 async function skipNext(
   deps: CastDeps,
   target: NonNullable<ReturnType<CastBridge['castTarget']>>,
 ): Promise<void> {
+  if (target.room) {
+    target.room.playNext?.();
+    return;
+  }
   const next = await deps.client.playback.nextEpisode(target.item.id).catch(() => null);
   // swap, not push: what is behind the player stays behind it.
   if (next) {

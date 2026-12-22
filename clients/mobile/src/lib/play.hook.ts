@@ -15,7 +15,7 @@ export function usePlay() {
     async (itemId: string, positionMs = 0) => {
       if (active) {
         // The TV resumes from the account's own position when none is given.
-        const failure = await playOn(active.id, itemId as ItemId, positionMs);
+        const failure = await playOn(active.id, itemId as ItemId, { positionMs });
         if (!failure) {
           router.push('/cast');
           return;

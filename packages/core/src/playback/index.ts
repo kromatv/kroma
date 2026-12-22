@@ -4,6 +4,7 @@ export * from './playback-stall';
 export * from './playback-wait';
 export * from './player';
 export * from './player-error-status';
+export * from './reported-state';
 export * from './resume';
 export * from './shaka-master';
 export * from './stream-rescue';
