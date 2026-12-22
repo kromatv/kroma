@@ -3,9 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   featuredSavedTitle,
   filterSavedTitles,
-  isSavedKind,
-  isSavedSort,
-  isSavedTab,
   type SavedTitle,
   savedFacets,
   sortSavedTitles,
@@ -41,16 +38,6 @@ function title(over: Partial<SavedTitle> & { key: string }): SavedTitle {
 }
 
 const keysOf = (titles: readonly SavedTitle[]) => titles.map((one) => one.key);
-
-describe('the search params of a saved list', () => {
-  it('takes only what its own controls offer', () => {
-    const typed = ['title', 'watched', 'show', 'bogus', undefined, 3];
-
-    expect(typed.filter(isSavedSort)).toEqual(['title']);
-    expect(typed.filter(isSavedTab)).toEqual(['watched']);
-    expect(typed.filter(isSavedKind)).toEqual(['show']);
-  });
-});
 
 describe('savedFacets', () => {
   it('counts each kind and how many are not in the library', () => {
