@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Lang } from '../mail/words';
 import type { Seller } from './market';
 import type { Offer } from './offers';
 import { SHOP } from './shop-mark';
@@ -16,19 +17,27 @@ const SELLER_FORMS: Readonly<Record<Seller, Record<string, string>>> = {
 
 const Page = z.object({ url: z.url({ protocol: /^https$/ }) });
 
-/** Who buys what: a server is all Stripe is told of where the licence goes, and `null` when its
- *  buyer types the key in themselves. */
+/** Where a licence is bought: on a server, whose key is all Stripe is told of it, or on the site
+ *  in the language its buyer reads. */
+export type Counter = { server: string } | { lang: Lang };
+
+/** Who buys what. */
 export interface Purchase {
-  server: string | null;
+  counter: Counter;
   offer: Offer;
   seller: Seller;
   site: string;
   now: number;
 }
 
+const marksOf = (counter: Counter): Record<string, string> =>
+  'server' in counter
+    ? { 'subscription_data[metadata][server]': counter.server }
+    : { 'metadata[lang]': counter.lang };
+
 /** Opens a page of Stripe's that sells a year of `offer`, and answers its address. */
 export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<string> {
-  const { server, offer, seller, site, now } = purchase;
+  const { counter, offer, seller, site, now } = purchase;
   const { url } = await stripe({
     method: 'POST',
     path: '/checkout/sessions',
@@ -39,7 +48,7 @@ export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<
       'line_items[0][quantity]': '1',
       'metadata[shop]': SHOP,
       'subscription_data[metadata][shop]': SHOP,
-      ...(server && { 'subscription_data[metadata][server]': server }),
+      ...marksOf(counter),
       expires_at: String(now + PURCHASE_SECS),
       success_url: `${site}/thanks?order={CHECKOUT_SESSION_ID}`,
       cancel_url: site,
