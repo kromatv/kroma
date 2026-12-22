@@ -32,7 +32,7 @@ vi.mock('@kromatv/ui', async (importOriginal) => ({
 vi.mock('@kromatv/app', () => ({
   CheckPrompt: ({ device, onGrant, onCancel }: Readonly<PromptProps>) => (
     <form aria-label={`code of ${device.name}`}>
-      <button type="button" onClick={() => void onGrant(device, 'AB123')}>
+      <button type="button" onClick={() => onGrant(device, 'AB123')}>
         send the code
       </button>
       <button type="button" onClick={onCancel}>
