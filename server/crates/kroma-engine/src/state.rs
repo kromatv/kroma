@@ -79,6 +79,7 @@ pub struct AppState {
     pub embedder: crate::point::Point,
     pub network: Arc<crate::services::network::Network>,
     pub direct: crate::services::direct::Direct,
+    pub relay: crate::services::relay::Relay,
     pub search: Arc<SearchEngine>,
     pub people: Watched<crate::db::Credits>,
     pub listings: Listings,
@@ -156,6 +157,7 @@ impl AppState {
         let events = Bus::new();
         Arc::new_cyclic(|weak| AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
+            relay: crate::services::relay::Relay::default(),
             storyboard: Storyboard::new(&config.data_dir),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),

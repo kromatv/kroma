@@ -2399,6 +2399,7 @@ dependencies = [
  "kroma-requests",
  "kroma-seal",
  "kroma-testing",
+ "kroma-tunnel",
  "lettre",
  "lzma-rust2",
  "notify",
@@ -2794,6 +2795,7 @@ name = "kroma-server"
 version = "0.1.40"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "axum-server",
  "brotli",
@@ -2821,6 +2823,7 @@ dependencies = [
  "kroma-seal",
  "kroma-testing",
  "kroma-tls",
+ "kroma-tunnel",
  "libmimalloc-sys",
  "mimalloc",
  "openssl",
@@ -2910,6 +2913,7 @@ dependencies = [
  "aws-lc-rs",
  "bytes",
  "kroma-pass",
+ "serde",
  "sha2 0.10.9",
  "socket2",
  "thiserror 2.0.21",

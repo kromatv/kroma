@@ -64,6 +64,7 @@ pub async fn run(
     supervisor.spawn_hot_reload();
     after_modules_start(&state, &supervisor);
 
+    let relayed = super::relay::keep(&state, app.clone());
     let https_handle = axum_server::Handle::new();
     if let Some(https) = https {
         spawn_https_listener(&https, &app, https_handle.clone());
@@ -88,6 +89,7 @@ pub async fn run(
         .context("server error")?;
 
     https_handle.graceful_shutdown(Some(std::time::Duration::from_secs(3)));
+    drop(relayed);
 
     info!("shutting down: cancelling running jobs + stopping modules");
     state.jobs.interrupt_all();

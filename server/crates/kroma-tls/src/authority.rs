@@ -1,23 +1,24 @@
 //! The exchange with a certificate authority (ACME, RFC 8555) that ends in a
-//! certificate for one public address (RFC 8738).
+//! certificate for one public address (RFC 8738) or one name.
 
 mod http;
 
-use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use async_trait::async_trait;
 use instant_acme::{
     Account, AccountCredentials, AuthorizationHandle, AuthorizationStatus, ChallengeType, Error,
-    Identifier, NewAccount, NewOrder, Order, OrderStatus, RetryPolicy,
+    NewAccount, NewOrder, Order, OrderStatus, RetryPolicy,
 };
-use rcgen::{CertificateParams, CustomExtension, DistinguishedName, KeyPair, SanType};
+use rcgen::{CertificateParams, CustomExtension, DistinguishedName, KeyPair};
 use rustls::sign::CertifiedKey;
 use serde::{Deserialize, Serialize};
 
 use crate::shown::{Shown, paired};
+use crate::subject::Subject;
 use crate::{private, provider};
 use http::Outbound;
 
@@ -27,14 +28,22 @@ pub const LETS_ENCRYPT: &str = "https://acme-v02.api.letsencrypt.org/directory";
 /// Why the core calls a certificate authority.
 pub const PURPOSE: &str = "certificate";
 
-const PROFILE: &str = "shortlived";
 const PATIENCE: Duration = Duration::from_secs(120);
 const FORGOTTEN: &str = "urn:ietf:params:acme:error:accountDoesNotExist";
+
+/// Whoever has to know which account a certificate is about to be asked from,
+/// because it tells the authorities that no other account may (RFC 8657).
+#[async_trait]
+pub trait Herald: Send + Sync {
+    /// Returns once the authority can rely on it. `account` is the account's URL.
+    async fn asking_from(&self, account: &str) -> Result<()>;
+}
 
 /// A certificate authority and the account this server holds there.
 pub struct Authority {
     directory: String,
     account: PathBuf,
+    herald: Option<Box<dyn Herald>>,
 }
 
 /// A certificate as the authority signed it, both halves in PEM.
@@ -62,16 +71,28 @@ impl Authority {
     /// The authority whose ACME directory is at `directory`, with this server's
     /// account kept in the file at `account`.
     pub fn new(directory: String, account: PathBuf) -> Self {
-        Self { directory, account }
+        Self {
+            directory,
+            account,
+            herald: None,
+        }
     }
 
-    /// A certificate for `ip`, once the authority has reached this server there
-    /// on port 443 and been shown the answer through `shown`.
-    pub(crate) async fn sign(&self, ip: IpAddr, shown: &Shown) -> Result<Signed> {
+    /// The same authority, asked for nothing before `herald` was told.
+    pub fn told_by(self, herald: impl Herald + 'static) -> Self {
+        Self {
+            herald: Some(Box::new(herald)),
+            ..self
+        }
+    }
+
+    /// A certificate for `subject`, once the authority has reached this server
+    /// there on port 443 and been shown the answer through `shown`.
+    pub(crate) async fn sign<S: Subject>(&self, subject: &S, shown: &Shown) -> Result<Signed> {
         provider::install_crypto_provider();
-        let mut order = self.order(ip).await?;
+        let mut order = self.order(subject).await?;
         let answering = Answering(shown);
-        prove(&mut order, ip, shown).await?;
+        prove(&mut order, subject, shown).await?;
         drop(answering);
         let key = order.finalize().await.context("the order")?;
         let chain = order
@@ -81,17 +102,28 @@ impl Authority {
         Ok(Signed { chain, key })
     }
 
-    async fn order(&self, ip: IpAddr) -> Result<Order> {
-        let account = self.account().await?;
-        let asked = [Identifier::Ip(ip)];
-        let order = NewOrder::new(&asked).profile(PROFILE);
+    async fn order<S: Subject>(&self, subject: &S) -> Result<Order> {
+        let account = self.heralded(self.account().await?).await?;
+        let asked = [subject.identifier()];
+        let mut order = NewOrder::new(&asked);
+        if let Some(profile) = S::PROFILE {
+            order = order.profile(profile);
+        }
         match account.new_order(&order).await {
             Err(Error::Api(problem)) if problem.r#type.as_deref() == Some(FORGOTTEN) => {
-                self.register().await?.new_order(&order).await
+                let account = self.heralded(self.register().await?).await?;
+                account.new_order(&order).await
             }
             answered => answered,
         }
         .context("the authority refused the order")
+    }
+
+    async fn heralded(&self, account: Account) -> Result<Account> {
+        if let Some(herald) = &self.herald {
+            herald.asking_from(account.id()).await?;
+        }
+        Ok(account)
     }
 
     async fn account(&self) -> Result<Account> {
@@ -134,10 +166,10 @@ fn patient() -> RetryPolicy {
     RetryPolicy::new().timeout(PATIENCE)
 }
 
-async fn prove(order: &mut Order, ip: IpAddr, shown: &Shown) -> Result<()> {
+async fn prove<S: Subject>(order: &mut Order, subject: &S, shown: &Shown) -> Result<()> {
     let mut authorizations = order.authorizations();
     while let Some(authorization) = authorizations.next().await {
-        answer(authorization?, ip, shown).await?;
+        answer(authorization?, subject, shown).await?;
     }
     if order.poll_ready(&patient()).await? == OrderStatus::Ready {
         return Ok(());
@@ -148,7 +180,11 @@ async fn prove(order: &mut Order, ip: IpAddr, shown: &Shown) -> Result<()> {
     )
 }
 
-async fn answer(mut asked: AuthorizationHandle<'_>, ip: IpAddr, shown: &Shown) -> Result<()> {
+async fn answer<S: Subject>(
+    mut asked: AuthorizationHandle<'_>,
+    subject: &S,
+    shown: &Shown,
+) -> Result<()> {
     if asked.status == AuthorizationStatus::Valid {
         return Ok(());
     }
@@ -156,15 +192,15 @@ async fn answer(mut asked: AuthorizationHandle<'_>, ip: IpAddr, shown: &Shown) -
         .challenge(ChallengeType::TlsAlpn01)
         .context("the authority does not check addresses over TLS")?;
     let digest = challenge.key_authorization().digest();
-    shown.answer_with(Some(proof(ip, digest.as_ref())?));
+    shown.answer_with(Some(proof(subject, digest.as_ref())?));
     challenge.set_ready().await?;
     Ok(())
 }
 
-fn proof(ip: IpAddr, digest: &[u8]) -> Result<Arc<CertifiedKey>> {
+fn proof<S: Subject>(subject: &S, digest: &[u8]) -> Result<Arc<CertifiedKey>> {
     let mut params = CertificateParams::default();
     params.distinguished_name = DistinguishedName::new();
-    params.subject_alt_names = vec![SanType::IpAddress(ip)];
+    params.subject_alt_names = vec![subject.alternative_name()?];
     params.custom_extensions = vec![CustomExtension::new_acme_identifier(digest)];
     let key = KeyPair::generate()?;
     let certificate = params.self_signed(&key)?;

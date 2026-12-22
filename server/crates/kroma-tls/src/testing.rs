@@ -39,7 +39,7 @@ struct State {
     forgets: bool,
     unreachable: bool,
     thumbprint: String,
-    ip: Option<String>,
+    identifier: Value,
     checked: Option<bool>,
     chain: Option<String>,
 }
@@ -118,7 +118,7 @@ impl State {
             forgets: false,
             unreachable: false,
             thumbprint: String::new(),
-            ip: None,
+            identifier: Value::Null,
             checked: None,
             chain: None,
         }
@@ -164,9 +164,12 @@ impl State {
             return refused("accountDoesNotExist");
         }
         let order = payload(received);
-        assert_eq!(order["profile"], "shortlived");
-        assert_eq!(order["identifiers"][0]["type"], "ip");
-        self.ip = order["identifiers"][0]["value"].as_str().map(Into::into);
+        self.identifier = order["identifiers"][0].clone();
+        let expected = match self.identifier["type"].as_str() {
+            Some("ip") => json!("shortlived"),
+            _ => Value::Null,
+        };
+        assert_eq!(order["profile"], expected);
         self.checked = None;
         self.chain = None;
         let mut opened = self.order(at);
@@ -183,7 +186,7 @@ impl State {
         };
         json!({
             "status": status,
-            "identifiers": [{ "type": "ip", "value": self.ip }],
+            "identifiers": [self.identifier],
             "authorizations": [format!("{at}/authorizations/1")],
             "finalize": format!("{at}/finalize/1"),
             "certificate": self.chain.as_ref().map(|_| format!("{at}/certificate/1")),
@@ -199,7 +202,7 @@ impl State {
         };
         json!({
             "status": status,
-            "identifier": { "type": "ip", "value": self.ip },
+            "identifier": self.identifier,
             "challenges": [self.challenge(at)],
         })
         .into()
