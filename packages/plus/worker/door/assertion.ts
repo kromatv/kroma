@@ -3,8 +3,6 @@ import { z } from 'zod';
 
 const HASH_BYTES = 32;
 const HALF_BYTES = 32;
-const SEQUENCE = 0x30;
-const INTEGER = 0x02;
 const HEADER_BYTES = 2;
 const IS_PRESENT = 0x01;
 const IS_VERIFIED = 0x04;
@@ -51,10 +49,10 @@ export async function passkeyOf(publicKey: string): Promise<CryptoKey | null> {
 }
 
 function half(der: Bytes, at: number): Bytes | null {
-  const end = at + HEADER_BYTES + (der[at + 1] ?? 0);
-  const digits = der.subarray(at + HEADER_BYTES, end);
+  const start = at + HEADER_BYTES;
+  const digits = der.subarray(start, start + (der[at + 1] ?? 0));
   const value = digits[0] === 0 ? digits.subarray(1) : digits;
-  if (der[at] !== INTEGER || end > der.length || value.length > HALF_BYTES) {
+  if (value.length > HALF_BYTES) {
     return null;
   }
   const padded = new Uint8Array(HALF_BYTES);
@@ -72,7 +70,7 @@ function joined(first: Bytes, second: Bytes): Bytes {
 function rawSignature(der: Bytes): Bytes | null {
   const first = half(der, HEADER_BYTES);
   const second = half(der, HEADER_BYTES * 2 + (der[HEADER_BYTES + 1] ?? 0));
-  return der[0] === SEQUENCE && first && second ? joined(first, second) : null;
+  return first && second && joined(first, second);
 }
 
 async function isAttended(authenticatorData: Bytes, host: string): Promise<boolean> {

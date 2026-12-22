@@ -127,7 +127,7 @@ describe('signing in', () => {
     await knows(plus, phone);
     const { challenge } = await askedBy(plus);
     const good = JSON.parse(await phone.sign({ challenge }));
-    const broken = [[], [0x30, 0x02, 0x02, 0x40], [0x30, 0x06, 0x02, 0x01, 0x01, 0x03, 0x01, 0x01]];
+    const broken = [[], [0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01], [0x30, 0x23, 0x02, 0x21, ...Array(33).fill(1)]];
 
     const statuses = await Promise.all(
       broken.map(async (der) => {

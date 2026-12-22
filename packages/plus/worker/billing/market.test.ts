@@ -11,7 +11,7 @@ async function buyFrom(country: string | null, soldIn = ['CH'], invoices = [['pi
   for (const [payment = '', subscribed = ''] of invoices) {
     stripe.invoices.set(payment, subscribed);
   }
-  const object = { subscription: 'sub_1', customer_details: { address: { country } } };
+  const object = { subscription: 'sub_1', customer_details: { address: country && { country } } };
   const body = JSON.stringify({ type: 'checkout.session.completed', data: { object } });
   const headers = { 'stripe-signature': await headerOf(body) };
   const heard = await plus.app.request('/v1/stripe', { method: 'POST', headers, body }, plus.env);
