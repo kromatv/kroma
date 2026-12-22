@@ -49,13 +49,13 @@ export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<
  *  their invoices. */
 export async function managementPage(
   stripe: Stripe,
-  { customer, site }: { customer: string; site: string },
+  { customer, site, portal }: { customer: string; site: string; portal?: string },
 ): Promise<string> {
   const { url } = await stripe({
     method: 'POST',
     path: '/billing_portal/sessions',
     schema: Page,
-    form: { customer, return_url: site },
+    form: { customer, return_url: site, ...(portal && { configuration: portal }) },
   });
   return url;
 }

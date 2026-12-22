@@ -100,13 +100,18 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
   return answers[pathname];
 }
 
+/** What `request` asks of Stripe. */
+export async function askedOf(request: Request): Promise<Asked> {
+  const form = Object.fromEntries(new URLSearchParams(await request.text()));
+  const once = request.headers.get('idempotency-key');
+  return { method: request.method, url: request.url, form, ...(once && { once }) };
+}
+
 /** Puts a fake Stripe behind `fetch`, and `plus` in the business of selling. */
 export function selling(plus: Service): FakeStripe {
   const fake: FakeStripe = { asked: [], subscriptions: new Map(), invoices: new Map() };
   vi.stubGlobal('fetch', async (request: Request) => {
-    const form = Object.fromEntries(new URLSearchParams(await request.text()));
-    const once = request.headers.get('idempotency-key');
-    const asked = { method: request.method, url: request.url, form, ...(once && { once }) };
+    const asked = await askedOf(request);
     fake.asked.push(asked);
     const answer = answerOf(fake, asked);
     return Response.json(answer ?? { error: {} }, { status: answer ? 200 : 404 });

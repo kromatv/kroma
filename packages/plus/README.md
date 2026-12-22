@@ -91,32 +91,37 @@ bunx wrangler dev --config worker/wrangler.jsonc --local --var PUBLIC_URL:http:/
 stripe listen --forward-to localhost:8787/v1/stripe
 ```
 
-Once, in the Stripe dashboard:
+Once, for each Stripe account:
 
-1. Make one product per plan and one yearly price each. When Stripe is the
-   seller, give it a tax code Managed Payments accepts. Copy the price ids into
-   `OFFERS` with the same amounts, in cents.
-2. In the customer portal's settings, let a buyer change to the other plans,
-   change card, cancel at the end of the period and read their invoices. A change
-   of plan must start a new year (`billing_cycle_anchor: now`) and be invoiced at
-   once (`proration_behavior: always_invoice`): put on the next invoice, a bigger
-   plan would be free until the renewal. Turn its login page on and put the
-   address in `ORDERS_URL`.
-3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
-   `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `checkout.session.completed`,
-   `charge.refunded` and `charge.dispute.created`.
-4. Make a restricted key that writes Checkout Sessions, Customer portal sessions,
-   Subscriptions and Refunds, and reads Invoices.
-5. When the operator is the seller, put the addresses of the terms and of the
+1. Open the shop. The script makes the yearly price of every plan, the page where a
+   buyer changes their card or plan, cancels and finds their invoices, and the
+   endpoint that hears of payments. Its key writes Products, Prices, Customer portal
+   and Webhook Endpoints, and is only for this. The settings to copy into
+   `worker/wrangler.jsonc` come on its error output, the endpoint's secret on its
+   output:
+
+   ```bash
+   read -rs STRIPE_KEY && export STRIPE_KEY
+   bun run --silent shop --ten 29 --twenty-five 59 --fifty 99 --currency chf > secret
+   [ -s secret ] && bunx wrangler secret put STRIPE_WEBHOOK_SECRET \
+     --config worker/wrangler.jsonc < secret
+   rm secret
+   ```
+
+   Run again, it changes what differs and adds nothing. Stripe shows the secret only
+   when it makes the endpoint, so a second run has none to give.
+2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
+   portal sessions, Subscriptions and Refunds, and reads Invoices.
+
+   ```bash
+   bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
+   ```
+
+3. When the operator is the seller, put the addresses of the terms and of the
    privacy notice in the public details, which the box a buyer ticks links to.
    Take only payments that go through at once, such as cards and TWINT, and have
    Stripe send receipts and a reminder before each renewal.
-
-```bash
-bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
-bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config worker/wrangler.jsonc
-```
+4. When Stripe is the seller, give each product a tax code Managed Payments accepts.
 
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a

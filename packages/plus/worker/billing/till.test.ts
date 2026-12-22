@@ -97,6 +97,19 @@ describe('managing a licence', () => {
     });
   });
 
+  it('offers the changes of the portal the Worker names', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+    plus.env.PORTAL = 'bpc_1';
+    const server = await party();
+    await holdsPaid(plus, server);
+    stripe.subscriptions.set('sub_1', subscription(server.publicKey));
+
+    await plus.ask(server, { act: 'manage' });
+
+    expect(stripe.asked.at(-1)?.form).toMatchObject({ configuration: 'bpc_1' });
+  });
+
   it('shows the server a licence moved to nothing of who bought it', async () => {
     const plus = await service();
     const stripe = selling(plus);

@@ -18,6 +18,7 @@ export interface BillingEnv {
   PUBLIC_URL: string;
   SITE_URL: string;
   ORDERS_URL: string;
+  PORTAL?: string;
   OFFERS?: unknown;
   SELLER?: unknown;
   SOLD_IN?: unknown;
@@ -57,11 +58,11 @@ const isTestKey = (key: string) => /^[a-z]+_test_/.test(key);
 /** The till a Worker's settings make, or `null` when it sells nothing. A test key takes cards
  *  anyone can type, so it sells on this machine and nowhere else. */
 export function tillOf(env: BillingEnv): Till | null {
-  const { STRIPE_KEY: key, SITE_URL: site, ORDERS_URL: orders } = env;
+  const { STRIPE_KEY: key, SITE_URL: site, ORDERS_URL: orders, PORTAL: portal } = env;
   const offers = offersOf(env.OFFERS);
   const isLocal = new URL(env.PUBLIC_URL).hostname === 'localhost';
   return key && offers.size > 0 && (isLocal || !isTestKey(key))
-    ? { stripe: stripeWith(key), offers, market: marketOf(env), site, orders }
+    ? { stripe: stripeWith(key), offers, market: marketOf(env), site, orders, portal }
     : null;
 }
 

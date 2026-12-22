@@ -24,6 +24,9 @@
     // Where anyone who paid finds their own orders: the customer portal's login page, or
     // https://app.link.com when Stripe is the seller.
     "ORDERS_URL": "https://kroma.tv/plus",
+    // What a buyer may change on Stripe's page: a portal configuration, "bpc_...". The
+    // account's default when empty.
+    "PORTAL": "",
     // The countries a buyer may live in. None listed, any of them.
     "SOLD_IN": ["CH"],
     // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in

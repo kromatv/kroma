@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 
 const API = 'https://api.stripe.com/v1';
-const VERSION = '2026-09-30.endive';
+/** The version of Stripe's API this Worker reads, in calls and in announcements. */
+export const VERSION = '2026-09-30.endive';
 const TIMEOUT_MS = 15_000;
 
 /** One call to Stripe: what is asked, the form it is asked with, the part of the answer read. */

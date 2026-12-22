@@ -1,0 +1,175 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Asked, askedOf } from './test-support';
+import { openShop, type Shelf } from './shop';
+import { stripeWith } from './stripe';
+
+const SHELF: Shelf = {
+  prices: new Map([
+    ['plus-10', 2900],
+    ['plus-25', 5900],
+  ]),
+  currency: 'chf',
+  service: 'https://plus.kroma.tv',
+  site: 'https://kroma.tv/plus',
+};
+const PORTALS = '/v1/billing_portal/configurations';
+
+type Made = Record<string, unknown> & { id: string };
+
+function lists(made: Map<string, Made[]>, { url }: Asked): Made[] {
+  const { pathname, searchParams } = new URL(url);
+  const key = searchParams.get('lookup_keys[0]');
+  const id = searchParams.get('ids[0]');
+  return (made.get(pathname) ?? []).filter(
+    (one) => (!key || one.lookup_key === key) && (!id || one.id === id),
+  );
+}
+
+function makes(made: Map<string, Made[]>, { url, form }: Asked): Made {
+  const { pathname } = new URL(url);
+  const held = [...made.values()].flat().find(({ id }) => pathname.endsWith(`/${id}`));
+  if (held) {
+    return held;
+  }
+  const kept = made.get(pathname) ?? [];
+  const one = {
+    ...form,
+    id: form.id ?? `${pathname.split('/').at(-1)}_${kept.length + 1}`,
+    unit_amount: Number(form.unit_amount),
+    metadata: { shop: form['metadata[shop]'] ?? '' },
+    login_page: { url: 'https://billing.stripe.com/p/login/1' },
+  };
+  made.set(pathname, [
+    ...kept.filter(({ lookup_key }) => !lookup_key || lookup_key !== form.lookup_key),
+    one,
+  ]);
+  return pathname.endsWith('webhook_endpoints') ? { ...one, secret: 'whsec_1' } : one;
+}
+
+function account() {
+  const made = new Map<string, Made[]>();
+  const asked: Asked[] = [];
+  vi.stubGlobal('fetch', async (request: Request) => {
+    const call = await askedOf(request);
+    asked.push(call);
+    return Response.json(call.method === 'GET' ? { data: lists(made, call) } : makes(made, call));
+  });
+  const written = () =>
+    asked.filter(({ method }) => method === 'POST').map(({ url }) => new URL(url).pathname);
+  return { made, asked, written, stripe: stripeWith('rk_live_1') };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('a shop opened in an empty account', () => {
+  it('answers what the Worker is configured with', async () => {
+    const { stripe } = account();
+
+    const shop = await openShop(stripe, SHELF);
+
+    expect(Object.fromEntries(shop.offers)).toEqual({
+      'plus-10': { price: expect.stringMatching(/^prices_/), amount: 2900, currency: 'chf' },
+      'plus-25': { price: expect.stringMatching(/^prices_/), amount: 5900, currency: 'chf' },
+    });
+    expect(shop).toMatchObject({
+      portal: 'configurations_1',
+      orders: 'https://billing.stripe.com/p/login/1',
+      secret: 'whsec_1',
+    });
+  });
+
+  it('sells each plan by the year, tax included', async () => {
+    const { stripe, made } = account();
+
+    await openShop(stripe, SHELF);
+
+    expect(made.get('/v1/products')).toEqual([
+      expect.objectContaining({ id: 'kroma-plus-10', name: 'KROMA+, 10 accounts' }),
+      expect.objectContaining({ id: 'kroma-plus-25', name: 'KROMA+, 25 accounts' }),
+    ]);
+    expect(made.get('/v1/prices')).toContainEqual(
+      expect.objectContaining({
+        product: 'kroma-plus-10',
+        unit_amount: 2900,
+        currency: 'chf',
+        'recurring[interval]': 'year',
+        tax_behavior: 'inclusive',
+      }),
+    );
+  });
+
+  it('makes a change of plan start a new year that is paid at once', async () => {
+    const { stripe, made } = account();
+
+    const { offers } = await openShop(stripe, SHELF);
+
+    expect(made.get(PORTALS)?.[0]).toMatchObject({
+      'features[subscription_update][billing_cycle_anchor]': 'now',
+      'features[subscription_update][proration_behavior]': 'always_invoice',
+      'features[subscription_update][products][1][product]': 'kroma-plus-25',
+      'features[subscription_update][products][1][prices][0]': offers.get('plus-25')?.price,
+      'features[subscription_cancel][mode]': 'at_period_end',
+      'business_profile[privacy_policy_url]': 'https://kroma.tv/privacy',
+    });
+  });
+
+  it('makes the endpoint last, whose secret is shown once', async () => {
+    const { stripe, written } = account();
+
+    await openShop(stripe, SHELF);
+
+    expect(written().at(-1)).toBe('/v1/webhook_endpoints');
+  });
+
+  it('hears of every payment, refund and dispute', async () => {
+    const { stripe, made } = account();
+
+    await openShop(stripe, SHELF);
+
+    const [endpoint] = made.get('/v1/webhook_endpoints') ?? [];
+    expect(endpoint).toMatchObject({
+      url: 'https://plus.kroma.tv/v1/stripe',
+      api_version: '2026-09-30.endive',
+      'enabled_events[0]': 'customer.subscription.created',
+      'enabled_events[5]': 'charge.dispute.created',
+    });
+  });
+});
+
+describe('a shop opened again', () => {
+  it('adds nothing, and has no secret to show', async () => {
+    const { stripe, made, asked, written } = account();
+    const first = await openShop(stripe, SHELF);
+    asked.length = 0;
+
+    const again = await openShop(stripe, SHELF);
+
+    expect(again).toEqual({ ...first, secret: null });
+    expect(written()).toEqual([
+      `${PORTALS}/configurations_1`,
+      '/v1/webhook_endpoints/webhook_endpoints_1',
+    ]);
+    expect(made.get(PORTALS)).toHaveLength(1);
+  });
+
+  it.each([
+    ['another amount', { prices: new Map([['plus-10', 3900] as const]) }],
+    ['another currency', { currency: 'eur' }],
+  ])('sells at a new price for %s', async (_, changed) => {
+    const { stripe } = account();
+    const first = await openShop(stripe, SHELF);
+
+    const again = await openShop(stripe, { ...SHELF, ...changed });
+
+    expect(again.offers.get('plus-10')?.price).not.toBe(first.offers.get('plus-10')?.price);
+  });
+
+  it('leaves the portal of another product alone', async () => {
+    const { stripe, made } = account();
+    made.set(PORTALS, [{ id: 'bpc_other', metadata: null }]);
+
+    const { portal } = await openShop(stripe, SHELF);
+
+    expect(portal).toBe('configurations_2');
+  });
+});
