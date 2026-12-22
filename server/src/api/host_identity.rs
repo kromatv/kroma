@@ -23,9 +23,8 @@ use crate::state::SharedState;
 /// The `/_host/identity` routes. Merge into the `/api` router before the
 /// `Extension(supervisor)` layer, which their caller check reads.
 pub fn routes() -> Router<SharedState> {
-    Router::new()
-        .route("/_host/identity", get(key))
-        .route("/_host/identity/sign", post(sign))
+    let own_key = Router::new().route("/", get(key)).route("/sign", post(sign));
+    Router::new().nest("/_host/identity", own_key)
 }
 
 struct LicenceKeeper;
