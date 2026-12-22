@@ -1,6 +1,6 @@
 import { StoreCatalog } from '@kromatv/client/modules';
 import { expect, it } from 'vitest';
-import { offerState, offers, pickedBytes } from './module-offers';
+import { canChoose, flipped, isTaken, offerState, offers, pickedBytes } from './module-offers';
 
 interface Entry {
   id: string;
@@ -10,6 +10,7 @@ interface Entry {
   library?: true;
   source?: string;
   size?: number | null;
+  compatible?: boolean;
 }
 
 const entry = ({
@@ -20,6 +21,7 @@ const entry = ({
   library,
   source,
   size = 1000,
+  compatible = true,
 }: Entry) => ({
   id,
   name: id,
@@ -33,7 +35,7 @@ const entry = ({
   size,
   installedVersion: installed,
   updateAvailable: false,
-  compatible: true,
+  compatible,
   source: source ?? 'Official',
 });
 
@@ -148,4 +150,37 @@ it('reads a module the server holds as installed, until the owner deselects it',
 
   expect(held && offerState(held, none)).toBe('installed');
   expect(held && offerState(held, { ...none, dropped: ['tv.test.subtitles'] })).toBe('leaving');
+});
+
+it.each([
+  { offered: 'a module this server runs', entry: {}, choice: true },
+  { offered: 'a module it does not run', entry: { compatible: false }, choice: false },
+  {
+    offered: 'one it does not run and holds all the same',
+    entry: { compatible: false, installed: '1.0.0' },
+    choice: true,
+  },
+])('leaves the choice of $offered to the owner: $choice', ({ entry: over, choice }) => {
+  const [offer] = offers(catalog([{ id: 'tv.test.subtitles', ...over }]));
+
+  expect(offer && canChoose(offer, 'open')).toBe(choice);
+});
+
+it('leaves no choice about a module that is on its way', () => {
+  const [offer] = offers(catalog([{ id: 'tv.test.subtitles' }]));
+
+  expect(offer && canChoose(offer, 'installing')).toBe(false);
+});
+
+it('counts a module as taken when it is selected or already there', () => {
+  expect(isTaken('picked')).toBe(true);
+  expect(isTaken('installed')).toBe(true);
+  expect(isTaken('open')).toBe(false);
+  expect(isTaken('leaving')).toBe(false);
+  expect(isTaken('installing')).toBe(false);
+});
+
+it('adds an id to a list that lacks it, and takes it out of one that has it', () => {
+  expect(flipped(['a'], 'b')).toEqual(['a', 'b']);
+  expect(flipped(['a', 'b'], 'a')).toEqual(['b']);
 });

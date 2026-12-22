@@ -1,6 +1,6 @@
 import { AdminLibrary } from '@kromatv/client/library';
 import { expect, it } from 'vitest';
-import { ownLibraries } from './media-step.component';
+import { ownLibraries } from './own-libraries';
 
 const library = ({ id, demo }: { id: string; demo: boolean }) =>
   AdminLibrary.parse({
