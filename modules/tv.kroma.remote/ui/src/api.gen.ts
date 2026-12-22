@@ -82,6 +82,7 @@ export type Problem = z.infer<typeof Problem>;
 export const PlusView = z.object({
   isBuying: z.boolean(),
   isSupported: z.boolean(),
+  isUnpaid: z.boolean(),
   licence: Licence.nullish(),
   problem: Problem.nullish(),
 });

@@ -47,6 +47,8 @@ pub struct PlusView {
     /// Why the licence could not be read just now. What is shown is the last
     /// one that was.
     problem: Option<Problem>,
+    /// The year paid for is over, and nobody has paid for the next one yet.
+    is_unpaid: bool,
     /// A purchase page is open, and its licence is looked for.
     is_buying: bool,
 }
@@ -88,11 +90,13 @@ impl Plus {
 
     pub(crate) fn view(&self, host: &dyn HostCtx) -> PlusView {
         let known = self.known();
+        let now = now();
         PlusView {
             is_supported: host.server_key().is_some(),
+            is_unpaid: known.licence.as_ref().is_some_and(|held| held.is_unpaid(now)),
             licence: known.licence.clone(),
             problem: known.problem,
-            is_buying: known.clock.is_buying(now()),
+            is_buying: known.clock.is_buying(now),
         }
     }
 

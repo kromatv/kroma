@@ -19,9 +19,10 @@ import {
   Switch,
   Text,
 } from '@kromatv/ui/kit';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, Suspense, useState } from 'react';
 import { type RemoteStatus, useSave, useStatus } from './api.gen';
 import { DirectSection } from './direct-section.component';
+import { PlusSection } from './plus-section.component';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
 // Deep link to the Zero Trust "Tunnels" page (`:account` auto-resolves to the
@@ -103,6 +104,10 @@ export default function RemotePage() {
       </Surface>
 
       <DirectSection enabled={direct} status={view.directStatus} onEnabledChange={toggleDirect} />
+
+      <Suspense fallback={null}>
+        <PlusSection />
+      </Suspense>
 
       {/* Managed connector (optional). */}
       <Section.Root mt={28}>

@@ -101,7 +101,7 @@ async fn a_server_without_a_licence_asks_nobody() {
 
     assert_eq!(
         view,
-        json!({ "isSupported": true, "licence": null, "problem": null, "isBuying": false })
+        json!({ "isSupported": true, "licence": null, "problem": null, "isUnpaid": false, "isBuying": false })
     );
     assert!(service.requests().is_empty());
 }
@@ -421,4 +421,20 @@ async fn a_running_module_reads_its_licence_and_closes_the_relay_when_it_stops()
 fn plus_of(host: &StubHost) -> Arc<Plus> {
     let ctx = ctx(host.clone());
     ctx.state::<RemoteAccess>().unwrap().plus.clone()
+}
+
+#[test]
+fn a_licence_is_unpaid_from_the_day_after_the_year_paid_for_until_it_ends() {
+    let paid_until = licence("active")["paidUntil"].as_i64().unwrap();
+    let running: Licence = serde_json::from_value(licence("active")).unwrap();
+    let ended: Licence = serde_json::from_value(licence("ended")).unwrap();
+    let for_life = Licence {
+        paid_until: None,
+        ..running.clone()
+    };
+
+    assert!(!running.is_unpaid(paid_until));
+    assert!(running.is_unpaid(paid_until + 1));
+    assert!(!ended.is_unpaid(paid_until + 1));
+    assert!(!for_life.is_unpaid(paid_until + 1));
 }

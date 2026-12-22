@@ -65,6 +65,10 @@ impl Licence {
     pub(crate) fn is_running(&self) -> bool {
         self.standing.state != LicenceState::Ended
     }
+
+    pub(crate) fn is_unpaid(&self, now: i64) -> bool {
+        self.is_running() && self.paid_until.is_some_and(|until| until < now)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]

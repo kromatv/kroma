@@ -20,6 +20,10 @@ export interface AdminHostValue {
    *  is not a module's to know, but a module page listing files has every
    *  reason to offer it. Absent on a shell that has no such dialog. */
   openMediaInfo?: (itemId: string, title: string) => void;
+  /** Opens the page where something is bought, or a purchase is managed. Absent
+   *  on a shell whose store forbids it, where a module page names no price and
+   *  offers nothing to buy. */
+  openShop?: (url: string) => void;
   /** Where a module page reaches its own routes: the admin mount unless the
    *  shell renders module pages to any signed-in account, which passes
    *  `account`. */

@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PlusView } from './api.gen';
+import { click, FREE, LICENCE, LICENSED, mount, outcome, press } from './plus.fixture';
+import { PlusSection } from './plus-section.component';
+
+const PAGE = 'https://checkout.example.org/c/1';
+const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
+const PLAN = {
+  id: 'plus-10',
+  accounts: 10,
+  monthlyBytes: 1024 ** 4,
+  bps: 100_000_000,
+  yearly: { amount: 2900, currency: 'EUR' },
+};
+
+async function confirmed(name: string) {
+  press(name);
+  const dialog = within(await screen.findByRole('dialog'));
+  click(dialog.getByRole('button', { name }));
+}
+
+function enterKey() {
+  fireEvent.change(screen.getByLabelText('admin.plusKey'), { target: { value: KEY } });
+  press('admin.plusUseKey');
+}
+
+function onTheWeb(view: PlusView, answers: Record<string, unknown> = {}) {
+  const openShop = vi.fn();
+  const page = mount(<PlusSection />, { 'GET /plus': view, ...answers }, { openShop });
+  return page.then((host) => ({ ...host, openShop }));
+}
+
+afterEach(cleanup);
+
+describe('PlusSection where a purchase can be opened', () => {
+  it('offers a licence to a server that has none', async () => {
+    await onTheWeb(FREE);
+
+    expect(screen.getByText('admin.plusOffer')).toBeTruthy();
+    expect(screen.queryByText('admin.plusTraffic')).toBeNull();
+  });
+
+  it('says nothing on a server too old to hold one', async () => {
+    await onTheWeb({ ...FREE, isSupported: false });
+
+    expect(screen.queryByText('KROMA+')).toBeNull();
+  });
+
+  it('reads the plans only when they are asked for, then opens the purchase', async () => {
+    const { requests, openShop } = await onTheWeb(FREE, {
+      'GET /plus/plans': [PLAN],
+      'POST /plus/purchase': outcome({ url: PAGE }),
+    });
+    expect(requests.map(({ route }) => route)).toEqual(['GET /plus']);
+
+    press('admin.plusSeePlans');
+    await screen.findByText('admin.plusPlanAccounts {"count":10}');
+    press('admin.plusPlanPrice {"price":"€29"}');
+
+    await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
+    expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-10' } });
+  });
+
+  it('says that no plan is on sale', async () => {
+    await onTheWeb(FREE, { 'GET /plus/plans': [] });
+
+    press('admin.plusSeePlans');
+
+    expect(await screen.findByText('admin.plusNoPlans')).toBeTruthy();
+  });
+
+  it('waits for the licence of a purchase that is under way', async () => {
+    await onTheWeb({ ...FREE, isBuying: true });
+
+    expect(screen.getByText('admin.plusBuying')).toBeTruthy();
+  });
+
+  it('uses the key that was typed', async () => {
+    const { requests } = await onTheWeb(FREE, { 'PUT /plus/key': outcome() });
+
+    enterKey();
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({ route: 'PUT /plus/key', body: { key: KEY } }),
+    );
+  });
+
+  it.each([
+    ['unknownKey', 'admin.plusUnknownKey'],
+    ['alreadyLicensed', 'admin.plusAlreadyLicensed'],
+    ['movedTooOften', 'admin.plusMovedTooOften'],
+    ['unreachable', 'admin.plusUnreachable'],
+    ['tooManyRequests', 'admin.plusTooManyRequests'],
+    ['noLicence', 'admin.plusRefused'],
+  ] as const)('says why a key was not taken: %s', async (problem, said) => {
+    await onTheWeb(FREE, { 'PUT /plus/key': outcome({ problem }) });
+
+    enterKey();
+
+    expect(await screen.findByText(said)).toBeTruthy();
+  });
+
+  it('says so when the server itself fails', async () => {
+    await onTheWeb(FREE, { 'PUT /plus/key': new Error('down') });
+
+    enterKey();
+
+    expect(await screen.findByText('admin.plusRefused')).toBeTruthy();
+  });
+
+  it('offers nothing to buy while a licence runs', async () => {
+    await onTheWeb(LICENSED);
+
+    expect(screen.getByText('admin.plusActive')).toBeTruthy();
+    expect(screen.queryByText('admin.plusOffer')).toBeNull();
+  });
+
+  it('offers a licence again once the last one has ended', async () => {
+    await onTheWeb({ ...LICENSED, licence: { ...LICENCE, standing: { state: 'ended' } } });
+
+    expect(screen.getByText('admin.plusEndedHint')).toBeTruthy();
+    expect(screen.getByText('admin.plusOffer')).toBeTruthy();
+  });
+
+  it('opens the page where the subscription is managed', async () => {
+    const { openShop } = await onTheWeb(LICENSED, {
+      'POST /plus/management': outcome({ url: PAGE }),
+    });
+
+    press('admin.plusManage');
+
+    await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
+  });
+
+  it('has no subscription to manage for a licence that was given', async () => {
+    await onTheWeb({ ...LICENSED, licence: { ...LICENCE, isManaged: false } });
+
+    expect(screen.queryByText('admin.plusManage')).toBeNull();
+  });
+
+  it('shows a new key once it has been confirmed', async () => {
+    await onTheWeb(LICENSED, { 'POST /plus/key': outcome({ key: KEY }) });
+
+    await confirmed('admin.plusNewKey');
+
+    expect(await screen.findByText(`admin.plusYourKey {"key":"${KEY}"}`)).toBeTruthy();
+  });
+
+  it('gives the licence up and shows the key to use it elsewhere', async () => {
+    const { requests } = await onTheWeb(LICENSED, {
+      'DELETE /plus/key': outcome({ key: KEY }),
+    });
+
+    await confirmed('admin.plusRelease');
+
+    expect(await screen.findByText(`admin.plusYourKey {"key":"${KEY}"}`)).toBeTruthy();
+    expect(requests.map(({ route }) => route)).toContain('DELETE /plus/key');
+  });
+
+  it.each(['admin.plusNewKey', 'admin.plusRelease'])('changes nothing on a no: %s', async (act) => {
+    const { requests } = await onTheWeb(LICENSED);
+
+    press(act);
+    click(await screen.findByRole('button', { name: 'common.cancel' }));
+
+    expect(requests.every(({ route }) => route === 'GET /plus')).toBe(true);
+  });
+});
+
+describe('PlusSection in an app whose store forbids it', () => {
+  it('says nothing to a server that has no licence', async () => {
+    await mount(<PlusSection />, { 'GET /plus': FREE });
+
+    expect(screen.queryByText('KROMA+')).toBeNull();
+  });
+
+  it('shows the licence, with nothing to press', async () => {
+    await mount(<PlusSection />, { 'GET /plus': LICENSED });
+
+    expect(screen.getByText('admin.plusActive')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toEqual([]);
+  });
+
+  it('offers nothing once the licence has ended', async () => {
+    const ended = { ...LICENSED, licence: { ...LICENCE, standing: { state: 'ended' } } };
+
+    await mount(<PlusSection />, { 'GET /plus': ended });
+
+    expect(screen.getByText('admin.plusEnded')).toBeTruthy();
+    expect(screen.queryByText('admin.plusOffer')).toBeNull();
+    expect(screen.queryAllByRole('button')).toEqual([]);
+  });
+});

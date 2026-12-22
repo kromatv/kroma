@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RemoteAccessView } from './api.gen';
+import { LICENSED } from './plus.fixture';
 import RemotePage from './remote-page.component';
 
 const VIEW: RemoteAccessView = {
@@ -26,7 +27,7 @@ const VIEW: RemoteAccessView = {
 const inputHost = createInputTestHost();
 
 function answering(view: RemoteAccessView): ModuleHost {
-  return moduleHost({ 'GET /remote': view, 'PUT /remote': view });
+  return moduleHost({ 'GET /plus': LICENSED, 'GET /remote': view, 'PUT /remote': view });
 }
 
 async function renderPage(host: ModuleHost = answering(VIEW)) {
@@ -121,7 +122,11 @@ describe('RemotePage', () => {
   });
 
   it('says nothing was saved when the server refuses', async () => {
-    const host = moduleHost({ 'GET /remote': VIEW, 'PUT /remote': new Error('refused') });
+    const host = moduleHost({
+      'GET /plus': LICENSED,
+      'GET /remote': VIEW,
+      'PUT /remote': new Error('refused'),
+    });
     await renderPage(host);
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
