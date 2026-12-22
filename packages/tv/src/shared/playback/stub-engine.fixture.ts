@@ -1,5 +1,7 @@
 import type { TvEngine } from './engine';
 
+const nothing = (): void => undefined;
+
 /** A paused engine at the start of a two-hour title, that plays, pauses and
  * takes a seek without moving; the test moves it, and hears each seek through
  * `onSeek`. */
@@ -9,7 +11,11 @@ export class StubEngine implements TvEngine {
   paused = true;
   fineRate = true;
   readonly seeks: number[] = [];
-  onSeek: (absSec: number) => void = () => undefined;
+  onSeek: (absSec: number) => void = nothing;
+  readonly nudge = nothing;
+  readonly restart = nothing;
+  readonly setAudioRendition = nothing;
+  readonly destroy = nothing;
 
   play(): void {
     this.paused = false;
@@ -33,11 +39,7 @@ export class StubEngine implements TvEngine {
     this.seeks.push(absSec);
     this.onSeek(absSec);
   }
-  nudge(): void {}
-  restart(): void {}
-  setAudioRendition(): void {}
   canChangeRate(): boolean {
     return this.fineRate;
   }
-  destroy(): void {}
 }
