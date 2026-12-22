@@ -123,6 +123,7 @@ pub struct JobManager {
     running: RwLock<HashMap<JobKey, Arc<RunHandle>>>,
     again: Mutex<HashMap<JobKey, &'static str>>,
     counter: AtomicU64,
+    stopping: AtomicBool,
     // Global "hold all pipeline stages" switch, separate from the per-stage
     // playback pause. Seeded from the persisted `pipelinePaused` setting at boot.
     pipeline_paused: AtomicBool,
@@ -141,6 +142,7 @@ impl JobManager {
             running: RwLock::new(HashMap::new()),
             again: Mutex::new(HashMap::new()),
             counter: AtomicU64::new(0),
+            stopping: AtomicBool::new(false),
             pipeline_paused: AtomicBool::new(false),
             since_boot: SinceBoot::default(),
         }
