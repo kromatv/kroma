@@ -91,6 +91,18 @@ describe('the operator page', () => {
     expect(page).toContain('on no server, for life');
   });
 
+  it('has no meter to fill and no hold to lift for a licence without limits', async () => {
+    await plus.grant('unlimited');
+
+    const page = await textOf(await read());
+
+    expect(page).toContain('<p>0 B</p>');
+    expect(page).toContain('Accounts not counted yet');
+    expect(page).not.toContain('class="meter"');
+    expect(page).not.toContain('Let go');
+    expect(page).not.toContain('The licence key');
+  });
+
   it('runs no script and loads nothing', async () => {
     const response = await read();
     const policy = response.headers.get('content-security-policy') ?? '';
@@ -127,6 +139,16 @@ describe('a licence given by hand', () => {
     expect(page).not.toContain('<script>');
     expect(await textOf(await read())).not.toMatch(KEY);
     expect((await activated.json()).licence).toMatchObject({ plan: 'unlimited', paidUntil: null });
+  });
+
+  it('goes by its note, and by its id without one', async () => {
+    await submit('/operator/licences', { plan: 'plus-10', note: 'A friend', until: '' });
+    await submit('/operator/licences', { plan: 'plus-25', note: '', until: '' });
+
+    const page = await textOf(await read());
+
+    expect(page).toMatch(/<h2>A friend<\/h2> <p class="dim"> lic_[\w-]+, plus-10,/);
+    expect(page).toMatch(/<h2>lic_[\w-]+<\/h2> <p class="dim"> plus-25,/);
   });
 
   it('ends on the day it was given until', async () => {
@@ -176,7 +198,7 @@ describe('a licence somebody abuses', () => {
     await submit(`/operator/licences/${id}/hold`, { act: 'block', reason: 'Resold access' });
 
     expect(await standing(server)).toEqual({ state: 'blocked', reason: 'Resold access' });
-    expect(await textOf(await read())).toContain('Blocked');
+    expect(await textOf(await read())).toMatch(/Blocked.*Resold access.*Let go/);
   });
 
   it.each<Record<string, string>>([
