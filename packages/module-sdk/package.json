@@ -28,7 +28,7 @@
     "@kromatv/i18n": "workspace:*",
     "@kromatv/registry": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.1",
     "zod": "^4.6.7"
   },
@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.3.7"
   },
   "files": [
