@@ -1,5 +1,5 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomCall, RoomCallState } from '@kromatv/core';
+import type { RoomCall, RoomCallState } from '../../together';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 /** A room's call as the parts of a player see it: where it stands, and the

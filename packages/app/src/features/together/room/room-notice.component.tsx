@@ -2,10 +2,9 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { RoomEntry, RoomMessage, RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { fromOthers, useBriefly, useRoomChat } from '@kromatv/core/react';
 import { RoomGlass } from '#app/features/together/room/room-glass.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
-import { useBriefly } from '#app/features/together/room/use-briefly.hook';
-import { fromOthers, useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 
 const SHOWN_MS = 5000;

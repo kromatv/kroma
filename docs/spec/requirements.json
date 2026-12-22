@@ -1734,7 +1734,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 204,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "What a banner says is readable by the server that sends it and the",
     "file": "docs/spec/accounts/notifications.md",
     "line": 250

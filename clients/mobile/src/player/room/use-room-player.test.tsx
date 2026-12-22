@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { AppPlatformContext } from '@kromatv/app';
-import { heldRoom, roomServer, testPlatform } from '@kromatv/app/test';
+import { testPlatform } from '@kromatv/app/test';
+import { heldRoom, roomServer } from '@kromatv/core/test';
 import { createQueryClient } from '@kromatv/client/query';
 import type { CallMedia, RoomFrameListener } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';

@@ -78,10 +78,7 @@ function moveQueries(db: D1Database) {
     async assign(licence: string, server: string, now: number) {
       await db.batch([
         db
-          .prepare(
-            `UPDATE licences SET server = ?2, accounts = NULL, over_since = NULL, key_asked = NULL
-              WHERE id = ?1`,
-          )
+          .prepare('UPDATE licences SET server = ?2, accounts = NULL WHERE id = ?1')
           .bind(licence, server),
         db.prepare('INSERT INTO moves (licence, at) VALUES (?1, ?2)').bind(licence, now),
       ]);

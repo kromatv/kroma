@@ -41,7 +41,7 @@ export const VECTORS = Vectors.parse(
 /** The Worker's own schema and statements over a real SQLite, shaped like D1. */
 export function database(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
-  for (const name of readdirSync(MIGRATIONS).sort()) {
+  for (const name of readdirSync(MIGRATIONS).sort((a, b) => a.localeCompare(b))) {
     sqlite.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
   }
   const statement = (sql: string, values: unknown[]): D1Statement => ({

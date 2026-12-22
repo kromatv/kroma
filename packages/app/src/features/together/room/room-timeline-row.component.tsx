@@ -2,7 +2,7 @@ import type { RoomMessage, RoomMoved } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { formatClock, formatTimecodeMs } from '@kromatv/ui/intl';
 import { Box, Bubble, Message, Text } from '@kromatv/ui/kit';
-import { MOVE_SAID } from '#app/features/together/room/room-change-said';
+import { MOVE_SAID } from '@kromatv/core/react';
 import type { MessageRun, TimelineRow } from '#app/features/together/room/timeline-rows';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 

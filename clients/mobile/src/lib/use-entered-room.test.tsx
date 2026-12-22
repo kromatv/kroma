@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { heldRoom } from '@kromatv/app/test';
+import { heldRoom } from '@kromatv/core/test';
 import { type Room, RoomId, RoomMember } from '@kromatv/client/together';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';

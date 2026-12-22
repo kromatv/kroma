@@ -1,9 +1,9 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Watcher } from '@kromatv/client/together';
-import type { RoomSession, RoomSessionState } from '@kromatv/core';
+import type { RoomSession, RoomSessionState } from '../../together';
 import type { MessageKey } from '@kromatv/i18n';
 import { useEffect, useState } from 'react';
-import { CHANGE_SAID, LEFT_OUT_SAID } from '#app/features/together/room/room-change-said';
+import { CHANGE_SAID, LEFT_OUT_SAID } from './room-change-said';
 
 const SHOWN_MS = 3000;
 const LEFT_OUT_SHOWN_MS = 6000;

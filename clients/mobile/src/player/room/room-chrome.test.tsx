@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { RoomPanelProvider } from '@kromatv/app';
-import { heldRoom } from '@kromatv/app/test';
+import { heldRoom } from '@kromatv/core/test';
 import { RoomMember } from '@kromatv/client/together';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

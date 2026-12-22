@@ -1,5 +1,5 @@
 import type { RoomChange } from '@kromatv/client/together';
-import type { RoomLeftOut, RoomMove } from '@kromatv/core';
+import type { RoomLeftOut, RoomMove } from '../../together';
 import type { MessageKey } from '@kromatv/i18n';
 
 /** What a room's history says of each thing someone did to it, `{name}` who

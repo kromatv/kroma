@@ -2,10 +2,10 @@ import { Reaction } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { ReactionFace, ReactionPicker, Text } from '@kromatv/ui/kit';
+import { useLiveRoom } from '@kromatv/core/react';
 import { useState } from 'react';
 import { ControlsUp } from '#app/features/together/room/controls-up.component';
 import { useRoomReaction } from '#app/features/together/room/use-room-reaction.hook';
-import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
 
 const DIAMETER = 44;
 

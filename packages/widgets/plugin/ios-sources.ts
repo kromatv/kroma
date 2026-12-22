@@ -1,21 +1,5 @@
-import { z } from 'zod';
 import { Family, type TemplateBundle, type WidgetTemplate } from '../src/template/schema.ts';
-import { PLIST_HEADER } from './extension-info-plist.ts';
 import { widgetTypeName } from './widget-type-name.ts';
-
-/** The keychain group the app writes widget data to and the extension reads it from. */
-export const KEYCHAIN_GROUP = '$(AppIdentifierPrefix)tv.kroma.widgets';
-
-const APP_KEYCHAIN_GROUP = '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)';
-
-/** The app's `keychain-access-groups` with the widget group added last. The first
- * entry is where an item saved without a group lands, so the app's own group stays
- * first and its tokens never reach the extension. */
-export function appKeychainGroups(groups: unknown): string[] {
-  const held = z.array(z.string()).safeParse(groups).data ?? [];
-  const own = held.filter((group) => group !== KEYCHAIN_GROUP);
-  return [...new Set([...(own.length > 0 ? own : [APP_KEYCHAIN_GROUP]), KEYCHAIN_GROUP])];
-}
 
 const SOURCE_LOCALE = 'en';
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/;
@@ -97,18 +81,6 @@ export function localizableStrings(bundle: TemplateBundle): Record<string, strin
   return Object.fromEntries(
     galleryLocales(bundle).map((locale) => [locale, stringsFile(bundle, locale)]),
   );
-}
-
-/** The extension's entitlements: the keychain group it shares with the app, and
- * nothing else. */
-export function extensionEntitlements(): string {
-  return `${PLIST_HEADER}
-<dict>
-  <key>keychain-access-groups</key>
-  <array><string>${KEYCHAIN_GROUP}</string></array>
-</dict>
-</plist>
-`;
 }
 
 const XCODE_INFO = { author: 'xcode', version: 1 };

@@ -69,7 +69,11 @@ the relay itself, so what matters is what it can read.
    tag>`, in base64url, sealed with AES-256-GCM. The part before the last dot is
    the additional data. The JSON is padded with spaces to a multiple of 256
    bytes first.
-4. The app opens it on the device, before it is shown.
+4. The app opens it on the device, before it is shown. The code that does runs
+   while the app is closed, so the keys are kept where it can read them: the
+   browser's cache storage for the web client's service worker, a keychain group
+   for the iPhone's notification service extension, a file outside the backups
+   for Android's messaging service (`clients/mobile/modules/push-seal`).
 
 The offer and the answer go between the app and its server only, never through a
 relay. `packages/seal/vectors.json` holds the Rust and the TypeScript side to

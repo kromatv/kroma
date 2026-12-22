@@ -15,6 +15,7 @@ import { Listeners } from '../cast/google-cast/listeners';
 import { PlaybackCoordinator } from './playback-coordinator';
 import { RoomChat, type RoomChatFeed } from './room-chat';
 import { RoomClock } from './room-clock';
+import { isWatching } from './room-entry';
 import type { RoomSessionClient, RoomSessionOptions } from './room-session-options';
 import { monotonicNow, scheduleTimeout } from './timing';
 
@@ -22,9 +23,6 @@ const GONE = 404;
 
 const roomIdOf = (event: TogetherEvent) =>
   event.type === 'together.room' ? event.room.id : event.roomId;
-
-const isWatching = (room: Room, viewer: UserId) =>
-  room.members.some(({ userId }) => userId === viewer);
 
 /** Why a room went on without this person: `nextTitle` once it moved on to a
  * title they may not watch. */
