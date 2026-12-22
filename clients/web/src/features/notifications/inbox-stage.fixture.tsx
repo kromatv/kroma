@@ -1,7 +1,7 @@
 import type { Notification } from '@kromatv/client/notifications';
 import { screen, waitFor } from '@testing-library/react';
 import { expect, vi } from 'vitest';
-import { press, sessionOf, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
+import { press, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { NotificationBell } from '#web/features/notifications/panel.component';
 
@@ -49,7 +49,7 @@ export function serveInbox(inbox: readonly Notification[], archived: readonly No
 /** Shows the bell on a real router, to a signed-in reader. */
 export function showBell() {
   const runtime = createWebTestRuntime({ sessionToken: 'reader-access' });
-  return showOnStage(<NotificationBell />, { runtime, session: sessionOf(runtime.client) });
+  return showOnStage(<NotificationBell />, { runtime });
 }
 
 /** The drawer, while it is on screen. */
