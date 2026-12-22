@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { ANA, FakeVoice } from './call.fixture';
 import { CallLinks } from './call-links';
-import { ANA_LISTENS, ANA_TALKS, linking, setupFrame } from './call-links.fixture';
+import { ANA_LISTENS, ANA_TALKS, linking, PATH, setupFrame } from './call-links.fixture';
 
 const OFFER = { type: 'offer', sdp: 'v=0 ana' };
 
@@ -22,11 +22,12 @@ afterEach(() => {
 });
 
 describe('CallLinks', () => {
-  it('sends a connection s setup messages one after the other', async () => {
+  it('sends a connection s offer first, then all its paths at once', async () => {
     const { all, connections, sent, pending } = links();
     all.hear([ANA_TALKS]);
     await settle();
-    connections[0]?.events?.path(null);
+    connections[0]?.events?.path(PATH);
+    connections[0]?.events?.path(PATH);
     await settle();
     const before = sent.length;
 
@@ -34,7 +35,7 @@ describe('CallLinks', () => {
     await settle();
 
     expect(before).toBe(1);
-    expect(sent.map(({ signal }) => signal.type)).toEqual(['offer', 'candidate']);
+    expect(sent.map(({ signal }) => signal.type)).toEqual(['offer', 'candidate', 'candidate']);
   });
 
   it('takes an answer to its own offer, and an offer to its talking name', async () => {

@@ -7,6 +7,7 @@ import type {
   CallPicture,
   CallSending,
 } from './call-media';
+import { sharpFromTheStart } from './sharp-start';
 
 const FRAMES_A_SECOND = 30;
 const NO_STREAM = 'msid:- ';
@@ -125,7 +126,7 @@ export abstract class PeerCallConnection<
   }
 
   async answer(sdp: string, sending: CallSending): Promise<string> {
-    await this.peer.setRemoteDescription({ type: 'offer', sdp });
+    await this.peer.setRemoteDescription({ type: 'offer', sdp: sharpFromTheStart(sdp) });
     for (const transceiver of this.peer.getTransceivers()) {
       transceiver.direction = 'sendonly';
     }

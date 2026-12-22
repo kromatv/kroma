@@ -33,17 +33,23 @@ export interface CallEnds {
   to: Peer;
 }
 
-/** A connection between `ends`, which sends its setup messages one after the
- * other, so they arrive in order. */
+function inOrder(post: (signal: Signal) => Promise<unknown>): (signal: Signal) => void {
+  let described: Promise<unknown> = Promise.resolve();
+  return (signal) => {
+    const sent = described.then(() => post(signal)).catch(() => undefined);
+    if (signal.type !== 'candidate') {
+      described = sent;
+    }
+  };
+}
+
+/** A connection between `ends`. Its description goes out first, then every
+ * network path it finds, each without waiting for the one before. */
 export function linkBetween(
   { from, to }: CallEnds,
   { client, media, roomId, iceServers, schedule }: CallLinksOptions,
   events: Pick<CallLinkOptions, 'failed' | 'up' | 'face'>,
 ): CallLink {
-  let sent = Promise.resolve();
-  const send = (signal: Signal) => {
-    const next = () => client.together.signal(roomId, { from, to, signal });
-    sent = sent.then(next).catch(() => undefined);
-  };
+  const send = inOrder((signal) => client.together.signal(roomId, { from, to, signal }));
   return new CallLink({ connection: media.connect(iceServers), schedule, send, ...events });
 }

@@ -1,6 +1,7 @@
 import type { CallMedia } from '@kromatv/core';
 import { openCamera } from '#web/shared/lib/call/browser-camera';
 import { BrowserConnection } from '#web/shared/lib/call/browser-connection';
+import { deviceAllowed } from '#web/shared/lib/call/browser-devices';
 import { openMicrophone } from '#web/shared/lib/call/browser-voice';
 
 /** The browser's sound and pictures in a room's call: the microphone and
@@ -12,6 +13,7 @@ export function browserCallMedia(): CallMedia | undefined {
     return undefined;
   }
   return {
+    allowed: deviceAllowed,
     microphone: openMicrophone,
     camera: openCamera,
     connect: (iceServers) => new BrowserConnection(iceServers),

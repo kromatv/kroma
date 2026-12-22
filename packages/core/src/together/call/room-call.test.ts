@@ -1,7 +1,9 @@
 import { UserId } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
+import type { CallRefusal } from './call-media';
 import { RoomCall } from './room-call';
+import { stayingOpen } from './staying-open';
 import {
   ANA,
   callIn,
@@ -38,6 +40,19 @@ async function showingNow(setup?: Parameters<typeof callIn>[1]) {
   const call = await started(quiet(), setup);
   await call.call.show();
   return call;
+}
+
+async function pressedOpening(setup?: Parameters<typeof callIn>[1]) {
+  const { options, ...rest } = callIn(quiet(), { ...setup, allowed: true });
+  const opening: ((opened: FakeCamera | CallRefusal) => void)[] = [];
+  const camera = () => new Promise<FakeCamera | CallRefusal>((resolve) => opening.push(resolve));
+  const media = { ...options.media, camera };
+  const call = new RoomCall({ ...options, name: () => NAME, media });
+  call.start();
+  await settle();
+  void call.show();
+  await settle();
+  return { ...rest, call, opens: opening[0] ?? expect.fail('the camera never opened') };
 }
 
 beforeEach(() => {
@@ -127,7 +142,7 @@ describe('the microphone', () => {
     expect(server.signals.at(-1)).toEqual({
       from: `t${NAME}`,
       to: peer(ANA, 'lana'),
-      signal: { type: 'answer', sdp: 'v=0 answer' },
+      signal: { type: 'answer', sdp: stayingOpen('v=0 answer') },
     });
   });
 
@@ -140,7 +155,7 @@ describe('the microphone', () => {
     expect(connections).toHaveLength(0);
   });
 
-  it('turned off closes the microphone and every listener at once, and ends the part', async () => {
+  it('turned off closes the microphone and sends nothing at once, and ends the part', async () => {
     const voice = new FakeVoice();
     const { call, feed, connections, server } = await talkingNow({ voice });
     feed.send(offerFromAna);
@@ -150,7 +165,7 @@ describe('the microphone', () => {
     await settle();
 
     expect(voice.stopped).toBe(true);
-    expect(connections[0]?.closed).toBe(true);
+    expect(connections[0]?.sent.at(-1)).toEqual({ voice: null, camera: null });
     expect(server.parts.at(-1)).toEqual({ peer: `t${NAME}`, mic: false, camera: false });
   });
 
@@ -305,6 +320,45 @@ describe('the camera', () => {
     await call.show();
 
     expect(lost).toHaveLength(0);
+  });
+});
+
+describe('a camera that opens with nothing to ask', () => {
+  it('has the others connect while it opens, and sends them the picture once it is on', async () => {
+    const { feed, connections, server, opens } = await pressedOpening();
+    feed.send(offerFromAna);
+    await settle();
+    const before = [...(connections[0]?.sent ?? [])];
+
+    opens(new FakeCamera());
+    await settle();
+
+    expect(server.parts).toEqual([{ peer: `t${NAME}`, mic: false, camera: true }]);
+    expect(before).toEqual([{ voice: null, camera: null }]);
+    expect(connections[0]?.sent.at(-1)?.camera?.picture).toEqual({ id: 'own' });
+  });
+
+  it('takes its part back when it does not open after all', async () => {
+    const { call, server, opens } = await pressedOpening();
+
+    opens('busy');
+    await settle();
+
+    expect(call.snapshot().camera).toBe('busy');
+    expect(server.parts.map(({ camera }) => camera)).toEqual([true, false]);
+  });
+
+  it('is closed as it opens when the server found the room full meanwhile', async () => {
+    const camera = new FakeCamera();
+    const { call, opens } = await pressedOpening({ full: true });
+    const answered = call.snapshot().camera;
+
+    opens(camera);
+    await settle();
+
+    expect(answered).toBe('full');
+    expect(camera.stopped).toBe(true);
+    expect(call.snapshot().camera).toBe('full');
   });
 });
 
