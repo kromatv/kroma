@@ -28,7 +28,7 @@ This page is the contract between the three programs involved:
 - The licence service learns how many accounts a server has, as a number, and
   how many bytes a day went through the relay. It never learns who they are or
   the address anybody connects from, because a relay's report has no field for
-  either.
+  either. It limits how often one address may call it, and stores no address.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's subscription id and nothing else about the buyer.
 
@@ -67,6 +67,40 @@ loses the relay.
 A pass is not a secret worth stealing. When a server connects, the relay sends
 it a random challenge and lets it in only if the answer is signed by `srv` over
 the relay's own name and that challenge.
+
+## What a server asks
+
+`POST /v1/server` with `{server, payload, signature}`, where `server` is its
+public key and `payload` the JSON text it signed for `plus`. Each payload says
+what it asks (`act`), which service it asks (`to`, the host) and when (`ts`, in
+unix seconds, at most five minutes from the service's clock):
+
+| `act` | With | Answers |
+| --- | --- | --- |
+| `activate` | `key`, `accounts` | the licence that key stands for, and a pass |
+| `pass` | `accounts` | the licence the server holds, and a pass; both `null` without one |
+| `key` | | a new licence key, which replaces the one before |
+| `release` | | the same, and the server no longer holds the licence |
+
+`accounts` is how many accounts the server has: a number, with no name in it.
+
+The answer names what a person has to know: `not-signed`, `clock` (with the
+service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
+servers in thirty days), `no-licence-or-already-asked`, `too-many-requests`.
+
+A licence key is 125 random bits, and the service stores only its hash. Nobody
+can look a key up again, so showing one always makes a new one.
+
+## When a licence is slowed or stopped
+
+| What happened | What the relay does |
+| --- | --- |
+| the month's traffic is used up | 4 Mb/s until the first of the next month, in UTC |
+| more accounts than the plan for thirty days | 4 Mb/s until the count is back |
+| fourteen days after the last paid one | stops |
+| the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
+
+The relay hears a speed or a stop, never which of these it was.
 
 ## The traffic report
 
