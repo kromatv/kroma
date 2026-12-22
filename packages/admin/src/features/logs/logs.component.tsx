@@ -2,7 +2,7 @@ import type { LogsView } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Row, Select, Surface, Switch, TableSkeleton, Text } from '@kromatv/ui/kit';
+import { Box, Row, Select, Surface, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
@@ -14,6 +14,7 @@ import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { ConsoleSearch } from '#admin/shared/console/table-console';
 import { useSearchText } from '#admin/shared/console/use-search-text.hook';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 type LevelFilter = 'all' | 'info' | 'warn' | 'error';
 
@@ -35,9 +36,9 @@ interface Query {
   q: string;
 }
 
-function useLogs({ level, source, q }: Query): LogsView | null {
+function useLogs({ level, source, q }: Query) {
   const { client } = useAdminHost();
-  const { data } = usePoll(
+  return usePoll(
     ['admin', 'logs', level, source, q],
     () =>
       client.admin.logs({
@@ -48,7 +49,6 @@ function useLogs({ level, source, q }: Query): LogsView | null {
       }),
     POLL_MS,
   );
-  return data;
 }
 
 function useSourceLabel() {
@@ -97,16 +97,13 @@ function FollowSwitch({
   );
 }
 
-function LogsBody({ data, follow }: Readonly<{ data: LogsView | null; follow: boolean }>) {
-  if (data === null) {
-    return <TableSkeleton rows={10} />;
-  }
-  if (data.entries.length === 0) {
+function LogsBody({ entries, follow }: Readonly<Pick<LogsView, 'entries'> & { follow: boolean }>) {
+  if (entries.length === 0) {
     return <EmptyNote icon="terminal-2" title="logs.empty" />;
   }
   return (
     <Surface elevated pad="none" radius="xl" border="border" overflow="hidden">
-      <LogLines entries={data.entries} height={PANE} follow={follow} />
+      <LogLines entries={entries} height={PANE} follow={follow} />
     </Surface>
   );
 }
@@ -212,12 +209,14 @@ interface LogsScreenProps {
  *  level, source and text, and following the newest line while it is on. */
 export function LogsScreen({ source, onSourceChange }: Readonly<LogsScreenProps>) {
   const filters = useFilters(source, onSourceChange);
-  const data = useLogs({ level: filters.level, source: filters.shown, q: filters.search.q });
+  const poll = useLogs({ level: filters.level, source: filters.shown, q: filters.search.q });
   return (
     <>
       <LogsHeader />
-      <LogsToolbar filters={filters} known={data?.sources ?? []} />
-      <LogsBody data={data} follow={filters.follow} />
+      <LogsToolbar filters={filters} known={poll.data?.sources ?? []} />
+      <Polled poll={poll} rows={10}>
+        {(data) => <LogsBody entries={data.entries} follow={filters.follow} />}
+      </Polled>
     </>
   );
 }

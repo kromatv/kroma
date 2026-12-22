@@ -20,6 +20,7 @@ import { StoreGrid } from '#admin/features/modules/module-store.component';
 import { UpdatesList } from '#admin/features/modules/module-updates.component';
 import { ConsoleSearch } from '#admin/shared/console/table-console';
 import { useBundleUpload, useModuleUpdates } from '#admin/features/modules/use-module-store.hook';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const MODULES_TABS = ['discover', 'installed', 'places', 'points', 'updates'] as const;
 
@@ -82,6 +83,23 @@ const BODY: Record<ModulesTab, (tab: TabContext) => ReactElement> = {
     />
   ),
 };
+
+const READ: Record<ModulesTab, keyof TabContext['data']['reads']> = {
+  discover: 'catalog',
+  installed: 'modules',
+  places: 'modules',
+  points: 'modules',
+  updates: 'catalog',
+};
+
+function TabBody({ tab, context }: Readonly<{ tab: ModulesTab; context: TabContext }>) {
+  const waiting = tab === 'discover' ? BODY.discover(context) : null;
+  return (
+    <Polled<unknown> poll={context.data.reads[READ[tab]]} waiting={waiting}>
+      {() => BODY[tab](context)}
+    </Polled>
+  );
+}
 
 function useModuleActions(refreshAll: () => Promise<void>) {
   const t = useT();
@@ -184,7 +202,9 @@ function ModulesBody() {
         <ModulesTabs tab={tab} onTab={setTab} counts={counts} actions={header.actions} />
         {search}
       </Row>
-      <Box mt={20}>{BODY[tab](context)}</Box>
+      <Box mt={20}>
+        <TabBody tab={tab} context={context} />
+      </Box>
     </>
   );
 }

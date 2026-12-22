@@ -2,7 +2,7 @@ import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { Box, Callout, PageHeader, TableSkeleton, useStableCallback } from '@kromatv/ui/kit';
+import { Box, Callout, PageHeader, useStableCallback } from '@kromatv/ui/kit';
 import { PerfScopeDrawer } from '#admin/features/performance/performance-scope-drawer.component';
 import { PerfScopeTable } from '#admin/features/performance/performance-scope-table.component';
 import { PerfSegmentDrawer } from '#admin/features/performance/performance-segment-drawer.component';
@@ -23,6 +23,7 @@ import { TabBar } from '#admin/shared/console/choice-bar.component';
 import { PerfNavContext } from '#admin/features/performance/performance-nav';
 import { PerfToolbar } from '#admin/features/performance/performance-toolbar.component';
 import { type ReactNode, useMemo, useState } from 'react';
+import { Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 
 const TAB_LABEL: Readonly<Record<PerfTab, MessageKey>> = {
   requests: 'perf.tabRequests',
@@ -93,22 +94,25 @@ function Drawers({
   return <ScopeDrawer open={open} onClose={close} />;
 }
 
-function Measured({
-  tab,
-  overview,
-}: Readonly<{ tab: MeasuredTab; overview: PerfOverview | null }>) {
-  return overview ? MEASURED[tab](overview) : <TableSkeleton rows={10} />;
+type OverviewPoll = PolledState & { data: PerfOverview | null };
+
+function Measured({ tab, poll }: Readonly<{ tab: MeasuredTab; poll: OverviewPoll }>) {
+  return (
+    <Polled poll={poll} rows={10}>
+      {(data) => MEASURED[tab](data)}
+    </Polled>
+  );
 }
 
 function Body({
   tab,
   window,
-  overview,
-}: Readonly<{ tab: PerfTab; window: PerfWindow; overview: PerfOverview | null }>) {
+  poll,
+}: Readonly<{ tab: PerfTab; window: PerfWindow; poll: OverviewPoll }>) {
   if (tab === 'slow') {
     return <PerfSlowList window={window} />;
   }
-  return <Measured tab={tab} overview={overview} />;
+  return <Measured tab={tab} poll={poll} />;
 }
 
 function OffNotice({ overview }: Readonly<{ overview: PerfOverview | null }>) {
@@ -145,11 +149,12 @@ function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
   const t = useT();
   const { client } = useAdminHost();
   const { tab, window } = shownIn(search);
-  const { data: overview, reload } = usePoll(
+  const { reload, ...poll } = usePoll(
     ['admin', 'performance', window],
     () => client.performance.overview(window),
     10000,
   );
+  const overview = poll.data;
   return (
     <>
       <PageHeader.Root>
@@ -164,7 +169,7 @@ function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
       />
       <OffNotice overview={overview} />
       <Tabs tab={tab} onTab={(next) => onSearch({ ...search, tab: next })} />
-      <Body tab={tab} window={window} overview={overview} />
+      <Body tab={tab} window={window} poll={poll} />
       <Drawers search={search} overview={overview} onSearch={onSearch} />
     </>
   );

@@ -580,7 +580,6 @@
         "packages/admin/src/features/modules/module-config-form.component.tsx",
         "packages/admin/src/features/modules/module-detail-actions.component.tsx",
         "packages/admin/src/features/modules/module-install.component.tsx",
-        "packages/admin/src/features/modules/module-logs.component.tsx",
         "packages/admin/src/features/modules/module-network.component.tsx",
         "packages/admin/src/features/modules/module-permissions-card.component.tsx",
         "packages/admin/src/features/modules/module-registry-rows.component.tsx",

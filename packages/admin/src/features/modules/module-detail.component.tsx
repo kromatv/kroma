@@ -33,6 +33,7 @@ import { useBackLink } from '#admin/shared/platform/use-back-link.hook';
 import { isWithdrawn } from '#admin/features/modules/module-withdrawn';
 import { useModuleRestart } from '#admin/features/modules/use-module-restart.hook';
 import { useModuleUninstall } from '#admin/features/modules/use-module-uninstall.hook';
+import { PollStatus } from '#admin/shared/page/poll-status.component';
 
 const LIST = { to: '/admin/modules' } as const;
 
@@ -221,7 +222,7 @@ function DetailSkeleton() {
 
 function ModuleDetailBody({ id }: Readonly<{ id: string }>) {
   const life = useModuleLife(id);
-  const { modules, catalog } = life.data;
+  const { modules, catalog, reads } = life.data;
   const view = moduleView(id, modules, catalog);
   if (view.installed || view.entry) {
     return <ModulePage view={view} life={life} />;
@@ -235,7 +236,9 @@ function ModuleDetailBody({ id }: Readonly<{ id: string }>) {
       backLabel="common.back"
     />
   ) : (
-    <DetailSkeleton />
+    <PollStatus poll={modules ? reads.catalog : reads.modules}>
+      <DetailSkeleton />
+    </PollStatus>
   );
 }
 

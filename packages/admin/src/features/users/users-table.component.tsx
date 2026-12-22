@@ -72,7 +72,7 @@ function MemberRow({ user, onEdit }: Readonly<{ user: AdminUser; onEdit: () => v
 }
 
 interface MembersTableProps {
-  users: readonly AdminUser[] | null;
+  users: readonly AdminUser[];
   onEdit: (user: AdminUser) => void;
   onInvite: () => void;
 }
@@ -89,10 +89,10 @@ export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersTableP
         <Table.Column>{t('admin.colAccess')}</Table.Column>
         <Table.Column>{t('admin.colLastActivity')}</Table.Column>
       </Table.Header>
-      {users?.map((user) => (
+      {users.map((user) => (
         <MemberRow key={user.id} user={user} onEdit={() => onEdit(user)} />
       ))}
-      {users?.length === 0 ? (
+      {users.length === 0 ? (
         <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
           <Button icon="plus" label={t('nav.inviteUser')} onPress={onInvite} />
         </EmptyNote>

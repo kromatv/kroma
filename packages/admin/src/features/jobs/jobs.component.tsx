@@ -2,12 +2,13 @@ import { KromaEvents } from '@kromatv/client/events';
 import type { Category, JobInfo } from '@kromatv/client/jobs';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, Section, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, EmptyState, Section } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
 import { JobCard, type JobProgressCount } from '#admin/features/jobs/jobs-card.component';
 import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 6000;
 
@@ -58,14 +59,22 @@ function JobGroup({ category, jobs, live, reload }: Readonly<GroupProps>) {
 }
 
 function JobList() {
-  const t = useT();
   const { client } = useAdminHost();
-  const { data, reload } = usePoll(['admin', 'jobs'], () => client.jobs.list(), POLL_MS);
+  const poll = usePoll(['admin', 'jobs'], () => client.jobs.list(), POLL_MS);
+  return (
+    <Polled poll={poll} rows={6}>
+      {(data) => <JobGroups all={data.jobs} reload={poll.reload} />}
+    </Polled>
+  );
+}
+
+function JobGroups({
+  all,
+  reload,
+}: Readonly<{ all: readonly JobInfo[]; reload: () => Promise<void> }>) {
+  const t = useT();
   const live = useJobsLive(reload);
-  if (data === null) {
-    return <TableSkeleton rows={6} />;
-  }
-  const jobs = data.jobs.filter((job) => job.category !== 'pipeline');
+  const jobs = all.filter((job) => job.category !== 'pipeline');
   if (jobs.length === 0) {
     return (
       <EmptyState.Root icon="clock-bolt">

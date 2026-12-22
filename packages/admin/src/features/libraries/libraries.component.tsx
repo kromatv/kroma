@@ -1,19 +1,20 @@
 import type { AdminLibrary } from '@kromatv/client/library';
 import { Denied, useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Grid, PageHeader, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, Button, Grid, PageHeader } from '@kromatv/ui/kit';
 import {
   AddLibraryModal,
   ManageLibraryModal,
 } from '#admin/features/libraries/libraries-modals.component';
 import { LibraryCard } from '#admin/features/libraries/library-card.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 8000;
 
 function useLibraries() {
   const { client } = useAdminHost();
-  const { data, reload } = usePoll(['admin', 'libraries'], () => client.library.list(), POLL_MS);
+  const { reload, ...poll } = usePoll(['admin', 'libraries'], () => client.library.list(), POLL_MS);
   const add = async () => {
     if (await AddLibraryModal.call()) {
       await reload();
@@ -24,7 +25,7 @@ function useLibraries() {
       await reload();
     }
   };
-  return { libraries: data?.libraries ?? null, add, manage };
+  return { poll, add, manage };
 }
 
 type Libraries = ReturnType<typeof useLibraries>;
@@ -41,10 +42,11 @@ function AddButton({ onAdd }: Readonly<{ onAdd: Libraries['add'] }>) {
   );
 }
 
-function LibraryGrid({ libraries, add, manage }: Readonly<Libraries>) {
-  if (libraries === null) {
-    return <TableSkeleton rows={4} />;
-  }
+interface GridProps extends Pick<Libraries, 'add' | 'manage'> {
+  libraries: readonly AdminLibrary[];
+}
+
+function LibraryGrid({ libraries, add, manage }: Readonly<GridProps>) {
   if (libraries.length === 0) {
     return (
       <EmptyNote icon="library" title="admin.librariesEmpty" hint="admin.librariesEmptyHint">
@@ -63,7 +65,7 @@ function LibraryGrid({ libraries, add, manage }: Readonly<Libraries>) {
 
 function LibrariesBody() {
   const t = useT();
-  const shelf = useLibraries();
+  const { poll, ...shelf } = useLibraries();
   return (
     <>
       <PageHeader.Root>
@@ -74,7 +76,9 @@ function LibrariesBody() {
         </PageHeader.Actions>
       </PageHeader.Root>
       <Box mt={24}>
-        <LibraryGrid {...shelf} />
+        <Polled poll={poll} rows={4}>
+          {(data) => <LibraryGrid libraries={data.libraries} {...shelf} />}
+        </Polled>
       </Box>
     </>
   );

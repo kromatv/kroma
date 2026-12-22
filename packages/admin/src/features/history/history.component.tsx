@@ -16,6 +16,7 @@ import {
   historySort,
 } from '#admin/features/history/history-query';
 import { HistoryTable } from '#admin/features/history/history-table.component';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
 const PLAYS_POLL_MS = 30000;
 const FILTER_POLL_MS = 60000;
@@ -48,12 +49,7 @@ function titleOf(plays: readonly PlayEntry[]): string | null {
 function usePlays(search: HistorySearch) {
   const { client } = useAdminHost();
   const request = useMemo(() => historyRequest(search), [search]);
-  const { data } = usePoll(
-    ['admin', 'plays', request],
-    () => client.admin.plays(request),
-    PLAYS_POLL_MS,
-  );
-  return { page: data ?? NO_PLAYS, loaded: data !== null };
+  return usePoll(['admin', 'plays', request], () => client.admin.plays(request), PLAYS_POLL_MS);
 }
 
 function useFilterChoices() {
@@ -114,19 +110,21 @@ function HistoryPager({ search, page, onSearchChange }: Readonly<HistoryHeaderPr
 }
 
 function HistoryPageInner({ search, onSearchChange }: Readonly<HistoryScreenProps>) {
-  const { page, loaded } = usePlays(search);
+  const poll = usePlays(search);
+  const page = poll.data ?? NO_PLAYS;
   const oneTitle = search.item !== undefined;
   return (
     <>
       <HistoryHeader search={search} page={page} onSearchChange={onSearchChange} />
-      <Box mt={24}>
+      <Box mt={24} gap={16}>
+        {poll.failed ? <ReadFailed error={poll.error} /> : null}
         <HistoryTable
           columns={oneTitle ? ITEM_HISTORY_COLUMNS : HISTORY_COLUMNS}
           plays={page.plays}
           sort={historySort(search)}
           onSortChange={(next) => onSearchChange(historyOrderedBy(search, next))}
           emptyKey={oneTitle ? 'admin.itemHistoryEmpty' : 'admin.noHistory'}
-          loaded={loaded}
+          loaded={poll.data !== null}
         />
       </Box>
       <HistoryPager search={search} page={page} onSearchChange={onSearchChange} />

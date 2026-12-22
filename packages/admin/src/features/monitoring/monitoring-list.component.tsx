@@ -7,7 +7,6 @@ import {
   Pagination,
   Row,
   Surface,
-  TableSkeleton,
   Text,
   useBreakpoint,
 } from '@kromatv/ui/kit';
@@ -46,6 +45,7 @@ import {
 } from '#admin/features/monitoring/library-titles';
 import { useLibraryIndex, useTitleFollow } from '#admin/shared/monitoring/use-monitoring';
 import { usePicked } from '#admin/features/monitoring/use-picked.hook';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 type Say = MonitoringNoticeState['say'];
 
@@ -216,14 +216,7 @@ function LibraryTable({ rows, shown, filter, onFilter, select, say }: Readonly<T
   );
 }
 
-function LibraryBody({
-  loading,
-  onAdd,
-  ...table
-}: Readonly<TableProps & { loading: boolean; onAdd: () => void }>) {
-  if (loading) {
-    return <TableSkeleton rows={8} />;
-  }
+function LibraryBody({ onAdd, ...table }: Readonly<TableProps & { onAdd: () => void }>) {
   if (table.shown.length === 0) {
     return <LibraryEmpty none={table.rows.length === 0} onAdd={onAdd} />;
   }
@@ -263,17 +256,19 @@ function SelectionActions({ select, say, reload }: Readonly<SelectionProps>) {
 /** Every title of the library, as the Titles tab of the library page. */
 export function LibraryTitles(props: Readonly<ViewProps>) {
   const { notice, on, say } = useMonitoringNotice();
-  const { data, reload } = useLibraryIndex();
+  const { reload, ...poll } = useLibraryIndex();
   const { filter, setFilter } = useLibraryFilter(props);
   const [adding, setAdding] = useState(false);
-  const rows = useMemo(() => data ?? [], [data]);
+  const rows = useMemo(() => poll.data ?? [], [poll.data]);
   const shown = useMemo(() => filterLibrary(rows, filter), [rows, filter]);
   const select = useSelection(shown);
   const edit = { filter, onFilter: setFilter, select, onAdd: () => setAdding(true) };
   return (
     <>
       <LibraryToolbar {...edit} />
-      <LibraryBody {...edit} loading={data === null} rows={rows} shown={shown} say={say} />
+      <Polled poll={poll}>
+        {() => <LibraryBody {...edit} rows={rows} shown={shown} say={say} />}
+      </Polled>
       <SelectionActions select={select} say={say} reload={reload} />
       <MonitorTitlesDialog
         open={adding}

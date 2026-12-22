@@ -11,7 +11,7 @@ import { Box, Button, CardSkeleton, Row, Text, useBreakpoint } from '@kromatv/ui
 import { useEffect, useState } from 'react';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { DefaultActionCard } from '#admin/features/network/network-default-action-card.component';
-import { NetworkLoadFailed } from '#admin/shared/network/network-load-failed.component';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 import { PresetMenu } from '#admin/features/network/network-preset-menu.component';
 import type { RulePreset } from '#admin/features/network/network-presets';
 import { RuleDialog } from '#admin/features/network/network-rule-dialog.component';
@@ -187,5 +187,5 @@ export function RuleEditor({
   if (data) {
     return <RulesForm view={data} reload={reload} onDirtyChange={onDirtyChange} />;
   }
-  return failed ? <NetworkLoadFailed error={error} /> : <CardSkeleton fields={4} />;
+  return failed ? <ReadFailed error={error} /> : <CardSkeleton fields={4} />;
 }

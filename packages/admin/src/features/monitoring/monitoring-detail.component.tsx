@@ -1,3 +1,4 @@
+import { apiErrorText } from '@kromatv/client';
 import type { MonitoredSummary } from '@kromatv/client/monitoring';
 import type { RequestKind, RequestLedgerView } from '@kromatv/client/requests';
 import { Denied, ModuleSlot, useCap } from '@kromatv/module-sdk';
@@ -55,19 +56,20 @@ function NoAcquisition() {
   );
 }
 
-function DetailHeader({ failed }: Readonly<{ failed: boolean }>) {
+function DetailHeader({ failure }: Readonly<{ failure: unknown }>) {
   const t = useT();
   const back = useBackLink({ to: '/admin/monitoring', label: t('monitoring.title') });
-  if (!back && !failed) {
+  if (!back && !failure) {
     return null;
   }
   return (
     <Box mb={24}>
       {back ? <PageHeader.Root>{back}</PageHeader.Root> : null}
-      {failed ? (
+      {failure ? (
         <Box mb={16}>
           <Callout.Root tone="danger">
             <Callout.Title>{t('monitoring.ledgerFailed')}</Callout.Title>
+            <Callout.Detail>{apiErrorText(failure, '')}</Callout.Detail>
           </Callout.Root>
         </Box>
       ) : null}
@@ -167,7 +169,7 @@ function DetailSlot(props: Readonly<SlotProps>) {
 
 function MonitoringDetail({ kind, tmdbId }: Readonly<DetailProps>) {
   const { notice, on, say } = useMonitoringNotice();
-  const { ledger, monitored, title, loading } = useDetailTitle({ kind, tmdbId });
+  const { ledger, monitored, title, loading, failure } = useDetailTitle({ kind, tmdbId });
   const followed = monitored !== null;
   const actions = useDetailActions({ kind, tmdbId, title, followed, say });
   if (loading) {
@@ -177,7 +179,7 @@ function MonitoringDetail({ kind, tmdbId }: Readonly<DetailProps>) {
   const shown = { tmdbId, title, followed, say };
   return (
     <>
-      <DetailHeader failed={ledger.isError} />
+      <DetailHeader failure={failure} />
       <Box gap={SECTION_GAP}>
         {ledger.data ? (
           <DetailHero ledger={ledger.data} monitored={monitored} actions={actions} />
