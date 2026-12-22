@@ -48,6 +48,7 @@ export { useRoomTiles } from './features/together/use-room-tiles.hook';
 export { RemoteRoomProvider, useRemoteRoom } from './features/together/remote/remote-room';
 export type { HoldControls } from './features/together/room/controls-up.component';
 export { HoldControlsContext } from './features/together/room/controls-up.component';
+export { OwnFace } from './features/together/room/own-face.component';
 export { RoomBanner } from './features/together/room/room-banner.component';
 export { RoomCamera } from './features/together/room/room-camera.component';
 export { RoomDock } from './features/together/room/room-dock.component';

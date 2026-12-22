@@ -212,7 +212,7 @@ fn a_socket_attaches_a_receiver_and_reports_only_what_changed() {
 }
 
 #[test]
-fn a_television_says_which_room_it_plays_in() {
+fn a_television_says_which_room_it_plays_in_and_whether_it_plays_the_voices() {
     let reg = Registry::new();
     announce_ok(
         &reg,
@@ -223,6 +223,7 @@ fn a_television_says_which_room_it_plays_in() {
 
     let together = CastPlayback {
         room_id: Some("room-0001".into()),
+        voices: Some(false),
         ..playing("it1", 0)
     };
     let changed = reg.set_state("tv-salon-01", Some(together), None);
@@ -230,4 +231,5 @@ fn a_television_says_which_room_it_plays_in() {
     assert!(matches!(changed, Some(StateChange::Row(_))));
     let playing = reg.list("u1")[0].now_playing.clone().expect("now playing");
     assert_eq!(playing.room_id.as_deref(), Some("room-0001"));
+    assert_eq!(playing.voices, Some(false));
 }

@@ -5,6 +5,7 @@ import { vi } from 'vitest';
  * takes it back as the browser does. */
 export class FakeTrack {
   readonly kind: string;
+  enabled = true;
   stopped = false;
   private ended: (() => void) | null = null;
 

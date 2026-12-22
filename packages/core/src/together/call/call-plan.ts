@@ -28,11 +28,21 @@ export function camerasFull(room: Room, viewer: UserId | null): boolean {
   return on.length >= MOST_CAMERAS;
 }
 
+const partOf = (room: Room, viewer: UserId | null) =>
+  room.members.find(({ userId }) => userId === viewer)?.call;
+
 /** Whether `viewer` now talks in `room` from a device other than `peer`
  * (PLAY-151). */
 export function talksElsewhere(room: Room, viewer: UserId | null, peer: string): boolean {
-  const part = room.members.find((member) => member.userId === viewer)?.call;
+  const part = partOf(room, viewer);
   return part != null && part.peer !== peer;
+}
+
+/** Whether the others are heard on the device of `peer`, the person's own: the
+ * one their microphone is on hears them alone, so that no microphone sends
+ * back a voice another of their screens plays (PLAY-166). */
+export function hearsHere(room: Room, viewer: UserId | null, peer: string): boolean {
+  return !(partOf(room, viewer)?.mic && talksElsewhere(room, viewer, peer));
 }
 
 /** One key per device of a call. */

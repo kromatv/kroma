@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import type { CastReceiver } from '@kromatv/client/cast';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { RoomCallContext } from '@kromatv/core/react';
+import { FakeCall } from '@kromatv/core/test';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { filmPlaying, television } from './television.fixture';
 
@@ -37,6 +39,15 @@ const { CastMiniBar } = await import('./cast-mini-bar.component');
 function driving(active: CastReceiver | null, at = 0) {
   Object.assign(cast, { active, at });
   return render(<CastMiniBar />);
+}
+
+function talkingBeside(call: FakeCall) {
+  cast.active = television();
+  render(
+    <RoomCallContext value={call}>
+      <CastMiniBar />
+    </RoomCallContext>,
+  );
 }
 
 const filled = (width: string) =>
@@ -109,5 +120,23 @@ describe('CastMiniBar', () => {
     driving(television({ nowPlaying: filmPlaying({ durationMs: 6_000_000 }) }), at);
 
     expect(filled(width)).toBe(true);
+  });
+
+  it('says nothing of a microphone that is off', () => {
+    talkingBeside(new FakeCall());
+
+    expect(screen.queryByRole('button', { name: 'together.mic.label' })).toBeNull();
+  });
+
+  it('shows a microphone that is on, and turns it off without opening the remote', async () => {
+    const call = new FakeCall();
+    talkingBeside(call);
+    await act(() => call.talk());
+
+    fireEvent.click(screen.getByRole('button', { name: 'together.mic.label' }));
+
+    expect(call.mute).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'together.mic.label' })).toBeNull();
   });
 });

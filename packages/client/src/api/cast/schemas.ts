@@ -36,6 +36,8 @@ export const CastNowPlaying = z.object({
   subtitleIndex: z.number().optional(),
   /** The room it plays in, when people watch together. */
   roomId: RoomId.optional(),
+  /** Whether it plays the voices of that room itself. */
+  voices: z.boolean().optional(),
 });
 export type CastNowPlaying = z.infer<typeof CastNowPlaying>;
 
@@ -108,6 +110,7 @@ export const CastPlaybackReport = z.object({
   subtitles: z.array(CastTrack).optional(),
   subtitleIndex: z.number().optional(),
   roomId: RoomId.optional(),
+  voices: z.boolean().optional(),
 });
 export type CastPlaybackReport = z.infer<typeof CastPlaybackReport>;
 

@@ -23,6 +23,16 @@ export class CallLinks {
     this.talkers.hear(talkers);
   }
 
+  /** Hears and sees nobody, with no connection kept for it. */
+  hearNobody(): void {
+    this.talkers.close();
+  }
+
+  /** Plays the voices of everyone it hears, or keeps them silent. */
+  voices(heard: { aloud: boolean }): void {
+    this.talkers.voices(heard);
+  }
+
   /** Has connections with `people` alone. */
   allow(people: ReadonlySet<UserId>): void {
     this.talkers.allow(people);

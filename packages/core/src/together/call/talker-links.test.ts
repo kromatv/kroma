@@ -115,7 +115,7 @@ describe('a talker who went quiet', () => {
     await settle();
 
     expect(connections.map(({ closed }) => closed)).toEqual([true, false]);
-    expect(connections[1]?.offers).toBe(1);
+    expect(connections[1]?.asked).toHaveLength(1);
   });
 
   it('gets a new connection from an older device, which hung up', async () => {
@@ -148,7 +148,7 @@ describe('a connection that failed', () => {
     await vi.advanceTimersByTimeAsync(1_000);
 
     expect(connections[0]?.closed).toBe(true);
-    expect(connections[1]?.offers).toBe(1);
+    expect(connections[1]?.asked).toHaveLength(1);
   });
 
   it('is offered again when the offer itself could not be made', async () => {

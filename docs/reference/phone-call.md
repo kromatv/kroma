@@ -76,6 +76,21 @@ The code is in `packages/room-call/src/native/` and, for the native half,
 KROMA also lowers the film itself while someone else talks, on every system, so
 a phone that only listens hears the voices over the film.
 
+## Beside a television
+
+A phone that steers a television in a room opens the call too, and connects to
+nobody until its microphone is on. The television plays the voices meanwhile.
+Once it is on, the voices play on the phone and the television goes silent
+(PLAY-166): the system takes out of the microphone only the sound this phone
+plays, so a voice from the television would go back to whoever said it. The
+phone asks for no faces there, so a camera is sent once per home.
+
+A set that cannot play voices, which its report says with `voices`, leaves them
+to the phone all along (PLAY-167).
+
+The film still plays on the television. What the microphone hears of it is left
+to the system's noise reduction.
+
 ## The talking ring
 
 The library has no way to measure sound in JavaScript. The level is the

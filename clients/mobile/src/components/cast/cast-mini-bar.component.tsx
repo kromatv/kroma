@@ -1,10 +1,12 @@
 import type { CastNowPlaying, CastReceiver } from '@kromatv/client/cast';
 import { entryTitle } from '@kromatv/core';
+import { useCallNow } from '@kromatv/core/react';
 import { useCast, useCastPosition } from '@kromatv/ui';
 import { Box, growth, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, type PressableProps, StyleSheet } from 'react-native';
 import { receiverIcon } from '#mobile/components/cast/receiver-face';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
@@ -40,6 +42,7 @@ export function CastMiniBar() {
           {device}
         </Text>
       </Box>
+      <Talking />
       {nowPlaying ? <Transport playing={nowPlaying} /> : null}
       <Progress durationMs={nowPlaying?.durationMs ?? 0} />
     </Pressable>
@@ -65,21 +68,50 @@ const PAUSE = { command: 'pause', label: 'player.pause', icon: 'player-pause-fil
 const RESUME = { command: 'resume', label: 'player.play', icon: 'player-play-filled' } as const;
 
 function Transport({ playing }: Readonly<{ playing: CastNowPlaying }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { send } = useCast();
   const { command, label, icon } = playing.state === 'playing' ? PAUSE : RESUME;
 
   return (
+    <StripButton onPress={() => void send({ type: command })} accessibilityLabel={t(label)}>
+      <Icon name={icon} size={22} color="text" />
+    </StripButton>
+  );
+}
+
+function Talking() {
+  const t = useT();
+  const { call, state } = useCallNow();
+  if (!call || state.mic !== 'on') {
+    return null;
+  }
+  return (
+    <StripButton
+      onPress={() => call.mute()}
+      accessibilityLabel={t('together.mic.label')}
+      accessibilityState={{ selected: true }}
+    >
+      <Icon name="microphone" size={22} color="accent" />
+    </StripButton>
+  );
+}
+
+interface StripButtonProps extends Pick<
+  PressableProps,
+  'onPress' | 'accessibilityLabel' | 'accessibilityState'
+> {
+  children: ReactNode;
+}
+
+function StripButton(props: Readonly<StripButtonProps>) {
+  const s = useStyles(sDefinition);
+  return (
     <Pressable
-      onPress={() => void send({ type: command })}
+      {...props}
       hitSlop={10}
       style={({ pressed }) => [s.transport, pressed && { opacity: 0.7 }]}
       accessibilityRole="button"
-      accessibilityLabel={t(label)}
-    >
-      <Icon name={icon} size={22} color="text" />
-    </Pressable>
+    />
   );
 }
 

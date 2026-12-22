@@ -168,6 +168,7 @@ impl Receiver {
                 subtitles: pb.subtitles.clone(),
                 subtitle_index: pb.subtitle_index,
                 room_id: pb.room_id.clone(),
+                voices: pb.voices,
             }),
             _ => None,
         }
