@@ -85,11 +85,20 @@ fn registry_keys(m: &mut Declared) {
     m.core_only("moduleCommunityRegistry", json!(false));
 }
 
+fn remote_keys(m: &mut Declared) {
+    m.minted(crate::services::server_key::SEED_SETTING);
+    m.module_declared("remoteAccess", json!(false));
+    m.module_declared("remoteUrl", json!(""));
+    // Cloudflare Tunnel token for the `cloudflared` child the remote-access
+    // module supervises. Never returned to clients.
+    m.module_declared("remoteAccessToken", json!(""));
+    m.module_declared(crate::services::server_key::RELAY_SETTING, json!(null));
+}
+
 fn declared() -> Declared {
     let mut m = Declared::new();
     m.module_declared("serverName", json!("KROMA"));
     m.minted("instanceId");
-    m.minted(crate::services::server_key::SEED_SETTING);
     module_keys(&mut m);
     m.module_declared("uiLanguage", json!("Français"));
     metadata_keys(&mut m);
@@ -126,12 +135,7 @@ fn declared() -> Declared {
     m.module_declared("theme", json!("Sombre (Kroma)"));
     m.module_declared("dateFormat", json!("JJ/MM/AAAA"));
     m.module_declared("moduleAutoUpdate", json!(true));
-    m.module_declared("remoteAccess", json!(false));
-    m.module_declared("remoteUrl", json!(""));
-    // Cloudflare Tunnel token for the `cloudflared` child the remote-access
-    // module supervises. Never returned to clients.
-    m.module_declared("remoteAccessToken", json!(""));
-    m.module_declared(crate::services::server_key::RELAY_SETTING, json!(null));
+    remote_keys(&mut m);
     m.module_declared("upLimit", json!("Illimité"));
     m.module_declared("https", json!("Préférées"));
     // Self-signed HTTPS listener: browsers only expose Web Crypto (passkeys) on a
