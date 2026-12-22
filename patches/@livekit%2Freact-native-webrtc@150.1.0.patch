@@ -73,3 +73,20 @@ index dc04bce..7c042a2 100644
  @end
 +
 +#endif
+diff --git a/ios/RCTWebRTC/WebRTCModule+RTCMediaStream.m b/ios/RCTWebRTC/WebRTCModule+RTCMediaStream.m
+index 330c6b1..309140a 100644
+--- a/ios/RCTWebRTC/WebRTCModule+RTCMediaStream.m
++++ b/ios/RCTWebRTC/WebRTCModule+RTCMediaStream.m
+@@ -516,10 +516,12 @@ RCT_EXPORT_METHOD(mediaStreamTrackSetVideoEffects
+ 
+     self.videoEffectProcessor = [[VideoEffectProcessor alloc] initWithProcessors:processors videoSource:videoSource];
+ 
++#if !TARGET_OS_TV
+     VideoCaptureController *vcc = (VideoCaptureController *)videoTrack.captureController;
+     LKRTCVideoCapturer *capturer = vcc.capturer;
+ 
+     capturer.delegate = self.videoEffectProcessor;
++#endif
+ }
+ 
+ #pragma mark - Helpers

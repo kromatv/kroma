@@ -29,8 +29,8 @@ the Podfile. Every Apple TV that runs tvOS 16 runs it
 S.
 
 The library as published does not compile for tvOS, and
-`patches/@livekit%2Freact-native-webrtc@150.1.0.patch` leaves two things out
-there:
+`patches/@livekit%2Freact-native-webrtc@150.1.0.patch` leaves three things
+out there:
 
 - `AudioDeviceModuleObserver.m` reads
   `AVAudioSessionCategoryOptionDefaultToSpeaker`, which tvOS does not have
@@ -40,8 +40,11 @@ there:
   `AVPictureInPictureVideoCallViewController`, which tvOS does not have either
   (D [Apple](https://developer.apple.com/documentation/avkit/avpictureinpicturevideocallviewcontroller)).
   No face here asks for picture in picture.
+- `WebRTCModule+RTCMediaStream.m` puts its video effects on the camera's
+  `VideoCaptureController`, whose header the library leaves empty for tvOS.
+  A television sends no picture.
 
-`Apple TV compile` in [`docs/ci.md`](../ci.md) builds the app with both.
+`Apple TV compile` in [`docs/ci.md`](../ci.md) builds the app with all three.
 
 LG's own documentation says nothing about it, and the forum does not say whether
 the interface is missing or present and closed. So no list of models decides:
