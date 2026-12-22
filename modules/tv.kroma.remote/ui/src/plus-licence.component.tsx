@@ -13,7 +13,7 @@ const STATE = {
 } as const satisfies Record<LicenceState, unknown>;
 
 export function PlusLicence(props: Readonly<PlusNotesProps>) {
-  const { licence } = props;
+  const { licence, isUnpaid } = props;
   const t = useT();
   const { tone, label } = STATE[licence.standing.state];
   const { included } = licence.accounts;
@@ -24,7 +24,7 @@ export function PlusLicence(props: Readonly<PlusNotesProps>) {
           <Text variant="cardTitle">
             {included ? t('admin.plusPlanAccounts', { count: included }) : t('admin.plusUnlimited')}
           </Text>
-          <Term licence={licence} />
+          <Term until={licence.paidUntil} renews={licence.renews && !isUnpaid} />
         </Box>
         <Badge tone={tone}>{t(label)}</Badge>
       </Row>
@@ -34,13 +34,18 @@ export function PlusLicence(props: Readonly<PlusNotesProps>) {
   );
 }
 
-function Term({ licence: { paidUntil, renews } }: Readonly<{ licence: Licence }>) {
+interface TermProps {
+  until?: number | null;
+  renews: boolean;
+}
+
+function Term({ until, renews }: Readonly<TermProps>) {
   const t = useT();
   const day = useDay();
   const term = renews ? 'admin.plusRenews' : 'admin.plusPaidUntil';
   return (
     <Text variant="meta" color="textDim" mt={2}>
-      {paidUntil ? t(term, { date: day(paidUntil) }) : t('admin.plusForLife')}
+      {until ? t(term, { date: day(until) }) : t('admin.plusForLife')}
     </Text>
   );
 }

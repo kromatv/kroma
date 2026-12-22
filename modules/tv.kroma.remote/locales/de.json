@@ -39,7 +39,7 @@
   "admin.plusStale": "Der Lizenzdienst antwortet nicht. Diese Angaben sind möglicherweise nicht mehr aktuell.",
   "admin.plusTooManyAccounts": "Dieser Server hat mehr Konten, als die Lizenz umfasst. Ab dem {date} wird das Relay gedrosselt.",
   "admin.plusTooManyRequests": "Zu viele Versuche. Versuche es in ein paar Minuten erneut.",
-  "admin.plusTraffic": "Datenverkehr in diesem Monat",
+  "admin.plusTraffic": "Datenverkehr diesen Monat",
   "admin.plusUnknownKey": "Zu diesem Schlüssel gibt es keine Lizenz. Prüfe ihn und versuche es erneut.",
   "admin.plusUnlimited": "Unbegrenzt",
   "admin.plusUnpaid": "Die Verlängerung wurde nicht bezahlt. Das Relay wird am {date} abgeschaltet.",

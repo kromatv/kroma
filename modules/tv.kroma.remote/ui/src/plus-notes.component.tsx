@@ -1,4 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
+import { Box } from '@kromatv/ui/kit';
 import type { Licence } from './api.gen';
 import { Note } from './progress-line.component';
 import { useDay } from './use-day.hook';
@@ -15,12 +16,15 @@ export function PlusNotes({ licence, isStale, isUnpaid }: Readonly<PlusNotesProp
   const t = useT();
   const standing = useStandingNote(licence);
   const deadline = useDeadlineNote({ licence, isUnpaid });
+  if (!(isStale || standing || deadline)) {
+    return null;
+  }
   return (
-    <>
+    <Box mt={-8}>
       {isStale ? <Note>{t('admin.plusStale')}</Note> : null}
       {standing ? <Note alarming>{standing}</Note> : null}
       {deadline ? <Note alarming>{deadline}</Note> : null}
-    </>
+    </Box>
   );
 }
 

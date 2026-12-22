@@ -16,7 +16,7 @@ export function PlusMeter({ label, used, included, write, hint }: Readonly<PlusM
     <Box gap={8}>
       <Row between gap={16}>
         <Text variant="meta">{label}</Text>
-        <Text variant="meta" color="textDim">
+        <Text variant="meta" color="textDim" shrink={0}>
           {included
             ? t('admin.plusUsedOf', { used: write(used), included: write(included) })
             : write(used)}

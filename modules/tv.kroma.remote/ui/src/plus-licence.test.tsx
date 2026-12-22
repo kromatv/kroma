@@ -82,6 +82,7 @@ describe('PlusLicence', () => {
     await show({}, { isUnpaid: true });
 
     expect(screen.getByText('admin.plusUnpaid {"date":"June 29, 2100"}')).toBeTruthy();
+    expect(screen.getByText('admin.plusPaidUntil {"date":"June 15, 2100"}')).toBeTruthy();
   });
 
   it('warns of the day too many accounts will slow the relay', async () => {
