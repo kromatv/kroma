@@ -1,7 +1,7 @@
 //! Derive a display-ready snapshot (title + stream labels + bitrate) from a
 //! catalog item, for a live session card. Pure formatting no state.
 
-use crate::model::MediaItem;
+use crate::model::{AudioStream, MediaItem, VideoStream};
 
 /// Derived, display-ready snapshot of an item for a session card.
 #[derive(Default)]
@@ -19,32 +19,6 @@ pub(super) struct Snapshot {
 }
 
 pub(super) fn snapshot(item: &MediaItem) -> Snapshot {
-    let video_label = item
-        .video
-        .as_ref()
-        .map(|v| {
-            let res = resolution_label(v.width);
-            let codec = video_codec_label(&v.codec);
-            if v.hdr {
-                format!("{res} HDR · {codec}")
-            } else {
-                format!("{res} · {codec}")
-            }
-        })
-        .unwrap_or_else(|| "-".into());
-
-    let audio_label = item
-        .audio
-        .as_ref()
-        .map(|a| {
-            let codec = a.codec.to_uppercase();
-            match channels_label(a.channels) {
-                Some(channels) => format!("{channels} · {codec}"),
-                None => codec,
-            }
-        })
-        .unwrap_or_else(|| "-".into());
-
     Snapshot {
         title: item.title.clone(),
         year: item.year,
@@ -52,10 +26,25 @@ pub(super) fn snapshot(item: &MediaItem) -> Snapshot {
         show_title: item.show_title.clone(),
         season: item.season,
         episode: item.episode,
-        video_label,
-        audio_label,
+        video_label: item.video.as_ref().map_or_else(|| "-".into(), video_label),
+        audio_label: item.audio.as_ref().map_or_else(|| "-".into(), audio_label),
         bitrate: bitrate_mbps(item),
         library: item.library.clone(),
+    }
+}
+
+fn video_label(video: &VideoStream) -> String {
+    let resolution = resolution_label(video.width);
+    let range = if video.hdr { " HDR" } else { "" };
+    let codec = video_codec_label(&video.codec);
+    format!("{resolution}{range} · {codec}")
+}
+
+fn audio_label(audio: &AudioStream) -> String {
+    let codec = audio.codec.to_uppercase();
+    match channels_label(audio.channels) {
+        Some(channels) => format!("{channels} · {codec}"),
+        None => codec,
     }
 }
 
@@ -121,7 +110,7 @@ fn bitrate_mbps(item: &MediaItem) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{AudioStream, HdrFormat, Kind, MediaFile, VideoStream};
+    use crate::model::{HdrFormat, Kind, MediaFile};
 
     fn base_item() -> MediaItem {
         MediaItem {
