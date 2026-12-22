@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { heldRoom } from '@kromatv/app/test';
+import { heldRoom } from '@kromatv/core/test';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { RoomSession } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';

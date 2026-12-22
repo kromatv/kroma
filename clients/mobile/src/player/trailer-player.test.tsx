@@ -35,7 +35,10 @@ vi.mock('#mobile/lib/session', () => ({
     },
   }),
 }));
-vi.mock('@kromatv/core/react', () => ({ useTrailerPreparation: () => state.preparation }));
+vi.mock('@kromatv/core/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/core/react')>()),
+  useTrailerPreparation: () => state.preparation,
+}));
 vi.mock('#mobile/player/clip/use-clip-engine.hook', () => ({
   useClipEngine: (uri: string | null) => {
     state.uri = uri;

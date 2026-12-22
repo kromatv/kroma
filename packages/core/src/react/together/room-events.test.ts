@@ -34,7 +34,7 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
   KromaEvents,
 }));
 
-const { roomEvents } = await import('#app/features/together/room/room-events');
+const { roomEvents } = await import('./room-events');
 
 function newListener() {
   return { onOpen: vi.fn(), onEvent: vi.fn() };

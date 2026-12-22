@@ -3,10 +3,10 @@ import type { RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, MessageScroller, Text } from '@kromatv/ui/kit';
+import { useRoomChat } from '@kromatv/core/react';
 import { RoomFaceStack } from '#app/features/together/room/room-face.component';
 import { RoomTimelineRow } from '#app/features/together/room/room-timeline-row.component';
 import { timelineRows } from '#app/features/together/room/timeline-rows';
-import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 
 const EMPTY_FACE = 52;
 

@@ -1,7 +1,7 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomCallState } from '@kromatv/core';
+import type { RoomCallState } from '../../together';
 import { useEffect } from 'react';
-import type { HeardCall } from '#app/features/together/room/room-call-context.component';
+import type { HeardCall } from './room-call-now';
 
 /** The gain the film plays at while someone else in the room's call talks. */
 export const DUCKED = 0.4;

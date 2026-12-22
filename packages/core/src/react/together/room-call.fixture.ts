@@ -1,7 +1,7 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { MicState, RoomCallState } from '@kromatv/core';
+import type { MicState, RoomCallState } from '../../together';
 import { act } from '@testing-library/react';
-import type { HeardCall } from '#app/features/together/room/room-call-context.component';
+import type { HeardCall } from './room-call-now';
 
 /** A room's call a test speaks for: open, its microphone answering `answer`
  *  when turned on, and `hear` marking who is heard. */

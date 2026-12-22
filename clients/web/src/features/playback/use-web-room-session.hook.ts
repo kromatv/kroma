@@ -1,4 +1,5 @@
-import { type RoomReadiness, useLiveSession, useRoomSession } from '@kromatv/app';
+import { useRoomSession } from '@kromatv/app';
+import { type RoomReadiness, useLiveSession } from '@kromatv/core/react';
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import { type RoomSession, roomPositionMs } from '@kromatv/core';

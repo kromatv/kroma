@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { ItemId } from '@kromatv/client/media';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '../../together';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
-import { type RoomNextOptions, useRoomNext } from '#app/features/together/room/use-room-next.hook';
+import { heldRoom, startedSession } from './room.fixture';
+import { type RoomNextOptions, useRoomNext } from './room-next.hook';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const TITLE = ItemId.parse('m1');

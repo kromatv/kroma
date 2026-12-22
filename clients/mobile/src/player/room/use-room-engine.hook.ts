@@ -1,4 +1,4 @@
-import { type RoomTransport, roomTransport, useLiveSession } from '@kromatv/app';
+import { type RoomTransport, roomTransport, useLiveSession } from '@kromatv/core/react';
 import type { RoomSession } from '@kromatv/core';
 import { useEffect } from 'react';
 import type { RoomEngine } from '#mobile/player/room/engine-room-player';

@@ -41,8 +41,6 @@ export { PersonProfile } from './features/catalog/person/person-profile.componen
 export { AirPlayStage } from './features/playback/airplay-stage.component';
 export { watchEvents } from './shared/events/watch-events';
 export { modulesQuery } from './shared/modules/modules-query';
-export type { RoomWatcher } from './features/together/room-entry';
-export { enterRoom, roomWatched } from './features/together/room-entry';
 export { WatchTogether } from './features/together/watch-together.component';
 export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
@@ -50,7 +48,6 @@ export { useRoomTiles } from './features/together/use-room-tiles.hook';
 export type { HoldControls } from './features/together/room/controls-up.component';
 export { HoldControlsContext } from './features/together/room/controls-up.component';
 export { RoomBanner } from './features/together/room/room-banner.component';
-export { RoomCallContext } from './features/together/room/room-call-context.component';
 export { RoomDock } from './features/together/room/room-dock.component';
 export { RoomMic } from './features/together/room/room-mic.component';
 export type { RoomPanelProps } from './features/together/room/room-panel.component';
@@ -63,13 +60,4 @@ export { RoomReactions } from './features/together/room/room-reactions.component
 export { RoomStartButton } from './features/together/room/room-start-button.component';
 export { RoomStage } from './features/together/room/room-stage.component';
 export { useRoomCall } from './features/together/room/use-room-call.hook';
-export { useFilmDuck } from './features/together/room/use-film-duck.hook';
-export type { RoomTransport } from './features/together/room/use-room-controller.hook';
-export {
-  roomTransport,
-  useRoomController,
-} from './features/together/room/use-room-controller.hook';
-export type { RoomNext, RoomNextOptions } from './features/together/room/use-room-next.hook';
-export { useRoomNext } from './features/together/room/use-room-next.hook';
-export type { RoomReadiness } from './features/together/room/use-room-session.hook';
-export { useLiveSession, useRoomSession } from './features/together/room/use-room-session.hook';
+export { useRoomSession } from './features/together/room/use-room-session.hook';

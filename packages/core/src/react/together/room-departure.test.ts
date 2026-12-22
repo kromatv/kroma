@@ -1,8 +1,8 @@
 import { ItemId } from '@kromatv/client/media';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '../../together';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { leaveSoon, stayIn } from '#app/features/together/room/room-departure';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
+import { leaveSoon, stayIn } from './room-departure';
+import { heldRoom, startedSession } from './room.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 

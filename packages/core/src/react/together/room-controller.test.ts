@@ -1,22 +1,23 @@
 // @vitest-environment jsdom
-import type { PlayerController } from '@kromatv/ui';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '../../together';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startedSession, stillController } from '#app/features/together/room/room.fixture';
-import { useRoomController } from '#app/features/together/room/use-room-controller.hook';
+import { startedSession, stillControls } from './room.fixture';
+import { type RoomControls, useRoomController } from './room-controller';
 
 const running: RoomSession[] = [];
 
-function inRoom(over: Partial<PlayerController> = {}, positionSec = () => 40) {
+function inRoom(over: Partial<RoomControls> = {}, positionSec = () => 40) {
   const started = startedSession();
   running.push(started.session);
-  const controller = stillController(over);
+  const controller = stillControls(over);
   const hook = renderHook(() => useRoomController(controller, started.session, positionSec));
   return { controller, hook, ...started };
 }
 
-const controls = (hook: { result: { current: PlayerController } }) => hook.result.current;
+type Controls = ReturnType<typeof stillControls>;
+
+const controls = (hook: { result: { current: Controls } }) => hook.result.current;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -30,7 +31,7 @@ afterEach(() => {
 
 describe('useRoomController', () => {
   it('hands the controller back as it is without a room', () => {
-    const controller = stillController();
+    const controller = stillControls();
 
     const { result } = renderHook(() => useRoomController(controller, null, () => 0));
 
