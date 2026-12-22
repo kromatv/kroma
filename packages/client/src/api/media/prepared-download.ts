@@ -5,18 +5,21 @@ import type { ItemId } from './ids';
 /** What a phone's download keeps: the audio codecs it decodes (`copy`), the
  * picture codecs (`video`), and the audio tracks by `index` (`audio`, every
  * track when absent). An empty codec list means "decode none", which is not the
- * same as no list. */
+ * same as no list. `size: 'small'` asks for the smaller download, an AV1 picture
+ * with its audio in AAC, whatever `copy` and `video` say. */
 export interface DownloadChoice {
   copy?: string[];
   video?: string[];
   audio?: number[];
+  size?: 'small';
 }
 
 /** The query `downloadUrl` and `prepare` carry for a choice. */
-export const downloadQuery = ({ copy, video, audio }: DownloadChoice): Query => ({
+export const downloadQuery = ({ copy, video, audio, size }: DownloadChoice): Query => ({
   copy,
   video,
   audio: audio?.map(String),
+  size,
 });
 
 const kept = { audio: z.array(z.number().int().nonnegative()).optional() };
@@ -27,7 +30,9 @@ const kept = { audio: z.array(z.number().int().nonnegative()).optional() };
  * ranges by `downloadUrl`; or not made ahead, so `downloadUrl` streams it as it
  * is remuxed. `audio` lists the tracks the file keeps by `index` when it drops
  * some; a server that keeps every track, or predates the choice, omits it. A
- * server that predates following omits `follow`. */
+ * server that predates following omits `follow`. A smaller download is `waiting`
+ * while the server has yet to make its picture, which it does only while nobody
+ * watches, and `refused` where it cannot make it. */
 export const PreparedDownload = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('preparing'),
@@ -37,8 +42,24 @@ export const PreparedDownload = z.discriminatedUnion('status', [
   }),
   z.object({ status: z.literal('ready'), bytes: z.number().int().nonnegative(), ...kept }),
   z.object({ status: z.literal('stream'), ...kept }),
+  z.object({
+    status: z.literal('waiting'),
+    progress: z.number().min(0).max(1).nullable(),
+    ...kept,
+  }),
+  z.object({ status: z.literal('refused'), ...kept }),
 ]);
 export type PreparedDownload = z.infer<typeof PreparedDownload>;
+
+/** Whether the server can make a smaller download of a title worth the wait,
+ * about how many `bytes` it would weigh, and about how many `minutes` of work it
+ * needs while nobody watches, once the server has measured itself. */
+export const SmallDownload = z.object({
+  offered: z.boolean(),
+  bytes: z.number().int().nonnegative().optional(),
+  minutes: z.number().int().nonnegative().optional(),
+});
+export type SmallDownload = z.infer<typeof SmallDownload>;
 
 /** The download a phone keeps, made once on the server so an interrupted
  * transfer resumes. */
@@ -52,5 +73,13 @@ export function preparedDownloadApi(ctx: RequestContext) {
         params: { id },
         query: downloadQuery(choice),
       }),
+    /** What a smaller download would be, with the audio tracks to keep. */
+    small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'> = {}) =>
+      ctx.get('/items/:id/download/small', SmallDownload, {
+        params: { id },
+        query: downloadQuery({ audio }),
+      }),
+    /** Stops waiting for the title's smaller download. */
+    giveUpSmall: (id: ItemId) => ctx.delete('/items/:id/download/small', { params: { id } }),
   };
 }

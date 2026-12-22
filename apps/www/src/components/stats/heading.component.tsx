@@ -1,19 +1,15 @@
+import { Lead, Title } from '#site/components/title.component';
+
 export interface StatsHeadingProps {
-  eyebrow: string;
   title: string;
   intro?: string;
 }
 
-export function StatsHeading({ eyebrow, title, intro }: Readonly<StatsHeadingProps>) {
+export function StatsHeading({ title, intro }: Readonly<StatsHeadingProps>) {
   return (
-    <div className="max-w-2xl">
-      <p className="mb-3 font-sans text-xs font-bold uppercase tracking-[0.18em] text-accent-text">
-        {eyebrow}
-      </p>
-      <h2 className="text-balance font-display text-3xl font-extrabold leading-[1.05] text-text sm:text-4xl">
-        {title}
-      </h2>
-      {intro && <p className="mt-4 text-pretty text-lg leading-relaxed text-muted">{intro}</p>}
+    <div className="grid gap-6 lg:grid-cols-2 lg:gap-20">
+      <Title>{title}</Title>
+      {intro && <Lead>{intro}</Lead>}
     </div>
   );
 }

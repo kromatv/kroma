@@ -4,12 +4,13 @@
 //! [`shows`] carries the show listing, [`show_detail`] one show with its
 //! seasons, and [`splash`] the anonymous sign-in sample.
 
-use rusqlite::OptionalExtension;
+use rusqlite::{params_from_iter, OptionalExtension};
 
 use super::{
     attach_files, attach_files_batch, items_by_ids_ordered, params, row_to_item, ITEM_COLS,
     MediaItem, Pool, Result,
 };
+use crate::Statements;
 use kroma_domain::{Season, Show, ShowDetail, SplashEntry};
 
 mod art_owner;
@@ -79,16 +80,12 @@ pub fn list_items(pool: &Pool, library: Option<&str>) -> Result<Vec<MediaItem>> 
 
 pub fn get_item(pool: &Pool, id: &str) -> Result<Option<MediaItem>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!("SELECT {ITEM_COLS} FROM items WHERE id = ?1"))?;
-    let mut rows = stmt.query_map(params![id], row_to_item)?;
-    match rows.next() {
-        Some(item) => {
-            let mut item = item?;
-            attach_files(&conn, &mut item)?;
-            Ok(Some(item))
-        }
-        None => Ok(None),
+    let sql = format!("SELECT {ITEM_COLS} FROM items WHERE id = ?1");
+    let mut item = conn.query_row(&sql, params![id], row_to_item).optional()?;
+    if let Some(item) = &mut item {
+        attach_files(&conn, item)?;
     }
+    Ok(item)
 }
 
 /// Catalogue snapshot for the search index: no per-row file or
@@ -96,18 +93,18 @@ pub fn get_item(pool: &Pool, id: &str) -> Result<Option<MediaItem>> {
 /// was written by hand about a title is laid over it.
 pub fn index_snapshot(pool: &Pool) -> Result<(Vec<MediaItem>, Vec<Show>)> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {ITEM_COLS} FROM items WHERE absent_since IS NULL"
-    ))?;
-    let mut items: Vec<MediaItem> = stmt
-        .query_map([], row_to_item)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT id,title,year,library,added_at,metadata FROM shows s WHERE {PRESENT_SHOW}"
-    ))?;
-    let mut shows: Vec<Show> = stmt
-        .query_map([], row_to_show_bare)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut items: Vec<MediaItem> = conn.query_map(
+        &format!("SELECT {ITEM_COLS} FROM items WHERE absent_since IS NULL"),
+        [],
+        row_to_item,
+    )?;
+    let mut shows: Vec<Show> = conn.query_map(
+        &format!(
+            "SELECT id,title,year,library,added_at,metadata FROM shows s WHERE {PRESENT_SHOW}"
+        ),
+        [],
+        row_to_show_bare,
+    )?;
     crate::title_edits::lay_over(&conn, &mut items, &mut shows)?;
     Ok((items, shows))
 }
@@ -129,27 +126,12 @@ fn query_items(
     tail: &str,
 ) -> Result<Vec<MediaItem>> {
     let conn = pool.get()?;
-    let mut items: Vec<MediaItem> = match library {
-        Some(lib) => {
-            let sql = format!(
-                "{base} {} {tail}",
-                if base.contains("WHERE") {
-                    "AND library = ?1"
-                } else {
-                    "WHERE library = ?1"
-                }
-            );
-            let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map(params![lib], row_to_item)?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()?
-        }
-        None => {
-            let sql = format!("{base} {tail}");
-            let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map([], row_to_item)?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()?
-        }
-    };
+    let scope = library.map_or("", |_| "AND library = ?1");
+    let mut items: Vec<MediaItem> = conn.query_map(
+        &format!("{base} {scope} {tail}"),
+        params_from_iter(library),
+        row_to_item,
+    )?;
     attach_files_batch(&conn, &mut items)?;
     Ok(items)
 }

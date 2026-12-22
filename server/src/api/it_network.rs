@@ -1,10 +1,12 @@
 use axum::http::StatusCode;
+use kroma_tunnel::Standing;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{get, raw, seed_session, send, test_app};
 use crate::model::Permission;
+use crate::services::relay::Signed;
 
-const READS: [&str; 7] = [
+const READS: [&str; 8] = [
     "/api/admin/network/flows",
     "/api/admin/network/summary",
     "/api/admin/network/inbound",
@@ -12,6 +14,7 @@ const READS: [&str; 7] = [
     "/api/admin/network/listeners",
     "/api/admin/network/middleware",
     "/api/admin/network/public-route",
+    "/api/admin/network/relay",
 ];
 
 fn rules_blocking(purpose: &str) -> Value {
@@ -387,4 +390,22 @@ async fn a_middleware_order_that_is_not_one_is_refused_by_name() {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("invalid_body"));
+}
+
+#[tokio::test]
+async fn an_admin_reads_where_the_server_stands_with_its_relay() {
+    let t = test_app();
+    let uri = "/api/admin/network/relay";
+    let host = "abc.kroma.test";
+
+    let (_, off) = get(&t.app, uri, Some(&t.token)).await;
+    t.state.relay.stands(Some(host.into()), Standing::Open);
+    let (_, unsigned) = get(&t.app, uri, Some(&t.token)).await;
+    t.state.relay.signed(Signed::Yes);
+    let (_, connected) = get(&t.app, uri, Some(&t.token)).await;
+
+    let address = format!("https://{host}");
+    assert_eq!(off, json!({ "state": "off" }));
+    assert_eq!(unsigned, json!({ "state": "unsigned", "address": address, "why": null }));
+    assert_eq!(connected, json!({ "state": "connected", "address": address }));
 }

@@ -4,17 +4,15 @@ import type { TitleRulesView } from './judgement-schemas';
 import { NOT_LISTED } from './not-listed';
 import type { RulesView } from './rules-schemas';
 
-export function TitleProfilePicker({
-  view,
-  rules,
-  busy,
-  onPick,
-}: Readonly<{
+interface TitleProfilePickerProps {
   view: TitleRulesView;
   rules: RulesView | null;
   busy: boolean;
   onPick: (profileId: string | null) => void;
-}>) {
+}
+
+export function TitleProfilePicker(props: Readonly<TitleProfilePickerProps>) {
+  const { view, rules, busy, onPick } = props;
   const t = useT();
   return (
     <Row gap={10} align="center" w={{ base: '100%', md: 'auto' }}>
@@ -34,7 +32,7 @@ export function TitleProfilePicker({
             label={t('acq.profileFollowsDefault')}
             note={defaultName(rules)}
           />
-          {(rules?.profiles ?? []).map((profile) => (
+          {rules?.profiles.map((profile) => (
             <Select.Item key={profile.id} value={profile.id} label={profile.name} />
           ))}
         </Select.Root>

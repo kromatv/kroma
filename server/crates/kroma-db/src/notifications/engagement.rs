@@ -4,9 +4,10 @@
 use anyhow::Result;
 use rusqlite::params;
 
+use super::read_state::Side;
 use super::stored::{row_to_notification, NOTIFICATION_COLS};
 use super::{Connection, StoredNotification};
-use crate::{Pool, IN_CHUNK};
+use crate::{Pool, Statements};
 
 /// Mark every row the reader has not seen yet as seen, the archived ones aside:
 /// opening the panel is seeing all of it. Returns how many rows moved.
@@ -43,33 +44,7 @@ pub fn set_archived(
     ids: &[String],
     archived_at: Option<i64>,
 ) -> Result<usize> {
-    if ids.is_empty() {
-        return Ok(0);
-    }
-    let side = if archived_at.is_some() {
-        "archived_at IS NULL"
-    } else {
-        "archived_at IS NOT NULL"
-    };
-    let mut conn = pool.get()?;
-    let tx = conn.transaction()?;
-    let mut changed = 0;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let placeholders = vec!["?"; chunk.len()].join(",");
-        let sql = format!(
-            "UPDATE notifications SET archived_at = ? WHERE user_id = ? AND {side} \
-             AND id IN ({placeholders})"
-        );
-        let mut args: Vec<&dyn rusqlite::ToSql> = Vec::with_capacity(chunk.len() + 2);
-        args.push(&archived_at);
-        args.push(&user_id);
-        for id in chunk {
-            args.push(id);
-        }
-        changed += tx.execute(&sql, args.as_slice())?;
-    }
-    tx.commit()?;
-    Ok(changed)
+    Side::of("archived_at", archived_at).take(pool, user_id, ids)
 }
 
 /// Put away every row the reader has already read: the panel's "archive what I
@@ -93,9 +68,7 @@ pub fn list_archived(
          WHERE user_id = ?1 AND archived_at IS NOT NULL \
          ORDER BY COALESCE(updated_at, created_at) DESC LIMIT ?2"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![user_id, limit as i64], row_to_notification)?;
-    rows.collect()
+    conn.query_map(&sql, params![user_id, limit as i64], row_to_notification)
 }
 
 /// The bell badge: rows the reader has not seen, the archived ones aside.

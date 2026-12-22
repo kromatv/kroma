@@ -42,6 +42,7 @@ pub mod playback;
 pub mod progress;
 pub mod reco;
 pub mod recommend;
+pub mod relay;
 pub mod releases;
 pub mod rematch;
 pub mod remote_art;

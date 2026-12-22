@@ -12,6 +12,7 @@ mod follow;
 mod job;
 mod recipe;
 mod shelf;
+pub mod small;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -73,6 +74,11 @@ impl Prepared {
             turn: Mutex::new(()),
             passes: AtomicU64::new(0),
         }))
+    }
+
+    /// The small pictures kept beside these downloads.
+    pub fn small(&self) -> small::Small {
+        small::Small(self.0.clone())
     }
 
     /// The finished file for `recipe`, or None while it is not made.
@@ -181,7 +187,7 @@ impl Store {
     fn make_room(&self, room: u64, budget: u64) {
         let kept = shelf::kept(&self.root, &lock(&self.used));
         for path in shelf::doomed(kept, room, budget) {
-            let _ = std::fs::remove_file(&path);
+            shelf::remove(&path);
         }
     }
 

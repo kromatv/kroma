@@ -80,19 +80,20 @@ pub fn recently_added_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
 /// is not a taste signal. An episode answers as its parent show, the only seed
 /// of the two that carries an embedding to rank from.
 pub fn last_finished(pool: &Pool, user_id: &str, played_percent: i64) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT COALESCE(i.show_id, f.item_id) FROM ( \
-             SELECT item_id, watched_at AS at FROM watched WHERE user_id = ?1 \
-             UNION ALL \
-             SELECT p.item_id, p.updated_at FROM progress p \
-              WHERE p.user_id = ?1 AND {} \
-         ) f LEFT JOIN items i ON i.id = f.item_id \
-         ORDER BY f.at DESC LIMIT 1",
-        crate::playback::finished_sql(played_percent)
-    ))?;
-    let mut rows = stmt.query_map(params![user_id], |r| r.get::<_, String>(0))?;
-    Ok(rows.next().transpose()?)
+    pool.query_optional(
+        &format!(
+            "SELECT COALESCE(i.show_id, f.item_id) FROM ( \
+                 SELECT item_id, watched_at AS at FROM watched WHERE user_id = ?1 \
+                 UNION ALL \
+                 SELECT p.item_id, p.updated_at FROM progress p \
+                  WHERE p.user_id = ?1 AND {} \
+             ) f LEFT JOIN items i ON i.id = f.item_id \
+             ORDER BY f.at DESC LIMIT 1",
+            crate::playback::finished_sql(played_percent)
+        ),
+        params![user_id],
+        |r| r.get::<_, String>(0),
+    )
 }
 
 #[cfg(test)]

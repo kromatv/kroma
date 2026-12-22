@@ -3,6 +3,8 @@
 
 use rusqlite::{params, Connection};
 
+use crate::Statements;
+
 pub(super) fn hash_bearers(conn: &Connection) -> rusqlite::Result<()> {
     for token in column(conn, "SELECT token FROM access_tokens")? {
         conn.execute(
@@ -30,9 +32,7 @@ pub(super) fn hash_bearers(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn column(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<String>> {
-    let mut stmt = conn.prepare(sql)?;
-    let rows = stmt.query_map([], |r| r.get(0))?;
-    rows.collect()
+    conn.query_map(sql, [], |r| r.get(0))
 }
 
 #[cfg(test)]

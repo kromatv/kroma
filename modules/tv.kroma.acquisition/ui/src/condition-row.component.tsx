@@ -1,76 +1,42 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Icon, IconButton, Row, SegmentGroup, Select, Surface } from '@kromatv/ui/kit';
+import { Box, Icon, IconButton, Row, Select, Surface } from '@kromatv/ui/kit';
 import type { Ref } from 'react';
 import type { View } from 'react-native';
-import { retypeCondition } from './condition-draft';
+import { conditionTypeOf, retypeCondition } from './condition-draft';
 import { Labelled } from './condition-fields.component';
-import {
-  CONDITION_MODES,
-  type ConditionMode,
-  MODE_LABEL,
-  modeOf,
-  withMode,
-} from './condition-mode';
+import { CONDITION_MODES, MODE_LABEL, modeOf, withMode } from './condition-mode';
 import { ConditionValue } from './condition-value.component';
-import { CONDITION_TYPES, type Condition, type ConditionType } from './rules-schemas';
+import { CONDITION_TYPES, type Condition } from './rules-schemas';
+import { Segments } from './segments.component';
 
 const TYPE_W = 190;
 const MODE_W = 280;
 
-export function ConditionRow({
-  condition,
-  removeRef,
-  onChange,
-  onRemove,
-}: Readonly<{
+interface ConditionEdit {
   condition: Condition;
-  removeRef?: Ref<View>;
   onChange: (next: Condition) => void;
+}
+
+interface ConditionRowProps extends ConditionEdit {
+  removeRef?: Ref<View>;
   onRemove: () => void;
-}>) {
+}
+
+export function ConditionRow({ removeRef, onRemove, ...edit }: Readonly<ConditionRowProps>) {
   const t = useT();
-  const mode = modeOf(condition);
+  const name = t(`acq.condition.${edit.condition.type}`);
   return (
     <Surface radius="lg" pad="sm" tone="outline">
       <Row wrap gap={10} align="flex-end">
-        <Box w={MODE_W}>
-          <Labelled label={t('acq.conditionWeight')}>
-            <SegmentGroup.Root
-              value={mode}
-              onValueChange={(next: ConditionMode) => onChange(withMode(condition, next))}
-              label={t('acq.conditionWeight')}
-              size="sm"
-              stretch
-            >
-              {CONDITION_MODES.map((one) => (
-                <SegmentGroup.Item key={one} value={one}>
-                  <SegmentGroup.Label>{t(MODE_LABEL[one])}</SegmentGroup.Label>
-                </SegmentGroup.Item>
-              ))}
-            </SegmentGroup.Root>
-          </Labelled>
-        </Box>
-        <Box w={TYPE_W}>
-          <Labelled label={t('acq.conditionType')}>
-            <Select.Root
-              label={t('acq.conditionType')}
-              value={condition.type}
-              onValueChange={(next) => onChange(retypeCondition(condition, typeOf(next)))}
-            >
-              <Select.Trigger size="sm" block />
-              {CONDITION_TYPES.map((type) => (
-                <Select.Item key={type} value={type} label={t(`acq.condition.${type}`)} />
-              ))}
-            </Select.Root>
-          </Labelled>
-        </Box>
-        <ConditionValue condition={condition} onChange={onChange} />
+        <WeightPicker {...edit} />
+        <TypePicker {...edit} />
+        <ConditionValue {...edit} />
         <IconButton
           ref={removeRef}
           control="sm"
           radius="sm"
           variant="ghost"
-          label={t('acq.conditionRemoveOf', { name: t(`acq.condition.${condition.type}`) })}
+          label={t('acq.conditionRemoveOf', { name })}
           onPress={onRemove}
         >
           <Icon name="trash" size={16} color="dangerHover" thickness={2.2} />
@@ -80,6 +46,41 @@ export function ConditionRow({
   );
 }
 
-function typeOf(picked: string): ConditionType {
-  return CONDITION_TYPES.find((type) => type === picked) ?? 'releaseTitle';
+function WeightPicker({ condition, onChange }: Readonly<ConditionEdit>) {
+  const t = useT();
+  return (
+    <Box w={MODE_W}>
+      <Labelled label={t('acq.conditionWeight')}>
+        <Segments
+          label={t('acq.conditionWeight')}
+          options={CONDITION_MODES}
+          value={modeOf(condition)}
+          labelOf={(mode) => t(MODE_LABEL[mode])}
+          size="sm"
+          stretch
+          onPick={(mode) => onChange(withMode(condition, mode))}
+        />
+      </Labelled>
+    </Box>
+  );
+}
+
+function TypePicker({ condition, onChange }: Readonly<ConditionEdit>) {
+  const t = useT();
+  return (
+    <Box w={TYPE_W}>
+      <Labelled label={t('acq.conditionType')}>
+        <Select.Root
+          label={t('acq.conditionType')}
+          value={condition.type}
+          onValueChange={(next) => onChange(retypeCondition(condition, conditionTypeOf(next)))}
+        >
+          <Select.Trigger size="sm" block />
+          {CONDITION_TYPES.map((type) => (
+            <Select.Item key={type} value={type} label={t(`acq.condition.${type}`)} />
+          ))}
+        </Select.Root>
+      </Labelled>
+    </Box>
+  );
 }

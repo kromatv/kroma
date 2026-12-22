@@ -7,8 +7,8 @@ describe('parseRich', () => {
   });
 
   it('reads the three markers', () => {
-    expect(parseRich('[amber] and `mono` and *bright*')).toEqual([
-      { kind: 'accent', value: 'amber' },
+    expect(parseRich('[linked] and `mono` and *bright*')).toEqual([
+      { kind: 'link', value: 'linked' },
       { kind: 'text', value: ' and ' },
       { kind: 'code', value: 'mono' },
       { kind: 'text', value: ' and ' },
@@ -19,13 +19,13 @@ describe('parseRich', () => {
   it('keeps the text around a marker, in order', () => {
     expect(parseRich('Six containers. [One server.]')).toEqual([
       { kind: 'text', value: 'Six containers. ' },
-      { kind: 'accent', value: 'One server.' },
+      { kind: 'link', value: 'One server.' },
     ]);
   });
 
   it('does not care where in the sentence the accent falls', () => {
     expect(parseRich('[Votre médiathèque], chez vous.')).toEqual([
-      { kind: 'accent', value: 'Votre médiathèque' },
+      { kind: 'link', value: 'Votre médiathèque' },
       { kind: 'text', value: ', chez vous.' },
     ]);
   });

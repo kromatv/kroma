@@ -5,7 +5,9 @@ use serde::Deserialize;
 
 use super::caller::{AtRoom, Caller};
 use crate::api::error::json_error;
-use crate::model::together::{self, MemberReport, Reaction, Room, RoomCommand, RoomWatch};
+use crate::model::together::{
+    self, Leaving, MemberReport, Reaction, Room, RoomCommand, RoomWatch, Sitting,
+};
 use crate::services::together::{Answer, Together};
 
 #[derive(Debug, Deserialize)]
@@ -18,9 +20,32 @@ pub struct MessageBody {
     text: String,
 }
 
-/// `POST /api/together/rooms/:roomId/leave` stops only the caller.
-pub async fn leave(caller: Caller, AtRoom(room): AtRoom) -> Result<StatusCode, Response> {
-    settled(caller, move |rooms, user| rooms.leave(&room, user)).await
+/// `PUT /api/together/rooms/:roomId/seat`: the caller watches on the device
+/// the body names from now on (PLAY-165). Answers the room after it.
+pub async fn sit(
+    caller: Caller,
+    AtRoom(room): AtRoom,
+    Json(sitting): Json<Sitting>,
+) -> Result<Json<Room>, Response> {
+    let user = caller.id();
+    let after = caller
+        .asked(move |rooms| rooms.sit(&room, &user, &sitting.seat))
+        .await?;
+    caller.shown(after).await.map(Json)
+}
+
+/// `POST /api/together/rooms/:roomId/leave` stops only the caller. A body
+/// naming the device that closed stops nothing when they watch on another.
+pub async fn leave(
+    caller: Caller,
+    AtRoom(room): AtRoom,
+    leaving: Option<Json<Option<Leaving>>>,
+) -> Result<StatusCode, Response> {
+    let seat = leaving.and_then(|Json(leaving)| leaving?.seat);
+    settled(caller, move |rooms, user| {
+        rooms.leave(&room, user, seat.as_ref())
+    })
+    .await
 }
 
 /// `POST /api/together/rooms/:roomId/decline`: *Not now*. The invitation

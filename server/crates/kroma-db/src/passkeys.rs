@@ -3,8 +3,6 @@
 
 use super::{now_or_blank, params, Pool, Result};
 
-use rusqlite::OptionalExtension;
-
 pub struct PasskeyRow {
     // Credential id, base64url.
     pub id: String,
@@ -33,20 +31,19 @@ pub fn insert_passkey(
 
 /// Newest first.
 pub fn list_passkeys(pool: &Pool, user_id: &str) -> Result<Vec<PasskeyRow>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT id,name,created_at,last_used FROM passkeys \
          WHERE user_id = ?1 ORDER BY created_at DESC",
-    )?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok(PasskeyRow {
-            id: r.get(0)?,
-            name: r.get(1)?,
-            created_at: r.get(2)?,
-            last_used: r.get(3)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![user_id],
+        |r| {
+            Ok(PasskeyRow {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                created_at: r.get(2)?,
+                last_used: r.get(3)?,
+            })
+        },
+    )
 }
 
 const CREDENTIALS: &str = "SELECT credential FROM passkeys WHERE user_id = ?1";
@@ -92,12 +89,10 @@ pub fn delete_passkey(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
 
 #[allow(dead_code)]
 pub fn passkey_exists(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let found: Option<i64> = conn
-        .query_row("SELECT 1 FROM passkeys WHERE id = ?1", params![id], |r| {
+    let found: Option<i64> =
+        pool.query_optional("SELECT 1 FROM passkeys WHERE id = ?1", params![id], |r| {
             r.get(0)
-        })
-        .optional()?;
+        })?;
     Ok(found.is_some())
 }
 

@@ -1,12 +1,11 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::{Connection, params_from_iter};
+use rusqlite::Connection;
 
 use kroma_domain::{CalendarEntry, RequestKind};
 
-use crate::chunked::IN_CHUNK;
-use crate::{metadata_core, translations};
+use crate::{metadata_core, translations, Statements};
 
 /// Names every show episode in `entries` from `episode_guide`, in `lang` where
 /// the catalog holds a translation of it. A show the library does not hold has
@@ -53,42 +52,30 @@ fn show_ids_by_tmdb(
         .collect();
     wanted.sort_unstable();
     wanted.dedup();
-    let mut out = HashMap::new();
-    for chunk in wanted.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT tmdb_id, subject_id FROM metadata_core \
-             WHERE subject_kind = '{}' AND tmdb_id IN ({ph})",
-            metadata_core::SHOW
-        ))?;
-        let rows = stmt.query_map(params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, i64>(0)? as u64, r.get::<_, String>(1)?))
-        })?;
-        for row in rows {
-            let (tmdb_id, show_id) = row?;
-            out.insert(tmdb_id, show_id);
-        }
-    }
-    Ok(out)
+    conn.query_in(
+        &wanted,
+        |ph| {
+            format!(
+                "SELECT tmdb_id, subject_id FROM metadata_core \
+                 WHERE subject_kind = '{}' AND tmdb_id IN ({ph})",
+                metadata_core::SHOW
+            )
+        },
+        |r| Ok((r.get::<_, i64>(0)? as u64, r.get(1)?)),
+    )
 }
 
 fn guide_titles(conn: &Connection, keys: &[&str]) -> rusqlite::Result<HashMap<String, String>> {
-    let mut out = HashMap::new();
-    for chunk in keys.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT show_id || ':' || season || ':' || episode AS key, title \
-             FROM episode_guide WHERE title IS NOT NULL AND key IN ({ph})"
-        ))?;
-        let rows = stmt.query_map(params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        for row in rows {
-            let (key, title) = row?;
-            out.insert(key, title);
-        }
-    }
-    Ok(out)
+    conn.query_in(
+        keys,
+        |ph| {
+            format!(
+                "SELECT show_id || ':' || season || ':' || episode AS key, title \
+                 FROM episode_guide WHERE title IS NOT NULL AND key IN ({ph})"
+            )
+        },
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
 }
 
 #[cfg(test)]

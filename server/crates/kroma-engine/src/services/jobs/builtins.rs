@@ -65,6 +65,7 @@ const JOBS: &[Builtin] = &[
     stats_report::SPEC,
     update_check::SPEC,
     update_install::SPEC,
+    crate::services::offline::small::SPEC,
     // Acquisition jobs (search/import/match) moved to the tv.kroma.torrents
     // crate; the binary registers them separately via `AppState::new`.
     // Per-element pipeline stages: each drains its `pipeline_tasks` queue via

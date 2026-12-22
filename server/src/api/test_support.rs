@@ -11,6 +11,7 @@ mod importers;
 mod mail_relay;
 mod media;
 mod modules;
+mod passkey;
 mod requests;
 mod socket;
 mod sso;
@@ -44,6 +45,7 @@ pub use modules::{
     installed_module, point_store_at, read_setting, registry_offering, registry_serving,
     store_settings, write_settings,
 };
+pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use requests::{fetch, get, get_from, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, ORIGIN};
@@ -87,6 +89,7 @@ fn test_config(data_dir: PathBuf) -> Config {
         tmdb_language: "en-US".into(),
         mail_relay_url: Some("http://127.0.0.1:1".into()),
         releases_url: Some("http://127.0.0.1:1".into()),
+        acme_directory: Some("http://127.0.0.1:1/directory".into()),
         ..Default::default()
     }
 }

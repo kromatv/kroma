@@ -14,6 +14,7 @@
   "together.didPlay": "{name}さんが再生しました",
   "together.didSeek": "{name}さんが{time}に移動しました",
   "together.didWatch": "{name}さんが次の作品を再生しました",
+  "together.elsewhere": "別の画面で視聴を続けています。",
   "together.faces.move": "顔を別の隅に移動",
   "together.full": "定員に達しました。",
   "together.invite": "招待",

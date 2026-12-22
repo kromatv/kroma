@@ -1,7 +1,7 @@
 //! Credential resets: the token + code an admin mints for a locked-out user.
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::{params, Row};
 
 use crate::{now_or_blank, Pool};
 
@@ -63,15 +63,13 @@ pub fn create_reset(
 /// names one, so the work done never tells who is registered. One open request
 /// per account: asking again just moves the date.
 pub fn request_reset_for_login(pool: &Pool, login: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO reset_requests (user_id,created_at) \
          SELECT id, ?2 FROM users \
          WHERE (email = ?1 COLLATE NOCASE OR username = ?1) AND waiting = 0 AND kids = 0 LIMIT 1 \
          ON CONFLICT(user_id) DO UPDATE SET created_at = excluded.created_at",
         params![login, now_or_blank()],
-    )?;
-    Ok(())
+    )
 }
 
 const BY_TOKEN: &str = "SELECT r.token,r.user_id,r.code_hash,r.attempts,r.created_by,r.created_at,r.expires_at,r.used_at \
@@ -87,18 +85,14 @@ pub fn get_reset(pool: &Pool, token: &str) -> Result<Option<CredentialReset>> {
 /// Atomically consume a valid (unused, unexpired, unlocked) reset → its user id.
 /// `None` if the token is unknown / used / expired / locked.
 pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let user_id: Option<String> = conn
-        .query_row(
-            "UPDATE credential_resets SET used_at = ?2 \
-             WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND attempts < ?4 \
-             RETURNING user_id",
-            params![token, now_or_blank(), now, MAX_RESET_ATTEMPTS],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(user_id)
+    pool.query_optional(
+        "UPDATE credential_resets SET used_at = ?2 \
+         WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND attempts < ?4 \
+         RETURNING user_id",
+        params![token, now_or_blank(), now, MAX_RESET_ATTEMPTS],
+        |r| r.get(0),
+    )
 }
 
 /// Record a wrong code. Returns the new attempt count.
@@ -106,15 +100,12 @@ pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
 /// cap. Returns the new count, or `None` when the token is already at the cap,
 /// so concurrent guesses cannot all pass a separate check before any is counted.
 pub fn reserve_reset_attempt(pool: &Pool, token: &str) -> Result<Option<i64>> {
-    let conn = pool.get()?;
-    conn.query_row(
+    pool.query_optional(
         "UPDATE credential_resets SET attempts = attempts + 1 \
          WHERE token = ?1 AND attempts < ?2 RETURNING attempts",
         params![token, MAX_RESET_ATTEMPTS],
         |r| r.get(0),
     )
-    .optional()
-    .map_err(Into::into)
 }
 
 const BUMP_ATTEMPTS: &str =

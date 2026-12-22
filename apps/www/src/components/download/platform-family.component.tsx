@@ -12,7 +12,7 @@ export function PlatformFamily({ meta, picker, children }: Readonly<PlatformFami
   return (
     <section id={meta.id} className="scroll-mt-24">
       <h2 className="sr-only">{meta.title}</h2>
-      <div className="border-b border-border/60 px-5 py-4 sm:px-9 lg:px-10">{picker}</div>
+      <div className="px-6 pt-6 sm:px-10 sm:pt-10">{picker}</div>
       <div id={`${meta.id}-download`}>{children}</div>
     </section>
   );

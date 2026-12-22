@@ -12,27 +12,29 @@ use axum::Json;
 use crate::api::admin::require_any_admin;
 use crate::api::error::json_error;
 use crate::api::extract::AuthUser;
-use crate::api::util::blocking;
-use crate::model::{ElementProcessing, Kind, Treatment};
+use crate::api::util::query;
+use crate::db;
+use crate::model::{ElementProcessing, Kind, MediaItem, ShowDetail, Treatment};
+use crate::services::pipeline::elements::resolve_status;
 use crate::state::SharedState;
 
-// Uses the SAME rule the elements list applies, so the drawer never disagrees
-// with it. `assume_done` mirrors the list's per-stage assumption: stages whose
-// absence isn't cheaply detectable are treated done when unledgered.
-fn combine(ledger: Option<String>, artifact_done: bool, assume_done: bool) -> String {
-    crate::services::pipeline::elements::resolve_status(
-        ledger.as_deref(),
-        artifact_done,
-        assume_done,
-    )
-    .to_string()
+const ASSUMED_DONE: bool = true;
+
+struct Stage<'a> {
+    key: &'static str,
+    subjects: &'a [String],
+    done_without_a_task: bool,
 }
 
-fn t(key: &str, status: String) -> Treatment {
-    Treatment {
-        key: key.to_string(),
-        status,
-        error: None,
+impl Stage<'_> {
+    fn treatment(&self, pool: &db::Pool) -> anyhow::Result<Treatment> {
+        let ledger = db::pipeline::worst_status(pool, self.key, self.subjects)?;
+        let status = resolve_status(ledger.as_deref(), self.done_without_a_task, false);
+        Ok(Treatment {
+            key: self.key.to_string(),
+            status: status.to_string(),
+            error: None,
+        })
     }
 }
 
@@ -45,88 +47,33 @@ pub async fn item_processing(
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
     require_any_admin(&user)?;
-    let out = blocking(move || {
-        let db = &state.db;
-        let Some(item) = crate::db::get_item(db, &id)? else {
-            return Ok(None);
-        };
-        let files = crate::db::file_ids_for_item(db, &id)?;
-        let mut ts = vec![t(
-            "probe",
-            combine(
-                crate::db::pipeline::worst_status(db, "probe", &files)?,
-                crate::db::item_probed(db, &id)?,
-                false,
-            ),
-        )];
-        if matches!(item.kind, Kind::Movie | Kind::Video) {
-            ts.push(t(
-                "metadata",
-                combine(
-                    crate::db::pipeline::task_status(db, "metadata", &id)?,
-                    item.metadata.is_some(),
-                    false,
-                ),
-            ));
-            ts.push(t(
-                "storyboard",
-                combine(
-                    crate::db::pipeline::task_status(db, "storyboard", &id)?,
-                    state.storyboard.is_cached(&item),
-                    true,
-                ),
-            ));
-            ts.push(t(
-                "subtitles",
-                combine(
-                    crate::db::pipeline::task_status(db, "subtitles", &id)?,
-                    false,
-                    true,
-                ),
-            ));
-            ts.push(t(
-                "embed",
-                combine(
-                    crate::db::pipeline::task_status(db, "embed", &id)?,
-                    crate::db::has_vector(db, &id)?,
-                    false,
-                ),
-            ));
-        } else {
-            ts.push(t(
-                "storyboard",
-                combine(
-                    crate::db::pipeline::task_status(db, "storyboard", &id)?,
-                    state.storyboard.is_cached(&item),
-                    true,
-                ),
-            ));
-            ts.push(t(
-                "subtitles",
-                combine(
-                    crate::db::pipeline::task_status(db, "subtitles", &id)?,
-                    false,
-                    true,
-                ),
-            ));
-            let season_ledger = match (item.show_id.as_deref(), item.season) {
-                (Some(s), Some(n)) => {
-                    crate::db::pipeline::task_status(db, "markers", &format!("{s}#{n}"))?
-                }
-                _ => None,
-            };
-            ts.push(t(
-                "markers",
-                combine(season_ledger, crate::db::has_markers(db, &id)?, true),
-            ));
-        }
-        Ok(Some(ElementProcessing { treatments: ts }))
+    let treatments = query(&state.db, move |pool| {
+        let item = db::get_item(&pool, &id)?;
+        item.map(|item| item_treatments(&pool, &item)).transpose()
     })
     .await?;
-    match out {
-        Some(p) => Ok(Json(p).into_response()),
-        None => Err(json_error(StatusCode::NOT_FOUND, "item not found")),
+    processing(treatments, "item not found")
+}
+
+fn item_treatments(pool: &db::Pool, item: &MediaItem) -> anyhow::Result<Vec<Treatment>> {
+    let files = db::file_ids_for_item(pool, &item.id)?;
+    let probe = stage("probe", &files, db::item_probed(pool, &item.id)?);
+    let itself = std::slice::from_ref(&item.id);
+    let storyboard = stage("storyboard", itself, ASSUMED_DONE);
+    let subtitles = stage("subtitles", itself, ASSUMED_DONE);
+    if item.kind == Kind::Episode {
+        let season = season_subject(item);
+        let markers = stage("markers", season.as_slice(), ASSUMED_DONE);
+        return treatments(pool, &[probe, storyboard, subtitles, markers]);
     }
+    let metadata = stage("metadata", itself, item.metadata.is_some());
+    let embed = stage("embed", itself, db::has_vector(pool, &item.id)?);
+    treatments(pool, &[probe, metadata, storyboard, subtitles, embed])
+}
+
+fn season_subject(episode: &MediaItem) -> Option<String> {
+    let show_id = episode.show_id.as_deref()?;
+    Some(format!("{show_id}#{}", episode.season?))
 }
 
 /// `GET /api/admin/pipeline/show/:id` → the treatments applied to a whole series,
@@ -139,89 +86,67 @@ pub async fn show_processing(
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
     require_any_admin(&user)?;
-    let out = blocking(move || {
-        let db = &state.db;
-        let Some(detail) = crate::db::get_show(db, &id)? else {
-            return Ok(None);
-        };
-        let eps: Vec<&crate::model::MediaItem> = detail
-            .seasons
-            .iter()
-            .flat_map(|s| s.episodes.iter())
-            .collect();
-        let ep_ids: Vec<String> = eps.iter().map(|e| e.id.clone()).collect();
-        let season_ids: Vec<String> = detail
-            .seasons
-            .iter()
-            .map(|s| format!("{id}#{}", s.number))
-            .collect();
-        let mut file_ids: Vec<String> = Vec::new();
-        for e in &ep_ids {
-            file_ids.extend(crate::db::file_ids_for_item(db, e)?);
-        }
-        let mut all_probed = !ep_ids.is_empty();
-        for e in &ep_ids {
-            all_probed &= crate::db::item_probed(db, e)?;
-        }
-        let all_cached = !eps.is_empty() && eps.iter().all(|e| state.storyboard.is_cached(e));
-        let any_markers = ep_ids
-            .iter()
-            .any(|e| crate::db::has_markers(db, e).unwrap_or(false));
-        let treatments = vec![
-            t(
-                "probe",
-                combine(
-                    crate::db::pipeline::worst_status(db, "probe", &file_ids)?,
-                    all_probed,
-                    false,
-                ),
-            ),
-            t(
-                "metadata",
-                combine(
-                    crate::db::pipeline::task_status(db, "metadata", &id)?,
-                    detail.show.metadata.is_some(),
-                    false,
-                ),
-            ),
-            t(
-                "storyboard",
-                combine(
-                    crate::db::pipeline::worst_status(db, "storyboard", &ep_ids)?,
-                    all_cached,
-                    true,
-                ),
-            ),
-            t(
-                "subtitles",
-                combine(
-                    crate::db::pipeline::worst_status(db, "subtitles", &ep_ids)?,
-                    false,
-                    true,
-                ),
-            ),
-            t(
-                "markers",
-                combine(
-                    crate::db::pipeline::worst_status(db, "markers", &season_ids)?,
-                    any_markers,
-                    true,
-                ),
-            ),
-            t(
-                "embed",
-                combine(
-                    crate::db::pipeline::task_status(db, "embed", &id)?,
-                    crate::db::has_vector(db, &id)?,
-                    false,
-                ),
-            ),
-        ];
-        Ok(Some(ElementProcessing { treatments }))
+    let treatments = query(&state.db, move |pool| {
+        let show = db::get_show(&pool, &id)?;
+        show.map(|show| show_treatments(&pool, &show)).transpose()
     })
     .await?;
-    match out {
-        Some(p) => Ok(Json(p).into_response()),
-        None => Err(json_error(StatusCode::NOT_FOUND, "show not found")),
+    processing(treatments, "show not found")
+}
+
+fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<Treatment>> {
+    let show = &detail.show;
+    let itself = std::slice::from_ref(&show.id);
+    let seasons: Vec<String> = detail
+        .seasons
+        .iter()
+        .map(|season| format!("{}#{}", show.id, season.number))
+        .collect();
+    let episodes: Vec<String> = detail
+        .seasons
+        .iter()
+        .flat_map(|season| &season.episodes)
+        .map(|episode| episode.id.clone())
+        .collect();
+    let (files, probed) = probed_files(pool, &episodes)?;
+    treatments(
+        pool,
+        &[
+            stage("probe", &files, probed),
+            stage("metadata", itself, show.metadata.is_some()),
+            stage("storyboard", &episodes, ASSUMED_DONE),
+            stage("subtitles", &episodes, ASSUMED_DONE),
+            stage("markers", &seasons, ASSUMED_DONE),
+            stage("embed", itself, db::has_vector(pool, &show.id)?),
+        ],
+    )
+}
+
+fn probed_files(pool: &db::Pool, episodes: &[String]) -> anyhow::Result<(Vec<String>, bool)> {
+    let mut files = Vec::new();
+    let mut all_probed = !episodes.is_empty();
+    for episode in episodes {
+        files.extend(db::file_ids_for_item(pool, episode)?);
+        all_probed &= db::item_probed(pool, episode)?;
+    }
+    Ok((files, all_probed))
+}
+
+fn stage<'a>(key: &'static str, subjects: &'a [String], done_without_a_task: bool) -> Stage<'a> {
+    Stage {
+        key,
+        subjects,
+        done_without_a_task,
+    }
+}
+
+fn treatments(pool: &db::Pool, stages: &[Stage]) -> anyhow::Result<Vec<Treatment>> {
+    stages.iter().map(|stage| stage.treatment(pool)).collect()
+}
+
+fn processing(treatments: Option<Vec<Treatment>>, missing: &str) -> Result<Response, Response> {
+    match treatments {
+        Some(treatments) => Ok(Json(ElementProcessing { treatments }).into_response()),
+        None => Err(json_error(StatusCode::NOT_FOUND, missing)),
     }
 }

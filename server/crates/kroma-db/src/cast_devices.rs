@@ -1,8 +1,6 @@
 //! The televisions an account has cast to, kept after they switch off so they
 //! can be listed and brought back. One row per receiver id.
 
-use rusqlite::OptionalExtension;
-
 use super::{params, Pool, Result, Row};
 
 /// The most televisions one account keeps. The oldest seen leaves first.
@@ -80,28 +78,22 @@ pub fn remember_cast_device(pool: &Pool, device: &CastDevice) -> Result<()> {
 
 /// Every television `user_id` keeps, by name.
 pub fn cast_devices_for_user(pool: &Pool, user_id: &str) -> Result<Vec<CastDevice>> {
-    let conn = pool.get()?;
     let sql = format!(
         "SELECT {DEVICE_COLS} FROM cast_devices WHERE user_id = ?1 ORDER BY name, receiver_id"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![user_id], row_to_device)?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(&sql, params![user_id], row_to_device)
 }
 
 /// One television, only for the account that keeps it.
 pub fn cast_device(pool: &Pool, receiver_id: &str, user_id: &str) -> Result<Option<CastDevice>> {
-    let conn = pool.get()?;
     let sql =
         format!("SELECT {DEVICE_COLS} FROM cast_devices WHERE receiver_id = ?1 AND user_id = ?2");
-    Ok(conn
-        .query_row(&sql, params![receiver_id, user_id], row_to_device)
-        .optional()?)
+    pool.query_optional(&sql, params![receiver_id, user_id], row_to_device)
 }
 
 /// Drop a television. `false` when `user_id` keeps none by that id.
 pub fn forget_cast_device(pool: &Pool, receiver_id: &str, user_id: &str) -> Result<bool> {
-    let gone = pool.get()?.execute(
+    let gone = pool.execute(
         "DELETE FROM cast_devices WHERE receiver_id = ?1 AND user_id = ?2",
         params![receiver_id, user_id],
     );

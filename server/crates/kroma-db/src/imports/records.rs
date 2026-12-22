@@ -57,15 +57,12 @@ pub fn brought(pool: &Pool, ledger: &Ledger<'_>, ids: &[&str]) -> Result<HashMap
 
 /// What every row of one kind became here, by the other server's id for it.
 pub fn targets(pool: &Pool, server_id: &str, kind: Kind) -> Result<HashMap<String, String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT source_id, target FROM import_records \
          WHERE server_id = ?1 AND kind = ?2 AND target IS NOT NULL",
-    )?;
-    let rows = stmt.query_map(params![server_id, kind.as_str()], |r| {
-        Ok((r.get(0)?, r.get(1)?))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+        params![server_id, kind.as_str()],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
 }
 
 /// Records `entries` as brought by `import_id`. An entry the record already

@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Biểu thức cron không hợp lệ",
   "jobs.database.tidy.desc": "Mỗi đêm, xóa các phiên đăng nhập và mã thông báo thiết bị đã hết hạn cùng các tác vụ xử lý còn sót lại từ tệp đã xóa, rồi làm mới số liệu thống kê mà SQLite dùng để chọn chỉ mục và thu gọn nhật ký ghi trước (WAL).",
   "jobs.database.tidy.name": "Dọn dẹp cơ sở dữ liệu",
+  "jobs.downloads.small.desc": "Tạo bằng AV1 các bản nhẹ hơn được yêu cầu từ điện thoại, mỗi lần một phút phim. Chỉ chạy khi không có ai xem hoặc duyệt thư viện, và tiếp tục từ chỗ đã dừng.",
+  "jobs.downloads.small.name": "Bản tải xuống nhẹ hơn",
   "jobs.editSchedule": "Sửa lịch chạy",
   "jobs.empty": "Chưa có tác vụ nào được đăng ký.",
   "jobs.history": "Lịch sử",

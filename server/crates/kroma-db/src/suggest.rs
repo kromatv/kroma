@@ -34,14 +34,11 @@ fn asked_locales(recorded: Option<String>) -> Vec<String> {
 /// The cached suggestion for one seed item, if generated. `Some` with empty
 /// `item_ids` means generation ran but found nothing a terminal state.
 pub fn get_suggestion(pool: &Pool, item_id: &str) -> Result<Option<SuggestionRow>> {
-    let conn = pool.get()?;
-    let base = conn
-        .query_row(
-            "SELECT item_ids, asked_langs FROM item_suggestions WHERE item_id = ?1",
-            params![item_id],
-            |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
-        )
-        .optional()?;
+    let base = pool.query_optional(
+        "SELECT item_ids, asked_langs FROM item_suggestions WHERE item_id = ?1",
+        params![item_id],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
+    )?;
     let Some((ids_json, recorded)) = base else {
         return Ok(None);
     };

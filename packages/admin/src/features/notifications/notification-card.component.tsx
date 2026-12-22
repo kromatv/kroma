@@ -34,6 +34,7 @@ const EVENT_META: Record<(typeof KNOWN_NOTIFICATION_EVENTS)[number], EventMeta> 
   'report.dismissed': { icon: 'circle-minus', fg: 'textMuted' },
   'download.imported': { icon: 'download', fg: 'h265' },
   'download.failed': { icon: 'alert-triangle', fg: 'dangerHover' },
+  'download.ready': { icon: 'download', fg: 'accent' },
   'system.job.failed': { icon: 'server-bolt', fg: 'dangerHover' },
   'system.disk.low': { icon: 'database', fg: 'accent' },
   'system.join.requested': { icon: 'user-plus', fg: 'accent' },
