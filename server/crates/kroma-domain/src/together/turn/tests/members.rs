@@ -94,7 +94,7 @@ fn leaving_while_the_others_wait_for_you_lets_them_play_on() {
         turn.report("u-2", &beat(ReportedState::Stalled, seq))
     });
 
-    told(&mut room, T0 + 11_300, |turn| turn.leave("u-2"));
+    told(&mut room, T0 + 11_300, |turn| turn.leave("u-2", None));
 
     assert_eq!(room.phase, RoomPhase::Playing);
     assert_eq!(
@@ -110,7 +110,7 @@ fn leaving_while_the_others_wait_for_you_lets_them_play_on() {
 fn the_room_ends_when_its_last_member_leaves_and_tells_everyone_invited() {
     let mut room = opened();
 
-    let told = told(&mut room, T0 + 60_000, |turn| turn.leave("u-1"));
+    let told = told(&mut room, T0 + 60_000, |turn| turn.leave("u-1", None));
 
     assert_eq!(room.phase, RoomPhase::Ended);
     assert_eq!(told.frames[0].to, ["u-1", "u-2", "u-3"]);

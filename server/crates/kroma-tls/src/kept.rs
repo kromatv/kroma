@@ -1,6 +1,5 @@
 //! The signed certificate this server last got, on disk between two starts.
 
-use std::net::IpAddr;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -8,23 +7,24 @@ use serde::{Deserialize, Serialize};
 
 use crate::authority::Signed;
 use crate::private;
+use crate::subject::Subject;
 
 const FILE: &str = "public.json";
 
-/// A signed certificate, the address it is for, and when it was signed.
+/// A signed certificate, what it is for, and when it was signed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Kept {
-    pub(crate) ip: IpAddr,
+#[serde(rename_all = "camelCase", bound = "S: Subject")]
+pub(crate) struct Kept<S> {
+    pub(crate) subject: S,
     pub(crate) signed_at_ms: i64,
     pub(crate) chain: String,
     pub(crate) key: String,
 }
 
-impl Kept {
-    pub(crate) fn new(ip: IpAddr, signed_at_ms: i64, signed: Signed) -> Self {
+impl<S: Subject> Kept<S> {
+    pub(crate) fn new(subject: S, signed_at_ms: i64, signed: Signed) -> Self {
         Self {
-            ip,
+            subject,
             signed_at_ms,
             chain: signed.chain,
             key: signed.key,

@@ -9,11 +9,12 @@ use axum::extract::{Path as AxPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::json_error;
 use crate::api::extract::AuthUser;
+use crate::api::patch::present;
 use crate::api::util::blocking;
 use crate::model::{JobsView, Permission};
 use crate::services::jobs::{Cron, TriggerError};
@@ -102,7 +103,7 @@ pub async fn cancel_job(
 /// manual-only, string = set cron) plus an optional `enabled` flag.
 #[derive(Deserialize)]
 pub struct UpdateJobBody {
-    #[serde(default, deserialize_with = "double_option")]
+    #[serde(default, deserialize_with = "present")]
     pub schedule: Option<Option<String>>,
     #[serde(default)]
     pub enabled: Option<bool>,
@@ -146,12 +147,5 @@ pub async fn run_logs(
     Ok(Json(json!({ "logs": logs })).into_response())
 }
 
-// Distinguishes an absent JSON field from an explicit `null` (-> `Some(None)`),
-// so PATCH can clear a schedule vs. leave it unchanged.
-fn double_option<'de, D, T>(de: D) -> Result<Option<Option<T>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Deserialize::deserialize(de).map(Some)
-}
+#[cfg(test)]
+mod tests;

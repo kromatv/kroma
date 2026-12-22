@@ -100,15 +100,11 @@ pub(crate) fn write_core(conn: &Connection, kind: &str, id: &str, core: &MetaCor
 
 /// One subject's invariant core, or `None` if not yet enriched.
 pub fn get_core(pool: &Pool, kind: &str, id: &str) -> Result<Option<MetaCore>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {CORE_COLS} FROM metadata_core WHERE subject_kind=?1 AND subject_id=?2"
-    ))?;
-    let mut rows = stmt.query_map(params![kind, id], row_to_core)?;
-    match rows.next() {
-        Some(r) => Ok(Some(r?)),
-        None => Ok(None),
-    }
+    pool.query_optional(
+        &format!("SELECT {CORE_COLS} FROM metadata_core WHERE subject_kind=?1 AND subject_id=?2"),
+        params![kind, id],
+        row_to_core,
+    )
 }
 
 /// Invariant cores for a batch of ids (one query per id-chunk), keyed by id.

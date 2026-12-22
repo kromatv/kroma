@@ -131,6 +131,24 @@ describe('the media endpoints', () => {
       path: '/items/i%201/download/prepare?copy=aac&video=&audio=0%2C2',
     },
     {
+      name: 'download.prepare a smaller one',
+      call: (c) => c.media.download.prepare(spaced, { audio: [1], size: 'small' }),
+      method: 'POST',
+      path: '/items/i%201/download/prepare?audio=1&size=small',
+    },
+    {
+      name: 'download.small',
+      call: (c) => c.media.download.small(spaced, { audio: [1] }),
+      method: 'GET',
+      path: '/items/i%201/download/small?audio=1',
+    },
+    {
+      name: 'download.giveUpSmall',
+      call: (c) => c.media.download.giveUpSmall(spaced),
+      method: 'DELETE',
+      path: '/items/i%201/download/small',
+    },
+    {
       name: 'chosenArt.get',
       call: (c) => c.media.chosenArt.get('show', show),
       method: 'GET',

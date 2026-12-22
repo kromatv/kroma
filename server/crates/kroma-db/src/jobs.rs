@@ -3,10 +3,9 @@
 
 use std::collections::HashMap;
 
-use rusqlite::OptionalExtension;
-
 use super::{params, Connection, Pool, Result, Row};
 
+use crate::Statements;
 use kroma_domain::JobRun;
 
 mod logs;
@@ -40,16 +39,17 @@ fn row_to_run(r: &Row) -> rusqlite::Result<JobRun> {
 
 /// Every persisted schedule override as `(key, schedule, enabled)`.
 pub fn list_job_schedules(pool: &Pool) -> Result<Vec<(String, Option<String>, bool)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT key, schedule, enabled FROM job_schedules")?;
-    let rows = stmt.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, Option<String>>(1)?,
-            r.get::<_, i64>(2)? != 0,
-        ))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        "SELECT key, schedule, enabled FROM job_schedules",
+        [],
+        |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, Option<String>>(1)?,
+                r.get::<_, i64>(2)? != 0,
+            ))
+        },
+    )
 }
 
 pub fn upsert_job_schedule(
@@ -58,15 +58,13 @@ pub fn upsert_job_schedule(
     schedule: Option<&str>,
     enabled: bool,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO job_schedules (key, schedule, enabled, updated_at) \
          VALUES (?1, ?2, ?3, ?4) \
          ON CONFLICT(key) DO UPDATE SET \
             schedule=excluded.schedule, enabled=excluded.enabled, updated_at=excluded.updated_at",
         params![key, schedule, enabled as i64, kroma_primitives::now_ms()],
-    )?;
-    Ok(())
+    )
 }
 
 pub fn insert_job_run(
@@ -76,13 +74,11 @@ pub fn insert_job_run(
     trigger: &str,
     started_ms: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO job_runs (id, job_key, trigger_kind, status, started_at) \
          VALUES (?1, ?2, ?3, 'running', ?4)",
         params![id, key, trigger, started_ms],
-    )?;
-    Ok(())
+    )
 }
 
 /// A run as it was started, so its finish can be recorded even when the start
@@ -193,27 +189,25 @@ pub fn retry_busy<T>(delays_ms: &[u64], mut f: impl FnMut() -> Result<T>) -> Res
 /// Whether the run of `key` before `run_id` also failed. A run a restart cut
 /// short does not count: it says nothing about the job.
 pub fn previous_run_failed(pool: &Pool, key: &str, run_id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let status: Option<String> = conn
-        .query_row(
-            "SELECT status FROM job_runs WHERE job_key=?1 AND id<>?2 \
-               AND status<>'running' AND COALESCE(error,'')<>?3 \
-             ORDER BY started_at DESC LIMIT 1",
-            params![key, run_id, INTERRUPTED],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let status: Option<String> = pool.query_optional(
+        "SELECT status FROM job_runs WHERE job_key=?1 AND id<>?2 \
+           AND status<>'running' AND COALESCE(error,'')<>?3 \
+         ORDER BY started_at DESC LIMIT 1",
+        params![key, run_id, INTERRUPTED],
+        |r| r.get(0),
+    )?;
     Ok(status.as_deref() == Some("failed"))
 }
 
 /// Newest first.
 pub fn list_job_runs(pool: &Pool, key: &str, limit: usize) -> Result<Vec<JobRun>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {RUN_COLS} FROM job_runs WHERE job_key=?1 ORDER BY started_at DESC LIMIT ?2",
-    ))?;
-    let rows = stmt.query_map(params![key, limit as i64], row_to_run)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!(
+            "SELECT {RUN_COLS} FROM job_runs WHERE job_key=?1 ORDER BY started_at DESC LIMIT ?2",
+        ),
+        params![key, limit as i64],
+        row_to_run,
+    )
 }
 
 const LATEST: &str = "FROM job_runs r \
@@ -221,12 +215,9 @@ const LATEST: &str = "FROM job_runs r \
 
 /// The newest run of every job that ever ran, by its key, in one read.
 pub fn latest_job_runs(pool: &Pool) -> Result<HashMap<String, JobRun>> {
-    let conn = pool.get()?;
-    let runs = conn
-        .prepare(&format!("SELECT {RUN_COLS} {LATEST}"))?
-        .query_map([], |r| row_to_run(r).map(|run| (run.job_key.clone(), run)))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(runs)
+    pool.query_map(&format!("SELECT {RUN_COLS} {LATEST}"), [], |r| {
+        row_to_run(r).map(|run| (run.job_key.clone(), run))
+    })
 }
 
 /// Mark every run still flagged `running` as `failed`; called once at startup, since
@@ -237,11 +228,10 @@ pub fn reconcile_running_runs(pool: &Pool) -> Result<usize> {
     let now = kroma_primitives::now_ms();
     // Collect the stranded ids first, to leave an explanatory line in each run's own
     // log rather than have it stop mid-stream with no reason.
-    let ids: Vec<String> = {
-        let mut stmt = conn.prepare("SELECT id FROM job_runs WHERE status='running'")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
+    let ids: Vec<String> =
+        conn.query_map("SELECT id FROM job_runs WHERE status='running'", [], |r| {
+            r.get(0)
+        })?;
     for id in &ids {
         let _ = conn.execute(
             "INSERT INTO job_logs (run_id, ts, level, message) VALUES (?1, ?2, 'error', ?3)",

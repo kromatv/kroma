@@ -199,6 +199,7 @@ kroma-module-host = { workspace = true }
 kroma-config = { workspace = true }
 kroma-db = { workspace = true }
 kroma-pass = { workspace = true }
+kroma-tunnel = { workspace = true }
 kroma-seal = { workspace = true }
 # The byte routes are a thin shell over this: the HLS engine, the per-request
 # program over it, and the range streamer.
@@ -251,6 +252,7 @@ dioxus-devtools = { version = "0.7", optional = true, features = ["serve"] }
 
 # Optional HTTPS listener (boot/https.rs) and the certificates it shows.
 kroma-tls = { workspace = true }
+async-trait = { workspace = true }
 axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
 
 # Smart Hub preview "cards" (api/card.rs): composite a backdrop + logo + title
@@ -284,7 +286,12 @@ tempfile = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
 # The scratch directory the TLS test writes its cert pair into.
 kroma-testing = { workspace = true }
+# The visitors the relay tests bring, who check the certificate they are shown.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
 kroma-db = { workspace = true, features = ["testing"] }
+# `fake::serve`: a licence service on nobody's network.
+kroma-http = { workspace = true, features = ["testing"] }
 kroma-seal = { workspace = true, features = ["testing"] }
 # `services::sso::testing`: the provider the sign-in tests go through.
 kroma-engine = { workspace = true, features = ["testing"] }

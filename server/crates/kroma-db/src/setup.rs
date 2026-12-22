@@ -2,7 +2,6 @@
 //! is made. A server that had its owner before the setup existed has none.
 
 use kroma_domain::setup::{Setup, Step};
-use rusqlite::OptionalExtension;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -43,15 +42,13 @@ fn row_to_setup(r: &Row) -> rusqlite::Result<Setup> {
 
 /// The setup, `None` on a server whose owner came before it.
 pub fn setup(pool: &Pool) -> Result<Option<Setup>> {
-    let conn = pool.get()?;
     let sql = format!("SELECT {COLS} FROM setup WHERE id = 1");
-    Ok(conn.query_row(&sql, [], row_to_setup).optional()?)
+    pool.query_optional(&sql, [], row_to_setup)
 }
 
 /// Writes the setup, over the one already kept.
 pub fn save_setup(pool: &Pool, setup: &Setup) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         &format!(
             "INSERT INTO setup (id, {COLS}) VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7) \
              ON CONFLICT(id) DO UPDATE SET owner = excluded.owner, start = excluded.start, \
@@ -67,8 +64,7 @@ pub fn save_setup(pool: &Pool, setup: &Setup) -> Result<()> {
             list(&setup.done),
             list(&setup.dismissed),
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// Starts the setup of the owner whose account was just made. A setup an

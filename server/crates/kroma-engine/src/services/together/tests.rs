@@ -282,7 +282,7 @@ fn a_room_is_gone_once_its_last_member_leaves_and_every_invitation_settles() {
     let h = household();
     let room = h.started_with(std::slice::from_ref(&h.leo));
 
-    h.rooms().leave(&room.id, &h.ana.user_id).unwrap().unwrap();
+    h.rooms().leave(&room.id, &h.ana.user_id, None).unwrap().unwrap();
 
     let read = h.rooms().room(&room.id, &h.ana.user_id).unwrap();
     assert_eq!(read, Err(Refused::Gone));

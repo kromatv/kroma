@@ -11,6 +11,8 @@ import { useT } from '#mobile/lib/i18n';
 import { useDownloadPrompt } from '#mobile/lib/notifications/use-download-prompt.hook';
 import type { DownloadAccount } from './owners';
 import { useTransferQueue } from './queue.hook';
+import { useSizeChoice } from './smaller/size-choice.hook';
+import { useSmallerDownloads, type WaitingTitle } from './smaller/smaller.hook';
 import type { DownloadEntry, DownloadState } from './store';
 
 export { useDownloadAccount } from './account.hook';
@@ -29,9 +31,13 @@ interface DownloadsApi {
   downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
+  waiting: WaitingTitle[];
   stateFor: (itemId: string) => DownloadState;
   canDownload: (item: MediaItem) => boolean;
+  /** Downloads a title as it is. */
   start: (item: MediaItem) => void;
+  /** {@link start}, asking first which size to take where there is a choice. */
+  choose: (item: MediaItem) => void;
   pause: (itemId: string) => void;
   resume: (itemId: string) => void;
   cancel: (itemId: string) => void;
@@ -41,6 +47,19 @@ interface DownloadsApi {
 }
 
 const Ctx = createContext<DownloadsApi | null>(null);
+
+function restingState(
+  itemId: string,
+  entries: readonly DownloadEntry[],
+  waiting: readonly WaitingTitle[],
+): DownloadState {
+  const entry = entries.find((e) => e.itemId === itemId);
+  if (entry) {
+    return { status: 'done', entry };
+  }
+  const waited = waiting.find(({ item }) => item.id === itemId);
+  return waited ? { status: 'waiting', progress: waited.progress } : { status: 'none' };
+}
 
 export function useDownloads(): DownloadsApi {
   const value = useContext(Ctx);
@@ -93,15 +112,28 @@ export function DownloadsProvider({
     start: enqueue,
     pause,
     resume,
-    cancel,
+    cancel: dequeue,
     remove,
     drop,
   } = useTransferQueue(client, account);
 
+  const { waiting, ask, giveUp } = useSmallerDownloads({ client, account, entries, enqueue });
   const promptFirst = useDownloadPrompt();
   const start = useCallback(
-    (item: MediaItem) => promptFirst(() => enqueue(item)),
-    [enqueue, promptFirst],
+    (item: MediaItem) => {
+      giveUp(item.id);
+      promptFirst(() => enqueue(item));
+    },
+    [enqueue, giveUp, promptFirst],
+  );
+  const later = useCallback((item: MediaItem) => promptFirst(() => ask(item)), [ask, promptFirst]);
+  const choose = useSizeChoice({ client, now: start, later });
+  const cancel = useCallback(
+    (itemId: string) => {
+      giveUp(itemId);
+      dequeue(itemId);
+    },
+    [dequeue, giveUp],
   );
 
   const stateFor = useCallback(
@@ -116,10 +148,9 @@ export function DownloadsProvider({
       if (queuedIds.includes(itemId)) {
         return { status: 'queued' };
       }
-      const entry = entries.find((e) => e.itemId === itemId);
-      return entry ? { status: 'done', entry } : { status: 'none' };
+      return restingState(itemId, entries, waiting);
     },
-    [active, entries, pausedIds, queuedIds],
+    [active, entries, pausedIds, queuedIds, waiting],
   );
 
   const totalBytes = useMemo(() => entries.reduce((sum, e) => sum + e.sizeBytes, 0), [entries]);
@@ -162,9 +193,11 @@ export function DownloadsProvider({
       downloading,
       paused,
       queuedItems,
+      waiting,
       stateFor,
       canDownload,
       start,
+      choose,
       pause,
       resume,
       cancel,
@@ -178,9 +211,11 @@ export function DownloadsProvider({
       downloading,
       paused,
       queuedItems,
+      waiting,
       stateFor,
       canDownload,
       start,
+      choose,
       pause,
       resume,
       cancel,

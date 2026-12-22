@@ -1,12 +1,15 @@
 //! Problem-report persistence: insert, list, triage-status transitions, delete.
 
-use super::{params, Connection, Pool, Result, Row};
+use super::{params, Connection, Pool, Result, Row, Statements};
 use kroma_domain::{Report, ReportCategory, ReportStatus, ReportSubjectKind};
+use rusqlite::{params_from_iter, OptionalExtension};
 
 // Positional order must match [`row_to_report`].
 const REPORT_COLS: &str = "r.id, r.subject_kind, r.subject_id, r.subject_title, r.category, \
     r.message, r.status, r.reported_by, u.username, r.resolved_by, r.resolved_at, \
     r.created_at, r.updated_at";
+
+const REPORTS: &str = "reports r LEFT JOIN users u ON u.id = r.reported_by";
 
 fn row_to_report(r: &Row) -> rusqlite::Result<Report> {
     let subject_kind: String = r.get(1)?;
@@ -40,8 +43,7 @@ pub struct NewReport {
 }
 
 pub fn insert_report(pool: &Pool, report: &NewReport, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO reports \
          (id, subject_kind, subject_id, subject_title, category, message, status, reported_by, created_at, updated_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'open', ?7, ?8, ?8)",
@@ -55,36 +57,26 @@ pub fn insert_report(pool: &Pool, report: &NewReport, now_ms: i64) -> Result<()>
             report.reported_by,
             now_ms
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// All reports newest-first, optionally scoped to one reporter.
 pub fn list_reports(conn: &Connection, only_user: Option<&str>) -> rusqlite::Result<Vec<Report>> {
-    let base =
-        format!("SELECT {REPORT_COLS} FROM reports r LEFT JOIN users u ON u.id = r.reported_by");
-    match only_user {
-        Some(uid) => {
-            let mut stmt = conn.prepare(&format!(
-                "{base} WHERE r.reported_by = ?1 ORDER BY r.created_at DESC"
-            ))?;
-            let rows = stmt.query_map(params![uid], row_to_report)?;
-            rows.collect()
-        }
-        None => {
-            let mut stmt = conn.prepare(&format!("{base} ORDER BY r.created_at DESC"))?;
-            let rows = stmt.query_map([], row_to_report)?;
-            rows.collect()
-        }
-    }
+    let scope = only_user.map_or("", |_| "WHERE r.reported_by = ?1");
+    conn.query_map(
+        &format!("SELECT {REPORT_COLS} FROM {REPORTS} {scope} ORDER BY r.created_at DESC"),
+        params_from_iter(only_user),
+        row_to_report,
+    )
 }
 
 pub fn get_report(conn: &Connection, id: &str) -> rusqlite::Result<Option<Report>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {REPORT_COLS} FROM reports r LEFT JOIN users u ON u.id = r.reported_by WHERE r.id = ?1"
-    ))?;
-    let mut rows = stmt.query_map(params![id], row_to_report)?;
-    rows.next().transpose()
+    conn.query_row(
+        &format!("SELECT {REPORT_COLS} FROM {REPORTS} WHERE r.id = ?1"),
+        params![id],
+        row_to_report,
+    )
+    .optional()
 }
 
 /// A terminal state records the acting admin and timestamp; reopening clears
@@ -96,16 +88,14 @@ pub fn set_report_status(
     actor: Option<&str>,
     now_ms: i64,
 ) -> Result<bool> {
-    let conn = pool.get()?;
     let (resolved_by, resolved_at) = match status {
         ReportStatus::Open => (None, None),
         _ => (actor, Some(now_ms)),
     };
-    let n = conn.execute(
+    Ok(pool.execute(
         "UPDATE reports SET status = ?2, resolved_by = ?3, resolved_at = ?4, updated_at = ?5 WHERE id = ?1",
         params![id, status.as_str(), resolved_by, resolved_at, now_ms],
-    )?;
-    Ok(n > 0)
+    )? > 0)
 }
 
 /// `false` when the id is absent.

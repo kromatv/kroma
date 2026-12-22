@@ -33,8 +33,7 @@ pub fn create_access_token(
     pin_verified: bool,
     hints: &DeviceHints,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    let written = conn.execute(
+    let written = pool.execute(
         "INSERT INTO access_tokens (token,user_id,created_at,expires_at,pin_verified,last_seen,user_agent,language,app,address,via) \
          SELECT ?1,?2,?3,?4,?5,?3,?6,?7,?8,?9,?10 \
          WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = ?2 AND waiting = 1)",
@@ -67,49 +66,47 @@ pub struct AccessTokenRow {
 
 /// A user's live (non-expired) device credentials, the one seen last first.
 pub fn list_access_tokens(pool: &Pool, user_id: &str) -> Result<Vec<AccessTokenRow>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT token,created_at,last_seen,user_agent,app,address,via FROM access_tokens \
          WHERE user_id = ?1 AND expires_at > ?2 \
          ORDER BY COALESCE(last_seen, created_at) DESC, created_at DESC",
-    )?;
-    let rows = stmt.query_map(params![user_id, now], |r| {
-        let kept: String = r.get(0)?;
-        Ok(AccessTokenRow {
-            id: device_id(&kept),
-            created_at: r.get(1)?,
-            last_seen: r.get(2)?,
-            user_agent: r.get(3)?,
-            app: r
-                .get::<_, Option<String>>(4)?
-                .as_deref()
-                .and_then(AppVersion::parse),
-            address: r.get(5)?,
-            via: r.get(6)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![user_id, now],
+        |r| {
+            let kept: String = r.get(0)?;
+            Ok(AccessTokenRow {
+                id: device_id(&kept),
+                created_at: r.get(1)?,
+                last_seen: r.get(2)?,
+                user_agent: r.get(3)?,
+                app: r
+                    .get::<_, Option<String>>(4)?
+                    .as_deref()
+                    .and_then(AppVersion::parse),
+                address: r.get(5)?,
+                via: r.get(6)?,
+            })
+        },
+    )
 }
 
 /// What every live device credential seen at or after `since` (an ISO-8601
 /// instant, which sorts lexicographically) last told us about itself. One row
 /// per device, so the caller counts devices rather than requests.
 pub fn devices_seen_since(pool: &Pool, since: &str) -> Result<Vec<DeviceHints>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT user_agent,language FROM access_tokens \
          WHERE expires_at > ?1 AND last_seen IS NOT NULL AND last_seen >= ?2",
-    )?;
-    let rows = stmt.query_map(params![now, since], |r| {
-        Ok(DeviceHints {
-            user_agent: r.get(0)?,
-            language: r.get(1)?,
-            ..DeviceHints::default()
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![now, since],
+        |r| {
+            Ok(DeviceHints {
+                user_agent: r.get(0)?,
+                language: r.get(1)?,
+                ..DeviceHints::default()
+            })
+        },
+    )
 }
 
 /// Revoke a device credential by its non-secret `short_hash(token)` id, also
@@ -138,20 +135,14 @@ pub fn delete_access_token_by_id(pool: &Pool, user_id: &str, id: &str) -> Result
 /// The user behind a non-expired access token, plus its `pin_verified` flag.
 /// Never an account that waits on an invitation.
 pub fn access_token_user(pool: &Pool, token: &str) -> Result<Option<(User, bool)>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let mut stmt = conn.prepare(
+    pool.query_optional(
         "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries,a.pin_verified \
          FROM access_tokens a JOIN users u ON u.id = a.user_id \
          WHERE a.token = ?1 AND a.expires_at > ?2 AND u.waiting = 0",
-    )?;
-    let mut rows = stmt.query_map(params![stored(token), now], |r| {
-        Ok((row_to_user(r)?, r.get::<_, i64>(11)? != 0))
-    })?;
-    match rows.next() {
-        Some(v) => Ok(Some(v?)),
-        None => Ok(None),
-    }
+        params![stored(token), now],
+        |r| Ok((row_to_user(r)?, r.get::<_, i64>(11)? != 0)),
+    )
 }
 
 /// The user behind a live device credential named by its non-secret
@@ -160,17 +151,14 @@ pub fn access_token_user(pool: &Pool, token: &str) -> Result<Option<(User, bool)
 /// is gone or waits on an invitation, so a URL-borne ticket stops working the
 /// moment the device does.
 pub fn access_token_user_by_id(pool: &Pool, id: &str) -> Result<Option<User>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    Ok(conn
-        .query_row(
-            "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries \
-             FROM access_tokens a JOIN users u ON u.id = a.user_id \
-             WHERE a.expires_at > ?1 AND substr(a.token, 1, 16) = ?2 AND u.waiting = 0",
-            params![now, id],
-            row_to_user,
-        )
-        .optional()?)
+    pool.query_optional(
+        "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries \
+         FROM access_tokens a JOIN users u ON u.id = a.user_id \
+         WHERE a.expires_at > ?1 AND substr(a.token, 1, 16) = ?2 AND u.waiting = 0",
+        params![now, id],
+        row_to_user,
+    )
 }
 
 /// Stamp a device credential as seen now, re-labelling it with whatever the
@@ -195,12 +183,10 @@ pub fn touch_access_token(conn: &Connection, token: &str, hints: &DeviceHints) -
 }
 
 pub fn set_access_pin_verified(pool: &Pool, token: &str, verified: bool) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "UPDATE access_tokens SET pin_verified = ?2 WHERE token = ?1",
         params![stored(token), verified as i64],
-    )?;
-    Ok(())
+    )
 }
 
 const UNVERIFY_PIN: &str = "UPDATE access_tokens SET pin_verified = 0 WHERE user_id = ?1";
@@ -212,9 +198,10 @@ pub fn reset_access_pin_verified(pool: &Pool, user_id: &str) -> Result<()> {
 }
 
 pub fn delete_access_token(pool: &Pool, token: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM access_tokens WHERE token = ?1", params![stored(token)])?;
-    Ok(())
+    pool.write(
+        "DELETE FROM access_tokens WHERE token = ?1",
+        params![stored(token)],
+    )
 }
 
 #[cfg(test)]

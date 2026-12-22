@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::shelf::{self, Kept};
 use super::*;
@@ -20,6 +20,13 @@ fn recipe(input: &Path, video: Video) -> Recipe {
         duration_ms: Some(2_000),
         footprint: Footprint::LIGHT,
     }
+}
+
+fn idle_for(path: &Path, idle: Duration) {
+    let since = SystemTime::now() - idle;
+    std::fs::File::open(path)
+        .and_then(|file| file.set_modified(since))
+        .unwrap();
 }
 
 fn on_the_cpu() -> Video {
@@ -97,6 +104,7 @@ fn kept(name: &str, bytes: u64, idle: Duration) -> Kept {
         path: PathBuf::from(name),
         bytes,
         idle,
+        limit: 72 * HOUR,
     }
 }
 
@@ -265,6 +273,30 @@ async fn a_source_larger_than_the_budget_is_streamed() {
         .await;
 
     assert_eq!(readiness, Readiness::StreamOnly);
+}
+
+#[tokio::test]
+async fn a_new_download_clears_what_nobody_asked_for_in_too_long() {
+    let dir = kroma_testing::temp_dir("offline-cleared");
+    let source = dir.path().join("in.mkv");
+    std::fs::write(&source, b"not a film").unwrap();
+    let root = dir.path().join("offline");
+    let prepared = Prepared::open(root.clone());
+    std::fs::create_dir(root.join("abandoned.pieces")).unwrap();
+    std::fs::write(root.join("abandoned.pieces/00000.mkv"), b"a minute").unwrap();
+    std::fs::write(root.join("old.mp4"), b"a film").unwrap();
+    std::fs::write(root.join("small.picture"), b"a picture").unwrap();
+    idle_for(&root.join("abandoned.pieces"), 15 * 24 * HOUR);
+    idle_for(&root.join("old.mp4"), 4 * 24 * HOUR);
+    idle_for(&root.join("small.picture"), 4 * 24 * HOUR);
+
+    let _ = prepared
+        .prepare(recipe(&source, Video::Copy { hevc: false }), 0)
+        .await;
+
+    assert!(!root.join("abandoned.pieces").exists());
+    assert!(!root.join("old.mp4").exists());
+    assert!(root.join("small.picture").exists());
 }
 
 #[tokio::test]

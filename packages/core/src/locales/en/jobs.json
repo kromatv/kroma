@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Invalid cron expression",
   "jobs.database.tidy.desc": "Every night, removes the sign-ins and device tokens that have expired and the processing tasks left behind by deleted files, then refreshes the statistics SQLite chooses its indexes by and trims its write-ahead log.",
   "jobs.database.tidy.name": "Database tidy",
+  "jobs.downloads.small.desc": "Makes the smaller versions asked for on a phone, in AV1, one minute of film at a time. Works only while nobody watches or browses, and picks up where it stopped.",
+  "jobs.downloads.small.name": "Smaller downloads",
   "jobs.editSchedule": "Edit schedule",
   "jobs.empty": "No jobs registered.",
   "jobs.history": "History",

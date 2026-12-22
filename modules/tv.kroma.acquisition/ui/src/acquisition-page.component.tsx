@@ -6,20 +6,14 @@ import {
   useCap,
   useT,
 } from '@kromatv/module-sdk';
-import {
-  Box,
-  PageHeader,
-  SegmentGroup,
-  Select,
-  TableSkeleton,
-  useBreakpoint,
-} from '@kromatv/ui/kit';
-import { Suspense, useState } from 'react';
+import { Box, PageHeader, Select, TableSkeleton, useBreakpoint } from '@kromatv/ui/kit';
+import { type ReactNode, Suspense, useState } from 'react';
 import { BlocklistView } from './blocklist-view.component';
 import { FormatsView } from './formats-view.component';
 import { ProfilesView } from './profiles-view.component';
 import type { RulesView } from './rules-schemas';
 import { RulesTestBox } from './rules-test-box.component';
+import { Segments } from './segments.component';
 import { SizesView } from './sizes-view.component';
 import { useRules } from './use-rules.hook';
 
@@ -72,13 +66,13 @@ function TabPicker({ tab, onPick }: Readonly<{ tab: Tab; onPick: (next: Tab) => 
     );
   }
   return (
-    <SegmentGroup.Root value={tab} onValueChange={onPick} label={t('acq.tabs')}>
-      {TABS.map((one) => (
-        <SegmentGroup.Item key={one} value={one}>
-          <SegmentGroup.Label>{t(TAB_LABEL[one])}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-      ))}
-    </SegmentGroup.Root>
+    <Segments
+      label={t('acq.tabs')}
+      options={TABS}
+      value={tab}
+      labelOf={(one) => t(TAB_LABEL[one])}
+      onPick={onPick}
+    />
   );
 }
 
@@ -102,11 +96,18 @@ function TabPanel({ tab }: Readonly<{ tab: Tab }>) {
         </Suspense>
       );
     default:
-      return <RulesPanel tab={tab} />;
+      return <RulesPanel View={RULES_VIEWS[tab]} />;
   }
 }
 
-function RulesPanel({ tab }: Readonly<{ tab: RulesTab }>) {
+interface RulesViewProps {
+  rules: RulesView;
+  onSaved: () => Promise<void>;
+}
+
+const RULES_VIEWS = { profiles: ProfilesView, formats: FormatsView, sizes: SizesView };
+
+function RulesPanel({ View }: Readonly<{ View: (props: Readonly<RulesViewProps>) => ReactNode }>) {
   const rules = useRules();
   if (rules.loading) {
     return <ModuleLoading panels={2} />;
@@ -114,22 +115,5 @@ function RulesPanel({ tab }: Readonly<{ tab: RulesTab }>) {
   if (rules.failed || !rules.data) {
     return <ModuleFailed error={rules.error} retry={() => void rules.reload()} />;
   }
-  return <RulesTabPanel tab={tab} rules={rules.data} onSaved={rules.reload} />;
-}
-
-type RulesTab = 'profiles' | 'formats' | 'sizes';
-
-function RulesTabPanel({
-  tab,
-  rules,
-  onSaved,
-}: Readonly<{ tab: RulesTab; rules: RulesView; onSaved: () => Promise<void> }>) {
-  switch (tab) {
-    case 'profiles':
-      return <ProfilesView rules={rules} onSaved={onSaved} />;
-    case 'formats':
-      return <FormatsView rules={rules} onSaved={onSaved} />;
-    case 'sizes':
-      return <SizesView rules={rules} onSaved={onSaved} />;
-  }
+  return <View rules={rules.data} onSaved={rules.reload} />;
 }

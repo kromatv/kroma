@@ -152,10 +152,7 @@ fn lead_row(r: &Row) -> rusqlite::Result<(String, Lead)> {
 /// title's id: the TMDB id it names, else the ids TMDB has still to be asked
 /// about.
 pub fn leads(pool: &Pool, kind: &str) -> Result<HashMap<String, Lead>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(LEADS)?;
-    let rows = stmt.query_map(params![kind], lead_row)?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(LEADS, params![kind], lead_row)
 }
 
 /// What the file beside one title leads matching to.
@@ -178,7 +175,7 @@ pub struct Answer<'a> {
 /// TMDB id. Matching does not ask about them again until the file changes.
 pub fn answer(pool: &Pool, kind: &str, answer: Answer<'_>) -> Result<()> {
     let Answer { asked, found } = answer;
-    pool.get()?.execute(
+    pool.write(
         "UPDATE text_beside SET tmdb_id = ?1 \
          WHERE subject_kind = ?2 AND tmdb_id IS NULL AND imdb_id IS ?3 AND tvdb_id IS ?4",
         params![
@@ -187,8 +184,7 @@ pub fn answer(pool: &Pool, kind: &str, answer: Answer<'_>) -> Result<()> {
             asked.imdb,
             stored(asked.tvdb)
         ],
-    )?;
-    Ok(())
+    )
 }
 
 #[cfg(test)]

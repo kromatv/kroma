@@ -131,7 +131,7 @@ pub fn queue(pool: &Pool, new: &NewImport<'_>) -> Result<bool> {
 
 /// Takes back an import that never started. False when a run has claimed it.
 pub fn withdraw(pool: &Pool, id: &str) -> Result<bool> {
-    let withdrawn = pool.get()?.execute(
+    let withdrawn = pool.execute(
         "DELETE FROM imports WHERE id = ?1 AND status = 'queued'",
         [id],
     )?;
@@ -165,11 +165,10 @@ pub fn claim(pool: &Pool, run_id: &str, now_ms: i64) -> Result<Option<Import>> {
 /// Keeps the report of an import that is still running, so a reader sees how
 /// far it is.
 pub fn save_report(pool: &Pool, id: &str, report: &Report) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "UPDATE imports SET report = ?2 WHERE id = ?1",
         params![id, serde_json::to_string(report)?],
-    )?;
-    Ok(())
+    )
 }
 
 /// How an import ended.
@@ -182,7 +181,7 @@ pub struct Ending<'a> {
 
 pub fn finish(pool: &Pool, id: &str, ending: &Ending<'_>) -> Result<()> {
     let failure = ending.failure.map(serde_json::to_string).transpose()?;
-    pool.get()?.execute(
+    pool.write(
         "UPDATE imports SET status = ?2, failure = ?3, report = ?4, finished_at = ?5 WHERE id = ?1",
         params![
             id,
@@ -191,8 +190,7 @@ pub fn finish(pool: &Pool, id: &str, ending: &Ending<'_>) -> Result<()> {
             serde_json::to_string(ending.report)?,
             ending.finished_ms
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// Ends every import a restart cut short as failed, keeping what it had
@@ -202,7 +200,7 @@ pub fn fail_interrupted(pool: &Pool, now_ms: i64) -> Result<usize> {
         reason: FailureReason::Interrupted,
         message: None,
     };
-    let ended = pool.get()?.execute(
+    let ended = pool.execute(
         "UPDATE imports SET status = 'failed', failure = ?1, finished_at = ?2 \
          WHERE status IN ('queued', 'running')",
         params![serde_json::to_string(&failure)?, now_ms],
@@ -213,7 +211,7 @@ pub fn fail_interrupted(pool: &Pool, now_ms: i64) -> Result<usize> {
 /// Drops the reference to a sign-in the importer no longer keeps from every
 /// import that holds it. Returns how many held it.
 pub fn forget_sign_in(pool: &Pool, importer: &str, sign_in: &str) -> Result<usize> {
-    let forgotten = pool.get()?.execute(
+    let forgotten = pool.execute(
         "UPDATE imports SET sign_in = NULL WHERE sign_in = ?2 \
            AND server_id IN (SELECT id FROM import_servers WHERE importer = ?1)",
         params![importer, sign_in],
@@ -228,21 +226,19 @@ pub fn get(pool: &Pool, id: &str) -> Result<Option<Import>> {
 
 /// Newest first.
 pub fn list(pool: &Pool, limit: usize) -> Result<Vec<Import>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} {FROM} ORDER BY i.created_at DESC, i.id LIMIT ?1"
-    ))?;
-    let rows = stmt.query_map([limit as i64], row_to_import)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!("SELECT {COLS} {FROM} ORDER BY i.created_at DESC, i.id LIMIT ?1"),
+        [limit as i64],
+        row_to_import,
+    )
 }
 
 /// Drops all but the newest `keep` imports, each with its list of unmatched
 /// titles. The record of what they brought stays.
 pub fn prune(pool: &Pool, keep: usize) -> Result<()> {
-    pool.get()?.execute(
+    pool.write(
         "DELETE FROM imports WHERE id NOT IN \
          (SELECT id FROM imports ORDER BY created_at DESC, id LIMIT ?1)",
         [keep as i64],
-    )?;
-    Ok(())
+    )
 }

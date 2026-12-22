@@ -39,7 +39,6 @@ export function NasFamily() {
       {selected === 'docker' && <DockerPanel />}
       {selected === 'synology' && (
         <PlatformEntry
-          icon={IconServer}
           name={m.download_synology_title()}
           badge={synologyBadge}
           description={m.download_nas_synology_body()}
@@ -53,7 +52,7 @@ export function NasFamily() {
                 ]}
               />
               <details>
-                <summary className="cursor-pointer text-sm font-medium text-accent-text">
+                <summary className="cursor-pointer text-sm font-semibold underline underline-offset-4">
                   {m.download_nas_auto_updates()}
                 </summary>
                 <div className="mt-4 space-y-4">
@@ -75,7 +74,6 @@ export function NasFamily() {
       )}
       {selected === 'browser' && (
         <PlatformEntry
-          icon={IconWorld}
           name={m.download_in_browser()}
           badge={m.download_family_nas_web_tag()}
           description={m.download_nas_browser_body()}
@@ -84,14 +82,14 @@ export function NasFamily() {
         </PlatformEntry>
       )}
       {selected !== 'docker' && (
-        <p className="border-t border-border/60 px-5 py-4 text-xs leading-relaxed text-muted sm:px-9 lg:px-10">
+        <p className="px-6 pb-8 text-sm leading-relaxed text-muted sm:px-10">
           {m.download_nas_other_body()}{' '}
           <button
             type="button"
             onClick={() => setSelected('docker')}
-            className="font-medium text-accent-text hover:underline"
+            className="font-semibold text-text underline underline-offset-4"
           >
-            {m.download_nas_other_link()} →
+            {m.download_nas_other_link()}
           </button>
         </p>
       )}
@@ -118,7 +116,7 @@ function SynologyDownloads() {
     <>
       <PlatformDownload target="synology" label={chip('synology')} />
       <PlatformDownload target="synology-arm" label={chip('synology-arm')} secondary />
-      <p className="text-xs leading-relaxed text-dim">{m.download_synology_which()}</p>
+      <p className="text-sm leading-relaxed text-muted">{m.download_synology_which()}</p>
     </>
   );
 }

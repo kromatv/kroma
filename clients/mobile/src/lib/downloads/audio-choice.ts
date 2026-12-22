@@ -19,6 +19,17 @@ export function keptAudio(item: MediaItem, language: string | null): number[] | 
   return kept.length > 0 && kept.length < item.audioTracks.length ? kept : null;
 }
 
+/** The audio a smaller download keeps: the tracks in `language`, or the one the
+ * title plays first, since each weighs a good part of the picture. */
+export function smallestAudio(item: MediaItem, language: string | null): number[] | null {
+  const first = item.audioTracks.find((track) => track.default) ?? item.audioTracks[0];
+  const spoken = item.audioTracks.some((track) => matchesLang(language, track.language));
+  if (spoken || !first) {
+    return keptAudio(item, language);
+  }
+  return [first.index];
+}
+
 const renumbered = (track: AudioTrack, index: number): AudioTrack => ({ ...track, index });
 
 /** The title as its downloaded file holds it: only the kept tracks, numbered in

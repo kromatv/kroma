@@ -1,86 +1,52 @@
 import { apiErrorText } from '@kromatv/client';
-import { type SlotProps, useAsyncAction, useT } from '@kromatv/module-sdk';
-import { Button, Callout, CardSkeleton, Section, toast } from '@kromatv/ui/kit';
-import { useAcquisitionApi } from './api.hook';
-import { QualityGoalCard } from './quality-goal-card.component';
-import { goalOf } from './quality-target';
+import { type SlotProps, useT } from '@kromatv/module-sdk';
+import { Button, Callout, CardSkeleton, Section } from '@kromatv/ui/kit';
 import { TitleFilesTable } from './title-files-table.component';
-import { TitleProfilePicker } from './title-profile-picker.component';
-import { UpgradeSearchButton } from './upgrade-search-button.component';
-import { useRules, useTitleRules } from './use-rules.hook';
+import { TitleGoal } from './title-goal.component';
+import { useTitleQuality } from './use-title-quality.hook';
 
-export function MonitoringPanel({
-  kind,
-  tmdbId,
-  title: name,
-}: Readonly<SlotProps['monitoring.detail']>) {
+export function MonitoringPanel(asked: Readonly<SlotProps['monitoring.detail']>) {
   const t = useT();
-  const title = useTitleRules(kind, tmdbId);
-  const rules = useRules();
-  const acquisition = useAcquisitionApi();
-  const profileAction = useAsyncAction();
-
-  const profile = rules.data?.profiles.find((one) => one.id === title.data?.profileId);
-  const goal = goalOf(profile, rules.data?.formats ?? []);
-  const files = title.data?.files ?? [];
-
-  const pick = (profileId: string | null) =>
-    profileAction.run(
-      async () => {
-        await acquisition.setTitleProfile(kind, tmdbId, profileId);
-        await title.reload();
-        toast({ message: t('acq.profileChanged'), tone: 'success', icon: 'check' });
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
-
+  const { title, rules, goal, loading } = useTitleQuality(asked.kind, asked.tmdbId);
+  const reload = () => void title.reload();
   return (
     <Section.Root gap={14}>
       <Section.Header>
         <Section.Title>{t('acq.titleQuality')}</Section.Title>
       </Section.Header>
-
-      {title.failed ? (
-        <Callout.Root tone="danger">
-          <Callout.Title>{t('acq.titleRulesFailed')}</Callout.Title>
-          <Callout.Detail>{apiErrorText(title.error, '')}</Callout.Detail>
-          <Callout.Actions>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="refresh"
-              label={t('error.retry')}
-              onPress={() => void title.reload()}
-            />
-          </Callout.Actions>
-        </Callout.Root>
-      ) : null}
-
-      {profileAction.error ? (
-        <Callout.Root tone="danger">
-          <Callout.Title>{profileAction.error}</Callout.Title>
-        </Callout.Root>
-      ) : null}
-
+      {title.failed ? <TitleRulesFailure error={title.error} onRetry={reload} /> : null}
       {title.data && goal ? (
-        <QualityGoalCard
+        <TitleGoal
+          asked={asked}
           goal={goal}
-          files={files}
-          picker={
-            <TitleProfilePicker
-              view={title.data}
-              rules={rules.data}
-              busy={profileAction.busy}
-              onPick={pick}
-            />
-          }
-          action={<UpgradeSearchButton kind={kind} tmdbId={tmdbId} title={name} files={files} />}
+          view={title.data}
+          rules={rules}
+          onChanged={title.reload}
         />
       ) : null}
-
-      {title.loading || rules.loading ? <CardSkeleton fields={3} /> : null}
-
-      {title.data ? <TitleFilesTable kind={kind} files={files} goal={goal} /> : null}
+      {loading ? <CardSkeleton fields={3} /> : null}
+      {title.data ? (
+        <TitleFilesTable kind={asked.kind} files={title.data.files} goal={goal} />
+      ) : null}
     </Section.Root>
+  );
+}
+
+function TitleRulesFailure({ error, onRetry }: Readonly<{ error: unknown; onRetry: () => void }>) {
+  const t = useT();
+  return (
+    <Callout.Root tone="danger">
+      <Callout.Title>{t('acq.titleRulesFailed')}</Callout.Title>
+      <Callout.Detail>{apiErrorText(error, '')}</Callout.Detail>
+      <Callout.Actions>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="refresh"
+          label={t('error.retry')}
+          onPress={onRetry}
+        />
+      </Callout.Actions>
+    </Callout.Root>
   );
 }

@@ -2,18 +2,16 @@ import { Box, Field, Select, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { factLabel } from './fact-labels';
 import { NOT_LISTED } from './not-listed';
+import { typedCount } from './typed-number';
 
-export function Entry({
-  label,
-  placeholder,
-  value,
-  onPick,
-}: Readonly<{
+interface EntryProps {
   label: string;
   placeholder: string;
   value: string;
   onPick: (next: string) => void;
-}>) {
+}
+
+export function Entry({ label, placeholder, value, onPick }: Readonly<EntryProps>) {
   return (
     <Field.Root label={label} size="sm" value={value} onValueChange={onPick}>
       <Field.Input placeholder={placeholder} />
@@ -21,36 +19,33 @@ export function Entry({
   );
 }
 
-export function Count({
-  label,
-  placeholder,
-  value,
-  onPick,
-}: Readonly<{
+interface CountProps {
   label: string;
   placeholder: string;
-  value: number | null | undefined;
+  value: number | null;
   onPick: (next: number | null) => void;
-}>) {
+}
+
+export function Count({ label, placeholder, value, onPick }: Readonly<CountProps>) {
   return (
     <Field.Root
       label={label}
       size="sm"
-      value={value == null ? '' : String(value)}
-      onValueChange={(text) => onPick(readCount(text))}
+      value={value === null ? '' : String(value)}
+      onValueChange={(text) => onPick(typedCount(text))}
     >
       <Field.Input type="number" placeholder={placeholder} />
     </Field.Root>
   );
 }
 
-function readCount(text: string): number | null {
-  const trimmed = text.trim();
-  if (trimmed === '') {
-    return null;
-  }
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
+interface ChoiceProps<Option extends string> {
+  label: string;
+  anyLabel?: string;
+  options: readonly Option[];
+  value: Option | null;
+  labelOf?: (option: Option) => string;
+  onPick: (next: Option | null) => void;
 }
 
 export function Choice<Option extends string>({
@@ -60,14 +55,7 @@ export function Choice<Option extends string>({
   value,
   labelOf = factLabel,
   onPick,
-}: Readonly<{
-  label: string;
-  anyLabel?: string;
-  options: readonly Option[];
-  value: Option | null;
-  labelOf?: (option: Option) => string;
-  onPick: (next: Option | null) => void;
-}>) {
+}: Readonly<ChoiceProps<Option>>) {
   return (
     <Labelled label={label}>
       <Select.Root

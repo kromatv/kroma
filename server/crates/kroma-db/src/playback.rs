@@ -75,13 +75,11 @@ pub fn get_progress(
     (user_id, item_id): (&str, &str),
     thresholds: WatchThresholds,
 ) -> Result<Option<ProgressEntry>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&progress_sql(thresholds, "AND p.item_id = ?2"))?;
-    let mut rows = stmt.query_map(params![user_id, item_id], row_to_progress)?;
-    match rows.next() {
-        Some(p) => Ok(Some(p?)),
-        None => Ok(None),
-    }
+    pool.query_optional(
+        &progress_sql(thresholds, "AND p.item_id = ?2"),
+        params![user_id, item_id],
+        row_to_progress,
+    )
 }
 
 /// Every saved progress row for a user (newest first), judged against `thresholds`.
@@ -90,10 +88,11 @@ pub fn list_progress(
     user_id: &str,
     thresholds: WatchThresholds,
 ) -> Result<Vec<ProgressEntry>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&progress_sql(thresholds, "ORDER BY p.updated_at DESC"))?;
-    let rows = stmt.query_map(params![user_id], row_to_progress)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &progress_sql(thresholds, "ORDER BY p.updated_at DESC"),
+        params![user_id],
+        row_to_progress,
+    )
 }
 
 fn progress_sql(thresholds: WatchThresholds, rest: &str) -> String {

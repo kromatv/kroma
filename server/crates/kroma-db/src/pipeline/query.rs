@@ -63,28 +63,20 @@ pub fn stage_statuses(
     pool: &Pool,
     stage: &str,
 ) -> Result<HashMap<String, (String, Option<String>)>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT subject_id, status, error FROM pipeline_tasks WHERE stage=?1")?;
-    let rows = stmt.query_map(params![stage], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            (r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?),
-        ))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<HashMap<_, _>>>()?)
+    pool.query_map(
+        "SELECT subject_id, status, error FROM pipeline_tasks WHERE stage=?1",
+        params![stage],
+        |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))),
+    )
 }
 
 /// The ledger status of one task, or `None` if no task exists for it yet.
 pub fn task_status(pool: &Pool, stage: &str, subject_id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT status FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2")?;
-    let mut rows = stmt.query_map(params![stage, subject_id], |r| r.get::<_, String>(0))?;
-    match rows.next() {
-        Some(r) => Ok(Some(r?)),
-        None => Ok(None),
-    }
+    pool.query_optional(
+        "SELECT status FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2",
+        params![stage, subject_id],
+        |r| r.get(0),
+    )
 }
 
 /// The "worst" ledger status across several subjects of one stage, by severity
@@ -104,7 +96,7 @@ pub fn worst_status(pool: &Pool, stage: &str, subject_ids: &[String]) -> Result<
         _ => 0,
     };
     let conn = pool.get()?;
-    let placeholders = vec!["?"; subject_ids.len()].join(",");
+    let placeholders = crate::placeholders(subject_ids.len());
     let sql = format!(
         "SELECT subject_id, status FROM pipeline_tasks \
          WHERE stage=? AND subject_id IN ({placeholders})"
@@ -127,26 +119,25 @@ pub fn worst_status(pool: &Pool, stage: &str, subject_ids: &[String]) -> Result<
 /// Failed tasks for a stage's drill-down (newest failure first). `title` is left
 /// as the raw id here; the API layer resolves it against the catalog.
 pub fn failed_tasks(pool: &Pool, stage: &str, limit: usize) -> Result<Vec<PipelineTaskView>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT subject_kind, subject_id, status, attempts, error, finished_at \
          FROM pipeline_tasks WHERE stage=?1 AND status='failed' \
          ORDER BY finished_at DESC LIMIT ?2",
-    )?;
-    let rows = stmt.query_map(params![stage, limit as i64], |r| {
-        let subject_id: String = r.get(1)?;
-        Ok(PipelineTaskView {
-            stage: stage.to_string(),
-            subject_kind: r.get(0)?,
-            title: subject_id.clone(),
-            subject_id,
-            status: r.get(2)?,
-            attempts: r.get(3)?,
-            error: r.get(4)?,
-            finished_at: r.get(5)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![stage, limit as i64],
+        |r| {
+            let subject_id: String = r.get(1)?;
+            Ok(PipelineTaskView {
+                stage: stage.to_string(),
+                subject_kind: r.get(0)?,
+                title: subject_id.clone(),
+                subject_id,
+                status: r.get(2)?,
+                attempts: r.get(3)?,
+                error: r.get(4)?,
+                finished_at: r.get(5)?,
+            })
+        },
+    )
 }
 
 #[cfg(test)]

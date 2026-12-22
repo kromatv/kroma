@@ -123,3 +123,26 @@ fn every_kind_is_stored_under_the_spelling_the_queries_filter_on() {
     assert_eq!(library_kind_str(&LibraryKind::Shows), "shows");
     assert_eq!(library_kind_str(&LibraryKind::Mixed), "mixed");
 }
+
+#[test]
+fn the_episodes_each_show_holds_are_read_by_show() {
+    let p = pool();
+    p.get()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','A','t'),('s2','lib','B','t');
+             INSERT INTO items (id,kind,title,container,library,added_at,show_id)
+               VALUES ('e1','episode','E','mkv','lib','t','s1'),
+                      ('e2','episode','E','mkv','lib','t','s1'),
+                      ('e3','episode','E','mkv','lib','t','s2'),
+                      ('m1','movie','M','mkv','lib','t',NULL);",
+        )
+        .unwrap();
+
+    let held = episode_ids_by_show(&p).unwrap();
+
+    assert_eq!(held.len(), 2);
+    assert_eq!(held["s1"], HashSet::from(["e1".to_string(), "e2".into()]));
+    assert_eq!(held["s2"], HashSet::from(["e3".to_string()]));
+}

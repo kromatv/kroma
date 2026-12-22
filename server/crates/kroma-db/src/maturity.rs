@@ -4,9 +4,8 @@
 
 use std::collections::HashMap;
 
-use rusqlite::OptionalExtension;
-
-use super::{Connection, IN_CHUNK, Pool, Result, params};
+use super::{Pool, Result, params};
+use crate::Statements;
 
 use kroma_domain::{CountryRatings, MaturityLevel, written_ratings};
 
@@ -33,14 +32,11 @@ pub struct TitleAccess {
 
 /// An unknown account reads as one that never chose anything.
 pub fn profile_maturity(pool: &Pool, user_id: &str) -> Result<ProfileMaturity> {
-    let conn = pool.get()?;
-    let row = conn
-        .query_row(
-            "SELECT maturity, ratings_country FROM users WHERE id = ?1",
-            params![user_id],
-            |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?)),
-        )
-        .optional()?;
+    let row = pool.query_optional(
+        "SELECT maturity, ratings_country FROM users WHERE id = ?1",
+        params![user_id],
+        |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?)),
+    )?;
     let (stored, ratings_country) = row.unwrap_or_default();
     Ok(ProfileMaturity {
         level: stored.map_or(MaturityLevel::Adult, level_at_most),
@@ -53,13 +49,13 @@ pub fn profile_maturity(pool: &Pool, user_id: &str) -> Result<ProfileMaturity> {
 pub fn set_maturity_level(pool: &Pool, user_id: &str, level: MaturityLevel) -> Result<bool> {
     let stored = (level != MaturityLevel::Adult).then_some(i64::from(level.age()));
     let sql = "UPDATE users SET maturity = ?2 WHERE id = ?1";
-    Ok(pool.get()?.execute(sql, params![user_id, stored])? > 0)
+    Ok(pool.execute(sql, params![user_id, stored])? > 0)
 }
 
 /// `None` follows the server's metadata country again.
 pub fn set_ratings_country(pool: &Pool, user_id: &str, country: Option<&str>) -> Result<bool> {
     let sql = "UPDATE users SET ratings_country = ?2 WHERE id = ?1";
-    Ok(pool.get()?.execute(sql, params![user_id, country])? > 0)
+    Ok(pool.execute(sql, params![user_id, country])? > 0)
 }
 
 const ITEM_WRITTEN: &str =
@@ -118,11 +114,9 @@ pub fn every_title_access(pool: &Pool) -> Result<HashMap<String, TitleAccess>> {
             "SELECT i.id, i.id, i.library, i.metadata, e.content_rating \
              FROM items i {ITEM_WRITTEN} WHERE i.kind != 'episode'"
         ),
-        format!(
-            "SELECT s.id, s.id, s.library, s.metadata, e.content_rating FROM shows s {SHOW_WRITTEN}"
-        ),
+        format!("SELECT s.id, s.id, s.library, s.metadata, e.content_rating FROM shows s {SHOW_WRITTEN}"),
     ] {
-        keep_first(&mut out, read_access(&conn, &sql, [])?);
+        keep_first(&mut out, conn.query_map(&sql, [], access_row)?);
     }
     Ok(out)
 }
@@ -133,31 +127,17 @@ fn access_of(
     sql: impl Fn(&str) -> String,
 ) -> Result<HashMap<String, TitleAccess>> {
     let mut out = HashMap::with_capacity(ids.len());
-    if ids.is_empty() {
-        return Ok(out);
-    }
-    let conn = pool.get()?;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let found = read_access(&conn, &sql(&ph), rusqlite::params_from_iter(chunk))?;
-        keep_first(&mut out, found);
+    if !ids.is_empty() {
+        keep_first(&mut out, pool.get()?.query_in(ids, sql, access_row)?);
     }
     Ok(out)
 }
 
-fn read_access(
-    conn: &Connection,
-    sql: &str,
-    bound: impl rusqlite::Params,
-) -> Result<Vec<(String, TitleAccess)>> {
-    let mut stmt = conn.prepare(sql)?;
-    let rows = stmt.query_map(bound, |r| {
-        let blob = r.get::<_, Option<String>>(3)?;
-        let shelf = (r.get(1)?, r.get(2)?);
-        let title = access(shelf, blob.as_deref());
-        Ok((r.get::<_, String>(0)?, rated(title, r.get(4)?)))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+fn access_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, TitleAccess)> {
+    let blob = r.get::<_, Option<String>>(3)?;
+    let shelf = (r.get(1)?, r.get(2)?);
+    let title = access(shelf, blob.as_deref());
+    Ok((r.get(0)?, rated(title, r.get(4)?)))
 }
 
 fn keep_first(out: &mut HashMap<String, TitleAccess>, found: Vec<(String, TitleAccess)>) {

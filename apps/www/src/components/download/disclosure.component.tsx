@@ -11,16 +11,16 @@ export interface DisclosureProps {
 export function Disclosure({ label, children }: Readonly<DisclosureProps>) {
   return (
     <details className="group/disclosure">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-sans text-xs font-medium text-dim transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
         <IconChevronRight
-          size={13}
+          size={15}
           stroke={2}
-          className="transition-transform duration-200 ease-out group-open/disclosure:rotate-90"
+          className="transition-transform duration-200 ease-out group-open/disclosure:rotate-90 rtl:rotate-180"
           aria-hidden
         />
         {label}
       </summary>
-      <div className="mt-3 border-l border-border pl-4">{children}</div>
+      <div className="mt-4">{children}</div>
     </details>
   );
 }

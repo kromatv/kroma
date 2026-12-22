@@ -13,7 +13,8 @@ use serde_json::json;
 use crate::api::admin::require;
 use crate::api::error::json_error;
 use crate::api::extract::AuthUser;
-use crate::api::util::blocking;
+use crate::api::util::{blocking, query};
+use crate::db;
 use crate::model::Permission;
 use crate::services::jobs::TriggerError;
 use crate::state::SharedState;
@@ -112,11 +113,10 @@ pub async fn retry_stage(
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
     require(&user, Permission::SettingsManage)?;
-    let (short, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
-    let st = state.clone();
-    let n = blocking(move || crate::db::pipeline::retry(&st.db, short, None)).await?;
-    kick(&state, key);
-    Ok(Json(json!({ "requeued": n })).into_response())
+    requeue(&state, &stage, |pool, short| {
+        db::pipeline::retry(pool, short, None)
+    })
+    .await
 }
 
 /// `POST /api/admin/pipeline/:stage/reprocess` → force a full re-run of the stage
@@ -129,11 +129,7 @@ pub async fn reprocess_stage(
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
     require(&user, Permission::SettingsManage)?;
-    let (short, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
-    let st = state.clone();
-    let n = blocking(move || crate::db::pipeline::reprocess(&st.db, short)).await?;
-    kick(&state, key);
-    Ok(Json(json!({ "requeued": n })).into_response())
+    requeue(&state, &stage, db::pipeline::reprocess).await
 }
 
 #[derive(Deserialize)]
@@ -151,12 +147,20 @@ pub async fn retry_task(
     Json(body): Json<RetryTaskBody>,
 ) -> Result<Response, Response> {
     require(&user, Permission::SettingsManage)?;
-    let (short, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
-    let st = state.clone();
-    let n =
-        blocking(move || crate::db::pipeline::retry(&st.db, short, Some(&body.subject_id))).await?;
-    kick(&state, key);
-    Ok(Json(json!({ "requeued": n })).into_response())
+    requeue(&state, &stage, move |pool, short| {
+        db::pipeline::retry(pool, short, Some(&body.subject_id))
+    })
+    .await
+}
+
+async fn requeue<F>(state: &SharedState, stage: &str, reset: F) -> Result<Response, Response>
+where
+    F: FnOnce(&db::Pool, &str) -> anyhow::Result<usize> + Send + 'static,
+{
+    let (short, key, _) = resolve(stage).ok_or_else(unknown_stage)?;
+    let requeued = query(&state.db, move |pool| reset(&pool, short)).await?;
+    kick(state, key);
+    Ok(Json(json!({ "requeued": requeued })).into_response())
 }
 
 /// PATCH body: which element to reprocess.

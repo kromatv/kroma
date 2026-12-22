@@ -243,6 +243,26 @@ async fn admin_user_permission_edit_and_last_owner_guard() {
 }
 
 #[tokio::test]
+async fn an_account_is_not_granted_more_libraries_than_a_grant_holds() {
+    let t = test_app();
+    let (member_id, _) = seed_session(&t.state, "grant@test.dev", "grant", &[Permission::Playback]);
+    let uri = format!("/api/admin/users/{member_id}");
+    let libraries: Vec<String> = (0..257).map(|n| format!("library-{n}")).collect();
+
+    let (status, body) = send(
+        &t.app,
+        "PATCH",
+        &uri,
+        Some(&t.token),
+        Some(json!({ "libraries": libraries })),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["code"], json!("admin.tooManyLibraries"));
+}
+
+#[tokio::test]
 async fn admin_user_delete_removes_a_member_but_404s_the_unknown() {
     let t = test_app();
     let (member_id, _) = seed_session(&t.state, "gone@test.dev", "gone", &[Permission::Playback]);

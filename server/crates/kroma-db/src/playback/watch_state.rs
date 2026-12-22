@@ -20,16 +20,17 @@ pub fn mark_watched(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
 /// Flag an item watched because playback reached its end, keeping the resume
 /// position so a scene after the credits picks up where it was left.
 pub fn mark_finished(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    write_watched(&conn, user_id, item_id, &now_or_blank())?;
-    Ok(())
+    Ok(write_watched(
+        &*pool.get()?,
+        user_id,
+        item_id,
+        &now_or_blank(),
+    )?)
 }
 
 /// Clear an item's watched flag for a user. Idempotent.
 pub fn unmark_watched(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    remove(&conn, (user_id, item_id), Part::WATCHED)?;
-    Ok(())
+    Ok(remove(&*pool.get()?, (user_id, item_id), Part::WATCHED)?)
 }
 
 const WATCHED_ITEMS: &str = "SELECT item_id FROM watched WHERE user_id = ?1";
@@ -42,16 +43,17 @@ pub fn list_watched(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
 
 /// Add a title to the user's list. Idempotent (re-adding refreshes `added_at`).
 pub fn add_to_list(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    write_listed(&conn, user_id, item_id, &now_or_blank())?;
-    Ok(())
+    Ok(write_listed(
+        &*pool.get()?,
+        user_id,
+        item_id,
+        &now_or_blank(),
+    )?)
 }
 
 /// Remove a title from the user's list. Idempotent.
 pub fn remove_from_list(pool: &Pool, user_id: &str, item_id: &str) -> Result<()> {
-    let conn = pool.get()?;
-    remove(&conn, (user_id, item_id), Part::LISTED)?;
-    Ok(())
+    Ok(remove(&*pool.get()?, (user_id, item_id), Part::LISTED)?)
 }
 
 const MY_LIST: &str = "SELECT item_id FROM my_list WHERE user_id = ?1 ORDER BY added_at DESC";
