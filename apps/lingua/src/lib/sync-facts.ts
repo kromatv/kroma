@@ -35,9 +35,16 @@ export function syncFacts(sync: SyncState): SyncFacts {
   return SETTLED[sync.kind];
 }
 
-/** `sync` while the page itself drives a pass: reading, with what it already counted. */
-export function whileDriven(sync: SyncState): SyncState {
-  return sync.kind === 'reading' ? sync : { kind: 'reading', progress: null };
+const asReading = (sync: SyncState): SyncState =>
+  sync.kind === 'reading' ? sync : { kind: 'reading', progress: null };
+
+/** Where a repository's sync stands while a page may drive it: the page's own latest answer over what the server `held`, and reading for as long as the page keeps it `running`. */
+export function drivenSync(
+  { live, running }: { live: { sync: SyncState } | null; running: boolean },
+  held: SyncState,
+): SyncState {
+  const known = live?.sync ?? held;
+  return running ? asReading(known) : known;
 }
 
 /** Whether any of `syncs` is still reading, which is when a page keeps asking for news. */

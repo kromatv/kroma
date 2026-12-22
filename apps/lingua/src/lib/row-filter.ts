@@ -24,6 +24,11 @@ export function isUntranslated(row: RowView): boolean {
   return (row.draft ?? row.current ?? '').trim() === '';
 }
 
+/** How many of `rows` have a text, counting the viewer's draft. */
+export function translatedCount(rows: readonly RowView[]): number {
+  return rows.filter((row) => !isUntranslated(row)).length;
+}
+
 const FORM_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
 const formRank = (row: RowView) => FORM_ORDER.indexOf(row.plural ?? 'other');
@@ -44,6 +49,16 @@ export function groupRows(rows: readonly RowView[]): MessageGroup[] {
     group.rows.sort((a, b) => formRank(a) - formRank(b));
   }
   return groups;
+}
+
+/** Whether `group` is said differently by count, even in a language with one form for them all. */
+export function isPlural({ rows }: MessageGroup): boolean {
+  return rows.length > 1 || rows[0]?.plural !== null;
+}
+
+/** Whether `group` holds the message `key`, or the plural form it names. */
+export function holdsKey({ rows }: MessageGroup, key: string | null): boolean {
+  return rows.some((row) => row.key === key);
 }
 
 const awaiting = (row: RowView, state: 'outdated' | 'unreviewed') =>
@@ -131,4 +146,9 @@ export function sharedNotes(groups: readonly MessageGroup[]): string[] {
     return [];
   }
   return first.filter((note) => rest.every((notes) => notes.includes(note)));
+}
+
+/** The notes of `group` the editor did not already show in `shared`. */
+export function ownNotes({ rows }: MessageGroup, shared: readonly string[]): string[] {
+  return (rows[0]?.notes ?? []).filter((note) => !shared.includes(note));
 }

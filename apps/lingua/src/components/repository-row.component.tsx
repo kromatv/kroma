@@ -1,12 +1,15 @@
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
-import { Button } from '@kromatv/ui/kit/atoms/button';
 import { Text } from '@kromatv/ui/kit/atoms/text';
-import { Callout } from '@kromatv/ui/kit/molecules/callout';
 import type { ReactNode } from 'react';
-import { SyncBadge, SyncProgress } from '#site/components/sync-status.component';
 import { SyncError } from '#site/components/sync-error.component';
+import {
+  SyncBadge,
+  SyncNow,
+  SyncProgress,
+  SyncStopped,
+} from '#site/components/sync-status.component';
 import { ago } from '#site/lib/ago';
-import { whileDriven } from '#site/lib/sync-facts';
+import { drivenSync } from '#site/lib/sync-facts';
 import { useSyncNow } from '#site/lib/use-sync-now.hook';
 import type { RepositoryStatus } from '#site/lib/views';
 
@@ -14,19 +17,6 @@ function factsOf({ branch, checkedAt }: RepositoryStatus): string {
   const tracked = branch === null ? 'Default branch' : `Branch ${branch}`;
   const checked = checkedAt === null ? 'never checked' : `checked ${ago(checkedAt)}`;
   return `${tracked} · ${checked}`;
-}
-
-/** Why the last sync of a repository stopped, from this page's own sync or the last pass. */
-export function SyncStopped({ error }: Readonly<{ error: string | null }>) {
-  if (error === null) {
-    return null;
-  }
-  return (
-    <Callout.Root tone="danger" size="sm" icon="alert-triangle">
-      <Callout.Title>The last sync stopped</Callout.Title>
-      <Callout.Detail>{error}</Callout.Detail>
-    </Callout.Root>
-  );
 }
 
 function Heading({
@@ -59,24 +49,15 @@ export function RepositoryRow({
 }: Readonly<{ repository: RepositoryStatus; canSync: boolean }>) {
   const syncing = useSyncNow(repository.id);
   const shown = syncing.live ?? repository;
-  const sync = syncing.running ? whileDriven(shown.sync) : shown.sync;
-  const stopped = syncing.error ?? (sync.kind === 'failed' ? sync.error : null);
+  const sync = drivenSync(syncing, repository.sync);
   return (
     <Box bg="bg" border="border" radius="lg" px={14} py={12} gap={12}>
       <Heading repository={shown}>
         <SyncBadge sync={sync} />
-        {canSync && sync.kind !== 'reading' ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="refresh"
-            label="Sync now"
-            onPress={() => void syncing.run()}
-          />
-        ) : null}
+        {canSync ? <SyncNow sync={sync} run={syncing.run} /> : null}
       </Heading>
       <SyncProgress sync={sync} />
-      <SyncStopped error={stopped} />
+      <SyncStopped sync={sync} error={syncing.error} />
       {shown.configError ? <SyncError error={shown.configError} /> : null}
     </Box>
   );
