@@ -1,17 +1,20 @@
 // @vitest-environment jsdom
 
-import { MediaItem } from '@kromatv/client/media';
+import { MediaItem, type Show } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
+import type { CardModel } from '#mobile/components/cards';
+import { seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 const app = vi.hoisted(() => {
   const listed: string[] = [];
   const movies: MediaItem[] = [];
-  return { listed, movies };
+  const shows: Show[] = [];
+  return { listed, movies, shows, recheck: vi.fn(), asks: 0 };
 });
 
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
@@ -31,27 +34,45 @@ vi.mock('#mobile/components/poster-grid.component', () => ({
     header,
     cards,
     empty,
+    onRefresh,
   }: {
     header: ReactNode;
-    cards: unknown[];
+    cards: CardModel[];
     empty: ReactNode;
+    onRefresh: () => void;
   }) => (
     <>
       {header}
+      {cards.map((card) => (
+        <p key={card.key}>{`tile ${card.title}`}</p>
+      ))}
       {cards.length === 0 ? empty : null}
+      <button type="button" onClick={onRefresh}>
+        pulled down
+      </button>
     </>
   ),
+}));
+vi.mock('#mobile/lib/offline/offline', () => ({
+  useServerReachable: () => true,
+  useRecheckServer: () => app.recheck,
 }));
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({
     media: { artwork: { posterFor: () => null, showPosterFor: () => null } },
     query: {
       playback: {
-        myList: () => ({ queryKey: ['myList'], queryFn: () => Promise.resolve(app.listed) }),
+        myList: () => ({
+          queryKey: ['myList'],
+          queryFn: () => {
+            app.asks += 1;
+            return Promise.resolve(app.listed);
+          },
+        }),
       },
       media: {
         movieCards: () => ({ queryKey: ['movies'], queryFn: () => Promise.resolve(app.movies) }),
-        showCards: () => ({ queryKey: ['shows'], queryFn: () => Promise.resolve([]) }),
+        showCards: () => ({ queryKey: ['shows'], queryFn: () => Promise.resolve(app.shows) }),
       },
     },
   }),
@@ -73,6 +94,9 @@ afterEach(() => {
   cleanup();
   app.listed = [];
   app.movies = [];
+  app.shows = [];
+  app.asks = 0;
+  app.recheck.mockClear();
 });
 
 describe('the my list tab', () => {
@@ -91,5 +115,35 @@ describe('the my list tab', () => {
     opened();
 
     expect(await screen.findByText('content.titleCount 2')).toBeTruthy();
+  });
+
+  it('keeps the order the server gave, films and shows together', async () => {
+    app.listed = ['s1', 'gone', 'i1'];
+    app.movies = [titled(1)];
+    app.shows = [seriesCard('s1', 'The Office')];
+
+    opened();
+    await screen.findByText('content.titleCount 2');
+
+    expect(screen.getAllByText(/^tile/).map((tile) => tile.textContent)).toEqual([
+      'tile The Office',
+      'tile Title 1',
+    ]);
+  });
+
+  it('waits until the list and both catalogues have answered', () => {
+    opened();
+
+    expect(screen.getByText('common.loading')).toBeTruthy();
+  });
+
+  it('asks again for the list, and whether the server is there, once pulled down', async () => {
+    opened();
+    await screen.findByText('content.myListEmpty');
+
+    fireEvent.click(screen.getByText('pulled down'));
+
+    await waitFor(() => expect(app.asks).toBe(2));
+    expect(app.recheck).toHaveBeenCalledTimes(1);
   });
 });
