@@ -14,6 +14,7 @@ choisissez l'une de ces solutions :
 | --- | --- | --- |
 | [Module Accès distant](#avec-le-module-accès-distant) | un compte Cloudflare gratuit et un domaine sur Cloudflare | la plupart des gens : aucun port à ouvrir sur votre routeur |
 | [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique, HTTPS activé dans KROMA | la solution la plus rapide : rien entre votre appareil et le serveur |
+| [KROMA+](#avec-kroma) | une licence KROMA+, payée chaque année | les routeurs qui ne peuvent pas ouvrir de port, sans rien à configurer |
 | [Votre propre reverse proxy](#derrière-votre-propre-reverse-proxy) | un nom de domaine, un reverse proxy comme Caddy ou nginx, le port 443 ouvert sur votre routeur | ceux qui en utilisent déjà un |
 | Un VPN vers votre domicile, comme WireGuard ou Tailscale | l'app VPN sur chaque appareil | ceux qui ne veulent pas du tout de KROMA sur Internet |
 
@@ -96,6 +97,46 @@ plutôt le tunnel.
 > publique figure alors dans les registres publics de certificats, et toute
 > personne ayant un compte sur votre serveur peut la voir. Chez vous,
 > `https://192.168.1.50:4443` garde le certificat créé par KROMA.
+
+### Avec KROMA+
+
+KROMA+ est une licence annuelle qui donne accès au relais de KROMA. Votre serveur
+se connecte au relais, et vos apps le joignent par là : aucun port à ouvrir et
+aucun domaine à acheter. La connexion est chiffrée de l'app jusqu'à votre
+serveur : le relais la transporte sans pouvoir la lire. Tout le reste de KROMA
+est gratuit, y compris la connexion directe ci-dessus.
+
+1. Ouvrez **Serveur** > **Modules** et installez **Accès distant**.
+2. Ouvrez **Serveur** > **Accès distant**. Sous **KROMA+**, sélectionnez **Voir
+   les offres**, puis choisissez-en une. La page de paiement s'ouvre dans votre
+   navigateur.
+3. Payez, puis revenez dans KROMA. La licence s'affiche toute seule.
+
+Si vous avez déjà une licence, saisissez plutôt sa clé dans **Clé de licence** et
+sélectionnez **Utiliser cette licence**.
+
+Une offre comprend un nombre de comptes et un volume de trafic par mois. La page
+affiche où vous en êtes. Seul compte ce qui passe par le relais : ce que vous
+regardez à la maison, ou par une connexion directe, ne compte pas.
+
+| KROMA affiche | Ce que cela signifie |
+| --- | --- |
+| **Active** | La licence est payée. |
+| **Ralentie** | Le trafic du mois est épuisé, ou le serveur a plus de comptes que l'offre n'en prévoit depuis plus de 30 jours. Le relais fonctionne toujours, à 4 Mbit/s. |
+| **Bloquée** | KROMA a coupé le relais pour ce serveur. La raison s'affiche sous l'état. |
+| **Expirée** | La licence n'a pas été renouvelée. Le relais s'arrête 14 jours après le dernier jour payé. |
+
+Une licence ne sert qu'à un serveur à la fois. Pour la déplacer, sélectionnez
+**Ne plus l'utiliser ici**, gardez la clé que KROMA affiche et saisissez-la sur
+l'autre serveur. Pour pouvoir la déplacer même si ce serveur tombe en panne,
+sélectionnez dès maintenant **Obtenir une clé de licence** et gardez cette clé en
+lieu sûr.
+
+> [!NOTE]
+> Le service des licences reçoit le nombre de comptes de votre serveur, jamais
+> leur identité ni ce qu'ils regardent. La page
+> [Confidentialité](https://kroma.tv/fr/privacy) indique ce qu'il conserve et
+> pendant combien de temps.
 
 ### Derrière votre propre reverse proxy
 
