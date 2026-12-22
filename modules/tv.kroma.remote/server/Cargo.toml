@@ -10,13 +10,13 @@ license = "AGPL-3.0-or-later"
 
 [dependencies]
 base64 = "0.22"
-kroma = { path = "../../../server/crates/kroma", features = ["lan-notices", "storage"] }
+kroma = { path = "../../../server/crates/kroma", features = ["lan-notices"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-kroma = { path = "../../../server/crates/kroma", features = ["lan-notices", "storage", "testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["lan-notices", "testing"] }
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 
 [profile.dev]

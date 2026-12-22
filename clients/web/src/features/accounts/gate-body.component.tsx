@@ -71,7 +71,7 @@ function PickStep({ gate }: Readonly<{ gate: Gate }>) {
   return (
     <ProfilePicker
       tiles={gate.picker.tiles}
-      error={gate.signIn.error}
+      error={gate.signIn.error ?? gate.picker.error}
       onPick={gate.pick}
       onAddKids={gate.picker.addKids}
       onForget={forget}

@@ -8,8 +8,7 @@ import { PlusSection } from './plus-section.component';
 const PAGE = 'https://checkout.example.org/c/1';
 const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
 const PLAN = {
-  id: 'plus-10',
-  accounts: 10,
+  id: 'plus-home',
   monthlyBytes: 1024 ** 4,
   bps: 100_000_000,
   yearly: { amount: 2900, currencies: ['usd', 'eur'] },
@@ -59,11 +58,11 @@ describe('PlusSection where a purchase can be opened', () => {
     expect(requests.map(({ route }) => route)).toEqual(['GET /plus']);
 
     press('admin.plusSeePlans');
-    await screen.findByText('admin.plusPlanAccounts {"count":10}');
+    await screen.findByText('admin.plusPlanSize {"size":"1 TB"}');
     press('admin.plusPlanPrice {"price":"$29"}');
 
     await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
-    expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-10' } });
+    expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-home' } });
   });
 
   it('says where a buyer may live before anyone pays', async () => {
@@ -74,12 +73,13 @@ describe('PlusSection where a purchase can be opened', () => {
     expect(await screen.findByText('admin.plusSoldIn {"count":2}')).toBeTruthy();
   });
 
-  it('counts no country when it sells in all of them', async () => {
+  it('says what a plan includes, and counts no country when it sells in all of them', async () => {
     await onTheWeb(FREE, { 'GET /plus/plans': { plans: [PLAN], soldIn: [] } });
 
     press('admin.plusSeePlans');
 
-    await screen.findByText('admin.plusPlanAccounts {"count":10}');
+    await screen.findByText('admin.plusPlanSize {"size":"1 TB"}');
+    expect(screen.getByText('admin.plusPlanSpeed {"speed":100}')).toBeTruthy();
     expect(screen.queryByText(/admin.plusSoldIn/)).toBeNull();
   });
 

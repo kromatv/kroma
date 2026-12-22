@@ -75,11 +75,6 @@
       "remoteRelay"
     ]
   },
-  "storage": {
-    "core": {
-      "read": ["users.id"]
-    }
-  },
   "feRemote": {
     "module": "./remoteEntry.js"
   },

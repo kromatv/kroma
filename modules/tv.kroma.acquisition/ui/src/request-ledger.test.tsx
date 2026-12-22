@@ -33,7 +33,15 @@ function openLedger({
   const ledger = requestLedger({ seasons, localId: 's-9' });
   const { shownFiles } = onStage(
     <RequestLedger
-      catalog={{ requestId, ledger, failure: null, season, episodes, openSeason }}
+      catalog={{
+        requestId,
+        ledger,
+        failure: null,
+        season,
+        episodes,
+        episodesFailure: null,
+        openSeason,
+      }}
       ledger={ledger}
       draft={draft}
       onDraft={onDraft}

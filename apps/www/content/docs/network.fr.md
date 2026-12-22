@@ -119,14 +119,15 @@ n'apparaît.
 Si vous avez déjà une licence, saisissez plutôt sa clé dans **Clé de licence** et
 sélectionnez **Utiliser cette licence**.
 
-Une offre comprend un nombre de comptes et un volume de trafic par mois. La page
-affiche où vous en êtes. Seul compte ce qui passe par le relais : ce que vous
-regardez à la maison, ou par une connexion directe, ne compte pas.
+Une offre comprend un volume de trafic par mois et une vitesse maximale, partagés
+entre tous ceux qui regardent par le relais. Le nombre de comptes de votre serveur
+n'a pas d'importance. La page affiche le trafic déjà utilisé. Ce que vous regardez à
+la maison, ou par une connexion directe, ne compte pas.
 
 | KROMA affiche | Ce que cela signifie |
 | --- | --- |
 | **Active** | La licence est payée. |
-| **Ralentie** | Le trafic du mois est épuisé, ou le serveur a plus de comptes que l'offre n'en prévoit depuis plus de 30 jours. Le relais fonctionne toujours, à 4 Mbit/s. |
+| **Ralentie** | Le trafic du mois est épuisé. Le relais fonctionne toujours, à 4 Mbit/s, jusqu'au premier du mois suivant. |
 | **Bloquée** | KROMA a coupé le relais pour ce serveur. La raison s'affiche sous l'état. |
 | **Expirée** | La licence a été résiliée, remboursée ou n'a pas été renouvelée. Si le paiement d'un renouvellement échoue, le relais continue d'abord pendant 14 jours. |
 
@@ -142,8 +143,8 @@ l'adresse e-mail utilisée pour le paiement. KROMA vous envoie un lien, valable 
 heure et une seule fois, qui crée une nouvelle clé. L'ancienne ne fonctionne plus.
 
 > [!NOTE]
-> Le service des licences reçoit le nombre de comptes de votre serveur, jamais
-> leur identité ni ce qu'ils regardent. La page
+> Le service des licences reçoit le volume passé chaque jour par le relais, jamais
+> qui regarde ni quoi. La page
 > [Confidentialité](https://kroma.tv/fr/privacy) indique ce qu'il conserve et
 > pendant combien de temps.
 

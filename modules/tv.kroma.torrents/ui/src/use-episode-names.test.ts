@@ -33,13 +33,14 @@ describe('useEpisodeNames', () => {
     episodes.mockResolvedValue([]);
   });
 
-  it('keys the answer by episode number, which is what a file list looks names up by', () => {
+  it('keys the answer by episode number under its season, which is what a file list looks names up by', () => {
     answer = [info(1, 'Winter Is Coming'), info(2, 'The Kingsroad')];
 
     const { result } = renderHook(() => useEpisodeNames(1399, 2));
 
-    expect(result.current.get(2)).toEqual(info(2, 'The Kingsroad'));
-    expect(result.current.size).toBe(2);
+    expect(result.current.byNumber.get(2)).toEqual(info(2, 'The Kingsroad'));
+    expect(result.current.season).toBe(2);
+    expect(result.current.byNumber.size).toBe(2);
   });
 
   it('asks the provider for the season it was handed', () => {
@@ -68,11 +69,11 @@ describe('useEpisodeNames', () => {
     expect(episodes).toHaveBeenCalledWith(1399, 0);
   });
 
-  it('hands back one shared empty map, so a caller memoing on it does not rerun', () => {
+  it('hands back one shared empty answer, so a caller memoing on it does not rerun', () => {
     const first = renderHook(() => useEpisodeNames(1399, 2)).result.current;
     const second = renderHook(() => useEpisodeNames(603, 1)).result.current;
 
     expect(first).toBe(second);
-    expect(first.size).toBe(0);
+    expect(first.byNumber.size).toBe(0);
   });
 });

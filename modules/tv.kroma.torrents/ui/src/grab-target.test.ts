@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { numberIn, numbersOf, targetNamedBy } from './grab-target';
-import { INSPECTED_EPISODE } from './manual-grab.fixture';
-import { sourceFromLink, sourceFromTorrent } from './release-source';
+import { aRelease, INSPECTED_EPISODE } from './manual-grab.fixture';
+import { sourceFromLink, sourceFromRelease, sourceFromTorrent } from './release-source';
 
 describe('the target a release names', () => {
   it('fills the fields with its numbers, the first episode of several', () => {
@@ -13,6 +13,13 @@ describe('the target a release names', () => {
       season: '2',
       episode: '3',
     });
+  });
+
+  it('keeps the specials as season 0, and an episode 0 of theirs', () => {
+    const target = targetNamedBy(sourceFromRelease(aRelease({ season: 0, episode: 0 })));
+
+    expect(target).toMatchObject({ kind: 'episode', season: '0', episode: '0' });
+    expect(numbersOf(target)).toEqual({ season: 0, episode: 0 });
   });
 
   it('leaves empty what the release does not say', () => {

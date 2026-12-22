@@ -18,6 +18,8 @@ the contract; this one is how to run the thing.
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
 | `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
+| `POST /v1/recovery` | the site, for a buyer who lost their key | the same for every address, then a letter to the buyer |
+| `POST /v1/recovery/key` | the site, for whoever opened that letter's link | a new licence key, once |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
 | `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
@@ -38,6 +40,9 @@ takes the names of the servers without a licence out of the zone.
   Cloudflare's API.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
+- `worker/mail/` is what the service writes to buyers, in the languages of the site.
+  `bun run i18n` checks its words with the others.
+- `worker/recovery/` makes a new key for a buyer who lost theirs.
 - `worker/door/` is how the operator signs in: the passkeys, the invitations and
   the session.
 - `worker/look/` is how a page the operator sees is dressed: the design's own
@@ -70,6 +75,10 @@ Then, for each change:
 bun run migrate
 bun run deploy
 ```
+
+The letters leave from `no-reply@kroma.tv`, which `kroma-mail` already set up. Turn
+**Email preview** off for kroma.tv, under Email Sending in the Cloudflare dashboard: it
+keeps a copy of every letter for a week, and a letter to a buyer holds a link to a key.
 
 A relay is heard, and servers are sent to it, once its name, address, public key
 and the IP addresses visitors reach it at are in `RELAYS`.
@@ -169,7 +178,7 @@ Once, for each Stripe account:
    Run again, it changes what differs and adds nothing. Stripe shows the secret only
    when it makes the endpoint, so a second run has none to give.
 2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
-   portal sessions, Subscriptions and Refunds, and reads Invoices.
+   portal sessions, Subscriptions and Refunds, and reads Customers and Invoices.
 
    ```bash
    bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc

@@ -117,14 +117,16 @@ merges the rerun's report rather than the one that failed.
 Each module-resolution universe is two vitest projects. `web` and `native`
 share one module graph per worker (`isolate: false`), so a worker imports
 React, react-native-web and the kit once instead of once per file. A file that
-calls `vi.mock` or `vi.doMock` would hand its mock to the files after it, so
-`vitest.config.ts` reads every test file and moves those to `web-isolated` and
+calls `vi.mock` or `vi.doMock`, or imports a `*.fixture` that does, would hand
+its mock to the files after it, so `vitest.config.ts` reads every test file and
+moves those to `web-isolated` and
 `native-isolated`, which keep the per-file isolation and run after the shared
 ones. `vitest.setup.ts` takes back what a file can leave behind: fake timers,
-spies, stubbed globals and env, the DOM body and web storage. It cannot take
-back `document.head`, where react-native-web writes its rules into one style
-element per worker, so a test removes only the elements it added there and
-never empties the head. On a four-core machine the whole suite with coverage
+spies, stubbed globals and env, the DOM body, web storage and a touch still
+waiting for its mouse events, during which react-native-web ignores the mouse.
+It cannot take back `document.head`, where react-native-web writes its rules
+into one style element per worker, so a test removes only the elements it added
+there and never empties the head. On a four-core machine the whole suite with coverage
 went from 869 s to 701 s.
 
 Rust runs clippy and then every test under `cargo llvm-cov`, but only for the
@@ -561,7 +563,8 @@ five-minute edge copy at `modules.kroma.tv`. A module whose version moved
 publishes on its own `<id>@<version>` prerelease; one whose bytes are identical
 is left as it is; one whose bytes moved under the same version, which `kroma
 stamp` no longer leaves, is named in the run and left out, while the others
-still ship. `publish-modules.sh` cuts the releases, then
+still ship. A module the catalog lists but `modules/` no longer holds leaves the
+catalog. `publish-modules.sh` cuts the releases, then
 refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
 run with `dry_run` prints the plan and publishes nothing.
 

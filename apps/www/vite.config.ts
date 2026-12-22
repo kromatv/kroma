@@ -19,7 +19,7 @@ function notFound(prefix: string) {
   };
 }
 
-const UNLINKED = ['/plus', '/plus/terms', '/plus/thanks'];
+const UNLINKED = ['/plus', '/plus/recover', '/plus/terms', '/plus/thanks'];
 
 function unlinked(path: string) {
   return { path, prerender: { enabled: true }, sitemap: { exclude: true } };

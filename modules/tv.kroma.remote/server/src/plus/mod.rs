@@ -69,10 +69,6 @@ fn open_with(host: &dyn HostCtx, relay: Option<Value>) {
     host.set_settings([(RELAY_SETTING.to_string(), relay.unwrap_or(Value::Null))].into());
 }
 
-async fn accounts(ctx: &Ctx) -> Result<u32> {
-    ctx.db().one("SELECT COUNT(id) FROM users", ()).await
-}
-
 impl Plus {
     pub(crate) fn new(folder: &Path) -> Self {
         Self::at(folder, service::ORIGIN)
@@ -135,9 +131,8 @@ impl Plus {
 
     /// Asks for the licence and its pass, by `act`, and hands the pass to the
     /// core. What was known stays when nobody answers.
-    pub(crate) async fn admit(&self, ctx: &Ctx, mut act: Value) -> Result<Option<Problem>> {
+    pub(crate) async fn admit(&self, ctx: &Ctx, act: Value) -> Result<Option<Problem>> {
         let _turn = self.turn.lock().await;
-        act["accounts"] = json!(accounts(ctx).await?);
         let answered = self.ask::<Admission>(ctx, act).await?;
         Ok(match answered {
             Ok(admission) => {

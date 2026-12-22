@@ -8,7 +8,7 @@ import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
 import { MyListProvider } from '#web/shared/lib/providers/mylist';
-import { sessionOf, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
+import { showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
 import { WatchedProvider } from '#web/shared/lib/providers/watched';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -85,7 +85,7 @@ export function showOnTitlePage(ui: ReactNode, auth: Partial<AuthValue> = {}) {
   const runtime = createWebTestRuntime({});
   return showOnStage(ui, {
     runtime,
-    session: sessionOf(runtime.client, { user: VIEWER, ...auth }),
+    auth: { user: VIEWER, ...auth },
     around: (page) => (
       <WatchedProvider>
         <MyListProvider>

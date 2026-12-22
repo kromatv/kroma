@@ -14,11 +14,14 @@ afterEach(() => {
 });
 
 describe('ReactionFace', () => {
-  it('draws at the size asked, on its 64 board', () => {
+  it('draws at the size asked, on its 128 board', () => {
     const { container } = render(onScreen(<ReactionFace kind="heart" size={48} />));
 
     const svg = container.querySelector('svg');
-    expect([svg?.getAttribute('width'), svg?.getAttribute('viewBox')]).toEqual(['48', '0 0 64 64']);
+    expect([svg?.getAttribute('width'), svg?.getAttribute('viewBox')]).toEqual([
+      '48',
+      '0 0 128 128',
+    ]);
   });
 
   it('fills each face with its own gradients, so two faces on a page never share one', () => {
@@ -33,13 +36,16 @@ describe('ReactionFace', () => {
     expect(ids).toHaveLength(6);
   });
 
-  it('draws the strokes of a face rounded and unfilled', () => {
+  it('stretches the gradient of a tear around its own middle', () => {
     const { container } = render(onScreen(<ReactionFace kind="sad" />));
 
-    const strokes = [...container.querySelectorAll('path[stroke]')];
-    expect(strokes.length).toBeGreaterThan(0);
-    expect(strokes.every((path) => path.getAttribute('fill') === 'none')).toBe(true);
-    expect(strokes.every((path) => path.getAttribute('stroke-linecap') === 'round')).toBe(true);
+    const tear = container.querySelector('radialGradient[id$="-tear"]');
+    const [, , , tall = 0, , shift = 0] = [
+      ...(tear?.getAttribute('gradientTransform') ?? '').matchAll(/-?[\d.]+/g),
+    ].map(Number);
+    const middle = Number(tear?.getAttribute('cy'));
+    expect(tall).toBeGreaterThan(1);
+    expect(middle * tall + shift).toBeCloseTo(middle);
   });
 
   it('says nothing to assistive tech', () => {

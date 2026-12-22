@@ -49,9 +49,8 @@ pub(super) mod tests {
 
     fn held(relay: &Value) -> Held {
         serde_json::from_value(json!({
-            "plan": "plus-10",
+            "plan": "plus-home",
             "standing": { "state": "active" },
-            "accounts": {},
             "traffic": { "used": 5, "resetsAt": END },
             "renews": true,
             "isManaged": true,

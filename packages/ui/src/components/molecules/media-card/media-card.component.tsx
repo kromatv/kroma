@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
@@ -46,6 +47,8 @@ interface MediaCardProps {
   onLongPress?: () => void;
   onFocus?: () => void;
   autoFocus?: boolean;
+  /** Drawn over the art, in the corner above the words. */
+  children?: ReactNode;
 }
 
 /** The 16:9 landscape rail tile of the 10-foot home: a D-pad stop on a TV and a
@@ -62,6 +65,7 @@ function MediaCard({
   onLongPress,
   onFocus,
   autoFocus,
+  children,
 }: Readonly<MediaCardProps>) {
   const scope = useStyleScope();
 
@@ -81,6 +85,11 @@ function MediaCard({
         <Img src={art} position="50% 28%" fill noCrossFade />
         <ArtScrim radius={0} />
         {watched ? <WatchedBadge /> : null}
+        {children ? (
+          <Box absolute start={18} top={16}>
+            {children}
+          </Box>
+        ) : null}
         <Box absolute start={18} end={18} bottom={16} gap={5}>
           {overline ? (
             <Text style={s.overline} onArt>
