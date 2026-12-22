@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { StoredSession } from '@kromatv/client/accounts';
 import type { DiscoverEntry, TmdbKind } from '@kromatv/client/discovery';
-import type { MediaCard, MediaItem, Show } from '@kromatv/client/media';
+import type { MediaCard, Show } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import type { Trailer } from '@kromatv/client/trailers';
 import {
@@ -29,6 +29,7 @@ import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/setting
 import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock';
+import { type Playing, playingKey } from '#tv/shared/playback/playing';
 
 // The screen registry of the in-memory router: a TV has no address bar, so
 // history is a stack. Adding a key here type-checks `go` / `reset` / `<TvOutlet>`.
@@ -51,7 +52,7 @@ export interface TvRoutes {
   movie: { item: MediaCard };
   show: { show: Show };
   discover: { entry: DiscoverEntry };
-  player: { item: MediaItem };
+  player: Playing;
   trailer: { kind: TmdbKind; tmdbId: number; title: string; trailer: Trailer };
   report: {
     kind: ReportSubjectKind;
@@ -220,8 +221,11 @@ export function useClient(): KromaClient {
 // reconcile in place, keeping the previous engine and leaving the ring on a card
 // that has just unmounted; keyed by the subject they remount.
 function subjectKey(route: TvRoute): string {
-  if (route.name === 'player' || route.name === 'movie') {
-    return `${route.name}:${route.params.item.id}`;
+  if (route.name === 'player') {
+    return playingKey(route.params);
+  }
+  if (route.name === 'movie') {
+    return `movie:${route.params.item.id}`;
   }
   if (route.name === 'discover') {
     return `discover:${route.params.entry.tmdbId}`;
@@ -245,7 +249,7 @@ export function TvOutlet() {
   // without <FocusScope> a screen with no `autoFocus` control mounts with focus
   // nowhere and the remote does nothing.
   const scopeKey = inScope.length > 0 ? 'chrome' : key;
-  const playing = route.name === 'player' ? route.params.item : null;
+  const playing = route.name === 'player' ? route.params : null;
   return (
     <PageMain>
       {/* First, so they paint behind, and outside the scope, so the remote can

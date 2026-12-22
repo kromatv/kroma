@@ -1,168 +1,93 @@
-// "This download is for the wrong title": the picker that fixes it.
-
 import { useAsyncAction, useT } from '@kromatv/module-sdk';
-import {
-  Box,
-  Button,
-  Callout,
-  Dialog,
-  EmptyState,
-  Field,
-  NumberField,
-  Row,
-  Spinner,
-  Text,
-} from '@kromatv/ui/kit';
-import { useCallback, useEffect, useState } from 'react';
+import { Box, Dialog, Text } from '@kromatv/ui/kit';
+import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { useTorrentsApi } from './api.hook';
-import { CandidateRow } from './candidate-row.component';
+import { CandidateList } from './candidate-list.component';
+import { CandidateSearch } from './candidate-search.component';
+import { FailureNote } from './failure-note.component';
+import { type LinkNumbers, linkBody } from './link-body';
+import { LinkNumbersFields } from './link-numbers-fields.component';
 import type { DownloadView, MatchCandidatesView, MatchCandidateView } from './schemas';
-
-const NUMBER_WIDTH = 132;
+import { useLinkCandidates } from './use-link-candidates.hook';
 
 interface LinkModalProps {
   dl: DownloadView;
 }
 
-/** Opened with `LinkModal.call({ dl })`; resolves `true` once a title is
- *  pinned, so the caller can refetch. */
+/** The picker that says which title a download is really for. Opened with
+ *  `LinkModal.call({ dl })`; resolves `true` once a title is pinned, so the
+ *  caller can refetch. */
 export const LinkModal = createCallable<LinkModalProps, boolean>(({ call, dl }) => {
   const t = useT();
-  const torrents = useTorrentsApi();
-  const { busy, error, run } = useAsyncAction();
-
-  const [found, setFound] = useState<MatchCandidatesView | null>(null);
-  const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(true);
-  const [season, setSeason] = useState(dl.season ?? 1);
-  const [episode, setEpisode] = useState(dl.episodes?.[0] ?? 1);
-
-  const search = useCallback(
-    (text?: string) => {
-      setSearching(true);
-      torrents
-        .candidates(dl.id, text)
-        .then((view) => {
-          setFound(view);
-          if (text === undefined) {
-            setQuery(view.query);
-          }
-        })
-        .catch(() => setFound(null))
-        .finally(() => setSearching(false));
-    },
-    [torrents, dl.id],
-  );
-
-  useEffect(() => search(), [search]);
-
-  const pick = (candidate: MatchCandidateView) =>
-    run(
-      async () => {
-        const isMovie = dl.kind === 'movie';
-        await torrents.link(dl.id, {
-          kind: dl.kind,
-          tmdbId: candidate.tmdbId,
-          title: candidate.title,
-          year: candidate.year,
-          season: isMovie ? null : season,
-          episodes: dl.kind === 'episode' ? [episode] : null,
-        });
-        call.end(true);
-      },
-      () => t('downloads.linkFailed'),
-    );
+  const { numbers, renumber, busy, error, pin } = useTitlePin(dl, () => call.end(true));
+  const { found, words, setWords, searching, search } = useLinkCandidates(dl.id);
+  const cancel = () => call.end(false);
 
   return (
-    <Dialog.Root open title={t('downloads.linkTitle')} onClose={() => call.end(false)} width="md">
+    <Dialog.Root open title={t('downloads.linkTitle')} onClose={cancel} width="md">
       <Text variant="meta" color="text/60">
         {dl.releaseTitle}
       </Text>
-
-      <Row gap={8} align="flex-end">
-        <Field.Root
-          label={t('downloads.linkSearchLabel')}
-          flex
-          value={query}
-          onValueChange={setQuery}
-        >
-          <Field.Input
-            icon="search"
-            placeholder={t('downloads.linkSearchPlaceholder')}
-            onSubmit={() => search(query)}
-          />
-        </Field.Root>
-        <Button
-          variant="glass"
-          icon="search"
-          label={t('downloads.linkSearch')}
-          onPress={() => search(query)}
-          disabled={searching}
-        />
-      </Row>
-
-      {dl.kind !== 'movie' ? (
-        <Box gap={6}>
-          <Row gap={10}>
-            <Field.Root label={t('downloads.season')} w={NUMBER_WIDTH}>
-              <NumberField
-                value={season}
-                onValueChange={setSeason}
-                label={t('downloads.season')}
-                min={0}
-              />
-            </Field.Root>
-            {dl.kind === 'episode' ? (
-              <Field.Root label={t('downloads.episode')} w={NUMBER_WIDTH}>
-                <NumberField
-                  value={episode}
-                  onValueChange={setEpisode}
-                  label={t('downloads.episode')}
-                  min={0}
-                />
-              </Field.Root>
-            ) : null}
-          </Row>
-          <Text variant="meta" color="text/35">
-            {t('downloads.linkNumbersHint')}
-          </Text>
-        </Box>
-      ) : null}
-
-      {error ? (
-        <Callout.Root size="sm" tone="danger" icon="alert-triangle">
-          <Callout.Title>{error}</Callout.Title>
-        </Callout.Root>
-      ) : null}
-
-      <Box mt={4} gap={6} maxH={340} overflow="scroll">
-        {searching ? (
-          <Row center py={24}>
-            <Spinner />
-          </Row>
-        ) : null}
-        {!searching && (found?.results.length ?? 0) === 0 ? (
-          <Box py={20}>
-            <EmptyState.Root icon="search-off">
-              <EmptyState.Title>{t('downloads.linkNoResults')}</EmptyState.Title>
-            </EmptyState.Root>
-          </Box>
-        ) : null}
-        {found?.results.map((candidate) => (
-          <CandidateRow
-            key={candidate.tmdbId}
-            candidate={candidate}
-            current={candidate.tmdbId === found.currentTmdbId}
-            busy={busy}
-            onPick={() => pick(candidate)}
-          />
-        ))}
-      </Box>
-
+      <CandidateSearch
+        words={words}
+        onWordsChange={setWords}
+        searching={searching}
+        onSearch={search}
+      />
+      {dl.kind === 'movie' ? null : (
+        <LinkNumbersFields kind={dl.kind} numbers={numbers} onChange={renumber} />
+      )}
+      <FailureNote text={error} />
+      <TitlesFound found={found} searching={searching} busy={busy} onPick={pin} />
       <Dialog.Footer>
-        <Dialog.Actions onCancel={() => call.end(false)} cancelLabel={t('common.cancel')} />
+        <Dialog.Actions onCancel={cancel} cancelLabel={t('common.cancel')} />
       </Dialog.Footer>
     </Dialog.Root>
   );
 });
+
+interface TitlesFoundProps {
+  found: MatchCandidatesView | null;
+  searching: boolean;
+  busy: boolean;
+  onPick: (candidate: MatchCandidateView) => void;
+}
+
+function TitlesFound({ found, ...list }: Readonly<TitlesFoundProps>) {
+  return (
+    <Box mt={4}>
+      <CandidateList
+        {...list}
+        candidates={found?.results ?? []}
+        currentTmdbId={found?.currentTmdbId}
+        maxH={340}
+      />
+    </Box>
+  );
+}
+
+function numbersSaidBy({ season, episodes }: DownloadView): LinkNumbers {
+  return { season: season ?? 1, episode: episodes?.[0] ?? 1 };
+}
+
+function useTitlePin(dl: DownloadView, onPinned: () => void) {
+  const t = useT();
+  const torrents = useTorrentsApi();
+  const { busy, error, run } = useAsyncAction();
+  const [numbers, setNumbers] = useState(() => numbersSaidBy(dl));
+
+  const renumber = (patch: Partial<LinkNumbers>) => setNumbers((now) => ({ ...now, ...patch }));
+
+  const pin = (candidate: MatchCandidateView) => {
+    void run(
+      async () => {
+        await torrents.link(dl.id, linkBody(dl.kind, candidate, numbers));
+        onPinned();
+      },
+      () => t('downloads.linkFailed'),
+    );
+  };
+
+  return { numbers, renumber, busy, error, pin };
+}

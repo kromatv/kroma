@@ -33,7 +33,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
     "react": "19.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.3.7",
     "vitest": "^5.1.2"
   }

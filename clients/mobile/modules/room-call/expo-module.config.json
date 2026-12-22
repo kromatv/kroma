@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.roomcall.RoomCallModule"]
+  },
+  "apple": {
+    "modules": ["RoomCallModule"]
+  }
+}

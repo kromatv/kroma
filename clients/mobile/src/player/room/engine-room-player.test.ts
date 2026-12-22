@@ -1,9 +1,6 @@
+import type { PlayerToggle } from '@kromatv/core/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  EngineRoomPlayer,
-  type RoomEngine,
-  type RoomToggle,
-} from '#mobile/player/room/engine-room-player';
+import { EngineRoomPlayer, type RoomEngine } from '#mobile/player/room/engine-room-player';
 
 function engine(over: Partial<RoomEngine> = {}): RoomEngine {
   return {
@@ -24,7 +21,7 @@ function driven(first: RoomEngine = engine()) {
   const room = new EngineRoomPlayer();
   room.drive(first);
   const settled = vi.fn();
-  const toggles: RoomToggle[] = [];
+  const toggles: PlayerToggle[] = [];
   room.onToggle((now) => toggles.push(now));
   return { room, first, settled, toggles };
 }
@@ -382,7 +379,7 @@ describe('a play or pause made outside the player in a room', () => {
     room.drive(engine());
     room.play();
     room.drive(engine({ playing: true }));
-    const toggles: RoomToggle[] = [];
+    const toggles: PlayerToggle[] = [];
     room.onToggle((now) => toggles.push(now))();
 
     room.drive(engine());

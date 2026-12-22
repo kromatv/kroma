@@ -44,7 +44,7 @@
     "@kromatv/i18n-tools": "workspace:*",
     "@types/react": "^19.3.0",
     "react": "19.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.3.7"
   },
   "files": [

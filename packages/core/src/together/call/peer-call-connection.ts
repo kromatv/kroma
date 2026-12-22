@@ -142,14 +142,15 @@ export abstract class PeerCallConnection<
 
   async limit(bitrate: number): Promise<void> {
     const sender = this.sender('video');
-    const parameters = sender?.getParameters();
-    for (const encoding of parameters?.encodings ?? []) {
+    if (!sender) {
+      return;
+    }
+    const parameters = sender.getParameters();
+    for (const encoding of parameters.encodings) {
       encoding.maxBitrate = bitrate;
       encoding.maxFramerate = FRAMES_A_SECOND;
     }
-    if (parameters) {
-      await sender?.setParameters(parameters);
-    }
+    await sender.setParameters(parameters);
   }
 
   async accept(sdp: string): Promise<void> {

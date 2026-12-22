@@ -13,7 +13,7 @@ use tower_http::trace::TraceLayer;
 
 use super::extract::bearer_from_headers;
 use super::router::module_proxy;
-use super::{host_config, host_events, host_jobs, host_lan};
+use super::{host_config, host_events, host_identity, host_jobs, host_lan};
 use crate::state::SharedState;
 
 /// The router on the core's own Unix socket, where a module calls back: the host
@@ -63,6 +63,7 @@ fn host_routes(
         kroma_module_host::NetworkPolicyOf(state.network.clone()),
     )
     .merge(host_config::routes())
+    .merge(host_identity::routes())
     .merge(host_lan::routes())
     .merge(host_jobs::routes())
     .merge(host_events::routes(

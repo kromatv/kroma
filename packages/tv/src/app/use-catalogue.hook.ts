@@ -11,13 +11,9 @@ import type { ServerBrowse } from '#tv/app/server-browse';
 import type { EventTap } from '#tv/shared/events/event-tap';
 import { useCatalogueSync } from '#tv/app/use-catalogue-sync.hook';
 import { useServerHealth } from '#tv/shared/health/use-server-health.hook';
-import {
-  createDeepLinks,
-  createPreviewPublisher,
-  type DeepLink,
-  type DeepLinks,
-} from '#tv/shared/preview';
+import { createDeepLinks, createPreviewPublisher, type DeepLinks } from '#tv/shared/preview';
 import { initialServers } from '#tv/shared/server';
+import type { AppLink } from '#tv/shared/together/app-link';
 
 type Status = 'discovering' | 'connecting' | 'ready' | 'error';
 
@@ -46,7 +42,7 @@ export interface Catalogue {
   setSignedIn: (v: boolean) => void;
   events: EventTap;
   /** Opens a title as a launcher tile would. */
-  openLink: (link: DeepLink) => void;
+  openLink: (link: AppLink) => void;
 }
 
 /** Owns the TV's multi-server connection + catalogue state: discovery, the
@@ -99,7 +95,7 @@ export function useCatalogue(
   const [error, setError] = useState('');
   const [discovering, setDiscovering] = useState(servers.length === 0);
   const [discovered, setDiscovered] = useState<string[]>([]);
-  const [deepLink, setDeepLink] = useState<DeepLink | null>(() => readDeepLink());
+  const [deepLink, setDeepLink] = useState<AppLink | null>(() => readDeepLink());
 
   const setActiveServer = useCallback((url: string) => setActiveServerUrl(norm(url)), []);
 
@@ -257,6 +253,7 @@ export function useCatalogue(
       serverVersion,
       compat,
       client,
+      events,
       movies,
       shows,
       activity,
@@ -279,6 +276,7 @@ export function useCatalogue(
       serverVersion,
       compat,
       client,
+      events,
       movies,
       shows,
       activity,

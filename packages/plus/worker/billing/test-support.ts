@@ -36,11 +36,13 @@ export interface FakeStripe {
   subscriptions: Map<string, FakeSubscription>;
   /** Payments and the invoice each one paid. */
   invoices: Map<string, string>;
+  /** Purchases, by the name Stripe gives each one. */
+  sessions: Map<string, Record<string, unknown>>;
 }
 
-/** An active yearly subscription bought from `server`. */
+/** An active yearly subscription bought from `server`, or with none. */
 export function subscription(
-  server: string,
+  server: string | null,
   changed: Partial<FakeSubscription> = {},
 ): FakeSubscription {
   return {
@@ -52,7 +54,7 @@ export function subscription(
     ended_at: null,
     latest_invoice: { billing_reason: 'subscription_create' },
     cancellation_details: null,
-    metadata: { server },
+    metadata: { shop: 'kroma-plus', ...(server && { server }) },
     items: { data: [period(PRICES['plus-10'])] },
     ...changed,
   };
@@ -92,6 +94,7 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
     '/v1/invoice_payments': { data: invoicePayments(fake, searchParams) },
     '/v1/invoices': { data: invoicesOf(fake, searchParams.get('subscription')) },
     '/v1/refunds': { amount: Number(form.amount ?? INVOICED), currency: 'eur' },
+    [`/v1/checkout/sessions/${id}`]: fake.sessions.get(id),
     [`/v1/subscriptions/${id}`]: held,
     [`/v1/invoices/${id}`]: {
       parent: { subscription_details: { subscription: fake.invoices.get(id.slice(3)) } },
@@ -100,13 +103,23 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
   return answers[pathname];
 }
 
+/** What `request` asks of Stripe. */
+export async function askedOf(request: Request): Promise<Asked> {
+  const form = Object.fromEntries(new URLSearchParams(await request.text()));
+  const once = request.headers.get('idempotency-key');
+  return { method: request.method, url: request.url, form, ...(once && { once }) };
+}
+
 /** Puts a fake Stripe behind `fetch`, and `plus` in the business of selling. */
 export function selling(plus: Service): FakeStripe {
-  const fake: FakeStripe = { asked: [], subscriptions: new Map(), invoices: new Map() };
+  const fake: FakeStripe = {
+    asked: [],
+    subscriptions: new Map(),
+    invoices: new Map(),
+    sessions: new Map(),
+  };
   vi.stubGlobal('fetch', async (request: Request) => {
-    const form = Object.fromEntries(new URLSearchParams(await request.text()));
-    const once = request.headers.get('idempotency-key');
-    const asked = { method: request.method, url: request.url, form, ...(once && { once }) };
+    const asked = await askedOf(request);
     fake.asked.push(asked);
     const answer = answerOf(fake, asked);
     return Response.json(answer ?? { error: {} }, { status: answer ? 200 : 404 });
@@ -115,8 +128,8 @@ export function selling(plus: Service): FakeStripe {
     STRIPE_KEY: 'rk_live_1',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     OFFERS: {
-      'plus-10': { price: PRICES['plus-10'], amount: 2900, currency: 'eur' },
-      'plus-25': { price: PRICES['plus-25'], amount: 5900, currency: 'eur' },
+      'plus-10': { price: PRICES['plus-10'], amount: 2900, currencies: ['usd', 'eur'] },
+      'plus-25': { price: PRICES['plus-25'], amount: 5900, currencies: ['usd', 'eur'] },
     },
   });
   return fake;

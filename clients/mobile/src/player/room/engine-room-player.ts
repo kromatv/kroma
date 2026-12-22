@@ -1,4 +1,4 @@
-import type { RoomReadiness } from '@kromatv/core/react';
+import type { PlayerToggle, RoomReadiness } from '@kromatv/core/react';
 import { Listeners, type TogetherPlayer } from '@kromatv/core';
 import type { VideoPlayer } from 'expo-video';
 import type { Engine } from '#mobile/player/engine';
@@ -15,9 +15,6 @@ export type RoomEngine = Pick<
 > & {
   player: Pick<VideoPlayer, 'playing' | 'pause' | 'playbackRate' | 'preservesPitch' | 'volume'>;
 };
-
-/** What the engine now does: play or pause. */
-export type RoomToggle = 'play' | 'pause';
 
 interface PendingSeek {
   targetSec: number;
@@ -65,13 +62,13 @@ function atEnd({ cur, dur }: RoomEngine): boolean {
  */
 export class EngineRoomPlayer implements TogetherPlayer {
   private engine: RoomEngine | null = null;
-  private wanted: RoomToggle | null = null;
+  private wanted: PlayerToggle | null = null;
   private seeking: PendingSeek | null = null;
   private loadedAtMs = Number.NEGATIVE_INFINITY;
   private shown = UNREADY;
   private gain = 1;
   private readonly watchers = new Listeners();
-  private readonly toggles = new Set<(now: RoomToggle) => void>();
+  private readonly toggles = new Listeners<PlayerToggle>();
 
   drive(engine: RoomEngine | null): void {
     const before = this.engine;
@@ -143,10 +140,7 @@ export class EngineRoomPlayer implements TogetherPlayer {
     return dur > 0 ? dur * 1000 : null;
   }
 
-  onToggle(listener: (now: RoomToggle) => void): () => void {
-    this.toggles.add(listener);
-    return () => this.toggles.delete(listener);
-  }
+  onToggle = (listener: (now: PlayerToggle) => void): (() => void) => this.toggles.add(listener);
 
   subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
 
@@ -206,11 +200,9 @@ export class EngineRoomPlayer implements TogetherPlayer {
     if (before.playing === now.playing || this.unheard(before, now)) {
       return;
     }
-    const toggle: RoomToggle = now.playing ? 'play' : 'pause';
+    const toggle: PlayerToggle = now.playing ? 'play' : 'pause';
     if (this.wanted !== null && toggle !== this.wanted) {
-      for (const listener of this.toggles) {
-        listener(toggle);
-      }
+      this.toggles.notify(toggle);
     }
   }
 

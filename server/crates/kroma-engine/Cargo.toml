@@ -31,6 +31,7 @@ kroma-module-manifest = { workspace = true }
 kroma-egress = { workspace = true }
 kroma-http = { workspace = true }
 kroma-push = { workspace = true }
+kroma-pass = { workspace = true }
 kroma-seal = { workspace = true }
 # The request and monitoring workflows and the TMDB lookups under them, re-exported
 # under `services::` and `infra::metadata`. A module runs the same code.

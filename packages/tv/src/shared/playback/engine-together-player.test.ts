@@ -1,60 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EngineTogetherPlayer } from './engine-together-player';
-import type { EngineListeners, TvEngine } from './engine';
-
-function fakeListeners(): EngineListeners {
-  return {
-    onTime: vi.fn(),
-    onDuration: vi.fn(),
-    onBuffered: vi.fn(),
-    onPlay: vi.fn(),
-    onPause: vi.fn(),
-    onWaiting: vi.fn(),
-    onPlaying: vi.fn(),
-    onEnded: vi.fn(),
-    onError: vi.fn(),
-    onReady: vi.fn(),
-  };
-}
-
-class StubEngine implements TvEngine {
-  readonly kind = 'video';
-  at = 0;
-  paused = true;
-  fineRate = true;
-  readonly seeks: number[] = [];
-  onSeek: (absSec: number) => void = () => undefined;
-
-  play(): void {
-    this.paused = false;
-  }
-  pause(): void {
-    this.paused = true;
-  }
-  isPaused(): boolean {
-    return this.paused;
-  }
-  position(): number {
-    return this.at;
-  }
-  duration(): number {
-    return 7200;
-  }
-  bufferedEnd(): number | null {
-    return null;
-  }
-  seekTo(absSec: number): void {
-    this.seeks.push(absSec);
-    this.onSeek(absSec);
-  }
-  nudge(): void {}
-  restart(): void {}
-  setAudioRendition(): void {}
-  canChangeRate(): boolean {
-    return this.fineRate;
-  }
-  destroy(): void {}
-}
+import type { EngineListeners } from './engine';
+import { fakeListeners } from './engine.fixture';
+import { StubEngine } from './stub-engine.fixture';
 
 class RatedEngine extends StubEngine {
   rate = 1;
@@ -341,23 +289,16 @@ describe('EngineTogetherPlayer', () => {
     await expect(outcome(seek)).resolves.toBe('Error: no engine to seek');
   });
 
-  it('rejects the open seek when destroyed', async () => {
-    const { player } = rig();
-    const seek = player.seek(90_000);
+  it('rejects the open seek once abandoned, and lands the next one', async () => {
+    const { player, listeners } = rig();
+    const abandoned = player.seek(10_000);
+    player.abandon();
 
-    player.destroy();
+    const next = player.seek(90_000);
+    listeners.onReady();
 
-    await expect(outcome(seek)).resolves.toBe('Error: the player was destroyed');
-  });
-
-  it('refuses to seek once destroyed', async () => {
-    const { engine, player } = rig();
-    player.destroy();
-
-    const seek = player.seek(90_000);
-
-    await expect(outcome(seek)).resolves.toBe('Error: no engine to seek');
-    expect(engine.seeks).toEqual([]);
+    await expect(outcome(abandoned)).resolves.toBe('Error: the seek was abandoned');
+    await expect(outcome(next)).resolves.toBe('landed');
   });
 
   it('passes each time report on to the listeners it wraps', () => {
