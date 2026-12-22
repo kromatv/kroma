@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Notice } from './notice.component';
 import type { RulesView } from './rules-schemas';
 import { Segments } from './segments.component';
+import { FIELD_LABEL } from './size-row.component';
 import { SizeTableView } from './size-table.component';
-import { RUNTIME_OF, SIZE_TABLES, type SizeTable } from './sizes-draft';
+import { type BadCell, RUNTIME_OF, SIZE_TABLES, type SizeTable } from './sizes-draft';
+import { useQualityLabel } from './use-quality-label.hook';
 import { useSizesForm } from './use-sizes-form.hook';
 
 const TABLE_LABEL: Record<SizeTable, string> = {
@@ -15,11 +17,26 @@ const TABLE_LABEL: Record<SizeTable, string> = {
 
 const RUNTIME_W = 180;
 
+function BadSize({ bad: { table, limit } }: Readonly<{ bad: BadCell }>) {
+  const t = useT();
+  const quality = useQualityLabel();
+  const cell = limit
+    ? `${quality(limit.quality)} ${t(FIELD_LABEL[limit.field])}`
+    : t('acq.defaultRuntime');
+  return (
+    <Row wrap gap={6}>
+      <Text variant="meta">{`${t(TABLE_LABEL[table])} · ${cell}`}</Text>
+      <Text variant="meta" color="dangerHover">
+        {t('acq.sizesBad')}
+      </Text>
+    </Row>
+  );
+}
+
 export function SizesView({
   rules,
   onSaved,
 }: Readonly<{ rules: RulesView; onSaved: () => Promise<void> }>) {
-  const t = useT();
   const form = useSizesForm(rules, onSaved);
   const [table, setTable] = useState<SizeTable>('movie');
   return (
@@ -29,16 +46,12 @@ export function SizesView({
         <TablePicker table={table} onPick={setTable} />
         <RuntimeAndSave table={table} form={form} />
       </Row>
-      {form.bad ? (
-        <Text variant="meta" color="dangerHover">
-          {t('acq.sizesBad')}
-        </Text>
-      ) : null}
+      {form.bad ? <BadSize bad={form.bad} /> : null}
       <SizeTableView
         table={table}
         qualities={rules.qualities}
         draft={form.draft}
-        bad={form.bad}
+        bad={form.bad?.key}
         onCell={form.onCell}
       />
     </Box>
@@ -76,7 +89,7 @@ function RuntimeAndSave({
         <Field.Root
           label={t('acq.defaultRuntime')}
           size="sm"
-          invalid={form.bad === runtime}
+          invalid={form.bad?.key === runtime}
           value={form.draft[runtime]}
           onValueChange={(minutes) => form.onRuntime(table, minutes)}
         >

@@ -2,7 +2,8 @@ import { Box, Field, Select, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { factLabel } from './fact-labels';
 import { NOT_LISTED } from './not-listed';
-import { typedCount } from './typed-number';
+import { typedCount, typedNumber } from './typed-number';
+import { useTypedText } from './use-typed-text.hook';
 
 interface EntryProps {
   label: string;
@@ -27,13 +28,9 @@ interface CountProps {
 }
 
 export function Count({ label, placeholder, value, onPick }: Readonly<CountProps>) {
+  const typed = useTypedText(String(value ?? ''), (text) => onPick(typedCount(text)));
   return (
-    <Field.Root
-      label={label}
-      size="sm"
-      value={value === null ? '' : String(value)}
-      onValueChange={(text) => onPick(typedCount(text))}
-    >
+    <Field.Root label={label} size="sm" invalid={Number.isNaN(typedNumber(typed.value))} {...typed}>
       <Field.Input type="number" placeholder={placeholder} />
     </Field.Root>
   );

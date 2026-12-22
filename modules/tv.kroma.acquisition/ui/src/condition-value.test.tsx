@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { blankCondition } from './condition-draft';
 import { ConditionValue } from './condition-value.component';
 import { Condition, type ConditionType } from './rules-schemas';
-import { fill, onStage, openSelect, pick } from './stage.fixture';
+import { edge, fieldOf, fill, onStage, openSelect, pick } from './stage.fixture';
 
 function edit(type: ConditionType, over: object = {}) {
   const changes: Condition[] = [];
@@ -67,6 +67,33 @@ describe('the value of a condition', () => {
       { ...condition, codec: 'trueHd' },
       { ...condition, minChannels: 8 },
     ]);
+  });
+
+  it('keeps a size typed with decimals, point and all', () => {
+    const { condition, changes } = edit('size');
+
+    fill('acq.conditionMinGb', '1.');
+
+    expect(fieldOf('acq.conditionMinGb').value).toBe('1.');
+    expect(changes).toEqual([{ ...condition, minGb: 1 }]);
+  });
+
+  it('shows a limit of zero as one', () => {
+    edit('size', { minGb: 0 });
+
+    expect(fieldOf('acq.conditionMinGb').value).toBe('0');
+    expect(fieldOf('acq.conditionMaxGb').value).toBe('');
+  });
+
+  it('marks a size that is not a number', () => {
+    edit('size');
+    fill('acq.conditionMinGb', '4');
+    const sound = edge('acq.conditionMinGb');
+
+    fill('acq.conditionMinGb', 'four');
+
+    expect(sound).toBeTruthy();
+    expect(edge('acq.conditionMinGb')).not.toBe(sound);
   });
 
   it('goes back to any HDR format, any codec and any number of channels', () => {

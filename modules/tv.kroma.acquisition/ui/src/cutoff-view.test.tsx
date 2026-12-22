@@ -52,6 +52,18 @@ describe('the titles below their target', () => {
     expect(screen.queryByRole('button', { name: 'acq.improveAll' })).toBeNull();
   });
 
+  it('do not pass for reached when they could not be read, and are read again', async () => {
+    const answers: Record<string, unknown> = { [LIST]: new Error('the module is starting') };
+    onStage(<CutoffView />, answers);
+    await screen.findByText('the module is starting');
+    expect(screen.queryByText('acq.cutoffEmpty')).toBeNull();
+    answers[LIST] = [SHOW];
+
+    pressButton('error.retry');
+
+    expect(await screen.findByText('Shogun')).toBeTruthy();
+  });
+
   it('are listed with their profile, their best file and how many fall short', async () => {
     openList();
 

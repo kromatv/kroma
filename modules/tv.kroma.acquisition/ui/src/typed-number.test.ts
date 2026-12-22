@@ -7,6 +7,11 @@ describe('a number typed in a field', () => {
     expect(typedCount(' 8 ')).toBe(8);
   });
 
+  it('takes a comma for its decimals', () => {
+    expect(typedNumber('1,5')).toBe(1.5);
+    expect(typedCount('1,5')).toBe(1.5);
+  });
+
   it('is nothing while the field is blank', () => {
     expect(typedNumber('  ')).toBeNull();
     expect(typedCount('')).toBeNull();
