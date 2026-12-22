@@ -5,11 +5,13 @@
 import type {
   PushBlocker,
   PushCapability,
+  PushSealing,
   PushSubscribeContext,
   SubscribeBody,
 } from '@kromatv/client/notifications';
-import { base64UrlToBytes, bytesToBase64Url } from '#web/shared/lib/accounts/base64url';
 import { deviceInfo } from '@kromatv/core';
+import { b64url, createSealing, fromB64url } from '@kromatv/seal';
+import { pushKeys } from '#web/shared/lib/device/push-keys';
 
 async function register(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration('/');
@@ -52,7 +54,22 @@ export function pushBlocker(): PushBlocker | null {
   return null;
 }
 
+const kept = createSealing({ channel: 'push', ...pushKeys });
+
+const sealing: PushSealing = {
+  ...kept,
+  // The worker this browser runs may be from before it could open a sealed
+  // push, so the server's current one is fetched before a key is agreed on.
+  async offer() {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    await registration?.update();
+    return kept.offer();
+  },
+};
+
 export const webPush: PushCapability = {
+  sealing,
+
   blocker() {
     return Promise.resolve(pushBlocker());
   },
@@ -76,7 +93,7 @@ export const webPush: PushCapability = {
     const subscription = await registration.pushManager.subscribe({
       // A push that isn't shown to the user gets the site's permission revoked.
       userVisibleOnly: true,
-      applicationServerKey: base64UrlToBytes(applicationServerKey),
+      applicationServerKey: fromB64url(applicationServerKey),
     });
 
     return {
@@ -109,5 +126,5 @@ function keyOf(subscription: PushSubscription, name: 'p256dh' | 'auth'): string 
   if (!raw) {
     throw new Error('unsupported');
   }
-  return bytesToBase64Url(new Uint8Array(raw));
+  return b64url(new Uint8Array(raw));
 }

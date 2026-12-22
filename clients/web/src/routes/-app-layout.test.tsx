@@ -31,6 +31,7 @@ vi.mock('#web/features/notifications/use-notifications', () => ({
 vi.mock('#web/features/notifications/notification-presses.component', () => ({
   NotificationPresses: () => null,
 }));
+vi.mock('#web/features/notifications/seal-push.component', () => ({ SealPush: () => null }));
 vi.mock('#web/features/playback/cast/cast-bar.component', () => ({
   CastBar: ({ inset }: { inset: number }) => <div data-testid="bar" data-inset={inset} />,
 }));

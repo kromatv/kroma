@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import vectors from '../vectors.json';
 import { fromB64url } from './base64url';
-import { createSealing, keptKey } from './sealing';
+import { keptKeys, openKept } from './kept-keys';
+import { createSealing } from './sealing';
 
 const HOME = { server: 'https://home.example', endpoint: 'v1.GRANT' };
 
@@ -9,7 +10,6 @@ function phone(text: string | null = null) {
   const vault = { text };
   const sealing = createSealing({
     channel: 'push',
-    seed: () => fromB64url(vectors.seed),
     read: async () => vault.text,
     write: async (next) => {
       vault.text = next;
@@ -18,7 +18,11 @@ function phone(text: string | null = null) {
   return { vault, sealing };
 }
 
+const drawSeed = () =>
+  vi.spyOn(crypto, 'getRandomValues').mockReturnValueOnce(fromB64url(vectors.seed));
+
 async function agree(sealing: ReturnType<typeof createSealing>, registration = HOME) {
+  drawSeed();
   const half = await sealing.offer();
   await half.accept(vectors.ciphertext, registration);
 }
@@ -26,12 +30,13 @@ async function agree(sealing: ReturnType<typeof createSealing>, registration = H
 describe('keeping the keys of sealed registrations', () => {
   it("offers this device's public key and keeps the one the answer leads to", async () => {
     const { vault, sealing } = phone();
+    drawSeed();
 
     const half = await sealing.offer();
     await half.accept(vectors.ciphertext, HOME);
 
     expect(half.sealOffer).toBe(vectors.publicKey);
-    expect(keptKey(vault.text, vectors.key.id)).toMatchObject(vectors.key);
+    expect(await openKept(vault.text, vectors.sealed)).toContain(vectors.json);
   });
 
   it('covers the registration it agreed on, on that server only', async () => {
@@ -58,8 +63,9 @@ describe('keeping the keys of sealed registrations', () => {
     await agree(sealing);
 
     expect(await sealing.covers(HOME)).toBe(true);
-    expect(keptKey(vault.text, 'id6')).toBeDefined();
-    expect(keptKey(vault.text, 'id7')).toBeUndefined();
+    expect(keptKeys(vault.text).map(({ id }) => id)).toEqual(
+      [vectors.key.id].concat(['id0', 'id1', 'id2', 'id3', 'id4', 'id5', 'id6']),
+    );
   });
 
   it('keeps nothing from an answer that is no ciphertext', async () => {
@@ -80,7 +86,13 @@ describe('keeping the keys of sealed registrations', () => {
     expect(JSON.parse(vault.text ?? '')).toHaveLength(1);
   });
 
-  it('knows no key it never kept', () => {
-    expect(keptKey(null, vectors.key.id)).toBeUndefined();
+  it('opens nothing sealed with a key it never kept', async () => {
+    const { vault, sealing } = phone();
+    const before = await openKept(vault.text, vectors.sealed);
+
+    await agree(sealing);
+
+    expect(before).toBeNull();
+    expect(await openKept(vault.text, `v1.AAAAAAAAAAA.${'A'.repeat(64)}`)).toBeNull();
   });
 });
