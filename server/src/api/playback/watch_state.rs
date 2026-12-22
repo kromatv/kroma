@@ -1,10 +1,10 @@
 //! The flags a person sets on a title themselves: watched, and "Ma liste".
 
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
+use super::choose;
 use super::progress::overrule;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Viewer};
@@ -57,14 +57,7 @@ pub async fn add_to_list(
     if let Err(resp) = visibility::gate_saved(&state, &viewer, &subject_id).await {
         return resp;
     }
-    match query(&state.db, move |pool| {
-        db::add_to_list(&pool, &viewer.user.id, &subject_id)
-    })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    choose(&state, (viewer.user.id, subject_id), db::add_to_list).await
 }
 
 /// `DELETE /api/my-list/:id` (Bearer) → 204. Removes a title from the user's list.
@@ -76,14 +69,7 @@ pub async fn remove_from_list(
     if let Err(resp) = visibility::gate_saved(&state, &viewer, &subject_id).await {
         return resp;
     }
-    match query(&state.db, move |pool| {
-        db::remove_from_list(&pool, &viewer.user.id, &subject_id)
-    })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    choose(&state, (viewer.user.id, subject_id), db::remove_from_list).await
 }
 
 /// `GET /api/my-list` (Bearer) → `string[]` (item ids in the user's list).

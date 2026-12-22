@@ -20,18 +20,39 @@ const MIN_SAVED: usize = 2;
 const LOVED: f32 = 0.9;
 const AGAIN_AFTER_DAYS: i64 = 120;
 
+const RECENT_MOVIES: &str = "recent";
+const RECENT_SHOWS: &str = "recent-shows";
+const NEW_EPISODES: &str = "new-episodes";
+const TRENDING: &str = "trending";
+const MY_LIST: &str = "my-list";
+const WATCH_AGAIN: &str = "watch-again";
+
+/// Whether the row `id` lists facts, whatever the viewer watched and whatever
+/// the rows around it hold.
+pub(super) fn lists_facts(id: &str) -> bool {
+    [RECENT_MOVIES, RECENT_SHOWS, NEW_EPISODES, TRENDING, MY_LIST, WATCH_AGAIN].contains(&id)
+}
+
+/// Whether the row `id` would still hold a title of its own that the viewer
+/// has just watched some of, or `finished`.
+pub(super) fn still_shows(id: &str, finished: bool) -> bool {
+    match id {
+        MY_LIST => !finished,
+        WATCH_AGAIN => false,
+        _ => lists_facts(id),
+    }
+}
+
 impl Board<'_> {
     pub(super) fn recent_movies(&self) -> Option<Draft> {
         let ids = db::recently_added_ids(self.pool, FETCH).unwrap_or_default();
-        Some(Draft::rail("recent", self.t("content.recentMovies", &[]), ids).factual())
+        Some(Draft::rail(RECENT_MOVIES, self.t("content.recentMovies", &[]), ids))
     }
 
     pub(super) fn recent_shows(&self) -> Option<Draft> {
         let ids = db::recently_added_show_ids(self.pool, FETCH).unwrap_or_default();
         Some(
-            Draft::rail("recent-shows", self.t("content.recentShows", &[]), ids)
-                .factual()
-                .at_least(MIN_SHOWS),
+            Draft::rail(RECENT_SHOWS, self.t("content.recentShows", &[]), ids).at_least(MIN_SHOWS),
         )
     }
 
@@ -56,8 +77,7 @@ impl Board<'_> {
             .map(|show| (show.show_id.clone(), self.what_is_new(show)))
             .collect();
         let ids = fed.into_iter().map(|show| show.show_id).collect();
-        let mut draft = Draft::rail("new-episodes", self.t("content.newEpisodes", &[]), ids)
-            .factual()
+        let mut draft = Draft::rail(NEW_EPISODES, self.t("content.newEpisodes", &[]), ids)
             .drawn(Layout::Wide)
             .at_least(1);
         draft.notes = notes;
@@ -88,8 +108,7 @@ impl Board<'_> {
             TOP,
         );
         Some(
-            Draft::rail("trending", self.t("content.trending", &[]), ids)
-                .factual()
+            Draft::rail(TRENDING, self.t("content.trending", &[]), ids)
                 .drawn(Layout::Ranked)
                 .at_least(MIN_RANKED),
         )
@@ -106,11 +125,7 @@ impl Board<'_> {
             .collect();
         waiting.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
         let ids = waiting.into_iter().map(|(id, _)| id.clone()).collect();
-        Some(
-            Draft::rail("my-list", self.t("nav.myList", &[]), ids)
-                .factual()
-                .at_least(MIN_SAVED),
-        )
+        Some(Draft::rail(MY_LIST, self.t("nav.myList", &[]), ids).at_least(MIN_SAVED))
     }
 
     /// What the viewer loved long enough ago to want again.
@@ -130,8 +145,7 @@ impl Board<'_> {
         loved.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(b.0)));
         let ids = loved.into_iter().map(|(id, _)| id.clone()).take(FETCH).collect();
         Some(
-            Draft::rail("watch-again", self.t("content.watchAgain", &[]), ids)
-                .factual()
+            Draft::rail(WATCH_AGAIN, self.t("content.watchAgain", &[]), ids)
                 .at_least(MIN_ITEMS + 1),
         )
     }
