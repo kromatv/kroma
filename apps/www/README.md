@@ -88,7 +88,10 @@ without them.
 The home page plays five open films of the [Blender Studio](https://studio.blender.org/films/),
 under CC BY: `Spring`, `Sprite Fright`, `Cosmos Laundromat`, `WING IT!` and
 `Charge`. [`src/lib/reel.ts`](./src/lib/reel.ts) says when each one starts in
-`public/reel/`, and the end of the page names them with their licence.
+`public/reel/`, and the end of the page names them with their licence. The
+Worker sends them, in the parts a browser asks for
+([`src/server/parts.ts`](./src/server/parts.ts)): Safari plays no video without that,
+and Cloudflare sends a static asset whole.
 
 ## Add a page
 
