@@ -16,11 +16,10 @@ use tokio::time::{interval, MissedTickBehavior};
 use crate::now;
 use crate::Relay;
 
-const EVERY: Duration = Duration::from_secs(60);
 const ANSWER_WITHIN: Duration = Duration::from_secs(20);
 const LONGEST_ANSWER: usize = 1024 * 1024;
 
-/// Reports the traffic of `relay` every minute, and applies the limits that
+/// Reports the traffic of `relay` again and again, and applies the limits that
 /// come back to the connections already open.
 pub struct Reporter {
     relay: Arc<Relay>,
@@ -43,13 +42,13 @@ impl Reporter {
         })
     }
 
-    /// Runs for as long as the relay does.
-    pub async fn run(mut self) {
-        let mut minute = interval(EVERY);
-        minute.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        minute.tick().await;
+    /// Runs for as long as the relay does, with a report `every` so often.
+    pub async fn run(mut self, every: Duration) {
+        let mut turn = interval(every);
+        turn.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        turn.tick().await;
         loop {
-            minute.tick().await;
+            turn.tick().await;
             if let Err(why) = self.tell().await {
                 tracing::warn!("the traffic could not be reported, trying again: {why:#}");
             }
