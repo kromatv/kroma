@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KromaApiError } from '@kromatv/client';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tabFlowStore } from '#web/shared/lib/accounts/sso-flow';
@@ -27,10 +28,10 @@ function join(at = '/join?invite=i1') {
   });
 }
 
-function fill() {
+function fill(password = 'a secret') {
   type('Email', ' ana@kroma.test ');
   type('Username', ' ana ');
-  type('Password (8+ characters)', 'secret');
+  type('Password (8+ characters)', password);
 }
 
 function pickPhoto(photo?: File) {
@@ -39,6 +40,8 @@ function pickPhoto(photo?: File) {
     fireEvent.change(input ?? document.body, { target: { files: photo ? [photo] : [] } });
   });
 }
+
+const refusal = (error: string) => new KromaApiError(409, 'failed (409)', { error });
 
 const PHOTO = new File(['me'], 'me.png', { type: 'image/png' });
 
@@ -69,6 +72,14 @@ describe('the join route', () => {
     fill();
 
     expect([shut, canPress('Create my account')]).toEqual([false, true]);
+  });
+
+  it('keeps it shut on a password shorter than the server takes', async () => {
+    await join();
+
+    fill('seven c');
+
+    expect(canPress('Create my account')).toBe(false);
   });
 
   it('is busy while the server creates the account', async () => {
@@ -125,7 +136,13 @@ describe('the join route', () => {
 
     await press('Create my account');
 
-    expect(register).toHaveBeenCalledExactlyOnceWith('ana@kroma.test', 'ana', 'secret', null, 'i1');
+    expect(register).toHaveBeenCalledExactlyOnceWith(
+      'ana@kroma.test',
+      'ana',
+      'a secret',
+      null,
+      'i1',
+    );
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -141,11 +158,14 @@ describe('the join route', () => {
   });
 
   it.each([
-    ['403 forbidden', 'Invalid or expired invitation'],
-    ['409 conflict', 'This email is already in use'],
-    ['offline', "Couldn't create the account"],
-  ])('says why the server refused (%s)', async (message, said) => {
-    register.mockRejectedValue(new Error(message));
+    [
+      'in its own words',
+      refusal('This username is already taken'),
+      'This username is already taken',
+    ],
+    ['when it gave no reason', new Error('offline'), "Couldn't create the account"],
+  ])('says why the server refused, %s', async (_how, reason, said) => {
+    register.mockRejectedValue(reason);
     const router = await join();
     fill();
 

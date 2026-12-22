@@ -97,6 +97,20 @@ describe('the password card', () => {
   });
 });
 
+describe('a new password shorter than the server takes', () => {
+  it('is not sent', () => {
+    render(<SecurityCard />, { wrapper: Providers });
+    press('Update password');
+
+    type('Current password', 'old secret');
+    type('New password', 'seven c');
+    type('Confirm password', 'seven c');
+    press('Update password');
+
+    expect(auth.changePassword).not.toHaveBeenCalled();
+  });
+});
+
 describe('the profile lock card', () => {
   it('is a switch that is off, and turning it on asks for a new PIN', () => {
     render(<PinCard />, { wrapper: Providers });

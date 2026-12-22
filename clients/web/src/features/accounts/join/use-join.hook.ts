@@ -7,7 +7,6 @@ import {
   EMPTY_ACCOUNT,
   isComplete,
   type NewAccount,
-  registerFailure,
 } from '#web/features/accounts/join/new-account';
 import { useAttempt } from '#web/features/accounts/use-attempt.hook';
 import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
@@ -36,7 +35,7 @@ export function useJoin(invite: InviteToken) {
         await register(email.trim(), username.trim(), password, photo, invite);
         void navigate({ to: '/' });
       },
-      (reason) => t(registerFailure(reason)),
+      (reason) => apiErrorText(reason, t('auth.registerFailed')),
     );
   };
   const through = ({ id, label }: SignInButton) =>
