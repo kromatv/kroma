@@ -3,9 +3,7 @@ import { b64url, fromB64url, fromB64urlOrNull } from '@kromatv/relay-grant';
 const CONTEXT = 'kroma-identity/1';
 const LENGTH_BYTES = 4;
 
-// RFC 8410: the PKCS #8 wrapping of a 32-byte Ed25519 seed. WebCrypto imports
-// no bare seed.
-const PKCS8_PREFIX = Uint8Array.from([
+const PKCS8_ED25519_PREFIX = Uint8Array.from([
   0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
 ]);
 
@@ -31,9 +29,9 @@ export function message(purpose: Purpose, text: string): Uint8Array<ArrayBuffer>
 /** The signing key a 32-byte seed in base64url stands for. */
 export function signingKey(seed: string): Promise<CryptoKey> {
   const secret = fromB64url(seed);
-  const wrapped = new Uint8Array(PKCS8_PREFIX.length + secret.length);
-  wrapped.set(PKCS8_PREFIX);
-  wrapped.set(secret, PKCS8_PREFIX.length);
+  const wrapped = new Uint8Array(PKCS8_ED25519_PREFIX.length + secret.length);
+  wrapped.set(PKCS8_ED25519_PREFIX);
+  wrapped.set(secret, PKCS8_ED25519_PREFIX.length);
   return crypto.subtle.importKey('pkcs8', wrapped, 'Ed25519', false, ['sign']);
 }
 
