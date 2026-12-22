@@ -28,7 +28,7 @@ function requireInstalled(at: Layout): void {
   }
 }
 
-type Module = ToolName | 'functions' | 'fast_mutate';
+type Module = ToolName | 'functions' | 'fast_dry' | 'fast_mutate';
 
 function invoke(at: Layout, tool: Module, args: readonly string[]) {
   requireInstalled(at);
@@ -41,11 +41,11 @@ function invoke(at: Layout, tool: Module, args: readonly string[]) {
 
 /**
  * Runs a tool from the repository root and hands back what it printed, whatever
- * its exit code. `functions` and `fast_mutate` are this package's own Python.
+ * its exit code. `functions`, `fast_dry` and `fast_mutate` are this package's own Python.
  */
 export async function captureTool(
   at: Layout,
-  tool: ToolName | 'functions',
+  tool: Module,
   args: readonly string[],
 ): Promise<Captured> {
   const done = await invoke(at, tool, args).quiet();

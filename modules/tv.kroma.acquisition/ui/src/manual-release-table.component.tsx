@@ -1,12 +1,9 @@
-// Free-text sweep results. No score column: nothing here was scored, because
-// nothing here has a target to be scored against. What the row carries instead
-// is what the parser read off the name, which is what the grab will import it as.
-
 import { Table, type TableColumn, useT } from '@kromatv/module-sdk';
 import { Box, EmptyState, Row, Text } from '@kromatv/ui/kit';
 import { type IndexerAnswer, nothingAnswered } from './indexer-report';
+import { parsedUnit } from './manual-release';
 import { IndexerCell, SeedersCell, SizeCell } from './release-cells.component';
-import type { ManualReleaseView } from './schemas';
+import type { ManualReleaseView, ManualSearchView } from './schemas';
 
 const COLUMNS: TableColumn[] = [
   { min: 220 },
@@ -16,32 +13,92 @@ const COLUMNS: TableColumn[] = [
   { width: 64 },
 ];
 
-export function ManualReleaseTable({
-  releases,
-  indexers = [],
-  canGrab,
-  grabbing,
-  onGrab,
-}: Readonly<{
-  releases: ManualReleaseView[];
-  indexers?: IndexerAnswer[];
+interface GrabActions {
   canGrab: boolean;
-  /** The guid of the row being grabbed, so only that row is busy. */
-  grabbing: string | null;
+  busy: boolean;
   onGrab: (release: ManualReleaseView) => void;
-}>) {
+}
+
+function NothingFound({ indexers }: Readonly<{ indexers: readonly IndexerAnswer[] }>) {
   const t = useT();
-  if (releases.length === 0) {
-    const unsearched = nothingAnswered(indexers);
-    return (
-      <Box py={20}>
-        <EmptyState.Root icon={unsearched ? 'alert-triangle' : 'search'}>
-          <EmptyState.Title>
-            {t(unsearched ? 'requests.indexersAllFailed' : 'requests.noReleases')}
-          </EmptyState.Title>
-        </EmptyState.Root>
-      </Box>
-    );
+  const unsearched = nothingAnswered(indexers);
+  return (
+    <Box py={20}>
+      <EmptyState.Root icon={unsearched ? 'alert-triangle' : 'search'}>
+        <EmptyState.Title>
+          {t(unsearched ? 'requests.indexersAllFailed' : 'requests.noReleases')}
+        </EmptyState.Title>
+      </EmptyState.Root>
+    </Box>
+  );
+}
+
+function ParsedName({ release }: Readonly<{ release: ManualReleaseView }>) {
+  const read = [
+    { fact: parsedUnit(release), color: 'info' },
+    { fact: release.resolution, color: 'textDim' },
+    { fact: release.codec, color: 'hdr' },
+  ] as const;
+  return (
+    <Table.Cell>
+      <Text variant="meta" lines={1}>
+        {release.title}
+      </Text>
+      <Row wrap gapX={10} mt={2}>
+        {read.map(({ fact, color }) =>
+          fact ? (
+            <Text key={color} variant="meta" color={color}>
+              {fact}
+            </Text>
+          ) : null,
+        )}
+      </Row>
+    </Table.Cell>
+  );
+}
+
+interface ManualRowProps extends GrabActions {
+  release: ManualReleaseView;
+}
+
+function ManualRow({ release, canGrab, busy, onGrab }: Readonly<ManualRowProps>) {
+  const t = useT();
+  const grabbable = canGrab && Boolean(release.downloadUrl || release.detailsUrl);
+  return (
+    <Table.Row>
+      <ParsedName release={release} />
+      <IndexerCell
+        indexerName={release.indexerName}
+        protocol={release.protocol}
+        detailsUrl={release.detailsUrl}
+      />
+      <SizeCell sizeBytes={release.sizeBytes} />
+      <SeedersCell seeders={release.seeders} />
+      <Table.Cell>
+        {grabbable ? (
+          <Table.Action
+            tone="accent"
+            icon="download"
+            label={t('requests.grab')}
+            disabled={busy}
+            onPress={() => onGrab(release)}
+          />
+        ) : null}
+      </Table.Cell>
+    </Table.Row>
+  );
+}
+
+/** What a free search found. There is no score, since nothing here had a target
+ *  to be scored against: a row says what its name was read as, which is what
+ *  the grab will import it as. */
+export function ManualReleaseTable({
+  found,
+  ...actions
+}: Readonly<GrabActions & { found: ManualSearchView }>) {
+  const t = useT();
+  if (found.releases.length === 0) {
+    return <NothingFound indexers={found.indexers} />;
   }
   return (
     <Table.Root columns={COLUMNS}>
@@ -52,84 +109,9 @@ export function ManualReleaseTable({
         <Table.Column>{t('requests.colSeeders')}</Table.Column>
         <Table.Cell />
       </Table.Header>
-      {releases.map((r) => (
-        <ManualRow
-          key={`${r.indexerId}-${r.guid}`}
-          r={r}
-          canGrab={canGrab}
-          busy={grabbing != null}
-          onGrab={onGrab}
-        />
+      {found.releases.map((release) => (
+        <ManualRow key={`${release.indexerId}-${release.guid}`} release={release} {...actions} />
       ))}
     </Table.Root>
   );
-}
-
-function ManualRow({
-  r,
-  canGrab,
-  busy,
-  onGrab,
-}: Readonly<{
-  r: ManualReleaseView;
-  canGrab: boolean;
-  busy: boolean;
-  onGrab: (release: ManualReleaseView) => void;
-}>) {
-  const t = useT();
-  const grabbable = Boolean(r.downloadUrl || r.detailsUrl);
-  const target = parsedTarget(r);
-  return (
-    <Table.Row>
-      <Table.Cell>
-        <Text variant="meta" lines={1}>
-          {r.title}
-        </Text>
-        <Row wrap gapX={10} mt={2}>
-          {target ? (
-            <Text variant="meta" color="info">
-              {target}
-            </Text>
-          ) : null}
-          {r.resolution ? (
-            <Text variant="meta" color="textDim">
-              {r.resolution}
-            </Text>
-          ) : null}
-          {r.codec ? (
-            <Text variant="meta" color="hdr">
-              {r.codec}
-            </Text>
-          ) : null}
-        </Row>
-      </Table.Cell>
-      <IndexerCell indexerName={r.indexerName} protocol={r.protocol} detailsUrl={r.detailsUrl} />
-      <SizeCell sizeBytes={r.sizeBytes} />
-      <SeedersCell seeders={r.seeders} />
-      <Table.Cell>
-        {canGrab && grabbable ? (
-          <Table.Action
-            tone="accent"
-            icon="download"
-            label={t('requests.grab')}
-            disabled={busy}
-            onPress={() => onGrab(r)}
-          />
-        ) : null}
-      </Table.Cell>
-    </Table.Row>
-  );
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** `S03E07` / `S03` / null for anything the parser read as a film. */
-function parsedTarget(r: ManualReleaseView): string | null {
-  if (r.season == null) {
-    return null;
-  }
-  if (r.fullSeason || r.episode == null) {
-    return `S${pad(r.season)}`;
-  }
-  return `S${pad(r.season)}E${pad(r.episode)}`;
 }

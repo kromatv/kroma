@@ -1,32 +1,25 @@
 import type { RequestKind, SearchScope } from '@kromatv/client/requests';
-import { useCap, useT } from '@kromatv/module-sdk';
+import { useT } from '@kromatv/module-sdk';
 import { Button, useBreakpoint } from '@kromatv/ui/kit';
-import { useState } from 'react';
 import type { JudgedFile } from './judgement-schemas';
 import { SearchResultsDialog } from './search-results-dialog.component';
+import { unitTag } from './unit-tag';
 import { upgradeScope } from './upgrade-scope';
-import { useTitleSearch } from './use-title-search.hook';
+import { useSearchDialog } from './use-search-dialog.hook';
 
-export function UpgradeSearchButton({
-  kind,
-  tmdbId,
-  title,
-  files,
-}: Readonly<{
+interface UpgradeSearchButtonProps {
   kind: RequestKind;
   tmdbId: number;
   title: string;
   files: readonly JudgedFile[];
-}>) {
+}
+
+export function UpgradeSearchButton(props: Readonly<UpgradeSearchButtonProps>) {
+  const { kind, tmdbId, title, files } = props;
   const t = useT();
-  const search = useTitleSearch(kind, tmdbId);
-  const [opened, setOpened] = useState(false);
-  const library = useCap('library.manage');
-  const requests = useCap('requests.manage');
-  const settings = useCap('settings.manage');
+  const search = useSearchDialog(kind, tmdbId);
   const narrow = useBreakpoint() === 'base';
   const scope = upgradeScope(kind, files);
-
   return (
     <>
       <Button
@@ -35,36 +28,22 @@ export function UpgradeSearchButton({
         icon="search"
         block={narrow}
         label={t('acq.improveNow')}
-        loading={search.state.busy}
-        onPress={() => {
-          setOpened(true);
-          search.run(scope);
-        }}
+        loading={search.busy}
+        onPress={() => search.open(scope)}
       />
-      {opened ? (
-        <SearchResultsDialog
-          subject={subjectOf(title, scope)}
-          state={search.state}
-          canGrab={library || requests || settings}
-          onGrab={search.grab}
-          onClose={() => {
-            search.reset();
-            setOpened(false);
-          }}
-        />
+      {search.opened ? (
+        <SearchResultsDialog subject={subjectOf(title, scope)} {...search.results} />
       ) : null}
     </>
   );
 }
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
 function subjectOf(title: string, scope: SearchScope): string {
   switch (scope.scope) {
     case 'season':
-      return `${title} S${pad(scope.season)}`;
+      return `${title} ${unitTag(scope.season)}`;
     case 'episode':
-      return `${title} S${pad(scope.season)}E${pad(scope.episode)}`;
+      return `${title} ${unitTag(scope.season, scope.episode)}`;
     default:
       return title;
   }

@@ -29,8 +29,16 @@ export function seasonToOpen(seasons: readonly LedgerSeason[]): number | null {
   return (short ?? seasons[0])?.season ?? null;
 }
 
-/** Whether the request covers any of this season. A season it left out is still
- * searchable, and saying so is the point of showing it at all. */
-export function isRequested(season: LedgerSeason): boolean {
-  return season.requested > 0;
+/** The dot beside a season: green once the library holds all of it, amber while
+ * the request covers any of it, dim for a season the request left out. */
+export function seasonDot(season: LedgerSeason): 'success' | 'accent' | 'textDim' {
+  if (season.episodeCount > 0 && season.onDisk >= season.episodeCount) {
+    return 'success';
+  }
+  return season.requested > 0 ? 'accent' : 'textDim';
+}
+
+/** An episode's number as a person reads it: `E04`. */
+export function episodeNumber(ep: Pick<LedgerEpisode, 'episode'>): string {
+  return `E${String(ep.episode).padStart(2, '0')}`;
 }

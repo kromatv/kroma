@@ -1,7 +1,7 @@
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { RoomMember, Watcher } from '@kromatv/client/together';
-import { I18nProvider } from '@kromatv/ui';
+import { type DeviceStore, I18nProvider } from '@kromatv/ui';
 import { KitProvider, Text } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { type HeardCall } from '@kromatv/core/react';
@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { RoomPill } from '#app/features/together/room/room-pill.component';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
-import { AppPlatformContext } from '#app/shared/platform/app-platform';
+import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 
 const inputHost = createInputTestHost();
@@ -47,13 +47,19 @@ interface Drawn {
   people?: readonly Watcher[];
   invite?: (roomId: string, userIds: readonly string[]) => Promise<void>;
   openSettings?: () => void;
+  FacePicture?: AppPlatform['FacePicture'];
+  deviceStore?: DeviceStore;
 }
 
 /** Draws `ui` in English inside a shell's providers, as a browser: a server listing
  *  `people` as the ones who may watch, and `invite` answering the invite call,
- *  by default with nothing, on a device whose settings `openSettings` opens.
+ *  by default with nothing, on a device whose settings `openSettings` opens,
+ *  whose faces `FacePicture` draws and whose choices `deviceStore` keeps.
  *  Answers the invite spy. */
-export function drawn(ui: ReactNode, { people = [], invite, openSettings }: Drawn = {}) {
+export function drawn(
+  ui: ReactNode,
+  { people = [], invite, openSettings, FacePicture, deviceStore }: Drawn = {},
+) {
   const sent = vi.fn(invite ?? (() => Promise.resolve()));
   vi.stubGlobal(
     'fetch',
@@ -65,12 +71,12 @@ export function drawn(ui: ReactNode, { people = [], invite, openSettings }: Draw
     fetch: (...args) => globalThis.fetch(...args),
   });
   vi.spyOn(client.together, 'invite').mockImplementation(sent);
-  const platform = testPlatform({ client, openSettings });
+  const platform = testPlatform({ client, openSettings, FacePicture });
   inputHost.render(
     <AppPlatformContext value={platform}>
       <QueryClientProvider client={cache}>
         <I18nProvider locale="en">
-          <KitProvider config={BROWSER}>{ui}</KitProvider>
+          <KitProvider config={{ ...BROWSER, deviceStore }}>{ui}</KitProvider>
         </I18nProvider>
       </QueryClientProvider>
     </AppPlatformContext>,
