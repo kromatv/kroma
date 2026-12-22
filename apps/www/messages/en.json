@@ -604,7 +604,7 @@
   "plus_q_accounts": "What if my server has more accounts than the plan?",
   "plus_a_accounts": "You have 30 days to change plan. After that, the relay is slower until the plan covers your accounts again.",
   "plus_q_end": "What happens when the licence ends?",
-  "plus_a_end": "The relay stops 14 days after the last day paid for. Everything else in KROMA keeps working as before.",
+  "plus_a_end": "The relay stops after the last day paid for, or 14 days later when a renewal could not be paid. Everything else in KROMA keeps working as before.",
   "plus_terms_link": "Terms of sale",
   "plus_terms_head_description": "What you buy with KROMA+, what it costs, how to cancel it and how to get your money back.",
   "plus_terms_updated": "Last updated: 22 December 2026",

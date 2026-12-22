@@ -604,7 +604,7 @@
   "plus_q_accounts": "Et si mon serveur a plus de comptes que l’offre ?",
   "plus_a_accounts": "Vous avez 30 jours pour changer d’offre. Ensuite, le relais est ralenti tant que l’offre ne couvre pas tous vos comptes.",
   "plus_q_end": "Que se passe-t-il à la fin de la licence ?",
-  "plus_a_end": "Le relais s’arrête 14 jours après le dernier jour payé. Tout le reste de KROMA continue comme avant.",
+  "plus_a_end": "Le relais s’arrête après le dernier jour payé, ou 14 jours plus tard si le paiement du renouvellement a échoué. Tout le reste de KROMA continue comme avant.",
   "plus_terms_link": "Conditions de vente",
   "plus_terms_head_description": "Ce que vous achetez avec KROMA+, ce que cela coûte, comment résilier et comment vous faire rembourser.",
   "plus_terms_updated": "Dernière mise à jour : 22 décembre 2026",
