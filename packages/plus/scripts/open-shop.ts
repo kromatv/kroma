@@ -8,13 +8,14 @@ const { values } = parseArgs({
     ten: { type: 'string', default: '29' },
     'twenty-five': { type: 'string', default: '59' },
     fifty: { type: 'string', default: '99' },
-    currency: { type: 'string', default: 'chf' },
+    currencies: { type: 'string', default: 'usd,eur,chf' },
     service: { type: 'string', default: 'https://plus.kroma.tv' },
     site: { type: 'string', default: 'https://kroma.tv/plus' },
   },
 });
 
 const Whole = z.coerce.number().int().positive();
+const Currencies = z.tuple([z.string().length(3)], z.string().length(3));
 const cents = (amount: string) => Whole.parse(amount) * 100;
 
 const { offers, portal, orders, secret } = await openShop(
@@ -25,7 +26,7 @@ const { offers, portal, orders, secret } = await openShop(
       ['plus-25', cents(values['twenty-five'])],
       ['plus-50', cents(values.fifty)],
     ]),
-    currency: values.currency,
+    currencies: Currencies.parse(values.currencies.split(',')),
     service: values.service,
     site: values.site,
   },

@@ -15,6 +15,8 @@ the contract; this one is how to run the thing.
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
+| `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
+| `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
 | `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
@@ -79,8 +81,12 @@ all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
 `SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
 Checkout cannot refuse a country, so a purchase whose billing address is outside
 the list is paid back in full and ended the moment Stripe announces it. The price
-list names the countries, so that a page can say it before anyone pays. A country
-is added there only once what its law asks of a seller is in place.
+list names the countries, so that a page can say it before anyone pays. It
+holds the countries whose taxes Managed Payments sees to. Two are left out: Belarus,
+for the sanctions against it, and India, which asks whoever carries traffic to keep
+logs this service does not make. The European Union, Iceland, Liechtenstein, Norway
+and the United Kingdom each ask a seller from elsewhere for a representative there:
+take them out until one is appointed.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
@@ -102,11 +108,14 @@ Once, for each Stripe account:
 
    ```bash
    read -rs STRIPE_KEY && export STRIPE_KEY
-   bun run --silent shop --ten 29 --twenty-five 59 --fifty 99 --currency chf > secret
+   bun run --silent shop --ten 29 --twenty-five 59 --fifty 99 --currencies usd,eur,chf > secret
    [ -s secret ] && bunx wrangler secret put STRIPE_WEBHOOK_SECRET \
      --config worker/wrangler.jsonc < secret
    rm secret
    ```
+
+   A plan costs the same number in every currency listed. Whoever pays in another one
+   pays the first of them converted, at Stripe's rate.
 
    Run again, it changes what differs and adds nothing. Stripe shows the secret only
    when it makes the endpoint, so a second run has none to give.
@@ -121,7 +130,9 @@ Once, for each Stripe account:
    privacy notice in the public details, which the box a buyer ticks links to.
    Take only payments that go through at once, such as cards and TWINT, and have
    Stripe send receipts and a reminder before each renewal.
-4. When Stripe is the seller, give each product a tax code Managed Payments accepts.
+4. When Stripe is the seller, turn Managed Payments on in the account, and put the
+   addresses of the terms and of the privacy notice in its Checkout settings. The
+   script gives each product a tax code Managed Payments accepts.
 
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a

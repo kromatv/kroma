@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { PlanId } from '../plans';
 import type { Offers } from './offers';
 import { portalForm } from './portal';
-import { type Stripe, VERSION } from './stripe';
+import { type Currencies, priced, productOf } from './shelf';
+import { SHOP } from './shop-mark';
+import { listOf, type Stripe, VERSION } from './stripe';
 
 const EVENTS = [
   'customer.subscription.created',
@@ -12,13 +14,13 @@ const EVENTS = [
   'charge.refunded',
   'charge.dispute.created',
 ];
-const MARK = 'kroma-plus';
 
-/** What a shop is opened with: what a year of each plan costs, in cents, and the addresses of
- *  this Worker and of the site. */
+/** What a shop is opened with: what a year of each plan costs, in cents, the same in each of its
+ *  currencies, and the addresses of this Worker and of the site. Whoever pays in another
+ *  currency pays the first one converted. */
 export interface Shelf {
   prices: ReadonlyMap<PlanId, number>;
-  currency: string;
+  currencies: Currencies;
   service: string;
   site: string;
 }
@@ -32,61 +34,9 @@ export interface Shop {
   secret: string | null;
 }
 
-const listOf = <T extends z.ZodType>(item: T) => z.object({ data: z.array(item) });
-
-const Id = z.object({ id: z.string() });
-const Price = z.object({
-  id: z.string(),
-  unit_amount: z.number().nullable(),
-  currency: z.string(),
-});
 const Portal = z.object({ id: z.string(), login_page: z.object({ url: z.string() }) });
 const Marked = z.object({ id: z.string(), metadata: z.record(z.string(), z.string()).nullable() });
 const Endpoint = z.object({ id: z.string(), url: z.string(), secret: z.string().optional() });
-
-const productOf = (plan: PlanId) => `kroma-${plan}`;
-
-async function shelve(stripe: Stripe, plan: PlanId): Promise<void> {
-  const id = productOf(plan);
-  const { data } = await stripe({
-    method: 'GET',
-    path: '/products',
-    form: { 'ids[0]': id },
-    schema: listOf(Id),
-  });
-  if (data.length === 0) {
-    const name = `KROMA+, ${plan.replace('plus-', '')} accounts`;
-    await stripe({ method: 'POST', path: '/products', form: { id, name }, schema: Id });
-  }
-}
-
-async function priced(stripe: Stripe, [plan, amount]: [PlanId, number], currency: string) {
-  await shelve(stripe, plan);
-  const { data } = await stripe({
-    method: 'GET',
-    path: '/prices',
-    form: { 'lookup_keys[0]': plan, active: 'true' },
-    schema: listOf(Price),
-  });
-  const kept = data.find((price) => price.unit_amount === amount && price.currency === currency);
-  const { id } =
-    kept ??
-    (await stripe({
-      method: 'POST',
-      path: '/prices',
-      form: {
-        product: productOf(plan),
-        currency,
-        unit_amount: String(amount),
-        'recurring[interval]': 'year',
-        tax_behavior: 'inclusive',
-        lookup_key: plan,
-        transfer_lookup_key: 'true',
-      },
-      schema: Price,
-    }));
-  return [plan, { price: id, amount, currency }] as const;
-}
 
 async function openPortal(stripe: Stripe, offers: Offers, site: string) {
   const path = '/billing_portal/configurations';
@@ -96,12 +46,12 @@ async function openPortal(stripe: Stripe, offers: Offers, site: string) {
     form: { active: 'true', limit: '100' },
     schema: listOf(Marked),
   });
-  const held = data.find(({ metadata }) => metadata?.shop === MARK);
+  const held = data.find(({ metadata }) => metadata?.shop === SHOP);
   const items = Array.from(offers, ([plan, { price }]) => ({ product: productOf(plan), price }));
   const { id, login_page } = await stripe({
     method: 'POST',
     path: held ? `${path}/${held.id}` : path,
-    form: { 'metadata[shop]': MARK, ...portalForm(items, site) },
+    form: { 'metadata[shop]': SHOP, ...portalForm(items, site) },
     schema: Portal,
   });
   return { portal: id, orders: login_page.url };
@@ -130,9 +80,9 @@ async function listen(stripe: Stripe, service: string): Promise<string | null> {
 /** Puts the plans, the page where a buyer manages their subscription and the announcements of
  *  payments in place in a Stripe account. Done again, it changes what differs and adds nothing. */
 export async function openShop(stripe: Stripe, shelf: Shelf): Promise<Shop> {
-  const { prices, currency, service, site } = shelf;
+  const { prices, currencies, service, site } = shelf;
   const offers = new Map(
-    await Promise.all(Array.from(prices, (one) => priced(stripe, one, currency))),
+    await Promise.all(Array.from(prices, (one) => priced(stripe, one, currencies))),
   );
   const { portal, orders } = await openPortal(stripe, offers, site);
   return { offers, portal, orders, secret: await listen(stripe, service) };

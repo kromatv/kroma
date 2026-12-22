@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 
 const API = 'https://api.stripe.com/v1';
 /** The version of Stripe's API this Worker reads, in calls and in announcements. */
@@ -14,6 +14,19 @@ export interface Call<T> {
   once?: string;
   schema: z.ZodType<T>;
 }
+
+/** What Stripe answers a call it does not grant. */
+export class StripeRefusal extends Error {
+  constructor(
+    readonly status: number,
+    { method, path }: Pick<Call<unknown>, 'method' | 'path'>,
+  ) {
+    super(`stripe answered ${status} to ${method} ${path}`);
+  }
+}
+
+/** What Stripe wraps a list of `item` in. */
+export const listOf = <T extends z.ZodType>(item: T) => z.object({ data: z.array(item) });
 
 export type Stripe = <T>(call: Call<T>) => Promise<T>;
 
@@ -40,7 +53,7 @@ export function stripeWith(key: string): Stripe {
     const response = await fetch(requestFor(key, call));
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`stripe answered ${response.status} to ${call.method} ${call.path}`);
+      throw new StripeRefusal(response.status, call);
     }
     return call.schema.parse(await response.json());
   };

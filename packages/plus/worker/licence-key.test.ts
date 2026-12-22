@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hashOf, LicenceKey, newLicenceId, newLicenceKey } from './licence-key';
+import { firstKeyOf, hashOf, LicenceKey, newLicenceId, newLicenceKey } from './licence-key';
+import { VECTORS } from './test-support';
 
 const KEY = 'KROMA-0123A-BCDEF-GHJKM-NPQRS-TVWXY';
 
@@ -27,6 +28,17 @@ describe('a licence key', () => {
 
     expect(first).not.toBe(second);
     expect(LicenceKey.parse(first)).toBe(first);
+  });
+
+  it('bought by a subscription is the same each time, and another for any other', async () => {
+    const [seed, other] = [VECTORS.issuer.seed, VECTORS.relay.seed];
+
+    const key = await firstKeyOf('sub_1', seed);
+
+    expect(LicenceKey.parse(key)).toBe(key);
+    expect(await firstKeyOf('sub_1', seed)).toBe(key);
+    expect(await firstKeyOf('sub_2', seed)).not.toBe(key);
+    expect(await firstKeyOf('sub_1', other)).not.toBe(key);
   });
 
   it('is stored as a hash that does not hold it', async () => {

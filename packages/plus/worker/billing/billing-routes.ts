@@ -2,11 +2,11 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { D1Database } from '../database';
-import { PublicKey } from '../schemas';
 import { marketOf, Purchased, turnAway } from './market';
 import { offersOf, priceList } from './offers';
-import { writeDown } from './paid-licences';
+import { type Books, writeDown } from './paid-licences';
 import { endWhatPaid } from './refunds';
+import { SHOP } from './shop-mark';
 import { isFromStripe } from './signature';
 import { stripeWith } from './stripe';
 import { readPaid } from './subscriptions';
@@ -15,6 +15,7 @@ import type { Till } from './till';
 /** What selling is configured with. Without a key, nothing is on sale and nothing is heard. */
 export interface BillingEnv {
   PLUS_DB: D1Database;
+  PASS_SEED: string;
   PUBLIC_URL: string;
   SITE_URL: string;
   ORDERS_URL: string;
@@ -33,7 +34,7 @@ const Announced = z.union([
   z.object({
     type: z.string().startsWith('customer.subscription.'),
     data: z.object({
-      object: z.object({ id: z.string(), metadata: z.object({ server: PublicKey }) }),
+      object: z.object({ id: z.string(), metadata: z.object({ shop: z.literal(SHOP) }) }),
     }),
   }),
   z.object({
@@ -66,7 +67,10 @@ export function tillOf(env: BillingEnv): Till | null {
     : null;
 }
 
-async function follow({ data }: Announced, till: Till, db: D1Database): Promise<void> {
+/** The books a Worker's settings open. */
+export const booksOf = ({ PLUS_DB: db, PASS_SEED: seed }: BillingEnv): Books => ({ db, seed });
+
+async function follow({ data }: Announced, till: Till, books: Books): Promise<void> {
   if ('payment_intent' in data.object) {
     await endWhatPaid(till.stripe, data.object.payment_intent);
     return;
@@ -78,7 +82,7 @@ async function follow({ data }: Announced, till: Till, db: D1Database): Promise<
   }
   const paid = await readPaid(till.stripe, data.object.id, till.offers);
   if (paid) {
-    await writeDown(db, paid, now);
+    await writeDown(books, paid, now);
   }
 }
 
@@ -108,7 +112,7 @@ export function billingRoutes() {
     }
     const announced = Announced.safeParse(JSON.parse(delivery.body));
     if (announced.success) {
-      await follow(announced.data, till, c.env.PLUS_DB);
+      await follow(announced.data, till, booksOf(c.env));
     }
     return c.json({ received: true });
   });

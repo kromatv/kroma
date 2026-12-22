@@ -8,7 +8,7 @@ const SHELF: Shelf = {
     ['plus-10', 2900],
     ['plus-25', 5900],
   ]),
-  currency: 'chf',
+  currencies: ['usd', 'eur', 'chf'],
   service: 'https://plus.kroma.tv',
   site: 'https://kroma.tv/plus',
 };
@@ -25,17 +25,29 @@ function lists(made: Map<string, Made[]>, { url }: Asked): Made[] {
   );
 }
 
+function optionsOf(form: Record<string, string>) {
+  const options = Object.entries(form).flatMap(([field, value]) => {
+    const [, currency] = /^currency_options\[(\w+)\]\[unit_amount\]$/.exec(field) ?? [];
+    return currency ? [[currency, { unit_amount: Number(value) }] as const] : [];
+  });
+  return Object.fromEntries([
+    ...options,
+    [form.currency ?? '', { unit_amount: Number(form.unit_amount) }],
+  ]);
+}
+
 function makes(made: Map<string, Made[]>, { url, form }: Asked): Made {
   const { pathname } = new URL(url);
   const held = [...made.values()].flat().find(({ id }) => pathname.endsWith(`/${id}`));
   if (held) {
-    return held;
+    return Object.assign(held, form);
   }
   const kept = made.get(pathname) ?? [];
   const one = {
     ...form,
     id: form.id ?? `${pathname.split('/').at(-1)}_${kept.length + 1}`,
     unit_amount: Number(form.unit_amount),
+    currency_options: optionsOf(form),
     metadata: { shop: form['metadata[shop]'] ?? '' },
     login_page: { url: 'https://billing.stripe.com/p/login/1' },
   };
@@ -68,8 +80,16 @@ describe('a shop opened in an empty account', () => {
     const shop = await openShop(stripe, SHELF);
 
     expect(Object.fromEntries(shop.offers)).toEqual({
-      'plus-10': { price: expect.stringMatching(/^prices_/), amount: 2900, currency: 'chf' },
-      'plus-25': { price: expect.stringMatching(/^prices_/), amount: 5900, currency: 'chf' },
+      'plus-10': {
+        price: expect.stringMatching(/^prices_/),
+        amount: 2900,
+        currencies: SHELF.currencies,
+      },
+      'plus-25': {
+        price: expect.stringMatching(/^prices_/),
+        amount: 5900,
+        currencies: SHELF.currencies,
+      },
     });
     expect(shop).toMatchObject({
       portal: 'configurations_1',
@@ -84,14 +104,21 @@ describe('a shop opened in an empty account', () => {
     await openShop(stripe, SHELF);
 
     expect(made.get('/v1/products')).toEqual([
-      expect.objectContaining({ id: 'kroma-plus-10', name: 'KROMA+, 10 accounts' }),
+      expect.objectContaining({
+        id: 'kroma-plus-10',
+        name: 'KROMA+, 10 accounts',
+        tax_code: 'txcd_10103000',
+      }),
       expect.objectContaining({ id: 'kroma-plus-25', name: 'KROMA+, 25 accounts' }),
     ]);
     expect(made.get('/v1/prices')).toContainEqual(
       expect.objectContaining({
         product: 'kroma-plus-10',
         unit_amount: 2900,
-        currency: 'chf',
+        currency: 'usd',
+        'currency_options[eur][unit_amount]': '2900',
+        'currency_options[eur][tax_behavior]': 'inclusive',
+        'currency_options[chf][unit_amount]': '2900',
         'recurring[interval]': 'year',
         tax_behavior: 'inclusive',
       }),
@@ -152,9 +179,11 @@ describe('a shop opened again', () => {
     expect(made.get(PORTALS)).toHaveLength(1);
   });
 
-  it.each([
-    ['another amount', { prices: new Map([['plus-10', 3900] as const]) }],
-    ['another currency', { currency: 'eur' }],
+  it.each<[string, Partial<Shelf>]>([
+    ['another amount', { prices: new Map([['plus-10', 3900]]) }],
+    ['another currency', { currencies: ['usd', 'eur', 'gbp'] }],
+    ['another first currency', { currencies: ['eur', 'usd', 'chf'] }],
+    ['fewer currencies', { currencies: ['usd', 'eur'] }],
   ])('sells at a new price for %s', async (_, changed) => {
     const { stripe } = account();
     const first = await openShop(stripe, SHELF);
@@ -162,6 +191,16 @@ describe('a shop opened again', () => {
     const again = await openShop(stripe, { ...SHELF, ...changed });
 
     expect(again.offers.get('plus-10')?.price).not.toBe(first.offers.get('plus-10')?.price);
+  });
+
+  it('puts right a product with another tax code, and leaves its name', async () => {
+    const { stripe, made } = account();
+    const renamed = { id: 'kroma-plus-10', name: 'KROMA+ at home', tax_code: null };
+    made.set('/v1/products', [renamed]);
+
+    await openShop(stripe, { ...SHELF, prices: new Map([['plus-10', 2900]]) });
+
+    expect(made.get('/v1/products')).toEqual([{ ...renamed, tax_code: 'txcd_10103000' }]);
   });
 
   it('leaves the portal of another product alone', async () => {
