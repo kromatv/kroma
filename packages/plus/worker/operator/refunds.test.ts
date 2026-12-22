@@ -13,10 +13,6 @@ afterEach(() => vi.useRealTimers());
 async function bought() {
   const { id, server } = await desk.licensed();
   const stripe = selling(desk.plus);
-  const ask = fetch;
-  vi.stubGlobal('fetch', (asked: string | Request) =>
-    asked instanceof Request ? ask(asked) : desk.certs(asked),
-  );
   stripe.subscriptions.set('sub_1', subscription(server.publicKey));
   stripe.invoices.set('pi_1', 'sub_1');
   await desk.plus.db

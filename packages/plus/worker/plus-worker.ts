@@ -1,16 +1,11 @@
-import {
-  type AccessSettings,
-  bounded,
-  jsonBody,
-  networkOf,
-  type RateLimit,
-  unhandled,
-} from '@kromatv/relay-grant';
+import { bounded, jsonBody, networkOf, type RateLimit, unhandled } from '@kromatv/relay-grant';
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
 import { dayOf } from './calendar';
-import type { D1Database } from './database';
+import { doorRoutes } from './door/door-routes';
+import { d1Keyring } from './door/keyring';
+import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
 import { signingKey } from './identity';
 import { operatorRoutes } from './operator/operator-routes';
@@ -27,10 +22,7 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export interface Env extends AccessSettings, BillingEnv {
-  PLUS_DB: D1Database;
-  PASS_SEED: string;
-  PUBLIC_URL: string;
+export interface Env extends DoorEnv, BillingEnv {
   RELAYS: unknown;
   RELAY_ZONE: string;
   CALLER_LIMIT: RateLimit;
@@ -138,6 +130,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/relay', relayRoutes(storeFor));
   app.route('/v1', billingRoutes());
+  app.route('/operator/door', doorRoutes());
   app.route('/operator', operatorRoutes());
   return app;
 }
@@ -158,6 +151,8 @@ const app = createApp((env) => d1Store(env.PLUS_DB));
 export default {
   fetch: app.fetch,
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await sweep(d1Store(env.PLUS_DB), nowSecs());
+    const now = nowSecs();
+    await sweep(d1Store(env.PLUS_DB), now);
+    await d1Keyring(env.PLUS_DB).prune(now);
   },
 };

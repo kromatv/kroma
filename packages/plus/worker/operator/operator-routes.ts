@@ -1,10 +1,11 @@
-import { type AccessSettings, administrators, bounded, firstIssue } from '@kromatv/relay-grant';
+import { bounded, firstIssue } from '@kromatv/relay-grant';
 import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { NONCE, secureHeaders, type SecureHeadersVariables } from 'hono/secure-headers';
 import type { z } from 'zod';
 import { type BillingEnv, tillOf } from '../billing/billing-routes';
 import { giveBack } from '../billing/give-back';
+import { type DoorEnv, signedIn } from '../door/session';
 import { newGrant } from '../grant';
 import { hashOf, newLicenceKey } from '../licence-key';
 import { moneyText } from './figures';
@@ -14,8 +15,8 @@ import { overviewOf } from './overview';
 import { type Notice, operatorPage } from './page';
 
 interface Operator {
-  Bindings: AccessSettings & BillingEnv;
-  Variables: SecureHeadersVariables & { administrator: string };
+  Bindings: DoorEnv & BillingEnv;
+  Variables: SecureHeadersVariables;
 }
 
 const MAX_FORM_BYTES = 4 * 1024;
@@ -35,7 +36,7 @@ const onlyItself = secureHeaders({
 async function show(c: Context<Operator>, notice?: Notice) {
   const overview = await overviewOf(d1Ledger(c.env.PLUS_DB), nowSecs());
   const nonce = c.get('secureHeadersNonce') ?? '';
-  return c.html(operatorPage({ overview, nonce, administrator: c.get('administrator'), notice }));
+  return c.html(operatorPage({ overview, nonce, notice }));
 }
 
 async function filled<T>(c: Context<Operator>, form: z.ZodType<T>) {
@@ -89,8 +90,7 @@ function refundForm(routes: Hono<Operator>) {
 /** The page the person who runs the service reads and changes licences on. */
 export function operatorRoutes() {
   const routes = new Hono<Operator>();
-  routes.use('*', administrators('plus.access_denied'), csrf(), onlyItself);
-  routes.use('*', bounded(MAX_FORM_BYTES));
+  routes.use('*', signedIn, csrf(), onlyItself, bounded(MAX_FORM_BYTES));
   routes.get('/', (c) => show(c));
   licenceForms(routes);
   refundForm(routes);

@@ -1,4 +1,3 @@
-import { OWNER } from '@kromatv/relay-grant/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Party, party } from '../test-support';
 import { type Operated, operated, textOf } from './test-support';
@@ -32,7 +31,6 @@ describe('the operator page', () => {
     expect(page).toContain('3 of 10 accounts');
     expect(page).toContain('100 Mb/s');
     expect(page).toContain('paid until 2027-01-16');
-    expect(page).toContain(OWNER);
   });
 
   it('says which licences are bought and which one Stripe will charge again', async () => {
@@ -84,13 +82,11 @@ describe('the operator page', () => {
     expect(await response.text()).toContain(`<style nonce="${nonce}">`);
   });
 
-  it('is shut to anyone Cloudflare Access did not name', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
+  it('sends anybody who is not signed in to the door', async () => {
     const response = await desk.read({});
 
-    expect(response.status).toBe(401);
-    expect(await response.text()).not.toContain('licence');
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('/operator/door');
   });
 });
 

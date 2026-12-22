@@ -1,9 +1,5 @@
-import { ownerClaims, resetKeyCache, SETTINGS, team } from '@kromatv/relay-grant/testing';
-import { vi } from 'vitest';
-import worker from '../index';
+import { device, enter, knows, ORIGIN, send, visit } from '../door/test-support';
 import { DAY, NOW, party, type Service, service } from '../test-support';
-
-export const ORIGIN = 'https://plus.kroma.tv';
 
 /** The text of an answer on one line. */
 export const textOf = async (response: Response) => (await response.text()).replaceAll(/\s+/g, ' ');
@@ -16,30 +12,17 @@ async function licensed(plus: Service) {
   return { id, server };
 }
 
-/** The service as its operator meets it, signed in through a stand-in for Cloudflare Access. */
+/** The service as its operator meets it, signed in with a passkey. */
 export async function operated() {
-  resetKeyCache();
   const plus = await service();
-  const access = await team();
-  vi.stubGlobal('fetch', access.certs);
-  const signedIn = { 'cf-access-jwt-assertion': await access.sign(ownerClaims(NOW * 1000)) };
-  Object.assign(plus.env, SETTINGS);
+  const phone = await device();
+  await knows(plus, phone);
+  const signedIn = { cookie: await enter(plus, phone) };
   return {
     plus,
-    certs: access.certs,
-    read: (headers: Record<string, string> = signedIn) =>
-      worker.fetch(new Request(`${ORIGIN}/operator`, { headers }), plus.env),
-    submit(path: string, fields: Record<string, string>, origin = ORIGIN) {
-      const body = new URLSearchParams(fields).toString();
-      const headers = {
-        ...signedIn,
-        'content-type': 'application/x-www-form-urlencoded',
-        'content-length': String(body.length),
-        origin,
-      };
-      const asked = new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body });
-      return worker.fetch(asked, plus.env);
-    },
+    read: (headers: Record<string, string> = signedIn) => visit(plus, '/operator', headers),
+    submit: (path: string, fields: Record<string, string>, origin = ORIGIN) =>
+      send(plus, { path, fields, headers: { ...signedIn, origin } }),
     licensed: () => licensed(plus),
   };
 }

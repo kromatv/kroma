@@ -108,6 +108,7 @@ still does not fit fails.
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
 | KROMA+ passes, relay challenges and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
+| Sign-in to the KROMA+ operator's page | ECDSA P-256 passkeys (WebAuthn) | Phones and browsers, which offer no post-quantum passkey yet |
 | Desktop updates | minisign (Ed25519) | Tauri's updater |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |
@@ -119,6 +120,7 @@ All of these are safe against a quantum computer as they are:
 - passwords: PBKDF2-HMAC-SHA256, 600,000 iterations;
 - sessions and access tokens: 32 random bytes, stored as their SHA-256;
 - media tickets and remote artwork URLs: HMAC-SHA256;
+- the KROMA+ operator's sessions: a relay grant's sealing;
 - what the payment provider announces to the KROMA+ licence service: HMAC-SHA256;
 - encrypted backups: a PBKDF2 key and ChaCha20-Poly1305;
 - relay grants (`packages/relay-grant`): HKDF-SHA256 and AES-256-GCM;

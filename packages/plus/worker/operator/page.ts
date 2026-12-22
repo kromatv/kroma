@@ -13,7 +13,6 @@ export type Notice = { newKey: string } | { paidBack: string };
 export interface Page {
   overview: Overview;
   nonce: string;
-  administrator: string;
   notice?: Notice;
 }
 
@@ -157,7 +156,7 @@ const noticeCard = (notice: Notice) =>
   </section>`;
 
 /** The operator's page: every licence with its traffic, and what can be done to it. */
-export function operatorPage({ overview, nonce, administrator, notice }: Page) {
+export function operatorPage({ overview, nonce, notice }: Page) {
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -172,7 +171,7 @@ export function operatorPage({ overview, nonce, administrator, notice }: Page) {
       <body>
         <main>
           <h1>KROMA+ licences</h1>
-          <p class="dim">${administrator}</p>
+          <form method="post" action="/operator/door/leave"><button>Sign out</button></form>
           ${notice && noticeCard(notice)} ${totals(overview)}
           <ul class="licences">
             ${overview.lines.map(licence)}

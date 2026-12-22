@@ -16,7 +16,7 @@ the contract; this one is how to run the thing.
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
-| `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
+| `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
 A nightly cron deletes the traffic of the months before last, the reports and
@@ -32,7 +32,9 @@ moves that no longer count, and the licences that ended a year ago.
   migrations, on a real SQLite.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
-- `worker/operator/` is the page behind Cloudflare Access. It is drawn on the
+- `worker/door/` is how the operator signs in: the passkeys, the invitations and
+  the session.
+- `worker/operator/` is the page behind that door. It is drawn on the
   server, runs no script and loads nothing.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
@@ -131,18 +133,20 @@ back, and the Worker's log has the call and its status.
 
 ## The operator's page
 
-`/operator` answers 503 until it is told who may open it. Once, in the
-Cloudflare dashboard, add a self-hosted Access application on `plus.kroma.tv`,
-path `/operator`, with a policy naming the emails that get in. Then:
+`/operator` opens to a passkey, unlocked with a face, a finger or a code, and
+stays open on that browser for twelve hours. Nothing else opens it, and no
+password exists. A new device needs an invitation, which lets one passkey in and
+is then spent:
 
 ```bash
-bunx wrangler secret put ACCESS_TEAM_DOMAIN --config worker/wrangler.jsonc   # <team>.cloudflareaccess.com
-bunx wrangler secret put ACCESS_AUD --config worker/wrangler.jsonc           # the application's AUD tag
-bunx wrangler secret put ADMIN_EMAILS --config worker/wrangler.jsonc         # comma separated
+bun run --silent invite 2> link > invitation.sql
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --file invitation.sql
+cat link   # open it on the device, within a day (--days for longer)
 ```
 
-The Worker checks the assertion Access signs, and that it names one of those
-emails, on every request.
+A passkey a phone syncs works on its owner's other devices. To shut one out,
+delete its row in `passkeys`: its sessions end with it. Changing `PASS_SEED` ends
+all of them.
 
 ## Giving a licence
 
