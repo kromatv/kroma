@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { GenresPage, GenresPending } from '#web/features/catalog/browse/genres-page.component';
+import { GenresPending } from '#web/features/catalog/browse/genres-frame.component';
+import { GenresPage } from '#web/features/catalog/browse/genres-page.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 
 export const Route = createFileRoute('/_app/genres/')({

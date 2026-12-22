@@ -7,7 +7,7 @@ import { titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { pageHost } from '#web/shared/lib/providers/page-stage.fixture';
 import { measure } from '#web/shared/ui/page/measure.fixture';
-import { load, visit } from './-route-stage.fixture';
+import { load, visit } from './-catalog-route-stage.fixture';
 
 const session = vi.hoisted(() => ({ signedIn: true }));
 

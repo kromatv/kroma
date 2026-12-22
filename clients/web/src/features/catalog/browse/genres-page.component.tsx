@@ -1,35 +1,13 @@
 import { GENRE_GAP, genreCellMin } from '@kromatv/app';
 import { collectGenres, type GenreCount, genreShowcases } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, Grid, PageHeader } from '@kromatv/ui/kit';
+import { Box, EmptyState, Grid } from '@kromatv/ui/kit';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { GenreTile } from '#web/features/catalog/browse/genre-tile.component';
+import { GenresFrame } from '#web/features/catalog/browse/genres-frame.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-import { PageFrame, SkeletonRow } from '#web/shared/ui';
-
-function GenresFrame({ children }: Readonly<{ children: ReactNode }>) {
-  const t = useT();
-  return (
-    <PageFrame>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('nav.genres')}</PageHeader.Title>
-      </PageHeader.Root>
-      {children}
-    </PageFrame>
-  );
-}
-
-export function GenresPending() {
-  return (
-    <GenresFrame>
-      <Box mt={24}>
-        <SkeletonRow count={10} />
-      </Box>
-    </GenresFrame>
-  );
-}
 
 function useCatalogueGenres() {
   const { catalogQueries } = useWebRuntime().queries;

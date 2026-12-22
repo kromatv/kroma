@@ -7,7 +7,7 @@ import { episodeOf, titleServer } from '#web/features/catalog/detail/title-stage
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
 import { measure } from '#web/shared/ui/page/measure.fixture';
-import { visit } from './-route-stage.fixture';
+import { visit } from './-catalog-route-stage.fixture';
 
 const session = vi.hoisted(() => ({ signedIn: true }));
 
