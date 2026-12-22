@@ -1,4 +1,4 @@
-import type { QualityId, QualityProfile, QualityTier } from './rules-schemas';
+import type { CustomFormat, QualityId, QualityProfile } from './rules-schemas';
 
 /** Every quality the profile allows, best first. */
 export function allowedQualities(profile: QualityProfile): QualityId[] {
@@ -9,12 +9,13 @@ export function allowedQualities(profile: QualityProfile): QualityId[] {
  *  already at the end it is moving towards. */
 export function moveTier(profile: QualityProfile, index: number, delta: number): QualityProfile {
   const to = index + delta;
-  if (index < 0 || index >= profile.tiers.length || to < 0 || to >= profile.tiers.length) {
+  const moved = profile.tiers[index];
+  const neighbour = profile.tiers[to];
+  if (!moved || !neighbour) {
     return profile;
   }
   const tiers = [...profile.tiers];
-  const moved = tiers[index] as QualityTier;
-  tiers[index] = tiers[to] as QualityTier;
+  tiers[index] = neighbour;
   tiers[to] = moved;
   return withCutoffAllowed({ ...profile, tiers });
 }
@@ -30,10 +31,23 @@ export function setTierAllowed(
 
 function withCutoffAllowed(profile: QualityProfile): QualityProfile {
   const allowed = allowedQualities(profile);
-  if (allowed.length === 0 || allowed.includes(profile.cutoff)) {
+  const [best] = allowed;
+  if (!best || allowed.includes(profile.cutoff)) {
     return profile;
   }
-  return { ...profile, cutoff: allowed[0] as QualityId };
+  return { ...profile, cutoff: best };
+}
+
+/** What the profile gives a format, zero for one it does not name. */
+export function scoreOf(profile: QualityProfile, formatId: string): number {
+  return profile.formatScores[formatId] ?? 0;
+}
+
+export function bestFormatFirst(
+  profile: QualityProfile,
+  formats: readonly CustomFormat[],
+): CustomFormat[] {
+  return [...formats].sort((a, b) => scoreOf(profile, b.id) - scoreOf(profile, a.id));
 }
 
 /** A score of zero is the absence of a score, so it leaves the map rather than
@@ -68,7 +82,7 @@ export function copyOfProfile(
   };
 }
 
-/** A slug of `name` that no profile holds yet. */
+/** A slug of `name` that none of `taken` holds yet. */
 export function freeId(name: string, taken: readonly string[]): string {
   const slug =
     name
@@ -78,14 +92,11 @@ export function freeId(name: string, taken: readonly string[]): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 48) || 'profile';
-  if (!taken.includes(slug)) {
-    return slug;
-  }
-  let suffix = 2;
-  while (taken.includes(`${slug}-${suffix}`)) {
-    suffix += 1;
-  }
-  return `${slug}-${suffix}`;
+  const numbered = (suffix: number): string => {
+    const id = `${slug}-${suffix}`;
+    return taken.includes(id) ? numbered(suffix + 1) : id;
+  };
+  return taken.includes(slug) ? numbered(2) : slug;
 }
 
 export function termsOf(text: string): string[] {

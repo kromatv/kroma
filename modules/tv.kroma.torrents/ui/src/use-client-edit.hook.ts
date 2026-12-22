@@ -1,0 +1,49 @@
+import { apiErrorText, useAsyncAction, useEnabledEngines, useT } from '@kromatv/module-sdk';
+import { useState } from 'react';
+import { useTorrentsApi } from './api.hook';
+import { clientBody, declaredValues, fieldsOf, UNCHANGED } from './client-fields';
+import type { DownloadClientView } from './schemas';
+
+/** An existing client under edit, over the fields its engine declares.
+ *  `onDone` runs once it is saved or deleted. */
+export function useClientEdit(client: DownloadClientView, onDone: () => void) {
+  const t = useT();
+  const torrents = useTorrentsApi();
+  const { busy, error, run } = useAsyncAction();
+  const { filled, ...form } = useClientForm(client);
+
+  const attempt = (send: () => Promise<unknown>) =>
+    run(
+      async () => {
+        await send();
+        onDone();
+      },
+      (cause) => apiErrorText(cause, t('requests.actionFailed')),
+    );
+
+  return {
+    ...form,
+    busy,
+    error,
+    save: () => attempt(() => torrents.updateClient(client.id, { ...UNCHANGED, ...filled })),
+    remove: () => attempt(() => torrents.deleteClient(client.id)),
+  };
+}
+
+function useClientForm({ kind, ...client }: DownloadClientView) {
+  const fields = fieldsOf(useEnabledEngines('tv.kroma.torrents/client'), kind);
+  const [name, setName] = useState(client.name);
+  const [values, setValues] = useState<Record<string, string>>({
+    url: client.url,
+    username: client.username,
+  });
+  return {
+    fields,
+    name,
+    setName,
+    values,
+    setValue: (key: string, value: string) => setValues((was) => ({ ...was, [key]: value })),
+    ready: Boolean(values.url?.trim()),
+    filled: clientBody({ ...declaredValues(fields, values), name }),
+  };
+}
