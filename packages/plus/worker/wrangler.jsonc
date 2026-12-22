@@ -10,6 +10,8 @@
   // every caller's address.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "workers_dev": false,
+  // The fonts of the operator's page. Whatever is not a file here is the Worker's to answer.
+  "assets": { "directory": "../../ui/src/assets/fonts" },
   "vars": {
     // The only host a server's signed request may name.
     "PUBLIC_URL": "https://plus.kroma.tv",
