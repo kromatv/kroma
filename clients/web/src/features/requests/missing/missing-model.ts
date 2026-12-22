@@ -27,10 +27,15 @@ export function isFollowed(group: MissingGroup): boolean {
   return group.origin !== 'gap';
 }
 
+/** What tells one title of the list from another: its request, or its tmdb id for a
+ * library-scan gap with no request yet. */
+export function titleKey({ requestId, tmdbId }: Pick<CalendarEntry, 'requestId' | 'tmdbId'>) {
+  return requestId ?? `tmdb:${tmdbId}`;
+}
+
 /** A stable key for one missing row (unique across the whole list). */
-export function epKey(e: CalendarEntry): string {
-  const groupKey = e.requestId ?? `tmdb:${e.tmdbId}`;
-  return `${groupKey}:${e.season ?? 0}:${e.episode ?? 0}`;
+export function epKey(entry: CalendarEntry): string {
+  return `${titleKey(entry)}:${entry.season ?? 0}:${entry.episode ?? 0}`;
 }
 
 /** The episodes of `entries`, dropping a film (which has neither number). */
@@ -44,31 +49,38 @@ export function episodeRefs(entries: readonly CalendarEntry[]): EpisodeRef[] {
   return refs;
 }
 
-/** Groups entries by request, or by tmdb id for a library-scan gap with no
- * request yet, preserving the server's order. */
-export function groupByTitle(entries: CalendarEntry[]): MissingGroup[] {
-  const byKey = new Map<string, MissingGroup>();
-  const order: string[] = [];
-  for (const e of entries) {
-    const key = e.requestId ?? `tmdb:${e.tmdbId}`;
-    let g = byKey.get(key);
-    if (!g) {
-      g = {
-        requestId: e.requestId,
-        origin: entryOrigin(e),
-        tmdbId: e.tmdbId,
-        kind: e.kind,
-        title: e.title,
-        year: e.year,
-        posterUrl: e.posterUrl,
-        items: [],
-      };
-      byKey.set(key, g);
-      order.push(key);
-    }
-    g.items.push(e);
+/** The rows of `group` that are episodes: none for a film. */
+export function episodesOf(group: MissingGroup): CalendarEntry[] {
+  if (group.kind === 'movie') {
+    return [];
   }
-  return order.map((key) => byKey.get(key) as MissingGroup);
+  return group.items.filter(({ season, episode }) => season !== null && episode !== null);
+}
+
+function groupOf(entry: CalendarEntry): MissingGroup {
+  const { requestId, tmdbId, kind, title, year, posterUrl } = entry;
+  return {
+    requestId,
+    origin: entryOrigin(entry),
+    tmdbId,
+    kind,
+    title,
+    year,
+    posterUrl,
+    items: [],
+  };
+}
+
+/** Groups entries by title, preserving the server's order. */
+export function groupByTitle(entries: readonly CalendarEntry[]): MissingGroup[] {
+  const groups = new Map<string, MissingGroup>();
+  for (const entry of entries) {
+    const key = titleKey(entry);
+    const group = groups.get(key) ?? groupOf(entry);
+    group.items.push(entry);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 export function splitByFollowing(groups: readonly MissingGroup[]): {

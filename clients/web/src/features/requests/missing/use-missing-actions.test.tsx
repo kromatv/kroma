@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import type { CalendarEntry } from '@kromatv/client/requests';
+import { type CalendarEntry, RequestId } from '@kromatv/client/requests';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { groupByTitle, type MissingGroup } from '#web/features/requests/missing-model';
+import { groupByTitle, type MissingGroup } from '#web/features/requests/missing/missing-model';
+import { missingEntry, missingFilm } from '../requests.fixture';
 
 const client = {
   monitoring: { search: vi.fn(), monitor: vi.fn(), setEpisodes: vi.fn() },
@@ -21,7 +22,8 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   }),
 }));
 
-const { useMissingActions } = await import('#web/features/requests/use-missing-actions.hook');
+const { useMissingActions } =
+  await import('#web/features/requests/missing/use-missing-actions.hook');
 
 let queries: QueryClient;
 
@@ -29,24 +31,9 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queries}>{children}</QueryClientProvider>;
 }
 
-function entry(over: Partial<CalendarEntry>): CalendarEntry {
-  return {
-    requestId: null,
-    kind: 'show',
-    tmdbId: 10,
-    title: 'Show',
-    year: 2020,
-    posterUrl: null,
-    season: 1,
-    episode: 1,
-    status: 'missing',
-    ...over,
-  } as CalendarEntry;
-}
-
-const GAP = entry({});
-const MONITORED = entry({ tmdbId: 20, status: 'wanted' });
-const REQUESTED = entry({ tmdbId: 30, requestId: 'r1' as CalendarEntry['requestId'] });
+const GAP = missingEntry({ tmdbId: 10, episode: 1 });
+const MONITORED = missingEntry({ tmdbId: 20, episode: 1, status: 'wanted' });
+const REQUESTED = missingEntry({ tmdbId: 30, episode: 1, requestId: RequestId.parse('r1') });
 
 function pick(groups: MissingGroup[], at: number): MissingGroup {
   const group = groups[at];
@@ -128,7 +115,7 @@ describe('running a group', () => {
 
   it('follows a film without setting episodes', async () => {
     permissions = ['library.manage'];
-    const film = entry({ kind: 'movie', season: null, episode: null });
+    const film = missingFilm();
     const { result, groups } = mount([film]);
 
     act(() => result.current.run(pick(groups, 0), pick(groups, 0).items));
@@ -233,7 +220,7 @@ describe('the selection', () => {
   });
 
   it('picks and drops a whole group', () => {
-    const { result, groups } = mount([GAP, entry({ episode: 2 })]);
+    const { result, groups } = mount([GAP, missingEntry({ tmdbId: 10, episode: 2 })]);
 
     act(() => result.current.toggleGroup(pick(groups, 0), true));
     expect(result.current.selectedCount).toBe(2);
@@ -266,7 +253,7 @@ describe('the selection', () => {
 
   it('runs every group with something picked', async () => {
     permissions = ['library.manage'];
-    const { result, groups } = mount([GAP, MONITORED, entry({ tmdbId: 40 })]);
+    const { result, groups } = mount([GAP, MONITORED, missingEntry({ tmdbId: 40 })]);
     act(() => result.current.toggleGroup(pick(groups, 0), true));
     act(() => result.current.toggleGroup(pick(groups, 1), true));
 

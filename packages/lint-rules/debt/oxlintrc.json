@@ -95,11 +95,6 @@
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "clients/web/src/features/playback/web-stats.ts",
         "clients/web/src/features/releases/whats-new-page.component.tsx",
-        "clients/web/src/features/requests/discover-card.component.tsx",
-        "clients/web/src/features/requests/missing-group.component.tsx",
-        "clients/web/src/features/requests/missing.component.tsx",
-        "clients/web/src/features/requests/my-requests.component.tsx",
-        "clients/web/src/features/requests/search-results.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/routes/_app.my-list.tsx",
         "clients/web/src/routes/_app.people.$person.tsx",
@@ -699,15 +694,6 @@
         "clients/web/src/features/releases/release-article.component.tsx",
         "clients/web/src/features/releases/version-list.component.tsx",
         "clients/web/src/features/releases/whats-new-page.component.tsx",
-        "clients/web/src/features/requests/discover-card.component.tsx",
-        "clients/web/src/features/requests/missing-episodes.component.tsx",
-        "clients/web/src/features/requests/missing-group.component.tsx",
-        "clients/web/src/features/requests/missing.component.tsx",
-        "clients/web/src/features/requests/my-requests.component.tsx",
-        "clients/web/src/features/requests/search-results.component.tsx",
-        "clients/web/src/features/requests/search.component.tsx",
-        "clients/web/src/features/requests/trending.component.tsx",
-        "clients/web/src/features/requests/use-missing-actions.hook.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
@@ -1818,7 +1804,6 @@
       "files": [
         "clients/web/src/features/catalog/detail/episode-row.component.tsx",
         "clients/web/src/features/catalog/detail/report-dialog.component.tsx",
-        "clients/web/src/features/requests/missing-episodes.component.tsx",
         "packages/admin/src/shared/module-permissions/module-install-list.component.tsx",
         "packages/tv/src/features/accounts/choice-picker.component.tsx",
         "packages/tv/src/features/accounts/settings-rows.component.tsx",
@@ -1876,8 +1861,6 @@
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/media-events.ts",
         "clients/web/src/features/playback/use-video-playback.fixture.ts",
-        "clients/web/src/features/requests/discover-card.component.tsx",
-        "clients/web/src/features/requests/use-discover-search.hook.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/modules/shared-scope.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
@@ -2146,7 +2129,6 @@
         "clients/mobile/src/lib/session/stores.ts",
         "clients/web/src/features/admin/use-admin-commands.hook.ts",
         "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts",
-        "clients/web/src/features/requests/use-missing-actions.hook.ts",
         "modules/tv.kroma.torrents/ui/src/download-columns.ts",
         "modules/tv.kroma.vpn/ui/src/mullvad-panel.component.tsx",
         "packages/bundler/src/notices/notices.ts",
@@ -2242,7 +2224,6 @@
         "clients/web/src/features/notifications/use-notifications.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
         "clients/web/src/features/releases/use-mark-release-seen.hook.ts",
-        "clients/web/src/features/requests/my-requests.component.tsx",
         "packages/i18n-devtools/src/server/editors.ts",
         "packages/ui/src/components/organisms/splash-backdrop/splash-backdrop.component.tsx",
         "packages/ui/src/lib/focus/focus-remote.hook.ts",
@@ -2331,19 +2312,13 @@
       }
     },
     {
-      "files": [
-        "clients/web/src/features/requests/discover-card.component.tsx",
-        "clients/web/src/shared/ui/posters/poster.component.tsx"
-      ],
+      "files": ["clients/web/src/shared/ui/posters/poster.component.tsx"],
       "rules": {
         "react/no-unstable-nested-components": "off"
       }
     },
     {
-      "files": [
-        "clients/web/src/features/notifications/notification-time.hook.tsx",
-        "clients/web/src/features/requests/my-requests.component.tsx"
-      ],
+      "files": ["clients/web/src/features/notifications/notification-time.hook.tsx"],
       "rules": {
         "react/purity": "off"
       }
@@ -2553,10 +2528,6 @@
         "clients/web/src/features/playback/video-engine.ts",
         "clients/web/src/features/playback/web-stats.test.ts",
         "clients/web/src/features/playback/web-stats.ts",
-        "clients/web/src/features/requests/missing-model.ts",
-        "clients/web/src/features/requests/my-requests.component.tsx",
-        "clients/web/src/features/requests/use-discover-search.test.tsx",
-        "clients/web/src/features/requests/use-missing-actions.test.tsx",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/host.test.ts",
@@ -3630,10 +3601,6 @@
         "clients/web/src/features/playback/video-engine.test.ts",
         "clients/web/src/features/playback/video-engine.ts",
         "clients/web/src/features/playback/web-stats.test.ts",
-        "clients/web/src/features/requests/missing-model.ts",
-        "clients/web/src/features/requests/my-requests.component.tsx",
-        "clients/web/src/features/requests/use-discover-search.test.tsx",
-        "clients/web/src/features/requests/use-missing-actions.test.tsx",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/host.test.ts",

@@ -1,8 +1,10 @@
-import { type CalendarEntry, RequestId } from '@kromatv/client/requests';
+import { RequestId } from '@kromatv/client/requests';
 import { describe, expect, it } from 'vitest';
+import { missingEntry as entry } from '../requests.fixture';
 import {
   entryOrigin,
   episodeRefs,
+  episodesOf,
   epKey,
   groupByTitle,
   splitByFollowing,
@@ -10,23 +12,6 @@ import {
 } from './missing-model';
 
 const req = (id: string) => RequestId.parse(id);
-
-function entry(over: Partial<CalendarEntry> = {}): CalendarEntry {
-  return {
-    requestId: null,
-    tmdbId: 1399,
-    kind: 'show',
-    title: 'Le Trône de fer',
-    year: 2011,
-    posterUrl: null,
-    season: 1,
-    episode: 2,
-    episodeTitle: null,
-    airDate: null,
-    status: 'missing',
-    ...over,
-  };
-}
 
 describe('epKey', () => {
   it('keys a requested row on its request', () => {
@@ -161,5 +146,24 @@ describe('episodeRefs', () => {
     ]);
 
     expect(refs).toEqual([{ season: 2, episode: 7 }]);
+  });
+
+  it('drops a row that names only a season or only an episode', () => {
+    expect(episodeRefs([entry({ episode: null }), entry({ season: null })])).toEqual([]);
+  });
+});
+
+describe('episodesOf', () => {
+  it('keeps the rows of a show that name an episode', () => {
+    const numbered = entry({ episode: 4 });
+    const groups = groupByTitle([numbered, entry({ episode: null }), entry({ season: null })]);
+
+    expect(groups.map(episodesOf)).toEqual([[numbered]]);
+  });
+
+  it('answers none for a film, whatever its row says', () => {
+    const groups = groupByTitle([entry({ kind: 'movie' })]);
+
+    expect(groups.map(episodesOf)).toEqual([[]]);
   });
 });
