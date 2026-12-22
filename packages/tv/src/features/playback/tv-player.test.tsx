@@ -3,15 +3,18 @@
 import type { ServerEvent } from '@kromatv/client/events';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import type { Room } from '@kromatv/client/together';
-import { heldRoom, roomServer } from '@kromatv/core/test';
+import { type Room, RoomMember } from '@kromatv/client/together';
+import { fakeMedia, heldRoom, roomServer } from '@kromatv/core/test';
 import { Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
-import { PlaybackBackendProvider } from '#tv/features/playback/player/playback-backend';
+import {
+  PlaybackBackendProvider,
+  type RoomCallParts,
+} from '#tv/features/playback/player/playback-backend';
 import { fakeTvBackend } from '#tv/features/playback/player/tv-backend.fixture';
 import { TvPlayer } from '#tv/features/playback/tv-player.component';
 import {
@@ -42,8 +45,13 @@ function Capture() {
   return null;
 }
 
-function television(room?: Room, following: MediaItem[] = []) {
-  const { backend, built } = fakeTvBackend();
+interface Television {
+  following?: MediaItem[];
+  call?: RoomCallParts;
+}
+
+function television(room?: Room, { following = [], call }: Television = {}) {
+  const { backend, built } = fakeTvBackend(call);
   const { together, server, reports, commands } = roomServer(room);
   const client = fakeClient({
     together,
@@ -94,16 +102,12 @@ function television(room?: Room, following: MediaItem[] = []) {
       { remote: true },
     ),
   );
-  const say = (now: Room, kind: string) => {
-    const change = { by: BEN, kind };
-    events.heard(
-      Object.assign<ServerEvent, object>(
-        { type: 'library.updated' },
-        { type: 'together.room', room: now, change },
-      ),
-    );
+  const hear = (frame: object) => {
+    events.heard(Object.assign<ServerEvent, object>({ type: 'library.updated' }, frame));
   };
-  return { built, say, reports, commands, together };
+  const say = (now: Room, kind: string) =>
+    hear({ type: 'together.room', room: now, change: { by: BEN, kind } });
+  return { built, hear, say, reports, commands, together };
 }
 
 async function press(key: string) {
@@ -120,8 +124,8 @@ const latest = (built: ReturnType<typeof television>['built']) => {
   return last;
 };
 
-async function watching(room: Room, following?: MediaItem[]) {
-  const tv = television(room, following);
+async function watching(room: Room, set?: Television) {
+  const tv = television(room, set);
   await act(async () => nav.go('player', { item: movie(room.itemId), room }));
   return tv;
 }
@@ -172,7 +176,7 @@ describe('the television player in a room', () => {
   });
 
   it('takes everyone to the next episode', async () => {
-    const tv = await watching(heldRoom(), [movie('m2')]);
+    const tv = await watching(heldRoom(), { following: [movie('m2')] });
     const { on } = latest(tv.built);
     await act(async () => on.onReady());
 
@@ -192,6 +196,67 @@ describe('the television player in a room', () => {
   });
 });
 
+const ben = (call: { mic: boolean; camera: boolean }) =>
+  heldRoom({
+    members: [
+      RoomMember.parse({ userId: 'u-ana', name: 'Ana', state: 'watching' }),
+      RoomMember.parse({ ...BEN, state: 'watching', call: { peer: 'tben', ...call } }),
+    ],
+  });
+
+function voices() {
+  const { media, connections } = fakeMedia();
+  const call: RoomCallParts = { media, Face: ({ picture }) => <p>{`face ${picture.id}`}</p> };
+  return { call, connections };
+}
+
+describe('the voices and faces of the others on a television', () => {
+  const talks = { type: 'together.speaking', roomId: 'room-1', userId: 'u-ben', speaking: true };
+
+  it('lowers the film while one of them talks', async () => {
+    const tv = await watching(ben({ mic: true, camera: false }), voices());
+    const { engine } = latest(tv.built);
+
+    await act(async () => tv.hear(talks));
+    const lowered = engine.gain;
+    await act(async () => tv.hear({ ...talks, speaking: false }));
+
+    expect(lowered).toBe(0.4);
+    expect(engine.gain).toBe(1);
+  });
+
+  it('shows the face of each whose camera is on, their avatar until it comes', async () => {
+    const { call, connections } = voices();
+    await watching(ben({ mic: false, camera: true }), { call });
+    const waiting = screen.getByRole('img', { name: 'Ben' }).textContent;
+
+    await act(async () => connections[0]?.events?.face({ id: 'ben' }));
+
+    expect(waiting).toBe('BE');
+    expect(screen.getByText('face ben')).toBeTruthy();
+  });
+
+  it('leaves the viewer’s own face on the phone it comes from', async () => {
+    const { call, connections } = voices();
+    const own = { ...heldRoom().members[0], call: { peer: 'tana', mic: true, camera: true } };
+
+    await watching(heldRoom({ members: [RoomMember.parse(own)] }), { call });
+
+    expect(screen.queryByRole('img', { name: 'Ana' })).toBeNull();
+    expect(connections).toHaveLength(0);
+  });
+
+  it('keeps the film loud on a set that plays no voices, and asks for no call', async () => {
+    const tv = await watching(ben({ mic: true, camera: true }));
+
+    await act(async () => tv.hear(talks));
+
+    expect(latest(tv.built).engine.gain).toBe(1);
+    expect(tv.together.iceServers).not.toHaveBeenCalled();
+    expect(screen.queryByRole('img', { name: 'Ben' })).toBeNull();
+  });
+});
+
 describe('the television player alone', () => {
   it('asks nothing of any room', async () => {
     const tv = television();
@@ -204,7 +269,7 @@ describe('the television player alone', () => {
   });
 
   it('goes on to the next episode', async () => {
-    const tv = television(undefined, [movie('m2')]);
+    const tv = television(undefined, { following: [movie('m2')] });
     await act(async () => nav.go('player', { item: movie('m1') }));
     const { on } = latest(tv.built);
     await act(async () => on.onReady());

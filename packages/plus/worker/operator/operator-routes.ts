@@ -27,6 +27,7 @@ const onlyItself = secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'none'"],
     styleSrc: [NONCE],
+    fontSrc: ["'self'"],
     formAction: ["'self'"],
     frameAncestors: ["'none'"],
     baseUri: ["'none'"],
@@ -39,6 +40,11 @@ async function show(c: Context<Operator>, notice?: Notice) {
   return c.html(operatorPage({ overview, nonce, notice }));
 }
 
+function refuse(c: Context<Operator>, status: 400 | 409, refused: string) {
+  c.status(status);
+  return show(c, { refused });
+}
+
 async function filled<T>(c: Context<Operator>, form: z.ZodType<T>) {
   const read = form.safeParse(await c.req.parseBody());
   return read.success ? { data: read.data } : { refused: firstIssue(read.error) };
@@ -48,7 +54,7 @@ function licenceForms(routes: Hono<Operator>) {
   routes.post('/licences', async (c) => {
     const { data, refused } = await filled(c, GrantForm);
     if (!data) {
-      return c.text(refused, 400);
+      return refuse(c, 400, refused);
     }
     const granted = await newGrant(data, nowSecs());
     await d1Ledger(c.env.PLUS_DB).add(granted);
@@ -57,7 +63,7 @@ function licenceForms(routes: Hono<Operator>) {
   routes.post('/licences/:id/hold', async (c) => {
     const { data, refused } = await filled(c, HoldForm);
     if (data === undefined) {
-      return c.text(refused, 400);
+      return refuse(c, 400, refused);
     }
     await d1Ledger(c.env.PLUS_DB).hold(c.req.param('id'), data);
     return c.redirect('/operator', 303);
@@ -73,17 +79,17 @@ function refundForm(routes: Hono<Operator>) {
   routes.post('/licences/:id/refund', async (c) => {
     const { data, refused } = await filled(c, GiveBackForm);
     if (!data) {
-      return c.text(refused, 400);
+      return refuse(c, 400, refused);
     }
     const till = tillOf(c.env);
     const subscription = await d1Ledger(c.env.PLUS_DB).subscriptionOf(c.req.param('id'));
     if (!till || !subscription) {
-      return c.text('Nobody paid for this licence.', 409);
+      return refuse(c, 409, 'Nobody paid for this licence.');
     }
     const given = await giveBack(till.stripe, { ...data, subscription, now: nowSecs() });
     return given
       ? show(c, { paidBack: moneyText(given) })
-      : c.text('There is nothing left to pay back.', 409);
+      : refuse(c, 409, 'There is nothing left to pay back.');
   });
 }
 

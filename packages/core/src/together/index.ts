@@ -9,6 +9,7 @@ export type {
   CallRefusal,
   CallSending,
   CallVoice,
+  FacePictureProps,
 } from './call/call-media';
 export type {
   CallPeer,

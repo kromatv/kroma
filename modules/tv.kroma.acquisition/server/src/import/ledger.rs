@@ -5,7 +5,8 @@ use anyhow::Result;
 use kroma::host::HostStorage;
 use kroma::primitives::now_ms;
 
-use super::content::{FilesGone, NoVideo};
+use super::content::NoVideo;
+use super::save_path::FilesGone;
 use crate::points::torrents::{Imported, StatusChange};
 
 pub(super) const BUSY_BACKOFF: [Duration; 7] = [

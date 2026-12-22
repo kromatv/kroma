@@ -22,6 +22,7 @@ import { useNowPlaying } from '#tv/features/playback/player/use-now-playing.hook
 import { useStoryboard } from '#tv/features/playback/player/use-storyboard.hook';
 import { PlayerStopped } from '#tv/features/playback/player-stopped.component';
 import { PlayerInRoom } from '#tv/features/playback/room/player-in-room.component';
+import { RoomFaces } from '#tv/features/playback/room/room-faces.component';
 import { RoomWatchers } from '#tv/features/playback/room/room-watchers.component';
 import { useControllerInRoom } from '#tv/features/playback/room/use-controller-in-room.hook';
 import { useRoomNotices } from '#tv/features/playback/room/use-room-notices.hook';
@@ -176,6 +177,7 @@ function PlayerScreen() {
       <Player.Media>
         <Surface pb={pb} title={item.title} pip={pip.binding} />
       </Player.Media>
+      <RoomFaces />
       {pb.terminated != null ? (
         <Player.Panel>
           <PlayerStopped message={pb.terminated} onBack={moves.leave} />

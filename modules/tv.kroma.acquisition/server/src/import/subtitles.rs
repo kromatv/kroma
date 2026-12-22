@@ -4,57 +4,52 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use kroma::host::HostCtx;
 use kroma::primitives::external_subtitles::beside;
 
-use super::place::{place, Placement};
+use super::place::Placer;
 
-/// Place `src` in the library, then every subtitle file beside it, renamed to
-/// the stem the video landed under so the catalogue matches the two again.
-/// Answers where the video landed.
-pub(super) fn place_with_subtitles(
-    host: &dyn HostCtx,
-    src: &Path,
-    around: &[PathBuf],
-    dest: &Path,
-    mode: Placement,
-) -> Result<PathBuf> {
-    let at = place(host, src, dest, mode)?;
-    let placed = subtitles_beside(host, src, around, &at, mode);
-    if placed > 0 {
-        tracing::info!(video = %at.display(), placed, "subtitle files imported beside a video");
+impl Placer<'_> {
+    /// Place `src` in the library, then every subtitle file beside it, renamed to
+    /// the stem the video landed under so the catalogue matches the two again.
+    /// Answers where the video landed.
+    pub(super) fn place_with_subtitles(
+        &self,
+        src: &Path,
+        around: &[PathBuf],
+        dest: &Path,
+    ) -> Result<PathBuf> {
+        let at = self.place(src, dest)?;
+        let placed = self.place_subtitles(src, around, &at);
+        if placed > 0 {
+            tracing::info!(video = %at.display(), placed, "subtitle files imported beside a video");
+        }
+        Ok(at)
     }
-    Ok(at)
-}
 
-fn subtitles_beside(
-    host: &dyn HostCtx,
-    src: &Path,
-    around: &[PathBuf],
-    at: &Path,
-    mode: Placement,
-) -> usize {
-    let Some(stem) = at.file_stem().and_then(std::ffi::OsStr::to_str) else {
-        return 0;
-    };
-    let folder = at.parent().unwrap_or_else(|| Path::new("."));
-    beside(src, around)
-        .iter()
-        .filter(|found| {
-            let to = folder.join(found.named_after(stem));
-            match place(host, &found.path, &to, mode) {
-                Ok(_) => true,
-                Err(e) => {
-                    tracing::warn!(file = %found.path.display(), error = %format!("{e:#}"), "a subtitle file would not import");
-                    false
-                }
-            }
-        })
-        .count()
+    fn place_subtitles(&self, src: &Path, around: &[PathBuf], at: &Path) -> usize {
+        let Some(stem) = at.file_stem().and_then(std::ffi::OsStr::to_str) else {
+            return 0;
+        };
+        beside(src, around)
+            .iter()
+            .filter(|found| {
+                self.place_subtitle(&found.path, &at.with_file_name(found.named_after(stem)))
+            })
+            .count()
+    }
+
+    fn place_subtitle(&self, src: &Path, dest: &Path) -> bool {
+        let placed = self.place(src, dest);
+        if let Err(e) = &placed {
+            tracing::warn!(file = %src.display(), error = %format!("{e:#}"), "a subtitle file would not import");
+        }
+        placed.is_ok()
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::place::Placement;
     use super::*;
     use kroma::host::testing::StubHost;
 
@@ -72,6 +67,16 @@ mod tests {
         video: PathBuf,
         around: Vec<PathBuf>,
         dest: PathBuf,
+    }
+
+    impl Release {
+        fn place(&self) -> Result<PathBuf> {
+            let placer = Placer {
+                host: &StubHost::new(),
+                mode: Placement::Skip,
+            };
+            placer.place_with_subtitles(&self.video, &self.around, &self.dest)
+        }
     }
 
     fn release(tag: &str, names: &[&str]) -> Release {
@@ -100,7 +105,7 @@ mod tests {
     fn a_subtitle_file_follows_the_video_under_its_new_name() {
         let r = release("follows", &["Old.Release.1080p.fr.srt"]);
 
-        let at = place_with_subtitles(&StubHost::new(), &r.video, &r.around, &r.dest, Placement::Skip).unwrap();
+        let at = r.place().unwrap();
 
         assert_eq!(at, r.dest);
         assert!(
@@ -113,7 +118,7 @@ mod tests {
     fn a_subs_folder_is_flattened_beside_the_video() {
         let r = release("flattened", &["Subs/2_English.srt", "Subs/3_French.srt"]);
 
-        place_with_subtitles(&StubHost::new(), &r.video, &r.around, &r.dest, Placement::Skip).unwrap();
+        r.place().unwrap();
 
         let folder = r.dest.parent().unwrap();
         assert!(folder.join("The Matrix (1999).en.srt").exists());
@@ -124,7 +129,7 @@ mod tests {
     fn a_picture_subtitle_is_left_where_it_was() {
         let r = release("picture", &["Old.Release.1080p.fr.sub"]);
 
-        place_with_subtitles(&StubHost::new(), &r.video, &r.around, &r.dest, Placement::Skip).unwrap();
+        r.place().unwrap();
 
         let folder = r.dest.parent().unwrap();
         assert_eq!(std::fs::read_dir(folder).unwrap().count(), 1);
@@ -134,8 +139,22 @@ mod tests {
     fn a_release_that_ships_no_subtitle_file_still_imports() {
         let r = release("none", &[]);
 
-        let at = place_with_subtitles(&StubHost::new(), &r.video, &r.around, &r.dest, Placement::Skip).unwrap();
+        let at = r.place().unwrap();
 
         assert!(at.exists());
+    }
+
+    #[test]
+    fn a_subtitle_that_cannot_land_does_not_stop_its_video() {
+        let r = release("missing", &["Old.Release.1080p.fr.srt"]);
+        std::fs::remove_file(&r.around[1]).unwrap();
+
+        let at = r.place().unwrap();
+
+        assert_eq!(at, r.dest);
+        assert_eq!(
+            std::fs::read_dir(r.dest.parent().unwrap()).unwrap().count(),
+            1
+        );
     }
 }

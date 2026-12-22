@@ -8577,7 +8577,7 @@
     "status": "AGREED",
     "text": "A title page offers *Watch together* beside *Play*, and the player offers",
     "file": "docs/spec/playback/together.md",
-    "line": 22
+    "line": 23
   },
   {
     "id": "PLAY-88",
@@ -8587,7 +8587,7 @@
     "status": "AGREED",
     "text": "*Watch together* opens one list of people with *Start*. There is no",
     "file": "docs/spec/playback/together.md",
-    "line": 25
+    "line": 26
   },
   {
     "id": "PLAY-89",
@@ -8597,7 +8597,7 @@
     "status": "AGREED",
     "text": "The list holds only people who may see the title, after their library",
     "file": "docs/spec/playback/together.md",
-    "line": 28
+    "line": 29
   },
   {
     "id": "PLAY-90",
@@ -8607,7 +8607,7 @@
     "status": "AGREED",
     "text": "*Start* plays the title at once for the person who started. Nobody waits",
     "file": "docs/spec/playback/together.md",
-    "line": 32
+    "line": 33
   },
   {
     "id": "PLAY-91",
@@ -8617,7 +8617,7 @@
     "status": "DRAFT",
     "text": "At most 8 people watch together, and the list says so once it is full. No",
     "file": "docs/spec/playback/together.md",
-    "line": 35
+    "line": 36
   },
   {
     "id": "PLAY-92",
@@ -8627,7 +8627,7 @@
     "status": "AGREED",
     "text": "An invited person is told through their notifications (ACCT-186), with",
     "file": "docs/spec/playback/together.md",
-    "line": 39
+    "line": 40
   },
   {
     "id": "PLAY-93",
@@ -8637,7 +8637,7 @@
     "status": "AGREED",
     "text": "A television that is switched on shows the invitation as a prompt on",
     "file": "docs/spec/playback/together.md",
-    "line": 42
+    "line": 43
   },
   {
     "id": "PLAY-94",
@@ -8647,7 +8647,7 @@
     "status": "AGREED",
     "text": "*Join* opens the title where the others are, already in step with them.",
     "file": "docs/spec/playback/together.md",
-    "line": 45
+    "line": 46
   },
   {
     "id": "PLAY-95",
@@ -8657,7 +8657,7 @@
     "status": "AGREED",
     "text": "An invitation settles under ACCT-52 for everyone invited once everyone",
     "file": "docs/spec/playback/together.md",
-    "line": 47
+    "line": 48
   },
   {
     "id": "PLAY-96",
@@ -8667,7 +8667,7 @@
     "status": "AGREED",
     "text": "An invitation settles for one person once they join from any of their",
     "file": "docs/spec/playback/together.md",
-    "line": 50
+    "line": 51
   },
   {
     "id": "PLAY-97",
@@ -8677,7 +8677,7 @@
     "status": "AGREED",
     "text": "While the people who invited someone are still watching, a *Watching",
     "file": "docs/spec/playback/together.md",
-    "line": 53
+    "line": 54
   },
   {
     "id": "PLAY-98",
@@ -8687,7 +8687,7 @@
     "status": "AGREED",
     "text": "Who is watching what together is visible only to the people watching and",
     "file": "docs/spec/playback/together.md",
-    "line": 56
+    "line": 57
   },
   {
     "id": "PLAY-99",
@@ -8697,7 +8697,7 @@
     "status": "AGREED",
     "text": "Anyone watching can play, pause and seek, and it happens for everyone.",
     "file": "docs/spec/playback/together.md",
-    "line": 63
+    "line": 64
   },
   {
     "id": "PLAY-100",
@@ -8707,7 +8707,7 @@
     "status": "AGREED",
     "text": "Anyone watching can skip the intro or the credits, or go to the next",
     "file": "docs/spec/playback/together.md",
-    "line": 66
+    "line": 67
   },
   {
     "id": "PLAY-101",
@@ -8717,7 +8717,7 @@
     "status": "AGREED",
     "text": "The player shows who is watching, and from there a person can invite",
     "file": "docs/spec/playback/together.md",
-    "line": 69
+    "line": 70
   },
   {
     "id": "PLAY-102",
@@ -8727,7 +8727,7 @@
     "status": "AGREED",
     "text": "From the same place, a person can leave.",
     "file": "docs/spec/playback/together.md",
-    "line": 72
+    "line": 73
   },
   {
     "id": "PLAY-103",
@@ -8737,7 +8737,7 @@
     "status": "AGREED",
     "text": "A shared action is announced to the others in a short banner that names",
     "file": "docs/spec/playback/together.md",
-    "line": 74
+    "line": 75
   },
   {
     "id": "PLAY-104",
@@ -8747,7 +8747,7 @@
     "status": "AGREED",
     "text": "The person who acted sees no banner for their own action.",
     "file": "docs/spec/playback/together.md",
-    "line": 77
+    "line": 78
   },
   {
     "id": "PLAY-105",
@@ -8757,7 +8757,7 @@
     "status": "AGREED",
     "text": "A banner never covers subtitles.",
     "file": "docs/spec/playback/together.md",
-    "line": 79
+    "line": 80
   },
   {
     "id": "PLAY-106",
@@ -8767,7 +8767,7 @@
     "status": "AGREED",
     "text": "A pause stops everyone on the frame the person who paused was seeing.",
     "file": "docs/spec/playback/together.md",
-    "line": 81
+    "line": 82
   },
   {
     "id": "PLAY-107",
@@ -8777,7 +8777,7 @@
     "status": "AGREED",
     "text": "Audio track, subtitles and their size, volume and picture in picture",
     "file": "docs/spec/playback/together.md",
-    "line": 83
+    "line": 84
   },
   {
     "id": "PLAY-108",
@@ -8787,7 +8787,7 @@
     "status": "AGREED",
     "text": "Dragging along the timeline previews on that person's screen alone.",
     "file": "docs/spec/playback/together.md",
-    "line": 86
+    "line": 87
   },
   {
     "id": "PLAY-109",
@@ -8797,7 +8797,7 @@
     "status": "AGREED",
     "text": "On a player that can change its playback speed, everyone sees the same",
     "file": "docs/spec/playback/together.md",
-    "line": 89
+    "line": 90
   },
   {
     "id": "PLAY-110",
@@ -8807,7 +8807,7 @@
     "status": "AGREED",
     "text": "On a player that can only jump, such as some televisions' built-in",
     "file": "docs/spec/playback/together.md",
-    "line": 92
+    "line": 93
   },
   {
     "id": "PLAY-111",
@@ -8817,7 +8817,7 @@
     "status": "AGREED",
     "text": "A player that drifts comes back by playing faster or slower, never by",
     "file": "docs/spec/playback/together.md",
-    "line": 95
+    "line": 96
   },
   {
     "id": "PLAY-112",
@@ -8827,7 +8827,7 @@
     "status": "AGREED",
     "text": "A player that is more than 1.5 seconds off jumps to where the others",
     "file": "docs/spec/playback/together.md",
-    "line": 98
+    "line": 99
   },
   {
     "id": "PLAY-113",
@@ -8837,7 +8837,7 @@
     "status": "AGREED",
     "text": "Each person's progress and *watched* mark stay their own and advance as",
     "file": "docs/spec/playback/together.md",
-    "line": 101
+    "line": 102
   },
   {
     "id": "PLAY-114",
@@ -8847,7 +8847,7 @@
     "status": "AGREED",
     "text": "A shared seek backwards never lowers anyone's stored progress (PLAY-47).",
     "file": "docs/spec/playback/together.md",
-    "line": 104
+    "line": 105
   },
   {
     "id": "PLAY-115",
@@ -8857,7 +8857,7 @@
     "status": "AGREED",
     "text": "When one person's stream stalls, everyone pauses under a banner naming",
     "file": "docs/spec/playback/together.md",
-    "line": 110
+    "line": 111
   },
   {
     "id": "PLAY-116",
@@ -8867,7 +8867,7 @@
     "status": "AGREED",
     "text": "The others wait 8 seconds at most. Then they play on under a banner that",
     "file": "docs/spec/playback/together.md",
-    "line": 113
+    "line": 114
   },
   {
     "id": "PLAY-117",
@@ -8877,7 +8877,7 @@
     "status": "AGREED",
     "text": "Someone whose stream stalled 3 times in 2 minutes is not waited for",
     "file": "docs/spec/playback/together.md",
-    "line": 116
+    "line": 117
   },
   {
     "id": "PLAY-118",
@@ -8887,7 +8887,7 @@
     "status": "AGREED",
     "text": "Someone who steps away, with the app in the background or a phone call",
     "file": "docs/spec/playback/together.md",
-    "line": 119
+    "line": 120
   },
   {
     "id": "PLAY-119",
@@ -8897,7 +8897,7 @@
     "status": "AGREED",
     "text": "A player that loses its connection keeps playing on its own.",
     "file": "docs/spec/playback/together.md",
-    "line": 122
+    "line": 123
   },
   {
     "id": "PLAY-120",
@@ -8907,7 +8907,7 @@
     "status": "AGREED",
     "text": "When the connection returns, the player falls back in step without a",
     "file": "docs/spec/playback/together.md",
-    "line": 124
+    "line": 125
   },
   {
     "id": "PLAY-121",
@@ -8917,7 +8917,7 @@
     "status": "AGREED",
     "text": "Someone silent for 2 minutes is shown as gone: they leave the list of who",
     "file": "docs/spec/playback/together.md",
-    "line": 127
+    "line": 128
   },
   {
     "id": "PLAY-122",
@@ -8927,7 +8927,7 @@
     "status": "AGREED",
     "text": "Leaving, or closing the player, stops only the person who left. The",
     "file": "docs/spec/playback/together.md",
-    "line": 134
+    "line": 135
   },
   {
     "id": "PLAY-123",
@@ -8937,7 +8937,7 @@
     "status": "AGREED",
     "text": "Watching together ends when the last person leaves.",
     "file": "docs/spec/playback/together.md",
-    "line": 140
+    "line": 141
   },
   {
     "id": "PLAY-124",
@@ -8947,7 +8947,7 @@
     "status": "AGREED",
     "text": "At the end of an episode, the next one starts for everyone, after the",
     "file": "docs/spec/playback/together.md",
-    "line": 142
+    "line": 143
   },
   {
     "id": "PLAY-125",
@@ -8957,7 +8957,7 @@
     "status": "AGREED",
     "text": "Anyone can say *Not now* during that countdown. It stops the next",
     "file": "docs/spec/playback/together.md",
-    "line": 145
+    "line": 146
   },
   {
     "id": "PLAY-126",
@@ -8967,7 +8967,7 @@
     "status": "AGREED",
     "text": "After the last episode of a show, or the end of a film, nothing starts",
     "file": "docs/spec/playback/together.md",
-    "line": 149
+    "line": 150
   },
   {
     "id": "PLAY-127",
@@ -8977,7 +8977,7 @@
     "status": "AGREED",
     "text": "Someone who may no longer see the title being watched, or may not see",
     "file": "docs/spec/playback/together.md",
-    "line": 152
+    "line": 153
   },
   {
     "id": "PLAY-128",
@@ -8987,7 +8987,7 @@
     "status": "AGREED",
     "text": "An invited person whose app is too old to watch together is told to",
     "file": "docs/spec/playback/together.md",
-    "line": 155
+    "line": 156
   },
   {
     "id": "PLAY-129",
@@ -8997,7 +8997,7 @@
     "status": "AGREED",
     "text": "A person can send a reaction. There are six: heart, laugh, wow, sad,",
     "file": "docs/spec/playback/together.md",
-    "line": 162
+    "line": 163
   },
   {
     "id": "PLAY-130",
@@ -9007,7 +9007,7 @@
     "status": "AGREED",
     "text": "A reaction pops up over the picture, floats up with the sender's name",
     "file": "docs/spec/playback/together.md",
-    "line": 165
+    "line": 166
   },
   {
     "id": "PLAY-131",
@@ -9017,7 +9017,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, people can write short messages to everyone",
     "file": "docs/spec/playback/together.md",
-    "line": 174
+    "line": 175
   },
   {
     "id": "PLAY-132",
@@ -9027,7 +9027,7 @@
     "status": "AGREED",
     "text": "A message from someone else shows as a banner. Until the person opens",
     "file": "docs/spec/playback/together.md",
-    "line": 177
+    "line": 178
   },
   {
     "id": "PLAY-133",
@@ -9037,7 +9037,7 @@
     "status": "AGREED",
     "text": "Messages last only as long as people are watching together and are gone",
     "file": "docs/spec/playback/together.md",
-    "line": 180
+    "line": 181
   },
   {
     "id": "PLAY-134",
@@ -9047,7 +9047,7 @@
     "status": "AGREED",
     "text": "A television shows the others' reactions and messages, and sends",
     "file": "docs/spec/playback/together.md",
-    "line": 183
+    "line": 184
   },
   {
     "id": "PLAY-135",
@@ -9057,7 +9057,7 @@
     "status": "AGREED",
     "text": "A Kids profile watches together on titles under its ceiling. It sends",
     "file": "docs/spec/playback/together.md",
-    "line": 186
+    "line": 187
   },
   {
     "id": "PLAY-136",
@@ -9067,7 +9067,7 @@
     "status": "AGREED",
     "text": "A television joins from the invitation prompt (PLAY-93), or from the",
     "file": "docs/spec/playback/together.md",
-    "line": 266
+    "line": 269
   },
   {
     "id": "PLAY-137",
@@ -9077,7 +9077,7 @@
     "status": "AGREED",
     "text": "Someone watching together on a phone can move onto a KROMA television on",
     "file": "docs/spec/playback/together.md",
-    "line": 269
+    "line": 272
   },
   {
     "id": "PLAY-138",
@@ -9087,7 +9087,7 @@
     "status": "AGREED",
     "text": "After moving onto a television, the phone stays that person's remote, and",
     "file": "docs/spec/playback/together.md",
-    "line": 273
+    "line": 276
   },
   {
     "id": "PLAY-141",
@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 284
+    "line": 287
   },
   {
     "id": "PLAY-142",
@@ -9107,7 +9107,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, a person can turn on their microphone, and",
     "file": "docs/spec/playback/together.md",
-    "line": 200
+    "line": 202
   },
   {
     "id": "PLAY-143",
@@ -9117,7 +9117,7 @@
     "status": "AGREED",
     "text": "The microphone and the camera are off whenever a person joins,",
     "file": "docs/spec/playback/together.md",
-    "line": 203
+    "line": 205
   },
   {
     "id": "PLAY-144",
@@ -9127,7 +9127,7 @@
     "status": "AGREED",
     "text": "Turning the microphone off stops the others hearing that person at",
     "file": "docs/spec/playback/together.md",
-    "line": 206
+    "line": 208
   },
   {
     "id": "PLAY-145",
@@ -9137,7 +9137,7 @@
     "status": "AGREED",
     "text": "The list of who is watching (PLAY-101), and every face the player",
     "file": "docs/spec/playback/together.md",
-    "line": 209
+    "line": 211
   },
   {
     "id": "PLAY-146",
@@ -9147,7 +9147,7 @@
     "status": "AGREED",
     "text": "While someone talks, the film plays about half as loud on everyone",
     "file": "docs/spec/playback/together.md",
-    "line": 212
+    "line": 214
   },
   {
     "id": "PLAY-147",
@@ -9157,7 +9157,7 @@
     "status": "AGREED",
     "text": "On a computer, the first time a person turns their microphone on in a",
     "file": "docs/spec/playback/together.md",
-    "line": 216
+    "line": 218
   },
   {
     "id": "PLAY-148",
@@ -9167,7 +9167,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, a person can turn on their camera. The others",
     "file": "docs/spec/playback/together.md",
-    "line": 219
+    "line": 221
   },
   {
     "id": "PLAY-149",
@@ -9175,9 +9175,9 @@
     "space": "playback",
     "number": 149,
     "status": "AGREED",
-    "text": "Each person can move the face tiles to any corner of their own screen.",
+    "text": "On a phone or a computer, each person can move the face tiles to any",
     "file": "docs/spec/playback/together.md",
-    "line": 222
+    "line": 224
   },
   {
     "id": "PLAY-150",
@@ -9187,7 +9187,7 @@
     "status": "AGREED",
     "text": "At most four cameras are on at once in a room, because every face goes",
     "file": "docs/spec/playback/together.md",
-    "line": 224
+    "line": 227
   },
   {
     "id": "PLAY-151",
@@ -9197,7 +9197,7 @@
     "status": "AGREED",
     "text": "A person talks from one device at a time. Turning the microphone or",
     "file": "docs/spec/playback/together.md",
-    "line": 231
+    "line": 234
   },
   {
     "id": "PLAY-152",
@@ -9207,7 +9207,7 @@
     "status": "AGREED",
     "text": "A device never plays the voice of its own account: someone who",
     "file": "docs/spec/playback/together.md",
-    "line": 234
+    "line": 237
   },
   {
     "id": "PLAY-153",
@@ -9217,7 +9217,7 @@
     "status": "AGREED",
     "text": "A television plays the others' voices and shows their faces, and",
     "file": "docs/spec/playback/together.md",
-    "line": 237
+    "line": 240
   },
   {
     "id": "PLAY-154",
@@ -9227,7 +9227,7 @@
     "status": "AGREED",
     "text": "A television that cannot play voices still marks who is talking in the",
     "file": "docs/spec/playback/together.md",
-    "line": 240
+    "line": 243
   },
   {
     "id": "PLAY-155",
@@ -9237,7 +9237,7 @@
     "status": "AGREED",
     "text": "A Kids profile has no microphone or camera in a room, and hears and",
     "file": "docs/spec/playback/together.md",
-    "line": 243
+    "line": 246
   },
   {
     "id": "PLAY-156",
@@ -9247,7 +9247,7 @@
     "status": "AGREED",
     "text": "Nothing anyone says or shows is recorded or kept.",
     "file": "docs/spec/playback/together.md",
-    "line": 246
+    "line": 249
   },
   {
     "id": "PLAY-157",
@@ -9257,7 +9257,7 @@
     "status": "AGREED",
     "text": "Only the people watching together hear and see each other. The server",
     "file": "docs/spec/playback/together.md",
-    "line": 248
+    "line": 251
   },
   {
     "id": "PLAY-158",
@@ -9267,7 +9267,7 @@
     "status": "AGREED",
     "text": "When a device refuses the microphone or the camera, the player says so",
     "file": "docs/spec/playback/together.md",
-    "line": 251
+    "line": 254
   },
   {
     "id": "PLAY-159",
@@ -9277,7 +9277,7 @@
     "status": "AGREED",
     "text": "A voice or a face that drops comes back on its own once the network",
     "file": "docs/spec/playback/together.md",
-    "line": 254
+    "line": 257
   },
   {
     "id": "PLAY-160",
@@ -9287,7 +9287,7 @@
     "status": "AGREED",
     "text": "Nobody can turn off someone else's microphone or camera.",
     "file": "docs/spec/playback/together.md",
-    "line": 257
+    "line": 260
   },
   {
     "id": "PLAY-161",
@@ -9297,7 +9297,7 @@
     "status": "AGREED",
     "text": "Leaving, closing the player, or being shown as gone (PLAY-121) turns",
     "file": "docs/spec/playback/together.md",
-    "line": 259
+    "line": 262
   },
   {
     "id": "PLAY-162",
@@ -9307,7 +9307,7 @@
     "status": "AGREED",
     "text": "The person who sends a reaction sees it float at once, with no name",
     "file": "docs/spec/playback/together.md",
-    "line": 168
+    "line": 169
   },
   {
     "id": "PLAY-163",
@@ -9317,7 +9317,7 @@
     "status": "AGREED",
     "text": "Reactions show only over the picture. The conversation keeps messages",
     "file": "docs/spec/playback/together.md",
-    "line": 171
+    "line": 172
   },
   {
     "id": "PLAY-164",
@@ -9327,7 +9327,7 @@
     "status": "AGREED",
     "text": "On a phone, the camera goes off when the person leaves the app, and",
     "file": "docs/spec/playback/together.md",
-    "line": 228
+    "line": 231
   },
   {
     "id": "PLAY-165",
@@ -9337,7 +9337,7 @@
     "status": "AGREED",
     "text": "A person watches together on one device at a time. Opening the room on",
     "file": "docs/spec/playback/together.md",
-    "line": 137
+    "line": 138
   },
   {
     "id": "SURF-1",

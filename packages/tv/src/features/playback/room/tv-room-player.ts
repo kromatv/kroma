@@ -57,7 +57,9 @@ function within(ms: number, landed: Promise<void>): Promise<void> {
  * {@link EngineTogetherPlayer} says, or after 20 s. `readiness` and `subscribe`
  * are the shape `useSyncExternalStore` takes, a seek not counted as a stall.
  * `onToggle` hears a play or pause made on the engine without the player's
- * controls: the system's picture in picture window, for one.
+ * controls: the system's picture in picture window, for one. `duck` sets the
+ * gain the film plays at, on this engine and on any built after it, where the
+ * engine has one.
  */
 export class TvRoomPlayer implements TogetherPlayer {
   private engine: TvEngine | null = null;
@@ -69,6 +71,7 @@ export class TvRoomPlayer implements TogetherPlayer {
   private settledAtMs = 0;
   private heard: ReturnType<typeof setTimeout> | undefined;
   private shown = UNREADY;
+  private gain = 1;
   private readonly watchers = new Listeners();
   private readonly toggles = new Listeners<PlayerToggle>();
   private readonly seeker = new EngineTogetherPlayer(() => this.engine);
@@ -87,6 +90,7 @@ export class TvRoomPlayer implements TogetherPlayer {
     }
     this.buffering = false;
     this.engine = build(this.seeker.listen(this.listening(listeners)));
+    this.engine?.setGain?.(this.gain);
     this.show();
     return this.engine;
   }
@@ -138,6 +142,11 @@ export class TvRoomPlayer implements TogetherPlayer {
     this.letGo();
     this.show();
   }
+
+  duck = (gain: number): void => {
+    this.gain = gain;
+    this.engine?.setGain?.(gain);
+  };
 
   onToggle = (listener: (now: PlayerToggle) => void): (() => void) => this.toggles.add(listener);
 

@@ -44,7 +44,7 @@ pub(crate) struct Pace {
 impl Default for Pace {
     fn default() -> Self {
         Self {
-            renew: Duration::from_secs(900),
+            renew: Duration::from_secs(300),
             retry: Duration::from_secs(30),
             search_every: Duration::from_secs(60),
             patience: Duration::from_secs(600),

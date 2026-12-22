@@ -4,78 +4,73 @@ use super::Node;
 
 pub(super) fn parse(input: &str) -> Result<Vec<Node>, String> {
     let chunks = lex(input);
-    let mut pos = 0;
-    let (nodes, stop) = parse_seq(&chunks, &mut pos)?;
-    if stop.is_some() {
-        return Err(format!("unexpected {:?}", stop));
+    let mut parser = Parser {
+        chunks: chunks.iter(),
+    };
+    match parser.sequence()? {
+        (nodes, Stop::Input) => Ok(nodes),
+        (_, stop) => Err(format!("unexpected {stop:?}")),
     }
-    Ok(nodes)
 }
 
-// Parses a sequence of nodes, stopping (without consuming) at `else`/`end`.
-// Returns the control keyword that stopped it, if any.
-fn parse_seq(chunks: &[Chunk], pos: &mut usize) -> Result<(Vec<Node>, Option<String>), String> {
-    let mut nodes = Vec::new();
-    while *pos < chunks.len() {
-        match &chunks[*pos] {
-            Chunk::Text(t) => {
-                nodes.push(Node::Text(t.clone()));
-                *pos += 1;
-            }
-            Chunk::Action(body) => {
-                let (head, rest) = split_head(body);
-                match head {
-                    "end" | "else" => return Ok((nodes, Some(head.to_string()))),
-                    "if" | "with" => {
-                        *pos += 1;
-                        nodes.push(parse_if(chunks, pos, rest)?);
-                    }
-                    "range" => {
-                        *pos += 1;
-                        nodes.push(parse_range(chunks, pos, rest)?);
-                    }
-                    _ => {
-                        *pos += 1;
-                        nodes.push(Node::Action(parse_pipeline(body)?));
-                    }
-                }
+#[derive(Debug)]
+enum Stop {
+    Else,
+    End,
+    Input,
+}
+
+struct Parser<'a> {
+    chunks: std::slice::Iter<'a, Chunk<'a>>,
+}
+
+impl Parser<'_> {
+    fn sequence(&mut self) -> Result<(Vec<Node>, Stop), String> {
+        let mut nodes = Vec::new();
+        while let Some(chunk) = self.chunks.next() {
+            match chunk {
+                Chunk::Text(text) => nodes.push(Node::Text(text.to_string())),
+                Chunk::Action(body) => match split_head(body) {
+                    ("end", _) => return Ok((nodes, Stop::End)),
+                    ("else", _) => return Ok((nodes, Stop::Else)),
+                    _ => nodes.push(self.action(body)?),
+                },
             }
         }
+        Ok((nodes, Stop::Input))
     }
-    Ok((nodes, None))
-}
 
-// Parses an `{{ if COND }}…{{ else }}…{{ end }}` body after its head token was
-// consumed. `rest` is the condition expression.
-fn parse_if(chunks: &[Chunk], pos: &mut usize, rest: &str) -> Result<Node, String> {
-    let cond = parse_pipeline(rest)?;
-    let (then, stop) = parse_seq(chunks, pos)?;
-    let mut els = Vec::new();
-    if stop.as_deref() == Some("else") {
-        *pos += 1;
-        let (e, stop2) = parse_seq(chunks, pos)?;
-        if stop2.as_deref() != Some("end") {
-            return Err("if: missing end".into());
+    fn action(&mut self, body: &str) -> Result<Node, String> {
+        match split_head(body) {
+            ("if" | "with", cond) => self.conditional(cond),
+            ("range", expr) => self.range(expr),
+            _ => Ok(Node::Action(parse_pipeline(body)?)),
         }
-        *pos += 1;
-        els = e;
-    } else if stop.as_deref() == Some("end") {
-        *pos += 1;
-    } else {
-        return Err("if: missing end".into());
     }
-    Ok(Node::If { cond, then, els })
-}
 
-// Parses a `{{ range EXPR }}…{{ end }}` body after its head token was consumed.
-fn parse_range(chunks: &[Chunk], pos: &mut usize, rest: &str) -> Result<Node, String> {
-    let expr = parse_pipeline(rest)?;
-    let (body, stop) = parse_seq(chunks, pos)?;
-    if stop.as_deref() != Some("end") {
-        return Err("range: missing end".into());
+    fn conditional(&mut self, cond: &str) -> Result<Node, String> {
+        let cond = parse_pipeline(cond)?;
+        let (then, stop) = self.sequence()?;
+        let els = match stop {
+            Stop::Else => self.until_end()?,
+            Stop::End => Vec::new(),
+            Stop::Input => return Err("missing end".into()),
+        };
+        Ok(Node::If { cond, then, els })
     }
-    *pos += 1;
-    Ok(Node::Range { expr, body })
+
+    fn range(&mut self, expr: &str) -> Result<Node, String> {
+        let expr = parse_pipeline(expr)?;
+        let body = self.until_end()?;
+        Ok(Node::Range { expr, body })
+    }
+
+    fn until_end(&mut self) -> Result<Vec<Node>, String> {
+        match self.sequence()? {
+            (nodes, Stop::End) => Ok(nodes),
+            _ => Err("missing end".into()),
+        }
+    }
 }
 
 // Splits the first bareword off an action body (`if and (x) (y)` -> `("if", "and (x) (y)")`).

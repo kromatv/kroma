@@ -6,10 +6,16 @@ import type { MediaItem } from '@kromatv/client/media';
 import { resolveMasterStart } from '@kromatv/core';
 import { type AudioTrack, useVideoPlayer, type VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { decideSource, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
+import {
+  decideSource,
+  downloadCopyCodecs,
+  mobileVideoCodecs,
+  streamingVideoCodecs,
+} from '#mobile/player/caps';
 import { usePlaybackOwner } from '#mobile/player/playback-owner';
 import { useEngineControls } from './controls.hook';
 import { useEngineFailure } from './failure.hook';
+import { nextAttempt } from './fallback';
 import { stopNativePlayer } from './shutdown';
 import {
   type AudioFilterMode,
@@ -50,6 +56,7 @@ export function useKromaEngine(
     elSec: 0,
     bufSec: 0,
     fellBack: false,
+    av1Refused: false,
     forceAac: decision.aacMaster,
     resumeOnLoad: true,
     pendingSeek: decision.direct && startSec > 0 ? startSec : null,
@@ -98,7 +105,7 @@ export function useKromaEngine(
       const f = core.filter === 'off' ? undefined : core.filter;
       return client.media.hlsMasterUrl(item.id, core.forceAac, anchor, core.audioIndex, {
         filter: f,
-        videoCodecs: mobileVideoCodecs(),
+        videoCodecs: core.av1Refused ? mobileVideoCodecs() : streamingVideoCodecs(),
         copyCodecs: downloadCopyCodecs(),
         subtitle: core.subtitle ?? undefined,
       });
@@ -159,8 +166,6 @@ export function useKromaEngine(
     [core, player, sourceUrl, client, item, clearFailure, failTerminal],
   );
 
-  // Failure ladder: direct falls back to the master once; a copy-audio master
-  // retries once as AAC; anything else surfaces.
   const fail = useCallback(
     (error?: unknown) => {
       if (!core.active || core.terminal) {
@@ -171,20 +176,16 @@ export function useKromaEngine(
         failTerminal(error, localUri, core.loadId);
         return;
       }
-      const pos = core.baseSec + core.elSec;
-      if (core.mode === 'direct' && !core.fellBack) {
-        patchCore(core, { fellBack: true, mode: 'master' });
-        void load(pos);
-        return;
-      }
-      if (core.mode === 'master' && !core.forceAac) {
-        patchCore(core, { forceAac: true });
+      const pos = core.pendingSeek ?? core.baseSec + core.elSec;
+      const next = nextAttempt(core, item);
+      if (next) {
+        patchCore(core, next);
         void load(pos);
         return;
       }
       failTerminal(error, core.sourceUri ?? sourceUrl(pos), core.loadId);
     },
-    [core, load, localUri, failTerminal, sourceUrl],
+    [core, item, load, localUri, failTerminal, sourceUrl],
   );
 
   useEffect(() => {

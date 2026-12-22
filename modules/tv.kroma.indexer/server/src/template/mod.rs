@@ -23,8 +23,10 @@ mod eval;
 mod expr;
 mod lex;
 mod parse;
+mod printf;
 #[cfg(test)]
 mod test_support;
+mod token;
 
 use eval::eval_nodes;
 use parse::parse;
