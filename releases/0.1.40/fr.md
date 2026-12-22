@@ -5,40 +5,44 @@
 
 ## Nouveautés
 
-### Toute l'administration dans l'app mobile
-Si vous gérez le serveur, l'app pour téléphone et tablette regroupe désormais toute l'administration sous **Compte > Serveur**, pages des modules comprises. Sur tablette, le menu reste à côté de la page.
+### Regardez un film ou une série à plusieurs
+Sur le web, **Regarder ensemble**, sur la fiche d'un titre, réunit jusqu'à huit comptes du serveur. Quand l'un met en pause, tout le monde s'arrête, et chacun peut réagir ou écrire un message.
 
 ### Notez un titre depuis sa fiche
-Sur le web, sur téléviseur et sur téléphone, la fiche d'un titre affiche **Lecture**, puis **Ma liste**, **Noter** et **Plus**. **Noter** propose **Pas pour moi**, **J'aime** et **J'adore**, et vos suggestions en tiennent compte.
+Sur le web, sur téléviseur et dans l'app mobile, la fiche d'un titre a un bouton **Noter** : **Pas pour moi**, **J'aime** ou **J'adore**. Vos suggestions en tiennent compte.
+
+### Votre bibliothèque, même hors ligne
+Sans réseau, l'app mobile vous laisse parcourir et chercher vos films et vos séries, changer de profil et lire vos téléchargements. Elle ne vous déconnecte plus.
 
 ### Chaque saison a son nom et son résumé
-Sur le web, sur téléviseur et sur téléphone, une saison affiche son propre nom et son résumé au-dessus de ses épisodes, repris de son fichier season.nfo ou de TMDB.
+Sur le web, sur téléviseur et dans l'app mobile, une saison affiche son propre nom et son résumé au-dessus de ses épisodes, repris de son fichier season.nfo ou de TMDB.
 
-### Dans l'app, la fiche s'ouvre sur son image
-Sur téléphone et tablette, la fiche d'un titre s'ouvre sur une grande image fondue dans la page, avec le logo du titre s'il en a un. Les pages **Films** et **Séries** et le haut de l'accueil font de même.
+### L'app mobile change d'allure
+La fiche d'un titre s'ouvre sur une grande image. Sur tablette, une barre latérale remplace les onglets. Sur iPhone, un appui long sur une affiche propose **Lecture**, **Ma liste** ou **Marquer comme vu**.
 
-### Un menu qui se replie
-Sur le web, le menu de gauche se replie sur ses icônes et le reste sur cet appareil. Les pages d'administration y sont rangées par section.
-
-### Une barre latérale sur tablette
-Sur tablette, l'app remplace sa barre d'onglets par une barre latérale à gauche, et les pages profitent de la largeur de l'écran.
+### Moins de place pour vos téléchargements
+Dans les réglages de l'app mobile, **Uniquement ma langue audio** écarte les autres doublages de vos téléchargements. Sur la page **Téléchargements**, la corbeille supprime d'un coup ceux déjà vus.
 
 ## Corrections
 
-- Sur Android TV et Apple TV, la touche Retour de l'accueil quitte l'app.
-- Hors réseau, l'app mobile garde votre session et lit vos téléchargements.
-- Sur un téléphone partagé, chaque compte ne voit et ne supprime que ses téléchargements.
-- Dans Safari sur iPhone, un seul toucher ouvre un titre d'une rangée.
+- Les TV Samsung de 2017 à 2019 et LG de 2018 et 2019 n'affichent plus un écran noir.
+- Sur iPhone et iPad, une mise à jour de l'app n'efface plus vos téléchargements.
+- Sur un téléviseur LG, un film MP4 repris en cours garde la bonne position.
+- **Passer l'intro** saute le générique, et non le résumé de l'épisode précédent.
 - Dans les séries sombres, le générique de fin ne commence plus sur la dernière scène.
-- Après une absence, l'accueil s'ouvre sans attendre que le serveur le prépare.
-- La première ouverture d'une page d'affiches ne ralentit plus le reste du serveur.
+- Sur Android TV et Apple TV, la touche Retour de l'accueil quitte l'app.
+- Dans Safari sur iPhone, un seul toucher ouvre un titre d'une rangée.
+- Un profil Kids ne reçoit plus de notification pour un film qu'il ne peut pas voir.
+- Sur un téléphone partagé, chaque compte ne voit et ne supprime que ses téléchargements.
+- L'accueil, **Films** et **Séries** s'ouvrent sans attendre que le serveur les prépare.
 
 ## Pour le propriétaire du serveur
 
+- Toute l'administration tient désormais dans l'app mobile, sous **Compte > Serveur**, pages des modules comprises.
 - Cette version corrige ce qu'un audit de sécurité a relevé : chaque compte n'atteint que ce qu'il peut voir, et un lien de **Connexion rapide** attend **Autoriser**.
+- Approuvez ou refusez une demande directement dans vos notifications, sur le web et dans l'app mobile.
+- **Modifier les informations** règle aussi la durée, les pays, la langue originale et les étiquettes. **Modifier les infos de la saison** règle son nom et son résumé.
 - Un film ou un épisode sans image dans son dossier reprend celle de son fichier MKV ou MP4. Une image choisie à la main reste prioritaire.
-- **Modifier les informations** règle aussi la durée, les pays et la langue originale d'un titre, et **Modifier les infos de la saison** le nom et le résumé d'une saison.
-- **Emplacements**, dans **Admin > Modules**, choisit où chaque module apparaît dans l'app, et dans quel ordre. Le consentement d'installation liste ces emplacements.
-- L'administration écrit en toutes lettres ce qu'elle affichait en codes : **Toutes les 15 minutes** pour une tâche, les pays et les langues par leur nom.
-- Le HTTPS du serveur utilise un échange de clés post-quantique avec les navigateurs récents.
-- Une analyse des médias interrompue par une mise à jour reprend cinq minutes après le redémarrage.
+- **Emplacements**, dans **Admin > Modules**, choisit quels modules apparaissent à chaque endroit de l'app, et dans quel ordre.
+- Convertir le son d'un film pour un navigateur demande deux fois moins de processeur, et les analyses de fond attendent quand quelqu'un parcourt KROMA.
+- Après la mise à jour, le serveur réanalyse chaque saison pour mieux placer les intros et les génériques. Il s'interrompt pendant une lecture.

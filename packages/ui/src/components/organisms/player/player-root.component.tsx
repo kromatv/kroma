@@ -22,7 +22,7 @@ import { StatsPanel } from './parts/stats-panel';
 import { TopBar } from './parts/top-bar';
 import { Transport } from './parts/transport';
 import { UpNextSheet } from './parts/up-next-sheet';
-import { PlayerClearance } from './player-clearance.component';
+import { ControlsClearance } from './player-clearance.component';
 import { PlayerScope } from './player-parts';
 import type { PlayerCloseDetails, PlayerController, PlayerFlags } from './types';
 
@@ -290,7 +290,7 @@ function Root({
           ) : null}
 
           {slots.panel}
-          <PlayerClearance
+          <ControlsClearance
             shown={chromeShown}
             bottom={cueClearance}
             intro={intro}
@@ -298,7 +298,7 @@ function Root({
             scale={metrics.scale}
           >
             {slots.rest}
-          </PlayerClearance>
+          </ControlsClearance>
         </Ground>
       </Box>
     </PlayerScope>

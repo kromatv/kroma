@@ -122,7 +122,7 @@
     "@vitest/coverage-istanbul": "^5.1.2",
     "abortcontroller-polyfill": "^1.7.8",
     "concurrently": "^10.1.0",
-    "core-js": "^3.51.0",
+    "core-js": "^3.52.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-sonarjs": "^4.2.2",
     "intersection-observer": "^0.12.2",
@@ -134,7 +134,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native-web": "^0.21.4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "8.3.7",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
@@ -168,6 +168,7 @@
     "@types/react-dom": "19.3.0",
     "expo-modules-core": "58.2.3",
     "expo-modules-jsi": "58.0.24",
+    "parse5": "8.1.1",
     "react-native": "npm:react-native-tvos@0.88.2-0",
     "vite": "8.3.7"
   },
@@ -192,7 +193,10 @@
     "two copies of vite make the config a shared factory returns un-assignable to",
     "the UserConfig its caller imports. Neither is a real incompatibility - both",
     "are the same version range resolved twice - so the fix is to collapse them",
-    "rather than to cast at the call site."
+    "rather than to cast at the call site.",
+    "",
+    "`parse5` is here for GHSA-wp8c-jm64-5g84, fixed in 8.1.1 alone:",
+    "hast-util-from-html 2.0.3 (the blog's code blocks) still asks for ^7.0.0."
   ],
   "//expo-modules-core": [
     "A ROOT dependency for the same reason `react-native` below is one, and it is",

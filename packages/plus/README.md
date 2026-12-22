@@ -16,6 +16,8 @@ the contract; this one is how to run the thing.
 | `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
+| `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
+| `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
 | `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
@@ -120,8 +122,12 @@ all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
 `SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
 Checkout cannot refuse a country, so a purchase whose billing address is outside
 the list is paid back in full and ended the moment Stripe announces it. The price
-list names the countries, so that a page can say it before anyone pays. A country
-is added there only once what its law asks of a seller is in place.
+list names the countries, so that a page can say it before anyone pays. It
+holds the countries whose taxes Managed Payments sees to. Two are left out: Belarus,
+for the sanctions against it, and India, which asks whoever carries traffic to keep
+logs this service does not make. The European Union, Iceland, Liechtenstein, Norway
+and the United Kingdom each ask a seller from elsewhere for a representative there:
+take them out until one is appointed.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
@@ -132,32 +138,42 @@ bunx wrangler dev --config worker/wrangler.jsonc --local --var PUBLIC_URL:http:/
 stripe listen --forward-to localhost:8787/v1/stripe
 ```
 
-Once, in the Stripe dashboard:
+Once, for each Stripe account:
 
-1. Make one product per plan and one yearly price each. When Stripe is the
-   seller, give it a tax code Managed Payments accepts. Copy the price ids into
-   `OFFERS` with the same amounts, in cents.
-2. In the customer portal's settings, let a buyer change to the other plans,
-   change card, cancel at the end of the period and read their invoices. A change
-   of plan must start a new year (`billing_cycle_anchor: now`) and be invoiced at
-   once (`proration_behavior: always_invoice`): put on the next invoice, a bigger
-   plan would be free until the renewal. Turn its login page on and put the
-   address in `ORDERS_URL`.
-3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
-   `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `checkout.session.completed`,
-   `charge.refunded` and `charge.dispute.created`.
-4. Make a restricted key that writes Checkout Sessions, Customer portal sessions,
-   Subscriptions and Refunds, and reads Invoices.
-5. When the operator is the seller, put the addresses of the terms and of the
+1. Open the shop. The script makes the yearly price of every plan, the page where a
+   buyer changes their card or plan, cancels and finds their invoices, and the
+   endpoint that hears of payments. Its key writes Products, Prices, Customer portal
+   and Webhook Endpoints, and is only for this. The settings to copy into
+   `worker/wrangler.jsonc` come on its error output, the endpoint's secret on its
+   output:
+
+   ```bash
+   read -rs STRIPE_KEY && export STRIPE_KEY
+   bun run --silent shop --ten 29 --twenty-five 59 --fifty 99 --currencies usd,eur,chf > secret
+   [ -s secret ] && bunx wrangler secret put STRIPE_WEBHOOK_SECRET \
+     --config worker/wrangler.jsonc < secret
+   rm secret
+   ```
+
+   A plan costs the same number in every currency listed. Whoever pays in another one
+   pays the first of them converted, at Stripe's rate.
+
+   Run again, it changes what differs and adds nothing. Stripe shows the secret only
+   when it makes the endpoint, so a second run has none to give.
+2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
+   portal sessions, Subscriptions and Refunds, and reads Invoices.
+
+   ```bash
+   bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
+   ```
+
+3. When the operator is the seller, put the addresses of the terms and of the
    privacy notice in the public details, which the box a buyer ticks links to.
    Take only payments that go through at once, such as cards and TWINT, and have
    Stripe send receipts and a reminder before each renewal.
-
-```bash
-bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
-bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config worker/wrangler.jsonc
-```
+4. When Stripe is the seller, turn Managed Payments on in the account, and put the
+   addresses of the terms and of the privacy notice in its Checkout settings. The
+   script gives each product a tax code Managed Payments accepts.
 
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a

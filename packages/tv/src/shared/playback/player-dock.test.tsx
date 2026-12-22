@@ -53,7 +53,7 @@ function mount() {
 
 function playAndDock(id: string) {
   act(() => nav.go('player', { item: film(id) }));
-  act(() => dock.dock(film(id), nav.back));
+  act(() => dock.dock({ item: film(id) }, nav.back));
 }
 
 describe('the player dock', () => {

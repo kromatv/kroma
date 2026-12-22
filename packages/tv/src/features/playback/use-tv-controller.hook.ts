@@ -58,15 +58,6 @@ export function useTvController(
     }
   }, [surface, pushEngineFilter, filter.mode]);
 
-  const scrubPreview = useCallback(
-    (abs: number | null) => {
-      if (abs != null) {
-        pb.seekScrub(abs);
-      }
-    },
-    [pb],
-  );
-
   const qualities = useMemo(() => {
     const badge = pictureBadge(item.video);
     const badgeSuffix = badge ? ` · ${badge}` : '';
@@ -152,7 +143,7 @@ export function useTvController(
     togglePlay: pb.togglePlay,
     seekTo: pb.seekTo,
     skip: pb.seek,
-    scrubPreview,
+    scrubPreview: pb.seekScrub,
     scrubCommit: pb.seekScrubCommit,
     volume: 1,
     muted: false,

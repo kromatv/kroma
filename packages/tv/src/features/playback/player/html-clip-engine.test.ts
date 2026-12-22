@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeVideo } from '@kromatv/core/test';
-import { fakeListeners } from './engine.fixture';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import { HtmlClipEngine } from './html-clip-engine';
 
 const TRAILER = 'http://kroma.test/api/trailers/movie/1061474/qu5n7RALVpE/stream?t=tk';

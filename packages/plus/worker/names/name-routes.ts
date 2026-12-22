@@ -1,6 +1,7 @@
 import { bounded, jsonBody } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { monthStart } from '../calendar';
+import { atPace, type PaceEnv } from '../caller-pace';
 import { type HearingEnv, heard } from '../heard';
 import { NameRequest, ServerEnvelope } from '../schemas';
 import { limitOf, standingOf } from '../standing';
@@ -8,7 +9,7 @@ import { d1Store, type Store } from '../store';
 import { claimName, type NamesEnv, namesOf } from './names';
 
 /** What answering for a name takes from the Worker's settings. */
-export type NameEnv = HearingEnv & NamesEnv;
+export type NameEnv = HearingEnv & NamesEnv & PaceEnv;
 
 const MAX_NAME_BYTES = 4 * 1024;
 
@@ -22,7 +23,7 @@ async function isCarried(store: Store, server: string, now: number): Promise<boo
 /** `POST /`: a server with a licence says which account its certificate is asked from. */
 export function nameRoutes() {
   const routes = new Hono<{ Bindings: NameEnv }>();
-  routes.post('/', bounded(MAX_NAME_BYTES), jsonBody(ServerEnvelope), async (c) => {
+  routes.post('/', bounded(MAX_NAME_BYTES), jsonBody(ServerEnvelope), atPace, async (c) => {
     const now = Math.floor(Date.now() / 1000);
     const envelope = c.req.valid('json');
     const asked = await heard(c, { envelope, purpose: 'name', schema: NameRequest, now });

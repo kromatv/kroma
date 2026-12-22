@@ -2,7 +2,9 @@ import { bounded, jsonBody, unhandled } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
+import { orderRoutes } from './billing/order-routes';
 import { dayOf } from './calendar';
+import { atPace } from './caller-pace';
 import { doorRoutes } from './door/door-routes';
 import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
@@ -46,7 +48,7 @@ const networkFrom = ({ RELAY_ZONE, PUBLIC_URL, RELAYS }: Env) => ({
 
 function serverRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
-  routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), async (c) => {
+  routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), atPace, async (c) => {
     const now = nowSecs();
     const envelope = c.req.valid('json');
     const asked = await heard(c, { envelope, purpose: 'plus', schema: ServerRequest, now });
@@ -103,6 +105,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   });
   app.use('*', httpsOnly);
 
+  app.get('/', (c) => c.redirect(c.env.SITE_URL, 302));
   app.get('/health', async (c) => {
     await Promise.all([storeFor(c.env).metered([], dayOf(nowSecs())), signingKey(c.env.PASS_SEED)]);
     return c.json({ ok: true });
@@ -110,6 +113,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/name', nameRoutes());
   app.route('/v1/relay', relayRoutes(storeFor));
+  app.route('/v1/orders', orderRoutes());
   app.route('/v1', billingRoutes());
   app.route('/operator/door', doorRoutes());
   app.route('/operator', operatorRoutes());

@@ -17,7 +17,8 @@
     "migrate": "wrangler d1 migrations apply kroma-plus --remote --config worker/wrangler.jsonc",
     "migrate:local": "wrangler d1 migrations apply kroma-plus --local --config worker/wrangler.jsonc",
     "grant": "bun scripts/grant.ts",
-    "invite": "bun scripts/invite.ts"
+    "invite": "bun scripts/invite.ts",
+    "shop": "bun scripts/open-shop.ts"
   },
   "dependencies": {
     "@kromatv/relay-grant": "workspace:*",
@@ -26,7 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.171.0"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.175.0"
   }
 }

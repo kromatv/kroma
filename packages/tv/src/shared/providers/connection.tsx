@@ -5,7 +5,8 @@ import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import type { CompatVerdict } from '@kromatv/core';
 import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useContext } from 'react';
-import type { DeepLink } from '#tv/shared/preview';
+import type { EventTap } from '#tv/shared/events/event-tap';
+import type { AppLink } from '#tv/shared/together/app-link';
 
 export type ConnectStatus = 'discovering' | 'connecting' | 'ready' | 'error';
 
@@ -22,12 +23,14 @@ export interface Connection {
   serverVersion: string | null;
   compat: CompatVerdict;
   client: KromaClient | null;
+  /** The event socket the app holds while signed in. */
+  events: EventTap;
   movies: MediaCard[];
   shows: ShowCard[];
   activity: Activity | null;
   discovering: boolean;
   discovered: string[];
-  deepLink: DeepLink | null;
+  deepLink: AppLink | null;
   addServer: (url: string, name?: string | null) => void;
   setActiveServer: (url: string) => void;
   discover: () => void;

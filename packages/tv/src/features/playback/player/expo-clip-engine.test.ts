@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeListeners } from './engine.fixture';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import { ExpoClipEngine } from './expo-clip-engine';
 
 const { players, FakePlayer } = vi.hoisted(() => {
