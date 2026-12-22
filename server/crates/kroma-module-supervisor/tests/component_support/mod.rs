@@ -247,12 +247,16 @@ impl Server {
     }
 
     pub fn core_hearing(&self) -> Heard {
+        self.core_answering(axum::http::StatusCode::NO_CONTENT)
+    }
+
+    pub fn core_answering(&self, status: axum::http::StatusCode) -> Heard {
         let socket = self.supervisor.prepare_host_socket().unwrap();
         let heard = Heard::default();
         let kept = heard.clone();
         let app = axum::Router::new().fallback(move |uri: axum::http::Uri| {
             kept.0.lock().unwrap().push(uri.path().to_string());
-            async { axum::http::StatusCode::NO_CONTENT }
+            async move { status }
         });
         let _entered = self.runtime.enter();
         let listener = tokio::net::UnixListener::bind(&socket).unwrap();

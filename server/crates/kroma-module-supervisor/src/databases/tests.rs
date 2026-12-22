@@ -1,3 +1,5 @@
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::sync::Arc;
 
@@ -201,4 +203,43 @@ fn the_folders_holding_databases_are_open_to_the_server_alone() {
 
     assert_eq!(mode(&kept), 0o700);
     assert_eq!(mode(&moved.data.join("databases")), 0o700);
+}
+
+#[test]
+fn a_module_that_never_had_a_folder_of_its_own_gets_an_empty_one_for_its_databases() {
+    let moved = Moved::new("databases-new");
+    std::fs::remove_dir(moved.own()).unwrap();
+
+    let kept = moved.supervisor.module_databases(ID).unwrap();
+
+    assert_eq!(std::fs::read_dir(kept).unwrap().count(), 0);
+}
+
+#[test]
+fn a_module_whose_own_folder_cannot_be_read_does_not_start_without_its_databases() {
+    let moved = Moved::new("databases-unread");
+    std::fs::remove_dir(moved.own()).unwrap();
+    std::fs::write(moved.own(), "a file where the folder was").unwrap();
+
+    let refused = moved.supervisor.module_databases(ID).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        format!("read {}", moved.own().display())
+    );
+    assert!(!moved.kept().exists());
+}
+
+#[test]
+fn a_database_whose_name_is_not_text_stays_where_it_was() {
+    let moved = Moved::new("databases-name");
+    let odd = moved.own().join(OsStr::from_bytes(b"odd\xff.sqlite"));
+    std::fs::rename(moved.seed("module.sqlite", 1), &odd).unwrap();
+    moved.seed("module.sqlite", 2);
+
+    let kept = moved.supervisor.module_databases(ID).unwrap();
+
+    assert_eq!(rows(&kept.join("module.sqlite")), 2);
+    assert!(odd.is_file());
+    assert_eq!(std::fs::read_dir(kept).unwrap().count(), 1);
 }

@@ -4,7 +4,8 @@
 use anyhow::Result;
 use kroma_domain::LibraryScope;
 
-use super::{create, Identity, Outcome, Refusal};
+use super::account::{create, Membership};
+use super::{Identity, Outcome, Refusal};
 use crate::db::{self, Pool};
 
 pub(super) fn waiting_account(pool: &Pool, invite: Option<&str>) -> Result<Option<String>> {
@@ -16,7 +17,15 @@ pub(super) fn waiting_account(pool: &Pool, invite: Option<&str>) -> Result<Optio
 
 pub(super) fn join(pool: &Pool, identity: &Identity, email: &str, invite: &str) -> Result<Outcome> {
     match db::consume_invite(pool, invite)? {
-        Some(permissions) => create(pool, identity, email, &permissions, &LibraryScope::All),
+        Some(permissions) => create(
+            pool,
+            identity,
+            &Membership {
+                email,
+                permissions: &permissions,
+                libraries: &LibraryScope::All,
+            },
+        ),
         None => Ok(Outcome::Refused(Refusal::InviteInvalid)),
     }
 }

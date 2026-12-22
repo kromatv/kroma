@@ -180,3 +180,53 @@ fn a_module_is_not_handed_a_folder_one_of_the_servers_variables_names() {
 
     assert!(read.starts_with("Err("), "{read}");
 }
+
+#[test]
+fn a_module_reads_the_folder_its_own_setting_names_and_never_writes_there() {
+    let server = on_a_machine("component-env-models");
+    let models = server.dir.path().join("models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(models.join("weights"), "kept").unwrap();
+    std::env::set_var("KROMA_EMBED_MODEL_DIR", &models);
+    let endpoint = server.started(
+        GUEST,
+        guest_component(),
+        r#", "storage": {}, "permissions": { "env": ["KROMA_EMBED_MODEL_DIR"] }"#,
+    );
+
+    let read = ask(&server, &endpoint, "read", &models.join("weights"));
+    let written = ask(&server, &endpoint, "write", &models.join("weights"));
+
+    assert_eq!(read, r#"Ok("kept")"#);
+    assert!(written.starts_with("Err("), "{written}");
+}
+
+#[test]
+fn a_folder_of_the_servers_own_files_is_not_held_however_the_operator_names_it() {
+    let server = on_a_machine("component-env-server");
+    let inside = server.data_dir.join("helpers");
+    std::fs::write(inside.join("rqbit"), "mine").unwrap();
+    std::fs::write(server.data_dir.join("kroma.key"), "mine").unwrap();
+    std::env::set_var("KROMA_TEST_INSIDE_DIR", &inside);
+    std::env::set_var("KROMA_TEST_ABOVE_DIR", &server.data_dir);
+    std::env::set_var(
+        "KROMA_MODULE_ENV",
+        "KROMA_TEST_INSIDE_DIR,KROMA_TEST_ABOVE_DIR",
+    );
+    let endpoint = server.started(
+        GUEST,
+        guest_component(),
+        r#", "storage": {}, "permissions": { "env": ["KROMA_TEST_INSIDE_DIR", "KROMA_TEST_ABOVE_DIR"] }"#,
+    );
+
+    let helper = ask(&server, &endpoint, "read", &inside.join("rqbit"));
+    let key = ask(
+        &server,
+        &endpoint,
+        "read",
+        &server.data_dir.join("kroma.key"),
+    );
+
+    assert!(helper.starts_with("Err("), "{helper}");
+    assert!(key.starts_with("Err("), "{key}");
+}

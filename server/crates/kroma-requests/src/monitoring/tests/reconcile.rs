@@ -162,14 +162,11 @@ fn one_title_losing_every_file_at_once_is_held_back_too() {
     db::insert_wanted(host.db(), &rows, 0).unwrap();
     grace_over(&host);
 
-    crate::monitoring::reconcile::reconcile_title(&host, RequestKind::Show, SHOW)
-        .unwrap();
+    crate::monitoring::reconcile::reconcile_title(&host, RequestKind::Show, SHOW).unwrap();
 
-    assert!(
-        units(&host, RequestKind::Show, SHOW)
-            .iter()
-            .all(|(_, _, status)| status == "available")
-    );
+    assert!(units(&host, RequestKind::Show, SHOW)
+        .iter()
+        .all(|(_, _, status)| status == "available"));
 }
 
 #[test]
@@ -201,4 +198,37 @@ fn an_imported_film_is_on_disk_before_enrichment_matches_it() {
     reconcile_pass(&host).unwrap();
 
     assert_eq!(units(&host, RequestKind::Movie, MOVIE)[0].2, "available");
+}
+
+#[test]
+fn a_film_the_library_matched_is_available_until_its_file_goes() {
+    let host = host();
+    let _tmdb = tmdb();
+    monitor(
+        &host,
+        RequestKind::Movie,
+        MOVIE,
+        &MonitorBody::default(),
+        None,
+    )
+    .unwrap();
+    for sql in [
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib1','L','movies','/x','now')".to_string(),
+        "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','The Matrix','mkv','lib1','now')".to_string(),
+        format!("INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('item','m1',{MOVIE},0)"),
+    ] {
+        exec(&host, &sql);
+    }
+
+    reconcile_pass(&host).unwrap();
+    let matched = units(&host, RequestKind::Movie, MOVIE)[0].2.clone();
+    exec(&host, "DELETE FROM items WHERE id = 'm1'");
+    exec(&host, "DELETE FROM metadata_core");
+    reconcile_pass(&host).unwrap();
+    grace_over(&host);
+    let summary = reconcile_pass(&host).unwrap();
+
+    assert_eq!(matched, "available");
+    assert_eq!(units(&host, RequestKind::Movie, MOVIE)[0].2, "wanted");
+    assert_eq!(summary.missing_again, 1);
 }
