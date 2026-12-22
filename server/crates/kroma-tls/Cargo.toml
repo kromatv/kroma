@@ -39,4 +39,5 @@ kroma-testing = { workspace = true }
 # Reads the signing request the authority the tests stand in for is sent.
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"] }
 sha2 = { workspace = true }
+tempfile = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }

@@ -277,7 +277,10 @@ impl Direct {
     }
 
     fn show_open(&self, router: &Router, port: u16) {
-        let public = router.public_address().ok();
+        let (public, detail) = match router.public_address() {
+            Ok(ip) => (Some(ip), None),
+            Err(failure) => (None, Some(failure.to_string())),
+        };
         let behind_another_router = public.as_deref().is_some_and(behind_another_router);
         if self.status().state != DirectState::Open {
             info!("remote access: the router forwards port {port} to this machine");
@@ -287,7 +290,7 @@ impl Direct {
             behind_another_router,
             certifiable: port == CHECKED_PORT && public.is_some() && !behind_another_router,
             address: public.map(|ip| format!("{ip}:{port}")),
-            detail: None,
+            detail,
         });
     }
 

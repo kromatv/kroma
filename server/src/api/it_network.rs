@@ -4,13 +4,14 @@ use serde_json::{Value, json};
 use crate::api::test_support::{get, raw, seed_session, send, test_app};
 use crate::model::Permission;
 
-const READS: [&str; 6] = [
+const READS: [&str; 7] = [
     "/api/admin/network/flows",
     "/api/admin/network/summary",
     "/api/admin/network/inbound",
     "/api/admin/network/rules",
     "/api/admin/network/listeners",
     "/api/admin/network/middleware",
+    "/api/admin/network/public-route",
 ];
 
 fn rules_blocking(purpose: &str) -> Value {

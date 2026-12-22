@@ -102,6 +102,8 @@ mod it_diagnostics;
 #[cfg(test)]
 mod it_direct;
 #[cfg(test)]
+mod it_direct_public;
+#[cfg(test)]
 mod it_direct_reach;
 #[cfg(test)]
 mod it_discover;

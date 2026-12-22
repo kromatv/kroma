@@ -8,6 +8,7 @@ import {
   MiddlewareView,
   NetworksView,
   NetworkSummary,
+  PublicRoute,
   RulesView,
   type RulesUpdate,
 } from './schemas';
@@ -36,6 +37,9 @@ export default function networkApi(ctx: RequestContext) {
     saveRules: (update: RulesUpdate) => ctx.put('/admin/network/rules', { body: update }),
 
     listeners: () => ctx.get('/admin/network/listeners', ListenersView),
+
+    /** Whether signed-in apps are offered the server's own public address. */
+    publicRoute: () => ctx.get('/admin/network/public-route', PublicRoute),
 
     networks: () => ctx.get('/admin/network/networks', NetworksView),
 

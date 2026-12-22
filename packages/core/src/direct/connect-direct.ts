@@ -40,9 +40,10 @@ export function lanRoutes(offer: DirectOffer, client: KromaClient): string[] {
 }
 
 /** The routes of an offer worth probing from the internet: `https` on a public
- * address, whose certificate the client checks. */
-export function publicRoutes(offer: DirectOffer): string[] {
-  return offer.routes.filter(isPublicRoute);
+ * address, whose certificate the client checks, never the base the client
+ * already uses. */
+export function publicRoutes(offer: DirectOffer, client: KromaClient): string[] {
+  return offer.routes.filter((route) => isPublicRoute(route) && route !== client.route.canonical);
 }
 
 /**
@@ -101,7 +102,7 @@ function routesThrough(
   client: KromaClient,
 ): string[] {
   const inHouse = through === 'internet' ? [] : lanRoutes(offer, client);
-  const fromOutside = through === 'house' ? [] : publicRoutes(offer);
+  const fromOutside = through === 'house' ? [] : publicRoutes(offer, client);
   return [...inHouse, ...fromOutside];
 }
 

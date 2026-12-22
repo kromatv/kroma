@@ -452,6 +452,7 @@ mod tests {
         "KROMA_OIDC_CLIENT_SECRET",
         "KROMA_OIDC_LABEL",
         "KROMA_PUBLIC_IP_URL",
+        "KROMA_ACME_DIRECTORY",
     ];
 
     static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -550,6 +551,21 @@ mod tests {
 
         assert_eq!(silent, None);
         assert_eq!(named.as_deref(), Some("https://echo.example"));
+        clear_env();
+    }
+
+    #[test]
+    fn a_blank_certificate_authority_is_none_named() {
+        let _g = env_guard();
+        clear_env();
+
+        env::set_var("KROMA_ACME_DIRECTORY", " ");
+        let blank = Config::from_env().acme_directory;
+        env::set_var("KROMA_ACME_DIRECTORY", "https://ca.example/directory ");
+        let named = Config::from_env().acme_directory;
+
+        assert_eq!(blank, None);
+        assert_eq!(named.as_deref(), Some("https://ca.example/directory"));
         clear_env();
     }
 
