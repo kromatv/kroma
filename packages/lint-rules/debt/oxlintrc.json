@@ -1135,7 +1135,6 @@
         "packages/ui/src/components/organisms/table/table-sort-cell.component.tsx",
         "packages/ui/src/components/organisms/table/table.component.tsx",
         "packages/ui/src/components/organisms/table/table.fixtures.tsx",
-        "packages/ui/src/components/organisms/toast/toast-card.component.tsx",
         "packages/ui/src/components/organisms/toast/toast.tsx",
         "packages/ui/src/components/organisms/virtual/virtual-grid/grid-row.component.tsx",
         "packages/ui/src/components/organisms/virtual/virtual-grid/use-prefetch-rows.hook.ts",

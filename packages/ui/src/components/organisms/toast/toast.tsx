@@ -30,6 +30,8 @@ export type ToastPosition =
   | 'bottom-center'
   | 'bottom-end';
 
+export type ToastSize = 'sm' | 'tv';
+
 const DEFAULT_POSITION: ToastPosition = 'top-end';
 
 const NO_POINTER: ViewStyle = styles({ none: { pointerEvents: 'none' } }).none;
@@ -51,6 +53,8 @@ export interface ToastOptions {
   message: string;
   /** A quieter second line: who, or what for. */
   detail?: string;
+  /** How many lines `detail` takes before it ends in dots. Defaults to 1. */
+  detailLines?: number;
   /** What sits in the leading well: a glyph by name, or a node - an <Avatar>,
    *  say, when the notice is about a PERSON rather than an event.
    *
@@ -94,6 +98,8 @@ export function toast(options: ToastOptions): void {
 }
 
 export interface ToasterProps {
+  /** `tv` is read from a sofa. Defaults to `sm`. */
+  size?: ToastSize;
   /** Where notices sit unless one names its own. TVs read `top-end`, next to
    * the status cluster they are usually about; phones and browsers expect the
    * bottom. */
@@ -118,6 +124,7 @@ interface Gutters {
  * stays inside the stage in the workbench, with no window portal either way.
  */
 export function Toaster({
+  size = 'sm',
   position = DEFAULT_POSITION,
   inset = DEFAULT_INSET,
 }: Readonly<ToasterProps>) {
@@ -163,7 +170,14 @@ export function Toaster({
       accessibilityLiveRegion="polite"
     >
       {[...byPosition(entries)].map(([at, column]) => (
-        <ToastColumn key={at} at={at} entries={column} gutters={gutters} onDone={dismiss} />
+        <ToastColumn
+          key={at}
+          size={size}
+          at={at}
+          entries={column}
+          gutters={gutters}
+          onDone={dismiss}
+        />
       ))}
     </Box>
   );
@@ -201,11 +215,13 @@ function byPosition(entries: readonly Placed[]): Map<ToastPosition, Placed[]> {
 }
 
 function ToastColumn({
+  size,
   at,
   entries,
   gutters,
   onDone,
 }: Readonly<{
+  size: ToastSize;
   at: ToastPosition;
   entries: readonly Placed[];
   gutters: Gutters;
@@ -230,6 +246,7 @@ function ToastColumn({
         <ToastCard
           key={entry.id}
           entry={entry}
+          size={size}
           stay={entry.duration ?? DEFAULT_MS}
           from={top ? -SLIDE : SLIDE}
           onDone={() => onDone(entry.id)}
