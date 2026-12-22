@@ -105,11 +105,12 @@ still does not fit fails.
 | Module artifacts | Ed25519 author signature, key pinned on first install | KROMA. The `ed25519-` prefix of the key leaves room for another algorithm |
 | Self-signed HTTPS certificate | ECDSA P-256 (rcgen) | Browsers, which accept no ML-DSA certificate yet |
 | Certificate of the public address, and the account that asks for it | ECDSA P-256 keys (instant-acme on aws-lc-rs) | Let's Encrypt, which signs no ML-DSA certificate yet. A certificate lives about six days |
+| Certificate of the name a KROMA+ relay leads to, and an account of its own | The same | The same. It lives 90 days, and the name's DNS record says no other account may have one |
 | Passkeys | ES256, RS256 or EdDSA | The authenticator |
 | SSO ID tokens | RS256 or ES256 | The identity provider |
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
-| KROMA+ passes, relay challenges, introductions and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
+| KROMA+ passes, requests about a name, relay challenges, introductions and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
 | Desktop updates | minisign (Ed25519) | Tauri's updater |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |

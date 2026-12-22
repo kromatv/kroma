@@ -286,7 +286,12 @@ tempfile = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
 # The scratch directory the TLS test writes its cert pair into.
 kroma-testing = { workspace = true }
+# The visitors the relay tests bring, who check the certificate they are shown.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
 kroma-db = { workspace = true, features = ["testing"] }
+# `fake::serve`: a licence service on nobody's network.
+kroma-http = { workspace = true, features = ["testing"] }
 kroma-seal = { workspace = true, features = ["testing"] }
 # `services::sso::testing`: the provider the sign-in tests go through.
 kroma-engine = { workspace = true, features = ["testing"] }

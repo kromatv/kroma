@@ -13,6 +13,7 @@ the server, and the relay has no key for it.
 | --- | --- |
 | The relay itself, a program for Linux | `server/crates/kroma-relay` |
 | What a server does to be reached through one | `server/crates/kroma-tunnel` |
+| Where the server starts it, answers its visitors and looks after its certificate | `server/src/boot/relay` |
 | Passes, challenges and reports | `server/crates/kroma-pass` |
 
 ## How a visitor reaches a server
@@ -43,6 +44,55 @@ A server's name is the first 20 letters, in base32, of the SHA-256 of its public
 key. It is not chosen and cannot be taken: a server gets the name of the key it
 proves it holds.
 
+## On the server
+
+The server follows the setting [`remoteRelay`](kroma-plus.md#the-servers-key),
+which holds a pass, a zone and one relay or more. A change is taken up within a
+second: a relay that stays keeps its connections, and `null` closes them all and
+sends the visitors away.
+
+A visitor is answered by the same pages and API as on every other port, with
+their own address as the relay saw it, so the limits on sign-in attempts and the
+quality away from home work as they do anywhere else. An address that is not a
+public one is refused, because one from inside the house opens more, and a relay
+could make it up. The [direct route](direct-connection.md) never answers its
+proof through a relay, so a client cannot mistake the long way for the short one.
+
+The connections to a relay pass the [network rules](setup/network.md) under the
+purpose `relay`, and the journal shows them.
+
+`GET /api/admin/network/relay` (`settings.manage`) says where it stands, with the
+`address` and, when something is wrong, `why`:
+
+| `state` | Meaning |
+| --- | --- |
+| `off` | the server is given no relay |
+| `connecting` | the relay has not answered yet |
+| `refused` | the relay said no: `pass`, `key`, `blocked` or `full` |
+| `unreachable` | the relay is not there |
+| `unsigned` | connected, with no certificate to show yet |
+| `connected` | visitors are answered at `address` |
+
+## The certificate of a server's name
+
+A visitor has to be able to check who they reached, so the server gets a
+certificate for its own name, by itself: it asks Let's Encrypt from an account of
+its own, and the authority checks the name by connecting to it (`tls-alpn-01`),
+through the relay like any visitor. The key is made on the server and stays
+there. Until the certificate is there, every visitor is refused.
+
+That check alone would let whoever runs a relay pass it in the server's place. So
+the server first tells the licence service which account is its own, under a
+signature only the core can make, and the service publishes it in the DNS record
+that says who may have a certificate signed for the name
+([CAA, RFC 8657](https://www.rfc-editor.org/rfc/rfc8657)). An authority signs
+for no other account, and for no name of the zone that has no such record.
+
+A certificate is renewed after 30 days and lives for 90. A failure is tried again
+after 15 minutes, then twice as long each time, up to 6 hours. The account and
+the certificate are in the data folder, in `tls/relay`, readable by the server
+alone.
+
 ## What the relay learns
 
 It reads the server's name, the visitor's address, the licence id and the number
@@ -59,7 +109,9 @@ What a dishonest relay, or anyone on the way, could try:
 | --- | --- |
 | Read or change what is carried | TLS ends in the server, with a key that never leaves it |
 | Pretend to be the server | It has no certificate for the name |
-| Put another address on a visitor, or send other bytes under theirs | The introduction is signed, for one connection |
+| Have a certificate signed for the name | The name's DNS record names the one account that may, and the relay has no hand in the records |
+| On the way: put another address on a visitor, or send other bytes under theirs | The introduction is signed, for one connection |
+| As the relay: say a visitor is a device of the house | An address inside the house is refused. The house's public address is believed, as it is from anyone who shares it, and opens [nothing by itself](tv-pairing.md#what-the-same-network-means) |
 | Reuse a server's proof on another relay | The signature covers the name of the relay it was made for |
 | Take a server's place with a stolen pass | The pass is worth nothing without the key it names |
 
@@ -156,8 +208,5 @@ an hour to finish what it carries.
 
 ## Not there yet
 
-- **The servers' certificates.** A name under the zone needs one, issued to the
-  server without its key ever leaving it.
-- **The connection from the server.** `kroma-tunnel` has it; the server does not
-  start it yet. When it does, it has to refuse a visitor whose address is not a
-  public one, or a relay could pass one off as a device of the house.
+- **The DNS records.** The licence service does not publish them yet, and until
+  it does a server is given no `names` to ask at and stays `unsigned`.

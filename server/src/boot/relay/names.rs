@@ -74,3 +74,103 @@ fn host_of(url: &str) -> Result<String> {
     let host = url.host().context("where names are published has no host")?;
     Ok(host.to_owned())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use kroma_http::{fake, Response};
+    use kroma_pass::PublicKey;
+    use serde_json::Value;
+
+    use super::*;
+    use crate::api::test_support::{store_settings, test_app, TestApp};
+
+    const ACCOUNT: &str = "https://authority.test/acct/7";
+
+    struct Service {
+        origin: String,
+        asked: Arc<Mutex<Vec<Value>>>,
+    }
+
+    impl Drop for Service {
+        fn drop(&mut self) {
+            fake::stop(&self.origin);
+        }
+    }
+
+    fn service(name: &str, status: u16, answer: Value) -> Service {
+        let origin = format!("https://{name}.plus.test");
+        let asked: Arc<Mutex<Vec<Value>>> = Arc::default();
+        let kept = asked.clone();
+        fake::serve(
+            &origin,
+            Arc::new(move |received| {
+                kept.lock().unwrap().push(received.json());
+                Response::new(status, answer.to_string())
+            }),
+        );
+        Service { origin, asked }
+    }
+
+    fn led(names: Option<String>) -> TestApp {
+        let t = test_app();
+        let way = json!({ "pass": "a pass", "zone": "kroma.test", "relays": [], "names": names });
+        store_settings(&t, &[(RELAY_SETTING, way)]);
+        t
+    }
+
+    async fn asked(t: &TestApp) -> Result<()> {
+        Names(t.state.clone()).asking_from(ACCOUNT).await
+    }
+
+    #[tokio::test]
+    async fn the_licence_service_is_told_the_account_under_a_signature_of_its_own_purpose() {
+        let service = service("told", 200, json!({ "host": "x.kroma.test", "wait": 0 }));
+        let t = led(Some(format!("{}/v1/name", service.origin)));
+
+        asked(&t).await.unwrap();
+
+        let asked = service.asked.lock().unwrap()[0].clone();
+        let field = |name: &str| asked[name].as_str().unwrap();
+        let key: PublicKey = field("server").parse().unwrap();
+        let payload = field("payload");
+        let signed = |purpose| key.verify(purpose, &[payload.as_bytes()], field("signature"));
+        assert_eq!(key, identity(&t.state.settings, &t.state.db).unwrap().public());
+        assert!(signed(Purpose::Name).is_ok());
+        assert!(signed(Purpose::Plus).is_err());
+        let payload: Value = serde_json::from_str(payload).unwrap();
+        assert_eq!(payload["account"], ACCOUNT);
+        assert_eq!(payload["to"], "told.plus.test");
+        assert!(payload["ts"].as_i64().unwrap() > 1_700_000_000);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_records_are_given_the_time_the_service_asks_for_and_two_minutes_at_most() {
+        for (name, wait, waited) in [("short", 15, 15), ("long", 9000, 120)] {
+            let service = service(name, 200, json!({ "wait": wait }));
+            let t = led(Some(format!("{}/v1/name", service.origin)));
+            let started = tokio::time::Instant::now();
+
+            asked(&t).await.unwrap();
+
+            assert_eq!(started.elapsed().as_secs(), waited);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_service_that_says_no_or_has_no_such_route_is_an_error() {
+        let refusing = service("refusing", 403, json!({ "error": "no-licence" }));
+        let plain = "http://plus.test/v1/name".to_owned();
+
+        for (names, told) in [
+            (Some(format!("{}/v1/name", refusing.origin)), "HTTP 403"),
+            (Some(plain), "https"),
+            (None, "does not certify names yet"),
+        ] {
+            let why = asked(&led(names)).await.unwrap_err().to_string();
+
+            assert!(why.contains(told), "{why}");
+        }
+    }
+}

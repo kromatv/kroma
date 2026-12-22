@@ -87,6 +87,7 @@ fn test_config(data_dir: PathBuf) -> Config {
         tmdb_language: "en-US".into(),
         mail_relay_url: Some("http://127.0.0.1:1".into()),
         releases_url: Some("http://127.0.0.1:1".into()),
+        acme_directory: Some("http://127.0.0.1:1/directory".into()),
         ..Default::default()
     }
 }
