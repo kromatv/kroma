@@ -1,27 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { PLANS } from './plans';
-import {
-  GRACE_SECS,
-  type Licence,
-  limitOf,
-  OVER_SECS,
-  SLOW_BPS,
-  type Standing,
-  standingOf,
-} from './standing';
+import { GRACE_SECS, type Licence, limitOf, SLOW_BPS, type Standing, standingOf } from './standing';
 import { NOW } from './test-support';
 
-const PLAN = PLANS['plus-10'];
+const PLAN = PLANS['plus-home'];
 const TERABYTE = 1024 ** 4;
 
 function licence(overrides: Partial<Licence> = {}): Licence {
   return {
     id: 'lic_1',
-    plan: 'plus-10',
+    plan: 'plus-home',
     paidUntil: NOW + 1,
     server: 'server',
-    accounts: 5,
-    overSince: null,
     hold: null,
     note: null,
     customer: null,
@@ -44,14 +34,6 @@ describe('where a licence stands', () => {
 
     expect(standingOf(licence(), { usedBytes: TERABYTE - 1, now: NOW }).state).toBe('active');
     expect(standingOf(licence(), spent)).toEqual({ state: 'slowed', bps: SLOW_BPS, why: 'volume' });
-  });
-
-  it('is slowed once it has had too many accounts for thirty days', () => {
-    const recent = licence({ overSince: NOW - OVER_SECS + 1 });
-    const old = licence({ overSince: NOW - OVER_SECS });
-
-    expect(standingOf(recent, quiet).state).toBe('active');
-    expect(standingOf(old, quiet)).toEqual({ state: 'slowed', bps: SLOW_BPS, why: 'accounts' });
   });
 
   it('goes on through the grace days of a late renewal, then ends', () => {

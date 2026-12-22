@@ -3,14 +3,18 @@ import type { RowView } from '#site/lib/views';
 import {
   filterCounts,
   groupRows,
+  holdsKey,
+  isPlural,
   isUntranslated,
   listedKeys,
   matchesQuery,
   matchesRowFilter,
   type MessageGroup,
   needsConfirm,
+  ownNotes,
   sharedNotes,
   statusOf,
+  translatedCount,
 } from './row-filter';
 
 function row(over: Partial<RowView> = {}): RowView {
@@ -57,6 +61,12 @@ describe('groupRows', () => {
 
     expect(groupRows(rows).map((g) => g.key)).toEqual(['a', 'n_one']);
   });
+
+  it('keeps apart two messages with no forms when one is named after the other', () => {
+    const rows = [row({ key: 'a' }), row({ key: 'a_null' })];
+
+    expect(groupRows(rows).map((g) => g.key)).toEqual(['a', 'a_null']);
+  });
 });
 
 describe('statusOf', () => {
@@ -83,12 +93,26 @@ describe('statusOf', () => {
     expect(statusOf(group(done({ state: 'unreviewed' })))).toBe('unreviewed');
     expect(statusOf(group(done()))).toBe('translated');
   });
+
+  it.each([
+    ['draft', { draft: 'Neuf' }],
+    ['proposed', { draft: 'Neuf', proposed: true }],
+    ['confirmed', { confirmed: true }],
+    ['outdated', { state: 'outdated' }],
+    ['unreviewed', { state: 'unreviewed' }],
+  ] as const)('reads %s as soon as one of its forms is', (status, over) => {
+    expect(statusOf(group(done(), done(over)))).toBe(status);
+  });
 });
 
 describe('needsConfirm', () => {
   it('asks to confirm an outdated or unreviewed text the viewer has not touched', () => {
     expect(needsConfirm(group(done({ state: 'outdated' })))).toBe(true);
     expect(needsConfirm(group(done({ state: 'unreviewed' })))).toBe(true);
+  });
+
+  it('asks to confirm a message as soon as one of its forms has to be', () => {
+    expect(needsConfirm(group(done(), done({ state: 'outdated' })))).toBe(true);
   });
 
   it('asks nothing once the viewer drafted or confirmed it', () => {
@@ -124,6 +148,18 @@ describe('matchesRowFilter', () => {
       ),
     ).toEqual([false, true, true]);
   });
+
+  it.each([
+    ['missing', row()],
+    ['outdated', done({ state: 'outdated' })],
+    ['unreviewed', done({ state: 'unreviewed' })],
+    ['mine', done({ draft: 'Neuf' })],
+  ] as const)(
+    'keeps a message under %s as soon as one of its forms belongs there',
+    (filter, form) => {
+      expect(matchesRowFilter(group(done(), form), filter)).toBe(true);
+    },
+  );
 });
 
 describe('matchesQuery', () => {
@@ -186,6 +222,48 @@ describe('isUntranslated', () => {
   });
 });
 
+describe('translatedCount', () => {
+  it('counts a draft as text, and leaves out what has none', () => {
+    expect(translatedCount([done(), row({ draft: 'Titre' }), row()])).toBe(2);
+  });
+});
+
+describe('isPlural', () => {
+  it('is a message with several forms, or one form of a language that has a single one', () => {
+    const forms = group(row({ key: 'n_one', plural: 'one' }), row({ key: 'n', plural: 'other' }));
+
+    expect(isPlural(forms)).toBe(true);
+    expect(isPlural(group(row({ plural: 'other' })))).toBe(true);
+    expect(isPlural(group(row()))).toBe(false);
+  });
+});
+
+describe('holdsKey', () => {
+  const forms = group(row({ key: 'n', plural: 'other' }), row({ key: 'n_one', plural: 'one' }));
+
+  it('finds a message by any of its forms', () => {
+    expect(holdsKey(forms, 'n_one')).toBe(true);
+    expect(holdsKey(forms, 'title')).toBe(false);
+  });
+
+  it('holds none when nothing is named', () => {
+    expect(holdsKey(forms, null)).toBe(false);
+  });
+});
+
+describe('ownNotes', () => {
+  it('leaves out the notes the page already shows', () => {
+    const noted = group(row({ notes: ['Short.', 'A verb.'] }));
+
+    expect(ownNotes(noted, ['Short.'])).toEqual(['A verb.']);
+    expect(ownNotes(noted, [])).toEqual(['Short.', 'A verb.']);
+  });
+
+  it('has none in a group with no row', () => {
+    expect(ownNotes(group(), [])).toEqual([]);
+  });
+});
+
 describe('sharedNotes', () => {
   it('keeps the notes every message carries, in their order', () => {
     const groups = [
@@ -194,6 +272,16 @@ describe('sharedNotes', () => {
     ];
 
     expect(sharedNotes(groups)).toEqual(['Short.', 'Player.']);
+  });
+
+  it('leaves out a note one of the messages lacks', () => {
+    const groups = [
+      group(row({ key: 'a', notes: ['Short.', 'Player.'] })),
+      group(row({ key: 'b', notes: ['Short.', 'Player.'] })),
+      group(row({ key: 'c', notes: ['Short.'] })),
+    ];
+
+    expect(sharedNotes(groups)).toEqual(['Short.']);
   });
 
   it('shares nothing in a section of one message, or of none', () => {

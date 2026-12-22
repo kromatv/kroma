@@ -21,14 +21,18 @@ async function refresh(client: KromaClient, device: DeviceSession): Promise<stri
   if (!active) {
     return undefined;
   }
+  const inUse = () => device.storage.loadSession()?.accessToken === active.accessToken;
   try {
     const { token, user } = await exchangeOnce(client, active.accessToken);
+    if (!inUse()) {
+      return undefined;
+    }
     client.setAuthToken(token);
     device.setSession((current) => (current ? { ...current, user } : current));
     device.storage.saveSession({ ...active, user });
     return token;
   } catch (error) {
-    if (isTokenRefused(error)) {
+    if (isTokenRefused(error) && inUse()) {
       leaveSession(client, device);
     }
     return undefined;

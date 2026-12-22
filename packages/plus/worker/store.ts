@@ -34,7 +34,6 @@ export interface Store {
   changeKey: (rekey: Rekey) => Promise<boolean>;
   /** `changeKey`, and `server` no longer holds the licence. */
   release: (rekey: Rekey) => Promise<boolean>;
-  count: (licence: string, accounts: number, overSince: number | null) => Promise<void>;
   /** Adds a relay's report to `day`, once however often it is sent. */
   add: (relay: string, report: Report, stamp: { day: string; now: number }) => Promise<void>;
   metered: (licences: readonly string[], since: string) => Promise<Metered[]>;
@@ -56,12 +55,6 @@ function licenceQueries(db: D1Database) {
     withKey: async (keyHash: string) =>
       (await first(`SELECT ${COLUMNS} FROM licences l WHERE l.key_hash = ?1`, keyHash))?.licence ??
       null,
-    async count(licence: string, accounts: number, overSince: number | null) {
-      await db
-        .prepare('UPDATE licences SET accounts = ?2, over_since = ?3 WHERE id = ?1')
-        .bind(licence, accounts, overSince)
-        .run();
-    },
   };
 }
 
@@ -92,10 +85,7 @@ function moveQueries(db: D1Database) {
       return results.length > 0;
     },
     async assign(licence: string, server: string) {
-      await db
-        .prepare('UPDATE licences SET server = ?2, accounts = NULL WHERE id = ?1')
-        .bind(licence, server)
-        .run();
+      await db.prepare('UPDATE licences SET server = ?2 WHERE id = ?1').bind(licence, server).run();
     },
   };
 }

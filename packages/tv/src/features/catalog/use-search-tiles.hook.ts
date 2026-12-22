@@ -15,12 +15,12 @@ import type { LibraryHit, SearchAnswers } from '#tv/features/catalog/use-search-
 const RESULT_W = 320;
 const FACE_W = 96;
 
-interface SearchTileHandlers {
+export interface SearchTileHandlers {
   remember: (query: string) => void;
   hold: (title: HeldTitle) => void;
 }
 
-interface SearchTiles {
+export interface SearchTiles {
   people: SearchPerson[];
   sections: SearchSection[];
 }

@@ -2,6 +2,7 @@
 import { KromaApiError, type KromaClient, type SessionStorage } from '@kromatv/client';
 import {
   createAccountStorage,
+  type SessionResult,
   type StoredSession,
   type User,
   UserId,
@@ -116,7 +117,10 @@ describe('boot', () => {
   it('adopts the exchange the router already settled instead of asking again', async () => {
     saveSession(stored());
     const client = sessionClient();
-    await client.session.sharedTokenExchange(async () => ({ token: 'session-0', user: user() }));
+    await client.session.sharedTokenExchange('access-1', async () => ({
+      token: 'session-0',
+      user: user(),
+    }));
     client.session.setSessionToken('session-0');
 
     const { result } = renderHook(() => useAuthSession(client));
@@ -131,7 +135,10 @@ describe('boot', () => {
     saveSession(stored());
     const client = sessionClient();
     const other = user({ id: UserId.parse('u2') });
-    await client.session.sharedTokenExchange(async () => ({ token: 'session-0', user: other }));
+    await client.session.sharedTokenExchange('access-1', async () => ({
+      token: 'session-0',
+      user: other,
+    }));
     client.session.setSessionToken('session-0');
 
     const { result } = renderHook(() => useAuthSession(client));
@@ -281,6 +288,65 @@ describe('a silent refresh', () => {
 
     expect(token).toBeUndefined();
     expect(lastBearer(client)).toBe('session-1');
+  });
+});
+
+function answeredLater(client: Client) {
+  const answer: { taken?: (opened: SessionResult) => void; refused?: (error: Error) => void } = {};
+  const pending = new Promise<SessionResult>((taken, refused) => {
+    Object.assign(answer, { taken, refused });
+  });
+  client.accounts.exchangeToken = vi.fn(() => pending);
+  return { answer, renewed: renewBearer(client) };
+}
+
+async function signedIn() {
+  saveSession(stored());
+  const client = sessionClient();
+  const { result } = await mount(client);
+  return { client, result };
+}
+
+describe('a silent refresh answered once the account was left', () => {
+  it.each(['logout', 'switchProfile'] as const)(
+    'signs nobody back in after %s',
+    async (leaving) => {
+      const { client, result } = await signedIn();
+      const late = answeredLater(client);
+      await act(async () => result.current[leaving]());
+
+      late.answer.taken?.({ token: 'late', user: user() });
+
+      expect(await late.renewed).toBeUndefined();
+      expect(lastBearer(client)).toBeUndefined();
+      expect(loadSession()).toBeNull();
+      expect(result.current.user).toBeNull();
+    },
+  );
+
+  it('leaves the account signed in since as it is', async () => {
+    const { client, result } = await signedIn();
+    const grace = user({ id: UserId.parse('u2'), username: 'grace' });
+    const late = answeredLater(client);
+    act(() => result.current.apply({ accessToken: 'access-2', token: 'session-2', user: grace }));
+    late.answer.taken?.({ token: 'late', user: user() });
+    await late.renewed;
+
+    expect(lastBearer(client)).toBe('session-2');
+    expect(loadSession()?.user.id).toBe('u2');
+    expect(result.current.user?.username).toBe('grace');
+  });
+
+  it('does not sign out the account signed in since when it is refused', async () => {
+    const { client, result } = await signedIn();
+    const grace = user({ id: UserId.parse('u2'), username: 'grace' });
+    const late = answeredLater(client);
+    act(() => result.current.apply({ accessToken: 'access-2', token: 'session-2', user: grace }));
+    late.answer.refused?.(apiError(401));
+    await late.renewed;
+
+    expect(lastBearer(client)).toBe('session-2');
+    expect(result.current.user?.username).toBe('grace');
   });
 });
 
@@ -710,6 +776,29 @@ describe('updateUser', () => {
     expect(result.current.user?.username).toBe('grace');
     expect(loadSession()).toMatchObject({ accessToken: 'access-1', user: { username: 'grace' } });
     expect(loadAccounts().map((a) => a.user.username)).toEqual(['grace']);
+  });
+
+  it('shows on the picker the lock the account was given since', async () => {
+    saveSession(stored());
+    const { result } = await mount(sessionClient());
+    act(() => result.current.updateUser({ hasPin: true }));
+
+    act(() => result.current.switchProfile());
+
+    expect(result.current.accounts.map((a) => a.user.hasPin)).toEqual([true]);
+  });
+
+  it('leaves the account signed in since as it is', async () => {
+    saveSession(stored());
+    const { result } = await mount(sessionClient());
+    const { updateUser, apply } = result.current;
+    const grace = user({ id: UserId.parse('u2'), username: 'grace' });
+    act(() => apply({ accessToken: 'access-2', token: 'session-2', user: grace }));
+
+    act(() => updateUser({ username: 'ada lovelace' }));
+
+    expect(result.current.user?.username).toBe('grace');
+    expect(loadSession()).toMatchObject({ accessToken: 'access-2', user: { username: 'grace' } });
   });
 
   it('does nothing when signed out', async () => {

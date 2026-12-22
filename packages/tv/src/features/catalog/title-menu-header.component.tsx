@@ -1,7 +1,8 @@
-import { episodeTag, posterColors, titleFacts, titleRuntime } from '@kromatv/core';
+import { episodeTag, posterColors } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Img, Progress, Text, tintGradient } from '@kromatv/ui/kit';
+import { entryLine } from '#tv/features/catalog/browse/entry-line';
 import { useClient } from '#tv/shared/navigation/router';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
 
@@ -9,14 +10,13 @@ const ART_W = 780;
 
 function factsOf(t: Translate, title: HeldTitle): string {
   if (title.kind === 'show') {
-    const show = title.item;
-    return titleFacts(t, show, t('content.seasonCount', { count: show.seasonCount }));
+    return entryLine(t, title);
   }
   if (title.kind !== 'movie' && title.item.kind === 'episode') {
     const episode = title.item;
     return [episode.showTitle, episodeTag(episode)].filter(Boolean).join(' · ');
   }
-  return titleFacts(t, title.item, titleRuntime(t, title.item));
+  return entryLine(t, { kind: 'movie', item: title.item });
 }
 
 function useArt(title: HeldTitle): string | null {

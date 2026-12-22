@@ -5,21 +5,16 @@ import type { JudgedFile } from './judgement-schemas';
 import type { QualityGoal } from './quality-target';
 import { useGoalHeadline } from './use-goal-text.hook';
 
-export function QualityGoalCard({
-  goal,
-  files,
-  picker,
-  action,
-}: Readonly<{
+interface QualityGoalCardProps {
   goal: QualityGoal;
   files: readonly JudgedFile[];
   picker: ReactNode;
   action: ReactNode;
-}>) {
+}
+
+export function QualityGoalCard({ goal, files, picker, action }: Readonly<QualityGoalCardProps>) {
   const t = useT();
-  const headline = useGoalHeadline();
-  const target = goal.kind === 'target';
-  const below = target && files.some((file) => file.belowTarget);
+  const below = goal.kind === 'target' && files.some((file) => file.belowTarget);
   return (
     <Surface tone="plain" radius="xl" pad="md">
       <Row wrap gap={16} align="center" justify="space-between">
@@ -27,12 +22,7 @@ export function QualityGoalCard({
           <Text variant="overline" color="textDim">
             {t('acq.goal.eyebrow')}
           </Text>
-          <Text variant="title">{target ? headline(goal) : t('acq.goal.keep')}</Text>
-          {target ? null : (
-            <Text variant="meta" color="textMuted">
-              {t('acq.goal.keepHint')}
-            </Text>
-          )}
+          <Goal goal={goal} />
         </Box>
         <Row wrap gap={10} align="center" w={{ base: '100%', md: 'auto' }}>
           {picker}
@@ -40,5 +30,21 @@ export function QualityGoalCard({
         </Row>
       </Row>
     </Surface>
+  );
+}
+
+function Goal({ goal }: Readonly<{ goal: QualityGoal }>) {
+  const t = useT();
+  const headline = useGoalHeadline();
+  if (goal.kind === 'target') {
+    return <Text variant="title">{headline(goal)}</Text>;
+  }
+  return (
+    <>
+      <Text variant="title">{t('acq.goal.keep')}</Text>
+      <Text variant="meta" color="textMuted">
+        {t('acq.goal.keepHint')}
+      </Text>
+    </>
   );
 }

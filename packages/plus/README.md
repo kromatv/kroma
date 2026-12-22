@@ -166,7 +166,7 @@ Once, for each Stripe account:
 
    ```bash
    read -rs STRIPE_KEY && export STRIPE_KEY
-   bun run --silent shop --ten 29 --twenty-five 59 --fifty 99 --currencies usd,eur,chf > secret
+   bun run --silent shop --home 29 --family 59 --circle 99 --currencies usd,eur,chf > secret
    [ -s secret ] && bunx wrangler secret put STRIPE_WEBHOOK_SECRET \
      --config worker/wrangler.jsonc < secret
    rm secret

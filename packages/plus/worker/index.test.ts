@@ -62,7 +62,7 @@ describe('the service', () => {
 
   it('forgets on its schedule what is old enough, and nothing newer', async () => {
     const plus = await service();
-    const { id } = await plus.grant('plus-10');
+    const { id } = await plus.grant('plus-home');
     await plus.report('batch-01', { [id]: 5 });
     await plus.store.countMove(id, NOW + 40 * DAY, { since: NOW, most: 1 });
     const moves = async () => (await plus.db.prepare('SELECT at FROM moves').all()).results;

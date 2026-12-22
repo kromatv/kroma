@@ -324,5 +324,5 @@ export function CastProvider({
   return <CastCtx value={value}>{children}</CastCtx>;
 }
 
-export type { Cast, CastFailure, CastFrom, CastRowKey, CastRowState } from './cast-context';
+export type { Cast, CastFailure, CastRowKey, CastRowState } from './cast-context';
 export { castRowDetail, castRowState, useCast } from './cast-context';

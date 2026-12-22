@@ -32,8 +32,8 @@ describe('sharedTokenExchange', () => {
   it('leaves the newer in-flight exchange alone when a nested one settles', async () => {
     let nested: Promise<{ token: string; user: string }> | undefined;
 
-    const outer = sharedTokenExchange<string>(() => {
-      nested = sharedTokenExchange<string>(async () => ({ token: 'inner', user: 'i' }));
+    const outer = sharedTokenExchange<string>('ada', () => {
+      nested = sharedTokenExchange<string>('ada', async () => ({ token: 'inner', user: 'i' }));
       return new Promise<{ token: string; user: string }>((r) => {
         release = r;
       });
@@ -41,11 +41,21 @@ describe('sharedTokenExchange', () => {
 
     await expect(nested).resolves.toEqual({ token: 'inner', user: 'i' });
 
-    const joined = sharedTokenExchange<string>(async () => ({ token: 'never', user: 'n' }));
+    const joined = sharedTokenExchange<string>('ada', async () => ({ token: 'never', user: 'n' }));
     expect(joined).toBe(outer);
 
     release({ token: 'outer', user: 'o' });
     await expect(outer).resolves.toEqual({ token: 'outer', user: 'o' });
+  });
+
+  it('never hands one account the answer another one waits for', async () => {
+    const scope = createSessionScope();
+
+    const ada = scope.sharedTokenExchange('ada', async () => ({ token: 'a', user: 'ada' }));
+    const lea = scope.sharedTokenExchange('lea', async () => ({ token: 'l', user: 'lea' }));
+
+    await expect(ada).resolves.toEqual({ token: 'a', user: 'ada' });
+    await expect(lea).resolves.toEqual({ token: 'l', user: 'lea' });
   });
 
   it('coalesces overlapping exchanges into one, then allows a fresh one after settle', async () => {
@@ -53,15 +63,15 @@ describe('sharedTokenExchange', () => {
       () => new Promise<{ token: string; user: unknown }>((r) => (resolveFn = r)),
     );
 
-    const p1 = sharedTokenExchange(exchange);
-    const p2 = sharedTokenExchange(exchange);
+    const p1 = sharedTokenExchange('ada', exchange);
+    const p2 = sharedTokenExchange('ada', exchange);
     expect(p1).toBe(p2);
     expect(exchange).toHaveBeenCalledTimes(1);
 
     resolveFn({ token: 'tok', user: { id: 'u1' } });
     await p1;
 
-    void sharedTokenExchange(exchange);
+    void sharedTokenExchange('ada', exchange);
     expect(exchange).toHaveBeenCalledTimes(2);
   });
 });
@@ -76,9 +86,9 @@ it('coalesces within one owner and never shares an exchange across owners', asyn
         resolvers.push(resolve);
       }),
   );
-  const first = a.sharedTokenExchange(exchange);
-  expect(a.sharedTokenExchange(exchange)).toBe(first);
-  const second = b.sharedTokenExchange(exchange);
+  const first = a.sharedTokenExchange('ada', exchange);
+  expect(a.sharedTokenExchange('ada', exchange)).toBe(first);
+  const second = b.sharedTokenExchange('ada', exchange);
   expect(second).not.toBe(first);
   expect(exchange).toHaveBeenCalledTimes(2);
   resolvers[0]?.({ token: 'a', user: 'alice' });
@@ -91,7 +101,7 @@ describe('currentExchange', () => {
   it('offers the settled answer while the bearer it minted is the one in use', async () => {
     const scope = createSessionScope();
 
-    await scope.sharedTokenExchange(async () => ({ token: 'minted', user: 'ada' }));
+    await scope.sharedTokenExchange('ada', async () => ({ token: 'minted', user: 'ada' }));
     scope.setSessionToken('minted');
 
     expect(scope.currentExchange()).toEqual({ token: 'minted', user: 'ada' });
@@ -99,7 +109,7 @@ describe('currentExchange', () => {
 
   it('offers nothing once another bearer replaces the one it minted', async () => {
     const scope = createSessionScope();
-    await scope.sharedTokenExchange(async () => ({ token: 'minted', user: 'ada' }));
+    await scope.sharedTokenExchange('ada', async () => ({ token: 'minted', user: 'ada' }));
     scope.setSessionToken('minted');
 
     scope.setSessionToken('replaced');
@@ -111,7 +121,7 @@ describe('currentExchange', () => {
   it('offers nothing before the settled bearer is adopted', async () => {
     const scope = createSessionScope();
 
-    await scope.sharedTokenExchange(async () => ({ token: 'minted', user: 'ada' }));
+    await scope.sharedTokenExchange('ada', async () => ({ token: 'minted', user: 'ada' }));
 
     expect(scope.currentExchange()).toBeUndefined();
   });
@@ -119,10 +129,10 @@ describe('currentExchange', () => {
   it('leaves a refresh asking the server again', async () => {
     const scope = createSessionScope();
     const exchange = vi.fn(async () => ({ token: 'minted', user: 'ada' }));
-    await scope.sharedTokenExchange(exchange);
+    await scope.sharedTokenExchange('ada', exchange);
     scope.setSessionToken('minted');
 
-    await scope.sharedTokenExchange(exchange);
+    await scope.sharedTokenExchange('ada', exchange);
 
     expect(exchange).toHaveBeenCalledTimes(2);
   });

@@ -8,6 +8,12 @@ const WHILE_BUSY = 2000;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** A sync the page can start, and why the last one it started stopped. */
+export interface SyncDrive {
+  error: string | null;
+  run: () => Promise<void>;
+}
+
 /** What one call to the sync route came to, for the loop that keeps a sync going. */
 type Round =
   | { kind: 'answered'; repository: Repository }
