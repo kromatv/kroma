@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import { Title } from '#site/components/title.component';
@@ -18,7 +19,7 @@ export function LitName({ name, ringAt, title, action, children }: Readonly<LitN
   const { canvas, lamp, words } = useBeams();
   return (
     <section className="relative isolate overflow-hidden pb-24 pt-36 sm:pb-32 sm:pt-52">
-      <canvas ref={canvas} aria-hidden className="stage-beams ending-beams" />
+      <BeamCanvas canvas={canvas} className="ending-beams" />
       <Container>
         <div dir="ltr" className="relative mx-auto w-fit">
           {name}

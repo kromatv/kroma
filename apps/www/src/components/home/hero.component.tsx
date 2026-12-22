@@ -1,5 +1,6 @@
 import { site } from '@kromatv/site-meta';
 import { Button } from '#site/components/button.component';
+import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { FilmScreen } from '#site/components/cinema/film-screen.component';
 import { useReel } from '#site/components/cinema/use-reel.hook';
 import { Container } from '#site/components/container.component';
@@ -11,7 +12,7 @@ export function Hero() {
 
   return (
     <section className="stage-top relative isolate overflow-hidden bg-bg pb-16 sm:pb-24">
-      <canvas ref={canvas} aria-hidden className="stage-beams" />
+      <BeamCanvas canvas={canvas} />
       <Container>
         <div ref={words}>
           <PageTitle className="pt-8 sm:pt-10">{m.home_hero_title()}</PageTitle>

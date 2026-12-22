@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import { Lead, PageTitle } from '#site/components/title.component';
@@ -14,7 +15,7 @@ export function LitTop({ title, lead, children }: Readonly<LitTopProps>) {
   const { canvas, lamp, words } = useBeams();
   return (
     <header className="stage-top relative isolate overflow-hidden">
-      <canvas ref={canvas} aria-hidden className="stage-beams" />
+      <BeamCanvas canvas={canvas} />
       <Container className="relative pb-16 pt-14 sm:pb-24 sm:pt-28">
         <div ref={words} className="max-w-[48rem]">
           <PageTitle>{title}</PageTitle>

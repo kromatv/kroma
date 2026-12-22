@@ -1,4 +1,5 @@
 import { Button } from '#site/components/button.component';
+import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
@@ -44,7 +45,7 @@ export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
   const { canvas, lamp, words } = useBeams();
   return (
     <section className="stage-top relative isolate overflow-hidden">
-      <canvas ref={canvas} aria-hidden className="stage-beams" />
+      <BeamCanvas canvas={canvas} />
       <Container>
         <div className="flex flex-col items-center pb-24 pt-16 text-center sm:pt-24 lg:pb-32">
           <div ref={words} className="flex flex-col items-center">

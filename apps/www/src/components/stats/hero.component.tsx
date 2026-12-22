@@ -1,4 +1,5 @@
 import { intlLocale } from '@kromatv/i18n';
+import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import type { GlobePin } from '#site/components/stats/globe/model';
@@ -33,7 +34,7 @@ export function StatsHero({ state }: Readonly<{ state: StatsState }>) {
 
   return (
     <section className="stage-top relative isolate overflow-hidden">
-      <canvas ref={canvas} aria-hidden className="stage-beams" />
+      <BeamCanvas canvas={canvas} />
       <Container className="pb-14 pt-14 sm:pb-20 sm:pt-24">
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16">
           <div ref={words}>
