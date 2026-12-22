@@ -13,6 +13,7 @@ vi.mock('#mobile/lib/session', () => ({ useSession: () => session }));
 const { useOnlyMyAudio } = await import('./only-my-audio.hook');
 const { useDownloadOrder } = await import('./download-order.hook');
 const { dub, movie } = await import('./media-item.fixture');
+const { hold } = await import('./smaller/held');
 
 const item = movie([dub(0, 'eng'), dub(1, 'fre')]);
 
@@ -44,5 +45,19 @@ describe('useDownloadOrder', () => {
     const { result } = renderHook(() => useDownloadOrder());
 
     expect(result.current(item)).toEqual({ item, audio: null });
+  });
+
+  it('keeps the least audio it can for a smaller download', () => {
+    const { result } = renderHook(() => useDownloadOrder());
+
+    expect(result.current(item, 'small')).toEqual({ item, audio: [1], size: 'small' });
+  });
+
+  it('takes the smaller size of a title held in it on this phone', () => {
+    hold(localStorage, { serverUrl: 'https://attic', userId: 'u1', item, made: true });
+
+    const { result } = renderHook(() => useDownloadOrder());
+
+    expect(result.current(item)).toEqual({ item, audio: [1], size: 'small' });
   });
 });

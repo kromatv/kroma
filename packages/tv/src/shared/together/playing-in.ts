@@ -4,8 +4,13 @@ import type { Room, RoomId } from '@kromatv/client/together';
 import { enterRoom } from '@kromatv/core';
 import type { Playing } from '#tv/shared/playback/playing';
 
+/** A room, and the title it is on. */
+export interface RoomPlaying extends Playing {
+  room: Room;
+}
+
 /** What the player screen plays to watch in `room`: the title the room is on. */
-export async function playingIn(client: KromaClient, room: Room): Promise<Playing> {
+export async function playingIn(client: KromaClient, room: Room): Promise<RoomPlaying> {
   return { item: await client.media.item(room.itemId), room };
 }
 

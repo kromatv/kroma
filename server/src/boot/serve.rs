@@ -64,6 +64,7 @@ pub async fn run(
     supervisor.spawn_hot_reload();
     after_modules_start(&state, &supervisor);
 
+    let relayed = super::relay::keep(&state, app.clone());
     let https_handle = axum_server::Handle::new();
     if let Some(https) = https {
         spawn_https_listener(&https, &app, https_handle.clone());
@@ -72,22 +73,10 @@ pub async fn run(
 
     let http_app = redirecting.unwrap_or(app);
 
-    let stopping = std::sync::Arc::new(tokio::sync::Notify::new());
-    let signalled = stopping.clone();
-    // Connect-info so handlers can read the client address (LAN/WAN classification).
-    let server = axum::serve(
-        listener,
-        http_app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(async move {
-        shutdown_signal().await;
-        signalled.notify_one();
-    });
-    until_drained(server, &stopping)
-        .await
-        .context("server error")?;
+    serve_until_stopped(listener, http_app).await?;
 
     https_handle.graceful_shutdown(Some(std::time::Duration::from_secs(3)));
+    drop(relayed);
 
     info!("shutting down: cancelling running jobs + stopping modules");
     state.jobs.interrupt_all();
@@ -159,6 +148,23 @@ fn spawn_module_auto_update(
             );
         }
     });
+}
+
+async fn serve_until_stopped(
+    listener: tokio::net::TcpListener,
+    app: axum::Router,
+) -> anyhow::Result<()> {
+    let stopping = std::sync::Arc::new(tokio::sync::Notify::new());
+    let signalled = stopping.clone();
+    let server = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move {
+        shutdown_signal().await;
+        signalled.notify_one();
+    });
+    until_drained(server, &stopping).await.context("server error")
 }
 
 async fn until_drained(

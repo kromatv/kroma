@@ -1,13 +1,14 @@
 const CONTEXT: &[u8] = b"kroma-identity/1";
 
 /// What a signature is made for: a pass, a server's request to the licence
-/// service, its answer to a relay's challenge, a relay's word on a visitor it
-/// brings to a server, or its traffic report. One made for a purpose proves
-/// nothing for another.
+/// service, its word on who may have its name certified, its answer to a relay's
+/// challenge, a relay's word on a visitor it brings to a server, or its traffic
+/// report. One made for a purpose proves nothing for another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Purpose {
     Pass,
     Plus,
+    Name,
     Relay,
     Visit,
     Usage,
@@ -22,6 +23,7 @@ pub(crate) fn message(purpose: Purpose, parts: &[&[u8]]) -> Vec<u8> {
     let name: &[u8] = match purpose {
         Purpose::Pass => b"pass",
         Purpose::Plus => b"plus",
+        Purpose::Name => b"name",
         Purpose::Relay => b"relay",
         Purpose::Visit => b"visit",
         Purpose::Usage => b"usage",
@@ -52,6 +54,7 @@ mod tests {
         let every = [
             Purpose::Pass,
             Purpose::Plus,
+            Purpose::Name,
             Purpose::Relay,
             Purpose::Visit,
             Purpose::Usage,

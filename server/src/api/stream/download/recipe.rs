@@ -6,7 +6,8 @@ use kroma_media::offline::{Recipe, Subtitle, Video};
 use kroma_media::subtitles::is_text_codec;
 
 use super::audio_args::{download_audio_args, kept_tracks};
-use super::DownloadQuery;
+use super::small;
+use super::{DownloadQuery, Size};
 use crate::api::error::json_error;
 use crate::api::stream::external_subtitles::every_beside;
 use crate::api::util::query;
@@ -51,25 +52,28 @@ pub(super) async fn recipe_of(
     state: &SharedState,
     Downloadable { item, input }: &Downloadable,
     q: &DownloadQuery,
-) -> Recipe {
+) -> Result<Recipe, Response> {
     let subtitles = subtitles_of(state, item, input).await;
-    let video = video_of(item, q.video.as_deref()).await;
+    let (video, copy) = match q.size {
+        Some(Size::Small) => (small::picture_of(state, input).await?, Some("")),
+        None => (video_of(item, q.video.as_deref()).await, q.copy.as_deref()),
+    };
     let footprint = match video {
-        Video::Copy { .. } => Footprint::LIGHT,
+        Video::Copy { .. } | Video::Small(_) => Footprint::LIGHT,
         Video::Reencode(_) => Footprint::decoding(item.video.as_ref()),
     };
-    Recipe {
+    Ok(Recipe {
         input: input.into(),
         video,
         audio: download_audio_args(
             &kept_tracks(&item.audio_tracks, q.audio.as_deref()),
             item.audio.as_ref().map(|a| a.codec.as_str()),
-            q.copy.as_deref(),
+            copy,
         ),
         subtitles,
         duration_ms: item.duration_ms,
         footprint,
-    }
+    })
 }
 
 async fn subtitles_of(state: &SharedState, item: &MediaItem, input: &str) -> Vec<Subtitle> {

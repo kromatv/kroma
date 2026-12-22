@@ -31,8 +31,10 @@
     "@kromatv/lan-reach": "workspace:*",
     "@kromatv/media3-ffmpeg": "workspace:*",
     "@kromatv/react-native-tv": "canary",
+    "@kromatv/room-call": "workspace:*",
     "@kromatv/tv": "workspace:*",
     "@kromatv/ui": "workspace:*",
+    "@livekit/react-native-webrtc": "150.1.0",
     "@react-native-masked-view/masked-view": "0.3.2",
     "expo": "~58.1.4",
     "expo-blur": "~58.0.7",
@@ -48,7 +50,8 @@
     "expo-video": "~58.0.14",
     "react": "19.3.0",
     "react-native": "npm:react-native-tvos@0.88.2-0",
-    "react-native-svg": "15.16.0"
+    "react-native-svg": "15.16.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "^7.29.20",

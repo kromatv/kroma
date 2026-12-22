@@ -21,6 +21,7 @@ export const KnownNotificationEvent = z.enum([
   'report.dismissed',
   'download.imported',
   'download.failed',
+  'download.ready',
   'system.job.failed',
   'system.disk.low',
   'system.join.requested',

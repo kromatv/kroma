@@ -4,14 +4,13 @@
 `src/assets/fonts/upstream/` holds the files Google Fonts serves for the two
 families, one per unicode subset, already cut to the ranges `fontsCss()`
 declares. What it does not cut is the weight axis: Hanken Grotesk arrives as
-100-900 and Bricolage Grotesque as 200-800, while the stylesheet declares
+100-900 and Schibsted Grotesk as 400-900, while the stylesheet declares
 `font-weight: 400 800`. Every instance outside that range is unreachable - the
 browser clamps to the descriptor - yet its variation deltas ride in the
 download, and on Hanken they are a third of the file.
 
 So the axis is RESTRICTED, not pinned: 400 through 800 stay interpolable and
-identical, and Bricolage's `opsz` axis is left alone so optical sizing keeps
-working. Glyph names go too; `post` 2.0 is a desktop concern no browser reads.
+identical. Glyph names go too; `post` 2.0 is a desktop concern no browser reads.
 
 Rerunning is byte-stable, so the committed output is the check. Widening the
 declared range means editing WEIGHT here and rerunning, which is the whole

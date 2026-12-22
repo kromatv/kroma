@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "다운로드 실패",
   "notifications.download.imported.body": "{title} 작품이 라이브러리에 추가되었습니다.",
   "notifications.download.imported.title": "다운로드 완료",
+  "notifications.download.ready.body": "{title} 작품의 저용량 버전이 준비되었습니다. KROMA를 열어 다운로드를 완료하세요.",
+  "notifications.download.ready.title": "다운로드 준비 완료",
   "notifications.empty": "새 알림 없음",
   "notifications.emptyArchived": "보관된 알림 없음",
   "notifications.emptyArchivedHint": "보관한 읽은 알림이 여기에 보관됩니다.",

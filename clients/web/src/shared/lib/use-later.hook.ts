@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useMounted } from '#web/shared/lib/use-mounted.hook';
 
 /** `setTimeout` owned by the calling component: a callback still waiting when
- * it unmounts never runs. */
+ * it unmounts, or handed over after that, never runs. */
 export function useLater(): (run: () => void, ms: number) => void {
+  const isMounted = useMounted();
   const pending = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -15,11 +17,17 @@ export function useLater(): (run: () => void, ms: number) => void {
     };
   }, []);
 
-  return useCallback((run: () => void, ms: number) => {
-    const timer = setTimeout(() => {
-      pending.current.delete(timer);
-      run();
-    }, ms);
-    pending.current.add(timer);
-  }, []);
+  return useCallback(
+    (run: () => void, ms: number) => {
+      if (!isMounted()) {
+        return;
+      }
+      const timer = setTimeout(() => {
+        pending.current.delete(timer);
+        run();
+      }, ms);
+      pending.current.add(timer);
+    },
+    [isMounted],
+  );
 }

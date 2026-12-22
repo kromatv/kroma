@@ -5,6 +5,7 @@ import { type CoverageDraft, covers, toggleEpisode } from './coverage-draft';
 import { EmptyNote } from './empty-note.component';
 import { LedgerEpisodeActions } from './ledger-episode-actions.component';
 import { LedgerEpisodeRow } from './ledger-episode-row.component';
+import { LedgerFailed } from './ledger-failed.component';
 import { episodeNumber, episodeState } from './request-ledger-state';
 import { CoveragePicker, SeasonPicker } from './season-picker.component';
 import type { RequestCatalog } from './use-request-catalog.hook';
@@ -81,9 +82,13 @@ function EpisodeLine({ episode, ...props }: Readonly<LedgerProps & { episode: Le
 
 function SeasonEpisodes(props: Readonly<LedgerProps>) {
   const t = useT();
-  const { episodes } = props.catalog;
+  const { episodes, episodesFailure } = props.catalog;
   if (episodes === null) {
-    return <Skeleton w="100%" h={180} radius="xl" />;
+    return episodesFailure ? (
+      <LedgerFailed error={episodesFailure} />
+    ) : (
+      <Skeleton w="100%" h={180} radius="xl" />
+    );
   }
   if (episodes.length === 0) {
     return <EmptyNote icon="inbox" title={t('requests.ledgerEmpty')} />;

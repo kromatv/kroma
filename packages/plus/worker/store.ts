@@ -18,11 +18,18 @@ export interface Expiry {
   ended: number;
 }
 
+/** How many times a licence may change servers from `since` on. */
+export interface MoveLimit {
+  since: number;
+  most: number;
+}
+
 export interface Store {
   heldBy: (server: string, since: string) => Promise<Metered | null>;
   withKey: (keyHash: string) => Promise<Licence | null>;
-  assign: (licence: string, server: string, now: number) => Promise<void>;
-  movesSince: (licence: string, since: number) => Promise<number>;
+  /** Counts a move of the licence, unless it already has as many as `limit` allows. False then. */
+  countMove: (licence: string, now: number, limit: MoveLimit) => Promise<boolean>;
+  assign: (licence: string, server: string) => Promise<void>;
   /** False when `server` holds no licence, or already asked at that moment or later. */
   changeKey: (rekey: Rekey) => Promise<boolean>;
   /** `changeKey`, and `server` no longer holds the licence. */
@@ -73,22 +80,22 @@ function keyQueries(db: D1Database) {
   };
 }
 
+const COUNT_MOVE = `INSERT INTO moves (licence, at)
+  SELECT ?1, ?2
+   WHERE (SELECT COUNT(*) FROM moves WHERE licence = ?1 AND at >= ?3) < ?4
+  RETURNING licence`;
+
 function moveQueries(db: D1Database) {
   return {
-    async assign(licence: string, server: string, now: number) {
-      await db.batch([
-        db
-          .prepare('UPDATE licences SET server = ?2, accounts = NULL WHERE id = ?1')
-          .bind(licence, server),
-        db.prepare('INSERT INTO moves (licence, at) VALUES (?1, ?2)').bind(licence, now),
-      ]);
+    async countMove(licence: string, now: number, { since, most }: MoveLimit) {
+      const { results } = await db.prepare(COUNT_MOVE).bind(licence, now, since, most).all();
+      return results.length > 0;
     },
-    async movesSince(licence: string, since: number) {
-      const { results } = await db
-        .prepare('SELECT at FROM moves WHERE licence = ?1 AND at >= ?2')
-        .bind(licence, since)
-        .all();
-      return results.length;
+    async assign(licence: string, server: string) {
+      await db
+        .prepare('UPDATE licences SET server = ?2, accounts = NULL WHERE id = ?1')
+        .bind(licence, server)
+        .run();
     },
   };
 }

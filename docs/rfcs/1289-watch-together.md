@@ -34,9 +34,10 @@ the core* was the fallback kept for that case.
 - An invitation is the core notification `together.invited`, with the same *Join* and *Not now*.
 - A client offers the feature unless `GET /api/together/rooms` answers 404, as a server from
   before it does.
-- `tv.kroma.together` 0.1.0 and 0.1.1 stay in the official catalog, because a registry has no
-  way to withdraw a released module. Both need a server of 0.1.40 or later, which never calls
-  the point, so an installed copy does nothing.
+- `tv.kroma.together` left the official catalog with its source: a release drops a module the
+  repository deleted. Its releases 0.1.0 and 0.1.1 stay on GitHub. Both need a server of 0.1.40
+  or later, which never calls the point, so an installed copy does nothing and can be
+  uninstalled.
 
 ## 2026-12-21: the room moves on to the next title
 

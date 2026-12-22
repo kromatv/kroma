@@ -3,6 +3,7 @@ import { useSettledValue } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import type { NamingTemplatesView, NamingView, SampleNames } from './api.gen';
 import { useTorrentsApi } from './api.hook';
+import { useLatestAnswer } from './use-latest-answer.hook';
 
 const SAMPLE_DELAY_MS = 250;
 const SAVED_MS = 2500;
@@ -21,6 +22,7 @@ function useSavedFlag(): [boolean, (saved: boolean) => void] {
 
 function useSample(templates: NamingTemplatesView, stored: NamingView): SampleNames {
   const torrents = useTorrentsApi();
+  const { latest } = useLatestAnswer();
   const [sample, setSample] = useState(stored.sample);
   const settled = useSettledValue(templates, SAMPLE_DELAY_MS);
 
@@ -28,11 +30,10 @@ function useSample(templates: NamingTemplatesView, stored: NamingView): SampleNa
     if (settled === stored.templates) {
       return;
     }
-    torrents
-      .namingSample(settled)
+    latest(torrents.namingSample(settled))
       .then(setSample)
       .catch(() => undefined);
-  }, [torrents, settled, stored.templates]);
+  }, [torrents, latest, settled, stored.templates]);
 
   return sample;
 }

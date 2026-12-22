@@ -1,12 +1,10 @@
 import { site } from '@kromatv/site-meta';
-import { IconBrandDocker, IconBrandRust, IconInfoCircle, IconServer } from '@tabler/icons-react';
-import { Callout } from '#site/components/download/callout.component';
+import type { ReactNode } from 'react';
 import { CodeBlock } from '#site/components/download/code-block.component';
-import type { IconComponent } from '#site/components/download/icon';
 import { IMAGE, ImageChannels } from '#site/components/download/image-channels.component';
-import { Panel } from '#site/components/download/panel.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { Rich } from '#site/components/rich.component';
+import { textLink } from '#site/components/text-link';
 import { m } from '#site/paraglide/messages';
 
 const COMPOSE = `services:
@@ -28,89 +26,83 @@ const CARGO = `# Rust ≥ 1.100 + ffprobe. From the repo:
 cd server
 KROMA_MEDIA_DIRS=/mnt/media cargo run --release`;
 
-function OptionHead({
-  icon: Icon,
-  title,
-  tag,
-}: Readonly<{
-  icon: IconComponent;
+interface OptionProps {
   title: string;
-  tag?: string;
-}>) {
+  body: string;
+  more?: ReactNode;
+  children: ReactNode;
+}
+
+function Option({ title, body, more, children }: Readonly<OptionProps>) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-accent-text">
-        <Icon size={20} stroke={1.75} aria-hidden />
+    <article className="grid gap-x-20 gap-y-7 border-t border-border py-10 sm:py-14 lg:grid-cols-2">
+      <div>
+        <h3 className="text-[clamp(1.6rem,2.6vw,2.1rem)] font-extrabold leading-tight tracking-[-0.03em]">
+          {title}
+        </h3>
+        <p className="mt-3 text-pretty leading-relaxed text-muted">
+          <Rich>{body}</Rich>
+        </p>
+        {more}
       </div>
-      <h3 className="font-display text-lg font-bold text-text">{title}</h3>
-      {tag && (
-        <span className="ml-auto rounded-full bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wider text-accent-text">
-          {tag}
-        </span>
-      )}
-    </div>
+      <div className="min-w-0 space-y-4">{children}</div>
+    </article>
+  );
+}
+
+function Docker() {
+  return (
+    <Option title="Docker" body={m.download_server_docker_body()} more={<ImageChannels />}>
+      <CodeBlock label="docker-compose.yml" code={COMPOSE} />
+      <CodeBlock label={m.download_docker_terminal()} code="docker compose up -d" />
+      <p className="text-sm leading-relaxed text-muted">
+        <Rich>{m.download_server_docker_media_body()}</Rich>
+      </p>
+    </Option>
+  );
+}
+
+function Synology() {
+  return (
+    <Option title={m.download_server_synology_title()} body={m.download_server_synology_body()}>
+      <StepList
+        steps={[
+          m.download_server_synology_step_1(),
+          m.download_server_synology_step_2(),
+          m.download_server_synology_step_3(),
+        ]}
+      />
+    </Option>
+  );
+}
+
+function Source() {
+  return (
+    <Option
+      title={m.download_server_cargo_title()}
+      body={m.download_server_cargo_body()}
+      more={
+        <a
+          href={`${site.repo}/blob/main/server/README.md`}
+          target="_blank"
+          rel="noreferrer noopener"
+          className={`mt-4 inline-block ${textLink}`}
+        >
+          {m.download_server_cargo_link()}
+        </a>
+      }
+    >
+      <CodeBlock label={m.download_docker_terminal()} code={CARGO} />
+    </Option>
   );
 }
 
 export function ServerOptions() {
   return (
-    <div className="space-y-5">
-      <Panel>
-        <OptionHead
-          icon={IconBrandDocker}
-          title="Docker / Docker Compose"
-          tag={m.download_server_docker_tag()}
-        />
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-          <Rich>{m.download_server_docker_body()}</Rich>
-        </p>
-        <ImageChannels />
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-          <CodeBlock label="docker-compose.yml" code={COMPOSE} />
-          <div className="flex flex-col gap-4">
-            <CodeBlock label="bash" code="docker compose up -d" />
-            <Callout icon={IconInfoCircle} tag={m.download_server_docker_media_tag()}>
-              <Rich>{m.download_server_docker_media_body()}</Rich>
-            </Callout>
-          </div>
-        </div>
-      </Panel>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <OptionHead icon={IconServer} title={m.download_server_synology_title()} />
-          <p className="mt-4 text-sm leading-relaxed text-muted">
-            {m.download_server_synology_body()}
-          </p>
-          <div className="mt-5">
-            <StepList
-              steps={[
-                m.download_server_synology_step_1(),
-                m.download_server_synology_step_2(),
-                m.download_server_synology_step_3(),
-              ]}
-            />
-          </div>
-        </Panel>
-
-        <Panel>
-          <OptionHead icon={IconBrandRust} title={m.download_server_cargo_title()} />
-          <p className="mt-4 text-sm leading-relaxed text-muted">
-            {m.download_server_cargo_body()}
-          </p>
-          <div className="mt-5">
-            <CodeBlock label="bash" code={CARGO} />
-          </div>
-          <a
-            href={`${site.repo}/blob/main/server/README.md`}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-text transition-opacity hover:opacity-80"
-          >
-            {m.download_server_cargo_link()}
-          </a>
-        </Panel>
-      </div>
-    </div>
+    <>
+      <Docker />
+      <Synology />
+      <Source />
+    </>
   );
 }

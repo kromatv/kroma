@@ -30,6 +30,7 @@ import { permissionSourceOf } from '#admin/features/modules/module-permission-so
 import { DetailPlaces } from '#admin/shared/module-permissions/module-places-section.component';
 import { RestartCallout } from '#admin/features/modules/module-restart-callout.component';
 import { useBackLink } from '#admin/shared/platform/use-back-link.hook';
+import { isWithdrawn } from '#admin/features/modules/module-withdrawn';
 import { useModuleRestart } from '#admin/features/modules/use-module-restart.hook';
 import { useModuleUninstall } from '#admin/features/modules/use-module-uninstall.hook';
 
@@ -159,7 +160,11 @@ function Details({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }
   const update = canUpdate(entry);
   return (
     <Surface elevated radius="xl" pad="lg" gap={24}>
-      <Problems failure={life.removal.error ?? life.toggler.error} entry={entry} />
+      <Problems
+        failure={life.removal.error ?? life.toggler.error}
+        entry={entry}
+        withdrawn={isWithdrawn(installed, catalog)}
+      />
       <Meta rows={metaRowsFor(t, { installed, entry, update, version })} />
       <Restart view={view} life={life} />
       <DepsSection installed={installed} entry={entry} all={all} />

@@ -12,14 +12,12 @@ import {
 } from './contents-files';
 import { ContentsGroup } from './contents-group.component';
 import { ContentsSize } from './contents-size.component';
-import type { EpisodeInfo } from './schemas';
-
-const NO_EPISODES: ReadonlyMap<number, EpisodeInfo> = new Map();
+import { NO_EPISODES, type SeasonEpisodes } from './use-episode-names.hook';
 
 interface TorrentContentsProps {
   analysis: TorrentAnalysis;
   selection?: ContentsSelection;
-  episodes?: ReadonlyMap<number, EpisodeInfo>;
+  episodes?: SeasonEpisodes;
 }
 
 export function TorrentContents({
@@ -38,7 +36,7 @@ export function TorrentContents({
             key={group.key}
             group={group}
             selection={selection}
-            episodes={episodes}
+            episodes={(group.season === episodes.season ? episodes : NO_EPISODES).byNumber}
             showHeading={showHeadings}
           />
         ))}

@@ -3,8 +3,9 @@
 What the phone app's call in a watch-together room rests on: the WebRTC
 library, how iOS and Android share the sound between the film and the voices,
 how a face is recorded and drawn, and what is still to check on a real phone.
-The code is in `clients/mobile/src/lib/call/` and, for the native half,
-`clients/mobile/modules/room-call/`. Each fact names its source. Read
+The code is in `packages/room-call/src/native/` and, for the native half,
+`packages/room-call/{android,ios}/`. Android and Apple televisions run the same code
+([tv-call.md](tv-call.md)). Each fact names its source. Read
 2026-12-22.
 
 ## Sources

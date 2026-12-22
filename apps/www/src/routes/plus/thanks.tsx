@@ -1,15 +1,16 @@
-import { site } from '@kromatv/site-meta';
-import { IconMail } from '@tabler/icons-react';
 import { createFileRoute } from '@tanstack/react-router';
-import { ContactCard } from '#site/components/contact/contact-card.component';
 import { Container } from '#site/components/container.component';
+import { L } from '#site/components/localized-link';
 import { OrderPanel } from '#site/components/plus/order-panel.component';
+import { PlusHelp } from '#site/components/plus/plus-help.component';
 import { PlusStage } from '#site/components/plus/plus-stage.component';
+import { textLink } from '#site/components/text-link';
 import { getLocale } from '#site/lib/i18n';
 import { unlistedSeo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/thanks')({
+  staticData: { stage: true },
   head: () =>
     unlistedSeo({
       lang: getLocale(),
@@ -29,15 +30,12 @@ function Thanks() {
           <p className="mx-auto mt-10 max-w-xl text-pretty text-center text-sm leading-relaxed text-dim">
             {m.plus_thanks_receipt()}
           </p>
-          <div className="mx-auto mt-12 max-w-xl">
-            <ContactCard
-              icon={IconMail}
-              title={m.plus_thanks_help_title()}
-              description={m.plus_thanks_help_body()}
-              action={site.email.support}
-              href={`mailto:${site.email.support}`}
-            />
-          </div>
+          <p className="mt-4 text-center text-sm">
+            <L to="/plus/recover" className={textLink}>
+              {m.plus_lost_link()}
+            </L>
+          </p>
+          <PlusHelp />
         </div>
       </Container>
     </PlusStage>

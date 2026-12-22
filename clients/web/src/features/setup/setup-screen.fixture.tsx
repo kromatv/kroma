@@ -1,26 +1,22 @@
-import { User } from '@kromatv/client/accounts';
 import { GuidedFlow } from '@kromatv/ui/kit';
 import { QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { SetupPicks } from '#web/features/setup/setup-picks.component';
 import { AccountModuleHost } from '#web/modules/account-module-host.component';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
-import { PageProviders, pageHost, sessionOf } from '#web/shared/lib/providers/page-stage.fixture';
+import {
+  PageProviders,
+  pageHost,
+  person,
+  press as pressOnStage,
+} from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 const SETTLE_MS = 10;
 
 /** The account that owns the server. */
-export const OWNER = User.parse({
-  id: 'owner',
-  email: 'ana@kroma.test',
-  username: 'Ana',
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-  permissions: ['users.manage', 'settings.manage'],
-  libraries: null,
-});
+export const OWNER = { ...person('ana', ['users.manage', 'settings.manage']), username: 'Ana' };
 
 interface Stage {
   /** The domains of the client the test answers for. */
@@ -48,13 +44,9 @@ export async function settle() {
 
 /** Shows `ui` in the app of a visitor nobody signed in, unless `auth` says
  * otherwise, and waits for the first answers of the server. */
-export async function showScreen(
-  ui: ReactNode,
-  { server = {}, modules = {}, auth = {}, locale = 'en' }: Stage = {},
-) {
-  const runtime = runtimeOf(server, modules);
+export async function showScreen(ui: ReactNode, { server = {}, modules = {}, ...app }: Stage = {}) {
   pageHost.render(
-    <PageProviders runtime={runtime} session={sessionOf(runtime.client, auth)} locale={locale}>
+    <PageProviders runtime={runtimeOf(server, modules)} {...app}>
       <AccountModuleHost>{ui}</AccountModuleHost>
     </PageProviders>,
   );
@@ -73,9 +65,7 @@ export function showStep(ui: ReactNode, stage?: Stage) {
 
 /** Presses the last control on screen named `name`, and lets what it began settle. */
 export async function press(name: string | RegExp, role = 'button') {
-  pageHost.clearPressGuard();
-  const control = screen.getAllByRole(role, { name }).at(-1);
-  fireEvent.click(control ?? document.body);
+  await pressOnStage(name, role);
   await settle();
 }
 

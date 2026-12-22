@@ -231,6 +231,32 @@ describe('runTransfer', () => {
     ]);
   });
 
+  it('asks for the smaller size, even of a title the phone plays as it is', async () => {
+    caps.raw = true;
+    const { client, prepare } = clientAnswering({ status: 'stream' });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+
+    await runTransfer(client, { item, audio: null, size: 'small' }, hooks);
+
+    expect(prepare).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'], size: 'small' });
+    expect(downloader.created[0]?.url).toBe('download/i1');
+    expect(downloader.created[0]?.metadata.estimatedTotal).toBeNull();
+  });
+
+  it('says the picture of a smaller download is in AV1', async () => {
+    const { client } = clientAnswering({ status: 'ready', bytes: 1_500_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const video = { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 };
+
+    const entry = await runTransfer(
+      client,
+      { item: { ...item, video }, audio: null, size: 'small' },
+      hooks,
+    );
+
+    expect(entry.item.video?.codec).toBe('av1');
+  });
+
   it('lists every track when the server kept them all whatever was asked', async () => {
     const { client } = clientAnswering({ status: 'stream' });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });

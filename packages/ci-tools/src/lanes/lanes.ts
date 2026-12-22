@@ -41,7 +41,12 @@ export const LANES = {
     except: PROSE,
   },
   android: {
-    paths: ['clients/tv-native/**', 'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**', ...INSTALL],
+    paths: [
+      'clients/tv-native/**',
+      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/room-call/{android/**,*.json}',
+      ...INSTALL,
+    ],
     except: PROSE,
   },
   ios: {
@@ -50,9 +55,21 @@ export const LANES = {
       'clients/mobile/{app-intents,assets/images,modules,plugins}/**',
       'clients/{android-build,build-info}/**',
       'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/room-call/{ios/**,*.json}',
       ...INSTALL,
     ],
     except: PROSE,
+  },
+  tvos: {
+    paths: [
+      'clients/tv-native/{app.json,app.config.ts,package.json,react-native.config.ts}',
+      'clients/tv-native/{modules,plugins,targets}/**',
+      'clients/{android-build,build-info}/**',
+      'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
+      'packages/room-call/{ios/**,*.json}',
+      ...INSTALL,
+    ],
+    except: [...PROSE, 'clients/tv-native/modules/*/android/**'],
   },
   desktop: {
     paths: [

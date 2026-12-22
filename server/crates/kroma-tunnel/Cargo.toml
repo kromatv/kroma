@@ -11,10 +11,12 @@ anyhow = { workspace = true }
 aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
 bytes = { workspace = true }
 kroma-pass = { workspace = true }
+serde = { workspace = true }
 sha2 = { workspace = true }
 socket2 = { version = "0.6", features = ["all"] }
 thiserror = "2"
 tokio = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }

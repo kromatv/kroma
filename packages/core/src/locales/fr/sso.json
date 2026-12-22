@@ -62,7 +62,7 @@
   "sso.refused.group.title": "Vous n'êtes pas sur la liste",
   "sso.refused.inviteInvalid.body": "Demandez un nouveau lien d'invitation à un administrateur de {server}.",
   "sso.refused.inviteInvalid.title": "Cette invitation n'est plus valable",
-  "sso.refused.linkedElsewhere.body": "Cette connexion {provider} appartient déjà à un autre compte de {server}.",
+  "sso.refused.linkedElsewhere.body": "Cette connexion avec {provider} appartient déjà à un autre compte de {server}.",
   "sso.refused.linkedElsewhere.title": "Déjà associé à un autre compte",
   "sso.refused.noEmail.body": "{provider} n'a pas transmis d'adresse e-mail, et un compte sur {server} en a besoin.",
   "sso.refused.noEmail.title": "Il manque une adresse e-mail",

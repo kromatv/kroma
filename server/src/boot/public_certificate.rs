@@ -1,6 +1,8 @@
 //! The certificate an authority signs for the address the router forwards to
 //! this server, looked after for as long as the HTTPS listener runs.
 
+use std::net::IpAddr;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,12 +14,7 @@ const LOOK_EVERY: Duration = Duration::from_secs(30);
 
 pub fn keep(state: SharedState, shown: Arc<Shown>) {
     let folder = state.config.tls_dir();
-    let directory = state.config.acme_directory.as_deref();
-    let authority = Authority::new(
-        directory.unwrap_or(LETS_ENCRYPT).to_string(),
-        folder.join("account.json"),
-    );
-    let mut keeper = Keeper::new(folder, authority, shown);
+    let mut keeper = Keeper::new(folder.clone(), authority(&state, &folder), shown);
     tokio::spawn(async move {
         loop {
             tend(&state, &mut keeper).await;
@@ -26,7 +23,17 @@ pub fn keep(state: SharedState, shown: Arc<Shown>) {
     });
 }
 
-async fn tend(state: &SharedState, keeper: &mut Keeper) {
+/// The certificate authority this server asks, with its account there kept in
+/// `folder`.
+pub fn authority(state: &SharedState, folder: &Path) -> Authority {
+    let directory = state.config.acme_directory.as_deref();
+    Authority::new(
+        directory.unwrap_or(LETS_ENCRYPT).to_string(),
+        folder.join("account.json"),
+    )
+}
+
+async fn tend(state: &SharedState, keeper: &mut Keeper<IpAddr>) {
     let ip = internet_address(&state.settings);
     if ip.is_some() && state.direct.public_route() == PublicRoute::Closed {
         state.direct.set_public_route(PublicRoute::Asking);
@@ -35,10 +42,10 @@ async fn tend(state: &SharedState, keeper: &mut Keeper) {
     state.direct.set_public_route(route(standing));
 }
 
-fn route(standing: Standing) -> PublicRoute {
+fn route(standing: Standing<IpAddr>) -> PublicRoute {
     match standing {
         Standing::Idle => PublicRoute::Closed,
-        Standing::Signed { ip, until_ms } => PublicRoute::Open { ip, until_ms },
+        Standing::Signed { subject: ip, until_ms } => PublicRoute::Open { ip, until_ms },
         Standing::Failed { why, retry_ms } => PublicRoute::Refused { why, retry_ms },
     }
 }
@@ -57,7 +64,7 @@ mod tests {
         store_settings(t, &[(ADDRESS_KEY, json!(address))]);
     }
 
-    fn keeper(t: &TestApp) -> Keeper {
+    fn keeper(t: &TestApp) -> Keeper<IpAddr> {
         let folder = t.state.config.tls_dir();
         kroma_tls::install_crypto_provider();
         let own = kroma_tls::ensure_self_signed(&folder, &[]).unwrap();
@@ -99,7 +106,7 @@ mod tests {
         let ip = "81.2.69.160".parse().unwrap();
 
         assert_eq!(
-            route(Standing::Signed { ip, until_ms: 12 }),
+            route(Standing::Signed { subject: ip, until_ms: 12 }),
             PublicRoute::Open { ip, until_ms: 12 }
         );
     }

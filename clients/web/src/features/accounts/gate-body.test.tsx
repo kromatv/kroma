@@ -19,10 +19,11 @@ const BEN: PublicUser = { id: UserId.parse('ben'), username: 'ben', hasPin: fals
 const users = vi.fn();
 const requestReset = vi.fn();
 const kidsList = vi.fn();
+const kidsOpen = vi.fn();
 
 function gate(config: AuthConfig, auth: Partial<AuthValue> = {}, body?: ReactNode) {
   return showPage(body ?? <GateBody config={config} />, {
-    client: { accounts: { users, requestReset, kids: { list: kidsList } } },
+    client: { accounts: { users, requestReset, kids: { list: kidsList, open: kidsOpen } } },
     auth,
   });
 }
@@ -260,6 +261,57 @@ describe('a forgotten password', () => {
     await press('Forgot password?');
 
     expect(screen.getByRole('button', { name: 'Notify the owner' })).toBeTruthy();
+  });
+});
+
+describe('a Kids profile picked', () => {
+  const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
+  const enter = vi.fn();
+
+  beforeEach(async () => {
+    kidsList.mockResolvedValue([{ id: UserId.parse('leo'), username: 'leo' }]);
+    await gate(LISTED, { accounts: [remembered('ana')], enter });
+  });
+
+  it('says why the server would not open it, and forgets it on the next try', async () => {
+    const opened = { token: 't', accessToken: 'leo-access' };
+    kidsOpen.mockRejectedValueOnce(new KromaApiError(403, 'failed (403)', { error: 'Too late' }));
+    kidsOpen.mockResolvedValueOnce(opened);
+
+    await press('leo');
+
+    expect(screen.getByText('Too late')).toBeTruthy();
+    expect(enter).not.toHaveBeenCalled();
+
+    await press('leo');
+
+    expect(screen.queryByText('Too late')).toBeNull();
+    expect(enter).toHaveBeenCalledExactlyOnceWith(opened);
+  });
+
+  it('forgets the refusal once the person goes elsewhere', async () => {
+    kidsOpen.mockRejectedValue(new Error('offline'));
+    await press('leo');
+    expect(screen.getByText(UNEXPECTED)).toBeTruthy();
+
+    await press('Add a profile');
+    await press('Back');
+
+    expect(screen.getByText("Who's watching?")).toBeTruthy();
+    expect(screen.queryByText(UNEXPECTED)).toBeNull();
+  });
+
+  it('says nothing of a refusal that comes after they went elsewhere', async () => {
+    const answer = pendingAnswer<undefined>();
+    kidsOpen.mockReturnValue(answer.promise);
+    await press('leo');
+    await press('Add a profile');
+
+    await act(async () => answer.refuse(new Error('offline')));
+    expect(screen.queryByText(UNEXPECTED)).toBeNull();
+
+    await press('Back');
+    expect(screen.queryByText(UNEXPECTED)).toBeNull();
   });
 });
 

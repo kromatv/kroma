@@ -33,7 +33,7 @@ impl Placer<'_> {
         match self.mode {
             Placement::Skip => Ok(dest.to_path_buf()),
             Placement::Replace => self.replace(src, dest),
-            Placement::Beside => write_to(src, free_path(dest)),
+            Placement::Beside => write_to(src, numbered_path(dest, Path::exists)),
         }
     }
 
@@ -47,17 +47,21 @@ impl Placer<'_> {
     }
 }
 
-fn free_path(dest: &Path) -> PathBuf {
-    let parent = dest.parent().unwrap_or_else(|| Path::new("."));
+/// `dest` with the first number after its name that is not taken: `Film (2).mkv`.
+pub(super) fn numbered_path(dest: &Path, is_taken: impl Fn(&Path) -> bool) -> PathBuf {
     let stem = dest
         .file_stem()
         .and_then(std::ffi::OsStr::to_str)
         .unwrap_or("release");
     let ext = ext_of(dest);
-    (2..1000u32)
-        .map(|n| parent.join(format!("{stem} ({n}).{ext}")))
-        .find(|candidate| !candidate.exists())
-        .unwrap_or_else(|| dest.to_path_buf())
+    let mut number = 2u64;
+    loop {
+        let candidate = dest.with_file_name(format!("{stem} ({number}).{ext}"));
+        if !is_taken(&candidate) {
+            return candidate;
+        }
+        number += 1;
+    }
 }
 
 fn write_to(src: &Path, dest: PathBuf) -> Result<PathBuf> {

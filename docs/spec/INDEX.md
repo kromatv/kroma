@@ -3,7 +3,7 @@
 
 # Requirement index
 
-998 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+1000 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -734,7 +734,7 @@
 - **MOD-47** (SHIPPED) - Every capability below could have been core and is a module instead, <sub>[README.md](modules/README.md)</sub>
 - **MOD-48** (AGREED) - The Store names the registry every module came from, on the listing and <sub>[README.md](modules/README.md)</sub>
 - **MOD-49** (AGREED) - Installing from a registry the operator added is gated once, per <sub>[README.md](modules/README.md)</sub>
-- **MOD-50** (AGREED) - A module that has disappeared from every configured registry is flagged <sub>[README.md](modules/README.md)</sub>
+- **MOD-50** (SHIPPED) - A module that has disappeared from every configured registry is flagged <sub>[README.md](modules/README.md)</sub>
 - **MOD-51** (SHIPPED) - It may not read or write the server's own credentials. A settings key <sub>[README.md](modules/README.md)</sub>
 - **MOD-52** (SHIPPED) - The server refuses to **update** a module past the range an enabled <sub>[README.md](modules/README.md)</sub>
 - **MOD-53** (SHIPPED) - A module reads and writes only the core settings it declared. The <sub>[README.md](modules/README.md)</sub>
@@ -1029,3 +1029,5 @@
 - **SURF-62** (AGREED) - Setting a server up is the web surface's job
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
+- **SURF-65** (SHIPPED) - A device that decodes AV1 can ask for a **smaller download** instead:
+- **SURF-66** (SHIPPED) - The server makes smaller downloads only while nobody watches or

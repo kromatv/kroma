@@ -35,7 +35,10 @@ filters the server and its modules invoke), `.github/workflows/ffmpeg.yml` build
 it for both arches in BtbN's builder image, runs `ffmpeg/check.sh` (the commands
 KROMA gives ffmpeg) against it, and publishes a `vendor-ffmpeg-kroma-*` release.
 Moving `ffmpeg.lock` onto a new one is a PR. A feature that needs a codec or a
-filter the recipe leaves out adds it to `configure.args` and a line to `check.sh`. Re-run faster with `SKIP_WEB=1` / `SKIP_RUST=1`.
+filter the recipe leaves out adds it to `configure.args` and a line to `check.sh`.
+The name is the one `./configure --list-encoders` prints, which is not always the
+one a command uses: the encoder `-c:s mov_text` is `movtext` there. The build stops
+on a name that enables nothing. Re-run faster with `SKIP_WEB=1` / `SKIP_RUST=1`.
 
 ## Installing it
 

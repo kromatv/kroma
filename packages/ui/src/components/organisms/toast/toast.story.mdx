@@ -14,10 +14,11 @@ export const story = defineStory({
     detail: 'maxime',
     tone: 'success',
     position: 'top-end',
+    size: 'sm',
   },
-  controls: { tone: ['plain', 'success', 'accent', 'danger'], position: POSITIONS },
-  render: ({ message, detail, tone, position }) => (
-    <Screen position={position}>
+  controls: { size: ['sm', 'tv'], tone: ['plain', 'success', 'accent', 'danger'], position: POSITIONS },
+  render: ({ message, detail, tone, position, size }) => (
+    <Screen position={position} size={size}>
       <Button
         label="Say it"
         onPress={() => toast({ message, detail, icon: 'cast', tone, duration: 3000 })}
@@ -29,8 +30,8 @@ export const story = defineStory({
 Transient notices, the shadcn/sonner shape: one `<Toaster/>` mounted by the shell, and `toast(...)` callable from anywhere. That split is the point, since a cast receiver learning that a phone picked up its remote has no business knowing where notices are drawn. The host is a full-bleed layer over its parent rather than a window portal, so it pins to the viewport in an app and stays inside the stage here. Written for the ten-foot case first: read from the sofa, never dismissed by hand, and `pointerEvents="none"` so it can never take the remote. It is not a dialog; nothing here is a question.
 
 ```tsx
-// once, in the view that fills the screen
-<Toaster position="top-end" />
+// once, in the view that fills the screen; `size="tv"` where it is read from a sofa
+<Toaster position="top-end" size="tv" />
 
 // anywhere
 toast({ message: 'iPhone connected', detail: 'maxime', icon: 'cast', tone: 'success' })
@@ -159,7 +160,7 @@ toast({ message: 'Link copied', position: 'bottom-center' })
 
 <Do>
 - Say what happened, in one line a viewer can read at three metres.
-- Use `detail` for who or what it concerns, never for a second sentence.
+- Use `detail` for who or what it concerns, never for a second sentence. What somebody wrote is the exception: their name is the `message`, their words the `detail`, and `detailLines` lets it wrap.
 - Leave `position` at `top-end` on a television: notices belong beside the status cluster they are usually about.
 - Pass a phone's safe-area insets as `inset={{ top, bottom }}` when the shell draws edge to edge, or mount the host inside its safe frame.
 </Do>

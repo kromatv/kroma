@@ -5,12 +5,13 @@ import { Button } from '#site/components/button.component';
 import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
 import { PlanCard } from '#site/components/plus/plan-card.component';
-import { Band } from '#site/components/plus/spectrum-heading.component';
+import { Band } from '#site/components/plus/plus-band.component';
 import { WaitingLicence } from '#site/components/plus/waiting-licence.component';
 import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
 import { fetchPlusPlans, type PriceList } from '#site/lib/plus-plans';
 import { type Fetched, useFetched } from '#site/lib/use-fetched.hook';
+import { textLink } from '#site/components/text-link';
 import { m } from '#site/paraglide/messages';
 
 const PLACEHOLDERS = ['one', 'two', 'three'];
@@ -66,7 +67,7 @@ function OnSale({ plans, soldIn }: Readonly<PriceList>) {
         <p>{m.plus_plans_note()}</p>
         <Currencies plans={plans} />
         {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
-        <L to="/plus/terms" className="font-semibold text-accent-text hover:underline">
+        <L to="/plus/terms" className={textLink}>
           {m.plus_terms_link()}
         </L>
       </div>
@@ -108,11 +109,7 @@ export function PlusPlans({ id }: Readonly<{ id: string }>) {
   return (
     <section id={id} className="scroll-mt-16 py-16 sm:py-24">
       <Container>
-        <Band
-          eyebrow={m.plus_plans_eyebrow()}
-          heading={m.plus_plans_heading()}
-          lead={m.plus_plans_lead()}
-        />
+        <Band heading={m.plus_plans_heading()} lead={m.plus_plans_lead()} />
         <WaitingLicence />
         <Prices state={state} />
       </Container>
