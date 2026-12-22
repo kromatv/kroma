@@ -1,15 +1,10 @@
-import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-// Debounced dual search: the local catalog (always) + TMDB discovery (gated
-// on requests.create). Backed by TanStack Query (dedup + cache); latest-wins is
-// handled by the query key changing per (query, type).
-
-import { hasPermission } from '@kromatv/client/accounts';
 import type { DiscoverEntry, DiscoverType, TmdbKind } from '@kromatv/client/discovery';
 import type { PersonHit, SearchHit } from '@kromatv/client/media';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useAuth } from '#web/shared/lib/providers/auth';
 import { useDebouncedValue } from '@kromatv/core/react';
+import { usePermission } from '#web/features/requests/use-permission.hook';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export interface DiscoverSearchState {
   loading: boolean;
@@ -21,7 +16,6 @@ export interface DiscoverSearchState {
 
 const NO_LOCAL: { results: SearchHit[]; people: PersonHit[] } = { results: [], people: [] };
 const NO_DISCOVER: DiscoverEntry[] = [];
-
 const NOTHING_FOUND = { local: NO_LOCAL.results, people: NO_LOCAL.people, discover: NO_DISCOVER };
 
 function narrowLocal(local: SearchHit[], type: DiscoverType): SearchHit[] {
@@ -57,14 +51,11 @@ async function searchEverywhere(ask: Readonly<SearchAsk>) {
   return { local: narrowLocal(results, type), people, discover };
 }
 
-function useCanDiscover(): boolean {
-  const { user } = useAuth();
-  return !!user && hasPermission(user, 'requests.create');
-}
-
+/** What the library, and for someone who may request the provider, hold of `query`,
+ * asked once the typing pauses. */
 export function useDiscoverSearch(query: string, type: DiscoverType): DiscoverSearchState {
   const { client } = useWebRuntime();
-  const canDiscover = useCanDiscover();
+  const canDiscover = usePermission('requests.create');
   const q = useDebouncedValue(query.trim(), 250);
   const searching = q.length > 0;
 
@@ -89,7 +80,7 @@ export interface TrendingState {
 
 /** This week's trending movies + shows, for the browse-first empty state.
  * Fetched once when `enabled` (the user can discover). */
-export function useTrending(enabled: boolean): TrendingState {
+export function useTrending({ enabled }: { enabled: boolean }): TrendingState {
   const webRuntime = useWebRuntime();
 
   const { data, isFetching } = useQuery({

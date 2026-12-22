@@ -246,3 +246,13 @@ fn a_television_is_listed_for_the_account_it_was_given_and_no_other() {
     assert!(ben.is_empty());
     assert_eq!(host.lan_televisions(), ["tv-salon-01", "tv-chambre-02"]);
 }
+
+#[test]
+fn a_server_key_signs_a_request_the_test_can_read_back() {
+    let host = StubHost::new().with_server_key("abc");
+
+    assert_eq!(host.server_key().as_deref(), Some("abc"));
+    let signed = host.sign_for_plus("{}");
+    assert_eq!(signed.as_deref(), Some("signed by abc: {}"));
+    assert_eq!(StubHost::new().sign_for_plus("{}"), None);
+}

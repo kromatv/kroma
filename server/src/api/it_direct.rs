@@ -5,6 +5,9 @@ use serde_json::json;
 
 use crate::api::test_support::{NEIGHBOUR, get, get_from, offer, proof_of, raw, test_app};
 
+mod public;
+mod reach;
+
 const UNNAMED_PROXY: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(172, 18, 0, 2)), 51000);
 
 const THROUGH_THE_TUNNEL: &[(&str, &str)] = &[

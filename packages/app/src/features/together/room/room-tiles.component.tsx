@@ -61,7 +61,7 @@ function FaceRow({ members, viewer, stage }: Readonly<FaceRowProps>) {
   const t = useT();
   const s = useStyles(sDefinition);
   const { faces } = useCallNow().state;
-  const clear = clearOf(usePlayerClearance());
+  const clear = clearOf(usePlayerClearance(), stage);
   const { size, at, held, handlers, press } = useFacePlace(members.length, { stage, clear });
   return (
     <GlideView {...at} still={held} ms={SETTLE_MS} easing={ease.glide} style={s.row}>

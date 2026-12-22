@@ -1,59 +1,31 @@
-import { apiErrorText } from '@kromatv/client';
-import {
-  DEFAULT_SIGN_IN_METHODS,
-  type SignInButton,
-  signInButtons,
-} from '@kromatv/client/accounts';
+import type { SignInButton } from '@kromatv/client/accounts';
 import type { IdentityInfo } from '@kromatv/client/sso';
-import { flowMessage } from '@kromatv/core';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Button, IconWell, ListRow, ProviderMark, Text } from '@kromatv/ui/kit';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
+import { PrefRow } from '#web/features/accounts/account/ui';
+import { useIdentities, useUnlink } from '#web/features/accounts/account/use-identities.hook';
 import { imageUrl } from '#web/shared/lib/connection/api';
-import { takeOutcome } from '#web/shared/lib/accounts/sso-flow';
-import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-function IdentityRow({
-  identity,
-  onRemoved,
-  onFailed,
-}: Readonly<{
+interface IdentityRowProps {
   identity: IdentityInfo;
-  onRemoved: () => void;
-  onFailed: (message: string) => void;
-}>) {
-  const webRuntime = useWebRuntime();
+  onOutcome: (error: string | null) => void;
+}
+
+function IdentityRow({ identity, onOutcome }: Readonly<IdentityRowProps>) {
   const t = useT();
   const fmt = useFormat();
-  const [removing, setRemoving] = useState(false);
-
-  const remove = async () => {
-    setRemoving(true);
-    try {
-      await webRuntime.client.sso.unlink(identity.id);
-      onRemoved();
-    } catch (e) {
-      onFailed(apiErrorText(e, t('account.identityUnlinkFailed')));
-    } finally {
-      setRemoving(false);
-    }
-  };
-
+  const { removing, unlink } = useUnlink(onOutcome);
+  const used = identity.lastUsed ? fmt.elapsed(identity.lastUsed) : t('account.identityNeverUsed');
   return (
     <ListRow.Root>
       <ListRow.Label>{identity.provider}</ListRow.Label>
-      <ListRow.Hint>
-        {identity.name}
-        {' · '}
-        {identity.lastUsed ? fmt.elapsed(identity.lastUsed) : t('account.identityNeverUsed')}
-      </ListRow.Hint>
+      <ListRow.Hint>{`${identity.name} · ${used}`}</ListRow.Hint>
       <ListRow.Leading>
         <IconWell name="link" size="sm" tone="success" />
       </ListRow.Leading>
       <ListRow.Trailing>
-        <Button variant="ghost" size="sm" onPress={remove} loading={removing}>
+        <Button variant="ghost" size="sm" onPress={() => void unlink(identity)} loading={removing}>
           <Text variant="meta" color="danger">
             {removing ? t('common.saving') : t('account.identityUnlink')}
           </Text>
@@ -63,11 +35,13 @@ function IdentityRow({
   );
 }
 
-function ProviderRow({
-  provider,
-  busy,
-  onLink,
-}: Readonly<{ provider: SignInButton; busy: boolean; onLink: () => void }>) {
+interface ProviderRowProps {
+  provider: SignInButton;
+  busy: boolean;
+  onLink: () => void;
+}
+
+function ProviderRow({ provider, busy, onLink }: Readonly<ProviderRowProps>) {
   const t = useT();
   return (
     <ListRow.Root>
@@ -95,81 +69,31 @@ function ProviderRow({
  * only on a server that has a provider, or for an account that still holds an
  * identity from one it no longer has. */
 export function IdentitiesCard() {
-  const webRuntime = useWebRuntime();
   const t = useT();
-  const qc = useQueryClient();
-  const flows = useAuthFlows();
-  const { data: identities } = useQuery(webRuntime.queries.userQueries.identities());
-  const { data: config } = useQuery(webRuntime.client.query.accounts.config());
-  const [linking, setLinking] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(() => {
-    const outcome = takeOutcome('link');
-    if (!outcome || outcome.result.status === 'linked') {
-      return null;
-    }
-    return t(`sso.${flowMessage(outcome.result)}.body`, {
-      provider: t('sso.yourProvider'),
-      server: 'KROMA',
-    });
-  });
-
-  const providers = signInButtons(config?.signIn ?? DEFAULT_SIGN_IN_METHODS);
-  const linked = identities ?? [];
-  if (providers.length === 0 && linked.length === 0) {
+  const { linked, free, error, setError, linking, link } = useIdentities();
+  if (linked.length === 0 && free.length === 0) {
     return null;
   }
-
-  const link = async (provider: SignInButton) => {
-    setLinking(provider.id);
-    setError(null);
-    try {
-      await flows.link(provider.id, { returnTo: '/account?section=security' });
-    } catch (e) {
-      setError(apiErrorText(e, t('account.identityLinkFailed', { provider: provider.label })));
-    } finally {
-      setLinking(null);
-    }
-  };
-
   return (
     <ListRow.Group size="md">
-      <ListRow.Root>
-        <ListRow.Label>{t('account.identities')}</ListRow.Label>
-        <ListRow.Hint>{t('account.identitiesDesc')}</ListRow.Hint>
-        <ListRow.Leading>
-          <IconWell name="id" size="sm" tone="accent" />
-        </ListRow.Leading>
-      </ListRow.Root>
-      {error ? (
-        <ListRow.Root>
-          <Text variant="meta" color="danger">
-            {error}
-          </Text>
-        </ListRow.Root>
-      ) : null}
+      <PrefRow
+        icon="id"
+        label={t('account.identities')}
+        desc={t('account.identitiesDesc')}
+        control={null}
+      />
+      {error ? <NoteRow text={error} color="danger" /> : null}
       {linked.map((identity) => (
-        <IdentityRow
-          key={identity.id}
-          identity={identity}
-          onFailed={setError}
-          onRemoved={() => {
-            setError(null);
-            void qc.invalidateQueries({
-              queryKey: webRuntime.queries.userQueries.identities().queryKey,
-            });
-          }}
+        <IdentityRow key={identity.id} identity={identity} onOutcome={setError} />
+      ))}
+      {free.map((provider) => (
+        <ProviderRow
+          key={provider.id}
+          provider={provider}
+          busy={linking === provider.id}
+          onLink={() => void link(provider)}
         />
       ))}
-      {providers
-        .filter((provider) => !linked.some((identity) => identity.providerId === provider.id))
-        .map((provider) => (
-          <ProviderRow
-            key={provider.id}
-            provider={provider}
-            busy={linking === provider.id}
-            onLink={() => void link(provider)}
-          />
-        ))}
     </ListRow.Group>
   );
 }

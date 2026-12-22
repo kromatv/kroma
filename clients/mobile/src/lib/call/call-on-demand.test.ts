@@ -6,7 +6,7 @@ const PHONE_CALL = '#mobile/lib/call/phone-call-media';
 const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
 const realLoad: unknown = Reflect.get(Module, '_load');
-const phoneCallMedia = { allowed: vi.fn(), microphone: vi.fn(), connect: vi.fn() };
+const phoneCallMedia = { allowed: vi.fn(), microphone: vi.fn(), camera: vi.fn(), connect: vi.fn() };
 const load = vi.fn((request: string) => {
   if (request !== PHONE_CALL) {
     throw new Error(`${request} was not expected`);
@@ -42,6 +42,14 @@ describe('callOnDemand', () => {
 
     expect(await callOnDemand.microphone(lost)).toBe('settings');
     expect(phoneCallMedia.microphone).toHaveBeenCalledWith(lost);
+  });
+
+  it('opens the camera of the phone', async () => {
+    phoneCallMedia.camera.mockResolvedValue('missing');
+    const lost = vi.fn();
+
+    expect(await callOnDemand.camera?.(lost)).toBe('missing');
+    expect(phoneCallMedia.camera).toHaveBeenCalledWith(lost);
   });
 
   it('opens a connection through the servers the room was given', () => {

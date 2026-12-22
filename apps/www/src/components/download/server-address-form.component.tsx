@@ -3,8 +3,20 @@ import { useId, useState } from 'react';
 import { serverAddress } from '#site/lib/server-address';
 import { m } from '#site/paraglide/messages';
 
+const frontDoor = (address: string) => address;
+
+export interface ServerAddressFormProps {
+  /** What the button says, "Open web app" when left out. */
+  action?: string;
+  /** The page to open on that server, its front door when left out. */
+  pageOf?: (address: string) => string;
+}
+
 /** Open the address the reader supplies, without guessing their NAS hostname. */
-export function ServerAddressForm() {
+export function ServerAddressForm({
+  action = m.download_open_web_app(),
+  pageOf = frontDoor,
+}: Readonly<ServerAddressFormProps>) {
   const id = useId();
   const [address, setAddress] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -19,7 +31,7 @@ export function ServerAddressForm() {
           return;
         }
         setInvalid(false);
-        window.open(url, '_blank', 'noopener,noreferrer');
+        window.open(pageOf(url), '_blank', 'noopener,noreferrer');
       }}
     >
       <div>
@@ -58,7 +70,7 @@ export function ServerAddressForm() {
         type="submit"
         className="flex w-full items-center justify-between gap-3 rounded-xl border border-accent bg-accent px-5 py-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
       >
-        {m.download_open_web_app()}
+        {action}
         <IconArrowUpRight size={16} stroke={1.75} aria-hidden />
       </button>
     </form>

@@ -59,7 +59,11 @@ export { SurfaceRadiusProvider, useSurfaceRadius } from './parts/surface-radius'
 // The width the sheet draws a card at, so a host asks for artwork that size.
 export { UP_NEXT_ART_W } from './parts/up-next-card';
 export type { UpNextData, UpNextItem } from './parts/up-next-sheet';
-export { type CoveredEdges, usePlayerClearance } from './player-clearance.component';
+export {
+  type CoveredEdges,
+  PlayerClearance,
+  usePlayerClearance,
+} from './player-clearance.component';
 export type { PlayerRootProps } from './player-root.component';
 export { Player } from './player.component';
 export type {

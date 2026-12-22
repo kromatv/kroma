@@ -23,6 +23,7 @@ mod handoff;
 mod home;
 pub mod host_events;
 mod host_config;
+mod host_identity;
 mod host_jobs;
 mod host_lan;
 mod images;
@@ -102,10 +103,6 @@ mod it_diagnostics;
 #[cfg(test)]
 mod it_direct;
 #[cfg(test)]
-mod it_direct_public;
-#[cfg(test)]
-mod it_direct_reach;
-#[cfg(test)]
 mod it_discover;
 #[cfg(test)]
 mod it_external_subtitles;
@@ -115,6 +112,8 @@ mod it_first_run;
 mod it_handoff;
 #[cfg(test)]
 mod it_handoff_house;
+#[cfg(test)]
+mod it_host_identity;
 #[cfg(test)]
 mod it_host_settings;
 #[cfg(test)]

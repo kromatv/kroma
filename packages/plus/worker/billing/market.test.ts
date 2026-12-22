@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { party, service } from '../test-support';
 import { headerOf, selling, subscription } from './test-support';
 
-async function buyFrom(country: string | null, soldIn = ['CH'], invoices = [['pi_1', 'sub_1']]) {
+const PURCHASE = { soldIn: ['CH'], invoices: [['pi_1', 'sub_1'] as const], shop: 'kroma-plus' };
+
+async function buyFrom(country: string | null, changed: Partial<typeof PURCHASE> = {}) {
+  const { soldIn, invoices, shop } = { ...PURCHASE, ...changed };
   const plus = await service();
   const stripe = selling(plus);
   plus.env.SOLD_IN = soldIn;
   const { publicKey } = await party();
   stripe.subscriptions.set('sub_1', subscription(publicKey));
-  for (const [payment = '', subscribed = ''] of invoices) {
-    stripe.invoices.set(payment, subscribed);
-  }
-  const object = { subscription: 'sub_1', customer_details: { address: country && { country } } };
+  invoices.forEach(([payment, subscribed]) => stripe.invoices.set(payment, subscribed));
+  const address = country && { country };
+  const object = { metadata: { shop }, subscription: 'sub_1', customer_details: { address } };
   const body = JSON.stringify({ type: 'checkout.session.completed', data: { object } });
   const headers = { 'stripe-signature': await headerOf(body) };
   const heard = await plus.app.request('/v1/stripe', { method: 'POST', headers, body }, plus.env);
@@ -42,14 +44,22 @@ describe('a purchase', () => {
   );
 
   it('from there that is not paid yet is only ended', async () => {
-    const { refunds, status } = await buyFrom('FR', ['CH'], []);
+    const { refunds, status } = await buyFrom('FR', { invoices: [] });
 
     expect(refunds).toEqual([]);
     expect(status).toBe('canceled');
   });
 
+  it('of something else the same account sells is left alone', async () => {
+    const { heard, stripe, status } = await buyFrom('FR', { shop: 'another' });
+
+    expect(heard.status).toBe(200);
+    expect(stripe.asked).toEqual([]);
+    expect(status).toBe('active');
+  });
+
   it('stands from anywhere while no country is named', async () => {
-    const { stripe, status } = await buyFrom('FR', []);
+    const { stripe, status } = await buyFrom('FR', { soldIn: [] });
 
     expect(stripe.asked).toEqual([]);
     expect(status).toBe('active');

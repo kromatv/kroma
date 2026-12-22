@@ -1,74 +1,203 @@
 // @vitest-environment jsdom
+import { Invite, type Permission } from '@kromatv/client/accounts';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PeopleStep } from './people-step.component';
+import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
+import { canPress, OWNER, press, settle, showStep } from './setup-screen.fixture';
 
-import { Invite } from '@kromatv/client/accounts';
-import { I18nProvider } from '@kromatv/ui';
-import { GuidedFlow, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PeopleStep } from '#web/features/setup/people-step.component';
+const INVITE = 'Create an invitation link';
+const MORE = 'More actions';
+const LINK = 'http://localhost/join?invite=t1';
 
-const api = vi.hoisted(() => ({ mailInvite: vi.fn() }));
+const accounts = {
+  invites: vi.fn(),
+  createInvite: vi.fn(),
+  revokeInvite: vi.fn(),
+  mailInvite: vi.fn(),
+};
+const moves = { onBack: vi.fn(), onContinue: vi.fn() };
+const writeText = vi.fn();
 
-const OPEN = Invite.parse({
-  token: 't1',
-  permissions: ['playback'],
-  createdAt: '2026-11-01T10:00:00Z',
-  expiresAt: 1_800_000_000,
-  used: false,
-});
+function invitation(token: string, permissions: Permission[] = ['playback']) {
+  return Invite.parse({
+    token,
+    permissions,
+    createdAt: '2026-11-01T10:00:00Z',
+    expiresAt: 1_800_000_000,
+    used: false,
+  });
+}
 
-vi.mock('#web/features/setup/use-invitations.hook', () => ({
-  useInvitations: () => ({
-    open: [OPEN],
-    busy: false,
-    create: vi.fn(),
-    revoke: vi.fn(),
-    change: vi.fn(),
-    linkOf: () => 'https://kroma.test/join?invite=t1',
-  }),
-}));
+function show() {
+  return showStep(<PeopleStep {...moves} />, { server: { accounts }, auth: { user: OWNER } });
+}
 
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({
-    client: { accounts: { mailInvite: api.mailInvite } },
-    user: { email: 'owner@kroma.tv', permissions: ['users.manage'] },
-  }),
-}));
+async function pickFromMenu(name: string) {
+  await press(MORE);
+  await press(name, 'menuitem');
+}
 
-const inputHost = createInputTestHost();
-
-afterEach(cleanup);
+const boxes = () => screen.getAllByRole('checkbox');
+const ticked = () => boxes().filter((box) => box.getAttribute('aria-checked') === 'true');
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
-  api.mailInvite.mockResolvedValue({ delivered: 'smtp' });
+  vi.resetAllMocks();
+  accounts.invites.mockResolvedValue([invitation('t1')]);
+  accounts.createInvite.mockResolvedValue({
+    token: 't2',
+    permissions: ['playback'],
+    expiresAt: 1_800_000_000,
+    url: 'https://kroma.test/join/t2',
+  });
+  accounts.revokeInvite.mockResolvedValue(undefined);
+  accounts.mailInvite.mockResolvedValue({ delivered: 'smtp' });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 
-it('has the server send an invitation from its menu, to the address the owner types', async () => {
-  inputHost.render(
-    <I18nProvider locale="en">
-      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        {onScreen(
-          <GuidedFlow.Root label="Setup">
-            <PeopleStep onBack={vi.fn()} onContinue={vi.fn()} />
-          </GuidedFlow.Root>,
-        )}
-      </KitProvider>
-    </I18nProvider>,
-  );
+afterEach(() => {
+  Reflect.deleteProperty(navigator, 'clipboard');
+});
 
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-  inputHost.clearPressGuard();
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Send by e-mail' }));
-  const dialog = await screen.findByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('E-mail address'), {
-    target: { value: 'lea@kroma.tv' },
+describe('the people step', () => {
+  it('asks who else watches, and lists no invitation before there is one', async () => {
+    accounts.invites.mockResolvedValue([]);
+
+    await show();
+
+    expect(screen.getByRole('heading', { name: 'Who else watches here?' })).toBeTruthy();
+    expect(
+      screen.getByText('Create a link for each person. They choose their own password.'),
+    ).toBeTruthy();
+    expect(screen.getByText('By default, an invited person can only watch')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: MORE })).toBeNull();
   });
-  inputHost.clearPressGuard();
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
 
-  await waitFor(() => expect(screen.getByText('Invitation sent to lea@kroma.tv.')).toBeTruthy());
-  expect(api.mailInvite).toHaveBeenCalledWith(OPEN.token, { to: 'lea@kroma.tv', locale: 'en' });
+  it('goes on and back', async () => {
+    await show();
+
+    await press('Continue');
+    await press('Back');
+
+    expect(moves.onContinue).toHaveBeenCalledTimes(1);
+    expect(moves.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates an invitation with the default rights, and shows its link', async () => {
+    accounts.invites.mockResolvedValueOnce([]).mockResolvedValue([invitation('t2')]);
+    await show();
+
+    await press(INVITE);
+
+    expect(accounts.createInvite).toHaveBeenCalledExactlyOnceWith({ permissions: undefined });
+    expect(screen.getByText('https://kroma.test/join/t2')).toBeTruthy();
+  });
+
+  it('waits for the server before it creates another', async () => {
+    accounts.createInvite.mockReturnValue(pendingAnswer().promise);
+    await show();
+
+    await press(INVITE);
+
+    expect(screen.getByRole('button', { name: INVITE }).getAttribute('aria-busy')).toBe('true');
+  });
+});
+
+describe('an open invitation', () => {
+  it('reads as what its account may do, in the order the rights have, and its link', async () => {
+    accounts.invites.mockResolvedValue([invitation('t1', ['requests.create', 'playback'])]);
+
+    await show();
+
+    expect(screen.getByText('Playback · Requests')).toBeTruthy();
+    expect(screen.getByText(LINK)).toBeTruthy();
+  });
+
+  it('gives its link to the clipboard', async () => {
+    await show();
+
+    await press('Copy the link');
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(LINK);
+  });
+
+  it('is deleted from its menu', async () => {
+    accounts.invites
+      .mockResolvedValueOnce([invitation('t1'), invitation('t2')])
+      .mockResolvedValue([invitation('t1')]);
+    await show();
+
+    await pickFromMenu('Delete the invitation');
+
+    expect(accounts.revokeInvite).toHaveBeenCalledExactlyOnceWith('t2');
+    expect(screen.getAllByRole('button', { name: MORE })).toHaveLength(1);
+  });
+
+  it('is sent by the server to the address the owner types', async () => {
+    await show();
+    await pickFromMenu('Send by e-mail');
+    const dialog = within(screen.getByRole('dialog'));
+
+    fireEvent.change(dialog.getByLabelText('E-mail address'), {
+      target: { value: 'lea@kroma.tv' },
+    });
+    await press('Send');
+
+    expect(screen.getByText('Invitation sent to lea@kroma.tv.')).toBeTruthy();
+    expect(accounts.mailInvite).toHaveBeenCalledWith('t1', { to: 'lea@kroma.tv', locale: 'en' });
+
+    await press('Close');
+
+    expect(screen.queryByText('Invitation sent to lea@kroma.tv.')).toBeNull();
+  });
+});
+
+describe('the rights of an invitation', () => {
+  beforeEach(async () => {
+    accounts.invites.mockResolvedValue([invitation('t1', ['playback', 'requests.create'])]);
+    await show();
+    await pickFromMenu('Change the rights');
+  });
+
+  it('open on the ones it has', () => {
+    expect(
+      screen.getByText('New rights make a new link. The old link stops working.'),
+    ).toBeTruthy();
+    expect(boxes()).toHaveLength(8);
+    expect(ticked().map((box) => box.getAttribute('aria-label'))).toEqual(['Playback', 'Requests']);
+  });
+
+  it('change with a new invitation, and the old one stops working', async () => {
+    await press('Requests', 'checkbox');
+    await press('Library', 'checkbox');
+
+    await press('Save');
+    await settle();
+
+    expect(accounts.revokeInvite).toHaveBeenCalledExactlyOnceWith('t1');
+    expect(accounts.createInvite).toHaveBeenCalledExactlyOnceWith({
+      permissions: ['playback', 'library.manage'],
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('cannot be none at all', async () => {
+    await press('Playback', 'checkbox');
+    await press('Requests', 'checkbox');
+
+    await press('Save');
+
+    expect(canPress('Save')).toBe(false);
+    expect(accounts.revokeInvite).not.toHaveBeenCalled();
+  });
+
+  it('stay as they are when the owner cancels', async () => {
+    await press('Playback', 'checkbox');
+
+    await press('Cancel');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(accounts.revokeInvite).not.toHaveBeenCalled();
+    expect(accounts.createInvite).not.toHaveBeenCalled();
+  });
 });

@@ -45,6 +45,16 @@ fn a_box_smaller_than_its_own_header_is_refused() {
 }
 
 #[test]
+fn a_size_that_wraps_back_to_the_start_of_the_parent_is_refused() {
+    let wrapping = [&[0, 0, 0, 1][..], b"free", &(u64::MAX - 7).to_be_bytes()].concat();
+    let buf = [boxed(b"skip", &[]), wrapping].concat();
+
+    let refused = refusal(&buf);
+
+    assert_eq!(refused.as_deref(), Some("a free box overruns its parent"));
+}
+
+#[test]
 fn a_box_with_a_size_of_zero_runs_to_the_end_of_its_parent() {
     let buf = [&boxed(b"skip", &[])[..], &[0, 0, 0, 0], b"free", &[1, 2, 3]].concat();
 

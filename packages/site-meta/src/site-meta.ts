@@ -16,6 +16,7 @@ export const site = {
   packagesUrl: 'https://packages.kroma.tv',
   statsUrl: 'https://stats.kroma.tv',
   linguaUrl: 'https://lingua.kroma.tv',
+  plusUrl: 'https://plus.kroma.tv',
   license: 'AGPL-3.0',
   funding: {
     github: 'https://github.com/sponsors/kromatv',
