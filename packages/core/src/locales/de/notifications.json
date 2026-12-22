@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "Download fehlgeschlagen",
   "notifications.download.imported.body": "„{title}“ ist jetzt in der Bibliothek.",
   "notifications.download.imported.title": "Download abgeschlossen",
+  "notifications.download.ready.body": "Die kleinere Version von „{title}“ ist fertig. Öffne KROMA, um den Download abzuschließen.",
+  "notifications.download.ready.title": "Bereit zum Download",
   "notifications.empty": "Nichts Neues",
   "notifications.emptyArchived": "Nichts archiviert",
   "notifications.emptyArchivedHint": "Gelesene Benachrichtigungen, die du archivierst, werden hier aufbewahrt.",
