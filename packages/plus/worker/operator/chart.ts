@@ -7,7 +7,7 @@ const METER_WIDTH = 100;
 
 /** The traffic of the last days, one bar a day, the tallest one the busiest day. */
 export function daysChart(days: readonly number[], label: string) {
-  const most = Math.max(1, ...days);
+  const most = Math.max(...days);
   const bars = days.map((bytes, at) => {
     const height = bytes === 0 ? 1 : Math.max(2, Math.round((bytes / most) * HEIGHT));
     return html`<rect
