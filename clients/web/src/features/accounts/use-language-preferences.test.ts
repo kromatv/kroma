@@ -8,6 +8,7 @@ import { useLanguagePreferences } from './use-language-preferences.hook';
 const mocks = vi.hoisted(() => ({
   setLocale: vi.fn(),
   save: vi.fn(),
+  signedIn: true,
   auth: {
     user: { audioLanguage: 'ja', subtitleLanguage: 'off' },
     client: {},
@@ -18,7 +19,9 @@ vi.mock('@kromatv/ui', () => ({
   useLocale: () => 'fr',
   useSetLocale: () => mocks.setLocale,
 }));
-vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => mocks.auth }));
+vi.mock('#web/shared/lib/providers/auth', () => ({
+  useAuth: () => (mocks.signedIn ? mocks.auth : { ...mocks.auth, user: null }),
+}));
 vi.mock('#web/features/accounts/account/track-language', () => ({
   saveTrackLanguage: mocks.save,
 }));
@@ -31,6 +34,7 @@ const preferences = () => renderHook(() => useLanguagePreferences(t)).result.cur
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.signedIn = true;
 });
 
 describe('the interface language in the command menu', () => {
@@ -75,6 +79,14 @@ describe('the audio and subtitle languages in the command menu', () => {
 
     expect(audio?.current).toBe('ja');
     expect(subtitles?.current).toBe('off');
+  });
+
+  it('hold no preference while nobody is signed in', () => {
+    mocks.signedIn = false;
+
+    const { tracks } = preferences();
+
+    expect(tracks.map(({ current }) => current)).toEqual(['none', 'none']);
   });
 
   it('start with no preference, and offer none at all for subtitles alone', () => {

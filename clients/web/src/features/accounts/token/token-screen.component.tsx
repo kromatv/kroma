@@ -1,19 +1,10 @@
-import { Box, Button, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
-import type { SyntheticEvent, ReactNode } from 'react';
+import { Button, Text } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
+import { PublicForm } from '#web/features/accounts/public-form.component';
+import { PublicOutcome } from '#web/features/accounts/public-outcome.component';
 import { PublicScreen } from '#web/features/accounts/public-screen.component';
 import { Spinner } from '#web/features/accounts/spinner.component';
 import type { TokenStatus } from '#web/features/accounts/token/use-token-check.hook';
-
-const sDefinition = styles({
-  form: {
-    display: 'flex',
-    width: '100%',
-    maxWidth: 380,
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 20,
-  },
-});
 
 /** The four faces a token-link page shows, already translated by the caller so
  * every key stays literal at its call site. */
@@ -36,44 +27,24 @@ interface TokenFormProps {
   children?: ReactNode;
 }
 
-function Outcome({ title, desc }: Readonly<{ title: string; desc: string }>) {
-  return (
-    <Box>
-      <Text variant="heading" accessibilityRole="header" textAlign="center" mb={8}>
-        {title}
-      </Text>
-      <Text variant="body" color="textMuted" textAlign="center">
-        {desc}
-      </Text>
-    </Box>
-  );
-}
-
 function TokenForm(props: Readonly<TokenFormProps>) {
   const { copy, username, error, busy, disabled, onSubmit, children } = props;
-  const s = useStyles(sDefinition);
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    onSubmit();
-  };
   return (
-    <form onSubmit={submit} className={classes(s.form)}>
-      <Text variant="heading" accessibilityRole="header">
-        {copy.title}
-      </Text>
+    <PublicForm
+      title={copy.title}
+      error={error}
+      onSubmit={onSubmit}
+      actions={
+        <Button block label={copy.submit} onPress={onSubmit} loading={busy} disabled={disabled} />
+      }
+    >
       {username ? (
         <Text variant="body" color="textMuted" textAlign="center">
           {username}
         </Text>
       ) : null}
       {children}
-      {error ? (
-        <Text variant="meta" color="danger">
-          {error}
-        </Text>
-      ) : null}
-      <Button block label={copy.submit} onPress={onSubmit} loading={busy} disabled={disabled} />
-    </form>
+    </PublicForm>
   );
 }
 
@@ -83,9 +54,9 @@ function Face({ status, ...form }: Readonly<TokenFormProps & { status: TokenStat
     case 'checking':
       return <Spinner />;
     case 'invalid':
-      return <Outcome title={copy.invalidTitle} desc={copy.invalidDesc} />;
+      return <PublicOutcome title={copy.invalidTitle} desc={copy.invalidDesc} />;
     case 'done':
-      return <Outcome title={copy.doneTitle} desc={copy.doneDesc} />;
+      return <PublicOutcome title={copy.doneTitle} desc={copy.doneDesc} />;
     default:
       return <TokenForm {...form} />;
   }

@@ -1,7 +1,8 @@
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { useLocale, useT } from '@kromatv/ui';
-import { ListRow, Select, Text } from '@kromatv/ui/kit';
+import { Select } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
 import { ratingsChoices, ratingsValue } from '#web/features/accounts/account/ratings-choices';
 import { PrefRow, useSave } from '#web/features/accounts/account/ui';
 import { useRatingsCountry } from '#web/features/accounts/account/use-ratings-country.hook';
@@ -46,13 +47,7 @@ export function RatingsCountryRow() {
         desc={t('account.ratingsCountryDesc')}
         control={<CountrySelect ratings={ratings} onPick={pick} />}
       />
-      {save.status === 'error' ? (
-        <ListRow.Root>
-          <Text variant="meta" color="danger">
-            {save.error}
-          </Text>
-        </ListRow.Root>
-      ) : null}
+      {save.error ? <NoteRow text={save.error} color="danger" /> : null}
     </>
   );
 }

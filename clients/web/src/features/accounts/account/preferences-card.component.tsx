@@ -1,136 +1,62 @@
-// Preferences section: UI language and the background blur (the blur per
-// device) plus the preferred audio and subtitle languages. Each one is saved
-// the moment it is chosen.
-
-import { LANG_NO_PREF, LOCALES, langName, langOptions } from '@kromatv/core';
-import { prefValue } from '@kromatv/core/react';
+import { LOCALES } from '@kromatv/core';
 import { useLocale, useSetLocale, useT } from '@kromatv/ui';
-import { LanguagePicker, ListRow, Select, Switch, Text } from '@kromatv/ui/kit';
-import { useMemo, useState } from 'react';
+import { LanguagePicker, ListRow, Switch } from '@kromatv/ui/kit';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
 import { RatingsCountryRow } from '#web/features/accounts/account/ratings-country-row.component';
-import {
-  saveTrackLanguage,
-  type TrackLanguage,
-} from '#web/features/accounts/account/track-language';
+import { TrackLanguageRow } from '#web/features/accounts/account/track-language-row.component';
 import { PrefRow, useSave } from '#web/features/accounts/account/ui';
-import { useAuth } from '#web/shared/lib/providers/auth';
 import { useBlurPreference } from '#web/shared/lib/settings/blur-pref';
 
-// '' means "nothing picked" to <Select>, so "no preference" uses this sentinel
-// and is mapped back to `null` on the way to the server.
-export const NONE = LANG_NO_PREF;
-
-export function PreferencesCard() {
+function InterfaceLanguageRow() {
   const t = useT();
   const locale = useLocale();
   const setLocale = useSetLocale();
-  const [blur, setBlur] = useBlurPreference();
-  const auth = useAuth();
-  const { user } = auth;
-  // The server lower-cases a playback language (`fr-ca`) while the picker's
-  // option is `fr-CA`; `prefValue` normalizes so a raw seed still matches.
-  const [audio, setAudio] = useState(prefValue(user?.audioLanguage ?? null));
-  const [subtitle, setSubtitle] = useState(prefValue(user?.subtitleLanguage ?? null));
-  const save = useSave();
-
-  const choose = (track: TrackLanguage, value: string) => {
-    const set = track === 'audioLanguage' ? setAudio : setSubtitle;
-    const before = track === 'audioLanguage' ? audio : subtitle;
-    set(value);
-    void save.run(async () => {
-      try {
-        set(await saveTrackLanguage(auth, track, value));
-      } catch (error) {
-        set(before);
-        throw error;
+  const label = t('account.uiLanguage');
+  return (
+    <PrefRow
+      icon="language"
+      label={label}
+      desc={t('account.uiLanguageDesc')}
+      control={
+        <LanguagePicker.Root
+          locales={LOCALES}
+          label={label}
+          value={locale}
+          onValueChange={setLocale}
+        >
+          <LanguagePicker.Trigger />
+        </LanguagePicker.Root>
       }
-    }, t('account.saveFailed'));
-  };
-
-  // Sorting ~190 names on every keystroke in the profile form above this card.
-  const langs = useMemo(
-    () => langOptions(t, locale).map(({ code, label }) => ({ value: code, label })),
-    [t, locale],
+    />
   );
+}
 
-  // Keep the current value selectable even when it is not in the list (a code set
-  // on the TV, say), or the trigger shows blank and the stored preference is lost.
-  const withCurrent = (value: string, opts: { value: string; label: string }[]) =>
-    opts.some((o) => o.value === value)
-      ? opts
-      : [...opts, { value, label: langName(t, value) ?? value.toUpperCase() }];
+function BlurRow() {
+  const t = useT();
+  const [blur, setBlur] = useBlurPreference();
+  return (
+    <PrefRow
+      icon="blur"
+      label={t('settings.blur')}
+      desc={t('settings.blurDesc')}
+      control={<Switch label={t('settings.blur')} checked={blur} onCheckedChange={setBlur} />}
+    />
+  );
+}
 
+/** The languages of the interface, of the sound and of the subtitles, whose age
+ * ratings are shown, and the blur, which this device alone keeps. Each one is
+ * saved the moment it is chosen. */
+export function PreferencesCard() {
+  const save = useSave();
   return (
     <ListRow.Group size="md">
-      <PrefRow
-        icon="language"
-        label={t('account.uiLanguage')}
-        desc={t('account.uiLanguageDesc')}
-        control={
-          <LanguagePicker.Root
-            locales={LOCALES}
-            label={t('account.uiLanguage')}
-            value={locale}
-            onValueChange={setLocale}
-          >
-            <LanguagePicker.Trigger />
-          </LanguagePicker.Root>
-        }
-      />
-      <PrefRow
-        icon="blur"
-        label={t('settings.blur')}
-        desc={t('settings.blurDesc')}
-        control={<Switch label={t('settings.blur')} checked={blur} onCheckedChange={setBlur} />}
-      />
-      <PrefRow
-        icon="volume"
-        label={t('account.audioLanguage')}
-        desc={t('account.audioDesc')}
-        control={
-          <Select.Root
-            label={t('account.audioLanguage')}
-            value={audio}
-            onValueChange={(value) => choose('audioLanguage', value)}
-          >
-            <Select.Trigger />
-            {withCurrent(audio, [{ value: NONE, label: t('account.noPreference') }, ...langs]).map(
-              (o) => (
-                <Select.Item key={o.value} value={o.value} label={o.label} />
-              ),
-            )}
-          </Select.Root>
-        }
-      />
-      <PrefRow
-        icon="badge-cc"
-        label={t('account.subtitleLanguage')}
-        desc={t('account.subtitleDesc')}
-        control={
-          <Select.Root
-            label={t('account.subtitleLanguage')}
-            value={subtitle}
-            onValueChange={(value) => choose('subtitleLanguage', value)}
-          >
-            <Select.Trigger />
-            {withCurrent(subtitle, [
-              { value: NONE, label: t('account.noPreference') },
-              { value: 'off', label: t('player.subtitlesOff') },
-              ...langs,
-            ]).map((o) => (
-              <Select.Item key={o.value} value={o.value} label={o.label} />
-            ))}
-          </Select.Root>
-        }
-      />
+      <InterfaceLanguageRow />
+      <BlurRow />
+      <TrackLanguageRow track="audioLanguage" save={save} />
+      <TrackLanguageRow track="subtitleLanguage" save={save} />
       <RatingsCountryRow />
-      {save.status === 'error' ? (
-        <ListRow.Root>
-          <Text variant="meta" color="danger">
-            {save.error}
-          </Text>
-        </ListRow.Root>
-      ) : null}
+      {save.error ? <NoteRow text={save.error} color="danger" /> : null}
     </ListRow.Group>
   );
 }
