@@ -12,9 +12,7 @@ export function ReleaseSummary() {
   }
   return (
     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-sm text-muted">
-      <span>
-        {channel === 'canary' ? m.download_channel_canary() : `v${release.version}`}
-      </span>
+      <span>{channel === 'canary' ? m.download_channel_canary() : `v${release.version}`}</span>
       {release.publishedAt && (
         <time dateTime={release.publishedAt} className="hidden sm:inline">
           {formatMoment(release.publishedAt, lang)}

@@ -89,10 +89,7 @@ export function PlusCompare() {
   return (
     <section className="py-16 sm:py-24">
       <Container>
-        <Band
-          heading={m.plus_compare_heading()}
-          lead={m.plus_compare_lead()}
-        />
+        <Band heading={m.plus_compare_heading()} lead={m.plus_compare_lead()} />
         <div className="plus-reveal mt-14">
           <Table />
         </div>

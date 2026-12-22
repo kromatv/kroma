@@ -18,7 +18,10 @@ export function DownloadHero({ serverId }: Readonly<DownloadHeroProps>) {
         lead={
           <>
             {m.download_hero_lede()}{' '}
-            <a href={`#${serverId}`} className="font-semibold text-text underline underline-offset-4">
+            <a
+              href={`#${serverId}`}
+              className="font-semibold text-text underline underline-offset-4"
+            >
               {m.download_server_prompt()}
             </a>
           </>

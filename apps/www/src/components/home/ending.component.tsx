@@ -23,7 +23,11 @@ const CREDITS = [
     names: ['Blender Foundation', 'studio.blender.org'],
   },
   { id: 'licence', role: m.home_credits_licence, names: ['Creative Commons Attribution 4.0'] },
-  { id: 'type', role: m.home_credits_type, names: ['Bakken & Bæck, Henrik Kongsvoll', 'Alfredo Marco Pradil'], },
+  {
+    id: 'type',
+    role: m.home_credits_type,
+    names: ['Bakken & Bæck, Henrik Kongsvoll', 'Alfredo Marco Pradil'],
+  },
 ] as const;
 
 function Credits() {

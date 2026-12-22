@@ -18,10 +18,7 @@ export function BlogTeaser() {
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
           <div>
             <Title>{m.home_blog_teaser_heading()}</Title>
-            <L
-              to="/blog"
-              className={`mt-6 inline-block ${textLink}`}
-            >
+            <L to="/blog" className={`mt-6 inline-block ${textLink}`}>
               {m.home_blog_teaser_all()}
             </L>
           </div>

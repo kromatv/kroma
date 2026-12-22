@@ -26,7 +26,8 @@ const releases: Published['releases'] = Array.from({ length: 20 }, (_, at) => {
     version,
     tag: `v${version}`,
     publishedAt: null,
-    downloads: at === 0 ? [file('tizen', version), file('webos', version)] : [file('tizen', version)],
+    downloads:
+      at === 0 ? [file('tizen', version), file('webos', version)] : [file('tizen', version)],
     notesUrl: `https://github.com/kromatv/kroma/releases/tag/v${version}`,
   };
 });
@@ -68,7 +69,9 @@ describe('the archive', () => {
   it('keeps the builds for one device', () => {
     render(<Page />);
 
-    fireEvent.change(screen.getByLabelText(m.archive_platform_label()), { target: { value: 'LG' } });
+    fireEvent.change(screen.getByLabelText(m.archive_platform_label()), {
+      target: { value: 'LG' },
+    });
     expect(showing(1, 1)).toBeDefined();
     fireEvent.change(screen.getByLabelText(m.archive_platform_label()), { target: { value: '' } });
 

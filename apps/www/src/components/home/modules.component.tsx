@@ -18,10 +18,7 @@ export function Modules() {
           <Title>{m.home_modules_title()}</Title>
           <div>
             <Lead>{m.home_modules_intro()}</Lead>
-            <L
-              to="/modules"
-              className={`mt-5 inline-block ${textLink}`}
-            >
+            <L to="/modules" className={`mt-5 inline-block ${textLink}`}>
               {m.home_modules_cta()}
             </L>
           </div>

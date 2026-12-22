@@ -28,12 +28,7 @@ function Included({ size, speed }: Readonly<Pick<Figures, 'size' | 'speed'>>) {
     <ul className="mt-7 flex flex-col gap-3 border-t border-white/10 pt-7 text-[0.95rem] text-muted">
       {lines.map((line) => (
         <li key={line} className="flex items-start gap-3">
-          <IconCheck
-            size={18}
-            stroke={2.6}
-            aria-hidden
-            className="mt-0.5 shrink-0 text-text"
-          />
+          <IconCheck size={18} stroke={2.6} aria-hidden className="mt-0.5 shrink-0 text-text" />
           {line}
         </li>
       ))}

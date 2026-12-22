@@ -23,11 +23,7 @@ export const Route = createFileRoute('/privacy')({
 function Privacy() {
   const policy = getLegalDoc('privacy', useLang());
   return (
-    <PageShell
-      title={m.privacy_title()}
-      updated={m.privacy_updated()}
-      intro={m.privacy_intro()}
-    >
+    <PageShell title={m.privacy_title()} updated={m.privacy_updated()} intro={m.privacy_intro()}>
       <div className="prose-kroma mt-12">{policy}</div>
 
       <div className="mt-14">

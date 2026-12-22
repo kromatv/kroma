@@ -91,10 +91,7 @@ export function PlusMoments() {
   return (
     <section className="py-16 sm:py-24">
       <Container>
-        <Band
-          heading={m.plus_moments_heading()}
-          lead={m.plus_moments_lead()}
-        />
+        <Band heading={m.plus_moments_heading()} lead={m.plus_moments_lead()} />
         <div className="mt-14 grid gap-4 lg:grid-cols-6">
           <FullQuality />
           <AnyRouter />
@@ -102,7 +99,11 @@ export function PlusMoments() {
         <PlusColumns
           columns={[
             { id: 'share', title: m.plus_moment_share_title(), body: m.plus_moment_share_body() },
-            { id: 'direct', title: m.plus_moment_direct_title(), body: m.plus_moment_direct_body() },
+            {
+              id: 'direct',
+              title: m.plus_moment_direct_title(),
+              body: m.plus_moment_direct_body(),
+            },
             {
               id: 'screens',
               title: m.plus_moment_screens_title(),

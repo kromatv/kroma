@@ -78,9 +78,7 @@ function Option({
       onClick={onSelect}
       className={[
         'rounded-full px-4 py-1.5 font-sans text-sm font-semibold transition-colors',
-        active
-          ? 'bg-surface-3 text-text'
-          : 'text-muted hover:text-text focus-visible:text-text',
+        active ? 'bg-surface-3 text-text' : 'text-muted hover:text-text focus-visible:text-text',
       ].join(' ')}
     >
       {children}

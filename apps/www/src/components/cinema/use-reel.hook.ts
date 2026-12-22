@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { played, SCENES, sceneAt } from '#site/lib/reel';
 
@@ -48,15 +48,10 @@ function watch(film: HTMLVideoElement, { onTime, onPlaying }: Watcher) {
   };
 }
 
-/** Plays the home page's reel and the beams behind it, unless the reader asked
- *  for less motion, and keeps the timeline in step. */
-export function useReel() {
-  const video = useRef<HTMLVideoElement>(null);
+function useFollowed(video: RefObject<HTMLVideoElement | null>) {
   const bar = useRef<HTMLDivElement>(null);
   const [isPlaying, setPlaying] = useState(false);
   const [scene, setScene] = useState(() => sceneAt(0));
-  const { beams, ...light } = useBeams();
-
   useEffect(() => {
     const film = video.current;
     if (!film) {
@@ -71,7 +66,16 @@ export function useReel() {
       start(film);
     }
     return off;
-  }, []);
+  }, [video]);
+  return { bar, isPlaying, scene };
+}
+
+/** Plays the home page's reel and the beams behind it, unless the reader asked
+ *  for less motion, and keeps the timeline in step. */
+export function useReel() {
+  const video = useRef<HTMLVideoElement>(null);
+  const followed = useFollowed(video);
+  const { beams, ...light } = useBeams();
 
   const play = () => {
     start(video.current);
@@ -89,5 +93,5 @@ export function useReel() {
   };
   const toggle = () => (video.current?.paused ? play() : pause());
 
-  return { refs: { video, bar, ...light }, isPlaying, scene, toggle, seek };
+  return { video, ...light, ...followed, toggle, seek };
 }

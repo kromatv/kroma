@@ -7,13 +7,13 @@ import { PageTitle } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 export function Hero() {
-  const reel = useReel();
+  const { canvas, words, ...reel } = useReel();
 
   return (
     <section className="stage-top relative isolate overflow-hidden bg-bg pb-16 sm:pb-24">
-      <canvas ref={reel.refs.canvas} aria-hidden className="stage-beams" />
+      <canvas ref={canvas} aria-hidden className="stage-beams" />
       <Container>
-        <div ref={reel.refs.words}>
+        <div ref={words}>
           <PageTitle className="pt-8 sm:pt-10">{m.home_hero_title()}</PageTitle>
           <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 pb-9 pt-6">
             <p className="max-w-[38rem] text-pretty text-lg leading-snug">{m.home_hero_intro()}</p>

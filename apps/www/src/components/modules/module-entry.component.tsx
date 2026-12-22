@@ -20,9 +20,7 @@ export function ModuleEntry({ mod, needs }: Readonly<ModuleEntryProps>) {
       )}
       <div className="min-w-0">
         <h2 className="text-2xl font-bold leading-tight tracking-[-0.025em]">{mod.name}</h2>
-        {mod.description && (
-          <p className="mt-2 leading-relaxed text-muted">{mod.description}</p>
-        )}
+        {mod.description && <p className="mt-2 leading-relaxed text-muted">{mod.description}</p>}
         {needs.length > 0 && (
           <p className="mt-2 text-sm text-muted">
             {m.modules_catalog_needs({ names: needs.join(', ') })}

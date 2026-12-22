@@ -87,12 +87,7 @@ function Sides() {
           <ul className="mt-5 flex flex-col gap-3.5 leading-relaxed text-muted">
             {items.map((item) => (
               <li key={item()} className="flex items-start gap-3">
-                <Icon
-                  size={19}
-                  stroke={2.4}
-                  aria-hidden
-                  className="mt-1 shrink-0 text-text"
-                />
+                <Icon size={19} stroke={2.4} aria-hidden className="mt-1 shrink-0 text-text" />
                 {item()}
               </li>
             ))}
@@ -108,10 +103,7 @@ export function PlusKnowledge() {
   return (
     <section className="py-16 sm:py-24">
       <Container>
-        <Band
-          heading={m.plus_know_heading()}
-          lead={m.plus_road_sealed_body()}
-        />
+        <Band heading={m.plus_know_heading()} lead={m.plus_road_sealed_body()} />
         <TwoViews />
         <Sides />
         <p className="mt-8">

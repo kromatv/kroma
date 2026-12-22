@@ -45,7 +45,9 @@ export function BuildRow({
     <details className="group/build border-b border-border">
       <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3 py-5 sm:grid-cols-[minmax(0,1fr)_14rem_6rem_1rem] sm:gap-x-4 [&::-webkit-details-marker]:hidden">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="break-all font-display text-xl font-bold tracking-[-0.02em]">{version}</span>
+          <span className="break-all font-display text-xl font-bold tracking-[-0.02em]">
+            {version}
+          </span>
           {tag}
           {featured && (
             <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold">

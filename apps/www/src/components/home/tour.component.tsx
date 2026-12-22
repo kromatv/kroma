@@ -56,6 +56,23 @@ function Shots({ active }: Readonly<{ active: number }>) {
   );
 }
 
+function Stop({ shot, title, body }: Readonly<Omit<(typeof STOPS)[number], 'id'>>) {
+  return (
+    <article className="flex flex-col justify-center py-12 lg:min-h-[78vh] lg:py-0">
+      <Title className="text-[clamp(1.9rem,3.1vw,2.75rem)]">{title()}</Title>
+      <Lead className="mt-5">{body()}</Lead>
+      <img
+        src={shot}
+        alt=""
+        width={1600}
+        height={900}
+        loading="lazy"
+        className={`${frame} mt-8 lg:hidden`}
+      />
+    </article>
+  );
+}
+
 /** Four things KROMA does, each with the screen it happens on. */
 export function Tour() {
   const { list, active } = useActive<HTMLDivElement>();
@@ -65,21 +82,7 @@ export function Tour() {
         <div className="lg:grid lg:grid-cols-[minmax(0,23rem)_1fr] lg:gap-14">
           <div ref={list}>
             {STOPS.map(({ id, shot, title, body }) => (
-              <article
-                key={id}
-                className="flex flex-col justify-center py-12 lg:min-h-[78vh] lg:py-0"
-              >
-                <Title className="text-[clamp(1.9rem,3.1vw,2.75rem)]">{title()}</Title>
-                <Lead className="mt-5">{body()}</Lead>
-                <img
-                  src={shot}
-                  alt=""
-                  width={1600}
-                  height={900}
-                  loading="lazy"
-                  className={`${frame} mt-8 lg:hidden`}
-                />
-              </article>
+              <Stop key={id} shot={shot} title={title} body={body} />
             ))}
           </div>
           <Shots active={active} />

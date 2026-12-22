@@ -1,5 +1,3 @@
-import { vi } from 'vitest';
-
 export interface Uniforms {
   [name: string]: readonly number[];
 }
@@ -9,6 +7,30 @@ export interface FakeGl {
   context: Record<string, unknown>;
 }
 
+const SILENT = [
+  'shaderSource',
+  'compileShader',
+  'attachShader',
+  'bindAttribLocation',
+  'linkProgram',
+  'useProgram',
+  'bindBuffer',
+  'bufferData',
+  'enableVertexAttribArray',
+  'vertexAttribPointer',
+  'viewport',
+  'drawArrays',
+];
+
+const ANSWERS = {
+  createShader: () => ({}),
+  createProgram: () => ({}),
+  createBuffer: () => ({}),
+  getShaderParameter: () => true,
+  getProgramParameter: () => true,
+  getUniformLocation: (_program: unknown, name: string) => name,
+};
+
 /** A WebGL 2 context that draws nothing and remembers what it was told. */
 export function fakeGl(answers: Record<string, unknown> = {}): FakeGl {
   const uniforms: Uniforms = {};
@@ -16,24 +38,8 @@ export function fakeGl(answers: Record<string, unknown> = {}): FakeGl {
     uniforms[name] = values;
   };
   const context = {
-    createShader: () => ({}),
-    shaderSource: vi.fn(),
-    compileShader: vi.fn(),
-    getShaderParameter: () => true,
-    createProgram: () => ({}),
-    attachShader: vi.fn(),
-    bindAttribLocation: vi.fn(),
-    linkProgram: vi.fn(),
-    getProgramParameter: () => true,
-    useProgram: vi.fn(),
-    bindBuffer: vi.fn(),
-    createBuffer: () => ({}),
-    bufferData: vi.fn(),
-    enableVertexAttribArray: vi.fn(),
-    vertexAttribPointer: vi.fn(),
-    getUniformLocation: vi.fn((_program: unknown, name: string) => name),
-    viewport: vi.fn(),
-    drawArrays: vi.fn(),
+    ...Object.fromEntries(SILENT.map((name) => [name, () => undefined])),
+    ...ANSWERS,
     uniform1f: keep,
     uniform2f: keep,
     uniform4f: keep,

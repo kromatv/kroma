@@ -170,7 +170,10 @@ describe('needsOf', () => {
   it('names the modules this one is installed with, by id when the catalog lost one', () => {
     const { modules } = toSiteCatalog(
       raw([
-        { id: 'tv.kroma.torrents', dependencies: { 'tv.kroma.indexer': '*', 'tv.kroma.gone': '*' } },
+        {
+          id: 'tv.kroma.torrents',
+          dependencies: { 'tv.kroma.indexer': '*', 'tv.kroma.gone': '*' },
+        },
         { id: 'tv.kroma.indexer', name: 'Indexers' },
       ]),
     );

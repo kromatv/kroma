@@ -63,9 +63,7 @@ export function CanaryRuns({ filter = NO_FILTER }: Readonly<CanaryRunsProps>) {
       </p>
 
       <div className="mt-8">
-        {state.status === 'loading' && (
-          <p className="text-muted">{m.channel_runs_loading()}</p>
-        )}
+        {state.status === 'loading' && <p className="text-muted">{m.channel_runs_loading()}</p>}
         {state.status === 'ready' && state.builds.length === 0 && (
           <p className="text-muted">{m.channel_runs_unreachable()}</p>
         )}

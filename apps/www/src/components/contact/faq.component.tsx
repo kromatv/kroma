@@ -21,7 +21,9 @@ export function Faq({ items }: Readonly<{ items: readonly FaqEntry[] }>) {
               className="shrink-0 text-dim transition-transform duration-200 ease-out group-open:rotate-90 rtl:rotate-180"
             />
           </summary>
-          <div className="max-w-2xl pb-7 pe-8 text-lg leading-relaxed text-muted">{item.answer}</div>
+          <div className="max-w-2xl pb-7 pe-8 text-lg leading-relaxed text-muted">
+            {item.answer}
+          </div>
         </details>
       ))}
     </div>

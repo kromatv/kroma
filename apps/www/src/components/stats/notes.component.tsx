@@ -22,7 +22,10 @@ export function Notes() {
     <div className="grid gap-8 border-t border-border pt-12 md:grid-cols-2 md:gap-20">
       <Note title={m.stats_method_title()} body={m.stats_method_body()} />
       <Note title={m.stats_switch_title()} body={m.stats_switch_body()}>
-        <L to="/privacy" className="mt-4 inline-block font-semibold underline-offset-4 hover:underline">
+        <L
+          to="/privacy"
+          className="mt-4 inline-block font-semibold underline-offset-4 hover:underline"
+        >
           {m.stats_privacy_link()}
         </L>
       </Note>

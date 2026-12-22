@@ -49,10 +49,7 @@ export function TvFamily() {
                   m.download_tv_samsung_step_3(),
                 ]}
               />
-              <L
-                to="/docs/samsung-tv"
-                className="font-semibold underline underline-offset-4"
-              >
+              <L to="/docs/samsung-tv" className="font-semibold underline underline-offset-4">
                 {m.download_tv_signing_guide()}
               </L>
             </div>
@@ -76,10 +73,7 @@ export function TvFamily() {
                   m.download_tv_lg_step_3(),
                 ]}
               />
-              <L
-                to="/docs/lg-tv"
-                className="font-semibold underline underline-offset-4"
-              >
+              <L to="/docs/lg-tv" className="font-semibold underline underline-offset-4">
                 {m.download_ui_detailed_steps()}
               </L>
             </div>

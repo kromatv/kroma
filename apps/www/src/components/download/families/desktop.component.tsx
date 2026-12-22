@@ -40,7 +40,10 @@ export function DesktopFamily({
       help={
         <div>
           <p className="text-sm leading-relaxed text-muted">{computer.help}</p>
-          <L to="/docs/desktop" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
+          <L
+            to="/docs/desktop"
+            className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+          >
             {m.download_ui_detailed_steps()}
           </L>
         </div>

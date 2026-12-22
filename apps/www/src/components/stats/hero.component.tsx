@@ -61,9 +61,7 @@ function Headline({ state, locale }: Readonly<{ state: StatsState; locale: strin
           className="block h-28 w-56 rounded-2xl bg-wash motion-safe:animate-pulse sm:h-36"
         />
       )}
-      {state.kind === 'failed' && (
-        <Lead>{m.stats_failed()}</Lead>
-      )}
+      {state.kind === 'failed' && <Lead>{m.stats_failed()}</Lead>}
       {state.kind === 'ready' && (
         <Count stats={state.stats} fetchedAt={state.fetchedAt} locale={locale} />
       )}

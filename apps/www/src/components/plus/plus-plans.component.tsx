@@ -109,10 +109,7 @@ export function PlusPlans({ id }: Readonly<{ id: string }>) {
   return (
     <section id={id} className="scroll-mt-16 py-16 sm:py-24">
       <Container>
-        <Band
-          heading={m.plus_plans_heading()}
-          lead={m.plus_plans_lead()}
-        />
+        <Band heading={m.plus_plans_heading()} lead={m.plus_plans_lead()} />
         <WaitingLicence />
         <Prices state={state} />
       </Container>

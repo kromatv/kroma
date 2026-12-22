@@ -34,14 +34,10 @@ function nextFrame(now: number) {
   }
 }
 
-function prefersStill(matches: boolean) {
-  vi.stubGlobal('matchMedia', () => ({ matches }));
-}
-
 beforeEach(() => {
   frames.clear();
   forget.mockClear();
-  prefersStill(false);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('devicePixelRatio', 1);
   vi.stubGlobal('performance', { now: () => 0 });
   vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
@@ -143,7 +139,7 @@ describe('shineBeams', () => {
   });
 
   it('shows the beams already out to a reader who asked for less motion', () => {
-    prefersStill(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { context, uniforms } = fakeGl();
     shineBeams(stage(context));
 

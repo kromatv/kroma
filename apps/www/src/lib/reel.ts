@@ -19,7 +19,7 @@ export const SCENES: readonly Scene[] = [
 ];
 
 export function sceneAt(seconds: number): Scene {
-  return SCENES.filter(({ from }) => seconds >= from).at(-1) ?? SPRING;
+  return SCENES.findLast(({ from }) => seconds >= from) ?? SPRING;
 }
 
 /** How much of a scene has played, from 0 to 1. */

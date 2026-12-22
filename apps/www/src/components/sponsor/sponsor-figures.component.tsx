@@ -25,7 +25,9 @@ const FIGURES: readonly Figure[] = [
 
 function Value({ stats, pick }: Readonly<{ stats: Stats | null; pick: Figure['pick'] }>) {
   if (stats === null) {
-    return <span className="block h-[clamp(2.75rem,5vw,4.5rem)] w-28 rounded-xl bg-wash motion-safe:animate-pulse" />;
+    return (
+      <span className="block h-[clamp(2.75rem,5vw,4.5rem)] w-28 rounded-xl bg-wash motion-safe:animate-pulse" />
+    );
   }
   const value = pick(stats);
   return (

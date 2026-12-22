@@ -27,6 +27,19 @@ export interface PlusHeroProps {
   stepsId: string;
 }
 
+function Actions({ plansId, stepsId }: Readonly<PlusHeroProps>) {
+  return (
+    <div className="mt-10 flex flex-wrap justify-center gap-3">
+      <Button href={`#${plansId}`} size="lg">
+        {m.plus_action()}
+      </Button>
+      <Button href={`#${stepsId}`} variant="outline" size="lg">
+        {m.plus_road_eyebrow()}
+      </Button>
+    </div>
+  );
+}
+
 export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
   const { canvas, lamp, words } = useBeams();
   return (
@@ -41,14 +54,7 @@ export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
               {m.plus_intro()}
             </p>
           </div>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <Button href={`#${plansId}`} size="lg">
-              {m.plus_action()}
-            </Button>
-            <Button href={`#${stepsId}`} variant="outline" size="lg">
-              {m.plus_road_eyebrow()}
-            </Button>
-          </div>
+          <Actions plansId={plansId} stepsId={stepsId} />
           <Trust />
         </div>
         <div className="relative">

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { shineBeams } from '#site/lib/beams/beams';
 import { m } from '#site/paraglide/messages';
 import { FilmScreen } from './film-screen.component';
@@ -11,13 +11,14 @@ vi.mock('#site/lib/beams/beams', () => ({ shineBeams: vi.fn() }));
 
 const light = { play: vi.fn(), pause: vi.fn(), stop: vi.fn() };
 let paused = true;
+let play: MockInstance<HTMLMediaElement['play']>;
 let nextFrame: FrameRequestCallback | undefined;
 
 function Page() {
-  const reel = useReel();
+  const { canvas, words, ...reel } = useReel();
   return (
-    <div ref={reel.refs.words}>
-      <canvas ref={reel.refs.canvas} />
+    <div ref={words}>
+      <canvas ref={canvas} />
       <FilmScreen {...reel} />
     </div>
   );
@@ -36,14 +37,10 @@ function setTime(seconds: number) {
   act(() => nextFrame?.(0));
 }
 
-function prefersStill(matches: boolean) {
-  vi.stubGlobal('matchMedia', () => ({ matches }));
-}
-
 beforeEach(() => {
   paused = true;
   vi.mocked(shineBeams).mockReturnValue(light);
-  prefersStill(false);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
     nextFrame = frame;
     return 1;
@@ -52,7 +49,7 @@ beforeEach(() => {
     nextFrame = undefined;
   });
   vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => paused);
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {
+  play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {
     paused = false;
     await Promise.resolve();
     fireEvent(film(), new Event('playing'));
@@ -79,7 +76,7 @@ describe('FilmScreen', () => {
   });
 
   it('waits for the reader who asked for less motion', () => {
-    prefersStill(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
 
     render(<Page />);
 
@@ -108,7 +105,7 @@ describe('FilmScreen', () => {
   });
 
   it('jumps to a film and plays it', () => {
-    prefersStill(true);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<Page />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Charge' }));
@@ -118,7 +115,7 @@ describe('FilmScreen', () => {
   });
 
   it('keeps the poster when the browser refuses to play', async () => {
-    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValue(new Error('refused'));
+    play.mockRejectedValue(new Error('refused'));
 
     render(<Page />);
     await act(async () => undefined);

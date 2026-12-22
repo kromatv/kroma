@@ -45,10 +45,7 @@ export function useArchive({ releases, canary }: Published) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const rolling = useCanaryDownloads(canary, channel === 'canary');
   const builds = channel === 'stable' ? releases.map(fromRelease) : rolling.map(fromCanary);
-  const rows = selectBuilds(builds, (build) => build, filter).map(({ item, downloads }) => ({
-    ...item,
-    downloads,
-  }));
+  const rows = selectBuilds(builds, (build) => build, filter);
 
   return {
     channel,

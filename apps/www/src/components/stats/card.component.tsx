@@ -10,11 +10,7 @@ export interface CardProps {
 export function Card({ children, className, padded = true }: Readonly<CardProps>) {
   return (
     <div
-      className={[
-        'rounded-2xl bg-surface-1',
-        padded ? 'p-5 sm:p-6' : 'overflow-hidden',
-        className,
-      ]
+      className={['rounded-2xl bg-surface-1', padded ? 'p-5 sm:p-6' : 'overflow-hidden', className]
         .filter(Boolean)
         .join(' ')}
     >

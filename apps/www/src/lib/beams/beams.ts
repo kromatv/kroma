@@ -108,6 +108,18 @@ function animated(shader: Shader, stage: Stage) {
   return { loop, redraw };
 }
 
+function whileWatched({ start, halt }: Loop) {
+  const state = { isWanted: false, isSeen: false };
+  return (change: Partial<typeof state>) => {
+    Object.assign(state, change);
+    if (state.isWanted && state.isSeen) {
+      start();
+    } else {
+      halt();
+    }
+  };
+}
+
 /** Shines the beams of the KROMA intro out from behind an element, dimmer where
  *  they pass behind the words. They move from `play` to `pause`, while in sight. */
 export function shineBeams(stage: Stage): Beams | null {
@@ -117,23 +129,16 @@ export function shineBeams(stage: Stage): Beams | null {
   }
   shader.gl.uniform3fv(shader.uniform('uWheel'), WHEEL_COLORS.flatMap(lightOf));
   const { loop, redraw } = animated(shader, stage);
-  let isWanted = false;
-  let isSeen = false;
-  const follow = () => (isWanted && isSeen ? loop.start() : loop.halt());
-  const want = (wanted: boolean) => () => {
-    isWanted = wanted;
-    follow();
-  };
-  const sight = new IntersectionObserver(([entry]) => {
-    isSeen = entry?.isIntersecting ?? false;
-    follow();
-  });
+  const change = whileWatched(loop);
+  const sight = new IntersectionObserver(([entry]) =>
+    change({ isSeen: entry?.isIntersecting ?? false }),
+  );
   const shape = new ResizeObserver(redraw);
   sight.observe(stage.canvas);
   shape.observe(stage.canvas);
   return {
-    play: want(true),
-    pause: want(false),
+    play: () => change({ isWanted: true }),
+    pause: () => change({ isWanted: false }),
     stop: () => {
       loop.halt();
       sight.disconnect();

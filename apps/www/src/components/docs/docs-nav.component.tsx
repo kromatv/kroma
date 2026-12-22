@@ -19,9 +19,7 @@ function Sections({ current, listed }: Readonly<DocsNavProps>) {
         }
         return (
           <div key={section.id}>
-            <p className="mb-2 text-[0.95rem] font-semibold">
-              {DOC_SECTION_LABEL[section.id]()}
-            </p>
+            <p className="mb-2 text-[0.95rem] font-semibold">{DOC_SECTION_LABEL[section.id]()}</p>
             <ul className="flex flex-col">
               {slugs.map((slug) => {
                 const active = slug === current;

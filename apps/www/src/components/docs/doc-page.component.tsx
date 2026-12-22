@@ -74,9 +74,7 @@ export function DocPage({ slug }: Readonly<{ slug: DocSlug }>) {
 
       <article className="min-w-0 max-w-[46rem]">
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3">
-          <p className="col-span-2 text-muted sm:col-span-1">
-            {DOC_SECTION_LABEL[doc.section]()}
-          </p>
+          <p className="col-span-2 text-muted sm:col-span-1">{DOC_SECTION_LABEL[doc.section]()}</p>
           <PageTitle className="col-span-2 text-[clamp(2.4rem,4.8vw,3.6rem)]">
             <span dir="auto">{doc.title}</span>
           </PageTitle>
