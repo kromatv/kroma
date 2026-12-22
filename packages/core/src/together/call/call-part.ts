@@ -17,6 +17,7 @@ export interface CallPartOptions {
 }
 
 const OFF: PartOn = { mic: false, camera: false };
+const NEVER = Number.POSITIVE_INFINITY;
 
 const same = (one: PartOn, other: PartOn): boolean =>
   one.mic === other.mic && one.camera === other.camera;
@@ -27,7 +28,7 @@ export class CallPart {
   private readonly options: CallPartOptions;
   private asked = OFF;
   private kept = OFF;
-  private takenAt: number | null = null;
+  private takenAt = NEVER;
   private telling = Promise.resolve();
 
   constructor(options: CallPartOptions) {
@@ -49,14 +50,14 @@ export class CallPart {
   /** Whether `room` is as new as the server's last answer, so that a part it
    * names there replaced this one. */
   answeredBy(room: Room): boolean {
-    return this.takenAt !== null && room.seq >= this.takenAt;
+    return room.seq >= this.takenAt;
   }
 
   /** Forgets the part, which another device of the person has now. */
   forget(): void {
     this.asked = OFF;
     this.kept = OFF;
-    this.takenAt = null;
+    this.takenAt = NEVER;
   }
 
   private async put(): Promise<void> {
