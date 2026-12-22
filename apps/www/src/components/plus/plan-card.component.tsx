@@ -1,5 +1,7 @@
 import { intlLocale } from '@kromatv/i18n';
 import { IconCheck } from '@tabler/icons-react';
+import { useId } from 'react';
+import { BuyButton } from '#site/components/plus/buy-button.component';
 import { getLocale } from '#site/lib/i18n';
 import { currencyFor, type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
 import { m } from '#site/paraglide/messages';
@@ -41,18 +43,21 @@ function Included({ size, speed }: Readonly<Pick<Figures, 'size' | 'speed'>>) {
 
 /** One plan with its price, the middle one ringed in the colours of the wheel. */
 export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
+  const id = useId();
+  const isFeatured = plan.id === FEATURED;
   const { count, price, monthly, size, speed } = plusPlanFigures(plan, {
     locale: intlLocale(getLocale()),
     currency: currencyFor(plan.yearly.currencies, navigator.languages),
   });
   return (
-    <article className={`plus-tile h-full p-7 sm:p-8 ${plan.id === FEATURED ? 'plus-ring' : ''}`}>
+    <article className={`plus-tile h-full p-7 sm:p-8 ${isFeatured ? 'plus-ring' : ''}`}>
       <p className="text-sm font-semibold text-accent-text">{FOR[plan.id]?.()}</p>
-      <h3 className="mt-2 font-display text-2xl font-bold text-text">
+      <h3 id={id} className="mt-2 font-display text-2xl font-bold text-text">
         {m.plus_plan_accounts({ count })}
       </h3>
       <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
       <p className="mt-2 text-muted">{m.plus_plan_yearly({ monthly })}</p>
+      <BuyButton plan={plan.id} describedBy={id} isFeatured={isFeatured} />
       <Included size={size} speed={speed} />
     </article>
   );

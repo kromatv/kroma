@@ -3,9 +3,9 @@ import { Band } from '#site/components/plus/spectrum-heading.component';
 import { m } from '#site/paraglide/messages';
 
 const STEPS = [
-  { id: '1', title: m.plus_step_open_title, body: m.plus_step_open_body },
-  { id: '2', title: m.plus_step_choose_title, body: m.plus_step_choose_body },
-  { id: '3', title: m.plus_step_watch_title, body: m.plus_step_watch_body },
+  { id: '1', title: m.plus_step_choose_title, body: m.plus_step_choose_body },
+  { id: '2', title: m.plus_step_pay_title, body: m.plus_step_pay_body },
+  { id: '3', title: m.plus_step_on_title, body: m.plus_step_on_body },
 ];
 
 /** How a server gets the licence, in three steps. */

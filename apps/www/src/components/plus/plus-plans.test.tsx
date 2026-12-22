@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +17,10 @@ const PLAN = {
   yearly: { amount: 2900, currencies: ['usd', 'eur'] },
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 const selling = (plans: unknown[], soldIn: string[] = []) =>
   vi.stubGlobal(
@@ -86,5 +89,41 @@ describe('PlusPlans', () => {
     render(<PlusPlans id="plans" />);
 
     expect(await screen.findByText(/could not be loaded/)).toBeTruthy();
+  });
+
+  it('opens the page where the plan is paid', async () => {
+    selling([PLAN]);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { href: location.href, assign });
+    render(<PlusPlans id="plans" />);
+    const buy = await screen.findByRole('button', { name: 'Buy KROMA+' });
+    vi.stubGlobal('fetch', async () => Response.json({ url: 'https://checkout.stripe.com/c/1' }));
+
+    fireEvent.click(buy);
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/1'));
+    expect(buy.getAttribute('aria-describedby')).toBe(screen.getByText('Up to 10 accounts').id);
+  });
+
+  it('says so when that page does not open, and lets it be tried again', async () => {
+    selling([PLAN]);
+    render(<PlusPlans id="plans" />);
+    const buy = await screen.findByRole('button', { name: 'Buy KROMA+' });
+    vi.stubGlobal('fetch', async () => Response.json({}, { status: 500 }));
+
+    fireEvent.click(buy);
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/did not open/);
+    expect(screen.getByRole('button', { name: 'Buy KROMA+' })).toHaveProperty('disabled', false);
+  });
+
+  it('brings back somebody whose licence no server uses yet', async () => {
+    selling([PLAN]);
+    localStorage.setItem('kroma-plus-order', `cs_live_${'a'.repeat(58)}`);
+
+    render(<PlusPlans id="plans" />);
+
+    expect(await screen.findByText(/no server uses yet/)).toBeTruthy();
+    expect(screen.getByText('Activate KROMA+').getAttribute('href')).toBe('/plus/thanks');
   });
 });

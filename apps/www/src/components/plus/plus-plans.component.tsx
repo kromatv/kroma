@@ -6,6 +6,7 @@ import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
 import { PlanCard } from '#site/components/plus/plan-card.component';
 import { Band } from '#site/components/plus/spectrum-heading.component';
+import { WaitingLicence } from '#site/components/plus/waiting-licence.component';
 import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
 import { fetchPlusPlans, type PriceList } from '#site/lib/plus-plans';
@@ -112,6 +113,7 @@ export function PlusPlans({ id }: Readonly<{ id: string }>) {
           heading={m.plus_plans_heading()}
           lead={m.plus_plans_lead()}
         />
+        <WaitingLicence />
         <Prices state={state} />
       </Container>
     </section>
