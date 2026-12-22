@@ -3,7 +3,7 @@
 import { User } from '@kromatv/client/accounts';
 import { ServerInfo } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
@@ -60,6 +60,19 @@ describe('the dashboard', () => {
     expect(screen.getByText('viewer-6')).toBeTruthy();
     expect(screen.queryByText('viewer-7')).toBeNull();
     expect(screen.getByText('9 plays · 4 viewers')).toBeTruthy();
+  });
+
+  it('turns to the viewers left for the second page', async () => {
+    stage(BUSY_SERVER);
+    await screen.findByText('Totals: Films 3.0 h · TV 4.0 h');
+    await screen.findByText('2');
+    measureEveryBox(document);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    measureEveryBox(document);
+
+    expect(screen.getByText('viewer-7')).toBeTruthy();
+    expect(screen.queryByText('viewer-6')).toBeNull();
   });
 
   it('draws the server load from the samples when it sends no averages', async () => {

@@ -225,6 +225,7 @@ describe('the pipeline table', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Severance')).toBeTruthy();
+    expect(screen.getByText(/^31–/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
 
     expect(await screen.findByText('Dune')).toBeTruthy();
