@@ -75,6 +75,12 @@ observed.
   equals `code` when the request itself is invalid or out of credits. An error
   raised once the model has started comes back in a 200 body. 400 is a bad
   request, 429 a rate limit, 502 and 503 an upstream failure (errors page).
+- `metadata` on an error relayed from the provider behind the model can carry
+  `provider_name`, `provider_code` and `raw`, the provider's own payload. The
+  page gives `raw` no type, so KROMA reads it as text or as JSON (errors page,
+  read 2026-12-22).
+- Observed 2026-12-21: such an error can have only "Provider returned error" as
+  its `message`, which does not say why the provider refused.
 - `tool_choice` takes `none`, `auto`, `required` or a named tool (chat
   reference, `ChatToolChoice`).
 
@@ -138,5 +144,7 @@ sent no reasoning control and its reasoning toggle is hidden in the admin.
   reason and the token counts.
 - A request refused with a 400, or a reply that ran out of budget, is tried once
   more with reasoning flipped, on OpenRouter and Anthropic only.
+- An error relayed from a provider is logged with that provider's name and the
+  first 300 characters of what it said, or its code when it said nothing.
 - The last turn of a tool run withholds the tools and tells the model to answer
   from what it has gathered.

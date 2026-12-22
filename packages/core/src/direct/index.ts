@@ -1,5 +1,6 @@
-// A direct route to the server across the household's own network, proved
-// before it is trusted and dropped when it stops answering.
+// A direct route to the server, across the household's own network or at its
+// public address, proved before it is trusted and dropped when it stops
+// answering.
 
 export type { ConnectDirectOptions, DirectOutcome } from './connect-direct';
 export { connectDirect } from './connect-direct';

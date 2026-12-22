@@ -10,6 +10,7 @@ export type DirectState = z.infer<typeof DirectState>;
 export const DirectStatus = z.object({
   address: z.string().nullish(),
   behindAnotherRouter: z.boolean(),
+  certifiable: z.boolean(),
   detail: z.string().nullish(),
   state: DirectState,
 });

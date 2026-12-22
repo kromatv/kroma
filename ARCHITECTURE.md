@@ -61,6 +61,8 @@ server/
     kroma-i18n/         translate + CLDR plurals (Rust port of @kromatv/core i18n)
     kroma-primitives/         timestamps · short hashes · random tokens (below db)
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
+    kroma-tls/          what the HTTPS listener shows: its own certificate to the house,
+                        one an authority signed to the internet
     kroma-module-*/     the module host: kernel, manifest, macros, sdk, runtime, host,
                         supervisor, store
     kroma-pass/ kroma-tunnel/ kroma-relay/   KROMA+: what is signed, a server's way to

@@ -226,3 +226,15 @@ export type MiddlewareView = z.infer<typeof MiddlewareView>;
 export interface MiddlewareOrder {
   middleware: { module: string; required: boolean }[];
 }
+
+/** `GET /api/admin/network/public-route`: whether signed-in apps are offered
+ * the server's own public address. `asking` is a certificate on its way,
+ * `refused` one the authority would not sign, asked for again at `retryMs`;
+ * `untilMs` is when the one in use expires. Times are epoch milliseconds. */
+export const PublicRoute = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('closed') }),
+  z.object({ state: z.literal('asking') }),
+  z.object({ state: z.literal('refused'), why: z.string(), retryMs: z.number() }),
+  z.object({ state: z.literal('open'), ip: z.string(), untilMs: z.number() }),
+]);
+export type PublicRoute = z.infer<typeof PublicRoute>;

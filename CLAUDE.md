@@ -42,8 +42,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   how to put a function or a call in the reports, the export a model can read,
   and the CI test that fails a route running one statement per title.
 - [`docs/direct-connection.md`](docs/direct-connection.md) for the route a
-  signed-in client takes straight to its server on the same network, what
-  proves it is the same server, and what each shell does with it.
+  signed-in client takes straight to its server, on the same network or at its
+  public address, what proves it is the same server, and what each shell does
+  with it.
 - [`docs/relay.md`](docs/relay.md) for the KROMA+ relay: how a visitor reaches a
   server through it, what it may learn, its limits and how to run one. It is the
   other half of [`docs/kroma-plus.md`](docs/kroma-plus.md), the licence.
@@ -182,6 +183,8 @@ server/
     kroma-requests    the request and monitoring workflows, with no engine
                       under them, so the acquisition component runs them
     kroma-http kroma-i18n kroma-push kroma-egress
+    kroma-tls         the HTTPS listener's certificates: its own for the house,
+                      one an authority signed for the public address
     kroma-module-*    the module host: kernel, manifest, macros, sdk, runtime,
                       host, supervisor, store, wire. It carries the
                       MECHANISM and never the meaning: nothing here names a
