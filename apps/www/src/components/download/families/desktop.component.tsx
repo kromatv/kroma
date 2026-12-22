@@ -1,5 +1,3 @@
-import { LinuxIcon } from '#site/components/download/linux-icon.component';
-import { IconBrandApple, IconBrandWindows } from '@tabler/icons-react';
 import { useDownloadRelease } from '#site/components/download/channel';
 import { DownloadButton } from '#site/components/download/download-button.component';
 import { PlatformEntry } from '#site/components/download/platform-entry.component';
@@ -9,25 +7,24 @@ import { megabytes } from '#site/lib/releases';
 import { TARGETS, type TargetId } from '#site/lib/release-targets';
 import { m } from '#site/paraglide/messages';
 
+const leftToRight = (text: string) => `\u2066${text}\u2069`;
+
 export function DesktopFamily({
   platform = 'macos',
 }: Readonly<{ platform?: 'macos' | 'windows' | 'linux' }>) {
   const release = useDownloadRelease();
   const computers = {
     macos: {
-      icon: IconBrandApple,
       name: 'macOS',
       targets: ['macos'],
       help: m.download_mac_help(),
     },
     windows: {
-      icon: IconBrandWindows,
       name: 'Windows',
       targets: ['windows-exe', 'windows-msi'],
       help: m.download_windows_help(),
     },
     linux: {
-      icon: LinuxIcon,
       name: 'Linux',
       targets: ['linux-appimage', 'linux-deb'],
       help: m.download_linux_help(),
@@ -38,15 +35,16 @@ export function DesktopFamily({
     <PlatformEntry
       id="desktop"
       heading="h2"
-      icon={computer.icon}
       name={computer.name}
       description={m.download_desktop_installer()}
-      note={m.download_desktop_note()}
       help={
         <div>
           <p className="text-sm leading-relaxed text-muted">{computer.help}</p>
-          <L to="/docs/desktop" className="mt-2 inline-block text-sm text-accent-text">
-            {m.download_ui_detailed_steps()} →
+          <L
+            to="/docs/desktop"
+            className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+          >
+            {m.download_ui_detailed_steps()}
           </L>
         </div>
       }
@@ -65,7 +63,7 @@ export function DesktopFamily({
             label={
               platform === 'macos'
                 ? m.download_for_chip({ chip: label })
-                : `${m.download_ui_download()} ${label}`
+                : `${m.download_ui_download()} ${leftToRight(label)}`
             }
             prominent={target === computer.targets[0]}
             showChecksum={false}
@@ -80,7 +78,7 @@ export function DesktopFamily({
         );
       })}
       {platform === 'macos' && (
-        <p className="text-xs leading-relaxed text-dim">{m.download_mac_which()}</p>
+        <p className="text-sm leading-relaxed text-muted">{m.download_mac_which()}</p>
       )}
     </PlatformEntry>
   );

@@ -165,11 +165,11 @@ mod tests {
         let has_localhost = sans
             .iter()
             .any(|s| matches!(s, rcgen::SanType::DnsName(n) if n.as_str() == "localhost"));
-        let has_loopback = sans.iter().any(
-            |s| matches!(s, rcgen::SanType::IpAddress(ip) if ip == &IpAddr::from([127, 0, 0, 1])),
-        );
         assert!(has_localhost, "localhost DNS SAN missing");
-        assert!(has_loopback, "127.0.0.1 IP SAN missing");
+        for loopback in ["127.0.0.1", "::1"] {
+            let loopback = rcgen::SanType::IpAddress(loopback.parse().unwrap());
+            assert!(sans.contains(&loopback), "{loopback:?} missing");
+        }
     }
 
     #[test]

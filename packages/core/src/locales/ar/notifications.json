@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "تعذّر التنزيل",
   "notifications.download.imported.body": "«{title}» في المكتبة الآن.",
   "notifications.download.imported.title": "اكتمل التنزيل",
+  "notifications.download.ready.body": "النسخة الأصغر حجمًا من «{title}» جاهزة. افتح KROMA لإكمال التنزيل.",
+  "notifications.download.ready.title": "جاهز للتنزيل",
   "notifications.empty": "لا جديد",
   "notifications.emptyArchived": "لا توجد إشعارات مؤرشفة",
   "notifications.emptyArchivedHint": "تبقى هنا الإشعارات المقروءة التي تؤرشفها.",

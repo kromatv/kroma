@@ -3,7 +3,7 @@
 use kroma_domain::{MediaFile, RequestKind};
 use rusqlite::{Connection, params};
 
-use crate::{FILE_COLS, row_to_file};
+use crate::{row_to_file, Statements, FILE_COLS};
 
 /// One file of a title, with the episodes it holds (none for a film).
 #[derive(Debug, Clone)]
@@ -45,16 +45,14 @@ pub fn title_files(
         ),
     };
     let tail = FILE_COLS.split(',').count();
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![tmdb_id as i64], |r| {
+    conn.query_map(&sql, params![tmdb_id as i64], |r| {
         Ok(TitleFile {
             season: r.get(tail)?,
             episode: r.get(tail + 1)?,
             episode_end: r.get(tail + 2)?,
             file: row_to_file(r)?,
         })
-    })?;
-    rows.collect()
+    })
 }
 
 #[cfg(test)]

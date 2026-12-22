@@ -3,18 +3,18 @@
 // Deliberately not a markdown subset: three markers are enough for UI copy
 // and obvious to a translator who has never seen the codebase.
 //
-//   [amber]     the brand accent, for the emphasised words of a heading
+//   [link]      the words that lead somewhere, where the caller says to
 //   `mono`      inline code: a command, a codec, a filename, an env var
 //   *bright*    lifted to full-strength text, for an OS or product name in prose
 
 export type RichToken =
   | { kind: 'text'; value: string }
-  | { kind: 'accent'; value: string }
+  | { kind: 'link'; value: string }
   | { kind: 'code'; value: string }
   | { kind: 'bright'; value: string };
 
 const PATTERNS: ReadonlyArray<{ open: string; close: string; kind: RichToken['kind'] }> = [
-  { open: '[', close: ']', kind: 'accent' },
+  { open: '[', close: ']', kind: 'link' },
   { open: '`', close: '`', kind: 'code' },
   { open: '*', close: '*', kind: 'bright' },
 ];

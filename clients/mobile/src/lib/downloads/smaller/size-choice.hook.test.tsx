@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+
+import type { MediaItem, SmallDownload } from '@kromatv/client/media';
+import { fakeClient } from '@kromatv/client/test';
+import { act, renderHook } from '@testing-library/react';
+import { Alert } from 'react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { movie } from '../media-item.fixture';
+
+const translate = vi.hoisted(
+  () => (key: string, vars?: { time?: string }) => (vars?.time ? `${key} ${vars.time}` : key),
+);
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => translate }));
+vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: null }) }));
+vi.mock('#mobile/player/caps', () => ({ streamingVideoCodecs: () => ['av1'] }));
+
+const { useSizeChoice } = await import('./size-choice.hook');
+
+const film = movie([]);
+
+function chooser(answer: SmallDownload) {
+  const small = vi.fn(async () => answer);
+  const client = fakeClient({ media: { download: { small } } });
+  const now = vi.fn<(item: MediaItem) => void>();
+  const later = vi.fn<(item: MediaItem) => void>();
+  const { result } = renderHook(() => useSizeChoice({ client, now, later }));
+  const press = (times = 1) =>
+    act(async () => {
+      for (let pressed = 0; pressed < times; pressed += 1) {
+        result.current(film);
+      }
+    });
+  return { press, small, now, later };
+}
+
+const shown = () => vi.mocked(Alert.alert).mock.calls.at(-1);
+
+beforeEach(() => {
+  vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  vi.mocked(Alert.alert).mockClear();
+});
+
+describe('useSizeChoice', () => {
+  it('downloads at once when there is nothing to choose', async () => {
+    const { press, now } = chooser({ offered: false });
+
+    await press();
+
+    expect(now).toHaveBeenCalledExactlyOnceWith(film);
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('asks which size to take, with what each weighs and how long the smaller one needs', async () => {
+    const { press, now, later } = chooser({ offered: true, bytes: 700_000_000, minutes: 200 });
+
+    await press();
+    const [title, message, buttons = []] = shown() ?? [];
+    const labels = buttons.map((button) => button.text);
+    buttons[1]?.onPress?.();
+
+    expect(title).toBe('Heat');
+    expect(message).toMatch(/^offline\.smallerOffer offline\.smallerTakes .+/);
+    expect(labels[0]).toBe('offline.downloadNow');
+    expect(labels[1]).toMatch(/^offline\.smallerLater · ~.+/);
+    expect(labels[2]).toBe('common.cancel');
+    expect(later).toHaveBeenCalledExactlyOnceWith(film);
+    expect(now).not.toHaveBeenCalled();
+  });
+
+  it('downloads the title as it is when asked to, on a server that never measured itself', async () => {
+    const { press, now, later } = chooser({ offered: true, bytes: 700_000_000 });
+
+    await press();
+    const [, message, buttons] = shown() ?? [];
+    buttons?.[0]?.onPress?.();
+
+    expect(message).toBe('offline.smallerOffer');
+    expect(now).toHaveBeenCalledExactlyOnceWith(film);
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('asks once for two quick presses, and again for a later one', async () => {
+    const { press, small } = chooser({ offered: true });
+
+    await press(2);
+    const quick = small.mock.calls.length;
+    await press();
+
+    expect([quick, small.mock.calls.length]).toEqual([1, 2]);
+  });
+
+  it('does nothing before there is a server to ask', () => {
+    const now = vi.fn();
+    const { result } = renderHook(() => useSizeChoice({ client: null, now, later: vi.fn() }));
+
+    result.current(film);
+
+    expect(now).not.toHaveBeenCalled();
+  });
+});

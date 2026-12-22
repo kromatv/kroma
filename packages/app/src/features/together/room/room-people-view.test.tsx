@@ -114,7 +114,9 @@ describe('the people in the room panel', () => {
 
     tap('Leave');
 
-    await waitFor(() => expect(together.leave.mock.calls).toEqual([['room-1']]));
+    await waitFor(() =>
+      expect(together.leave.mock.calls).toEqual([['room-1', expect.any(String)]]),
+    );
   });
 
   it('opens the people who may still join', async () => {

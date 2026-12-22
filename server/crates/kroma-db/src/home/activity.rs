@@ -45,8 +45,7 @@ pub struct HomeActivity {
 /// One statement whose every read is an index seek or an index-only count, so
 /// it costs a fraction of the home it guards.
 pub fn home_activity(pool: &Pool, user_id: &str) -> Result<HomeActivity> {
-    let conn = pool.get()?;
-    let stamp = conn.query_row(STAMP, params![user_id], |r| {
+    pool.query_row(STAMP, params![user_id], |r| {
         Ok(HomeActivity {
             progress: (r.get(0)?, r.get(1)?),
             watched: (r.get(2)?, r.get(3)?),
@@ -55,8 +54,7 @@ pub fn home_activity(pool: &Pool, user_id: &str) -> Result<HomeActivity> {
             vectors: r.get(7)?,
             listed: (r.get(8)?, r.get(9)?),
         })
-    })?;
-    Ok(stamp)
+    })
 }
 
 #[cfg(test)]

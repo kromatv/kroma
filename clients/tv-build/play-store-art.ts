@@ -18,10 +18,7 @@ function data(path: string, mime: string) {
 const lockup = data(resolve(repo, '.github/assets/kroma-lockup-ivory.svg'), 'image/svg+xml');
 const icon = data(resolve(repo, 'clients/mobile/assets/images/icon.png'), 'image/png');
 const fontRoot = new URL('./fonts/', import.meta.resolve('@kromatv/ui/fonts'));
-const displayFont = data(
-  new URL('bricolage-grotesque-latin.woff2', fontRoot).pathname,
-  'font/woff2',
-);
+const displayFont = data(new URL('schibsted-grotesk-latin.woff2', fontRoot).pathname, 'font/woff2');
 const bodyFont = data(new URL('hanken-grotesk-latin.woff2', fontRoot).pathname, 'font/woff2');
 
 const captions = {

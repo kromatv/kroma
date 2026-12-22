@@ -1,88 +1,120 @@
 // @vitest-environment jsdom
 
 import { CardSection } from '@kromatv/client/media';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { windowWidth } from '@kromatv/ui/testing';
+import { screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  filmCard,
+  serveCatalog,
+  showCard,
+  showInCatalog,
+} from '#web/features/catalog/catalog-stage.fixture';
 import type { HomeSection } from '#web/features/catalog/home/entries';
+import {
+  HomeSections,
+  HomeSectionView,
+  SectionsSkeleton,
+} from '#web/features/catalog/home/home-sections.component';
 
-vi.mock('@kromatv/app', () => ({
-  RankedRail: () => <p>ranked</p>,
-  WideRail: () => <p>wide</p>,
-  sectionRows: () => [],
-}));
-vi.mock('#web/features/catalog/home/spotlight.component', () => ({
-  Spotlight: () => <p>spotlight</p>,
-}));
-vi.mock('#web/features/catalog/cards.component', () => ({ SectionPoster: () => <p>poster</p> }));
-vi.mock('#web/shared/ui', () => ({
-  PosterRail: () => <p>posters</p>,
-  RailSkeleton: () => <p>pending</p>,
-}));
-
-import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
-
-const entry = {
-  type: 'show',
-  show: {
-    id: 's1',
-    title: 'Dark',
-    year: null,
-    library: 'l1',
-    video: null,
-    addedAt: '2026-01-01T00:00:00Z',
-    seasonCount: 1,
-    episodeCount: 1,
-  },
-};
+const DARK = { type: 'show', show: showCard('Dark') } as const;
+const DUNE = { type: 'movie', item: filmCard('Dune') } as const;
 
 function section(layout: string, extra: Partial<HomeSection> = {}): HomeSection {
   return CardSection.parse({
-    id: 'row',
+    id: layout,
     title: 'A row',
     layout,
     notes: {},
-    items: [entry],
+    items: [DARK, DUNE],
     ...extra,
   });
 }
 
-afterEach(cleanup);
-
-it.each([
-  ['rail', 'posters'],
-  ['wide', 'wide'],
-  ['ranked', 'ranked'],
-])('draws a %s section as %s under its title', (layout, drawn) => {
-  render(<HomeSectionView section={section(layout)} />);
-
-  expect(screen.getByText(drawn)).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'A row' })).toBeTruthy();
+beforeEach(() => {
+  serveCatalog();
+  windowWidth(1440);
 });
 
-it.each(['spotlight', 'collection'])(
-  'gives a %s the whole band, with no row title above it',
-  (layout) => {
-    render(<HomeSectionView section={section(layout)} />);
-
-    expect(screen.getByText('spotlight')).toBeTruthy();
-    expect(screen.queryByRole('heading')).toBeNull();
-  },
-);
-
-it('leaves the hero to the page, which draws it above the viewer own rows', () => {
-  const { container } = render(<HomeSectionView section={section('hero')} />);
-
-  expect(container.textContent).toBe('');
+afterEach(() => {
+  windowWidth(0);
 });
 
-it('draws nothing for a section the server sent empty', () => {
-  const { container } = render(<HomeSectionView section={section('rail', { items: [] })} />);
+const tiles = () => screen.queryAllByRole('link').map((tile) => tile.getAttribute('aria-label'));
 
-  expect(container.textContent).toBe('');
+describe('HomeSectionView', () => {
+  it.each([
+    ['rail', ['Dark', 'Dune']],
+    ['wide', ['Dark', 'Dune']],
+    ['ranked', ['Number 1, Dark', 'Number 2, Dune']],
+  ])('draws the titles of a %s section under its name', async (layout, drawn) => {
+    await showInCatalog(<HomeSectionView section={section(layout)} />);
+
+    expect(screen.getByRole('heading', { name: 'A row' })).toBeTruthy();
+    expect(tiles()).toEqual(drawn);
+  });
+
+  it('gives only the posters of a rail their quick actions', async () => {
+    await showInCatalog(
+      <>
+        <HomeSectionView section={section('wide')} />
+        <HomeSectionView section={section('rail')} />
+      </>,
+    );
+
+    expect(screen.getAllByRole('toolbar', { name: 'Quick actions', hidden: true })).toHaveLength(2);
+  });
+
+  it.each([
+    ['spotlight', ['More info']],
+    ['collection', ['Dark', 'Dune']],
+  ])('gives a %s the whole band', async (layout, drawn) => {
+    await showInCatalog(<HomeSectionView section={section(layout)} />);
+
+    expect(screen.getByRole('region', { name: 'A row' })).toBeTruthy();
+    expect(tiles()).toEqual(drawn);
+  });
+
+  it.each([
+    ['the hero, which the page draws above the viewer’s own rows', section('hero')],
+    ['a section the server sent empty', section('rail', { items: [] })],
+  ])('draws nothing for %s', async (_, sent) => {
+    await showInCatalog(<HomeSectionView section={sent} />);
+
+    expect(document.body.textContent).toBe('');
+  });
+
+  it('says why a row is there when the server gives a reason', async () => {
+    await showInCatalog(
+      <HomeSectionView section={section('rail', { reason: 'Because you watched Dune' })} />,
+    );
+
+    expect(screen.getByText('Because you watched Dune')).toBeTruthy();
+  });
 });
 
-it('says why a row is there when the server gives a reason', () => {
-  render(<HomeSectionView section={section('rail', { reason: 'Because you watched Dune' })} />);
+describe('HomeSections', () => {
+  it('draws every section the server sent but the hero, in its order', async () => {
+    serveCatalog({
+      'GET /home': [
+        section('hero', { title: 'On top' }),
+        section('ranked', { title: 'Most watched' }),
+        section('rail', { title: 'Just added' }),
+      ],
+    });
 
-  expect(screen.getByText('Because you watched Dune')).toBeTruthy();
+    await showInCatalog(<HomeSections />);
+
+    const names = await screen.findAllByRole('heading');
+    expect(names.map((name) => name.textContent)).toEqual(['Most watched', 'Just added']);
+  });
+});
+
+describe('SectionsSkeleton', () => {
+  it('holds the room of two rails and says nothing', async () => {
+    await showInCatalog(<SectionsSkeleton />);
+
+    expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(14);
+    expect(document.body.textContent).toBe('');
+  });
 });

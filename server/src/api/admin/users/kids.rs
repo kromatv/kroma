@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use axum::Json;
-use axum::extract::{Path as AxPath, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
@@ -149,8 +149,10 @@ fn valid_draft(body: &NewKidsBody, loc: &str) -> Result<(String, MaturityLevel),
     Ok((username, body.level))
 }
 
-/// `PATCH /api/admin/users/:id`, refused with 409 when it would give a Kids
-/// profile any right beyond watching (ACCT-127, ACCT-137).
+/// `PATCH /api/admin/users/:id` → update permissions, username and/or library
+/// grant. An absent `libraries` leaves the grant alone, `null` grants every
+/// library, and a list grants exactly those (ACCT-20). Refused with 409 when it
+/// would give a Kids profile any right beyond watching (ACCT-127, ACCT-137).
 pub async fn update_member(
     State(state): State<SharedState>,
     call: MemberCall,
@@ -160,13 +162,7 @@ pub async fn update_member(
         let loc = super::super::user_locale(&call.admin);
         return Err(lerr(loc, StatusCode::CONFLICT, "admin.kidsOnlyWatch"));
     }
-    update_user(
-        State(state),
-        AuthUser(call.admin),
-        AxPath(call.id),
-        Json(body),
-    )
-    .await
+    update_user(state, call, body).await
 }
 
 async fn gives_a_kid_a_right(

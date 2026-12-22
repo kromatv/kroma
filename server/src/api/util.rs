@@ -10,6 +10,8 @@ use serde::Deserialize;
 
 use crate::api::error::json_error;
 use crate::db;
+use crate::model::{Audience, NotificationSpec};
+use crate::services::notify;
 use crate::services::pairing::Orphaned;
 use crate::state::SharedState;
 
@@ -54,6 +56,13 @@ where
             "internal error",
         )),
     }
+}
+
+/// Sends `spec` to everyone `audience` names, off the async runtime: it writes a
+/// row for each of them. No caller waits to hear that a notice went out.
+pub(crate) async fn tell(state: &SharedState, audience: Audience, spec: NotificationSpec) {
+    let state = state.clone();
+    let _ = blocking(move || Ok(notify::emit(&state, &audience, &spec))).await;
 }
 
 /// `?secret=…`: how a device already in the world identifies its own pending

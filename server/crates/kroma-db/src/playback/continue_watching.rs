@@ -6,7 +6,7 @@ use rusqlite::params;
 use super::on_deck::on_deck;
 use crate::hydrate::items_by_ids_ordered;
 use crate::rows::parse_metadata;
-use crate::{Pool, IN_CHUNK};
+use crate::{Pool, Statements};
 use kroma_domain::{ContinueItem, Kind, MediaItem, WatchThresholds};
 
 const LIMIT: usize = 30;
@@ -22,19 +22,17 @@ pub fn continue_watching(
 ) -> Result<Vec<ContinueItem>> {
     let conn = pool.get()?;
     // The JOIN drops any orphan progress row whose item no longer exists.
-    let mut stmt = conn.prepare(&format!(
-        "SELECT p.item_id,p.position_ms,p.duration_ms,p.updated_at \
-         FROM progress p JOIN items i ON i.id = p.item_id \
-         WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
-         ORDER BY p.updated_at DESC LIMIT ?2",
-        super::resumable_sql(thresholds)
-    ))?;
-    let mut rows: Vec<(String, i64, Option<i64>, String)> = stmt
-        .query_map(params![user_id, LIMIT as i64], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    drop(stmt);
+    let mut rows: Vec<(String, i64, Option<i64>, String)> = conn.query_map(
+        &format!(
+            "SELECT p.item_id,p.position_ms,p.duration_ms,p.updated_at \
+             FROM progress p JOIN items i ON i.id = p.item_id \
+             WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
+             ORDER BY p.updated_at DESC LIMIT ?2",
+            super::resumable_sql(thresholds)
+        ),
+        params![user_id, LIMIT as i64],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
 
     // A show whose last episode was finished holds no resume row, so it would fall
     // off the list entirely: the episode it is left on joins at position 0, ordered
@@ -62,21 +60,11 @@ pub fn continue_watching(
         .collect::<std::collections::HashSet<_>>()
         .into_iter()
         .collect();
-    let mut show_meta_by_id: std::collections::HashMap<String, Option<String>> =
-        std::collections::HashMap::new();
-    for chunk in show_ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT id, metadata FROM shows WHERE id IN ({ph})"
-        ))?;
-        let metas = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
-        })?;
-        for row in metas {
-            let (id, json) = row?;
-            show_meta_by_id.insert(id, json);
-        }
-    }
+    let show_meta_by_id: std::collections::HashMap<String, Option<String>> = conn.query_in(
+        &show_ids,
+        |ph| format!("SELECT id, metadata FROM shows WHERE id IN ({ph})"),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
 
     let mut out = Vec::with_capacity(rows.len());
     for (item_id, position_ms, duration_ms, updated_at) in rows {
@@ -114,24 +102,23 @@ pub fn continue_watching_ids(
     thresholds: WatchThresholds,
 ) -> Result<Vec<String>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT p.item_id FROM progress p JOIN items i ON i.id = p.item_id \
-         WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
-         ORDER BY p.updated_at DESC LIMIT ?2",
-        super::resumable_sql(thresholds)
-    ))?;
-    let mut ids: Vec<String> = stmt
-        .query_map(params![user_id, LIMIT as i64], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    drop(stmt);
+    let mut ids: Vec<String> = conn.query_map(
+        &format!(
+            "SELECT p.item_id FROM progress p JOIN items i ON i.id = p.item_id \
+             WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
+             ORDER BY p.updated_at DESC LIMIT ?2",
+            super::resumable_sql(thresholds)
+        ),
+        params![user_id, LIMIT as i64],
+        |r| r.get(0),
+    )?;
     ids.extend(
         on_deck(&conn, user_id, LIMIT, thresholds)?
             .into_iter()
             .map(|(id, _)| id),
     );
     let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
-    let shows = crate::show_ids_for(pool, &refs)?;
-    ids.extend(shows);
+    ids.extend(crate::show_ids_for(pool, &refs)?);
     Ok(ids)
 }
 

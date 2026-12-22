@@ -1,7 +1,7 @@
 //! Network admin API (`/api/admin/network/*`): the journal of outbound flows,
 //! their daily summary, the rules that route them, the sockets this server
-//! listens on, the clients that reach it, and the address it is reached at from
-//! the internet. Hostnames say what the household downloads, so every route
+//! listens on, the clients that reach it, the address it is reached at from the
+//! internet, and the relay that leads to it. Hostnames say what the household downloads, so every route
 //! needs the settings capability rather than any admin one.
 
 use axum::body::Bytes;
@@ -25,6 +25,7 @@ use crate::state::SharedState;
 mod listeners;
 mod middleware;
 mod public_route;
+mod relay;
 
 const DEFAULT_FLOWS: usize = 200;
 const DEFAULT_SUMMARY_DAYS: u32 = 7;
@@ -73,6 +74,7 @@ pub fn routes() -> Router<SharedState> {
         )
         .route("/network/networks", get(networks))
         .route("/network/public-route", get(public_route::show))
+        .route("/network/relay", get(relay::show))
 }
 
 #[derive(Deserialize)]

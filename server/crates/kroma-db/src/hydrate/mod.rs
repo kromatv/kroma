@@ -10,20 +10,20 @@ use rusqlite::{params, Connection};
 use kroma_domain::{MediaFile, MediaItem};
 
 use self::representative::apply_files;
-use crate::{audio_analysis, markers, row_to_file, row_to_item, FILE_COLS, IN_CHUNK, ITEM_COLS};
+use crate::{
+    audio_analysis, markers, row_to_file, row_to_item, Statements, FILE_COLS, ITEM_COLS,
+};
 
 // Only so the rows arrive in a fixed order: the rank a client sees is MEDIA-8's,
 // applied in Rust, because bitrate is a division SQL does not hold a column for.
 const FILE_ORDER: &str = "ORDER BY id";
 
 fn files_for_item(conn: &Connection, item_id: &str) -> rusqlite::Result<Vec<MediaFile>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {FILE_COLS} FROM files WHERE item_id = ?1 {FILE_ORDER}"
-    ))?;
-    let files = stmt
-        .query_map(params![item_id], row_to_file)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(files)
+    conn.query_map(
+        &format!("SELECT {FILE_COLS} FROM files WHERE item_id = ?1 {FILE_ORDER}"),
+        params![item_id],
+        row_to_file,
+    )
 }
 
 /// Attach `files[]` to an item and mirror its representative file into the
@@ -74,21 +74,16 @@ fn files_by_item(
     conn: &Connection,
     ids: &[&str],
 ) -> rusqlite::Result<HashMap<String, Vec<MediaFile>>> {
+    // Appending item_id after FILE_COLS keeps row_to_file's indices stable.
+    let item_id_index = FILE_COLS.split(',').count();
+    let rows: Vec<(String, MediaFile)> = conn.query_in(
+        ids,
+        |ph| format!("SELECT {FILE_COLS},item_id FROM files WHERE item_id IN ({ph}) {FILE_ORDER}"),
+        |r| Ok((r.get(item_id_index)?, row_to_file(r)?)),
+    )?;
     let mut files_by_item: HashMap<String, Vec<MediaFile>> = HashMap::new();
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        // Appending item_id after FILE_COLS keeps row_to_file's indices stable.
-        let mut stmt = conn.prepare(&format!(
-            "SELECT {FILE_COLS},item_id FROM files WHERE item_id IN ({ph}) {FILE_ORDER}",
-        ))?;
-        let item_id_index = FILE_COLS.split(',').count();
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, String>(item_id_index)?, row_to_file(r)?))
-        })?;
-        for row in rows {
-            let (item_id, file) = row?;
-            files_by_item.entry(item_id).or_default().push(file);
-        }
+    for (item_id, file) in rows {
+        files_by_item.entry(item_id).or_default().push(file);
     }
     Ok(files_by_item)
 }
@@ -123,18 +118,11 @@ pub(crate) fn items_by_ids_ordered(
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut by_id: HashMap<String, MediaItem> = HashMap::with_capacity(ids.len());
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT {ITEM_COLS} FROM items WHERE absent_since IS NULL AND id IN ({ph})"
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), row_to_item)?;
-        for item in rows {
-            let item = item?;
-            by_id.insert(item.id.clone(), item);
-        }
-    }
+    let mut by_id: HashMap<String, MediaItem> = conn.query_in(
+        ids,
+        |ph| format!("SELECT {ITEM_COLS} FROM items WHERE absent_since IS NULL AND id IN ({ph})"),
+        |r| row_to_item(r).map(|item| (item.id.clone(), item)),
+    )?;
     let mut items: Vec<MediaItem> = ids.iter().filter_map(|id| by_id.remove(*id)).collect();
     attach_files_batch(conn, &mut items)?;
     Ok(items)

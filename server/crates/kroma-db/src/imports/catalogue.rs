@@ -5,27 +5,16 @@ use std::collections::HashMap;
 
 use rusqlite::{params, params_from_iter, OptionalExtension, ToSql};
 
-use crate::{Pool, Result, IN_CHUNK};
+use crate::{Pool, Result, Statements};
 
 /// The item each of `paths` is a file of, by path. A path no file has is
 /// absent.
 pub fn items_by_file(pool: &Pool, paths: &[&str]) -> Result<HashMap<String, String>> {
-    let conn = pool.get()?;
-    let mut found = HashMap::new();
-    for chunk in paths.chunks(IN_CHUNK) {
-        let placeholders = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT abs_path, item_id FROM files WHERE abs_path IN ({placeholders})"
-        ))?;
-        let rows = stmt.query_map(params_from_iter(chunk.iter()), |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })?;
-        for row in rows {
-            let (path, item) = row?;
-            found.insert(path, item);
-        }
-    }
-    Ok(found)
+    Ok(pool.get()?.query_in(
+        paths,
+        |ph| format!("SELECT abs_path, item_id FROM files WHERE abs_path IN ({ph})"),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?)
 }
 
 /// The ids other catalogues give one title, as this server stores them.
@@ -85,17 +74,13 @@ pub struct EpisodeOf<'a> {
 
 /// The item that holds an episode, a file of several episodes included.
 pub fn episode_item(pool: &Pool, episode: &EpisodeOf<'_>) -> Result<Option<String>> {
-    let found = pool
-        .get()?
-        .query_row(
-            "SELECT id FROM items WHERE kind = 'episode' AND show_id = ?1 AND season = ?2 \
-               AND ?3 BETWEEN episode AND COALESCE(episode_end, episode) \
-             ORDER BY episode, id LIMIT 1",
-            params![episode.show, episode.season, episode.episode],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(found)
+    pool.query_optional(
+        "SELECT id FROM items WHERE kind = 'episode' AND show_id = ?1 AND season = ?2 \
+           AND ?3 BETWEEN episode AND COALESCE(episode_end, episode) \
+         ORDER BY episode, id LIMIT 1",
+        params![episode.show, episode.season, episode.episode],
+        |r| r.get(0),
+    )
 }
 
 /// A film or a show by the name and the year a scan read for it, with the ids
@@ -121,9 +106,7 @@ impl Named {
 }
 
 fn named(pool: &Pool, sql: &str, year: Option<u32>) -> Result<Vec<Named>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(sql)?;
-    let rows = stmt.query_map(params_from_iter(year), |r| {
+    pool.query_map(sql, params_from_iter(year), |r| {
         Ok(Named {
             id: r.get(0)?,
             title: r.get(1)?,
@@ -132,8 +115,7 @@ fn named(pool: &Pool, sql: &str, year: Option<u32>) -> Result<Vec<Named>> {
             imdb: r.get(4)?,
             tvdb: r.get(5)?,
         })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    })
 }
 
 /// Every film of `year`, in id order.

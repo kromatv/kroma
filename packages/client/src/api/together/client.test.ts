@@ -55,6 +55,20 @@ describe('the together endpoints', () => {
       path: '/together/rooms/r-1/leave',
     },
     {
+      name: 'leave, naming the device that closed',
+      call: (c) => c.together.leave(room, anaPhone),
+      method: 'POST',
+      path: '/together/rooms/r-1/leave',
+      body: { seat: anaPhone },
+    },
+    {
+      name: 'sit',
+      call: (c) => c.together.sit(room, anaPhone),
+      method: 'PUT',
+      path: '/together/rooms/r-1/seat',
+      body: { seat: anaPhone },
+    },
+    {
       name: 'invite',
       call: (c) => c.together.invite(room, [ana]),
       method: 'POST',

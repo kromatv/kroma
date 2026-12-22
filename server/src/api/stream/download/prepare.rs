@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use super::audio_args::kept_indices;
 use super::recipe::{downloadable, recipe_of};
-use super::DownloadQuery;
+use super::{small, DownloadQuery};
 use crate::api::visibility::AuthViewer;
 use crate::services::settings::transcode_cache_limit_bytes;
 use crate::state::SharedState;
@@ -23,6 +23,11 @@ pub enum PreparedDownload {
     Ready { bytes: u64 },
     /// Not made ahead: the download streams as it is remuxed.
     Stream,
+    /// A smaller download whose picture the server makes on its own time, while
+    /// nobody watches; `progress` runs from 0 to 1 once any of it is made.
+    Waiting { progress: Option<f64> },
+    /// A smaller download this server cannot make.
+    Refused,
 }
 
 /// A [`PreparedDownload`] with the audio tracks the download keeps by index,
@@ -53,6 +58,11 @@ impl From<Readiness> for PreparedDownload {
 /// with a length, an `ETag` and ranges, so a transfer resumes where it broke;
 /// `preparing` with `follow` means it can be fetched already, as it is written;
 /// `stream` means it is not made ahead and the download streams as before.
+///
+/// With `?size=small` the title joins the ones the server makes smaller while
+/// nobody watches, and the answer is `waiting` until its picture is made, or
+/// `refused` where this server cannot make it. Whoever asked is notified when it
+/// is ready, and [`give_up_small`](super::give_up_small) takes the ask back.
 pub async fn prepare_download(
     (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
     Path(id): Path<String>,
@@ -60,7 +70,13 @@ pub async fn prepare_download(
 ) -> Result<Json<PreparedAnswer>, Response> {
     let source = downloadable(&state, &viewer, id).await?;
     let audio = kept_indices(&source.item.audio_tracks, q.audio.as_deref());
-    let recipe = recipe_of(&state, &source, &q).await;
+    let recipe = recipe_of(&state, &source, &q).await?;
+    if let Some(standing) = small::before_it_is_made(&state, &source.item, &recipe).await? {
+        if matches!(standing, PreparedDownload::Waiting { .. }) {
+            small::join_the_wait(&state, viewer, source.item.id).await?;
+        }
+        return Ok(Json(PreparedAnswer { standing, audio }));
+    }
     let budget = transcode_cache_limit_bytes(&state.settings);
     let readiness = state.downloads.prepared.prepare(recipe, budget).await;
     Ok(Json(PreparedAnswer {
@@ -82,6 +98,10 @@ mod tests {
             },
             PreparedDownload::Ready { bytes: 42 },
             PreparedDownload::Stream,
+            PreparedDownload::Waiting {
+                progress: Some(0.25),
+            },
+            PreparedDownload::Refused,
         ]
         .map(|answer| serde_json::to_value(answer).unwrap());
 
@@ -91,6 +111,8 @@ mod tests {
                 serde_json::json!({ "status": "preparing", "progress": 0.5, "follow": true }),
                 serde_json::json!({ "status": "ready", "bytes": 42 }),
                 serde_json::json!({ "status": "stream" }),
+                serde_json::json!({ "status": "waiting", "progress": 0.25 }),
+                serde_json::json!({ "status": "refused" }),
             ]
         );
     }

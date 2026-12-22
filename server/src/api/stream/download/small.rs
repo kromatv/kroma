@@ -1,0 +1,134 @@
+use std::path::PathBuf;
+
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::response::Response;
+use axum::Json;
+use kroma_engine::services::offline::small::{ask, source_of};
+use kroma_media::offline::small::{Offer, Standing};
+use kroma_media::offline::{Recipe, Video};
+use serde::Serialize;
+
+use super::audio_args::kept_tracks;
+use super::prepare::PreparedDownload;
+use super::recipe::downloadable;
+use super::DownloadQuery;
+use crate::api::error::json_error;
+use crate::api::util::{blocking, query};
+use crate::api::visibility::{AuthViewer, Viewer};
+use crate::db::small_downloads;
+use crate::model::MediaItem;
+use crate::state::SharedState;
+
+/// What the smaller download of a title would be.
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct SmallOffer {
+    /// Whether this server can make one worth the wait.
+    pub offered: bool,
+    /// About what it weighs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+    /// About how many minutes the server needs for it while nobody watches,
+    /// absent until it has measured itself on a title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+}
+
+impl From<Offer> for SmallOffer {
+    fn from(offer: Offer) -> Self {
+        Self {
+            offered: true,
+            bytes: Some(offer.bytes),
+            minutes: offer.takes.map(|takes| takes.as_secs().div_ceil(60)),
+        }
+    }
+}
+
+/// `GET /api/items/:id/download/small` (the download's own `?audio=`) → whether
+/// this server can make a smaller download of the title, and about how much it
+/// would weigh and how long it would take.
+pub async fn small_offer(
+    (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
+    Path(id): Path<String>,
+    Query(q): Query<DownloadQuery>,
+) -> Result<Json<SmallOffer>, Response> {
+    let item = downloadable(&state, &viewer, id).await?.item;
+    let tracks = kept_tracks(&item.audio_tracks, q.audio.as_deref()).len().max(1);
+    let small = state.downloads.prepared.small();
+    let offer = blocking(move || {
+        Ok(source_of(&item).and_then(|source| small.offer(&source, tracks as u64)))
+    })
+    .await?;
+    Ok(Json(offer.map(SmallOffer::from).unwrap_or_default()))
+}
+
+/// `DELETE /api/items/:id/download/small` → the viewer no longer waits for the
+/// title's smaller download. The server stops making it once nobody does.
+pub async fn give_up_small(
+    State(state): State<SharedState>,
+    AuthViewer(viewer): AuthViewer,
+    Path(id): Path<String>,
+) -> Result<StatusCode, Response> {
+    let user_id = viewer.user.id;
+    query(&state.db, move |pool| {
+        small_downloads::give_up(&pool, &id, &user_id)
+    })
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn picture_of(state: &SharedState, input: &str) -> Result<Video, Response> {
+    let small = state.downloads.prepared.small();
+    let input = PathBuf::from(input);
+    let picture = blocking(move || Ok(small.picture(&input))).await?;
+    picture.map(Video::Small).ok_or_else(not_made)
+}
+
+pub(super) async fn require_made(recipe: &Recipe) -> Result<(), Response> {
+    let Video::Small(picture) = &recipe.video else {
+        return Ok(());
+    };
+    match tokio::fs::try_exists(picture).await {
+        Ok(true) => Ok(()),
+        _ => Err(not_made()),
+    }
+}
+
+/// Where the smaller download `recipe` stands before its picture is made. `None`
+/// once it is made, and for a download of any other size.
+pub(super) async fn before_it_is_made(
+    state: &SharedState,
+    item: &MediaItem,
+    recipe: &Recipe,
+) -> Result<Option<PreparedDownload>, Response> {
+    let prepared = &state.downloads.prepared;
+    let is_small = matches!(recipe.video, Video::Small(_));
+    if !is_small || prepared.ready(recipe.clone()).await.is_some() {
+        return Ok(None);
+    }
+    let Some(source) = source_of(item) else {
+        return Ok(Some(PreparedDownload::Refused));
+    };
+    let small = prepared.small();
+    let standing = blocking(move || Ok(small.standing(&source))).await?;
+    Ok(match standing {
+        Standing::Made => None,
+        Standing::Refused => Some(PreparedDownload::Refused),
+        Standing::Unmade { progress } => Some(PreparedDownload::Waiting { progress }),
+    })
+}
+
+/// The viewer joins those who wait for the title's smaller download.
+pub(super) async fn join_the_wait(
+    state: &SharedState,
+    viewer: Viewer,
+    item_id: String,
+) -> Result<(), Response> {
+    let state = state.clone();
+    blocking(move || ask(&state, &item_id, &viewer.user.id)).await?;
+    Ok(())
+}
+
+fn not_made() -> Response {
+    json_error(StatusCode::NOT_FOUND, "the smaller download is not made yet")
+}

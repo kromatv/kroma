@@ -11,6 +11,7 @@ import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.util.VLCVideoLayout
+import kotlin.math.roundToInt
 
 // `--no-sub-autodetect-file`: KROMA owns subtitle selection and draws it in React,
 // so VLC must never pick up a sidecar. The embedded tracks are disabled separately,
@@ -70,6 +71,7 @@ class VlcPlayerView(context: Context, appContext: AppContext) : ExpoView(context
   private var wantAudioIndex = 0
   private var audioFilter = "off"
   private var rate: Float = 1f
+  private var gain: Float = 1f
   private var lastTimeEmit = 0L
 
   init {
@@ -118,7 +120,7 @@ class VlcPlayerView(context: Context, appContext: AppContext) : ExpoView(context
           // KROMA draws subtitles in React over the plane. Left to itself VLC
           // burns the embedded track into the picture, and the viewer gets two.
           mp.spuTrack = -1
-          mp.volume = boostVolume()
+          mp.volume = filmVolume()
           mp.rate = rate
           onPlayerState(mapOf("state" to "playing"))
         }
@@ -167,6 +169,11 @@ class VlcPlayerView(context: Context, appContext: AppContext) : ExpoView(context
   fun setRate(next: Float) {
     rate = next
     player?.rate = next
+  }
+
+  fun setGain(next: Float) {
+    gain = next
+    player?.volume = filmVolume()
   }
 
   fun setSource(uri: String?) {
@@ -249,7 +256,7 @@ class VlcPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
   // 100 is unity; libVLC amplifies up to 200. Applied on every start too, since a
   // new MediaPlayer comes up at unity.
-  private fun boostVolume(): Int = if (audioFilter == "boost") 175 else 100
+  private fun filmVolume(): Int = ((if (audioFilter == "boost") 175 else 100) * gain).roundToInt()
 
   // A filter belongs to the media, so changing one reopens the stream where it
   // stands. That costs one byte-range request, not a re-download, and it is the
@@ -260,7 +267,7 @@ class VlcPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     audioFilter = mode
     val mp = player
     if (mp != null && (mode == "boost" || mode == "off") && wasBoostOnly) {
-      mp.volume = boostVolume()
+      mp.volume = filmVolume()
       return
     }
     val uri = loadedUri ?: return

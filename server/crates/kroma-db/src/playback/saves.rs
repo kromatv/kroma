@@ -66,9 +66,8 @@ fn write_save(conn: &Connection, save: &PositionSave) -> rusqlite::Result<()> {
 
 /// The [`ItemMarks`] of `item_id`, in one read. An unknown item has neither.
 pub fn item_marks(pool: &Pool, item_id: &str) -> Result<ItemMarks> {
-    let (runtime_ms, credits_ms) = pool
-        .get()?
-        .query_row(ITEM_MARKS, params![item_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let (runtime_ms, credits_ms) =
+        pool.query_row(ITEM_MARKS, params![item_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(ItemMarks {
         runtime_ms,
         credits_ms,
@@ -93,9 +92,7 @@ pub fn judge_save(
         save.duration_ms,
         save.updated_at
     ];
-    let entry = pool
-        .get()?
-        .query_row(&sql, values, super::row_to_progress)?;
+    let entry = pool.query_row(&sql, values, super::row_to_progress)?;
     Ok(entry)
 }
 

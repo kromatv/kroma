@@ -69,14 +69,15 @@ pub fn hero_show_candidates(pool: &Pool) -> Result<Vec<HeroCandidate>> {
 }
 
 fn read(pool: &Pool, titles: &str, files: &str) -> Result<Vec<HeroCandidate>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "WITH titles AS ({titles}), ranked AS ({files}) \
-         SELECT t.id, t.added_at, {FACTS}, COALESCE(r.width, 0), COALESCE(r.hdr, 0) \
-         FROM titles t LEFT JOIN ranked r ON r.owner = t.id AND r.rank = 1"
-    ))?;
-    let rows = stmt.query_map([], candidate)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!(
+            "WITH titles AS ({titles}), ranked AS ({files}) \
+             SELECT t.id, t.added_at, {FACTS}, COALESCE(r.width, 0), COALESCE(r.hdr, 0) \
+             FROM titles t LEFT JOIN ranked r ON r.owner = t.id AND r.rank = 1"
+        ),
+        [],
+        candidate,
+    )
 }
 
 fn candidate(r: &Row) -> rusqlite::Result<HeroCandidate> {

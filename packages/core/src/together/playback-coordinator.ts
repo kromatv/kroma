@@ -152,6 +152,12 @@ export class PlaybackCoordinator {
     this.setRate(1);
   }
 
+  /** Stops keeping the player in step, and pauses it. */
+  letGo(): void {
+    this.stop();
+    this.halt();
+  }
+
   private say(state: 'watching' | 'stalled'): void {
     if (this.reporter.state() !== 'away') {
       this.reporter.set(state);
@@ -176,11 +182,6 @@ export class PlaybackCoordinator {
     if (this.room.phase === 'starting' && this.reporter.state() !== 'loading') {
       this.reporter.answer();
     }
-  }
-
-  private letGo(): void {
-    this.stop();
-    this.halt();
   }
 
   private place(): void {
@@ -276,9 +277,7 @@ export class PlaybackCoordinator {
   private setRate(rate: number): void {
     if (rate !== this.rate) {
       this.rate = rate;
-      if (this.player.setRate) {
-        this.player.setRate(rate);
-      }
+      this.player.setRate?.(rate);
     }
   }
 

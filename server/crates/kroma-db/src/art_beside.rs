@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
 use kroma_domain::Metadata;
 
@@ -112,48 +112,39 @@ pub fn replace(pool: &Pool, pictures: &[Picture], kept: &HashSet<String>) -> Res
 /// The picture served under `url`, when a scan found one beside a title's
 /// files or a probe found one inside a video.
 pub fn source_of(pool: &Pool, url: &str) -> Result<Option<Source>> {
-    let conn = pool.get()?;
-    let source = conn
-        .query_row(
-            "SELECT picture, role, NULL FROM art_beside WHERE url = ?1 \
-             UNION ALL \
-             SELECT f.abs_path, e.role, e.stream FROM art_embedded e \
-             JOIN files f ON f.id = e.file_id WHERE e.url = ?1 \
-             LIMIT 1",
-            [url],
-            |r| {
-                Ok(Source {
-                    path: r.get(0)?,
-                    role: r.get(1)?,
-                    stream: r.get(2)?,
-                })
-            },
-        )
-        .optional()?;
-    Ok(source)
+    pool.query_optional(
+        "SELECT picture, role, NULL FROM art_beside WHERE url = ?1 \
+         UNION ALL \
+         SELECT f.abs_path, e.role, e.stream FROM art_embedded e \
+         JOIN files f ON f.id = e.file_id WHERE e.url = ?1 \
+         LIMIT 1",
+        [url],
+        |r| {
+            Ok(Source {
+                path: r.get(0)?,
+                role: r.get(1)?,
+                stream: r.get(2)?,
+            })
+        },
+    )
 }
 
 /// Pass over the picture served under `url` until the next scan finds it
 /// again: it could not be read. Returns how many rows went.
 pub fn forget(pool: &Pool, url: &str) -> Result<usize> {
-    let conn = pool.get()?;
-    Ok(conn.execute("DELETE FROM art_beside WHERE url = ?1", [url])?)
+    pool.execute("DELETE FROM art_beside WHERE url = ?1", [url])
 }
 
 /// The URL of the poster kept for the `kind` title `id`: the one an admin
 /// chose, else the one beside its files, else the one inside a video.
 pub fn poster_of(pool: &Pool, kind: &str, id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let url = conn
-        .query_row(
-            "SELECT url FROM art_kept \
-             WHERE subject_kind = ?1 AND subject_id = ?2 AND role = ?3 \
-             ORDER BY precedence DESC LIMIT 1",
-            params![kind, id, POSTER],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(url)
+    pool.query_optional(
+        "SELECT url FROM art_kept \
+         WHERE subject_kind = ?1 AND subject_id = ?2 AND role = ?3 \
+         ORDER BY precedence DESC LIMIT 1",
+        params![kind, id, POSTER],
+        |r| r.get(0),
+    )
 }
 
 /// The poster, the backdrop and the logo of one title.

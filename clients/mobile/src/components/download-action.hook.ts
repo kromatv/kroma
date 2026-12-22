@@ -29,6 +29,11 @@ function runningLabel(progress: number, t: Translate): string {
     : t('offline.downloading', { percent: '' }).replace('%', '').trim();
 }
 
+function waitingLabel(progress: number | null, t: Translate): string {
+  const far = progress === null ? t('offline.queued') : `${percentOf(progress)}%`;
+  return `${t('offline.smaller')} · ${far}`;
+}
+
 function pausedLabel(progress: number, t: Translate): string {
   return progress >= 0 ? `${t('offline.paused')} · ${percentOf(progress)}%` : t('offline.paused');
 }
@@ -43,6 +48,8 @@ function labelOf(state: DownloadState, t: Translate): string {
       return pausedLabel(state.progress, t);
     case 'queued':
       return t('offline.queued');
+    case 'waiting':
+      return waitingLabel(state.progress, t);
     default:
       return t('offline.download');
   }
@@ -51,6 +58,7 @@ function labelOf(state: DownloadState, t: Translate): string {
 const ICONS: Readonly<Record<DownloadState['status'], IconName>> = {
   none: 'download',
   queued: 'download',
+  waiting: 'clock',
   downloading: 'download',
   paused: 'player-pause-filled',
   done: 'check',
@@ -87,9 +95,15 @@ function press(state: DownloadState, on: Press): void {
   const { item, downloads, t } = on;
   switch (state.status) {
     case 'none':
-      return downloads.start(item);
+      return downloads.choose(item);
     case 'queued':
       return downloads.cancel(item.id);
+    case 'waiting':
+      return askWhileRunning(
+        on,
+        { text: t('offline.downloadNow'), onPress: () => downloads.start(item) },
+        t('offline.smallerWaiting'),
+      );
     case 'downloading':
       return askWhileRunning(on, {
         text: t('offline.pause'),
@@ -107,8 +121,9 @@ function press(state: DownloadState, on: Press): void {
 }
 
 /** The one download control of a title, wherever it is drawn: idle it starts the
- * download, while it runs it offers to pause, resume or cancel, and once done it
- * asks before removing the file. */
+ * download or asks which size to take, while the server makes the smaller one it
+ * offers the full one, while it runs it offers to pause, resume or cancel, and
+ * once done it asks before removing the file. */
 export function useDownloadAction(item: MediaItem): DownloadAction {
   const t = useT();
   const downloads = useDownloads();
