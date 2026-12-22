@@ -70,3 +70,24 @@ export const on = (ws: Workspace): string[] => {
   const features = shippedFeatures(ws);
   return features.length ? ['--features', features.join(',')] : [];
 };
+
+/** The workspaces of `list` whose bundle ships a feature. */
+export const withFeatures = (list: readonly Workspace[]): Workspace[] =>
+  featured().filter((ws) => list.some((candidate) => candidate.id === ws.id));
+
+/** The workspaces `--only id,id` names, or every one when it is absent. */
+export function chosen(only: string | undefined): Workspace[] {
+  const all = workspaces();
+  if (only === undefined) {
+    return all;
+  }
+  const ids = only
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const unknown = ids.filter((id) => !all.some((ws) => ws.id === id));
+  if (unknown.length > 0) {
+    throw new Error(`unknown workspace(s): ${unknown.join(', ')}`);
+  }
+  return all.filter((ws) => ids.includes(ws.id));
+}

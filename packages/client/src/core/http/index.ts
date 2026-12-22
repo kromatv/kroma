@@ -5,5 +5,7 @@ export * from './path';
 export * from './preconnect';
 export * from './query';
 export * from './request-context';
+export * from './request-options';
 export * from './route';
+export type { TransportConfig } from './transport';
 export * from './user-agent';

@@ -182,6 +182,16 @@ describe('kromaAtomic', () => {
     );
   });
 
+  it('counts nothing on the dev server, which never finishes a build', () => {
+    const atomic = plugin('serve');
+    const ctx = context();
+
+    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.buildEnd.call(ctx);
+
+    expect(ctx.info).not.toHaveBeenCalled();
+  });
+
   it('names each declaration left to the runtime when asked to report', () => {
     vi.stubEnv('KROMA_ATOMIC_REPORT', '1');
     try {

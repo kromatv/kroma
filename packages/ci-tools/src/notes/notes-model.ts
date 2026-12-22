@@ -1,24 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { oidcFederationProvider } from '@anthropic-ai/sdk/lib/credentials/oidc-federation';
 import { z } from 'zod';
 import type { Commit } from '../release/commits';
-import { CANARY_SYSTEM, type PullRequestBrief, releaseSystem, releaseTask } from './notes-prompt';
-import { newestWritten } from '../release/release-folder';
+import { CANARY_SYSTEM, releaseSystem, releaseTask } from './notes-prompt';
+import { brief, subject } from './pull-request-brief';
+import { catalogs, previousNotes, readSource } from './release-sources';
 import { root } from '../root';
 
-const MAX_BODY = 4000;
-const MAX_FILES = 40;
-const CATALOGS = 'packages/core/src/locales';
-
-const PullRequest = z.object({
-  title: z.string(),
-  body: z.string().nullable(),
-  files: z.array(z.object({ path: z.string() })).default([]),
-});
 const Drafted = z.object({
   en: z.string(),
   fr: z.string(),
@@ -53,48 +43,8 @@ const CANARY: Call = {
 const run = (cmd: string, args: string[]) =>
   execFileSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
-
-function subject(c: Commit): string {
-  const scope = c.scope ? `(${c.scope})` : '';
-  return `${c.type}${scope}${c.breaking ? '!' : ''}: ${c.text}`;
-}
-
-function brief(c: Commit): PullRequestBrief {
-  if (!c.pr) {
-    return { subject: subject(c), pr: null };
-  }
-  try {
-    const raw = run('gh', ['pr', 'view', String(c.pr), '--json', 'title,body,files']);
-    const pr = PullRequest.parse(JSON.parse(raw));
-    return {
-      subject: subject(c),
-      pr: c.pr,
-      title: pr.title,
-      body: (pr.body ?? '').slice(0, MAX_BODY),
-      files: pr.files.slice(0, MAX_FILES).map((f) => f.path),
-    };
-  } catch {
-    console.warn(`::warning::PR #${c.pr} could not be read; the writer gets its subject alone`);
-    return { subject: subject(c), pr: c.pr };
-  }
-}
-
-function catalogs(lang: string) {
-  const dir = join(CATALOGS, lang);
-  return readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.json'))
-    .sort()
-    .map((file) => ({ lang, file, text: read(join(dir, file)) }));
-}
-
-function previousNotes() {
-  const written = newestWritten();
-  if (!written) {
-    return [];
-  }
-  return ['en', 'fr'].map((lang) => ({ lang, text: read(`releases/${written}/${lang}.md`) }));
-}
+const viewPullRequest = (pr: number) =>
+  run('gh', ['pr', 'view', String(pr), '--json', 'title,body,files']);
 
 const API = 'https://api.anthropic.com';
 const GithubToken = z.object({ value: z.string().nonempty() });
@@ -183,13 +133,14 @@ export function draftRelease(version: string, commits: readonly Commit[]) {
     return Promise.resolve(null);
   }
   const system = releaseSystem({
-    skill: read('.claude/skills/release-notes/SKILL.md'),
-    guide: read('docs/release-notes.md'),
-    unslop: read('.claude/skills/unslop/SKILL.md'),
+    skill: readSource('.claude/skills/release-notes/SKILL.md'),
+    guide: readSource('docs/release-notes.md'),
+    unslop: readSource('.claude/skills/unslop/SKILL.md'),
     previous: previousNotes(),
     catalogs: [...catalogs('en'), ...catalogs('fr')],
   });
-  return ask(anthropic, RELEASE, system, releaseTask(version, commits.map(brief)), Drafted);
+  const briefs = commits.map((commit) => brief(commit, viewPullRequest));
+  return ask(anthropic, RELEASE, system, releaseTask(version, briefs), Drafted);
 }
 
 /**
