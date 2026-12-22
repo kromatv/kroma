@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type DirectConnectionOptions,
-  type LanPermission,
-  startDirectConnection,
-} from './direct-connection';
-import { CANONICAL, clientOffering, LAN, network, OFFER, PUBLIC } from './direct.fixture';
+import { OUR_SERVER, settle, watch } from './direct-connection.fixture';
+import type { LanPermission } from './direct-watch';
+import { LAN, OFFER, PUBLIC } from './direct.fixture';
 
-const OUR_SERVER = { instanceId: 'srv-1', proofs: { n1: 'a1' } };
 const MINUTE = 60_000;
+
+const allowing = (permission: LanPermission) => () => Promise.resolve(permission);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -16,23 +14,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-
-const settle = () => vi.advanceTimersByTimeAsync(0);
-
-function watch(
-  offer = OFFER,
-  options: Partial<DirectConnectionOptions> & { hosts?: Parameters<typeof network>[0] } = {},
-) {
-  const { client, calls } = clientOffering(offer);
-  const lan = network(options.hosts ?? { [LAN]: OUR_SERVER });
-  const onChange = vi.fn();
-  const connection = startDirectConnection(client, { fetch: lan.fetch, onChange, ...options });
-  const offersAsked = () =>
-    calls.filter((call) => call.url === `${CANONICAL}/api/server/direct`).length;
-  return { client, connection, lan, onChange, offersAsked };
-}
-
-const allowing = (permission: LanPermission) => () => Promise.resolve(permission);
 
 describe('startDirectConnection', () => {
   it('takes the direct route as soon as someone is signed in', async () => {
@@ -43,14 +24,6 @@ describe('startDirectConnection', () => {
 
     expect(client.route.direct()).toBe(LAN);
     expect(onChange).toHaveBeenLastCalledWith({ route: LAN, askable: false });
-  });
-
-  it('asks nothing before a sign-in', async () => {
-    const { offersAsked } = watch();
-
-    await vi.advanceTimersByTimeAsync(10 * MINUTE);
-
-    expect(offersAsked()).toBe(0);
   });
 
   it('does not probe while the browser has yet to be asked, and offers to ask', async () => {
@@ -147,70 +120,76 @@ describe('startDirectConnection', () => {
     expect(offersAsked()).toBe(1);
   });
 
-  it('asks again every few minutes while on the configured base', async () => {
-    const { connection, offersAsked } = watch(OFFER, { hosts: {} });
+  it('forgets the offer with the person who signed out', async () => {
+    const { connection, onChange } = watch(OFFER, { permission: allowing('prompt') });
     connection.setSignedIn(true);
     await settle();
 
-    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    connection.setSignedIn(false);
 
-    expect(offersAsked()).toBe(2);
+    expect(onChange).toHaveBeenLastCalledWith({ route: undefined, askable: false });
+    await expect(connection.connectNow()).resolves.toEqual({ kind: 'unknown' });
   });
 
-  it('stops asking while the direct route holds, and starts again once it is dropped', async () => {
-    const { client, connection, offersAsked } = watch();
+  it('drops an offer that arrives after the sign-out', async () => {
+    const { client, connection, lan } = watch();
+
+    connection.setSignedIn(true);
+    connection.setSignedIn(false);
+    await settle();
+
+    expect(lan.fetch).not.toHaveBeenCalled();
+    expect(client.route.direct()).toBeUndefined();
+  });
+
+  it('still offers to ask after an attempt that reached nothing', async () => {
+    const { connection } = watch(OFFER, { permission: allowing('prompt'), hosts: {} });
     connection.setSignedIn(true);
     await settle();
 
-    await vi.advanceTimersByTimeAsync(20 * MINUTE);
-    const whileDirect = offersAsked();
-    client.route.drop();
-    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    const outcome = await connection.connectNow();
 
-    expect(whileDirect).toBe(1);
-    expect(offersAsked()).toBe(2);
+    expect(outcome).toEqual({ kind: 'canonical', reason: 'unreachable' });
+    expect(connection.state().askable).toBe(true);
   });
 
-  it('asks again on coming back after a while, and not after a glance away', async () => {
-    const { connection, offersAsked } = watch(OFFER, { hosts: {} });
+  it('offers nothing where no route of the offer is inside the house', async () => {
+    const { connection } = watch(
+      { ...OFFER, routes: [PUBLIC] },
+      { permission: allowing('prompt'), hosts: {} },
+    );
+
     connection.setSignedIn(true);
     await settle();
 
-    connection.setForeground(false);
-    await vi.advanceTimersByTimeAsync(10_000);
-    connection.setForeground(true);
-    await settle();
-    const afterAGlance = offersAsked();
-    connection.setForeground(false);
-    await vi.advanceTimersByTimeAsync(MINUTE);
-    connection.setForeground(true);
-    await settle();
-
-    expect(afterAGlance).toBe(1);
-    expect(offersAsked()).toBe(2);
+    expect(connection.state().askable).toBe(false);
   });
 
-  it('asks again when told the network is back, once at a time', async () => {
-    const { connection, offersAsked } = watch(OFFER, { hosts: {} });
-    connection.setSignedIn(true);
-    await settle();
-
-    connection.recheck();
-    connection.recheck();
-    await settle();
-
-    expect(offersAsked()).toBe(2);
-  });
-
-  it('stops for good', async () => {
-    const { connection, offersAsked } = watch(OFFER, { hosts: {} });
+  it('has nothing to try once stopped, whatever was offered before', async () => {
+    const { connection } = watch(OFFER, { permission: allowing('prompt') });
     connection.setSignedIn(true);
     await settle();
 
     connection.stop();
-    connection.recheck();
-    await vi.advanceTimersByTimeAsync(30 * MINUTE);
 
-    expect(offersAsked()).toBe(1);
+    await expect(connection.connectNow()).resolves.toEqual({ kind: 'unknown' });
+  });
+
+  it('keeps the route for a caller that asked to be told nothing', async () => {
+    const { client, connection } = watch(OFFER, { onChange: undefined });
+
+    connection.setSignedIn(true);
+    await settle();
+
+    expect(client.route.direct()).toBe(LAN);
+  });
+
+  it('says nothing more once stopped', async () => {
+    const { client, connection, onChange } = watch();
+    connection.stop();
+
+    client.route.useDirect(LAN);
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

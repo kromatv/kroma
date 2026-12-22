@@ -1,0 +1,104 @@
+import { z } from 'zod';
+import { KromaApiError, KromaSchemaError } from './api-error';
+import { APP_VERSION_HEADER } from './app-version';
+import { readBoundedJson } from './body';
+import type { Call, ResponseSchema } from './request-call';
+import type { RequestOptions } from './request-options';
+import { type Route, sendOnRoute } from './route';
+
+export interface TransportConfig {
+  route: Route;
+  fetchFn: typeof globalThis.fetch;
+  artworkScale?: () => number;
+  token(): string | undefined;
+  locale(): string | undefined;
+  /** The `X-Kroma-Client` value, `<shell>/<version>`, or nothing to send. */
+  app?: string;
+  /** Mint a fresh bearer after a 401, or resolve undefined to give up. */
+  refresh(): Promise<string | undefined>;
+  mediaTicket: () => string | undefined;
+  setMediaTicket: (ticket: string | undefined) => void;
+  /** Aborts every request this context makes unless the call named its own.
+   * A query adapter builds one context per fetch and hands it the runner's
+   * signal, so an endpoint needs no signal parameter of its own. */
+  signal?: AbortSignal;
+}
+
+/** How a request is sent, whatever it asks for. */
+type Policy = Pick<RequestOptions, 'auth' | 'canonical'>;
+
+export interface Transport {
+  /** One request with this context's headers, on the route in use. Never
+   *  throws on a non-2xx. */
+  send(path: string, init: RequestInit, policy?: Policy): Promise<Response>;
+  /** The same, refreshing the bearer once on a 401 and throwing on any other
+   *  answer that is not a success. */
+  checked(path: string, init: RequestInit, policy?: Policy): Promise<Response>;
+  /** The answer read through the call's schema, or nothing when it has none. */
+  decoded(call: Call, init: RequestInit): Promise<unknown>;
+}
+
+function headersFor(config: TransportConfig, init: RequestInit, auth: Policy['auth']): Headers {
+  const headers = new Headers(init.headers);
+  const token = auth === 'public' ? undefined : config.token();
+  const added = {
+    Authorization: token && `Bearer ${token}`,
+    'Accept-Language': config.locale(),
+    [APP_VERSION_HEADER]: config.app,
+  };
+  for (const [name, value] of Object.entries(added)) {
+    if (value) {
+      headers.set(name, value);
+    }
+  }
+  return headers;
+}
+
+async function failure(res: Response, path: string, { method = 'GET' }: RequestInit) {
+  const body = await readBoundedJson(res, path).catch(() => undefined);
+  return new KromaApiError(res.status, `${method} ${path} failed (${res.status})`, body);
+}
+
+async function parsed(res: Response, path: string, schema: ResponseSchema): Promise<unknown> {
+  const answer = z.safeParse(schema, await readBoundedJson(res, path));
+  if (!answer.success) {
+    throw new KromaSchemaError(path, answer.error.issues);
+  }
+  return answer.data;
+}
+
+const isStale = (res: Response, policy: Policy | undefined) =>
+  res.status === 401 && policy?.auth !== 'public';
+
+/** The shared transport: auth and locale headers, the 64 MiB body bound, one
+ *  silent refresh per 401, and a zod parse of every JSON answer. */
+export function createTransport(config: TransportConfig): Transport {
+  const { route, fetchFn } = config;
+
+  const send: Transport['send'] = (path, init, { auth, canonical } = {}) => {
+    const headers = headersFor(config, init, auth);
+    const signal = init.signal ?? config.signal;
+    const sendTo = (base: string, until: AbortSignal | undefined) =>
+      fetchFn(`${base}/api${path}`, { ...init, headers, signal: until });
+    return canonical
+      ? sendTo(route.canonical, signal)
+      : sendOnRoute(route, { method: init.method ?? 'GET', signal }, sendTo);
+  };
+
+  const checked: Transport['checked'] = async (path, init, policy) => {
+    const first = await send(path, init, policy);
+    const isRefreshed = isStale(first, policy) && (await config.refresh());
+    const res = isRefreshed ? await send(path, init, policy) : first;
+    if (!res.ok) {
+      throw await failure(res, path, init);
+    }
+    return res;
+  };
+
+  const decoded: Transport['decoded'] = async ({ target, response, options }, init) => {
+    const res = await checked(target, init, options);
+    return response && parsed(res, target, response);
+  };
+
+  return { send, checked, decoded };
+}

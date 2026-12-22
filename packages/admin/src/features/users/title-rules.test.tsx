@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KromaApiError } from '@kromatv/client';
 import type { RuledTitle } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
@@ -82,6 +83,15 @@ describe("a profile's blocked and allowed titles", () => {
     press('Remove');
 
     expect(api.onRule).toHaveBeenCalledWith('s1', null);
+  });
+
+  it('says why the search failed', async () => {
+    api.search.mockRejectedValue(new KromaApiError(500, 'broken', { error: 'The disk is full' }));
+    show(RULED, api.onRule);
+
+    fireEvent.change(screen.getByLabelText('Find a title'), { target: { value: 'arr' } });
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
   });
 
   it('finds films and shows to block or allow, and leaves people out', async () => {

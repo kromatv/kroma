@@ -295,6 +295,7 @@ describe('the locale', () => {
 
   it('offers none where the instance names none at all', () => {
     expect(i18next(fake().i18n).locales()).toEqual([]);
+    expect(i18next(fake({ services: {} }).i18n).locales()).toEqual([]);
   });
 
   it('reports the language i18next resolved as the active one', () => {
@@ -323,5 +324,6 @@ describe('a plural category', () => {
 
   it('is empty where the instance has no plural resolver, for CLDR to name', () => {
     expect(i18next(fake().i18n).categoryOf?.('fr', 1)).toBe('');
+    expect(i18next(fake({ services: {} }).i18n).categoryOf?.('fr', 1)).toBe('');
   });
 });

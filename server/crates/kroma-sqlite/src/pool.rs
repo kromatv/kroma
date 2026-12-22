@@ -11,6 +11,8 @@ use rusqlite::Connection;
 #[cfg(not(target_family = "wasm"))]
 use crate::PRAGMAS;
 
+#[cfg(not(target_family = "wasm"))]
+pub(crate) mod checkpoint;
 mod statements;
 #[cfg(not(target_family = "wasm"))]
 mod turns;
@@ -34,6 +36,8 @@ pub struct PoolInner {
     // module's pool carries the grant its manifest declared (see [`Grant`]).
     #[cfg(not(target_family = "wasm"))]
     pub(crate) scope: Option<crate::authorizer::Scope>,
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) log: checkpoint::Log,
 }
 
 pub(crate) struct Kept {
@@ -131,6 +135,8 @@ impl Drop for PooledConn {
     fn drop(&mut self) {
         if let Some(kept) = self.inner.take() {
             self.pool.give_back(kept);
+            #[cfg(not(target_family = "wasm"))]
+            checkpoint::returned(&self.pool);
         }
     }
 }

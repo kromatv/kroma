@@ -56,19 +56,3 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
     assert_eq!(last, Some(Duration::from_millis(1)));
     assert_eq!(spent, None);
 }
-
-#[test]
-fn the_wal_is_checkpointed_once_it_holds_ten_thousand_pages() {
-    let pool = pool_with_table("turns-checkpoint");
-    let wal = std::path::PathBuf::from(format!("{}-wal", pool.path().display()));
-    let megabyte = vec![7u8; 1 << 20];
-
-    let conn = pool.get().unwrap();
-    for _ in 0..64 {
-        conn.execute("INSERT INTO t (payload) VALUES (?1)", [&megabyte])
-            .unwrap();
-    }
-
-    let size = std::fs::metadata(&wal).unwrap().len();
-    assert!(size < 48 << 20, "the WAL grew to {size} bytes");
-}

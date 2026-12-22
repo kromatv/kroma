@@ -4,6 +4,10 @@ import { Box, Button, Disclosure, IconWell, ListRow, Section } from '@kromatv/ui
 import { useState } from 'react';
 import { ApproveJoinModal } from '#admin/features/users/users-approve-modal.component';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
+
+const POLL_MS = 15000;
+const NOBODY: { waiting: JoinRequest[]; declined: JoinRequest[] } = { waiting: [], declined: [] };
 
 function who(request: JoinRequest): string {
   return request.name ? `${request.name} · ${request.email}` : request.email;
@@ -112,27 +116,32 @@ function DeclinedList({
   );
 }
 
-function useJoinRequests() {
-  const { client } = useAdminHost();
-  const { data, reload } = usePoll(
-    ['admin', 'join-requests'],
-    () => client.sso.joinRequests(),
-    15000,
-  );
-  return {
-    waiting: data?.waiting ?? [],
-    declined: data?.declined ?? [],
-    refresh: () => void reload(),
+interface WaitingListProps {
+  waiting: JoinRequest[];
+  onChange: () => void;
+  onApproved: () => void;
+}
+
+function WaitingList({ waiting, onChange, onApproved }: Readonly<WaitingListProps>) {
+  const approved = () => {
+    onChange();
+    onApproved();
   };
+  return waiting.map((request) => (
+    <WaitingRow key={request.id} request={request} onChange={onChange} onApproved={approved} />
+  ));
 }
 
 /** The people a sign-in provider vouched for who are waiting to be let in,
  * and the ones that were declined. Drawn only while there is someone in
- * either list. */
+ * either list, or when the lists could not be read. */
 export function JoinRequests({ onApproved }: Readonly<{ onApproved: () => void }>) {
   const t = useT();
-  const { waiting, declined, refresh } = useJoinRequests();
-  if (waiting.length === 0 && declined.length === 0) {
+  const { client } = useAdminHost();
+  const poll = usePoll(['admin', 'join-requests'], () => client.sso.joinRequests(), POLL_MS);
+  const { waiting, declined } = poll.data ?? NOBODY;
+  const refresh = () => void poll.reload();
+  if (!poll.failed && waiting.length === 0 && declined.length === 0) {
     return null;
   }
   return (
@@ -141,17 +150,8 @@ export function JoinRequests({ onApproved }: Readonly<{ onApproved: () => void }
         <Section.Title>{t('admin.joinRequests')}</Section.Title>
       </Section.Header>
       <Box gap={12}>
-        {waiting.map((request) => (
-          <WaitingRow
-            key={request.id}
-            request={request}
-            onChange={refresh}
-            onApproved={() => {
-              refresh();
-              onApproved();
-            }}
-          />
-        ))}
+        {poll.failed ? <ReadFailed error={poll.error} /> : null}
+        <WaitingList waiting={waiting} onChange={refresh} onApproved={onApproved} />
         <DeclinedList declined={declined} onChange={refresh} />
       </Box>
     </Section.Root>
