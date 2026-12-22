@@ -1,8 +1,9 @@
-import { apiErrorText, useT } from '@kromatv/module-sdk';
-import { Box, Select, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { useT } from '@kromatv/module-sdk';
+import { Box, Select } from '@kromatv/ui/kit';
 import { useVpnApi } from './api.hook';
+import { MetaLine } from './meta-line.component';
 import type { SavedConfig } from './schemas';
+import { useVpnAction } from './use-vpn-action.hook';
 
 /** The configs kept on the server, one click from being the tunnel's. Shown
  * once there are two to choose between. */
@@ -12,35 +13,16 @@ export function SavedSwitcher({
 }: Readonly<{ saved: readonly SavedConfig[]; onSwitched: () => void }>) {
   const t = useT();
   const vpn = useVpnApi();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, act } = useVpnAction(onSwitched);
   if (saved.length < 2) {
     return null;
   }
-  const active = saved.find((one) => one.active)?.id ?? '';
-
-  const choose = async (id: string) => {
-    if (id === active) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await vpn.useSaved(id);
-      onSwitched();
-    } catch (cause: unknown) {
-      setError(apiErrorText(cause, t('requests.actionFailed')));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <Box gap={6} mt={12}>
       <Box maxW={360}>
         <Select.Root
-          value={active}
-          onValueChange={(id) => void choose(id)}
+          value={saved.find((one) => one.active)?.id ?? ''}
+          onValueChange={(id) => void act(() => vpn.switchTo(id))}
           label={t('vpn.savedSwitch')}
           placeholder={t('vpn.savedSwitch')}
           disabled={busy}
@@ -51,11 +33,7 @@ export function SavedSwitcher({
           ))}
         </Select.Root>
       </Box>
-      {error ? (
-        <Text variant="meta" color="dangerHover">
-          {error}
-        </Text>
-      ) : null}
+      <MetaLine color="dangerHover" text={error} />
     </Box>
   );
 }
