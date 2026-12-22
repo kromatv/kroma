@@ -7,7 +7,12 @@
 // two ways. So the draft is a flat set of (season, episode) pairs plus the set
 // of seasons taken whole, and it collapses back to the wire shape on save.
 
-import type { LedgerEpisode, LedgerSeason, RequestCoverage } from '@kromatv/client/requests';
+import type {
+  EpisodeRef,
+  LedgerEpisode,
+  LedgerSeason,
+  RequestCoverage,
+} from '@kromatv/client/requests';
 
 /** How a draft names one episode: `season:episode`. */
 export const keyOf = (season: number, episode: number): string => `${season}:${episode}`;
@@ -77,27 +82,19 @@ export function toggleSeason(draft: CoverageDraft, season: number, on: boolean):
  * one" in a shape that has no exclusions. */
 export function toggleEpisode(
   draft: CoverageDraft,
-  season: number,
-  episode: number,
+  { season, episode }: EpisodeRef,
   all: readonly LedgerEpisode[],
 ): CoverageDraft {
   if (draft.seasons.has(season)) {
     const seasons = new Set(draft.seasons);
     seasons.delete(season);
-    const episodes = new Set(draft.episodes);
-    for (const ep of all) {
-      if (ep.episode !== episode) {
-        episodes.add(keyOf(season, ep.episode));
-      }
-    }
-    return { seasons, episodes };
+    const rest = all.filter((ep) => ep.episode !== episode).map((ep) => keyOf(season, ep.episode));
+    return { seasons, episodes: new Set([...draft.episodes, ...rest]) };
   }
   const episodes = new Set(draft.episodes);
-  const key = keyOf(season, episode);
-  if (episodes.has(key)) {
-    episodes.delete(key);
-  } else {
-    episodes.add(key);
+  const dropped = episodes.delete(keyOf(season, episode));
+  if (!dropped) {
+    episodes.add(keyOf(season, episode));
   }
   return { seasons: draft.seasons, episodes };
 }

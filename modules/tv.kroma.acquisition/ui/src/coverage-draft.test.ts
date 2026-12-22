@@ -107,15 +107,15 @@ describe('toggleSeason', () => {
 
 describe('toggleEpisode', () => {
   it('unticking one inside a whole season breaks the season into the rest', () => {
-    const d = toggleEpisode(draft([1], []), 1, 2, S1);
+    const d = toggleEpisode(draft([1], []), episode(1, 2), S1);
     expect([...d.seasons]).toEqual([]);
     expect([...d.episodes].sort()).toEqual(['1:1', '1:3']);
   });
 
   it('adds and removes a single episode', () => {
-    const added = toggleEpisode(draft([], []), 1, 2, S1);
+    const added = toggleEpisode(draft([], []), episode(1, 2), S1);
     expect([...added.episodes]).toEqual(['1:2']);
-    expect([...toggleEpisode(added, 1, 2, S1).episodes]).toEqual([]);
+    expect([...toggleEpisode(added, episode(1, 2), S1).episodes]).toEqual([]);
   });
 });
 
@@ -128,6 +128,18 @@ describe('coveredCount', () => {
 describe('toBody', () => {
   it('says the whole show when every season is taken whole', () => {
     expect(toBody(draft([1, 2, 3], []), ALL)).toEqual({ seasons: null, episodes: null });
+  });
+
+  it('says the whole show when its only season is taken whole', () => {
+    expect(toBody(draft([1], []), [season(1)])).toEqual({ seasons: null, episodes: null });
+  });
+
+  it('leaves out the half of the pick that holds nothing', () => {
+    expect(toBody(draft([2], []), ALL)).toEqual({ seasons: [2], episodes: null });
+    expect(toBody(draft([], ['2:1']), ALL)).toEqual({
+      seasons: null,
+      episodes: [{ season: 2, episode: 1 }],
+    });
   });
 
   it('lists seasons and episodes apart, each sorted', () => {
