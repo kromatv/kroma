@@ -1,0 +1,85 @@
+name: Spotlight probe
+
+on:
+  push:
+    branches: [ci/spotlight-tap-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CCACHE_MAXSIZE: 1G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
+      - run: bun install --frozen-lockfile
+      - name: Install ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install ccache
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ccache-mobile-ios-sim-v1-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'patches/**') }}
+          restore-keys: ccache-mobile-ios-sim-v1-${{ env.XCODE_VERSION }}-
+      - name: Prebuild
+        working-directory: clients/mobile
+        env:
+          USE_CCACHE: '1'
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+          /usr/libexec/PlistBuddy -c 'Print' KROMA/Info.plist | sed -n '/NSUserActivityTypes/,/}/p;/UIApplicationSceneManifest/,/^    }/p'
+          grep -n "Spotlight\|Subscriber" "Pods/Target Support Files/Pods-KROMA/ExpoModulesProvider.swift" || true
+      - name: Build for the simulator
+        working-directory: clients/mobile/ios
+        run: |
+          CCACHE_BINARY=$(command -v ccache)
+          export CCACHE_BINARY
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build -quiet
+          grep -n "Spotlight\|Subscriber" "Pods/Target Support Files/Pods-KROMA/ExpoModulesProvider.swift" || true
+      - name: Inject a Spotlight tap
+        run: |
+          set -x
+          sudo DevToolsSecurity -enable || true
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          app=$(find "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          xcrun simctl install "$udid" "$app"
+          pid=$(xcrun simctl launch "$udid" tv.kroma.app | awk '{print $NF}')
+          sleep 15
+          lldb --batch -p "$pid" -s .github/probe/inject.lldb || sudo lldb --batch -p "$pid" -s .github/probe/inject.lldb
+          sleep 5
+          xcrun simctl spawn "$udid" defaults export tv.kroma.app - > "$RUNNER_TEMP/defaults.plist" || true
+          python3 - "$RUNNER_TEMP/defaults.plist" <<'PY'
+          import plistlib, sys
+          d = plistlib.load(open(sys.argv[1], 'rb'))
+          for k, v in d.items():
+              if 'appintents' in k:
+                  print(k, v if not isinstance(v, bytes) else v.decode('utf-8', 'replace'))
+          PY
+          xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "KROMA"' | grep -iE "spotlight|intent|continue|activity|error" | tail -60 || true

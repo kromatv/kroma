@@ -1,0 +1,10 @@
+thread select 1
+expr -l objc -- @import UIKit
+expr -l objc -- @import Foundation
+expr -l objc -O -- NSMutableArray *r = [NSMutableArray new]; for (id s in (NSArray *)[NSClassFromString(@"EXExpoAppDelegateSubscriberRepository") performSelector:@selector(subscribers)]) { [r addObject:[NSString stringWithFormat:@"%@ continue=%d", NSStringFromClass([s class]), (int)[s respondsToSelector:@selector(application:continueUserActivity:restorationHandler:)]]]; } r;
+expr -l objc -O -- NSStringFromClass([(id)[[UIApplication sharedApplication] delegate] class])
+expr -l objc -O -- NSMutableArray *q = [NSMutableArray new]; for (UIScene *sc in [[UIApplication sharedApplication] connectedScenes]) { [q addObject:[NSString stringWithFormat:@"%@ delegate=%@ responds=%d", sc, NSStringFromClass([(id)sc.delegate class]), (int)[(id)sc.delegate respondsToSelector:@selector(scene:continueUserActivity:)]]]; } q;
+expr -l objc -O -- NSUserActivity *a = [[NSUserActivity alloc] initWithActivityType:@"com.apple.corespotlightitem"]; a.userInfo = @{@"kCSSearchableItemActivityIdentifier": @"movie:probe"}; UIScene *s = [[[[UIApplication sharedApplication] connectedScenes] allObjects] firstObject]; [(id)s.delegate scene:s continueUserActivity:a]; @"continued";
+expr -l objc -O -- NSUserActivity *b = [[NSUserActivity alloc] initWithActivityType:@"com.apple.corespotlightitem"]; b.userInfo = @{@"kCSSearchableItemActivityIdentifier": @"movie:direct"}; @([(id)[[UIApplication sharedApplication] delegate] application:[UIApplication sharedApplication] continueUserActivity:b restorationHandler:^(NSArray *x){}])
+detach
+quit
