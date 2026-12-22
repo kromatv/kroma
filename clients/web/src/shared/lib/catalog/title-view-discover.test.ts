@@ -55,7 +55,7 @@ describe('buildTitleView: discover source (not owned)', () => {
       },
       {
         inLibrary: false,
-        localId: null,
+        localId: 'gone1',
         tmdbId: 22,
         title: 'Foreign',
         posterUrl: null,
@@ -126,7 +126,7 @@ describe('buildTitleView: discover source (not owned)', () => {
         title: 'Foreign',
         poster: '',
         genre: 'discover.kindShow',
-        localId: null,
+        localId: 'gone1',
         tmdbId: 22,
         kind: 'show',
       },

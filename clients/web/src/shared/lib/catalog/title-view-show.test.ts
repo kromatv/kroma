@@ -58,6 +58,7 @@ describe('buildTitleView: show source', () => {
       discover: null,
     });
     expect(v.kind).toBe('show');
+    expect(v.inLibrary).toBe(true);
     expect(v.tmdbId).toBe(999);
     expect(v.originalTitle).toBe('Serie');
     expect(v.poster).toBe('spos:sh1');

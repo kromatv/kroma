@@ -37,7 +37,7 @@ describe('buildTitleView: movie source', () => {
       source: 'movie',
       item: movieItem as never,
       similar: similar as never,
-      discover: { requestStatus: 'pending', requestProgress: 0.5 } as never,
+      discover: { requestStatus: 'pending', requestProgress: 0 } as never,
     });
     expect(v.kind).toBe('movie');
     expect(v.tmdbId).toBe(438631);
@@ -57,7 +57,7 @@ describe('buildTitleView: movie source', () => {
     expect(v.playLabel).toBeNull();
     expect(v.seasons).toEqual([]);
     expect(v.requestStatus).toBe('pending');
-    expect(v.requestProgress).toBe(0.5);
+    expect(v.requestProgress).toBe(0);
     expect(v.canRequest).toBe(false); // owned movie is never requestable
     expect(v.similar).toEqual([
       {
@@ -130,6 +130,16 @@ const film = (durationMs: number, metadata: object) =>
     subtitles: [],
     files: [],
   });
+
+describe('buildTitleView: values given as empty or zero', () => {
+  it('keeps a zero rating and empty texts as given', () => {
+    const blank = { originalTitle: '', tagline: '', rating: 0, originalLanguage: '' };
+
+    const v = build({ source: 'movie', item: film(6_300_000, blank), similar: [], discover: null });
+
+    expect(v).toMatchObject({ ...blank, overview: '' });
+  });
+});
 
 describe('buildTitleView: where and how long a title was made', () => {
   it('takes the written runtime, the countries and the language of a movie', () => {

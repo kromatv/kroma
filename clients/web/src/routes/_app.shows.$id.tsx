@@ -38,13 +38,16 @@ function ShowDetailPage() {
   const {
     data: { detail, similarShows, upNext, discover },
   } = useSuspenseQuery(webRuntime.queries.catalogQueries.showBundle(id));
-  const view = buildTitleView(client, t, user, {
-    source: 'show',
-    detail,
-    similarShows,
-    upNext,
-    discover,
-  });
+  const view = buildTitleView(
+    { client, t, user },
+    {
+      source: 'show',
+      detail,
+      similarShows,
+      upNext,
+      discover,
+    },
+  );
   return (
     <TitleDetail key={detail.show.id} initial={view} season={season} together={WatchTogether} />
   );

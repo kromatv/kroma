@@ -46,12 +46,15 @@ function MovieDetail({
 }: Readonly<{ item: MediaItem; similar: MediaCard[] | undefined }>) {
   const t = useT();
   const { client, user } = useAuth();
-  const view = buildTitleView(client, t, user, {
-    source: 'movie',
-    item,
-    similar: [],
-    discover: null,
-  });
+  const view = buildTitleView(
+    { client, t, user },
+    {
+      source: 'movie',
+      item,
+      similar: [],
+      discover: null,
+    },
+  );
   return (
     <TitleDetail
       key={item.id}
