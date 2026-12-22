@@ -15,7 +15,7 @@ import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { View, type ViewProps } from 'react-native';
+import { Linking, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
 import { callOnDemand } from '#mobile/lib/call/call-on-demand';
@@ -86,6 +86,10 @@ function EdgeDock({ children }: Readonly<EdgeDockProps>) {
   );
 }
 
+function openSettings(): void {
+  void Linking.openSettings().catch(() => undefined);
+}
+
 /** The phone's answers to what the app's shared screens ask of a shell. An
  *  image resolves against the server the session is on, which on the sign-in
  *  gate is the one being signed into. A title opens its screen from a press,
@@ -105,6 +109,7 @@ export function useMobileAppPlatform(): AppPlatform {
       client,
       lan,
       callMedia: callOnDemand,
+      openSettings,
       feedback,
       TitleLink: TitleHost,
       openTitle: (target) => router.push(titleRoute(target)),

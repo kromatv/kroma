@@ -14,6 +14,9 @@ const HEADPHONES = "With headphones on, the others won't hear the film twice.";
 const BLOCKED =
   'Your browser is blocking the microphone. Allow it in the site settings, from the icon next to the address.';
 
+const KEPT_BY_DEVICE =
+  "KROMA can't use the microphone. Allow it in this device's settings, under KROMA.";
+
 function InCall({ call, headphones }: Readonly<{ call: HeardCall; headphones: boolean }>) {
   return (
     <RoomCallContext value={call}>
@@ -22,9 +25,12 @@ function InCall({ call, headphones }: Readonly<{ call: HeardCall; headphones: bo
   );
 }
 
-function talking({ headphones = true } = {}) {
+function talking({
+  headphones = true,
+  openSettings,
+}: { headphones?: boolean; openSettings?: () => void } = {}) {
   const call = new FakeCall();
-  drawn(<InCall call={call} headphones={headphones} />);
+  drawn(<InCall call={call} headphones={headphones} />, { openSettings });
   return call;
 }
 
@@ -35,6 +41,12 @@ const pressMic = () =>
     press(mic());
     await Promise.resolve();
   });
+
+async function blockedByDevice(openSettings?: () => void) {
+  const call = talking({ openSettings });
+  call.answer = 'settings';
+  await pressMic();
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -99,16 +111,33 @@ describe('the microphone button of a player in a room', () => {
   });
 
   it('says where to allow the microphone the device keeps from the app', async () => {
-    const call = talking();
-    call.answer = 'settings';
+    await blockedByDevice();
 
-    await pressMic();
+    expect(screen.getByText(KEPT_BY_DEVICE)).toBeTruthy();
+  });
 
-    expect(
-      screen.getByText(
-        "KROMA can't use the microphone. Allow it in this device's settings, under KROMA.",
-      ),
-    ).toBeTruthy();
+  it('keeps saying so until the person closes it', async () => {
+    await blockedByDevice();
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(screen.getByText(KEPT_BY_DEVICE)).toBeTruthy();
+  });
+
+  it('opens the settings that allow it, and has said enough', async () => {
+    const openSettings = vi.fn();
+    await blockedByDevice(openSettings);
+
+    act(() => press(screen.getByRole('button', { name: 'Open settings' })));
+
+    expect(openSettings).toHaveBeenCalledOnce();
+    expect(screen.queryByText(KEPT_BY_DEVICE)).toBeNull();
+  });
+
+  it('offers no settings where the app cannot open them', async () => {
+    await blockedByDevice();
+
+    expect(screen.queryByRole('button', { name: 'Open settings' })).toBeNull();
   });
 
   it('says the device has no microphone', async () => {

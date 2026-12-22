@@ -46,12 +46,14 @@ export const STAGED_MEMBERS = [
 interface Drawn {
   people?: readonly Watcher[];
   invite?: (roomId: string, userIds: readonly string[]) => Promise<void>;
+  openSettings?: () => void;
 }
 
 /** Draws `ui` in English inside a shell's providers, as a browser: a server listing
  *  `people` as the ones who may watch, and `invite` answering the invite call,
- *  by default with nothing. Answers the invite spy. */
-export function drawn(ui: ReactNode, { people = [], invite }: Drawn = {}) {
+ *  by default with nothing, on a device whose settings `openSettings` opens.
+ *  Answers the invite spy. */
+export function drawn(ui: ReactNode, { people = [], invite, openSettings }: Drawn = {}) {
   const sent = vi.fn(invite ?? (() => Promise.resolve()));
   vi.stubGlobal(
     'fetch',
@@ -63,7 +65,7 @@ export function drawn(ui: ReactNode, { people = [], invite }: Drawn = {}) {
     fetch: (...args) => globalThis.fetch(...args),
   });
   vi.spyOn(client.together, 'invite').mockImplementation(sent);
-  const platform = testPlatform({ client });
+  const platform = testPlatform({ client, openSettings });
   inputHost.render(
     <AppPlatformContext value={platform}>
       <QueryClientProvider client={cache}>

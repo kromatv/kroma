@@ -89,6 +89,8 @@ export interface EdgeDockProps {
  *  `lan` is the device's own DNS-SD browser, on a shell that carries one.
  *  `callMedia` is the device's own sound in a room's call, on a shell that
  *  can talk and listen there.
+ *  `openSettings` opens the page of the app in the device's settings, on a
+ *  device that keeps what the app may use there.
  *  `feedback` answers with a touch, where the device can.
  *  `TitleLink` is the element a control hands its host to where the browser
  *  follows links: a real anchor to a title's page, to open in a tab or copy.
@@ -117,6 +119,7 @@ export interface AppPlatform {
   client: QueryClient | null;
   lan?: LanDiscoveryBridge;
   callMedia?: CallMedia;
+  openSettings?: () => void;
   feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;
   openTitle: (target: TitleTarget) => void;
