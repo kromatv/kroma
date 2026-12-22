@@ -28,13 +28,17 @@ export const LicenceKey = z
   .string()
   .max(64)
   .transform(spelled)
-  .pipe(z.string().regex(new RegExp(`^[${CROCKFORD_BASE32}]{${GROUPS * GROUP_LENGTH}}$`), 'not a key'))
+  .pipe(
+    z.string().regex(new RegExp(`^[${CROCKFORD_BASE32}]{${GROUPS * GROUP_LENGTH}}$`), 'not a key'),
+  )
   .transform(grouped);
 
 /** A new licence key: 125 random bits, `KROMA-` and five groups of five. */
 export function newLicenceKey(): string {
   const random = crypto.getRandomValues(new Uint8Array(GROUPS * GROUP_LENGTH));
-  const characters = Array.from(random, (byte) => CROCKFORD_BASE32.charAt(byte % CROCKFORD_BASE32.length));
+  const characters = Array.from(random, (byte) =>
+    CROCKFORD_BASE32.charAt(byte % CROCKFORD_BASE32.length),
+  );
   return grouped(characters.join(''));
 }
 
