@@ -124,7 +124,8 @@ Si vous n’activez pas les notifications, rien ne transite par lui.
 
 <h2 id="plus">KROMA+, si vous avez une licence</h2>
 
-[KROMA+](/plus) est facultatif. Sans licence, rien dans cette partie ne vous concerne.
+[KROMA+](/plus) est facultatif, et n’est pas encore en vente. Sans licence, rien dans
+cette partie ne vous concerne.
 Avec une licence, trois acteurs détiennent chacun une partie, et aucun ne détient tout :
 
 | Qui | Ce qu’il détient | Pendant combien de temps |
@@ -135,8 +136,14 @@ Avec une licence, trois acteurs détiennent chacun une partie, et aucun ne déti
 
 **Ce que le relais transporte est chiffré entre vos appareils et votre serveur**, et le
 relais n’en a pas la clé. Nous ne savons pas ce qui est regardé, ni par qui, ni les noms
-de vos comptes, ni ce que contient votre bibliothèque. Le service des licences ne reçoit
-jamais l’adresse depuis laquelle quelqu’un se connecte.
+de vos comptes, ni ce que contient votre bibliothèque. Le service des licences n’apprend
+jamais l’adresse des personnes qui se connectent par le relais.
+
+**Si vous achetez sur notre site**, votre navigateur retient le numéro de votre commande
+jusqu’à ce qu’un serveur utilise la licence, pour que la page puisse vous montrer à
+nouveau votre clé. Le service des licences lit cette commande chez Stripe quand vous
+ouvrez la page. Pour empêcher les abus, il compte les demandes de chaque réseau pendant
+une minute, sans enregistrer aucune adresse.
 
 **Pourquoi, et sur quelle base.** Pour fournir ce que vous avez acheté (exécution du
 contrat), et pour repérer et arrêter un usage qui nuirait au relais ou à d’autres
