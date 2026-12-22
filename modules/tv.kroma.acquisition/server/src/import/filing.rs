@@ -1,13 +1,13 @@
 //! Putting the videos of one download on their shelf, each with its subtitles.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 
 use super::content::Content;
 use super::episodes::{EpisodeFile, names_several_episodes, pack_episodes, single_episode};
 use super::naming::{ImportMeta, episode_ctx, movie_ctx};
-use super::place::Placer;
+use super::place::{Placer, numbered_path};
 use super::shelf::Shelf;
 use crate::points::torrents::DownloadRow;
 
@@ -40,10 +40,11 @@ impl Filing<'_> {
             "season" => pack_episodes(self.row, &videos)?,
             other => bail!("unknown download kind {other:?}"),
         };
-        episodes
-            .iter()
-            .map(|file| self.place_episode(file))
-            .collect()
+        let mut placed = Vec::new();
+        for file in &episodes {
+            placed.push(self.place_episode(file, &placed)?);
+        }
+        Ok(placed)
     }
 
     fn place_film(&self) -> Result<Placed> {
@@ -55,9 +56,9 @@ impl Filing<'_> {
         })
     }
 
-    fn place_episode(&self, file: &EpisodeFile) -> Result<Placed> {
+    fn place_episode(&self, file: &EpisodeFile, placed: &[Placed]) -> Result<Placed> {
         let ctx = episode_ctx(self.meta, file);
-        let dest = self.shelf.episode_path(&ctx, &file.src);
+        let dest = apart_from(placed, self.shelf.episode_path(&ctx, &file.src));
         Ok(Placed {
             holding: Holding::Episode {
                 season: file.season,
@@ -72,6 +73,15 @@ impl Filing<'_> {
             .placer
             .place_with_subtitles(src, self.content.files(), dest)?;
         Ok(at.to_string_lossy().into_owned())
+    }
+}
+
+fn apart_from(placed: &[Placed], dest: PathBuf) -> PathBuf {
+    let is_taken = |path: &Path| placed.iter().any(|file| Path::new(&file.at) == path);
+    if is_taken(&dest) {
+        numbered_path(&dest, is_taken)
+    } else {
+        dest
     }
 }
 
