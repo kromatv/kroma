@@ -58,7 +58,7 @@ fn a_turn_on_a_room_nobody_opened_finds_nothing() {
 #[test]
 fn a_room_its_turn_ended_is_forgotten() {
     let pool = pool_with_rooms(&["r-7"]);
-    let leave = |room: &mut KeptRoom| Turn::new(room, T0).leave("u-1");
+    let leave = |room: &mut KeptRoom| Turn::new(room, T0).leave("u-1", None);
 
     on_room(&pool, &room_id("r-7"), leave).unwrap();
 
@@ -79,7 +79,7 @@ fn a_turn_on_every_room_reaches_each_one() {
 #[test]
 fn a_room_changed_on_every_turn_is_stored_as_it_stands() {
     let pool = pool_with_rooms(&["r-7"]);
-    let leave = |room: &mut KeptRoom| Turn::new(room, T0).leave("u-1");
+    let leave = |room: &mut KeptRoom| Turn::new(room, T0).leave("u-1", None);
 
     on_every_room(&pool, leave).unwrap();
 

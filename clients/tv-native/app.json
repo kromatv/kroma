@@ -34,6 +34,7 @@
         {
           "package": "tv.kroma.app",
           "tvos": {
+            "tvosDeploymentTarget": "17.0",
             "androidTVRequired": true,
             "showVerboseWarnings": false,
             "androidTVBanner": "./assets/tv/android-tv-banner.png",
@@ -61,6 +62,7 @@
           "imageWidth": 200
         }
       ],
+      "./plugins/with-tvos-floor",
       "./plugins/with-siri-intents",
       "./plugins/with-tv-key-events",
       "./plugins/with-keep-screen-on",

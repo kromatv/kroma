@@ -250,3 +250,34 @@ async fn native_subtitles_wrap_the_media_playlist_without_losing_its_anchor() {
     assert!(playlist.contains("TYPE=SUBTITLES"), "{playlist}");
     assert!(playlist.contains(&format!("/api/items/{id}/hls/copy/0/0/index.m3u8\n")));
 }
+
+#[tokio::test]
+async fn a_subtitle_that_names_no_track_is_refused_before_the_item_is_read() {
+    let t = test_app();
+
+    for source in ["g:", "g:../secret", "french", "-1"] {
+        let uri = master("nobody", "copy", &format!("subtitle={source}"));
+        let (status, _, body) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{source}");
+        assert_eq!(
+            body,
+            serde_json::json!({ "error": "invalid subtitle source" })
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_film_whose_disk_is_unplugged_is_not_found_at_once() {
+    let t = test_app();
+    let id = seed_playable_item(&t.state, "Unplugged", b"film");
+    std::fs::remove_file(t.state.config.data_dir.join("Unplugged.mp4")).unwrap();
+
+    let uri = master(&id, "copy", "");
+    let (status, _, body) = raw(&t.app, "GET", &uri, Some(&t.token), None, &[]).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        body,
+        serde_json::json!({ "error": "media file unavailable (mount offline?)" })
+    );
+}

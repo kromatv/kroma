@@ -115,15 +115,13 @@ pub fn retry(pool: &Pool, stage: &str, subject_id: Option<&str>) -> Result<usize
 /// re-invokes the stage over all subjects; it does not delete cached artifacts, so
 /// each stage's own per-artifact skip still applies.
 pub fn reprocess(pool: &Pool, stage: &str) -> Result<usize> {
-    let conn = pool.get()?;
     let now = kroma_primitives::now_ms();
-    let n = conn.execute(
+    pool.execute(
         "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, \
            next_retry_at=NULL, updated_at=?2 \
          WHERE stage=?1 AND status!='running'",
         params![stage, now],
-    )?;
-    Ok(n)
+    )
 }
 
 #[cfg(test)]

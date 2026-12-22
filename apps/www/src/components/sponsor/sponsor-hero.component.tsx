@@ -1,37 +1,15 @@
-import { IconHeart, IconLockOpen } from '@tabler/icons-react';
-import { SplitHero } from '#site/components/split-hero.component';
+import { LitTop } from '#site/components/cinema/lit-top.component';
+import { Container } from '#site/components/container.component';
 import { GiveCard } from '#site/components/sponsor/give-card.component';
 import { m } from '#site/paraglide/messages';
 
-function HeroText() {
-  return (
-    <div className="max-w-xl">
-      <p className="mb-3 flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.18em] text-accent-text">
-        <IconHeart size={14} stroke={2.25} aria-hidden />
-        {m.sponsor_eyebrow()}
-      </p>
-      <h1 className="text-balance font-display text-4xl font-extrabold leading-[1.05] text-text sm:text-5xl">
-        {m.sponsor_title()}
-      </h1>
-      <p className="mt-4 text-pretty text-lg leading-relaxed text-muted">{m.sponsor_intro()}</p>
-      <p className="mt-8 flex items-start gap-3 text-sm leading-relaxed text-muted">
-        <IconLockOpen
-          size={18}
-          stroke={1.75}
-          aria-hidden
-          className="mt-0.5 shrink-0 text-accent-text"
-        />
-        {m.sponsor_unlocks()}
-      </p>
-    </div>
-  );
-}
-
 export function SponsorHero() {
   return (
-    <SplitHero>
-      <HeroText />
-      <GiveCard />
-    </SplitHero>
+    <>
+      <LitTop title={m.sponsor_title()} lead={m.sponsor_intro()} />
+      <Container className="pb-8">
+        <GiveCard />
+      </Container>
+    </>
   );
 }

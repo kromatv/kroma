@@ -41,7 +41,7 @@ import {
 const APP_GROUP = 'group.tv.kroma';
 const TARGET = 'KromaTopShelf';
 // Falls back to the podspecs' floor if the generated app does not state one.
-const FALLBACK_DEPLOYMENT_TARGET = '16.4';
+const FALLBACK_DEPLOYMENT_TARGET = '17.0';
 
 const plistHeader = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

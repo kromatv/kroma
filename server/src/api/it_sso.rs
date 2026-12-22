@@ -515,3 +515,65 @@ async fn a_waiting_request_is_listed_under_a_name_no_account_has() {
     assert_eq!(status, StatusCode::OK, "{approved}");
     assert_eq!(approved["user"]["username"], json!("lea2"));
 }
+
+#[tokio::test]
+async fn a_person_the_provider_gives_no_address_for_is_refused_by_name() {
+    let round = creates_accounts();
+
+    let result = round
+        .sign_in(json!({ "sub": "sub-max", "preferred_username": "max" }))
+        .await;
+
+    assert_eq!(result, json!({ "status": "refused", "reason": "noEmail" }));
+}
+
+#[tokio::test]
+async fn an_invitation_nobody_sent_is_refused_by_name() {
+    let round = at_provider(|p| p.new_people = NewPeople::Invite);
+
+    let result = round
+        .sign_in_with(json!({ "provider": "p0", "invite": "made-up" }), lea())
+        .await;
+
+    assert_eq!(
+        result,
+        json!({ "status": "refused", "reason": "inviteInvalid" })
+    );
+}
+
+#[tokio::test]
+async fn a_stranger_is_refused_while_the_waiting_list_is_full() {
+    let round = at_provider(|_| {});
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    for n in 0..20 {
+        let subject = format!("sub-{n}");
+        let applicant = db::Applicant {
+            issuer: "https://id.test",
+            subject: &subject,
+            username: &subject,
+            email: &format!("{subject}@id.test"),
+            name: None,
+        };
+        db::file_join_request(&round.t.state.db, &applicant, now, 0, 20).unwrap();
+    }
+
+    let result = round.sign_in(lea()).await;
+
+    assert_eq!(result, json!({ "status": "refused", "reason": "full" }));
+}
+
+#[tokio::test]
+async fn a_sign_in_whose_account_is_deleted_before_it_is_collected_reads_as_lapsed() {
+    let round = creates_accounts();
+    let admitted = round.sign_in(lea()).await;
+    let (_, started) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+    let returned = round.through(&started, lea()).await;
+    db::delete_user(&round.t.state.db, admitted["user"]["id"].as_str().unwrap()).unwrap();
+
+    let (status, body) = round.finish(&returned).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["code"], json!("sso.flowExpired"));
+}

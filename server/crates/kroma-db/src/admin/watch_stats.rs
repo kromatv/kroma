@@ -10,7 +10,7 @@ use rusqlite::{params, Connection, Row};
 
 use super::time_watched::TIME_WATCHED;
 use crate::art_beside::kept_url;
-use crate::Pool;
+use crate::{Pool, Statements};
 
 // Enough groups that a per-kind ranking is never starved by another kind's
 // long tail, and few enough that one window cannot page the whole catalog in.
@@ -128,11 +128,11 @@ fn unranked(username: String, user_id: Option<String>, avatar_url: Option<String
 }
 
 fn accounts(conn: &Connection) -> Result<Vec<TopUser>> {
-    let mut stmt = conn.prepare("SELECT id,username,avatar_url FROM users")?;
-    let users = stmt
-        .query_map([], |r| Ok(unranked(r.get(1)?, Some(r.get(0)?), r.get(2)?)))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(users)
+    Ok(
+        conn.query_map("SELECT id,username,avatar_url FROM users", [], |r| {
+            Ok(unranked(r.get(1)?, Some(r.get(0)?), r.get(2)?))
+        })?,
+    )
 }
 
 fn watched_row(r: &Row<'_>) -> rusqlite::Result<Watched> {

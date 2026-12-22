@@ -14,6 +14,7 @@
   "together.didPlay": "{name} 已继续播放",
   "together.didSeek": "{name} 跳到了 {time}",
   "together.didWatch": "{name} 已开始播放下一部作品",
+  "together.elsewhere": "你已在另一个屏幕上继续观看。",
   "together.faces.move": "将头像移到另一个角落",
   "together.full": "人数已满。",
   "together.invite": "邀请",

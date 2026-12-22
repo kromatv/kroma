@@ -5,32 +5,33 @@ use rusqlite::{params, Connection};
 use kroma_domain::User;
 
 use crate::art_beside::kept_url;
+use crate::Statements;
 
 /// Every account, for audience resolution: a household-sized table, scanned and
 /// filtered in Rust rather than queried with `LIKE` on the permissions JSON.
 /// Returns the full [`User`] since callers need both `permissions` (to filter)
 /// and `language` (to render).
 pub fn recipients(conn: &Connection) -> rusqlite::Result<Vec<User>> {
-    let mut stmt = conn.prepare(
+    conn.query_map(
         "SELECT id,email,username,avatar_url,created_at,permissions,language,\
          (pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users ORDER BY created_at",
-    )?;
-    let rows = stmt.query_map([], crate::row_to_user)?;
-    rows.collect()
+        [],
+        crate::row_to_user,
+    )
 }
 
 /// The users who follow a show: it is in their list, they marked it watched, or
 /// they have playback progress on one of its episodes. Drives "a new episode of
 /// something you actually watch" without spamming the whole household.
 pub fn followers_of_show(conn: &Connection, show_id: &str) -> rusqlite::Result<Vec<String>> {
-    let mut stmt = conn.prepare(
+    conn.query_map(
         "SELECT user_id FROM my_list WHERE item_id = ?1 \
          UNION SELECT user_id FROM watched WHERE item_id = ?1 \
          UNION SELECT p.user_id FROM progress p JOIN items i ON i.id = p.item_id \
          WHERE i.show_id = ?1",
-    )?;
-    let rows = stmt.query_map(params![show_id], |r| r.get::<_, String>(0))?;
-    rows.collect()
+        params![show_id],
+        |r| r.get::<_, String>(0),
+    )
 }
 
 /// A catalogue entry that appeared since a watermark, for the media digest.
@@ -76,8 +77,7 @@ pub fn items_added_since(
     since: &str,
     limit: usize,
 ) -> rusqlite::Result<Vec<AddedTitle>> {
-    let mut stmt = conn.prepare(ADDED_SQL)?;
-    let rows = stmt.query_map(params![since, limit as i64], |r| {
+    conn.query_map(ADDED_SQL, params![since, limit as i64], |r| {
         Ok(AddedTitle {
             id: r.get(0)?,
             kind: r.get(1)?,
@@ -89,8 +89,7 @@ pub fn items_added_since(
             added_at: r.get(7)?,
             poster_url: r.get(8)?,
         })
-    })?;
-    rows.collect()
+    })
 }
 
 /// The newest `added_at` in the catalogue, for seeding the digest watermark on a
@@ -200,5 +199,46 @@ mod tests {
 
         assert!(followers_of_show(&conn, "s1").is_err());
         assert!(items_added_since(&conn, "2020-01-01", 10).is_err());
+    }
+
+    #[test]
+    fn a_digest_can_go_to_every_account() {
+        let (p, u1, u2) = pool();
+        let conn = p.get().unwrap();
+
+        let mut ids: Vec<String> = recipients(&conn)
+            .unwrap()
+            .into_iter()
+            .map(|u| u.id)
+            .collect();
+
+        ids.sort();
+        let mut everyone = [u1, u2];
+        everyone.sort();
+        assert_eq!(ids, everyone);
+    }
+
+    #[test]
+    fn a_show_is_followed_by_who_listed_it_and_who_started_an_episode() {
+        let (p, u1, u2) = pool();
+        let conn = p.get().unwrap();
+        conn.execute_batch(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+             INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
+               VALUES ('e1','episode','E','mkv','lib','t','s1',1,1);",
+        )
+        .unwrap();
+        crate::add_to_list(&p, &u1, "s1").unwrap();
+        assert_eq!(followers_of_show(&conn, "s1").unwrap(), [u1.as_str()]);
+
+        crate::upsert_progress(&p, &u2, "e1", 1_000, Some(10_000)).unwrap();
+
+        let mut followers = followers_of_show(&conn, "s1").unwrap();
+        followers.sort();
+        let mut both = [u1, u2];
+        both.sort();
+        assert_eq!(followers, both);
+        assert!(followers_of_show(&conn, "s2").unwrap().is_empty());
     }
 }

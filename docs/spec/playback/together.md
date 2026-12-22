@@ -2,8 +2,8 @@
 
 Status: **AGREED**. Not released yet: the web and the phone hold most of it. A television joins
 from the invitation and plays in step, and has the rest to come. Talking and faces work on a
-computer and on a phone, and a Samsung or LG television plays and shows them. The design and the
-reasons for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
+computer and on a phone, and a television plays the voices and shows the faces. The design and
+the reasons for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to
@@ -135,6 +135,9 @@ Status: **AGREED**
 **PLAY-122** (AGREED) - Leaving, or closing the player, stops only the person who left. The
 others keep watching and are told who left.
 
+**PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on
+a second one moves them there: the first pauses and says so, and closing it takes nobody out.
+
 **PLAY-123** (AGREED) - Watching together ends when the last person leaves.
 
 **PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone, after the
@@ -187,9 +190,9 @@ and sees reactions, and neither sends nor sees messages (see
 
 ## Talking and faces
 
-Status: **AGREED**. Talking and faces are built on a computer and on a phone. Samsung and LG
-televisions play the voices and show the faces when their system can. Apple TV and Android TV
-do not yet.
+Status: **AGREED**. Talking and faces are built on a computer and on a phone. Android TV
+and Apple TV play the voices and show the faces, and so do Samsung and LG televisions when
+their system can.
 
 People watching together can talk while they watch, and show their faces, the way a call
 does beside a film. On a phone or a computer, the player gains a microphone button and a

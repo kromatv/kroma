@@ -5,6 +5,7 @@
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Pool, Result, Row};
+use crate::Statements;
 
 /// A cached generated subtitle; `path` is an absolute WebVTT file under the data dir.
 #[derive(Debug, Clone)]
@@ -35,11 +36,11 @@ pub fn downloaded_subs_for_item(
     conn: &Connection,
     item_id: &str,
 ) -> rusqlite::Result<Vec<DownloadedSub>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM downloaded_subtitles WHERE item_id = ?1 ORDER BY created_at"
-    ))?;
-    let rows = stmt.query_map(params![item_id], from_row)?;
-    rows.collect()
+    conn.query_map(
+        &format!("SELECT {COLS} FROM downloaded_subtitles WHERE item_id = ?1 ORDER BY created_at"),
+        params![item_id],
+        from_row,
+    )
 }
 
 pub fn downloaded_sub(
@@ -47,21 +48,27 @@ pub fn downloaded_sub(
     item_id: &str,
     id: &str,
 ) -> rusqlite::Result<Option<DownloadedSub>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM downloaded_subtitles WHERE id = ?1 AND item_id = ?2"
-    ))?;
-    let mut rows = stmt.query_map(params![id, item_id], from_row)?;
-    rows.next().transpose()
+    conn.query_row(
+        &format!("SELECT {COLS} FROM downloaded_subtitles WHERE id = ?1 AND item_id = ?2"),
+        params![id, item_id],
+        from_row,
+    )
+    .optional()
 }
 
 pub fn insert_downloaded_sub(pool: &Pool, sub: &DownloadedSub) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT OR REPLACE INTO downloaded_subtitles (id, item_id, language, label, provider, path, created_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'))",
-        params![sub.id, sub.item_id, sub.language, sub.label, sub.provider, sub.path],
-    )?;
-    Ok(())
+        params![
+            sub.id,
+            sub.item_id,
+            sub.language,
+            sub.label,
+            sub.provider,
+            sub.path
+        ],
+    )
 }
 
 /// Returns the deleted row's file path so the caller can remove the cached

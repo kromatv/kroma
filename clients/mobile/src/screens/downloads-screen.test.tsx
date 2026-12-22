@@ -32,6 +32,7 @@ const held = vi.hoisted(() => {
   const downloading: (Transfer & { mode: DownloadingMode })[] = [];
   const paused: Transfer[] = [];
   const queuedItems: MediaItem[] = [];
+  const waiting: { item: MediaItem; progress: number | null }[] = [];
   const disk = { free: 0, total: 0 };
   return {
     disk,
@@ -41,7 +42,14 @@ const held = vi.hoisted(() => {
       downloading,
       paused,
       queuedItems,
+      waiting,
       totalBytes: 0,
+      start: vi.fn(),
+      canDownload: () => true,
+      stateFor: (id: string) => {
+        const waited = held.downloads.waiting.find(({ item }) => item.id === id);
+        return waited ? { status: 'waiting', progress: waited.progress } : { status: 'none' };
+      },
       pause: vi.fn(),
       resume: vi.fn(),
       cancel: vi.fn(),
@@ -107,6 +115,7 @@ beforeEach(() => {
     downloading: [],
     paused: [],
     queuedItems: [],
+    waiting: [],
     totalBytes: 0,
   });
   Object.assign(held.disk, { free: 0, total: 0 });
@@ -226,6 +235,42 @@ describe('a download on its way', () => {
     expect(vi.mocked(Alert.alert).mock.calls[0]?.[0]).toBe('offline.cancelDownload');
     expect(alertButton('offline.pause')).toBeUndefined();
     expect(held.downloads.cancel).toHaveBeenCalledWith('i1');
+  });
+});
+
+describe('a title that waits for its smaller version', () => {
+  it('says how far the server is, once it started', () => {
+    held.downloads.waiting = [
+      { item: HEAT, progress: 0.4 },
+      { item: DUNDIES, progress: null },
+    ];
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByText('Heat')).toBeTruthy();
+    expect(screen.getByText('offline.smaller · 40%')).toBeTruthy();
+    expect(screen.getByText('offline.smaller · offline.queued')).toBeTruthy();
+    expect(screen.queryByText('offline.empty')).toBeNull();
+  });
+
+  it('is listed after what runs, what is paused and what is queued', () => {
+    held.downloads.waiting = [{ item: HEAT, progress: 0.4 }];
+    held.downloads.queuedItems = [DUNDIES];
+
+    openScreen(<Downloads />);
+
+    const rows = screen.getAllByText(/^(Heat|The Office)$/).map((row) => row.textContent);
+    expect(rows).toEqual(['The Office', 'Heat']);
+  });
+
+  it('offers the full version on a press', () => {
+    held.downloads.waiting = [{ item: HEAT, progress: 0.4 }];
+    openScreen(<Downloads />);
+
+    fireEvent.click(screen.getByText('Heat'));
+    alertButton('offline.downloadNow')?.onPress?.();
+
+    expect(held.downloads.start).toHaveBeenCalledExactlyOnceWith(HEAT);
   });
 });
 

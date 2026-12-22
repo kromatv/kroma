@@ -8,6 +8,7 @@ import { unlistedSeo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/recover')({
+  staticData: { stage: true },
   head: () =>
     unlistedSeo({
       lang: getLocale(),

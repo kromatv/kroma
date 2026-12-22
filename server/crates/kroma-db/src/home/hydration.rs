@@ -7,7 +7,7 @@ use anyhow::Result;
 use kroma_domain::MediaItem;
 
 use crate::media::PRESENT_SHOW;
-use crate::{get_shows_by_ids, items_by_ids_ordered, Pool, IN_CHUNK};
+use crate::{get_shows_by_ids, items_by_ids_ordered, placeholders, Pool, Statements, IN_CHUNK};
 
 /// Hydrate item ids into full [`MediaItem`]s, preserving the given order and
 /// silently dropping ids without a backing `items` row (e.g. show vectors).
@@ -23,24 +23,13 @@ pub fn items_by_ids(pool: &Pool, ids: &[&str]) -> Result<Vec<MediaItem>> {
 /// batch to read a single column. `DISTINCT` is per chunk, so a caller folding
 /// into a set still gets the dedup it expects.
 pub fn show_ids_for(pool: &Pool, ids: &[&str]) -> Result<Vec<String>> {
-    if ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    let conn = pool.get()?;
-    let mut out = Vec::new();
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT DISTINCT show_id FROM items WHERE show_id IS NOT NULL AND id IN ({ph})"
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            r.get::<_, String>(0)
-        })?;
-        for row in rows {
-            out.push(row?);
-        }
-    }
-    Ok(out)
+    Ok(pool.get()?.query_in(
+        ids,
+        |ph| {
+            format!("SELECT DISTINCT show_id FROM items WHERE show_id IS NOT NULL AND id IN ({ph})")
+        },
+        |r| r.get(0),
+    )?)
 }
 
 /// Hydrate ranked ids into [`SectionItem`]s, preserving order: each id resolves
@@ -81,21 +70,18 @@ pub fn entities_by_ids(pool: &Pool, ids: &[&str]) -> Result<Vec<kroma_domain::Se
 /// metadata.
 pub fn hydratable_ids(pool: &Pool, ids: &[&str]) -> Result<HashSet<String>> {
     let mut out = HashSet::new();
-    if ids.is_empty() {
-        return Ok(out);
-    }
     let conn = pool.get()?;
     for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT id FROM items WHERE absent_since IS NULL AND id IN ({ph}) \
-             UNION ALL SELECT s.id FROM shows s WHERE s.id IN ({ph}) AND {PRESENT_SHOW}"
-        ))?;
-        let bound = chunk.iter().chain(chunk);
-        let rows = stmt.query_map(rusqlite::params_from_iter(bound), |r| r.get::<_, String>(0))?;
-        for row in rows {
-            out.insert(row?);
-        }
+        let ph = placeholders(chunk.len());
+        let found: Vec<String> = conn.query_map(
+            &format!(
+                "SELECT id FROM items WHERE absent_since IS NULL AND id IN ({ph}) \
+                 UNION ALL SELECT s.id FROM shows s WHERE s.id IN ({ph}) AND {PRESENT_SHOW}"
+            ),
+            rusqlite::params_from_iter(chunk.iter().chain(chunk)),
+            |r| r.get(0),
+        )?;
+        out.extend(found);
     }
     Ok(out)
 }
@@ -104,10 +90,7 @@ pub fn hydratable_ids(pool: &Pool, ids: &[&str]) -> Result<HashSet<String>> {
 /// `crate::services::sections::VectorCache` polls to know when to reload (it
 /// changes on every re-embed, so it also catches a backend/dimension switch).
 pub fn vectors_max_updated_at(pool: &Pool) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let stamp: Option<String> =
-        conn.query_row("SELECT MAX(updated_at) FROM item_vectors", [], |r| r.get(0))?;
-    Ok(stamp)
+    pool.query_row("SELECT MAX(updated_at) FROM item_vectors", [], |r| r.get(0))
 }
 
 #[cfg(test)]

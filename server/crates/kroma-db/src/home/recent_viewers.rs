@@ -10,8 +10,7 @@ const MOST: i64 = 50;
 /// each device seen at `since` or later and of their latest device, or the one
 /// they chose while they have no device. Empty while nobody has been seen.
 pub fn recent_viewers(pool: &Pool, since: &str) -> Result<Vec<(String, Option<String>)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT u.id, CASE WHEN a.rowid IS NULL THEN u.language ELSE a.language END \
          FROM users u LEFT JOIN access_tokens a ON a.user_id = u.id AND (a.last_seen >= ?1 \
          OR a.rowid = (SELECT b.rowid FROM access_tokens b WHERE b.user_id = u.id \
@@ -19,11 +18,9 @@ pub fn recent_viewers(pool: &Pool, since: &str) -> Result<Vec<(String, Option<St
          WHERE u.last_seen IS NOT NULL AND (u.last_seen >= ?1 OR u.id = (SELECT id FROM users \
          WHERE last_seen IS NOT NULL ORDER BY last_seen DESC LIMIT 1)) \
          ORDER BY u.last_seen DESC, a.last_seen DESC LIMIT ?2",
-    )?;
-    let viewers = stmt
-        .query_map(rusqlite::params![since, MOST], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(viewers)
+        rusqlite::params![since, MOST],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
 }
 
 #[cfg(test)]

@@ -1,4 +1,3 @@
-import { IconLock } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import phoneEn from '#site/assets/plus/phone-en.webp?url';
 import phoneFr from '#site/assets/plus/phone-fr.webp?url';
@@ -15,9 +14,8 @@ const SCREENS = {
 function Place({ children, className }: Readonly<{ children: ReactNode; className: string }>) {
   return (
     <p
-      className={`absolute flex items-center gap-2 whitespace-nowrap rounded-full border border-white/12 bg-black/70 px-3.5 py-2 text-xs font-semibold text-text shadow-pop backdrop-blur-md sm:text-sm ${className}`}
+      className={`absolute whitespace-nowrap rounded-full border border-white/12 bg-black/70 px-3.5 py-2 text-xs font-semibold text-text shadow-pop backdrop-blur-md sm:text-sm ${className}`}
     >
-      <span aria-hidden className="size-2 rounded-full bg-[#5fbf8f] shadow-[0_0_10px_#5fbf8f]" />
       {children}
     </p>
   );
@@ -66,43 +64,12 @@ function Phone({ src }: Readonly<{ src: string }>) {
   );
 }
 
-function Beam() {
-  return (
-    <div aria-hidden className="absolute inset-x-0 -top-28 hidden h-48 lg:block rtl:-scale-x-100">
-      <svg viewBox="0 0 1000 190" className="size-full" fill="none" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="plus-beam" x1="0" x2="1">
-            <stop offset="0" stopColor="#F2685C" />
-            <stop offset="0.3" stopColor="#F4B642" />
-            <stop offset="0.55" stopColor="#5FBF8F" />
-            <stop offset="0.8" stopColor="#4F9DE0" />
-            <stop offset="1" stopColor="#A855F7" />
-          </linearGradient>
-        </defs>
-        <path d="M330 118C470 12 760 0 880 188" stroke="white" strokeOpacity="0.14" />
-        <path
-          d="M330 118C470 12 760 0 880 188"
-          pathLength={1}
-          stroke="url(#plus-beam)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className="plus-beam"
-        />
-      </svg>
-      <span className="absolute start-[62%] top-[14%] flex size-11 items-center justify-center rounded-full border border-white/15 bg-black/80 text-accent-text shadow-pop">
-        <IconLock size={20} stroke={2} />
-      </span>
-    </div>
-  );
-}
-
 /** One library on two screens: the television at home, and a phone far from it. */
 export function PlusScene() {
   const { television, phone } = SCREENS[getLocale() === 'fr' ? 'fr' : 'en'];
   return (
     <div className="relative mx-auto w-full max-w-[68rem] pb-24 sm:pb-32">
       <div className="relative">
-        <Beam />
         <Television src={television} />
         <Phone src={phone} />
       </div>

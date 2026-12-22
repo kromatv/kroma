@@ -5,7 +5,7 @@
 //! Runs on the job's blocking thread and owns every `pipeline_tasks` write
 //! (batched into one transaction), so workers never contend on SQLite's single writer.
 
-mod hold;
+pub(crate) mod hold;
 mod progress;
 mod workers;
 

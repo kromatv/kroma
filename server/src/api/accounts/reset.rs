@@ -10,6 +10,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
+use crate::api::dto::ResetCheck;
 use crate::api::error::lerr;
 use crate::api::util::{client_ip, query};
 use crate::db;
@@ -61,37 +62,30 @@ pub struct ResetBody {
     pub password: String,
 }
 
+fn is_open(reset: &db::CredentialReset) -> bool {
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    reset.used_at.is_none() && reset.expires_at > now
+}
+
 /// `GET /api/auth/reset/:token` → `{ valid, username? }`. Public, so the reset
 /// page can greet the user without leaking their email.
 pub async fn check_reset(
     State(state): State<SharedState>,
     Path(token): Path<String>,
-) -> Response {
-    let reset = match query(&state.db, move |pool| db::get_reset(&pool, &token)).await {
-        Ok(Some(r)) => r,
-        Ok(None) => {
-            return Json(crate::api::dto::ResetCheck {
-                valid: false,
-                username: None,
-            })
-            .into_response()
-        }
-        Err(resp) => return resp,
+) -> Result<Json<ResetCheck>, Response> {
+    let reset = query(&state.db, move |pool| db::get_reset(&pool, &token)).await?;
+    let usable = reset.filter(|r| is_open(r) && r.attempts < db::MAX_RESET_ATTEMPTS);
+    let Some(reset) = usable else {
+        return Ok(Json(ResetCheck {
+            valid: false,
+            username: None,
+        }));
     };
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let valid = reset.used_at.is_none()
-        && reset.expires_at > now
-        && reset.attempts < db::MAX_RESET_ATTEMPTS;
-    let username = if valid {
-        let uid = reset.user_id.clone();
-        match query(&state.db, move |pool| db::user_by_id(&pool, &uid)).await {
-            Ok(Some(u)) => Some(u.username),
-            _ => None,
-        }
-    } else {
-        None
-    };
-    Json(crate::api::dto::ResetCheck { valid, username }).into_response()
+    let user = query(&state.db, move |pool| db::user_by_id(&pool, &reset.user_id)).await;
+    Ok(Json(ResetCheck {
+        valid: true,
+        username: user.ok().flatten().map(|user| user.username),
+    }))
 }
 
 /// `POST /api/auth/reset` `{ token, code, password }` → 204. The link alone is
@@ -100,51 +94,58 @@ pub async fn redeem_reset(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
     Json(body): Json<ResetBody>,
-) -> Response {
+) -> Result<Response, Response> {
+    let refused = |key| lerr(loc, StatusCode::BAD_REQUEST, key);
     if body.password.len() < MIN_PASSWORD_LEN {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.passwordTooShort");
+        return Err(refused("auth.passwordTooShort"));
     }
     let token = body.token.trim().to_string();
-    let reset = match query(&state.db, move |pool| db::get_reset(&pool, &token)).await {
-        Ok(Some(r)) => r,
-        Ok(None) => return lerr(loc, StatusCode::BAD_REQUEST, "auth.resetInvalid"),
-        Err(resp) => return resp,
+    let user_id = redeemed(&state, token, &body.code)
+        .await?
+        .map_err(refused)?;
+    replace_password(&state, user_id, &body.password).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+type Redeemed = Result<String, &'static str>;
+
+async fn redeemed(state: &SharedState, token: String, code: &str) -> Result<Redeemed, Response> {
+    let asked = token.clone();
+    let reset = query(&state.db, move |pool| db::get_reset(&pool, &asked)).await?;
+    let Some(reset) = reset.filter(is_open) else {
+        return Ok(Err("auth.resetInvalid"));
     };
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    if reset.used_at.is_some() || reset.expires_at <= now {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.resetInvalid");
-    }
     // Claim the attempt before the expensive verify, so a burst of concurrent
     // guesses cannot all read the same sub-cap count and slip past together.
-    let reserve_token = body.token.trim().to_string();
-    match query(&state.db, move |pool| {
-        db::reserve_reset_attempt(&pool, &reserve_token)
+    let guessed = token.clone();
+    let attempt = query(&state.db, move |pool| {
+        db::reserve_reset_attempt(&pool, &guessed)
     })
-    .await
-    {
-        Ok(Some(_)) => {}
-        Ok(None) => return lerr(loc, StatusCode::BAD_REQUEST, "auth.resetLocked"),
-        Err(resp) => return resp,
+    .await?;
+    if attempt.is_none() {
+        return Ok(Err("auth.resetLocked"));
     }
-    if !auth::verify_password(&body.code, &reset.code_hash) {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.resetInvalid");
+    if !auth::verify_password(code, &reset.code_hash) {
+        return Ok(Err("auth.resetInvalid"));
     }
-    let token = body.token.trim().to_string();
-    let user_id = match query(&state.db, move |pool| db::consume_reset(&pool, &token)).await {
-        Ok(Some(uid)) => uid,
-        Ok(None) => return lerr(loc, StatusCode::BAD_REQUEST, "auth.resetInvalid"),
-        Err(resp) => return resp,
-    };
-    let hash = auth::hash_password(&body.password);
-    let uid = user_id.clone();
-    if let Err(resp) = query(&state.db, move |pool| {
-        db::set_user_password(&pool, &uid, &hash)
+    let user_id = query(&state.db, move |pool| db::consume_reset(&pool, &token)).await?;
+    Ok(user_id.ok_or("auth.resetInvalid"))
+}
+
+async fn replace_password(
+    state: &SharedState,
+    user_id: String,
+    password: &str,
+) -> Result<(), Response> {
+    let hash = auth::hash_password(password);
+    let owner = user_id.clone();
+    query(&state.db, move |pool| {
+        db::set_user_password(&pool, &owner, &hash)
     })
-    .await
-    {
-        return resp;
-    }
-    let uid = user_id.clone();
-    let _ = query(&state.db, move |pool| db::revoke_all_sessions(&pool, &uid)).await;
-    StatusCode::NO_CONTENT.into_response()
+    .await?;
+    let _ = query(&state.db, move |pool| {
+        db::revoke_all_sessions(&pool, &user_id)
+    })
+    .await;
+    Ok(())
 }

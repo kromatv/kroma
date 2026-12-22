@@ -4,6 +4,7 @@
 use std::io;
 
 use kroma_pass::Identity;
+use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::text::{invalid, read_text, sized};
@@ -19,7 +20,8 @@ const WELCOME: u8 = 0;
 pub const FIRST_BYTE: u8 = GREETING[0];
 
 /// Why a relay does not take a server's connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error, Serialize)]
+#[serde(rename_all = "camelCase")]
 #[repr(u8)]
 pub enum Refusal {
     #[error("the relay does not accept this server's pass")]

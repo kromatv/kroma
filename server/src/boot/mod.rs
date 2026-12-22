@@ -12,6 +12,7 @@ pub mod https;
 pub mod memory_timeline;
 pub mod profiling;
 pub mod public_certificate;
+pub mod relay;
 pub mod scan;
 pub mod seam;
 pub mod serve;

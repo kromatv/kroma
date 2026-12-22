@@ -17,7 +17,6 @@ export interface DownloadButtonProps {
 /**
  * No `download` attribute: the asset redirects to another origin, where every
  * browser ignores it, so the page would be promising something it cannot do.
- *
  */
 export function DownloadButton({
   file,
@@ -67,7 +66,7 @@ export function DownloadButton({
           <span
             className={`mt-1 truncate font-sans text-xs tabular-nums ${prominent ? 'text-accent-ink/75' : 'text-muted'}`}
           >
-            {file.meta}
+            <bdi dir="ltr">{file.meta}</bdi>
           </span>
         </span>
 

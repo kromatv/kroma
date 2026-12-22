@@ -2,6 +2,7 @@ mod call;
 mod members;
 mod people;
 mod rooms;
+mod seats;
 mod titles;
 
 use axum::http::StatusCode;

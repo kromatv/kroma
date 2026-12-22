@@ -44,6 +44,10 @@ public class VlcPlayerModule: Module {
         view.setRate(Float(rate))
       }
 
+      Prop("gain") { (view: VlcPlayerView, gain: Double) in
+        view.setGain(Float(gain))
+      }
+
       // Every prop above only records state; the stream opens here, once the whole
       // batch has landed, so no prop's declaration order can change what it opens with.
       OnViewDidUpdateProps { (view: VlcPlayerView) in

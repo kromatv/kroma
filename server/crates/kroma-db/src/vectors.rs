@@ -6,8 +6,6 @@
 
 use std::collections::HashSet;
 
-use rusqlite::OptionalExtension;
-
 use super::{now_or_blank, params, Pool, Result};
 
 mod phrases;
@@ -28,13 +26,11 @@ pub fn set_item_vector(pool: &Pool, id: &str, vec: &[f32]) -> Result<()> {
     if vec.is_empty() {
         return Ok(());
     }
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO item_vectors (id, dim, vec, updated_at) VALUES (?1, ?2, ?3, ?4) \
          ON CONFLICT(id) DO UPDATE SET dim=excluded.dim, vec=excluded.vec, updated_at=excluded.updated_at",
         params![id, vec.len() as i64, vec_to_blob(vec), now_or_blank()],
-    )?;
-    Ok(())
+    )
 }
 
 /// Ids that have a stored embedding.
@@ -57,14 +53,11 @@ pub fn clear_item_vector(pool: &Pool, id: &str) -> Result<()> {
 /// The stored embedding dimension for one id, or `None` if unset. Cheaper than
 /// [`vector_dims`] when checking a single id.
 pub fn vector_dim(pool: &Pool, id: &str) -> Result<Option<usize>> {
-    let conn = pool.get()?;
-    let dim: Option<i64> = conn
-        .query_row(
-            "SELECT dim FROM item_vectors WHERE id=?1",
-            params![id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let dim: Option<i64> = pool.query_optional(
+        "SELECT dim FROM item_vectors WHERE id=?1",
+        params![id],
+        |r| r.get(0),
+    )?;
     Ok(dim.map(|d| d as usize))
 }
 
@@ -82,26 +75,21 @@ pub fn vector_dims(pool: &Pool) -> Result<std::collections::HashMap<String, usiz
 /// Drop vectors whose id is no longer a live item or show (call after a rescan;
 /// `item_vectors` has no FK because it spans both tables).
 pub fn prune_orphan_vectors(pool: &Pool) -> Result<usize> {
-    let conn = pool.get()?;
-    let n = conn.execute(
+    pool.execute(
         "DELETE FROM item_vectors WHERE id NOT IN (SELECT id FROM items) \
                                      AND id NOT IN (SELECT id FROM shows)",
         [],
-    )?;
-    Ok(n)
+    )
 }
 
 /// Load every stored vector as `(id, vector)`. The working set for all searches.
 pub fn load_vectors(pool: &Pool) -> Result<Vec<(String, Vec<f32>)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id, vec FROM item_vectors")?;
-    let rows = stmt.query_map([], |r| {
+    pool.query_map("SELECT id, vec FROM item_vectors", [], |r| {
         Ok((
             r.get::<_, String>(0)?,
             blob_to_vec(&r.get::<_, Vec<u8>>(1)?),
         ))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    })
 }
 
 fn vec_to_blob(v: &[f32]) -> Vec<u8> {

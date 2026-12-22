@@ -7,10 +7,9 @@ use axum::response::Response;
 use crate::api::error::lerr;
 use crate::api::util::query;
 use crate::db;
+use crate::model::User;
 use crate::services::auth;
 use crate::state::SharedState;
-
-use super::issue_tokens;
 
 pub(super) struct Joining {
     pub token: String,
@@ -32,13 +31,12 @@ pub(super) async fn invited_account(
 }
 
 pub(super) async fn claim(
-    state: SharedState,
+    state: &SharedState,
     loc: &str,
-    device: db::DeviceHints,
     joining: Joining,
-) -> Response {
+) -> Result<User, Response> {
     let hash = auth::hash_password(&joining.password);
-    let claimed = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         let brought = db::Claim {
             email: &joining.email,
             username: Some(&joining.username),
@@ -50,10 +48,6 @@ pub(super) async fn claim(
         }
         Ok(user)
     })
-    .await;
-    match claimed {
-        Ok(Some(user)) => issue_tokens(state, user, device).await,
-        Ok(None) => lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"),
-        Err(resp) => resp,
-    }
+    .await?
+    .ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"))
 }

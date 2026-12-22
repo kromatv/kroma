@@ -1,5 +1,6 @@
 import {
   type MemberReport,
+  type PeerId,
   type Room,
   type RoomCommand,
   type RoomWatch,
@@ -50,16 +51,17 @@ export function server(held: Room) {
   const reports: MemberReport[] = [];
   const together = {
     room: vi.fn(() => Promise.resolve(held)),
+    sit: vi.fn((_roomId: string, _seat: PeerId) => Promise.resolve(held)),
     command: vi.fn((_roomId: string, command: RoomCommand) => {
       commands.push(command);
       return Promise.resolve(held);
     }),
-    report: vi.fn((_roomId: string, report: MemberReport) => {
-      reports.push(report);
+    report: vi.fn((_roomId: string, { state, seq }: MemberReport) => {
+      reports.push({ state, seq });
       return Promise.resolve();
     }),
     watch: vi.fn((_roomId: string, _watch: RoomWatch) => Promise.resolve(held)),
-    leave: vi.fn(() => Promise.resolve()),
+    leave: vi.fn((_roomId: string, _seat?: PeerId) => Promise.resolve()),
     react: vi.fn(() => Promise.resolve()),
     message: vi.fn(() => Promise.resolve()),
   };
@@ -67,9 +69,8 @@ export function server(held: Room) {
   return { client: { together, server: { time } }, together, time, commands, reports };
 }
 
-export function joined(held: Room = pausedAt(3), wire = socket()) {
+export function joined(held: Room = pausedAt(3), wire = socket(), api = server(held)) {
   const player = new FakePlayer();
-  const api = server(held);
   const session = new RoomSession({
     client: api.client,
     room: held,

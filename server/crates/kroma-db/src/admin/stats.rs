@@ -6,20 +6,19 @@ use crate::Pool;
 
 /// Per-library item count + total bytes on disk.
 pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT i.library, COUNT(DISTINCT i.id) AS items, COALESCE(SUM(f.size),0) AS bytes \
          FROM items i LEFT JOIN files f ON f.item_id = i.id \
          GROUP BY i.library",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(kroma_domain::LibraryStat {
-            id: r.get(0)?,
-            item_count: r.get(1)?,
-            total_bytes: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [],
+        |r| {
+            Ok(kroma_domain::LibraryStat {
+                id: r.get(0)?,
+                item_count: r.get(1)?,
+                total_bytes: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
+            })
+        },
+    )
 }
 
 /// Total bytes across all indexed files (the "Utilisé" storage stat).

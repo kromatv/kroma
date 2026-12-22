@@ -187,10 +187,13 @@ describe('RoomSession and the server', () => {
     ]);
   });
 
-  it('reports for its room', () => {
+  it('reports for its room, from the seat it took', async () => {
     const { together } = joined();
 
-    expect(together.report.mock.calls).toEqual([['room-1', { state: 'loading', seq: 3 }]]);
+    await settle();
+
+    const seat = together.sit.mock.calls[0]?.[1];
+    expect(together.report.mock.calls).toEqual([['room-1', { state: 'loading', seq: 3, seat }]]);
   });
 
   it('keeps the player in step by the clock of the server', async () => {
@@ -239,19 +242,21 @@ describe('RoomSession passing on the person and the player', () => {
     ['ready', (session: RoomSession) => session.ready(), 'watching'],
     ['stalled', (session: RoomSession) => session.stalled(), 'stalled'],
     ['background', (session: RoomSession) => session.background(), 'away'],
-  ])('reports the player being %s', (_name, act, state) => {
+  ])('reports the player being %s', async (_name, act, state) => {
     const { session, reports } = joined();
 
     act(session);
+    await settle();
 
     expect(reports.at(-1)).toEqual({ state, seq: 3 });
   });
 
-  it('reports watching again back in the foreground', () => {
+  it('reports watching again back in the foreground', async () => {
     const { session, reports } = joined();
     session.background();
 
     session.foreground();
+    await settle();
 
     expect(reports.at(-1)).toEqual({ state: 'watching', seq: 3 });
   });
@@ -574,7 +579,7 @@ describe('RoomSession stopping', () => {
     await vi.advanceTimersByTimeAsync(30_000);
 
     expect([together.leave.mock.calls, reports.length, feed.listening]).toEqual([
-      [['room-1']],
+      [['room-1', together.sit.mock.calls[0]?.[1]]],
       1,
       0,
     ]);

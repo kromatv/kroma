@@ -67,5 +67,11 @@ describe('the network endpoints', () => {
       method: 'GET',
       path: '/admin/network/public-route',
     },
+    {
+      name: 'relay',
+      call: (c) => c.network.relay(),
+      method: 'GET',
+      path: '/admin/network/relay',
+    },
   ])('$name', checkEndpoint);
 });

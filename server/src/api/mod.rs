@@ -39,6 +39,7 @@ mod notifications;
 pub mod online_subs;
 mod origin;
 mod passkeys;
+mod patch;
 mod people;
 mod permission;
 mod pin;
@@ -236,6 +237,8 @@ mod it_push_seal;
 mod it_licenses;
 #[cfg(test)]
 mod it_offline_downloads;
+#[cfg(test)]
+mod it_small_downloads;
 #[cfg(test)]
 mod it_reactions;
 #[cfg(test)]

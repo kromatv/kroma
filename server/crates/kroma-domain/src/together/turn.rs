@@ -1,9 +1,10 @@
 mod calls;
+mod seats;
 
 use std::fmt;
 
 use super::{
-    Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, Room, RoomCommand, RoomPhase,
+    Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, PeerId, Room, RoomCommand, RoomPhase,
     Settled, Told, Watcher,
 };
 
@@ -86,7 +87,12 @@ impl<'a> Turn<'a> {
         Ok(())
     }
 
+    /// Takes in what `user_id`'s player says, unless it comes from a device
+    /// they moved on from.
     pub fn report(&mut self, user_id: &str, report: &MemberReport) -> Result<(), Refused> {
+        if self.moved_from(user_id, report.seat.as_ref())? {
+            return Ok(());
+        }
         self.heard(user_id)?;
         self.step(|room, now_ms| room.report(user_id, report, now_ms));
         Ok(())
@@ -105,9 +111,13 @@ impl<'a> Turn<'a> {
     }
 
     /// Takes `user_id` out of the room, and ends it when nobody is left.
-    /// Someone only invited has nothing to leave.
-    pub fn leave(&mut self, user_id: &str) -> Result<(), Refused> {
+    /// Someone only invited has nothing to leave, and closing the device
+    /// `seat` takes nobody out who watches on another (PLAY-165).
+    pub fn leave(&mut self, user_id: &str, seat: Option<&PeerId>) -> Result<(), Refused> {
         self.shown_to(user_id)?;
+        if self.moved_from(user_id, seat)? {
+            return Ok(());
+        }
         self.step(|room, now_ms| room.remove(user_id, now_ms));
         Ok(())
     }
