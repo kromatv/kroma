@@ -4,22 +4,14 @@ import { CallEvent, PeerId, type Room } from '@kromatv/client/together';
 import type { RoomFrameListener } from '../room-session-options';
 import { type Schedule, scheduleTimeout } from '../timing';
 import { Watched } from '../watched';
-import type { CallMedia, CallVoice, MicrophoneRefusal } from './call-media';
-import { CallLinks, type CallNames } from './call-links';
-import { talksElsewhere, voicesFor } from './call-plan';
+import { CallLinks } from './call-links';
+import type { CallNames } from './call-links-options';
+import type { CallCamera, CallMedia, CallRefusal, CallVoice } from './call-media';
+import { CallPart, type PartOn } from './call-part';
+import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
+import { CLOSED_CALL, facedIn, heardIn, hushedIn, type RoomCallState } from './call-state';
+import { OwnDevice } from './own-device';
 import { watchVoice } from './voice-watch';
-
-/** Where the person's microphone stands in a room's call. */
-export type MicState = 'off' | 'opening' | 'on' | MicrophoneRefusal;
-
-/** What a room's call is on one device: whether the server takes calls at
- * all, the person's microphone, and who is heard right now, the person
- * included. */
-export interface RoomCallState {
-  open: boolean;
-  mic: MicState;
-  speaking: ReadonlySet<UserId>;
-}
 
 /** The calls a {@link RoomCall} makes. */
 export interface RoomCallClient {
@@ -33,8 +25,8 @@ export interface CallRoomSource {
 }
 
 /** `session` is the room the call follows, `viewer` the person, `listen` the
- * event socket and `media` the platform's sound. `name` makes the random part
- * of this device's names in the call. */
+ * event socket and `media` the platform's sound and pictures. `name` makes the
+ * random part of this device's names in the call. */
 export interface RoomCallOptions {
   client: RoomCallClient;
   session: CallRoomSource;
@@ -45,35 +37,50 @@ export interface RoomCallOptions {
   name?: () => string;
 }
 
-const QUIET: RoomCallState = { open: false, mic: 'off', speaking: new Set() };
-
 const idle = (): void => undefined;
+
+const noCamera = () => Promise.resolve<CallRefusal>('missing');
 
 function randomName(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** One device in a room's call (PLAY-142 to PLAY-160): it hears every other
- * member who talks, as soon as the server says it takes calls, and talks
- * while the person keeps the microphone on. The microphone starts off
- * (PLAY-143), and goes off here when the person talks from another device
- * (PLAY-151). Nothing is kept once the call stops. `subscribe` and `snapshot`
- * are the shape `useSyncExternalStore` takes. */
+/** One device in a room's call (PLAY-142 to PLAY-161): it hears and sees every
+ * other member who talks or shows their face, as soon as the server says it
+ * takes calls, and sends the person's own voice and face while they keep the
+ * microphone and the camera on. Both start off (PLAY-143), and go off here
+ * when the person uses them from another device (PLAY-151). Nothing is kept
+ * once the call stops. `subscribe` and `snapshot` are the shape
+ * `useSyncExternalStore` takes. */
 export class RoomCall extends Watched<RoomCallState> {
   private readonly options: RoomCallOptions;
+  private readonly schedule: Schedule;
   private readonly names: CallNames;
-  private unwatch: () => void = idle;
+  private readonly mic: OwnDevice<CallVoice>;
+  private readonly camera: OwnDevice<CallCamera>;
+  private readonly part: CallPart;
   private links: CallLinks | null = null;
-  private voice: CallVoice | null = null;
+  private watched: CallVoice | null = null;
+  private unwatch: () => void = idle;
   private stops: (() => void)[] = [];
   private run: object | null = null;
 
   constructor(options: RoomCallOptions) {
-    super(QUIET);
+    super(CLOSED_CALL);
+    const { media, viewer } = options;
     this.options = options;
+    this.schedule = options.schedule ?? scheduleTimeout;
     const name = (options.name ?? randomName)();
     this.names = { talker: PeerId.parse(`t${name}`), listener: PeerId.parse(`l${name}`) };
+    const onChange = () => this.turned();
+    this.mic = new OwnDevice({ open: (lost) => media.microphone(lost), onChange });
+    this.camera = new OwnDevice({ open: (lost) => media.camera?.(lost) ?? noCamera(), onChange });
+    this.part = new CallPart({
+      viewer,
+      put: (on) => options.client.together.call(this.room().id, { peer: this.names.talker, ...on }),
+      onRefused: (kept, { full }) => this.refused(kept, full ? 'full' : 'off'),
+    });
   }
 
   start(): void {
@@ -83,51 +90,49 @@ export class RoomCall extends Watched<RoomCallState> {
     this.options.client.together
       .iceServers(this.room().id)
       .then(({ iceServers }) => this.opened(run, iceServers))
-      .catch(() => undefined);
+      .catch(idle);
   }
 
   stop(): void {
-    const talking = this.state.mic === 'on';
     this.run = null;
     this.stops.forEach((stop) => stop());
     this.stops = [];
+    this.mic.turnOff();
+    this.camera.turnOff();
     this.links?.close();
     this.links = null;
-    this.silence();
-    this.change(QUIET);
-    if (talking) {
-      this.leavePart();
-    }
+    this.change(CLOSED_CALL);
   }
 
   /** Turns the microphone on, unless it is on or opening. */
   async talk(): Promise<void> {
-    const { mic } = this.state;
-    if (this.links && mic !== 'on' && mic !== 'opening') {
-      this.change({ ...this.state, mic: 'opening' });
-      this.took(await this.options.media.microphone());
+    if (this.links) {
+      await this.mic.turnOn();
     }
   }
 
   /** Turns the microphone off at once (PLAY-144). */
   mute(): void {
-    const talking = this.state.mic === 'on';
-    this.silence();
-    this.change({ ...this.state, mic: 'off' });
-    if (talking) {
-      this.leavePart();
-    }
+    this.mic.turnOff();
   }
 
-  private took(voice: CallVoice | MicrophoneRefusal): void {
-    const waited = this.run !== null && this.state.mic === 'opening';
-    if (typeof voice === 'string') {
-      this.change({ ...this.state, mic: waited ? voice : this.state.mic });
-    } else if (waited) {
-      this.speakWith(voice);
-    } else {
-      voice.stop();
+  /** Turns the camera on, unless it is on or opening, or the room has as many
+   * as it takes (PLAY-150). Settles once the server took it. */
+  async show(): Promise<void> {
+    if (!this.links) {
+      return;
     }
+    if (camerasFull(this.room(), this.options.viewer)) {
+      this.camera.turnOff('full');
+      return;
+    }
+    await this.camera.turnOn();
+    await this.part.settled();
+  }
+
+  /** Turns the camera off at once. */
+  hide(): void {
+    this.camera.turnOff();
   }
 
   private opened(run: object, iceServers: readonly RTCIceServer[]): void {
@@ -135,51 +140,61 @@ export class RoomCall extends Watched<RoomCallState> {
       return;
     }
     const { client, media, session, listen } = this.options;
-    const schedule = this.options.schedule ?? scheduleTimeout;
-    const roomId = this.room().id;
-    this.links = new CallLinks({ roomId, names: this.names, client, media, iceServers, schedule });
+    this.links = new CallLinks({
+      roomId: this.room().id,
+      names: this.names,
+      client,
+      media,
+      iceServers,
+      schedule: this.schedule,
+      onFace: (userId, picture) => this.change(facedIn(this.state, userId, picture)),
+    });
     this.stops.push(
       session.subscribe(() => this.follow()),
-      listen({ onOpen: () => undefined, onEvent: (frame) => this.heard(frame) }),
+      listen({ onOpen: idle, onEvent: (frame) => this.heard(frame) }),
     );
     this.change({ ...this.state, open: true });
     this.follow();
   }
 
-  private speakWith(voice: CallVoice): void {
-    this.voice = voice;
-    this.links?.speak(voice);
-    this.unwatch();
-    this.unwatch = watchVoice(voice, {
-      schedule: this.options.schedule ?? scheduleTimeout,
-      onChange: (heard) => this.spoke(heard),
-    });
-    this.change({ ...this.state, mic: 'on' });
-    this.takePart();
+  private turned(): void {
+    const voice = this.mic.recorded;
+    const camera = this.camera.recorded;
+    this.links?.send(voice || camera ? { voice, camera } : null);
+    this.watch(voice);
+    const { viewer } = this.options;
+    const now = { ...this.state, mic: this.mic.state, camera: this.camera.state };
+    this.change(viewer ? facedIn(now, viewer, camera?.picture ?? null) : now);
+    this.part.tell({ mic: voice !== null, camera: camera !== null });
   }
 
-  private silence(): void {
-    this.links?.speak(null);
+  private refused(kept: PartOn, why: 'full' | 'off'): void {
+    if (!kept.mic && this.mic.recorded) {
+      this.mic.turnOff();
+    }
+    if (!kept.camera && this.camera.recorded) {
+      this.camera.turnOff(why);
+    }
+  }
+
+  private watch(voice: CallVoice | null): void {
+    if (voice === this.watched) {
+      return;
+    }
     this.unwatch();
     this.unwatch = idle;
-    this.voice?.stop();
-    this.voice = null;
-    this.hearing(this.options.viewer, { speaking: false });
-  }
-
-  private takePart(): void {
-    const part = { peer: this.names.talker, mic: true, camera: false };
-    this.options.client.together.call(this.room().id, part).catch(() => this.mute());
-  }
-
-  private leavePart(): void {
-    const part = { peer: this.names.talker, mic: false, camera: false };
-    this.options.client.together.call(this.room().id, part).catch(() => undefined);
+    this.watched = voice;
+    if (voice) {
+      const onChange = (heard: { speaking: boolean }) => this.spoke(heard);
+      this.unwatch = watchVoice(voice, { schedule: this.schedule, onChange });
+    } else {
+      this.hearing(this.options.viewer, { speaking: false });
+    }
   }
 
   private spoke(heard: { speaking: boolean }): void {
     this.hearing(this.options.viewer, heard);
-    this.options.client.together.speaking(this.room().id, heard).catch(() => undefined);
+    this.options.client.together.speaking(this.room().id, heard).catch(idle);
   }
 
   private follow(): void {
@@ -189,20 +204,14 @@ export class RoomCall extends Watched<RoomCallState> {
       this.stop();
       return;
     }
-    this.links?.hear(voicesFor(room, viewer));
-    if (this.state.mic === 'on' && talksElsewhere(room, viewer, this.names.talker)) {
-      this.silence();
-      this.change({ ...this.state, mic: 'off' });
+    this.links?.allow(audienceFor(room, viewer));
+    this.links?.hear(talkersFor(room, viewer));
+    if (this.part.answeredBy(room) && talksElsewhere(room, viewer, this.names.talker)) {
+      this.part.forget();
+      this.mic.turnOff();
+      this.camera.turnOff();
     }
-    this.forgetQuiet(room);
-  }
-
-  private forgetQuiet(room: Room): void {
-    const talking = new Set(room.members.filter((m) => m.call?.mic).map((m) => m.userId));
-    const speaking = [...this.state.speaking].filter((userId) => talking.has(userId));
-    if (speaking.length !== this.state.speaking.size) {
-      this.change({ ...this.state, speaking: new Set(speaking) });
-    }
+    this.change(hushedIn(this.state, room));
   }
 
   private heard(frame: unknown): void {
@@ -217,17 +226,10 @@ export class RoomCall extends Watched<RoomCallState> {
     }
   }
 
-  private hearing(userId: UserId | null, { speaking }: { speaking: boolean }): void {
-    if (!userId || this.state.speaking.has(userId) === speaking) {
-      return;
+  private hearing(userId: UserId | null, heard: { speaking: boolean }): void {
+    if (userId) {
+      this.change(heardIn(this.state, userId, heard));
     }
-    const next = new Set(this.state.speaking);
-    if (speaking) {
-      next.add(userId);
-    } else {
-      next.delete(userId);
-    }
-    this.change({ ...this.state, speaking: next });
   }
 
   private room(): Room {

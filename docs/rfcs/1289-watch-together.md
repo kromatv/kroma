@@ -55,6 +55,22 @@ room. Now the room moves on, and every player follows it.
 - A player at the end of its title no longer follows a room whose clock ran past that end. It
   used to seek there again on every frame, a few dozen changes a second for every member.
 
+## 2026-12-22: faces are sharper than planned
+
+- **Size.** A face is 480 by 480 at 30 frames a second, not 180p at 15: at 180p it blurs on a
+  large screen. Each one takes at most 0.6 Mbit/s, and one camera at most 2.4 Mbit/s up
+  however many see it, shared between them. In a room of eight with four cameras on, one
+  computer sent 2.2 to 2.5 Mbit/s up for each camera, brought each person about 1.2 Mbit/s
+  down, and every face stayed at full size, so four cameras is agreed (PLAY-150).
+- **One connection for both.** The device that listens asks for the voice and the face from
+  the start, and the other sends whichever is on. So a camera that turns on needs no new
+  setup: the face shows on the other screen about a quarter of a second later. Both travel as
+  one stream, which keeps the lips with the voice.
+- **Coming back.** A connection nobody answered after 10 seconds, or that stays down for 4,
+  is made again after 1 second, then 2, up to 30 (PLAY-159).
+- **Only the room.** A device answers the people in the room and nobody else, and hangs up on
+  whoever leaves it.
+
 ## 2026-12-21: talking and faces
 
 People in a room can talk while they watch, and later show their faces, as FaceTime does
@@ -66,8 +82,7 @@ beside SharePlay (PLAY-142 to PLAY-161). Voice comes first, on the web and the p
   server in the core (an SFU, str0m) is the step after, if rooms grow past 8. A face is small,
   180p at 15 frames a second, about 0.15 Mbit/s, but it goes to every other device too: one
   camera in a full room sends about 1 Mbit/s up, and four cameras bring each device about
-  0.6 Mbit/s down. That is why at most four are on (PLAY-150, a draft until a room of eight
-  tries it).
+  0.6 Mbit/s down. That is why at most four are on (PLAY-150).
 - **The server passes the setup.** `POST /api/together/rooms/{roomId}/call/signals` with
   `{ from, to: { userId, peer }, signal }` hands one offer, answer or network path to the
   account of the device it names, as a `together.signal` frame, only while both accounts are

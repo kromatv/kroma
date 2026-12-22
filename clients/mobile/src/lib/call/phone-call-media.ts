@@ -31,9 +31,9 @@ function tuneAppleAudio(): void {
  * speaker, not the earpiece, while the microphone is open, and the system
  * lowers it only while someone talks (docs/reference/phone-voice.md). */
 export const phoneCallMedia: CallMedia = {
-  microphone: () => {
+  microphone: (lost) => {
     tuneAppleAudio();
-    return openPhoneMicrophone();
+    return openPhoneMicrophone(lost);
   },
   connect: (iceServers) => {
     tuneAppleAudio();

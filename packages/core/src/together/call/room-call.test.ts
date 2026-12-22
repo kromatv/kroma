@@ -1,15 +1,18 @@
+import { UserId } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { RoomCall } from './room-call';
 import {
   ANA,
   callIn,
+  FakeCamera,
   FakeVoice,
   ME,
   member,
   NAME,
   peer,
   roomOf,
+  seen,
   signalFrame,
 } from './call.fixture';
 
@@ -27,6 +30,13 @@ async function started(held = quiet(), setup?: Parameters<typeof callIn>[1]) {
 async function talkingNow(setup?: Parameters<typeof callIn>[1]) {
   const call = await started(quiet(), setup);
   await call.call.talk();
+  await settle();
+  return call;
+}
+
+async function showingNow(setup?: Parameters<typeof callIn>[1]) {
+  const call = await started(quiet(), setup);
+  await call.call.show();
   return call;
 }
 
@@ -137,6 +147,7 @@ describe('the microphone', () => {
     await settle();
 
     call.mute();
+    await settle();
 
     expect(voice.stopped).toBe(true);
     expect(connections[0]?.closed).toBe(true);
@@ -169,6 +180,7 @@ describe('the microphone', () => {
 
     await Promise.all([call.talk(), call.talk()]);
     await call.talk();
+    await settle();
 
     expect(server.parts).toHaveLength(1);
   });
@@ -183,6 +195,141 @@ describe('the microphone', () => {
 
     expect(call.snapshot().mic).toBe('off');
     expect(voice.stopped).toBe(true);
+  });
+});
+
+describe('the camera', () => {
+  const BOTH_OFF = { peer: `t${NAME}`, mic: false, camera: false };
+
+  it('starts off, and turned on takes a part and shows the person their own face', async () => {
+    const { call, server } = await started();
+    const before = call.snapshot().camera;
+
+    await call.show();
+
+    expect(before).toBe('off');
+    expect(call.snapshot().camera).toBe('on');
+    expect(call.snapshot().faces).toEqual(new Map([[ME, { id: 'own' }]]));
+    expect(server.parts).toEqual([{ ...BOTH_OFF, camera: true }]);
+  });
+
+  it('turned off closes the camera at once and ends the part', async () => {
+    const camera = new FakeCamera();
+    const { call, server } = await showingNow({ camera });
+
+    call.hide();
+    await settle();
+
+    expect(camera.stopped).toBe(true);
+    expect(call.snapshot().faces.size).toBe(0);
+    expect(server.parts.at(-1)).toEqual(BOTH_OFF);
+  });
+
+  it('turned on beside the microphone goes out on the connections there are', async () => {
+    const { call, feed, connections, server } = await talkingNow();
+    feed.send(offerFromAna);
+    await settle();
+
+    await call.show();
+
+    expect(connections).toHaveLength(1);
+    expect(connections[0]?.sent.at(-1)?.camera?.picture).toEqual({ id: 'own' });
+    expect(server.parts.at(-1)).toEqual({ ...BOTH_OFF, mic: true, camera: true });
+  });
+
+  it('keeps the voice going when it goes off', async () => {
+    const { call, feed, connections } = await talkingNow();
+    await call.show();
+    feed.send(offerFromAna);
+    await settle();
+
+    call.hide();
+    await settle();
+
+    expect(connections[0]?.closed).toBe(false);
+    expect(connections[0]?.sent.at(-1)?.camera).toBeNull();
+    expect(call.snapshot().mic).toBe('on');
+  });
+
+  it('goes off once the device takes it back', async () => {
+    const { call, lost, server } = await showingNow();
+
+    lost[0]?.();
+    await settle();
+
+    expect(call.snapshot().camera).toBe('off');
+    expect(server.parts.at(-1)).toEqual(BOTH_OFF);
+  });
+
+  it('never opens while four others show their face', async () => {
+    const four = ['a', 'b', 'c', 'd'].map((name) => seen(UserId.parse(name)));
+    const { call, lost } = await started(roomOf([member(ME), ...four]));
+
+    await call.show();
+
+    expect(call.snapshot().camera).toBe('full');
+    expect(lost).toHaveLength(0);
+  });
+
+  it('goes off again when the server finds the room full', async () => {
+    const camera = new FakeCamera();
+    const { call } = await showingNow({ camera, full: true });
+
+    expect(call.snapshot().camera).toBe('full');
+    expect(camera.stopped).toBe(true);
+  });
+
+  it('goes off again when the server refuses the part, and leaves the microphone on', async () => {
+    const { call, server } = await talkingNow();
+    server.client.together.call.mockRejectedValueOnce(new Error('gone'));
+
+    await call.show();
+
+    expect(call.snapshot()).toMatchObject({ camera: 'off', mic: 'on' });
+  });
+
+  it('is missing on a platform that shows no faces', async () => {
+    const { options } = callIn(quiet());
+    const call = new RoomCall({ ...options, media: { ...options.media, camera: undefined } });
+    call.start();
+    await settle();
+
+    await call.show();
+
+    expect(call.snapshot().camera).toBe('missing');
+  });
+
+  it('stays off on a server older than calls', async () => {
+    const { call, lost } = await started(quiet(), { old: true });
+
+    await call.show();
+
+    expect(lost).toHaveLength(0);
+  });
+});
+
+describe('the faces of the others', () => {
+  it('show while their camera is on', async () => {
+    const { call, connections, session } = await started(roomOf([member(ME), seen(ANA)]));
+
+    connections[0]?.events?.face({ id: 'ana' });
+    const shown = call.snapshot().faces;
+    session.set(quiet());
+
+    expect(shown).toEqual(new Map([[ANA, { id: 'ana' }]]));
+    expect(call.snapshot().faces.size).toBe(0);
+  });
+});
+
+describe('someone who leaves the room', () => {
+  it('stops hearing and seeing the person at once', async () => {
+    const { feed, connections, session } = await talkingNow();
+    feed.send(offerFromAna);
+    await settle();
+
+    session.set(roomOf([member(ME, `t${NAME}`)]));
+
+    expect(connections[0]?.closed).toBe(true);
   });
 });
 
@@ -227,6 +374,7 @@ describe('its names', () => {
     call.start();
     await settle();
     await call.talk();
+    await settle();
 
     expect(setup.server.parts[0]?.peer).toMatch(/^t[0-9a-f]{16}$/);
     expect(setup.server.signals[0]?.from).toMatch(/^l[0-9a-f]{16}$/);
@@ -262,6 +410,7 @@ describe('stopping', () => {
     const { call, server, connections } = await talkingNow();
 
     call.stop();
+    await settle();
 
     expect(call.snapshot()).toMatchObject({ open: false, mic: 'off' });
     expect(server.parts.at(-1)?.mic).toBe(false);

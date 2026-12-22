@@ -1,20 +1,28 @@
 export type {
+  CallCamera,
   CallConnection,
   CallConnectionEvents,
   CallMedia,
+  CallPathState,
+  CallPicture,
+  CallRefusal,
+  CallSending,
   CallVoice,
-  MicrophoneRefusal,
 } from './call/call-media';
-export type { CallPeer, PeerDescription, PeerPath } from './call/peer-call-connection';
-export { PeerCallConnection } from './call/peer-call-connection';
-export { microphoneRefusal } from './call/microphone-refusal';
 export type {
-  CallRoomSource,
-  MicState,
-  RoomCallClient,
-  RoomCallOptions,
-  RoomCallState,
-} from './call/room-call';
+  CallPeer,
+  PeerDescription,
+  PeerPath,
+  PeerSender,
+  PeerSendParameters,
+  PeerTransceiver,
+} from './call/peer-call-connection';
+export { PeerCallConnection } from './call/peer-call-connection';
+export { callRefusal } from './call/call-refusal';
+export type { RoomCallState } from './call/call-state';
+export { CLOSED_CALL } from './call/call-state';
+export type { DeviceState } from './call/own-device';
+export type { CallRoomSource, RoomCallClient, RoomCallOptions } from './call/room-call';
 export { RoomCall } from './call/room-call';
 export type { Correction, DriftReading } from './drift-correction';
 export { driftCorrection } from './drift-correction';

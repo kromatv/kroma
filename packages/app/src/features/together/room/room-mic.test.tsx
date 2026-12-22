@@ -76,7 +76,7 @@ describe('the microphone button of a player in a room', () => {
 
     await pressMic();
 
-    expect(call.talks).toBe(1);
+    expect(call.talk).toHaveBeenCalledOnce();
     expect(mic().getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -86,7 +86,7 @@ describe('the microphone button of a player in a room', () => {
 
     await pressMic();
 
-    expect(call.mutes).toBe(1);
+    expect(call.mute).toHaveBeenCalledOnce();
     expect(mic().getAttribute('aria-pressed')).toBe('false');
   });
 
