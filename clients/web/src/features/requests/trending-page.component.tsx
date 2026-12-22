@@ -15,6 +15,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import { NoTitles } from '#web/features/requests/no-titles.component';
+import { TitlesUnread } from '#web/features/requests/titles-unread.component';
 import {
   type TrendingPageState,
   useTrendingPage,
@@ -137,7 +138,11 @@ function Body({ state }: Readonly<{ state: TrendingPageState }>) {
     );
   }
   if (state.entries.length === 0) {
-    return <NoTitles title="discover.noResults" />;
+    return state.error ? (
+      <TitlesUnread error={state.error} />
+    ) : (
+      <NoTitles title="discover.noResults" />
+    );
   }
   return (
     <Box mt={32}>

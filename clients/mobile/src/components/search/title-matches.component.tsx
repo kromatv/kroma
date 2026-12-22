@@ -1,4 +1,5 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { apiErrorText } from '@kromatv/client';
+import { Box, Callout, styles, useStyles } from '@kromatv/ui/kit';
 import { type CardModel, PosterCard } from '#mobile/components/cards';
 import { EmptyPage } from '#mobile/components/empty-page.component';
 import { PeopleStrip } from '#mobile/components/people-strip.component';
@@ -13,24 +14,41 @@ interface TitleMatchesProps {
   search: ReturnType<typeof useTitleSearch>;
 }
 
-/** What a search found, the wait for it, or that nothing matches. */
+/** What a search found, under why part of it could not be searched, the wait
+ *  for it, or that nothing matches. */
 export function TitleMatches({ search }: Readonly<TitleMatchesProps>) {
   const t = useT();
   const { library, elsewhere, people } = search;
-  if (search.isPending) {
-    return <Loading label={t('common.loading')} />;
-  }
   if (library.length + elsewhere.length + people.length > 0) {
     return <MatchGrid search={search} />;
   }
-  return search.isSuccess ? (
-    <EmptyPage icon="search" title={t('search.noResults')} hint={t('search.placeholder')} />
+  if (search.isFetching) {
+    return <Loading label={t('common.loading')} />;
+  }
+  return search.error ? (
+    <>
+      <SearchFailed error={search.error} />
+      <SearchIdle />
+    </>
   ) : (
-    <SearchIdle />
+    <EmptyPage icon="search" title={t('search.noResults')} hint={t('search.placeholder')} />
   );
 }
 
-function MatchGrid({ search: { library, elsewhere, people } }: Readonly<TitleMatchesProps>) {
+function SearchFailed({ error }: Readonly<{ error: unknown }>) {
+  const t = useT();
+  const { gutters } = usePosterPage();
+  return (
+    <Box style={gutters.style} mb={12}>
+      <Callout.Root tone="danger" size="sm" icon="alert-triangle">
+        <Callout.Title>{t('requests.searchFailed')}</Callout.Title>
+        <Callout.Detail>{apiErrorText(error, t('error.serverBody'))}</Callout.Detail>
+      </Callout.Root>
+    </Box>
+  );
+}
+
+function MatchGrid({ search: { library, elsewhere, people, error } }: Readonly<TitleMatchesProps>) {
   const t = useT();
   const { gutters } = usePosterPage();
 
@@ -40,6 +58,7 @@ function MatchGrid({ search: { library, elsewhere, people } }: Readonly<TitleMat
       gutters={gutters}
       header={
         <>
+          {error ? <SearchFailed error={error} /> : null}
           <PeopleStrip people={people} />
           {library.length > 0 ? <SectionTitle>{t('discover.sectionLibrary')}</SectionTitle> : null}
         </>

@@ -10,3 +10,4 @@ license.workspace = true
 # The release parser, for turning a parsed release name into naming facts. Also a
 # library rather than a point, and for the same reason.
 kroma-scene = { path = "../../tv.kroma.scene/server" }
+kroma-primitives = { path = "../../../server/crates/kroma-primitives" }

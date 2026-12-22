@@ -19,7 +19,9 @@ export function createWebTestClient<T extends object>(supplied: T) {
 /** A unit-test root owns its API stubs and query factories together. */
 export function createWebTestRuntime(client: object, queryCache?: () => QueryClient): WebRuntime {
   const owned = createWebTestClient(client);
-  const cache = queryCache ? null : new QueryClient();
+  const cache = queryCache
+    ? null
+    : new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return {
     client: owned,
     app: undefined,

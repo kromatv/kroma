@@ -80,64 +80,68 @@ fn host_of(uri: &http::Uri) -> Option<String> {
     (!host.is_empty()).then(|| host.to_string())
 }
 
+type Network = (Ipv6Addr, u32);
+
+const fn v4([a, b, c]: [u8; 3], prefix: u32) -> Network {
+    (Ipv4Addr::new(a, b, c, 0).to_ipv6_mapped(), 96 + prefix)
+}
+
+const fn v6([a, b]: [u16; 2], prefix: u32) -> Network {
+    (Ipv6Addr::new(a, b, 0, 0, 0, 0, 0, 0), prefix)
+}
+
+const RESERVED: [Network; 21] = [
+    v4([0, 0, 0], 8),
+    v4([10, 0, 0], 8),
+    v4([100, 64, 0], 10),
+    v4([127, 0, 0], 8),
+    v4([169, 254, 0], 16),
+    v4([172, 16, 0], 12),
+    v4([192, 0, 0], 24),
+    v4([192, 0, 2], 24),
+    v4([192, 88, 99], 24),
+    v4([192, 168, 0], 16),
+    v4([198, 18, 0], 15),
+    v4([198, 51, 100], 24),
+    v4([203, 0, 113], 24),
+    v4([224, 0, 0], 3),
+    v6([0, 0], 96),
+    v6([0x0100, 0], 64),
+    v6([0x2001, 0x0db8], 32),
+    v6([0xfc00, 0], 7),
+    v6([0xfe80, 0], 10),
+    v6([0xfec0, 0], 10),
+    v6([0xff00, 0], 8),
+];
+
+const NAT64: Network = v6([0x0064, 0xff9b], 96);
+const SIX_TO_FOUR: Network = v6([0x2002, 0], 16);
+
 /// Whether `ip` is routable on the public internet. An IPv6 address embedding an
 /// IPv4 one (mapped, NAT64, 6to4) is judged by the IPv4 address it reaches.
 pub fn is_public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => is_public_v4(v4),
-        IpAddr::V6(v6) => is_public_v6(v6),
-    }
+    let reached = match ip {
+        IpAddr::V4(v4) => v4.to_ipv6_mapped(),
+        IpAddr::V6(v6) => through_v4(v6).unwrap_or(v6),
+    };
+    !RESERVED.iter().any(|network| within(reached, *network))
 }
 
-fn is_public_v4(ip: Ipv4Addr) -> bool {
-    let [a, b, c, _] = ip.octets();
-    let reserved = a == 0
-        || a == 10
-        || a == 127
-        || (a == 100 && (64..128).contains(&b))
-        || (a == 169 && b == 254)
-        || (a == 172 && (16..32).contains(&b))
-        || (a == 192 && b == 0 && c == 0)
-        || (a == 192 && b == 0 && c == 2)
-        || (a == 192 && b == 88 && c == 99)
-        || (a == 192 && b == 168)
-        || (a == 198 && (18..20).contains(&b))
-        || (a == 198 && b == 51 && c == 100)
-        || (a == 203 && b == 0 && c == 113)
-        || a >= 224;
-    !reserved
+fn within(ip: Ipv6Addr, (network, prefix): Network) -> bool {
+    let host_bits = 128 - prefix;
+    u128::from(ip) >> host_bits == u128::from(network) >> host_bits
 }
 
-fn is_public_v6(ip: Ipv6Addr) -> bool {
-    if let Some(v4) = embedded_v4(ip) {
-        return is_public_v4(v4);
-    }
-    let s = ip.segments();
-    let reserved = ip.is_unspecified()
-        || ip.is_loopback()
-        || s[0..6] == [0; 6]
-        || (s[0] == 0x0100 && s[1..4] == [0; 3])
-        || (s[0] == 0x2001 && s[1] == 0x0db8)
-        || (s[0] & 0xfe00) == 0xfc00
-        || (s[0] & 0xffc0) == 0xfe80
-        || (s[0] & 0xffc0) == 0xfec0
-        || (s[0] & 0xff00) == 0xff00;
-    !reserved
-}
-
-fn embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
-    let s = ip.segments();
-    let tail = |hi: u16, lo: u16| Ipv4Addr::from((u32::from(hi) << 16) | u32::from(lo));
-    if s[0..5] == [0; 5] && s[5] == 0xffff {
-        return Some(tail(s[6], s[7]));
-    }
-    if s[0] == 0x0064 && s[1] == 0xff9b && s[2..6] == [0; 4] {
-        return Some(tail(s[6], s[7]));
-    }
-    if s[0] == 0x2002 {
-        return Some(tail(s[1], s[2]));
-    }
-    None
+fn through_v4(ip: Ipv6Addr) -> Option<Ipv6Addr> {
+    let [_, a, b, .., c, d] = ip.segments();
+    let (high, low) = if within(ip, NAT64) {
+        (c, d)
+    } else if within(ip, SIX_TO_FOUR) {
+        (a, b)
+    } else {
+        return None;
+    };
+    Some(Ipv6Addr::new(0, 0, 0, 0, 0, 0xffff, high, low))
 }
 
 /// The address this machine reaches the internet from, read off the routing

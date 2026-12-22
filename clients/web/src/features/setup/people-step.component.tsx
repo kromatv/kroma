@@ -6,6 +6,7 @@ import { PeopleDialogs } from '#web/features/setup/people/people-dialogs.compone
 import { type People, usePeople } from '#web/features/setup/people/use-people.hook';
 import { StepFooter } from '#web/features/setup/step-footer.component';
 import { StepHeader } from '#web/features/setup/step-header.component';
+import { Unread } from '#web/shared/ui/page/unread.component';
 
 function InvitationList({ people }: Readonly<{ people: People }>) {
   if (people.open.length === 0) {
@@ -61,6 +62,7 @@ export function PeopleStep({
       <StepHeader title={t('setup.peopleTitle')} subtitle={t('setup.peopleSub')} />
       <GuidedFlow.Panel>
         <StepFailure error={people.error} />
+        <Unread error={people.unread} />
         <InvitationList people={people} />
         <InviteMore busy={people.busy} onInvite={() => void people.create()} />
       </GuidedFlow.Panel>

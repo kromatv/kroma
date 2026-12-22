@@ -44,6 +44,54 @@ fn every_non_internet_ipv4_range_is_refused() {
 }
 
 #[test]
+fn the_addresses_beside_a_refused_ipv4_range_are_public() {
+    for ip in [
+        "1.0.0.0",
+        "9.255.255.255",
+        "11.0.0.0",
+        "100.63.255.255",
+        "100.128.0.0",
+        "126.255.255.255",
+        "128.0.0.0",
+        "169.253.255.255",
+        "169.255.0.0",
+        "172.15.255.255",
+        "172.32.0.0",
+        "191.255.255.255",
+        "192.0.1.0",
+        "192.0.3.0",
+        "192.88.98.255",
+        "192.88.100.0",
+        "192.167.255.255",
+        "192.169.0.0",
+        "198.17.255.255",
+        "198.20.0.0",
+        "198.51.99.255",
+        "198.51.101.0",
+        "203.0.112.255",
+        "203.0.114.0",
+        "223.255.255.255",
+    ] {
+        assert!(public(ip), "{ip}");
+    }
+}
+
+#[test]
+fn the_addresses_beside_a_refused_ipv6_range_are_public() {
+    for ip in [
+        "::1:0:0",
+        "100:0:0:1::",
+        "2001:db7:ffff::",
+        "2001:db9::",
+        "fbff:ffff::",
+        "fe00::",
+        "fe7f:ffff::",
+    ] {
+        assert!(public(ip), "{ip}");
+    }
+}
+
+#[test]
 fn every_non_internet_ipv6_range_is_refused() {
     for ip in [
         "::",
@@ -123,8 +171,10 @@ fn an_ipv6_address_is_judged_by_the_ipv4_address_it_embeds() {
     assert!(!public("::ffff:192.168.1.1"));
     assert!(!public("64:ff9b::10.0.0.1"));
     assert!(!public("2002:c0a8:0101::1"));
+    assert!(!public("2002:0a00:0001:ffff::"));
     assert!(public("::ffff:1.1.1.1"));
     assert!(public("64:ff9b::1.1.1.1"));
+    assert!(public("2002:0101:0101::10.0.0.1"));
 }
 
 #[test]

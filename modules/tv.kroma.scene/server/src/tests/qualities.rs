@@ -41,6 +41,7 @@ fn every_source_at_every_resolution_makes_the_quality_that_names_it() {
         (Res::Sd, Some(Source::WebRip), "webrip-sd"),
         (Res::Sd, Some(Source::WebDl), "webdl-sd"),
         (Res::Sd, Some(Source::BluRay), "bluray-sd"),
+        (Res::Sd, Some(Source::Remux), "bluray-sd"),
         (Res::R720, None, "unknown-720p"),
         (Res::R720, Some(Source::Hdtv), "hdtv-720p"),
         (Res::R720, Some(Source::WebRip), "webrip-720p"),
@@ -69,10 +70,10 @@ fn every_source_at_every_resolution_makes_the_quality_that_names_it() {
 #[test]
 fn every_quality_has_a_distinct_id_that_round_trips_through_json() {
     for quality in Quality::ALL {
-        let json = serde_json::to_string(&quality).unwrap();
+        let json = serde_json::to_string(quality).unwrap();
 
         assert_eq!(json, format!("\"{}\"", quality.id()));
-        assert_eq!(serde_json::from_str::<Quality>(&json).unwrap(), quality);
+        assert_eq!(serde_json::from_str::<Quality>(&json).unwrap(), *quality);
     }
 }
 
@@ -87,6 +88,16 @@ fn a_quality_names_the_resolution_it_is_at() {
     assert_eq!(Quality::Remux1080.resolution(), Some(Res::R1080));
     assert_eq!(Quality::Remux2160.resolution(), Some(Res::R2160));
     assert_eq!(resolutions.iter().flatten().count(), 23);
+}
+
+#[test]
+fn every_quality_is_the_one_its_own_source_and_resolution_make() {
+    for quality in Quality::ALL {
+        assert_eq!(
+            Quality::of(quality.source(), quality.resolution()),
+            *quality
+        );
+    }
 }
 
 #[test]
