@@ -6,9 +6,9 @@ import { m } from '#site/paraglide/messages';
 
 const SPOTS = [
   { id: 'server', left: '53.5%', top: '70.5%', label: m.home_house_server },
-  { id: 'television', left: '29.8%', top: '50.4%', label: m.home_house_television },
-  { id: 'tablet', left: '23%', top: '25%', label: m.home_house_tablet },
-  { id: 'laptop', left: '49.5%', top: '25%', label: m.home_house_laptop },
+  { id: 'television', left: '33.3%', top: '50.4%', label: m.home_house_television },
+  { id: 'tablet', left: '22.5%', top: '26%', label: m.home_house_tablet },
+  { id: 'laptop', left: '52%', top: '25.5%', label: m.home_house_laptop },
   { id: 'phone', left: '87%', top: '43%', label: m.home_house_phone },
 ] as const;
 

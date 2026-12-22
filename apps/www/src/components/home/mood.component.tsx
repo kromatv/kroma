@@ -16,7 +16,7 @@ function Room({ isOn }: Readonly<{ isOn: boolean }>) {
         width={1800}
         height={810}
         loading="lazy"
-        className="size-full object-cover"
+        className="size-full object-cover object-[12%_50%]"
       />
       <img
         src={picture('room-dim')}
@@ -24,7 +24,7 @@ function Room({ isOn }: Readonly<{ isOn: boolean }>) {
         width={1800}
         height={810}
         loading="lazy"
-        className={`room-dim absolute inset-0 size-full object-cover ${isOn ? '' : 'opacity-0'}`}
+        className={`room-dim absolute inset-0 size-full object-cover object-[12%_50%] ${isOn ? '' : 'opacity-0'}`}
       />
     </>
   );

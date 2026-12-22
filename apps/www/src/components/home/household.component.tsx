@@ -67,7 +67,7 @@ function Profiles() {
       light="#a855f7"
       className="lg:col-span-7"
     >
-      <Scene name="profiles" size={[1500, 878]} className="mt-auto pt-6" />
+      <Scene name="profiles" size={[1500, 807]} className="mt-auto pt-6" />
     </Panel>
   );
 }

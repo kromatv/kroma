@@ -90,12 +90,13 @@ without them.
 ### The scenes
 
 The home page explains KROMA with one small world, modelled in Blender: a dark
-podium with the ring for a rim. The people in it are five characters of Blender
-Studio (Spring, Ellie, Vincent, Rain and Snow, CC BY), posed for each scene and
-named in the credits at the end of the page. The screens show the real apps,
-photographed. KROMA is software, so it is drawn as its app
-icon or on a screen. The machine it runs on is a plain NAS, laptop or PC with no
-logo: a box with the ring on it reads as a device for sale.
+podium with the ring for a rim. Six plush mascots live in it, the Kromies: the ring
+itself with a face in the middle, two arms and two feet, so each of them reads as
+the logo, even small. The arms and feet take one colour of the ring, and a few
+accessories tell them apart. In a scene they face the reader, because the ring has
+no face from behind. The screens show the real apps, photographed. KROMA is software,
+so it is drawn as its app icon or on a screen. The machine it runs on is a plain
+NAS, laptop or PC with no logo: a box with the ring on it reads as a device for sale.
 The pictures are in [`src/assets/home/`](./src/assets/home), with a transparent
 ground, and `picture(name)` gives the address of one.
 

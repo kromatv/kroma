@@ -17,11 +17,8 @@ const FILMS = [
   'Coffee Run, 2020',
 ];
 
-const CHARACTERS = ['Spring', 'Ellie, Sprite Fright', 'Vincent', 'Rain', 'Snow'];
-
 const CREDITS = [
   { id: 'films', role: m.home_credits_films, names: FILMS },
-  { id: 'characters', role: m.home_credits_characters, names: CHARACTERS },
   {
     id: 'studio',
     role: m.home_credits_studio,
