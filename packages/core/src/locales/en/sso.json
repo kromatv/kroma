@@ -62,7 +62,7 @@
   "sso.refused.group.title": "You are not on the list",
   "sso.refused.inviteInvalid.body": "Ask an administrator of {server} for a new invitation link.",
   "sso.refused.inviteInvalid.title": "This invitation is no longer valid",
-  "sso.refused.linkedElsewhere.body": "This {provider} sign-in already belongs to another account on {server}.",
+  "sso.refused.linkedElsewhere.body": "This sign-in with {provider} already belongs to another account on {server}.",
   "sso.refused.linkedElsewhere.title": "Already linked to another account",
   "sso.refused.noEmail.body": "{provider} did not share an email address, and an account on {server} needs one.",
   "sso.refused.noEmail.title": "An email address is missing",

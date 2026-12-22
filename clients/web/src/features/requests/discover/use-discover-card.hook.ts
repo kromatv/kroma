@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { type CardMarks, cardActions } from '#web/features/requests/discover/card-actions';
 import { heldId } from '#web/features/requests/discover/held-id';
 import { savedTitleId } from '#web/shared/lib/catalog/saved-title-id';
+import { useRefusalNotice } from '#web/shared/lib/connection/use-refusal-notice.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useMyList } from '#web/shared/lib/providers/mylist';
 import { useWatched } from '#web/shared/lib/providers/watched';
@@ -14,13 +15,18 @@ import type { PosterAction } from '#web/shared/ui/posters/poster-action-bar.comp
 function useTitleRequest({ kind, tmdbId, requestStatus }: DiscoverEntry) {
   const { client } = useAuth();
   const [sending, setSending] = useState(false);
+  const sayRefused = useRefusalNotice('discover.requestFailed');
   const [status, setStatus] = useState(requestStatus);
+  const [seen, setSeen] = useState(requestStatus);
+  if (seen !== requestStatus) {
+    setSeen(requestStatus);
+    setStatus(requestStatus);
+  }
   const send = async () => {
     setSending(true);
     await client.requests
       .create({ kind, tmdbId, seasons: null })
-      .then((request) => setStatus(request.status))
-      .catch(() => undefined);
+      .then((request) => setStatus(request.status), sayRefused);
     setSending(false);
   };
   return { status, sending, send: () => void send() };

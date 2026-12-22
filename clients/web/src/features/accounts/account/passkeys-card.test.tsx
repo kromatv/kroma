@@ -123,6 +123,24 @@ describe('the passkeys of an account', () => {
   });
 });
 
+describe('a passkey the server will not delete', () => {
+  it.each([
+    { name: 'in its own words', body: { error: 'This is your last key' } },
+    { name: 'in general words', body: {} },
+  ])('stays listed, and says why $name', async ({ body }) => {
+    serve({ keys: [PHONE], drop: async () => Response.json(body, { status: 409 }) });
+    await showPage(<PasskeysCard />);
+    await screen.findByText('Phone');
+
+    await press('Delete');
+
+    expect(await screen.findByText(body.error ?? "Couldn't delete")).toBeTruthy();
+    expect(screen.getByText('Phone')).toBeTruthy();
+    expect(busy('Delete')).not.toBe('true');
+    expect(reads()).toHaveLength(1);
+  });
+});
+
 describe('adding a passkey', () => {
   it('names it after this device, then reads the list again', async () => {
     serve();

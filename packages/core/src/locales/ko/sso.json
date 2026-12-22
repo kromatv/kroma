@@ -62,7 +62,7 @@
   "sso.refused.group.title": "허용 목록에 없습니다",
   "sso.refused.inviteInvalid.body": "{server} 관리자에게 새 초대 링크를 요청하세요.",
   "sso.refused.inviteInvalid.title": "이 초대는 더 이상 유효하지 않습니다",
-  "sso.refused.linkedElsewhere.body": "이 {provider} 로그인은 이미 {server}의 다른 계정에 속해 있습니다.",
+  "sso.refused.linkedElsewhere.body": "{provider}에서 진행한 이 로그인은 이미 {server}의 다른 계정에 속해 있습니다.",
   "sso.refused.linkedElsewhere.title": "이미 다른 계정에 연결됨",
   "sso.refused.noEmail.body": "{provider}가 이메일 주소를 제공하지 않았고, {server}의 계정에는 이메일 주소가 필요합니다.",
   "sso.refused.noEmail.title": "이메일 주소가 없습니다",
