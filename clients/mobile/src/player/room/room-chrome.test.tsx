@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { RoomPanelProvider } from '@kromatv/app';
-import { heldRoom } from '@kromatv/core/test';
+import { AppPlatformContext, type FacePictureProps, RoomPanelProvider } from '@kromatv/app';
+import { testPlatform } from '@kromatv/app/test';
+import { UserId } from '@kromatv/client/accounts';
+import { RoomCallContext } from '@kromatv/core/react';
+import { FakeCall, heldRoom } from '@kromatv/core/test';
 import { RoomMember } from '@kromatv/client/together';
-import { onScreen } from '@kromatv/ui/testing';
+import { layout, onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerRoomContext } from '#mobile/player/room/player-room';
 import { playerRoom } from '#mobile/player/room/room.fixture';
@@ -14,16 +17,49 @@ const account = vi.hoisted(() => ({ user: { id: 'u-max', kids: false } }));
 
 vi.mock('#mobile/lib/session', () => ({ useSession: () => account }));
 
-const { OutsideRoom, RoomActions, RoomBeside, RoomInstead, RoomOverlay, RoomSight } =
+const { OutsideRoom, RoomActions, RoomBeside, RoomFaces, RoomInstead, RoomOverlay, RoomSight } =
   await import('#mobile/player/room/room-chrome.component');
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const MAX = { userId: 'u-max', name: 'Max' };
 
+const Face = ({ picture }: Readonly<FacePictureProps>) => <span>{picture.id}</span>;
+
+const PLATFORM = testPlatform({ FacePicture: Face });
+
+const NOTCH = { top: 0, bottom: 0, left: 59, right: 21 };
+
 const opened: ReturnType<typeof playerRoom>[] = [];
 
-function inRoom(ui: ReactElement) {
-  const members = [ANA, MAX].map((who) => RoomMember.parse({ ...who, state: 'watching' }));
+function InCall({ call, children }: Readonly<{ call: FakeCall; children: ReactNode }>) {
+  return (
+    <AppPlatformContext value={PLATFORM}>
+      <RoomCallContext value={call}>{children}</RoomCallContext>
+    </AppPlatformContext>
+  );
+}
+
+function calling(ui: ReactElement) {
+  const call = new FakeCall();
+  const part = { peer: 't', mic: false, camera: true };
+  return { ...inRoom(<InCall call={call}>{ui}</InCall>, part), call };
+}
+
+function insetOfFaces() {
+  const box = [...document.querySelectorAll('div')].find(
+    (node) => Reflect.get(node, '__reactLayoutHandler') !== undefined,
+  );
+  if (!box) {
+    throw new Error('no faces over the picture');
+  }
+  layout(box, { width: 764, height: 390 });
+  return box.parentElement ?? box;
+}
+
+function inRoom(ui: ReactElement, part?: object) {
+  const members = [ANA, MAX].map((who) =>
+    RoomMember.parse({ ...who, state: 'watching', call: part }),
+  );
   const started = playerRoom(heldRoom({ members }));
   opened.push(started);
   render(
@@ -113,6 +149,34 @@ describe('the room buttons of a phone player', () => {
 
   it('offers nothing outside a room', () => {
     const { container } = render(onScreen(<RoomActions />));
+
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('the faces over a phone player s picture', () => {
+  it('come with a camera button beside the microphone', async () => {
+    const { call } = calling(<RoomActions />);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Camera' })));
+
+    expect(call.show).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Microphone' })).toBeTruthy();
+  });
+
+  it('show inside the notch, under the controls', () => {
+    const { call } = calling(<RoomFaces insets={NOTCH} top={64} bottom={130} />);
+    call.see(new Map([[UserId.parse('u-ana'), { id: 'face of Ana' }]]));
+
+    const inset = insetOfFaces();
+
+    const row = screen.getByText('face of Ana').closest<HTMLElement>('[style*="transform"]');
+    expect(row?.style.transform).toContain('64px');
+    expect(getComputedStyle(inset).left).toBe('59px');
+  });
+
+  it('are nothing outside a room', () => {
+    const { container } = render(onScreen(<RoomFaces insets={NOTCH} top={0} bottom={0} />));
 
     expect(container.textContent).toBe('');
   });

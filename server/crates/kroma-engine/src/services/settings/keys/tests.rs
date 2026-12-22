@@ -143,6 +143,7 @@ fn the_identities_the_server_mints_for_itself_are_declared_and_withheld() {
 
     for key in [
         "instanceId",
+        crate::services::server_key::SEED_SETTING,
         crate::services::stats::ID_KEY,
         crate::services::stats::SENT_KEY,
     ] {

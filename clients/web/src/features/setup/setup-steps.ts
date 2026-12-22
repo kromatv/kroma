@@ -100,6 +100,20 @@ export function stepOpenTo(
   return stepsFor(start).includes(step) ? step : 'media';
 }
 
+/** The steps a press may go to: every one the person has been to that is open
+ * to them. */
+export function openSteps({
+  reached,
+  visitor,
+  start,
+}: {
+  reached: SetupStep;
+  visitor: SetupVisitor;
+  start: SetupStart;
+}): SetupStep[] {
+  return stepsUpTo(reached, start).filter((step) => stepOpenTo(step, visitor, start) === step);
+}
+
 /** Whether continuing from `step` is itself the owner's answer: the backups
  * and privacy steps always, the modules step when nothing was picked. */
 export function confirmsOnContinue(step: SetupStep, picked: number): step is SetupConfirmed {

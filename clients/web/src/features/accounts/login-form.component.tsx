@@ -1,41 +1,44 @@
-import {
-  DEFAULT_SIGN_IN_METHODS,
-  type PublicUser,
-  type SignInButton,
-  type SignInMethods,
-} from '@kromatv/client/accounts';
-import { type SignInPress, signInLayout } from '@kromatv/core';
+import type { PublicUser } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { FormLinks, Notices, PasswordFields } from '#web/features/accounts/login-methods.component';
-import { OrRule } from '#web/shared/ui/accounts/or-rule.component';
-import { PressButtons } from '#web/shared/ui/accounts/press-buttons.component';
+import { LoginLinks } from '#web/features/accounts/login/login-links.component';
+import { LoginNotices } from '#web/features/accounts/login/login-notices.component';
+import { PasswordFields } from '#web/features/accounts/login/password-fields.component';
+import { SignInGroups } from '#web/features/accounts/login/sign-in-groups.component';
+import {
+  type LoginFormOptions,
+  useLoginForm,
+} from '#web/features/accounts/login/use-login-form.hook';
 import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 const sDefinition = styles({ form: { width: '100%' } });
 
 const COLUMN = 380;
 
-function Heading({
-  profile,
-  server,
-}: Readonly<{ profile: PublicUser | null; server: string | null }>) {
+function ProfileHeading({ profile }: Readonly<{ profile: PublicUser }>) {
+  return (
+    <Box align="center" gap={16}>
+      <UserAvatar
+        name={profile.username}
+        avatarUrl={profile.avatarUrl}
+        seed={profile.id}
+        size={96}
+      />
+      <Text variant="subheading" accessibilityRole="header">
+        {profile.username}
+      </Text>
+    </Box>
+  );
+}
+
+function ServerHeading({ server }: Readonly<{ server: string | null }>) {
   const t = useT();
   return (
-    <Box align="center" gap={profile ? 16 : 6}>
-      {profile ? (
-        <UserAvatar
-          name={profile.username}
-          avatarUrl={profile.avatarUrl}
-          seed={profile.id}
-          size={96}
-        />
-      ) : null}
+    <Box align="center" gap={6}>
       <Text variant="subheading" accessibilityRole="header">
-        {profile ? profile.username : t('auth.signinTitle')}
+        {t('auth.signinTitle')}
       </Text>
-      {server && !profile ? (
+      {server ? (
         <Text variant="body" color="textMuted" textAlign="center">
           {t('auth.signinOn', { server })}
         </Text>
@@ -44,107 +47,39 @@ function Heading({
   );
 }
 
-/** The sign-in form. The ways in that take one press form one group and the
- * password form another, in the order the server lists them, and the group
- * that comes first carries the main action. A server with passwords off shows
- * no form, and a link opens it for an admin. */
-export function LoginForm({
-  profile,
-  server = null,
-  busy,
-  error,
-  notice = null,
-  canGoBack = true,
-  canUsePasskey = false,
-  methods = DEFAULT_SIGN_IN_METHODS,
-  onBack,
-  onSubmit,
-  onPasskey,
-  onProvider,
-  onForgot,
-}: Readonly<{
-  profile: PublicUser | null;
+interface LoginFormProps extends LoginFormOptions {
   server?: string | null;
   busy: boolean;
   error: string | null;
   notice?: string | null;
-  canGoBack?: boolean;
-  canUsePasskey?: boolean;
-  methods?: SignInMethods;
+  canGoBack: boolean;
   onBack: () => void;
-  onSubmit: (identifier: string, password: string) => void;
-  onPasskey?: () => void;
-  onProvider?: (provider: SignInButton) => void;
   onForgot?: (identifier: string) => void;
-}>) {
+}
+
+/** The sign-in form. The ways in that take one press form one group and the
+ * password form another, in the order the server lists them, and the group
+ * that comes first carries the main action. A server with passwords off shows
+ * no form, and a link opens it for an admin. */
+export function LoginForm(props: Readonly<LoginFormProps>) {
+  const { profile, server = null, notice = null, busy, error, canGoBack, onBack, onForgot } = props;
   const s = useStyles(sDefinition);
-  const [identifier, setIdentifier] = useState(profile?.username ?? '');
-  const [password, setPassword] = useState('');
-  const layout = signInLayout(methods, { passkey: canUsePasskey && Boolean(onPasskey) });
-  const presses = layout.presses.filter((press) => press.kind === 'passkey' || onProvider);
-  const [opened, setOpened] = useState(false);
-  const typing = layout.password || opened;
-  const formLeads = layout.lead === 'password' || presses.length === 0;
-
-  const submit = () => {
-    if (identifier.trim() && password) {
-      onSubmit(identifier.trim(), password);
-    }
-  };
-  const press = (pressed: SignInPress) => {
-    if (pressed.kind === 'passkey') {
-      onPasskey?.();
-    } else {
-      onProvider?.(pressed.provider);
-    }
-  };
-
-  const buttons =
-    presses.length > 0 ? (
-      <PressButtons presses={presses} primary={!formLeads} disabled={busy} onPress={press} />
-    ) : null;
-  const form = typing ? (
-    <PasswordFields
-      profile={profile}
-      identifier={identifier}
-      password={password}
-      busy={busy}
-      primary={formLeads}
-      focused={formLeads || !layout.password}
-      restricted={!layout.password}
-      onIdentifier={setIdentifier}
-      onPassword={setPassword}
-      onSubmit={submit}
-      onForgot={onForgot ? () => onForgot(identifier.trim()) : undefined}
-    />
+  const form = useLoginForm(props);
+  const fields = form.typing ? (
+    <PasswordFields form={form} named={profile !== null} busy={busy} onForgot={onForgot} />
   ) : null;
-  const [first, second] = formLeads ? [form, buttons] : [buttons, form];
-
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      className={classes(s.form)}
-    >
+    <form onSubmit={form.send} className={classes(s.form)}>
       <Box w="100%" maxW={COLUMN} mx="auto" align="center" gap={28}>
-        <Heading profile={profile} server={server} />
-
-        <Notices notice={notice} error={error} />
-
+        {profile ? <ProfileHeading profile={profile} /> : <ServerHeading server={server} />}
+        <LoginNotices notice={notice} error={error} />
         <input type="submit" hidden />
-        <Box w="100%" gap={20}>
-          {first}
-          {first && second ? <OrRule /> : null}
-          {second}
-        </Box>
-
-        <FormLinks
-          typing={typing}
+        <SignInGroups layout={form.layout} form={fields} disabled={busy} onPress={form.press} />
+        <LoginLinks
+          typing={form.typing}
           canGoBack={canGoBack}
           busy={busy}
-          onType={() => setOpened(true)}
+          onType={form.open}
           onBack={onBack}
         />
       </Box>

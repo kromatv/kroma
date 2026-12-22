@@ -1,108 +1,131 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { KromaClient } from '@kromatv/client';
+import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { ReportCategory } from '@kromatv/client/reports';
 import { playerSubtitle } from '@kromatv/core';
 import {
   Player,
+  type PlayerController,
   TV_FLAGS,
-  UP_NEXT_ART_W,
-  type UpNextItem,
   useChapters,
   useSubtitleAppearance,
   useT,
-  useUpNext,
 } from '@kromatv/ui';
-import { Box, Button, radius as cornerRadius, Icon, style, Text } from '@kromatv/ui/kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useEnv } from '#tv/shared/providers/env';
 import { usePlayerSlot } from '#tv/shared/playback/player-dock';
 import { useClient } from '#tv/shared/navigation/router';
 import { useCastTarget } from '#tv/shared/cast/cast-bridge';
 import { revealNativeSurface } from '#tv/features/playback/player/native-surface';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
+import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import { useNowPlaying } from '#tv/features/playback/player/use-now-playing.hook';
 import { useStoryboard } from '#tv/features/playback/player/use-storyboard.hook';
-import { useTvController } from '#tv/features/playback/use-tv-controller.hook';
+import { PlayerStopped } from '#tv/features/playback/player-stopped.component';
+import { PlayerInRoom } from '#tv/features/playback/room/player-in-room.component';
+import { RoomWatchers } from '#tv/features/playback/room/room-watchers.component';
+import { useControllerInRoom } from '#tv/features/playback/room/use-controller-in-room.hook';
+import { useRoomNotices } from '#tv/features/playback/room/use-room-notices.hook';
 import { useDockedPlayer } from '#tv/features/playback/use-docked-player.hook';
+import { stillOf, usePlayerNext } from '#tv/features/playback/use-player-next.hook';
 import { useTvPip } from '#tv/features/playback/use-tv-pip.hook';
 
 const PREVIEW_W = 256;
 
-const BACK = style({ radius: cornerRadius.pill, mt: 8 });
+// Reveal-on-pointer only with a real desktop mouse: a TV remote emits
+// phantom pointermove that would pin the chrome open, so there the D-pad
+// drives reveal instead (see env.mousePointer).
+function usePlayerFlags(surface: Playback['surface']) {
+  const { mousePointer } = useEnv();
+  const canPip = usePlaybackBackend().pictureInPicture(surface);
+  return useMemo(
+    () => ({ ...TV_FLAGS, pointer: mousePointer, pip: canPip }),
+    [mousePointer, canPip],
+  );
+}
+
+function useRevealedPlane({ surface, ready }: Pick<Playback, 'surface' | 'ready'>): void {
+  useEffect(() => {
+    if (surface === 'video' || !ready) {
+      return undefined;
+    }
+    return revealNativeSurface();
+  }, [surface, ready]);
+}
+
+function useTileAt(client: KromaClient, item: MediaItem) {
+  const storyboard = useStoryboard(client, item.id);
+  return useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
+}
+
+// Targets exactly what is playing: for a series, the episode, not the show.
+function useReport(client: KromaClient, { id, kind }: MediaItem) {
+  return useCallback(
+    async (category: ReportCategory) => {
+      await client.reports.create({
+        subjectKind: kind === 'episode' ? 'episode' : 'movie',
+        subjectId: id,
+        category,
+        message: null,
+      });
+    },
+    [client, id, kind],
+  );
+}
+
+function introAt(item: MediaItem, { cur, seekTo }: PlayerController) {
+  const intro = (item.markers ?? []).find(({ kind }) => kind === 'intro');
+  if (!intro) {
+    return null;
+  }
+  const at = cur * 1000;
+  return {
+    active: at >= intro.startMs && at < intro.endMs,
+    skip: () => seekTo(intro.endMs / 1000),
+  };
+}
 
 /**
  * The TV player: a thin wrapper adapting the native-plane engine to the
  * shared unified `<Player>`, with TV feature flags (no volume / fullscreen, and
  * picture-in-picture where the surface has it). This handles the surface plane,
- * "up next" autoplay, the dock behind a picture-in-picture window, and the OS
- * now-playing widget; chrome + D-pad interaction live in the shared component.
+ * "up next" autoplay, the dock behind a picture-in-picture window, the room it
+ * plays in when people watch together, and the OS now-playing widget; chrome +
+ * D-pad interaction live in the shared component.
  */
 export function TvPlayer() {
-  const { item, docked } = usePlayerSlot();
-  const moves = useDockedPlayer(item, docked);
-  const pip = useTvPip(moves.onPipStart, moves.onPipStop);
+  const { room } = usePlayerSlot();
+  return room ? (
+    <PlayerInRoom room={room}>
+      <PlayerScreen />
+    </PlayerInRoom>
+  ) : (
+    <PlayerScreen />
+  );
+}
+
+function PlayerScreen() {
+  const slot = usePlayerSlot();
+  const { item } = slot;
   const client = useClient();
   const t = useT();
-  const { Surface, pictureInPicture } = usePlaybackBackend();
-  const { controller, pb, subtitleGen } = useTvController(client, item, pip);
-  // Reveal-on-pointer only with a real desktop mouse: a TV remote emits
-  // phantom pointermove that would pin the chrome open, so there the D-pad
-  // drives reveal instead (see env.mousePointer).
-  const { mousePointer } = useEnv();
-  const canPip = pictureInPicture(pb.surface);
-  const playerFlags = useMemo(
-    () => ({ ...TV_FLAGS, pointer: mousePointer, pip: canPip }),
-    [mousePointer, canPip],
-  );
+  const { Surface } = usePlaybackBackend();
+  const moves = useDockedPlayer(slot);
+  const pip = useTvPip(moves.onPipStart, moves.onPipStop);
+  const { controller, pb, subtitleGen } = useControllerInRoom(client, item, pip);
+  const flags = usePlayerFlags(pb.surface);
+  const [appearance, setAppearance] = useSubtitleAppearance();
+  const tileAt = useTileAt(client, item);
+  const chapters = useChapters(client, item.id);
+  const goOn = usePlayerNext(item, moves);
+  const onReport = useReport(client, item);
+  const subtitle = playerSubtitle(t, item);
+  const intro = introAt(item, controller);
 
   // Publish this player to the cast receiver, so a phone can drive it (and pick
   // up the position a cast "play" asked to start from).
   useCastTarget(item, controller);
-  const [appearance, setAppearance] = useSubtitleAppearance();
-  const storyboard = useStoryboard(client, item.id);
-  const chapters = useChapters(client, item.id);
-  const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
-
-  // Upcoming episodes (series autoplay uses [0]) + the up-next sheet data.
-  const [following, setFollowing] = useState<MediaItem[]>([]);
-  const advancedRef = useRef(false);
-  const [followingFor, setFollowingFor] = useState({ client, id: item.id });
-  if (followingFor.client !== client || followingFor.id !== item.id) {
-    setFollowingFor({ client, id: item.id });
-    setFollowing([]);
-  }
-  useEffect(() => {
-    advancedRef.current = false;
-    let cancelled = false;
-    client.playback
-      .following(item.id)
-      .then((list) => !cancelled && setFollowing(list))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, item.id]);
-  const next = following[0] ?? null;
-  const up = useUpNext(client, t, item, following);
-
-  const goNext = useCallback(() => {
-    if (advancedRef.current || !next) {
-      return;
-    }
-    advancedRef.current = true;
-    // swap, not push: Back returns to the show/detail you launched from.
-    moves.swap(next);
-  }, [next, moves]);
-  const onPlayItem = useCallback(
-    (i: UpNextItem) => {
-      const full = up.byId.get(i.id);
-      if (full) {
-        moves.swap(full);
-      }
-    },
-    [up.byId, moves],
-  );
-
-  const subtitle = playerSubtitle(t, item);
+  useRevealedPlane(pb);
+  useRoomNotices();
   useNowPlaying({
     client,
     item,
@@ -111,59 +134,24 @@ export function TvPlayer() {
     durationSec: pb.dur,
     positionSec: pb.cur,
     playing: pb.playing,
-    seekTo: pb.seekTo,
-    seek: pb.seek,
+    seekTo: controller.seekTo,
+    seek: controller.skip,
     seekNonce: pb.seekNonce,
   });
-
-  // Intro window (episodes only).
-  const intro = useMemo(() => (item.markers ?? []).find((m) => m.kind === 'intro'), [item.markers]);
-  const introActive =
-    intro != null && pb.cur * 1000 >= intro.startMs && pb.cur * 1000 < intro.endMs;
-
-  useEffect(() => {
-    if (pb.surface === 'video' || !pb.ready) {
-      return undefined;
-    }
-    return revealNativeSurface();
-  }, [pb.surface, pb.ready]);
-
-  const nextTitle = next
-    ? {
-        title: next.episodeTitle ?? next.title,
-        subtitle:
-          next.season != null && next.episode != null
-            ? `S${next.season} E${next.episode}`
-            : undefined,
-        posterUrl:
-          client.media.artwork.backdropFor(next, UP_NEXT_ART_W) ??
-          client.media.artwork.posterFor(next, UP_NEXT_ART_W),
-      }
-    : null;
-
-  // Targets exactly what is playing: for a series, the episode, not the show.
-  const onReport = useCallback(
-    async (category: ReportCategory) => {
-      await client.reports.create({
-        subjectKind: item.kind === 'episode' ? 'episode' : 'movie',
-        subjectId: item.id,
-        category,
-        message: null,
-      });
-    },
-    [client, item.id, item.kind],
-  );
 
   return (
     <Player.Root
       controller={controller}
-      flags={playerFlags}
+      flags={flags}
       title={item.title}
-      active={!docked}
+      active={!slot.docked}
       onClose={moves.leave}
     >
       <Player.Title>{item.title}</Player.Title>
       {subtitle ? <Player.Subtitle>{subtitle}</Player.Subtitle> : null}
+      <Player.Actions>
+        <RoomWatchers />
+      </Player.Actions>
       <Player.Transport chapters={chapters} tileAt={tileAt} />
       <Player.Subtitles
         appearance={appearance}
@@ -171,46 +159,26 @@ export function TvPlayer() {
         gen={subtitleGen}
       />
       <Player.Report onReport={onReport} />
-      <Player.UpNext data={up.data} onPlay={onPlayItem} />
+      <Player.UpNext
+        data={goOn.up.data}
+        onPlay={(chosen) => goOn.playItem(ItemId.parse(chosen.id))}
+      />
       <Player.Credits
         markers={item.markers ?? undefined}
-        next={nextTitle}
-        onPlay={next ? goNext : undefined}
+        next={goOn.card}
+        onPlay={goOn.playNext}
+        onCancel={goOn.notNow}
+        cancelOn={goOn.calledOff}
       />
-      <Player.PostPlay item={up.postPlay} onHome={moves.home} />
-      {intro ? (
-        <Player.SkipIntro active={introActive} onSkip={() => pb.seekTo(intro.endMs / 1000)} />
-      ) : null}
-      {pb.resumedAt ? (
-        <Player.Resume
-          at={pb.resumedAt}
-          art={
-            client.media.artwork.backdropFor(item, UP_NEXT_ART_W) ??
-            client.media.artwork.posterFor(item, UP_NEXT_ART_W)
-          }
-        />
-      ) : null}
+      <Player.PostPlay item={goOn.up.postPlay} onHome={moves.home} />
+      {intro ? <Player.SkipIntro active={intro.active} onSkip={intro.skip} /> : null}
+      {pb.resumedAt ? <Player.Resume at={pb.resumedAt} art={stillOf(client, item)} /> : null}
       <Player.Media>
         <Surface pb={pb} title={item.title} pip={pip.binding} />
       </Player.Media>
       {pb.terminated != null ? (
         <Player.Panel>
-          <Box fill z={80} center gap={24} px={64} bg="black/92">
-            <Icon name="player-stop-filled" size={64} color="danger" />
-            <Text variant="headingTv" textAlign="center" color="white">
-              {t('player.stoppedTitle')}
-            </Text>
-            <Text variant="bodyTv" textAlign="center" maxW={672} color="text/72">
-              {pb.terminated || t('player.stoppedDefault')}
-            </Text>
-            <Button
-              icon="chevron-left"
-              label={t('player.back')}
-              onPress={moves.leave}
-              style={BACK}
-              autoFocus
-            />
-          </Box>
+          <PlayerStopped message={pb.terminated} onBack={moves.leave} />
         </Player.Panel>
       ) : null}
     </Player.Root>

@@ -1,0 +1,113 @@
+[data-theme='dark'].plus-stage {
+  --color-bg: #060608;
+  --color-text: var(--kroma-text);
+  --color-muted: var(--kroma-text-muted);
+  --color-dim: var(--kroma-text-dim);
+  --color-surface-1: var(--kroma-surface-1);
+  --color-surface-2: var(--kroma-surface-2);
+  --color-border: var(--kroma-border);
+  --color-border-strong: var(--kroma-border-strong);
+  --color-accent: var(--kroma-accent);
+  --color-accent-text: var(--kroma-accent-text);
+  --color-accent-soft: var(--kroma-accent-soft);
+  --color-wash: var(--kroma-wash);
+  --plus-spectrum: #f2685c, #f4b642, #5fbf8f, #4f9de0, #6366f1, #a855f7;
+}
+
+@utility text-spectrum {
+  background: linear-gradient(100deg, var(--plus-spectrum));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-spectrum {
+  background: linear-gradient(100deg, var(--plus-spectrum));
+}
+
+@utility plus-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 9rem),
+    color-mix(in srgb, var(--kroma-surface-1) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+@utility plus-ring {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(140deg, var(--plus-spectrum));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+.plus-horizon {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(150%, 64rem);
+  aspect-ratio: 5 / 1;
+  translate: -50% 62%;
+  isolation: isolate;
+}
+
+.plus-horizon::before,
+.plus-horizon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.plus-horizon::before {
+  inset: -1.25rem 4% auto;
+  height: 100%;
+  background: linear-gradient(90deg, var(--plus-spectrum));
+  filter: blur(3rem);
+  opacity: 0.75;
+}
+
+.plus-horizon::after {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-bg), var(--color-bg)) padding-box,
+    linear-gradient(90deg, transparent 14%, var(--plus-spectrum), transparent 86%) border-box;
+}
+
+.plus-beam {
+  stroke-dasharray: 0.16 0.84;
+  animation: plus-beam 3.6s linear infinite;
+}
+
+@keyframes plus-beam {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.plus-reveal {
+  animation: rise linear both;
+  animation-timeline: view();
+  animation-range: entry 5% entry 45%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plus-beam,
+  .plus-reveal {
+    animation: none;
+  }
+}

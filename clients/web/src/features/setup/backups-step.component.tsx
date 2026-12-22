@@ -1,25 +1,11 @@
 import { type BackupRefusal, StepFailure } from '@kromatv/admin';
 import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/ui';
-import { GuidedFlow, ListRow, Switch } from '@kromatv/ui/kit';
+import { GuidedFlow } from '@kromatv/ui/kit';
 import { useBackupsAnswer } from '#web/features/setup/use-backups-answer.hook';
-
-function BackupsSwitch({
-  enabled,
-  onEnabled,
-}: Readonly<{ enabled: boolean; onEnabled: (enabled: boolean) => void }>) {
-  const t = useT();
-  return (
-    <ListRow.Group>
-      <ListRow.Root icon="archive" label={t('setup.backupsSwitch')} chevron={false}>
-        <ListRow.Label>{t('setup.backupsSwitch')}</ListRow.Label>
-        <ListRow.Trailing>
-          <Switch checked={enabled} onCheckedChange={onEnabled} label={t('setup.backupsSwitch')} />
-        </ListRow.Trailing>
-      </ListRow.Root>
-    </ListRow.Group>
-  );
-}
+import { StepFooter } from '#web/features/setup/step-footer.component';
+import { StepHeader } from '#web/features/setup/step-header.component';
+import { StepSwitch } from '#web/features/setup/step-switch.component';
 
 function useFailure({
   failed,
@@ -43,20 +29,21 @@ export function BackupsStep({
   const error = useFailure({ failed, refusal });
   return (
     <>
-      <GuidedFlow.Header>
-        <GuidedFlow.Title>{t('setup.backupsTitle')}</GuidedFlow.Title>
-        <GuidedFlow.Subtitle>{t('setup.backupsSub')}</GuidedFlow.Subtitle>
-      </GuidedFlow.Header>
+      <StepHeader title={t('setup.backupsTitle')} subtitle={t('setup.backupsSub')} />
       <GuidedFlow.Panel>
         <StepFailure error={error} />
-        {enabled === null ? null : <BackupsSwitch enabled={enabled} onEnabled={setEnabled} />}
+        {enabled === null ? null : (
+          <StepSwitch
+            icon="archive"
+            label={t('setup.backupsSwitch')}
+            checked={enabled}
+            onCheckedChange={setEnabled}
+          />
+        )}
       </GuidedFlow.Panel>
-      <GuidedFlow.Footer>
-        <GuidedFlow.Previous onPress={onBack} />
-        <GuidedFlow.Actions>
-          <GuidedFlow.Next loading={busy} onPress={() => void confirm()} />
-        </GuidedFlow.Actions>
-      </GuidedFlow.Footer>
+      <StepFooter onBack={onBack}>
+        <GuidedFlow.Next loading={busy} onPress={() => void confirm()} />
+      </StepFooter>
     </>
   );
 }

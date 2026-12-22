@@ -19,13 +19,12 @@ interface PendingSeek {
  * what they report after `seekTo` returns, the first `onReady` or time report
  * within half a second of the target, or once the engine has said `onWaiting`, its
  * next `onReady` or `onPlaying`. A later seek takes an earlier one with it. A seek
- * rejects on `onError`, on `destroy`, and with no engine.
+ * rejects on `onError`, on `abandon`, and with no engine.
  */
 export class EngineTogetherPlayer implements TogetherPlayer {
   private readonly current: () => TvEngine | null;
   private pending: PendingSeek | null = null;
   private settles: Settle[] = [];
-  private destroyed = false;
 
   constructor(current: () => TvEngine | null) {
     this.current = current;
@@ -79,7 +78,7 @@ export class EngineTogetherPlayer implements TogetherPlayer {
   }
 
   seek(positionMs: number): Promise<void> {
-    const engine = this.destroyed ? null : this.current();
+    const engine = this.current();
     if (!engine) {
       return Promise.reject(new Error('no engine to seek'));
     }
@@ -97,9 +96,8 @@ export class EngineTogetherPlayer implements TogetherPlayer {
     return settled;
   }
 
-  destroy(): void {
-    this.destroyed = true;
-    this.failed(new Error('the player was destroyed'));
+  abandon(): void {
+    this.failed(new Error('the seek was abandoned'));
   }
 
   private timed(sec: number): void {

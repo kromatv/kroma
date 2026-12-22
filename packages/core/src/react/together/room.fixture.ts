@@ -43,6 +43,7 @@ export function roomServer(held: Room = heldRoom()) {
     react: vi.fn(() => Promise.resolve()),
     message: vi.fn(() => Promise.resolve()),
     iceServers: vi.fn(() => Promise.resolve({ iceServers: [] })),
+    call: vi.fn(() => Promise.resolve(held)),
   };
   const server = { time: vi.fn(() => Promise.resolve({ nowMs: Date.now() })) };
   return { together, server, commands, reports };

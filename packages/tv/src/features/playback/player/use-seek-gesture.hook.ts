@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 // The scrub half of the seek gesture: `scrub` drives a live preview from an
 // absolute position (a mouse click / drag on the progress bar, or the shared
-// chrome's scrub) and `commit` issues the seek on release. Only ONE real seek
+// chrome's scrub), or drops it given null, and `commit` issues the seek on release. Only ONE real seek
 // is ever issued per gesture, so a drag never rebuffers per-move and lands
 // exactly.
 
@@ -13,7 +13,7 @@ export interface SeekDeps {
 
 export interface SeekGesture {
   preview: number | null;
-  scrub: (absSec: number) => void;
+  scrub: (absSec: number | null) => void;
   commit: () => void;
 }
 
@@ -43,7 +43,7 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
   }, [seekTo, updatePreview]);
 
   const scrub = useCallback(
-    (absSec: number) => updatePreview(clamp(absSec)),
+    (absSec: number | null) => updatePreview(absSec === null ? null : clamp(absSec)),
     [clamp, updatePreview],
   );
 

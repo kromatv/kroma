@@ -22,15 +22,15 @@
 // to see; the checker is used only to enumerate WHICH props exist, which is the
 // part it is uniquely good at.
 
-import type { Identifier, ObjectLiteralElementLike, Statement } from 'typescript/unstable/ast';
+import type { Identifier, ObjectLiteralElementLike, Statement } from 'typescript/ast';
 import {
   isIdentifier,
   isObjectLiteralExpression,
   isPropertyAssignment,
   isShorthandPropertyAssignment,
   isVariableStatement,
-} from 'typescript/unstable/ast/is';
-import { API, SignatureKind } from 'typescript/unstable/async';
+} from 'typescript/ast/is';
+import { API, SignatureKind } from 'typescript/async';
 
 /** One documented prop, as the workbench's panel shows it. Mirrors
  * `PropDoc` in @kromatv/workbench; kept structural rather than imported so this
@@ -85,7 +85,7 @@ function docsFrom(memberText: string): string {
     .trim();
 }
 
-type Snapshot = Awaited<ReturnType<API['updateSnapshot']>>;
+type Snapshot = Awaited<ReturnType<API['createSnapshot']>>;
 type Project = NonNullable<ReturnType<Snapshot['getProject']>>;
 type Checker = Project['checker'];
 type PropSymbol = Awaited<ReturnType<Checker['getPropertiesOfType']>>[number];
@@ -281,8 +281,8 @@ export async function readPropDocs(
 ): Promise<PropDocs> {
   const api = new API({ cwd: process.cwd() });
   try {
-    const snapshot = await api.updateSnapshot({ openProjects: [tsconfig] });
-    const project = snapshot.getProject(tsconfig) ?? snapshot.getProjects()[0];
+    const snapshot = await api.createSnapshot({ openProjects: [tsconfig] });
+    const project = snapshot.getConfiguredProject(tsconfig) ?? snapshot.getProjects()[0];
     if (!project) {
       throw new Error(`props-docs: could not open ${tsconfig}`);
     }
