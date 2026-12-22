@@ -4,12 +4,8 @@
 
 export type { ConnectDirectOptions, DirectOutcome } from './connect-direct';
 export { connectDirect } from './connect-direct';
-export type {
-  DirectConnection,
-  DirectConnectionOptions,
-  DirectState,
-  LanPermission,
-  Timers,
-} from './direct-connection';
+export type { DirectConnection } from './direct-connection';
 export { startDirectConnection } from './direct-connection';
+export type { DirectConnectionOptions, DirectState, LanPermission } from './direct-watch';
 export { isLanBase, isLanRoute } from './lan-base';
+export type { Timers } from './recheck-timer';

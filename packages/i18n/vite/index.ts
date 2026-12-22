@@ -1,4 +1,5 @@
-export { type CatalogsOptions, catalogs, SAVED_EVENT } from './catalogs.ts';
+export { SAVED_EVENT } from './catalog-module.ts';
+export { type CatalogsOptions, catalogs } from './catalogs.ts';
 export {
   catalogLayout,
   completeLocales,
