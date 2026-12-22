@@ -19,12 +19,10 @@ function notFound(prefix: string) {
   };
 }
 
-function unlinked(prefix: string) {
-  return {
-    path: `${prefix}/plus/thanks`,
-    prerender: { enabled: true },
-    sitemap: { exclude: true },
-  };
+const UNLINKED = ['/plus', '/plus/terms', '/plus/thanks'];
+
+function unlinked(path: string) {
+  return { path, prerender: { enabled: true }, sitemap: { exclude: true } };
 }
 
 const PREFIXED = LOCALES.filter((locale) => locale !== BASE_LOCALE);
@@ -58,7 +56,10 @@ export default defineConfig({
     kroma({
       alias: { '#site': './src' },
       start: {
-        pages: PREFIXES.flatMap((prefix) => [notFound(prefix), unlinked(prefix)]),
+        pages: [
+          ...PREFIXES.map(notFound),
+          ...PREFIXES.flatMap((prefix) => UNLINKED.map((path) => unlinked(`${prefix}${path}`))),
+        ],
         prerender: {
           enabled: true,
           crawlLinks: true,

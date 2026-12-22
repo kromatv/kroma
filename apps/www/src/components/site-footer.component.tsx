@@ -43,7 +43,6 @@ export function SiteFooter() {
         { label: m.footer_link_features(), href: `${home}#fonctionnalites` },
         { label: m.footer_link_platforms(), href: `${home}#plateformes` },
         { label: m.footer_link_install(), to: '/download' },
-        { label: 'KROMA+', to: '/plus' },
         { label: m.footer_link_tv_demo(), href: site.tvUrl },
         { label: m.footer_link_ui_kit(), href: site.uiUrl },
         { label: m.footer_link_modules(), href: site.modulesUrl },
@@ -72,7 +71,6 @@ export function SiteFooter() {
       title: m.footer_col_legal(),
       links: [
         { label: m.footer_link_privacy(), to: '/privacy' },
-        { label: m.plus_terms_link(), to: '/plus/terms' },
         { label: m.footer_link_support(), to: '/support' },
         { label: m.footer_link_license(), href: site.links.license },
       ],

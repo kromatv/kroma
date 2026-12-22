@@ -14,7 +14,7 @@ const PLAN = {
   accounts: 10,
   monthlyBytes: 1024 ** 4,
   bps: 100_000_000,
-  yearly: { amount: 2900, currency: 'eur' },
+  yearly: { amount: 2900, currencies: ['usd', 'eur'] },
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -32,27 +32,39 @@ describe('PlusPlans', () => {
     render(<PlusPlans id="plans" />);
 
     expect(await screen.findByText('Up to 10 accounts')).toBeTruthy();
-    expect(screen.getByText('€29 a year')).toBeTruthy();
+    expect(screen.getByText('$29')).toBeTruthy();
+    expect(screen.getByText('a year, or $2.42 a month')).toBeTruthy();
     expect(screen.getByText('1 TB through the relay each month')).toBeTruthy();
     expect(screen.getByText('Up to 100 Mb/s')).toBeTruthy();
-    expect(screen.getByText('Terms of sale').getAttribute('href')).toBe('/plus/terms');
+    expect(screen.getByText('General terms').getAttribute('href')).toBe('/plus/terms');
   });
 
-  it('names the countries a buyer may live in', async () => {
-    selling([PLAN], ['CH', 'LI']);
+  it('writes the price in the money of the visitor, and says which others it holds in', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR', 'fr']);
+    selling([PLAN]);
 
     render(<PlusPlans id="plans" />);
 
-    expect(await screen.findByText(/^Sold only in: Switzerland, Liechtenstein\./)).toBeTruthy();
+    expect(await screen.findByText('€29')).toBeTruthy();
+    expect(screen.getByText(/^The same price in USD and EUR\./)).toBeTruthy();
   });
 
-  it('names no country when it sells in all of them', async () => {
+  it('counts the countries it is sold in, and names them in order', async () => {
+    selling([PLAN], ['CH', 'JP', 'LI']);
+
+    render(<PlusPlans id="plans" />);
+
+    expect(await screen.findByText('Countries served: 3')).toBeTruthy();
+    expect(screen.getByText('Japan, Liechtenstein, and Switzerland')).toBeTruthy();
+  });
+
+  it('counts no country when it sells in all of them', async () => {
     selling([PLAN]);
 
     render(<PlusPlans id="plans" />);
 
     await screen.findByText('Up to 10 accounts');
-    expect(screen.queryByText(/^Sold only in/)).toBeNull();
+    expect(screen.queryByText(/^Countries served/)).toBeNull();
   });
 
   it('says it is not on sale while the service sells nothing', async () => {

@@ -5,12 +5,12 @@ import { ContactCard } from '#site/components/contact/contact-card.component';
 import { PageShell } from '#site/components/contact/page-shell.component';
 import { getLocale, useLang } from '#site/lib/i18n';
 import { getLegalDoc } from '#site/lib/legal';
-import { seo } from '#site/lib/seo';
+import { unlistedSeo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/terms')({
   head: () =>
-    seo({
+    unlistedSeo({
       lang: getLocale(),
       title: m.plus_terms_link(),
       description: m.plus_terms_head_description(),

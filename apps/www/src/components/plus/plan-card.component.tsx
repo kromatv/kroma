@@ -1,0 +1,59 @@
+import { intlLocale } from '@kromatv/i18n';
+import { IconCheck } from '@tabler/icons-react';
+import { getLocale } from '#site/lib/i18n';
+import { currencyFor, type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
+import { m } from '#site/paraglide/messages';
+
+const FOR: Readonly<Record<string, (() => string) | undefined>> = {
+  'plus-10': m.plus_plan_for_household,
+  'plus-25': m.plus_plan_for_family,
+  'plus-50': m.plus_plan_for_circle,
+};
+
+const FEATURED = 'plus-25';
+
+type Figures = ReturnType<typeof plusPlanFigures>;
+
+function Included({ size, speed }: Readonly<Pick<Figures, 'size' | 'speed'>>) {
+  const lines = [
+    m.plus_plan_traffic({ size }),
+    m.plus_plan_speed({ speed }),
+    m.plus_road_sealed_title(),
+    m.plus_plan_direct(),
+    m.plus_plan_apps(),
+  ];
+  return (
+    <ul className="mt-7 flex flex-col gap-3 border-t border-white/10 pt-7 text-[0.95rem] text-muted">
+      {lines.map((line) => (
+        <li key={line} className="flex items-start gap-3">
+          <IconCheck
+            size={18}
+            stroke={2.6}
+            aria-hidden
+            className="mt-0.5 shrink-0 text-accent-text"
+          />
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One plan with its price, the middle one ringed in the colours of the wheel. */
+export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
+  const { count, price, monthly, size, speed } = plusPlanFigures(plan, {
+    locale: intlLocale(getLocale()),
+    currency: currencyFor(plan.yearly.currencies, navigator.languages),
+  });
+  return (
+    <article className={`plus-tile h-full p-7 sm:p-8 ${plan.id === FEATURED ? 'plus-ring' : ''}`}>
+      <p className="text-sm font-semibold text-accent-text">{FOR[plan.id]?.()}</p>
+      <h3 className="mt-2 font-display text-2xl font-bold text-text">
+        {m.plus_plan_accounts({ count })}
+      </h3>
+      <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
+      <p className="mt-2 text-muted">{m.plus_plan_yearly({ monthly })}</p>
+      <Included size={size} speed={speed} />
+    </article>
+  );
+}

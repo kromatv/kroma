@@ -1,47 +1,50 @@
 import { intlLocale } from '@kromatv/i18n';
+import { site } from '@kromatv/site-meta';
+import { IconChevronDown } from '@tabler/icons-react';
+import { Button } from '#site/components/button.component';
 import { Container } from '#site/components/container.component';
-import { BandHeading } from '#site/components/home/heading.component';
 import { L } from '#site/components/localized-link';
-import { Card } from '#site/components/stats/card.component';
+import { PlanCard } from '#site/components/plus/plan-card.component';
+import { Band } from '#site/components/plus/spectrum-heading.component';
 import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
-import {
-  fetchPlusPlans,
-  type PlusPlan,
-  plusPlanFigures,
-  type PriceList,
-} from '#site/lib/plus-plans';
+import { fetchPlusPlans, type PriceList } from '#site/lib/plus-plans';
 import { type Fetched, useFetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
 const PLACEHOLDERS = ['one', 'two', 'three'];
 
-const GRID = 'mt-10 grid gap-4 md:grid-cols-3';
+const GRID = 'mt-14 grid gap-4 md:grid-cols-3';
 
-function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
-  const { count, size, speed, price } = plusPlanFigures(plan, intlLocale(getLocale()));
-  return (
-    <Card className="h-full">
-      <h3 className="font-display text-lg font-bold text-text">
-        {m.plus_plan_accounts({ count })}
-      </h3>
-      <p className="mt-3 font-display text-3xl font-extrabold text-text">
-        {m.plus_plan_price({ price })}
-      </p>
-      <ul className="mt-5 flex flex-col gap-2 border-t border-border pt-5 text-sm text-muted">
-        <li>{m.plus_plan_traffic({ size })}</li>
-        <li>{m.plus_plan_speed({ speed })}</li>
-      </ul>
-    </Card>
-  );
+function listed(names: readonly string[]) {
+  return new Intl.ListFormat(intlLocale(getLocale())).format(names);
+}
+
+function Currencies({ plans }: Readonly<Pick<PriceList, 'plans'>>) {
+  const codes = new Set(plans.flatMap(({ yearly }) => yearly.currencies));
+  const currencies = listed(Array.from(codes, (code) => code.toUpperCase()));
+  return <p>{m.plus_plans_currencies({ currencies })}</p>;
 }
 
 function SoldIn({ codes }: Readonly<{ codes: readonly string[] }>) {
-  const countries = codes.map(displayName('region', intlLocale(getLocale()))).join(', ');
+  const locale = intlLocale(getLocale());
+  const countries = codes
+    .map(displayName('region', locale))
+    .sort(new Intl.Collator(locale).compare);
   return (
-    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-dim">
-      {m.plus_plans_sold_in({ countries })}
-    </p>
+    <details className="group">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-muted transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
+        {m.plus_plans_countries({ count: String(codes.length) })}
+        <IconChevronDown
+          size={16}
+          stroke={2.2}
+          aria-hidden
+          className="transition-transform duration-200 ease-out group-open:rotate-180"
+        />
+      </summary>
+      <p className="mt-3">{listed(countries)}</p>
+      <p className="mt-3">{m.plus_plans_elsewhere()}</p>
+    </details>
   );
 }
 
@@ -55,16 +58,30 @@ function OnSale({ plans, soldIn }: Readonly<PriceList>) {
           </li>
         ))}
       </ul>
-      <p className="mt-6 max-w-2xl text-sm leading-relaxed text-dim">{m.plus_plans_note()}</p>
-      {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
-      <p className="mt-6 max-w-2xl leading-relaxed text-text">{m.plus_plans_buy()}</p>
-      <L
-        to="/plus/terms"
-        className="mt-3 inline-block text-sm font-semibold text-accent-text hover:underline"
-      >
-        {m.plus_terms_link()}
-      </L>
+      <p className="mx-auto mt-10 max-w-2xl text-pretty text-center text-lg text-text">
+        {m.plus_plans_buy()}
+      </p>
+      <div className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-3 text-pretty text-center text-sm leading-relaxed text-dim">
+        <p>{m.plus_plans_note()}</p>
+        <Currencies plans={plans} />
+        {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
+        <L to="/plus/terms" className="font-semibold text-accent-text hover:underline">
+          {m.plus_terms_link()}
+        </L>
+      </div>
     </>
+  );
+}
+
+function NotYet({ text }: Readonly<{ text: string }>) {
+  return (
+    <div className="plus-tile plus-ring mx-auto mt-14 flex max-w-2xl flex-col items-center p-10 text-center sm:p-14">
+      <p className="font-display text-2xl font-bold text-text sm:text-3xl">{text}</p>
+      <p className="mt-4 text-pretty leading-relaxed text-muted">{m.plus_free_note()}</p>
+      <Button href={site.links.installGuide} variant="outline" className="mt-8">
+        {m.home_hero_install()}
+      </Button>
+    </div>
   );
 }
 
@@ -73,7 +90,7 @@ function Prices({ state }: Readonly<{ state: Fetched<PriceList> }>) {
     return (
       <output aria-label={m.plus_plans_loading()} className={GRID}>
         {PLACEHOLDERS.map((id) => (
-          <div key={id} className="h-52 rounded-2xl bg-wash motion-safe:animate-pulse" />
+          <div key={id} className="plus-tile h-[26rem] motion-safe:animate-pulse" />
         ))}
       </output>
     );
@@ -81,22 +98,20 @@ function Prices({ state }: Readonly<{ state: Fetched<PriceList> }>) {
   if (state.kind === 'ready' && state.value.plans.length > 0) {
     return <OnSale {...state.value} />;
   }
-  return (
-    <p className="mt-10 text-lg text-text">
-      {state.kind === 'failed' ? m.plus_plans_failed() : m.plus_plans_soon()}
-    </p>
-  );
+  return <NotYet text={state.kind === 'failed' ? m.plus_plans_failed() : m.plus_plans_soon()} />;
 }
 
+/** The plans on sale with their prices, as the licence service gives them. */
 export function PlusPlans({ id }: Readonly<{ id: string }>) {
   const state = useFetched(fetchPlusPlans);
   return (
-    <section id={id} className="scroll-mt-24 py-12 sm:py-16">
+    <section id={id} className="scroll-mt-16 py-16 sm:py-24">
       <Container>
-        <div className="max-w-2xl">
-          <BandHeading eyebrow={m.plus_plans_eyebrow()} heading={m.plus_plans_heading()} />
-          <p className="mt-4 text-pretty leading-relaxed text-muted">{m.plus_plans_lead()}</p>
-        </div>
+        <Band
+          eyebrow={m.plus_plans_eyebrow()}
+          heading={m.plus_plans_heading()}
+          lead={m.plus_plans_lead()}
+        />
         <Prices state={state} />
       </Container>
     </section>
