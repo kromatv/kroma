@@ -1,3 +1,4 @@
+import { createEventTap } from '#tv/shared/events/event-tap';
 import type { Connection } from '#tv/shared/providers/connection';
 
 const noop = () => undefined;
@@ -16,6 +17,7 @@ export function connectionWith(fields: Partial<Connection> = {}): Connection {
     serverVersion: null,
     compat: 'ok',
     client: null,
+    events: createEventTap(),
     movies: [],
     shows: [],
     activity: null,

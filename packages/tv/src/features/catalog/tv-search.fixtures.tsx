@@ -6,6 +6,7 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
+import { connectionWith } from '#tv/shared/providers/connection.fixture';
 import { EnvProvider } from '#tv/shared/providers/env';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -72,30 +73,6 @@ function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
   return null;
 }
 
-const connectionOf = (movies: MediaCard[], shows: Show[]): Connection => ({
-  platform: 'TV',
-  status: 'ready',
-  servers: [],
-  activeServerUrl: null,
-  activeServerName: null,
-  error: '',
-  online: true,
-  serverVersion: null,
-  compat: 'ok',
-  client: null,
-  movies,
-  shows,
-  activity: null,
-  discovering: false,
-  discovered: [],
-  deepLink: null,
-  addServer: () => undefined,
-  setActiveServer: () => undefined,
-  discover: () => undefined,
-  forgetServer: () => undefined,
-  clearDeepLink: () => undefined,
-});
-
 interface MountOptions {
   search?: () => Promise<SearchResponse>;
   discover?: () => Promise<DiscoverResponse>;
@@ -148,7 +125,10 @@ function NavTree({ client, connection, onReady }: Readonly<SearchTreeProps>) {
 
 export function mount(options: MountOptions = {}) {
   const { client, search, discover } = searchClient(options);
-  const connection = connectionOf(options.movies ?? [], options.shows ?? []);
+  const connection = connectionWith({
+    movies: options.movies ?? [],
+    shows: options.shows ?? [],
+  });
   let nav!: TvNav;
   host.render(
     onScreen(

@@ -36,6 +36,8 @@ export { useHeldSeek } from './seek-hold.hook';
 export { useBriefly } from './together/briefly.hook';
 export { DUCKED, useFilmDuck } from './together/film-duck.hook';
 export { useLiveRoom, useLiveSession } from './together/live-room.hook';
+export type { PlayerToggle, ToggledPlayer } from './together/outside-toggles.hook';
+export { useOutsideToggles } from './together/outside-toggles.hook';
 export type { RoomBannerShown } from './together/room-banner.hook';
 export { useRoomBanner } from './together/room-banner.hook';
 export type { HeardCall } from './together/room-call-now';

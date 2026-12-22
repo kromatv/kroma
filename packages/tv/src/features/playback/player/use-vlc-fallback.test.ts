@@ -4,7 +4,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
-import { movie } from './engine.fixture';
+import { movie } from '#tv/shared/playback/engine.fixture';
 
 vi.mock('#tv/shared/playback/vlc-plane', () => ({ vlcAvailable: () => true }));
 
