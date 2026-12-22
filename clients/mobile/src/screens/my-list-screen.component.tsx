@@ -1,0 +1,98 @@
+import type { HomeEntry } from '@kromatv/core';
+import { Box, styles, Text, typeSpec, useStyles } from '@kromatv/ui/kit';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { sectionCard } from '#mobile/components/cards';
+import { EmptyPage } from '#mobile/components/empty-page.component';
+import { NoAnswer } from '#mobile/components/no-answer.component';
+import { PosterGrid } from '#mobile/components/poster-grid.component';
+import { useT } from '#mobile/lib/i18n';
+import { useGutters } from '#mobile/lib/layout';
+import { listedTitles } from '#mobile/lib/listed-titles';
+import { useRecheckServer } from '#mobile/lib/offline/offline';
+import { usePosterPage } from '#mobile/lib/poster-page.hook';
+import { useClient } from '#mobile/lib/session';
+import { spacing, type } from '#mobile/lib/theme';
+
+export default function MyListScreen() {
+  const { query } = useClient();
+  const recheck = useRecheckServer();
+  const ids = useQuery(query.playback.myList());
+  const movies = useQuery(query.media.movieCards());
+  const shows = useQuery(query.media.showCards());
+  const titles = useMemo(
+    () =>
+      ids.data &&
+      movies.data &&
+      shows.data &&
+      listedTitles(ids.data, { movies: movies.data, shows: shows.data }),
+    [ids.data, movies.data, shows.data],
+  );
+  if (!titles) {
+    return <NoAnswer lookups={[ids, movies, shows]} />;
+  }
+  const refresh = () => {
+    recheck();
+    void ids.refetch();
+  };
+  return <ListedTitles titles={titles} refreshing={ids.isRefetching} onRefresh={refresh} />;
+}
+
+interface ListedTitlesProps {
+  titles: readonly HomeEntry[];
+  refreshing: boolean;
+  onRefresh(): void;
+}
+
+function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const client = useClient();
+  const { gutters, cardW } = usePosterPage();
+  const cards = useMemo(
+    () => titles.map((entry) => sectionCard(entry, client, cardW)),
+    [titles, client, cardW],
+  );
+
+  return (
+    <Box style={s.screen}>
+      <PosterGrid
+        {...pull}
+        cards={cards}
+        gutters={gutters}
+        header={<Heading count={cards.length} />}
+        empty={
+          <EmptyPage
+            icon="bookmark"
+            title={t('content.myListEmpty')}
+            hint={t('content.myListEmptyHint')}
+          />
+        }
+      />
+    </Box>
+  );
+}
+
+function Heading({ count }: Readonly<{ count: number }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const { top } = useSafeAreaInsets();
+  const gutters = useGutters();
+
+  return (
+    <Box style={[s.heading, gutters.style, { paddingTop: top + spacing.sm }]}>
+      <Text accessibilityRole="header" style={s.title}>
+        {t('nav.myList')}
+      </Text>
+      {count > 0 ? <Text style={s.count}>{t('content.titleCount', { count })}</Text> : null}
+    </Box>
+  );
+}
+
+const sDefinition = styles({
+  screen: { flex: true, bg: 'bg' },
+  heading: { gap: 2, mb: spacing.md },
+  title: { ...type.display, fontSize: typeSpec.heading.size },
+  count: { ...type.caption, color: 'textMuted', fontVariant: ['tabular-nums'] },
+});

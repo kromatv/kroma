@@ -3,8 +3,6 @@ import { monthStart } from './calendar';
 import type { Answer, Desk, Network, Way } from './desk';
 import { hashOf, newLicenceKey } from './licence-key';
 import { mintPass } from './pass';
-import { PLANS } from './plans';
-import type { Metered } from './rows';
 import type { ServerRequest } from './schemas';
 import { type Licence, limitOf } from './standing';
 import type { Rekey } from './store';
@@ -17,29 +15,17 @@ type Asked<Act extends ServerRequest['act']> = Extract<ServerRequest, { act: Act
 
 const NO_LICENCE: Answer = { status: 200, body: { relay: null, licence: null } };
 
-async function counted(desk: Desk, held: Metered, accounts: number): Promise<Metered> {
-  const { licence } = held;
-  const included = PLANS[licence.plan].accounts;
-  const isOver = included !== null && accounts > included;
-  const overSince = isOver ? (licence.overSince ?? desk.now) : null;
-  if (accounts !== licence.accounts || overSince !== licence.overSince) {
-    await desk.store.count(licence.id, accounts, overSince);
-  }
-  return { ...held, licence: { ...licence, accounts, overSince } };
-}
-
 function wayWith(pass: string, { zone, names, relays }: Network): Way {
   const listed = Array.from(relays, ([name, { address, key }]) => ({ name, address, key }));
   return { pass, zone, names, relays: listed };
 }
 
-async function admit(desk: Desk, server: string, accounts: number): Promise<Answer> {
+async function admit(desk: Desk, server: string): Promise<Answer> {
   const { store, issuer, now } = desk;
-  const found = await store.heldBy(server, monthStart(now));
-  if (!found) {
+  const held = await store.heldBy(server, monthStart(now));
+  if (!held) {
     return NO_LICENCE;
   }
-  const held = await counted(desk, found, accounts);
   const licence = viewOf(held, now);
   const { bps, blocked } = limitOf(held.licence.id, licence.standing);
   if (blocked) {
@@ -74,7 +60,7 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
     }
     await desk.store.assign(licence.id, server);
   }
-  return admit(desk, server, asked.accounts);
+  return admit(desk, server);
 }
 
 async function newKey(
@@ -92,7 +78,7 @@ async function newKey(
 /** Answers what `server` asked. The caller has checked that `server` signed it. */
 export async function answer(desk: Desk, server: string, asked: ServerRequest): Promise<Answer> {
   if (asked.act === 'pass') {
-    return admit(desk, server, asked.accounts);
+    return admit(desk, server);
   }
   if (asked.act === 'activate') {
     return activate(desk, server, asked);

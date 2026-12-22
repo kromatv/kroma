@@ -10,7 +10,7 @@ describe('buying a licence', () => {
     const stripe = selling(plus);
     const server = await party();
 
-    const response = await plus.ask(server, { act: 'buy', plan: 'plus-10' });
+    const response = await plus.ask(server, { act: 'buy', plan: 'plus-home' });
 
     expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/1' });
     expect(stripe.asked).toEqual([
@@ -19,7 +19,7 @@ describe('buying a licence', () => {
         url: 'https://api.stripe.com/v1/checkout/sessions',
         form: {
           mode: 'subscription',
-          'line_items[0][price]': PRICES['plus-10'],
+          'line_items[0][price]': PRICES['plus-home'],
           'line_items[0][quantity]': '1',
           'metadata[shop]': 'kroma-plus',
           'subscription_data[metadata][shop]': 'kroma-plus',
@@ -39,21 +39,31 @@ describe('buying a licence', () => {
     const stripe = selling(plus);
     plus.env.SELLER = 'stripe';
 
-    await plus.ask(await party(), { act: 'buy', plan: 'plus-10' });
+    await plus.ask(await party(), { act: 'buy', plan: 'plus-home' });
 
     const form = stripe.asked[0]?.form;
     expect(form).toMatchObject({ 'managed_payments[enabled]': 'true' });
     expect(form).not.toHaveProperty('billing_address_collection');
   });
 
-  it.each(['plus-50', 'unlimited'])('is refused for %s, which is not on sale', async (plan) => {
+  it('is refused for a plan that is not on sale', async () => {
     const plus = await service();
     const stripe = selling(plus);
 
-    const response = await plus.ask(await party(), { act: 'buy', plan });
+    const response = await plus.ask(await party(), { act: 'buy', plan: 'plus-circle' });
 
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'not-on-sale' });
+    expect(stripe.asked).toEqual([]);
+  });
+
+  it('is refused for a plan that is only ever given', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+
+    const response = await plus.ask(await party(), { act: 'buy', plan: 'unlimited' });
+
+    expect(response.status).toBe(401);
     expect(stripe.asked).toEqual([]);
   });
 
@@ -61,12 +71,12 @@ describe('buying a licence', () => {
     const plus = await service();
     selling(plus);
     const server = await party();
-    const { key } = await plus.grant('plus-10', NOW + DAY);
-    await plus.ask(server, { act: 'activate', key, accounts: 4 });
+    const { key } = await plus.grant('plus-home', NOW + DAY);
+    await plus.ask(server, { act: 'activate', key });
 
-    const early = await plus.ask(server, { act: 'buy', plan: 'plus-10' });
+    const early = await plus.ask(server, { act: 'buy', plan: 'plus-home' });
     vi.setSystemTime((NOW + DAY) * 1000);
-    const late = await plus.ask(server, { act: 'buy', plan: 'plus-10' });
+    const late = await plus.ask(server, { act: 'buy', plan: 'plus-home' });
 
     expect(await early.json()).toEqual({ error: 'already-licensed' });
     expect(late.status).toBe(200);
@@ -74,8 +84,8 @@ describe('buying a licence', () => {
 });
 
 async function holdsPaid(plus: Service, server: Party) {
-  const { key, id } = await plus.grant('plus-10');
-  await plus.ask(server, { act: 'activate', key, accounts: 4 });
+  const { key, id } = await plus.grant('plus-home');
+  await plus.ask(server, { act: 'activate', key });
   await plus.db
     .prepare("UPDATE licences SET customer = 'cus_1', subscription = 'sub_1' WHERE id = ?1")
     .bind(id)
@@ -130,7 +140,7 @@ describe('managing a licence', () => {
     selling(plus);
     const [server, other] = [await party(), await party()];
     const { key } = await plus.grant('unlimited');
-    await plus.ask(server, { act: 'activate', key, accounts: 4 });
+    await plus.ask(server, { act: 'activate', key });
 
     const given = await plus.ask(server, { act: 'manage' });
     const none = await plus.ask(other, { act: 'manage' });

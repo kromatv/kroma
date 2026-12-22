@@ -5,9 +5,9 @@ import { stripeWith } from '../worker/billing/stripe';
 
 const { values } = parseArgs({
   options: {
-    ten: { type: 'string', default: '29' },
-    'twenty-five': { type: 'string', default: '59' },
-    fifty: { type: 'string', default: '99' },
+    home: { type: 'string', default: '29' },
+    family: { type: 'string', default: '59' },
+    circle: { type: 'string', default: '99' },
     currencies: { type: 'string', default: 'usd,eur,chf' },
     service: { type: 'string', default: 'https://plus.kroma.tv' },
     site: { type: 'string', default: 'https://kroma.tv/plus' },
@@ -22,9 +22,9 @@ const { offers, portal, orders, secret } = await openShop(
   stripeWith(z.string().nonempty().parse(process.env.STRIPE_KEY)),
   {
     prices: new Map([
-      ['plus-10', cents(values.ten)],
-      ['plus-25', cents(values['twenty-five'])],
-      ['plus-50', cents(values.fifty)],
+      ['plus-home', cents(values.home)],
+      ['plus-family', cents(values.family)],
+      ['plus-circle', cents(values.circle)],
     ]),
     currencies: Currencies.parse(values.currencies.split(',')),
     service: values.service,

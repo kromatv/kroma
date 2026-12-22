@@ -1,5 +1,4 @@
 {
-  "accounts": "Số tài khoản: {accounts}",
   "bought.action": "Bật KROMA+",
   "bought.body": "Cảm ơn bạn đã mua KROMA+. Giấy phép của bạn đã sẵn sàng, chỉ còn một bước: bật giấy phép trên máy chủ của bạn.",
   "bought.keep": "Hãy giữ lại email này: liên kết trong email hiện khóa giấy phép của bạn cho đến khi có máy chủ sử dụng.",
@@ -8,5 +7,6 @@
   "lost.action": "Tạo khóa mới",
   "lost.body": "Đây là liên kết bạn đã yêu cầu. Liên kết này tạo khóa mới cho giấy phép KROMA+ của bạn và khóa cũ sẽ không dùng được nữa. Máy chủ đã có giấy phép thì vẫn giữ giấy phép.",
   "lost.expiry": "Liên kết chỉ dùng được một lần, trong vòng một giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này: không có gì thay đổi.",
+  "lost.size": "{size} mỗi tháng",
   "lost.subject": "Khóa mới cho giấy phép KROMA+ của bạn"
 }

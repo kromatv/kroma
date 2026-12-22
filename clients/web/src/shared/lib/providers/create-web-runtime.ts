@@ -2,7 +2,7 @@ import { createAdminApi } from '@kromatv/admin';
 import type { AppIdentity } from '@kromatv/client';
 import { loadSession } from '@kromatv/client/accounts';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
-import { deviceLocale } from '@kromatv/core';
+import { deviceLocale, exchangeOnce } from '@kromatv/core';
 import { withLocalAddressSpace } from '@kromatv/ui';
 import { apiBase } from '../connection/api';
 import { createQueries } from '../catalog/queries';
@@ -14,9 +14,7 @@ async function exchangeStoredSession(client: QueryClient): Promise<string | unde
     return undefined;
   }
   try {
-    const result = await client.session.sharedTokenExchange(() =>
-      client.accounts.exchangeToken(active.accessToken),
-    );
+    const result = await exchangeOnce(client, active.accessToken);
     client.setAuthToken(result.token);
     return result.token;
   } catch {

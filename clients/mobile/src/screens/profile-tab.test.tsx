@@ -29,6 +29,9 @@ const TABLET = { width: 1180, height: 820 };
 const app = vi.hoisted(() => ({
   user: { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false },
   push: vi.fn(),
+  switchProfile: vi.fn(),
+  signOut: vi.fn(),
+  downloads: { entries: [''].slice(1), totalBytes: 0 },
 }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
@@ -36,9 +39,9 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: [], totalBytes: 0 }) }));
+vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => app.downloads }));
 vi.mock('#mobile/lib/session', () => ({
-  useSession: () => ({ user: app.user, switchProfile: vi.fn(), signOut: vi.fn() }),
+  useSession: () => ({ user: app.user, switchProfile: app.switchProfile, signOut: app.signOut }),
   useClient: () => ({ media: { artwork: { resolve: () => null } } }),
 }));
 vi.mock('#mobile/components/avatar.component', () => ({ Avatar: () => null }));
@@ -64,6 +67,8 @@ function showProfile(nav: ModuleNav[] = [], room = PHONE) {
 afterEach(() => {
   cleanup();
   app.user = ADULT;
+  app.downloads = { entries: [], totalBytes: 0 };
+  vi.clearAllMocks();
 });
 
 describe('the account tab', () => {
@@ -134,5 +139,48 @@ describe('the account tab', () => {
     showProfile([LIGHTS], TABLET);
 
     expect(screen.queryByText('Lights')).toBeNull();
+  });
+
+  it.each([
+    ['account.profileLock', '/profile-pin'],
+    ['offline.downloads', '/downloads'],
+    ['connect.title', '/connect-device'],
+    ['nav.settings', '/settings'],
+    ['nav.server', '/admin'],
+    ['Ana', '/edit-profile'],
+  ])('opens from %s the page %s', (row, page) => {
+    app.user = ADMIN;
+    showProfile();
+
+    fireEvent.click(screen.getByText(row));
+
+    expect(app.push).toHaveBeenCalledWith(page);
+  });
+
+  it('opens no editor from the name of a Kids profile', () => {
+    app.user = KID;
+    showProfile();
+
+    fireEvent.click(screen.getByText('Léo'));
+
+    expect(app.push).not.toHaveBeenCalled();
+  });
+
+  it('switches profile and signs out where it says so', () => {
+    showProfile();
+
+    fireEvent.click(screen.getByText('nav.changeProfile'));
+    fireEvent.click(screen.getByText('auth.logout'));
+
+    expect(app.switchProfile).toHaveBeenCalledTimes(1);
+    expect(app.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('says how much the downloads take once there is one', () => {
+    app.downloads = { entries: ['i1'], totalBytes: 2 * 2 ** 30 };
+
+    showProfile();
+
+    expect(screen.getByText('2.0 GB')).toBeTruthy();
   });
 });

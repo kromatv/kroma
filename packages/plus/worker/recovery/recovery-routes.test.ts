@@ -13,7 +13,7 @@ const PAID: Paid = {
   subscription: 'sub_1',
   customer: 'cus_1',
   server: null,
-  plan: 'plus-10',
+  plan: 'plus-home',
   paidUntil: NOW + YEAR,
   renews: false,
 };
@@ -39,7 +39,7 @@ async function desk() {
     return { status: response.status, body: await response.json() };
   };
   const activate = async (key: string) =>
-    (await plus.ask(await party(), { act: 'activate', key, accounts: 4 })).status;
+    (await plus.ask(await party(), { act: 'activate', key })).status;
   return { plus, stripe, buy, lose, tokens, spend, activate };
 }
 
@@ -67,8 +67,8 @@ describe('a lost key', () => {
 
     await spend();
 
-    const pass = await plus.ask(server, { act: 'pass', accounts: 4 });
-    expect((await pass.json()).licence).toMatchObject({ plan: 'plus-10', paidUntil: NOW + YEAR });
+    const pass = await plus.ask(server, { act: 'pass' });
+    expect((await pass.json()).licence).toMatchObject({ plan: 'plus-home', paidUntil: NOW + YEAR });
   });
 
   it('is asked for with the address in any case, and sent to the one that paid', async () => {
@@ -114,16 +114,16 @@ describe('a lost key', () => {
     expect(plus.letters).toHaveLength(1);
   });
 
-  it('of one licence among several is found by its number of accounts', async () => {
+  it('of one licence among several is found by what it carries a month', async () => {
     const { plus, stripe, buy, lose, tokens } = await desk();
     stripe.customers.set('cus_2', BUYER.toLowerCase());
     await buy();
-    await buy({ customer: 'cus_2', subscription: 'sub_2', plan: 'plus-25' });
+    await buy({ customer: 'cus_2', subscription: 'sub_2', plan: 'plus-family' });
 
     await lose();
 
     expect(plus.letters).toHaveLength(1);
-    expect(plus.letters[0]?.text).toMatch(/Accounts: 10\nMake a new key: .+\n\nAccounts: 25\n/);
+    expect(plus.letters[0]?.text).toMatch(/1 TB a month\nMake a new key: .+\n\n2\.5 TB a month\n/);
     expect(new Set(tokens()).size).toBe(2);
   });
 

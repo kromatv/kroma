@@ -1,68 +1,102 @@
 // @vitest-environment jsdom
 
 import { MediaItem } from '@kromatv/client/media';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { movie } from '#mobile/lib/downloads/media-item.fixture';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CardModel } from '#mobile/components/cards';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
+import { movie } from '#mobile/lib/downloads/media-item.fixture';
+import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
+import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
 
-const app = vi.hoisted(() => {
-  const suggested: MediaItem[] = [];
-  return { suggested };
-});
+const phone = vi.hoisted(() => ({ reachable: true, play: vi.fn() }));
 
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
+vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
+vi.mock(
+  'react-native-safe-area-context',
+  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
+);
 vi.mock('react-native-reanimated', () => ({ useReducedMotion: () => false }));
 vi.mock('@gorhom/bottom-sheet', () => ({}));
-vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: vi.fn() }) }));
-vi.mock('#mobile/lib/use-beyond-library.hook', () => ({
-  useBeyondLibrary: () => ({ data: undefined }),
-}));
-vi.mock('#mobile/lib/library-genres.hook', () => ({
-  useLibraryGenres: () => ({ lookup: { data: [] }, genres: [], showcases: new Map() }),
-}));
+vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
+vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: phone.play }) }));
+vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => phone.reachable }));
 vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    media: { artwork: { backdropFor: () => null, posterFor: () => null } },
-    query: {
-      media: { search: () => ({ queryKey: ['search'], queryFn: () => Promise.resolve(null) }) },
-      playback: {
-        forYou: () => ({ queryKey: ['forYou'], queryFn: () => Promise.resolve(app.suggested) }),
-      },
-    },
-  }),
+  useClient: () => signedInPhone.client,
+  useSession: () => ({ user: null }),
+}));
+vi.mock('#mobile/components/poster-grid.component', () => ({
+  PosterGrid: ({
+    header,
+    cards,
+    footer,
+  }: {
+    header: ReactNode;
+    cards: CardModel[];
+    footer?: ReactNode;
+  }) => (
+    <>
+      {header}
+      {cards.map((card) => (
+        <p key={card.key}>{card.title}</p>
+      ))}
+      {footer}
+    </>
+  ),
 }));
 
 const { default: Search } = await import('../app/(app)/(tabs)/search');
 
 const titled = (n: number) => MediaItem.parse({ ...movie([]), id: `i${n}`, title: `Title ${n}` });
 
-function searching() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Search />
-    </QueryClientProvider>,
-  );
-}
+const HEAT = MediaItem.parse({ ...movie([]), title: 'Heat' });
 
-afterEach(() => {
-  cleanup();
-  app.suggested = [];
+const beyond = (title: string, inLibrary: string | null) => ({
+  kind: 'movie',
+  tmdbId: title.length,
+  title,
+  year: 1995,
+  posterUrl: null,
+  backdropUrl: null,
+  overview: null,
+  rating: null,
+  inLibrary: inLibrary !== null,
+  localId: inLibrary,
+  requestId: null,
+  requestStatus: null,
+  requestProgress: null,
+});
+
+const found = (results: unknown[], people: unknown[] = []) => {
+  signedInPhone.answers['/search?q=heat&limit=60'] = { query: 'heat', results, people };
+};
+
+const type = (query: string) =>
+  fireEvent.change(screen.getByLabelText('search.placeholder'), {
+    target: { value: query },
+  });
+
+const searchFor = (query: string) => {
+  openScreen(<Search />);
+  type(query);
+};
+
+beforeEach(() => {
+  resetSignedInPhone();
+  phone.reachable = true;
+  phone.play.mockClear();
+  signedInPhone.answers['/for-you'] = [];
 });
 
 describe('the search tab before a query', () => {
   it('suggests titles for the profile', async () => {
-    app.suggested = [titled(1), titled(2)];
+    signedInPhone.answers['/for-you'] = [titled(1), titled(2)];
 
-    searching();
+    openScreen(<Search />);
 
     expect(await screen.findByText('Title 1')).toBeTruthy();
     expect(screen.getByText('content.forYou')).toBeTruthy();
@@ -70,18 +104,156 @@ describe('the search tab before a query', () => {
   });
 
   it('suggests twelve titles at most', async () => {
-    app.suggested = Array.from({ length: 14 }, (_, n) => titled(n + 1));
+    signedInPhone.answers['/for-you'] = Array.from({ length: 14 }, (_, n) => titled(n + 1));
 
-    searching();
+    openScreen(<Search />);
 
     expect(await screen.findByText('Title 12')).toBeTruthy();
     expect(screen.queryByText('Title 13')).toBeNull();
   });
 
   it('draws no suggestions while it has none', () => {
-    searching();
+    openScreen(<Search />);
 
     expect(screen.getByText('nav.search')).toBeTruthy();
     expect(screen.queryByText('content.forYou')).toBeNull();
+  });
+
+  it('opens a suggested title', async () => {
+    signedInPhone.answers['/for-you'] = [titled(1)];
+    openScreen(<Search />);
+
+    fireEvent.click(await screen.findByText('Title 1'));
+
+    expect(signedInPhone.router.push).toHaveBeenCalledWith('/item/i1');
+  });
+
+  it('plays a suggested title without opening its page', async () => {
+    signedInPhone.answers['/for-you'] = [titled(1)];
+    openScreen(<Search />);
+    const title = await screen.findByText('Title 1');
+
+    fireEvent.click(title.nextElementSibling ?? document.body);
+
+    expect(phone.play).toHaveBeenCalledWith('i1');
+    expect(signedInPhone.router.push).not.toHaveBeenCalled();
+  });
+
+  it('offers the genres of the library', async () => {
+    signedInPhone.answers['/movies?view=card'] = [
+      {
+        ...filmCard('f1', 'Heat', 'Heat'),
+        metadata: { ...filmCard('f1', 'Heat', 'Heat').metadata, genres: ['Crime'] },
+      },
+    ];
+    signedInPhone.answers['/shows'] = [];
+
+    openScreen(<Search />);
+
+    expect(await screen.findByText('search.browseGenres')).toBeTruthy();
+  });
+
+  it('asks the server nothing for a single letter', async () => {
+    signedInPhone.answers['/for-you'] = [titled(1)];
+    searchFor('h');
+
+    await screen.findByText('Title 1');
+    await new Promise((done) => setTimeout(done, 350));
+
+    expect(signedInPhone.asked.some((path) => path.startsWith('/search'))).toBe(false);
+    expect(screen.getByText('content.forYou')).toBeTruthy();
+  });
+});
+
+describe('the search tab once two letters are typed', () => {
+  it('waits, then lists the films and the shows of the library', async () => {
+    found([
+      { type: 'movie', item: HEAT },
+      { type: 'show', show: seriesCard('s1', 'Heated Rivalry') },
+    ]);
+
+    searchFor(' heat ');
+
+    expect(await screen.findByText('common.loading')).toBeTruthy();
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    expect(screen.getByText('Heated Rivalry')).toBeTruthy();
+    expect(screen.getByText('discover.sectionLibrary')).toBeTruthy();
+    expect(screen.queryByText('discover.sectionDiscover')).toBeNull();
+  });
+
+  it('searches from the second letter on', async () => {
+    signedInPhone.answers['/search?q=he&limit=60'] = {
+      query: 'he',
+      results: [{ type: 'movie', item: HEAT }],
+    };
+
+    searchFor('he');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+  });
+
+  it('lists apart what the provider holds beyond the library', async () => {
+    found([]);
+    signedInPhone.answers['/discover/search?q=heat'] = {
+      page: 1,
+      totalPages: 1,
+      results: [beyond('Heat Wave', null), beyond('Heat', 'f1')],
+    };
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heat Wave')).toBeTruthy();
+    expect(screen.getByText('discover.sectionDiscover')).toBeTruthy();
+    expect(screen.queryByText('Heat')).toBeNull();
+    expect(screen.queryByText('discover.sectionLibrary')).toBeNull();
+  });
+
+  it('lists the people matched by name', async () => {
+    found([], [{ name: 'Heather Graham', titles: 2 }]);
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heather Graham')).toBeTruthy();
+    expect(screen.queryByText('search.noResults')).toBeNull();
+  });
+
+  it('says that nothing matches', async () => {
+    found([]);
+
+    searchFor('heat');
+
+    expect(await screen.findByText('search.noResults')).toBeTruthy();
+  });
+
+  it('shows the suggestions again when the server fails', async () => {
+    signedInPhone.answers['/for-you'] = [titled(1)];
+
+    searchFor('heat');
+
+    expect(await screen.findByText('common.loading')).toBeTruthy();
+    expect(await screen.findByText('Title 1')).toBeTruthy();
+    expect(screen.queryByText('search.noResults')).toBeNull();
+  });
+
+  it('keeps the last results on screen while the next letters are looked up', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+    searchFor('heat');
+    await screen.findByText('Heat');
+
+    type('');
+    await screen.findByText('nav.search');
+    await waitFor(() => expect(screen.queryByText('Heat')).toBeNull());
+    type('hea');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    expect(screen.queryByText('common.loading')).toBeNull();
+  });
+
+  it('searches what the phone kept while the server is out of reach', async () => {
+    phone.reachable = false;
+
+    searchFor('heat');
+
+    expect(await screen.findByText('offline.searchKept')).toBeTruthy();
   });
 });

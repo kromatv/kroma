@@ -41,16 +41,18 @@ export function createSessionScope() {
     memoryMediaTicket = ticket;
   }
 
-  let inflightExchange: Promise<TokenExchange> | null = null;
+  let inflight: { accessToken: string; answer: Promise<TokenExchange> } | null = null;
 
-  /** Run `exchange` unless one is already in flight, in which case share it. Only
+  /** Run `exchange` unless one for the same `accessToken` is already in flight, in
+   * which case share it: another account's answer is never handed over. Only
    * for the no-PIN boot/refresh exchange (a PIN-gated switch-in is a distinct user
    * action and must not coalesce with the ambient boot exchange). */
   function sharedTokenExchange<U>(
+    accessToken: string,
     exchange: () => Promise<TokenExchange<U>>,
   ): Promise<TokenExchange<U>> {
-    if (inflightExchange) {
-      return inflightExchange as Promise<TokenExchange<U>>;
+    if (inflight?.accessToken === accessToken) {
+      return inflight.answer as Promise<TokenExchange<U>>;
     }
     const p = exchange()
       .then((result) => {
@@ -58,11 +60,11 @@ export function createSessionScope() {
         return result;
       })
       .finally(() => {
-        if (inflightExchange === p) {
-          inflightExchange = null;
+        if (inflight?.answer === p) {
+          inflight = null;
         }
       });
-    inflightExchange = p;
+    inflight = { accessToken, answer: p };
     return p;
   }
 

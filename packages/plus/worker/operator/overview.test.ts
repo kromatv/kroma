@@ -30,10 +30,10 @@ describe('what the operator page is drawn from', () => {
   });
 
   it('adds up the month and counts the licences in each state', async () => {
-    const full = await plus.grant('plus-10');
+    const full = await plus.grant('plus-home');
     const life = await plus.grant('unlimited');
-    await plus.grant('plus-10', NOW - 30 * DAY);
-    await plus.grant('plus-25', NOW - 30 * DAY);
+    await plus.grant('plus-home', NOW - 30 * DAY);
+    await plus.grant('plus-family', NOW - 30 * DAY);
     await carried(full.id, '2027-01-14', 1024 ** 4);
     await carried(life.id, '2027-01-02', 500);
     await carried(life.id, '2026-12-31', 9_000);
@@ -72,9 +72,9 @@ describe('what the operator page is drawn from', () => {
   });
 
   it('says which licence a server uses, without saying which server', async () => {
-    const { key, id } = await plus.grant('plus-10');
-    const free = await plus.grant('plus-10');
-    await plus.ask(await party(), { act: 'activate', key, accounts: 3 });
+    const { key, id } = await plus.grant('plus-home');
+    const free = await plus.grant('plus-home');
+    await plus.ask(await party(), { act: 'activate', key });
 
     const { lines } = await read();
 

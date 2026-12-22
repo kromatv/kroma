@@ -1,4 +1,4 @@
-import type { AuthResult } from '@kromatv/client/accounts';
+import type { AuthResult, User } from '@kromatv/client/accounts';
 import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useCallback, useMemo } from 'react';
@@ -13,11 +13,13 @@ type Client = AuthValue['client'];
 type SignIn = Pick<AuthValue, 'enter' | 'login' | 'loginPasskey' | 'register' | 'activate'>;
 type SignOut = Pick<AuthValue, 'logout' | 'switchProfile'>;
 
-async function keepAvatar(client: Client, auth: AuthSession, avatar: File): Promise<void> {
+async function storedAvatar({ accounts }: Client, avatar: File): Promise<Partial<User>> {
   try {
-    const { avatarUrl } = await client.accounts.uploadAvatar(avatar);
-    auth.updateUser({ avatarUrl });
-  } catch {}
+    const { avatarUrl } = await accounts.uploadAvatar(avatar);
+    return { avatarUrl };
+  } catch {
+    return {};
+  }
 }
 
 async function passkeySession({ accounts }: Client): Promise<AuthResult> {
@@ -47,9 +49,10 @@ function useSignIn(client: Client, auth: AuthSession): SignIn {
       login: async (email, password) => enter(await client.accounts.login(email, password)),
       loginPasskey: async () => enter(await passkeySession(client)),
       async register(email, username, password, avatar, inviteToken) {
-        auth.apply(await client.accounts.register(email, username, password, inviteToken));
+        const result = await client.accounts.register(email, username, password, inviteToken);
+        auth.apply(result);
         if (avatar) {
-          await keepAvatar(client, auth, avatar);
+          auth.updateUser({ id: result.user.id, ...(await storedAvatar(client, avatar)) });
         }
         askAgain();
       },

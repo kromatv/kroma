@@ -2,8 +2,16 @@
 // profile tile of the "Who's watching?" gate. Code and PIN entry is the kit's
 // <OtpField>, and the trailing "add" tile its <AddTile>.
 
-import { Box, KidsMark, Spinner, StatusDot, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { Pressable } from 'react-native';
+import {
+  Box,
+  Focusable,
+  KidsMark,
+  Spinner,
+  StatusDot,
+  styles,
+  Text,
+  useStyles,
+} from '@kromatv/ui/kit';
 import { type } from '#mobile/lib/theme';
 import { Avatar } from './avatar.component';
 
@@ -35,10 +43,10 @@ export function ProfileTile({
   const s = useStyles(sDefinition);
 
   return (
-    <Pressable
+    <Focusable
       onPress={onPress}
       disabled={disabled || unavailable}
-      style={({ pressed }) => [s.tile, (pressed || unavailable) && { opacity: 0.6 }]}
+      style={[s.tile, unavailable && s.tileUnavailable]}
     >
       <Box>
         <Avatar
@@ -70,12 +78,13 @@ export function ProfileTile({
           </Text>
         </Box>
       ) : null}
-    </Pressable>
+    </Focusable>
   );
 }
 
 const sDefinition = styles({
   tile: { align: 'center', gap: 6 },
+  tileUnavailable: { opacity: 0.6 },
   tileBusy: {
     absolute: true,
     top: 0,

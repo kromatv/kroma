@@ -4,6 +4,7 @@ import {
   loadAccounts,
   loadSession,
   saveSession,
+  type SessionResult,
   type StoredSession,
   UserId,
 } from '@kromatv/client/accounts';
@@ -275,6 +276,25 @@ describe('a bearer renewed mid-session', () => {
     expect(token).toBe('session-2');
     expect(client.sessionToken).toBe('session-2');
     expect(auth.current.ready).toBe(true);
+  });
+
+  it('never gives a profile the bearer the one before was waiting for', async () => {
+    const { auth, client } = await signedInAs(ALEX);
+    const answers: ((opened: SessionResult) => void)[] = [];
+    const alex = new Promise<SessionResult>((resolve) => answers.push(resolve));
+    vi.spyOn(client.accounts, 'exchangeToken').mockImplementation(async (accessToken) =>
+      accessToken === ALEX.accessToken ? alex : { token: 'lea-session', user: LEA.user },
+    );
+    const renewed = client.refreshSession();
+
+    act(() => auth.current.activate(LEA));
+    answers[0]?.({ token: 'alex-session', user: ALEX.user });
+    await act(() => renewed);
+    await settle();
+
+    expect(client.sessionToken).toBe('lea-session');
+    expect(auth.current.user?.username).toBe('lea');
+    expect(loadSession()).toMatchObject({ accessToken: 'lea-access', user: { username: 'lea' } });
   });
 
   it('returns to the picker when the server refuses to renew it', async () => {
