@@ -1,11 +1,7 @@
 {
   // KROMA+ licence service. Deploy from anywhere with
   //   bun run --filter '@kromatv/plus' deploy
-  // Once, before the first deploy:
-  //   bunx wrangler d1 create kroma-plus --location weur   # paste the id below
-  //   bun run --filter '@kromatv/plus' migrate
-  //   bun packages/plus/scripts/new-seed.ts | bunx wrangler secret put PASS_SEED --config packages/plus/worker/wrangler.jsonc
-  // The public key `new-seed.ts` prints is what every relay is configured with.
+  // The first deploy, with its database and its secrets, is in ../README.md.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kroma-plus",
   "main": "index.ts",
@@ -34,7 +30,7 @@
     {
       "binding": "PLUS_DB",
       "database_name": "kroma-plus",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8e9c83cf-dab0-4ac2-932a-46668cb1e898",
       "migrations_dir": "migrations",
     },
   ],

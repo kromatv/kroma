@@ -19,8 +19,8 @@ the contract; this one is how to run the thing.
 | `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block or re-key one |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
-A nightly cron deletes the traffic of the months before last, and the reports
-and moves that no longer count.
+A nightly cron deletes the traffic of the months before last, the reports and
+moves that no longer count, and the licences that ended a year ago.
 
 ## The files
 
@@ -45,6 +45,7 @@ Once:
 cd packages/plus
 bunx wrangler d1 create kroma-plus --location weur   # paste the id into worker/wrangler.jsonc
 bun run migrate
+bun run deploy
 bun scripts/new-seed.ts | bunx wrangler secret put PASS_SEED --config worker/wrangler.jsonc
 ```
 
