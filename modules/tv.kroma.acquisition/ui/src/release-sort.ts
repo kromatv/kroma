@@ -3,6 +3,7 @@
 // asking of the table.
 
 import type { ScoredReleaseView } from '@kromatv/client/requests';
+import { unitTag } from './unit-tag';
 
 export const RELEASE_SORTS = ['score', 'size', 'seeders', 'date'] as const;
 export type ReleaseSort = (typeof RELEASE_SORTS)[number];
@@ -39,14 +40,10 @@ export function sortReleases(
   });
 }
 
-/** `S03E07` / `S03 pack` / null for a movie: what this release would satisfy. */
-export function targetLabel(r: ScoredReleaseView): string | null {
-  if (r.target === 'movie') {
+/** `S03E07` / `S03` for a pack / null for a movie: what this release would satisfy. */
+export function targetLabel({ target, season, episodes }: ScoredReleaseView): string | null {
+  if (target === 'movie') {
     return null;
   }
-  const s = String(r.season ?? 0).padStart(2, '0');
-  if (r.target === 'season') {
-    return `S${s}`;
-  }
-  return `S${s}E${String(r.episodes?.[0] ?? 0).padStart(2, '0')}`;
+  return unitTag(season ?? 0, target === 'season' ? null : (episodes?.[0] ?? 0));
 }
