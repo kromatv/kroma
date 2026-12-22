@@ -7,7 +7,7 @@ const phoneFace = (): PhoneFaceModule => require('#mobile/lib/call/phone-face.co
 /** The moving picture of a face in a room's call, filling the box it is in. It
  *  loads with the first face, as what draws one loads the phone's WebRTC
  *  engine. */
-export function FacePicture(props: Readonly<FacePictureProps>) {
+export function PhoneFacePicture(props: Readonly<FacePictureProps>) {
   const { PhoneFace } = phoneFace();
   return <PhoneFace {...props} />;
 }

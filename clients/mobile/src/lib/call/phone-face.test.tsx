@@ -19,7 +19,7 @@ const Drawn = (props: object) => <output>{JSON.stringify(props)}</output>;
 
 vi.mock('@livekit/react-native-webrtc', () => ({ RTCView: Drawn }));
 
-const { FacePicture } = await import('#mobile/lib/call/face-picture.component');
+const { PhoneFacePicture } = await import('#mobile/lib/call/phone-face-picture.component');
 const { PhoneFace } = await import('#mobile/lib/call/phone-face.component');
 const { PhonePicture } = await import('#mobile/lib/call/phone-picture');
 
@@ -74,6 +74,6 @@ describe('a face on Android', () => {
 
 describe('the face the app draws', () => {
   it('is loaded with the first one', () => {
-    expect(FacePicture).toBeTypeOf('function');
+    expect(PhoneFacePicture).toBeTypeOf('function');
   });
 });
