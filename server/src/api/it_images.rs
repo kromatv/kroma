@@ -6,7 +6,7 @@
 use axum::http::{header, StatusCode};
 use serde_json::json;
 
-use crate::api::test_support::{get, raw, test_app, TestApp};
+use crate::api::test_support::{fetch, get, raw, test_app, TestApp};
 use crate::model::{MediaItem, Metadata};
 
 fn demo_episode() -> MediaItem {
@@ -17,11 +17,17 @@ fn demo_episode() -> MediaItem {
         .expect("demo episode")
 }
 
-fn kept_image(t: &TestApp, name: &str, body: &str) -> std::path::PathBuf {
+fn kept_image(t: &TestApp, name: &str, body: impl AsRef<[u8]>) -> std::path::PathBuf {
     let dir = crate::infra::image::images_dir(&t.state.config.data_dir);
     std::fs::create_dir_all(&dir).expect("images folder");
     std::fs::write(dir.join(name), body).expect("kept image");
     dir.join(name)
+}
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut pixmap = tiny_skia::Pixmap::new(width, height).expect("pixmap");
+    pixmap.fill(tiny_skia::Color::from_rgba8(40, 90, 160, 255));
+    pixmap.encode_png().expect("png")
 }
 
 fn art_metadata() -> Metadata {
@@ -78,6 +84,31 @@ async fn a_movie_card_ignores_show_art_and_needs_its_own() {
     let (status, body) = get(&t.app, &format!("/api/items/{movie}/card"), Some(&t.token)).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"], json!("artwork unavailable"));
+}
+
+#[tokio::test]
+async fn a_card_is_drawn_at_the_size_its_television_asks_for() {
+    let t = test_app();
+    let movie = crate::api::test_support::demo_item_id("Blade Runner 2049");
+    crate::db::set_item_metadata(&t.state.db, &movie, &art_metadata()).expect("set item metadata");
+    kept_image(&t, "feedfeedfeedfeed.webp", "master");
+    kept_image(&t, "feedfeedfeedfeed.png", "logo");
+    kept_image(&t, "feedfeedfeedfeed.webp.card.png", png(640, 360));
+    kept_image(&t, "feedfeedfeedfeed.webp.card2x.png", png(1280, 720));
+    kept_image(&t, "feedfeedfeedfeed.png.logo.png", png(300, 60));
+    let card = |query: &str| format!("/api/items/{movie}/card{query}");
+    let token = Some(t.token.as_str());
+
+    let (status, headers, tile) = fetch(&t.app, &card(""), token, &[]).await;
+    let (_, _, widest_tile) = fetch(&t.app, &card("?w=640"), token, &[]).await;
+    let (_, _, badged) = fetch(&t.app, &card("?label=Film"), token, &[]).await;
+    let (_, _, shelf) = fetch(&t.app, &card("?w=641"), token, &[]).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/jpeg");
+    assert_eq!(tile, widest_tile);
+    assert_ne!(tile, badged);
+    assert!(shelf.len() > tile.len());
 }
 
 #[tokio::test]
