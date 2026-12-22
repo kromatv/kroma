@@ -32,6 +32,25 @@ type FilterProps = Readonly<{
 export function PanelHeader(filtering: FilterProps) {
   const s = useStyles(sDefinition);
   const t = useT();
+  return (
+    <Box gap={10}>
+      <Row gap={8}>
+        <h2 className={classes(s.heading)}>
+          <Text variant="label">{t('notifications.title')}</Text>
+        </h2>
+        <Spacer />
+        <Row gap={2}>
+          <InboxActions />
+          <Drawer.Close diameter={36} radius="sm" glyph={18} />
+        </Row>
+      </Row>
+      <FilterChoice {...filtering} />
+    </Box>
+  );
+}
+
+function InboxActions() {
+  const t = useT();
   const { userQueries } = useWebRuntime().queries;
   const unread = useUnreadCount();
   const { markAllRead } = useReadState();
@@ -41,30 +60,20 @@ export function PanelHeader(filtering: FilterProps) {
     select: (inbox) => inbox.notifications.some((one) => one.read),
   });
   return (
-    <Box gap={10}>
-      <Row gap={8}>
-        <h2 className={classes(s.heading)}>
-          <Text variant="label">{t('notifications.title')}</Text>
-        </h2>
-        <Spacer />
-        <Row gap={2}>
-          <InboxAction
-            label={t('notifications.archiveRead')}
-            icon="archive"
-            idle={!anyRead}
-            run={archiveRead}
-          />
-          <InboxAction
-            label={t('notifications.markAllRead')}
-            icon="checks"
-            idle={unread === 0}
-            run={markAllRead}
-          />
-          <Drawer.Close diameter={36} radius="sm" glyph={18} />
-        </Row>
-      </Row>
-      <FilterChoice {...filtering} />
-    </Box>
+    <>
+      <InboxAction
+        label={t('notifications.archiveRead')}
+        icon="archive"
+        idle={!anyRead}
+        run={archiveRead}
+      />
+      <InboxAction
+        label={t('notifications.markAllRead')}
+        icon="checks"
+        idle={unread === 0}
+        run={markAllRead}
+      />
+    </>
   );
 }
 
