@@ -67,6 +67,19 @@ describe('the price list', () => {
     });
   });
 
+  it('is empty with a test key, whose cards anyone can type, except on this machine', async () => {
+    const plus = await service();
+    selling(plus);
+    plus.env.STRIPE_KEY = 'rk_test_1';
+
+    const live = await plus.app.request('/v1/plans', {}, plus.env);
+    plus.env.PUBLIC_URL = 'http://localhost:8787';
+    const local = await plus.app.request('/v1/plans', {}, plus.env);
+
+    expect(await live.json()).toEqual({ plans: [] });
+    expect((await local.json()).plans).toHaveLength(2);
+  });
+
   it.each([
     ['a key', 'STRIPE_KEY'],
     ['prices', 'OFFERS'],
@@ -129,12 +142,15 @@ describe('a year that is paid', () => {
   it('takes the place of one that ended', async () => {
     const { plus, server, change } = await shop();
     await change();
+    at(NOW + YEAR + GRACE_SECS - 1);
+    const late = await licenceOf(plus, server);
     at(NOW + YEAR + GRACE_SECS);
     const ended = await licenceOf(plus, server);
 
     await change({ id: 'sub_2', items: { data: [period(PRICES['plus-25'], NOW + YEAR + DAY)] } });
 
     const again = await licenceOf(plus, server);
+    expect(late.hasPass).toBe(true);
     expect(ended).toMatchObject({ hasPass: false, licence: { standing: { state: 'ended' } } });
     expect(again).toMatchObject({ hasPass: true, licence: { plan: 'plus-25' } });
   });
@@ -166,9 +182,25 @@ describe('a payment that is given back', () => {
 
     expect(heard.status).toBe(200);
     expect(stripe.subscriptions.get('sub_1')?.status).toBe('canceled');
-    expect((await licenceOf(plus, server)).licence).toMatchObject({
-      paidUntil: NOW + 5 * DAY,
-      renews: false,
+    expect(await licenceOf(plus, server)).toMatchObject({
+      hasPass: false,
+      licence: { paidUntil: NOW + 5 * DAY, renews: false, standing: { state: 'ended' } },
+    });
+  });
+
+  it('leaves its server free to buy again at once', async () => {
+    const { plus, stripe, server, announce, change } = await shop();
+    await change();
+    stripe.invoices.set('pi_1', 'sub_1');
+    at(NOW + 5 * DAY);
+    await announce('charge.refunded', { payment_intent: 'pi_1', refunded: true });
+    await announce('customer.subscription.deleted', stripe.subscriptions.get('sub_1'));
+
+    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-25'], NOW + 5 * DAY)] } });
+
+    expect(await licenceOf(plus, server)).toMatchObject({
+      hasPass: true,
+      licence: { plan: 'plus-25' },
     });
   });
 

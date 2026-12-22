@@ -19,9 +19,11 @@ const Subscription = z.object({
   ended_at: z.number().nullable(),
   cancellation_details: z.object({ reason: z.string().nullable() }).nullable(),
   metadata: z.object({ server: PublicKey }),
+  latest_invoice: z.object({ billing_reason: z.string().nullable() }).nullable(),
   items: z.object({ data: z.tuple([Item], z.unknown()) }),
 });
-type Subscription = z.infer<typeof Subscription>;
+/** A subscription as Stripe has it now, with the invoice it sent last. */
+export type Subscription = z.infer<typeof Subscription>;
 
 /** What a subscription pays for, as a licence keeps it. */
 export interface Paid {
@@ -49,19 +51,32 @@ function paidUntil(subscription: Subscription): number | null {
   return status === 'canceled' ? Math.min(ended_at ?? end, end) : null;
 }
 
-/** Reads a subscription from Stripe as it stands now, `null` while nothing was paid for it. The
- *  events that announce one arrive in any order, so none of them is believed for its content. */
-export async function readPaid(stripe: Stripe, id: string, offers: Offers): Promise<Paid | null> {
-  const subscription = await stripe({
+function isRenewed(subscription: Subscription): boolean {
+  const { status, cancel_at, cancel_at_period_end, latest_invoice } = subscription;
+  const isFirstUnpaid =
+    UNPAID.has(status) && latest_invoice?.billing_reason === 'subscription_create';
+  return status !== 'canceled' && !isFirstUnpaid && !cancel_at_period_end && cancel_at === null;
+}
+
+/** Reads a subscription from Stripe as it stands now. */
+export function readSubscription(stripe: Stripe, id: string): Promise<Subscription> {
+  return stripe({
     method: 'GET',
     path: `/subscriptions/${encodeURIComponent(id)}`,
+    form: { 'expand[]': 'latest_invoice' },
     schema: Subscription,
   });
+}
+
+/** Reads what a subscription pays for, `null` while nothing was paid for it. The events that
+ *  announce one arrive in any order, so none of them is believed for its content. */
+export async function readPaid(stripe: Stripe, id: string, offers: Offers): Promise<Paid | null> {
+  const subscription = await readSubscription(stripe, id);
   const until = paidUntil(subscription);
   if (until === null) {
     return null;
   }
-  const { customer, metadata, items, status, cancel_at, cancel_at_period_end } = subscription;
+  const { customer, metadata, items } = subscription;
   const sold = [...offers].find(([, { price }]) => price === items.data[0].price.id);
   if (!sold) {
     throw new Error(`subscription ${id} is for a price that is not in OFFERS`);
@@ -72,6 +87,6 @@ export async function readPaid(stripe: Stripe, id: string, offers: Offers): Prom
     server: metadata.server,
     plan: sold[0],
     paidUntil: until,
-    renews: status !== 'canceled' && !cancel_at_period_end && cancel_at === null,
+    renews: isRenewed(subscription),
   };
 }

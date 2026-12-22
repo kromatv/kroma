@@ -88,7 +88,7 @@ unix seconds, at most five minutes from the service's clock):
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
-| `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices |
+| `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
 `accounts` is how many accounts the server has: a number, with no name in it.
 
@@ -126,8 +126,12 @@ order end in the same licence.
 | will not renew | the same, and says so |
 | could not be renewed | the end of the last year that was paid |
 | was stopped before its year ended | the day it stopped |
+| was never paid, its first payment having failed late | the day it was bought |
 
-A payment that is given back in full, or disputed, stops its subscription.
+A payment that is given back in full, or disputed, stops its subscription, and so
+the licence, whoever gave it back. The operator gives back the last payment, or
+the whole months that are left of its year, from the operator's page. Either one
+stops the subscription.
 
 ## When a licence is slowed or stopped
 
@@ -135,11 +139,26 @@ A payment that is given back in full, or disputed, stops its subscription.
 | --- | --- |
 | the month's traffic is used up | 4 Mb/s until the first of the next month, in UTC |
 | more accounts than the plan for thirty days | 4 Mb/s until the count is back |
-| fourteen days after the last paid one | stops |
+| the last paid day is over, and a renewal is late | stops fourteen days after it |
+| the last paid day is over, and nothing renews it: cancelled, paid back, or given until then | stops |
 | the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
 
 The relay hears a speed or a stop, never which of these it was. A terabyte is
 counted in steps of 1024, as KROMA writes every size.
+
+## What a licence cannot stop
+
+A server is open source and says for itself how many accounts it has, so a
+changed one can say fewer. Several homes can share one server, and whoever holds
+a server's key can answer for it. None of that gets more out of a relay: it
+measures what it carries itself, holds one licence to one speed and one volume
+however many people are behind it, and drops a licence the operator blocks
+within a minute. A pass that was already signed is good for up to a day, which
+is why a licence moves at most five times in thirty days.
+
+What a relay lets in rests on two keys: the service's, which signs passes and
+never leaves it, and the server's, which answers the relay's challenge. Changing
+the server's code gives neither.
 
 ## The traffic report
 

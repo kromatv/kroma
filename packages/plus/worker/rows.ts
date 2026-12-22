@@ -20,6 +20,7 @@ const Row = z.object({
   hold_reason: z.string().nullable(),
   note: z.string().nullable(),
   customer: z.string().nullable(),
+  subscription: z.string().nullable(),
   renews: z.number(),
   created_at: z.number(),
   used: z.number().default(0),
@@ -28,7 +29,7 @@ type Row = z.infer<typeof Row>;
 
 /** The columns `meteredOf` reads, from `licences l`. */
 export const COLUMNS =
-  'l.id, l.plan, l.paid_until, l.server, l.accounts, l.over_since, l.hold, l.hold_bps, l.hold_reason, l.note, l.customer, l.renews, l.created_at';
+  'l.id, l.plan, l.paid_until, l.server, l.accounts, l.over_since, l.hold, l.hold_bps, l.hold_reason, l.note, l.customer, l.subscription, l.renews, l.created_at';
 /** What the relay carried for `l` since the day bound to `?1`. */
 export const USED =
   '(SELECT COALESCE(SUM(t.bytes), 0) FROM traffic t WHERE t.licence = l.id AND t.day >= ?1) AS used';
@@ -56,6 +57,7 @@ export function meteredOf(raw: unknown): Metered {
       hold: holdOf(row),
       note: row.note,
       customer: row.customer,
+      subscription: row.subscription,
       renews: row.renews === 1,
       createdAt: row.created_at,
     },

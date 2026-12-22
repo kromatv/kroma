@@ -4,7 +4,7 @@ import { GRACE_SECS } from '../standing';
 import type { Paid } from './subscriptions';
 
 const LEAVE_ENDED = `UPDATE licences SET server = NULL
-  WHERE server = ?1 AND subscription IS NOT ?2 AND paid_until + ?3 <= ?4`;
+  WHERE server = ?1 AND subscription IS NOT ?2 AND paid_until + renews * ?3 <= ?4`;
 
 const RENEW = `INSERT INTO licences
     (id, key_hash, plan, paid_until, server, customer, renews, subscription, created_at)

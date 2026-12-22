@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GRACE_SECS } from '../standing';
-import { NOW, party, service } from '../test-support';
-import { PRICES, selling } from './test-support';
+import { DAY, NOW, type Party, party, type Service, service } from '../test-support';
+import { PRICES, selling, subscription } from './test-support';
 
 afterEach(() => vi.useRealTimers());
 
@@ -47,11 +46,11 @@ describe('buying a licence', () => {
     const plus = await service();
     selling(plus);
     const server = await party();
-    const { key } = await plus.grant('plus-10', NOW);
+    const { key } = await plus.grant('plus-10', NOW + DAY);
     await plus.ask(server, { act: 'activate', key, accounts: 4 });
 
     const early = await plus.ask(server, { act: 'buy', plan: 'plus-10' });
-    vi.setSystemTime((NOW + GRACE_SECS) * 1000);
+    vi.setSystemTime((NOW + DAY) * 1000);
     const late = await plus.ask(server, { act: 'buy', plan: 'plus-10' });
 
     expect(await early.json()).toEqual({ error: 'already-licensed' });
@@ -59,14 +58,22 @@ describe('buying a licence', () => {
   });
 });
 
+async function holdsPaid(plus: Service, server: Party) {
+  const { key, id } = await plus.grant('plus-10');
+  await plus.ask(server, { act: 'activate', key, accounts: 4 });
+  await plus.db
+    .prepare("UPDATE licences SET customer = 'cus_1', subscription = 'sub_1' WHERE id = ?1")
+    .bind(id)
+    .run();
+}
+
 describe('managing a licence', () => {
   it('opens the page of whoever pays for it', async () => {
     const plus = await service();
     const stripe = selling(plus);
     const server = await party();
-    const { key, id } = await plus.grant('plus-10');
-    await plus.ask(server, { act: 'activate', key, accounts: 4 });
-    await plus.db.prepare("UPDATE licences SET customer = 'cus_1' WHERE id = ?1").bind(id).run();
+    await holdsPaid(plus, server);
+    stripe.subscriptions.set('sub_1', subscription(server.publicKey));
 
     const response = await plus.ask(server, { act: 'manage' });
 
@@ -75,6 +82,19 @@ describe('managing a licence', () => {
       customer: 'cus_1',
       return_url: 'https://kroma.tv/plus',
     });
+  });
+
+  it('shows the server a licence moved to nothing of who bought it', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+    const [buyer, holder] = [await party(), await party()];
+    await holdsPaid(plus, holder);
+    stripe.subscriptions.set('sub_1', subscription(buyer.publicKey));
+
+    const response = await plus.ask(holder, { act: 'manage' });
+
+    expect(await response.json()).toEqual({ url: 'https://app.link.com' });
+    expect(stripe.asked.map(({ method }) => method)).toEqual(['GET']);
   });
 
   it('is refused for a licence that was given, and to a server that has none', async () => {

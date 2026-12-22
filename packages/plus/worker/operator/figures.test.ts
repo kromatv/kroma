@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesText, dateText, speedText } from './figures';
+import { bytesText, dateText, moneyText, speedText } from './figures';
 
 describe('the figures of the operator page', () => {
   it.each([
@@ -16,6 +16,14 @@ describe('the figures of the operator page', () => {
   it('write a speed in megabits, and the absence of a limit in words', () => {
     expect(speedText(2_500_000)).toBe('2.5 Mb/s');
     expect(speedText(null)).toBe('no limit');
+  });
+
+  it.each([
+    [{ amount: 2900, currency: 'eur' }, 'EUR 29.00'],
+    [{ amount: 1450, currency: 'chf' }, 'CHF 14.50'],
+    [{ amount: 4900, currency: 'jpy' }, 'JPY 4,900'],
+  ])('write %o as %s', (money, text) => {
+    expect(moneyText(money)).toBe(text);
   });
 
   it('write a day, and a licence without an end in words', () => {

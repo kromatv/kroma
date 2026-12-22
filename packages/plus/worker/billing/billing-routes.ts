@@ -14,6 +14,7 @@ import type { Till } from './till';
 /** What selling is configured with. Without a key, nothing is on sale and nothing is heard. */
 export interface BillingEnv {
   PLUS_DB: D1Database;
+  PUBLIC_URL: string;
   SITE_URL: string;
   OFFERS?: unknown;
   STRIPE_KEY?: string;
@@ -43,10 +44,14 @@ const Announced = z.union([
 ]);
 type Announced = z.infer<typeof Announced>;
 
-/** The till a Worker's settings make, or `null` when it sells nothing. */
-export function tillOf({ STRIPE_KEY, OFFERS, SITE_URL }: BillingEnv): Till | null {
+const isTestKey = (key: string) => /^[a-z]+_test_/.test(key);
+
+/** The till a Worker's settings make, or `null` when it sells nothing. A test key takes cards
+ *  anyone can type, so it sells on this machine and nowhere else. */
+export function tillOf({ STRIPE_KEY, OFFERS, PUBLIC_URL, SITE_URL }: BillingEnv): Till | null {
   const offers = offersOf(OFFERS);
-  return STRIPE_KEY && offers.size > 0
+  const isLocal = new URL(PUBLIC_URL).hostname === 'localhost';
+  return STRIPE_KEY && offers.size > 0 && (isLocal || !isTestKey(STRIPE_KEY))
     ? { stripe: stripeWith(STRIPE_KEY), offers, site: SITE_URL }
     : null;
 }

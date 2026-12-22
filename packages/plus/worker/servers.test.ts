@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
-import { GRACE_SECS, OVER_SECS } from './standing';
+import { OVER_SECS } from './standing';
 import {
   DAY,
   deny,
@@ -67,7 +67,7 @@ describe('a server with a key', () => {
         accounts: { count: 4, included: 10, slowedAt: null },
         traffic: { used: 0, included: 1024 ** 4, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,
-        endsAt: YEAR_END + GRACE_SECS,
+        endsAt: YEAR_END,
         renews: false,
         isManaged: false,
       },
@@ -198,7 +198,7 @@ describe('a pass', () => {
   it('is refused to a licence that ended, with the licence to renew', async () => {
     const plus = await service();
     const server = await party();
-    const { key } = await plus.grant('plus-10', NOW - GRACE_SECS);
+    const { key } = await plus.grant('plus-10', NOW);
 
     const body = await (await activate(plus, server, key)).json();
 
@@ -236,6 +236,20 @@ describe('a pass', () => {
     expect((await payloadOf(slowed)).bps).toBe(4_000_000);
     expect(back.licence.standing.state).toBe('active');
     expect(back.licence.accounts.slowedAt).toBeNull();
+  });
+
+  it('forgets there were too many accounts once a bigger plan holds them all', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key, id } = await plus.grant('plus-10');
+    await activate(plus, server, key);
+    await plus.ask(server, { act: 'pass', accounts: 11 });
+
+    await plus.db.prepare("UPDATE licences SET plan = 'plus-25' WHERE id = ?1").bind(id).run();
+    await plus.ask(server, { act: 'pass', accounts: 11 });
+
+    const [held] = await plus.store.metered([id], '2000-01-01');
+    expect(held?.licence).toMatchObject({ accounts: 11, overSince: null });
   });
 });
 

@@ -4,6 +4,9 @@ import type { Stripe } from './stripe';
 
 const PURCHASE_SECS = 60 * 60;
 
+/** Where anyone who paid finds their own orders, once signed in with the payment provider. */
+export const ORDERS_PAGE = 'https://app.link.com';
+
 const Page = z.object({ url: z.url({ protocol: /^https$/ }) });
 
 /** Who buys what: a server is all Stripe is told of where the licence goes. */

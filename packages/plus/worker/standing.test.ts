@@ -25,6 +25,7 @@ function licence(overrides: Partial<Licence> = {}): Licence {
     hold: null,
     note: null,
     customer: null,
+    subscription: null,
     renews: false,
     createdAt: NOW,
     ...overrides,
@@ -54,10 +55,18 @@ describe('where a licence stands', () => {
   });
 
   it('goes on through the grace days of a late renewal, then ends', () => {
-    const lastGraceSecond = licence({ paidUntil: NOW - GRACE_SECS + 1 });
-    const over = licence({ paidUntil: NOW - GRACE_SECS });
+    const lastGraceSecond = licence({ paidUntil: NOW - GRACE_SECS + 1, renews: true });
+    const over = licence({ paidUntil: NOW - GRACE_SECS, renews: true });
 
     expect(standingOf(lastGraceSecond, quiet).state).toBe('active');
+    expect(standingOf(over, quiet)).toEqual({ state: 'ended' });
+  });
+
+  it('ends on its last day when nothing renews it', () => {
+    const lastSecond = licence({ paidUntil: NOW + 1 });
+    const over = licence({ paidUntil: NOW });
+
+    expect(standingOf(lastSecond, quiet).state).toBe('active');
     expect(standingOf(over, quiet)).toEqual({ state: 'ended' });
   });
 

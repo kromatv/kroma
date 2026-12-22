@@ -6,13 +6,14 @@ import { readPaid } from './subscriptions';
 import { type FakeSubscription, PRICES, period, selling, subscription, YEAR } from './test-support';
 
 const FAILED = { reason: 'payment_failed' };
+const RENEWAL = { billing_reason: 'subscription_cycle' };
 
 async function read(changed: Partial<FakeSubscription>) {
   const plus = await service();
   const { publicKey } = await party();
   const stripe = selling(plus);
   stripe.subscriptions.set('sub_1', subscription(publicKey, changed));
-  const paid = await readPaid(stripeWith('sk_test_1'), 'sub_1', offersOf(plus.env.OFFERS));
+  const paid = await readPaid(stripeWith('rk_live_1'), 'sub_1', offersOf(plus.env.OFFERS));
   return { paid, server: publicKey, asked: stripe.asked };
 }
 
@@ -29,15 +30,20 @@ describe('a subscription', () => {
       renews: true,
     });
     expect(asked).toEqual([
-      { method: 'GET', url: 'https://api.stripe.com/v1/subscriptions/sub_1', form: {} },
+      {
+        method: 'GET',
+        url: 'https://api.stripe.com/v1/subscriptions/sub_1?expand%5B%5D=latest_invoice',
+        form: {},
+      },
     ]);
   });
 
   it.each([
     ['is not paid yet', { status: 'incomplete' }, undefined, undefined],
     ['was never paid', { status: 'incomplete_expired' }, undefined, undefined],
-    ['is late', { status: 'past_due' }, NOW, true],
-    ['is given up on', { status: 'unpaid' }, NOW, true],
+    ['is late', { status: 'past_due', latest_invoice: RENEWAL }, NOW, true],
+    ['is given up on', { status: 'unpaid', latest_invoice: RENEWAL }, NOW, true],
+    ['had its first payment fail later', { status: 'past_due' }, NOW, false],
     ['will stop', { cancel_at_period_end: true }, NOW + YEAR, false],
     ['will stop on a date', { cancel_at: NOW + YEAR }, NOW + YEAR, false],
     ['was stopped midway', { status: 'canceled', ended_at: NOW + DAY }, NOW + DAY, false],
@@ -71,7 +77,7 @@ describe('a refusal from Stripe', () => {
     const message = 'No such customer: someone@example.com';
     vi.stubGlobal('fetch', async () => Response.json({ error: { message } }, { status: 402 }));
 
-    const refused = readPaid(stripeWith('sk_test_1'), 'sub_1', new Map());
+    const refused = readPaid(stripeWith('rk_live_1'), 'sub_1', new Map());
 
     await expect(refused).rejects.toThrow('stripe answered 402 to GET /subscriptions/sub_1');
   });

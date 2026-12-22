@@ -3,8 +3,9 @@ import type { Answer, Desk } from '../desk';
 import type { PlanId } from '../plans';
 import { viewOf } from '../view';
 import type { Offers } from './offers';
-import { managementPage, purchasePage } from './sessions';
+import { managementPage, ORDERS_PAGE, purchasePage } from './sessions';
 import type { Stripe } from './stripe';
+import { readSubscription } from './subscriptions';
 
 /** What selling takes: Stripe, what is on sale, and the site a buyer comes back to. */
 export interface Till {
@@ -32,12 +33,16 @@ export async function buy(
   return { status: 200, body: { url: await purchasePage(stripe, { server, offer, site, now }) } };
 }
 
-/** Answers where the buyer of `server`'s licence manages it. */
+/** Answers where the buyer of `server`'s licence manages it. Only the server it was bought from
+ *  is sent to that buyer's own page: a licence that moved may be with somebody else. */
 export async function manage({ store, till, now }: Desk, server: string): Promise<Answer> {
-  const customer = (await store.heldBy(server, monthStart(now)))?.licence.customer;
-  if (!till || !customer) {
+  const subscription = (await store.heldBy(server, monthStart(now)))?.licence.subscription;
+  if (!till || !subscription) {
     return { status: 409, body: { error: 'not-paid-here' } };
   }
   const { stripe, site } = till;
-  return { status: 200, body: { url: await managementPage(stripe, { customer, site }) } };
+  const { customer, metadata } = await readSubscription(stripe, subscription);
+  const url =
+    metadata.server === server ? await managementPage(stripe, { customer, site }) : ORDERS_PAGE;
+  return { status: 200, body: { url } };
 }

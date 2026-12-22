@@ -4,6 +4,8 @@ import type { Granted } from '../grant';
 import { COLUMNS, type Metered, meteredOf, USED } from '../rows';
 import type { Hold } from '../standing';
 
+const Payer = z.object({ subscription: z.string().nullable() });
+
 const Day = z.object({ licence: z.string(), day: z.string(), bytes: z.number() });
 
 /** What the relay carried for one licence on one day. */
@@ -18,6 +20,8 @@ export interface Ledger {
   /** Slows or blocks a licence, or lets it go again with `null`. */
   hold: (licence: string, hold: Hold | null) => Promise<void>;
   changeKey: (licence: string, keyHash: string) => Promise<void>;
+  /** The subscription that pays for a licence, `null` for one that was given. */
+  subscriptionOf: (licence: string) => Promise<string | null>;
 }
 
 const ADD = `INSERT INTO licences (id, key_hash, plan, paid_until, note, created_at)
@@ -43,9 +47,9 @@ function changes(db: D1Database): Pick<Ledger, 'add' | 'hold' | 'changeKey'> {
   };
 }
 
-function readings(db: D1Database): Pick<Ledger, 'licences' | 'days'> {
-  const all = async (sql: string, since: string) => {
-    const { results } = await db.prepare(sql).bind(since).all();
+function readings(db: D1Database): Pick<Ledger, 'licences' | 'days' | 'subscriptionOf'> {
+  const all = async (sql: string, value: string) => {
+    const { results } = await db.prepare(sql).bind(value).all();
     return results;
   };
   return {
@@ -59,6 +63,10 @@ function readings(db: D1Database): Pick<Ledger, 'licences' | 'days'> {
     async days(since) {
       const rows = await all('SELECT licence, day, bytes FROM traffic WHERE day >= ?1', since);
       return z.array(Day).parse(rows);
+    },
+    async subscriptionOf(licence) {
+      const [row] = await all('SELECT subscription FROM licences WHERE id = ?1', licence);
+      return row === undefined ? null : Payer.parse(row).subscription;
     },
   };
 }

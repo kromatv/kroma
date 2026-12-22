@@ -13,6 +13,7 @@ export interface FakeSubscription {
   cancel_at: number | null;
   cancel_at_period_end: boolean;
   ended_at: number | null;
+  latest_invoice: { billing_reason: string };
   cancellation_details: { reason: string | null } | null;
   metadata: Record<string, string>;
   items: {
@@ -20,11 +21,13 @@ export interface FakeSubscription {
   };
 }
 
-/** What was asked of the fake: the method, the address and the form. */
+/** What was asked of the fake: the method, the address, the form, and the name of a call that
+ *  is done once. */
 export interface Asked {
   method: string;
   url: string;
   form: Record<string, string>;
+  once?: string;
 }
 
 /** A stand-in for Stripe's API that keeps its subscriptions in a map. */
@@ -47,6 +50,7 @@ export function subscription(
     cancel_at: null,
     cancel_at_period_end: false,
     ended_at: null,
+    latest_invoice: { billing_reason: 'subscription_create' },
     cancellation_details: null,
     metadata: { server },
     items: { data: [period(PRICES['plus-10'])] },
@@ -54,12 +58,27 @@ export function subscription(
   };
 }
 
+/** What every invoice of the fake was paid. */
+export const INVOICED = 2900;
+
 /** The year a subscription is in, at `price`. */
 export function period(price: string, start = NOW) {
   return { price: { id: price }, current_period_start: start, current_period_end: start + YEAR };
 }
 
-function answerOf(fake: FakeStripe, { method, url }: Asked): unknown {
+function invoicePayments({ invoices }: FakeStripe, asked: URLSearchParams) {
+  const wanted = asked.get('payment[payment_intent]') ?? asked.get('invoice')?.slice(3);
+  return [...invoices.keys()]
+    .filter((payment) => payment === wanted)
+    .map((payment) => ({ invoice: `in_${payment}`, payment: { payment_intent: payment } }));
+}
+
+const invoicesOf = ({ invoices }: FakeStripe, payer: string | null) =>
+  [...invoices]
+    .filter(([, subscribed]) => subscribed === payer)
+    .map(([payment]) => ({ id: `in_${payment}`, amount_paid: INVOICED }));
+
+function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
   const { pathname, searchParams } = new URL(url);
   const id = pathname.split('/').at(-1) ?? '';
   const held = fake.subscriptions.get(id);
@@ -70,11 +89,9 @@ function answerOf(fake: FakeStripe, { method, url }: Asked): unknown {
   const answers: Record<string, unknown> = {
     '/v1/checkout/sessions': { url: 'https://checkout.stripe.com/c/1' },
     '/v1/billing_portal/sessions': { url: 'https://billing.stripe.com/p/1' },
-    '/v1/invoice_payments': {
-      data: [...fake.invoices.keys()]
-        .filter((payment) => payment === searchParams.get('payment[payment_intent]'))
-        .map((payment) => ({ invoice: `in_${payment}` })),
-    },
+    '/v1/invoice_payments': { data: invoicePayments(fake, searchParams) },
+    '/v1/invoices': { data: invoicesOf(fake, searchParams.get('subscription')) },
+    '/v1/refunds': { amount: Number(form.amount ?? INVOICED), currency: 'eur' },
     [`/v1/subscriptions/${id}`]: held,
     [`/v1/invoices/${id}`]: {
       parent: { subscription_details: { subscription: fake.invoices.get(id.slice(3)) } },
@@ -88,13 +105,14 @@ export function selling(plus: Service): FakeStripe {
   const fake: FakeStripe = { asked: [], subscriptions: new Map(), invoices: new Map() };
   vi.stubGlobal('fetch', async (request: Request) => {
     const form = Object.fromEntries(new URLSearchParams(await request.text()));
-    const asked = { method: request.method, url: request.url, form };
+    const once = request.headers.get('idempotency-key');
+    const asked = { method: request.method, url: request.url, form, ...(once && { once }) };
     fake.asked.push(asked);
     const answer = answerOf(fake, asked);
     return Response.json(answer ?? { error: {} }, { status: answer ? 200 : 404 });
   });
   Object.assign(plus.env, {
-    STRIPE_KEY: 'sk_test_1',
+    STRIPE_KEY: 'rk_live_1',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     OFFERS: {
       'plus-10': { price: PRICES['plus-10'], amount: 2900, currency: 'eur' },

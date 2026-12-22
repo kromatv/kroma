@@ -1,3 +1,5 @@
+import type { Money } from '../billing/give-back';
+
 const UNITS = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'];
 const STEP = 1024;
 const MEGABIT = 1_000_000;
@@ -13,6 +15,17 @@ export function bytesText(bytes: number): string {
 /** A speed in megabits a second, `no limit` for `null`. */
 export function speedText(bps: number | null): string {
   return bps === null ? 'no limit' : `${Number((bps / MEGABIT).toPrecision(3))} Mb/s`;
+}
+
+/** An amount of money with its currency: `EUR 29.00`. */
+export function moneyText({ amount, currency }: Money): string {
+  const written = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+  });
+  const { maximumFractionDigits: digits = 0 } = written.resolvedOptions();
+  return written.format(amount / 10 ** digits).replace('\u00a0', ' ');
 }
 
 /** The UTC day of a moment, `for life` for `null`. */

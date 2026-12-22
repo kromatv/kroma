@@ -2,7 +2,8 @@ import { PLANS, type PlanId } from './plans';
 
 const DAY_SECS = 24 * 60 * 60;
 
-/** How long a licence goes on after the last paid day, for a renewal that is late. */
+/** How long a licence that renews by itself goes on after the last paid day, for a payment that
+ *  is late. */
 export const GRACE_SECS = 14 * DAY_SECS;
 
 /** How long a server may have more accounts than its plan before it is slowed. */
@@ -24,8 +25,10 @@ export interface Licence {
   overSince: number | null;
   hold: Hold | null;
   note: string | null;
-  /** Who pays for it at the payment provider, null when nobody does. */
+  /** Who pays for it at the payment provider, and with which subscription. Null when it was
+   *  given. */
   customer: string | null;
+  subscription: string | null;
   renews: boolean;
   createdAt: number;
 }
@@ -44,6 +47,12 @@ export interface Reading {
 const isPast = (since: number | null, secs: number, now: number) =>
   since !== null && now >= since + secs;
 
+/** When a licence stops, `null` for one that never does. One that was cancelled, paid back or
+ *  given for a time stops on its last day. */
+export function endOf({ paidUntil, renews }: Licence): number | null {
+  return paidUntil !== null && renews ? paidUntil + GRACE_SECS : paidUntil;
+}
+
 function slowedByUse({ plan, overSince }: Licence, { usedBytes, now }: Reading): Standing | null {
   const { monthlyBytes } = PLANS[plan];
   if (monthlyBytes !== null && usedBytes >= monthlyBytes) {
@@ -56,11 +65,11 @@ function slowedByUse({ plan, overSince }: Licence, { usedBytes, now }: Reading):
 
 /** Where a licence stands, given what the relay carried for it this month. */
 export function standingOf(licence: Licence, reading: Reading): Standing {
-  const { hold, paidUntil, plan } = licence;
+  const { hold, plan } = licence;
   if (hold?.kind === 'blocked') {
     return { state: 'blocked', reason: hold.reason };
   }
-  if (isPast(paidUntil, GRACE_SECS, reading.now)) {
+  if (isPast(endOf(licence), 0, reading.now)) {
     return { state: 'ended' };
   }
   if (hold) {

@@ -9,13 +9,19 @@ export interface Call<T> {
   method: 'GET' | 'POST' | 'DELETE';
   path: string;
   form?: Record<string, string>;
+  /** Names the call, so that asking twice does it once. */
+  once?: string;
   schema: z.ZodType<T>;
 }
 
 export type Stripe = <T>(call: Call<T>) => Promise<T>;
 
-function requestFor(key: string, { method, path, form }: Call<unknown>): Request {
-  const headers = { authorization: `Bearer ${key}`, 'stripe-version': VERSION };
+function requestFor(key: string, { method, path, form, once }: Call<unknown>): Request {
+  const headers = {
+    authorization: `Bearer ${key}`,
+    'stripe-version': VERSION,
+    ...(once && { 'idempotency-key': once }),
+  };
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const url = new URL(`${API}${path}`);
   const asked = new URLSearchParams(form);

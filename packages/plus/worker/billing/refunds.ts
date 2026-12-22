@@ -22,7 +22,8 @@ async function subscriptionOf(stripe: Stripe, invoice: string): Promise<string |
   return parent?.subscription_details?.subscription ?? null;
 }
 
-async function end(stripe: Stripe, subscription: string): Promise<void> {
+/** Ends a subscription that still runs, at once and with nothing given back for it. */
+export async function end(stripe: Stripe, subscription: string): Promise<void> {
   const path = `/subscriptions/${encodeURIComponent(subscription)}`;
   const { status } = await stripe({ method: 'GET', path, schema: State });
   if (status !== 'canceled') {

@@ -6,13 +6,15 @@ import { bytesText, dateText, speedText } from './figures';
 import { DRAWN_DAYS, type Line, type Overview } from './overview';
 import { STYLE } from './style';
 
-/** What the page is drawn from. `nonce` is the one its style sheet is allowed under, and
- *  `newKey` a licence key that is shown this once. */
+/** What was just done: a licence key that is shown this once, or what a buyer gets back. */
+export type Notice = { newKey: string } | { paidBack: string };
+
+/** What the page is drawn from. `nonce` is the one its style sheet is allowed under. */
 export interface Page {
   overview: Overview;
   nonce: string;
   administrator: string;
-  newKey?: string;
+  notice?: Notice;
 }
 
 const STATE_NAMES: Record<Standing['state'], string> = {
@@ -54,34 +56,38 @@ function usage({ view }: Line) {
   </div>`;
 }
 
-function actions({ id, view }: Line) {
+const refundForm = (id: string) =>
+  html`<form method="post" action="/operator/licences/${id}/refund">
+    <button class="bad" name="share" value="everything">Pay back the last payment</button>
+    <button class="bad" name="share" value="unused">Pay back the months that are left</button>
+    <p class="dim">Either one ends the licence at once. The money goes back the way it came.</p>
+  </form>`;
+
+function holdForm({ id, view }: Line) {
   const isHeld = view.standing.state === 'blocked' || 'reason' in view.standing;
+  return html`<form method="post" action="/operator/licences/${id}/hold">
+    <label
+      >Reason, which the server's administrator reads<input name="reason" required maxlength="500"
+    /></label>
+    <label
+      >Speed in Mb/s<input name="megabits" type="number" min="0.1" max="1000" step="0.1" value="4"
+    /></label>
+    <button name="act" value="slow">Slow down</button>
+    <button class="bad" name="act" value="block">Block</button>
+    ${isHeld && html`<button name="act" value="release" formnovalidate>Let go</button>`}
+  </form>`;
+}
+
+function actions(line: Line) {
+  const { id, customer } = line;
   return html`<details>
-    <summary>Slow, block or give a new key</summary>
-    <form method="post" action="/operator/licences/${id}/hold">
-      <label
-        >Reason, which the server's administrator reads<input
-          name="reason"
-          required
-          maxlength="500"
-      /></label>
-      <label
-        >Speed in Mb/s<input
-          name="megabits"
-          type="number"
-          min="0.1"
-          max="1000"
-          step="0.1"
-          value="4"
-      /></label>
-      <button name="act" value="slow">Slow down</button>
-      <button class="bad" name="act" value="block">Block</button>
-      ${isHeld && html`<button name="act" value="release" formnovalidate>Let go</button>`}
-    </form>
+    <summary>Slow, block, give a new key${customer && ', pay back'}</summary>
+    ${holdForm(line)}
     <form method="post" action="/operator/licences/${id}/key">
       <button>Give a new key</button>
       <p class="dim">The old one stops working. The server that uses the licence keeps it.</p>
     </form>
+    ${customer && refundForm(id)}
   </details>`;
 }
 
@@ -138,15 +144,20 @@ const grantForm = () =>
     </form>
   </section>`;
 
-const keyNotice = (key: string) =>
+const noticeCard = (notice: Notice) =>
   html`<section class="card notice" role="status">
-    <h2>The licence key</h2>
-    <p><code>${key}</code></p>
-    <p class="dim">It is shown this once and stored as a hash.</p>
+    ${
+      'newKey' in notice
+        ? html`<h2>The licence key</h2>
+            <p><code>${notice.newKey}</code></p>
+            <p class="dim">It is shown this once and stored as a hash.</p>`
+        : html`<h2>${notice.paidBack} paid back</h2>
+            <p class="dim">The licence ends as soon as Stripe announces it, within a minute.</p>`
+    }
   </section>`;
 
 /** The operator's page: every licence with its traffic, and what can be done to it. */
-export function operatorPage({ overview, nonce, administrator, newKey }: Page) {
+export function operatorPage({ overview, nonce, administrator, notice }: Page) {
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -162,7 +173,7 @@ export function operatorPage({ overview, nonce, administrator, newKey }: Page) {
         <main>
           <h1>KROMA+ licences</h1>
           <p class="dim">${administrator}</p>
-          ${newKey && keyNotice(newKey)} ${totals(overview)}
+          ${notice && noticeCard(notice)} ${totals(overview)}
           <ul class="licences">
             ${overview.lines.map(licence)}
           </ul>

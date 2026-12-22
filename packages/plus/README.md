@@ -16,7 +16,7 @@ the contract; this one is how to run the thing.
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
-| `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block or re-key one |
+| `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
 A nightly cron deletes the traffic of the months before last, the reports and
@@ -69,19 +69,31 @@ Nothing is on sale until `OFFERS`, `STRIPE_KEY` and `STRIPE_WEBHOOK_SECRET` are
 all set. Stripe sells as the merchant of record (Managed Payments): it charges
 the tax of each buyer's country, declares it and answers for the invoice.
 
-Once, in the Stripe dashboard, first in its test mode:
+A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
+`localhost`: its cards are ones anyone can type, so on the live service it would
+give licences away. Try a purchase on this machine:
+
+```bash
+bunx wrangler dev --config worker/wrangler.jsonc --local --var PUBLIC_URL:http://localhost:8787
+stripe listen --forward-to localhost:8787/v1/stripe
+```
+
+Once, in the Stripe dashboard:
 
 1. Make one product per plan, with a tax code Managed Payments accepts, and one
    yearly price each. Copy the price ids into `OFFERS` in `worker/wrangler.jsonc`
    with the same amounts, in cents.
 2. In the customer portal's settings, let a buyer change to the other plans,
-   change card, cancel at the end of the period and read their invoices.
+   change card, cancel at the end of the period and read their invoices. A change
+   of plan must start a new year (`billing_cycle_anchor: now`) and be invoiced at
+   once (`proration_behavior: always_invoice`): put on the next invoice, a bigger
+   plan would be free until the renewal.
 3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
    `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `charge.refunded` and
    `charge.dispute.created`.
-4. Make a restricted key that writes Checkout Sessions, Customer portal sessions
-   and Subscriptions, and reads Invoices.
+4. Make a restricted key that writes Checkout Sessions, Customer portal sessions,
+   Subscriptions and Refunds, and reads Invoices.
 
 ```bash
 bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
@@ -92,6 +104,15 @@ A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a
 price this Worker does not know is answered 500, and Stripe repeats it for three
 days.
+
+## Paying a buyer back
+
+The operator's page gives back the last payment, or the whole months that are
+left of its year, and stops the subscription. A refund made in Stripe's dashboard
+or by Link's support does the same when it is for the whole payment. One for a
+part of it changes nothing here, so stop the subscription there too when that is
+what was agreed. An error on that page means Stripe refused: nothing was paid
+back, and the Worker's log has the call and its status.
 
 ## The operator's page
 

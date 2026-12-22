@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Share } from '../billing/give-back';
 import { PlanId } from '../plans';
 import type { Hold } from '../standing';
 
@@ -15,6 +16,9 @@ export const GrantForm = z
     note,
     paidUntil: until === '' ? null : Date.parse(until) / 1000,
   }));
+
+/** The form that pays a buyer back. */
+export const GiveBackForm = z.object({ share: Share });
 
 /** The form that slows, blocks or lets go of a licence. A hold needs a reason: the server's
  *  administrator reads it. */
