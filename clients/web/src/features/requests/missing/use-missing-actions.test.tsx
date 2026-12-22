@@ -212,11 +212,26 @@ describe('the selection', () => {
   it('toggles a row on and off', () => {
     const { result } = mount([GAP]);
 
-    act(() => result.current.toggleRow('k'));
+    act(() => result.current.toggleRow('tmdb:10:1:1'));
     expect(result.current.selectedCount).toBe(1);
 
-    act(() => result.current.toggleRow('k'));
+    act(() => result.current.toggleRow('tmdb:10:1:1'));
     expect(result.current.selectedCount).toBe(0);
+  });
+
+  it('counts no row that a later read of the list took away', () => {
+    const both = groupByTitle([GAP, MONITORED]);
+    const { result, rerender } = renderHook(({ groups }) => useMissingActions(groups), {
+      wrapper,
+      initialProps: { groups: both },
+    });
+    act(() => result.current.toggleGroup(pick(both, 0), true));
+    act(() => result.current.toggleGroup(pick(both, 1), true));
+    expect(result.current.selectedCount).toBe(2);
+
+    rerender({ groups: groupByTitle([GAP]) });
+
+    expect(result.current.selectedCount).toBe(1);
   });
 
   it('picks and drops a whole group', () => {

@@ -120,6 +120,8 @@
   "admin.modulesUpload": ".kmodをアップロード",
   "admin.modulesUploadTitle": "{name} v{version}をインストール",
   "admin.modulesVersion": "バージョン",
+  "admin.modulesWithdrawn": "提供終了",
+  "admin.modulesWithdrawnHint": "このモジュールを提供するレジストリがなくなったため、アップデートは届きません。使っていない場合はアンインストールできます。",
   "admin.registriesAdd": "レジストリを追加",
   "admin.registriesCheck": "確認",
   "admin.registriesHttps": "レジストリのURLは、https://で始まる必要があります",

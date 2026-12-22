@@ -3,9 +3,15 @@ import { ServerAddressForm } from '#site/components/download/server-address-form
 import { activationPage } from '#site/lib/plus-orders';
 import { m } from '#site/paraglide/messages';
 
-/** The licence somebody has just paid for: one press takes it to their server, and its key is
- *  there to type in by hand. */
-export function LicenceReady({ licenceKey }: Readonly<{ licenceKey: string }>) {
+export interface LicenceReadyProps {
+  licenceKey: string;
+  /** What to know about the key before leaving the page. */
+  hint: string;
+}
+
+/** A licence that waits for a server: one press takes it there, and its key is there to type in
+ *  by hand. */
+export function LicenceReady({ licenceKey, hint }: Readonly<LicenceReadyProps>) {
   return (
     <div className="plus-tile plus-ring w-full max-w-xl p-7 text-start sm:p-9">
       <ServerAddressForm
@@ -23,9 +29,7 @@ export function LicenceReady({ licenceKey }: Readonly<{ licenceKey: string }>) {
         >
           {licenceKey}
         </p>
-        <p className="mt-4 text-pretty text-sm leading-relaxed text-dim">
-          {m.plus_order_key_hint()}
-        </p>
+        <p className="mt-4 text-pretty text-sm leading-relaxed text-dim">{hint}</p>
       </div>
     </div>
   );

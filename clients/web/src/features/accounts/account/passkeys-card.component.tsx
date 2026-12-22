@@ -20,26 +20,29 @@ interface PasskeyRowProps {
 function PasskeyRow({ passkey, onRemoved }: Readonly<PasskeyRowProps>) {
   const t = useT();
   const fmt = useFormat();
-  const { deleting, remove } = useDeletePasskey(passkey, onRemoved);
+  const { busy, error, remove } = useDeletePasskey(passkey, onRemoved);
   return (
-    <ListRow.Root>
-      <ListRow.Label>{passkey.name}</ListRow.Label>
-      <ListRow.Hint>
-        {passkey.lastUsed ? fmt.elapsed(passkey.lastUsed) : t('account.passkeyNeverUsed')}
-      </ListRow.Hint>
-      <ListRow.Leading>
-        <Box center w={38} h={38} radius="xs" border="border" bg="surface2">
-          <Icon name="key" size={18} thickness={1.7} color="success" />
-        </Box>
-      </ListRow.Leading>
-      <ListRow.Trailing>
-        <Button variant="ghost" size="sm" onPress={() => void remove()} loading={deleting}>
-          <Text variant="meta" color="danger">
-            {deleting ? t('common.saving') : t('common.delete')}
-          </Text>
-        </Button>
-      </ListRow.Trailing>
-    </ListRow.Root>
+    <>
+      <ListRow.Root>
+        <ListRow.Label>{passkey.name}</ListRow.Label>
+        <ListRow.Hint>
+          {passkey.lastUsed ? fmt.elapsed(passkey.lastUsed) : t('account.passkeyNeverUsed')}
+        </ListRow.Hint>
+        <ListRow.Leading>
+          <Box center w={38} h={38} radius="xs" border="border" bg="surface2">
+            <Icon name="key" size={18} thickness={1.7} color="success" />
+          </Box>
+        </ListRow.Leading>
+        <ListRow.Trailing>
+          <Button variant="ghost" size="sm" onPress={() => void remove()} loading={busy}>
+            <Text variant="meta" color="danger">
+              {busy ? t('common.saving') : t('common.delete')}
+            </Text>
+          </Button>
+        </ListRow.Trailing>
+      </ListRow.Root>
+      {error ? <NoteRow text={error} color="danger" /> : null}
+    </>
   );
 }
 

@@ -147,6 +147,50 @@ fn a_pack_with_no_numbered_file_is_refused() {
     );
 }
 
+const IN_TWO_PARTS: [&str; 2] = ["The.Court.S01E01.CD1", "The.Court.S01E01.CD2"];
+
+fn second_file_of(season: u32, episode: u32) -> String {
+    filed(season, episode).replace(".mkv", " (2).mkv")
+}
+
+#[test]
+fn an_episode_a_pack_holds_in_two_files_lands_in_two_files() {
+    let stage = stage("pack-parts", &IN_TWO_PARTS);
+    let row = named_in_order(&stage, &IN_TWO_PARTS);
+
+    let first = stage.import(&row).unwrap();
+    let again = stage.import(&row).unwrap();
+
+    assert_eq!(first, again);
+    assert_eq!(
+        stage.files("series"),
+        landed(&[
+            (&second_file_of(1, 1), &downloaded(IN_TWO_PARTS[1])),
+            (&filed(1, 1), &downloaded(IN_TWO_PARTS[0]))
+        ])
+    );
+}
+
+#[test]
+fn an_upgrade_in_two_files_replaces_the_old_file_once_and_keeps_both() {
+    let stage = stage("pack-parts-upgrade", &IN_TWO_PARTS);
+    stage.holds_episode(&format!("series/{}", filed(1, 1)), 1, 1);
+    let row = DownloadRow {
+        upgrade: true,
+        ..named_in_order(&stage, &IN_TWO_PARTS)
+    };
+
+    stage.import(&row).unwrap();
+
+    assert_eq!(
+        stage.files("series"),
+        landed(&[
+            (&second_file_of(1, 1), &downloaded(IN_TWO_PARTS[1])),
+            (&filed(1, 1), &downloaded(IN_TWO_PARTS[0]))
+        ])
+    );
+}
+
 #[test]
 fn an_upgraded_pack_replaces_the_episodes_it_holds_and_no_other() {
     let stage = stage("pack-upgrade", &["The.Court.S01E01", "The.Court.S01E02"]);

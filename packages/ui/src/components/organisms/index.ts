@@ -176,6 +176,8 @@ export type {
 export { Questionnaire, useQuestionnaire } from './questionnaire';
 export type { RailListProps, RailRootProps, RailTitleProps } from './rail';
 export { RAIL_GAP, Rail } from './rail';
+export type { FloatingReaction, ReactionFloatProps } from './reaction-float';
+export { REACTION_FLOAT_MS, ReactionFloat } from './reaction-float';
 export type {
   ReactionPickerItemProps,
   ReactionPickerRootProps,
@@ -250,7 +252,7 @@ export type {
   TagFieldTagProps,
 } from './tag-field';
 export { TagField } from './tag-field';
-export type { ToasterProps, ToastOptions, ToastPosition } from './toast';
+export type { ToasterProps, ToastOptions, ToastPosition, ToastSize } from './toast';
 export { Toaster, toast } from './toast';
 export type { VirtualGridProps, VirtualRailProps } from './virtual';
 export { VirtualGrid, VirtualRail } from './virtual';

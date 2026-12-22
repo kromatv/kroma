@@ -120,6 +120,8 @@
   "admin.modulesUpload": "Tải lên tệp .kmod",
   "admin.modulesUploadTitle": "Cài đặt {name} v{version}",
   "admin.modulesVersion": "Phiên bản",
+  "admin.modulesWithdrawn": "Không còn được cung cấp",
+  "admin.modulesWithdrawnHint": "Không còn kho mô-đun nào cung cấp mô-đun này nên nó sẽ không có bản cập nhật. Nếu không dùng, bạn có thể gỡ cài đặt.",
   "admin.registriesAdd": "Thêm kho mô-đun",
   "admin.registriesCheck": "Kiểm tra",
   "admin.registriesHttps": "URL của kho mô-đun phải bắt đầu bằng https://",

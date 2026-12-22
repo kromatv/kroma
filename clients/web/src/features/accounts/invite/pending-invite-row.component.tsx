@@ -6,6 +6,7 @@ import { Badge, Box, Button, IconWell, Row, Surface, Text, useConfirm } from '@k
 import { useState } from 'react';
 import { useCopied } from '#web/features/accounts/invite/use-copied.hook';
 import { useExpiry } from '#web/features/accounts/invite/use-expiry.hook';
+import { useRefusalNotice } from '#web/shared/lib/connection/use-refusal-notice.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface RowProps {
@@ -31,6 +32,7 @@ function useRevoke({ invite, onChange }: RowProps) {
   const t = useT();
   const confirm = useConfirm();
   const { client } = useAuth();
+  const sayRefused = useRefusalNotice();
   const [revoking, setRevoking] = useState(false);
   const revoke = async () => {
     const sure = await confirm({
@@ -44,12 +46,8 @@ function useRevoke({ invite, onChange }: RowProps) {
       return;
     }
     setRevoking(true);
-    try {
-      await client.accounts.revokeInvite(invite.token);
-      onChange();
-    } finally {
-      setRevoking(false);
-    }
+    await client.accounts.revokeInvite(invite.token).then(onChange, sayRefused);
+    setRevoking(false);
   };
   return { revoking, revoke };
 }
