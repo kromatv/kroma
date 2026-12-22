@@ -4,7 +4,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::rung::Rung;
-use super::Source;
+use super::{Source, SOUND_BYTES_PER_SECOND};
 use crate::ffmpeg_gate::{self, Footprint};
 use crate::ffmpeg_run::{run_timed, Broken, Terms};
 use crate::{input, page_cache};
@@ -86,7 +86,7 @@ impl Piece {
     ) -> Result<Duration, Broken> {
         let part = work.join("part");
         let mut cmd = Command::new("ffmpeg");
-        cmd.arg("-y").args(self.args(&source.input, rung)).arg(&part);
+        cmd.arg("-y").args(self.args(source, rung)).arg(&part);
         ffmpeg_gate::behind_playback(&mut cmd);
         let _read = page_cache::release_while_reading(&source.input);
         let terms = Terms {
@@ -99,13 +99,13 @@ impl Piece {
         Ok(took)
     }
 
-    pub(super) fn args(&self, source: &Path, rung: Rung) -> Vec<OsString> {
+    pub(super) fn args(&self, source: &Source, rung: Rung) -> Vec<OsString> {
         let mut args = words(&["-v", "error", "-nostdin", "-copyts"]);
         if let Some(from) = self.from {
             args.extend(words(&["-noaccurate_seek", "-seek_timestamp", "1", "-ss"]));
             args.push(from.to_string().into());
         }
-        args.extend(input::file(source));
+        args.extend(input::file(&source.input));
         args.extend(words(&["-map", "0:v:0", "-vf"]));
         args.push(format!("{},{}", self.trim(), rung.scale()).into());
         args.extend(words(&["-fps_mode", "passthrough"]));
@@ -113,6 +113,7 @@ impl Piece {
         args.extend(words(&["-pix_fmt", "yuv420p10le", "-c:v", "libsvtav1"]));
         args.extend(words(&["-preset", &rung.preset.to_string()]));
         args.extend(words(&["-crf", QUALITY, "-g", FRAMES_BETWEEN_KEYFRAMES]));
+        args.extend(words(&["-maxrate", &heaviest_bits(source, rung).to_string()]));
         args.extend(words(&["-f", "matroska"]));
         args
     }
@@ -127,6 +128,11 @@ impl Piece {
         }
         format!("trim={}", edges.join(":"))
     }
+}
+
+fn heaviest_bits(source: &Source, rung: Rung) -> u64 {
+    let room = source.room().unwrap_or(u64::MAX);
+    rung.heaviest(room.saturating_sub(SOUND_BYTES_PER_SECOND)) * 8
 }
 
 pub(super) fn file(work: &Path, index: u64) -> PathBuf {

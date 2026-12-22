@@ -168,7 +168,7 @@ fn a_piece_is_cut_on_the_films_own_clock_and_open_at_both_ends() {
     let film = source("film.mkv".into(), 200);
 
     let [first, second, last] = [0, 1, 2].map(|index| {
-        let args = Piece::of(&film, 5.5, index).args(&film.input, LADDER[0]);
+        let args = Piece::of(&film, 5.5, index).args(&film, LADDER[0]);
         args.join(" ".as_ref()).into_string().unwrap()
     });
 

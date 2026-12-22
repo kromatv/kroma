@@ -43,6 +43,15 @@ pub struct Source {
     pub video: Option<VideoStream>,
 }
 
+impl Source {
+    /// The most a second of a small copy may weigh and still be worth making.
+    fn room(&self) -> Option<u64> {
+        let whole = std::fs::metadata(&self.input).ok()?.len();
+        let worth_making = whole.saturating_mul(WORTH_MAKING_PERCENT) / 100;
+        Some(worth_making / self.duration.as_secs().max(1))
+    }
+}
+
 /// What a smaller download would be.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Offer {
@@ -106,12 +115,11 @@ impl Small {
             None => LADDER[0],
         };
         let sound = audio_tracks * SOUND_BYTES_PER_SECOND;
-        let bytes = source.duration.as_secs() * (rung.bytes_per_second + sound);
-        let whole = std::fs::metadata(&source.input).ok()?.len();
-        let worth_it = bytes * 100 <= whole.saturating_mul(WORTH_MAKING_PERCENT);
+        let weight = rung.bytes_per_second + sound;
+        let worth_it = weight <= source.room()?;
         let offered = source.duration >= SHORTEST && worth_it && encodes(source);
         offered.then(|| Offer {
-            bytes,
+            bytes: source.duration.as_secs() * weight,
             takes: pace.and_then(|pace| pace.time_for(source.duration)),
         })
     }

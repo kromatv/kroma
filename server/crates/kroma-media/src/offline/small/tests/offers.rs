@@ -33,7 +33,7 @@ fn a_heavy_film_is_offered_at_what_it_would_weigh() {
     assert_eq!(
         offer,
         Some(Offer {
-            bytes: 7200 * (97_000 + 24_000),
+            bytes: 7200 * (146_000 + 24_000),
             takes: None,
         })
     );
@@ -48,7 +48,7 @@ fn a_server_that_measured_itself_says_how_long_a_film_takes() {
 
     let offer = bench.small().offer(&film, 1).unwrap();
 
-    assert_eq!(offer.bytes, 7200 * (72_000 + 24_000));
+    assert_eq!(offer.bytes, 7200 * (146_000 + 24_000));
     assert_eq!(offer.takes, Some(Duration::from_secs(4 * 3600)));
 }
 
@@ -74,6 +74,20 @@ fn every_audio_track_kept_adds_its_weight() {
     let [one, three] = [1, 3].map(|tracks| bench.small().offer(&film, tracks).unwrap().bytes);
 
     assert_eq!(three - one, 2 * 7200 * 24_000);
+}
+
+#[test]
+fn a_busy_film_is_held_to_twice_the_average_and_to_what_still_saves_a_third() {
+    let bench = Bench::new();
+    let limit_of = |bytes: u64| {
+        let film = weighing(&bench, bytes);
+        let args = Piece::of(&film, 0.0, 1).args(&film, LADDER[0]);
+        let at = args.iter().position(|arg| arg == "-maxrate").unwrap();
+        args[at + 1].to_str().unwrap().parse::<u64>().unwrap()
+    };
+
+    assert_eq!(limit_of(8 * GIB), 8 * 2 * 146_000);
+    assert_eq!(limit_of(2 * GIB), 8 * (2 * GIB * 70 / 100 / 7200 - 24_000));
 }
 
 #[test]
