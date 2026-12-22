@@ -1,80 +1,33 @@
 #[derive(Debug)]
-pub(super) enum Chunk {
-    Text(String),
-    Action(String),
+pub(super) enum Chunk<'a> {
+    Text(&'a str),
+    Action(&'a str),
 }
 
-pub(super) fn lex(input: &str) -> Vec<Chunk> {
-    let bytes = input.as_bytes();
+pub(super) fn lex(input: &str) -> Vec<Chunk<'_>> {
     let mut chunks = Vec::new();
-    let mut i = 0;
-    let mut text = String::new();
-    while i < bytes.len() {
-        if bytes[i] == b'{' && i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            match lex_action(input, bytes, i, &mut text, &mut chunks) {
-                Some(next) => {
-                    i = next;
-                    continue;
-                }
-                None => break,
-            }
-        }
-        let ch_len = utf8_len(bytes[i]);
-        text.push_str(&input[i..i + ch_len]);
-        i += ch_len;
+    let mut rest = input;
+    while let Some(open) = rest.find("{{") {
+        let (text, action) = rest.split_at(open);
+        chunks.push(Chunk::Text(if action.starts_with("{{-") {
+            text.trim_end()
+        } else {
+            text
+        }));
+        let Some((body, after)) = action[2..].split_once("}}") else {
+            rest = action;
+            break;
+        };
+        let body = body.strip_prefix('-').unwrap_or(body);
+        let (body, after) = match body.strip_suffix('-') {
+            Some(body) => (body, after.trim_ascii_start()),
+            None => (body, after),
+        };
+        chunks.push(Chunk::Action(body.trim()));
+        rest = after;
     }
-    if !text.is_empty() {
-        chunks.push(Chunk::Text(text));
-    }
+    chunks.push(Chunk::Text(rest));
     chunks
-}
-
-// Lexes a single `{{ … }}` action starting at the opening `{{` (index `i`),
-// flushing any pending `text` and appending the action chunk. Returns the
-// index just past the action to continue from, or `None` when there is no
-// closing `}}` (the caller should stop).
-fn lex_action(
-    input: &str,
-    bytes: &[u8],
-    i: usize,
-    text: &mut String,
-    chunks: &mut Vec<Chunk>,
-) -> Option<usize> {
-    // Whitespace-trim marker `{{-` trims trailing text whitespace.
-    let mut j = i + 2;
-    if bytes.get(j) == Some(&b'-') {
-        j += 1;
-        let trimmed = text.trim_end().len();
-        text.truncate(trimmed);
-    }
-    if !text.is_empty() {
-        chunks.push(Chunk::Text(std::mem::take(text)));
-    }
-    let Some(rel) = input[j..].find("}}") else {
-        // No close: treat the rest as literal text.
-        text.push_str(&input[i..]);
-        return None;
-    };
-    let mut body = &input[j..j + rel];
-    let mut next = j + rel + 2;
-    // `-}}` trims leading whitespace of the following text.
-    if body.ends_with('-') {
-        body = &body[..body.len() - 1];
-        while next < bytes.len() && bytes[next].is_ascii_whitespace() {
-            next += 1;
-        }
-    }
-    chunks.push(Chunk::Action(body.trim().to_string()));
-    Some(next)
-}
-
-fn utf8_len(b: u8) -> usize {
-    match b {
-        0x00..=0x7f => 1,
-        0xc0..=0xdf => 2,
-        0xe0..=0xef => 3,
-        _ => 4,
-    }
 }
 
 #[cfg(test)]

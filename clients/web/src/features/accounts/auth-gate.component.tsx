@@ -93,14 +93,10 @@ export function LoginGate() {
   );
 }
 
-export function Brand() {
+function Brand() {
   return (
     <Box mb={48}>
       <Logo size={38} />
     </Box>
   );
-}
-
-export function Spinner() {
-  return <Logo markOnly size={40} spin="loading" />;
 }

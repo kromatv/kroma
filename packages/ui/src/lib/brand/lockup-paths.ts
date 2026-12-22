@@ -21,6 +21,17 @@ export const KROMA_LOCKUP = {
   gapRight: 10,
 } as const;
 
+const [coral, amber, , blue, , violet] = KROMA_WHEEL_COLORS;
+
+/** The plus of KROMA+: one blade turned four times around the centre of a 100-unit box, clockwise
+ * from the top, its tip on the wheel's rim. The view box leaves the lockup's own gap on its left. */
+export const KROMA_PLUS = {
+  viewBox: '-3 0 89.5 100',
+  blade: 'M50 50 L38.5 38.5 L38.5 15.36 A36.5 36.5 0 0 1 61.5 15.36 L61.5 38.5 Z',
+  colors: [coral, amber, blue, violet],
+  spectrum: KROMA_WHEEL_COLORS,
+} as const;
+
 /** The whole lockup as one standalone SVG document, its letters in `ink`: for an
  * `<img>` that has to paint before any script runs. */
 export function lockupSvg(ink: string): string {

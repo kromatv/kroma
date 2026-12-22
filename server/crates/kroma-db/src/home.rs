@@ -15,6 +15,7 @@ mod reactions;
 mod shown;
 mod title_facts;
 mod viewing;
+mod watched_since;
 
 #[cfg(test)]
 mod cold_reads;
@@ -32,6 +33,7 @@ pub use reactions::*;
 pub use shown::*;
 pub use title_facts::*;
 pub use viewing::*;
+pub use watched_since::*;
 
 const TRENDING: &str = "SELECT COALESCE(i.show_id, ph.item_id) AS ent_id, \
     SUM(1.0 / (1 << MIN(MAX((strftime('%s','now') - ph.ended_at) / 604800, 0), 62))) AS score \

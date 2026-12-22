@@ -4,9 +4,10 @@
   site.
 - L’application tourne chez vous : votre médiathèque, vos comptes et votre historique
   de lecture ne quittent jamais votre réseau. Il n’existe pas de « cloud KROMA ».
-- Une seule exception, assumée. Les notifications push transitent par un relais que
-  nous opérons sur Cloudflare. Il transmet des notifications, jamais vos médias ni
-  votre bibliothèque.
+- Deux exceptions, assumées. Les notifications push transitent par un relais que nous
+  opérons sur Cloudflare, qui transmet des notifications et jamais vos médias. Et si
+  vous achetez [KROMA+](#plus), les connexions vers votre serveur peuvent passer par un
+  autre relais, qui ne peut pas les lire.
 
 ## Ce que ce site collecte
 
@@ -27,7 +28,8 @@ Docker, un Raspberry Pi. Votre bibliothèque, vos fichiers, vos comptes et profi
 votre historique de lecture et vos statistiques y sont stockés localement et n’en
 sortent pas. Nous n’y avons aucun accès, et l’application elle-même ne nous envoie
 rien : un téléviseur, un téléphone ou un navigateur parle à votre serveur et à rien
-d’autre.
+d’autre. Avec [KROMA+](#plus), cet échange peut traverser notre relais, chiffré de bout
+en bout.
 
 Vous opérez le serveur, donc vous maîtrisez ces données. Vous décidez qui y accède,
 où elles résident et quand les effacer.
@@ -105,8 +107,8 @@ européenne l’autorité de votre pays.
 
 ## Notifications push via le relais Cloudflare
 
-C’est la seule partie de l’**application** qui touche un service que nous opérons,
-et nous préférons le dire franchement. Les applications mobile et TV peuvent recevoir des notifications
+KROMA+ mis à part, c’est la seule partie de l’**application** qui touche un service que
+nous opérons, et nous préférons le dire franchement. Les applications mobile et TV peuvent recevoir des notifications
 push, par exemple « votre téléchargement est prêt ». Apple et Google exigent pour
 cela des identifiants confidentiels qui ne peuvent pas vivre dans un code source
 public et auto-hébergé. Un petit relais que nous exécutons sur Cloudflare les détient
@@ -120,6 +122,44 @@ peuvent le lire. Une application plus ancienne le reçoit non chiffré. Le relai
 voit pas, et ne transporte pas, vos médias, votre bibliothèque, ni votre historique.
 Si vous n’activez pas les notifications, rien ne transite par lui.
 
+<h2 id="plus">KROMA+, si vous avez une licence</h2>
+
+[KROMA+](/plus) est facultatif, et n’est pas encore en vente. Sans licence, rien dans
+cette partie ne vous concerne.
+Avec une licence, trois acteurs détiennent chacun une partie, et aucun ne détient tout :
+
+| Qui | Ce qu’il détient | Pendant combien de temps |
+|---|---|---|
+| **Le relais**, sur des serveurs loués à Hetzner dans l’Union européenne | L’adresse de chaque connexion, la clé publique de votre serveur, le numéro de licence et le nombre d’octets transmis | En mémoire, tant que la connexion est ouverte. Aucune adresse n’est enregistrée. |
+| **Le service des licences**, chez Cloudflare en Europe de l’Ouest | Le numéro de licence, la clé publique de votre serveur, son nombre de comptes, le volume transmis chaque jour, l’offre et sa date de fin, et les numéros sous lesquels Stripe connaît le client et l’abonnement | Les volumes par jour, deux mois. Le reste, tant que la licence court et un an après sa fin. |
+| **Stripe**, dont le service Link vend la licence et encaisse le paiement | Votre carte, votre nom, votre adresse e-mail, votre adresse de facturation, votre paiement et vos factures. Nous pouvons tout y consulter, sauf le numéro de carte complet | Selon sa [propre politique](https://stripe.com/fr/privacy), et aussi longtemps que le droit comptable l’exige. |
+
+**Ce que le relais transporte est chiffré entre vos appareils et votre serveur**, et le
+relais n’en a pas la clé. Nous ne savons pas ce qui est regardé, ni par qui, ni les noms
+de vos comptes, ni ce que contient votre bibliothèque. Le service des licences n’apprend
+jamais l’adresse des personnes qui se connectent par le relais.
+
+**Si vous achetez sur notre site**, votre navigateur retient le numéro de votre commande
+jusqu’à ce qu’un serveur utilise la licence, pour que la page puisse vous montrer à
+nouveau votre clé. Le service des licences lit cette commande chez Stripe quand vous
+ouvrez la page. Pour empêcher les abus, il compte les demandes de chaque réseau pendant
+une minute, sans enregistrer aucune adresse.
+
+**Pourquoi, et sur quelle base.** Pour fournir ce que vous avez acheté (exécution du
+contrat), et pour repérer et arrêter un usage qui nuirait au relais ou à d’autres
+personnes (notre intérêt légitime). Nous ne regardons pour cela que des volumes et des
+vitesses. Un ralentissement dû aux limites de votre offre est automatique ; tout autre
+est décidé par une personne.
+
+**Les personnes qui regardent sur votre serveur** sans avoir rien acheté passent par le
+même relais quand elles ne sont pas chez vous. Tout ce qui les concerne est l’adresse de
+leur connexion, gardée en mémoire tant qu’elle est ouverte.
+
+**Si une autorité nous interroge**, nous ne pouvons donner que ce que ce tableau énumère.
+Pour arrêter, résiliez la licence : voir les [conditions de vente](/plus/terms). Pour
+faire effacer ces données plus tôt, écrivez à
+[privacy@kroma.tv](mailto:privacy@kroma.tv).
+
 ## Cookies
 
 Ce site ne dépose aucun cookie de mesure d’audience ou de publicité, il n’y a donc
@@ -129,8 +169,9 @@ pas d’un site à l’autre.
 
 ## Services tiers
 
-Cloudflare héberge ce site et le relais de notifications, et traite à ce titre les
-journaux techniques évoqués plus haut. Les métadonnées de films et séries proviennent
+Cloudflare héberge ce site, le relais de notifications et le service des licences
+KROMA+, et traite à ce titre les journaux techniques évoqués plus haut. Pour KROMA+,
+Hetzner nous loue les relais et Stripe encaisse les paiements. Les métadonnées de films et séries proviennent
 de TMDB, mais c’est *votre* serveur qui les interroge, sur votre réseau, pas nous.
 
 ## Vos droits

@@ -86,34 +86,13 @@ impl DefinitionStore {
 
     /// List cached definitions (lightweight metadata), sorted by name.
     pub fn list(&self) -> Result<Vec<DefinitionMeta>> {
-        let mut out = Vec::new();
-        let rd = match std::fs::read_dir(&self.dir) {
-            Ok(rd) => rd,
-            Err(_) => return Ok(out), // not synced yet
+        let Ok(entries) = std::fs::read_dir(&self.dir) else {
+            return Ok(Vec::new());
         };
-        for entry in rd {
-            let entry = entry?;
-            if !is_yml(&entry) {
-                continue;
-            }
-            if let Ok(bytes) = std::fs::read(entry.path()) {
-                if let Ok(mut meta) = serde_yaml::from_slice::<DefinitionMeta>(&bytes) {
-                    // Key on the file stem, not the internal `id`: a definition's
-                    // internal id can differ from its filename (`darkpeers-api.yml`
-                    // -> `id: darkpeers`), and the stem is what `load` resolves.
-                    if let Some(stem) = entry
-                        .path()
-                        .file_stem()
-                        .map(|s| s.to_string_lossy().into_owned())
-                    {
-                        meta.id = stem;
-                        out.push(meta);
-                    }
-                }
-            }
-        }
-        out.sort_by_key(|a| a.name.to_lowercase());
-        Ok(out)
+        let entries = entries.collect::<std::io::Result<Vec<_>>>()?;
+        let mut listed: Vec<_> = entries.iter().filter_map(listed_definition).collect();
+        listed.sort_by_key(|meta| meta.name.to_lowercase());
+        Ok(listed)
     }
 
     /// Load and fully parse one definition by id. The id reaches this from an
@@ -140,6 +119,21 @@ impl DefinitionStore {
         }
         Ok(self.dir.join(format!("{id}.yml")))
     }
+}
+
+// Keyed on the file stem, not the internal `id`: a definition's internal id can
+// differ from its filename (`darkpeers-api.yml` -> `id: darkpeers`), and the stem
+// is what `load` resolves.
+fn listed_definition(entry: &std::fs::DirEntry) -> Option<DefinitionMeta> {
+    if !is_yml(entry) {
+        return None;
+    }
+    let path = entry.path();
+    let meta: DefinitionMeta = serde_yaml::from_slice(&std::fs::read(&path).ok()?).ok()?;
+    Some(DefinitionMeta {
+        id: path.file_stem()?.to_string_lossy().into_owned(),
+        ..meta
+    })
 }
 
 fn is_definition_id(id: &str) -> bool {

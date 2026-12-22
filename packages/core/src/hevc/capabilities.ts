@@ -2,6 +2,8 @@
 
 import { Platform } from 'react-native';
 import { isTizenRuntime, isWebOsRuntime } from '../device/platform';
+import { tvBrowserPlaysAv1 } from './tv-av1';
+import { supportsType } from './type-support';
 
 // `hvc1`/`hev1` are the two HEVC sample entry fourCCs; both are probed because
 // platforms disagree on which they accept.
@@ -80,22 +82,6 @@ export interface PlaybackCapabilities {
   source: 'mediaSource' | 'videoElement' | 'platform-tv' | 'unknown';
 }
 
-function supportsType(type: string): boolean {
-  const MS = (globalThis as { MediaSource?: { isTypeSupported(t: string): boolean } }).MediaSource;
-  if (MS && typeof MS.isTypeSupported === 'function' && MS.isTypeSupported(type)) {
-    return true;
-  }
-
-  if (typeof document !== 'undefined') {
-    const v = document.createElement('video');
-    const r = v.canPlayType(type);
-    if (r === 'probably' || r === 'maybe') {
-      return true;
-    }
-  }
-  return false;
-}
-
 function detectHdr(): boolean {
   if (typeof globalThis.matchMedia !== 'function') {
     return false;
@@ -158,7 +144,7 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
       // below a wrong yes draws nothing at all, so this claims only the 8-bit
       // 4:2:0 every decoder implements.
       h26410bit: false,
-      av1: false,
+      av1: tvBrowserPlaysAv1(ua),
       vp9: true,
       // No platform here reports its HDR systems, and a panel that cannot draw a
       // variant still draws its base layer, so this claims all four rather than
@@ -235,9 +221,15 @@ export function decodableAudioCodecs(caps: PlaybackCapabilities = capabilities()
  * declares nothing is served a copy and shows a black picture for anything it
  * cannot decode. A codec name carries no bit depth, which is why the deep
  * H.264 case has a name of its own; HEVC has none, so `hevc` is declared only
- * where 10-bit HEVC decodes too, one name covering both depths.
+ * where 10-bit HEVC decodes too, one name covering both depths. A television
+ * never declares `av1`, even one that opens AV1 files: no maker says its player
+ * takes AV1 from an HLS master.
  */
 export function decodableVideoCodecs(caps: PlaybackCapabilities = capabilities()): string[] {
-  const declared: PlaybackCapabilities = { ...caps, hevc: caps.hevc && caps.hevc10bit };
+  const declared: PlaybackCapabilities = {
+    ...caps,
+    hevc: caps.hevc && caps.hevc10bit,
+    av1: caps.av1 && caps.source !== 'platform-tv',
+  };
   return (['hevc', 'h264', 'h26410bit', 'av1', 'vp9'] as const).filter((codec) => declared[codec]);
 }

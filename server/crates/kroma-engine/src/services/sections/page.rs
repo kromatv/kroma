@@ -94,7 +94,7 @@ impl<'a, 'b> Page<'a, 'b> {
         let mut claims: Vec<(usize, &Draft)> = drafts
             .iter()
             .enumerate()
-            .filter(|(_, draft)| draft.claim.is_some() && !draft.factual)
+            .filter(|(_, draft)| draft.claim.is_some() && !draft.factual())
             .collect();
         claims.sort_by_key(|(slot, draft)| (draft.claim, draft.ids.len(), *slot));
         for (slot, draft) in claims {
@@ -123,7 +123,7 @@ impl<'a, 'b> Page<'a, 'b> {
             .filter_map(|id| {
                 let key = self.title_key(id);
                 let mine = self.promised.get(&key) == Some(&slot);
-                let free = draft.factual
+                let free = draft.factual()
                     || (!self.offered.contains(&key) && self.promised.get(&key).is_none_or(|_| mine));
                 (free && in_row.insert(key)).then_some((id.as_str(), mine))
             })
@@ -131,7 +131,7 @@ impl<'a, 'b> Page<'a, 'b> {
     }
 
     fn cap(&self, draft: &Draft) -> usize {
-        let rail = matches!(draft.layout, Layout::Rail | Layout::Wide | Layout::Collection) && !draft.factual;
+        let rail = matches!(draft.layout, Layout::Rail | Layout::Wide | Layout::Collection) && !draft.factual();
         if rail {
             draft.cap.min(self.row_cap.max(draft.min))
         } else {
@@ -144,7 +144,7 @@ impl<'a, 'b> Page<'a, 'b> {
         let unpromised = open.iter().filter(|(_, mine)| !mine).count();
         let cap = self.cap(draft);
         let share = match draft.claim {
-            Some(_) if !draft.factual => draft.min.max(unpromised.div_ceil(2)),
+            Some(_) if !draft.factual() => draft.min.max(unpromised.div_ceil(2)),
             _ => cap,
         };
         let mut taken = 0;
@@ -161,7 +161,7 @@ impl<'a, 'b> Page<'a, 'b> {
         if kept.len() < draft.min {
             return None;
         }
-        if !draft.factual {
+        if !draft.factual() {
             let keys: Vec<String> = kept.iter().map(|id| self.title_key(id)).collect();
             self.offered.extend(keys);
         }
@@ -216,7 +216,28 @@ fn feature_one(sections: &mut [Section]) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::board::CLAIM_GENRE;
+    use super::super::fixtures::{ids_of, seed_many, viewer};
+    use super::super::Grounds;
     use super::*;
+    use crate::services::reco::genre::COMEDY;
+    use crate::test_support;
+
+    #[test]
+    fn a_row_that_claims_its_titles_leaves_half_of_them_to_the_rows_after_it() {
+        let state = test_support::test_state();
+        let films = seed_many(&state, "c", 12, &[COMEDY]);
+        let user = viewer(&state, "ann");
+        let grounds = Grounds::read(&state, &state.db, &user);
+        let board = grounds.board(&state, &state.db, "en");
+        let claiming = Draft::rail("genre:35", "Comedy".into(), films.clone()).claiming(CLAIM_GENRE);
+        let any = Draft::rail("for-you", "For you".into(), films.clone());
+
+        let sections = laid(&board, vec![claiming, any]);
+
+        let held: Vec<Vec<&str>> = sections.iter().map(ids_of).collect();
+        assert_eq!(held, [&films[..6], &films[6..]]);
+    }
 
     #[test]
     fn a_row_runs_shorter_in_a_small_library_and_never_past_twenty() {

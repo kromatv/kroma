@@ -12,10 +12,10 @@ const SETTINGS = style({ px: 18, py: 10, borderWidth: 1 });
 /**
  * Profile picker, the signed-out home. Shows the profiles paired on this
  * device and the Kids profiles a member here can open; a PIN-protected profile
- * routes to the PIN screen, the rest sign in instantly.
+ * routes to the PIN screen, the rest sign in instantly. The television's own
+ * settings open from here too, since nobody is signed in yet.
  */
 export function TvProfiles() {
-  const nav = useNav();
   const t = useT();
   const { accounts } = useAuth();
   const profileMenu = useProfileMenu(useRootBack());
@@ -33,20 +33,25 @@ export function TvProfiles() {
         {t('profiles.subtitle')}
       </Text>
       <TvProfileRow onMenu={profileMenu.open} />
-
-      {/* Device settings (language, keyboard, desktop extras) must stay reachable
-          while signed out: there is no profile menu yet. */}
-      <Box mt={40}>
-        <Chip
-          variant="subtle"
-          icon="settings"
-          focusScale={1.04}
-          label={t('profiles.deviceSettings')}
-          onPress={() => nav.go('deviceSettings')}
-          style={SETTINGS}
-        />
-      </Box>
+      <DeviceSettings />
       {profileMenu.menu}
     </AuthScreen>
+  );
+}
+
+function DeviceSettings() {
+  const nav = useNav();
+  const t = useT();
+  return (
+    <Box mt={40}>
+      <Chip
+        variant="subtle"
+        icon="settings"
+        focusScale={1.04}
+        label={t('profiles.deviceSettings')}
+        onPress={() => nav.go('deviceSettings')}
+        style={SETTINGS}
+      />
+    </Box>
   );
 }

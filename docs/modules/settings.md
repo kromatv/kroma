@@ -121,7 +121,7 @@ core key, so every one is on it.
   server and its password, the LLM endpoint, providers and API key, the push
   keys, the key that signs a media ticket,
   the registry list, the library and download folders, every module's state,
-  and the identities the server makes for itself.
+  and the identities the server makes for itself, its signing key among them.
 - For a vendor credential the operator configured, ask `ctx.secret(name)`. A
   credential the module itself uses, such as the WireGuard configuration the
   VPN module brings up, is an ordinary declared key.
@@ -130,8 +130,9 @@ core key, so every one is on it.
   the operator accepts it in the install plan.
 - Only a module the official registry ships, or one you upload with
   `kroma dev`, may declare a write of `remoteUrl`, the address the server's
-  account links lead to, or of `remoteDirectAddress`, the public address apps
-  are offered. Any other one does not install.
+  account links lead to, of `remoteDirectAddress`, the public address apps are
+  offered, or of `remoteRelay`, the relays it is reached through. Any other one
+  does not install.
 
 ## Next steps
 

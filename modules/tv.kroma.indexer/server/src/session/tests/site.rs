@@ -19,7 +19,11 @@ fn counting_listener() -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize
     (format!("http://127.0.0.1:{port}"), asked)
 }
 
-fn session_over(yaml: &str, cfg: IndexerConfig, tag: &str) -> (Session, kroma::testing::TempDir) {
+pub(super) fn session_over(
+    yaml: &str,
+    cfg: IndexerConfig,
+    tag: &str,
+) -> (Session, kroma::testing::TempDir) {
     let def = crate::definition::parse(yaml.as_bytes()).unwrap();
     let dir = kroma::testing::temp_dir(tag);
     let pool = kroma::db::testing::temp_pool(tag);
@@ -63,7 +67,7 @@ fn a_login_path_off_the_configured_site_is_refused_and_sends_nothing() {
     assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0);
 }
 
-fn dune() -> crate::Query {
+pub(super) fn dune() -> crate::Query {
     crate::Query::Text {
         query: "dune".into(),
     }

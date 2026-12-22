@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
-import { CallEvent, PeerId, type Room } from '@kromatv/client/together';
+import { CallEvent, type Room } from '@kromatv/client/together';
+import { deviceNamed, newName } from '../device-name';
 import type { RoomFrameListener } from '../room-session-options';
 import { type Schedule, scheduleTimeout } from '../timing';
 import { Watched } from '../watched';
@@ -46,11 +47,6 @@ type CallDevices = Pick<CallMedia, 'allowed' | 'microphone' | 'camera'>;
 
 const noDevices: CallDevices = { microphone: noDevice };
 
-function randomName(): string {
-  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 /** One device in a room's call (PLAY-142 to PLAY-161): it hears and sees every
  * other member who talks or shows their face, as soon as the server says it
  * takes calls, and sends the person's own voice and face while they keep the
@@ -76,8 +72,8 @@ export class RoomCall extends Watched<RoomCallState> {
     const devices = options.media ?? noDevices;
     this.options = options;
     this.schedule = options.schedule ?? scheduleTimeout;
-    const name = (options.name ?? randomName)();
-    this.names = { talker: PeerId.parse(`t${name}`), listener: PeerId.parse(`l${name}`) };
+    const name = (options.name ?? newName)();
+    this.names = { talker: deviceNamed('t', name), listener: deviceNamed('l', name) };
     const onChange = () => this.turned();
     const allowed = (device: CallDevice) => async () => devices.allowed?.(device) ?? false;
     this.mic = new OwnDevice({
