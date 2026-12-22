@@ -74,7 +74,7 @@ export function mirrorConfig({ active, native, props, ignorePatterns }: MirrorSo
       { name: 'sonarjs', specifier: 'eslint-plugin-sonarjs' },
       { name: 'kroma', specifier: './packages/lint-rules/src/index.mjs' },
     ],
-    rules: Object.fromEntries(rules.sort(([a], [b]) => a.localeCompare(b))),
+    rules: Object.fromEntries(rules.toSorted(([a], [b]) => a.localeCompare(b))),
     ignorePatterns: ignored(ignorePatterns, props),
     overrides: ignoredPerFile(props, mirrored),
   };
