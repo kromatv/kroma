@@ -77,24 +77,34 @@ impl Context {
     pub fn resolve(&self, path: &[&str]) -> Value {
         match path {
             [] => self.dot.clone().unwrap_or(Value::Nil),
-            ["True"] => Value::Bool(true),
-            ["False"] => Value::Bool(false),
-            ["Keywords"] => Value::Str(self.keywords.clone()),
-            ["Categories"] => Value::List(self.categories.clone()),
-            ["Config", key] => self.config.get(*key).cloned().unwrap_or(Value::Nil),
-            ["Query", key] => self
-                .query
-                .get(*key)
-                .map(|s| Value::Str(s.clone()))
-                .unwrap_or(Value::Nil),
-            ["Result", key] => self
-                .result
-                .get(*key)
-                .map(|s| Value::Str(s.clone()))
-                .unwrap_or(Value::Nil),
+            [name] => self.own_value(name),
+            [space, key] => self.value_in(space, key),
             _ => Value::Nil,
         }
     }
+
+    fn own_value(&self, name: &str) -> Value {
+        match name {
+            "True" => Value::Bool(true),
+            "False" => Value::Bool(false),
+            "Keywords" => Value::Str(self.keywords.clone()),
+            "Categories" => Value::List(self.categories.clone()),
+            _ => Value::Nil,
+        }
+    }
+
+    fn value_in(&self, space: &str, key: &str) -> Value {
+        match space {
+            "Config" => self.config.get(key).cloned().unwrap_or(Value::Nil),
+            "Query" => text_at(&self.query, key),
+            "Result" => text_at(&self.result, key),
+            _ => Value::Nil,
+        }
+    }
+}
+
+fn text_at(texts: &HashMap<String, String>, key: &str) -> Value {
+    texts.get(key).cloned().map_or(Value::Nil, Value::Str)
 }
 
 #[cfg(test)]
@@ -120,7 +130,16 @@ mod tests {
         };
         assert_eq!(ctx.resolve(&["Keywords"]), Value::Str("kw".into()));
         assert_eq!(ctx.resolve(&["Config", "sitelink", "extra"]), Value::Nil);
+        assert_eq!(ctx.resolve(&["Settings", "sitelink"]), Value::Nil);
         assert_eq!(ctx.resolve(&["Whatever"]), Value::Nil);
         assert_eq!(ctx.resolve(&[]), Value::Nil);
+    }
+
+    #[test]
+    fn the_two_constants_are_the_booleans_they_name() {
+        let ctx = Context::default();
+
+        assert_eq!(ctx.resolve(&["True"]), Value::Bool(true));
+        assert_eq!(ctx.resolve(&["False"]), Value::Bool(false));
     }
 }

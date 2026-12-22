@@ -1,5 +1,9 @@
 use super::*;
 
+mod download;
+mod fake_tracker;
+mod login;
+mod search;
 mod site;
 
 #[test]

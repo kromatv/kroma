@@ -1,12 +1,9 @@
-use std::collections::HashMap;
-
 use crate::context::Context;
 use crate::definition::{Definition, Field};
-use crate::template;
-use crate::{filters, IndexerConfig, Release};
+use crate::xmltree::{self, XmlEl};
+use crate::{template, IndexerConfig, Release};
 
-use super::base_context;
-use super::release::to_release;
+use super::fields::{releases, Node};
 
 /// Parse an XML search response (Torznab/Newznab feeds) into releases. Uses the
 /// crate's namespaced-XML DOM rather than the HTML engine.
@@ -15,87 +12,21 @@ pub fn parse_xml(
     cfg: &IndexerConfig,
     body: &str,
 ) -> anyhow::Result<Vec<Release>> {
-    let doc = crate::xmltree::parse(body);
-    let base_ctx = base_context(def, cfg);
+    let doc = xmltree::parse(body);
+    releases(def, cfg, |rows| xmltree::select_all(&doc, rows))
+}
 
-    let row_sel = def
-        .search
-        .rows
-        .selector
-        .as_deref()
-        .ok_or_else(|| anyhow::anyhow!("definition has no rows selector"))?;
-    let row_sel = template::render(row_sel, &base_ctx);
+impl Node for &XmlEl {
+    fn find(&self, selector: &str, ctx: &Context) -> Option<Self> {
+        xmltree::select_first(self, &template::render(selector, ctx))
+    }
 
-    let mut releases = Vec::new();
-    for row in crate::xmltree::select_all(&doc, &row_sel) {
-        if let Some(result) = extract_row_xml(def, &base_ctx, row) {
-            releases.push(to_release(def, cfg, &result));
+    fn text(&self, field: &Field) -> String {
+        match &field.attribute {
+            Some(attr) => self.attr(attr).unwrap_or_default().to_string(),
+            None => XmlEl::text(self),
         }
     }
-    Ok(releases)
-}
-
-fn extract_row_xml(
-    def: &Definition,
-    base_ctx: &Context,
-    row: &crate::xmltree::XmlEl,
-) -> Option<HashMap<String, String>> {
-    let mut result: HashMap<String, String> = HashMap::new();
-    for (name, field) in &def.search.fields {
-        let mut ctx = base_ctx.clone();
-        ctx.result = result.clone();
-        let value = resolve_field_xml(field, row, &ctx)?;
-        result.insert(name.clone(), value);
-    }
-    Some(result)
-}
-
-// `None` signals a required miss.
-fn resolve_field_xml(field: &Field, row: &crate::xmltree::XmlEl, ctx: &Context) -> Option<String> {
-    let raw: Option<String> = if let Some(text) = &field.text {
-        Some(template::render(text, ctx))
-    } else if !field.case.is_empty() {
-        eval_case_xml(field, row, ctx)
-    } else if let Some(sel) = &field.selector {
-        let sel = template::render(sel, ctx);
-        crate::xmltree::select_first(row, &sel).map(|el| read_element_xml(field, el))
-    } else {
-        Some(read_element_xml(field, row))
-    };
-
-    let value = match raw {
-        Some(v) => v,
-        None => match &field.default {
-            Some(d) => template::render(d, ctx),
-            None if field.optional => String::new(),
-            None => return None,
-        },
-    };
-
-    Some(filters::apply(&value, &field.filters, ctx))
-}
-
-fn read_element_xml(field: &Field, el: &crate::xmltree::XmlEl) -> String {
-    match &field.attribute {
-        Some(attr) => el.attr(attr).unwrap_or_default().to_string(),
-        None => el.text(),
-    }
-}
-
-// `case:` switch - first sub-selector that matches wins; `*` is the default.
-fn eval_case_xml(field: &Field, row: &crate::xmltree::XmlEl, ctx: &Context) -> Option<String> {
-    let mut default: Option<&String> = None;
-    for (sel, val) in &field.case {
-        if sel == "*" {
-            default = Some(val);
-            continue;
-        }
-        let rendered = template::render(sel, ctx);
-        if crate::xmltree::select_first(row, &rendered).is_some() {
-            return Some(template::render(val, ctx));
-        }
-    }
-    default.map(|d| template::render(d, ctx))
 }
 
 #[cfg(test)]
