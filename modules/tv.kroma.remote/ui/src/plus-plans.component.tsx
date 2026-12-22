@@ -1,3 +1,4 @@
+import { countryName } from '@kromatv/core';
 import { intlLocale } from '@kromatv/i18n';
 import { useFormat, useLocale, useT } from '@kromatv/module-sdk';
 import { Box, Button, Row, Text } from '@kromatv/ui/kit';
@@ -9,7 +10,7 @@ const MEGABIT = 1_000_000;
 
 export function PlusPlans({ acts }: Readonly<{ acts: PlusActs }>) {
   const t = useT();
-  const plans = usePlans();
+  const { plans, soldIn } = usePlans();
   if (plans.length === 0) {
     return (
       <Text variant="meta" color="textDim">
@@ -22,7 +23,19 @@ export function PlusPlans({ acts }: Readonly<{ acts: PlusActs }>) {
       {plans.map((plan) => (
         <PlanRow key={plan.id} plan={plan} acts={acts} />
       ))}
+      {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
     </Box>
+  );
+}
+
+function SoldIn({ codes }: Readonly<{ codes: readonly string[] }>) {
+  const t = useT();
+  const locale = useLocale();
+  const countries = codes.map((code) => countryName(code, locale)).join(', ');
+  return (
+    <Text variant="meta" color="textDim">
+      {t('admin.plusSoldIn', { countries })}
+    </Text>
   );
 }
 

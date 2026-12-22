@@ -50,7 +50,7 @@ describe('PlusSection where a purchase can be opened', () => {
 
   it('reads the plans only when they are asked for, then opens the purchase', async () => {
     const { requests, openShop } = await onTheWeb(FREE, {
-      'GET /plus/plans': [PLAN],
+      'GET /plus/plans': { plans: [PLAN], soldIn: ['CH'] },
       'POST /plus/purchase': outcome({ url: PAGE }),
     });
     expect(requests.map(({ route }) => route)).toEqual(['GET /plus']);
@@ -63,8 +63,26 @@ describe('PlusSection where a purchase can be opened', () => {
     expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-10' } });
   });
 
+  it('says where a buyer may live before anyone pays', async () => {
+    await onTheWeb(FREE, { 'GET /plus/plans': { plans: [PLAN], soldIn: ['CH', 'LI'] } });
+
+    press('admin.plusSeePlans');
+
+    const countries = 'admin.plusSoldIn {"countries":"Switzerland, Liechtenstein"}';
+    expect(await screen.findByText(countries)).toBeTruthy();
+  });
+
+  it('names no country when it sells in all of them', async () => {
+    await onTheWeb(FREE, { 'GET /plus/plans': { plans: [PLAN], soldIn: [] } });
+
+    press('admin.plusSeePlans');
+
+    await screen.findByText('admin.plusPlanAccounts {"count":10}');
+    expect(screen.queryByText(/admin.plusSoldIn/)).toBeNull();
+  });
+
   it('says that no plan is on sale', async () => {
-    await onTheWeb(FREE, { 'GET /plus/plans': [] });
+    await onTheWeb(FREE, { 'GET /plus/plans': { plans: [], soldIn: ['CH'] } });
 
     press('admin.plusSeePlans');
 

@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "Dịch vụ chuyển tiếp chậm hơn vì máy chủ này có nhiều tài khoản hơn mức giấy phép cho phép.",
   "admin.plusSlowedOperator": "KROMA đã giảm tốc độ chuyển tiếp của máy chủ này: {reason}",
   "admin.plusSlowedVolume": "Đã dùng hết lưu lượng của tháng này. Dịch vụ chuyển tiếp sẽ chậm hơn cho đến {date}.",
+  "admin.plusSoldIn": "Chỉ bán tại: {countries}. Đơn hàng từ quốc gia khác được hoàn tiền toàn bộ.",
   "admin.plusStale": "Không thể kết nối với dịch vụ giấy phép. Thông tin này có thể chưa phải mới nhất.",
   "admin.plusTooManyAccounts": "Máy chủ này có nhiều tài khoản hơn mức giấy phép cho phép. Dịch vụ chuyển tiếp sẽ chậm hơn từ {date}.",
   "admin.plusTooManyRequests": "Bạn đã thử quá nhiều lần. Hãy thử lại sau ít phút.",

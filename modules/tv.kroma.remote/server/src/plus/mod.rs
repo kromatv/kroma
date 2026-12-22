@@ -122,7 +122,7 @@ impl Plus {
         kroma::blocking(move || Ok(service::ask(&**ctx, &service, &act))).await
     }
 
-    pub(crate) async fn plans(&self) -> Result<Vec<licence::Plan>> {
+    pub(crate) async fn plans(&self) -> Result<licence::PriceList> {
         let service = self.service.clone();
         kroma::blocking(move || Ok(service::plans(&service))).await
     }

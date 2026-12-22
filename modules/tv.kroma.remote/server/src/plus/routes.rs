@@ -3,7 +3,7 @@ use std::sync::Arc;
 use kroma::prelude::*;
 use kroma::serde_json::json;
 
-use super::licence::Plan;
+use super::licence::PriceList;
 use super::service::{NewKey, Page, Problem};
 use super::{Plus, PlusView};
 use crate::access::RemoteAccess;
@@ -55,7 +55,7 @@ async fn plus(ctx: Ctx) -> Result<PlusView> {
 }
 
 #[kroma::get("/plus/plans", requires = "settings.manage")]
-async fn plans(ctx: Ctx) -> Result<Vec<Plan>> {
+async fn plans(ctx: Ctx) -> Result<PriceList> {
     held(&ctx)?.plans().await
 }
 

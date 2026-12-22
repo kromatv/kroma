@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "Le relais est ralenti, car ce serveur a plus de comptes que la licence n'en prévoit.",
   "admin.plusSlowedOperator": "KROMA a ralenti le relais pour ce serveur : {reason}",
   "admin.plusSlowedVolume": "Le trafic du mois est épuisé. Le relais est ralenti jusqu'au {date}.",
+  "admin.plusSoldIn": "En vente uniquement dans ces pays : {countries}. Une commande passée depuis un autre pays est remboursée en totalité.",
   "admin.plusStale": "Le service des licences ne répond pas. Ces informations ne sont peut-être plus à jour.",
   "admin.plusTooManyAccounts": "Ce serveur a plus de comptes que la licence n'en prévoit. Le relais sera ralenti à partir du {date}.",
   "admin.plusTooManyRequests": "Trop de tentatives. Réessayez dans quelques minutes.",

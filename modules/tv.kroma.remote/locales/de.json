@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "Das Relay ist gedrosselt, weil dieser Server mehr Konten hat, als die Lizenz umfasst.",
   "admin.plusSlowedOperator": "KROMA hat das Relay für diesen Server gedrosselt: {reason}",
   "admin.plusSlowedVolume": "Das Datenvolumen für diesen Monat ist aufgebraucht. Das Relay ist bis zum {date} gedrosselt.",
+  "admin.plusSoldIn": "Nur in diesen Ländern erhältlich: {countries}. Bestellungen aus anderen Ländern werden vollständig erstattet.",
   "admin.plusStale": "Der Lizenzdienst antwortet nicht. Diese Angaben sind möglicherweise nicht mehr aktuell.",
   "admin.plusTooManyAccounts": "Dieser Server hat mehr Konten, als die Lizenz umfasst. Ab dem {date} wird das Relay gedrosselt.",
   "admin.plusTooManyRequests": "Zu viele Versuche. Versuche es in ein paar Minuten erneut.",

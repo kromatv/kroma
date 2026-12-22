@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "账户数超出了许可证的上限，中继已限速。",
   "admin.plusSlowedOperator": "KROMA 已对这台服务器的中继限速：{reason}",
   "admin.plusSlowedVolume": "本月流量已用完。{date} 之前，中继会限速。",
+  "admin.plusSoldIn": "仅在以下国家或地区销售：{countries}。来自其他国家或地区的订单将全额退款。",
   "admin.plusStale": "无法连接到许可证服务。这里显示的信息可能不是最新的。",
   "admin.plusTooManyAccounts": "账户数超出了许可证的上限。从 {date} 起，中继会限速。",
   "admin.plusTooManyRequests": "尝试次数过多。请几分钟后重试。",

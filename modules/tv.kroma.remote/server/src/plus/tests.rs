@@ -364,13 +364,14 @@ async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
         "yearly": { "amount": 2900, "currency": "eur" },
     });
     let sold = plan.clone();
-    let service =
-        FakeUpstream::new().get("/v1/plans", move |_: &Received| json!({ "plans": [sold] }));
+    let service = FakeUpstream::new().get("/v1/plans", move |_: &Received| {
+        json!({ "plans": [sold], "soldIn": ["CH"] })
+    });
     let app = app(&service, server());
 
     let plans: Value = app.get("/plus/plans").await.expect(200).json();
 
-    assert_eq!(plans, json!([plan]));
+    assert_eq!(plans, json!({ "plans": [plan], "soldIn": ["CH"] }));
 }
 
 #[kroma::test]
@@ -380,7 +381,7 @@ async fn nothing_is_on_sale_while_the_service_is_out_of_reach() {
 
     let plans: Value = app.get("/plus/plans").await.expect(200).json();
 
-    assert_eq!(plans, json!([]));
+    assert_eq!(plans, json!({ "plans": [], "soldIn": [] }));
 }
 
 #[kroma::test]

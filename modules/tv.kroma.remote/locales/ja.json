@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "アカウント数がライセンスの上限を超えているため、リレーの速度が制限されています。",
   "admin.plusSlowedOperator": "KROMAがこのサーバーのリレーの速度を制限しました：{reason}",
   "admin.plusSlowedVolume": "今月の通信量を使い切りました。{date}までリレーの速度が制限されます。",
+  "admin.plusSoldIn": "販売している国：{countries}。ほかの国からのご注文は全額返金されます。",
   "admin.plusStale": "ライセンスサービスに接続できません。表示されている情報は最新ではない可能性があります。",
   "admin.plusTooManyAccounts": "アカウント数がライセンスの上限を超えています。{date}からリレーの速度が制限されます。",
   "admin.plusTooManyRequests": "試行回数が多すぎます。数分後にもう一度お試しください。",

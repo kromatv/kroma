@@ -88,3 +88,12 @@ pub struct Plan {
     pub bps: Option<u64>,
     pub yearly: Price,
 }
+
+/// The plans on sale, and the countries a buyer may live in, none for any of them.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceList {
+    pub plans: Vec<Plan>,
+    #[serde(default)]
+    pub sold_in: Vec<String>,
+}

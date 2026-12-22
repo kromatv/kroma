@@ -36,6 +36,7 @@
   "admin.plusSlowedAccounts": "O relay está mais lento porque este servidor tem mais contas do que a licença inclui.",
   "admin.plusSlowedOperator": "O KROMA reduziu a velocidade do relay para este servidor: {reason}",
   "admin.plusSlowedVolume": "O tráfego deste mês acabou. O relay fica mais lento até {date}.",
+  "admin.plusSoldIn": "À venda somente nestes países: {countries}. Pedidos feitos em outro país são reembolsados integralmente.",
   "admin.plusStale": "O serviço de licenças não está respondendo. Estes dados podem estar desatualizados.",
   "admin.plusTooManyAccounts": "Este servidor tem mais contas do que a licença inclui. O relay vai ficar mais lento a partir de {date}.",
   "admin.plusTooManyRequests": "Muitas tentativas. Tente novamente em alguns minutos.",

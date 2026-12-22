@@ -8,7 +8,7 @@ use kroma::primitives::now_ms;
 use kroma::serde::de::DeserializeOwned;
 use kroma::serde_json::{json, Value};
 
-use super::licence::{Licence, Plan};
+use super::licence::{Licence, PriceList};
 
 pub(crate) const ORIGIN: &str = "https://plus.kroma.tv";
 const NAME: &str = "plus.kroma.tv";
@@ -49,11 +49,6 @@ pub(crate) struct NewKey {
 #[derive(Deserialize)]
 pub(crate) struct Page {
     pub(crate) url: String,
-}
-
-#[derive(Deserialize)]
-struct PriceList {
-    plans: Vec<Plan>,
 }
 
 #[derive(Deserialize)]
@@ -148,9 +143,9 @@ fn refusal(response: &Response) -> Failure {
     problem.into()
 }
 
-/// The plans on sale at `origin`, none when it cannot be reached.
-pub(crate) fn plans(origin: &str) -> Vec<Plan> {
+/// What `origin` sells, nothing when it cannot be reached.
+pub(crate) fn plans(origin: &str) -> PriceList {
     call()
         .get_json(&format!("{origin}/v1/plans"))
-        .map_or_else(|_| Vec::new(), |list: PriceList| list.plans)
+        .unwrap_or_default()
 }

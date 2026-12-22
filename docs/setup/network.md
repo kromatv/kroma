@@ -114,6 +114,9 @@ stays free, the direct connection above included.
    plans**, then choose one. The payment page opens in your browser.
 3. Pay, then come back to KROMA. The licence appears by itself.
 
+The plans name the countries KROMA+ is sold in. An order with a billing address
+anywhere else is refunded in full, and no licence appears.
+
 If you already have a licence, enter its key in **Licence key** and select **Use
 this licence** instead.
 

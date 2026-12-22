@@ -96,6 +96,12 @@ export const PlusOutcome = z.object({
 });
 export type PlusOutcome = z.infer<typeof PlusOutcome>;
 
+export const PriceList = z.object({
+  plans: z.array(Plan),
+  soldIn: z.array(z.string()),
+});
+export type PriceList = z.infer<typeof PriceList>;
+
 export const Purchase = z.object({
   plan: z.string(),
 });
@@ -152,7 +158,7 @@ export function usePlus() {
 }
 
 export function usePlans() {
-  return useModuleQuery({ path: '/plus/plans', answer: z.array(Plan) });
+  return useModuleQuery({ path: '/plus/plans', answer: PriceList });
 }
 
 export function useActivate() {
