@@ -1,9 +1,8 @@
 import { useRoomCall, useRoomSession } from '@kromatv/app';
-import { useFilmDuck, useLiveSession } from '@kromatv/core/react';
+import { useFilmDuck, useLiveSession, useOutsideToggles } from '@kromatv/core/react';
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 import type { PlayerRoom } from '#mobile/player/room/player-room';
@@ -16,25 +15,6 @@ const heedApp = (changed: () => void) => {
 const OUT_OF_SIGHT: ReadonlySet<AppStateStatus> = new Set(['background', 'inactive']);
 
 const outOfSight = () => OUT_OF_SIGHT.has(AppState.currentState);
-
-function useOutsideToggles({
-  session,
-  player,
-  away,
-}: Readonly<{ session: RoomSession | null; player: EngineRoomPlayer; away: boolean }>): void {
-  useEffect(() => {
-    if (!session || away) {
-      return undefined;
-    }
-    return player.onToggle((now) => {
-      if (now === 'pause') {
-        session.pause();
-      } else {
-        session.play();
-      }
-    });
-  }, [session, player, away]);
-}
 
 /** Runs the session of `room` for `viewer` over the phone's engine for as
  *  long as the caller is mounted, as `useRoomSession` does over any player:
@@ -49,7 +29,7 @@ export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const readiness = useSyncExternalStore(player.subscribe, player.readiness);
   const away = useSyncExternalStore(heedApp, outOfSight) && !elsewhere;
   const session = useRoomSession({ room, viewer, player, readiness, away });
-  useOutsideToggles({ session: useLiveSession(session), player, away });
+  useOutsideToggles(useLiveSession(session), { player, away });
   const call = useRoomCall(session, viewer);
   useFilmDuck(call, viewer, player.duck);
   return useMemo(() => ({ player, session, call, see: setElsewhere }), [player, session, call]);

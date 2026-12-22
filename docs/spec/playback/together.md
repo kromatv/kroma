@@ -255,7 +255,7 @@ that person's microphone and camera off.
 
 ## On a television
 
-Status: **AGREED**
+Status: **AGREED**. A television joins from the invitation and plays in step. The rest is to come.
 
 **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the
 *Watching together now* row on its home (PLAY-97).
