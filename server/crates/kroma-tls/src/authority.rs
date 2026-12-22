@@ -106,7 +106,7 @@ impl Authority {
         let account = self.heralded(self.account().await?).await?;
         let asked = [subject.identifier()];
         let mut order = NewOrder::new(&asked);
-        if let Some(profile) = S::PROFILE {
+        if let Some(profile) = S::profile() {
             order = order.profile(profile);
         }
         match account.new_order(&order).await {

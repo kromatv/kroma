@@ -17,10 +17,13 @@ const DAY_MS: i64 = 24 * HOUR_MS;
 pub trait Subject:
     Clone + Debug + PartialEq + Serialize + DeserializeOwned + Send + Sync + 'static
 {
-    /// The kind of certificate asked for, the authority's usual one for `None`.
-    const PROFILE: Option<&'static str>;
     const RENEW_AFTER_MS: i64;
     const LIFE_MS: i64;
+
+    /// The kind of certificate asked for, the authority's usual one for `None`.
+    fn profile() -> Option<&'static str> {
+        None
+    }
 
     fn identifier(&self) -> Identifier;
 
@@ -29,9 +32,12 @@ pub trait Subject:
 
 /// An authority signs for an address for 160 hours and no longer.
 impl Subject for IpAddr {
-    const PROFILE: Option<&'static str> = Some("shortlived");
     const RENEW_AFTER_MS: i64 = 72 * HOUR_MS;
     const LIFE_MS: i64 = 156 * HOUR_MS;
+
+    fn profile() -> Option<&'static str> {
+        Some("shortlived")
+    }
 
     fn identifier(&self) -> Identifier {
         Identifier::Ip(*self)
@@ -48,7 +54,6 @@ impl Subject for IpAddr {
 pub struct HostName(pub String);
 
 impl Subject for HostName {
-    const PROFILE: Option<&'static str> = None;
     const RENEW_AFTER_MS: i64 = 30 * DAY_MS;
     const LIFE_MS: i64 = 89 * DAY_MS;
 

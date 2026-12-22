@@ -26,7 +26,7 @@ pub(super) async fn keep(
     mut reached: watch::Receiver<Reached>,
 ) {
     let folder = state.config.tls_dir().join(FOLDER);
-    if let Err(why) = std::fs::create_dir_all(&folder) {
+    if let Err(why) = tokio::fs::create_dir_all(&folder).await {
         warn!("no folder for the certificate of the relay's name: {why}");
     }
     let authority = authority(&state, &folder).told_by(Names(state.clone()));
