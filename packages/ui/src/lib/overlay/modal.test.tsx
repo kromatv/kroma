@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Modal } from './modal.component';
+import { closeNewestModal } from './modal-escape';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -42,5 +43,72 @@ describe('Modal', () => {
     );
 
     expect(screen.queryByText('Inside')).toBeNull();
+  });
+
+  it('asks only the newest open modal to close', () => {
+    const under = vi.fn();
+    const over = vi.fn();
+    render(
+      <>
+        <Modal visible onRequestClose={under} />
+        <Modal visible onRequestClose={over} />
+      </>,
+    );
+
+    const closed = closeNewestModal();
+
+    expect(closed).toBe(true);
+    expect(over).toHaveBeenCalledOnce();
+    expect(under).not.toHaveBeenCalled();
+  });
+
+  it('keeps the press from the modals under one that cannot close', () => {
+    const under = vi.fn();
+    render(
+      <>
+        <Modal visible onRequestClose={under} />
+        <Modal visible />
+      </>,
+    );
+
+    const closed = closeNewestModal();
+
+    expect(closed).toBe(true);
+    expect(under).not.toHaveBeenCalled();
+  });
+
+  it('passes over a modal that is not visible', () => {
+    const shown = vi.fn();
+    const hidden = vi.fn();
+    render(
+      <>
+        <Modal visible onRequestClose={shown} />
+        <Modal visible={false} onRequestClose={hidden} />
+      </>,
+    );
+
+    closeNewestModal();
+
+    expect(shown).toHaveBeenCalledOnce();
+    expect(hidden).not.toHaveBeenCalled();
+  });
+
+  it('asks the latest handler a modal was given', () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(<Modal visible onRequestClose={first} />);
+    rerender(<Modal visible onRequestClose={latest} />);
+
+    closeNewestModal();
+
+    expect(latest).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it('says no modal was open once the last one closed', () => {
+    const { unmount } = render(<Modal visible onRequestClose={vi.fn()} />);
+    unmount();
+
+    expect(closeNewestModal()).toBe(false);
   });
 });
