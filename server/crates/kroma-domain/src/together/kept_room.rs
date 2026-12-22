@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, MemberState, Room, RoomAnchor, RoomId, RoomMember, RoomPhase, Watcher};
+use super::{Call, MemberState, PeerId, Room, RoomAnchor, RoomId, RoomMember, RoomPhase, Watcher};
 
 /// One room as the server keeps it, whole: what every member sees, plus who
 /// was invited, when each member was last heard from and how often they
@@ -28,6 +28,8 @@ pub(crate) struct Member {
     pub(crate) seen_ms: i64,
     pub(crate) stalls_ms: Vec<i64>,
     pub(crate) struck_out: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) seat: Option<PeerId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) call: Option<Call>,
 }
@@ -100,6 +102,7 @@ impl Member {
             seen_ms: now_ms,
             stalls_ms: Vec::new(),
             struck_out: false,
+            seat: None,
             call: None,
         }
     }
@@ -130,6 +133,7 @@ impl From<&Member> for RoomMember {
                 ..member.watcher.clone()
             },
             state: member.state,
+            seat: member.seat.clone(),
             call: member.call.clone(),
         }
     }

@@ -44,11 +44,12 @@ export type { RoomWatcher } from './room-entry';
 export { enterRoom, isWatching, roomWatched } from './room-entry';
 export { roomPositionMs } from './room-position';
 export { isRoomFull } from './room-size';
-export type { RoomLeftOut, RoomSessionState } from './room-session';
 export type {
   RoomFrameListener,
+  RoomLeftOut,
   RoomSessionClient,
   RoomSessionOptions,
+  RoomSessionState,
 } from './room-session-options';
 export { RoomSession } from './room-session';
 export type { Schedule } from './timing';

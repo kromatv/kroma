@@ -14,6 +14,7 @@
   "together.didPlay": "{name} 님이 다시 재생했습니다",
   "together.didSeek": "{name} 님이 {time}(으)로 이동했습니다",
   "together.didWatch": "{name} 님이 다음 작품을 재생했습니다",
+  "together.elsewhere": "이제 다른 화면에서 보고 있습니다.",
   "together.faces.move": "얼굴을 다른 모서리로 옮기기",
   "together.full": "인원이 가득 찼습니다.",
   "together.invite": "초대",
