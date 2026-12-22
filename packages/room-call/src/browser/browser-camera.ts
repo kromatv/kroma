@@ -1,5 +1,5 @@
 import type { CallCamera, CallPicture, CallRefusal } from '@kromatv/core';
-import { type OpenedDevice, openDevice } from '#web/shared/lib/call/browser-devices';
+import { type OpenedDevice, openDevice } from './browser-devices';
 
 const FACE: MediaTrackConstraints = {
   facingMode: 'user',

@@ -1,7 +1,7 @@
-import type { FacePictureProps } from '@kromatv/app';
+import type { FacePictureProps } from '@kromatv/core';
 import { classes, styles, useStyles } from '@kromatv/ui/kit';
 import { useEffect, useRef } from 'react';
-import { BrowserPicture } from '#web/shared/lib/call/browser-camera';
+import { BrowserPicture } from './browser-camera';
 
 const sDefinition = styles({
   face: { w: '100%', h: '100%', objectFit: 'cover' },

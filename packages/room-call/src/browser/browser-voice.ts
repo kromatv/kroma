@@ -1,5 +1,5 @@
 import type { CallRefusal, CallVoice } from '@kromatv/core';
-import { type OpenedDevice, openDevice } from '#web/shared/lib/call/browser-devices';
+import { type OpenedDevice, openDevice } from './browser-devices';
 
 const LOUDNESS = 3;
 const WINDOW = 512;

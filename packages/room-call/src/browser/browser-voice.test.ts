@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  callBrowser,
-  FakeContext,
-  FakeStream,
-  FakeTrack,
-  only,
-} from '#web/shared/lib/call/browser-call.fixture';
-import { BrowserVoice, openMicrophone } from '#web/shared/lib/call/browser-voice';
+import { callBrowser, FakeContext, FakeStream, FakeTrack, only } from './browser-call.fixture';
+import { BrowserVoice, openMicrophone } from './browser-voice';
 
 async function opened(): Promise<BrowserVoice> {
   const voice = await openMicrophone(vi.fn());

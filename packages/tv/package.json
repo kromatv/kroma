@@ -27,6 +27,7 @@
   "dependencies": {
     "@kromatv/core": "workspace:*",
     "@kromatv/i18n": "workspace:*",
+    "@kromatv/room-call": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/workbench": "workspace:*",
     "hls.js": "^1.7.5",

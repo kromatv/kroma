@@ -13,6 +13,13 @@ export interface CallPicture {
   readonly id: string;
 }
 
+/** What draws a {@link CallPicture} on its platform is handed: the picture, and
+ * whether to draw it the way a mirror would, as a person expects their own. */
+export interface FacePictureProps {
+  picture: CallPicture;
+  mirrored: boolean;
+}
+
 /** The person's own camera while it is on: its `picture` for their own
  * screen, and `stop`, which turns the camera off. */
 export interface CallCamera {

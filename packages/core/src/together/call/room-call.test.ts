@@ -16,6 +16,7 @@ import {
   roomOf,
   seen,
   signalFrame,
+  speakingFrame,
 } from './call.fixture';
 
 const talking = () => roomOf([member(ME), member(ANA, 'tana')]);
@@ -378,6 +379,55 @@ describe('a camera that may have to ask first', () => {
   });
 });
 
+async function silent(held = talking()) {
+  const { options, ...rest } = callIn(held);
+  const call = new RoomCall({ ...options, media: null });
+  call.start();
+  await settle();
+  return { ...rest, call };
+}
+
+describe('a device that plays no voices', () => {
+  it('marks who talks, and connects to nobody', async () => {
+    const { call, feed, connections, server } = await silent();
+
+    feed.send(speakingFrame(ANA, { speaking: true }));
+
+    expect(call.snapshot()).toMatchObject({ open: false, speaking: new Set([ANA]) });
+    expect(connections).toHaveLength(0);
+    expect(server.client.together.iceServers).not.toHaveBeenCalled();
+  });
+
+  it('stops marking someone who turned their microphone off', async () => {
+    const { call, feed, session } = await silent();
+    feed.send(speakingFrame(ANA, { speaking: true }));
+
+    session.set(quiet());
+
+    expect(call.snapshot().speaking.size).toBe(0);
+  });
+
+  it('turns no microphone and no camera on', async () => {
+    const { call, server } = await silent();
+
+    await call.talk();
+    await call.show();
+
+    expect(call.snapshot()).toMatchObject({ mic: 'off', camera: 'off' });
+    expect(server.parts).toEqual([]);
+  });
+
+  it('marks nobody and hears no more once it stopped', async () => {
+    const { call, feed } = await silent();
+    feed.send(speakingFrame(ANA, { speaking: true }));
+
+    call.stop();
+
+    expect(call.snapshot().speaking.size).toBe(0);
+    expect(feed.feed.listening).toBe(0);
+  });
+});
+
 describe('the faces of the others', () => {
   it('show while their camera is on', async () => {
     const { call, connections, session } = await started(roomOf([member(ME), seen(ANA)]));
@@ -407,7 +457,7 @@ describe('who is heard', () => {
   it('marks a member the room says is speaking, until they stop talking', async () => {
     const { call, feed, session } = await started(talking());
 
-    feed.send({ type: 'together.speaking', roomId: 'room-1', userId: ANA, speaking: true });
+    feed.send(speakingFrame(ANA, { speaking: true }));
     const heard = new Set(call.snapshot().speaking);
     session.set(quiet());
 

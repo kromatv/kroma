@@ -13,7 +13,8 @@ import {
   useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useLiveRoom, useRoomChat, useSpeaking } from '@kromatv/core/react';
+import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
+import { HeardRing } from '@kromatv/room-call';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
@@ -21,7 +22,6 @@ import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 const FACE_SIZE = 28;
 const GLYPH = 20;
 const DOT = 9;
-const HEARD_RING = 2;
 const FACES = { narrow: 1, wide: 3 };
 
 const pill = sv({
@@ -54,7 +54,6 @@ const pill = sv({
 
 const sDefinition = styles({
   frost: backdropBlur(12),
-  heard: { borderWidth: HEARD_RING },
   rule: { w: 1, h: 18, opacity: 0.22 },
   dot: {
     position: 'absolute',
@@ -122,13 +121,10 @@ function PillFaces({
 }
 
 function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
-  const s = useStyles(sDefinition);
-  const heard = useSpeaking(person.userId);
   return (
-    <Box>
+    <HeardRing userId={person.userId}>
       <WatcherAvatar watcher={person} size={size} />
-      {heard ? <Box fill radius="circle" border="text" style={s.heard} /> : null}
-    </Box>
+    </HeardRing>
   );
 }
 

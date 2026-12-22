@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callBrowser, FakeStream, FakeTrack } from '#web/shared/lib/call/browser-call.fixture';
-import { BrowserCamera, BrowserPicture, openCamera } from '#web/shared/lib/call/browser-camera';
+import { callBrowser, FakeStream, FakeTrack } from './browser-call.fixture';
+import { BrowserCamera, BrowserPicture, openCamera } from './browser-camera';
 
 afterEach(() => {
   vi.unstubAllGlobals();

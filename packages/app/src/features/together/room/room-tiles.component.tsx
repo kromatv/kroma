@@ -2,13 +2,14 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { Room, RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useCallNow, useLiveRoom } from '@kromatv/core/react';
+import { FaceTile } from '@kromatv/room-call';
 import { usePlayerClearance, useT } from '@kromatv/ui';
 import { Box, ease, Focusable, GlideView, styles, useStyles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { clearOf, FACE_GAP, type PixelBox } from '#app/features/together/room/face-corner';
-import { FaceTile } from '#app/features/together/room/face-tile.component';
 import { useFacePlace } from '#app/features/together/room/use-face-place.hook';
+import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
 const SETTLE_MS = 320;
@@ -60,6 +61,7 @@ interface FaceRowProps {
 function FaceRow({ members, viewer, stage }: Readonly<FaceRowProps>) {
   const t = useT();
   const s = useStyles(sDefinition);
+  const { FacePicture } = useAppPlatform();
   const { faces } = useCallNow().state;
   const clear = clearOf(usePlayerClearance(), stage);
   const { size, at, held, handlers, press } = useFacePlace(members.length, { stage, clear });
@@ -71,11 +73,14 @@ function FaceRow({ members, viewer, stage }: Readonly<FaceRowProps>) {
             {members.map((member) => (
               <FaceTile
                 key={member.userId}
-                member={member}
+                person={member}
                 picture={faces.get(member.userId)}
                 size={size}
-                mine={member.userId === viewer}
-              />
+                mirrored={member.userId === viewer}
+                Face={FacePicture}
+              >
+                <WatcherAvatar watcher={member} size={size} circle />
+              </FaceTile>
             ))}
           </Box>
         </Focusable>

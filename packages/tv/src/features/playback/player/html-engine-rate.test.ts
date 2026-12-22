@@ -62,6 +62,18 @@ describe('HtmlEngine rate', () => {
     expect(fv.get('defaultPlaybackRate')).toBe(1);
   });
 
+  it('plays the element as loud as it is told, and hands it back at its full volume', () => {
+    const fv = fakeVideo({ volume: 1 });
+    const engine = direct(fv);
+
+    engine.setGain(0.4);
+    const lowered = fv.get('volume');
+    engine.destroy();
+
+    expect(lowered).toBe(0.4);
+    expect(fv.get('volume')).toBe(1);
+  });
+
   it('hands the element back at its normal rate', () => {
     vi.stubGlobal('navigator', { userAgent: DESKTOP });
     const fv = fakeVideo({ defaultPlaybackRate: 1 });

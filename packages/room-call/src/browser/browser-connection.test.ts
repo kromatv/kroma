@@ -7,10 +7,10 @@ import {
   FakeStream,
   FakeTrack,
   only,
-} from '#web/shared/lib/call/browser-call.fixture';
-import { BrowserPicture, openCamera } from '#web/shared/lib/call/browser-camera';
-import { BrowserConnection } from '#web/shared/lib/call/browser-connection';
-import { openMicrophone } from '#web/shared/lib/call/browser-voice';
+} from './browser-call.fixture';
+import { BrowserPicture, openCamera } from './browser-camera';
+import { BrowserConnection } from './browser-connection';
+import { openMicrophone } from './browser-voice';
 
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const NOTHING = () => undefined;

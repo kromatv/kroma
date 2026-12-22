@@ -3,8 +3,8 @@
 import { onScreen } from '@kromatv/ui/testing';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { BrowserPicture } from '#web/shared/lib/call/browser-camera';
-import { FacePicture } from '#web/shared/lib/call/face-picture.component';
+import { BrowserPicture } from './browser-camera';
+import { FacePicture } from './face-picture.component';
 
 class PageStream extends EventTarget {
   readonly id = 'a stream';

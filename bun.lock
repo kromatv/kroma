@@ -433,6 +433,7 @@
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
+        "@kromatv/room-call": "workspace:*",
         "@kromatv/seal": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@tabler/icons-react": "^3.49.0",
@@ -642,6 +643,7 @@
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
+        "@kromatv/room-call": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/widgets": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
@@ -1042,6 +1044,22 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/room-call": {
+      "name": "@kromatv/room-call",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/client": "workspace:*",
+        "@kromatv/core": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.0",
+        "typescript": "^7.0.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+      },
+    },
     "packages/seal": {
       "name": "@kromatv/seal",
       "version": "0.0.0",
@@ -1162,6 +1180,7 @@
       "dependencies": {
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
+        "@kromatv/room-call": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/workbench": "workspace:*",
         "hls.js": "^1.7.5",
@@ -1999,6 +2018,8 @@
     "@kromatv/registry": ["@kromatv/registry@workspace:packages/registry"],
 
     "@kromatv/relay-grant": ["@kromatv/relay-grant@workspace:packages/relay-grant"],
+
+    "@kromatv/room-call": ["@kromatv/room-call@workspace:packages/room-call"],
 
     "@kromatv/seal": ["@kromatv/seal@workspace:packages/seal"],
 

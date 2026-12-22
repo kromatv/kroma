@@ -1,6 +1,6 @@
 import { type CallSending, PeerCallConnection } from '@kromatv/core';
-import { BrowserCamera, BrowserPicture } from '#web/shared/lib/call/browser-camera';
-import { BrowserVoice } from '#web/shared/lib/call/browser-voice';
+import { BrowserCamera, BrowserPicture } from './browser-camera';
+import { BrowserVoice } from './browser-voice';
 
 /** One connection of a room's call in the browser: it carries one person's
  * voice and face to one listener, and plays the voice it brings through an

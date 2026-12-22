@@ -77,6 +77,8 @@ export class BrowserPeer extends FakePeer {
   }
 }
 
+Object.defineProperty(BrowserPeer.prototype, 'connectionState', { value: 'new' });
+
 /** The browser's audio element: every one made, what it plays, and its
  * playing and pausing. */
 export class FakeSpeaker {
