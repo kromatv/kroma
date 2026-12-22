@@ -216,7 +216,28 @@ fn feature_one(sections: &mut [Section]) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::board::CLAIM_GENRE;
+    use super::super::fixtures::{ids_of, seed_many, viewer};
+    use super::super::Grounds;
     use super::*;
+    use crate::services::reco::genre::COMEDY;
+    use crate::test_support;
+
+    #[test]
+    fn a_row_that_claims_its_titles_leaves_half_of_them_to_the_rows_after_it() {
+        let state = test_support::test_state();
+        let films = seed_many(&state, "c", 12, &[COMEDY]);
+        let user = viewer(&state, "ann");
+        let grounds = Grounds::read(&state, &state.db, &user);
+        let board = grounds.board(&state, &state.db, "en");
+        let claiming = Draft::rail("genre:35", "Comedy".into(), films.clone()).claiming(CLAIM_GENRE);
+        let any = Draft::rail("for-you", "For you".into(), films.clone());
+
+        let sections = laid(&board, vec![claiming, any]);
+
+        let held: Vec<Vec<&str>> = sections.iter().map(ids_of).collect();
+        assert_eq!(held, [&films[..6], &films[6..]]);
+    }
 
     #[test]
     fn a_row_runs_shorter_in_a_small_library_and_never_past_twenty() {

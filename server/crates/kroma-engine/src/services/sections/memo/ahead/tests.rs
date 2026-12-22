@@ -93,12 +93,14 @@ fn a_home_held_past_its_keep_is_not_built_again() {
     catalogue(&state);
     let ann = viewer(&state, "ann");
     home(&state, &state.db, "en", &ann);
+    let key = Key::new(&ann, "en");
+    let built_at = state.home.sections.held.lock().unwrap()[&key].stamp.at_ms;
 
-    let kept = state.home.sections.held_keys(now_ms(), |_| true);
-    let past = state.home.sections.held_keys(now_ms() + KEPT_FOR_MS, |_| true);
+    let kept = state.home.sections.held_keys(built_at + KEPT_FOR_MS - 1, |_| true);
+    let past = state.home.sections.held_keys(built_at + KEPT_FOR_MS, |_| true);
 
     let keys: Vec<&Key> = kept.iter().map(|(key, _)| key).collect();
-    assert_eq!(keys, [&Key::new(&ann, "en")]);
+    assert_eq!(keys, [&key]);
     assert!(past.is_empty());
 }
 
