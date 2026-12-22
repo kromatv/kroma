@@ -1,8 +1,9 @@
 # Watching together
 
-Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none.
-Talking works on a computer and on a phone, and faces on a computer. The design and the reasons
-for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
+Status: **AGREED**. Not released yet: the web and the phone hold most of it. A television joins
+from the invitation and plays in step, and has the rest to come. Talking works on a computer
+and on a phone, and faces on a computer. The design and the reasons for it are in
+[RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to

@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { EventTap } from '#tv/shared/events/event-tap';
 import { createUrgentNotices, type UrgentNotices } from '#tv/shared/notifications/urgent-notices';
-import type { DeepLink } from '#tv/shared/preview/types';
+import type { AppLink } from '#tv/shared/together/app-link';
 
 const UrgentNoticesContext = createContext<UrgentNotices | null>(null);
 
@@ -15,11 +15,11 @@ export function useUrgentNotices(): UrgentNotices | null {
 }
 
 /** Feeds urgent notifications from the socket `tap` holds while `client` is
- *  signed in; a title link a press answers opens through `open`. */
+ *  signed in; the link a press answers opens through `open`. */
 export function useUrgentNoticeFeed(
   tap: EventTap,
   client: KromaClient | null,
-  open: (link: DeepLink) => void,
+  open: (link: AppLink) => void,
 ): UrgentNotices {
   const [notices] = useState(() => createUrgentNotices());
   useEffect(() => {

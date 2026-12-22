@@ -1,15 +1,16 @@
 import type { MediaCard, Show } from '@kromatv/client/media';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { sessionTarget } from '#tv/shared/navigation/nav-policy';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
 import { type TvNav, useNav } from '#tv/shared/navigation/router';
 import { useSearchRequests } from '#tv/shared/search/search-request';
 import type { DeepLink } from '#tv/shared/preview';
+import { useOpenRoom } from '#tv/shared/together/use-open-room.hook';
 
 /** Keeps the television on a screen its session may be on, opens the search
- *  the platform asks for once signed in, and opens what a deep link names once
- *  the catalogue holds it. */
+ *  the platform asks for once signed in, and opens what a link names: a title
+ *  once the catalogue holds it, a room at once. */
 export function useRouteGuards(): void {
   useSessionGuard();
   useSearchShortcuts();
@@ -53,8 +54,15 @@ function useDeepLinks(): void {
   const nav = useNav();
   const { user } = useAuth();
   const { deepLink, movies, shows, clearDeepLink } = useConnection();
+  const openRoom = useEffectEvent(useOpenRoom());
   useEffect(() => {
-    if (user && deepLink && openDeepLink(nav, deepLink, { movies, shows })) {
+    if (!user || !deepLink) {
+      return;
+    }
+    if (deepLink.type === 'room') {
+      clearDeepLink();
+      openRoom(deepLink.id);
+    } else if (openDeepLink(nav, deepLink, { movies, shows })) {
       clearDeepLink();
     }
   }, [user, deepLink, movies, shows, nav, clearDeepLink]);

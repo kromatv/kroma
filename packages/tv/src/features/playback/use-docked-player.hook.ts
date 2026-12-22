@@ -1,12 +1,12 @@
-import type { MediaItem } from '@kromatv/client/media';
 import { useMemo } from 'react';
-import { usePlayerDock } from '#tv/shared/playback/player-dock';
+import { type PlayerSlotState, usePlayerDock } from '#tv/shared/playback/player-dock';
+import type { Playing } from '#tv/shared/playback/playing';
 import { useNav } from '#tv/shared/navigation/router';
 
 export interface DockedPlayer {
   leave: () => void;
   home: () => void;
-  swap: (next: MediaItem) => void;
+  swap: (next: Playing) => void;
   onPipStart: () => void;
   onPipStop: (playing: boolean) => void;
 }
@@ -16,17 +16,17 @@ export interface DockedPlayer {
  * ends the session instead of touching the screen the viewer is browsing, and a
  * window closed while the film still plays was expanded, so the player comes
  * back to the front. */
-export function useDockedPlayer(item: MediaItem, docked: boolean): DockedPlayer {
+export function useDockedPlayer({ item, room, docked }: PlayerSlotState): DockedPlayer {
   const nav = useNav();
   const dock = usePlayerDock();
   return useMemo<DockedPlayer>(
     () => ({
       leave: docked ? dock.undock : nav.back,
       home: docked ? dock.undock : nav.home,
-      swap: (next) => (docked ? dock.undock() : nav.swap('player', { item: next })),
+      swap: (next) => (docked ? dock.undock() : nav.swap('player', next)),
       onPipStart: () => {
         if (!docked) {
-          dock.dock(item, nav.back);
+          dock.dock({ item, room }, nav.back);
         }
       },
       onPipStop: (playing) => {
@@ -34,12 +34,12 @@ export function useDockedPlayer(item: MediaItem, docked: boolean): DockedPlayer 
           return;
         }
         if (playing) {
-          nav.go('player', { item });
+          nav.go('player', { item, room });
         } else {
           dock.undock();
         }
       },
     }),
-    [docked, dock, nav, item],
+    [docked, dock, nav, item, room],
   );
 }
