@@ -1315,6 +1315,7 @@
     "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
     "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
     "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
+    "@livekit/react-native-webrtc@150.1.0": "patches/@livekit%2Freact-native-webrtc@150.1.0.patch",
     "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
   },
