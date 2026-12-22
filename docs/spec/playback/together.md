@@ -265,7 +265,7 @@ that person's microphone and camera off.
 ## On a television
 
 Status: **AGREED**. A television joins from the invitation, its home, a phone or a computer, and
-plays in step. Its person reacts and writes from the phone meanwhile; talking there is to come.
+plays in step. Its person reacts, writes and talks from the phone meanwhile.
 
 **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the
 *Watching together now* row on its home (PLAY-97).
@@ -276,6 +276,10 @@ the first device stops playing. This is the one handoff between devices KROMA of
 
 **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and
 the place where they react, write and talk.
+
+**PLAY-166** (AGREED) - While someone on a television talks through their phone, the others'
+voices play on the phone and not on the television, so that nobody hears their own voice come
+back. The faces stay on the television. The voices play there again once that microphone is off.
 
 ## Part of every server
 

@@ -4,6 +4,7 @@ import type { PeerSendParameters } from './peer-call-connection';
 /** A track a test connection carries. */
 export interface FakeTrackKind {
   readonly kind: string;
+  enabled: boolean;
 }
 
 /** What sends one kind of track in a test connection: the track it was given
@@ -35,7 +36,7 @@ export class FakeTransceiver {
   readonly receiver: { track: FakeTrackKind };
 
   constructor(kind: string) {
-    this.receiver = { track: { kind } };
+    this.receiver = { track: { kind, enabled: true } };
   }
 }
 

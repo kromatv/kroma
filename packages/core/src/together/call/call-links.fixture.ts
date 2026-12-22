@@ -32,6 +32,7 @@ export function linking() {
     media,
     iceServers: STUN,
     schedule: scheduleTimeout,
+    faces: true,
     onFace,
   };
   return { options, connections, sent, pending, onFace };

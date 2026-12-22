@@ -5,12 +5,15 @@ import { useLiveSession } from './live-room.hook';
 
 /** A call opening in the room `session` watches in, for `viewer`, on the
  *  server `client` is signed in to, with the shell's sound in `media`, or null
- *  on a shell that has none for a call. */
+ *  on a shell that has none for a call. `beside` is a device beside the screen
+ *  the person watches on, which plays the voices only while its microphone is
+ *  on (PLAY-166). */
 export interface CallOpening {
   client: RoomCallClient;
   session: RoomPresence | null;
   viewer: UserId | null;
   media: CallMedia | null;
+  beside?: boolean;
 }
 
 /** The call of a room. It hears the same event socket as the session, starts
@@ -18,14 +21,20 @@ export interface CallOpening {
  * ends or the person leaves it, which turns their microphone off (PLAY-161).
  * On a shell with no sound for a call it never opens, and marks who talks
  * (PLAY-154). Null without a room. */
-export function useRoomCall({ client, session, viewer, media }: CallOpening): RoomCall | null {
+export function useRoomCall({
+  client,
+  session,
+  viewer,
+  media,
+  beside = false,
+}: CallOpening): RoomCall | null {
   const live = useLiveSession(session);
   const call = useMemo(() => {
     if (!live) {
       return null;
     }
-    return new RoomCall({ client, session: live, viewer, media, listen: live.listen });
-  }, [live, media, client, viewer]);
+    return new RoomCall({ client, session: live, viewer, media, beside, listen: live.listen });
+  }, [live, media, client, viewer, beside]);
   useEffect(() => {
     call?.start();
     return () => call?.stop();

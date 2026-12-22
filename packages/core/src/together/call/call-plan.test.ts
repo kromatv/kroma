@@ -1,7 +1,7 @@
 import { UserId } from '@kromatv/client/accounts';
 import { describe, expect, it } from 'vitest';
 import { ANA, ME, member, peer, roomOf, seen } from './call.fixture';
-import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
+import { audienceFor, camerasFull, hearsHere, talkersFor, talksElsewhere } from './call-plan';
 
 describe('talkersFor', () => {
   it('lists the device of each other member whose microphone is on', () => {
@@ -51,5 +51,20 @@ describe('talksElsewhere', () => {
     const answers = [elsewhere, here, none].map((held) => talksElsewhere(held, ME, 'tweb'));
 
     expect(answers).toEqual([true, false, false]);
+  });
+});
+
+describe('hearsHere', () => {
+  it('is false only while the viewer s microphone is on elsewhere', () => {
+    const elsewhere = roomOf([member(ME, 'tphone')]);
+    const here = roomOf([member(ME, 'ttv')]);
+    const seenElsewhere = roomOf([seen(ME, 'tphone')]);
+    const none = roomOf([member(ME)]);
+
+    const answers = [elsewhere, here, seenElsewhere, none].map((held) =>
+      hearsHere(held, ME, 'ttv'),
+    );
+
+    expect(answers).toEqual([false, true, true, true]);
   });
 });

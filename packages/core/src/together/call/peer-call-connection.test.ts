@@ -9,8 +9,8 @@ const PATH = {
   sdpMid: '0',
   sdpMLineIndex: 0,
 };
-const VOICE = { kind: 'audio' };
-const FACE = { kind: 'video' };
+const VOICE = { kind: 'audio', enabled: true };
+const FACE = { kind: 'video', enabled: true };
 const NOTHING: CallSending = { voice: null, camera: null };
 const BOTH: CallSending = { voice: new FakeVoice(), camera: new FakeCamera() };
 
@@ -51,7 +51,7 @@ describe('the listening side', () => {
   it('asks for a voice and a face, and sends neither', async () => {
     const { connection, peer } = connected();
 
-    const sdp = await connection.offer();
+    const sdp = await connection.offer({ face: true });
 
     expect(sdp).toBe('v=0 offer');
     expect(peer.asking).toEqual([
@@ -59,6 +59,27 @@ describe('the listening side', () => {
       ['video', { direction: 'recvonly' }],
     ]);
     expect(peer.setLocalDescription).toHaveBeenCalledWith({ type: 'offer', sdp: 'v=0 offer' });
+  });
+
+  it('asks for a voice alone where the faces show elsewhere', async () => {
+    const { connection, peer } = connected();
+
+    await connection.offer({ face: false });
+
+    expect(peer.asking).toEqual([['audio', { direction: 'recvonly' }]]);
+  });
+
+  it('keeps the voice silent until told to play it, before it comes and after', () => {
+    const { connection, peer } = connected();
+    const voice = { kind: 'audio', enabled: true };
+
+    connection.voice({ aloud: false });
+    peer.fire('track', { track: voice });
+    const before = voice.enabled;
+    connection.voice({ aloud: true });
+
+    expect(before).toBe(false);
+    expect(voice.enabled).toBe(true);
   });
 
   it('takes the answer of the talker', async () => {

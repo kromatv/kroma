@@ -2,8 +2,10 @@
 
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
+import { RoomMember } from '@kromatv/client/together';
+import type { CallMedia } from '@kromatv/core';
+import { useCallNow, useLiveRoom } from '@kromatv/core/react';
 import { heldRoom } from '@kromatv/core/test';
-import { useLiveRoom } from '@kromatv/core/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,17 +33,34 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
 const ANA = UserId.parse('u-ana');
 const STRANGER = UserId.parse('u-zoe');
 
+const TALKING = RoomMember.parse({
+  userId: 'u-max',
+  name: 'Max',
+  state: 'watching',
+  call: { peer: 'tmax', mic: true, camera: false },
+});
+
 function Remote() {
   const room = useLiveRoom(useRemoteRoom());
-  return <p>{room ? `in ${room.id}` : 'alone'}</p>;
+  const { state } = useCallNow();
+  return (
+    <>
+      <p>{room ? `in ${room.id}` : 'alone'}</p>
+      <p>{state.open ? 'call open' : 'no call'}</p>
+    </>
+  );
 }
 
 function steering(active: typeof cast.active, viewer = ANA) {
   cast.active = active;
   const client = createQueryClient({ baseUrl: 'http://kroma.test' });
-  const asked = vi.spyOn(client.together, 'room').mockResolvedValue(heldRoom());
+  const members = [...heldRoom().members.filter(({ userId }) => userId === ANA), TALKING];
+  const asked = vi.spyOn(client.together, 'room').mockResolvedValue(heldRoom({ members }));
+  vi.spyOn(client.together, 'iceServers').mockResolvedValue({ iceServers: [] });
+  const connect = vi.fn<CallMedia['connect']>();
+  const callMedia: CallMedia = { microphone: () => Promise.resolve('refused'), connect };
   const cache = new QueryClient();
-  const platform = testPlatform({ client });
+  const platform = testPlatform({ client, callMedia });
   const remote = () => (
     <AppPlatformContext value={platform}>
       <QueryClientProvider client={cache}>
@@ -56,7 +75,7 @@ function steering(active: typeof cast.active, viewer = ANA) {
     cast.active = next;
     rerender(remote());
   };
-  return { asked, now };
+  return { asked, connect, now };
 }
 
 afterEach(cleanup);
@@ -68,6 +87,14 @@ describe('the room of the television a device steers', () => {
     await screen.findByText('in room-1');
 
     expect(asked).toHaveBeenCalledWith('room-1');
+  });
+
+  it('opens its call, and leaves the voices to the television', async () => {
+    const { connect } = steering({ nowPlaying: { roomId: 'room-1' } });
+
+    await screen.findByText('call open');
+
+    expect(connect).not.toHaveBeenCalled();
   });
 
   it('is none while the television plays alone', () => {

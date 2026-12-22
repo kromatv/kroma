@@ -2,13 +2,18 @@
 
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
+import { UserId } from '@kromatv/client/accounts';
 import { RoomMember } from '@kromatv/client/together';
-import { heldRoom, startedSession } from '@kromatv/core/test';
+import type { FacePictureProps } from '@kromatv/core';
+import { RoomCallContext } from '@kromatv/core/react';
+import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Text } from 'react-native';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { AppState, type AppStateStatus, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const MAX = UserId.parse('u-max');
 
 type Session = ReturnType<typeof startedSession>['session'];
 
@@ -23,29 +28,37 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
   useRemoteRoom: () => steered.room,
 }));
 
-const { RemoteBody, RemoteRoom, RemoteRoomActions } = await import('./remote-room.component');
+const { RemoteBody, RemoteCameraInSight, RemoteRoom, RemoteRoomActions } =
+  await import('./remote-room.component');
 
 const members = ['Max', 'Ana'].map((name) =>
   RoomMember.parse({ userId: `u-${name.toLowerCase()}`, name, state: 'watching' }),
 );
 
-const PLATFORM = testPlatform();
+function Face({ picture }: Readonly<FacePictureProps>) {
+  return <Text>{`face ${picture.id}`}</Text>;
+}
 
-function remote() {
+const PLATFORM = testPlatform({ FacePicture: Face });
+
+function remote(call: FakeCall | null = null) {
   render(
     onScreen(
       <AppPlatformContext value={PLATFORM}>
         <QueryClientProvider client={new QueryClient()}>
-          <RemoteRoom>
-            <RemoteRoomActions />
-            <RemoteBody
-              title="Dune"
-              picture={<Text>artwork</Text>}
-              controls={<Text>controls</Text>}
-            >
-              <Text>actions</Text>
-            </RemoteBody>
-          </RemoteRoom>
+          <RoomCallContext value={call}>
+            <RemoteCameraInSight />
+            <RemoteRoom>
+              <RemoteRoomActions />
+              <RemoteBody
+                title="Dune"
+                picture={<Text>artwork</Text>}
+                controls={<Text>controls</Text>}
+              >
+                <Text>actions</Text>
+              </RemoteBody>
+            </RemoteRoom>
+          </RoomCallContext>
         </QueryClientProvider>
       </AppPlatformContext>,
     ),
@@ -76,6 +89,36 @@ describe('a phone steering a television', () => {
 
     expect(screen.getByRole('button', { name: '2 people watching' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'React' })).toBeTruthy();
+  });
+
+  it('offers the microphone, and shows the person their own face once their camera is on', async () => {
+    steered.room = startedSession(heldRoom({ members })).session;
+    const call = new FakeCall();
+    remote(call);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Microphone' }));
+    await act(() => call.show());
+    call.see(new Map([[MAX, { id: 'own' }]]));
+
+    expect(call.talk).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Camera' })).toBeTruthy();
+    expect(screen.getByText('face own')).toBeTruthy();
+  });
+
+  it('turns the camera off as the person leaves the app', async () => {
+    const heeding: ((now: AppStateStatus) => void)[] = [];
+    vi.spyOn(AppState, 'addEventListener').mockImplementation((_type, heed) => {
+      heeding.push(heed);
+      return { remove: vi.fn() };
+    });
+    steered.room = startedSession(heldRoom({ members })).session;
+    const call = new FakeCall();
+    remote(call);
+    await act(() => call.show());
+
+    act(() => heeding.forEach((heed) => heed('background')));
+
+    expect(call.hide).toHaveBeenCalledOnce();
   });
 
   it('opens the conversation in place of the title, and keeps the controls', () => {

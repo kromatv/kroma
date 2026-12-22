@@ -64,11 +64,17 @@ export class CallLink {
     return this.standing === 'up' && this.stays;
   }
 
-  /** The listening side asks for the talker's voice and face. */
-  async offer(): Promise<void> {
+  /** The listening side asks for the talker's voice, and for their face with
+   * `face`. */
+  async offer(asked: { face: boolean }): Promise<void> {
     this.listening = true;
     this.giveUpAfter(UNANSWERED_MS);
-    this.options.send({ type: 'offer', sdp: await this.options.connection.offer() });
+    this.options.send({ type: 'offer', sdp: await this.options.connection.offer(asked) });
+  }
+
+  /** The listening side plays the voice it brings, or keeps it silent. */
+  voice(heard: { aloud: boolean }): void {
+    this.options.connection.voice(heard);
   }
 
   /** The talking side answers the listener's `sdp` with `sending`. */

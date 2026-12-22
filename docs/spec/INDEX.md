@@ -962,6 +962,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-163** (AGREED) - Reactions show only over the picture. The conversation keeps messages <sub>[together.md](playback/together.md)</sub>
 - **PLAY-164** (AGREED) - On a phone, the camera goes off when the person leaves the app, and <sub>[together.md](playback/together.md)</sub>
 - **PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-166** (AGREED) - While someone on a television talks through their phone, the others' <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

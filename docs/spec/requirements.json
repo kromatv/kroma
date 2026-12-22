@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 288
+    "line": 292
   },
   {
     "id": "PLAY-142",
@@ -9338,6 +9338,16 @@
     "text": "A person watches together on one device at a time. Opening the room on",
     "file": "docs/spec/playback/together.md",
     "line": 138
+  },
+  {
+    "id": "PLAY-166",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 166,
+    "status": "AGREED",
+    "text": "While someone on a television talks through their phone, the others'",
+    "file": "docs/spec/playback/together.md",
+    "line": 280
   },
   {
     "id": "SURF-1",
