@@ -4,11 +4,11 @@ import { CopyButton } from '#site/components/download/copy-button.component';
 import { Lead, Title } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
-const COMMAND = `docker run -d --name kroma \\
-  --restart unless-stopped \\
-  -p 4040:4040 \\
-  -v kroma-data:/data \\
-  -v /srv/media:/media \\
+const COMMAND = String.raw`docker run -d --name kroma \
+  --restart unless-stopped \
+  -p 4040:4040 \
+  -v kroma-data:/data \
+  -v /srv/media:/media \
   ghcr.io/kromatv/kroma:latest`;
 
 const SERVICES = compose.trimEnd().split('\n\n');

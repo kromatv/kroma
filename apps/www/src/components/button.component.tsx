@@ -24,7 +24,7 @@ const sizes: Record<Size, string> = {
 interface Look {
   variant?: Variant;
   size?: Size;
-  className?: string | undefined;
+  className?: string;
 }
 
 /** What a button looks like, for an element that is not a link. */

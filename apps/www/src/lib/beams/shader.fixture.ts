@@ -45,10 +45,13 @@ export function fakeGl(answers: Record<string, unknown> = {}): FakeGl {
   const keep = (name: string, ...values: number[]) => {
     uniforms[name] = values;
   };
+  const heard =
+    (name: string) =>
+    (...told: unknown[]) => {
+      calls.push([name, ...told]);
+    };
   const context = {
-    ...Object.fromEntries(
-      SILENT.map((name) => [name, (...told: unknown[]) => void calls.push([name, ...told])]),
-    ),
+    ...Object.fromEntries(SILENT.map((name) => [name, heard(name)])),
     ...ANSWERS,
     uniform1f: keep,
     uniform2f: keep,
