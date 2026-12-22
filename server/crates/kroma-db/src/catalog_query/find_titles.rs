@@ -50,12 +50,11 @@ pub fn find_titles(pool: &Pool, filter: &TitleFilter) -> Result<Vec<TitleBrief>>
         "{CAT_CTE}SELECT id,title,year,kind,metadata,genres FROM cat WHERE 1=1{} {order} LIMIT {lim}",
         wheres.sql
     );
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(wheres.params.iter()), brief)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+    pool.query_map(
+        &sql,
+        rusqlite::params_from_iter(wheres.params.iter()),
+        brief,
+    )
 }
 
 fn brief(r: &rusqlite::Row<'_>) -> rusqlite::Result<TitleBrief> {

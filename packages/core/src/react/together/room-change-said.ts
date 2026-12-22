@@ -21,8 +21,9 @@ export const CHANGE_SAID: Readonly<Record<RoomChange['kind'], MessageKey | null>
   other: null,
 };
 
-/** What a banner says to someone a room went on without, `{name}` who moved
- *  it on. */
+/** What a banner says to someone a room went on without on this device,
+ *  `{name}` who moved it on. */
 export const LEFT_OUT_SAID: Readonly<Record<RoomLeftOut, MessageKey>> = {
   nextTitle: 'together.cannotWatchNext',
+  elsewhere: 'together.elsewhere',
 };

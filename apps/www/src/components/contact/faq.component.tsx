@@ -8,20 +8,22 @@ interface FaqEntry {
 
 export function Faq({ items }: Readonly<{ items: readonly FaqEntry[] }>) {
   return (
-    <div className="border-t border-border/70">
+    <div className="border-t border-border">
       {items.map((item) => (
-        <details key={item.question} className="group border-b border-border/70">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
-            <span className="font-display text-lg font-semibold text-text transition-colors group-hover:text-accent-text">
+        <details key={item.question} className="group border-b border-border">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 [&::-webkit-details-marker]:hidden">
+            <span className="font-display text-xl font-bold tracking-[-0.02em] sm:text-2xl">
               {item.question}
             </span>
             <IconChevronRight
               size={20}
               stroke={2}
-              className="shrink-0 text-dim transition-transform duration-200 ease-out group-open:rotate-90"
+              className="shrink-0 text-dim transition-transform duration-200 ease-out group-open:rotate-90 rtl:rotate-180"
             />
           </summary>
-          <div className="max-w-2xl pb-6 pr-8 leading-relaxed text-muted">{item.answer}</div>
+          <div className="max-w-2xl pb-7 pe-8 text-lg leading-relaxed text-muted">
+            {item.answer}
+          </div>
         </details>
       ))}
     </div>

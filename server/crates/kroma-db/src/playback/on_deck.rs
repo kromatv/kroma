@@ -4,6 +4,8 @@ use anyhow::Result;
 use kroma_domain::WatchThresholds;
 use rusqlite::{params, Connection};
 
+use crate::Statements;
+
 // The episode after the last watched one, for every show the user has watched and
 // left with no episode in progress, newest show first: `(item_id, watched_at)`.
 // A show that is caught up yields no row (the JOIN finds nothing to play).
@@ -45,11 +47,9 @@ pub(super) fn on_deck(
     limit: usize,
     thresholds: WatchThresholds,
 ) -> Result<Vec<(String, String)>> {
-    let mut stmt = conn.prepare(&sql(thresholds))?;
-    let rows = stmt
-        .query_map(params![user_id, limit as i64], |r| {
+    Ok(
+        conn.query_map(&sql(thresholds), params![user_id, limit as i64], |r| {
             Ok((r.get(0)?, r.get(1)?))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+        })?,
+    )
 }

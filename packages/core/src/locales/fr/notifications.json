@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "Échec du téléchargement",
   "notifications.download.imported.body": "{title} est dans la bibliothèque.",
   "notifications.download.imported.title": "Téléchargement terminé",
+  "notifications.download.ready.body": "La version allégée de {title} est prête. Ouvrez KROMA pour terminer le téléchargement.",
+  "notifications.download.ready.title": "Prêt à télécharger",
   "notifications.empty": "Rien de neuf",
   "notifications.emptyArchived": "Rien d'archivé",
   "notifications.emptyArchivedHint": "Les notifications lues que vous archivez se rangent ici.",

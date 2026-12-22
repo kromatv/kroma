@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptAudio, withKeptAudio } from './audio-choice';
+import { keptAudio, smallestAudio, withKeptAudio } from './audio-choice';
 import { defaultDub, dub, movie } from './media-item.fixture';
 
 const multi = movie([defaultDub(0, 'eng'), dub(1, 'fre'), dub(2, 'ger'), dub(3, 'fra')]);
@@ -18,6 +18,26 @@ describe('keptAudio', () => {
 
   it('keeps every track when they are all in the language asked for', () => {
     expect(keptAudio(movie([dub(0, 'fre'), dub(1, 'fra')]), 'fr')).toBeNull();
+  });
+});
+
+describe('smallestAudio', () => {
+  it('keeps the tracks in the language asked for', () => {
+    expect(smallestAudio(multi, 'fr')).toEqual([1, 3]);
+  });
+
+  it.each([
+    ['no language', null],
+    ['a language the title lacks', 'ja'],
+  ])('keeps the track the title plays first for %s', (_, language) => {
+    const later = movie([dub(0, 'eng'), defaultDub(1, 'fre')]);
+
+    expect(smallestAudio(later, language)).toEqual([1]);
+    expect(smallestAudio(movie([dub(0, 'eng'), dub(1, 'fre')]), language)).toEqual([0]);
+  });
+
+  it('has nothing to drop from a title with no audio', () => {
+    expect(smallestAudio(movie([]), 'fr')).toBeNull();
   });
 });
 

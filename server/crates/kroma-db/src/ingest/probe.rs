@@ -7,16 +7,17 @@ use crate::Pool;
 
 /// (file_id, abs_path, owning item_id) for every file awaiting an ffprobe pass.
 pub fn unprobed_files(pool: &Pool) -> Result<Vec<(String, String, String)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id, abs_path, item_id FROM files WHERE probed = 0")?;
-    let rows = stmt.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, String>(1)?,
-            r.get::<_, String>(2)?,
-        ))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        "SELECT id, abs_path, item_id FROM files WHERE probed = 0",
+        [],
+        |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        },
+    )
 }
 
 const FULLY_PROBED: &str = "SELECT item_id FROM files GROUP BY item_id \

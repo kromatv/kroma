@@ -106,3 +106,15 @@ fn the_redirect_target_resolves_to_itself() {
         effective
     );
 }
+
+#[test]
+fn a_stream_the_server_cannot_open_says_whether_to_come_back() {
+    assert_eq!(
+        refused(Refusal::Busy).status(),
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert_eq!(
+        refused(Refusal::Unavailable).status(),
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+}

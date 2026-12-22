@@ -1,12 +1,14 @@
-import { apiErrorText } from '@kromatv/client';
-import { useAsyncAction, useT } from '@kromatv/module-sdk';
-import { Box, Button, Callout, Dialog, Field, SegmentGroup, Text, toast } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { useAcquisitionApi } from './api.hook';
+import { useT } from '@kromatv/module-sdk';
+import { Box } from '@kromatv/ui/kit';
+import { type ReactNode, useState } from 'react';
+import { Notice } from './notice.component';
 import { ProfileFormats } from './profile-formats.component';
 import { ProfileRules } from './profile-rules.component';
 import { ProfileTiers } from './profile-tiers.component';
+import { RuleDialog, RuleName } from './rule-dialog.component';
 import type { CustomFormat, QualityProfile } from './rules-schemas';
+import { Segments } from './segments.component';
+import { useProfileForm } from './use-profile-form.hook';
 
 const TABS = ['qualities', 'formats', 'rules'] as const;
 type ProfileTab = (typeof TABS)[number];
@@ -17,115 +19,69 @@ const TAB_LABEL: Record<ProfileTab, string> = {
   rules: 'acq.profileRules',
 };
 
-export function ProfileEditor({
-  profile,
-  formats,
-  isNew = false,
-  onClose,
-  onSaved,
-}: Readonly<{
+interface PanelProps {
   profile: QualityProfile;
   formats: readonly CustomFormat[];
-  /** No profile holds this id yet, so the dialog says so in its title. */
+  onChange: (next: QualityProfile) => void;
+}
+
+const PANELS: Record<ProfileTab, (props: Readonly<PanelProps>) => ReactNode> = {
+  qualities: ProfileTiers,
+  formats: ProfileFormats,
+  rules: ProfileRules,
+};
+
+interface ProfileEditorProps {
+  profile: QualityProfile;
+  formats: readonly CustomFormat[];
   isNew?: boolean;
   onClose: () => void;
   onSaved: () => Promise<void>;
-}>) {
+}
+
+export function ProfileEditor(props: Readonly<ProfileEditorProps>) {
+  const { profile, formats, isNew, onClose, onSaved } = props;
   const t = useT();
-  const acquisition = useAcquisitionApi();
-  const [draft, setDraft] = useState(profile);
+  const { draft, setDraft, ...form } = useProfileForm(profile, { onSaved, onClose });
   const [tab, setTab] = useState<ProfileTab>('qualities');
-  const action = useAsyncAction();
-  const heading = t(isNew ? 'acq.profileNewTitle' : 'acq.profileEdit');
-
-  const save = () =>
-    action.run(
-      async () => {
-        await acquisition.saveProfile({ ...draft, name: draft.name.trim() });
-        await onSaved();
-        toast({ message: t('acq.profileSaved', { name: draft.name.trim() }), tone: 'success' });
-        onClose();
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
-
+  const Panel = PANELS[tab];
   return (
-    <Dialog.Root open onClose={onClose} width="lg" title={heading}>
-      <Dialog.Header>
-        <Text variant="title" accessibilityRole="header">
-          {heading}
-        </Text>
-        <Text variant="meta" color="textDim">
-          {t('acq.profileEditHint')}
-        </Text>
-        <SegmentGroup.Root
-          value={tab}
-          onValueChange={setTab}
-          label={t('acq.profileSections')}
-          size="sm"
-          stretch
-        >
-          {TABS.map((one) => (
-            <SegmentGroup.Item key={one} value={one}>
-              <SegmentGroup.Label>{t(TAB_LABEL[one])}</SegmentGroup.Label>
-            </SegmentGroup.Item>
-          ))}
-        </SegmentGroup.Root>
-      </Dialog.Header>
-      <Dialog.Panel>
-        <Box gap={20}>
-          {action.error ? (
-            <Callout.Root tone="danger">
-              <Callout.Title>{action.error}</Callout.Title>
-            </Callout.Root>
-          ) : null}
-
-          <Field.Root
-            label={t('acq.profileName')}
-            size="sm"
-            value={draft.name}
-            invalid={draft.name.trim() === ''}
-            onValueChange={(name) => setDraft((d) => ({ ...d, name }))}
-          >
-            <Field.Input />
-          </Field.Root>
-
-          <TabPanel tab={tab} draft={draft} formats={formats} onChange={setDraft} />
-        </Box>
-      </Dialog.Panel>
-      <Dialog.Footer>
-        <Dialog.Actions>
-          <Button variant="ghost" label={t('common.cancel')} onPress={onClose} />
-          <Button
-            icon="check"
-            label={t('common.save')}
-            loading={action.busy}
-            disabled={draft.name.trim() === ''}
-            onPress={save}
-          />
-        </Dialog.Actions>
-      </Dialog.Footer>
-    </Dialog.Root>
+    <RuleDialog
+      title={t(isNew ? 'acq.profileNewTitle' : 'acq.profileEdit')}
+      hint={t('acq.profileEditHint')}
+      tabs={<ProfileTabs tab={tab} onPick={setTab} />}
+      ready={form.ready}
+      busy={form.busy}
+      onClose={onClose}
+      onSave={form.save}
+    >
+      <Box gap={20}>
+        <Notice tone="danger" text={form.error} />
+        <RuleName
+          label={t('acq.profileName')}
+          value={draft.name}
+          onChange={(next) => setDraft((was) => ({ ...was, name: next }))}
+        />
+        <Panel profile={draft} formats={formats} onChange={setDraft} />
+      </Box>
+    </RuleDialog>
   );
 }
 
-function TabPanel({
+function ProfileTabs({
   tab,
-  draft,
-  formats,
-  onChange,
-}: Readonly<{
-  tab: ProfileTab;
-  draft: QualityProfile;
-  formats: readonly CustomFormat[];
-  onChange: (next: QualityProfile) => void;
-}>) {
-  switch (tab) {
-    case 'qualities':
-      return <ProfileTiers profile={draft} onChange={onChange} />;
-    case 'formats':
-      return <ProfileFormats profile={draft} formats={formats} onChange={onChange} />;
-    case 'rules':
-      return <ProfileRules profile={draft} onChange={onChange} />;
-  }
+  onPick,
+}: Readonly<{ tab: ProfileTab; onPick: (next: ProfileTab) => void }>) {
+  const t = useT();
+  return (
+    <Segments
+      label={t('acq.profileSections')}
+      options={TABS}
+      value={tab}
+      labelOf={(one) => t(TAB_LABEL[one])}
+      size="sm"
+      stretch
+      onPick={onPick}
+    />
+  );
 }

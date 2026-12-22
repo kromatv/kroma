@@ -11,7 +11,7 @@ mod tell;
 
 use crate::db;
 use crate::domain::together::{
-    Call, IceServer, IceServers, KeptRoom, MemberReport, NextTitle, Opening, Peer, Reaction, Refused, Room, RoomCommand,
+    Call, IceServer, IceServers, KeptRoom, MemberReport, NextTitle, Opening, Peer, PeerId, Reaction, Refused, Room, RoomCommand,
     RoomId, RoomWatch, SignalSend, Speaking, Told, Turn, Watcher,
 };
 use crate::infra::events::ServerEvent;
@@ -74,8 +74,15 @@ impl<'a> Together<'a> {
         self.then_shown(room, &by.user_id, |turn| turn.join(by))
     }
 
-    pub fn leave(&self, room: &RoomId, user_id: &str) -> Answer<()> {
-        self.in_room(room, |turn| turn.leave(user_id))
+    /// The room once `user_id` watches on `seat`, and on no other device.
+    pub fn sit(&self, room: &RoomId, user_id: &str, seat: &PeerId) -> Answer<Room> {
+        self.then_shown(room, user_id, |turn| turn.sit(user_id, seat))
+    }
+
+    /// Takes `user_id` out of the room, unless the device `seat` closed and
+    /// they watch on another by now.
+    pub fn leave(&self, room: &RoomId, user_id: &str, seat: Option<&PeerId>) -> Answer<()> {
+        self.in_room(room, |turn| turn.leave(user_id, seat))
     }
 
     pub fn decline(&self, room: &RoomId, user_id: &str) -> Answer<()> {

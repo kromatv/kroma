@@ -1,93 +1,39 @@
-// "Ma liste": the user's bookmarked titles, hydrated once and shared across the
-// detail toggle and the list page. Server-backed, with optimistic toggles that
-// revert if the call fails.
-
 import type { MyListProps } from '@kromatv/app';
 import type { SubjectId } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useAuth } from '#web/shared/lib/providers/auth';
+import { createContext, type ReactNode, useMemo } from 'react';
+import { type Marks, useViewerIds } from '#web/shared/lib/providers/use-viewer-ids.hook';
 
 interface MyListValue {
   ready: boolean;
   ids: readonly SubjectId[];
   inList: (id: SubjectId) => boolean;
-  setInList: (id: SubjectId, inList: boolean) => void;
   toggle: (id: SubjectId) => void;
 }
 
-const NONE: readonly SubjectId[] = [];
+const MY_LIST: Marks = {
+  load: (client) => client.playback.myList(),
+  add: (client, id) => client.playback.addToList(id),
+  remove: (client, id) => client.playback.removeFromList(id),
+  joined: (ids, id) => [id, ...ids],
+};
 
 const MyListContext = createContext<MyListValue | null>(null);
 
-function revertMembership(id: SubjectId, wasAdding: boolean) {
-  return (prev: readonly SubjectId[]): readonly SubjectId[] => {
-    if (wasAdding) {
-      return prev.filter((x) => x !== id);
-    }
-    return prev.includes(id) ? prev : [id, ...prev];
-  };
-}
-
+/** Holds the titles the viewer keeps on "Ma liste", newest first, loaded once for the
+ * title pages and the list page. */
 export function MyListProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { client, user, ready: authReady } = useAuth();
-  const [storedIds, setStoredIds] = useState<readonly SubjectId[]>([]);
-  const [loadedFor, setLoadedFor] = useState<typeof user>(null);
-  const ready = authReady && (!user || loadedFor === user);
-  const ids = user ? storedIds : NONE;
-
-  useEffect(() => {
-    if (!authReady || !user) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.playback
-      .myList()
-      .then((list) => {
-        if (!cancelled) {
-          setStoredIds(list);
-          setLoadedFor(user);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadedFor(user);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [client, user, authReady]);
-
-  const setInList = useCallback(
-    (id: SubjectId, inList: boolean) => {
-      if (!user) {
-        return;
-      }
-      setStoredIds((prev) => {
-        if (prev.includes(id) === inList) {
-          return prev;
-        }
-        return inList ? [id, ...prev] : prev.filter((x) => x !== id);
-      });
-      const call = inList ? client.playback.addToList(id) : client.playback.removeFromList(id);
-      call.catch(() => {
-        setStoredIds(revertMembership(id, inList));
-      });
-    },
-    [client, user],
-  );
+  const { ready, ids, add, remove } = useViewerIds(MY_LIST);
 
   const value = useMemo<MyListValue>(() => {
-    const set = new Set(ids);
+    const kept = new Set(ids);
     return {
       ready,
       ids,
-      inList: (id) => set.has(id),
-      setInList,
-      toggle: (id) => setInList(id, !set.has(id)),
+      inList: (id) => kept.has(id),
+      toggle: (id) => (kept.has(id) ? remove(id) : add(id)),
     };
-  }, [ids, ready, setInList]);
+  }, [ids, ready, add, remove]);
 
   return <MyListContext.Provider value={value}>{children}</MyListContext.Provider>;
 }

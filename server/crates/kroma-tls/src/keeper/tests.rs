@@ -1,10 +1,20 @@
+use std::net::IpAddr;
+use std::sync::Mutex;
+
+use async_trait::async_trait;
+
 use super::*;
+use crate::authority::Herald;
+use crate::subject::HostName;
 use crate::shown::Side;
 use crate::testing::{FakeAuthority, own_certificate, shown_to, trusted_as};
 
 const HOME: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(203, 0, 113, 7));
 const MOVED: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(203, 0, 113, 8));
 const NOW: i64 = 1_800_000_000_000;
+const NAME: &str = "abcdefghij234567klmn.kroma.test";
+const LIFE_MS: i64 = <IpAddr as Subject>::LIFE_MS;
+const RENEW_AFTER_MS: i64 = <IpAddr as Subject>::RENEW_AFTER_MS;
 const MINUTE_MS: i64 = 60_000;
 
 struct Home {
@@ -25,7 +35,7 @@ impl Home {
         }
     }
 
-    fn keeper(&self) -> Keeper {
+    fn keeper(&self) -> Keeper<IpAddr> {
         let folder = self.folder.path();
         let account = folder.join("account.json");
         Keeper::new(
@@ -36,18 +46,18 @@ impl Home {
     }
 
     fn trusted_at(&self, ip: IpAddr) -> bool {
-        trusted_as(&self.shown, ip, self.authority.trusted())
+        trusted_as(&self.shown, &ip.to_string(), self.authority.trusted())
     }
 }
 
-fn signed(ip: IpAddr, at_ms: i64) -> Standing {
+fn signed(subject: IpAddr, at_ms: i64) -> Standing<IpAddr> {
     Standing::Signed {
-        ip,
+        subject,
         until_ms: at_ms + LIFE_MS,
     }
 }
 
-fn retry_of(standing: &Standing) -> i64 {
+fn retry_of(standing: &Standing<IpAddr>) -> i64 {
     match standing {
         Standing::Failed { retry_ms, .. } => *retry_ms,
         other => panic!("{other:?} is no failure"),
@@ -237,4 +247,104 @@ async fn the_keys_are_readable_by_the_server_alone() {
         let kept = std::fs::metadata(home.folder.path().join(file)).unwrap();
         assert_eq!(kept.permissions().mode() & 0o777, 0o600, "{file}");
     }
+}
+
+struct Told(Arc<Mutex<Vec<(String, usize)>>>, Arc<FakeAuthority>);
+
+#[async_trait]
+impl Herald for Told {
+    async fn asking_from(&self, account: &str) -> Result<()> {
+        let told = (account.to_owned(), self.1.orders());
+        self.0.lock().unwrap().push(told);
+        Ok(())
+    }
+}
+
+struct Refusing;
+
+#[async_trait]
+impl Herald for Refusing {
+    async fn asking_from(&self, _: &str) -> Result<()> {
+        anyhow::bail!("the licence service did not answer")
+    }
+}
+
+fn named() -> Option<HostName> {
+    Some(HostName(NAME.into()))
+}
+
+#[tokio::test]
+async fn a_name_is_signed_for_and_nothing_is_shown_before() {
+    let folder = kroma_testing::temp_dir("tls-name");
+    let shown = Arc::new(Shown::nothing_yet());
+    let ca = FakeAuthority::checking("name", shown.clone());
+    let authority = Authority::new(ca.directory(), folder.path().join("account.json"));
+    let mut keeper = Keeper::new(folder.path().to_path_buf(), authority, shown.clone());
+    let before = shown_to(&shown, Side::Internet, &[]);
+
+    let standing = keeper.tend(named(), NOW).await;
+
+    let until_ms = NOW + HostName::LIFE_MS;
+    let subject = HostName(NAME.into());
+    assert_eq!(before, None);
+    assert_eq!(standing, Standing::Signed { subject, until_ms });
+    assert!(trusted_as(&shown, NAME, ca.trusted()));
+    assert!(!trusted_as(&shown, "other.kroma.test", ca.trusted()));
+}
+
+#[tokio::test]
+async fn whoever_answers_for_the_name_is_told_the_account_before_each_order() {
+    let folder = kroma_testing::temp_dir("tls-herald");
+    let shown = Arc::new(Shown::nothing_yet());
+    let ca = Arc::new(FakeAuthority::checking("herald", shown.clone()));
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let authority = Authority::new(ca.directory(), folder.path().join("account.json"))
+        .told_by(Told(told.clone(), ca.clone()));
+    let mut keeper = Keeper::new(folder.path().to_path_buf(), authority, shown);
+
+    keeper.tend(named(), NOW).await;
+    ca.forget_accounts();
+    keeper.tend(named(), NOW + HostName::RENEW_AFTER_MS).await;
+
+    let account = |number| format!("{}/accounts/{number}", ca.origin);
+    let expected = [(account(1), 0), (account(1), 1), (account(2), 2)];
+    assert_eq!(*told.lock().unwrap(), expected);
+}
+
+#[tokio::test]
+async fn no_certificate_is_asked_for_a_name_nobody_answers_for() {
+    let folder = kroma_testing::temp_dir("tls-refused");
+    let shown = Arc::new(Shown::nothing_yet());
+    let ca = FakeAuthority::checking("refused", shown.clone());
+    let authority = Authority::new(ca.directory(), folder.path().join("account.json"));
+    let mut keeper = Keeper::new(
+        folder.path().to_path_buf(),
+        authority.told_by(Refusing),
+        shown,
+    );
+
+    let standing = keeper.tend(named(), NOW).await;
+
+    let why = "the licence service did not answer".into();
+    let retry_ms = NOW + 15 * MINUTE_MS;
+    assert_eq!(standing, Standing::Failed { why, retry_ms });
+    assert_eq!(ca.orders(), 0);
+}
+
+#[tokio::test]
+async fn a_certificate_already_held_is_recalled_without_asking_for_one() {
+    let home = Home::new("recalled");
+    let unknown = home.keeper().recall(Some(HOME), NOW);
+    home.keeper().tend(Some(HOME), NOW).await;
+    home.shown.sign_with(None);
+    let mut keeper = home.keeper();
+
+    let held = keeper.recall(Some(HOME), NOW + RENEW_AFTER_MS);
+
+    assert_eq!(retry_of(&unknown), 0);
+    assert_eq!(held, signed(HOME, NOW));
+    assert_eq!(home.authority.orders(), 1);
+    assert!(home.trusted_at(HOME));
+    assert_eq!(keeper.recall(None, NOW), Standing::Idle);
+    assert!(!home.trusted_at(HOME));
 }

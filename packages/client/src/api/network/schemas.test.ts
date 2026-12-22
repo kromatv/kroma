@@ -5,6 +5,7 @@ import {
   ListenersView,
   NetworkSummary,
   PublicRoute,
+  RelayRoute,
   RulesView,
 } from './schemas';
 
@@ -213,5 +214,27 @@ describe('the public route', () => {
     ]) {
       expect(PublicRoute.parse(route)).toEqual(route);
     }
+  });
+});
+
+describe('the relay', () => {
+  const address = 'https://abcdefghij234567klmn.kroma.test';
+
+  it('reads every state the server answers with', () => {
+    for (const route of [
+      { state: 'off' },
+      { state: 'connecting', address },
+      { state: 'refused', address, why: 'blocked' },
+      { state: 'unreachable', address, why: 'connection refused' },
+      { state: 'unsigned', address, why: null },
+      { state: 'unsigned', address, why: 'the authority refused the order' },
+      { state: 'connected', address },
+    ]) {
+      expect(RelayRoute.parse(route)).toEqual(route);
+    }
+  });
+
+  it('refuses a no it does not know', () => {
+    expect(() => RelayRoute.parse({ state: 'refused', address, why: 'later' })).toThrow();
   });
 });

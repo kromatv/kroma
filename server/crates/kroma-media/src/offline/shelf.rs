@@ -10,28 +10,70 @@ use super::recipe::Recipe;
 const VERSION: &str = "1";
 const FINISHED: &str = "mp4";
 const WORK: &str = "work";
+const PICTURE: &str = "picture";
+const PIECES: &str = "pieces";
+const REFUSED: &str = "refused";
 const IN_USE: Duration = Duration::from_secs(6 * 3600);
-const IDLE_LIMIT: Duration = Duration::from_secs(3 * 24 * 3600);
+const DAY: Duration = Duration::from_secs(24 * 3600);
+const IDLE_LIMITS: [(&str, Duration); 4] = [
+    (FINISHED, DAY.saturating_mul(3)),
+    (PICTURE, DAY.saturating_mul(14)),
+    (PIECES, DAY.saturating_mul(14)),
+    (REFUSED, DAY),
+];
 
 pub(super) struct Kept {
     pub path: PathBuf,
     pub bytes: u64,
     pub idle: Duration,
+    /// How long it may stay with nobody asking for it.
+    pub limit: Duration,
+}
+
+/// Where a title's small picture is kept, and what is left of making it.
+pub(super) struct Place {
+    pub picture: PathBuf,
+    pub pieces: PathBuf,
+    refused: PathBuf,
+}
+
+impl Place {
+    /// `None` where the title's file cannot be read.
+    pub(super) fn of(root: &Path, input: &Path) -> Option<Self> {
+        let key = short_hash(&format!("{VERSION}|{}", source_of(input)?));
+        Some(Self {
+            picture: root.join(format!("{key}.{PICTURE}")),
+            pieces: root.join(format!("{key}.{PIECES}")),
+            refused: root.join(format!("{key}.{REFUSED}")),
+        })
+    }
+
+    pub(super) fn refuse(&self) {
+        let _ = fs::write(&self.refused, []);
+    }
+
+    pub(super) fn is_refused(&self) -> bool {
+        fs::metadata(&self.refused).is_ok_and(|meta| age(&meta) < DAY)
+    }
 }
 
 pub(super) fn key(recipe: &Recipe) -> Option<String> {
-    let meta = fs::metadata(&recipe.input).ok()?;
-    let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    let source = format!(
-        "{}|{}|{}",
-        recipe.input.display(),
-        meta.len(),
-        modified.as_nanos()
-    );
+    let source = source_of(&recipe.input)?;
     Some(short_hash(&format!(
         "{VERSION}|{source}|{}",
         recipe.token()
     )))
+}
+
+fn source_of(input: &Path) -> Option<String> {
+    let meta = fs::metadata(input).ok()?;
+    let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some(format!(
+        "{}|{}|{}",
+        input.display(),
+        meta.len(),
+        modified.as_nanos()
+    ))
 }
 
 pub(super) fn finished(root: &Path, key: &str) -> PathBuf {
@@ -40,6 +82,15 @@ pub(super) fn finished(root: &Path, key: &str) -> PathBuf {
 
 pub(super) fn work(root: &Path, key: &str) -> PathBuf {
     root.join(format!("{key}.{WORK}"))
+}
+
+/// Marks `path` as asked for now. Whether it is there.
+pub(super) fn touch(path: &Path) -> bool {
+    let now = SystemTime::now();
+    fs::File::open(path).is_ok_and(|file| {
+        let _ = file.set_modified(now);
+        true
+    })
 }
 
 pub(super) fn written(root: &Path, key: &str, pass: u64) -> PathBuf {
@@ -53,17 +104,34 @@ pub(super) fn kept(root: &Path, used: &HashMap<String, Instant>) -> Vec<Kept> {
     entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == FINISHED))
         .filter_map(|path| {
+            let limit = idle_limit(&path)?;
             let meta = fs::metadata(&path).ok()?;
             let idle = idle(&path, &meta, used);
             Some(Kept {
+                bytes: weight(&path, &meta),
                 path,
-                bytes: meta.len(),
                 idle,
+                limit,
             })
         })
         .collect()
+}
+
+fn idle_limit(path: &Path) -> Option<Duration> {
+    let kind = path.extension()?;
+    let known = IDLE_LIMITS.iter().find(|(ext, _)| kind == *ext);
+    known.map(|(_, limit)| *limit)
+}
+
+fn weight(path: &Path, meta: &fs::Metadata) -> u64 {
+    if meta.is_file() {
+        return meta.len();
+    }
+    let files = fs::read_dir(path).into_iter().flatten().flatten();
+    files
+        .filter_map(|file| Some(file.metadata().ok()?.len()))
+        .sum()
 }
 
 pub(super) fn doomed(mut kept: Vec<Kept>, room: u64, budget: u64) -> Vec<PathBuf> {
@@ -72,12 +140,19 @@ pub(super) fn doomed(mut kept: Vec<Kept>, room: u64, budget: u64) -> Vec<PathBuf
     let mut out = Vec::new();
     for k in kept {
         let crowded = budget > 0 && total.saturating_add(room) > budget;
-        if k.idle > IDLE_LIMIT || (crowded && k.idle > IN_USE) {
+        if k.idle > k.limit || (crowded && k.idle > IN_USE) {
             total = total.saturating_sub(k.bytes);
             out.push(k.path);
         }
     }
     out
+}
+
+pub(super) fn remove(path: &Path) {
+    let _ = match path.is_dir() {
+        true => fs::remove_dir_all(path),
+        false => fs::remove_file(path),
+    };
 }
 
 pub(super) fn clear_work(root: &Path) {
@@ -98,10 +173,13 @@ fn idle(path: &Path, meta: &fs::Metadata, used: &HashMap<String, Instant>) -> Du
         .unwrap_or_default();
     match used.get(stem) {
         Some(at) => at.elapsed(),
-        None => meta
-            .modified()
-            .ok()
-            .and_then(|at| SystemTime::now().duration_since(at).ok())
-            .unwrap_or_default(),
+        None => age(meta),
     }
+}
+
+fn age(meta: &fs::Metadata) -> Duration {
+    meta.modified()
+        .ok()
+        .and_then(|at| SystemTime::now().duration_since(at).ok())
+        .unwrap_or_default()
 }

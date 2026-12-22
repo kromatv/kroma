@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { measureOnScroll } from '#web/features/catalog/measure-on-scroll';
 import {
   type GridInsert,
   type LaidInserts,
@@ -28,6 +29,8 @@ import {
 } from '#web/shared/lib/layout/tile-layout';
 
 const OVERSCAN = 3;
+
+const SCROLL_AND_RESIZE = ['scroll', 'resize'] as const;
 
 const NOTHING: RowWindow = { first: 0, count: 0 };
 
@@ -70,42 +73,27 @@ function useRowWindow(
 ): RowWindow {
   const [shown, setShown] = useState<RowWindow>(NOTHING);
   const { rows, pitch } = shape;
-  useLayoutEffect(() => {
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const el = box.current;
-      if (!el) {
-        return;
-      }
-      const next = rowWindow({
-        rows,
-        pitch,
-        top: el.getBoundingClientRect().top,
-        viewport: window.innerHeight,
-        overscan: OVERSCAN,
-        breaks,
-      });
-      setShown((current) =>
-        current.first === next.first && current.count === next.count ? current : next,
-      );
-    };
-    const schedule = () => {
-      if (raf === 0) {
-        raf = requestAnimationFrame(measure);
-      }
-    };
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (raf !== 0) {
-        cancelAnimationFrame(raf);
-      }
-    };
-  }, [box, rows, pitch, breaks]);
+  useLayoutEffect(
+    () =>
+      measureOnScroll(() => {
+        const el = box.current;
+        if (!el) {
+          return;
+        }
+        const next = rowWindow({
+          rows,
+          pitch,
+          top: el.getBoundingClientRect().top,
+          viewport: window.innerHeight,
+          overscan: OVERSCAN,
+          breaks,
+        });
+        setShown((current) =>
+          current.first === next.first && current.count === next.count ? current : next,
+        );
+      }, SCROLL_AND_RESIZE),
+    [box, rows, pitch, breaks],
+  );
   return shown;
 }
 

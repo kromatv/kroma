@@ -1,11 +1,13 @@
 """Rust mutants, run in a copy of the tree per worker whose target directory outlives the run.
 
-A worker's copy is refreshed from the working tree at the start of each run,
-and a file it copies is given the time of the copy, never the original's: an
-older time could make cargo trust an artifact built from a mutant.
+A worker's copy is refreshed from the working tree at the start of each run.
+Files are compared by what they hold, so a mutant left behind by a run that was
+killed is put right, and a file it copies is given the time of the copy, never
+the original's: an older time could make cargo trust an artifact built from a
+mutant.
 """
 
-import json
+import filecmp
 import os
 import shutil
 import signal
@@ -67,6 +69,13 @@ def _tracked(root: Path) -> list[str]:
     return [name for name in listed.decode("utf-8").split("\0") if name]
 
 
+def _refresh(source: Path, copy: Path) -> None:
+    if not source.is_file() or (copy.is_file() and filecmp.cmp(source, copy, shallow=False)):
+        return
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, copy)
+
+
 @dataclass
 class Finished:
     code: int
@@ -103,20 +112,8 @@ class CargoWorker:
     def _sync(self) -> None:
         if self.synced:
             return
-        manifest_path = self.home / "copied.json"
-        copied = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
         for name in _tracked(self.root):
-            source = self.root / name
-            if not source.is_file():
-                continue
-            stat = source.stat()
-            stamp = [stat.st_size, stat.st_mtime_ns]
-            if copied.get(name) == stamp and (self.tree / name).is_file():
-                continue
-            (self.tree / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, self.tree / name)
-            copied[name] = stamp
-        manifest_path.write_text(json.dumps(copied))
+            _refresh(self.root / name, self.tree / name)
         self.synced = True
 
     def seed(self, donor: "CargoWorker") -> None:

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
+import { cleanup } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { blankCondition } from './condition-draft';
 import { ConditionValue } from './condition-value.component';
-import type { Condition, ConditionType } from './rules-schemas';
+import { Condition, type ConditionType } from './rules-schemas';
 import { fill, onStage, openSelect, pick } from './stage.fixture';
 
-function edit(type: ConditionType) {
+function edit(type: ConditionType, over: object = {}) {
   const changes: Condition[] = [];
-  const condition = blankCondition(type);
+  const condition = Condition.parse({ ...blankCondition(type), ...over });
   onStage(<ConditionValue condition={condition} onChange={(next) => changes.push(next)} />);
   return { condition, changes };
 }
@@ -66,6 +67,27 @@ describe('the value of a condition', () => {
       { ...condition, codec: 'trueHd' },
       { ...condition, minChannels: 8 },
     ]);
+  });
+
+  it('goes back to any HDR format, any codec and any number of channels', () => {
+    const { changes } = edit('hdr', { value: 'hdr10' });
+    pick('acq.conditionValue', 'acq.anyHdr');
+    cleanup();
+    const audio = edit('audio', { codec: 'trueHd', minChannels: 6 });
+
+    pick('acq.conditionAudioCodec', 'acq.anyValue');
+    fill('acq.conditionMinChannels', ' ');
+
+    expect(changes).toMatchObject([{ value: null }]);
+    expect(audio.changes).toMatchObject([{ codec: null }, { minChannels: null }]);
+  });
+
+  it('reads anything but a number as no limit', () => {
+    const { condition, changes } = edit('size', { minGb: 2 });
+
+    fill('acq.conditionMinGb', 'two');
+
+    expect(changes).toEqual([{ ...condition, minGb: null }]);
   });
 
   it('is two sizes in gigabytes', () => {

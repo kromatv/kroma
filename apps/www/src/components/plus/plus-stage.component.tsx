@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** The dark room the KROMA+ pages are shown in, whatever ground the reader chose. */
+/** What a KROMA+ page is drawn in. Its route sets `staticData: { stage: true }` for the dark. */
 export function PlusStage({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <div data-theme="dark" className="plus-stage relative overflow-x-clip bg-bg text-text">
-      {children}
-    </div>
-  );
+  return <div className="relative overflow-x-clip">{children}</div>;
 }

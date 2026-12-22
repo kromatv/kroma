@@ -23,30 +23,16 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { ClearWatchedAction } from '#mobile/components/clear-watched-action.component';
-import { FadeImage } from '#mobile/components/fade-image.component';
+import { DownloadRowArt } from '#mobile/components/download-row-art.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { Screen } from '#mobile/components/ui';
+import { WaitingDownloadRow } from '#mobile/components/waiting-download-row.component';
 import { type DownloadEntry, type DownloadingMode, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
-
-function RowArt({ uri, seed }: Readonly<{ uri: string | null; seed: string }>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <Box>
-      <FadeImage uri={uri} seed={seed} radius={radius.sm} style={s.thumb} />
-      <Box style={s.playBadge}>
-        <Box style={s.playCircle}>
-          <Icon name="player-play-filled" size={15} />
-        </Box>
-      </Box>
-    </Box>
-  );
-}
 
 function DownloadRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
   const s = useStyles(sDefinition);
@@ -84,7 +70,7 @@ function DownloadRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
         onPress={() => router.push(`/player/${item.id}` as never)}
         style={({ pressed }) => [s.row, pressed && s.rowPressed]}
       >
-        <RowArt uri={entry.backdropUrl ?? entry.posterUrl} seed={item.id} />
+        <DownloadRowArt uri={entry.backdropUrl ?? entry.posterUrl} seed={item.id} />
         <Box style={s.text}>
           <Text lines={2} style={s.rowTitle}>
             {item.showTitle ?? item.metadata?.title ?? item.title}
@@ -159,7 +145,7 @@ function ActiveRow({
   };
   return (
     <Pressable onPress={showOptions} style={s.row}>
-      <RowArt
+      <DownloadRowArt
         uri={client.media.artwork.backdropFor(item) ?? client.media.artwork.posterFor(item)}
         seed={item.id}
       />
@@ -251,11 +237,13 @@ export default function Downloads() {
 
   const t = useT();
   const downloads = useDownloads();
-  const hasAnything =
-    downloads.entries.length > 0 ||
-    downloads.downloading.length > 0 ||
-    downloads.paused.length > 0 ||
-    downloads.queuedItems.length > 0;
+  const hasActive = [
+    downloads.downloading,
+    downloads.paused,
+    downloads.queuedItems,
+    downloads.waiting,
+  ].some((list) => list.length > 0);
+  const hasAnything = hasActive || downloads.entries.length > 0;
 
   return (
     <Screen padded={false}>
@@ -267,9 +255,7 @@ export default function Downloads() {
           renderItem={({ item }) => <DownloadRow entry={item} />}
           contentContainerStyle={s.list}
           ListHeaderComponent={
-            downloads.downloading.length > 0 ||
-            downloads.paused.length > 0 ||
-            downloads.queuedItems.length > 0 ? (
+            hasActive ? (
               <Box style={s.activeBlock}>
                 {downloads.downloading.map(({ item, progress, mode }) => (
                   <ActiveRow key={item.id} item={item} progress={progress} mode={mode} />
@@ -279,6 +265,9 @@ export default function Downloads() {
                 ))}
                 {downloads.queuedItems.map((item) => (
                   <ActiveRow key={item.id} item={item} progress={-1} mode="queued" />
+                ))}
+                {downloads.waiting.map(({ item }) => (
+                  <WaitingDownloadRow key={item.id} item={item} />
                 ))}
               </Box>
             ) : null
@@ -300,9 +289,6 @@ const sDefinition = styles({
   activeBlock: { gap: 4, mb: spacing.sm },
   row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
   rowPressed: { bg: 'surface1' },
-  thumb: { w: 130, h: 73 },
-  playBadge: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },
-  playCircle: { center: true, w: 32, h: 32, bg: 'bg/55', radius: cornerRadius.xl },
   text: { flex: true, gap: 3 },
   rowTitle: { ...type.body, fontWeight: '600' },
   rowSub: { ...type.small },

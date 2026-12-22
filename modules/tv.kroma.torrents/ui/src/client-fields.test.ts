@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientBody, declaredValues, fieldsOf } from './client-fields';
+import { clientBody, declaredValues, fieldsOf, keepsSecrets } from './client-fields';
 
 describe('clientBody', () => {
   it('puts a field the engine declared beyond the credentials under settings', () => {
@@ -27,9 +27,47 @@ describe('clientBody', () => {
   });
 });
 
+describe('clientBody, for a form that leaves things out', () => {
+  it('sends a blank name and address as none, and a cleared user name as cleared', () => {
+    const body = clientBody({ name: ' ', url: ' ', username: ' ' });
+
+    expect(body).toEqual({ name: null, url: null, username: '', password: null, settings: {} });
+  });
+
+  it('sends none of what the form never asked', () => {
+    const body = clientBody({});
+
+    expect(body).toEqual({ name: null, url: null, username: null, password: null, settings: {} });
+  });
+});
+
+describe('keepsSecrets', () => {
+  it.each([
+    [true, [], true],
+    [false, ['apiKey'], true],
+    [false, [], false],
+  ])('with a password %s and the settings %j is %s', (hasPassword, configuredSettings, kept) => {
+    expect(keepsSecrets({ hasPassword, configuredSettings })).toBe(kept);
+  });
+});
+
 describe('fieldsOf', () => {
+  it('takes the fields the engine of that kind declares', () => {
+    const fields = [{ key: 'token', label: 'field.token', type: 'string' as const }];
+    const engines = [
+      { point: 'client', id: 'deluge', fields: [] },
+      { point: 'client', id: 'sab', fields },
+    ];
+
+    expect(fieldsOf(engines, 'sab')).toBe(fields);
+  });
+
   it('falls back to a URL and credentials when no enabled engine describes the client', () => {
-    expect(fieldsOf([], 'deluge').map((f) => f.key)).toEqual(['url', 'username', 'password']);
+    expect(fieldsOf([], 'deluge')).toEqual([
+      { key: 'url', label: 'field.url', type: 'string', required: true },
+      { key: 'username', label: 'field.username', type: 'string' },
+      { key: 'password', label: 'field.password', type: 'string', secret: true },
+    ]);
   });
 });
 

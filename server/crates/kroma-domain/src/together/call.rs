@@ -7,7 +7,7 @@ const MAX_CANDIDATE_BYTES: usize = 2 * 1024;
 const MAX_MID_BYTES: usize = 64;
 const MAX_FRAGMENT_BYTES: usize = 256;
 
-/// One device in a room's call, named by the device itself for that room:
+/// One device in a room or in its call, named by the device itself for that room:
 /// letters, digits, `-` and `_`, at most 64 of them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String")]

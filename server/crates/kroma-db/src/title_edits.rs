@@ -5,8 +5,6 @@
 
 use std::collections::HashMap;
 
-use rusqlite::OptionalExtension;
-
 use kroma_domain::title_edit::{Editable, TitleEdit};
 use kroma_domain::{MediaItem, Show};
 
@@ -41,14 +39,11 @@ pub fn write(pool: &Pool, title: Title<'_>, edit: &TitleEdit) -> Result<()> {
 
 /// What was written by hand for `title`.
 pub fn written(pool: &Pool, title: Title<'_>) -> Result<TitleEdit> {
-    let conn = pool.get()?;
-    let edit: Option<String> = conn
-        .query_row(
-            "SELECT edit FROM title_edits WHERE subject_kind = ?1 AND subject_id = ?2",
-            params![title.kind, title.id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let edit: Option<String> = pool.query_optional(
+        "SELECT edit FROM title_edits WHERE subject_kind = ?1 AND subject_id = ?2",
+        params![title.kind, title.id],
+        |r| r.get(0),
+    )?;
     let edit = edit.and_then(|edit| serde_json::from_str(&edit).ok());
     Ok(edit.unwrap_or_default())
 }

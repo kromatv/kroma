@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::{Connection, Row, params};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 use kroma_domain::{CalendarEntry, RequestKind};
 
 /// Replace one show's library-scan gaps (aired TMDB episodes not on disk) in one
@@ -52,7 +52,7 @@ pub fn library_gaps_list(
     conn: &Connection,
     limit: usize,
 ) -> rusqlite::Result<Vec<(String, CalendarEntry)>> {
-    let mut stmt = conn.prepare(
+    conn.query_map(
         "SELECT g.show_id, g.tmdb_id, g.title, g.poster_url, g.season, g.episode, g.air_date \
          FROM library_gaps g \
          WHERE NOT EXISTS ( \
@@ -64,9 +64,9 @@ pub fn library_gaps_list(
              SELECT 1 FROM monitored m WHERE m.kind = 'show' AND m.tmdb_id = g.tmdb_id \
          ) \
          ORDER BY g.title ASC, g.season ASC, g.episode ASC LIMIT ?1",
-    )?;
-    let rows = stmt.query_map(params![limit as i64], gap_row)?;
-    rows.collect()
+        params![limit as i64],
+        gap_row,
+    )
 }
 
 fn gap_row(r: &Row<'_>) -> rusqlite::Result<(String, CalendarEntry)> {

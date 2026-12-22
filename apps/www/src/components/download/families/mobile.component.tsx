@@ -37,7 +37,6 @@ export function MobileFamily() {
     >
       {selected === 'apple' ? (
         <PlatformEntry
-          icon={IconBrandApple}
           name="iPhone & iPad"
           badge={`${m.download_ui_beta()} · TestFlight`}
           description={m.download_mobile_apple_body()}
@@ -64,7 +63,6 @@ export function MobileFamily() {
         </PlatformEntry>
       ) : (
         <PlatformEntry
-          icon={IconBrandAndroid}
           name="Android"
           badge={`${m.download_ui_beta()} · Google Play`}
           description={m.download_mobile_android_body()}

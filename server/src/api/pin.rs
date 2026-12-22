@@ -12,13 +12,13 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::accounts::AuthMember;
 use crate::api::accounts::credentials_body_limit;
-use crate::api::error::lerr;
+use crate::api::accounts::AuthMember;
+use crate::api::error::{cooldown, lerr};
 use crate::api::extract::AuthUser;
 use crate::api::util::query;
 use crate::db;
-use crate::i18n::{self, ReqLocale};
+use crate::i18n::ReqLocale;
 use crate::services::auth;
 use crate::state::SharedState;
 use axum::routing::{patch, post};
@@ -126,11 +126,7 @@ pub(crate) async fn reset(state: &SharedState, uid: &str) {
 }
 
 pub(crate) fn locked_response(loc: &str, secs: i64) -> Response {
-    (
-        StatusCode::TOO_MANY_REQUESTS,
-        Json(json!({ "error": i18n::t(loc, "auth.pinLocked", &[]), "retryAfter": secs })),
-    )
-        .into_response()
+    cooldown(loc, "auth.pinLocked", secs)
 }
 
 pub(crate) async fn fetch_hash(state: &SharedState, uid: &str) -> Result<Option<String>, Response> {

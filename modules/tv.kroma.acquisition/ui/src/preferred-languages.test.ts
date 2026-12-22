@@ -42,6 +42,21 @@ describe('dubScores', () => {
     );
   });
 
+  it('goes down a hundred a rung from a thousand above the best other score', () => {
+    const scores = dubScores(
+      profile({ formatScores: { hevc: 400, cam: -500, vff: 5000 } }),
+      FORMATS,
+    );
+
+    expect(scores.map((entry) => entry.score)).toEqual([1400, 1300, 1200, 0]);
+  });
+
+  it('starts from a thousand when no other format is scored', () => {
+    const scores = dubScores(profile({ formatScores: {} }), FORMATS);
+
+    expect(scores[0]?.score).toBe(1000);
+  });
+
   it('leaves the original audio at zero, because it is the baseline', () => {
     const scores = dubScores(profile(), FORMATS);
 
@@ -68,5 +83,6 @@ describe('bestPositiveScore', () => {
 
   it('reports nothing when no format is worth anything', () => {
     expect(bestPositiveScore(profile({ formatScores: {} }))).toBe(0);
+    expect(bestPositiveScore(profile({ formatScores: { cam: -500 } }))).toBe(0);
   });
 });
