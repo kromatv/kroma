@@ -23,6 +23,9 @@ import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSlugRouteImport } from './routes/docs/$slug'
 import { Route as DownloadArchiveRouteImport } from './routes/download_.archive'
+import { Route as PlusIndexRouteImport } from './routes/plus/index'
+import { Route as PlusTermsRouteImport } from './routes/plus/terms'
+import { Route as PlusThanksRouteImport } from './routes/plus/thanks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +97,21 @@ const DownloadArchiveRoute = DownloadArchiveRouteImport.update({
   path: '/download/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlusIndexRoute = PlusIndexRouteImport.update({
+  id: '/plus/',
+  path: '/plus/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlusTermsRoute = PlusTermsRouteImport.update({
+  id: '/plus/terms',
+  path: '/plus/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlusThanksRoute = PlusThanksRouteImport.update({
+  id: '/plus/thanks',
+  path: '/plus/thanks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -108,8 +126,11 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/download/archive': typeof DownloadArchiveRoute
+  '/plus/terms': typeof PlusTermsRoute
+  '/plus/thanks': typeof PlusThanksRoute
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/plus/': typeof PlusIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,8 +145,11 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/download/archive': typeof DownloadArchiveRoute
+  '/plus/terms': typeof PlusTermsRoute
+  '/plus/thanks': typeof PlusThanksRoute
   '/blog': typeof BlogIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/plus': typeof PlusIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,8 +165,11 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/download_/archive': typeof DownloadArchiveRoute
+  '/plus/terms': typeof PlusTermsRoute
+  '/plus/thanks': typeof PlusThanksRoute
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/plus/': typeof PlusIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -159,8 +186,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/download/archive'
+    | '/plus/terms'
+    | '/plus/thanks'
     | '/blog/'
     | '/docs/'
+    | '/plus/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -175,8 +205,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/download/archive'
+    | '/plus/terms'
+    | '/plus/thanks'
     | '/blog'
     | '/docs'
+    | '/plus'
   id:
     | '__root__'
     | '/'
@@ -191,8 +224,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/download_/archive'
+    | '/plus/terms'
+    | '/plus/thanks'
     | '/blog/'
     | '/docs/'
+    | '/plus/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -208,8 +244,11 @@ export interface RootRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   DocsSlugRoute: typeof DocsSlugRoute
   DownloadArchiveRoute: typeof DownloadArchiveRoute
+  PlusTermsRoute: typeof PlusTermsRoute
+  PlusThanksRoute: typeof PlusThanksRoute
   BlogIndexRoute: typeof BlogIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  PlusIndexRoute: typeof PlusIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +351,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DownloadArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plus/': {
+      id: '/plus/'
+      path: '/plus'
+      fullPath: '/plus/'
+      preLoaderRoute: typeof PlusIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plus/terms': {
+      id: '/plus/terms'
+      path: '/plus/terms'
+      fullPath: '/plus/terms'
+      preLoaderRoute: typeof PlusTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plus/thanks': {
+      id: '/plus/thanks'
+      path: '/plus/thanks'
+      fullPath: '/plus/thanks'
+      preLoaderRoute: typeof PlusThanksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -328,8 +388,11 @@ const rootRouteChildren: RootRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
   DocsSlugRoute: DocsSlugRoute,
   DownloadArchiveRoute: DownloadArchiveRoute,
+  PlusTermsRoute: PlusTermsRoute,
+  PlusThanksRoute: PlusThanksRoute,
   BlogIndexRoute: BlogIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
+  PlusIndexRoute: PlusIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
