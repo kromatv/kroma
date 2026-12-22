@@ -134,3 +134,9 @@ export function catchUpWindow(
     end: Math.min(metrics.count - 1, Math.max(trailing.end, top + metrics.visible)),
   };
 }
+
+/** The rows of a window that hold tiles, which the header's own row does not. */
+export function tileRows({ start, end }: RowWindow, { headerRows }: RowMetrics): number[] {
+  const first = Math.max(start, headerRows);
+  return Array.from({ length: Math.max(0, end - first + 1) }, (_, at) => first + at);
+}

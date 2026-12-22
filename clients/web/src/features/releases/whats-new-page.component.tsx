@@ -1,3 +1,4 @@
+import type { ReleasesView } from '@kromatv/client/releases';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, PageHeader, Row, StatusDot, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
@@ -6,21 +7,16 @@ import { ReleaseArticle } from '#web/features/releases/release-article.component
 import { useMarkReleaseSeen } from '#web/features/releases/use-mark-release-seen.hook';
 import { VersionList } from '#web/features/releases/version-list.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-
 import { PageFrame } from '#web/shared/ui';
 
+const NO_NOTES: ReleasesView = { current: '', unseen: null, releases: [] };
+
 export function WhatsNewPage() {
-  const webRuntime = useWebRuntime();
-
+  const { queries } = useWebRuntime();
   const t = useT();
-  const step = useBreakpoint();
-  const wide = step === 'lg' || step === 'tv';
-  const { data, isPending } = useQuery(webRuntime.queries.userQueries.releases());
-  useMarkReleaseSeen(data?.unseen ?? null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const releases = data?.releases ?? [];
-  const shown = releases.find(({ version }) => version === picked) ?? releases[0];
-
+  const { data, isPending } = useQuery(queries.userQueries.releases());
+  const view = data ?? NO_NOTES;
+  useMarkReleaseSeen(view.unseen);
   return (
     <PageFrame>
       <PageHeader.Root>
@@ -32,29 +28,7 @@ export function WhatsNewPage() {
           </PageHeader.Actions>
         ) : null}
       </PageHeader.Root>
-
-      {data && shown ? (
-        <Box row={wide} gap={wide ? 56 : 24} mt={40}>
-          <VersionList
-            releases={releases}
-            current={data.current}
-            selected={shown.version}
-            onSelect={setPicked}
-            horizontal={!wide}
-          />
-          <Box flex={wide} minW={0} maxW={760}>
-            <ReleaseArticle release={shown} />
-          </Box>
-        </Box>
-      ) : null}
-
-      {isPending || shown ? null : (
-        <Box mt={40}>
-          <EmptyState.Root icon="sparkles">
-            <EmptyState.Title>{t('releases.empty')}</EmptyState.Title>
-          </EmptyState.Root>
-        </Box>
-      )}
+      {isPending ? null : <Releases current={view.current} releases={view.releases} />}
     </PageFrame>
   );
 }
@@ -69,5 +43,36 @@ function UpToDate({ version }: Readonly<{ version: string }>) {
       </Text>
       <Text variant="meta">{version}</Text>
     </Row>
+  );
+}
+
+function Releases({ current, releases }: Readonly<Omit<ReleasesView, 'unseen'>>) {
+  const t = useT();
+  const step = useBreakpoint();
+  const wide = step === 'lg' || step === 'tv';
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = releases.find(({ version }) => version === picked) ?? releases[0];
+  if (!shown) {
+    return (
+      <Box mt={40}>
+        <EmptyState.Root icon="sparkles">
+          <EmptyState.Title>{t('releases.empty')}</EmptyState.Title>
+        </EmptyState.Root>
+      </Box>
+    );
+  }
+  return (
+    <Box row={wide} gap={wide ? 56 : 24} mt={40}>
+      <VersionList
+        releases={releases}
+        current={current}
+        selected={shown.version}
+        onSelect={setPicked}
+        horizontal={!wide}
+      />
+      <Box flex={wide} minW={0} maxW={760}>
+        <ReleaseArticle release={shown} />
+      </Box>
+    </Box>
   );
 }
