@@ -107,6 +107,7 @@ still does not fit fails.
 | SSO ID tokens | RS256 or ES256 | The identity provider |
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
+| KROMA+ passes, relay challenges and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
 | Desktop updates | minisign (Ed25519) | Tauri's updater |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |
