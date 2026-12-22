@@ -43,6 +43,16 @@ describe('useFilmDuck', () => {
     expect(onGain).toHaveBeenLastCalledWith(1);
   });
 
+  it('keeps the film loud on a device that plays no voices', () => {
+    const call = new FakeCall();
+    const { onGain } = ducking(call);
+
+    call.close();
+    call.hear(ANA);
+
+    expect(onGain).toHaveBeenLastCalledWith(1);
+  });
+
   it('brings the film back once the others stop', () => {
     const call = new FakeCall();
     const { onGain } = ducking(call);

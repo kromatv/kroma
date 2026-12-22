@@ -67,6 +67,16 @@ mod tests {
         assert_eq!(remote.data_dir, own);
     }
 
+    #[test]
+    fn keeps_its_files_in_the_only_folder_the_server_lets_it_write_in() {
+        let host = with_state(&RemoteModule, host());
+
+        let remote = ctx(host.clone()).state::<RemoteAccess>().unwrap();
+
+        let own = ctx(host).data_dir().join("modules/tv.kroma.remote");
+        assert_eq!(remote.data_dir, own);
+    }
+
     #[tokio::test]
     async fn shuts_the_connector_down_when_disabled_and_watches_it_when_enabled() {
         let host = with_state(&RemoteModule, host());

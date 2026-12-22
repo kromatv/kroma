@@ -98,6 +98,17 @@ describe('ExpoVideoEngine rate', () => {
     expect(player.playbackRate).toBe(1.05);
   });
 
+  it('plays as loud as it is told, on this player and on the one that takes over', () => {
+    const { engine, player } = engineOn();
+
+    engine.setGain(0.4);
+    player.replaceThrows = true;
+    engine.restart(20);
+
+    expect(player.volume).toBe(0.4);
+    expect(players.map(({ volume }) => volume)).toEqual([0.4, 0.4]);
+  });
+
   it('leaves a Samsung player at its normal rate', () => {
     rn.os = 'tizen';
     const { engine, player } = engineOn();

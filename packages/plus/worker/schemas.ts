@@ -27,6 +27,7 @@ export const ServerEnvelope = z.object({
   payload: z.string().max(2048),
   signature: Signature,
 });
+export type ServerEnvelope = z.infer<typeof ServerEnvelope>;
 
 const asked = { to: z.string().max(255), ts: seconds };
 const accounts = seconds.max(MAX_ACCOUNTS);
@@ -44,6 +45,14 @@ export const ServerRequest = z.discriminatedUnion('act', [
 ]);
 export type ServerRequest = z.infer<typeof ServerRequest>;
 
+const LETS_ENCRYPT_ACCOUNT = /^https:\/\/acme-v02\.api\.letsencrypt\.org\/acme\/acct\/\d{1,20}$/;
+
+/** `POST /v1/name`, in the same envelope: the account the server asks its certificate from. */
+export const NameRequest = z.object({
+  ...asked,
+  account: z.string().max(255).regex(LETS_ENCRYPT_ACCOUNT),
+});
+
 /** `POST /v1/relay/usage`: the same envelope, from a relay known by its name. */
 export const RelayEnvelope = z.object({
   relay: RelayName,
@@ -59,8 +68,13 @@ export const Report = z.object({
 });
 export type Report = z.infer<typeof Report>;
 
-/** Where a relay listens for servers, as `host:port`, and the key it signs with. */
-const Relay = z.object({ address: z.string().regex(/^[a-z0-9.-]+:\d+$/), key: PublicKey });
+/** Where a relay listens for servers, as `host:port`, the key it signs with, and the addresses
+ *  visitors reach it at. */
+const Relay = z.object({
+  address: z.string().regex(/^[a-z0-9.-]+:\d+$/),
+  key: PublicKey,
+  ips: z.array(z.union([z.ipv4(), z.ipv6()])).min(1),
+});
 
 /** The relays this service answers and sends servers to, by name. */
 export const Relays = z

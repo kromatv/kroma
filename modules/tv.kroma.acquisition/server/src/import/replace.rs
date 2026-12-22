@@ -6,77 +6,95 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use crate::points::torrents::DownloadRow;
 use kroma::db;
 use kroma::domain::media::{detect_edition, edition_cut};
 use kroma::host::HostStorage;
 
-use super::Replaced;
+use super::canonical::canonical;
+use super::filing::{Holding, Placed};
+use super::recycle::{Retired, retire_with_subtitles};
+use crate::points::torrents::DownloadRow;
 
-pub(super) fn drop_replaced<S: HostStorage>(
-    state: &S,
-    row: &DownloadRow,
-    placed: &[(Replaced, String)],
-    library: &str,
-) {
-    if row.tmdb_id == 0 {
+pub(super) struct Upgrade<'a> {
+    pub(super) row: &'a DownloadRow,
+    pub(super) placed: &'a [Placed],
+    pub(super) library: &'a str,
+}
+
+pub(super) fn drop_replaced<S: HostStorage>(state: &S, upgrade: &Upgrade) {
+    if upgrade.row.tmdb_id == 0 {
         return;
     }
-    let kept: HashSet<String> = placed.iter().map(|(_, at)| canonical(at)).collect();
-    for path in superseded(state, row, placed, library) {
-        if kept.contains(&canonical(&path)) {
-            continue;
-        }
-        // The one place the product removes a user's media: say so where they
-        // will look for it.
-        match super::recycle::retire_with_subtitles(state, Path::new(&path)) {
-            Ok(super::recycle::Retired::Deleted) => tracing::info!(
-                target: "acquisition",
-                release = %row.release_title,
-                "replaced by the upgrade, deleted {path}"
-            ),
-            Ok(super::recycle::Retired::Recycled(to)) => tracing::info!(
-                target: "acquisition",
-                release = %row.release_title,
-                "replaced by the upgrade, moved {path} to {}",
-                to.display()
-            ),
-            Err(e) => tracing::warn!(target: "acquisition", "could not remove {path}: {e}"),
+    let kept: HashSet<String> = upgrade
+        .placed
+        .iter()
+        .map(|file| canonical(&file.at))
+        .collect();
+    for path in superseded(state, upgrade) {
+        if !kept.contains(&canonical(&path)) {
+            retire_replaced(state, &upgrade.row.release_title, &path);
         }
     }
 }
 
-fn canonical(path: &str) -> String {
-    kroma::host::files::canonical(path).unwrap_or_else(|| path.to_string())
+// The one place the product removes a user's media: say so where they will look
+// for it.
+fn retire_replaced<S: HostStorage>(state: &S, release: &str, path: &str) {
+    match retire_with_subtitles(state, Path::new(path)) {
+        Ok(Retired::Deleted) => tracing::info!(
+            target: "acquisition",
+            release = %release,
+            "replaced by the upgrade, deleted {path}"
+        ),
+        Ok(Retired::Recycled(to)) => tracing::info!(
+            target: "acquisition",
+            release = %release,
+            "replaced by the upgrade, moved {path} to {}",
+            to.display()
+        ),
+        Err(e) => tracing::warn!(target: "acquisition", "could not remove {path}: {e}"),
+    }
 }
 
-fn superseded<S: HostStorage>(
-    state: &S,
-    row: &DownloadRow,
-    placed: &[(Replaced, String)],
-    library: &str,
-) -> Vec<String> {
+fn superseded<S: HostStorage>(state: &S, upgrade: &Upgrade) -> Vec<String> {
     let Ok(conn) = state.db().get() else {
         return Vec::new();
     };
-    let mut out: Vec<String> = Vec::new();
-    let show_id = db::show_by_tmdb(&conn, row.tmdb_id).ok().flatten();
-    for (what, at) in placed {
-        let found = match what {
-            Replaced::Movie => db::movie_files_by_tmdb(&conn, row.tmdb_id, Some(library)),
-            Replaced::Episode(season, episode) => match show_id.as_deref() {
-                Some(id) => db::episode_files(&conn, id, *season, *episode, Some(library)),
-                None => continue,
-            },
-        };
-        match found {
-            Ok(candidates) => out.extend(same_cut_singletons(&candidates, Path::new(at))),
-            Err(e) => {
-                tracing::warn!(target: "acquisition", "upgrade: could not resolve the replaced file: {e}")
+    let title = HeldTitle {
+        conn: &conn,
+        tmdb_id: upgrade.row.tmdb_id,
+        library: upgrade.library,
+        show: db::show_by_tmdb(&conn, upgrade.row.tmdb_id).ok().flatten(),
+    };
+    upgrade
+        .placed
+        .iter()
+        .flat_map(|file| same_cut_singletons(&title.files_of(file.holding), Path::new(&file.at)))
+        .collect()
+}
+
+struct HeldTitle<'a> {
+    conn: &'a rusqlite::Connection,
+    tmdb_id: u64,
+    library: &'a str,
+    show: Option<String>,
+}
+
+impl HeldTitle<'_> {
+    fn files_of(&self, holding: Holding) -> Vec<db::LibraryFile> {
+        let library = Some(self.library);
+        let found = match (holding, &self.show) {
+            (Holding::Movie, _) => db::movie_files_by_tmdb(self.conn, self.tmdb_id, library),
+            (Holding::Episode { season, episode }, Some(show)) => {
+                db::episode_files(self.conn, show, season, episode, library)
             }
-        }
+            (Holding::Episode { .. }, None) => Ok(Vec::new()),
+        };
+        found.unwrap_or_else(|e| {
+            tracing::warn!(target: "acquisition", "upgrade: could not resolve the replaced file: {e}");
+            Vec::new()
+        })
     }
-    out
 }
 
 // A new file supersedes only the files of the SAME cut: one item holds every
