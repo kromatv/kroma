@@ -1,0 +1,66 @@
+import type { AuthConfig } from '@kromatv/client/accounts';
+import { dropKidsProfileAsk, kidsDoor } from '@kromatv/core';
+import { useState } from 'react';
+import { entryMode, type GateMode } from '#web/features/accounts/gate/gate-mode';
+import { useGateSignIn } from '#web/features/accounts/gate/use-gate-sign-in.hook';
+import { useListedProfiles } from '#web/features/accounts/gate/use-listed-profiles.hook';
+import { pickerTiles } from '#web/features/accounts/picker-tiles';
+import type { ProfileChoice } from '#web/features/accounts/profile-picker.component';
+import { useProfilePick } from '#web/features/accounts/use-profile-pick.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
+
+function useGateMode(config: AuthConfig) {
+  const { accounts } = useAuth();
+  const [mode, setMode] = useState(() => entryMode(config, accounts));
+  const [seenAccounts, setSeenAccounts] = useState(accounts);
+  if (seenAccounts !== accounts) {
+    setSeenAccounts(accounts);
+    if (!config.publicUserList) {
+      setMode(entryMode(config, accounts));
+    }
+  }
+  return { mode, setMode };
+}
+
+function usePicker(config: AuthConfig, onStep: (step: GateMode) => void) {
+  const { accounts } = useAuth();
+  const profiles = useListedProfiles(config);
+  const { kids, pick, addKids } = useProfilePick(onStep);
+  const door = kidsDoor(accounts);
+  return {
+    tiles: pickerTiles({ accounts, profiles, kids: kids.profiles }),
+    pick,
+    addKids: door ? () => void addKids(door) : undefined,
+  };
+}
+
+/** The sign-in gate of a server: what it shows, and how each step leads to the
+ * next. Moving on drops the last error. */
+export function useGate(config: AuthConfig, onPasskeyFailed: (reason: unknown) => void) {
+  const { mode, setMode } = useGateMode(config);
+  const signIn = useGateSignIn(onPasskeyFailed);
+  const picker = usePicker(config, setMode);
+  const show = (next: GateMode) => {
+    signIn.clear();
+    setMode(next);
+  };
+  return {
+    mode,
+    signIn,
+    picker,
+    pick: (tile: ProfileChoice) => {
+      signIn.clear();
+      void picker.pick(tile);
+    },
+    backToPick: () => {
+      dropKidsProfileAsk();
+      show({ kind: 'pick' });
+    },
+    askWho: () => show({ kind: 'login', user: null }),
+    askForReset: (identifier: string) => {
+      signIn.reset.startOver();
+      show({ kind: 'forgot', identifier });
+    },
+    show,
+  };
+}
