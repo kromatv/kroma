@@ -2,8 +2,8 @@ import { UpcomingList } from '@kromatv/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, PageHeader, SegmentGroup } from '@kromatv/ui/kit';
-import { MissingList } from '#web/features/requests/missing.component';
-import { MyRequestsList } from '#web/features/requests/my-requests.component';
+import { MissingList } from '#web/features/requests/missing/missing-list.component';
+import { MyRequestsList } from '#web/features/requests/mine/my-requests-list.component';
 import { PageFrame } from '#web/shared/ui';
 
 export type RequestsTab = 'mine' | 'upcoming' | 'missing';

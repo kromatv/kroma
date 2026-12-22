@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { PLANS, PlanId } from '../plans';
 
+const Currency = z.string().regex(/^[a-z]{3}$/);
+
 const Offer = z.object({
   price: z.string().startsWith('price_'),
   amount: z.number().int().positive(),
-  currency: z.string().length(3),
+  currencies: z.tuple([Currency], Currency),
 });
 
-/** What a year of a plan costs: Stripe's price, and the same amount in cents to show. */
+/** What a year of a plan costs: Stripe's price, and what to show of it, the same amount in cents
+ *  in each of its currencies. Whoever pays in another pays the first one converted. */
 export type Offer = z.infer<typeof Offer>;
 
 const Offers = z.partialRecord(PlanId.exclude(['unlimited']), Offer);
@@ -27,8 +30,8 @@ export function offersOf(configured: unknown): Offers {
 
 /** The plans on sale as anyone may read them. */
 export function priceList(offers: Offers) {
-  return Array.from(offers, ([id, { amount, currency }]) => {
+  return Array.from(offers, ([id, { amount, currencies }]) => {
     const { accounts, monthlyBytes, bps } = PLANS[id];
-    return { id, accounts, monthlyBytes, bps, yearly: { amount, currency } };
+    return { id, accounts, monthlyBytes, bps, yearly: { amount, currencies } };
   });
 }

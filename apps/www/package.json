@@ -39,7 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.2",
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@inlang/paraglide-js": "^2.29.3",
     "@mdx-js/rollup": "^3.1.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -62,9 +62,9 @@
     "tailwindcss": "^4.3.5",
     "takumi-js": "^2.23.2",
     "topojson-client": "^3.1.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.3.7",
     "world-atlas": "^2.0.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.175.0"
   }
 }

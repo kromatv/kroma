@@ -5,6 +5,7 @@ import {
   confirmsOnContinue,
   isSetupStep,
   laterStep,
+  openSteps,
   readSetupStart,
   readSetupStep,
   stepAfter,
@@ -118,4 +119,21 @@ it('waits for the install before the modules step is answered, and never counts 
   expect(confirmsOnContinue('modules', 1)).toBe(false);
   expect(confirmsOnContinue('people', 0)).toBe(false);
   expect(confirmsOnContinue('media', 0)).toBe(false);
+});
+
+it('leaves every step the owner has been to one press away', () => {
+  expect(openSteps({ reached: 'media', visitor: 'owner', start: 'fresh' })).toEqual([
+    'language',
+    'start',
+    'owner',
+    'media',
+  ]);
+});
+
+it('opens to a visitor only the steps before the owner exists', () => {
+  expect(openSteps({ reached: 'people', visitor: 'stranger', start: 'bring' })).toEqual([
+    'language',
+    'start',
+    'owner',
+  ]);
 });

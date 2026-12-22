@@ -52,6 +52,20 @@ describe('TalkerLinks', () => {
     expect(connections[0]?.paths).toEqual([PATH]);
   });
 
+  it('passes over a late message from someone it no longer hears', async () => {
+    const { links, connections } = await hearing();
+    links.hear([]);
+
+    const late = () => {
+      links.heard(ANA_TALKS, { type: 'answer', sdp: 'v=0 back' });
+      links.heard(ANA_TALKS, { type: 'candidate', candidate: PATH });
+      connections[0]?.events?.state('failed');
+    };
+
+    expect(late).not.toThrow();
+    expect(connections).toHaveLength(1);
+  });
+
   it('shows the face a talker sends, and none once they stop', async () => {
     const { links, connections, onFace } = await hearing();
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { giveBack } from './give-back';
 import { end } from './refunds';
+import { SHOP } from './shop-mark';
 import type { Stripe } from './stripe';
 
 /** Who sells: `operator` is whoever holds the Stripe account, `stripe` is Stripe in its own
@@ -23,23 +24,30 @@ export function marketOf({ SELLER, SOLD_IN }: { SELLER?: unknown; SOLD_IN?: unkn
 
 /** A purchase that went through: the subscription it opened, and the buyer's billing address. */
 export const Purchased = z.object({
+  metadata: z.object({ shop: z.literal(SHOP) }),
   subscription: z.string(),
   customer_details: z.object({
     address: z.object({ country: z.string().nullable() }).nullable(),
   }),
 });
-type Purchased = z.infer<typeof Purchased>;
+export type Purchased = z.infer<typeof Purchased>;
+
+/** Whether the buyer lives where KROMA+ is sold. */
+export function isServed({ countries }: Market, { customer_details }: Purchased): boolean {
+  const country = customer_details.address?.country;
+  return countries.length === 0 || (country ? countries.includes(country) : false);
+}
 
 /** Pays back and ends what somebody bought who lives where nothing is sold. */
 export async function turnAway(
   { stripe, market }: { stripe: Stripe; market: Market },
-  { subscription, customer_details }: Purchased,
+  purchased: Purchased,
   now: number,
 ): Promise<void> {
-  const country = customer_details.address?.country;
-  if (market.countries.length === 0 || (country && market.countries.includes(country))) {
+  if (isServed(market, purchased)) {
     return;
   }
+  const { subscription } = purchased;
   await giveBack(stripe, { subscription, share: 'everything', now });
   await end(stripe, subscription);
 }

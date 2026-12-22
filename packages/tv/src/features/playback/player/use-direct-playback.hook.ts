@@ -47,7 +47,7 @@ export interface Playback {
   seek: (delta: number) => void;
   seekTo: (absSec: number) => void;
   getPosition: () => number;
-  seekScrub: (absSec: number) => void;
+  seekScrub: (absSec: number | null) => void;
   seekScrubCommit: () => void;
   seekPreview: number | null;
   endedNonce: number;

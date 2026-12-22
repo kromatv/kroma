@@ -21,9 +21,11 @@ describe('buying a licence', () => {
           mode: 'subscription',
           'line_items[0][price]': PRICES['plus-10'],
           'line_items[0][quantity]': '1',
+          'metadata[shop]': 'kroma-plus',
+          'subscription_data[metadata][shop]': 'kroma-plus',
           'subscription_data[metadata][server]': server.publicKey,
           expires_at: String(NOW + 3600),
-          success_url: 'https://kroma.tv/plus/thanks',
+          success_url: 'https://kroma.tv/plus/thanks?order={CHECKOUT_SESSION_ID}',
           cancel_url: 'https://kroma.tv/plus',
           billing_address_collection: 'required',
           'consent_collection[terms_of_service]': 'required',
@@ -95,6 +97,19 @@ describe('managing a licence', () => {
       customer: 'cus_1',
       return_url: 'https://kroma.tv/plus',
     });
+  });
+
+  it('offers the changes of the portal the Worker names', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+    plus.env.PORTAL = 'bpc_1';
+    const server = await party();
+    await holdsPaid(plus, server);
+    stripe.subscriptions.set('sub_1', subscription(server.publicKey));
+
+    await plus.ask(server, { act: 'manage' });
+
+    expect(stripe.asked.at(-1)?.form).toMatchObject({ configuration: 'bpc_1' });
   });
 
   it('shows the server a licence moved to nothing of who bought it', async () => {

@@ -1,4 +1,3 @@
-import type { MediaItem } from '@kromatv/client/media';
 import { Box, ConfirmHost, FocusScope, style } from '@kromatv/ui/kit';
 import {
   type ComponentType,
@@ -13,15 +12,15 @@ import {
 } from 'react';
 import { HomeConsentPrompt } from '#tv/shared/home-reach/home-consent-prompt.component';
 import { UrgentNoticePrompt } from '#tv/shared/notifications/urgent-notice-prompt.component';
+import { type Playing, playingKey } from '#tv/shared/playback/playing';
 
 export interface PlayerDock {
-  docked: MediaItem | null;
-  dock: (item: MediaItem, leave: () => void) => void;
+  docked: Playing | null;
+  dock: (playing: Playing, leave: () => void) => void;
   undock: () => void;
 }
 
-export interface PlayerSlotState {
-  item: MediaItem;
+export interface PlayerSlotState extends Playing {
   docked: boolean;
 }
 
@@ -34,13 +33,13 @@ const DOCKED = style({ fill: true, opacity: 0 });
 /** Holds the film whose player stays mounted behind the screens while its
  * picture plays in the system's picture-in-picture window. */
 export function PlayerDockProvider({ children }: Readonly<{ children: ReactNode }>): ReactNode {
-  const [docked, setDocked] = useState<MediaItem | null>(null);
+  const [docked, setDocked] = useState<Playing | null>(null);
   const value = useMemo<PlayerDock>(
     () => ({
       docked,
-      dock: (item, leave) =>
+      dock: (playing, leave) =>
         startTransition(() => {
-          setDocked(item);
+          setDocked(playing);
           leave();
         }),
       undock: () => setDocked(null),
@@ -50,7 +49,7 @@ export function PlayerDockProvider({ children }: Readonly<{ children: ReactNode 
   return <DockCtx value={value}>{children}</DockCtx>;
 }
 
-/** The dock. `dock(item, leave)` parks the player and runs `leave` in the same
+/** The dock. `dock(playing, leave)` parks the player and runs `leave` in the same
  * commit, so there is no frame where the route is gone and the dock still empty,
  * which would unmount the player and close its window. */
 export function usePlayerDock(): PlayerDock {
@@ -61,7 +60,8 @@ export function usePlayerDock(): PlayerDock {
   return dock;
 }
 
-/** The film the player screen is showing, and whether it is docked out of sight. */
+/** The film the player screen is showing, the room it plays in if any, and
+ * whether it is docked out of sight. */
 export function usePlayerSlot(): PlayerSlotState {
   const slot = use(SlotCtx);
   if (!slot) {
@@ -85,19 +85,22 @@ function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {
 export function PlayerSlot({
   top,
   Screen,
-}: Readonly<{ top: MediaItem | null; Screen: ComponentType }>): ReactNode {
+}: Readonly<{ top: Playing | null; Screen: ComponentType }>): ReactNode {
   const { docked, undock } = usePlayerDock();
   useEffect(() => {
     if (top && docked) {
       undock();
     }
   }, [top, docked, undock]);
-  const item = top ?? docked;
-  const slot = useMemo(() => (item ? { item, docked: top == null } : null), [item, top]);
+  const playing = top ?? docked;
+  const slot = useMemo(
+    () => (playing ? { ...playing, docked: top == null } : null),
+    [playing, top],
+  );
   if (!slot) {
     return null;
   }
-  const key = `player:${slot.item.id}`;
+  const key = playingKey(slot);
   return (
     <SlotCtx value={slot}>
       <Box

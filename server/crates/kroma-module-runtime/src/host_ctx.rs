@@ -193,6 +193,18 @@ impl HostCtx for RemoteHost {
             .unwrap_or(LanFailure::Unreachable))
     }
 
+    fn server_key(&self) -> Option<String> {
+        let told = self.callback().get(&self.host_url("identity")).ok()?;
+        text_of(&told, "key")
+    }
+
+    fn sign_for_plus(&self, payload: &str) -> Option<String> {
+        let ask = serde_json::json!({ "payload": payload });
+        let url = self.host_url("identity/sign");
+        let told = self.callback().post_json(&url, &ask).ok()?;
+        text_of(&told, "signature")
+    }
+
     fn library_folders(&self) -> Vec<kroma_module_host::LibraryFolders> {
         // The core owns Settings + Config; this process never links the engine.
         self.callback()
@@ -267,6 +279,11 @@ impl HostCtx for RemoteHost {
 
 fn listening(call: kroma_http::Loopback, url: &str) -> Option<serde_json::Value> {
     call.get_json::<serde_json::Value>(url).ok()
+}
+
+fn text_of(told: &kroma_http::Response, field: &str) -> Option<String> {
+    let told = (told.status == 200).then(|| told.json::<serde_json::Value>().ok())??;
+    told.get(field)?.as_str().map(str::to_owned)
 }
 
 fn televisions_in(listening: &serde_json::Value) -> Vec<String> {
