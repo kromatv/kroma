@@ -9,6 +9,13 @@ pub(super) struct ThroughTheHost;
 
 pub(super) static THROUGH_THE_HOST: ThroughTheHost = ThroughTheHost;
 
+pub(super) fn reply_of(reply: lan::Reply) -> LanReply {
+    LanReply {
+        source: reply.source,
+        headers: reply.headers,
+    }
+}
+
 fn millis(duration: Duration) -> u32 {
     u32::try_from(duration.as_millis()).unwrap_or(u32::MAX)
 }
@@ -59,15 +66,7 @@ impl Outside for ThroughTheHost {
     }
 
     fn search(&self, target: &str, wait: Duration) -> Result<Vec<LanReply>, String> {
-        lan::search(target, millis(wait)).map(|replies| {
-            replies
-                .into_iter()
-                .map(|reply| LanReply {
-                    source: reply.source,
-                    headers: reply.headers,
-                })
-                .collect()
-        })
+        lan::search(target, millis(wait)).map(|replies| replies.into_iter().map(reply_of).collect())
     }
 
     fn addresses(&self) -> Vec<String> {

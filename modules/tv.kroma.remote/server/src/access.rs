@@ -1,12 +1,14 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use kroma::host::process::Child;
 use kroma::tokio::sync::Mutex;
 use serde::Serialize;
 use tracing::info;
 
+use crate::direct::{Direct, HostLan, Pace};
 use crate::process::binary_version;
 use crate::provision;
 use crate::registration::{self, Registration};
@@ -43,6 +45,7 @@ pub struct RemoteAccess {
     pub(crate) stopping: AtomicBool,
     // One reconcile loop per process, however often `spawn_boot` is called.
     pub(crate) watching: AtomicBool,
+    pub(crate) direct: Arc<Direct>,
 }
 
 /// Snapshot for the admin panel. Never carries the token.
@@ -64,9 +67,10 @@ impl RemoteAccess {
     pub fn new(data_dir: PathBuf) -> Self {
         Self {
             inner: Mutex::new(Inner::default()),
-            data_dir,
+            data_dir: data_dir.clone(),
             stopping: AtomicBool::new(false),
             watching: AtomicBool::new(false),
+            direct: Arc::new(Direct::new(&data_dir, Arc::new(HostLan), Pace::default())),
         }
     }
 

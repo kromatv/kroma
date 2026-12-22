@@ -13,6 +13,8 @@ storage = ["kroma-module-sdk/storage", "kroma-module-runtime/storage", "kroma-mo
 transcode = ["kroma-module-sdk/transcode"]
 # Trusting a device on the house's network by its key: `Fetch::pin_key`, `Fetch::peer_key`.
 peer-keys = ["kroma-module-runtime/peer-keys"]
+# Hearing what devices announce on the local network: `host::lan::heard`.
+lan-notices = ["kroma-module-runtime/lan-notices"]
 # What a module's tests reach: `kroma::testing`, over the `StubHost` double.
 testing = ["storage", "kroma-module-sdk/testing", "kroma-module-host/testing", "dep:tower"]
 

@@ -159,6 +159,34 @@ Both calls are journaled under their purpose. A module built with `peer-keys`
 starts only on a server from 0.1.40, so set its `engines.server` floor there.
 Built without it, the module's `peer_key` and `pin_key` calls fail.
 
+## A device that only announces itself
+
+With `ssdp` in `net.discovery`, `kroma::host::lan::search` sends one SSDP
+search and returns every answer that comes back in time. Some devices, such as
+routers, never answer a search: they only announce themselves to the network,
+every few minutes. Build the module with the `lan-notices` feature to hear
+them:
+
+```toml
+kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma", features = ["lan-notices"] }
+```
+
+```rust
+use kroma::host::lan;
+
+let routers = lan::heard("urn:schemas-upnp-org:device:InternetGatewayDevice:2")?;
+```
+
+The first call starts listening, so it often returns nothing; call it again
+later. The host keeps the newest announcement of each device until it says
+goodbye or its `max-age` runs out, and stops listening when the module stops.
+`ssdp:all` returns every announcement it holds. Each reply's `source` is the
+address the announcement came from: check that a `LOCATION` header names that
+same host before you fetch it.
+
+A module built with `lan-notices` starts only on a server from 0.1.40, so set
+its `engines.server` floor there. Built without it, `heard` fails.
+
 ## Raw sockets
 
 `kroma::http::Fetch` is the way out for HTTP. A protocol that is not HTTP,

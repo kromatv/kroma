@@ -22,6 +22,7 @@
 //! tunnel, so the next start sweeps for one before reconciling.
 
 mod access;
+mod direct;
 mod module;
 mod process;
 mod provision;
@@ -32,4 +33,5 @@ mod supervise;
 mod test_support;
 
 pub use access::{RemoteAccess, RemoteStatus};
+pub use direct::{DirectState, DirectStatus};
 pub use module::RemoteModule;

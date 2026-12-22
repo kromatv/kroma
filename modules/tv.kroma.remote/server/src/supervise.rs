@@ -8,6 +8,7 @@ use kroma::tokio;
 use tracing::{info, warn};
 
 use crate::access::{Inner, RemoteAccess};
+use crate::direct::Wish;
 use crate::process::{drain, spawn_tunnel};
 
 const RECONCILE_SECS: u64 = 3;
@@ -97,6 +98,8 @@ impl RemoteAccess {
     /// A latched [`Self::shutdown`] outranks the setting: the module is going
     /// away, so the only correct state is "connector down".
     pub async fn reconcile(self: &Arc<Self>, host: &dyn HostCtx) {
+        let stopping = self.stopping.load(Ordering::SeqCst);
+        self.direct.reconcile(if stopping { Wish::Off } else { Wish::of(host) });
         let wanted = self.wanted_token(host);
         if self.alive().await && !self.runs(wanted.as_deref()).await {
             self.kill_child().await;
@@ -133,6 +136,7 @@ impl RemoteAccess {
     pub async fn shutdown(&self) {
         self.stopping.store(true, Ordering::SeqCst);
         self.kill_child().await;
+        self.direct.close().await;
         info!("remote access: connector shut down");
     }
 

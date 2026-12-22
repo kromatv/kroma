@@ -30,6 +30,8 @@ use crate::RemoteHost;
 #[cfg(feature = "peer-keys")]
 mod keys;
 mod lifecycle;
+#[cfg(feature = "lan-notices")]
+mod notices;
 mod outside;
 #[cfg(feature = "storage")]
 mod sql;
@@ -175,6 +177,8 @@ pub fn connect_to_host() {
     #[cfg(feature = "peer-keys")]
     kroma_http::set_guest_keys(keys::THROUGH_THE_HOST);
     kroma_module_host::outside::connect(&outside::THROUGH_THE_HOST);
+    #[cfg(feature = "lan-notices")]
+    kroma_module_host::lan::connect_hearing(notices::heard);
     #[cfg(feature = "storage")]
     kroma_sqlite::guest::set_backend(&sql::THROUGH_THE_HOST);
 }

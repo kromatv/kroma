@@ -55,6 +55,7 @@ pub trait Lan: Send + Sync {
     fn announce(&self, service: Service) -> Result<u64, String>;
     fn withdraw(&self, announcement: u64);
     fn search(&self, target: &str, wait: Duration) -> Result<Vec<Reply>, String>;
+    fn heard(&self, target: &str) -> Result<Vec<Reply>, String>;
     fn addresses(&self) -> Vec<String>;
 }
 
