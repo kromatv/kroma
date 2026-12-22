@@ -2,7 +2,7 @@
 
 import { UserId } from '@kromatv/client/accounts';
 import { RoomMember } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { FacePictureProps, RoomSession } from '@kromatv/core';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
 import { layout } from '@kromatv/ui/testing';
@@ -10,7 +10,6 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drawn, member, press, VIEWER } from '#app/features/together/room/room-chrome.fixture';
 import { RoomTiles } from '#app/features/together/room/room-tiles.component';
-import type { FacePictureProps } from '#app/shared/platform/app-platform';
 
 const ANA = UserId.parse('u-ana');
 const STAGE = { width: 1000, height: 600 };

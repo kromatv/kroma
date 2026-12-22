@@ -182,22 +182,32 @@ describe('a search', () => {
     expect(searchProvider).not.toHaveBeenCalled();
   });
 
-  it('shows what one of them found when the other cannot answer', async () => {
+  it('has not failed when both answered, whatever they found', async () => {
+    searchLibrary.mockResolvedValue({ results: [], people: [] });
+    searchProvider.mockResolvedValue({ results: [] });
+
+    const { result } = search();
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.failed).toBe(false);
+  });
+
+  it('shows what one of them found when the other cannot answer, and says it failed', async () => {
     searchLibrary.mockRejectedValue(new Error('no catalogue'));
 
     const { result } = search();
 
     await waitFor(() => expect(result.current.discover).toEqual([ENTRY]));
-    expect(result.current).toMatchObject({ local: [], people: [] });
+    expect(result.current).toMatchObject({ failed: true, local: [], people: [] });
   });
 
-  it('shows the library when the provider cannot answer', async () => {
+  it('shows the library when the provider cannot answer, and says it failed', async () => {
     searchProvider.mockRejectedValue(new Error('the provider is down'));
 
     const { result } = search();
 
     await waitFor(() => expect(result.current.local).toEqual([FILM, EPISODE]));
-    expect(result.current.discover).toEqual([]);
+    expect(result.current).toMatchObject({ failed: true, discover: [] });
   });
 
   it('asks nothing before anything is typed', () => {

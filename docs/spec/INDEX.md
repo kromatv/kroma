@@ -734,7 +734,7 @@
 - **MOD-47** (SHIPPED) - Every capability below could have been core and is a module instead, <sub>[README.md](modules/README.md)</sub>
 - **MOD-48** (AGREED) - The Store names the registry every module came from, on the listing and <sub>[README.md](modules/README.md)</sub>
 - **MOD-49** (AGREED) - Installing from a registry the operator added is gated once, per <sub>[README.md](modules/README.md)</sub>
-- **MOD-50** (AGREED) - A module that has disappeared from every configured registry is flagged <sub>[README.md](modules/README.md)</sub>
+- **MOD-50** (SHIPPED) - A module that has disappeared from every configured registry is flagged <sub>[README.md](modules/README.md)</sub>
 - **MOD-51** (SHIPPED) - It may not read or write the server's own credentials. A settings key <sub>[README.md](modules/README.md)</sub>
 - **MOD-52** (SHIPPED) - The server refuses to **update** a module past the range an enabled <sub>[README.md](modules/README.md)</sub>
 - **MOD-53** (SHIPPED) - A module reads and writes only the core settings it declared. The <sub>[README.md](modules/README.md)</sub>
@@ -945,7 +945,7 @@
 - **PLAY-146** (AGREED) - While someone talks, the film plays about half as loud on everyone <sub>[together.md](playback/together.md)</sub>
 - **PLAY-147** (AGREED) - On a computer, the first time a person turns their microphone on in a <sub>[together.md](playback/together.md)</sub>
 - **PLAY-148** (AGREED) - On a phone or a computer, a person can turn on their camera. The others <sub>[together.md](playback/together.md)</sub>
-- **PLAY-149** (AGREED) - Each person can move the face tiles to any corner of their own screen. <sub>[together.md](playback/together.md)</sub>
+- **PLAY-149** (AGREED) - On a phone or a computer, each person can move the face tiles to any <sub>[together.md](playback/together.md)</sub>
 - **PLAY-150** (AGREED) - At most four cameras are on at once in a room, because every face goes <sub>[together.md](playback/together.md)</sub>
 - **PLAY-151** (AGREED) - A person talks from one device at a time. Turning the microphone or <sub>[together.md](playback/together.md)</sub>
 - **PLAY-152** (AGREED) - A device never plays the voice of its own account: someone who <sub>[together.md](playback/together.md)</sub>

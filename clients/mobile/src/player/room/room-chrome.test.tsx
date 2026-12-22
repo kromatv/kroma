@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { AppPlatformContext, type FacePictureProps, RoomPanelProvider } from '@kromatv/app';
+import { AppPlatformContext, RoomPanelProvider } from '@kromatv/app';
+import type { FacePictureProps } from '@kromatv/core';
 import { testPlatform } from '@kromatv/app/test';
 import { UserId } from '@kromatv/client/accounts';
 import { RoomCallContext } from '@kromatv/core/react';

@@ -36,7 +36,7 @@ export async function buy(
     return { status: 409, body: { error: 'already-licensed' } };
   }
   const { stripe, site, market } = till;
-  const purchase = { server, offer, seller: market.seller, site, now };
+  const purchase = { counter: { server }, offer, seller: market.seller, site, now };
   return { status: 200, body: { url: await purchasePage(stripe, purchase) } };
 }
 

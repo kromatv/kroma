@@ -1,6 +1,7 @@
 import { site } from '@kromatv/site-meta';
 import { z } from 'zod';
 import { fetchJson } from '#site/lib/fetch-json';
+import { getLocale } from '#site/lib/i18n';
 
 const KEPT = 'kroma-plus-order';
 const ACTIVATION = '/admin/remote';
@@ -15,9 +16,11 @@ const Order = z.discriminatedUnion('state', [
 /** What became of a purchase, as the licence service tells whoever made it. */
 export type Order = z.infer<typeof Order>;
 
-/** Answers the page where a year of `plan` is paid. */
+/** Answers the page where a year of `plan` is paid. The language of this page is the one the
+ *  buyer is written to in. */
 export async function orderPage(plan: string): Promise<string> {
-  const { url } = await fetchJson(`${site.plusUrl}/v1/orders`, { schema: Page, body: { plan } });
+  const body = { plan, lang: getLocale() };
+  const { url } = await fetchJson(`${site.plusUrl}/v1/orders`, { schema: Page, body });
   return url;
 }
 

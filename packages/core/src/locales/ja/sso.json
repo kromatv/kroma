@@ -62,7 +62,7 @@
   "sso.refused.group.title": "参加が許可されていません",
   "sso.refused.inviteInvalid.body": "{server}の管理者に、新しい招待リンクを依頼してください。",
   "sso.refused.inviteInvalid.title": "この招待は無効になりました",
-  "sso.refused.linkedElsewhere.body": "この{provider}のログインは、すでに{server}の別のアカウントに連携されています。",
+  "sso.refused.linkedElsewhere.body": "{provider}でのこのログインは、すでに{server}の別のアカウントに連携されています。",
   "sso.refused.linkedElsewhere.title": "すでに別のアカウントに連携されています",
   "sso.refused.noEmail.body": "{provider}からメールアドレスが提供されませんでした。{server}のアカウントにはメールアドレスが必要です。",
   "sso.refused.noEmail.title": "メールアドレスがありません",

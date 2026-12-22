@@ -1,0 +1,28 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Sent } from './reaction-float.fixtures';
+
+export const story = defineStory({
+  group: 'Media',
+  args: { size: 56 },
+  controls: { size: { min: 32, max: 120, step: 4 } },
+  render: (args) => <Sent {...args} />,
+});
+
+The reactions people send while they watch together, on their way up the picture. Each `<ReactionFace>` pops at the foot of the box with two small copies bursting off it, climbs with its sender's name under it and fades, all in `REACTION_FLOAT_MS`. Several at once take four lanes in turn, by their `id`, so they float side by side. The box is as tall as the climb, takes no press and tells a screen reader each `label` as it comes.
+
+It draws what it is given: the caller drops a reaction from `reactions` once its time is up, and places the box in a corner of the picture. Leave the `name` out for the viewer's own reaction, which they need no name to recognise.
+
+```tsx
+<ReactionFloat reactions={[{ id: 1, kind: 'heart', name: 'Ana', label: 'Ana reacted: Love' }]} />
+```
+
+`size` is the width of a face. The climb, the lanes and the name keep its proportions, so a television reads it from the sofa at 96 and a phone at 56.
+
+<Do>
+- Put it at the bottom end of the picture, clear of the controls.
+- Count `id` up, so the same reaction sent twice floats twice.
+</Do>
+
+<Dont>
+- Use it for a notice that has to be read. That is a `toast()`.
+</Dont>

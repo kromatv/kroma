@@ -64,16 +64,18 @@ describe('the service', () => {
     const plus = await service();
     const { id } = await plus.grant('plus-10');
     await plus.report('batch-01', { [id]: 5 });
-    await plus.store.assign(id, 'a server', NOW + 40 * DAY);
+    await plus.store.countMove(id, NOW + 40 * DAY, { since: NOW, most: 1 });
+    const moves = async () => (await plus.db.prepare('SELECT at FROM moves').all()).results;
     const used = async () => (await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes;
 
     vi.setSystemTime((NOW + 60 * DAY) * 1000);
     await worker.scheduled({}, plus.env);
-    const recent = [await used(), await plus.store.movesSince(id, NOW)];
+    const recent = [await used(), await moves()];
     vi.setSystemTime((NOW + 70 * DAY) * 1000);
     await worker.scheduled({}, plus.env);
 
-    expect(recent).toEqual([5, 1]);
-    expect([await used(), await plus.store.movesSince(id, NOW)]).toEqual([0, 1]);
+    const kept = [{ at: NOW + 40 * DAY }];
+    expect(recent).toEqual([5, kept]);
+    expect([await used(), await moves()]).toEqual([0, kept]);
   });
 });

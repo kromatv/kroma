@@ -7,13 +7,14 @@ import type { SearchScope } from './discover-search';
 
 let permissions: string[] = [];
 let loading = false;
+let failed = false;
 const searched = vi.fn();
 
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));
 vi.mock('#web/features/requests/use-discover-search.hook', () => ({
   useDiscoverSearch: (query: string, type: string) => {
     searched(query, type);
-    return { loading, local: [], people: [], discover: [], canDiscover: true };
+    return { loading, failed, local: [], people: [], discover: [], canDiscover: true };
   },
   useTrending: () => ({ loading: false, entries: [] }),
 }));
@@ -48,6 +49,7 @@ function open(query: string, scope: SearchScope = 'all') {
 beforeEach(() => {
   permissions = ['requests.create'];
   loading = false;
+  failed = false;
   searched.mockReset();
 });
 
@@ -98,6 +100,15 @@ describe('the search page', () => {
 
   it('counts nothing while it looks', () => {
     loading = true;
+
+    open('dune');
+
+    expect(screen.getByRole('group', { name: 'Where to look' })).toBeTruthy();
+    expect(screen.queryByText('0')).toBeNull();
+  });
+
+  it('counts nothing when the search failed', () => {
+    failed = true;
 
     open('dune');
 

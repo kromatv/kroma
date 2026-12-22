@@ -1,4 +1,5 @@
 import { useLiveRoom } from '@kromatv/core/react';
+import { HeardRing } from '@kromatv/room-call';
 import { useT } from '@kromatv/ui';
 import { AvatarGroup, Box, Text } from '@kromatv/ui/kit';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
@@ -8,8 +9,8 @@ const FACE_SIZE = 36;
 const FACES = 3;
 
 /** Who watches in the player's room, for its top bar: up to three faces and how
- *  many there are, which the remote passes over. Nothing outside a room, and
- *  once it is over. */
+ *  many there are, which the remote passes over, each ringed while they talk
+ *  (PLAY-154). Nothing outside a room, and once it is over. */
 export function RoomWatchers() {
   const t = useT();
   const room = useLiveRoom(usePlayerRoom()?.session ?? null);
@@ -25,7 +26,9 @@ export function RoomWatchers() {
         ring="black/46"
       >
         {members.slice(0, FACES).map((member) => (
-          <WatcherFace key={member.userId} watcher={member} size={FACE_SIZE} />
+          <HeardRing key={member.userId} userId={member.userId}>
+            <WatcherFace watcher={member} size={FACE_SIZE} />
+          </HeardRing>
         ))}
       </AvatarGroup.Root>
       <Text variant="labelTv" color="white">

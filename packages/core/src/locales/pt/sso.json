@@ -62,7 +62,7 @@
   "sso.refused.group.title": "Você não está na lista",
   "sso.refused.inviteInvalid.body": "Peça um novo link de convite a um administrador de {server}.",
   "sso.refused.inviteInvalid.title": "Este convite não é mais válido",
-  "sso.refused.linkedElsewhere.body": "Este login de {provider} já pertence a outra conta em {server}.",
+  "sso.refused.linkedElsewhere.body": "Este login com {provider} já pertence a outra conta em {server}.",
   "sso.refused.linkedElsewhere.title": "Já vinculado a outra conta",
   "sso.refused.noEmail.body": "{provider} não compartilhou um endereço de e-mail, e uma conta em {server} precisa de um.",
   "sso.refused.noEmail.title": "Falta um endereço de e-mail",

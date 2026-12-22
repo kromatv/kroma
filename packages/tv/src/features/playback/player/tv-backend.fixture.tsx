@@ -1,4 +1,4 @@
-import type { PlaybackBackend } from '#tv/features/playback/player/playback-backend';
+import type { PlaybackBackend, RoomCallParts } from '#tv/features/playback/player/playback-backend';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 import { StubEngine } from '#tv/shared/playback/stub-engine.fixture';
 
@@ -8,8 +8,9 @@ interface BuiltEngine {
 }
 
 /** A backend that plays every title with a {@link StubEngine}, paused where it
- * was opened, and the engines it built with the listeners each reports to. */
-export function fakeTvBackend() {
+ * was opened, with `call` as its part in a room's call, and the engines it
+ * built with the listeners each reports to. */
+export function fakeTvBackend(call?: RoomCallParts) {
   const built: BuiltEngine[] = [];
   const backend: PlaybackBackend = {
     planEngine: () => ({
@@ -27,6 +28,7 @@ export function fakeTvBackend() {
     },
     Surface: ({ title }) => <div>{`picture of ${title}`}</div>,
     pictureInPicture: () => false,
+    call,
   };
   return { backend, built };
 }
