@@ -958,6 +958,20 @@
         "react": "^19.3.0",
       },
     },
+    "packages/plus": {
+      "name": "@kromatv/plus",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/relay-grant": "workspace:*",
+        "hono": "^4.13.27",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "typescript": "^7.0.2",
+        "wrangler": "^4.171.0",
+      },
+    },
     "packages/push-relay": {
       "name": "@kromatv/push-relay",
       "version": "0.0.0",
@@ -1962,6 +1976,8 @@
     "@kromatv/modules-site": ["@kromatv/modules-site@workspace:apps/modules"],
 
     "@kromatv/package-source": ["@kromatv/package-source@workspace:apps/packages"],
+
+    "@kromatv/plus": ["@kromatv/plus@workspace:packages/plus"],
 
     "@kromatv/push-relay": ["@kromatv/push-relay@workspace:packages/push-relay"],
 

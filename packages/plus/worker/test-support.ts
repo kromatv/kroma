@@ -1,0 +1,165 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { b64url } from '@kromatv/relay-grant';
+import { vi } from 'vitest';
+import { z } from 'zod';
+import type { D1Database, D1Statement } from './database';
+import { grantLicence } from './grant';
+import { message, type Purpose } from './identity';
+import { hashOf } from './licence-key';
+import type { PlanId } from './plans';
+import { createApp, type Env } from './plus-worker';
+import { d1Store, type Store } from './store';
+
+export const NOW = 1_800_000_000;
+export const DAY = 86_400;
+export const HOST = 'plus.kroma.tv';
+export const RELAY = 'fsn-1';
+
+const MIGRATIONS = new URL('migrations/', import.meta.url);
+const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
+const Pair = z.object({ seed: z.string(), public: z.string() });
+const Vectors = z.object({
+  issuer: Pair,
+  server: Pair,
+  relay: Pair,
+  pass: z.object({ lic: z.string(), iat: z.number(), bps: z.number(), text: z.string() }),
+  usage: z.object({ ts: z.number(), payload: z.string(), signature: z.string() }),
+});
+
+/** The keys `kroma-pass` tests itself with, so both sides check the same signatures. */
+export const VECTORS = Vectors.parse(
+  JSON.parse(
+    readFileSync(
+      new URL('../../../server/crates/kroma-pass/vectors.json', import.meta.url),
+      'utf8',
+    ),
+  ),
+);
+
+/** The Worker's own schema and statements over a real SQLite, shaped like D1. */
+export function database(): D1Database {
+  const sqlite = new DatabaseSync(':memory:');
+  for (const name of readdirSync(MIGRATIONS).sort((a, b) => a.localeCompare(b))) {
+    sqlite.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
+  }
+  const statement = (sql: string, values: unknown[]): D1Statement => ({
+    bind: (...bound) => statement(sql, bound),
+    run: async () => sqlite.prepare(sql).run(...Bound.parse(values)),
+    all: async () => ({ results: sqlite.prepare(sql).all(...Bound.parse(values)) }),
+  });
+  return {
+    prepare: (sql) => statement(sql, []),
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      const ran = await Promise.allSettled(statements.map((each) => each.run()));
+      const failed = ran.find((each) => each.status === 'rejected');
+      sqlite.exec(failed ? 'ROLLBACK' : 'COMMIT');
+      if (failed) {
+        throw failed.reason;
+      }
+    },
+  };
+}
+
+/** A server or a relay: something that signs with its own Ed25519 key. */
+export interface Party {
+  publicKey: string;
+  sign(purpose: Purpose, text: string): Promise<string>;
+}
+
+export async function party(): Promise<Party> {
+  const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+  return {
+    publicKey: b64url(await crypto.subtle.exportKey('raw', pair.publicKey)),
+    sign: async (purpose, text) =>
+      b64url(await crypto.subtle.sign('Ed25519', pair.privateKey, message(purpose, text))),
+  };
+}
+
+export const allow = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
+export const deny = () => ({ limit: vi.fn().mockResolvedValue({ success: false }) });
+
+export interface Service {
+  db: D1Database;
+  store: Store;
+  env: Env;
+  relay: Party;
+  /** Stores a licence and answers its key and its id. */
+  grant(plan: PlanId, paidUntil?: number): Promise<{ key: string; id: string }>;
+  post(path: string, body: unknown): Promise<Response>;
+  /** Signs `payload` as `server` and sends it. */
+  ask(server: Party, payload: Record<string, unknown>): Promise<Response>;
+  /** Signs a traffic report as the relay and sends it. */
+  report(batch: string, usage: Record<string, number>, ts?: number): Promise<Response>;
+}
+
+const Stored = z.tuple([z.object({ id: z.string() })]);
+
+async function granted(db: D1Database, plan: PlanId, paidUntil: number | null) {
+  const { key, sql } = await grantLicence({ plan, paidUntil, note: "a tester's", now: NOW });
+  await db.prepare(sql).run();
+  const { results } = await db
+    .prepare('SELECT id FROM licences WHERE key_hash = ?1')
+    .bind(await hashOf(key))
+    .all();
+  return { key, id: Stored.parse(results)[0].id };
+}
+
+type Post = Service['post'];
+
+const nowSecs = () => Math.floor(Date.now() / 1000);
+
+function poster(env: Env): Post {
+  const app = createApp((bound) => d1Store(bound.PLUS_DB));
+  return async (path, body) => {
+    const json = JSON.stringify(body);
+    const headers = {
+      'content-type': 'application/json',
+      'content-length': String(new TextEncoder().encode(json).byteLength),
+    };
+    return app.request(path, { method: 'POST', headers, body: json }, env);
+  };
+}
+
+const asker =
+  (post: Post): Service['ask'] =>
+  async (server, asked) => {
+    const payload = JSON.stringify({ to: HOST, ts: nowSecs(), ...asked });
+    const signature = await server.sign('plus', payload);
+    return post('/v1/server', { server: server.publicKey, payload, signature });
+  };
+
+const reporter =
+  (post: Post, relay: Party): Service['report'] =>
+  async (batch, usage, ts = nowSecs()) => {
+    const lines = Object.entries(usage).map(([lic, bytes]) => ({ lic, bytes }));
+    const payload = JSON.stringify({ batch, ts, usage: lines });
+    const signature = await relay.sign('usage', payload);
+    return post('/v1/relay/usage', { relay: RELAY, payload, signature });
+  };
+
+/** The whole service over a fresh database, with the clock at `NOW`. */
+export async function service(): Promise<Service> {
+  vi.useFakeTimers({ now: NOW * 1000, toFake: ['Date'] });
+  const db = database();
+  const relay = await party();
+  const env: Env = {
+    PLUS_DB: db,
+    PASS_SEED: VECTORS.issuer.seed,
+    PUBLIC_URL: `https://${HOST}`,
+    RELAYS: { [RELAY]: relay.publicKey },
+    CALLER_LIMIT: allow(),
+  };
+  const post = poster(env);
+  return {
+    db,
+    store: d1Store(db),
+    env,
+    relay,
+    grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
+    post,
+    ask: asker(post),
+    report: reporter(post, relay),
+  };
+}

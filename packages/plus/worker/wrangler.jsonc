@@ -1,0 +1,43 @@
+{
+  // KROMA+ licence service. Deploy from anywhere with
+  //   bun run --filter '@kromatv/plus' deploy
+  // Once, before the first deploy:
+  //   bunx wrangler d1 create kroma-plus --location weur   # paste the id below
+  //   bun run --filter '@kromatv/plus' migrate
+  //   bun packages/plus/scripts/new-seed.ts | bunx wrangler secret put PASS_SEED --config packages/plus/worker/wrangler.jsonc
+  // The public key `new-seed.ts` prints is what every relay is configured with.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kroma-plus",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-26",
+  // Only what the Worker prints: Cloudflare's own line per request would keep
+  // every caller's address.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "workers_dev": false,
+  "vars": {
+    // The only host a server's signed request may name.
+    "PUBLIC_URL": "https://plus.kroma.tv",
+    // Each relay's own Ed25519 public key, by its name. Not listed, not heard.
+    "RELAYS": {},
+  },
+  "d1_databases": [
+    {
+      "binding": "PLUS_DB",
+      "database_name": "kroma-plus",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "ratelimits": [
+    {
+      // A server asks for a pass a few times a day; a household behind one
+      // address has one or two.
+      "name": "CALLER_LIMIT",
+      "namespace_id": "4001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+  // 03:23 UTC: forget the traffic and the reports that no longer count.
+  "triggers": { "crons": ["23 3 * * *"] },
+  "routes": [{ "pattern": "plus.kroma.tv", "custom_domain": true }],
+}
