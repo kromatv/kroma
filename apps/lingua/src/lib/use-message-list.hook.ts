@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { filterCounts, listedKeys, type MessageGroup, type RowFilter } from '#site/lib/row-filter';
+import {
+  filterCounts,
+  holdsKey,
+  listedKeys,
+  type MessageGroup,
+  type RowFilter,
+} from '#site/lib/row-filter';
 
 /**
  * Which messages the editor lists: the filter and the search, taken as a
@@ -24,9 +30,7 @@ export function useMessageList(groups: readonly MessageGroup[], linked: string |
     setListed(null);
   };
   const shown = listed
-    ? groups.filter(
-        (group) => listed.has(group.key) || group.rows.some((row) => row.key === linked),
-      )
+    ? groups.filter((group) => listed.has(group.key) || holdsKey(group, linked))
     : groups;
   const list = { query, onQueryChange, filter, onFilterChange, counts: filterCounts(groups) };
   return { list, shown, narrowed: listed !== null, reset };

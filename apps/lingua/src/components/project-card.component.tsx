@@ -8,7 +8,6 @@ import { SyncBadge, SyncProgress } from '#site/components/sync-status.component'
 import { ago } from '#site/lib/ago';
 import { counted } from '#site/lib/counted';
 import { projectParams } from '#site/lib/project-id';
-import { syncFacts } from '#site/lib/sync-facts';
 import type { ProjectSummary } from '#site/lib/views';
 
 const card = svFor<{ root: StyleDecl; glyph: { color: string } }>()({
@@ -32,8 +31,7 @@ function factsOf(project: ProjectSummary): string {
 }
 
 function Problem({ project }: Readonly<{ project: ProjectSummary }>) {
-  const facts = syncFacts(project.sync);
-  const problem = project.error ?? (project.sync.kind === 'failed' ? facts.detail : null);
+  const problem = project.error ?? (project.sync.kind === 'failed' ? project.sync.error : null);
   if (!problem) {
     return null;
   }

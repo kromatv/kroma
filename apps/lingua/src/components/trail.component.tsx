@@ -31,8 +31,13 @@ function Crumb({
   );
 }
 
-function Step() {
-  return <Icon name="chevron-right" size={14} color="textDim" />;
+function Under({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <>
+      <Icon name="chevron-right" size={14} color="textDim" />
+      {children}
+    </>
+  );
 }
 
 function Here({ children }: Readonly<{ children: string }>) {
@@ -68,13 +73,11 @@ function LanguageStep({
   if (here) {
     return <Here>{language.name}</Here>;
   }
+  const params = { ...projectParams(project), locale: language.tag };
   return (
     <Crumb label={language.name}>
       {(face) => (
-        <RouteLink
-          to="/$owner/$repo/$locale"
-          params={{ ...projectParams(project), locale: language.tag }}
-        >
+        <RouteLink to="/$owner/$repo/$locale" params={params}>
           {face}
         </RouteLink>
       )}
@@ -95,14 +98,19 @@ export function Trail({
   return (
     <Row gap={6} align="center" wrap role="navigation" aria-label="Breadcrumb">
       <Crumb label="Projects">{(face) => <RouteLink to="/">{face}</RouteLink>}</Crumb>
-      <Step />
-      <ProjectStep project={project} here={language === undefined} />
-      {language ? <Step /> : null}
+      <Under>
+        <ProjectStep project={project} here={language === undefined} />
+      </Under>
       {language ? (
-        <LanguageStep project={project} language={language} here={section === undefined} />
+        <Under>
+          <LanguageStep project={project} language={language} here={section === undefined} />
+        </Under>
       ) : null}
-      {section === undefined ? null : <Step />}
-      {section === undefined ? null : <Here>{section}</Here>}
+      {section === undefined ? null : (
+        <Under>
+          <Here>{section}</Here>
+        </Under>
+      )}
     </Row>
   );
 }
