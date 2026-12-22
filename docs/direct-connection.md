@@ -209,7 +209,7 @@ Narrower limits:
 - when the internet provider hands the address to someone else, a client already
   on it fails the handshake and goes back to its configured base, unless that
   person had a certificate signed for the address in the meantime. The server
-  stops offering the old address at the router's next renewal, within 15 minutes.
+  stops offering the old address at the router's next renewal, within 5 minutes.
 - a router, or a Docker bridge, that rewrites the source of forwarded traffic
   makes every caller look private: the listener then shows its self-signed
   certificate, and apps stay on their usual address.

@@ -30,7 +30,7 @@ describe('the operator page', () => {
     expect(page).toContain('250 GB of 1 TB');
     expect(page).toContain('3 of 10 accounts');
     expect(page).toContain('100 Mb/s');
-    expect(page).toContain('paid until 2027-01-16');
+    expect(page).toContain('paid until 16 Jan 2027');
   });
 
   it('says which licences are bought and which one Stripe will charge again', async () => {
@@ -42,7 +42,29 @@ describe('the operator page', () => {
 
     const page = await textOf(await desk.read());
 
-    expect(page).toContain('renews on 2027-01-16, cus_1');
+    expect(page).toContain('renews on 16 Jan 2027');
+    expect(page).toContain('href="https://dashboard.stripe.com/customers/cus_1"');
+  });
+
+  it('says so when there is no licence yet', async () => {
+    const page = await textOf(await desk.read());
+
+    expect(page).toContain('No licence yet.');
+    expect(page).not.toContain('class="licences"');
+  });
+
+  it('adds up the licences in each state, and what the relay carried since the first', async () => {
+    const { id } = await desk.licensed();
+    await desk.licensed();
+    await desk.plus.grant('plus-25', 0);
+    await desk.plus.report('batch-01', { [id]: 250 * 1024 ** 3 });
+
+    const page = await textOf(await desk.read());
+
+    expect(page).toContain('Since 1 Jan 2027</p> <strong>250 GB</strong>');
+    expect(page).toContain('<strong>2</strong><span class="dim">Active</span>');
+    expect(page).toContain('<strong>0</strong><span class="dim">Blocked</span>');
+    expect(page).toContain('<strong>1</strong><span class="dim">Ended</span>');
   });
 
   it('says why a licence is slowed, blocked or over', async () => {
@@ -71,13 +93,14 @@ describe('the operator page', () => {
     expect(page).not.toContain('The licence key');
   });
 
-  it('runs no script and loads nothing', async () => {
+  it('runs no script and loads nothing but its own fonts', async () => {
     const response = await desk.read();
     const policy = response.headers.get('content-security-policy') ?? '';
     const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
 
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("font-src 'self'");
     expect(policy).not.toContain('script-src');
     expect(await response.text()).toContain(`<style nonce="${nonce}">`);
   });
@@ -119,14 +142,14 @@ describe('a licence given by hand', () => {
 
     const page = await textOf(await desk.read());
 
-    expect(page).toMatch(/<h2>A friend<\/h2> <p class="dim"> lic_[\w-]+, plus-10,/);
-    expect(page).toMatch(/<h2>lic_[\w-]+<\/h2> <p class="dim"> plus-25,/);
+    expect(page).toMatch(/<h2>A friend<\/h2>.*?<p class="dim"> lic_[\w-]+, plus-10,/);
+    expect(page).toMatch(/<h2>lic_[\w-]+<\/h2>.*?<p class="dim"> plus-25,/);
   });
 
   it('ends on the day it was given until', async () => {
     await desk.submit('/operator/licences', { plan: 'plus-10', note: '', until: '2028-01-31' });
 
-    expect(await textOf(await desk.read())).toContain('paid until 2028-01-31');
+    expect(await textOf(await desk.read())).toContain('paid until 31 Jan 2028');
   });
 
   it.each([
@@ -137,6 +160,7 @@ describe('a licence given by hand', () => {
     const response = await desk.submit('/operator/licences', fields);
 
     expect(response.status).toBe(400);
+    expect(await textOf(response)).toContain('Nothing changed');
     expect(await desk.plus.store.metered([], '2000-01-01')).toEqual([]);
   });
 });

@@ -1,0 +1,61 @@
+import type { KromaClient } from '@kromatv/client';
+import { askForKidsProfile, kidsDoor } from '@kromatv/core';
+import { useT } from '#mobile/lib/i18n';
+import type { AuthSession } from '#mobile/lib/session';
+import type { MobileAccount } from '#mobile/lib/storage';
+import type { GateTile } from './profile-gate.component';
+import { keyOf, useBiometricLockedKeys, useServerRoster } from './sign-in-hooks';
+import { strangersIn } from './sign-in-servers';
+import { useGateTiles } from './use-gate-tiles.hook';
+import type { SignInForm } from './use-sign-in-form.hook';
+import type { SignInServers } from './use-sign-in-servers.hook';
+
+export interface SignInGateDeps {
+  session: Pick<AuthSession, 'accounts' | 'serverUrl'>;
+  form: Pick<SignInForm, 'busy' | 'setError' | 'setPhase'>;
+  servers: Pick<SignInServers, 'online' | 'captionOf'>;
+  clientFor: (url: string) => KromaClient;
+  enter: (account: MobileAccount) => void;
+  enterApp: () => void;
+}
+
+/** What the profile gate offers. `addKids` is undefined on a phone where no
+ *  profile may make one. */
+export interface SignInGate {
+  tiles: GateTile[];
+  addKids: (() => void) | undefined;
+}
+
+export function useSignInGate(deps: SignInGateDeps): SignInGate {
+  const t = useT();
+  const { session, form, servers, clientFor, enter, enterApp } = deps;
+  const { accounts, serverUrl } = session;
+  const lockedKeys = useBiometricLockedKeys(accounts);
+  const roster = useServerRoster(serverUrl);
+  const tiles = useGateTiles({
+    accounts,
+    roster: strangersIn(roster, session),
+    serverUrl,
+    online: servers.online,
+    label: servers.captionOf,
+    busy: form.busy,
+    locked: (account) => account.user.hasPin || lockedKeys.has(keyOf(account)),
+    clientFor,
+    onSaved: enter,
+    onRoster: ({ username, avatarUrl = null }) =>
+      form.setPhase({ kind: 'password', username, avatarUrl }),
+    onKidsOpened: enterApp,
+    onKidsFailed: () => form.setError(t('auth.loginFailed')),
+  });
+  return { tiles, addKids: addKidsThrough(kidsDoor(accounts), enter) };
+}
+
+function addKidsThrough(door: MobileAccount | null, enter: SignInGateDeps['enter']) {
+  if (!door) {
+    return undefined;
+  }
+  return () => {
+    askForKidsProfile(door.user.id);
+    enter(door);
+  };
+}

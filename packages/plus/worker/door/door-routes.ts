@@ -47,6 +47,7 @@ const onlyItself = secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'none'"],
     styleSrc: [NONCE],
+    fontSrc: ["'self'"],
     scriptSrc: [NONCE],
     formAction: ["'self'"],
     frameAncestors: ["'none'"],
@@ -64,6 +65,7 @@ async function askToSign(c: Context<Door>, problem?: string) {
     nonce: nonceOf(c),
     action: '/operator/door',
     button: 'Sign in with your passkey',
+    title: 'Licences',
     about: 'Only the people who run the service come in.',
     asked: {
       challenge: encoded(challenge),
@@ -81,6 +83,7 @@ function askToJoin(c: Context<Door>, problem?: string) {
     nonce: nonceOf(c),
     action: '/operator/door/join',
     button: 'Make a passkey',
+    title: 'Add this device',
     about: 'This device will open the page from now on.',
     asked: {
       challenge: b64url(crypto.getRandomValues(new Uint8Array(32))),
