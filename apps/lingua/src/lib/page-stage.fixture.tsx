@@ -14,9 +14,9 @@ export const PHONE = 390;
 const host = createInputTestHost();
 
 class StillObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
 }
 
 const windowOf = (width: number) =>

@@ -201,7 +201,7 @@ describe('the sync of a project', () => {
 
     await press('Sync now');
 
-    await waitFor(() => expect(getProject.mock.calls.length).toBe(loads + 1));
+    await waitFor(() => expect(getProject).toHaveBeenCalledTimes(loads + 1));
     expect(asked).toEqual([{ call: 'POST /api/sync', body: { project: 'acme/app' } }]);
   });
 

@@ -47,7 +47,7 @@ describe('writing a message', () => {
     type(FIELD, 'Bonjour {name}');
     await leave(FIELD);
 
-    await waitFor(() => expect(getNamespace.mock.calls.length).toBe(loads + 1));
+    await waitFor(() => expect(getNamespace).toHaveBeenCalledTimes(loads + 1));
     expect(asked).toEqual([
       {
         call: 'PUT /api/edits',
