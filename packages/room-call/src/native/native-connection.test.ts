@@ -1,10 +1,10 @@
 import type { CallSending } from '@kromatv/core';
 import { FakePeer } from '@kromatv/core/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PhoneCamera } from '#mobile/lib/call/phone-camera';
-import { PhoneConnection } from '#mobile/lib/call/phone-connection';
-import { PhonePicture } from '#mobile/lib/call/phone-picture';
-import { PhoneVoice } from '#mobile/lib/call/phone-voice';
+import { NativeCamera } from './native-camera';
+import { NativeConnection } from './native-connection';
+import { NativePicture } from './native-picture';
+import { NativeVoice } from './native-voice';
 
 const phone = vi.hoisted((): { opened: (config: unknown) => object } => ({ opened: () => ({}) }));
 
@@ -28,10 +28,10 @@ vi.mock('react-native', () => ({ Platform: device }));
 
 const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
-function phoneVoice(): PhoneVoice {
+function phoneVoice(): NativeVoice {
   const track = { stop: vi.fn() };
   const stream = { getAudioTracks: () => [track], getTracks: () => [track] };
-  return Reflect.construct(PhoneVoice, [stream, track]);
+  return Reflect.construct(NativeVoice, [stream, track]);
 }
 
 const alone = (voice: CallSending['voice']): CallSending => ({ voice, camera: null });
@@ -46,17 +46,17 @@ beforeEach(() => {
   };
 });
 
-describe('PhoneConnection', () => {
+describe('NativeConnection', () => {
   it('opens through the servers the room was given', () => {
-    const connection = new PhoneConnection(SERVERS);
+    const connection = new NativeConnection(SERVERS);
 
-    expect(connection).toBeInstanceOf(PhoneConnection);
+    expect(connection).toBeInstanceOf(NativeConnection);
     expect(peer.config).toEqual({ iceServers: SERVERS, bundlePolicy: 'max-bundle' });
   });
 
   it('sends the voice it answers with', async () => {
     const voice = phoneVoice();
-    const connection = new PhoneConnection(SERVERS);
+    const connection = new NativeConnection(SERVERS);
 
     expect(await connection.answer('v=0 offer', alone(voice))).toBe('v=0 answer');
     expect(peer.sends('audio').track).toBe(voice.track);
@@ -64,8 +64,8 @@ describe('PhoneConnection', () => {
 
   it('sends the face it answers with', async () => {
     const track = { stop: vi.fn() };
-    const camera: PhoneCamera = Reflect.construct(PhoneCamera, [{ id: 'mine' }, track]);
-    const connection = new PhoneConnection(SERVERS);
+    const camera: NativeCamera = Reflect.construct(NativeCamera, [{ id: 'mine' }, track]);
+    const connection = new NativeConnection(SERVERS);
 
     await connection.answer('v=0 offer', { voice: null, camera });
 
@@ -79,7 +79,7 @@ describe('PhoneConnection', () => {
     device.OS = os;
     const offer = 'm=video 9 UDP/TLS/RTP/SAVPF 96 102\r\na=rtpmap:102 H264/90000\r\n';
 
-    await new PhoneConnection(SERVERS).answer(offer, alone(null));
+    await new NativeConnection(SERVERS).answer(offer, alone(null));
 
     expect(peer.setRemoteDescription).toHaveBeenCalledWith({
       type: 'offer',
@@ -90,7 +90,7 @@ describe('PhoneConnection', () => {
   it('reads the level of that voice from what sends it, once', async () => {
     const voice = phoneVoice();
     const reading = vi.spyOn(voice, 'sentBy').mockReturnValue(undefined);
-    const connection = new PhoneConnection(SERVERS);
+    const connection = new NativeConnection(SERVERS);
 
     await connection.answer('v=0 offer', alone(voice));
     await connection.send(alone(voice));
@@ -99,13 +99,13 @@ describe('PhoneConnection', () => {
   });
 
   it.each([
-    ['the voice is off', (connection: PhoneConnection) => connection.send(alone(null))],
-    ['it closes', async (connection: PhoneConnection) => connection.close()],
+    ['the voice is off', (connection: NativeConnection) => connection.send(alone(null))],
+    ['it closes', async (connection: NativeConnection) => connection.close()],
   ])('stops reading that level once %s', async (_when, ends) => {
     const voice = phoneVoice();
     vi.spyOn(voice, 'sentBy').mockReturnValue(undefined);
     const stopped = vi.spyOn(voice, 'unsentBy');
-    const connection = new PhoneConnection(SERVERS);
+    const connection = new NativeConnection(SERVERS);
     await connection.answer('v=0 offer', alone(voice));
 
     await ends(connection);
@@ -116,7 +116,7 @@ describe('PhoneConnection', () => {
   });
 
   it('sends nothing for a voice the phone did not record', async () => {
-    const connection = new PhoneConnection(SERVERS);
+    const connection = new NativeConnection(SERVERS);
 
     await connection.answer('v=0 offer', alone({ level: () => 0, stop: vi.fn() }));
 
@@ -127,13 +127,13 @@ describe('PhoneConnection', () => {
     const face = vi.fn();
     const voice = { kind: 'audio', enabled: false };
     const picture = { kind: 'video' };
-    new PhoneConnection(SERVERS).on({ path: vi.fn(), state: vi.fn(), face });
+    new NativeConnection(SERVERS).on({ path: vi.fn(), state: vi.fn(), face });
 
     peer.fire('track', { track: voice });
     peer.fire('track', { track: picture });
 
     expect(voice.enabled).toBe(true);
-    expect(face.mock.calls).toEqual([[expect.any(PhonePicture)]]);
+    expect(face.mock.calls).toEqual([[expect.any(NativePicture)]]);
     expect(face.mock.calls[0]?.[0]).toMatchObject({ id: 'a stream', track: picture });
   });
 });

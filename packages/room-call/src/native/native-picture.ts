@@ -3,7 +3,7 @@ import { MediaStream, type MediaStreamTrack } from '@livekit/react-native-webrtc
 
 /** A face the phone draws from `track`: the person's own camera, in the
  * `stream` that recorded it, or the one a connection brings. */
-export class PhonePicture implements CallPicture {
+export class NativePicture implements CallPicture {
   readonly track: MediaStreamTrack;
   readonly stream: MediaStream;
 

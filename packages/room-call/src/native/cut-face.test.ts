@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import config from '../../react-native.config.ts';
+import linking from '../../android-linking.json';
 
 const phone = vi.hoisted(() => ({ OS: 'ios', requireNativeView: vi.fn(() => 'a view') }));
 
@@ -9,10 +9,10 @@ vi.mock('expo', () => ({ requireNativeView: phone.requireNativeView }));
 
 const load = async () => {
   vi.resetModules();
-  return import('./room-call.ts');
+  return import('./cut-face');
 };
 
-const PACKAGE = 'android/src/main/java/expo/modules/roomcall/CallEnginePackage.kt';
+const PACKAGE = '../../android/src/main/java/expo/modules/roomcall/CallEnginePackage.kt';
 
 beforeEach(() => {
   phone.requireNativeView.mockClear();
@@ -36,12 +36,10 @@ describe('CutFace', () => {
 
 describe('the call engine on Android', () => {
   it('is linked through the package that loads it with the first call', () => {
-    const { packageInstance } =
-      config.dependencies['@livekit/react-native-webrtc'].platforms.android;
     const source = readFileSync(new URL(PACKAGE, import.meta.url), 'utf8');
 
     const [, name] = /^package (\S+)/m.exec(source) ?? [];
-    expect(packageInstance).toBe(`new ${name}.CallEnginePackage()`);
+    expect(linking.packageInstance).toBe(`new ${name}.CallEnginePackage()`);
     expect(source).toContain('class CallEnginePackage');
   });
 });

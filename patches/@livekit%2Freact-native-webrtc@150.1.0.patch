@@ -7,3 +7,69 @@ index f3f524924ea2622f89d779fe21872bb4e16437d3..3e317ab80700f8efeaadb97d38881d5f
  -keep class livekit.org.webrtc.** { *; }
  -keep class livekit.org.jni_zero.** { *; }
 +-dontwarn livekit.org.jni_zero.JniZeroJni
+diff --git a/ios/RCTWebRTC/AudioDeviceModuleObserver.m b/ios/RCTWebRTC/AudioDeviceModuleObserver.m
+index a444409..230576f 100644
+--- a/ios/RCTWebRTC/AudioDeviceModuleObserver.m
++++ b/ios/RCTWebRTC/AudioDeviceModuleObserver.m
+@@ -672,13 +672,17 @@ static os_log_t ADMObserverLog(void) {
+         } else if ([option isEqualToString:@"duckOthers"]) {
+             result |= AVAudioSessionCategoryOptionDuckOthers;
+         } else if ([option isEqualToString:@"allowBluetooth"]) {
++#if !TARGET_OS_TV
+             result |= AVAudioSessionCategoryOptionAllowBluetooth;
++#endif
+         } else if ([option isEqualToString:@"allowBluetoothA2DP"]) {
+             result |= AVAudioSessionCategoryOptionAllowBluetoothA2DP;
+         } else if ([option isEqualToString:@"allowAirPlay"]) {
+             result |= AVAudioSessionCategoryOptionAllowAirPlay;
+         } else if ([option isEqualToString:@"defaultToSpeaker"]) {
++#if !TARGET_OS_TV
+             result |= AVAudioSessionCategoryOptionDefaultToSpeaker;
++#endif
+         } else if ([option isEqualToString:@"interruptSpokenAudioAndMixWithOthers"]) {
+             result |= AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers;
+         }
+diff --git a/ios/RCTWebRTC/PIPController.m b/ios/RCTWebRTC/PIPController.m
+index dc04bce..7c042a2 100644
+--- a/ios/RCTWebRTC/PIPController.m
++++ b/ios/RCTWebRTC/PIPController.m
+@@ -2,6 +2,33 @@
+ #import <AVKit/AVKit.h>
+ #import "SampleBufferVideoCallView.h"
+ 
++#if TARGET_OS_TV
++
++@implementation PIPController
++
++- (instancetype)initWithSourceView:(UIView *)sourceView {
++    return nil;
++}
++
++- (void)togglePIP {
++}
++
++- (void)startPIP {
++}
++
++- (void)stopPIP {
++}
++
++- (void)insertFallbackView:(UIView *)subview {
++}
++
++- (void)setObjectFit:(RTCVideoViewObjectFit)fit {
++}
++
++@end
++
++#else
++
+ @interface PIPController ()
+ 
+ @property(nonatomic, strong) AVPictureInPictureVideoCallViewController *pipCallViewController;
+@@ -232,3 +259,5 @@
+ }
+ 
+ @end
++
++#endif
