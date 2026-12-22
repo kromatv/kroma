@@ -9,7 +9,7 @@ import { vi } from 'vitest';
 import type { z } from 'zod';
 import type { MovieCardView, ShowCardView } from '#web/shared/lib/connection/api';
 import { MyListProvider } from '#web/shared/lib/providers/mylist';
-import { sessionOf, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
+import { showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
 import { WatchedProvider } from '#web/shared/lib/providers/watched';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -59,7 +59,7 @@ export function showInCatalog(ui: ReactNode) {
   const runtime = createWebTestRuntime({}, () => cache);
   return showOnStage(ui, {
     runtime,
-    session: sessionOf(runtime.client, { user: VIEWER }),
+    auth: { user: VIEWER },
     around: (page) => (
       <AppPlatformContext value={PLATFORM}>
         <WatchedProvider>
