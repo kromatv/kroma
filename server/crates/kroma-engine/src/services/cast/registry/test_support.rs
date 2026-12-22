@@ -48,6 +48,7 @@ pub(super) fn playing(item_id: &str, position_ms: i64) -> CastPlayback {
         subtitles: Vec::new(),
         subtitle_index: None,
         room_id: None,
+        voices: None,
     }
 }
 

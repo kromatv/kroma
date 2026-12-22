@@ -5,8 +5,8 @@ import { useAppPlatform, useSignedInClient } from '#app/shared/platform/app-plat
 
 /** The call of the room `session` watches in, for `viewer`, with the shell's
  *  own sound, marking only who talks on a shell that plays no voices. Null
- *  without a room. With `beside`, for a device beside the screen the person
- *  watches on, it plays the voices only while its microphone is on. */
+ *  without a room. `beside` is the screen the person watches on, for a device
+ *  they hold beside it. */
 export function useRoomCall(
   session: RoomPresence | null,
   viewer: UserId | null,

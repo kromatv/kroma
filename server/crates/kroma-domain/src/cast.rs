@@ -53,6 +53,9 @@ pub struct CastPlayback {
     /// The room it plays in, when people watch together.
     #[serde(rename = "roomId", default)]
     pub room_id: Option<String>,
+    /// Whether it plays the voices of that room itself.
+    #[serde(default)]
+    pub voices: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -74,6 +77,8 @@ pub struct CastNowPlaying {
     pub subtitle_index: Option<i64>,
     #[serde(rename = "roomId", skip_serializing_if = "Option::is_none")]
     pub room_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub voices: Option<bool>,
 }
 
 /// A sender currently driving a receiver. Presence is that sender's socket, so

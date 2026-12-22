@@ -153,7 +153,7 @@ describe('play in a room', () => {
   it('leaves a television that already plays in the room as it is', async () => {
     const bridge = createCastBridge();
     const c = controller();
-    const room = { id: ROOM, playNext: undefined };
+    const room = { id: ROOM, voices: true, playNext: undefined };
     bridge.setCastTarget({ item: item('m1'), controller: c.player, room });
     const d = deps(bridge);
 
@@ -234,7 +234,7 @@ describe('skipNext / stop', () => {
   it('moves everyone in the room on to the next episode', async () => {
     const bridge = createCastBridge();
     const playNext = vi.fn();
-    const room = { id: RoomId.parse('room-1'), playNext };
+    const room = { id: RoomId.parse('room-1'), voices: true, playNext };
     bridge.setCastTarget({ item: item('s01e01'), controller: controller().player, room });
     const d = deps(bridge);
 

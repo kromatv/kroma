@@ -281,6 +281,9 @@ the place where they react, write and talk.
 voices play on the phone and not on the television, so that nobody hears their own voice come
 back. The faces stay on the television. The voices play there again once that microphone is off.
 
+**PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that
+steers it plays them.
+
 ## Part of every server
 
 Status: **AGREED**

@@ -1,19 +1,24 @@
 import type { UserId } from '@kromatv/client/accounts';
 import { useEffect, useMemo } from 'react';
-import { type CallMedia, RoomCall, type RoomCallClient, type RoomPresence } from '../../together';
+import {
+  type CallMedia,
+  RoomCall,
+  type RoomCallClient,
+  type RoomPresence,
+  type ScreenBeside,
+} from '../../together';
 import { useLiveSession } from './live-room.hook';
 
 /** A call opening in the room `session` watches in, for `viewer`, on the
  *  server `client` is signed in to, with the shell's sound in `media`, or null
- *  on a shell that has none for a call. `beside` is a device beside the screen
- *  the person watches on, which plays the voices only while its microphone is
- *  on (PLAY-166). */
+ *  on a shell that has none for a call. `beside` is the screen the person
+ *  watches on, for a device they hold beside it. */
 export interface CallOpening {
   client: RoomCallClient;
   session: RoomPresence | null;
   viewer: UserId | null;
   media: CallMedia | null;
-  beside?: boolean;
+  beside?: ScreenBeside;
 }
 
 /** The call of a room. It hears the same event socket as the session, starts
@@ -26,7 +31,7 @@ export function useRoomCall({
   session,
   viewer,
   media,
-  beside = false,
+  beside,
 }: CallOpening): RoomCall | null {
   const live = useLiveSession(session);
   const call = useMemo(() => {

@@ -20,7 +20,7 @@ import type {
   CallSending,
   CallVoice,
 } from './call-media';
-import { RoomCall } from './room-call';
+import { RoomCall, type ScreenBeside } from './room-call';
 
 export const ME = UserId.parse('u-me');
 export const ANA = UserId.parse('u-ana');
@@ -188,7 +188,7 @@ export class FakeSession {
 }
 
 interface CallSetup extends FakeDevices {
-  beside?: boolean;
+  beside?: ScreenBeside;
   old?: boolean;
   full?: boolean;
 }

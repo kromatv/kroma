@@ -17,7 +17,7 @@ import { bufferedMsOf, isPlaying } from './cast-report';
 const t = ((key: string) => key) as unknown as Translate;
 const item = { id: 'm1' } as MediaItem;
 const other = { id: 'm2' } as MediaItem;
-const room = { id: RoomId.parse('room-1'), playNext: undefined };
+const room = { id: RoomId.parse('room-1'), voices: false, playNext: undefined };
 
 function controller(over: Partial<PlayerController> = {}): PlayerController {
   return {
@@ -202,7 +202,7 @@ describe('onCastReportChange', () => {
     await microtask();
 
     expect(seen).toHaveBeenCalledTimes(1);
-    expect(bridge.castReport(t)?.roomId).toBe('room-1');
+    expect(bridge.castReport(t)).toMatchObject({ roomId: 'room-1', voices: false });
   });
 
   it('fires when the playhead jumps, which is a seek from any source', async () => {

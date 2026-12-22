@@ -1,6 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { useLiveRoom } from '@kromatv/core/react';
 import type { PlayerController } from '@kromatv/ui';
+import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
 import type { PlayerNext } from '#tv/features/playback/use-player-next.hook';
 import { useCastTarget } from '#tv/shared/cast/cast-bridge';
@@ -15,8 +16,10 @@ export interface DrivenPlayer {
 
 /** Publishes this player to the phones that drive the television, as
  *  `useCastTarget` does, with the room it plays in for as long as the person
- *  is in it. */
+ *  is in it, and whether the set plays the voices there. */
 export function useCastInRoom({ item, controller, goOn }: DrivenPlayer): void {
   const room = useLiveRoom(usePlayerRoom()?.session ?? null);
-  useCastTarget({ item, controller, room: room && { id: room.id, playNext: goOn.playNext } });
+  const voices = Boolean(usePlaybackBackend().call?.media);
+  const inRoom = room && { id: room.id, voices, playNext: goOn.playNext };
+  useCastTarget({ item, controller, room: inRoom });
 }

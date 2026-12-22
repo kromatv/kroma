@@ -24,7 +24,12 @@ export { callRefusal } from './call/call-refusal';
 export type { RoomCallState } from './call/call-state';
 export { CLOSED_CALL } from './call/call-state';
 export type { DeviceState } from './call/own-device';
-export type { CallRoomSource, RoomCallClient, RoomCallOptions } from './call/room-call';
+export type {
+  CallRoomSource,
+  RoomCallClient,
+  RoomCallOptions,
+  ScreenBeside,
+} from './call/room-call';
 export { RoomCall } from './call/room-call';
 export type { Correction, DriftReading } from './drift-correction';
 export { driftCorrection } from './drift-correction';

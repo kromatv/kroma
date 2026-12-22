@@ -963,6 +963,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-164** (AGREED) - On a phone, the camera goes off when the person leaves the app, and <sub>[together.md](playback/together.md)</sub>
 - **PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on <sub>[together.md](playback/together.md)</sub>
 - **PLAY-166** (AGREED) - While someone on a television talks through their phone, the others' <sub>[together.md](playback/together.md)</sub>
+- **PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

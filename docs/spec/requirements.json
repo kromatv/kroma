@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 292
+    "line": 295
   },
   {
     "id": "PLAY-142",
@@ -9348,6 +9348,16 @@
     "text": "While someone on a television talks through their phone, the others'",
     "file": "docs/spec/playback/together.md",
     "line": 280
+  },
+  {
+    "id": "PLAY-167",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 167,
+    "status": "AGREED",
+    "text": "Beside a television that cannot play voices (PLAY-154), the phone that",
+    "file": "docs/spec/playback/together.md",
+    "line": 284
   },
   {
     "id": "SURF-1",

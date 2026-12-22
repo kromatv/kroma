@@ -85,6 +85,9 @@ Once it is on, the voices play on the phone and the television goes silent
 plays, so a voice from the television would go back to whoever said it. The
 phone asks for no faces there, so a camera is sent once per home.
 
+A set that cannot play voices, which its report says with `voices`, leaves them
+to the phone all along (PLAY-167).
+
 The film still plays on the television. What the microphone hears of it is left
 to the system's noise reduction.
 

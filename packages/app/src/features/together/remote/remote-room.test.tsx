@@ -13,9 +13,11 @@ import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { RemoteRoomProvider, useRemoteRoom } from './remote-room';
 
-const cast = vi.hoisted((): { active: { nowPlaying?: { roomId?: string } } | null } => ({
-  active: null,
-}));
+const cast = vi.hoisted(
+  (): { active: { nowPlaying?: { roomId?: string; voices?: boolean } } | null } => ({
+    active: null,
+  }),
+);
 
 vi.mock('@kromatv/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui')>()),
@@ -90,11 +92,19 @@ describe('the room of the television a device steers', () => {
   });
 
   it('opens its call, and leaves the voices to the television', async () => {
-    const { connect } = steering({ nowPlaying: { roomId: 'room-1' } });
+    const { connect } = steering({ nowPlaying: { roomId: 'room-1', voices: true } });
 
     await screen.findByText('call open');
 
     expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('plays the voices beside a television that cannot', async () => {
+    const { connect } = steering({ nowPlaying: { roomId: 'room-1', voices: false } });
+
+    await screen.findByText('call open');
+
+    expect(connect).toHaveBeenCalledOnce();
   });
 
   it('is none while the television plays alone', () => {

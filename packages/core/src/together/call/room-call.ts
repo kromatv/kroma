@@ -25,12 +25,17 @@ export interface CallRoomSource {
   snapshot: () => { room: Room };
 }
 
+/** The screen a person watches on, as a device they hold beside it takes it:
+ * one that is `voiced` plays the voices, so the device plays them only while
+ * its microphone is on (PLAY-166), and one that is `mute` cannot, so the device
+ * always does (PLAY-167). */
+export type ScreenBeside = 'voiced' | 'mute';
+
 /** `session` is the room the call follows, `viewer` the person, `listen` the
  * event socket and `media` the platform's sound and pictures, null on a device
- * that has none for a call and only marks who talks (PLAY-154). `beside` is a
- * device the person holds beside the screen they watch on: it plays the voices
- * only while its microphone is on, and leaves the faces to that screen
- * (PLAY-166). `name` makes the random part of this device's names in the
+ * that has none for a call and only marks who talks (PLAY-154). `beside` is the
+ * screen the person watches on, for a device they hold beside it, which leaves
+ * the faces to that screen. `name` makes the random part of this device's names in the
  * call. */
 export interface RoomCallOptions {
   client: RoomCallClient;
@@ -38,7 +43,7 @@ export interface RoomCallOptions {
   viewer: UserId | null;
   media: CallMedia | null;
   listen: (listener: RoomFrameListener) => () => void;
-  beside?: boolean;
+  beside?: ScreenBeside;
   schedule?: Schedule;
   name?: () => string;
 }
@@ -51,7 +56,7 @@ type CallDevices = Pick<CallMedia, 'allowed' | 'microphone' | 'camera'>;
 
 const noDevices: CallDevices = { microphone: noDevice };
 
-/** One device in a room's call (PLAY-142 to PLAY-166): it hears and sees every
+/** One device in a room's call (PLAY-142 to PLAY-167): it hears and sees every
  * other member who talks or shows their face, as soon as the server says it
  * takes calls, and sends the person's own voice and face while they keep the
  * microphone and the camera on. Both start off (PLAY-143), and go off here
@@ -242,7 +247,7 @@ export class RoomCall extends Watched<RoomCallState> {
 
   private hear(): void {
     const { viewer, beside } = this.options;
-    if (beside && !this.mic.coming) {
+    if (beside === 'voiced' && !this.mic.coming) {
       this.links?.hearNobody();
       return;
     }

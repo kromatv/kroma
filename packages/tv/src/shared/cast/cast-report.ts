@@ -7,10 +7,11 @@ import type { PlayerController } from '@kromatv/ui';
 
 export type CastPlaybackReport = NonNullable<CastAnnounceBody['playback']>;
 
-/** The room a player plays in, and how everyone there goes on to the next
- * title, undefined without one. */
+/** The room a player plays in, whether it plays the voices there, and how
+ * everyone goes on to the next title, undefined without one. */
 interface CastRoom {
   id: RoomId;
+  voices: boolean;
   playNext: (() => void) | undefined;
 }
 
@@ -80,5 +81,6 @@ export function reportOf({ item, controller, room }: CastTarget, t: Translate): 
     subtitles: subtitleRows(controller, t),
     subtitleIndex: controller.subtitleIndex ?? undefined,
     roomId: room?.id,
+    voices: room?.voices,
   };
 }
