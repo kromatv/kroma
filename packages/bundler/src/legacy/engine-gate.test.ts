@@ -18,6 +18,8 @@ const MODERN = `<!doctype html>
 
 const TIERS: GateTier[] = [{ dir: 'legacy', probe: 'window.hasVariables' }, { dir: 'deep' }];
 
+const parsed = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
 function execute(code: string): void {
   const script = document.createElement('script');
   script.textContent = code;
@@ -43,7 +45,7 @@ interface Features {
 function boot({ layers = false, variables = false }: Features = {}) {
   execute(`window.CSSLayerBlockRule = ${layers ? '{}' : 'undefined'}`);
   execute(`window.hasVariables = ${variables}`);
-  execute(/<script>([\s\S]*)<\/script>/.exec(gatedDocument(MODERN, TIERS))?.[1] ?? '');
+  execute(parsed(gatedDocument(MODERN, TIERS)).querySelector('script')?.text ?? '');
   return loaded();
 }
 
@@ -83,7 +85,10 @@ describe('the document an old engine parses', () => {
   const gated = gatedDocument(MODERN, [{ dir: 'legacy' }]);
 
   it('names no modern asset outside the gate', () => {
-    const outside = gated.replace(/<script>[\s\S]*<\/script>/, '');
+    const page = parsed(gated);
+    page.querySelector('script')?.remove();
+
+    const outside = page.documentElement.outerHTML;
 
     expect(outside).not.toContain('./assets/');
     expect(outside).not.toContain('crossorigin');
