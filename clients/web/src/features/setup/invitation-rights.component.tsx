@@ -3,6 +3,7 @@ import { PERMISSIONS } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { ChoiceList, Dialog, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { rightsIn } from '#web/features/setup/people/rights';
 
 interface RightsProps {
   rights: readonly Permission[];
@@ -38,7 +39,7 @@ function RightsChoice({ picked, onPick }: Readonly<ChoiceProps>) {
 export function InvitationRights({ rights, onClose, onSave }: Readonly<RightsProps>) {
   const t = useT();
   const [picked, setPicked] = useState<string[]>([...rights]);
-  const next = PERMISSIONS.map((meta) => meta.key).filter((key) => picked.includes(key));
+  const next = rightsIn(picked);
   return (
     <Dialog.Root open title={t('setup.peopleRightsEdit')} width="md" onClose={onClose}>
       <RightsChoice picked={picked} onPick={setPicked} />

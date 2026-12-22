@@ -1,8 +1,10 @@
-import { bounded, jsonBody, networkOf, type RateLimit, unhandled } from '@kromatv/relay-grant';
-import { type Context, Hono } from 'hono';
+import { bounded, jsonBody, unhandled } from '@kromatv/relay-grant';
+import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
+import { orderRoutes } from './billing/order-routes';
 import { dayOf } from './calendar';
+import { atPace, type PaceEnv } from './caller-pace';
 import { doorRoutes } from './door/door-routes';
 import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
@@ -22,13 +24,10 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export interface Env extends DoorEnv, BillingEnv {
+export interface Env extends DoorEnv, BillingEnv, PaceEnv {
   RELAYS: unknown;
   RELAY_ZONE: string;
-  CALLER_LIMIT: RateLimit;
 }
-
-type Served = Context<{ Bindings: Env }>;
 
 const MAX_SERVER_BYTES = 4 * 1024;
 const MAX_REPORT_BYTES = 1024 * 1024;
@@ -41,12 +40,6 @@ const KEEP_ENDED_SECS = 365 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-async function isFlooding(c: Served): Promise<boolean> {
-  const key = networkOf(c.req.header('cf-connecting-ip') ?? 'unknown');
-  const { success } = await c.env.CALLER_LIMIT.limit({ key });
-  return !success;
-}
-
 const networkFrom = ({ RELAY_ZONE, PUBLIC_URL, RELAYS }: Env) => ({
   zone: RELAY_ZONE,
   names: new URL('/v1/name', PUBLIC_URL).href,
@@ -55,10 +48,7 @@ const networkFrom = ({ RELAY_ZONE, PUBLIC_URL, RELAYS }: Env) => ({
 
 function serverRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
-  routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), async (c) => {
-    if (await isFlooding(c)) {
-      return c.json({ error: 'too-many-requests' }, 429);
-    }
+  routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), atPace, async (c) => {
     const now = nowSecs();
     const { server, payload: text, signature } = c.req.valid('json');
     const asked = await opened({
@@ -123,12 +113,14 @@ export function createApp(storeFor: (env: Env) => Store) {
   });
   app.use('*', httpsOnly);
 
+  app.get('/', (c) => c.redirect(c.env.SITE_URL, 302));
   app.get('/health', async (c) => {
     await Promise.all([storeFor(c.env).metered([], dayOf(nowSecs())), signingKey(c.env.PASS_SEED)]);
     return c.json({ ok: true });
   });
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/relay', relayRoutes(storeFor));
+  app.route('/v1/orders', orderRoutes());
   app.route('/v1', billingRoutes());
   app.route('/operator/door', doorRoutes());
   app.route('/operator', operatorRoutes());

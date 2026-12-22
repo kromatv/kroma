@@ -8,6 +8,7 @@ const device = vi.hoisted(() => ({
   connected: vi.fn(),
   microphone: vi.fn(() => Promise.resolve('missing')),
   query: vi.fn(),
+  camera: vi.fn(() => Promise.resolve('settings')),
 }));
 
 vi.mock('react-native', () => ({ Platform: device }));
@@ -16,6 +17,7 @@ vi.mock('@livekit/react-native-webrtc', () => ({
   permissions: { query: device.query },
 }));
 vi.mock('#mobile/lib/call/phone-voice', () => ({ openPhoneMicrophone: device.microphone }));
+vi.mock('#mobile/lib/call/phone-camera', () => ({ openPhoneCamera: device.camera }));
 function FakeConnection(iceServers: unknown) {
   device.connected(iceServers);
 }
@@ -36,13 +38,18 @@ describe('phoneCallMedia', () => {
   ])('for a microphone the phone calls %s says %s', async (state, allowed) => {
     device.query.mockResolvedValue(state);
 
-    expect(await phoneCallMedia.allowed?.('microphone')).toBe(allowed);
+    expect(await phoneCallMedia.allowed('microphone')).toBe(allowed);
     expect(device.query).toHaveBeenCalledWith({ name: 'microphone' });
   });
 
   it('opens the microphone of the phone', async () => {
     expect(await phoneCallMedia.microphone(lost)).toBe('missing');
     expect(device.microphone).toHaveBeenCalledWith(lost);
+  });
+
+  it('opens the camera of the phone', async () => {
+    expect(await phoneCallMedia.camera(lost)).toBe('settings');
+    expect(device.camera).toHaveBeenCalledWith(lost);
   });
 
   it('keeps the film on the speaker of an iPhone while it records', async () => {

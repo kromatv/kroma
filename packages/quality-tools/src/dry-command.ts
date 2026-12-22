@@ -42,6 +42,9 @@ function testCode(at: Layout): (span: Span) => boolean {
 
 /** Every pair dryer finds among the given source files, production apart from test. */
 export async function measureDuplicates(sources: readonly string[]): Promise<SplitDuplicates> {
+  if (sources.length === 0) {
+    return { production: [], test: [] };
+  }
   const at = layout(root);
   mkdirSync(at.metrics, { recursive: true });
   const done = await captureTool(at, 'fast_dry', [

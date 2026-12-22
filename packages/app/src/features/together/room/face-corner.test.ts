@@ -36,12 +36,22 @@ describe('the row of faces', () => {
 });
 
 describe('what the faces leave free', () => {
-  it('is a little at every edge while the controls are hidden', () => {
-    expect(clearOf({ top: 0, bottom: 0 })).toEqual({ top: 24, bottom: 24, side: 32 });
+  it.each([
+    ['a large screen', { width: 1280, height: 720 }, { top: 24, bottom: 24, side: 32 }],
+    ['a phone on its side', { width: 844, height: 390 }, { top: 14, bottom: 14, side: 19 }],
+    [
+      'the picture of a phone held up',
+      { width: 390, height: 219 },
+      { top: 12, bottom: 12, side: 16 },
+    ],
+  ])('is a little at every edge of %s while the controls are hidden', (_where, stage, free) => {
+    expect(clearOf({ top: 0, bottom: 0 }, stage)).toEqual(free);
   });
 
   it('is what the controls cover while they show', () => {
-    expect(clearOf({ top: 96, bottom: 240 })).toEqual({ top: 96, bottom: 240, side: 32 });
+    const covered = { top: 96, bottom: 240 };
+
+    expect(clearOf(covered, { width: 1280, height: 720 })).toEqual({ ...covered, side: 32 });
   });
 });
 

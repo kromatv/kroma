@@ -22,7 +22,7 @@ const FACE_SIZE = 28;
 const GLYPH = 20;
 const DOT = 9;
 const HEARD_RING = 2;
-const FACES = { narrow: 2, wide: 3 };
+const FACES = { narrow: 1, wide: 3 };
 
 const pill = sv({
   base: {
@@ -39,7 +39,7 @@ const pill = sv({
     _press: { bg: 'black/70' },
   },
   variants: {
-    narrow: { true: { gap: 6, pe: 10 } },
+    narrow: { true: { gap: 4, ps: 4, pe: 8 } },
     open: {
       true: {
         bg: 'white/95',
@@ -72,7 +72,7 @@ interface RoomPillProps {
   kids: boolean;
 }
 
-/** The room pill of a player in a room: up to three faces, two on a phone held
+/** The room pill of a player in a room: up to three faces, one on a phone held
  *  upright so the player's other buttons keep their room, how many watch and,
  *  but to a Kids profile, the chat glyph with a dot once someone else wrote
  *  since the person last read. It opens the room panel and closes it again.

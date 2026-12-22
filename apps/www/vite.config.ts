@@ -19,7 +19,14 @@ function notFound(prefix: string) {
   };
 }
 
+const UNLINKED = ['/plus', '/plus/terms', '/plus/thanks'];
+
+function unlinked(path: string) {
+  return { path, prerender: { enabled: true }, sitemap: { exclude: true } };
+}
+
 const PREFIXED = LOCALES.filter((locale) => locale !== BASE_LOCALE);
+const PREFIXES = ['', ...PREFIXED.map((locale) => `/${locale}`)];
 
 // Prerender once per canonical path: a hash link or a trailing slash is the
 // same page, and a duplicate would also be listed twice in the sitemap.
@@ -49,7 +56,10 @@ export default defineConfig({
     kroma({
       alias: { '#site': './src' },
       start: {
-        pages: ['', ...PREFIXED.map((locale) => `/${locale}`)].map(notFound),
+        pages: [
+          ...PREFIXES.map(notFound),
+          ...PREFIXES.flatMap((prefix) => UNLINKED.map((path) => unlinked(`${prefix}${path}`))),
+        ],
         prerender: {
           enabled: true,
           crawlLinks: true,

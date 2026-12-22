@@ -86,12 +86,14 @@ fn registry_keys(m: &mut Declared) {
 }
 
 fn remote_keys(m: &mut Declared) {
+    m.minted(crate::services::server_key::SEED_SETTING);
     m.module_declared("remoteAccess", json!(false));
     m.module_declared("remoteUrl", json!(""));
     m.module_declared(crate::services::direct::ADDRESS_KEY, json!(""));
     // Cloudflare Tunnel token for the `cloudflared` child the remote-access
     // module supervises. Never returned to clients.
     m.module_declared("remoteAccessToken", json!(""));
+    m.module_declared(crate::services::server_key::RELAY_SETTING, json!(null));
 }
 
 fn declared() -> Declared {

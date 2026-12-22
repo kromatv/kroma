@@ -64,10 +64,13 @@ export function CallButton({ label, icons, state, turnOn, turnOff }: Readonly<Ca
 function Notice({ notice, onDone }: Readonly<{ notice: CallNotice; onDone: () => void }>) {
   const t = useT();
   const { openSettings } = useAppPlatform();
-  const open = () => {
-    onDone();
-    openSettings?.();
-  };
+  const open =
+    notice.settings && openSettings
+      ? () => {
+          onDone();
+          openSettings();
+        }
+      : null;
   return (
     <>
       <Box row align="center" gap={12}>
@@ -76,9 +79,7 @@ function Notice({ notice, onDone }: Readonly<{ notice: CallNotice; onDone: () =>
           {t(notice.said)}
         </Text>
       </Box>
-      {notice.settings && openSettings ? (
-        <Button label={t('account.uiLanguageOpenSettings')} onPress={open} />
-      ) : null}
+      {open ? <Button label={t('account.uiLanguageOpenSettings')} onPress={open} /> : null}
     </>
   );
 }
