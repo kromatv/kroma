@@ -49,7 +49,7 @@ export function DirectOffer() {
   );
 }
 
-function OfferButtons({ attempt, connect, dismiss }: ReturnType<typeof useDirectOffer>) {
+function OfferButtons({ attempt, connect, dismiss }: Readonly<ReturnType<typeof useDirectOffer>>) {
   const t = useT();
   return (
     <>
