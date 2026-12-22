@@ -2,6 +2,7 @@
 
 import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
+import { heldRoom, startedSession } from '@kromatv/core/test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,7 +17,6 @@ import { STAGED_MEMBERS, VIEWER } from '#app/features/together/room/room-chrome.
 import type { RoomStartOffer } from '#app/features/together/room/room-panel-state';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
 import { RoomStartButton } from '#app/features/together/room/room-start-button.component';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 import { film } from '#app/shared/catalog/film.fixture';
 
 const DUNE = film('m1', 'Dune', { durationMs: 9_000_000 });

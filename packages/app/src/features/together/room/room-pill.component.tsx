@@ -13,10 +13,8 @@ import {
   useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useSpeaking } from '#app/features/together/room/room-call-context.component';
+import { useLiveRoom, useRoomChat, useSpeaking } from '@kromatv/core/react';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
-import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
-import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
 import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 

@@ -3,9 +3,9 @@
 import { UserId } from '@kromatv/client/accounts';
 import { RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
+import { FakeCall } from '@kromatv/core/test';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeCall } from '#app/features/together/room/room-call.fixture';
 import { member, press, stagedRoom } from '#app/features/together/room/room-chrome.fixture';
 
 const ANA = UserId.parse('u-ana');

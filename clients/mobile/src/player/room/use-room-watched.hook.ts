@@ -1,4 +1,4 @@
-import { roomWatched } from '@kromatv/app';
+import { roomWatched } from '@kromatv/core';
 import type { ItemId } from '@kromatv/client/media';
 import type { Room, RoomId } from '@kromatv/client/together';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';

@@ -2,14 +2,13 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { Room, Watcher } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { Box, backdropBlur, styles, useKeyboardInset, useStyles } from '@kromatv/ui/kit';
+import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import { RoomChatView } from '#app/features/together/room/room-chat-view.component';
 import { RoomInviteView } from '#app/features/together/room/room-invite-view.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { RoomPeopleView } from '#app/features/together/room/room-people-view.component';
 import { RoomStartView } from '#app/features/together/room/room-start-view.component';
-import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
-import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
 
 /** What a room's panel shows: who is in the room of `session`, what happened
  *  in it, and `title`, what they watch; `kids` for a Kids profile. */

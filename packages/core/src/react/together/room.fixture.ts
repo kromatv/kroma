@@ -1,4 +1,3 @@
-import type { PlayerController } from '@kromatv/ui';
 import type { UserId } from '@kromatv/client/accounts';
 import {
   type MemberReport,
@@ -6,8 +5,9 @@ import {
   type RoomCommand,
   type RoomWatch,
 } from '@kromatv/client/together';
-import { type RoomFrameListener, RoomSession, type TogetherPlayer } from '@kromatv/core';
+import { type RoomFrameListener, RoomSession, type TogetherPlayer } from '../../together';
 import { vi } from 'vitest';
+import type { RoomControls } from './room-controller';
 
 /** A room paused 30 seconds in, with Ana watching, as the server sends it. */
 export function heldRoom(over: Partial<Room> = {}): Room {
@@ -91,55 +91,21 @@ export function startedSession(held: Room = heldRoom(), viewer: UserId | null = 
   return { session, held, ...api, ...wire };
 }
 
-function stillState() {
+/** A paused player's controls whose every command is a spy, its volume and
+ * its subtitles among them, which a room leaves to the person. */
+export function stillControls(over: Partial<RoomControls> = {}) {
   return {
-    cur: 30,
     dur: 100,
-    bufEnd: null,
-    seekPreview: null,
     playing: false,
-    waiting: false,
-    ready: true,
-    error: null,
-    endedNonce: 0,
-    surface: 'video',
-    volume: 1,
-    muted: false,
     rate: 1,
-    audioTracks: [],
-    audioIndex: 0,
-    subtitles: [],
-    subtitleIndex: null,
-    qualities: [],
-    qualityId: 'auto',
-    audioFilter: 'off',
-    audioFilterSupported: false,
-    pipActive: false,
-    fullscreen: false,
-  } satisfies Partial<PlayerController>;
-}
-
-function stillCommands() {
-  return {
     togglePlay: vi.fn(),
     seekTo: vi.fn(),
     skip: vi.fn(),
+    setRate: vi.fn(),
     scrubPreview: vi.fn(),
     scrubCommit: vi.fn(),
     setVolume: vi.fn(),
-    toggleMute: vi.fn(),
-    setRate: vi.fn(),
-    setAudio: vi.fn(),
     setSubtitle: vi.fn(),
-    setQuality: vi.fn(),
-    setAudioFilter: vi.fn(),
-    togglePip: vi.fn(),
-    toggleFullscreen: vi.fn(),
-    getStats: () => ({}),
-  } satisfies Partial<PlayerController>;
-}
-
-/** A paused player controller whose every command is a spy. */
-export function stillController(over: Partial<PlayerController> = {}): PlayerController {
-  return { ...stillState(), ...stillCommands(), ...over };
+    ...over,
+  };
 }

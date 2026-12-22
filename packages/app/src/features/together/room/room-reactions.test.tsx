@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import type { RoomSession } from '@kromatv/core';
+import { startedSession } from '@kromatv/core/test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HoldControlsContext } from '#app/features/together/room/controls-up.component';
 import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
 import { RoomReactions } from '#app/features/together/room/room-reactions.component';
-import { startedSession } from '#app/features/together/room/room.fixture';
 
 const SIX = ['Love', 'Haha', 'Wow', 'Sad', 'Fire', 'Star'];
 

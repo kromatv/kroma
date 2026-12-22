@@ -2,9 +2,9 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { RoomEntry, RoomReaction, RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, ease, GlideView, ReactionFace, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { useRoomChat } from '@kromatv/core/react';
 import { useEffect, useState } from 'react';
 import { RoomGlass } from '#app/features/together/room/room-glass.component';
-import { useRoomChat } from '#app/features/together/room/use-room-chat.hook';
 
 const SHOWN_MS = 2600;
 const FADE_MS = 700;

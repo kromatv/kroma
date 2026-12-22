@@ -3,12 +3,9 @@ import type { RoomSession } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { formatTimecodeMs } from '@kromatv/ui/intl';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { type RoomBannerShown, useRoomBanner } from '@kromatv/core/react';
 import { RoomGlass } from '#app/features/together/room/room-glass.component';
 import { RoomNotice } from '#app/features/together/room/room-notice.component';
-import {
-  type RoomBannerShown,
-  useRoomBanner,
-} from '#app/features/together/room/use-room-banner.hook';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 
 const AVATAR_SIZE = 28;

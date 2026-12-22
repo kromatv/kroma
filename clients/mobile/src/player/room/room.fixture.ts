@@ -1,4 +1,4 @@
-import { heldRoom, roomServer, roomSocket } from '@kromatv/app/test';
+import { heldRoom, roomServer, roomSocket } from '@kromatv/core/test';
 import type { Room } from '@kromatv/client/together';
 import { RoomSession } from '@kromatv/core';
 import { vi } from 'vitest';

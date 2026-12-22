@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Watcher } from '@kromatv/client/together';
-import type { RoomChatFeed, RoomChatState, RoomSession } from '@kromatv/core';
+import type { RoomChatFeed, RoomChatState, RoomSession } from '../../together';
 import { useSyncExternalStore } from 'react';
 
 const QUIET: RoomChatState = { entries: [], unread: 0 };

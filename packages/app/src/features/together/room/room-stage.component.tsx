@@ -1,8 +1,5 @@
+import { type HeardCall, RoomCallContext } from '@kromatv/core/react';
 import type { ReactNode } from 'react';
-import {
-  type HeardCall,
-  RoomCallContext,
-} from '#app/features/together/room/room-call-context.component';
 import { RoomDock } from '#app/features/together/room/room-dock.component';
 import { RoomPanel, type RoomPanelProps } from '#app/features/together/room/room-panel.component';
 import {
