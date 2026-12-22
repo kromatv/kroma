@@ -26,6 +26,7 @@ run hls-copy $F/ffmpeg -y -hide_banner -i demo2.mkv -map 0:v:0 -c:v copy -map 0:
 run burst-flag sh -c "$F/ffmpeg -hide_banner -h full | grep -q readrate_initial_burst"
 run download sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -movflags frag_keyframe+default_base_moof -f mp4 pipe:1 > d.mp4"
 run download-x264 sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -c:a aac -movflags frag_keyframe+default_base_moof -f mp4 pipe:1 > d2.mp4"
+run download-subs sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -map 0:v:0 -map 0:a:0 -map 0:s:0 -c:v copy -c:a aac -c:s mov_text -disposition:s 0 -movflags frag_keyframe+default_base_moof -f mp4 pipe:1 > d3.mp4 && $F/ffprobe -v error -select_streams s -show_entries stream=codec_name -of csv=p=0 d3.mp4 | grep -qx mov_text"
 run av1-piece $F/ffmpeg -y -hide_banner -nostdin -copyts -i demo2.mkv -map 0:v:0 -vf "trim=end=3,scale=-2:480:flags=bicubic" -fps_mode passthrough -enc_time_base 1/1000 -pix_fmt yuv420p10le -c:v libsvtav1 -preset 10 -crf 32 -g 120 -f matroska piece0.mkv
 run av1-piece-later $F/ffmpeg -y -hide_banner -nostdin -copyts -noaccurate_seek -seek_timestamp 1 -ss 3 -i demo2.mkv -map 0:v:0 -vf "trim=start=3,scale=-2:480:flags=bicubic" -fps_mode passthrough -enc_time_base 1/1000 -pix_fmt yuv420p10le -c:v libsvtav1 -preset 10 -crf 32 -g 120 -f matroska piece1.mkv
 printf "file 'piece0.mkv'\nduration 3\nfile 'piece1.mkv'\n" > pieces.txt

@@ -141,7 +141,7 @@ describe('fontsCss', () => {
   it('names the woff2 after the family in the typography tokens', () => {
     const css = fontsCss();
     expect(css).toContain('hanken-grotesk-latin.woff2');
-    expect(css).toContain('bricolage-grotesque-latin-ext.woff2');
+    expect(css).toContain('schibsted-grotesk-latin-ext.woff2');
   });
 
   it('declares one face per family per subset', () => {

@@ -22,6 +22,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
   private seekMs = 0;
   private seekNonce = 0;
   private rate = 1;
+  private gain = 1;
   private bufferPercent = 0;
   private lastState = 'idle';
   private stats: VlcPlaneStats | null = null;
@@ -46,6 +47,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     audioTrack: number;
     audioFilter: AudioFilterMode;
     rate: number;
+    gain: number;
   } {
     return {
       paused: this.paused,
@@ -54,6 +56,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
       audioTrack: this.rendition,
       audioFilter: this.filter,
       rate: this.rate,
+      gain: this.gain,
     };
   }
 
@@ -67,6 +70,11 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
 
   setRate(rate: number): void {
     this.rate = rate;
+  }
+
+  setGain(gain: number): void {
+    this.gain = gain;
+    this.listeners.onSurfaceChange?.();
   }
 
   // VLC carries its own compressor and its own gain, so unlike the platform

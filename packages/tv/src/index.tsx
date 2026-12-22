@@ -16,3 +16,4 @@ export type { VoiceSearchBackend, VoiceSessionProps } from '#tv/shared/search/vo
 export type { VlcPlaneProps } from '#tv/shared/playback/vlc-plane';
 export type { DeepLink } from '#tv/shared/preview';
 export { createDeepLinks, type DeepLinks } from '#tv/shared/preview';
+export type { RoomCallParts } from '#tv/features/playback/player/playback-backend';

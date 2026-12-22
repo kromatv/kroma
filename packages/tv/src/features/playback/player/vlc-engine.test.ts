@@ -98,6 +98,16 @@ describe('VlcEngine controls', () => {
     expect(e.viewState).toMatchObject({ audioFilter: 'night', rate: 1.5, audioTrack: 2 });
   });
 
+  it('hands the plane the gain a call lowers the film to, at once', () => {
+    const { e, L } = engine();
+    vi.mocked(L.onSurfaceChange)?.mockClear();
+
+    e.setGain(0.4);
+
+    expect(e.viewState.gain).toBe(0.4);
+    expect(L.onSurfaceChange).toHaveBeenCalledOnce();
+  });
+
   it('decodes everything itself, so the server is never asked to filter', () => {
     expect(engine().e.audioFilterSupported()).toBe(true);
   });

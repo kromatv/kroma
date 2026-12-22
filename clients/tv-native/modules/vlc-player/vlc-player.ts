@@ -23,6 +23,8 @@ export interface VlcPlayerViewProps extends ViewProps {
   audioFilter?: string;
   /** Playback speed; 1 is normal. */
   rate?: number;
+  /** How loud the film plays, from 0 to 1, on top of what `audioFilter` asks. */
+  gain?: number;
   onPlayerTime?: (e: {
     nativeEvent: {
       timeMs: number;

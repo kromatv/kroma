@@ -12,11 +12,12 @@ const KEPT: usize = 256;
 
 static IDLE: Mutex<Vec<Pipe>> = Mutex::new(Vec::new());
 
-/// What a turn took from a connection: all it had ready, which may be nothing,
-/// or its word that it sends no more.
+/// What a pipe took from a connection: all it had ready, nothing because
+/// nothing was, or its word that it sends no more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Taken {
     WhatWasReady,
+    Nothing,
     TheLast,
 }
 
@@ -59,16 +60,28 @@ impl Pipe {
 
     /// Takes in what `from` has ready, without waiting.
     pub(crate) fn fill(&mut self, from: &TcpStream) -> io::Result<Taken> {
-        let took = from.try_io(Interest::READABLE, || {
-            Ok(splice(from, None, &self.into, None, HOLDS, moving())?)
-        });
+        let took = from.try_io(Interest::READABLE, || self.taking(from));
+        self.took(took)
+    }
+
+    /// Takes in what `from` has, even when it was not said to be ready.
+    pub(crate) fn fill_unannounced(&mut self, from: &TcpStream) -> io::Result<Taken> {
+        let took = self.taking(from);
+        self.took(took)
+    }
+
+    fn taking(&self, from: &TcpStream) -> io::Result<usize> {
+        Ok(splice(from, None, &self.into, None, HOLDS, moving())?)
+    }
+
+    fn took(&mut self, took: io::Result<usize>) -> io::Result<Taken> {
         match took {
             Ok(0) => Ok(Taken::TheLast),
             Ok(took) => {
                 self.holding += took;
                 Ok(Taken::WhatWasReady)
             }
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(Taken::WhatWasReady),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(Taken::Nothing),
             Err(e) => Err(e),
         }
     }
