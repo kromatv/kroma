@@ -1,4 +1,4 @@
-use super::read::Track;
+use super::track::Track;
 
 const CHUNK_SECONDS: u64 = 1;
 const CHUNK_BYTES: u64 = 2 * 1024 * 1024;
@@ -18,15 +18,16 @@ pub(crate) fn plan(tracks: &[Track]) -> Vec<Chunk> {
         .flat_map(|(index, track)| chunk_track(index, track))
         .collect();
     chunks.sort_by(|a, b| {
-        let at =
-            |c: &Chunk| u128::from(c.start) * 1_000_000 / u128::from(tracks[c.track].timescale);
+        let at = |c: &Chunk| {
+            u128::from(c.start) * 1_000_000 / u128::from(tracks[c.track].media.timescale)
+        };
         at(a).cmp(&at(b)).then(a.track.cmp(&b.track))
     });
     chunks
 }
 
 fn chunk_track(index: usize, track: &Track) -> Vec<Chunk> {
-    let limit = u64::from(track.timescale) * CHUNK_SECONDS;
+    let limit = u64::from(track.media.timescale) * CHUNK_SECONDS;
     let mut out: Vec<Chunk> = Vec::new();
     let mut dts = 0u64;
     let mut span = 0u64;
@@ -60,53 +61,51 @@ fn chunk_track(index: usize, track: &Track) -> Vec<Chunk> {
 mod tests {
     use super::*;
 
-    use crate::mp4::read::Sample;
-
-    fn track(timescale: u32, samples: &[(u64, u32, u32)]) -> Track {
-        Track {
-            handler: *b"vide",
-            timescale,
-            movie_timescale: timescale,
-            language: 0,
-            width: 0,
-            height: 0,
-            hdlr: Vec::new(),
-            media_header: Vec::new(),
-            dinf: Vec::new(),
-            stsd: Vec::new(),
-            edits: Vec::new(),
-            start: 0,
-            samples: samples
-                .iter()
-                .map(|(offset, size, duration)| Sample {
-                    offset: *offset,
-                    size: *size,
-                    duration: *duration,
-                    cto: 0,
-                    sync: true,
-                })
-                .collect(),
-        }
-    }
+    use crate::mp4::fixture::track;
 
     #[test]
     fn samples_contiguous_in_the_input_share_a_chunk() {
         let video = track(1000, &[(100, 10, 100), (110, 10, 100), (500, 10, 100)]);
 
-        let chunks = plan(&[video]);
+        let chunks = counts(video);
 
-        let counts: Vec<usize> = chunks.iter().map(|c| c.count).collect();
-        assert_eq!(counts, vec![2, 1]);
+        assert_eq!(chunks, [2, 1]);
+    }
+
+    fn counts(track: Track) -> Vec<usize> {
+        plan(&[track]).iter().map(|chunk| chunk.count).collect()
     }
 
     #[test]
-    fn a_chunk_holds_at_most_a_second() {
-        let video = track(1000, &[(0, 1, 600), (1, 1, 600), (2, 1, 600)]);
+    fn a_chunk_takes_no_sample_once_it_holds_a_second() {
+        let full = track(1000, &[(0, 1, 500), (1, 1, 500), (2, 1, 500)]);
+        let nearly = track(1000, &[(0, 1, 999), (1, 1, 1), (2, 1, 500)]);
+        let over = track(1000, &[(0, 1, 600), (1, 1, 600), (2, 1, 600)]);
 
-        let chunks = plan(&[video]);
+        let chunks = [full, nearly, over].map(counts);
 
-        let counts: Vec<usize> = chunks.iter().map(|c| c.count).collect();
-        assert_eq!(counts, vec![2, 1]);
+        assert_eq!(chunks, [[2, 1]; 3]);
+    }
+
+    #[test]
+    fn a_chunk_takes_no_sample_once_it_holds_two_megabytes() {
+        let megabyte = 1024 * 1024;
+        let samples = [0, 1, 2].map(|n| (n * u64::from(megabyte), megabyte, 1));
+
+        let chunks = counts(track(1000, &samples));
+
+        assert_eq!(chunks, [2, 1]);
+    }
+
+    #[test]
+    fn chunks_are_ordered_by_time_whatever_the_timescale_of_their_track() {
+        let video = track(1000, &[(0, 1, 2000), (900, 1, 1000)]);
+        let audio = track(48000, &[(0, 1, 48000), (900, 1, 48000)]);
+
+        let chunks = plan(&[video, audio]);
+
+        let order: Vec<(usize, u64)> = chunks.iter().map(|c| (c.track, c.input)).collect();
+        assert_eq!(order, [(0, 0), (1, 0), (1, 900), (0, 900)]);
     }
 
     #[test]
