@@ -18,10 +18,10 @@ const POPPED_FROM = 0.3;
 const SPARK_FROM = 0.4;
 const MOST = 8;
 const LANES = [
-  { end: 0, drift: -22 },
-  { end: 124, drift: 16 },
-  { end: 62, drift: -12 },
-  { end: 186, drift: 20 },
+  { end: 0, drift: -12 },
+  { end: 136, drift: -14 },
+  { end: 68, drift: -8 },
+  { end: 204, drift: -18 },
 ] as const;
 const [FIRST_LANE] = LANES;
 const SPARKS = [
