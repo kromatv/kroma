@@ -16,7 +16,7 @@
     ".": "./src/index.ts",
     "./react": "./src/react/index.ts",
     "./vite": "./vite/index.ts",
-    "./test": "./src/playback/fake-video.fixture.ts"
+    "./test": "./src/test.fixture.ts"
   },
   "scripts": {
     "typecheck": "bun check && bun check -p scripts",

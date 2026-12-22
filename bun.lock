@@ -282,6 +282,7 @@
         "@kromatv/lan-reach": "workspace:*",
         "@kromatv/media3-ffmpeg": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
+        "@kromatv/seal": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/widgets": "workspace:*",
         "@kromatv/workbench": "workspace:*",

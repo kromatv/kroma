@@ -54,6 +54,7 @@ the relay itself, so what matters is what it can read.
 | The push service of the browser (Google, Mozilla, Apple) | The same. An unsealed one is still encrypted, by RFC 8291, but not against a quantum computer |
 | `mail.kroma.tv`, then the recipient's mail provider | The whole mail. A mailbox opens nothing we could seal, so a mail never carries a password or the code a reset asks for, and the link in one works once, for a limited time |
 | Cloudflare, under KROMA Link and every tunnel | Everything: it ends the TLS connection of the browser and opens another one to the server. A direct HTTPS connection avoids it |
+| The KROMA+ relay ([the relay](relay.md)) | Which server a visitor asks for, their address and how many bytes went by. The TLS session ends in the server, and the relay has no key for it |
 | `stats.kroma.tv` | What it is sent. It is the recipient, not a relay |
 
 ### How a notification is sealed
@@ -69,7 +70,11 @@ the relay itself, so what matters is what it can read.
    tag>`, in base64url, sealed with AES-256-GCM. The part before the last dot is
    the additional data. The JSON is padded with spaces to a multiple of 256
    bytes first.
-4. The app opens it on the device, before it is shown.
+4. The app opens it on the device, before it is shown. The code that does runs
+   while the app is closed, so the keys are kept where it can read them: the
+   browser's cache storage for the web client's service worker, a keychain group
+   for the iPhone's notification service extension, a file outside the backups
+   for Android's messaging service (`clients/mobile/modules/push-seal`).
 
 The offer and the answer go between the app and its server only, never through a
 relay. `packages/seal/vectors.json` holds the Rust and the TypeScript side to
@@ -103,7 +108,7 @@ still does not fit fails.
 | SSO ID tokens | RS256 or ES256 | The identity provider |
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |
 | Mail relay identity | ECDSA P-256, one key per server | KROMA (`packages/mail-relay`) |
-| KROMA+ passes, relay challenges and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
+| KROMA+ passes, relay challenges, introductions and traffic reports ([KROMA+](kroma-plus.md#signatures)) | Ed25519. A pass lives a day, so one forged later opens nothing | KROMA (`kroma-pass`) |
 | Desktop updates | minisign (Ed25519) | Tauri's updater |
 | Synology self-update | SHA-256 from the release listing, fetched over HTTPS | Rests on TLS and the web's certificate authorities |
 | Tizen packages | RSA author and distributor certificates | Samsung |

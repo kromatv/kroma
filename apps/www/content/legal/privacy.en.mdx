@@ -101,9 +101,11 @@ that, and those cannot live in public, self-hosted source code. A small relay we
 on Cloudflare holds them instead.
 
 The relay receives your device's notification token (issued by Apple or Google) and
-the message to display, then forwards both to the vendor's push service. It does not
-see, and does not carry, your media, your library or your history. If you do not
-turn notifications on, nothing passes through it.
+the message to display, then forwards both to the vendor's push service. When your
+app and your server are both recent enough, your server encrypts the message for your
+device alone, so neither the relay nor Apple or Google can read it. An older app gets
+it unencrypted. The relay does not see, and does not carry, your media, your library
+or your history. If you do not turn notifications on, nothing passes through it.
 
 ## Cookies
 

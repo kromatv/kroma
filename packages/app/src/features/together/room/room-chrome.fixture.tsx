@@ -4,14 +4,14 @@ import { RoomMember, Watcher } from '@kromatv/client/together';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider, Text } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
+import { type HeardCall } from '@kromatv/core/react';
+import { heldRoom, startedSession } from '@kromatv/core/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import type { HeardCall } from '#app/features/together/room/room-call-context.component';
 import { RoomPill } from '#app/features/together/room/room-pill.component';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 

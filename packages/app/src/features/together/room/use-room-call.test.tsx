@@ -3,10 +3,10 @@
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import type { CallMedia, RoomCall, RoomSession } from '@kromatv/core';
+import { heldRoom, startedSession } from '@kromatv/core/test';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 import { useRoomCall } from '#app/features/together/room/use-room-call.hook';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';

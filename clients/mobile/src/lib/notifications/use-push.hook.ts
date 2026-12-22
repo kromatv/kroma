@@ -2,6 +2,8 @@
 // Must survive a build with no native push module (see `./native`): nothing
 // here imports `expo-notifications` at module scope.
 
+import type { KromaClient } from '@kromatv/client';
+import { registerPush, sealPush } from '@kromatv/client/notifications';
 import type * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -11,7 +13,7 @@ import { openDestination } from '#mobile/lib/modules/use-follow-path.hook';
 import { useSession } from '#mobile/lib/session';
 
 import { push as loadPush } from './native';
-import { registerAndroidChannels, registerCategories } from './push';
+import { nativePush, registerAndroidChannels, registerCategories } from './push';
 import { refreshGrant } from './relay';
 import { handleTap } from './taps';
 
@@ -29,12 +31,13 @@ export function usePushLabels(): void {
 }
 
 /**
- * Re-mints this device's relay grant before it expires. Only the app can
- * replace one: the server holds a sealed blob with no idea which device is
- * behind it. Only runs when a grant already exists; failures are silent since
- * the existing grant stays valid for weeks yet.
+ * Keeps this device's registration current: re-mints its relay grant before it
+ * expires, and seals the pushes of one made before the app or its server could.
+ * Only the app can replace a grant: the server holds a sealed blob with no idea
+ * which device is behind it. Only runs when a grant already exists; failures are
+ * silent since the existing registration keeps working.
  */
-export function usePushGrantRefresh(): void {
+export function usePushUpkeep(): void {
   const { status, client } = useSession();
   const signedIn = status === 'signedIn';
 
@@ -43,36 +46,33 @@ export function usePushGrantRefresh(): void {
       return undefined;
     }
     let cancelled = false;
-
-    void (async () => {
-      try {
-        const refreshed = await refreshGrant();
-        if (!refreshed || cancelled) {
-          return;
-        }
-        await client.notifications.push.subscribe({
-          transport: 'relay',
-          endpoint: refreshed.grant,
-          device: deviceLabel(),
-        });
-        await refreshed.commit();
-        // Subscriptions key on the endpoint, so the new grant is a new row. The
-        // old one won't expire for weeks, so it must be retired here or every
-        // notification arrives twice.
-        try {
-          await client.notifications.push.unsubscribe(refreshed.previous);
-        } catch {
-          // A duplicate is better than a lost registration.
-        }
-      } catch {
-        // Best effort: the already-registered grant still works.
-      }
-    })();
+    // Best effort: the already-registered grant still works.
+    void keepCurrent(client, () => cancelled).catch(() => undefined);
 
     return () => {
       cancelled = true;
     };
   }, [signedIn, client]);
+}
+
+async function keepCurrent(client: KromaClient, isGone: () => boolean): Promise<void> {
+  const refreshed = await refreshGrant();
+  if (isGone()) {
+    return;
+  }
+  if (!refreshed) {
+    await sealPush(nativePush, client);
+    return;
+  }
+  await registerPush(
+    { transport: 'relay', endpoint: refreshed.grant, device: deviceLabel() },
+    { client, sealing: nativePush.sealing },
+  );
+  await refreshed.commit();
+  // Subscriptions key on the endpoint, so the new grant is a new row. The old
+  // one won't expire for weeks, so it must be retired here or every notification
+  // arrives twice. A duplicate is better than a lost registration.
+  await client.notifications.push.unsubscribe(refreshed.previous).catch(() => undefined);
 }
 
 /** Routes taps on pushes, covering both a live tap and the tap that

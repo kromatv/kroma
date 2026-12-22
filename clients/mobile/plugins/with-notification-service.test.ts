@@ -46,6 +46,17 @@ function registered<T>(mod: T | undefined): T {
   return mod;
 }
 
+async function appEntitlements(root: string): Promise<Record<string, unknown>> {
+  const withService: ExportedConfig = withNotificationService(structuredClone(baseConfig));
+  const { modResults } = await registered(withService.mods?.ios?.entitlements)({
+    ...withService,
+    modRawConfig: withService,
+    modRequest: modRequest(root, 'entitlements'),
+    modResults: {},
+  });
+  return modResults;
+}
+
 async function prebuild(root: string, config: ExportedConfig = baseConfig): Promise<XcodeProject> {
   const withService: ExportedConfig = withNotificationService(structuredClone(config));
   const ios = withService.mods?.ios ?? {};
@@ -124,6 +135,33 @@ describe('the notification service Expo plugin', () => {
     expect(read(root, 'NotificationService.swift')).toContain(
       'final class NotificationService: UNNotificationServiceExtension',
     );
+  });
+
+  it('compiles what opens a sealed push and what reads its keys', async () => {
+    const root = xcodeApp();
+
+    const project = await prebuild(root);
+
+    const swift = ['NotificationService.swift', 'SealedPush.swift', 'SharedKeychain.swift'];
+    for (const name of swift) {
+      expect(read(root, name)).not.toBe('');
+      expect(project.writeSync()).toContain(`${SERVICE_TARGET}/${name}`);
+    }
+  });
+
+  it('shares the keychain group of the push keys between the app and the extension', async () => {
+    const root = xcodeApp();
+
+    const project = await prebuild(root);
+    const entitled = await appEntitlements(root);
+
+    const group = '$(AppIdentifierPrefix)tv.kroma.push';
+    const file = `${SERVICE_TARGET}.entitlements`;
+    expect(entitled['keychain-access-groups']).toContain(group);
+    expect(read(root, file)).toContain(`<array><string>${group}</string></array>`);
+    for (const settings of serviceSettings(project)) {
+      expect(settings.CODE_SIGN_ENTITLEMENTS).toBe(`${SERVICE_TARGET}/${file}`);
+    }
   });
 
   it('declares the notification service extension point and its class', async () => {

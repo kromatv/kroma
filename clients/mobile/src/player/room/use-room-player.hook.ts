@@ -1,4 +1,5 @@
-import { useFilmDuck, useLiveSession, useRoomCall, useRoomSession } from '@kromatv/app';
+import { useRoomCall, useRoomSession } from '@kromatv/app';
+import { useFilmDuck, useLiveSession } from '@kromatv/core/react';
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';

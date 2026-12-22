@@ -63,6 +63,8 @@ server/
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
     kroma-module-*/     the module host: kernel, manifest, macros, sdk, runtime, host,
                         supervisor, store
+    kroma-pass/ kroma-tunnel/ kroma-relay/   KROMA+: what is signed, a server's way to
+                        a relay, and the relay (a program of its own, Linux only)
     kroma-wasm-host/    wasmtime and the WIT world every module is built against
 ```
 

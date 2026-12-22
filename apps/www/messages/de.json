@@ -382,7 +382,7 @@
   "privacy_head_title": "Datenschutz",
   "privacy_intro": "KROMA ist freie Software, die du selbst hostest, und kroma.tv ist eine statische Website. Die Website erfasst fast nichts. Was die App tut, bleibt auf deiner Hardware.",
   "privacy_title": "Datenschutzerklärung",
-  "privacy_updated": "Zuletzt aktualisiert: 30. Oktober 2026",
+  "privacy_updated": "Zuletzt aktualisiert: 22. Dezember 2026",
   "site_description": "Ein selbst gehosteter Medienserver in einer Rust-Binärdatei. Direkte HEVC-Wiedergabe im Web, auf Mobilgeräten und auf jedem Fernseher. Indexer, Downloads, VPN und KI kommen als Module dazu.",
   "site_tagline": "Deine Medien, selbst gehostet, nie transkodiert.",
   "sponsor_choose_note": "Bezahlt wird über GitHub oder Ko-fi: KROMA sieht deine Karte nie.",

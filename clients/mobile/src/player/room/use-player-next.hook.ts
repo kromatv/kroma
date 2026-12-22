@@ -1,4 +1,4 @@
-import { type RoomNext, useRoomNext } from '@kromatv/app';
+import { type RoomNext, useRoomNext } from '@kromatv/core/react';
 import type { ItemId, MediaItem } from '@kromatv/client/media';
 import { useRouter } from 'expo-router';
 import { playerInRoom } from '#mobile/lib/room-routes';

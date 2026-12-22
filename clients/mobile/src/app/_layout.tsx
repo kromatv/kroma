@@ -36,11 +36,7 @@ import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { useGoogleCastBridge } from '#mobile/lib/google-cast/use-google-cast-bridge.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { useNotificationStream } from '#mobile/lib/notifications';
-import {
-  usePushGrantRefresh,
-  usePushLabels,
-  usePushTaps,
-} from '#mobile/lib/notifications/use-push.hook';
+import { usePushUpkeep, usePushLabels, usePushTaps } from '#mobile/lib/notifications/use-push.hook';
 import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
 import { useKeepUser } from '#mobile/lib/offline/kept-user';
@@ -94,7 +90,7 @@ function NotificationStream() {
   usePushLabels();
   // The relay grant a server holds expires, and only this app can replace one -
   // so a launch is the only chance to do it before push goes quiet.
-  usePushGrantRefresh();
+  usePushUpkeep();
   return null;
 }
 

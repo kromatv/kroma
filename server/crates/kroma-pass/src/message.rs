@@ -13,25 +13,20 @@ pub enum Purpose {
     Usage,
 }
 
-impl Purpose {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Pass => "pass",
-            Self::Plus => "plus",
-            Self::Relay => "relay",
-            Self::Visit => "visit",
-            Self::Usage => "usage",
-        }
-    }
-}
-
 fn framed(part: &[u8]) -> Vec<u8> {
     let length = u32::try_from(part.len()).unwrap_or(u32::MAX);
     [&length.to_be_bytes(), part].concat()
 }
 
 pub(crate) fn message(purpose: Purpose, parts: &[&[u8]]) -> Vec<u8> {
-    [CONTEXT, purpose.as_str().as_bytes()]
+    let name: &[u8] = match purpose {
+        Purpose::Pass => b"pass",
+        Purpose::Plus => b"plus",
+        Purpose::Relay => b"relay",
+        Purpose::Visit => b"visit",
+        Purpose::Usage => b"usage",
+    };
+    [CONTEXT, name]
         .iter()
         .chain(parts)
         .flat_map(|part| framed(part))
@@ -54,8 +49,14 @@ mod tests {
 
     #[test]
     fn every_purpose_has_a_message_of_its_own() {
-        let messages = [Purpose::Pass, Purpose::Plus, Purpose::Relay, Purpose::Usage]
-            .map(|purpose| message(purpose, &[b"same"]));
+        let every = [
+            Purpose::Pass,
+            Purpose::Plus,
+            Purpose::Relay,
+            Purpose::Visit,
+            Purpose::Usage,
+        ];
+        let messages = every.map(|purpose| message(purpose, &[b"same"]));
 
         for (at, one) in messages.iter().enumerate() {
             assert!(!messages[at + 1..].contains(one));

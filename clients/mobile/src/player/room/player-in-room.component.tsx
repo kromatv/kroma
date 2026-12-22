@@ -1,4 +1,5 @@
-import { RoomCallContext, RoomPanelProvider } from '@kromatv/app';
+import { RoomPanelProvider } from '@kromatv/app';
+import { RoomCallContext } from '@kromatv/core/react';
 import type { Room } from '@kromatv/client/together';
 import type { ReactNode } from 'react';
 import { useSession } from '#mobile/lib/session';

@@ -2,11 +2,11 @@
 
 import { UserId } from '@kromatv/client/accounts';
 import type { RoomSession } from '@kromatv/core';
+import { heldRoom, startedSession } from '@kromatv/core/test';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawn } from '#app/features/together/room/room-chrome.fixture';
 import { RoomReactionFloat } from '#app/features/together/room/room-reaction-float.component';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const MAX = { userId: 'u-max', name: 'Max' };

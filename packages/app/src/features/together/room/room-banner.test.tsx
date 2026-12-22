@@ -4,12 +4,12 @@ import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
+import { heldRoom, startedSession } from '@kromatv/core/test';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomBanner } from '#app/features/together/room/room-banner.component';
 import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
 import { RoomPanelProvider, useRoomPanel } from '#app/features/together/room/room-panel-state';
-import { heldRoom, startedSession } from '#app/features/together/room/room.fixture';
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const BEN = { userId: 'u-ben', name: 'Ben' };

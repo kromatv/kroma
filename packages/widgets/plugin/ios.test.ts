@@ -14,7 +14,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { TemplateBundle } from '../src/template/schema.ts';
 import type { WidgetsPluginOptions } from './compile.ts';
-import { KEYCHAIN_GROUP } from './ios-sources.ts';
 import { withIosWidgets } from './ios.ts';
 import { app, removeApps, widget } from './widget-app.fixture.ts';
 
@@ -22,6 +21,7 @@ type Entitlements = Parameters<ReturnType<typeof iosMods>['entitlements']>[0]['m
 
 const TARGET = 'KromaWidgetsExtension';
 const GROUPS = 'keychain-access-groups';
+const KEYCHAIN_GROUP = '$(AppIdentifierPrefix)tv.kroma.widgets';
 const OWN_GROUP = '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)';
 const FIXTURE = fileURLToPath(new URL('fixtures/app.pbxproj', import.meta.url));
 

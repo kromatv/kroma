@@ -113,9 +113,12 @@ public et auto-hébergé. Un petit relais que nous exécutons sur Cloudflare les
 à la place.
 
 Ce relais reçoit le jeton de notification de votre appareil (fourni par Apple ou
-Google) et le message à afficher, puis les transmet au service push du fabricant. Il
-ne voit pas, et ne transporte pas, vos médias, votre bibliothèque, ni votre
-historique. Si vous n’activez pas les notifications, rien ne transite par lui.
+Google) et le message à afficher, puis les transmet au service push du fabricant.
+Quand votre application et votre serveur sont tous deux assez récents, votre serveur
+chiffre ce message pour votre seul appareil : ni le relais, ni Apple, ni Google ne
+peuvent le lire. Une application plus ancienne le reçoit non chiffré. Le relais ne
+voit pas, et ne transporte pas, vos médias, votre bibliothèque, ni votre historique.
+Si vous n’activez pas les notifications, rien ne transite par lui.
 
 ## Cookies
 

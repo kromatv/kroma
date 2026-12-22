@@ -82,7 +82,7 @@ export class HtmlEngine implements TvEngine {
     // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
     // asks a remux for gigabytes, and the browser answers by evicting all film.
     this.plan = itemBufferPlan(opts.item);
-    this.baseSec = opts.startSec;
+    this.baseSec = opts.direct ? 0 : opts.startSec;
     this.rendition = opts.initialRendition;
     const v = this.v;
     this.cleanupEvents = this.bindEvents();
