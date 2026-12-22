@@ -1,93 +1,87 @@
-// The free-text sweep's own state: what is being hunted, and what came back.
-//
-// The season/episode boxes stay STRINGS. An empty box is "no number", which a
-// number cannot say, and the target decides whether the box is asked for at all.
-
 import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/module-sdk';
-import { useCallback, useRef, useState } from 'react';
-import { canSearch, type FreeTarget, scopeOf } from './free-search-target';
-import type { ManualSearchView } from './schemas';
+import { useRef, useState } from 'react';
+import { canSearch, type FreeSearch, type FreeTarget, scopeOf } from './free-search-target';
+import type { ManualSearchBody, ManualSearchView } from './schemas';
 
 interface FreeSearchApi {
-  search: (body: {
-    query: string;
-    kind?: string | null;
-    season?: number | null;
-    episode?: number | null;
-  }) => Promise<ManualSearchView>;
+  search: (body: ManualSearchBody) => Promise<ManualSearchView>;
 }
 
-export function useFreeSearch(
-  api: FreeSearchApi,
-  initialQuery: string,
-  initialTarget: FreeTarget,
-  initialSeason: number | null,
-) {
+interface Sweep {
+  busy: boolean;
+  view: ManualSearchView | null;
+  error: string | null;
+}
+
+const IDLE: Sweep = { busy: false, view: null, error: null };
+
+function useSweep(api: FreeSearchApi) {
   const t = useT();
-  const [query, setQuery] = useState(initialQuery);
-  const [target, setTarget] = useState<FreeTarget>(initialTarget);
-  const [season, setSeason] = useState(initialSeason == null ? '' : String(initialSeason));
-  const [episode, setEpisode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<ManualSearchView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [grabbing, setGrabbing] = useState<string | null>(null);
+  const [sweep, setSweep] = useState(IDLE);
   const generation = useRef(0);
 
-  const ready = canSearch(query, target, season, episode);
-
-  const run = useCallback(() => {
-    if (!canSearch(query, target, season, episode)) {
-      return;
-    }
+  const run = (asked: FreeSearch) => {
     generation.current += 1;
     const mine = generation.current;
-    setBusy(true);
-    setError(null);
-    setView(null);
+    const settle = (answer: Partial<Sweep>) => {
+      if (generation.current === mine) {
+        setSweep({ ...IDLE, ...answer });
+      }
+    };
+    setSweep({ ...IDLE, busy: true });
     api
-      .search({ query: query.trim(), kind: target, ...scopeOf(target, season, episode) })
-      .then((v) => {
-        if (generation.current === mine) {
-          setView(v);
-        }
-      })
-      .catch((e) => {
-        if (generation.current === mine) {
-          setError(apiErrorText(e, t('requests.searchFailed')));
-        }
-      })
-      .finally(() => {
-        if (generation.current === mine) {
-          setBusy(false);
-        }
-      });
-  }, [api, t, query, target, season, episode]);
+      .search({ query: asked.query.trim(), kind: asked.target, ...scopeOf(asked) })
+      .then((view) => settle({ view }))
+      .catch((e) => settle({ error: apiErrorText(e, t('requests.searchFailed')) }));
+  };
 
-  // Changing what is hunted retires the answer to the old question.
-  const pickTarget = useCallback((next: FreeTarget) => {
-    setTarget(next);
+  const retire = () => {
     generation.current += 1;
-    setView(null);
-    setError(null);
-  }, []);
+    setSweep(({ busy }) => ({ ...IDLE, busy }));
+  };
 
+  return { sweep, run, retire };
+}
+
+/** A free search and its last answer. `ready` is false until the form holds
+ *  what its target needs, and `run` does nothing before that. */
+export interface FreeSearchRunner extends Sweep {
+  asked: FreeSearch;
+  ready: boolean;
+  edit: (fields: Partial<FreeSearch>) => void;
+  pickTarget: (target: FreeTarget) => void;
+  run: () => void;
+}
+
+/** Picking another target retires the answer to the old question, and only the
+ *  newest search is ever shown. */
+export function useFreeSearch(
+  api: FreeSearchApi,
+  start: { query: string; target: FreeTarget; season: number | null },
+): FreeSearchRunner {
+  const { sweep, run, retire } = useSweep(api);
+  const [asked, setAsked] = useState<FreeSearch>({
+    query: start.query,
+    target: start.target,
+    season: start.season === null ? '' : String(start.season),
+    episode: '',
+  });
+  const ready = canSearch(asked);
+  const edit = (fields: Partial<FreeSearch>) => setAsked((now) => ({ ...now, ...fields }));
   return {
-    query,
-    target,
-    season,
-    episode,
-    busy,
-    view,
-    error,
-    grabbing,
+    ...sweep,
+    asked,
     ready,
-    setQuery,
-    setSeason,
-    setEpisode,
-    setGrabbing,
-    pickTarget,
-    run,
+    edit,
+    pickTarget: (target: FreeTarget) => {
+      edit({ target });
+      retire();
+    },
+    run: () => {
+      if (ready) {
+        run(asked);
+      }
+    },
   };
 }

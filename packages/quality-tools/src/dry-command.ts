@@ -44,7 +44,7 @@ function testCode(at: Layout): (span: Span) => boolean {
 export async function measureDuplicates(sources: readonly string[]): Promise<SplitDuplicates> {
   const at = layout(root);
   mkdirSync(at.metrics, { recursive: true });
-  const done = await captureTool(at, 'dryer', [
+  const done = await captureTool(at, 'fast_dry', [
     '--edn',
     '--threshold',
     String(THRESHOLD),
