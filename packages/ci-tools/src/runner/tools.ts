@@ -14,21 +14,25 @@ async function present(binary: string): Promise<boolean> {
   return (await $`command -v ${binary}`.quiet().nothrow()).exitCode === 0;
 }
 
-async function apt(packages: readonly string[], attempts = 4): Promise<void> {
+async function fetched(packages: readonly string[]): Promise<boolean> {
+  await $`sudo timeout --kill-after=10 120 apt-get update`.nothrow();
+  const download =
+    await $`sudo timeout --kill-after=10 180 apt-get install -y --download-only --no-install-recommends -o Acquire::Retries=3 ${packages}`.nothrow();
+  return download.exitCode === 0;
+}
+
+const leaveTheNearestMirror = () => $`sudo sed -i /azure/d /etc/apt/apt-mirrors.txt`.nothrow();
+
+/** Installs `packages`, from the mirror inside Azure first and from Ubuntu's own once that one is
+ *  too slow. Only the download is timed: a package half set up would break the next attempt. */
+export async function apt(packages: readonly string[], attempts = 4): Promise<void> {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const update = await $`timeout 120 sudo apt-get update`.nothrow();
-    if (update.exitCode !== 0) {
-      warning(
-        `apt-get update failed a source on attempt ${attempt}; installing from what it fetched`,
-      );
-    }
-    const install =
-      await $`timeout 600 sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ${packages}`.nothrow();
-    if (install.exitCode === 0) {
+    if (await fetched(packages)) {
+      await $`sudo apt-get install -y --no-install-recommends ${packages}`;
       return;
     }
     warning(`apt attempt ${attempt} for ${packages.join(' ')} stalled or failed`);
-    await Bun.sleep(10_000);
+    await leaveTheNearestMirror();
   }
   throw new Error(`could not install ${packages.join(' ')} after ${attempts} attempts`);
 }
