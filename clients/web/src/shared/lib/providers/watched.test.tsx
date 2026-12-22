@@ -86,6 +86,18 @@ describe('the titles the viewer watched', () => {
     expect(page.watched.current.ready).toBe(true);
   });
 
+  it('never show those of the viewer before while the next ones load, or when they fail', async () => {
+    const server: TitleServer = { held: ['seen'] };
+    const page = await loaded(server);
+
+    server.held = null;
+    page.becomes(viewer('lea'));
+    expect(page.watched.current.isWatched(SEEN)).toBe(false);
+
+    await waitFor(() => expect(page.watched.current.ready).toBe(true));
+    expect(page.watched.current.ids).toEqual([]);
+  });
+
   it('never show those of the viewer before, whose answer comes back late', async () => {
     const server: TitleServer = { held: ['seen'] };
     const page = open(server);
@@ -148,6 +160,16 @@ describe('marking a title', () => {
 
     await waitFor(() => expect(page.watched.current.isWatched(NEW)).toBe(false));
     expect(page.watched.current.isWatched(SEEN)).toBe(true);
+  });
+
+  it('is undone for whoever pressed it, not for the next viewer', async () => {
+    const page = await loaded({ held: ['seen', 'new'], refuses: true });
+
+    act(() => page.watched.current.toggleWatched(SEEN));
+    page.becomes(viewer('lea'));
+    await waitFor(() => expect(page.watched.current.ready).toBe(true));
+
+    expect(page.watched.current.ids).toEqual(['seen', 'new']);
   });
 
   it('is put back when the server refuses to take it off', async () => {

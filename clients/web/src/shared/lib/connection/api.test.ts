@@ -15,11 +15,6 @@ vi.mock('@kromatv/client/accounts', async (importOriginal) => ({
   loadSession: () => H.session,
 }));
 
-vi.mock('@kromatv/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/client')>()),
-  sharedTokenExchange: (run: () => Promise<unknown>) => H.exchange(run),
-}));
-
 const ACCOUNT = {
   id: 'u1',
   email: 'max@kroma.tv',
@@ -146,7 +141,7 @@ describe('ensureSession', () => {
 
     const fetchSpy = jsonFetch({ token: 'bearer-3', user: ACCOUNT });
     vi.stubGlobal('fetch', fetchSpy);
-    H.exchange.mockImplementation((run: () => Promise<unknown>) => run());
+    H.exchange.mockImplementation((_accessToken: string, run: () => Promise<unknown>) => run());
 
     await ensureSession();
 
