@@ -8,6 +8,7 @@ use crate::definition::Definition;
 use crate::selector;
 use crate::{filters, IndexerConfig, Release};
 
+pub(crate) mod fields;
 mod json_value;
 mod off_site_search;
 mod on_site;
@@ -17,15 +18,19 @@ mod parse_xml;
 mod query_attributes;
 mod release;
 mod request;
+mod size;
 #[cfg(test)]
 mod test_support;
+mod url;
 
 pub use on_site::on_site;
 pub use parse_html::parse_html;
 pub use parse_json::parse_json;
 pub use parse_xml::parse_xml;
-pub use release::{parse_size, to_release};
-pub use request::{build_requests, join_url, SearchRequest};
+pub use release::{magnet_link, to_release};
+pub use request::{build_requests, SearchRequest};
+pub use size::parse_size;
+pub use url::join_url;
 
 /// Apply the definition's `search.preprocessingfilters` to a raw response body
 /// before it is parsed (e.g. strip a JSONP wrapper / leading junk). No-op when
