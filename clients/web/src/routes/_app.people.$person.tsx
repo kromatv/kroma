@@ -5,7 +5,7 @@ import { useT } from '@kromatv/ui';
 import { Box, EmptyState, PageHeader, Text } from '@kromatv/ui/kit';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
+import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/catalog-grid.component';
 import { TmdbFilmography } from '#web/features/catalog/person/tmdb-filmography.component';
 import { isAuthed, toMovieView, toShowView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';

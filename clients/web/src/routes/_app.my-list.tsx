@@ -4,14 +4,11 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { MoviePoster, ShowPoster } from '#web/features/catalog/cards.component';
+import { SavedSearch } from '#web/features/catalog/saved/saved-search';
 import {
   filterSavedTitles,
-  isSavedKind,
-  isSavedSort,
-  isSavedTab,
   SAVED_TAB_COPY,
   type SavedFilter,
-  type SavedKind,
   type SavedSort,
   type SavedSource,
   type SavedTab,
@@ -38,35 +35,8 @@ const NO_FILTER: SavedFilter = { kind: 'all', unavailableOnly: false };
 
 const NO_TITLES: readonly SavedTitle[] = [];
 
-// The tab, the sort and the filter live in the URL so a view is linkable and
-// survives a reload. Each key is omitted at its default, which keeps the bare
-// /my-list clean and makes "no params" mean the same thing as a first visit.
-interface MyListSearch {
-  tab?: SavedTab;
-  sort?: SavedSort;
-  kind?: SavedKind;
-  unavailable?: boolean;
-}
-
-function validateSearch(s: Record<string, unknown>): MyListSearch {
-  const out: MyListSearch = {};
-  if (isSavedTab(s.tab) && s.tab !== 'toWatch') {
-    out.tab = s.tab;
-  }
-  if (isSavedSort(s.sort) && s.sort !== 'recent') {
-    out.sort = s.sort;
-  }
-  if (isSavedKind(s.kind) && s.kind !== 'all') {
-    out.kind = s.kind;
-  }
-  if (s.unavailable === true || s.unavailable === 'true') {
-    out.unavailable = true;
-  }
-  return out;
-}
-
 export const Route = createFileRoute('/_app/my-list')({
-  validateSearch,
+  validateSearch: (raw: Record<string, unknown>) => SavedSearch.parse(raw),
   loader: async ({ context: { runtime: webRuntime, queryClient } }) => {
     if (!isAuthed()) {
       return;
