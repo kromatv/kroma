@@ -38,7 +38,7 @@ const FUNCTION_LIKE = new Set(['ArrowFunctionExpression', 'FunctionExpression', 
 const nameOf = (node: ESTree.ModuleExportName) =>
   node.type === 'Literal' ? node.value : node.name;
 
-function partOf(property: ESTree.ObjectProperty | ESTree.SpreadElement): Part | null {
+function partOf(property: ESTree.ObjectPropertyKind): Part | null {
   if (property.type !== 'Property' || property.computed || property.method) {
     return null;
   }

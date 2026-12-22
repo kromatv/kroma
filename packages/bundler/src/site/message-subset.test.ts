@@ -87,7 +87,10 @@ function loader(options?: Parameters<typeof messageSubset>[0]) {
   if (typeof load !== 'function') {
     throw new Error('the plugin must expose a load hook');
   }
-  return (id: string) => load.call(null as never, id, undefined) as string | null;
+  return (id: string) =>
+    load.call(null as never, id, { rawId: id, attributes: {}, phase: 'evaluation' }) as
+      | string
+      | null;
 }
 
 describe('the plugin', () => {

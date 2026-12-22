@@ -63,7 +63,7 @@
     "takumi-js": "^2.23.2",
     "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.3.7",
+    "vite": "^8.4.4",
     "world-atlas": "^2.0.2",
     "wrangler": "^4.175.0"
   }
