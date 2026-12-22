@@ -39,8 +39,15 @@ impl Inputs {
         let mut lagged = other.clone();
         lagged.activity.plays.clone_from(&self.activity.plays);
         lagged.activity.vectors.clone_from(&self.activity.vectors);
+        lagged.activity.progress.clone_from(&self.activity.progress);
+        lagged.activity.watched.clone_from(&self.activity.watched);
         (lagged.day, lagged.part_of_day) = (self.day, self.part_of_day);
         lagged == *self
+    }
+
+    pub(super) fn watched_as(&self, other: &Self) -> bool {
+        let (ours, theirs) = (&self.activity, &other.activity);
+        (&ours.progress, &ours.watched) == (&theirs.progress, &theirs.watched)
     }
 }
 

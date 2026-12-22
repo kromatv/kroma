@@ -50,6 +50,7 @@ pub mod screens;
 pub mod search;
 pub mod sections;
 pub mod sent_json;
+pub mod server_key;
 pub mod settings;
 pub(crate) mod settle;
 pub mod setup;

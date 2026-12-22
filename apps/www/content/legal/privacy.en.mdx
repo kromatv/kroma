@@ -3,8 +3,10 @@
 - No account, no advertising tracker, no analytics cookie on this site.
 - The app runs on your own hardware: your library, your accounts and your playback
   history never leave your network. There is no "KROMA cloud".
-- One exception, openly stated. Push notifications pass through a relay we run on
-  Cloudflare. It forwards notifications, never your media or your library.
+- Two exceptions, openly stated. Push notifications pass through a relay we run on
+  Cloudflare, which forwards notifications and never your media. And if you buy
+  [KROMA+](#plus), the connections to your server can pass through another relay, which
+  cannot read them.
 
 ## What this site collects
 
@@ -23,7 +25,8 @@ The KROMA app runs on hardware you own, your NAS, a Docker host, a Raspberry Pi.
 Your library, your files, your accounts and profiles, your playback history and your
 statistics are stored there locally and do not leave it. We have no access to any of
 it, and the app itself sends us nothing: a television, a phone or a browser talks to
-your server and to nothing else.
+your server and to nothing else. With [KROMA+](#plus), that conversation may cross our
+relay, encrypted from end to end.
 
 You run the server, so you control that data. You decide who reaches it, where it
 lives and when to erase it.
@@ -94,8 +97,8 @@ your country.
 
 ## Push notifications via the Cloudflare relay
 
-This is the only part of the **app** that touches a service we operate, and we
-would rather say so plainly. The mobile and TV apps can receive push notifications, for example
+Apart from KROMA+, this is the only part of the **app** that touches a service we
+operate, and we would rather say so plainly. The mobile and TV apps can receive push notifications, for example
 "your download is ready". Apple and Google require confidential credentials for
 that, and those cannot live in public, self-hosted source code. A small relay we run
 on Cloudflare holds them instead.
@@ -107,6 +110,41 @@ device alone, so neither the relay nor Apple or Google can read it. An older app
 it unencrypted. The relay does not see, and does not carry, your media, your library
 or your history. If you do not turn notifications on, nothing passes through it.
 
+<h2 id="plus">KROMA+, if you have a licence</h2>
+
+[KROMA+](/plus) is optional, and not on sale yet. Without a licence, nothing in this
+section applies to you.
+With one, three parties each hold a part, and none of them holds it all:
+
+| Who | What it holds | For how long |
+|---|---|---|
+| **The relay**, on servers we rent from Hetzner in the European Union | The address of each connection, your server's public key, the licence number and the number of bytes passed on | In memory, while the connection is open. No address is written down. |
+| **The licence service**, on Cloudflare in Western Europe | The licence number, your server's public key, how many accounts it has, the volume passed on each day, the plan and its end date, and the numbers under which Stripe knows the customer and the subscription | The daily volumes, two months. The rest, while the licence runs and a year after it ends. |
+| **Stripe**, whose Link service sells the licence and takes the payment | Your card, your name, your email address, your billing address, your payment and your invoices. We can read all of it there except the full card number | As its [own policy](https://stripe.com/privacy) says, and as long as accounting law requires. |
+
+**What the relay carries is encrypted between your devices and your server**, and the
+relay has no key to it. We do not know what is watched, who watches it, the names of
+your accounts, or what your library holds. The licence service never learns the address
+of anyone who connects through the relay.
+
+**If you buy on our site**, your browser remembers the number of your order until a
+server uses the licence, so that the page can show you your key again. The licence
+service reads that order from Stripe when you open the page. To stop floods, it counts
+the requests of each network for a minute, and writes down none of their addresses.
+
+**Why, and on what basis.** To provide what you bought (performance of the contract),
+and to spot and stop use that would harm the relay or other people (our legitimate
+interest). For that we look at volumes and speeds alone. A slowdown that comes from
+your plan's limits is automatic; every other one is decided by a person.
+
+**People who watch on your server** without having bought anything themselves pass
+through the same relay when they are away from your home. All that concerns them is the
+address of their connection, held in memory while it is open.
+
+**If an authority asks**, we can give only what this table lists. To stop, cancel the
+licence: see the [terms of sale](/plus/terms). To have it erased sooner, write to
+[privacy@kroma.tv](mailto:privacy@kroma.tv).
+
 ## Cookies
 
 This site sets no analytics or advertising cookies, so there is no consent banner.
@@ -115,8 +153,9 @@ security (abuse protection); it does not follow you from one site to another.
 
 ## Third-party services
 
-Cloudflare hosts this site and the notification relay, and on that basis processes
-the technical logs above. Metadata for films and series comes from TMDB, but *your*
+Cloudflare hosts this site, the notification relay and the KROMA+ licence service, and
+on that basis processes the technical logs above. For KROMA+, Hetzner rents us the
+relays and Stripe takes the payments. Metadata for films and series comes from TMDB, but *your*
 server queries it, on your network, not us.
 
 ## Your rights

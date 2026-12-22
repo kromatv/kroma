@@ -22,25 +22,26 @@ const sizes: Record<Size, string> = {
   lg: 'h-13 px-7 text-base',
 };
 
-export interface ButtonProps {
-  children: ReactNode;
+interface Look {
   variant?: Variant;
   size?: Size;
-  className?: string;
+  className?: string | undefined;
+}
+
+/** What a button looks like, for an element that is not a link. */
+export function buttonClass({ variant = 'primary', size = 'md', className }: Look): string {
+  return [base, variants[variant], sizes[size], className].filter(Boolean).join(' ');
+}
+
+export interface ButtonProps extends Look {
+  children: ReactNode;
   to?: string;
   href?: string;
 }
 
-export function Button({
-  children,
-  variant = 'primary',
-  size = 'md',
-  className,
-  to,
-  href,
-}: Readonly<ButtonProps>) {
+export function Button({ children, to, href, ...look }: Readonly<ButtonProps>) {
   const lang = useLang();
-  const cls = [base, variants[variant], sizes[size], className].filter(Boolean).join(' ');
+  const cls = buttonClass(look);
 
   if (to) {
     return (
