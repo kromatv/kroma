@@ -1,0 +1,167 @@
+use kroma_domain::WatchThresholds;
+
+use crate::testing::{temp_pool, TempPool};
+use crate::*;
+
+type Read = fn(&Pool) -> Result<()>;
+
+const READS: &[(&str, &str, Read)] = &[
+    ("the PIN hash", "users", |p| {
+        user_pin_hash(p, "u1").map(drop)
+    }),
+    ("an invitation", "invites", |p| {
+        consume_invite(p, "t").map(drop)
+    }),
+    ("a session's device", "sessions", |p| {
+        session_device_id(p, "t").map(drop)
+    }),
+    ("the profile's ceiling", "users", |p| {
+        profile_maturity(p, "u1").map(drop)
+    }),
+    ("a Kids profile", "users", |p| {
+        is_kids_profile(p, "u1").map(drop)
+    }),
+    ("the switches", "notification_prefs", |p| {
+        Ok(notifications::prefs(&*p.get()?, "u1").map(drop)?)
+    }),
+    ("the requested titles", "requests", |p| {
+        Ok(notifications::requested_titles(&*p.get()?, &["r1"]).map(drop)?)
+    }),
+    ("the title rules", "profile_title_rules", |p| {
+        title_rules::title_rules(p, "u1").map(drop)
+    }),
+    ("a file's chapters", "file_chapters", |p| {
+        file_chapters(p, "f1").map(drop)
+    }),
+    ("an item's file", "files", |p| {
+        items_by_ids(p, &["e1"]).map(drop)
+    }),
+    ("an item's loudness", "audio_analysis", |p| {
+        items_by_ids(p, &["e1"]).map(drop)
+    }),
+    ("an item's markers", "markers", |p| {
+        items_by_ids(p, &["e1"]).map(drop)
+    }),
+    ("an item", "items", |p| items_by_ids(p, &["e1"]).map(drop)),
+    ("the items of files", "files", |p| {
+        imports::items_by_file(p, &["/e1.mkv"]).map(drop)
+    }),
+    ("the titles of items", "items", |p| {
+        pipeline::item_titles(p, &["e1".into()]).map(drop)
+    }),
+    ("the libraries of items", "items", |p| {
+        item_libraries(p, &["e1".into()]).map(drop)
+    }),
+    ("the shows of items", "items", |p| {
+        show_ids_for(p, &["e1"]).map(drop)
+    }),
+    ("what a row can show", "items", |p| {
+        hydratable_ids(p, &["e1"]).map(drop)
+    }),
+    ("a show", "shows", |p| {
+        get_shows_by_ids(p, &["s1".into()]).map(drop)
+    }),
+    ("a show's picture size", "files", |p| {
+        get_shows_by_ids(p, &["s1".into()]).map(drop)
+    }),
+    ("what was read of a server", "import_passes", |p| {
+        imports::pass_read_at(p, "srv", "plays").map(drop)
+    }),
+    ("the run before", "job_runs", |p| {
+        previous_run_failed(p, "scan", "r1").map(drop)
+    }),
+    ("a portrait's address", "people_found", |p| {
+        people_found::source_of(p, "/a.webp").map(drop)
+    }),
+    ("a suggestion", "item_suggestions", |p| {
+        get_suggestion(p, "e1").map(drop)
+    }),
+    ("a written title", "title_edits", |p| {
+        title_edits::written(
+            p,
+            title_edits::Title {
+                kind: "item",
+                id: "e1",
+            },
+        )
+        .map(drop)
+    }),
+    ("a vector's width", "item_vectors", |p| {
+        vector_dim(p, "e1").map(drop)
+    }),
+    ("a phrase's vector", "phrase_vectors", |p| {
+        phrase_vector(
+            p,
+            &Phrase {
+                module: "m",
+                dim: 2,
+                text: "sea",
+            },
+        )
+        .map(drop)
+    }),
+    ("the resume row", "progress", |p| {
+        continue_watching(p, "u1", whole()).map(drop)
+    }),
+    ("the resume row's show", "shows", |p| {
+        continue_watching(p, "u1", whole()).map(drop)
+    }),
+    ("the resume ids", "progress", |p| {
+        continue_watching_ids(p, "u1", whole()).map(drop)
+    }),
+    ("every show's progress", "progress", |p| {
+        show_progress(p, "u1", whole()).map(drop)
+    }),
+    ("one show's progress", "progress", |p| {
+        show_progress_one(p, ("u1", "s1"), whole()).map(drop)
+    }),
+    ("a finished mark", "watched", |p| {
+        mark_finished(p, "u1", "e1")
+    }),
+    ("a listed title", "my_list", |p| add_to_list(p, "u1", "s1")),
+    ("the wanted rows", "wanted", |p| {
+        prune_wanted(p, "r1", &["w1".into()]).map(drop)
+    }),
+];
+
+fn whole() -> WatchThresholds {
+    WatchThresholds::default()
+}
+
+fn library_with_a_started_episode() -> TempPool {
+    let pool = temp_pool("failed-reads");
+    pool.get()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+             INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
+               VALUES ('e1','episode','E','mkv','lib','t','s1',1,1);
+             INSERT INTO files (id,item_id,abs_path) VALUES ('f1','e1','/e1.mkv');
+             INSERT INTO users (id,email,username,password_hash,created_at)
+               VALUES ('u1','a@b.c','ana','x','t');",
+        )
+        .unwrap();
+    upsert_progress(&pool, "u1", "e1", 300_000, Some(1_000_000)).unwrap();
+    pool
+}
+
+#[test]
+fn a_read_the_database_refuses_is_an_error_and_never_an_empty_answer() {
+    let pool = library_with_a_started_episode();
+    let rename = |from: &str, to: &str| {
+        let sql = format!("ALTER TABLE {from} RENAME TO {to}");
+        pool.execute(&sql, []).unwrap();
+    };
+
+    let unnoticed = READS.iter().filter(|(what, table, read)| {
+        read(&pool).unwrap_or_else(|e| panic!("{what} is not read from a sound database: {e}"));
+        rename(table, "gone");
+        let answered = read(&pool).is_ok();
+        rename("gone", table);
+        answered
+    });
+    let unnoticed: Vec<&str> = unnoticed.map(|(what, _, _)| *what).collect();
+
+    assert!(unnoticed.is_empty(), "{unnoticed:?}");
+}

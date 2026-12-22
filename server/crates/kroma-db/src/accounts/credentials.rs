@@ -1,20 +1,16 @@
 //! The secrets on a user row: the password hash and the PIN hash.
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
 use crate::Pool;
 
 pub fn user_password_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let hash = conn
-        .query_row(
-            "SELECT password_hash FROM users WHERE id = ?1",
-            params![user_id],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()?;
-    Ok(hash)
+    pool.query_optional(
+        "SELECT password_hash FROM users WHERE id = ?1",
+        params![user_id],
+        |r| r.get::<_, String>(0),
+    )
 }
 
 const SET_PASSWORD: &str = "UPDATE users SET password_hash = ?2 WHERE id = ?1";
@@ -25,16 +21,12 @@ pub fn set_user_password(pool: &Pool, user_id: &str, password_hash: &str) -> Res
 
 /// The stored PBKDF2 PIN hash, or `None` when no PIN is set.
 pub fn user_pin_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let hash = conn
-        .query_row(
-            "SELECT pin_hash FROM users WHERE id = ?1",
-            params![user_id],
-            |r| r.get::<_, Option<String>>(0),
-        )
-        .optional()?
-        .flatten();
-    Ok(hash)
+    let hash = pool.query_optional(
+        "SELECT pin_hash FROM users WHERE id = ?1",
+        params![user_id],
+        |r| r.get::<_, Option<String>>(0),
+    )?;
+    Ok(hash.flatten())
 }
 
 const SET_PIN: &str = "UPDATE users SET pin_hash = ?2 WHERE id = ?1";

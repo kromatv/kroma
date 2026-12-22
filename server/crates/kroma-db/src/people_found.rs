@@ -52,16 +52,12 @@ const UNSEARCHED: &str = concat!(
 /// that TMDB was not asked about yet, or answered nobody for before
 /// `asked_before` (milliseconds since the epoch).
 pub fn unsearched(pool: &Pool, asked_before: i64) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(UNSEARCHED)?;
-    let names = stmt.query_map([asked_before], |r| r.get(0))?;
-    Ok(names.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(UNSEARCHED, [asked_before], |r| r.get(0))
 }
 
 /// Keep what TMDB answered for `name`, in place of what it answered before.
 pub fn keep(pool: &Pool, name: &str, found: &Found) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT OR REPLACE INTO people_found \
          (name, tmdb_id, profile_url, profile_source, searched_at) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
@@ -71,17 +67,17 @@ pub fn keep(pool: &Pool, name: &str, found: &Found) -> Result<()> {
             found.profile_source,
             kroma_primitives::now_ms()
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// The TMDB address the portrait served from `url` was cached from.
 pub fn source_of(pool: &Pool, url: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT profile_source FROM people_found WHERE profile_url = ?1 LIMIT 1")?;
-    let mut rows = stmt.query_map([url], |r| r.get(0))?;
-    Ok(rows.next().transpose()?.flatten())
+    let source = pool.query_optional(
+        "SELECT profile_source FROM people_found WHERE profile_url = ?1 LIMIT 1",
+        [url],
+        |r| r.get(0),
+    )?;
+    Ok(source.flatten())
 }
 
 /// The people TMDB found for the names some edits write, by name.

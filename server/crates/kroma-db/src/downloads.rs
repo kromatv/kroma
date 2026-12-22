@@ -15,48 +15,45 @@
 
 use std::collections::HashMap;
 
+use rusqlite::OptionalExtension;
+
 use super::{params, Connection, Pool, Result};
 
 /// Pin a known TMDB id to the absolute path an import wrote a file to, so
 /// enrichment adopts it instead of guessing from the filename. `abs_path` must be
 /// the same (canonicalized) path the scanner records in `files.abs_path`.
 pub fn set_file_tmdb(pool: &Pool, abs_path: &str, tmdb_id: u64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO acq_file_tmdb (abs_path, tmdb_id) VALUES (?1, ?2) \
          ON CONFLICT(abs_path) DO UPDATE SET tmdb_id = excluded.tmdb_id",
         params![abs_path, tmdb_id as i64],
-    )?;
-    Ok(())
+    )
+}
+
+const HINT_OF_ITEM: &str = "SELECT act.tmdb_id FROM acq_file_tmdb act \
+     JOIN files f ON f.abs_path = act.abs_path \
+     WHERE f.item_id = ?1 LIMIT 1";
+
+const HINT_OF_SHOW: &str = "SELECT act.tmdb_id FROM acq_file_tmdb act \
+     JOIN files f ON f.abs_path = act.abs_path \
+     JOIN items i ON i.id = f.item_id \
+     WHERE i.show_id = ?1 LIMIT 1";
+
+fn hint(conn: &Connection, sql: &str, id: &str) -> rusqlite::Result<Option<u64>> {
+    conn.query_row(sql, [id], |r| r.get::<_, i64>(0).map(|v| v as u64))
+        .optional()
 }
 
 /// The acquisition-known TMDB id for one movie item, resolved through any of its
 /// files' paths. `None` when no imported file of the item carries a hint.
 pub fn acq_tmdb_for_item(conn: &Connection, item_id: &str) -> rusqlite::Result<Option<u64>> {
-    use rusqlite::OptionalExtension;
-    conn.query_row(
-        "SELECT act.tmdb_id FROM acq_file_tmdb act \
-         JOIN files f ON f.abs_path = act.abs_path \
-         WHERE f.item_id = ?1 LIMIT 1",
-        params![item_id],
-        |r| r.get::<_, i64>(0).map(|v| v as u64),
-    )
-    .optional()
+    hint(conn, HINT_OF_ITEM, item_id)
 }
 
 /// The acquisition-known TMDB id for one show, resolved through any of its
 /// episodes' files (an episode download carries the show's TMDB id).
 pub fn acq_tmdb_for_show(conn: &Connection, show_id: &str) -> rusqlite::Result<Option<u64>> {
-    use rusqlite::OptionalExtension;
-    conn.query_row(
-        "SELECT act.tmdb_id FROM acq_file_tmdb act \
-         JOIN files f ON f.abs_path = act.abs_path \
-         JOIN items i ON i.id = f.item_id \
-         WHERE i.show_id = ?1 LIMIT 1",
-        params![show_id],
-        |r| r.get::<_, i64>(0).map(|v| v as u64),
-    )
-    .optional()
+    hint(conn, HINT_OF_SHOW, show_id)
 }
 
 /// True when a file an import pinned to `tmdb_id` is in the catalogue, matched
@@ -70,35 +67,36 @@ pub fn acquired_file_present(conn: &Connection, tmdb_id: u64) -> rusqlite::Resul
     )
 }
 
-/// Every movie item that has an acquisition TMDB hint, keyed by item id. Loaded
-/// once per enrichment run instead of a per-item query (the table is empty on a
-/// library that never used the built-in acquisition).
-pub fn acq_tmdb_by_item(pool: &Pool) -> Result<HashMap<String, u64>> {
+fn hints(pool: &Pool, sql: &str) -> Result<HashMap<String, u64>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(
-        "SELECT f.item_id, act.tmdb_id FROM acq_file_tmdb act \
-         JOIN files f ON f.abs_path = act.abs_path",
-    )?;
+    let mut stmt = conn.prepare(sql)?;
     let rows = stmt.query_map([], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
     })?;
     Ok(rows.flatten().collect())
 }
 
+/// Every movie item that has an acquisition TMDB hint, keyed by item id. Loaded
+/// once per enrichment run instead of a per-item query (the table is empty on a
+/// library that never used the built-in acquisition).
+pub fn acq_tmdb_by_item(pool: &Pool) -> Result<HashMap<String, u64>> {
+    hints(
+        pool,
+        "SELECT f.item_id, act.tmdb_id FROM acq_file_tmdb act \
+         JOIN files f ON f.abs_path = act.abs_path",
+    )
+}
+
 /// Every show that has an acquisition TMDB hint on one of its episode files,
 /// keyed by show id (an episode file's download carries the show's TMDB id).
 pub fn acq_tmdb_by_show(pool: &Pool) -> Result<HashMap<String, u64>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    hints(
+        pool,
         "SELECT i.show_id, act.tmdb_id FROM acq_file_tmdb act \
          JOIN files f ON f.abs_path = act.abs_path \
          JOIN items i ON i.id = f.item_id \
          WHERE i.show_id IS NOT NULL",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
-    })?;
-    Ok(rows.flatten().collect())
+    )
 }
 
 #[cfg(test)]
