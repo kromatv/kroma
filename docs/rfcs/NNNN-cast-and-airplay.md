@@ -25,7 +25,7 @@ re-encodes its own screen, drains its battery and stops when it locks.
 
 ## The constraint
 
-Maxime, 2026-12-18: client only, nothing on the server, so it works on any TV and any
+Decided 2026-12-18: client only, nothing on the server, so it works on any TV and any
 network as long as the client shares the TV's network. That rules out the earlier draft of
 this RFC: no Custom Web Receiver hosted at `cast.kroma.tv`, no cast ticket, no `bases` list,
 no server-side discovery or control.
