@@ -98,6 +98,13 @@ impl HostCtx for StubHost {
         self.television(device)
             .map_or(Err(LanFailure::Absent), |answer| answer(request))
     }
+    fn server_key(&self) -> Option<String> {
+        self.server_key.clone()
+    }
+    fn sign_for_plus(&self, payload: &str) -> Option<String> {
+        let key = self.server_key.as_ref()?;
+        Some(format!("signed by {key}: {payload}"))
+    }
 
     fn module_enabled(&self, _id: &str) -> bool {
         self.module_enabled
