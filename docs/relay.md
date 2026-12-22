@@ -35,7 +35,9 @@ the server opens another.
    signed with the relay's key for that connection's nonce.
 4. **The kernel copies the rest.** The relay moves bytes from one socket to the
    other with `splice(2)`, through a pipe, without ever taking them into its own
-   memory.
+   memory. A question and its answer pass as they come. Once one side streams,
+   its bytes are left to gather for 4 ms at most, so that the relay is not woken
+   for every packet of a film.
 
 The visitor waits for no round trip between the relay and the server, because
 the connection is already there.
@@ -129,17 +131,25 @@ What a dishonest relay, or anyone on the way, could try:
 
 ## What it costs to run
 
-Measured on 2026-12-22 on a 4-core cloud machine, over its own loopback, so the
-network is not in these numbers.
+Measured on 2026-12-22 on a rented machine with 4 shared cores, from a house on
+another network, with a certificate of Let's Encrypt's test authority:
+
+| What | Result |
+| --- | --- |
+| One film as fast as it goes | 250 to 500 Mb/s |
+| Processor, for each gigabyte carried | 1.2 s |
+| One film at 20 Mb/s | 0.5 % of one core |
+| First byte for a new visitor | 0.18 s |
+| Memory | 5 MB |
+| Back after the relay restarts | 2.4 s |
+
+And over the loopback of a 4-core machine, where the network costs nothing:
 
 | What | Result |
 | --- | --- |
 | One film as fast as it goes | 15.9 Gb/s |
-| Processor, for each gigabyte carried | 0.47 s, against 0.80 s when a program copies it |
-| 100 films at 20 Mb/s at once | 6.5 % of one core |
 | Added to a round trip | 0.04 ms |
 | Added to the opening of a connection | 0.3 ms |
-| Memory, with nobody | 8 MB |
 | Memory, for each quiet visitor | 7 KB |
 
 The bill is the bandwidth: every byte comes in once and goes out once.
@@ -165,6 +175,10 @@ It needs a Linux machine with a public address, port 443 free, and nothing else.
    sudo cp crates/kroma-relay/deploy/90-kroma-relay.conf /etc/sysctl.d/
    sudo sysctl --system
    ```
+
+   A network card that is already up keeps the queue it has. Restart the
+   machine, or give it the new one by hand with
+   `sudo tc qdisc replace dev eth0 root fq`.
 
 3. Write `/etc/kroma-relay.env`:
 
