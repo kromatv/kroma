@@ -2,7 +2,7 @@
 import { AppPlatformContext } from '@kromatv/app';
 import { heldRoom, roomServer, testPlatform } from '@kromatv/app/test';
 import { createQueryClient } from '@kromatv/client/query';
-import type { RoomFrameListener } from '@kromatv/core';
+import type { CallMedia, RoomFrameListener } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -35,12 +35,12 @@ function app(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-function opened(room = heldRoom()) {
+function opened(room = heldRoom(), callMedia?: CallMedia) {
   const api = roomServer(room);
   const client = createQueryClient({ baseUrl: 'http://kroma.test', fetch: vi.fn() });
   Object.assign(client.together, api.together);
   Object.assign(client.server, api.server);
-  const platform = testPlatform({ client });
+  const platform = testPlatform({ client, callMedia });
   const wrapper = ({ children }: { children?: ReactNode }) => (
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
@@ -124,6 +124,21 @@ describe('useRoomPlayer', () => {
     drawn(hook, {});
 
     expect(commands).toEqual([{ type: 'pause', seq: 4, positionMs: 40_000 }]);
+  });
+
+  it('has no call on a phone with no sound for one', () => {
+    const { hook } = opened();
+
+    expect(hook.result.current.call).toBeNull();
+  });
+
+  it('runs the room call beside the session', async () => {
+    const sound: CallMedia = { microphone: () => Promise.resolve('refused'), connect: vi.fn() };
+    const { hook } = opened(heldRoom(), sound);
+
+    await act(() => Promise.resolve());
+
+    expect(hook.result.current.call?.snapshot().open).toBe(true);
   });
 
   it('asks the room nothing for what the person does while away', () => {

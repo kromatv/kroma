@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { RoomSession } from '@kromatv/core';
+import { windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -41,6 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  windowWidth(0);
   for (const session of running.splice(0)) {
     session.stop();
   }
@@ -82,6 +84,20 @@ describe('the room pill', () => {
     open();
 
     expect(pill().getAttribute('aria-label')).toBe('3 people watching');
+  });
+
+  it('shows the faces of three people where there is room', () => {
+    windowWidth(844);
+    const { pill } = staged();
+
+    expect(pill().textContent).toBe('MAANBE3');
+  });
+
+  it('shows two on a phone held upright, and how many watch', () => {
+    windowWidth(390);
+    const { pill } = staged();
+
+    expect(pill().textContent).toBe('MAAN3');
   });
 
   it('draws nothing without a room', () => {

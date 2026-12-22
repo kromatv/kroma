@@ -1,0 +1,44 @@
+import Module from 'node:module';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callOnDemand } from '#mobile/lib/call/call-on-demand';
+
+const PHONE_CALL = '#mobile/lib/call/phone-call-media';
+const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+
+const realLoad: unknown = Reflect.get(Module, '_load');
+const phoneCallMedia = { microphone: vi.fn(), connect: vi.fn() };
+const load = vi.fn((request: string) => {
+  if (request !== PHONE_CALL) {
+    throw new Error(`${request} was not expected`);
+  }
+  return { phoneCallMedia };
+});
+
+beforeEach(() => {
+  Reflect.set(Module, '_load', load);
+});
+
+afterEach(() => {
+  Reflect.set(Module, '_load', realLoad);
+});
+
+describe('callOnDemand', () => {
+  it('leaves the sound of a call unloaded until something needs it', () => {
+    expect(callOnDemand.connect).toBeTypeOf('function');
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('opens the microphone of the phone', async () => {
+    phoneCallMedia.microphone.mockResolvedValue('settings');
+
+    expect(await callOnDemand.microphone()).toBe('settings');
+  });
+
+  it('opens a connection through the servers the room was given', () => {
+    const connection = { close: vi.fn() };
+    phoneCallMedia.connect.mockReturnValue(connection);
+
+    expect(callOnDemand.connect(SERVERS)).toBe(connection);
+    expect(phoneCallMedia.connect).toHaveBeenCalledWith(SERVERS);
+  });
+});

@@ -18,6 +18,7 @@
   "together.mic.label": "マイク",
   "together.mic.missing": "このデバイスにマイクが見つかりません。",
   "together.mic.refused": "ブラウザがマイクをブロックしています。アドレスの横のアイコンからサイトの設定を開き、許可してください。",
+  "together.mic.settings": "KROMAはマイクを使用できません。デバイスの設定のKROMAで許可してください。",
   "together.noMessages": "まだメッセージはありません。",
   "together.nobody": "この作品を視聴できるほかのユーザーはいません。",
   "together.now": "同時視聴中",

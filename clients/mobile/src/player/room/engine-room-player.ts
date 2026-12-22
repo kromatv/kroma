@@ -13,7 +13,7 @@ export type RoomEngine = Pick<
   Engine,
   'cur' | 'dur' | 'ready' | 'waiting' | 'playing' | 'togglePlay' | 'seekTo' | 'positionSec'
 > & {
-  player: Pick<VideoPlayer, 'playing' | 'pause' | 'playbackRate' | 'preservesPitch'>;
+  player: Pick<VideoPlayer, 'playing' | 'pause' | 'playbackRate' | 'preservesPitch' | 'volume'>;
 };
 
 /** What the engine now does: play or pause. */
@@ -60,7 +60,8 @@ function atEnd({ cur, dur }: RoomEngine): boolean {
  * stall during a seek not counted. `onToggle` hears a play or pause the person
  * made outside the player's controls: the engine starting or stopping between
  * two steady draws against what the room last asked, but at a load that just
- * opened, during a seek and at the end.
+ * opened, during a seek and at the end. `duck` sets the gain the film plays at,
+ * on this engine and on any that takes over from it.
  */
 export class EngineRoomPlayer implements TogetherPlayer {
   private engine: RoomEngine | null = null;
@@ -68,6 +69,7 @@ export class EngineRoomPlayer implements TogetherPlayer {
   private seeking: PendingSeek | null = null;
   private loadedAtMs = Number.NEGATIVE_INFINITY;
   private shown = UNREADY;
+  private gain = 1;
   private readonly watchers = new Listeners();
   private readonly toggles = new Set<(now: RoomToggle) => void>();
 
@@ -76,6 +78,9 @@ export class EngineRoomPlayer implements TogetherPlayer {
     this.engine = engine;
     if (engine) {
       this.heard(before, engine);
+    }
+    if (engine?.player !== before?.player) {
+      this.sound();
     }
     this.show();
   }
@@ -145,6 +150,11 @@ export class EngineRoomPlayer implements TogetherPlayer {
 
   subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
 
+  duck = (gain: number): void => {
+    this.gain = gain;
+    this.sound();
+  };
+
   readiness = (): RoomReadiness => this.shown;
 
   private heard(before: RoomEngine | null, now: RoomEngine): void {
@@ -207,6 +217,15 @@ export class EngineRoomPlayer implements TogetherPlayer {
   private unheard(before: RoomEngine, now: RoomEngine): boolean {
     const settling = Date.now() - this.loadedAtMs < LOAD_SETTLES_MS;
     return settling || this.seeking !== null || !steadyPair(before, now) || atEnd(now);
+  }
+
+  private sound(): void {
+    const player = this.engine?.player;
+    quietly(() => {
+      if (player) {
+        player.volume = this.gain;
+      }
+    }, undefined);
   }
 
   private show(): void {

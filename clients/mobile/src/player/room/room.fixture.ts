@@ -21,7 +21,7 @@ export function stillEngine(over: Partial<RoomEngineControls> = {}): RoomEngineC
     skip: vi.fn(),
     setRate: vi.fn(),
     positionSec: () => 40,
-    player: { playing: false, pause: vi.fn(), playbackRate: 1, preservesPitch: false },
+    player: { playing: false, pause: vi.fn(), playbackRate: 1, preservesPitch: false, volume: 1 },
     ...over,
   };
 }
@@ -40,6 +40,6 @@ export function playerRoom(held: Room = heldRoom()) {
     listen: wire.listen,
   });
   session.start();
-  const room: PlayerRoom = { player, session, see: vi.fn() };
+  const room: PlayerRoom = { player, session, call: null, see: vi.fn() };
   return { room, session, ...api, ...wire };
 }

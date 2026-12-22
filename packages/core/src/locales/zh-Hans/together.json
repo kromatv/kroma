@@ -18,6 +18,7 @@
   "together.mic.label": "麦克风",
   "together.mic.missing": "未在此设备上找到麦克风。",
   "together.mic.refused": "浏览器已阻止麦克风。请点按地址旁的图标，在网站设置中允许使用。",
+  "together.mic.settings": "KROMA 无法使用麦克风。请在设备设置的 KROMA 中允许使用。",
   "together.noMessages": "还没有消息。",
   "together.nobody": "没有其他人可以观看此作品。",
   "together.now": "正在一起看",

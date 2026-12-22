@@ -34,7 +34,7 @@ const inRoom = ({ children }: { children: ReactNode }) => (
 beforeEach(() => {
   account.user = { id: 'u-max' };
   played.viewers = [];
-  played.room = { player: new EngineRoomPlayer(), session: null, see: vi.fn() };
+  played.room = { player: new EngineRoomPlayer(), session: null, call: null, see: vi.fn() };
 });
 
 describe('a phone player in a room', () => {

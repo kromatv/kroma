@@ -48,6 +48,7 @@ export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';
 export { RoomBanner } from './features/together/room/room-banner.component';
+export { RoomCallContext } from './features/together/room/room-call-context.component';
 export { RoomDock } from './features/together/room/room-dock.component';
 export { RoomMic } from './features/together/room/room-mic.component';
 export type { RoomPanelProps } from './features/together/room/room-panel.component';

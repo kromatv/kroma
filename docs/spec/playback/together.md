@@ -186,8 +186,8 @@ and sees reactions, and neither sends nor sees messages (see
 
 ## Talking and faces
 
-Status: **AGREED**. Talking is built on a computer. Phones, televisions and faces are not
-built yet.
+Status: **AGREED**. Talking is built on a computer and on a phone. Televisions and faces are
+not built yet.
 
 People watching together can talk while they watch, and show their faces, the way a call
 does beside a film. On a phone or a computer, the player gains a microphone button and a

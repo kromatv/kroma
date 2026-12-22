@@ -7,10 +7,11 @@ export interface CallVoice {
   stop: () => void;
 }
 
-/** Why a microphone did not open: the person or the device said no, the
- * device has none, or the page is not on a secure address, where a browser
- * offers no microphone at all. */
-export type MicrophoneRefusal = 'refused' | 'missing' | 'insecure';
+/** Why a microphone did not open: the person or the browser said no, which
+ * the site's settings allow again, the device said no for the app, which its
+ * settings allow again, the device has none, or the page is not on a secure
+ * address, where a browser offers no microphone at all. */
+export type MicrophoneRefusal = 'refused' | 'settings' | 'missing' | 'insecure';
 
 /** What a {@link CallConnection} says as it goes: each network path it found
  * for the other side, null after the last, and that it failed for good. */

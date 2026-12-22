@@ -10,6 +10,7 @@ import {
   styles,
   sv,
   Text,
+  useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
 import { useSpeaking } from '#app/features/together/room/room-call-context.component';
@@ -23,6 +24,7 @@ const FACE_SIZE = 28;
 const GLYPH = 20;
 const DOT = 9;
 const HEARD_RING = 2;
+const FACES = { narrow: 2, wide: 3 };
 
 const pill = sv({
   base: {
@@ -39,6 +41,7 @@ const pill = sv({
     _press: { bg: 'black/70' },
   },
   variants: {
+    narrow: { true: { gap: 6, pe: 10 } },
     open: {
       true: {
         bg: 'white/95',
@@ -48,7 +51,7 @@ const pill = sv({
       },
     },
   },
-  defaults: { open: false },
+  defaults: { narrow: false, open: false },
 });
 
 const sDefinition = styles({
@@ -71,7 +74,8 @@ interface RoomPillProps {
   kids: boolean;
 }
 
-/** The room pill of a player in a room: up to three faces, how many watch and,
+/** The room pill of a player in a room: up to three faces, two on a phone held
+ *  upright so the player's other buttons keep their room, how many watch and,
  *  but to a Kids profile, the chat glyph with a dot once someone else wrote
  *  since the person last read. It opens the room panel and closes it again.
  *  Nothing without a room, once it is over, and once the person left it. */
@@ -83,27 +87,40 @@ export function RoomPill({ session, kids }: Readonly<RoomPillProps>) {
 function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>) {
   const t = useT();
   const s = useStyles(sDefinition);
+  const narrow = useBreakpoint() === 'base';
   const panel = useRoomPanel();
   const unread = useRoomChat(session).unread > 0;
   const count = room.members.length;
   const ink: ColorValue = panel.open ? 'accentInk' : 'white';
-  const ring: ColorValue = panel.open ? 'white' : 'black/46';
   return (
     <Focusable
       sv={pill}
-      vars={{ open: panel.open }}
+      vars={{ narrow, open: panel.open }}
       style={s.frost}
       label={t(unread ? 'together.unread' : 'together.watching', { count })}
       expanded={panel.open}
       onPress={panel.toggle}
     >
-      <RoomFaces people={room.members} size={FACE_SIZE} ring={ring} face={HeardFace} />
+      <PillFaces
+        people={room.members}
+        most={narrow ? FACES.narrow : FACES.wide}
+        open={panel.open}
+      />
       <Text variant="label" color={ink}>
         {String(count)}
       </Text>
       {kids ? null : <ChatGlyph ink={ink} unread={unread} />}
     </Focusable>
   );
+}
+
+function PillFaces({
+  people,
+  most,
+  open,
+}: Readonly<{ people: readonly Watcher[]; most: number; open: boolean }>) {
+  const ring: ColorValue = open ? 'white' : 'black/46';
+  return <RoomFaces people={people} size={FACE_SIZE} most={most} ring={ring} face={HeardFace} />;
 }
 
 function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {

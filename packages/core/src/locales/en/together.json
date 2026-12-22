@@ -18,6 +18,7 @@
   "together.mic.label": "Microphone",
   "together.mic.missing": "No microphone found on this device.",
   "together.mic.refused": "Your browser is blocking the microphone. Allow it in the site settings, from the icon next to the address.",
+  "together.mic.settings": "KROMA can't use the microphone. Allow it in this device's settings, under KROMA.",
   "together.noMessages": "No messages yet.",
   "together.nobody": "Nobody else can watch this title.",
   "together.now": "Watching together now",

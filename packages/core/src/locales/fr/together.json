@@ -18,6 +18,7 @@
   "together.mic.label": "Micro",
   "together.mic.missing": "Aucun micro trouvé sur cet appareil.",
   "together.mic.refused": "Le navigateur bloque le micro. Autorisez-le dans les réglages du site, depuis l'icône à côté de l'adresse.",
+  "together.mic.settings": "KROMA n'a pas accès au micro. Vous pouvez l'autoriser dans les réglages de l'appareil, à la ligne KROMA.",
   "together.noMessages": "Aucun message pour l'instant.",
   "together.nobody": "Personne d'autre ne peut regarder ce titre.",
   "together.now": "Séances en cours",

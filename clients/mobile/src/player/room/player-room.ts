@@ -1,15 +1,16 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomCall, RoomSession } from '@kromatv/core';
 import { createContext, useContext } from 'react';
 import { useSession } from '#mobile/lib/session';
 import type { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 
 /** The room a phone player plays in: the engine's {@link EngineRoomPlayer},
- *  the session running it, and `see`, told whether the picture shows anywhere
- *  but this screen. */
+ *  the session running it, the room's call, and `see`, told whether the
+ *  picture shows anywhere but this screen. */
 export interface PlayerRoom {
   player: EngineRoomPlayer;
   session: RoomSession | null;
+  call: RoomCall | null;
   see: (elsewhere: boolean) => void;
 }
 

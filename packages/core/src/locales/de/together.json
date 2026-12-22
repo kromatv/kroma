@@ -18,6 +18,7 @@
   "together.mic.label": "Mikrofon",
   "together.mic.missing": "Auf diesem Gerät wurde kein Mikrofon gefunden.",
   "together.mic.refused": "Dein Browser blockiert das Mikrofon. Erlaube es in den Website-Einstellungen über das Symbol neben der Adresse.",
+  "together.mic.settings": "KROMA hat keinen Zugriff auf das Mikrofon. Erlaube es in den Einstellungen des Geräts unter KROMA.",
   "together.noMessages": "Noch keine Nachrichten.",
   "together.nobody": "Sonst kann niemand diesen Titel ansehen.",
   "together.now": "Jetzt gemeinsam schauen",

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type HeardCall,
@@ -14,6 +14,9 @@ const HEADPHONES = "With headphones on, the others won't hear the film twice.";
 const BLOCKED =
   'Your browser is blocking the microphone. Allow it in the site settings, from the icon next to the address.';
 
+const KEPT_BY_DEVICE =
+  "KROMA can't use the microphone. Allow it in this device's settings, under KROMA.";
+
 function InCall({ call, headphones }: Readonly<{ call: HeardCall; headphones: boolean }>) {
   return (
     <RoomCallContext value={call}>
@@ -22,9 +25,12 @@ function InCall({ call, headphones }: Readonly<{ call: HeardCall; headphones: bo
   );
 }
 
-function talking({ headphones = true } = {}) {
+function talking({
+  headphones = true,
+  openSettings,
+}: { headphones?: boolean; openSettings?: () => void } = {}) {
   const call = new FakeCall();
-  drawn(<InCall call={call} headphones={headphones} />);
+  drawn(<InCall call={call} headphones={headphones} />, { openSettings });
   return call;
 }
 
@@ -35,6 +41,12 @@ const pressMic = () =>
     press(mic());
     await Promise.resolve();
   });
+
+async function blockedByDevice(openSettings?: () => void) {
+  const call = talking({ openSettings });
+  call.answer = 'settings';
+  await pressMic();
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -98,6 +110,36 @@ describe('the microphone button of a player in a room', () => {
     expect(screen.getByText(BLOCKED)).toBeTruthy();
   });
 
+  it('says where to allow the microphone the device keeps from the app', async () => {
+    await blockedByDevice();
+
+    expect(screen.getByText(KEPT_BY_DEVICE)).toBeTruthy();
+  });
+
+  it('keeps saying so until the person closes it', async () => {
+    await blockedByDevice();
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(screen.getByText(KEPT_BY_DEVICE)).toBeTruthy();
+  });
+
+  it('opens the settings that allow it, and has said enough', async () => {
+    const openSettings = vi.fn();
+    await blockedByDevice(openSettings);
+
+    act(() => press(screen.getByRole('button', { name: 'Open settings' })));
+
+    expect(openSettings).toHaveBeenCalledOnce();
+    expect(screen.queryByText(KEPT_BY_DEVICE)).toBeNull();
+  });
+
+  it('offers no settings where the app cannot open them', async () => {
+    await blockedByDevice();
+
+    expect(screen.queryByRole('button', { name: 'Open settings' })).toBeNull();
+  });
+
   it('says the device has no microphone', async () => {
     const call = talking();
     call.answer = 'missing';
@@ -131,6 +173,28 @@ describe('the microphone button of a player in a room', () => {
     await act(() => vi.advanceTimersByTimeAsync(6000));
 
     expect(screen.queryByText(HEADPHONES)).toBeNull();
+  });
+
+  it('lets the words go when the person presses elsewhere', async () => {
+    const call = talking();
+    call.answer = 'refused';
+    await pressMic();
+
+    act(() => {
+      fireEvent.pointerDown(document.body);
+    });
+
+    expect(screen.queryByText(BLOCKED)).toBeNull();
+  });
+
+  it('says a refusal again when the button is pressed over the words', async () => {
+    const call = talking();
+    call.answer = 'refused';
+    await pressMic();
+
+    await pressMic();
+
+    expect(screen.getByText(BLOCKED)).toBeTruthy();
   });
 
   it('suggests headphones once in the room', async () => {
