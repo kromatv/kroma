@@ -102,6 +102,7 @@
           "color": "#0A0A0C"
         }
       ],
+      "./plugins/with-notification-service",
       "@kromatv/media3-ffmpeg",
       "expo-app-intents",
       [

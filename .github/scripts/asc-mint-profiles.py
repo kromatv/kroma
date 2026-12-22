@@ -29,6 +29,7 @@ BUNDLE = "tv.kroma.app"
 WANTED = [
     (BUNDLE, "IOS_APP_STORE", "ios"),
     (f"{BUNDLE}.Widgets", "IOS_APP_STORE", "ios-widgets"),
+    (f"{BUNDLE}.NotificationService", "IOS_APP_STORE", "ios-notifications"),
     (BUNDLE, "TVOS_APP_STORE", "tvos"),
     (f"{BUNDLE}.TopShelf", "TVOS_APP_STORE", "tvos-topshelf"),
 ]
@@ -36,6 +37,7 @@ WANTED = [
 SECRET_OF = {
     "ios": "MOBILE_IOS_PROVISIONING_PROFILE",
     "ios-widgets": "MOBILE_IOS_WIDGETS_PROVISIONING_PROFILE",
+    "ios-notifications": "MOBILE_IOS_NOTIFICATIONS_PROVISIONING_PROFILE",
     "tvos": "TVOS_PROVISIONING_PROFILE",
     "tvos-topshelf": "TVOS_TOPSHELF_PROVISIONING_PROFILE",
 }
@@ -52,9 +54,11 @@ REQUIRED_CAPABILITIES = {
 
 # App IDs this script registers itself when the account lacks one: those whose
 # capabilities need nothing set by hand. The widget extension shares the app's
-# keychain group, which every profile of the team already allows.
+# keychain group, which every profile of the team already allows; the
+# notification service only downloads a picture and needs no capability.
 REGISTERED_HERE = {
     f"{BUNDLE}.Widgets": ("KROMA Widgets", "IOS"),
+    f"{BUNDLE}.NotificationService": ("KROMA Notification Service", "IOS"),
 }
 
 
@@ -98,7 +102,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--only",
         default="",
-        help="comma-separated output basenames to mint (ios, ios-widgets, tvos, tvos-topshelf); all when empty",
+        help="comma-separated output basenames to mint (ios, ios-widgets, ios-notifications, tvos, tvos-topshelf); all when empty",
     )
     return ap.parse_args()
 
