@@ -18,13 +18,13 @@ const SIDES: readonly {
     id: 'never',
     Icon: IconX,
     title: m.plus_know_never_title,
-    items: [m.plus_know_never_watched, m.plus_know_never_names, m.plus_know_never_library],
+    items: [m.plus_know_never_watched, m.plus_know_never_accounts, m.plus_know_never_library],
   },
   {
     id: 'seen',
     Icon: IconCheck,
     title: m.plus_know_seen_title,
-    items: [m.plus_know_seen_volume, m.plus_know_seen_accounts, m.plus_know_seen_address],
+    items: [m.plus_know_seen_volume, m.plus_know_seen_address],
   },
 ];
 

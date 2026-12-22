@@ -25,10 +25,10 @@ This page is the contract between the three programs involved:
   byte counts. It never learns an account, a title or a person's name, and the
   traffic itself is TLS that ends in the server, which it has no key for
   ([cryptography](cryptography.md#relays)).
-- The licence service learns how many accounts a server has, as a number, and
-  how many bytes a day went through the relay. It never learns who they are or
-  the address anybody connects from, because a relay's report has no field for
-  either. It limits how often one address may call it, and stores no address.
+- The licence service learns how many bytes a day went through the relay. It
+  never learns how many people are behind them, who they are or the address
+  anybody connects from, because a relay's report has no field for any of it. It
+  limits how often one address may call it, and stores no address.
   Of a server's name it keeps the account at Let's Encrypt the server made for
   itself, which says nothing about the person.
 - The payment provider holds the buyer's name, address and card. The licence
@@ -120,14 +120,12 @@ unix seconds, at most five minutes from the service's clock):
 
 | `act` | With | Answers |
 | --- | --- | --- |
-| `activate` | `key`, `accounts` | the `licence` that key stands for, and the way through a `relay` |
-| `pass` | `accounts` | the `licence` the server holds, and the same; both `null` without one |
+| `activate` | `key` | the `licence` that key stands for, and the way through a `relay` |
+| `pass` | | the `licence` the server holds, and the same; both `null` without one |
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
-
-`accounts` is how many accounts the server has: a number, with no name in it.
 
 `relay` is `{pass, zone, names, relays: [{name, address, key}]}`: where the
 relays are, the public key each one proves itself with, the domain the server's
@@ -202,7 +200,6 @@ stops the subscription.
 | What happened | What the relay does |
 | --- | --- |
 | the month's traffic is used up | 4 Mb/s until the first of the next month, in UTC |
-| more accounts than the plan for thirty days | 4 Mb/s until the count is back |
 | the last paid day is over, and a renewal is late | stops fourteen days after it |
 | the last paid day is over, and nothing renews it: cancelled, paid back, or given until then | stops |
 | the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
@@ -212,12 +209,12 @@ counted in steps of 1024, as KROMA writes every size.
 
 ## What a licence cannot stop
 
-A server is open source and says for itself how many accounts it has, so a
-changed one can say fewer. Several homes can share one server, and whoever holds
-a server's key can answer for it. None of that gets more out of a relay: it
-measures what it carries itself, holds one licence to one speed and one volume
-however many people are behind it, and drops a licence the operator blocks
-within a minute. A pass that was already signed is good for up to a day, which
+A server is open source, so a changed one can say anything about itself. That is
+why a plan is a volume a month and a speed, which a relay measures, and never a
+number of accounts, which only the server could tell. Any number of people and of
+homes can be behind one licence, and whoever holds a server's key can answer for
+it. None of that gets more out of a relay: they all share one volume and one
+speed, and a licence the operator blocks is dropped within a minute. A pass that was already signed is good for up to a day, which
 is why a licence moves at most five times in thirty days.
 
 What a relay lets in rests on two keys: the service's, which signs passes and

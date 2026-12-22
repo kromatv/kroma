@@ -7,19 +7,20 @@ import { type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
 import { m } from '#site/paraglide/messages';
 
 const FOR: Readonly<Record<string, (() => string) | undefined>> = {
-  'plus-10': m.plus_plan_for_household,
-  'plus-25': m.plus_plan_for_family,
-  'plus-50': m.plus_plan_for_circle,
+  'plus-home': m.plus_plan_for_household,
+  'plus-family': m.plus_plan_for_family,
+  'plus-circle': m.plus_plan_for_circle,
 };
 
-const FEATURED = 'plus-25';
+const FEATURED = 'plus-family';
 
 type Figures = ReturnType<typeof plusPlanFigures>;
 
-function Included({ size, speed }: Readonly<Pick<Figures, 'size' | 'speed'>>) {
+function Included({ films, speed, count }: Readonly<Pick<Figures, 'films' | 'speed' | 'count'>>) {
   const lines = [
-    m.plus_plan_traffic({ size }),
-    m.plus_plan_speed({ speed }),
+    m.plus_plan_films({ films }),
+    m.plus_plan_speed({ speed, count }),
+    m.plus_plan_people(),
     m.plus_road_sealed_title(),
     m.plus_plan_direct(),
     m.plus_plan_apps(),
@@ -45,7 +46,7 @@ function Included({ size, speed }: Readonly<Pick<Figures, 'size' | 'speed'>>) {
 export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   const id = useId();
   const isFeatured = plan.id === FEATURED;
-  const { count, price, monthly, size, speed } = plusPlanFigures(plan, {
+  const { size, price, monthly, ...included } = plusPlanFigures(plan, {
     locale: intlLocale(getLocale()),
     currency: currencyFor(plan.yearly.currencies, deviceLanguageTags()),
   });
@@ -53,12 +54,12 @@ export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
     <article className={`plus-tile h-full p-7 sm:p-8 ${isFeatured ? 'plus-ring' : ''}`}>
       <p className="text-sm font-semibold text-accent-text">{FOR[plan.id]?.()}</p>
       <h3 id={id} className="mt-2 font-display text-2xl font-bold text-text">
-        {m.plus_plan_accounts({ count })}
+        {m.plus_plan_size({ size })}
       </h3>
       <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
       <p className="mt-2 text-muted">{m.plus_plan_yearly({ monthly })}</p>
       <BuyButton plan={plan.id} describedBy={id} isFeatured={isFeatured} />
-      <Included size={size} speed={speed} />
+      <Included {...included} />
     </article>
   );
 }

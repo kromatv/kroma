@@ -9,12 +9,12 @@ it.each([
   ['until a day', NOW],
 ])('stores a licence given from the command line, %s', async (_length, paidUntil) => {
   const db = database();
-  const granted = await newGrant({ plan: 'plus-25', paidUntil, note: "a friend's" }, NOW);
+  const granted = await newGrant({ plan: 'plus-family', paidUntil, note: "a friend's" }, NOW);
 
   await db.prepare(grantSql(granted)).run();
 
   expect(await d1Store(db).withKey(await hashOf(granted.key))).toMatchObject({
-    plan: 'plus-25',
+    plan: 'plus-family',
     paidUntil,
     note: "a friend's",
     server: null,

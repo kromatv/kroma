@@ -10,8 +10,7 @@ vi.mock('#site/components/localized-link', () => ({
 import { PlusPlans } from './plus-plans.component';
 
 const PLAN = {
-  id: 'plus-10',
-  accounts: 10,
+  id: 'plus-home',
   monthlyBytes: 1024 ** 4,
   bps: 100_000_000,
   yearly: { amount: 2900, currencies: ['usd', 'eur'] },
@@ -34,11 +33,11 @@ describe('PlusPlans', () => {
 
     render(<PlusPlans id="plans" />);
 
-    expect(await screen.findByText('Up to 10 accounts')).toBeTruthy();
+    expect(await screen.findByText('1 TB a month')).toBeTruthy();
     expect(screen.getByText('$29')).toBeTruthy();
     expect(screen.getByText('a year, or $2.42 a month')).toBeTruthy();
-    expect(screen.getByText('1 TB through the relay each month')).toBeTruthy();
-    expect(screen.getByText('Up to 100 Mb/s')).toBeTruthy();
+    expect(screen.getByText('About 150 films in HD a month')).toBeTruthy();
+    expect(screen.getByText('Up to 100 Mb/s, about 12 films at once')).toBeTruthy();
     expect(screen.getByText('General terms').getAttribute('href')).toBe('/plus/terms');
   });
 
@@ -66,7 +65,7 @@ describe('PlusPlans', () => {
 
     render(<PlusPlans id="plans" />);
 
-    await screen.findByText('Up to 10 accounts');
+    await screen.findByText('1 TB a month');
     expect(screen.queryByText(/^Countries served/)).toBeNull();
   });
 
@@ -102,7 +101,7 @@ describe('PlusPlans', () => {
     fireEvent.click(buy);
 
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/1'));
-    expect(buy.getAttribute('aria-describedby')).toBe(screen.getByText('Up to 10 accounts').id);
+    expect(buy.getAttribute('aria-describedby')).toBe(screen.getByText('1 TB a month').id);
   });
 
   it('says so when that page does not open, and lets it be tried again', async () => {

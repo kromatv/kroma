@@ -21,6 +21,7 @@
     "shop": "bun scripts/open-shop.ts"
   },
   "dependencies": {
+    "@kromatv/i18n": "workspace:*",
     "@kromatv/relay-grant": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "hono": "^4.13.27",

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PLANS, PlanId } from '../plans';
+import { SOLD_PLANS, SoldPlanId } from '../plans';
 
 const Currency = z.string().regex(/^[a-z]{3}$/);
 
@@ -13,16 +13,16 @@ const Offer = z.object({
  *  in each of its currencies. Whoever pays in another pays the first one converted. */
 export type Offer = z.infer<typeof Offer>;
 
-const Offers = z.partialRecord(PlanId.exclude(['unlimited']), Offer);
+const Offers = z.partialRecord(SoldPlanId, Offer);
 
-export type Offers = ReadonlyMap<PlanId, Offer>;
+export type Offers = ReadonlyMap<SoldPlanId, Offer>;
 
 /** The plans on sale, from the Worker's `OFFERS`. None listed, nothing on sale. */
 export function offersOf(configured: unknown): Offers {
   const offers = Offers.parse(configured ?? {});
   return new Map(
-    PlanId.options.flatMap((plan) => {
-      const offer = plan === 'unlimited' ? undefined : offers[plan];
+    SoldPlanId.options.flatMap((plan) => {
+      const offer = offers[plan];
       return offer ? [[plan, offer] as const] : [];
     }),
   );
@@ -31,7 +31,7 @@ export function offersOf(configured: unknown): Offers {
 /** The plans on sale as anyone may read them. */
 export function priceList(offers: Offers) {
   return Array.from(offers, ([id, { amount, currencies }]) => {
-    const { accounts, monthlyBytes, bps } = PLANS[id];
-    return { id, accounts, monthlyBytes, bps, yearly: { amount, currencies } };
+    const { monthlyBytes, bps } = SOLD_PLANS[id];
+    return { id, monthlyBytes, bps, yearly: { amount, currencies } };
   });
 }

@@ -34,7 +34,7 @@ async function shop() {
 const at = (secs: number) => vi.setSystemTime(secs * 1000);
 
 async function licenceOf(plus: Service, server: Party) {
-  const response = await plus.ask(server, { act: 'pass', accounts: 4 });
+  const response = await plus.ask(server, { act: 'pass' });
   const { relay, licence } = await response.json();
   return { hasPass: relay !== null, licence };
 }
@@ -50,15 +50,13 @@ describe('the price list', () => {
     expect(await response.json()).toEqual({
       plans: [
         {
-          id: 'plus-10',
-          accounts: 10,
+          id: 'plus-home',
           monthlyBytes: 1024 ** 4,
           bps: 100_000_000,
           yearly: { amount: 2900, currencies: ['usd', 'eur'] },
         },
         {
-          id: 'plus-25',
-          accounts: 25,
+          id: 'plus-family',
           monthlyBytes: 2.5 * 1024 ** 4,
           bps: 200_000_000,
           yearly: { amount: 5900, currencies: ['usd', 'eur'] },
@@ -107,7 +105,7 @@ describe('a year that is paid', () => {
     expect(heard.status).toBe(200);
     expect(after.hasPass).toBe(true);
     expect(after.licence).toMatchObject({
-      plan: 'plus-10',
+      plan: 'plus-home',
       paidUntil: NOW + YEAR,
       renews: true,
       isManaged: true,
@@ -119,12 +117,12 @@ describe('a year that is paid', () => {
     await change();
     await change();
 
-    await change({ items: { data: [period(PRICES['plus-25'], NOW + YEAR)] } });
+    await change({ items: { data: [period(PRICES['plus-family'], NOW + YEAR)] } });
 
     const { results } = await plus.db.prepare('SELECT id FROM licences').all();
     const { licence } = await licenceOf(plus, server);
     expect(results).toHaveLength(1);
-    expect(licence).toMatchObject({ plan: 'plus-25', paidUntil: NOW + 2 * YEAR });
+    expect(licence).toMatchObject({ plan: 'plus-family', paidUntil: NOW + 2 * YEAR });
   });
 
   it('stays with the server its key took it to', async () => {
@@ -132,7 +130,7 @@ describe('a year that is paid', () => {
     const next = await party();
     await change();
     const { key } = await (await plus.ask(server, { act: 'key' })).json();
-    await plus.ask(next, { act: 'activate', key, accounts: 4 });
+    await plus.ask(next, { act: 'activate', key });
 
     await change({ cancel_at_period_end: true });
 
@@ -148,23 +146,26 @@ describe('a year that is paid', () => {
     at(NOW + YEAR + GRACE_SECS);
     const ended = await licenceOf(plus, server);
 
-    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-25'], NOW + YEAR + DAY)] } });
+    await change({
+      id: 'sub_2',
+      items: { data: [period(PRICES['plus-family'], NOW + YEAR + DAY)] },
+    });
 
     const again = await licenceOf(plus, server);
     expect(late.hasPass).toBe(true);
     expect(ended).toMatchObject({ hasPass: false, licence: { standing: { state: 'ended' } } });
-    expect(again).toMatchObject({ hasPass: true, licence: { plan: 'plus-25' } });
+    expect(again).toMatchObject({ hasPass: true, licence: { plan: 'plus-family' } });
   });
 
   it('leaves alone a licence that still runs', async () => {
     const { plus, server, change } = await shop();
     await change();
 
-    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-25'])] } });
+    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-family'])] } });
 
     const { results } = await plus.db.prepare('SELECT id FROM licences').all();
     expect(results).toHaveLength(2);
-    expect((await licenceOf(plus, server)).licence.plan).toBe('plus-10');
+    expect((await licenceOf(plus, server)).licence.plan).toBe('plus-home');
   });
 });
 
@@ -197,11 +198,11 @@ describe('a payment that is given back', () => {
     await announce('charge.refunded', { payment_intent: 'pi_1', refunded: true });
     await announce('customer.subscription.deleted', stripe.subscriptions.get('sub_1'));
 
-    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-25'], NOW + 5 * DAY)] } });
+    await change({ id: 'sub_2', items: { data: [period(PRICES['plus-family'], NOW + 5 * DAY)] } });
 
     expect(await licenceOf(plus, server)).toMatchObject({
       hasPass: true,
-      licence: { plan: 'plus-25' },
+      licence: { plan: 'plus-family' },
     });
   });
 

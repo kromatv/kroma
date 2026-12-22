@@ -15,7 +15,6 @@ export const STATE_NAMES: Record<Standing['state'], string> = {
 
 const WHY = {
   volume: 'the month is used up',
-  accounts: 'too many accounts',
   operator: 'slowed by hand',
 };
 
@@ -29,19 +28,11 @@ function standingText(standing: Standing): string {
   return standing.state === 'blocked' ? standing.reason : 'not renewed';
 }
 
-const outOf = (used: string, included: string | null) =>
-  included === null ? used : `${used} of ${included}`;
-
-function usage({ view }: Line) {
-  const { accounts, traffic } = view;
-  const month = traffic.included === null ? null : bytesText(traffic.included);
-  const seats = accounts.included === null ? null : String(accounts.included);
+function usage({ used, included }: Line['view']['traffic']) {
+  const month = included === null ? '' : ` of ${bytesText(included)}`;
   return html`<div class="usage">
-    <p>${outOf(bytesText(traffic.used), month)}</p>
-    ${traffic.included && meter(traffic.used, traffic.included)}
-    <p class="dim">
-      ${accounts.count === null ? 'Accounts not counted yet' : `${outOf(String(accounts.count), seats)} accounts`}
-    </p>
+    <p>${bytesText(used)}${month}</p>
+    ${included && meter(used, included)}
   </div>`;
 }
 
@@ -72,6 +63,7 @@ export function licenceCard(line: Line) {
         ${term(view)}${customer && payer(customer)}
       </p>
     </div>
-    ${usage(line)} ${daysChart(days, `Traffic of the last ${DRAWN_DAYS} days`)} ${manage(line)}
+    ${usage(view.traffic)} ${daysChart(days, `Traffic of the last ${DRAWN_DAYS} days`)}
+    ${manage(line)}
   </li>`;
 }

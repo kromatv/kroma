@@ -1,6 +1,8 @@
+import { intlLocale } from '@kromatv/i18n/locales';
 import { colors, fonts } from '@kromatv/ui/tokens';
 import { html, raw } from 'hono/html';
-import { type Lang, type Words, wordsIn } from './words';
+import { TERABYTE } from '../plans';
+import { type Lang, wordsIn } from './words';
 
 /** One button of a letter, and the line above it when there are several to tell apart. */
 export interface Way {
@@ -25,14 +27,20 @@ export interface Written {
   html: string;
 }
 
-/** A licence somebody asks a new key for: the page that makes it, and its number of accounts. */
+/** A licence somebody asks a new key for: the page that makes it, and what it carries a month. */
 export interface LostLicence {
   href: string;
-  accounts: number | null;
+  monthlyBytes: number | null;
 }
 
-const labelled = ({ accounts: label }: Words, { href, accounts }: LostLicence): Way =>
-  accounts === null ? { href } : { href, label: label.replace('{accounts}', String(accounts)) };
+function labelled(lang: Lang, { href, monthlyBytes }: LostLicence): Way {
+  if (monthlyBytes === null) {
+    return { href };
+  }
+  const size = new Intl.NumberFormat(intlLocale(lang), { style: 'unit', unit: 'terabyte' });
+  const label = wordsIn(lang)['lost.size'].replace('{size}', size.format(monthlyBytes / TERABYTE));
+  return { href, label };
+}
 
 /** The letter that carries the links somebody who lost their key asked for. */
 export function lostKeyLetter(lang: Lang, licences: readonly LostLicence[]): Letter {
@@ -44,7 +52,7 @@ export function lostKeyLetter(lang: Lang, licences: readonly LostLicence[]): Let
     action: words['lost.action'],
     ways:
       licences.length > 1
-        ? licences.map((licence) => labelled(words, licence))
+        ? licences.map((licence) => labelled(lang, licence))
         : licences.map(({ href }) => ({ href })),
     closing: [words['lost.expiry'], words.help],
   };
