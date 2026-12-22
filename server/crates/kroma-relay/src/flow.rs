@@ -39,19 +39,24 @@ impl<'a> Flow<'a> {
     /// A pipe with what came next, or `None` once this side sends no more.
     pub(crate) async fn next(&mut self) -> io::Result<Option<Pipe>> {
         loop {
-            let woken = self.woken().await?;
-            let mut pipe = Pipe::take()?;
-            let taken = match woken {
-                Woken::ByBytes => pipe.fill(self.from)?,
-                Woken::ByTheClock => pipe.fill_unannounced(self.from)?,
-            };
-            self.pace(&woken, pipe.holding())?;
+            let (taken, pipe) = self.take().await?;
             match taken {
                 Taken::WhatWasReady => return Ok(Some(pipe)),
                 Taken::Nothing => pipe.give_back(),
                 Taken::TheLast => return Ok(None),
             }
         }
+    }
+
+    async fn take(&mut self) -> io::Result<(Taken, Pipe)> {
+        let woken = self.woken().await?;
+        let mut pipe = Pipe::take()?;
+        let taken = match woken {
+            Woken::ByBytes => pipe.fill(self.from),
+            Woken::ByTheClock => pipe.fill_unannounced(self.from),
+        }?;
+        self.pace(&woken, pipe.holding())?;
+        Ok((taken, pipe))
     }
 
     async fn woken(&self) -> io::Result<Woken> {
