@@ -27,12 +27,12 @@ export const Subject = z.object({
 export type Subject = z.infer<typeof Subject>;
 
 /**
- * What a server may ask the relay to deliver: structure, not a finished Apple or
- * Google payload. The topic, push type, priority and collapse key are the
+ * What a server may ask the relay to deliver in the clear: structure, not a
+ * finished Apple or Google payload. The topic, push type, priority and collapse key are the
  * relay's to set: a caller that could supply them could address another app or
  * promote a digest to a radio-waking alert.
  */
-export const Notification = z.object({
+export const ClearNotification = z.object({
   id: z.string().nonempty().max(128),
   title: z.string().nonempty().max(256),
   body: z.string().max(1024).default(''),
@@ -44,6 +44,22 @@ export const Notification = z.object({
   actions: z.array(Action).max(4).default([]),
   urgency: Urgency.default('high'),
 });
+export type ClearNotification = z.infer<typeof ClearNotification>;
+
+/** A notification only its device can read: what a server sends once the app has
+ * agreed on a key with it (`@kromatv/seal`). The cap leaves the envelope room
+ * inside Apple's and Google's 4096 bytes. */
+export const SealedNotification = z.object({
+  id: z.string().nonempty().max(128),
+  sealed: z
+    .string()
+    .max(3840)
+    .regex(/^v1\.[\w-]+\.[\w-]+$/),
+  urgency: Urgency.default('high'),
+});
+export type SealedNotification = z.infer<typeof SealedNotification>;
+
+export const Notification = z.union([SealedNotification, ClearNotification]);
 export type Notification = z.infer<typeof Notification>;
 
 /** `POST /v1/grant`: the app trades its device token for a capability. */

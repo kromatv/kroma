@@ -3,7 +3,7 @@
 
 # Requirement index
 
-995 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+996 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -180,6 +180,7 @@
 - **ACCT-201** (AGREED) - An urgent notification rings through a phone's focus modes where the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-202** (SHIPPED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-203** (SHIPPED) - A banner on a phone shows the artwork its row carries, the poster of <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-204** (AGREED) - What a banner says is readable by the server that sends it and the <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

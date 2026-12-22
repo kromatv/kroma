@@ -1015,7 +1015,20 @@
       "version": "0.0.0",
       "dependencies": {
         "@hono/zod-validator": "^0.9.1",
+        "@kromatv/seal": "workspace:*",
         "hono": "^4.13.27",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "typescript": "^7.0.2",
+      },
+    },
+    "packages/seal": {
+      "name": "@kromatv/seal",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/hashes": "2.5.0",
+        "@noble/post-quantum": "0.8.0",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -1279,13 +1292,13 @@
     },
   },
   "patchedDependencies": {
-    "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
     "expo-video@58.0.14": "patches/expo-video@58.0.14.patch",
-    "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
-    "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
-    "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
     "react-native-svg@15.16.0": "patches/react-native-svg-rnsvg-utils-alias-resolution.patch",
     "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
+    "react-native-tvos@0.88.2-0": "patches/react-native-tvos@0.88.2-0.patch",
+    "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
+    "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
+    "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
   },
   "overrides": {
     "@types/react": "19.3.0",
@@ -1962,6 +1975,8 @@
 
     "@kromatv/relay-grant": ["@kromatv/relay-grant@workspace:packages/relay-grant"],
 
+    "@kromatv/seal": ["@kromatv/seal@workspace:packages/seal"],
+
     "@kromatv/shots": ["@kromatv/shots@workspace:packages/shots"],
 
     "@kromatv/site": ["@kromatv/site@workspace:apps/www"],
@@ -2019,6 +2034,12 @@
     "@napi-rs/lzma-linux-x64-gnu": ["@napi-rs/lzma-linux-x64-gnu@1.5.1", "", { "os": "linux", "cpu": "x64" }, "sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
+
+    "@noble/curves": ["@noble/curves@2.5.0", "", { "dependencies": { "@noble/hashes": "2.5.0" } }, "sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ=="],
+
+    "@noble/hashes": ["@noble/hashes@2.5.0", "", {}, "sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA=="],
+
+    "@noble/post-quantum": ["@noble/post-quantum@0.8.0", "", { "dependencies": { "@noble/curves": "2.5.0", "@noble/hashes": "2.5.0" } }, "sha512-9ce7fJde2iItyW7zUS4GH3d3xhOshmLs9+a7Lv1nKyNELuLs0ylq9+wT6ASuERGjac0wH0MqaNlMcCAJRDYAtw=="],
 
     "@noxcturnal/noxcturnal-darwin-arm64": ["@noxcturnal/noxcturnal-darwin-arm64@0.2.3", "", { "os": "darwin", "cpu": "arm64" }, "sha512-dgsKMmPAQ4NNmQm008jPRRQ5TB4s6s4CpQSJi9G2s+0DutGZLkpTqsmJIKZXWFzFnxZidkVkHwtKlMF3awXU0w=="],
 

@@ -2297,6 +2297,7 @@ dependencies = [
  "kroma-primitives",
  "kroma-push",
  "kroma-requests",
+ "kroma-seal",
  "kroma-testing",
  "lettre",
  "lzma-rust2",
@@ -2613,6 +2614,7 @@ dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
  "hkdf",
+ "kroma-seal",
  "p256",
  "rand_core 0.6.4",
  "rsa",
@@ -2637,6 +2639,16 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "kroma-seal"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "serde_json",
 ]
 
 [[package]]
@@ -2668,6 +2680,7 @@ dependencies = [
  "kroma-notices",
  "kroma-perf",
  "kroma-requests",
+ "kroma-seal",
  "kroma-testing",
  "libmimalloc-sys",
  "mimalloc",

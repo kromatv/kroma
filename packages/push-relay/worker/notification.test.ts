@@ -45,6 +45,54 @@ describe('apnsPayload', () => {
   });
 });
 
+const SEALED = 'v1.V3VvUBxM5kA.AAECAwQFBgcICQoL';
+const LONGEST = `v1.V3VvUBxM5kA.${'A'.repeat(3825)}`;
+
+describe('a sealed notification', () => {
+  it('reaches Apple as its sealed text, under a name and nothing else', () => {
+    const payload = apnsPayload(notification({ title: undefined, sealed: SEALED }));
+
+    expect(payload).toEqual({
+      aps: { alert: { title: 'KROMA' }, sound: 'default', 'mutable-content': 1 },
+      id: 'n1',
+      sealed: SEALED,
+    });
+  });
+
+  it('reaches Google as data alone, so the app draws it and not the system', () => {
+    const { message } = fcmMessage(notification({ title: undefined, sealed: SEALED }), 'DEVICE-A');
+
+    expect(message).toEqual({
+      token: 'DEVICE-A',
+      data: { id: 'n1', sealed: SEALED },
+      android: { priority: 'high' },
+    });
+  });
+
+  it('forgets whatever the server also said in the clear', () => {
+    expect(notification({ sealed: SEALED, body: 'Dune is in your library.' })).toEqual({
+      id: 'n1',
+      sealed: SEALED,
+      urgency: 'high',
+    });
+  });
+
+  it('fits in what Apple and Google take at its longest', () => {
+    const longest = notification({ id: 'n'.repeat(128), title: undefined, sealed: LONGEST });
+
+    const apple = JSON.stringify(apnsPayload(longest));
+
+    expect(apple.length).toBeLessThanOrEqual(4096);
+  });
+
+  it.each([`${LONGEST}A`, 'Dune is in your library.', 'v2.V3VvUBxM5kA.AAEC'])(
+    'is refused when it is no envelope: %.24s',
+    (sealed) => {
+      expect(() => notification({ title: undefined, sealed })).toThrow();
+    },
+  );
+});
+
 describe('fcmMessage', () => {
   it('addresses the device token and repeats the alert in `notification`', () => {
     const { message } = fcmMessage(notification({ body: 'b' }), 'DEVICE-A') as {

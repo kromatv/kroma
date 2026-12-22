@@ -38,12 +38,26 @@ mail.kroma.tv (`packages/mail-relay`); each relay salts it with its own name, so
 a grant minted by one never opens on the other. See `worker/grant.ts` for this
 relay's payload, `worker/index.ts` for the routes.
 
+## What it can read
+
+A server that agreed on a key with the app sends `{id, sealed, urgency}`, and the
+relay passes `sealed` on without being able to open it: Apple gets a payload that
+says `KROMA` until the app's extension has opened it, Google one the app opens
+before it shows anything. The relay still sees which phone it is for, when, and
+the size to the nearest 256 bytes. An app too old to open a sealed notification
+has its notifications sent in the clear, as `{id, title, body, ...}`.
+
+How the key is agreed, and the rule for a new relay, are in
+[`docs/cryptography.md`](../../docs/cryptography.md#relays).
+
+The relay takes a new shape before any server sends it: deploy it first.
+
 ## Routes
 
 | Route | Body | Answers |
 |---|---|---|
 | `POST /v1/grant` | `{transport, token}` | `{grant, expiresAt}` |
-| `POST /v1/push` | `{grant, notification}` | `{delivered}` · `410` gone · `401` bad grant |
+| `POST /v1/push` | `{grant, notification}`, the notification sealed or in the clear | `{delivered}` · `410` gone · `401` bad grant |
 | `GET /health` | none | `{ok, apns, fcm}` |
 
 `410` is the only status a server acts on: it evicts the subscription. Everything

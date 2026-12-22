@@ -239,7 +239,7 @@
     },
     "push_subscriptions": {
       "broke": 1,
-      "changed": 1
+      "changed": 65
     },
     "reactions": {
       "broke": 57,
@@ -330,5 +330,5 @@
       "changed": 1
     }
   },
-  "version": 64
+  "version": 65
 }

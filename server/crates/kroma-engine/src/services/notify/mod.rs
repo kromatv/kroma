@@ -484,6 +484,7 @@ mod tests {
                 p256dh: None,
                 auth: None,
                 device: Some("iPhone".into()),
+                seal_key: None,
             },
             1,
         )

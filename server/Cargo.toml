@@ -126,6 +126,8 @@ kroma-module-runtime = { path = "crates/kroma-module-runtime" }
 kroma-module-supervisor = { path = "crates/kroma-module-supervisor" }
 # Push transports: Web Push (self-hosted), APNs and FCM.
 kroma-push = { path = "crates/kroma-push" }
+# End-to-end sealing of what goes through a relay.
+kroma-seal = { path = "crates/kroma-seal" }
 # The request and monitoring workflows, below the engine so a module runs them too.
 kroma-requests = { path = "crates/kroma-requests" }
 kroma-config = { path = "crates/kroma-config" }
@@ -191,6 +193,7 @@ kroma-module-host = { workspace = true }
 # `crate::model` wire types come through `kroma-engine`.
 kroma-config = { workspace = true }
 kroma-db = { workspace = true }
+kroma-seal = { workspace = true }
 # The byte routes are a thin shell over this: the HLS engine, the per-request
 # program over it, and the range streamer.
 kroma-media = { workspace = true }
@@ -285,6 +288,7 @@ tokio = { workspace = true, features = ["test-util"] }
 # The scratch directory the TLS test writes its cert pair into.
 kroma-testing = { workspace = true }
 kroma-db = { workspace = true, features = ["testing"] }
+kroma-seal = { workspace = true, features = ["testing"] }
 # `services::sso::testing`: the provider the sign-in tests go through.
 kroma-engine = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`: the provider the discover tests read from.

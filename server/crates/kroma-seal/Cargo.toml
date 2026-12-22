@@ -1,0 +1,21 @@
+[package]
+name = "kroma-seal"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "End-to-end sealing for what the server sends through a relay: the server's half of a hybrid X25519 + ML-KEM-768 key agreement, and the AES-256-GCM envelope the relay carries without reading."
+license.workspace = true
+
+[features]
+# Compiles `testing`, a client that opens what this crate seals.
+testing = []
+
+# aws-lc-rs because it is the crypto already linked for TLS, and the one here
+# with ML-KEM.
+[dependencies]
+anyhow = { workspace = true }
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+base64 = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

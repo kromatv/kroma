@@ -171,6 +171,7 @@ fn state_with_endpoint(
             p256dh,
             auth,
             device: Some("Firefox".into()),
+            seal_key: None,
         },
         1,
     )

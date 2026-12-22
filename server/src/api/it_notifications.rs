@@ -723,6 +723,7 @@ async fn the_push_endpoints_require_a_session() {
     for (method, path) in [
         ("GET", "/api/push/key"),
         ("POST", "/api/push/subscribe"),
+        ("POST", "/api/push/seal"),
         ("POST", "/api/push/test"),
     ] {
         let (status, _) = send(&t.app, method, path, None, Some(json!({}))).await;

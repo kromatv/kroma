@@ -31,6 +31,7 @@ kroma-module-manifest = { workspace = true }
 kroma-egress = { workspace = true }
 kroma-http = { workspace = true }
 kroma-push = { workspace = true }
+kroma-seal = { workspace = true }
 # The request and monitoring workflows and the TMDB lookups under them, re-exported
 # under `services::` and `infra::metadata`. A module runs the same code.
 kroma-requests = { workspace = true }
@@ -97,6 +98,8 @@ roxmltree = { version = "0.21", default-features = false, features = ["std"] }
 kroma-module-host = { workspace = true, features = ["testing"] }
 # `db::testing::temp_pool`, the throwaway database the service tests run against.
 kroma-db = { workspace = true, features = ["testing"] }
+# `testing::{Client, open}`, a device that reads what a push was sealed with.
+kroma-seal = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`, and the base override it needs.
 kroma-requests = { workspace = true, features = ["testing"] }
 kroma-testing = { workspace = true }

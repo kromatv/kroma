@@ -241,15 +241,26 @@ export type DeliveriesView = z.infer<typeof DeliveriesView>;
 
 /** `POST /api/push/subscribe`. Web Push sends `endpoint` plus both keys; the
  * native transports send the device token (or relay grant) as `endpoint` and
- * omit the keys. */
+ * omit the keys. `sealOffer` is this device's half of a key agreement
+ * (`@kromatv/seal/offer`), after which the server seals every push to it. */
 export const SubscribeBody = z.object({
   transport: PushTransport,
   endpoint: z.string(),
   p256dh: z.string().optional(),
   auth: z.string().optional(),
   device: z.string().optional(),
+  sealOffer: z.string().optional(),
 });
 export type SubscribeBody = z.infer<typeof SubscribeBody>;
+
+/** `POST /api/push/seal`: a new key for an endpoint already registered, or none. */
+export const SealBody = SubscribeBody.pick({ endpoint: true, sealOffer: true });
+export type SealBody = z.infer<typeof SealBody>;
+
+/** The server's half of the key agreement, when it was sent an offer. One that
+ * agreed on nothing, or is from before it could, answers no body. */
+export const SealAnswer = z.object({ sealAnswer: z.string().optional() }).default({});
+export type SealAnswer = z.infer<typeof SealAnswer>;
 
 /** Who the console is addressing when it sends a notification by hand. */
 export const NotificationTarget = z.enum(['me', 'admins', 'everyone']);

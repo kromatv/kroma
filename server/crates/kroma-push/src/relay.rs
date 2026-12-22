@@ -11,9 +11,10 @@
 //! authorisation. See `packages/push-relay/worker/grant.ts`.
 
 use anyhow::Result;
-use serde_json::json;
+use kroma_seal::SealKey;
+use serde_json::{json, Value};
 
-use crate::{PushRequest, Urgency};
+use crate::{sealed, PushRequest, Urgency};
 
 // A constant rather than a setting: it is the same address for every KROMA
 // server, and letting an operator point notifications at an arbitrary host
@@ -22,17 +23,35 @@ pub const RELAY_URL: &str = "https://push.kroma.tv";
 
 pub use crate::Alert;
 
-/// Build the request that asks the relay to deliver `alert` to `grant`'s device.
-pub fn build_request(grant: &str, alert: &Alert<'_>, urgency: Urgency) -> Result<PushRequest> {
-    if grant.trim().is_empty() {
-        anyhow::bail!("relay grant is empty");
-    }
+/// The device a relayed notification is for.
+#[derive(Clone, Copy)]
+pub struct Device<'a> {
+    pub grant: &'a str,
+    /// What the device agreed to have its notifications sealed with. With one,
+    /// the relay learns the notification's id and its urgency, and passes the
+    /// rest on unread.
+    pub seal_key: Option<&'a SealKey>,
+}
 
+/// Build the request that asks the relay to deliver `alert` to `device`.
+pub fn build_request(
+    device: Device<'_>,
+    alert: &Alert<'_>,
+    urgency: Urgency,
+) -> Result<PushRequest> {
+    let mut notification = match device.seal_key {
+        Some(key) => json!({ "id": alert.id, "sealed": sealed::seal(key, notification(alert))? }),
+        None => notification(alert),
+    };
+    notification["urgency"] = json!(urgency.as_str());
+    post(device.grant, &notification)
+}
+
+fn notification(alert: &Alert<'_>) -> Value {
     let mut notification = json!({
         "id": alert.id,
         "title": alert.title,
         "body": alert.body,
-        "urgency": urgency.as_str(),
     });
     if let Some(key) = alert.collapse_key {
         notification["collapseKey"] = json!(key);
@@ -53,13 +72,23 @@ pub fn build_request(grant: &str, alert: &Alert<'_>, urgency: Urgency) -> Result
         notification["threadId"] = json!(thread);
     }
     if !alert.actions.is_empty() {
-        notification["actions"] = json!(alert
-            .actions
-            .iter()
-            .map(|(id, method, href)| json!({ "id": id, "method": method, "href": href }))
-            .collect::<Vec<_>>());
+        notification["actions"] = actions(alert);
     }
+    notification
+}
 
+fn actions(alert: &Alert<'_>) -> Value {
+    alert
+        .actions
+        .iter()
+        .map(|(id, method, href)| json!({ "id": id, "method": method, "href": href }))
+        .collect()
+}
+
+fn post(grant: &str, notification: &Value) -> Result<PushRequest> {
+    if grant.trim().is_empty() {
+        anyhow::bail!("relay grant is empty");
+    }
     Ok(PushRequest {
         url: format!("{RELAY_URL}/v1/push"),
         headers: vec![("content-type".into(), "application/json".into())],
@@ -88,6 +117,10 @@ mod tests {
     use super::*;
 
     const NO_ACTIONS: [(String, String, String); 0] = [];
+    const PHONE: Device<'static> = Device {
+        grant: "v1.SEALED",
+        seal_key: None,
+    };
 
     fn alert<'a>() -> Alert<'a> {
         Alert {
@@ -110,7 +143,7 @@ mod tests {
 
     #[test]
     fn the_request_carries_the_grant_and_the_structure() {
-        let request = build_request("v1.SEALED", &alert(), Urgency::High).unwrap();
+        let request = build_request(PHONE, &alert(), Urgency::High).unwrap();
         assert_eq!(request.url, "https://push.kroma.tv/v1/push");
 
         let body = body_of(&request);
@@ -127,7 +160,7 @@ mod tests {
     fn no_device_token_and_no_credential_ever_leave_the_server() {
         // The whole point: this request contains a capability and a message, and
         // nothing that could reach Apple or Google on its own.
-        let request = build_request("v1.SEALED", &alert(), Urgency::High).unwrap();
+        let request = build_request(PHONE, &alert(), Urgency::High).unwrap();
         let wire = String::from_utf8(request.body.clone()).unwrap();
         assert!(!wire.contains("apns-topic"));
         assert!(!wire.contains("BEGIN PRIVATE KEY"));
@@ -152,7 +185,7 @@ mod tests {
             thread_id: None,
             actions: &NO_ACTIONS,
         };
-        let body = body_of(&build_request("v1.SEALED", &bare, Urgency::Low).unwrap());
+        let body = body_of(&build_request(PHONE, &bare, Urgency::Low).unwrap());
         let notification = &body["notification"];
         for absent in ["link", "imageUrl", "category", "threadId", "actions"] {
             assert!(
@@ -174,7 +207,7 @@ mod tests {
             actions: &actions,
             ..alert()
         };
-        let body = body_of(&build_request("v1.SEALED", &with, Urgency::High).unwrap());
+        let body = body_of(&build_request(PHONE, &with, Urgency::High).unwrap());
         assert_eq!(body["notification"]["actions"][0]["id"], "approve");
         assert_eq!(body["notification"]["actions"][0]["method"], "POST");
         assert_eq!(
@@ -184,8 +217,37 @@ mod tests {
     }
 
     #[test]
+    fn a_sealed_request_tells_the_relay_an_id_an_urgency_and_nothing_else() {
+        use kroma_seal::testing::{open, Client};
+        let agreed =
+            kroma_seal::agree(&Client::default().offer(), kroma_seal::Channel::Push).unwrap();
+        let phone = Device {
+            seal_key: Some(&agreed.key),
+            ..PHONE
+        };
+
+        let request = build_request(phone, &alert(), Urgency::High).unwrap();
+
+        let body = body_of(&request);
+        let sealed = body["notification"]["sealed"].as_str().unwrap();
+        assert_eq!(
+            body,
+            json!({
+                "grant": "v1.SEALED",
+                "notification": { "id": "n1", "sealed": sealed, "urgency": "high" },
+            })
+        );
+        let opened: Value = serde_json::from_str(&open(&agreed.key, sealed).unwrap()).unwrap();
+        assert_eq!(opened, notification(&alert()));
+    }
+
+    #[test]
     fn an_empty_grant_is_refused_rather_than_sent() {
-        assert!(build_request("   ", &alert(), Urgency::High).is_err());
+        let nobody = Device {
+            grant: "   ",
+            ..PHONE
+        };
+        assert!(build_request(nobody, &alert(), Urgency::High).is_err());
     }
 
     #[test]

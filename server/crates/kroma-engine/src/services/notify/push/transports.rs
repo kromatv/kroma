@@ -10,11 +10,13 @@
 //! that mean *we* sent something wrong, and treating those as the device's fault
 //! would evict every registered device the first time a payload was mis-set.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use anyhow::Result;
 use kroma_db::push_subs::PushSubscription;
-use kroma_push::{apns, fcm, relay, webpush, PushRequest, Urgency};
+use kroma_push::{apns, fcm, relay, sealed, webpush, PushRequest, Urgency};
+use kroma_seal::SealKey;
 
 use kroma_domain::Notification;
 
@@ -103,58 +105,96 @@ pub fn build(
     now_secs: i64,
 ) -> Result<Option<PushRequest>> {
     use kroma_domain::PushTransport as T;
-    // One alert for every native transport: they read the same shape, so
-    // building it per arm only created three places for a field to be forgotten.
-    let alert = alert(out);
+    let delivery = Delivery {
+        sub,
+        out,
+        // One alert for every native transport: they read the same shape, so
+        // building it per arm only created three places for a field to be forgotten.
+        alert: alert(out),
+        now_secs,
+    };
     match sub.transport {
-        T::WebPush => {
-            let Some(web) = senders.web.as_ref() else {
-                return Ok(None);
-            };
-            let (Some(p256dh), Some(auth)) = (sub.p256dh.clone(), sub.auth.clone()) else {
-                anyhow::bail!("web push subscription {} is missing its keys", sub.id);
-            };
-            let subscription = webpush::Subscription {
-                endpoint: sub.endpoint.clone(),
-                p256dh,
-                auth,
-            };
-            webpush::build_request(
-                &web.key,
-                &subscription,
-                out.web_payload,
-                &web.subject,
-                out.urgency,
-                now_secs,
-            )
-            .map(Some)
-        }
-        T::Apns => {
-            let Some(apns) = senders.apns.as_ref() else {
-                return Ok(None);
-            };
-            apns::build_request(&apns.key, &sub.endpoint, &alert, out.urgency, now_secs).map(Some)
-        }
-        T::Fcm => {
-            let Some(google) = senders.fcm.as_ref() else {
-                return Ok(None);
-            };
-            fcm::build_request(
-                &google.key,
-                &google.access_token,
-                &sub.endpoint,
-                &alert,
-                out.urgency,
-            )
-            .map(Some)
-        }
-        // No `let Some(..) else` here: the relay needs no credentials, so unlike
-        // the two above it can never be "not configured on this server".
-        //
-        // `sub.endpoint` is a grant, not a device token — the server has never
-        // seen the token this will reach.
-        T::Relay => relay::build_request(&sub.endpoint, &alert, out.urgency).map(Some),
+        T::WebPush => senders.web.as_ref().map(|web| delivery.to_browser(web)),
+        T::Apns => senders.apns.as_ref().map(|apns| delivery.to_apple(apns)),
+        T::Fcm => senders.fcm.as_ref().map(|google| delivery.to_google(google)),
+        // The relay needs no credentials, so unlike the three above it can never
+        // be "not configured on this server".
+        T::Relay => Some(delivery.to_relay()),
     }
+    .transpose()
+}
+
+struct Delivery<'a> {
+    sub: &'a PushSubscription,
+    out: &'a Outgoing<'a>,
+    alert: kroma_push::Alert<'a>,
+    now_secs: i64,
+}
+
+impl Delivery<'_> {
+    fn to_browser(&self, web: &WebPush) -> Result<PushRequest> {
+        let (Some(p256dh), Some(auth)) = (self.sub.p256dh.clone(), self.sub.auth.clone()) else {
+            anyhow::bail!("web push subscription {} is missing its keys", self.sub.id);
+        };
+        let subscription = webpush::Subscription {
+            endpoint: self.sub.endpoint.clone(),
+            p256dh,
+            auth,
+        };
+        webpush::build_request(
+            &web.key,
+            &subscription,
+            &web_payload(self.sub, self.out)?,
+            &web.subject,
+            self.out.urgency,
+            self.now_secs,
+        )
+    }
+
+    fn to_apple(&self, apns: &Apns) -> Result<PushRequest> {
+        apns::build_request(
+            &apns.key,
+            &self.sub.endpoint,
+            &self.alert,
+            self.out.urgency,
+            self.now_secs,
+        )
+    }
+
+    fn to_google(&self, google: &Fcm) -> Result<PushRequest> {
+        fcm::build_request(
+            &google.key,
+            &google.access_token,
+            &self.sub.endpoint,
+            &self.alert,
+            self.out.urgency,
+        )
+    }
+
+    // `endpoint` is a grant here, not a device token — the server has never seen
+    // the token this will reach.
+    fn to_relay(&self) -> Result<PushRequest> {
+        let seal_key = seal_key(self.sub)?;
+        let device = relay::Device {
+            grant: &self.sub.endpoint,
+            seal_key: seal_key.as_ref(),
+        };
+        relay::build_request(device, &self.alert, self.out.urgency)
+    }
+}
+
+fn web_payload<'a>(sub: &PushSubscription, out: &Outgoing<'a>) -> Result<Cow<'a, [u8]>> {
+    match seal_key(sub)? {
+        Some(key) => sealed::web_payload(&key, serde_json::to_value(out.notification)?)
+            .map(Cow::Owned),
+        None => Ok(Cow::Borrowed(out.web_payload)),
+    }
+}
+
+// An unreadable key fails the push. Sending it in the clear instead would hand
+// the relay what this device asked to hide from it.
+fn seal_key(sub: &PushSubscription) -> Result<Option<SealKey>> {
+    sub.seal_key.as_deref().map(SealKey::from_stored).transpose()
 }
 
 // The transport-facing view of a notification.
@@ -258,6 +298,7 @@ mod tests {
             p256dh: None,
             auth: None,
             device: None,
+            seal_key: None,
         }
     }
 
@@ -291,6 +332,66 @@ mod tests {
         let relayed = build(&senders, &subscription(PushTransport::Relay), &out, 0).unwrap();
         let relayed = relayed.expect("the relay needs no credentials");
         assert_eq!(relayed.url, "https://push.kroma.tv/v1/push");
+    }
+
+    fn agreed(sub: &mut PushSubscription) -> SealKey {
+        let offer = kroma_seal::testing::Client::default().offer();
+        let agreed = kroma_seal::agree(&offer, kroma_seal::Channel::Push).unwrap();
+        sub.seal_key = Some(agreed.key.to_stored());
+        agreed.key
+    }
+
+    fn outgoing(n: &Notification) -> Outgoing<'_> {
+        Outgoing {
+            notification: n,
+            web_payload: b"in the clear",
+            urgency: Urgency::High,
+            actions: Vec::new(),
+            native_image: None,
+            category: None,
+        }
+    }
+
+    #[test]
+    fn a_phone_that_agreed_on_a_key_is_told_nothing_the_relay_can_read() {
+        let n = notification();
+        let mut phone = subscription(PushTransport::Relay);
+        let key = agreed(&mut phone);
+
+        let request = build(&Senders::default(), &phone, &outgoing(&n), 0)
+            .unwrap()
+            .unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        let sealed = body["notification"]["sealed"].as_str().unwrap();
+        let opened = kroma_seal::testing::open(&key, sealed).unwrap();
+        assert!(!String::from_utf8(request.body).unwrap().contains("Dune"));
+        assert!(opened.contains("Dune is now in your library."), "{opened}");
+    }
+
+    #[test]
+    fn a_browser_that_agreed_on_a_key_gets_its_row_sealed() {
+        let n = notification();
+        let mut browser = subscription(PushTransport::WebPush);
+        let clear = web_payload(&browser, &outgoing(&n)).unwrap();
+
+        let key = agreed(&mut browser);
+        let payload = web_payload(&browser, &outgoing(&n)).unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&payload).unwrap();
+        let opened = kroma_seal::testing::open(&key, body["sealed"].as_str().unwrap()).unwrap();
+        let opened: serde_json::Value = serde_json::from_str(&opened).unwrap();
+        assert_eq!(*clear, *b"in the clear");
+        assert_eq!(opened, serde_json::to_value(&n).unwrap());
+    }
+
+    #[test]
+    fn a_key_that_no_longer_reads_fails_the_push_instead_of_sending_it_clear() {
+        let n = notification();
+        let mut phone = subscription(PushTransport::Relay);
+        phone.seal_key = Some("cut short".into());
+
+        assert!(build(&Senders::default(), &phone, &outgoing(&n), 0).is_err());
     }
 
     #[test]
