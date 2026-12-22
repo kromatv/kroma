@@ -5,6 +5,7 @@ import { Box, Button, Field, ListRow, Row, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAdminHost } from '@kromatv/module-sdk';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
 type OnRule = (title: string, rule: TitleRule | null) => void;
 
@@ -77,6 +78,7 @@ function TitleFinder({ onRule }: Readonly<{ onRule: OnRule }>) {
       <Field.Root label={t('admin.titleFind')}>
         <Field.Input icon="search" value={typed} onValueChange={setTyped} />
       </Field.Root>
+      {found.isError ? <ReadFailed error={found.error} /> : null}
       {(found.data ?? []).flatMap(wholeTitle).map((title) => (
         <FoundRow key={title.id} title={title} onRule={onRule} />
       ))}

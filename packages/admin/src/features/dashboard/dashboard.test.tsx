@@ -69,7 +69,7 @@ describe('the dashboard', () => {
   });
 
   it('shows an admin who manages nothing an empty console', async () => {
-    stage({ '/admin/stats/top-users': { users: [] } }, null);
+    stage({ '/admin/sessions': { sessions: [] }, '/admin/stats/top-users': { users: [] } }, null);
 
     expect(await screen.findByText('Nothing playing right now.')).toBeTruthy();
     expect(await screen.findByText('No account has watched anything in this window.')).toBeTruthy();

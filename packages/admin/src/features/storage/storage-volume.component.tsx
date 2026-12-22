@@ -60,7 +60,7 @@ function VolumeCard({ volume }: Readonly<{ volume: Volume }>) {
 }
 
 /** Every disk the server sees, with how full it is. */
-export function StorageVolumes({ volumes }: Readonly<{ volumes: readonly Volume[] | null }>) {
+export function StorageVolumes({ volumes }: Readonly<{ volumes: readonly Volume[] }>) {
   const t = useT();
   return (
     <Section.Root mt={28}>
@@ -68,10 +68,10 @@ export function StorageVolumes({ volumes }: Readonly<{ volumes: readonly Volume[
         <Section.Title>{t('admin.volumes')}</Section.Title>
       </Section.Header>
       <Box gap={14}>
-        {volumes?.map((volume) => (
+        {volumes.map((volume) => (
           <VolumeCard key={volume.mount} volume={volume} />
         ))}
-        {volumes?.length === 0 ? <EmptyNote icon="database" title="admin.noVolumes" /> : null}
+        {volumes.length === 0 ? <EmptyNote icon="database" title="admin.noVolumes" /> : null}
       </Box>
     </Section.Root>
   );
