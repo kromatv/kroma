@@ -1794,7 +1794,6 @@
         "packages/cli/src/cargo.ts",
         "packages/cli/src/commands/cargo.test.ts",
         "packages/cli/src/commands/create.ts",
-        "packages/cli/src/commands/release.ts",
         "packages/cli/src/scaffold/plan.ts",
         "packages/client/src/api/admin/backup.ts",
         "packages/client/src/api/media/client.ts",
