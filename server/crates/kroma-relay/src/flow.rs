@@ -166,6 +166,7 @@ mod tests {
             let gathered = flow.next().await.unwrap().unwrap().holding();
 
             assert_eq!(gathered, bytes);
+            assert_eq!(flow.gathers, !wakes, "{bytes}");
             assert_eq!(wakes_for_one_byte(&mut sender, &from).await, wakes, "{bytes}");
         }
     }
