@@ -39,8 +39,8 @@ moves that no longer count, and the licences that ended a year ago.
 - `worker/look/` is how a page the operator sees is dressed: the design's own
   colours and type, and its fonts, which the Worker serves as files.
 - `worker/operator/` is the page behind that door. It is drawn on the
-  server, runs no script and loads nothing but its fonts. Every answer says `no-transform`, or
-  Cloudflare would add its analytics script to it.
+  server, runs no script and loads nothing but its fonts. Every answer says
+  `no-transform`, or Cloudflare would add its analytics script to it.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
 
@@ -87,8 +87,9 @@ list names the countries, so that a page can say it before anyone pays. It
 holds the countries whose taxes Managed Payments sees to. Two are left out: Belarus,
 for the sanctions against it, and India, which asks whoever carries traffic to keep
 logs this service does not make. The European Union, Iceland, Liechtenstein, Norway
-and the United Kingdom each ask a seller from elsewhere for a representative there:
-take them out until one is appointed.
+and the United Kingdom each ask a seller from elsewhere for a representative there,
+and Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand and Turkey do or may: take
+them out until one is appointed.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
