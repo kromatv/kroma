@@ -44,6 +44,6 @@ function DiscoverRoute() {
   const { data: detail } = useSuspenseQuery(
     webRuntime.queries.discoverQueries.detail(kind, Number(tmdbId)),
   );
-  const view = buildTitleView(client, t, user, { source: 'discover', detail });
+  const view = buildTitleView({ client, t, user }, { source: 'discover', detail });
   return <TitleDetail key={detail.tmdbId} initial={view} together={WatchTogether} />;
 }

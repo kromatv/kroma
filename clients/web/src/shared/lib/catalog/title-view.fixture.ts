@@ -28,4 +28,4 @@ export const requester = { permissions: ['requests.create'] } as unknown as User
 export const viewer = { permissions: ['playback'] } as unknown as User;
 
 export const build = (input: TitleInput, user: User | null = null) =>
-  buildTitleView(client, t, user, input);
+  buildTitleView({ client, t, user }, input);
