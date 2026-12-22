@@ -29,6 +29,11 @@ export interface BrowseSearch {
   subtitles?: string;
 }
 
+/** Moves the url's search to `next` over what it holds. `resetScroll: false`
+ * marks a rail jump: the page lands on the letter itself, so the router must
+ * not scroll back to the top. */
+export type MoveSearch = (next: BrowseSearch, opts?: { resetScroll?: boolean }) => void;
+
 /** Validate a browse route's search params, dropping anything unrecognized so a
  * hand-typed url can never put the page into an unknown state. A dropped key is
  * absent, not `undefined`, so it does not round-trip back into the url. */

@@ -22,12 +22,9 @@ export function RulesFacts({ facts }: Readonly<{ facts: Facts }>) {
     [t('requests.colSize'), facts.sizeBytes ? fmt.bytes(facts.sizeBytes) : null],
     [t('acq.factRevision'), facts.revision > 1 ? `v${facts.revision}` : null],
   ];
-  const found = read.filter(([, value]) => Boolean(value));
   return (
     <Row wrap gap={16}>
-      {found.map(([name, value]) => (
-        <Fact key={name} label={name} value={value as string} />
-      ))}
+      {read.map(([name, value]) => (value ? <Fact key={name} label={name} value={value} /> : null))}
     </Row>
   );
 }
@@ -37,11 +34,8 @@ function label(value: string | null | undefined): string | null {
 }
 
 function languages(facts: Facts, originalLabel: string): string {
-  const tags = [...facts.languages.explicit];
-  if (facts.languages.original) {
-    tags.unshift(originalLabel);
-  }
-  return tags.join(', ');
+  const { original, explicit } = facts.languages;
+  return [...(original ? [originalLabel] : []), ...explicit].join(', ');
 }
 
 function audio(facts: Facts): string {

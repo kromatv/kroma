@@ -131,28 +131,27 @@ impl<'c> Room<'c> {
 /// Every tally from `since_day` on, summed across days, the most recently seen
 /// first and at most `limit` rows. `day` is `since_day` in every row returned.
 pub fn since(pool: &Pool, since_day: i64, limit: usize) -> Result<Vec<InboundTally>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    pool.query_map(
         "SELECT address, via, user_agent, \
                 SUM(count), SUM(bytes_in), SUM(bytes_out), MAX(last_at) \
          FROM network_inbound_daily WHERE day >= ?1 \
          GROUP BY address, via, user_agent \
          ORDER BY MAX(last_at) DESC LIMIT ?2",
-    )?;
-    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
-    let rows = stmt.query_map(params![since_day, limit], |r| {
-        Ok(InboundTally {
-            day: since_day,
-            address: r.get(0)?,
-            via: r.get(1)?,
-            user_agent: r.get(2)?,
-            count: r.get(3)?,
-            bytes_in: r.get(4)?,
-            bytes_out: r.get(5)?,
-            last_at: r.get(6)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+        params![since_day, limit],
+        |r| {
+            Ok(InboundTally {
+                day: since_day,
+                address: r.get(0)?,
+                via: r.get(1)?,
+                user_agent: r.get(2)?,
+                count: r.get(3)?,
+                bytes_in: r.get(4)?,
+                bytes_out: r.get(5)?,
+                last_at: r.get(6)?,
+            })
+        },
+    )
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -164,8 +163,7 @@ pub struct InboundTotals {
 }
 
 pub fn totals_since(pool: &Pool, since_day: i64) -> Result<InboundTotals> {
-    let conn = pool.get()?;
-    Ok(conn.query_row(
+    pool.query_row(
         "SELECT COALESCE(SUM(count), 0), COUNT(DISTINCT address), \
                 COALESCE(SUM(bytes_in), 0), COALESCE(SUM(bytes_out), 0) \
          FROM network_inbound_daily WHERE day >= ?1",
@@ -178,17 +176,16 @@ pub fn totals_since(pool: &Pool, since_day: i64) -> Result<InboundTotals> {
                 bytes_out: r.get(3)?,
             })
         },
-    )?)
+    )
 }
 
 /// Drop the days older than [`RETENTION_DAYS`]. `now_ms` is epoch milliseconds.
 pub fn prune(pool: &Pool, now_ms: i64) -> Result<usize> {
     let cutoff = day_of(now_ms) - RETENTION_DAYS;
-    let conn = pool.get()?;
-    Ok(conn.execute(
+    pool.execute(
         "DELETE FROM network_inbound_daily WHERE day < ?1",
         params![cutoff],
-    )?)
+    )
 }
 
 #[cfg(test)]

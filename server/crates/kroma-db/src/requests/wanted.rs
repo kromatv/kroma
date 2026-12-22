@@ -3,13 +3,13 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use rusqlite::{params, Connection, Row};
+use rusqlite::{params, params_from_iter, Connection, Params, Row, ToSql};
 
 use kroma_domain::RequestKind;
 
 use super::unit_kind;
-use crate::chunked::IN_CHUNK;
-use crate::Pool;
+use crate::chunked::{placeholders, IN_CHUNK};
+use crate::{Pool, Statements};
 
 /// One wanted unit: a movie, or one episode of a monitored show. `request_id`
 /// is the request it answers to, if any.
@@ -171,11 +171,11 @@ pub fn prune_wanted(pool: &Pool, request_id: &str, keep_ids: &[String]) -> Resul
         )?
     } else {
         let keep: std::collections::HashSet<&str> = keep_ids.iter().map(String::as_str).collect();
-        let present: Vec<String> = {
-            let mut stmt = tx.prepare("SELECT id FROM wanted WHERE request_id = ?1")?;
-            let rows = stmt.query_map(params![request_id], |r| r.get::<_, String>(0))?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()?
-        };
+        let present: Vec<String> = tx.query_map(
+            "SELECT id FROM wanted WHERE request_id = ?1",
+            params![request_id],
+            |r| r.get(0),
+        )?;
         // The set difference is taken here rather than as a chunked `NOT IN`:
         // one chunk of the keep list does not know about the next, so it would
         // delete rows a later chunk keeps.
@@ -183,17 +183,7 @@ pub fn prune_wanted(pool: &Pool, request_id: &str, keep_ids: &[String]) -> Resul
             .iter()
             .filter(|id| !keep.contains(id.as_str()))
             .collect();
-        let mut removed = 0;
-        for chunk in doomed.chunks(IN_CHUNK) {
-            let holes = std::iter::repeat_n("?", chunk.len())
-                .collect::<Vec<_>>()
-                .join(",");
-            removed += tx.execute(
-                &format!("DELETE FROM wanted WHERE id IN ({holes})"),
-                rusqlite::params_from_iter(chunk.iter()),
-            )?;
-        }
-        removed
+        tx.execute_in(&[], &doomed, delete_sql)?
     };
     tx.commit()?;
     Ok(removed)
@@ -202,12 +192,10 @@ pub fn prune_wanted(pool: &Pool, request_id: &str, keep_ids: &[String]) -> Resul
 /// Only fills a NULL `air_date`, so a known date is never overwritten, and never
 /// touches `status`.
 pub fn set_wanted_air_date(pool: &Pool, id: &str, air_date: &str, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "UPDATE wanted SET air_date = ?2, updated_at = ?3 WHERE id = ?1 AND air_date IS NULL",
         params![id, air_date, now_ms],
-    )?;
-    Ok(())
+    )
 }
 
 /// Records that these units were seen without their file, keeping the time the
@@ -223,28 +211,18 @@ pub fn clear_wanted_vanished(pool: &Pool, ids: &[String]) -> Result<()> {
 }
 
 fn stamp_vanished(pool: &Pool, ids: &[String], stamp: Option<i64>) -> Result<()> {
-    let write = match stamp {
-        Some(_) => "UPDATE wanted SET vanished_at = ? WHERE vanished_at IS NULL",
-        None => "UPDATE wanted SET vanished_at = NULL WHERE vanished_at IS NOT NULL",
+    let (write, lead): (_, &[&dyn ToSql]) = match &stamp {
+        Some(at) => (
+            "UPDATE wanted SET vanished_at = ? WHERE vanished_at IS NULL",
+            &[at],
+        ),
+        None => (
+            "UPDATE wanted SET vanished_at = NULL WHERE vanished_at IS NOT NULL",
+            &[],
+        ),
     };
-    if ids.is_empty() {
-        return Ok(());
-    }
-    let conn = pool.get()?;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let holes = std::iter::repeat_n("?", chunk.len())
-            .collect::<Vec<_>>()
-            .join(",");
-        let params = stamp.map(rusqlite::types::Value::from).into_iter().chain(
-            chunk
-                .iter()
-                .map(|id| rusqlite::types::Value::from(id.clone())),
-        );
-        conn.execute(
-            &format!("{write} AND id IN ({holes})"),
-            rusqlite::params_from_iter(params),
-        )?;
-    }
+    pool.get()?
+        .execute_in(lead, ids, |ph| format!("{write} AND id IN ({ph})"))?;
     Ok(())
 }
 
@@ -256,19 +234,14 @@ pub fn wanted_vanished_before(
 ) -> rusqlite::Result<Vec<String>> {
     let mut settled = Vec::new();
     for chunk in ids.chunks(IN_CHUNK) {
-        let holes = std::iter::repeat_n("?", chunk.len())
-            .collect::<Vec<_>>()
-            .join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT id FROM wanted WHERE vanished_at <= ? AND id IN ({holes})"
-        ))?;
-        let params = std::iter::once(rusqlite::types::Value::from(before_ms)).chain(
-            chunk
-                .iter()
-                .map(|id| rusqlite::types::Value::from(id.clone())),
+        let sql = format!(
+            "SELECT id FROM wanted WHERE vanished_at <= ? AND id IN ({})",
+            placeholders(chunk.len())
         );
-        let rows = stmt.query_map(rusqlite::params_from_iter(params), |r| r.get(0))?;
-        settled.extend(rows.collect::<rusqlite::Result<Vec<String>>>()?);
+        let bound = std::iter::once(&before_ms as &dyn ToSql)
+            .chain(chunk.iter().map(|id| id as &dyn ToSql));
+        let found: Vec<String> = conn.query_map(&sql, params_from_iter(bound), |r| r.get(0))?;
+        settled.extend(found);
     }
     Ok(settled)
 }
@@ -281,29 +254,30 @@ pub fn set_movie_air_date(
     air_date: Option<&str>,
     now_ms: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "UPDATE wanted SET air_date = ?2, updated_at = ?3 WHERE kind = 'movie' AND tmdb_id = ?1",
         params![tmdb_id as i64, air_date, now_ms],
-    )?;
-    Ok(())
+    )
+}
+
+fn wanted_rows(
+    conn: &Connection,
+    tail: &str,
+    args: impl Params,
+) -> rusqlite::Result<Vec<WantedRow>> {
+    let sql = format!("SELECT {WANTED_COLS} FROM wanted {tail}");
+    conn.query_map(&sql, args, row_to_wanted)
 }
 
 pub fn wanted_for_request(conn: &Connection, request_id: &str) -> rusqlite::Result<Vec<WantedRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {WANTED_COLS} FROM wanted WHERE request_id = ?1 ORDER BY season, episode"
-    ))?;
-    let rows = stmt.query_map(params![request_id], row_to_wanted)?;
-    rows.collect()
+    let tail = "WHERE request_id = ?1 ORDER BY season, episode";
+    wanted_rows(conn, tail, [request_id])
 }
 
 /// Every row in one status, across every title.
 pub fn wanted_in_status(conn: &Connection, status: &str) -> rusqlite::Result<Vec<WantedRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {WANTED_COLS} FROM wanted WHERE status = ?1 ORDER BY tmdb_id, season, episode"
-    ))?;
-    let rows = stmt.query_map(params![status], row_to_wanted)?;
-    rows.collect()
+    let tail = "WHERE status = ?1 ORDER BY tmdb_id, season, episode";
+    wanted_rows(conn, tail, [status])
 }
 
 /// Every row a title has, whichever request it answers to.
@@ -312,36 +286,26 @@ pub fn wanted_for_title(
     kind: RequestKind,
     tmdb_id: u64,
 ) -> rusqlite::Result<Vec<WantedRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {WANTED_COLS} FROM wanted WHERE kind = ?1 AND tmdb_id = ?2 \
-         ORDER BY season, episode"
-    ))?;
-    let rows = stmt.query_map(params![unit_kind(kind), tmdb_id as i64], row_to_wanted)?;
-    rows.collect()
+    let tail = "WHERE kind = ?1 AND tmdb_id = ?2 ORDER BY season, episode";
+    wanted_rows(conn, tail, params![unit_kind(kind), tmdb_id as i64])
 }
 
 /// The films already on disk: nothing TMDB could say changes what happens to them.
 pub fn available_movies(conn: &Connection) -> rusqlite::Result<HashSet<u64>> {
-    let mut stmt =
-        conn.prepare("SELECT tmdb_id FROM wanted WHERE kind = 'movie' AND status = 'available'")?;
-    let rows = stmt.query_map([], |r| r.get::<_, i64>(0))?;
-    rows.map(|row| row.map(|id| id as u64)).collect()
+    conn.query_map(
+        "SELECT tmdb_id FROM wanted WHERE kind = 'movie' AND status = 'available'",
+        [],
+        |r| r.get::<_, i64>(0).map(|id| id as u64),
+    )
+}
+
+fn delete_sql(ids: &str) -> String {
+    format!("DELETE FROM wanted WHERE id IN ({ids})")
 }
 
 /// Removes rows by id, which unmonitors those units.
 pub fn delete_wanted(pool: &Pool, ids: &[String]) -> Result<usize> {
-    let conn = pool.get()?;
-    let mut removed = 0;
-    for chunk in ids.chunks(IN_CHUNK) {
-        let holes = std::iter::repeat_n("?", chunk.len())
-            .collect::<Vec<_>>()
-            .join(",");
-        removed += conn.execute(
-            &format!("DELETE FROM wanted WHERE id IN ({holes})"),
-            rusqlite::params_from_iter(chunk.iter()),
-        )?;
-    }
-    Ok(removed)
+    Ok(pool.get()?.execute_in(&[], ids, delete_sql)?)
 }
 
 #[cfg(test)]
@@ -625,5 +589,98 @@ mod tests {
 
         assert_eq!(grabbed.len(), 1);
         assert_eq!(grabbed[0].id, "w1");
+    }
+
+    fn unowned(id: &str, episode: u32) -> WantedRow {
+        WantedRow {
+            request_id: None,
+            ..ep_row(id, 1, episode, "available")
+        }
+    }
+
+    #[test]
+    fn a_unit_keeps_the_first_time_its_file_was_seen_gone() {
+        let p = pool();
+        insert_wanted(&p, &[unowned("w1", 1), unowned("w2", 2)], 1).unwrap();
+        let both = ["w1".to_string(), "w2".into()];
+        mark_wanted_vanished(&p, &both[..1], 1_000).unwrap();
+
+        mark_wanted_vanished(&p, &both, 5_000).unwrap();
+
+        let conn = p.get().unwrap();
+        assert_eq!(wanted_vanished_before(&conn, &both, 1_000).unwrap(), ["w1"]);
+        assert!(wanted_vanished_before(&conn, &both, 999)
+            .unwrap()
+            .is_empty());
+        assert_eq!(wanted_vanished_before(&conn, &both, 5_000).unwrap(), both);
+        assert_eq!(
+            wanted_vanished_before(&conn, &both[1..], 5_000).unwrap(),
+            ["w2"]
+        );
+    }
+
+    #[test]
+    fn a_unit_whose_file_came_back_starts_its_grace_over() {
+        let p = pool();
+        insert_wanted(&p, &[unowned("w1", 1), unowned("w2", 2)], 1).unwrap();
+        let both = ["w1".to_string(), "w2".into()];
+        mark_wanted_vanished(&p, &both, 1_000).unwrap();
+
+        clear_wanted_vanished(&p, &both[..1]).unwrap();
+        clear_wanted_vanished(&p, &[]).unwrap();
+
+        let conn = p.get().unwrap();
+        assert_eq!(wanted_vanished_before(&conn, &both, 9_000).unwrap(), ["w2"]);
+    }
+
+    fn film(id: &str, tmdb_id: u64, status: &str) -> WantedRow {
+        WantedRow {
+            request_id: None,
+            kind: "movie".into(),
+            tmdb_id,
+            season: None,
+            episode: None,
+            ..ep_row(id, 1, 1, status)
+        }
+    }
+
+    #[test]
+    fn a_films_search_date_moves_and_can_be_taken_away() {
+        let p = pool();
+        insert_wanted(
+            &p,
+            &[film("w1", 603, "wanted"), film("w2", 604, "wanted")],
+            1,
+        )
+        .unwrap();
+        let date_of = |tmdb_id: u64| {
+            let conn = p.get().unwrap();
+            let rows = wanted_for_title(&conn, RequestKind::Movie, tmdb_id).unwrap();
+            rows[0].air_date.clone()
+        };
+
+        set_movie_air_date(&p, 603, Some("2030-01-01"), 2).unwrap();
+        assert_eq!(
+            (date_of(603).as_deref(), date_of(604)),
+            (Some("2030-01-01"), None)
+        );
+
+        set_movie_air_date(&p, 603, None, 3).unwrap();
+        assert_eq!(date_of(603), None);
+    }
+
+    #[test]
+    fn the_films_on_disk_are_the_available_ones() {
+        let p = pool();
+        let rows = [
+            film("w1", 603, "available"),
+            film("w2", 604, "wanted"),
+            unowned("w3", 1),
+        ];
+        insert_wanted(&p, &rows, 1).unwrap();
+
+        let on_disk = available_movies(&p.get().unwrap()).unwrap();
+
+        assert_eq!(on_disk, HashSet::from([603]));
     }
 }

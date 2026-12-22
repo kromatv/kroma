@@ -158,44 +158,26 @@ fn favoured(state: &SharedState, pool: &db::Pool, user: &User) -> HashMap<String
 }
 
 fn hydrate(pool: &db::Pool, hits: Vec<Hit>, locale: &str) -> anyhow::Result<Vec<SearchHit>> {
-    let item_ids: Vec<String> = hits
-        .iter()
-        .filter(|h| h.kind != HitKind::Show)
-        .map(|h| h.id.clone())
-        .collect();
-    let show_ids: Vec<String> = hits
-        .iter()
-        .filter(|h| h.kind == HitKind::Show)
-        .map(|h| h.id.clone())
-        .collect();
+    let mut items = db::get_items_by_ids(pool, &ids_of(&hits, |kind| kind != HitKind::Show))?;
+    db::localize::overlay_items(pool, &mut items, locale)?;
+    let mut shows = db::get_shows_by_ids(pool, &ids_of(&hits, |kind| kind == HitKind::Show))?;
+    db::localize::overlay_shows(pool, &mut shows, locale)?;
+    let mut items: HashMap<_, _> = items.into_iter().map(|i| (i.id.clone(), i)).collect();
+    let mut shows: HashMap<_, _> = shows.into_iter().map(|s| (s.id.clone(), s)).collect();
 
-    let mut item_vec = db::get_items_by_ids(pool, &item_ids)?;
-    db::localize::overlay_items(pool, &mut item_vec, locale)?;
-    let mut items: HashMap<String, _> = item_vec.into_iter().map(|i| (i.id.clone(), i)).collect();
-    let mut show_vec = db::get_shows_by_ids(pool, &show_ids)?;
-    db::localize::overlay_shows(pool, &mut show_vec, locale)?;
-    let mut shows: HashMap<String, _> = show_vec.into_iter().map(|s| (s.id.clone(), s)).collect();
+    let found = hits.into_iter().filter_map(|hit| match hit.kind {
+        HitKind::Show => shows.remove(&hit.id).map(|show| SearchHit::Show { show }),
+        HitKind::Movie => items.remove(&hit.id).map(|item| SearchHit::Movie { item }),
+        HitKind::Episode => items
+            .remove(&hit.id)
+            .map(|item| SearchHit::Episode { item }),
+    });
+    Ok(found.collect())
+}
 
-    let mut out = Vec::with_capacity(hits.len());
-    for hit in hits {
-        match hit.kind {
-            HitKind::Show => {
-                if let Some(show) = shows.remove(&hit.id) {
-                    out.push(SearchHit::Show { show });
-                }
-            }
-            HitKind::Movie | HitKind::Episode => {
-                if let Some(item) = items.remove(&hit.id) {
-                    out.push(if hit.kind == HitKind::Episode {
-                        SearchHit::Episode { item }
-                    } else {
-                        SearchHit::Movie { item }
-                    });
-                }
-            }
-        }
-    }
-    Ok(out)
+fn ids_of(hits: &[Hit], keep: impl Fn(HitKind) -> bool) -> Vec<String> {
+    let kept = hits.iter().filter(|hit| keep(hit.kind));
+    kept.map(|hit| hit.id.clone()).collect()
 }
 
 fn relabel(viewer: &Viewer, results: &mut [SearchHit]) {

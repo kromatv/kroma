@@ -16,5 +16,5 @@ export function newName(): string {
 }
 
 /** `name` as the name of a device in a room, for the part `kind` it has there. */
-export const deviceNamed = (kind: 't' | 'l', name: string): PeerId =>
+export const deviceNamed = (kind: 's' | 't' | 'l', name: string): PeerId =>
   PeerId.parse(`${kind}${name}`);

@@ -7,7 +7,7 @@
 
 mod brand;
 
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use fontdue::Font;
 use jpeg_encoder::{ColorType, Encoder};
@@ -28,13 +28,14 @@ const BADGE_PAD_X: f32 = 16.0;
 const BADGE_PAD_Y: f32 = 11.0;
 const BADGE_H: f32 = BADGE_SIZE + BADGE_PAD_Y * 2.0;
 
-fn font() -> &'static Font {
-    static FONT: OnceLock<Font> = OnceLock::new();
-    FONT.get_or_init(|| {
-        let bytes =
-            include_bytes!("../../../packages/ui/src/assets/fonts/HankenGrotesk.ttf") as &[u8];
-        Font::from_bytes(bytes, fontdue::FontSettings::default()).expect("bundled font parses")
-    })
+static BADGE_FONT: LazyLock<Font> = LazyLock::new(|| {
+    bundled(include_bytes!(
+        "../../../packages/ui/src/assets/fonts/HankenGrotesk.ttf"
+    ))
+});
+
+fn bundled(bytes: &[u8]) -> Font {
+    Font::from_bytes(bytes, fontdue::FontSettings::default()).expect("bundled font parses")
 }
 
 pub struct Card<'a> {
@@ -122,7 +123,7 @@ fn paint_scrims(pm: &mut Pixmap) {
 }
 
 fn paint_badge(pm: &mut Pixmap, text: &str, s: f32) {
-    let f = font();
+    let f = &*BADGE_FONT;
     let (size, tracking) = (BADGE_SIZE * s, BADGE_TRACKING * s);
     let (pad_x, pad_y) = (BADGE_PAD_X * s, BADGE_PAD_Y * s);
     let tw = text_width(f, text, size, tracking);
@@ -264,4 +265,57 @@ fn encode_jpeg(pm: &Pixmap) -> Vec<u8> {
         .encode(&rgb, pm.width() as u16, pm.height() as u16, ColorType::Rgb)
         .expect("jpeg encode");
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn picture(width: u32, height: u32) -> Vec<u8> {
+        let mut pixmap = Pixmap::new(width, height).unwrap();
+        pixmap.fill(Color::from_rgba8(40, 90, 160, 255));
+        pixmap.encode_png().unwrap()
+    }
+
+    fn card(base: &[u8]) -> Card<'_> {
+        Card {
+            base_png: base,
+            label: "",
+            logo_png: None,
+            progress: None,
+        }
+    }
+
+    #[test]
+    fn a_card_is_a_jpeg_and_each_thing_asked_of_it_changes_the_picture() {
+        let base = picture(W, W * 9 / 16);
+        let logo = picture(200, 60);
+
+        let plain = render(&card(&base)).unwrap();
+        let labelled = render(&Card {
+            label: "Film",
+            ..card(&base)
+        })
+        .unwrap();
+        let signed = render(&Card {
+            logo_png: Some(&logo),
+            ..card(&base)
+        })
+        .unwrap();
+        let halfway = render(&Card {
+            progress: Some(0.5),
+            ..card(&base)
+        })
+        .unwrap();
+
+        assert!(plain.starts_with(&[0xff, 0xd8, 0xff]));
+        assert_ne!(labelled, plain);
+        assert_ne!(signed, plain);
+        assert_ne!(halfway, plain);
+    }
+
+    #[test]
+    fn a_picture_that_cannot_be_read_makes_no_card() {
+        assert_eq!(render(&card(b"not a picture")), None);
+    }
 }

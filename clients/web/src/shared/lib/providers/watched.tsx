@@ -1,18 +1,7 @@
-// Per-user "watched" state: the whole set of ids is loaded once on sign-in so a
-// card checks membership instead of costing a request. Toggling is optimistic.
-
 import { ItemId, type SubjectId } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { useAuth } from '#web/shared/lib/providers/auth';
+import { createContext, type ReactNode, useCallback, useMemo } from 'react';
+import { type Marks, useViewerIds } from '#web/shared/lib/providers/use-viewer-ids.hook';
 
 interface WatchedValue {
   ready: boolean;
@@ -25,98 +14,40 @@ interface WatchedValue {
   noteWatched: (id: SubjectId) => void;
 }
 
-const NONE: ReadonlySet<SubjectId> = new Set();
+const WATCHED: Marks = {
+  load: (client) => client.playback.watched(),
+  add: (client, id) => client.playback.markWatched(ItemId.parse(id)),
+  remove: (client, id) => client.playback.unmarkWatched(ItemId.parse(id)),
+  joined: (ids, id) => [...ids, id],
+};
 
 const WatchedContext = createContext<WatchedValue | null>(null);
 
+/** Holds which titles the viewer watched, loaded once for every poster and page. */
 export function WatchedProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { client, user, ready: authReady } = useAuth();
-  const [ids, setIds] = useState<ReadonlySet<SubjectId>>(() => new Set());
-  const [loadedFor, setLoadedFor] = useState<typeof user>(null);
-  const ready = authReady && (!user || loadedFor === user);
-  const idsRef = useRef<ReadonlySet<SubjectId>>(ids);
-  const apply = useCallback((next: ReadonlySet<SubjectId>) => {
-    idsRef.current = next;
-    setIds(next);
-  }, []);
-
-  useEffect(() => {
-    if (!authReady || !user) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.playback
-      .watched()
-      .then((list) => {
-        if (!cancelled) {
-          apply(new Set(list));
-          setLoadedFor(user);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadedFor(user);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [client, user, authReady, apply]);
+  const { ready, ids, add, remove, note, holds } = useViewerIds(WATCHED);
 
   const setWatched = useCallback(
     (id: SubjectId, watched: boolean) => {
-      if (!user) {
-        return;
+      const press = watched ? add : remove;
+      if (holds(id) !== watched) {
+        press(id);
       }
-      if (idsRef.current.has(id) === watched) {
-        return;
-      }
-      const next = new Set(idsRef.current);
-      if (watched) {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
-      apply(next);
-      const call = watched
-        ? client.playback.markWatched(ItemId.parse(id))
-        : client.playback.unmarkWatched(ItemId.parse(id));
-      call.catch(() => {
-        const reverted = new Set(idsRef.current);
-        if (watched) {
-          reverted.delete(id);
-        } else {
-          reverted.add(id);
-        }
-        apply(reverted);
-      });
     },
-    [client, user, apply],
+    [holds, add, remove],
   );
 
-  const noteWatched = useCallback(
-    (id: SubjectId) => {
-      if (!user || idsRef.current.has(id)) {
-        return;
-      }
-      apply(new Set(idsRef.current).add(id));
-    },
-    [apply, user],
-  );
-
-  const visible = user ? ids : NONE;
-
-  const value = useMemo<WatchedValue>(
-    () => ({
+  const value = useMemo<WatchedValue>(() => {
+    const seen = new Set(ids);
+    return {
       ready,
-      ids: [...visible],
-      isWatched: (id) => visible.has(id),
+      ids,
+      isWatched: (id) => seen.has(id),
       setWatched,
-      toggleWatched: (id) => setWatched(id, !visible.has(id)),
-      noteWatched,
-    }),
-    [visible, ready, setWatched, noteWatched],
-  );
+      toggleWatched: (id) => setWatched(id, !seen.has(id)),
+      noteWatched: note,
+    };
+  }, [ids, ready, setWatched, note]);
 
   return <WatchedContext.Provider value={value}>{children}</WatchedContext.Provider>;
 }

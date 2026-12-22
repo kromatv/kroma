@@ -12,12 +12,13 @@ use kroma_media::program::{self, Program, Session};
 use kroma_media::Credential;
 
 use crate::api::error::json_error;
-use crate::api::media_ticket::MediaViewer;
+use crate::api::media_ticket::{opener, MediaViewer};
 use crate::api::visibility::{self, Title};
+use crate::model::MediaItem;
 use crate::state::SharedState;
 
 use super::hls_query::HlsQuery;
-use super::{byte_sink, load_item};
+use super::{byte_sink, load_item, native_subtitles};
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/index.m3u8` (mode = an audio
 /// treatment `copy`|`aac`|`aac-standard`|`aac-night`, optionally prefixed `h264-`
@@ -32,79 +33,102 @@ pub async fn hls_master(
     q: HlsQuery,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
-) -> Response {
-    if q.subtitle
-        .as_deref()
-        .is_some_and(|s| !super::native_subtitles::valid_source(s))
-    {
-        return json_error(StatusCode::BAD_REQUEST, "invalid subtitle source");
+) -> Result<Response, Response> {
+    let asked = session_of(&mode, (anchor, audio), q.subtitle.as_deref())?;
+    let item = load_item(&state, &viewer, id)
+        .await
+        .ok_or_else(visibility::out_of_scope)?;
+    if let Some(elsewhere) = redirect(&item, asked, &q) {
+        return Ok(elsewhere);
     }
-    let Some(mode) = StreamMode::parse(&mode) else {
-        return json_error(StatusCode::BAD_REQUEST, "bad mode");
-    };
-    let Some(item) = load_item(&state, &viewer, id).await else {
-        return visibility::out_of_scope();
-    };
-    let program = Program {
+    let file = mounted_file(&item).await?;
+    let sink = byte_sink(&state, &headers, &addr);
+    let ticket = opener(&state.media_ticket_key, &headers, &q.ticket);
+    let (opener, credential) = (ticket.as_deref(), q.ticket.credential());
+    let playlist = program_of(&item)
+        .master(&state.hls, &file, asked, opener, &credential, sink)
+        .await
+        .map_err(refused)?;
+    Ok(match q.subtitle.as_deref() {
+        Some(source) => native_subtitles::master(playlist, &item.id, source, asked, &credential),
+        None => playlist,
+    })
+}
+
+fn session_of(
+    mode: &str,
+    (anchor, audio): (u64, u32),
+    subtitle: Option<&str>,
+) -> Result<Session, Response> {
+    if subtitle.is_some_and(|source| !native_subtitles::valid_source(source)) {
+        return Err(json_error(
+            StatusCode::BAD_REQUEST,
+            "invalid subtitle source",
+        ));
+    }
+    let mode =
+        StreamMode::parse(mode).ok_or_else(|| json_error(StatusCode::BAD_REQUEST, "bad mode"))?;
+    Ok(Session {
+        mode,
+        anchor,
+        audio,
+    })
+}
+
+fn program_of(item: &MediaItem) -> Program<'_> {
+    Program {
         id: &item.id,
         video: item.video.as_ref(),
         audio_tracks: &item.audio_tracks,
         duration_ms: item.duration_ms,
-    };
-    // Redirected rather than served here: the effective mode owns the session and
-    // its segment URLs, so master and segments never disagree.
+    }
+}
+
+// Redirected rather than served here: the effective mode owns the session and
+// its segment URLs, so master and segments never disagree.
+fn redirect(item: &MediaItem, asked: Session, q: &HlsQuery) -> Option<Response> {
+    let mode = program_of(item).effective_mode(asked.mode, asked.audio, &q.decoders);
+    if mode == asked.mode {
+        return None;
+    }
     let credential = q.ticket.credential();
-    let effective = program.effective_mode(mode, audio, &q.decoders);
-    if effective != mode {
-        let mut target = hls_master_path(&item.id, effective, anchor, audio, &credential);
-        if let Some(subtitle) = &q.subtitle {
-            target.push(if target.contains('?') { '&' } else { '?' });
-            target.push_str("subtitle=");
-            target.push_str(subtitle);
-        }
-        return Redirect::temporary(&target).into_response();
+    let mut path = hls_master_path(&item.id, mode, asked.anchor, asked.audio, &credential);
+    if let Some(subtitle) = &q.subtitle {
+        path.push(if path.contains('?') { '&' } else { '?' });
+        path.push_str("subtitle=");
+        path.push_str(subtitle);
     }
-    let Some(abs) = item.abs_path.clone() else {
-        return json_error(StatusCode::NOT_FOUND, "no media file for item");
-    };
-    // Offline mount / moved file: fail in one stat instead of spawning ffmpeg and
-    // polling ~20s for a playlist that will never appear.
-    let abs_check = abs.clone();
-    let exists = tokio::task::spawn_blocking(move || std::path::Path::new(&abs_check).exists())
-        .await
-        .unwrap_or(false);
-    if !exists {
-        return json_error(
-            StatusCode::NOT_FOUND,
-            "media file unavailable (mount offline?)",
-        );
+    Some(Redirect::temporary(&path).into_response())
+}
+
+// Offline mount / moved file: fail in one stat instead of spawning ffmpeg and
+// polling ~20s for a playlist that will never appear.
+async fn mounted_file(item: &MediaItem) -> Result<String, Response> {
+    let missing = |message| json_error(StatusCode::NOT_FOUND, message);
+    let file = item
+        .abs_path
+        .clone()
+        .ok_or_else(|| missing("no media file for item"))?;
+    let looked_for = file.clone();
+    let exists = tokio::task::spawn_blocking(move || std::path::Path::new(&looked_for).exists());
+    if exists.await.unwrap_or(false) {
+        return Ok(file);
     }
-    let session = Session {
-        mode,
-        anchor,
-        audio,
-    };
-    let sink = byte_sink(&state, &headers, &addr);
-    let opener = crate::api::media_ticket::opener(&state.media_ticket_key, &headers, &q.ticket);
-    match program
-        .master(&state.hls, &abs, session, opener.as_deref(), &credential, sink)
-        .await
-    {
-        Ok(resp) => match q.subtitle.as_deref() {
-            Some(source) => {
-                super::native_subtitles::master(resp, &item.id, source, session, &credential)
-            }
-            None => resp,
-        },
-        Err(Refusal::Busy) => json_error(
+    Err(missing("media file unavailable (mount offline?)"))
+}
+
+fn refused(refusal: Refusal) -> Response {
+    let (status, message) = match refusal {
+        Refusal::Busy => (
             StatusCode::SERVICE_UNAVAILABLE,
             "the server is already playing as many streams as it can",
         ),
-        Err(Refusal::Unavailable) => json_error(
+        Refusal::Unavailable => (
             StatusCode::INTERNAL_SERVER_ERROR,
             "HLS remux unavailable (is ffmpeg installed?)",
         ),
-    }
+    };
+    json_error(status, message)
 }
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/:file` → a child file (init or

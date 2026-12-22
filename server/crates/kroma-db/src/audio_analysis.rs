@@ -4,7 +4,9 @@
 //! stage. Raw measured values are kept so remediation can reuse them.
 
 use super::{params, Connection, Pool, Result, Row};
+use crate::Statements;
 use kroma_domain::{AudioAnalysis, AudioVerdict};
+use rusqlite::OptionalExtension;
 
 fn verdict_str(v: AudioVerdict) -> &'static str {
     match v {
@@ -45,8 +47,7 @@ pub fn set_audio_analysis(
     track_index: u32,
     analysis: &AudioAnalysis,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO audio_analysis \
             (file_id, track_index, lufs_i, lra, true_peak, dialog_lufs, verdict, updated_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now')) \
@@ -63,8 +64,7 @@ pub fn set_audio_analysis(
             analysis.dialog_lufs,
             verdict_str(analysis.verdict),
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// The analysis of one file's analyzed track (only the default track is
@@ -73,15 +73,15 @@ pub fn audio_analysis_for_file(
     conn: &Connection,
     file_id: &str,
 ) -> rusqlite::Result<Option<AudioAnalysis>> {
-    let mut stmt = conn.prepare(
-        "SELECT file_id, lufs_i, lra, true_peak, dialog_lufs, verdict \
-         FROM audio_analysis WHERE file_id = ?1 ORDER BY track_index LIMIT 1",
-    )?;
-    let mut rows = stmt.query_map(params![file_id], row_to_analysis)?;
-    match rows.next() {
-        Some(r) => Ok(r?.1),
-        None => Ok(None),
-    }
+    let row = conn
+        .query_row(
+            "SELECT file_id, lufs_i, lra, true_peak, dialog_lufs, verdict \
+             FROM audio_analysis WHERE file_id = ?1 ORDER BY track_index LIMIT 1",
+            params![file_id],
+            row_to_analysis,
+        )
+        .optional()?;
+    Ok(row.and_then(|(_, analysis)| analysis))
 }
 
 /// [`audio_analysis_for_file`] over many files in one query per id-chunk,
@@ -90,20 +90,21 @@ pub(crate) fn audio_analysis_for_files(
     conn: &Connection,
     file_ids: &[&str],
 ) -> rusqlite::Result<std::collections::HashMap<String, AudioAnalysis>> {
+    let rows: Vec<(String, Option<AudioAnalysis>)> = conn.query_in(
+        file_ids,
+        |ph| {
+            format!(
+                "SELECT file_id, lufs_i, lra, true_peak, dialog_lufs, verdict \
+                 FROM audio_analysis WHERE file_id IN ({ph}) ORDER BY track_index"
+            )
+        },
+        row_to_analysis,
+    )?;
     let mut out = std::collections::HashMap::new();
-    for chunk in file_ids.chunks(super::IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT file_id, lufs_i, lra, true_peak, dialog_lufs, verdict \
-             FROM audio_analysis WHERE file_id IN ({ph}) ORDER BY track_index",
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), row_to_analysis)?;
-        for row in rows {
-            let (file_id, analysis) = row?;
-            if let Some(a) = analysis {
-                // Rows arrive track-index-ascending; keep the first per file.
-                out.entry(file_id).or_insert(a);
-            }
+    for (file_id, analysis) in rows {
+        if let Some(a) = analysis {
+            // Rows arrive track-index-ascending; keep the first per file.
+            out.entry(file_id).or_insert(a);
         }
     }
     Ok(out)

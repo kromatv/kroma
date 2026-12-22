@@ -152,21 +152,20 @@ pub fn reset_all_metadata(pool: &Pool) -> Result<(usize, usize)> {
 }
 
 pub fn set_season_cast(pool: &Pool, show_id: &str, season: u32, cast: &[CastMember]) -> Result<()> {
-    let conn = pool.get()?;
     let json = serde_json::to_string(cast)?;
-    conn.execute(
+    pool.write(
         "INSERT INTO season_meta (show_id,season,casts) VALUES (?1,?2,?3) \
          ON CONFLICT(show_id,season) DO UPDATE SET casts=excluded.casts",
         params![show_id, season, json],
-    )?;
-    Ok(())
+    )
 }
 
 pub fn seasons_with_cast(pool: &Pool, show_id: &str) -> Result<std::collections::HashSet<u32>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT season FROM season_meta WHERE show_id = ?1")?;
-    let rows = stmt.query_map(params![show_id], |r| r.get::<_, u32>(0))?;
-    Ok(rows.collect::<rusqlite::Result<std::collections::HashSet<_>>>()?)
+    pool.query_map(
+        "SELECT season FROM season_meta WHERE show_id = ?1",
+        params![show_id],
+        |r| r.get::<_, u32>(0),
+    )
 }
 
 pub fn season_casts(pool: &Pool, show_id: &str) -> Result<HashMap<u32, Vec<CastMember>>> {

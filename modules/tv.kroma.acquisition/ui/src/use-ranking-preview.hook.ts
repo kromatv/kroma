@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAcquisitionApi } from './api.hook';
-import type { MatchedFormat } from './judgement-schemas';
-import { allowedQualities } from './profile-draft';
+import type { MatchedFormat, RulesTestView } from './judgement-schemas';
+import { allowedQualities, scoreOf } from './profile-draft';
 import type { QualityId, QualityProfile } from './rules-schemas';
 
 const SAMPLE_NAMES: readonly string[] = [
@@ -34,31 +34,25 @@ export interface RankingPreview {
 }
 
 export function useRankingPreview(profile: QualityProfile): RankingPreview {
+  const { samples, failed } = useSamples();
+  const rows = useMemo(() => (samples ? rank(samples, profile) : []), [samples, profile]);
+  return { busy: samples === null && !failed, failed, rows };
+}
+
+function useSamples() {
   const acquisition = useAcquisitionApi();
   const [samples, setSamples] = useState<Sample[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
+    const whileLive = (act: () => void) => (live ? act() : undefined);
     const timer = setTimeout(() => {
-      Promise.all(SAMPLE_NAMES.map((name) => acquisition.testRules(name, 'en')))
-        .then((views) => {
-          if (!live) {
-            return;
-          }
-          setSamples(
-            views.map((view, at) => ({
-              name: SAMPLE_NAMES[at] as string,
-              quality: view.profiles[0]?.evaluation.quality ?? 'unknown',
-              formats: view.profiles[0]?.evaluation.formats ?? [],
-            })),
-          );
-        })
-        .catch(() => {
-          if (live) {
-            setFailed(true);
-          }
-        });
+      Promise.all(
+        SAMPLE_NAMES.map(async (name) => sampleOf(name, await acquisition.testRules(name, 'en'))),
+      )
+        .then((tried) => whileLive(() => setSamples(tried)))
+        .catch(() => whileLive(() => setFailed(true)));
     }, DEBOUNCE_MS);
     return () => {
       live = false;
@@ -66,25 +60,30 @@ export function useRankingPreview(profile: QualityProfile): RankingPreview {
     };
   }, [acquisition]);
 
-  const rows = useMemo(() => (samples ? rank(samples, profile) : []), [samples, profile]);
-  return { busy: samples === null && !failed, failed, rows };
+  return { samples, failed };
+}
+
+function sampleOf(name: string, { profiles }: RulesTestView): Sample {
+  const evaluation = profiles[0]?.evaluation;
+  return {
+    name,
+    quality: evaluation?.quality ?? 'unknown',
+    formats: evaluation?.formats ?? [],
+  };
 }
 
 function rank(samples: readonly Sample[], profile: QualityProfile): RankedSample[] {
   const ladder = allowedQualities(profile);
-  const scored = samples.map((sample) => {
-    const at = ladder.indexOf(sample.quality);
+  const placed = ({ name, quality, formats }: Sample): RankedSample => {
+    const at = ladder.indexOf(quality);
     return {
-      name: sample.name,
-      quality: sample.quality,
-      score: sample.formats.reduce(
-        (sum, format) => sum + (profile.formatScores[format.id] ?? 0),
-        0,
-      ),
+      name,
+      quality,
+      score: formats.reduce((sum, { id }) => sum + scoreOf(profile, id), 0),
       rank: at === -1 ? null : at,
     };
-  });
-  return scored.sort(better);
+  };
+  return samples.map(placed).sort(better);
 }
 
 function better(a: RankedSample, b: RankedSample): number {

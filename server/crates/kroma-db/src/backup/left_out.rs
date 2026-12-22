@@ -55,6 +55,7 @@ const SHORT_LIVED: &[&str] = &[
     "notifications",
     "pin_attempts",
     "reset_requests",
+    "small_downloads",
     "together_rooms",
     "whisper_jobs",
 ];

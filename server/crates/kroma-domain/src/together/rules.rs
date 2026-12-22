@@ -1,5 +1,6 @@
 mod calls;
 mod holds;
+mod seats;
 
 use std::collections::HashSet;
 

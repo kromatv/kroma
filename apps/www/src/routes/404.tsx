@@ -11,6 +11,7 @@ import { m } from '#site/paraglide/messages';
 // fr/404.html), and Cloudflare's `404-page` handling attaches the status. See
 // wrangler.jsonc. `noindex` since this document now has its own URL.
 export const Route = createFileRoute('/404')({
+  staticData: { stage: true },
   head: () => unlistedSeo({ lang: getLocale(), title: m.notfound_code(), path: '/404' }),
   component: NotFound,
 });

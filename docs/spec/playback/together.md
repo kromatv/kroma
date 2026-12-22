@@ -135,6 +135,9 @@ Status: **AGREED**
 **PLAY-122** (AGREED) - Leaving, or closing the player, stops only the person who left. The
 others keep watching and are told who left.
 
+**PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on
+a second one moves them there: the first pauses and says so, and closing it takes nobody out.
+
 **PLAY-123** (AGREED) - Watching together ends when the last person leaves.
 
 **PLAY-124** (AGREED) - At the end of an episode, the next one starts for everyone, after the

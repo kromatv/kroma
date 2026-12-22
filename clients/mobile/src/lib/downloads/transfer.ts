@@ -16,6 +16,7 @@ import { withKeptAudio } from './audio-choice';
 import { isCutShort } from './cut-short';
 import { preparedDownload, type SettledDownload } from './prepared';
 import { fetchSidecars } from './sidecars';
+import { sourceBytes, withSmallPicture } from './smaller/picture';
 import { currentPath, type DownloadEntry, ensureDir, mediaPath } from './store';
 import {
   CANCELLED,
@@ -57,28 +58,30 @@ const TransferMeta = z.object({
  * can be re-adopted from its own snapshot on the next launch. */
 export type TransferMeta = z.infer<typeof TransferMeta>;
 
-/** A title to download, and the audio tracks to keep by `index` (null: every one). */
+/** A title to download, the audio tracks to keep by `index` (null: every one),
+ * and whether it is the smaller download the server makes. */
 export interface TransferOrder {
   item: MediaItem;
   audio: number[] | null;
+  size?: 'small';
 }
 
 // Raw original only when everything in it plays offline on this device and
 // every track is kept; otherwise the server remuxes, narrowing codecs to what
 // this device decodes and tracks to the ones asked for.
-const takesRaw = ({ item, audio }: TransferOrder) => audio === null && canRawDownload(item);
+const takesRaw = ({ item, audio, size }: TransferOrder) =>
+  audio === null && size === undefined && canRawDownload(item);
 
 function buildMeta(order: TransferOrder): TransferMeta {
   const raw = takesRaw(order);
-  const { item } = order;
-  // The remux stream is chunked (no Content-Length); the source file size is a
-  // solid estimate since video bytes are copied verbatim.
-  const estimatedTotal =
-    item.files.find((f) => f.id === item.defaultFileId)?.size ?? item.files[0]?.size ?? null;
+  const small = order.size === 'small';
+  const item = small ? withSmallPicture(order.item) : order.item;
   return {
     item,
     raw,
-    estimatedTotal,
+    // The remux stream is chunked (no Content-Length); the source file size is a
+    // solid estimate since video bytes are copied verbatim.
+    estimatedTotal: small ? null : sourceBytes(item),
     fileUri: mediaPath(item.id, raw ? (item.container || 'mp4').toLowerCase() : 'mp4'),
   };
 }
@@ -227,7 +230,13 @@ const choiceOf = (order: TransferOrder) => ({
   copy: downloadCopyCodecs(),
   video: mobileVideoCodecs(),
   audio: order.audio ?? undefined,
+  size: order.size,
 });
+
+/** Where the file this order downloads stands on the server, which starts
+ * making it when nothing is. */
+export const askToPrepare = (client: KromaClient, order: TransferOrder) =>
+  client.media.download.prepare(order.item.id, choiceOf(order));
 
 /** Asks the server to start making a queued title now, so its file is made, or
  * being written, when its turn comes, even with the app in the background. */
@@ -235,7 +244,7 @@ export function prepareAhead(client: KromaClient, order: TransferOrder): void {
   if (takesRaw(order)) {
     return;
   }
-  void client.media.download.prepare(order.item.id, choiceOf(order)).catch(() => undefined);
+  void askToPrepare(client, order).catch(() => undefined);
 }
 
 async function plannedTransfer(
@@ -248,9 +257,8 @@ async function plannedTransfer(
   if (meta.raw) {
     return { meta, url: client.media.streamUrl(id) };
   }
-  const choice = choiceOf(order);
-  const settled = await preparedDownload(() => client.media.download.prepare(id, choice), hooks);
-  return { meta: settledMeta(meta, settled), url: client.media.downloadUrl(id, choice) };
+  const settled = await preparedDownload(() => askToPrepare(client, order), hooks);
+  return { meta: settledMeta(meta, settled), url: client.media.downloadUrl(id, choiceOf(order)) };
 }
 
 export async function runTransfer(

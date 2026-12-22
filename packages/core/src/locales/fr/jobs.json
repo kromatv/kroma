@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Expression cron invalide",
   "jobs.database.tidy.desc": "Chaque nuit, supprime les connexions et les jetons d'appareil expirés ainsi que les traitements laissés par des fichiers supprimés, puis met à jour les statistiques qui guident SQLite dans le choix de ses index et réduit son journal d'écriture.",
   "jobs.database.tidy.name": "Entretien de la base",
+  "jobs.downloads.small.desc": "Crée les versions allégées demandées depuis un téléphone, en AV1, une minute de film à la fois. Ne travaille que lorsque personne ne regarde ni ne navigue, et reprend là où elle s'est arrêtée.",
+  "jobs.downloads.small.name": "Téléchargements allégés",
   "jobs.editSchedule": "Modifier la planification",
   "jobs.empty": "Aucune tâche enregistrée.",
   "jobs.history": "Historique",

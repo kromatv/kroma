@@ -10,9 +10,9 @@ use super::ceremony::{
     allowed_origins, parse_passkeys, relying_party, require_discoverable, stash, take, user_uuid,
     Ceremony,
 };
+use crate::api::accounts::AuthMember;
 use crate::api::dto::PasskeyInfo;
 use crate::api::error::lerr;
-use crate::api::accounts::AuthMember;
 use crate::api::extract::AuthUser;
 use crate::api::util::query;
 use crate::db;
@@ -26,43 +26,27 @@ pub async fn register_start(
     ReqLocale(loc): ReqLocale,
     headers: HeaderMap,
     AuthMember(user): AuthMember,
-) -> Response {
-    if let Err(resp) = super::require_passkeys_on(&state, loc) {
-        return resp;
-    }
-    let webauthn = match relying_party(&headers, loc, &allowed_origins(&state)) {
-        Ok(w) => w,
-        Err(resp) => return resp,
-    };
+) -> Result<Response, Response> {
+    super::require_passkeys_on(&state, loc)?;
+    let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
     // Exclude the account's existing credentials so the same authenticator can't
     // be enrolled twice.
     let uid = user.id.clone();
-    let blobs = match query(&state.db, move |pool| db::passkey_credentials(&pool, &uid)).await {
-        Ok(v) => v,
-        Err(resp) => return resp,
-    };
-    let exclude: Vec<CredentialID> = parse_passkeys(&blobs)
+    let blobs = query(&state.db, move |pool| db::passkey_credentials(&pool, &uid)).await?;
+    let held: Vec<CredentialID> = parse_passkeys(&blobs)
         .into_iter()
         .map(|(_, pk)| pk.cred_id().clone())
         .collect();
-    let exclude = (!exclude.is_empty()).then_some(exclude);
-
-    match webauthn.start_passkey_registration(
-        user_uuid(&user.id),
-        &user.username,
-        &user.username,
-        exclude,
-    ) {
-        Ok((mut ccr, reg)) => {
-            require_discoverable(&mut ccr);
-            let ceremony_id = stash(Ceremony::Register {
-                user_id: user.id,
-                reg,
-            });
-            Json(json!({ "ceremonyId": ceremony_id, "options": ccr })).into_response()
-        }
-        Err(_) => lerr(loc, StatusCode::BAD_REQUEST, "passkey.startFailed"),
-    }
+    let exclude = (!held.is_empty()).then_some(held);
+    let (mut options, reg) = webauthn
+        .start_passkey_registration(user_uuid(&user.id), &user.username, &user.username, exclude)
+        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.startFailed"))?;
+    require_discoverable(&mut options);
+    let ceremony_id = stash(Ceremony::Register {
+        user_id: user.id,
+        reg,
+    });
+    Ok(Json(json!({ "ceremonyId": ceremony_id, "options": options })).into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,51 +65,47 @@ pub async fn register_finish(
     headers: HeaderMap,
     AuthUser(user): AuthUser,
     Json(body): Json<RegisterFinishBody>,
-) -> Response {
-    let webauthn = match relying_party(&headers, loc, &allowed_origins(&state)) {
-        Ok(w) => w,
-        Err(resp) => return resp,
-    };
+) -> Result<Json<PasskeyInfo>, Response> {
+    let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
     let Some(Ceremony::Register { user_id, reg }) = take(&body.ceremony_id) else {
-        return lerr(loc, StatusCode::BAD_REQUEST, "passkey.ceremonyExpired");
+        return Err(lerr(
+            loc,
+            StatusCode::BAD_REQUEST,
+            "passkey.ceremonyExpired",
+        ));
     };
     // A ceremony is bound to the account that started it.
     if user_id != user.id {
-        return lerr(loc, StatusCode::FORBIDDEN, "passkey.ceremonyExpired");
+        return Err(lerr(loc, StatusCode::FORBIDDEN, "passkey.ceremonyExpired"));
     }
-
-    let passkey = match webauthn.finish_passkey_registration(&body.credential, &reg) {
-        Ok(pk) => pk,
-        Err(_) => return lerr(loc, StatusCode::BAD_REQUEST, "passkey.registerFailed"),
-    };
+    let passkey = webauthn
+        .finish_passkey_registration(&body.credential, &reg)
+        .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.registerFailed"))?;
+    let stored = serde_json::to_string(&passkey)
+        .map_err(|_| lerr(loc, StatusCode::INTERNAL_SERVER_ERROR, "error.internal"))?;
     let id = hex::encode(passkey.cred_id());
-    let cred_json = match serde_json::to_string(&passkey) {
-        Ok(j) => j,
-        Err(_) => return lerr(loc, StatusCode::INTERNAL_SERVER_ERROR, "error.internal"),
-    };
-    let name = {
-        let n = body.name.trim();
-        if n.is_empty() {
-            i18n::t(loc, "passkey.defaultName", &[])
-        } else {
-            n.to_string()
-        }
-    };
+    let enrolled = (id, name_of(&body, loc), stored);
+    let info = query(&state.db, move |pool| enrol(&pool, &user_id, enrolled)).await?;
+    Ok(Json(info))
+}
 
-    let (uid, id_db, name_db, cred_db) = (user.id.clone(), id.clone(), name.clone(), cred_json);
-    let created_at = match query(&state.db, move |pool| {
-        db::insert_passkey(&pool, &id_db, &uid, &name_db, &cred_db)
-    })
-    .await
-    {
-        Ok(ts) => ts,
-        Err(resp) => return resp,
-    };
-    Json(PasskeyInfo {
+fn enrol(
+    pool: &db::Pool,
+    user_id: &str,
+    (id, name, stored): (String, String, String),
+) -> anyhow::Result<PasskeyInfo> {
+    let created_at = db::insert_passkey(pool, &id, user_id, &name, &stored)?;
+    Ok(PasskeyInfo {
         id,
         name,
         created_at,
         last_used: None,
     })
-    .into_response()
+}
+
+fn name_of(body: &RegisterFinishBody, loc: &str) -> String {
+    match body.name.trim() {
+        "" => i18n::t(loc, "passkey.defaultName", &[]),
+        typed => typed.to_string(),
+    }
 }

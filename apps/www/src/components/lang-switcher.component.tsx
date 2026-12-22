@@ -4,14 +4,14 @@ import { type Lang, locales, localizePath, useCanonicalPath, useLang } from '#si
 import { type LanguageChoice, languageChoices } from '#site/lib/language-choices';
 import { m } from '#site/paraglide/messages';
 
-type Placement = 'popover' | 'inline';
+type Placement = 'popover' | 'above' | 'inline';
+
+const floating =
+  'absolute end-0 z-50 w-72 rounded-2xl border border-border-strong bg-surface-1 p-2 shadow-pop';
 
 const PANEL: Record<Placement, { panel: string; row: string }> = {
-  popover: {
-    panel:
-      'absolute right-0 top-11 z-50 w-72 rounded-2xl border border-border-strong bg-surface-1 p-2 shadow-pop',
-    row: 'rounded-lg',
-  },
+  popover: { panel: `${floating} top-11`, row: 'rounded-lg' },
+  above: { panel: `${floating} bottom-11`, row: 'rounded-lg' },
   inline: { panel: 'mt-1 rounded-lg border border-border bg-surface-2 p-1', row: 'rounded' },
 };
 

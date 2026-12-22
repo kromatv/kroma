@@ -76,7 +76,14 @@ async function standing(ask: () => Promise<PreparedDownload>): Promise<PreparedD
 }
 
 /** The server's last word on a download it is not still making. */
-export type SettledDownload = Exclude<PreparedDownload, { status: 'preparing' }>;
+export type SettledDownload = Extract<PreparedDownload, { status: 'ready' | 'stream' }>;
+
+function settled(answer: Exclude<PreparedDownload, { status: 'preparing' }>): SettledDownload {
+  if (answer.status === 'waiting' || answer.status === 'refused') {
+    throw new Error(`the smaller download is ${answer.status}`);
+  }
+  return answer;
+}
 
 async function poll(
   ask: () => Promise<PreparedDownload>,
@@ -86,7 +93,7 @@ async function poll(
   const answer = await standing(ask);
   parked.throwIfCancelled();
   if (answer.status !== 'preparing') {
-    return answer;
+    return settled(answer);
   }
   if (answer.follow) {
     return { status: 'stream', audio: answer.audio };
@@ -101,8 +108,9 @@ async function poll(
  * server streams it instead (too large, failed, or a server older than this)
  * or can already send the file as it is written, either with the audio tracks
  * it keeps. A cancel rejects with
- * {@link CANCELLED}, a pause holds the asking, and a network failure is a
- * {@link TransferInterrupted} the queue retries. */
+ * {@link CANCELLED}, a pause holds the asking, a network failure is a
+ * {@link TransferInterrupted} the queue retries, and a smaller download whose
+ * picture the server no longer has fails. */
 export async function preparedDownload(
   ask: () => Promise<PreparedDownload>,
   hooks: TransferHooks,

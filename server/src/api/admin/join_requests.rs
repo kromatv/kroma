@@ -87,19 +87,12 @@ pub async fn approve_request(
         .permissions
         .unwrap_or_else(|| vec![Permission::Playback]);
     let approved = query(&state.db, move |pool| {
-        let approved = approve(
-            &pool,
-            &id,
-            &Approval {
-                username: body.username.as_deref(),
-                permissions: &permissions,
-                libraries: &libraries,
-            },
-        )?;
-        if let Approved::Member(member) = &approved {
-            db::set_whats_new_seen(&pool, &member.id, crate::VERSION)?;
-        }
-        Ok(approved)
+        let approval = Approval {
+            username: body.username.as_deref(),
+            permissions: &permissions,
+            libraries: &libraries,
+        };
+        let_in(&pool, &id, &approval)
     })
     .await?;
     match approved {
@@ -111,6 +104,14 @@ pub async fn approve_request(
         Approved::EmailTaken => Err(lerr(loc, StatusCode::CONFLICT, "auth.emailTaken")),
         Approved::UsernameTaken => Err(lerr(loc, StatusCode::CONFLICT, "auth.usernameTaken")),
     }
+}
+
+fn let_in(pool: &db::Pool, id: &str, approval: &Approval) -> anyhow::Result<Approved> {
+    let approved = approve(pool, id, approval)?;
+    if let Approved::Member(member) = &approved {
+        db::set_whats_new_seen(pool, &member.id, crate::VERSION)?;
+    }
+    Ok(approved)
 }
 
 /// `POST /api/admin/join-requests/:id/decline` → 204. The identity cannot ask
@@ -144,3 +145,6 @@ pub async fn remove(
         Err(lerr(loc, StatusCode::NOT_FOUND, "sso.requestUnknown"))
     }
 }
+
+#[cfg(test)]
+mod tests;

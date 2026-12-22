@@ -5,8 +5,8 @@ import { brandedId } from '../../core/ids';
 export const RoomId = brandedId('RoomId');
 export type RoomId = z.infer<typeof RoomId>;
 
-/** One device in a room's call, named by the device itself for that room:
- * letters, digits, `-` and `_`, at most 64 of them. */
+/** One device in a room or in its call, named by the device itself for that
+ * room: letters, digits, `-` and `_`, at most 64 of them. */
 export const PeerId = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,64}$/)

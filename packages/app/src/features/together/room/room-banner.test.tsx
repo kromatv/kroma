@@ -2,7 +2,7 @@
 
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
-import { RoomMember } from '@kromatv/client/together';
+import { PeerId, RoomMember } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { heldRoom, startedSession } from '@kromatv/core/test';
 import { act, screen } from '@testing-library/react';
@@ -54,18 +54,27 @@ function watching({ kids = false } = {}) {
       started.send({ type: 'together.room', room, change: { by: ANA, kind: 'watch' } });
     });
   };
+  const moved = () => {
+    seq += 1;
+    const members = SEATED.map((member) => Object.assign({}, member, { seat: PeerId.parse('tv') }));
+    act(() => {
+      started.send({ type: 'together.room', room: heldRoom({ seq, members }) });
+    });
+  };
   const wrote = (text: string, by: object = ANA) => {
     act(() => {
       started.send({ type: 'together.message', roomId: 'room-1', by, text, atMs: 5 });
     });
   };
-  return { heard, wrote, leftOut };
+  return { heard, wrote, leftOut, moved };
 }
 
 const after = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
+
+const answered = () => act(() => vi.advanceTimersByTimeAsync(0));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -148,6 +157,18 @@ describe('the banner of a player in a room', () => {
     after(2000);
 
     expect(screen.getByText('Ben resumed')).toBeTruthy();
+  });
+
+  it('tells the viewer they watch on another screen now, for six seconds', async () => {
+    const { moved } = watching();
+    await answered();
+
+    moved();
+    after(5999);
+
+    expect(screen.getByText("You're now watching on another screen.")).toBeTruthy();
+    after(1);
+    expect(screen.queryByText("You're now watching on another screen.")).toBeNull();
   });
 
   it('tells the viewer a room went on without them to a title they may not watch', () => {

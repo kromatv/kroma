@@ -222,3 +222,52 @@ fn an_end_due_a_prune_keeps_the_bound_and_one_that_is_not_keeps_every_run() {
     assert_eq!(kept, ["r5", "r4"]);
     assert!(logged_runs(&p).is_empty());
 }
+
+#[test]
+fn a_saved_schedule_replaces_the_one_its_job_had() {
+    let p = pool();
+    upsert_job_schedule(&p, "cache.cleanup", Some("0 3 * * *"), true).unwrap();
+    upsert_job_schedule(&p, "library.scan", Some("0 5 * * *"), true).unwrap();
+
+    upsert_job_schedule(&p, "cache.cleanup", None, false).unwrap();
+
+    let mut saved = list_job_schedules(&p).unwrap();
+    saved.sort();
+    assert_eq!(
+        saved,
+        [
+            ("cache.cleanup".to_string(), None, false),
+            ("library.scan".to_string(), Some("0 5 * * *".into()), true),
+        ]
+    );
+}
+
+fn run_that_ended(p: &Pool, id: &str, started_ms: i64, outcome: (&str, Option<&str>)) {
+    insert_job_run(p, id, "cache.cleanup", "schedule", started_ms).unwrap();
+    p.execute(
+        "UPDATE job_runs SET status = ?2, error = ?3 WHERE id = ?1",
+        params![id, outcome.0, outcome.1],
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_run_follows_a_failure_only_when_the_run_before_it_failed() {
+    let p = pool();
+    run_that_ended(&p, "r1", 1, ("success", None));
+    run_that_ended(&p, "r2", 2, ("failed", Some("disk full")));
+    insert_job_run(&p, "r3", "cache.cleanup", "schedule", 3).unwrap();
+
+    assert!(previous_run_failed(&p, "cache.cleanup", "r3").unwrap());
+    assert!(!previous_run_failed(&p, "cache.cleanup", "r2").unwrap());
+    assert!(!previous_run_failed(&p, "library.scan", "r3").unwrap());
+}
+
+#[test]
+fn a_run_a_restart_cut_short_does_not_count_as_a_failure_before() {
+    let p = pool();
+    run_that_ended(&p, "r1", 1, ("failed", Some(INTERRUPTED)));
+    insert_job_run(&p, "r2", "cache.cleanup", "schedule", 2).unwrap();
+
+    assert!(!previous_run_failed(&p, "cache.cleanup", "r2").unwrap());
+}

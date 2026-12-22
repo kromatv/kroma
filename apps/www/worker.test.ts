@@ -9,7 +9,10 @@ vi.mock('./src/paraglide/server.js', () => ({
 }));
 
 const ctx = { waitUntil: () => undefined };
-const env = { GITHUB_TOKEN: 'token' };
+const env = {
+  GITHUB_TOKEN: 'token',
+  ASSETS: { fetch: () => Promise.resolve(new Response('a film')) },
+};
 const get = (path: string, method = 'GET') =>
   worker.fetch(new Request(`https://kroma.tv${path}`, { method }), env, ctx);
 
@@ -51,6 +54,17 @@ describe('the site worker', () => {
 
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('a page');
+  });
+
+  it('sends a film in the parts the browser asks for', async () => {
+    const request = new Request('https://kroma.tv/reel/films-960.mp4', {
+      headers: { range: 'bytes=2-' },
+    });
+
+    const res = await worker.fetch(request, env, ctx);
+
+    expect(res.status).toBe(206);
+    expect(await res.text()).toBe('film');
   });
 
   it('refuses a method the API does not answer', async () => {

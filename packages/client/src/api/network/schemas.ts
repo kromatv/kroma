@@ -238,3 +238,23 @@ export const PublicRoute = z.discriminatedUnion('state', [
   z.object({ state: z.literal('open'), ip: z.string(), untilMs: z.number() }),
 ]);
 export type PublicRoute = z.infer<typeof PublicRoute>;
+
+const address = z.string();
+
+/** `GET /api/admin/network/relay`: whether a KROMA+ relay leads visitors to the
+ * server at `address`. `refused` is the relay's own no, by its code; `unsigned`
+ * is connected with no certificate for the address yet, and `why` is null until
+ * a first try failed. */
+export const RelayRoute = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('off') }),
+  z.object({ state: z.literal('connecting'), address }),
+  z.object({
+    state: z.literal('refused'),
+    address,
+    why: z.enum(['pass', 'key', 'blocked', 'full']),
+  }),
+  z.object({ state: z.literal('unreachable'), address, why: z.string() }),
+  z.object({ state: z.literal('unsigned'), address, why: z.string().nullable() }),
+  z.object({ state: z.literal('connected'), address }),
+]);
+export type RelayRoute = z.infer<typeof RelayRoute>;

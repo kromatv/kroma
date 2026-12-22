@@ -194,8 +194,8 @@ fn nobody_reaches_a_member_wearing_kids() {
 #[test]
 fn nobody_reaches_anyone_in_a_room_that_ended() {
     let mut room = watched();
-    told(&mut room, T0, |turn| turn.leave("u-1"));
-    told(&mut room, T0, |turn| turn.leave("u-2"));
+    told(&mut room, T0, |turn| turn.leave("u-1", None));
+    told(&mut room, T0, |turn| turn.leave("u-2", None));
 
     let callee = Turn::new(&mut room, T0).callee("u-1", "u-2");
 

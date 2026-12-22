@@ -1,8 +1,6 @@
 //! The embedder's vector of each phrase the home ranks titles against, kept
 //! between starts.
 
-use rusqlite::OptionalExtension;
-
 use super::{blob_to_vec, vec_to_blob};
 use crate::{params, Pool, Result};
 
@@ -19,14 +17,11 @@ pub struct Phrase<'a> {
 /// The vector kept for `phrase`, `None` when there is none or it was embedded
 /// at another width.
 pub fn phrase_vector(pool: &Pool, phrase: &Phrase) -> Result<Option<Vec<f32>>> {
-    let conn = pool.get()?;
-    let blob: Option<Vec<u8>> = conn
-        .query_row(
-            "SELECT vec FROM phrase_vectors WHERE module = ?1 AND phrase = ?2 AND dim = ?3",
-            params![phrase.module, phrase.text, phrase.dim as i64],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let blob: Option<Vec<u8>> = pool.query_optional(
+        "SELECT vec FROM phrase_vectors WHERE module = ?1 AND phrase = ?2 AND dim = ?3",
+        params![phrase.module, phrase.text, phrase.dim as i64],
+        |r| r.get(0),
+    )?;
     Ok(blob.as_deref().map(blob_to_vec))
 }
 

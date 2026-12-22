@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::Pool;
+use crate::{Pool, Statements};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
@@ -14,15 +14,15 @@ use kroma_domain::{CategoryPref, NotificationCategory};
 /// A missing row means "on", so this always returns every category and callers
 /// never have to know which ones were explicitly set.
 pub fn prefs(conn: &Connection, user_id: &str) -> rusqlite::Result<Vec<CategoryPref>> {
-    let mut stmt =
-        conn.prepare("SELECT category, in_app, push FROM notification_prefs WHERE user_id = ?1")?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        let category: String = r.get(0)?;
-        let in_app: i64 = r.get(1)?;
-        let push: i64 = r.get(2)?;
-        Ok((category, (in_app != 0, push != 0)))
-    })?;
-    let set: BTreeMap<String, (bool, bool)> = rows.collect::<rusqlite::Result<_>>()?;
+    let set: BTreeMap<String, (bool, bool)> = conn.query_map(
+        "SELECT category, in_app, push FROM notification_prefs WHERE user_id = ?1",
+        params![user_id],
+        |r| {
+            let in_app: i64 = r.get(1)?;
+            let push: i64 = r.get(2)?;
+            Ok((r.get(0)?, (in_app != 0, push != 0)))
+        },
+    )?;
     Ok(NotificationCategory::ALL
         .into_iter()
         .map(|category| {
@@ -79,10 +79,11 @@ pub fn type_choices(
     conn: &Connection,
     user_id: &str,
 ) -> rusqlite::Result<BTreeMap<String, TypeChoice>> {
-    let mut stmt =
-        conn.prepare("SELECT type, in_app, push FROM notification_type_prefs WHERE user_id = ?1")?;
-    let rows = stmt.query_map(params![user_id], |r| Ok((r.get(0)?, choice_at(r, 1)?)))?;
-    rows.collect()
+    conn.query_map(
+        "SELECT type, in_app, push FROM notification_type_prefs WHERE user_id = ?1",
+        params![user_id],
+        |r| Ok((r.get(0)?, choice_at(r, 1)?)),
+    )
 }
 
 fn choice_at(r: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<TypeChoice> {

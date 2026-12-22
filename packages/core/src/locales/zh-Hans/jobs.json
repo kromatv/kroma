@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Cron 表达式无效",
   "jobs.database.tidy.desc": "每晚删除已过期的登录和设备令牌，以及已删除文件遗留的处理任务，然后更新 SQLite 选择索引所依据的统计信息，并精简预写日志。",
   "jobs.database.tidy.name": "数据库整理",
+  "jobs.downloads.small.desc": "以 AV1 格式逐分钟制作在手机上请求的小体积版本。仅在无人观看或浏览时运行，并从上次中断的位置继续。",
+  "jobs.downloads.small.name": "小体积下载",
   "jobs.editSchedule": "编辑计划",
   "jobs.empty": "没有已注册的任务。",
   "jobs.history": "历史记录",

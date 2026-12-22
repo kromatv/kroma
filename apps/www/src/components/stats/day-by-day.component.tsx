@@ -36,7 +36,7 @@ export function DayByDay({ stats }: Readonly<{ stats: Stats }>) {
 
   return (
     <section>
-      <StatsHeading eyebrow={m.stats_trend_eyebrow()} title={m.stats_trend_title()} />
+      <StatsHeading title={m.stats_trend_title()} />
       <Card className="mt-8">
         <Trend days={days} series={series} empty={m.stats_trend_empty()} />
       </Card>

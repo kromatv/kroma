@@ -23,24 +23,19 @@ pub fn set_user_taste(
     profile: Option<&str>,
     sections: &str,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO user_taste (user_id, profile, sections, updated_at) \
          VALUES (?1, ?2, ?3, ?4) \
          ON CONFLICT(user_id) DO UPDATE SET \
             profile=excluded.profile, sections=excluded.sections, updated_at=excluded.updated_at",
         params![user_id, profile, sections, kroma_primitives::now_ms()],
-    )?;
-    Ok(())
+    )
 }
 
 pub fn all_users_with_lang(pool: &Pool) -> Result<Vec<(String, Option<String>)>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id, language FROM users")?;
-    let rows = stmt.query_map([], |r| {
+    pool.query_map("SELECT id, language FROM users", [], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    })
 }
 
 #[cfg(test)]
