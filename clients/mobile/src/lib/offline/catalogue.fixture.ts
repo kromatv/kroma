@@ -80,8 +80,8 @@ export const showPage = (show: Show, episodes: MediaItem[]): ShowDetail =>
   ShowDetail.parse({ show, seasons: [Season.parse({ number: 1, episodes })] });
 
 /** A client of {@link SERVER} whose requests `answer` replies to by path and
- *  query, `/movies?view=card` say; a path it leaves out answers 404. Every path
- *  asked lands in `asked`. */
+ *  query, `/movies?view=card` say, now or once a promise resolves; a path it
+ *  leaves out answers 404. Every path asked lands in `asked`. */
 export function catalogueClient(answer: Record<string, unknown> = {}): {
   client: Kroma;
   asked: string[];
@@ -91,7 +91,7 @@ export function catalogueClient(answer: Record<string, unknown> = {}): {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const path = `${url.pathname.replace(/^\/api/, '')}${url.search}`;
     asked.push(path);
-    const json = answer[path];
+    const json = await answer[path];
     return new Response(json === undefined ? 'missing' : JSON.stringify(json), {
       status: json === undefined ? 404 : 200,
       headers: { 'content-type': 'application/json' },

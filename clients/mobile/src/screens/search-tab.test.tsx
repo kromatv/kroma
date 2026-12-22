@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { MediaItem } from '@kromatv/client/media';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardModel } from '#mobile/components/cards';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
@@ -215,6 +216,20 @@ describe('the search tab once two letters are typed', () => {
 
     expect(await screen.findByText('Heather Graham')).toBeTruthy();
     expect(screen.queryByText('search.noResults')).toBeNull();
+  });
+
+  it('waits for the provider before it says that nothing matches', async () => {
+    const provider = deferred<unknown>();
+    found([]);
+    signedInPhone.answers['/discover/search?q=heat'] = provider.promise;
+    searchFor('heat');
+    await waitFor(() => expect(signedInPhone.asked).toContain('/search?q=heat&limit=60'));
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+
+    expect(screen.getByText('common.loading')).toBeTruthy();
+    provider.resolve({ page: 1, totalPages: 1, results: [beyond('Heat Wave', null)] });
+
+    expect(await screen.findByText('Heat Wave')).toBeTruthy();
   });
 
   it('says that nothing matches', async () => {
