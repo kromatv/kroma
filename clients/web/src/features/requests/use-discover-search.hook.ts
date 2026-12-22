@@ -86,6 +86,7 @@ export function useDiscoverSearch(query: string, type: DiscoverType): DiscoverSe
 
 export interface TrendingState {
   loading: boolean;
+  error: unknown;
   entries: DiscoverEntry[];
 }
 
@@ -94,34 +95,34 @@ export interface TrendingState {
 export function useTrending({ enabled }: { enabled: boolean }): TrendingState {
   const webRuntime = useWebRuntime();
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: ['discover', 'trending', 'all'],
     queryFn: () => webRuntime.client.discovery.trending(),
     enabled,
     select: (r) => r.results,
   });
-  return { loading: enabled && isFetching && data === undefined, entries: data ?? [] };
+  return { loading: enabled && isFetching && data === undefined, error, entries: data ?? [] };
 }
 
-export interface TrendingPageState {
-  loading: boolean;
-  entries: DiscoverEntry[];
+export interface TrendingPageState extends TrendingState {
   totalPages: number;
 }
 
 /** One page of trending titles for a single kind. It is `loading` until that
- * page arrives, keeping the previous page's total so the pager stays put; a
+ * page arrives, keeping the previous page's total so the pager stays put, and
+ * counts up to itself when it cannot be read, so the pager leads back; a
  * refetch of the page already shown is not loading. */
 export function useTrendingPage(type: TmdbKind, page: number): TrendingPageState {
   const webRuntime = useWebRuntime();
 
-  const { data, isFetching, isPlaceholderData } = useQuery({
+  const { data, isFetching, isPlaceholderData, error } = useQuery({
     ...webRuntime.queries.discoverQueries.trending(type, page),
     placeholderData: keepPreviousData,
   });
   return {
     loading: isFetching && (data === undefined || isPlaceholderData),
+    error,
     entries: data?.results ?? [],
-    totalPages: data?.totalPages ?? 1,
+    totalPages: data?.totalPages ?? page,
   };
 }

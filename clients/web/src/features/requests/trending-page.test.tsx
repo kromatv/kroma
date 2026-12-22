@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { discoverFilm } from './requests.fixture';
 import type { TrendingPageState } from './use-discover-search.hook';
 
-let listing: TrendingPageState = { loading: false, entries: [], totalPages: 1 };
+let listing: TrendingPageState = { loading: false, error: null, entries: [], totalPages: 1 };
 let permissions: string[] = [];
 const asked = vi.fn();
 
@@ -52,7 +52,7 @@ function open(kind: TmdbKind = 'movie', page = 1) {
 }
 
 beforeEach(() => {
-  listing = { loading: false, entries: [film(1), film(2)], totalPages: 8 };
+  listing = { loading: false, error: null, entries: [film(1), film(2)], totalPages: 8 };
   permissions = ['requests.create'];
   asked.mockReset();
 });
@@ -99,7 +99,7 @@ describe('the trending page', () => {
   });
 
   it('keeps its pager while the next page loads', () => {
-    listing = { loading: true, entries: [], totalPages: 8 };
+    listing = { loading: true, error: null, entries: [], totalPages: 8 };
 
     open();
 
@@ -108,11 +108,22 @@ describe('the trending page', () => {
   });
 
   it('says so when the page holds nothing', () => {
-    listing = { loading: false, entries: [], totalPages: 1 };
+    listing = { loading: false, error: null, entries: [], totalPages: 1 };
 
     open();
 
     expect(screen.getByText('No results.')).toBeTruthy();
+  });
+
+  it('says it cannot be read, and keeps the way back to the page before', () => {
+    listing = { loading: false, error: new Error('offline'), entries: [], totalPages: 2 };
+
+    const { onPageChange } = open('movie', 2);
+
+    expect(screen.getByText('This could not be loaded')).toBeTruthy();
+    expect(screen.queryByText('No results.')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Page 1 / 2'));
+    expect(onPageChange).toHaveBeenCalledWith(1);
   });
 
   it('offers nothing to browse to a viewer who may not request', () => {
