@@ -1,0 +1,102 @@
+import { apiErrorBody, type KromaClient } from '@kromatv/client';
+import type { SessionResult, StoredSession } from '@kromatv/client/accounts';
+import { exchangeOnce, isTokenRevoked } from '@kromatv/core';
+import type { DeviceSession } from '@kromatv/ui';
+import { useEffect, useState } from 'react';
+import { withUser } from '#tv/shared/providers/signed-in-user';
+
+interface BearerOptions {
+  client: KromaClient | null;
+  session: StoredSession | null;
+  device: DeviceSession;
+  drop: () => void;
+}
+
+interface Bearer {
+  ready: boolean;
+  heldFor: (accessToken: string | null) => void;
+}
+
+interface Renewal extends Pick<BearerOptions, 'device' | 'drop'>, Pick<Bearer, 'heldFor'> {
+  client: KromaClient;
+  session: StoredSession;
+}
+
+/** Leaves `client` with no bearer, and no way to get another. */
+export function signOutClient(client: KromaClient | null): void {
+  client?.setAuthToken();
+  client?.setRefreshHandler();
+}
+
+function adopted(
+  { client, session, device, heldFor }: Renewal,
+  { token, user }: SessionResult,
+): string {
+  client.setAuthToken(token);
+  device.setSession((current) => withUser(current, user));
+  device.storage.saveSession({ ...session, user });
+  heldFor(session.accessToken);
+  return token;
+}
+
+function refused({ session, device, drop }: Renewal, error: unknown): undefined {
+  if (isTokenRevoked(error)) {
+    device.storage.forgetAccount(session.user.id, session.serverUrl);
+  } else if (apiErrorBody(error).pinRequired) {
+    device.storage.saveSession({ ...session, user: { ...session.user, hasPin: true } });
+  }
+  drop();
+  device.readAccounts();
+}
+
+function keepRenewed(renewal: Renewal) {
+  const { client, session } = renewal;
+  let open = true;
+  const renew = () =>
+    exchangeOnce(client, session.accessToken).then(
+      (opened) => (open ? adopted(renewal, opened) : undefined),
+      (error: unknown) => (open ? refused(renewal, error) : undefined),
+    );
+  client.setRefreshHandler(renew);
+  return {
+    renew,
+    stop: () => {
+      open = false;
+      client.setRefreshHandler();
+    },
+  };
+}
+
+/** Gives `client` the bearer of `session`, at the start and again at each 401, and
+ * drops the session when the server gives none: a signed-in television with no
+ * bearer is refused everything. `ready` once the bearer is live. It is read during
+ * render because a child's effects run before the provider's: a flag raised in an
+ * effect would let a round of requests out without the bearer. `heldFor` names an
+ * access token whose bearer the client already holds, which is not asked for again. */
+export function useBearer({ client, session, device, drop }: BearerOptions): Bearer {
+  const [resumed, setResumed] = useState<string | null>(null);
+  if (!session && resumed !== null) {
+    setResumed(null);
+  }
+  const live = resumed === session?.accessToken;
+
+  useEffect(() => {
+    if (!client || !session) {
+      signOutClient(client);
+      return undefined;
+    }
+    const { renew, stop } = keepRenewed({
+      client,
+      session,
+      device,
+      drop,
+      heldFor: setResumed,
+    });
+    if (!live) {
+      void renew();
+    }
+    return stop;
+  }, [client, session, live, device, drop]);
+
+  return { ready: !client || !session || live, heldFor: setResumed };
+}
