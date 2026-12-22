@@ -36,17 +36,6 @@ describe('a player opening in the room another player just closed in', () => {
     expect(before.together.leave).not.toHaveBeenCalled();
   });
 
-  it('carries on what was said there', () => {
-    const before = opened();
-    before.send({ type: 'together.message', roomId: 'room-1', by: ANA, text: 'Next!', atMs: 5 });
-    const after = opened();
-
-    leaveSoon(before.session);
-    stayIn(after.session);
-
-    expect(after.session.chat.snapshot().entries).toMatchObject([{ text: 'Next!' }]);
-  });
-
   it('carries on the move that brought it', () => {
     const moved = heldRoom({ itemId: ItemId.parse('m2'), phase: 'starting', seq: 5 });
     const before = opened();

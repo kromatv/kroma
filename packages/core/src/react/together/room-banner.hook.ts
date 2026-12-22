@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Watcher } from '@kromatv/client/together';
-import type { RoomSession, RoomSessionState } from '../../together';
+import type { RoomPresence, RoomSessionState } from '../../together';
 import type { MessageKey } from '@kromatv/i18n';
 import { useEffect, useState } from 'react';
 import { CHANGE_SAID, LEFT_OUT_SAID } from './room-change-said';
@@ -40,7 +40,7 @@ const shownMs = ({ leftOut }: RoomSessionState) => (leftOut ? LEFT_OUT_SHOWN_MS 
  * the time again. Once the room went on without `viewer` here, it says why, for
  * twice as long. Null while there is none to show. */
 export function useRoomBanner(
-  session: RoomSession | null,
+  session: RoomPresence | null,
   viewer: UserId | null,
 ): RoomBannerShown | null {
   const [shown, setShown] = useState<RoomBannerShown | null>(null);

@@ -1,12 +1,12 @@
 import type { Room } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Icon, ListRow, Text } from '@kromatv/ui/kit';
 import { RoomMembers } from '#app/features/together/room/room-members.component';
 import { RoomPanelSubHeader } from '#app/features/together/room/room-panel-header.component';
 
 interface RoomPeopleViewProps {
-  session: RoomSession;
+  session: RoomPresence;
   room: Room;
   title: string;
   onBack: () => void;

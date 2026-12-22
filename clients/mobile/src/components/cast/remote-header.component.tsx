@@ -1,10 +1,17 @@
 import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { goBack } from '#mobile/lib/nav';
 import { spacing, type } from '#mobile/lib/theme';
 
-export function RemoteHeader({ title }: Readonly<{ title: string }>) {
+interface RemoteHeaderProps {
+  title: string;
+  children?: ReactNode;
+}
+
+/** The top of the remote: back, its `title`, and `children` at its end. */
+export function RemoteHeader({ title, children }: Readonly<RemoteHeaderProps>) {
   const s = useStyles(sDefinition);
   const router = useRouter();
 
@@ -16,7 +23,7 @@ export function RemoteHeader({ title }: Readonly<{ title: string }>) {
       <Text lines={1} style={s.headerTitle}>
         {title}
       </Text>
-      <Box style={s.headerSpacer} />
+      {children}
     </Box>
   );
 }
@@ -24,5 +31,4 @@ export function RemoteHeader({ title }: Readonly<{ title: string }>) {
 const sDefinition = styles({
   header: { row: true, align: 'center', gap: spacing.sm, py: spacing.sm },
   headerTitle: { ...type.heading, flex: true, color: 'text' },
-  headerSpacer: { w: 26 },
 });

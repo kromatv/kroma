@@ -1,5 +1,5 @@
 import type { Room, Watcher } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { RoomComposer } from '#app/features/together/room/room-composer.component';
@@ -9,7 +9,7 @@ import { RoomPanelHeader } from '#app/features/together/room/room-panel-header.c
 import { RoomReactionRow } from '#app/features/together/room/room-reaction-row.component';
 
 interface RoomChatViewProps {
-  session: RoomSession;
+  session: RoomPresence;
   room: Room;
   me: Watcher;
   kids: boolean;

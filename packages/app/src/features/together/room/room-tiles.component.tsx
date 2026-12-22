@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room, RoomMember } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useCallNow, useLiveRoom } from '@kromatv/core/react';
 import { FaceTile } from '@kromatv/room-call';
 import { usePlayerClearance, useT } from '@kromatv/ui';
@@ -20,7 +20,7 @@ const sDefinition = styles({
 });
 
 interface RoomTilesProps {
-  session: RoomSession | null;
+  session: RoomPresence | null;
   viewer: UserId | null;
 }
 

@@ -31,7 +31,10 @@ vi.mock(
   async () => (await import('./signed-in-phone.fixture')).bottomSheetStub,
 );
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
-vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
+vi.mock('#mobile/lib/session', () => ({
+  useClient: () => signedInPhone.client,
+  useSession: () => ({ user: null }),
+}));
 vi.mock('#mobile/player/scrub-bar.component', () => ({
   ScrubBar: ({ buffered, onSeek }: { buffered: number; onSeek: (at: number) => void }) => (
     <button type="button" onClick={() => onSeek(90.0004)}>{`held up to ${buffered}`}</button>

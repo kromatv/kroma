@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room, Watcher } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { Box, backdropBlur, styles, useKeyboardInset, useStyles } from '@kromatv/ui/kit';
 import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ import { RoomStartView } from '#app/features/together/room/room-start-view.compo
 /** What a room's panel shows: who is in the room of `session`, what happened
  *  in it, and `title`, what they watch; `kids` for a Kids profile. */
 export interface RoomPanelProps {
-  session: RoomSession | null;
+  session: RoomPresence | null;
   viewer: UserId | null;
   kids: boolean;
   title: string;
@@ -27,7 +27,7 @@ interface Seat {
 }
 
 interface ViewProps {
-  session: RoomSession;
+  session: RoomPresence;
   room: Room;
   me: Watcher;
   kids: boolean;
@@ -97,7 +97,7 @@ function seatOf(room: Room | null, viewer: UserId | null): Seat | null {
   return room && me ? { room, me } : null;
 }
 
-function useReadWhileShown(session: RoomSession): void {
+function useReadWhileShown(session: RoomPresence): void {
   const { unread } = useRoomChat(session);
   useEffect(() => {
     if (unread !== 0) {

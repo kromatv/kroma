@@ -4,8 +4,8 @@ import { UserId } from '@kromatv/client/accounts';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSession } from '../../together';
-import { startedSession } from './room.fixture';
-import { useRoomMessage, useRoomReactions } from './room-said.hook';
+import { heldRoom, roomServer, startedSession } from './room.fixture';
+import { type ReactionShown, useRoomMessage, useRoomReactions } from './room-said.hook';
 
 const VIEWER = UserId.parse('u-max');
 const ANA = { userId: 'u-ana', name: 'Ana' };
@@ -15,8 +15,8 @@ const t = (key: string, vars?: object) => [key, ...Object.values(vars ?? {})].jo
 
 const running: RoomSession[] = [];
 
-function room() {
-  const started = startedSession();
+function room(api = roomServer()) {
+  const started = startedSession(heldRoom(), null, api);
   running.push(started.session);
   const send = (type: string, frame: object) =>
     act(() => {
@@ -102,15 +102,27 @@ describe('useRoomReactions', () => {
   });
 
   it('floats nothing again when the player opens on the next title', () => {
-    const before = room();
-    const next = room();
-    before.react();
+    const api = roomServer();
+    room(api).react();
+    const next = room(api);
     const shown = reactions(next.session);
 
-    act(() => next.session.carryOn(before.session));
     next.react({ reaction: 'fire' });
 
     expect(shown.current.map(({ kind }) => kind)).toEqual(['fire']);
+  });
+
+  it('floats nothing said before the room opened under it', () => {
+    const { session, react } = room();
+    react();
+    const { result, rerender } = renderHook<ReactionShown[], RoomSession | null>(
+      (heard) => useRoomReactions(heard, { viewer: VIEWER, shownMs: 1000, t }),
+      { initialProps: null },
+    );
+
+    rerender(session);
+
+    expect(result.current).toEqual([]);
   });
 
   it('is empty without a room', () => {
@@ -148,16 +160,15 @@ describe('useRoomMessage', () => {
   });
 
   it('says nothing again when the player opens on the next title', () => {
-    const before = room();
-    const next = room();
-    before.write('Hi');
+    const api = roomServer();
+    room(api).write('Hi');
+    const next = room(api);
     const last = message(next.session);
+    const opened = last.current;
 
-    act(() => next.session.carryOn(before.session));
-    const carried = last.current;
     next.write('Look');
 
-    expect(carried).toBeNull();
+    expect(opened).toBeNull();
     expect(last.current).toMatchObject({ text: 'Look' });
   });
 

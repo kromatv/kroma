@@ -86,6 +86,11 @@ the phone took them out of the room the television played.
   the seat back. No `stop` is sent: the television ends its own player when it loses the seat.
 - **Next title.** A `skipNext` in a room asks the room for it (`POST .../watch`), so everyone
   follows.
+- **Beside the television** (PLAY-138). A phone whose television plays in a room hears that room
+  too, with no seat and no report (`RoomPresence`), so it never holds the others up. It does so
+  for as long as the television plays, whatever the app shows. The conversation is one per
+  device: what was said while the phone played is still there on the remote, and after the
+  title comes back.
 - **Compatibility.** A television from before this passes over `roomId` and plays alone. So does
   a television that plays through Google Cast, which holds no KROMA session.
 

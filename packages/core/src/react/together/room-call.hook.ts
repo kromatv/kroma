@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import { useEffect, useMemo } from 'react';
-import { type CallMedia, RoomCall, type RoomCallClient, type RoomSession } from '../../together';
+import { type CallMedia, RoomCall, type RoomCallClient, type RoomPresence } from '../../together';
 import { useLiveSession } from './live-room.hook';
 
 /** A call opening in the room `session` watches in, for `viewer`, on the
@@ -8,7 +8,7 @@ import { useLiveSession } from './live-room.hook';
  *  on a shell that has none for a call. */
 export interface CallOpening {
   client: RoomCallClient;
-  session: RoomSession | null;
+  session: RoomPresence | null;
   viewer: UserId | null;
   media: CallMedia | null;
 }

@@ -1,69 +1,32 @@
-import { KromaApiError } from '@kromatv/client';
-import type { UserId } from '@kromatv/client/accounts';
 import type { ItemId } from '@kromatv/client/media';
-import {
-  type MemberReport,
-  MessageText,
-  type Reaction,
-  type Room,
-  type RoomChange,
-  type RoomCommand,
-  TogetherEvent,
-  Watcher,
-} from '@kromatv/client/together';
-import { Listeners } from '../cast/google-cast/listeners';
+import type { MemberReport, Room, RoomChange, RoomCommand } from '@kromatv/client/together';
 import { PlaybackCoordinator } from './playback-coordinator';
-import { RoomChat, type RoomChatFeed } from './room-chat';
 import { RoomClock } from './room-clock';
 import { isWatching } from './room-entry';
+import { RoomPresence } from './room-presence';
 import { RoomSeat } from './room-seat';
-import type {
-  RoomSessionClient,
-  RoomSessionOptions,
-  RoomSessionState,
-} from './room-session-options';
+import type { RoomSessionClient, RoomSessionOptions } from './room-session-options';
 import { monotonicNow, scheduleTimeout } from './timing';
 
-const GONE = 404;
-
-const roomIdOf = (event: TogetherEvent) =>
-  event.type === 'together.room' ? event.room.id : event.roomId;
-
-/** One person watching in one room, on any screen: one {@link RoomClock} and one
- * {@link PlaybackCoordinator} fed with every frame for this room, the room
- * fetched again on every open of the socket, and the person's commands and
- * reports sent for it. It stops when the room ends, which halts the player, and
- * when the server answers that the room is gone, the person leaves, or the room
- * moves on to a title they may not watch, which leaves the player playing on its
- * own. A person watches on one device, the last a session started on: the one
- * they had before stops there, its player paused. A room that moves on to
- * another title with them is one this player no longer follows: the player of
- * that title takes over. `subscribe` and `snapshot` are the shape
- * `useSyncExternalStore` takes. `chat` holds what is said in the room while it
- * runs, the person's own messages and changes among them, and forgets it once
- * the room is over for the person. */
-export class RoomSession {
+/** A {@link RoomPresence} that watches there, on any screen: one {@link RoomClock}
+ * and one {@link PlaybackCoordinator} fed with every frame for this room, and the
+ * person's commands and reports sent for it. The end of the room halts the
+ * player. The session also stops when the person leaves, or the room moves on to
+ * a title they may not watch, which leaves the player playing on its own. A
+ * person watches on one device, the last a session started on: the one they had
+ * before stops there, its player paused. A room that moves on to another title
+ * with them is one this player no longer follows: the player of that title takes
+ * over. */
+export class RoomSession extends RoomPresence {
   private readonly client: RoomSessionClient;
-  /** The event socket the session hears, for another part of the room, such
-   * as its call, to hear the same frames. */
-  readonly listen: RoomSessionOptions['listen'];
-  private readonly viewer: UserId | null;
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;
   private readonly seat: RoomSeat;
-  private readonly watchers = new Listeners();
-  private readonly talk = new RoomChat();
-  readonly chat: RoomChatFeed = this.talk;
-  private state: RoomSessionState;
-  private running = false;
-  private unlisten: (() => void) | null = null;
 
   constructor(options: RoomSessionOptions) {
+    super(options);
     const { client, room, player, now = monotonicNow, schedule = scheduleTimeout } = options;
     this.client = client;
-    this.listen = options.listen;
-    this.viewer = options.viewer;
-    this.state = { room, change: null, leftOut: null };
     this.seat = new RoomSeat(client.together, room.id, options.viewer);
     this.clock = new RoomClock({
       readServerMs: () => client.server.time().then(({ nowMs }) => nowMs),
@@ -83,16 +46,11 @@ export class RoomSession {
     });
   }
 
-  start(): void {
-    this.stop();
-    this.running = true;
+  override start(): void {
+    super.start();
     this.clock.start();
     this.coordinator.start();
     this.sit();
-    this.unlisten = this.listen({
-      onOpen: () => this.opened(),
-      onEvent: (frame) => this.heard(frame),
-    });
   }
 
   play(): void {
@@ -142,96 +100,55 @@ export class RoomSession {
     }
   }
 
-  /** Takes on what `previous`, the session of a player that opened in the same
-   * room before this one, heard: what was said there, and the move of the room
-   * on to this session's title, which brought this player. */
+  /** Takes on the move of the room on to this session's title as `previous`, the
+   * session of a player that opened in the same room before this one, heard it:
+   * the move that brought this player. */
   carryOn(previous: RoomSession): void {
-    this.talk.takeOver(previous.talk);
     const { room, change } = previous.state;
     if (change?.kind === 'watch' && room.itemId === this.state.room.itemId) {
-      this.state = { ...this.state, change };
-      this.tell();
+      this.change({ ...this.state, change });
     }
   }
 
-  async leave(): Promise<void> {
+  override async leave(): Promise<void> {
     this.end();
     await this.seat.leave();
   }
 
   /** Stops here, and leaves the place in the room to another of the person's screens. */
   handOver(): void {
-    this.end();
+    this.halt();
   }
 
-  stop(): void {
-    this.running = false;
-    this.unlisten?.();
-    this.unlisten = null;
+  override stop(): void {
+    super.stop();
     this.clock.stop();
     this.coordinator.stop();
   }
 
-  /** Sends `reaction` to the others, and keeps it at once as the viewer's: the
-   * server tells only the others. Rejects what the server refused. */
-  react(reaction: Reaction): Promise<void> {
-    const { room } = this.state;
-    const me = room.members.find(({ userId }) => userId === this.viewer);
-    if (me) {
-      this.talk.reacted({ by: Watcher.parse(me), reaction });
-    }
-    return this.client.together.react(room.id, reaction);
-  }
-
-  /** Sends `text`, trimmed, to the others, and keeps it as `from` said it once
-   * the server took it: the server tells only the others. Rejects a text that
-   * is not a message, and what the server refused. */
-  async message(text: string, from: Watcher): Promise<void> {
-    const said = MessageText.parse(text);
-    await this.client.together.message(this.state.room.id, said);
-    if (this.running) {
-      this.talk.keep({ by: from, text: said, atMs: Date.now() });
+  protected override opened(): void {
+    super.opened();
+    if (this.running && !this.seat.taken()) {
+      this.sit();
     }
   }
 
-  subscribe = (watcher: () => void): (() => void) => this.watchers.add(watcher);
-
-  snapshot = (): RoomSessionState => this.state;
-
-  private heard(frame: unknown): void {
-    const event = TogetherEvent.safeParse(frame).data;
-    if (event && roomIdOf(event) === this.state.room.id) {
-      this.hear(event);
+  protected override follow(room: Room, change: RoomChange | null): void {
+    if (this.seat.lostIn(room)) {
+      this.coordinator.letGo();
+      this.halt({ room, change, leftOut: 'elsewhere' });
+      return;
     }
-  }
-
-  private hear(event: TogetherEvent): void {
-    if (event.type === 'together.room') {
-      const { room, change = null } = event;
-      this.follow(room, change);
-    } else {
-      this.talk.heard(event);
+    if (this.leavesOut(room, change)) {
+      this.end({ room, change, leftOut: 'nextTitle' });
+      return;
     }
+    this.coordinator.update(room);
+    this.hold(room, change);
   }
 
   private sit(): void {
     this.seat.take((room) => this.running && this.follow(room, null));
-  }
-
-  private opened(): void {
-    if (this.running) {
-      this.take(this.client.together.room(this.state.room.id));
-      if (!this.seat.taken()) {
-        this.sit();
-      }
-    }
-  }
-
-  private take(answer: Promise<Room>): void {
-    void answer.then(
-      (room) => this.follow(room, null),
-      (error: unknown) => this.failed(error),
-    );
   }
 
   private command(command: RoomCommand): Promise<Room> {
@@ -247,54 +164,8 @@ export class RoomSession {
     return this.seat.report(report).catch((error: unknown) => this.failed(error));
   }
 
-  private follow(room: Room, change: RoomChange | null): void {
-    if (this.seat.lostIn(room)) {
-      this.coordinator.letGo();
-      this.end({ room, change, leftOut: 'elsewhere' });
-      return;
-    }
-    if (this.leavesOut(room, change)) {
-      this.end({ room, change, leftOut: 'nextTitle' });
-      return;
-    }
-    this.coordinator.update(room);
-    this.hold(room, change);
-  }
-
   private leavesOut(room: Room, change: RoomChange | null): boolean {
     const moved = change?.kind === 'watch' && room.seq >= this.state.room.seq;
     return moved && this.viewer !== null && !isWatching(room, this.viewer);
-  }
-
-  private hold(room: Room, change: RoomChange | null): void {
-    const held = this.state.room.seq;
-    if (room.seq < held || (room.seq === held && change === null)) {
-      return;
-    }
-    if (room.phase === 'ended') {
-      this.end({ room, change });
-      return;
-    }
-    this.state = { room, change, leftOut: null };
-    this.talk.moved(room, change);
-    this.tell();
-  }
-
-  private failed(error: unknown): void {
-    if (this.running && error instanceof KromaApiError && error.status === GONE) {
-      this.end();
-    }
-  }
-
-  private end(last: Partial<RoomSessionState> = {}): void {
-    const { room = this.state.room, change = null, leftOut = null } = last;
-    this.stop();
-    this.talk.clear();
-    this.state = { room: { ...room, phase: 'ended' }, change, leftOut };
-    this.tell();
-  }
-
-  private tell(): void {
-    this.watchers.notify();
   }
 }

@@ -1,5 +1,5 @@
 import { Reaction } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, IconButton, ReactionFace, Text } from '@kromatv/ui/kit';
 import { useRoomReaction } from '#app/features/together/room/use-room-reaction.hook';
@@ -10,7 +10,7 @@ const GROWS = 1.3;
 
 /** The six faces in a row, each sent to the others with one press and
  *  floated over the picture. */
-export function RoomReactionRow({ session }: Readonly<{ session: RoomSession }>) {
+export function RoomReactionRow({ session }: Readonly<{ session: RoomPresence }>) {
   const t = useT();
   const react = useRoomReaction(session);
   return (

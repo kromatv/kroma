@@ -45,6 +45,7 @@ export { WatchTogether } from './features/together/watch-together.component';
 export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';
+export { RemoteRoomProvider, useRemoteRoom } from './features/together/remote/remote-room';
 export type { HoldControls } from './features/together/room/controls-up.component';
 export { HoldControlsContext } from './features/together/room/controls-up.component';
 export { RoomBanner } from './features/together/room/room-banner.component';

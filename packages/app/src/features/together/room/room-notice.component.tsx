@@ -1,5 +1,5 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomMessage, RoomSession } from '@kromatv/core';
+import type { RoomMessage, RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useBriefly, useRoomMessage } from '@kromatv/core/react';
@@ -14,7 +14,7 @@ const AVATAR_SIZE = 36;
 const sDefinition = styles({ start: { self: 'flex-start', maxW: '100%' } });
 
 interface RoomNoticeProps {
-  session: RoomSession;
+  session: RoomPresence;
   viewer: UserId | null;
   kids: boolean;
 }

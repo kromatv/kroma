@@ -1,5 +1,5 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useRoomReactions } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
 import { Box, REACTION_FLOAT_MS, ReactionFloat, styles, useStyles } from '@kromatv/ui/kit';
@@ -14,7 +14,7 @@ const sDefinition = styles({
 export function RoomReactionFloat({
   session,
   viewer,
-}: Readonly<{ session: RoomSession | null; viewer: UserId | null }>) {
+}: Readonly<{ session: RoomPresence | null; viewer: UserId | null }>) {
   const t = useT();
   const s = useStyles(sDefinition);
   const reactions = useRoomReactions(session, { viewer, shownMs: REACTION_FLOAT_MS, t });
