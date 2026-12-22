@@ -120,14 +120,15 @@ anywhere else is refunded in full, and no licence appears.
 If you already have a licence, enter its key in **Licence key** and select **Use
 this licence** instead.
 
-A plan includes a number of accounts and an amount of traffic a month, and the
-page shows how much of each you have used. Only what goes through the relay
-counts: what you watch at home, or over a direct connection, does not.
+A plan includes an amount of traffic a month and a top speed, shared by everyone
+who watches through the relay. The number of accounts on your server does not
+matter. The page shows how much traffic is used. What you watch at home, or over
+a direct connection, does not count.
 
 | KROMA shows | What it means |
 | --- | --- |
 | **Active** | The licence is paid. |
-| **Slowed down** | This month's traffic is used up, or the server has had more accounts than the plan includes for over 30 days. The relay still works, at 4 Mb/s. |
+| **Slowed down** | This month's traffic is used up. The relay still works, at 4 Mb/s, until the first of the next month. |
 | **Blocked** | KROMA stopped the relay for this server. The reason is shown below the status. |
 | **Ended** | The licence was cancelled, paid back or not renewed. When a renewal cannot be paid, the relay goes on for 14 days first. |
 
@@ -142,8 +143,8 @@ address you paid with. KROMA sends a link that makes a new key, once and within
 an hour. The old key stops working.
 
 > [!NOTE]
-> The licence service receives how many accounts your server has, never who they
-> are or what they watch. [Privacy](https://kroma.tv/privacy) says what it keeps
+> The licence service receives how much data went through the relay each day, never
+> who watches or what. [Privacy](https://kroma.tv/privacy) says what it keeps
 > and for how long.
 
 ### Behind your own reverse proxy

@@ -5,7 +5,6 @@ use kroma::prelude::*;
 #[serde(rename_all = "camelCase")]
 pub enum SlowedBy {
     Volume,
-    Accounts,
     Operator,
 }
 
@@ -32,14 +31,6 @@ pub struct Standing {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
-pub struct Seats {
-    pub count: Option<u32>,
-    pub included: Option<u32>,
-    pub slowed_at: Option<i64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
-#[serde(rename_all = "camelCase")]
 pub struct Traffic {
     pub used: u64,
     pub included: Option<u64>,
@@ -52,7 +43,6 @@ pub struct Traffic {
 pub struct Licence {
     pub plan: String,
     pub standing: Standing,
-    pub accounts: Seats,
     pub traffic: Traffic,
     pub paid_until: Option<i64>,
     pub ends_at: Option<i64>,
@@ -84,9 +74,8 @@ pub struct Price {
 #[serde(rename_all = "camelCase")]
 pub struct Plan {
     pub id: String,
-    pub accounts: Option<u32>,
-    pub monthly_bytes: Option<u64>,
-    pub bps: Option<u64>,
+    pub monthly_bytes: u64,
+    pub bps: u64,
     pub yearly: Price,
 }
 

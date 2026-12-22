@@ -8,9 +8,8 @@ import type { Licence, PlusOutcome, PlusView } from './api.gen';
 const TERABYTE = 1024 ** 4;
 
 export const LICENCE: Licence = {
-  plan: 'plus-10',
+  plan: 'plus-home',
   standing: { state: 'active', bps: 100_000_000 },
-  accounts: { count: 4, included: 10 },
   traffic: { used: TERABYTE / 4, included: TERABYTE, resetsAt: Date.UTC(2100, 0, 15) / 1000 },
   paidUntil: Date.UTC(2100, 5, 15) / 1000,
   endsAt: Date.UTC(2100, 5, 29) / 1000,

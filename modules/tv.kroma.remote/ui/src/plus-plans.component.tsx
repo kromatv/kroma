@@ -1,9 +1,10 @@
 import { intlLocale } from '@kromatv/i18n';
-import { useFormat, useLocale, useT } from '@kromatv/module-sdk';
+import { useLocale, useT } from '@kromatv/module-sdk';
 import { Box, Button, Row, Text } from '@kromatv/ui/kit';
 import { type Plan, usePlans } from './api.gen';
 import { priceIn } from './price';
 import type { PlusActs } from './use-plus-acts.hook';
+import { useSize } from './use-size.hook';
 
 const MEGABIT = 1_000_000;
 
@@ -34,17 +35,16 @@ export function PlusPlans({ acts }: Readonly<{ acts: PlusActs }>) {
 function PlanRow({ plan, acts }: Readonly<{ plan: Plan; acts: PlusActs }>) {
   const t = useT();
   const locale = useLocale();
-  const { bytes } = useFormat();
-  const size = bytes(plan.monthlyBytes ?? 0);
-  const speed = (plan.bps ?? 0) / MEGABIT;
+  const size = useSize();
+  const speed = plan.bps / MEGABIT;
   return (
     <Row between gap={16}>
       <Box shrink={1} minW={0}>
         <Text variant="cardTitle">
-          {t('admin.plusPlanAccounts', { count: plan.accounts ?? 0 })}
+          {t('admin.plusPlanSize', { size: size(plan.monthlyBytes) })}
         </Text>
         <Text variant="meta" color="textDim" mt={2}>
-          {t('admin.plusPlanTraffic', { size, speed })}
+          {t('admin.plusPlanSpeed', { speed })}
         </Text>
       </Box>
       <Button

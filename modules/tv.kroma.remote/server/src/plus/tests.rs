@@ -30,9 +30,8 @@ impl Module for Against {
 
 fn licence(state: &str) -> Value {
     json!({
-        "plan": "plus-10",
+        "plan": "plus-home",
         "standing": { "state": state, "bps": 100_000_000 },
-        "accounts": { "count": 2, "included": 10, "slowedAt": null },
         "traffic": { "used": 5_000_000_000_u64, "included": 1_000_000_000_000_u64, "resetsAt": 1_801_440_000 },
         "paidUntil": 1_831_536_000,
         "endsAt": 1_832_745_600,
@@ -61,15 +60,7 @@ fn answering<R: Into<Response>>(
 }
 
 fn server() -> StubHost {
-    let host = StubHost::with_db("kroma-plus").with_server_key(SERVER);
-    host.db()
-        .get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('ana'), ('bo');",
-        )
-        .unwrap();
-    host
+    StubHost::new().with_server_key(SERVER)
 }
 
 fn licensed(host: StubHost, state: &str) -> StubHost {
@@ -120,13 +111,13 @@ async fn a_key_brings_the_licence_and_opens_the_relay() {
         .await;
 
     let outcome: Value = answer.expect(200).json();
-    assert_eq!(outcome["view"]["licence"]["plan"], "plus-10");
+    assert_eq!(outcome["view"]["licence"]["plan"], "plus-home");
     assert_eq!(outcome["problem"], Value::Null);
     assert_eq!(relays_written(app.host()), [relay()]);
 }
 
 #[kroma::test]
-async fn what_is_asked_is_signed_for_the_service_and_counts_the_accounts() {
+async fn what_is_asked_is_signed_for_the_service_and_says_nothing_of_the_accounts() {
     let service = answering(|_| admitted());
     let app = app(&service, server());
 
@@ -145,7 +136,7 @@ async fn what_is_asked_is_signed_for_the_service_and_counts_the_accounts() {
     assert!((now() - ts).abs() < 60);
     assert_eq!(
         payload,
-        json!({ "act": "activate", "key": KEY, "accounts": 2, "to": "plus.kroma.tv", "ts": null })
+        json!({ "act": "activate", "key": KEY, "to": "plus.kroma.tv", "ts": null })
     );
 }
 
@@ -163,7 +154,7 @@ async fn a_licence_is_still_known_after_a_restart() {
     let view = restarted.view(&host);
     assert_eq!(
         view.licence.map(|licence| licence.plan),
-        Some("plus-10".to_string())
+        Some("plus-home".to_string())
     );
     assert!(restarted.is_due());
 }
@@ -238,7 +229,7 @@ async fn a_clock_that_is_refused_twice_is_not_asked_a_third_time() {
 #[kroma::test]
 async fn a_server_with_no_key_of_its_own_says_so_and_asks_nobody() {
     let service = answering(|_| admitted());
-    let host = StubHost::with_db("kroma-plus-old");
+    let host = StubHost::new();
     let app = app(&service, host);
 
     let view: Value = app.get("/plus").await.expect(200).json();
@@ -262,7 +253,7 @@ async fn a_new_key_is_shown_and_the_licence_stays() {
 
     assert_eq!(asked(&service.requests()[0])["act"], "key");
     assert_eq!(outcome["key"], KEY);
-    assert_eq!(outcome["view"]["licence"]["plan"], "plus-10");
+    assert_eq!(outcome["view"]["licence"]["plan"], "plus-home");
 }
 
 #[kroma::test]
@@ -288,7 +279,7 @@ async fn a_licence_that_could_not_be_given_back_is_kept() {
     let outcome: Value = app.delete("/plus/key").await.expect(200).json();
 
     assert_eq!(outcome["problem"], "unreachable");
-    assert_eq!(outcome["view"]["licence"]["plan"], "plus-10");
+    assert_eq!(outcome["view"]["licence"]["plan"], "plus-home");
     assert!(app.host().settings_written().is_empty());
 }
 
@@ -301,7 +292,7 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     let app = app(&service, server());
 
     let answer = app
-        .post("/plus/purchase", json!({ "plan": "plus-10" }))
+        .post("/plus/purchase", json!({ "plan": "plus-home" }))
         .await;
     let bought: Value = answer.expect(200).json();
     let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
@@ -309,12 +300,12 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     plus.refresh(&ctx).await.unwrap();
     let view: Value = app.get("/plus").await.expect(200).json();
 
-    assert_eq!(asked(&service.requests()[0])["plan"], "plus-10");
+    assert_eq!(asked(&service.requests()[0])["plan"], "plus-home");
     assert_eq!(bought["url"], "https://pay.test/1");
     assert_eq!(bought["view"]["isBuying"], true);
     assert!(is_due);
     assert_eq!(view["isBuying"], false);
-    assert_eq!(view["licence"]["plan"], "plus-10");
+    assert_eq!(view["licence"]["plan"], "plus-home");
 }
 
 #[kroma::test]
@@ -323,7 +314,7 @@ async fn a_purchase_that_was_refused_waits_for_nothing() {
     let app = app(&service, server());
 
     let answer = app
-        .post("/plus/purchase", json!({ "plan": "plus-10" }))
+        .post("/plus/purchase", json!({ "plan": "plus-home" }))
         .await;
 
     let outcome: Value = answer.expect(200).json();
@@ -360,8 +351,7 @@ async fn whoever_pays_is_sent_to_their_own_page() {
 #[kroma::test]
 async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
     let plan = json!({
-        "id": "plus-10",
-        "accounts": 10,
+        "id": "plus-home",
         "monthlyBytes": 1_000_000_000_000_u64,
         "bps": 100_000_000,
         "yearly": { "amount": 2900, "currencies": ["usd", "eur"] },
@@ -412,22 +402,6 @@ async fn a_licence_another_server_took_closes_the_relay_here() {
 
     assert!(plus.view(&**ctx).licence.is_none());
     assert_eq!(relays_written(&host), [Value::Null]);
-}
-
-#[kroma::test]
-async fn accounts_that_cannot_be_counted_are_tried_again_later() {
-    let service = answering(|_| admitted());
-    let host = licensed(
-        StubHost::with_db("kroma-plus-empty").with_server_key(SERVER),
-        "active",
-    );
-    let (ctx, plus) = started(&service, host);
-
-    let refreshed = plus.refresh(&ctx).await;
-
-    assert!(refreshed.is_err());
-    assert!(!plus.is_due());
-    assert!(service.requests().is_empty());
 }
 
 #[kroma::test]

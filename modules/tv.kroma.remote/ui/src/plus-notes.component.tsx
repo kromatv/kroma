@@ -41,8 +41,6 @@ function useStandingNote({ standing, traffic }: Licence): string | null {
   switch (standing.why) {
     case 'volume':
       return t('admin.plusSlowedVolume', { date: day(traffic.resetsAt) });
-    case 'accounts':
-      return t('admin.plusSlowedAccounts');
     case 'operator':
       return t('admin.plusSlowedOperator', { reason });
     default:
@@ -55,14 +53,9 @@ type Due = Pick<PlusNotesProps, 'licence' | 'isUnpaid'>;
 function useDeadlineNote({ licence, isUnpaid }: Due): string | null {
   const t = useT();
   const day = useDay();
-  const { standing, accounts, endsAt } = licence;
+  const { standing, endsAt } = licence;
   if (standing.state === 'ended' || standing.state === 'blocked') {
     return null;
   }
-  if (isUnpaid && endsAt) {
-    return t('admin.plusUnpaid', { date: day(endsAt) });
-  }
-  return accounts.slowedAt && standing.why !== 'accounts'
-    ? t('admin.plusTooManyAccounts', { date: day(accounts.slowedAt) })
-    : null;
+  return isUnpaid && endsAt ? t('admin.plusUnpaid', { date: day(endsAt) }) : null;
 }

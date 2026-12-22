@@ -21,17 +21,10 @@ export const DirectStatus = z.object({
 });
 export type DirectStatus = z.infer<typeof DirectStatus>;
 
-export const Seats = z.object({
-  count: z.number().int().nullish(),
-  included: z.number().int().nullish(),
-  slowedAt: z.number().int().nullish(),
-});
-export type Seats = z.infer<typeof Seats>;
-
 export const LicenceState = z.enum(['active', 'slowed', 'blocked', 'ended']);
 export type LicenceState = z.infer<typeof LicenceState>;
 
-export const SlowedBy = z.enum(['volume', 'accounts', 'operator']);
+export const SlowedBy = z.enum(['volume', 'operator']);
 export type SlowedBy = z.infer<typeof SlowedBy>;
 
 export const Standing = z.object({
@@ -50,7 +43,6 @@ export const Traffic = z.object({
 export type Traffic = z.infer<typeof Traffic>;
 
 export const Licence = z.object({
-  accounts: Seats,
   endsAt: z.number().int().nullish(),
   isManaged: z.boolean(),
   paidUntil: z.number().int().nullish(),
@@ -68,10 +60,9 @@ export const Price = z.object({
 export type Price = z.infer<typeof Price>;
 
 export const Plan = z.object({
-  accounts: z.number().int().nullish(),
-  bps: z.number().int().nullish(),
+  bps: z.number().int(),
   id: z.string(),
-  monthlyBytes: z.number().int().nullish(),
+  monthlyBytes: z.number().int(),
   yearly: Price,
 });
 export type Plan = z.infer<typeof Plan>;
