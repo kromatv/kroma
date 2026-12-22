@@ -8,19 +8,12 @@
 // transport, token } -> { grant, expiresAt } POST /v1/push { grant, notification } -> {
 // delivered } | 410 gone GET /health -> which transports are armed
 
-import { jsonBody } from '@kromatv/relay-grant';
+import { bounded, jsonBody, type RateLimit, unhandled } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import * as apns from './apns';
 import * as fcm from './fcm';
 import { deviceKey, GRANT_TTL_SECS, open, seal } from './grant';
 import { type Delivery, GrantRequest, PushRequest } from './schemas';
-
-/** The rate-limit binding's shape. Declared locally rather than pulled from
- * `@cloudflare/workers-types`, which this repo does not install; same approach
- * as the module registry's `ExecCtx`. */
-export interface RateLimit {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
 
 export interface Env {
   GRANT_SECRET: string;
@@ -49,39 +42,11 @@ const app = new Hono<{ Bindings: Env }>();
 
 // Every route answers JSON, including its failures, so a server never has to
 // guess whether a non-2xx body is a message or a stack trace.
-app.onError((err, c) => {
-  console.error(JSON.stringify({ event: 'relay.unhandled', message: String(err) }));
-  return c.json({ error: 'internal error' }, 500);
-});
+app.onError(unhandled('relay.unhandled'));
 
 app.notFound((c) => c.json({ error: 'not found' }, 404));
 
-// Refuse an oversized body before anything reads it: not zod's job and not
-// Hono's, since a schema cannot reject bytes it has not parsed, and buffering
-// an unbounded body to discover it was junk is exactly the work an attacker
-// would like the relay to do. Runs before `jsonBody`.
-app.use('/v1/*', async (c, next) => {
-  if (c.req.method === 'GET' || c.req.method === 'HEAD') {
-    return next();
-  }
-  const declared = c.req.header('content-length');
-  // A body with no declared length would have to be buffered to be measured,
-  // which is the work a flood wants done: not accepted at all.
-  const length = Number(declared);
-  let refused: Response | null = null;
-  if (declared === undefined) {
-    refused = c.json({ error: 'content-length required' }, 411);
-  } else if (!Number.isInteger(length) || length < 0 || length > MAX_REQUEST_BYTES) {
-    refused = c.json({ error: 'body too large' }, 413);
-  }
-  if (refused) {
-    // The body is never read, so tell the runtime to drop it rather than
-    // leave it to drain once the client gives up.
-    await c.req.raw.body?.cancel().catch(() => undefined);
-    return refused;
-  }
-  await next();
-});
+app.use('/v1/*', bounded(MAX_REQUEST_BYTES));
 
 function appleConfig(env: Env): apns.AppleConfig | null {
   if (!env.APNS_KEY_P8 || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) {

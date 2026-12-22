@@ -1,7 +1,7 @@
 import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import type { Room } from '@kromatv/client/together';
-import type { CallMedia, LanDiscoveryBridge } from '@kromatv/core';
+import type { CallMedia, CallPicture, LanDiscoveryBridge } from '@kromatv/core';
 import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
@@ -80,6 +80,14 @@ export interface EdgeDockProps {
   children: ReactNode;
 }
 
+/** What a shell's `FacePicture` is handed: the moving picture of a face in a
+ *  room's call, and whether to draw it the way a mirror would, as a person
+ *  expects their own. */
+export interface FacePictureProps {
+  picture: CallPicture;
+  mirrored: boolean;
+}
+
 /** What only the shell mounting the app knows. `imageUrl` turns a path the
  *  server names an image by into the address to load it from, and gives null
  *  where the shell has no server to reach it on; an address that is already
@@ -89,6 +97,8 @@ export interface EdgeDockProps {
  *  `lan` is the device's own DNS-SD browser, on a shell that carries one.
  *  `callMedia` is the device's own sound in a room's call, on a shell that
  *  can talk and listen there.
+ *  `FacePicture` fills the box it is in with a face in a room's call, on a
+ *  shell that can draw one.
  *  `openSettings` opens the page of the app in the device's settings, on a
  *  device that keeps what the app may use there.
  *  `feedback` answers with a touch, where the device can.
@@ -119,6 +129,7 @@ export interface AppPlatform {
   client: QueryClient | null;
   lan?: LanDiscoveryBridge;
   callMedia?: CallMedia;
+  FacePicture?: ComponentType<FacePictureProps>;
   openSettings?: () => void;
   feedback?: (touch: Feedback) => void;
   TitleLink: ComponentType<TitleTarget & ViewProps>;

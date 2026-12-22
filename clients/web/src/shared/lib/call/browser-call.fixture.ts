@@ -1,16 +1,33 @@
+import { FakePeer } from '@kromatv/core/test';
 import { vi } from 'vitest';
 
-/** A recorded track a test holds: whether it was stopped. */
+/** A recorded track a test holds: whether it was stopped, and `end`, which
+ * takes it back as the browser does. */
 export class FakeTrack {
+  readonly kind: string;
   stopped = false;
+  private ended: (() => void) | null = null;
+
+  constructor(kind = 'audio') {
+    this.kind = kind;
+  }
+
+  addEventListener(_type: 'ended', listener: () => void): void {
+    this.ended = listener;
+  }
 
   stop(): void {
     this.stopped = true;
   }
+
+  end(): void {
+    this.ended?.();
+  }
 }
 
-/** A recorded stream of `tracks`. */
+/** A stream of `tracks`, recorded or put together by the page. */
 export class FakeStream {
+  readonly id = 'a stream';
   readonly tracks: FakeTrack[];
 
   constructor(tracks: FakeTrack[] = [new FakeTrack()]) {
@@ -18,10 +35,6 @@ export class FakeStream {
   }
 
   getTracks(): FakeTrack[] {
-    return this.tracks;
-  }
-
-  getAudioTracks(): FakeTrack[] {
     return this.tracks;
   }
 }
@@ -54,52 +67,13 @@ export class FakeContext {
   }
 }
 
-/** The browser's peer connection: every one made, what each was told, and
- * the events it fires. */
-export class FakePeer {
-  static readonly made: FakePeer[] = [];
-  readonly config: unknown;
-  readonly listeners = new Map<string, (event: object) => void>();
-  readonly added: unknown[][] = [];
-  readonly transceivers: unknown[][] = [];
-  readonly setLocalDescription = vi.fn((_description: unknown) => Promise.resolve());
-  readonly setRemoteDescription = vi.fn((_description: unknown) => Promise.resolve());
-  readonly addIceCandidate = vi.fn((_candidate: unknown) => Promise.resolve());
-  connectionState = 'new';
-  closed = false;
+/** The browser's peer connection, with every one made. */
+export class BrowserPeer extends FakePeer {
+  static readonly made: BrowserPeer[] = [];
 
   constructor(config: unknown) {
-    this.config = config;
-    FakePeer.made.push(this);
-  }
-
-  addEventListener(type: string, listener: (event: object) => void): void {
-    this.listeners.set(type, listener);
-  }
-
-  addTransceiver(...args: unknown[]): void {
-    this.transceivers.push(args);
-  }
-
-  addTrack(...args: unknown[]): void {
-    this.added.push(args);
-  }
-
-  createOffer() {
-    return Promise.resolve({ type: 'offer', sdp: 'v=0 offer' });
-  }
-
-  createAnswer() {
-    return Promise.resolve({ type: 'answer', sdp: 'v=0 answer' });
-  }
-
-  close(): void {
-    this.closed = true;
-  }
-
-  /** Fires `type` with `event` at the listener the connection added. */
-  fire(type: string, event: object = {}): void {
-    this.listeners.get(type)?.(event);
+    super(config);
+    BrowserPeer.made.push(this);
   }
 }
 
@@ -116,16 +90,18 @@ export class FakeSpeaker {
   }
 }
 
-/** A browser on a secure address whose microphone answers `getUserMedia`,
- * with peer connections, sound contexts and audio elements a test reads. */
+/** A browser on a secure address whose microphone or camera answers
+ * `getUserMedia`, with peer connections, sound contexts and audio elements a
+ * test reads. */
 export function callBrowser(getUserMedia = vi.fn(() => Promise.resolve(new FakeStream()))) {
-  for (const made of [FakeContext.made, FakePeer.made, FakeSpeaker.made]) {
+  for (const made of [FakeContext.made, BrowserPeer.made, FakeSpeaker.made]) {
     made.length = 0;
   }
   vi.stubGlobal('isSecureContext', true);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
   vi.stubGlobal('AudioContext', FakeContext);
-  vi.stubGlobal('RTCPeerConnection', FakePeer);
+  vi.stubGlobal('RTCPeerConnection', BrowserPeer);
+  vi.stubGlobal('MediaStream', FakeStream);
   vi.stubGlobal('Audio', FakeSpeaker);
   return getUserMedia;
 }

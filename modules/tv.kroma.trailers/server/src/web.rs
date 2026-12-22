@@ -47,3 +47,6 @@ impl Web for Live {
         Ok(response.text())
     }
 }
+
+#[cfg(test)]
+mod tests;

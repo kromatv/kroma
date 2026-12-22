@@ -1,7 +1,12 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import { useEffect, useRef, useState } from 'react';
-import { RoomSession, type RoomSessionClient, type TogetherPlayer } from '../../together';
+import {
+  RoomSession,
+  type RoomSessionClient,
+  type RoomSessionOptions,
+  type TogetherPlayer,
+} from '../../together';
 import { useLiveSession } from './live-room.hook';
 import { leaveSoon, stayIn } from './room-departure';
 import { type EventsClient, roomEvents } from './room-events';
@@ -14,13 +19,15 @@ export interface RoomReadiness {
 
 /** A player opening in `room` for `viewer`, through `player`, on the server
  *  `client` is signed in to: how ready it is, and `away` while nobody can see
- *  it play. `client` and `player` stay the same for as long as the player is
- *  mounted. */
+ *  it play. The room is heard through `listen`, an event socket the app already
+ *  holds, or without it on one of its own. `client`, `player` and `listen` stay
+ *  the same for as long as the player is mounted. */
 export interface RoomOpening {
   client: RoomSessionClient & EventsClient;
   room: Room | null;
   viewer: UserId | null;
   player: TogetherPlayer;
+  listen?: RoomSessionOptions['listen'];
   readiness: RoomReadiness;
   away: boolean;
 }
@@ -68,9 +75,10 @@ function useRunning(session: RoomSession | null): void {
  * or the person left it. Null without a room. */
 export function useRoomSession(opening: RoomOpening): RoomSession | null {
   const { client, room, viewer, player, readiness, away } = opening;
-  const [session] = useState(
-    () => room && new RoomSession({ client, room, viewer, player, listen: roomEvents(client) }),
-  );
+  const [session] = useState(() => {
+    const listen = opening.listen ?? roomEvents(client);
+    return room && new RoomSession({ client, room, viewer, player, listen });
+  });
   useRunning(session);
   const live = useLiveSession(session);
   useReports(live, readiness);

@@ -1,7 +1,7 @@
 # Watching together
 
 Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none.
-Talking works on a computer and on a phone, and faces are not built. The design and the reasons
+Talking works on a computer and on a phone, and faces on a computer. The design and the reasons
 for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
@@ -218,9 +218,9 @@ see the face of each person whose camera is on in a small round tile over the pi
 
 **PLAY-149** (AGREED) - Each person can move the face tiles to any corner of their own screen.
 
-**PLAY-150** (DRAFT) - At most four cameras are on at once in a room, because every face goes
+**PLAY-150** (AGREED) - At most four cameras are on at once in a room, because every face goes
 to every other screen. A fifth person who turns theirs on is told the room has four, and
-their camera stays off. The number is checked in a room of eight before it is agreed.
+their camera stays off.
 
 **PLAY-151** (AGREED) - A person talks from one device at a time. Turning the microphone or
 the camera on from a second device turns both off on the first.
@@ -255,7 +255,7 @@ that person's microphone and camera off.
 
 ## On a television
 
-Status: **AGREED**
+Status: **AGREED**. A television joins from the invitation and plays in step. The rest is to come.
 
 **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the
 *Watching together now* row on its home (PLAY-97).

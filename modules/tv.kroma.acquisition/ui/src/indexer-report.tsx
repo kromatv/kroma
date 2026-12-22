@@ -15,7 +15,7 @@ export function nothingAnswered(indexers: readonly IndexerAnswer[]): boolean {
   return indexers.length > 0 && indexers.every((i) => Boolean(i.error));
 }
 
-export function IndexerReportStrip({ indexers = [] }: Readonly<{ indexers?: IndexerAnswer[] }>) {
+export function IndexerReportStrip({ indexers }: Readonly<{ indexers: readonly IndexerAnswer[] }>) {
   const t = useT();
   if (indexers.length === 0) {
     return null;

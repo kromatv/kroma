@@ -3,7 +3,7 @@ import { ServerEvent } from '@kromatv/client/events';
 import { Notification, type PressAnswer } from '@kromatv/client/notifications';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEventTap } from '#tv/shared/events/event-tap';
-import { createUrgentNotices, isUrgent, titleLinkOf } from './urgent-notices';
+import { createUrgentNotices, isUrgent } from './urgent-notices';
 
 const NOW = 1_000_000;
 
@@ -62,19 +62,6 @@ describe('a row that interrupts a television', () => {
     ['expired', { expiresAt: NOW }],
   ])('is not one when %s', (_, over) => {
     expect(isUrgent(row(over), NOW)).toBe(false);
-  });
-});
-
-describe('the title a link names', () => {
-  it.each([
-    ['/movies/ab12', { type: 'movie', id: 'ab12' }],
-    ['/shows/cd34?season=2', { type: 'show', id: 'cd34' }],
-  ])('reads %s', (href, link) => {
-    expect(titleLinkOf(href)).toEqual(link);
-  });
-
-  it.each(['/together/r1', '/movies/', '/requests'])('is nothing for %s', (href) => {
-    expect(titleLinkOf(href)).toBeNull();
   });
 });
 
@@ -172,9 +159,19 @@ describe('the notice on screen', () => {
     expect(notices.current()).toBeNull();
   });
 
-  it('opens nothing for a place the television has no screen for', async () => {
+  it('opens the room a Join answers', async () => {
     const { notices, press, open, hear } = stage(async () => [row()]);
     press.mockResolvedValueOnce({ href: '/together/r1', unread: 0, unseen: 0 });
+    await hear(created());
+
+    await notices.press('join');
+
+    expect(open).toHaveBeenCalledWith({ type: 'room', id: 'r1' });
+  });
+
+  it('opens nothing for a place the television has no screen for', async () => {
+    const { notices, press, open, hear } = stage(async () => [row()]);
+    press.mockResolvedValueOnce({ href: '/admin/requests', unread: 0, unseen: 0 });
     await hear(created());
 
     await notices.press('join');

@@ -68,6 +68,11 @@ a pair is the share of structural fingerprints the two functions have in
 common: 1.0 means the same structure, and the report keeps every pair at 0.8
 or above with at least four lines.
 
+Choosing the pairs to score is `packages/quality-tools/python/fast_dry.py`'s
+job, because scoring all of them takes ten minutes or more. Two functions can
+only reach 0.8 when they share one of their rarest fingerprints, so it scores
+those pairs alone, in a few seconds, and finds every pair dryer would.
+
 A pair is a candidate to read, not a verdict. Two small wrappers of the same
 shape score 1.0 without being worth folding. The summary therefore leads with
 the pairs that would remove the most lines, and with clusters: the groups of
