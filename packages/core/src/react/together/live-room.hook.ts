@@ -1,5 +1,5 @@
 import type { Room } from '@kromatv/client/together';
-import type { RoomSession, RoomSessionState } from '@kromatv/core';
+import type { RoomSession, RoomSessionState } from '../../together';
 import { useSyncExternalStore } from 'react';
 
 const unchanging = () => () => undefined;
@@ -14,4 +14,10 @@ export function useLiveRoom(session: RoomSession | null): Room | null {
   const snapshot = session ? session.snapshot : alone;
   const state = useSyncExternalStore(subscribe, snapshot, snapshot);
   return state && state.room.phase !== 'ended' ? state.room : null;
+}
+
+/** `session` for as long as the person is in its room: null without one, once
+ *  the room is over, and once the person left it. */
+export function useLiveSession(session: RoomSession | null): RoomSession | null {
+  return useLiveRoom(session) ? session : null;
 }

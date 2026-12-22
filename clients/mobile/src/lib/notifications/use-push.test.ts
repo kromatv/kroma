@@ -13,9 +13,11 @@ const SHOW: AdminDestination = { kind: 'screen', href: '/show/abc' };
 const session = vi.hoisted(() => ({
   status: 'signedIn' as string,
   client: {
+    baseUrl: 'http://kroma.test',
     notifications: {
       push: {
-        subscribe: vi.fn(async () => undefined),
+        subscribe: vi.fn(async () => ({})),
+        seal: vi.fn(async () => ({ sealAnswer: 'answer' })),
         unsubscribe: vi.fn(async () => undefined),
       },
     },
@@ -43,7 +45,18 @@ const labels = vi.hoisted(() => ({
   registerCategories: vi.fn(async () => undefined),
   registerAndroidChannels: vi.fn(async () => undefined),
 }));
-vi.mock('./push', () => labels);
+const seal = vi.hoisted(() => {
+  const accept = vi.fn(async () => undefined);
+  return {
+    accept,
+    offer: vi.fn(async () => ({ sealOffer: 'offer', accept })),
+    covers: vi.fn(async () => true),
+  };
+});
+vi.mock('./push', () => ({
+  ...labels,
+  nativePush: { endpoint: async () => 'v1.kept', sealing: seal },
+}));
 
 const refreshGrant = vi.hoisted(() => vi.fn());
 vi.mock('./relay', () => ({ refreshGrant }));
@@ -51,7 +64,7 @@ vi.mock('./relay', () => ({ refreshGrant }));
 const handleTap = vi.hoisted(() => vi.fn(async (): Promise<AdminDestination | null> => null));
 vi.mock('./taps', () => ({ handleTap }));
 
-const { usePushGrantRefresh, usePushLabels, usePushTaps } = await import('./use-push.hook');
+const { usePushUpkeep, usePushLabels, usePushTaps } = await import('./use-push.hook');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -75,7 +88,10 @@ beforeEach(() => {
   push.mockClear();
   handleTap.mockClear().mockResolvedValue(SHOW);
   refreshGrant.mockReset().mockResolvedValue(null);
-  session.client.notifications.push.subscribe.mockClear().mockResolvedValue(undefined);
+  session.client.notifications.push.subscribe.mockClear().mockResolvedValue({});
+  session.client.notifications.push.seal.mockClear();
+  seal.accept.mockClear();
+  seal.covers.mockClear().mockResolvedValue(true);
   session.client.notifications.push.unsubscribe.mockClear().mockResolvedValue(undefined);
   notifications.getLastNotificationResponse.mockClear().mockReturnValue(null);
   notifications.addNotificationResponseReceivedListener.mockClear();
@@ -103,7 +119,7 @@ describe('keeping the OS labels in the app language', () => {
 
 describe('keeping the grant alive', () => {
   it('does nothing while the stored grant has time left', async () => {
-    renderHook(() => usePushGrantRefresh());
+    renderHook(() => usePushUpkeep());
     await settle();
     expect(session.client.notifications.push.subscribe).not.toHaveBeenCalled();
   });
@@ -115,13 +131,14 @@ describe('keeping the grant alive', () => {
     const commit = vi.fn(async () => undefined);
     refreshGrant.mockResolvedValue({ grant: 'v1.new', previous: 'v1.old', commit });
 
-    renderHook(() => usePushGrantRefresh());
+    renderHook(() => usePushUpkeep());
     await settle();
 
     expect(session.client.notifications.push.subscribe).toHaveBeenCalledWith({
       transport: 'relay',
       endpoint: 'v1.new',
       device: 'iPhone 17 Pro',
+      sealOffer: 'offer',
     });
     expect(commit).toHaveBeenCalled();
     expect(session.client.notifications.push.unsubscribe).toHaveBeenCalledWith('v1.old');
@@ -132,7 +149,7 @@ describe('keeping the grant alive', () => {
     refreshGrant.mockResolvedValue({ grant: 'v1.new', previous: 'v1.old', commit });
     session.client.notifications.push.subscribe.mockRejectedValue(new Error('offline'));
 
-    renderHook(() => usePushGrantRefresh());
+    renderHook(() => usePushUpkeep());
     await settle();
 
     // Still the old grant on file, which is the only one the server can be told
@@ -147,15 +164,40 @@ describe('keeping the grant alive', () => {
     refreshGrant.mockResolvedValue({ grant: 'v1.new', previous: 'v1.old', commit });
     session.client.notifications.push.unsubscribe.mockRejectedValue(new Error('offline'));
 
-    renderHook(() => usePushGrantRefresh());
+    renderHook(() => usePushUpkeep());
     await settle();
 
     expect(commit).toHaveBeenCalled();
   });
 
+  it('seals a registration made before the app or its server could', async () => {
+    seal.covers.mockResolvedValue(false);
+
+    renderHook(() => usePushUpkeep());
+    await settle();
+
+    expect(session.client.notifications.push.seal).toHaveBeenLastCalledWith({
+      endpoint: 'v1.kept',
+      sealOffer: 'offer',
+    });
+    expect(seal.accept).toHaveBeenCalledWith('answer', {
+      server: 'http://kroma.test',
+      endpoint: 'v1.kept',
+    });
+  });
+
+  it('stops when the account that started it is gone', async () => {
+    seal.covers.mockResolvedValue(false);
+
+    renderHook(() => usePushUpkeep()).unmount();
+    await settle();
+
+    expect(session.client.notifications.push.seal).not.toHaveBeenCalled();
+  });
+
   it('stays out of it while signed out', async () => {
     session.status = 'signedOut';
-    renderHook(() => usePushGrantRefresh());
+    renderHook(() => usePushUpkeep());
     await settle();
     expect(refreshGrant).not.toHaveBeenCalled();
   });

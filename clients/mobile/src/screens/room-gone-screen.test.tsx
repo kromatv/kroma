@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { heldRoom } from '@kromatv/app/test';
+import { heldRoom } from '@kromatv/core/test';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 

@@ -2,6 +2,7 @@
 
 import type { RoomSession } from '@kromatv/core';
 import { windowWidth } from '@kromatv/ui/testing';
+import { heldRoom } from '@kromatv/core/test';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -14,7 +15,6 @@ import {
 } from '#app/features/together/room/room-chrome.fixture';
 import { RoomPanel } from '#app/features/together/room/room-panel.component';
 import { RoomPill } from '#app/features/together/room/room-pill.component';
-import { heldRoom } from '#app/features/together/room/room.fixture';
 
 const ANA = watcher('u-ana', 'Ana');
 

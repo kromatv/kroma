@@ -1,18 +1,14 @@
 import type { MicState } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Icon, IconButton, Popover, Text } from '@kromatv/ui/kit';
+import { type HeardCall, useBriefly, useCallNow } from '@kromatv/core/react';
 import { useRef, useState } from 'react';
-import {
-  type HeardCall,
-  useCallNow,
-} from '#app/features/together/room/room-call-context.component';
 import {
   type MicNotice,
   micNotice,
   suggestsHeadphones,
 } from '#app/features/together/room/mic-notice';
 import { ControlsUp } from '#app/features/together/room/controls-up.component';
-import { useBriefly } from '#app/features/together/room/use-briefly.hook';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
 const DIAMETER = 44;

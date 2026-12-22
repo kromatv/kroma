@@ -1,8 +1,8 @@
 import type { ItemId } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '../../together';
 import { useEffect, useEffectEvent } from 'react';
-import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
+import { useLiveRoom } from './live-room.hook';
 
 /** A player of `itemId` that may go on to `next`: `alone` plays a title away
  *  from any room, and `follow` opens the player of the title a room moved on

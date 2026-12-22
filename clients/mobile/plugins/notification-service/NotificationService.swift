@@ -11,11 +11,13 @@ final class NotificationService: UNNotificationServiceExtension {
     _ request: UNNotificationRequest,
     withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
   ) {
-    guard
-      let content = request.content.mutableCopy() as? UNMutableNotificationContent,
-      let url = Self.pictureURL(in: content.userInfo)
-    else {
+    guard let content = request.content.mutableCopy() as? UNMutableNotificationContent else {
       contentHandler(request.content)
+      return
+    }
+    content.unseal(with: SharedKeychain.push.read(account: SharedKeychain.pushKeys))
+    guard let url = Self.pictureURL(in: content.userInfo) else {
+      contentHandler(content)
       return
     }
     let task = URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in

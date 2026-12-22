@@ -247,7 +247,7 @@ muted, held back, device gone) and kept for thirty days, so "why didn't my phone
 answer. A person sees their own devices' record and an admin sees the server's. Neither view
 exposes a device's address.
 
-**ACCT-204** (AGREED) - What a banner says is readable by the server that sends it and the
+**ACCT-204** (SHIPPED) - What a banner says is readable by the server that sends it and the
 device that shows it, and by nobody that carries it in between. An app too old to open a
 sealed banner still gets one, in the clear, and an app that learns to is sealed at its next
 start with nothing to switch on.

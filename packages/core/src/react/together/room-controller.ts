@@ -1,13 +1,25 @@
-import type { RoomSession } from '@kromatv/core';
-import type { PlayerController } from '@kromatv/ui';
 import { useRef } from 'react';
-import { useLiveRoom } from '#app/features/together/room/use-live-room.hook';
+import type { RoomSession } from '../../together';
+import { useLiveRoom } from './live-room.hook';
 
-/** What a room takes over in a player's transport. */
-export type RoomTransport = Pick<
-  PlayerController,
-  'playing' | 'dur' | 'togglePlay' | 'seekTo' | 'skip'
->;
+/** What a room takes over in a player's transport, in seconds. */
+export interface RoomTransport {
+  playing: boolean;
+  dur: number;
+  togglePlay: () => void;
+  seekTo: (sec: number) => void;
+  skip: (delta: number) => void;
+}
+
+/** What a room takes over in a player's controls: its transport, its drag
+ *  along the bar and its speed. */
+export interface RoomControls extends RoomTransport {
+  rate: number;
+  rateSupported?: boolean;
+  setRate: (rate: number) => void;
+  scrubPreview: (sec: number | null) => void;
+  scrubCommit: () => void;
+}
 
 function withinTitle(sec: number, durSec: number): number {
   return Math.max(0, durSec > 0 ? Math.min(durSec - 1, sec) : sec) * 1000;
@@ -36,11 +48,11 @@ export function roomTransport<T extends RoomTransport>(
   };
 }
 
-function roomControls(
-  controller: PlayerController,
+function roomControls<T extends RoomControls>(
+  controller: T,
   session: RoomSession,
   positionSec: () => number,
-): PlayerController {
+): T {
   return {
     ...roomTransport(controller, session, positionSec),
     rate: 1,
@@ -54,11 +66,11 @@ function roomControls(
  * previews on this screen alone, and the speed stays normal with its row
  * hidden. `controller` itself without a session, once the room is over, and
  * once the person left it. */
-export function useRoomController(
-  controller: PlayerController,
+export function useRoomController<T extends RoomControls>(
+  controller: T,
   session: RoomSession | null,
   positionSec: () => number,
-): PlayerController {
+): T {
   const dragged = useRef<number | null>(null);
   const live = useLiveRoom(session);
   if (!session || !live) {

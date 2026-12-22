@@ -6,11 +6,9 @@ import {
   RoomReactions,
   RoomStage,
   RoomStartButton,
-  useFilmDuck,
   useRoomCall,
-  useRoomController,
-  useRoomNext,
 } from '@kromatv/app';
+import { useFilmDuck, useRoomController, useRoomNext } from '@kromatv/core/react';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
 import { audioSupport, playerSubtitle } from '@kromatv/core';

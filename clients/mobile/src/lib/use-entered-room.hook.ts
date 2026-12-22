@@ -1,4 +1,4 @@
-import { enterRoom } from '@kromatv/app';
+import { enterRoom } from '@kromatv/core';
 import type { Room, RoomId } from '@kromatv/client/together';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { useClient, useSession } from '#mobile/lib/session';

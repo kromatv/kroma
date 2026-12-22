@@ -3,9 +3,9 @@
 import { UserId } from '@kromatv/client/accounts';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { HeardCall } from '#app/features/together/room/room-call-context.component';
-import { FakeCall } from '#app/features/together/room/room-call.fixture';
-import { DUCKED, useFilmDuck } from '#app/features/together/room/use-film-duck.hook';
+import type { HeardCall } from './room-call-now';
+import { FakeCall } from './room-call.fixture';
+import { DUCKED, useFilmDuck } from './film-duck.hook';
 
 const MAX = UserId.parse('u-max');
 const ANA = UserId.parse('u-ana');

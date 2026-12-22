@@ -48,6 +48,35 @@ preceded by its length in bytes as a 4-byte big-endian number.
 A signature made for one purpose proves nothing for another, and the lengths
 keep two different lists of parts from being the same message.
 
+## The server's key
+
+The server makes its key on its first start and keeps it for good, because a
+licence is bound to it. A backup carries it, so a server restored from one keeps
+its licence. The core keeps the secret half to itself: no module and no admin
+page is ever shown it.
+
+The module that looks after the licence reaches it through two calls, which the
+core answers only when the module's manifest declares a write of `remoteRelay`:
+
+| `HostCtx` | Answers |
+| --- | --- |
+| `server_key()` | the public key, in base64url |
+| `sign_for_plus(payload)` | the signature of `payload` for the purpose `plus`, and for no other |
+
+What the module gets back from the licence service goes in the setting
+`remoteRelay`, which the core reads to open and close its connections:
+
+```json
+{
+  "pass": "v1.<payload>.<signature>",
+  "zone": "<the domain every server's name is under>",
+  "relays": [{ "name": "<the relay's name>", "address": "<host>:443", "key": "<its public key>" }]
+}
+```
+
+`null` closes them. The relay's challenge is signed by the core alone, so a
+module can neither answer one nor have one answered.
+
 ## The pass
 
 `v1.<payload>.<signature>`, the payload being JSON in base64url:

@@ -141,6 +141,7 @@ what enforces it. See
 | `media` | `media.decode-audio` checks both paths against the module's folders, then runs the core's ffmpeg |
 | `storage` | the host holds both databases, the module's own in a folder no module holds; the component has no SQLite |
 | `settings` | the host API answers only a declared key, and never one the core keeps |
+| `settings.write` of `remoteRelay` | `/_host/identity` answers only a module that declares it, and signs for the licence service and nothing else |
 | `config` | `/_host/config` answers the caller its own values, and no other module's |
 | `net.throughTelevision` | `/_host/lan` answers only a module that declares it, checks the address, the method and the size before a television sees the request, and sends it to the one socket of the television named |
 | CPU, memory | a ceiling per instance |
@@ -281,18 +282,27 @@ setting. A key the core keeps to itself is refused even when declared: the mail
 server and its credentials, the LLM endpoint and credentials, the push
 credentials, the key that signs a media ticket, the registry list,
 the library and download folders, every module's state and the identities the
-server mints. A refusal is a `403` whose error names the key and what to declare
+server mints, its own signing key among them. A refusal is a `403` whose error names the key and what to declare
 (`settings.write: "namingMovieFolder" is not declared; add it to settings.write in
 module.json`), and it goes on the module's log. A write naming one refused key
 writes none of the batch. Settings shape what other modules and the core do (the
 naming templates, the download limits, the VPN config, the recycle bin), so a
 module that changes one does it in the open: the key is on its manifest, and an
 update that adds one to `settings.read` or `settings.write` waits for the
-operator. A module may declare a write of `remoteUrl`, the address the server's
-invitation, reset and Quick Connect links lead to, only when the official
-registry shipped it or its operator uploaded it with `kroma dev`. Any other
-one fails to install, and an installed one does not start. The component's
+operator. Two keys lead people to this server: `remoteUrl`, the address its
+invitation, reset and Quick Connect links hold, and `remoteRelay`, the relays it
+is reached through. A module may declare a write of either only when the
+official registry shipped it or its operator uploaded it with `kroma dev`. Any
+other one fails to install, and an installed one does not start. The component's
 `settings` import answers nothing; it is not a second way in.
+
+**The server's signature.** The server has an Ed25519 key of its own, and no
+module holds it. A module that declares a write of `remoteRelay` learns the
+public half (`GET /_host/identity`) and has the server sign a request to the
+KROMA+ licence service (`POST /_host/identity/sign`). The core names the purpose
+of that signature itself, so it proves nothing to a relay, which asks for one
+made for another purpose ([KROMA+](kroma-plus.md#signatures)). Any other module
+gets a `403`.
 
 **A module's own settings.** What a module declares under `config` is not a core
 key and needs no `settings` declaration. The server keeps each value under
