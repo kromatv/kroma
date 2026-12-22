@@ -101,6 +101,19 @@ describe('the details of a file', () => {
     expect(screen.getByText('ASS')).toBeTruthy();
   });
 
+  it('tells the forced track from the full one of the same language', async () => {
+    const french = { language: 'fre', codec: 'subrip' };
+    await openOn({
+      files: [
+        file({ subtitles: [french, { ...french, forced: true }, { ...french, title: 'SDH' }] }),
+      ],
+    });
+
+    expect(screen.getAllByText('French · SUBRIP')).toHaveLength(2);
+    expect(screen.getByText('French · SUBRIP · SDH')).toBeTruthy();
+    expect(screen.getAllByText('Forced')).toHaveLength(1);
+  });
+
   it('says so when a file has no picture, no sound and no subtitles', async () => {
     await openOn({ files: [file({ video: null, audioTracks: [], subtitles: [] })] });
 
