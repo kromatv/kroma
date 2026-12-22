@@ -1,6 +1,17 @@
 import type { IceCandidate } from '@kromatv/client/together';
 import { z } from 'zod';
-import type { CallConnection, CallConnectionEvents, CallVoice } from './call-media';
+import type {
+  CallConnection,
+  CallConnectionEvents,
+  CallPathState,
+  CallPicture,
+  CallSending,
+} from './call-media';
+import { sharpFromTheStart } from './sharp-start';
+
+const FRAMES_A_SECOND = 30;
+const NO_STREAM = 'msid:- ';
+const ONE_STREAM = 'msid:call ';
 
 /** A network path as a W3C peer connection names it. */
 export interface PeerPath {
@@ -16,16 +27,39 @@ export interface PeerDescription {
   sdp: string;
 }
 
-/** The part of a W3C `RTCPeerConnection` a call drives: the browser's, or the
- * one a phone's WebRTC module makes. */
-export interface CallPeer {
+/** How a sender encodes what it sends, as a W3C sender's parameters name
+ * it. */
+export interface PeerSendParameters {
+  encodings: { maxBitrate?: number | null; maxFramerate?: number | null }[];
+}
+
+/** The part of a W3C `RTCRtpSender` a call drives, for tracks of `T`. */
+export interface PeerSender<T> {
+  replaceTrack(track: T | null): Promise<void>;
+  getParameters(): PeerSendParameters;
+  setParameters(parameters: PeerSendParameters): Promise<void>;
+  getStats(): Promise<unknown>;
+}
+
+/** The part of a W3C `RTCRtpTransceiver` a call drives, for tracks of `T`. */
+export interface PeerTransceiver<T> {
+  direction: string;
+  readonly receiver: { readonly track: { readonly kind: string } | null };
+  readonly sender: PeerSender<T>;
+}
+
+/** The part of a W3C `RTCPeerConnection` a call drives, for tracks of `T`:
+ * the browser's, or the one a phone's WebRTC module makes. */
+export interface CallPeer<T> {
   readonly connectionState: string;
   addEventListener(
     type: 'icecandidate',
     listener: (event: { candidate: PeerPath | null }) => void,
   ): void;
   addEventListener(type: 'connectionstatechange', listener: () => void): void;
-  addTransceiver(kind: 'audio', init: { direction: 'recvonly' }): unknown;
+  addEventListener(type: 'track', listener: (event: { track: T | null }) => void): void;
+  addTransceiver(kind: 'audio' | 'video', init: { direction: 'recvonly' }): unknown;
+  getTransceivers(): PeerTransceiver<T>[];
   createOffer(): Promise<unknown>;
   createAnswer(): Promise<unknown>;
   setLocalDescription(description: PeerDescription): Promise<void>;
@@ -34,43 +68,88 @@ export interface CallPeer {
   close(): void;
 }
 
+/** What a call sends in one kind of track. */
+type Sent = CallSending['voice'] | CallSending['camera'];
+
 const Described = z.object({ sdp: z.string().optional() });
+
+const STATES: Partial<Record<string, CallPathState>> = {
+  connected: 'up',
+  disconnected: 'broken',
+  failed: 'failed',
+};
 
 function pathOf({ candidate, sdpMid, sdpMLineIndex, usernameFragment }: PeerPath): IceCandidate {
   return { candidate, sdpMid, sdpMLineIndex, usernameFragment };
 }
 
 /** One connection of a room's call over a W3C peer connection: it carries one
- * person's voice to one listener. A platform adds how its voice is sent
- * ({@link PeerCallConnection.send}), and how the voice it brings is played
- * when the peer does not play it by itself. */
-export abstract class PeerCallConnection<P extends CallPeer> implements CallConnection {
+ * person's voice and face to one listener. The listener asks for both from
+ * the start, so a microphone or a camera that turns on or off later changes
+ * what is sent with no new setup. The answer names both as one stream, so the
+ * lips keep in step with the voice. A platform adds how its own recordings are
+ * sent ({@link PeerCallConnection.trackOf}), how a voice is played, and what
+ * draws a face. */
+export abstract class PeerCallConnection<
+  T extends { readonly kind: string },
+  P extends CallPeer<T> = CallPeer<T>,
+> implements CallConnection {
   protected readonly peer: P;
 
-  protected constructor(peer: P) {
+  constructor(peer: P) {
     this.peer = peer;
   }
 
-  on({ path, failed }: CallConnectionEvents): void {
+  on({ path, state, face }: CallConnectionEvents): void {
     this.peer.addEventListener('icecandidate', ({ candidate }) =>
       path(candidate ? pathOf(candidate) : null),
     );
     this.peer.addEventListener('connectionstatechange', () => {
-      if (this.peer.connectionState === 'failed') {
-        failed();
+      const now = STATES[this.peer.connectionState];
+      if (now) {
+        state(now);
+      }
+    });
+    this.peer.addEventListener('track', ({ track }) => {
+      if (track?.kind === 'video') {
+        face(this.picture(track));
+      } else if (track) {
+        this.play(track);
       }
     });
   }
 
   async offer(): Promise<string> {
     this.peer.addTransceiver('audio', { direction: 'recvonly' });
+    this.peer.addTransceiver('video', { direction: 'recvonly' });
     return this.describe('offer', await this.peer.createOffer());
   }
 
-  async answer(sdp: string, voice: CallVoice): Promise<string> {
-    await this.peer.setRemoteDescription({ type: 'offer', sdp });
-    this.send(voice);
-    return this.describe('answer', await this.peer.createAnswer());
+  async answer(sdp: string, sending: CallSending): Promise<string> {
+    await this.peer.setRemoteDescription({ type: 'offer', sdp: sharpFromTheStart(sdp) });
+    for (const transceiver of this.peer.getTransceivers()) {
+      transceiver.direction = 'sendonly';
+    }
+    await this.send(sending);
+    const answer = await this.describe('answer', await this.peer.createAnswer());
+    return answer.replaceAll(NO_STREAM, ONE_STREAM);
+  }
+
+  async send({ voice, camera }: CallSending): Promise<void> {
+    await this.sender('audio')?.replaceTrack(this.trackOf(voice));
+    await this.sender('video')?.replaceTrack(this.trackOf(camera));
+  }
+
+  async limit(bitrate: number): Promise<void> {
+    const sender = this.sender('video');
+    const parameters = sender?.getParameters();
+    for (const encoding of parameters?.encodings ?? []) {
+      encoding.maxBitrate = bitrate;
+      encoding.maxFramerate = FRAMES_A_SECOND;
+    }
+    if (parameters) {
+      await sender?.setParameters(parameters);
+    }
   }
 
   async accept(sdp: string): Promise<void> {
@@ -85,8 +164,21 @@ export abstract class PeerCallConnection<P extends CallPeer> implements CallConn
     this.peer.close();
   }
 
-  /** Sends `voice` to the listener, when this platform recorded it. */
-  protected abstract send(voice: CallVoice): void;
+  /** The track of a recording this platform made, or null for none. */
+  protected abstract trackOf(sent: Sent): T | null;
+
+  /** Plays the voice `track` brings until the connection closes. */
+  protected abstract play(track: T): void;
+
+  /** What this platform draws the face `track` brings from. */
+  protected abstract picture(track: T): CallPicture;
+
+  /** What sends the sound or the picture, once the listener's offer named
+   * it. */
+  protected sender(kind: 'audio' | 'video'): PeerSender<T> | undefined {
+    const found = this.peer.getTransceivers().find(({ receiver }) => receiver.track?.kind === kind);
+    return found?.sender;
+  }
 
   private async describe(type: PeerDescription['type'], made: unknown): Promise<string> {
     const { sdp = '' } = Described.parse(made);

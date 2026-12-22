@@ -1,0 +1,32 @@
+{
+  "name": "@kromatv/plus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KROMA+ licence service: the Cloudflare Worker at plus.kroma.tv that knows which server holds a licence, signs the pass the relay lets it in with, counts what each licence used and says when to slow one down or stop it.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/plus"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "deploy": "wrangler deploy --config worker/wrangler.jsonc",
+    "migrate": "wrangler d1 migrations apply kroma-plus --remote --config worker/wrangler.jsonc",
+    "migrate:local": "wrangler d1 migrations apply kroma-plus --local --config worker/wrangler.jsonc",
+    "grant": "bun scripts/grant.ts",
+    "invite": "bun scripts/invite.ts"
+  },
+  "dependencies": {
+    "@kromatv/relay-grant": "workspace:*",
+    "hono": "^4.13.27",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}

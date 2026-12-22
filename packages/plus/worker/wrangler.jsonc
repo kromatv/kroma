@@ -1,0 +1,57 @@
+{
+  // KROMA+ licence service. Deploy from anywhere with
+  //   bun run --filter '@kromatv/plus' deploy
+  // The first deploy, with its database and its secrets, is in ../README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kroma-plus",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-26",
+  // Only what the Worker prints: Cloudflare's own line per request would keep
+  // every caller's address.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "workers_dev": false,
+  "vars": {
+    // The only host a server's signed request may name.
+    "PUBLIC_URL": "https://plus.kroma.tv",
+    // Where each relay listens for servers and the Ed25519 public key it signs with.
+    // Not listed, not heard, and no server is sent there.
+    //   "eu1": { "address": "eu1.example.net:443", "key": "..." }
+    "RELAYS": {},
+    // The zone every server's own name is in.
+    "RELAY_ZONE": "",
+    // Where a buyer lands after paying, or after changing their mind.
+    "SITE_URL": "https://kroma.tv/plus",
+    // Where anyone who paid finds their own orders: the customer portal's login page, or
+    // https://app.link.com when Stripe is the seller.
+    "ORDERS_URL": "https://kroma.tv/plus",
+    // The countries a buyer may live in. None listed, any of them.
+    "SOLD_IN": ["CH"],
+    // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in
+    // its own name (Managed Payments), which sees to the VAT of every country.
+    "SELLER": "operator",
+    // The plans on sale: Stripe's price id, and its amount in cents to show.
+    //   "plus-10": { "price": "price_...", "amount": 2900, "currency": "chf" }
+    // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
+    "OFFERS": {},
+  },
+  "d1_databases": [
+    {
+      "binding": "PLUS_DB",
+      "database_name": "kroma-plus",
+      "database_id": "8e9c83cf-dab0-4ac2-932a-46668cb1e898",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "ratelimits": [
+    {
+      // A server asks for a pass a few times a day; a household behind one
+      // address has one or two.
+      "name": "CALLER_LIMIT",
+      "namespace_id": "4001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+  // 03:23 UTC: forget the traffic and the reports that no longer count.
+  "triggers": { "crons": ["23 3 * * *"] },
+  "routes": [{ "pattern": "plus.kroma.tv", "custom_domain": true }],
+}
