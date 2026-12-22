@@ -12,11 +12,13 @@ import { vi } from 'vitest';
 import { socket } from '../room-session.fixture';
 import { room } from '../together.fixture';
 import type {
+  CallCamera,
   CallConnection,
   CallConnectionEvents,
   CallMedia,
+  CallRefusal,
+  CallSending,
   CallVoice,
-  MicrophoneRefusal,
 } from './call-media';
 import { RoomCall } from './room-call';
 
@@ -32,8 +34,12 @@ export function member(userId: UserId, talksFrom?: string) {
   return { userId, name: userId, state: 'watching', call };
 }
 
-export function roomOf(members: object[], phase = 'playing'): Room {
-  return Room.parse({ ...room(), phase, members });
+export function seen(userId: UserId, from = `t${userId}`) {
+  return { ...member(userId), call: { peer: from, mic: false, camera: true } };
+}
+
+export function roomOf(members: object[], phase = 'playing', seq = room().seq): Room {
+  return Room.parse({ ...room(), phase, members, seq });
 }
 
 export const signalFrame = (
@@ -59,6 +65,8 @@ export class FakeConnection implements CallConnection {
   events: CallConnectionEvents | null = null;
   offers = 0;
   readonly answered: string[] = [];
+  readonly sent: CallSending[] = [];
+  readonly limits: number[] = [];
   readonly accepted: string[] = [];
   readonly paths: IceCandidate[] = [];
   closed = false;
@@ -72,7 +80,15 @@ export class FakeConnection implements CallConnection {
     return Promise.resolve('v=0 offer');
   };
 
-  answer = keeping(this.answered, 'v=0 answer');
+  answer = (sdp: string, sending: CallSending): Promise<string> => {
+    this.answered.push(sdp);
+    this.sent.push(sending);
+    return Promise.resolve('v=0 answer');
+  };
+
+  send = keeping(this.sent, undefined);
+
+  limit = keeping(this.limits, undefined);
 
   accept = keeping(this.accepted, undefined);
 
@@ -98,17 +114,45 @@ export class FakeVoice implements CallVoice {
   };
 }
 
-export function fakeMedia(voice: CallVoice | MicrophoneRefusal = new FakeVoice()) {
+export class FakeCamera implements CallCamera {
+  readonly picture = { id: 'own' };
+  stopped = false;
+
+  stop = (): void => {
+    this.stopped = true;
+  };
+}
+
+interface FakeDevices {
+  allowed?: boolean;
+  voice?: CallVoice | CallRefusal;
+  camera?: CallCamera | CallRefusal;
+}
+
+export function fakeMedia({
+  allowed,
+  voice = new FakeVoice(),
+  camera = new FakeCamera(),
+}: FakeDevices = {}) {
   const connections: FakeConnection[] = [];
+  const lost: (() => void)[] = [];
+  const opening =
+    <T>(answer: T) =>
+    (taken: () => void) => {
+      lost.push(taken);
+      return Promise.resolve(answer);
+    };
   const media: CallMedia = {
-    microphone: () => Promise.resolve(voice),
+    allowed: allowed === undefined ? undefined : () => Promise.resolve(allowed),
+    microphone: opening(voice),
+    camera: opening(camera),
     connect: () => {
       const connection = new FakeConnection();
       connections.push(connection);
       return connection;
     },
   };
-  return { media, connections };
+  return { media, connections, lost };
 }
 
 export class FakeSession {
@@ -132,15 +176,24 @@ export class FakeSession {
   }
 }
 
-interface CallSetup {
-  voice?: CallVoice | MicrophoneRefusal;
+interface CallSetup extends FakeDevices {
   old?: boolean;
+  full?: boolean;
+}
+
+function taking(held: Room, { full }: CallSetup = {}) {
+  return ({ peer: name, mic, camera }: MemberCall): Room => {
+    const call = { peer: name, mic, camera: camera && !full };
+    const members = held.members.map((one) => (one.userId === ME ? { ...one, call } : one));
+    return { ...held, members };
+  };
 }
 
 export function fakeClient(held: Room, setup?: CallSetup) {
   const signals: SignalSend[] = [];
   const parts: MemberCall[] = [];
   const spoken: boolean[] = [];
+  const take = taking(held, setup);
   const together = {
     iceServers: vi.fn((_roomId: RoomId) =>
       setup?.old
@@ -149,7 +202,7 @@ export function fakeClient(held: Room, setup?: CallSetup) {
     ),
     call: vi.fn((_roomId: RoomId, part: MemberCall) => {
       parts.push(part);
-      return Promise.resolve(held);
+      return Promise.resolve(take(part));
     }),
     signal: vi.fn((_roomId: RoomId, send: SignalSend) => {
       signals.push(send);
@@ -166,9 +219,9 @@ export function fakeClient(held: Room, setup?: CallSetup) {
 export function callIn(held: Room, setup?: CallSetup) {
   const session = new FakeSession(held);
   const server = fakeClient(held, setup);
-  const { media, connections } = fakeMedia(setup?.voice);
+  const { media, connections, lost } = fakeMedia(setup);
   const feed = socket();
   const options = { client: server.client, session, viewer: ME, media, listen: feed.listen };
   const call = new RoomCall({ ...options, name: () => NAME });
-  return { call, options, session, server, connections, feed };
+  return { call, options, session, server, connections, feed, lost };
 }

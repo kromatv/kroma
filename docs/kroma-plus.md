@@ -28,9 +28,15 @@ This page is the contract between the three programs involved:
 - The licence service learns how many accounts a server has, as a number, and
   how many bytes a day went through the relay. It never learns who they are or
   the address anybody connects from, because a relay's report has no field for
-  either.
+  either. It limits how often one address may call it, and stores no address.
 - The payment provider holds the buyer's name, address and card. The licence
-  service keeps the provider's subscription id and nothing else about the buyer.
+  service keeps the provider's customer and subscription ids and nothing else about the
+  buyer. The provider is told the server's public key and nothing else about
+  the server.
+
+The service forgets by itself: a day's traffic after two months, a relay's
+report after eight days, a change of server after a month, and a licence a year
+after it ended.
 
 ## Signatures
 
@@ -70,6 +76,92 @@ it a random challenge and lets it in only if the answer is signed by `srv` over
 the relay's own name and that challenge. [The relay](relay.md) has the rest of
 that conversation.
 
+## What a server asks
+
+`POST /v1/server` with `{server, payload, signature}`, where `server` is its
+public key and `payload` the JSON text it signed for `plus`. Each payload says
+what it asks (`act`), which service it asks (`to`, the host) and when (`ts`, in
+unix seconds, at most five minutes from the service's clock):
+
+| `act` | With | Answers |
+| --- | --- | --- |
+| `activate` | `key`, `accounts` | the `licence` that key stands for, and the way through a `relay` |
+| `pass` | `accounts` | the `licence` the server holds, and the same; both `null` without one |
+| `key` | | a new licence key, which replaces the one before |
+| `release` | | the same, and the server no longer holds the licence |
+| `buy` | `plan` | the `url` of the page that sells a year of that plan |
+| `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
+
+`accounts` is how many accounts the server has: a number, with no name in it.
+
+`relay` is `{pass, zone, names, relays: [{name, address, key}]}`: where the
+relays are, the public key each one proves itself with, the domain the server's
+own name is under, and where it asks for the records of that name. It is `null`
+while a licence is blocked or has ended, because a relay lets in whoever shows a
+pass newer than the block.
+
+The answer names what a person has to know: `not-signed`, `clock` (with the
+service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
+servers in thirty days), `no-licence-or-already-asked`, `not-on-sale`,
+`not-paid-here` (a licence that was given has nothing to manage),
+`too-many-requests`.
+
+A licence key is 125 random bits, and the service stores only its hash. Nobody
+can look a key up again, so showing one always makes a new one.
+
+## Buying one
+
+`GET /v1/plans` is the price list. `buy` opens a page of the payment provider's,
+which sells a subscription that renews every year and carries the server's
+public key. Nobody types a key: the licence belongs to the server it was bought
+from the first time its subscription is announced, and follows its own key after
+that. A server whose licence still runs is refused another.
+
+The provider announces every change to `POST /v1/stripe`, signed. The service
+believes no announcement for what it says: it reads the subscription again and
+writes down what that pays for, so events that arrive late, twice or out of
+order end in the same licence.
+
+| The subscription | The licence is paid until |
+| --- | --- |
+| is paid | the end of the year it is in |
+| will not renew | the same, and says so |
+| could not be renewed | the end of the last year that was paid |
+| was stopped before its year ended | the day it stopped |
+| was never paid, its first payment having failed late | the day it was bought |
+
+A payment that is given back in full, or disputed, stops its subscription, and so
+the licence, whoever gave it back. The operator gives back the last payment, or
+the whole months that are left of its year, from the operator's page. Either one
+stops the subscription.
+
+## When a licence is slowed or stopped
+
+| What happened | What the relay does |
+| --- | --- |
+| the month's traffic is used up | 4 Mb/s until the first of the next month, in UTC |
+| more accounts than the plan for thirty days | 4 Mb/s until the count is back |
+| the last paid day is over, and a renewal is late | stops fourteen days after it |
+| the last paid day is over, and nothing renews it: cancelled, paid back, or given until then | stops |
+| the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
+
+The relay hears a speed or a stop, never which of these it was. A terabyte is
+counted in steps of 1024, as KROMA writes every size.
+
+## What a licence cannot stop
+
+A server is open source and says for itself how many accounts it has, so a
+changed one can say fewer. Several homes can share one server, and whoever holds
+a server's key can answer for it. None of that gets more out of a relay: it
+measures what it carries itself, holds one licence to one speed and one volume
+however many people are behind it, and drops a licence the operator blocks
+within a minute. A pass that was already signed is good for up to a day, which
+is why a licence moves at most five times in thirty days.
+
+What a relay lets in rests on two keys: the service's, which signs passes and
+never leaves it, and the server's, which answers the relay's challenge. Changing
+the server's code gives neither.
+
 ## The traffic report
 
 Every minute, a relay sends `POST /v1/relay/usage` with
@@ -82,7 +174,8 @@ The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence
 is slowed down or stopped within a minute. When a report gets no answer, the
 relay keeps the last limits it had and sends that same batch again, because the
-first one may have been counted.
+first one may have been counted. A report is counted up to a week after it was
+made, on the day it was made.
 
 A connection that goes straight to the server does not pass through a relay and
 is never counted.

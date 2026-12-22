@@ -1,8 +1,9 @@
+import type { RateLimit } from '@kromatv/relay-grant';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTokenCache as resetApns } from './apns';
 import { resetTokenCache as resetFcm } from './fcm';
 import { seal } from './grant';
-import type { Env, RateLimit } from './index';
+import type { Env } from './index';
 import worker from './index';
 
 // A throwaway P-256 key in the PEM shape a real `.p8` has, minted per run so

@@ -4,7 +4,7 @@ import { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeListeners } from './engine.fixture';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import { HtmlEngine } from './html-engine';
 
 const H = vi.hoisted(() => {

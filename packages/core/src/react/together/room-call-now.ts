@@ -1,19 +1,20 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomCall, RoomCallState } from '../../together';
+import { CLOSED_CALL, type RoomCall, type RoomCallState } from '../../together';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 /** A room's call as the parts of a player see it: where it stands, and the
- *  person's microphone. */
-export type HeardCall = Pick<RoomCall, 'subscribe' | 'snapshot' | 'talk' | 'mute'>;
+ *  person's microphone and camera. */
+export type HeardCall = Pick<
+  RoomCall,
+  'subscribe' | 'snapshot' | 'talk' | 'mute' | 'show' | 'hide'
+>;
 
 /** The call of the room a player watches in, for the parts drawn inside it. */
 export const RoomCallContext = createContext<HeardCall | null>(null);
 
-const QUIET: RoomCallState = { open: false, mic: 'off', speaking: new Set() };
-
 const unchanging = () => () => undefined;
 
-const quiet = () => QUIET;
+const quiet = () => CLOSED_CALL;
 
 /** The call of the room the player around it watches in, and where it stands
  *  now: closed and quiet outside a call. */

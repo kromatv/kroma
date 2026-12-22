@@ -39,6 +39,12 @@ describe('sortReleases', () => {
     expect(sortReleases(list, 'seeders').map((r) => r.guid)).toEqual(['high', 'low']);
   });
 
+  it('ranks a score of zero above a loss', () => {
+    const list = [release({ guid: 'loss', score: -5 }), release({ guid: 'zero', score: 0 })];
+
+    expect(sortReleases(list, 'score').map((r) => r.guid)).toEqual(['zero', 'loss']);
+  });
+
   it('sorts by publication date when asked', () => {
     const list = [
       release({ guid: 'old', publishedAt: '2024-01-01T00:00:00Z' }),
@@ -65,11 +71,36 @@ describe('sortReleases', () => {
   });
 });
 
+describe('a release that says nothing of a column', () => {
+  it('counts for zero there and keeps its place', () => {
+    const zero = release({
+      guid: 'zero',
+      sizeBytes: 0,
+      seeders: 0,
+      publishedAt: '1970-01-01T00:00:00Z',
+    });
+    const none = release({ guid: 'none' });
+    const unreadable = release({ guid: 'unreadable', publishedAt: 'soon' });
+
+    for (const sort of ['size', 'seeders', 'date'] as const) {
+      const sorted = sortReleases([zero, none, unreadable], sort);
+
+      expect(sorted.map((r) => r.guid)).toEqual(['zero', 'none', 'unreadable']);
+    }
+  });
+});
+
 describe('targetLabel', () => {
   it('names what the release would satisfy', () => {
     expect(targetLabel(release({ target: 'movie' }))).toBeNull();
     expect(targetLabel(release({ target: 'season', season: 3 }))).toBe('S03');
     expect(targetLabel(release({ target: 'episode', season: 3, episodes: [7] }))).toBe('S03E07');
+  });
+
+  it('counts what the indexer left out as zero', () => {
+    expect(targetLabel(release({ target: 'season' }))).toBe('S00');
+    expect(targetLabel(release({ target: 'episode', season: 3, episodes: [] }))).toBe('S03E00');
+    expect(targetLabel(release({ target: 'episode', season: 3 }))).toBe('S03E00');
   });
 });
 
