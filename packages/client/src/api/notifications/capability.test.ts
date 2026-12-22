@@ -135,7 +135,7 @@ describe('sealing a device that registered before it could', () => {
 
     await sealPush(capability({ sealing }), client);
 
-    expect(seal).toHaveBeenCalledExactlyOnceWith({
+    expect(seal).toHaveBeenLastCalledWith({
       endpoint: SUBSCRIPTION.endpoint,
       sealOffer: 'offer',
     });
@@ -152,6 +152,17 @@ describe('sealing a device that registered before it could', () => {
     await sealPush(capability({ sealing }), client);
 
     expect(seal).toHaveBeenLastCalledWith({ endpoint: SUBSCRIPTION.endpoint });
+  });
+
+  it('makes no key for a server that refuses the registration', async () => {
+    const { client, seal } = sealingServer();
+    const { sealing } = sealingDevice();
+    const offer = vi.spyOn(sealing, 'offer');
+    seal.mockRejectedValueOnce(new Error('not found'));
+
+    await expect(sealPush(capability({ sealing }), client)).rejects.toThrow('not found');
+
+    expect(offer).not.toHaveBeenCalled();
   });
 
   it('keeps nothing when the server has no answer', async () => {

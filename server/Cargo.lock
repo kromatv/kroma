@@ -2680,6 +2680,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-pass"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kroma-perf"
 version = "0.1.0"
 dependencies = [

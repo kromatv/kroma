@@ -20,7 +20,9 @@
     "./jsx-dev-runtime": "./src/jsx/jsx-dev-runtime.ts",
     "./package.json": "./package.json",
     "./plugin": "./plugin/index.ts",
-    "./plugin/extension-info-plist": "./plugin/extension-info-plist.ts"
+    "./plugin/extension-info-plist": "./plugin/extension-info-plist.ts",
+    "./plugin/keychain-group": "./plugin/keychain-group.ts",
+    "./ios/SharedKeychain.swift": "./ios/SharedKeychain.swift"
   },
   "scripts": {
     "typecheck": "bun check"

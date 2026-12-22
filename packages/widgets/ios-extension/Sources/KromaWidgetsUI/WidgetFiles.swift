@@ -7,6 +7,6 @@ enum WidgetFiles {
     .flatMap { try? TemplateBundle.decode($0) }
 
   static func payload(kind: String) -> WidgetPayload? {
-    SharedKeychain.read(account: kind).flatMap { try? JSONDecoder().decode(WidgetPayload.self, from: $0) }
+    SharedKeychain.widgets.read(account: kind).flatMap { try? JSONDecoder().decode(WidgetPayload.self, from: $0) }
   }
 }

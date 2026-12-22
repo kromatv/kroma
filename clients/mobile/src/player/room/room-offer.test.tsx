@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useRoomPanel } from '@kromatv/app';
-import { film, heldRoom } from '@kromatv/app/test';
+import { film } from '@kromatv/app/test';
+import { heldRoom } from '@kromatv/core/test';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
