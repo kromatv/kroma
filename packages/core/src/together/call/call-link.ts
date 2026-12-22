@@ -1,6 +1,7 @@
 import type { IceCandidate, Signal } from '@kromatv/client/together';
 import type { Schedule } from '../timing';
 import type { CallConnection, CallPathState, CallPicture, CallSending } from './call-media';
+import { answered, stayingOpen } from './staying-open';
 
 const UNANSWERED_MS = 10_000;
 const BROKEN_MS = 4_000;
@@ -24,21 +25,43 @@ export interface CallLinkOptions {
  * talking side answers, so two devices never offer to each other at once. A
  * path that comes before the other side's description waits for it. The
  * listening side also gives up on a connection nobody answered or that stays
- * down, so a new one can take its place. */
+ * down, so a new one can take its place. One whose talker went quiet can rest
+ * for a while, and carries again at once when woken. */
 export class CallLink {
   private readonly options: CallLinkOptions;
   private described = false;
   private listening = false;
   private waiting: IceCandidate[] = [];
   private calm: () => void = idle;
+  private resting: (() => void) | null = null;
+  private standing: CallPathState | null = null;
+  private stays = false;
+  private brought: CallPicture | null = null;
 
   constructor(options: CallLinkOptions) {
     this.options = options;
     options.connection.on({
-      path: (candidate) => options.send({ type: 'candidate', candidate }),
+      path: (candidate) => {
+        if (candidate) {
+          options.send({ type: 'candidate', candidate });
+        }
+      },
       state: (state) => this.stands(state),
-      face: (picture) => options.face?.(picture),
+      face: (picture) => {
+        this.brought = picture;
+        options.face?.(picture);
+      },
     });
+  }
+
+  /** The face it brings, once it does. */
+  get picture(): CallPicture | null {
+    return this.brought;
+  }
+
+  /** Whether it can rest: it carries, and the other side keeps it too. */
+  get lasting(): boolean {
+    return this.standing === 'up' && this.stays;
   }
 
   /** The listening side asks for the talker's voice and face. */
@@ -51,8 +74,8 @@ export class CallLink {
   /** The talking side answers the listener's `sdp` with `sending`. */
   async answer(sdp: string, sending: CallSending): Promise<void> {
     const answer = await this.options.connection.answer(sdp, sending);
+    this.options.send({ type: 'answer', sdp: stayingOpen(answer) });
     await this.takeWaiting();
-    this.options.send({ type: 'answer', sdp: answer });
   }
 
   /** The talking side sends `sending` from now on. */
@@ -66,7 +89,9 @@ export class CallLink {
   }
 
   /** The listening side takes the talker's answer. */
-  async accept(sdp: string): Promise<void> {
+  async accept(answer: string): Promise<void> {
+    const { sdp, stays } = answered(answer);
+    this.stays = stays;
     await this.options.connection.accept(sdp);
     await this.takeWaiting();
   }
@@ -83,13 +108,28 @@ export class CallLink {
     }
   }
 
+  /** Counts as failed `ms` from now, unless it is woken first. */
+  rest(ms: number): void {
+    this.resting ??= this.options.schedule(this.options.failed, ms);
+  }
+
+  /** Ends a rest, and says whether there was one. */
+  wake(): boolean {
+    const rested = this.resting;
+    this.resting = null;
+    rested?.();
+    return rested !== null;
+  }
+
   close(): void {
     this.calm();
+    this.wake();
     this.options.connection.close();
   }
 
   private stands(state: CallPathState): void {
     this.calm();
+    this.standing = state;
     if (state === 'failed') {
       this.options.failed();
     } else if (state === 'up') {

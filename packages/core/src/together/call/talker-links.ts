@@ -1,22 +1,34 @@
+import type { UserId } from '@kromatv/client/accounts';
 import type { Peer, Signal } from '@kromatv/client/together';
 import type { CallLink } from './call-link';
 import { type CallLinksOptions, linkBetween } from './call-links-options';
 import { peerKey } from './call-plan';
+import { LISTENER_STAYS_MS } from './staying-open';
 
 const RETRY_MS = 1_000;
 const RETRY_MOST_MS = 30_000;
 
 /** A device's connections to everyone it hears and sees: one to each device
  * that talks, which this one offers. One that failed is offered again a moment
- * later while its talker still talks, and less often each time it fails. */
+ * later while its talker still talks, and less often each time it fails. One
+ * whose talker went quiet rests, and carries again the moment they are back. */
 export class TalkerLinks {
   private readonly options: CallLinksOptions;
-  private readonly links = new Map<string, CallLink>();
+  private readonly links = new Map<string, { talker: Peer; link: CallLink }>();
   private readonly failures = new Map<string, number>();
   private talkers = new Map<string, Peer>();
 
   constructor(options: CallLinksOptions) {
     this.options = options;
+  }
+
+  /** Keeps no connection to anyone but `people`. */
+  allow(people: ReadonlySet<UserId>): void {
+    for (const { talker } of this.links.values()) {
+      if (!people.has(talker.userId)) {
+        this.hangUp(talker);
+      }
+    }
   }
 
   /** Hears and sees `talkers`, and nobody else. */
@@ -26,7 +38,7 @@ export class TalkerLinks {
     for (const [key, talker] of before) {
       if (!this.talkers.has(key)) {
         this.failures.delete(key);
-        this.hangUp(talker);
+        this.rest(talker);
       }
     }
     for (const talker of talkers) {
@@ -34,9 +46,15 @@ export class TalkerLinks {
     }
   }
 
+  /** Hangs up on everyone. */
+  close(): void {
+    this.talkers.clear();
+    this.allow(new Set());
+  }
+
   /** A setup message a talker sent back. */
   heard(from: Peer, signal: Signal): void {
-    const link = this.links.get(peerKey(from));
+    const link = this.links.get(peerKey(from))?.link;
     if (signal.type === 'answer') {
       link?.accept(signal.sdp).catch(() => undefined);
     } else if (signal.type === 'candidate') {
@@ -46,7 +64,7 @@ export class TalkerLinks {
 
   private listen(talker: Peer): void {
     const key = peerKey(talker);
-    if (this.links.has(key) || !this.talkers.has(key)) {
+    if (!this.talkers.has(key) || this.hears(talker)) {
       return;
     }
     const failed = () => this.failed(talker, link);
@@ -56,13 +74,36 @@ export class TalkerLinks {
       up: () => this.failures.delete(key),
       face: (picture) => this.options.onFace(talker.userId, picture),
     });
-    this.links.set(key, link);
+    this.links.set(key, { talker, link });
     link.offer().catch(failed);
+  }
+
+  private hears(talker: Peer): boolean {
+    const link = this.links.get(peerKey(talker))?.link;
+    if (!link?.wake()) {
+      return link !== undefined;
+    }
+    if (link.lasting) {
+      this.options.onFace(talker.userId, link.picture);
+      return true;
+    }
+    this.hangUp(talker);
+    return false;
+  }
+
+  private rest(talker: Peer): void {
+    const link = this.links.get(peerKey(talker))?.link;
+    if (link?.lasting) {
+      link.rest(LISTENER_STAYS_MS);
+      this.options.onFace(talker.userId, null);
+    } else {
+      this.hangUp(talker);
+    }
   }
 
   private failed(talker: Peer, link: CallLink): void {
     const key = peerKey(talker);
-    if (this.links.get(key) !== link) {
+    if (this.links.get(key)?.link !== link) {
       return;
     }
     const failures = this.failures.get(key) ?? 0;
@@ -74,7 +115,7 @@ export class TalkerLinks {
 
   private hangUp(talker: Peer): void {
     const key = peerKey(talker);
-    this.links.get(key)?.close();
+    this.links.get(key)?.link.close();
     if (this.links.delete(key)) {
       this.options.onFace(talker.userId, null);
     }

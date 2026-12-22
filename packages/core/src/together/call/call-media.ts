@@ -66,9 +66,15 @@ export interface CallConnection {
   close: () => void;
 }
 
+/** What a person sends a room's call from. */
+export type CallDevice = 'microphone' | 'camera';
+
 /** What a device does with sound and pictures in a room's call, on its own
  * platform. */
 export interface CallMedia {
+  /** Whether `device` opens with no question to the person, so the others can
+   * connect while it does. Left out by a platform that cannot tell. */
+  allowed?: (device: CallDevice) => Promise<boolean>;
   /** Opens the microphone, or says why it did not. `lost` runs if the device
    * takes it back. */
   microphone: (lost: () => void) => Promise<CallVoice | CallRefusal>;
