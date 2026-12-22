@@ -59,7 +59,7 @@ pub const PRAGMAS: &str = "
     PRAGMA soft_heap_limit = 67108864;
     -- The WAL file shrinks back to this after a checkpoint; without it, it
     -- stays at its high-water mark.
-    PRAGMA journal_size_limit = 67108864;
+    PRAGMA journal_size_limit = 8388608;
 ";
 
 #[cfg(test)]
