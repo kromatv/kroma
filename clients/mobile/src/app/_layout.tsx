@@ -21,8 +21,13 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import * as Device from 'expo-device';
-import { useAppIntents } from 'expo-app-intents';
-import { Stack, usePathname, useSegments } from 'expo-router';
+import { removePendingInvocationAsync, setEntityCatalogAsync, useAppIntents } from 'expo-app-intents';
+import { titleRoute } from '#mobile/lib/home-sections';
+import { showTitles } from '#mobile/lib/intents/app-intents-setup';
+import { answerAsks } from '#mobile/lib/intents/system-asks';
+import { answerAsk } from '#mobile/lib/intents/title-ask';
+import { TITLE_CATALOG } from '#mobile/lib/intents/title-catalog';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -177,12 +182,34 @@ function Shell() {
 }
 
 function ProbeIntents() {
+  const router = useRouter();
   const path = usePathname();
   useEffect(() => {
     console.log('PROBE path', path);
   }, [path]);
+  useEffect(() => {
+    void setEntityCatalogAsync(TITLE_CATALOG, [
+      { id: 'movie:spot', title: 'Youkaliprobe', subtitle: 'Film 2020', synonyms: [] },
+    ])
+      .then(() => showTitles())
+      .then(() => console.log('PROBE indexed'))
+      .catch((error: unknown) => console.log('PROBE index failed', String(error)));
+  }, []);
   useAppIntents((pending, fresh) => {
     console.log('PROBE intents', JSON.stringify({ pending, fresh }));
+    return answerAsks(pending, {
+      forget: removePendingInvocationAsync,
+      title: (ask) =>
+        answerAsk(ask, {
+          playback: { upNext: () => Promise.resolve(null), itemProgress: () => Promise.resolve(null) },
+          open: (target) => {
+            console.log('PROBE open', titleRoute(target));
+            router.push(titleRoute(target));
+          },
+          play: () => Promise.resolve(),
+        }),
+      clearWatched: () => undefined,
+    });
   });
   return null;
 }
