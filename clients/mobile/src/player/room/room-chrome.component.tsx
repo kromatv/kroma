@@ -2,6 +2,7 @@ import {
   type HoldControls,
   HoldControlsContext,
   RoomBanner,
+  RoomCamera,
   RoomDock,
   RoomMic,
   RoomPanel,
@@ -9,23 +10,27 @@ import {
   RoomReactionFloat,
   RoomReactions,
   RoomStartButton,
+  RoomTiles,
   useRoomPanel,
 } from '@kromatv/app';
 import { useLiveSession } from '@kromatv/core/react';
+import { PlayerClearance } from '@kromatv/ui';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
+import type { EdgeInsets } from 'react-native-safe-area-context';
 import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 
-/** The room's controls in a player's bar, the microphone, the reactions and
- *  the pill that opens the room's panel, or outside a room the button that
- *  starts one. A bar that goes by itself is kept up by `hold` while one of them
- *  has something open. */
+/** The room's controls in a player's bar, the microphone, the camera, the
+ *  reactions and the pill that opens the room's panel, or outside a room the
+ *  button that starts one. A bar that goes by itself is kept up by `hold` while
+ *  one of them has something open. */
 export function RoomActions({ hold = null }: Readonly<{ hold?: HoldControls | null }>) {
   const { session, kids } = useRoomViewer();
   return (
     <HoldControlsContext value={hold}>
       <RoomStartButton />
       <RoomMic />
+      <RoomCamera />
       <RoomReactions session={session} />
       <RoomPill session={session} kids={kids} />
     </HoldControlsContext>
@@ -69,6 +74,24 @@ export function RoomOverlay({ top, controls }: Readonly<{ top: number; controls:
     <Box fill pointerEvents={controls ? 'none' : 'box-none'} style={controls ? s.unseen : null}>
       <RoomBanner session={session} viewer={viewer} kids={kids} top={top} />
       <RoomReactionFloat session={session} viewer={viewer} />
+    </Box>
+  );
+}
+
+/** The faces of everyone in the room whose camera is on, over the picture
+ *  inside `insets`, out of the way of the controls, which reach `top` points
+ *  down and `bottom` up. Nothing outside a room. */
+export function RoomFaces({
+  insets,
+  top,
+  bottom,
+}: Readonly<{ insets: EdgeInsets; top: number; bottom: number }>) {
+  const { session, viewer } = useRoomViewer();
+  return (
+    <Box fill dir="ltr" pointerEvents="box-none" style={{ start: insets.left, end: insets.right }}>
+      <PlayerClearance top={top} bottom={bottom}>
+        <RoomTiles session={session} viewer={viewer} />
+      </PlayerClearance>
     </Box>
   );
 }

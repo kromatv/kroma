@@ -63,8 +63,8 @@ export function PortraitHeader({
 }
 
 const definition = styles({
-  header: { row: true, align: 'center', px: spacing.sm, pb: spacing.xs },
-  context: { flex: true, ms: spacing.xs },
+  header: { row: true, align: 'center', px: spacing.xs, pb: spacing.xs },
+  context: { flex: true },
   label: { ...type.caption, color: 'textMuted' },
   actions: { row: true, align: 'center' },
 });
