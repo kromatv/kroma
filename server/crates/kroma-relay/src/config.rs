@@ -35,10 +35,11 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Result<Self> {
-        Self::read(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        Self::read(|name| std::env::var(name).ok())
     }
 
-    fn read(set: impl Fn(&str) -> Option<String>) -> Result<Self> {
+    fn read(given: impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let set = |name: &str| given(name).filter(|value| !value.is_empty());
         let needed = |name: &str| set(name).with_context(|| format!("{name} is not set"));
         let or = |name: &str, usual: &str| set(name).unwrap_or_else(|| usual.to_owned());
         Ok(Self {
@@ -127,6 +128,14 @@ mod tests {
             Some("https://plus.example.net/usage")
         );
         assert_eq!((config.most, config.most_each), (50, 5));
+    }
+
+    #[test]
+    fn an_empty_value_counts_as_not_set() {
+        let config = read(&[("KROMA_RELAY_LISTEN", ""), ("KROMA_RELAY_REPORTS", "")]).unwrap();
+
+        assert_eq!(config.listen, LISTEN.parse().unwrap());
+        assert_eq!(config.reports, None);
     }
 
     #[test]

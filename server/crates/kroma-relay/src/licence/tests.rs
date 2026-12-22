@@ -72,6 +72,7 @@ async fn a_block_ends_what_is_open_and_a_later_pass_lifts_it() {
 
     licence.blocked().await;
     assert!(licences.of(&pass(NOON, None)).is_blocked());
+    assert!(licences.of(&pass(NOON + 60, None)).is_blocked());
     assert!(!licences.of(&pass(NOON + 61, None)).is_blocked());
 }
 
@@ -95,6 +96,14 @@ fn bytes_are_reported_once_and_a_quiet_licence_not_at_all() {
 }
 
 #[test]
+fn a_single_byte_is_reported() {
+    let licences = Licences::default();
+    licences.of(&pass(NOON, None)).carried(1);
+
+    assert_eq!(licences.used().len(), 1);
+}
+
+#[test]
 fn a_licence_is_forgotten_a_day_after_the_last_word_once_nothing_is_open_or_owed() {
     let licences = Licences::default();
     let tomorrow = NOON + A_DAY + 1;
@@ -104,7 +113,7 @@ fn a_licence_is_forgotten_a_day_after_the_last_word_once_nothing_is_open_or_owed
     licences.forget_the_gone(tomorrow);
     assert_eq!(known(), 1, "a connection is open");
 
-    licence.carried(5);
+    licence.carried(1);
     drop(licence);
     licences.forget_the_gone(tomorrow);
     assert_eq!(known(), 1, "its bytes are not reported yet");

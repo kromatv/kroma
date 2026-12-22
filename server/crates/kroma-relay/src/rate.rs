@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-const AHEAD: f64 = 1.0;
 const LEAST_AHEAD: f64 = 256.0 * 1024.0;
 
 /// How fast bytes may go: so many a second, with a second's worth ahead for
@@ -52,7 +51,7 @@ impl Rate {
 }
 
 fn most(per_second: f64) -> f64 {
-    (per_second * AHEAD).max(LEAST_AHEAD)
+    per_second.max(LEAST_AHEAD)
 }
 
 #[cfg(test)]
@@ -95,6 +94,17 @@ mod tests {
         let moved = moved_in(&mut rate, 10).await;
 
         assert!(moved.abs_diff(110_000_000) < 200_000, "{moved}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_last_byte_of_the_credit_makes_the_next_one_wait() {
+        let mut rate = Rate::of_bits(80 * MEGABIT);
+
+        rate.spend(9_999_999);
+        assert_eq!(rate.wait(), None);
+
+        rate.spend(1);
+        assert!(rate.wait().is_some());
     }
 
     #[tokio::test(start_paused = true)]

@@ -15,6 +15,7 @@ use crate::rate::Rate;
 const A_DAY: u64 = 24 * 3600;
 
 /// One licence, shared by every connection carried for it.
+#[derive(Default)]
 pub(crate) struct Licence {
     carried: AtomicU64,
     pace: Mutex<Pace>,
@@ -29,14 +30,6 @@ struct Pace {
 }
 
 impl Licence {
-    fn new() -> Self {
-        Self {
-            carried: AtomicU64::new(0),
-            pace: Mutex::default(),
-            blocked: watch::Sender::new(false),
-        }
-    }
-
     /// Returns when more bytes may go.
     pub(crate) async fn turn(&self) {
         while let Some(wait) = self.wait() {
@@ -89,10 +82,7 @@ impl Licences {
     /// speed in this pass, or the limit it answered a report with since. A pass
     /// it made after it blocked a licence lifts that block.
     pub(crate) fn of(&self, pass: &Pass) -> Arc<Licence> {
-        let licence = held(&self.0)
-            .entry(pass.lic.clone())
-            .or_insert_with(|| Arc::new(Licence::new()))
-            .clone();
+        let licence = held(&self.0).entry(pass.lic.clone()).or_default().clone();
         if !licence.said_after(pass.iat.saturating_sub(1)) {
             let word = Limit {
                 lic: pass.lic.clone(),

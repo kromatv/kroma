@@ -4,6 +4,7 @@
 
 mod world;
 
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -15,7 +16,8 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::{sleep, timeout};
-use world::{client, echoed, identity, now, pass, relay, server, SOON, ZONE};
+use tokio_rustls::client::TlsStream;
+use world::{client, echoed, identity, now, pass, relay, server, Server, SOON, ZONE};
 
 const NOBODY_BY_THAT_NAME: [u8; 7] = [21, 3, 3, 0, 2, 2, 112];
 
@@ -120,20 +122,30 @@ async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
     assert!(matches!(closed, Ok(0) | Err(_)));
 }
 
+async fn let_in(server: &Server, relay: SocketAddr) -> TlsStream<TcpStream> {
+    let asked = async {
+        loop {
+            match server.visited(relay).await {
+                Ok(session) => return session,
+                Err(_) => sleep(Duration::from_millis(20)).await,
+            }
+        }
+    };
+    timeout(SOON, asked).await.unwrap()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn one_address_takes_so_many_places_and_the_servers_connections_none() {
     let relay = relay(|config| config.most_each = 2).await;
     let key = identity(3);
     let server = server(relay.at, key.clone(), pass(&key, json!({}))).await;
-    sleep(Duration::from_millis(300)).await;
 
-    let mut first = server.visited(relay.at).await.unwrap();
-    let second = server.visited(relay.at).await.unwrap();
+    let mut first = let_in(&server, relay.at).await;
+    let second = let_in(&server, relay.at).await;
 
     assert!(server.visited(relay.at).await.is_err());
     drop(second);
-    sleep(Duration::from_millis(300)).await;
-    assert!(server.visited(relay.at).await.is_ok());
+    let_in(&server, relay.at).await;
     assert_eq!(echoed(&mut first, b"hello").await, b"hello");
 }
 
