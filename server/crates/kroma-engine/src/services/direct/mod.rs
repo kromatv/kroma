@@ -6,14 +6,16 @@ mod challenge;
 mod neighbourhood;
 mod origins;
 mod public_ip;
+mod public_route;
 mod reach;
 mod routes;
 
 use std::net::{IpAddr, Ipv4Addr};
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 
 pub use challenge::Challenge;
 pub use origins::{PublicOrigins, origin_of};
+pub use public_route::{ADDRESS_KEY, PublicRoute, internet_address};
 pub use reach::{is_private_client, shares_a_prefix};
 
 use challenge::Challenges;
@@ -25,8 +27,8 @@ use crate::services::pairing::handoff::Household;
 use crate::services::pairing::throttle::Throttle;
 use crate::services::settings::Settings;
 
-/// The admin switch, on by default. Off, no route is offered and the public
-/// address is never asked for.
+/// The admin switch, on by default. Off, no route inside the house is offered
+/// and the public address is never asked for.
 pub const ENABLED_KEY: &str = "directConnections";
 
 /// Why the core asks an echo service for its public address.
@@ -75,6 +77,7 @@ pub struct Direct {
     public_ip: public_ip::PublicIp,
     origins: Arc<PublicOrigins>,
     proofs: Throttle,
+    public_route: RwLock<PublicRoute>,
 }
 
 impl Direct {
@@ -84,6 +87,7 @@ impl Direct {
             public_ip: public_ip::PublicIp::new(public_ip_url),
             origins: Arc::default(),
             proofs: Throttle::new(PROOFS_PER_MINUTE, 60),
+            public_route: RwLock::default(),
         }
     }
 
@@ -91,12 +95,26 @@ impl Direct {
         Arc::clone(&self.origins)
     }
 
+    pub fn public_route(&self) -> PublicRoute {
+        self.public_route
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub fn set_public_route(&self, route: PublicRoute) {
+        *self
+            .public_route
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = route;
+    }
+
     pub async fn offer(&self, settings: &Settings, asker: Asker) -> Offer {
         let now = kroma_primitives::now_ms();
         let challenge = self.challenges.issue(now);
         if !settings.get_bool(ENABLED_KEY, true) {
             return Offer {
-                routes: Vec::new(),
+                routes: self.public_route().url().into_iter().collect(),
                 same_network: is_private_client(asker.client),
                 challenge,
             };
@@ -107,6 +125,7 @@ impl Direct {
             .into_iter()
             .take(MAX_ROUTES)
             .map(|ip| format!("http://{ip}:{}", asker.port))
+            .chain(self.public_route().url())
             .collect();
         let public_v4 = match asker.client.to_canonical() {
             IpAddr::V4(v4) if kroma_http::address::is_public(IpAddr::V4(v4)) => {

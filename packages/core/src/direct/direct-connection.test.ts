@@ -4,7 +4,7 @@ import {
   type LanPermission,
   startDirectConnection,
 } from './direct-connection';
-import { CANONICAL, clientOffering, LAN, network, OFFER } from './direct.fixture';
+import { CANONICAL, clientOffering, LAN, network, OFFER, PUBLIC } from './direct.fixture';
 
 const OUR_SERVER = { instanceId: 'srv-1', proofs: { n1: 'a1' } };
 const MINUTE = 60_000;
@@ -104,6 +104,34 @@ describe('startDirectConnection', () => {
     expect(lan.fetch).not.toHaveBeenCalled();
     expect(client.route.direct()).toBeUndefined();
     expect(connection.state().askable).toBe(false);
+  });
+
+  it('takes the public address where the browser may not reach the house, and still offers to ask', async () => {
+    const { client, connection, lan } = watch(
+      { ...OFFER, routes: [LAN, PUBLIC] },
+      { permission: allowing('prompt'), hosts: { [PUBLIC]: OUR_SERVER } },
+    );
+
+    connection.setSignedIn(true);
+    await settle();
+
+    expect(client.route.direct()).toBe(PUBLIC);
+    expect(connection.state()).toEqual({ route: PUBLIC, askable: true });
+    expect(lan.seen.some((probe) => probe.url.startsWith(LAN))).toBe(false);
+  });
+
+  it('moves from the public address into the house when the person asks', async () => {
+    const { client, connection } = watch(
+      { ...OFFER, routes: [LAN, PUBLIC] },
+      { permission: allowing('prompt'), hosts: { [LAN]: OUR_SERVER, [PUBLIC]: OUR_SERVER } },
+    );
+    connection.setSignedIn(true);
+    await settle();
+
+    const outcome = await connection.connectNow();
+
+    expect(outcome).toEqual({ kind: 'direct', route: LAN });
+    expect(client.route.direct()).toBe(LAN);
   });
 
   it('drops the route and stops asking once signed out', async () => {

@@ -130,8 +130,9 @@ core key, so every one is on it.
   the operator accepts it in the install plan.
 - Only a module the official registry ships, or one you upload with
   `kroma dev`, may declare a write of `remoteUrl`, the address the server's
-  account links lead to, or of `remoteRelay`, the relays it is reached through.
-  Any other one does not install.
+  account links lead to, of `remoteDirectAddress`, the public address apps are
+  offered, or of `remoteRelay`, the relays it is reached through. Any other one
+  does not install.
 
 ## Next steps
 

@@ -14,7 +14,7 @@ mod accounts;
 mod cast;
 mod chapters;
 mod diagnostics;
-mod direct;
+pub mod direct;
 mod discover;
 mod downloads_overlay;
 mod etag;
@@ -102,6 +102,8 @@ mod it_device_versions;
 mod it_diagnostics;
 #[cfg(test)]
 mod it_direct;
+#[cfg(test)]
+mod it_direct_public;
 #[cfg(test)]
 mod it_direct_reach;
 #[cfg(test)]

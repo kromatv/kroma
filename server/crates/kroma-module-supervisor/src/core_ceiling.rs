@@ -17,7 +17,7 @@ const CREDENTIALS: [&str; 9] = [
     "reset_requests",
     "settings",
 ];
-const ADDRESS_SETTINGS: [&str; 2] = ["remoteUrl", "remoteRelay"];
+const ADDRESS_SETTINGS: [&str; 3] = ["remoteUrl", "remoteDirectAddress", "remoteRelay"];
 
 /// Refuses a module that names, in `storage.core`, a table that holds a
 /// credential, the accounts whole or their password hash, or any write on the

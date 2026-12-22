@@ -289,11 +289,12 @@ writes none of the batch. Settings shape what other modules and the core do (the
 naming templates, the download limits, the VPN config, the recycle bin), so a
 module that changes one does it in the open: the key is on its manifest, and an
 update that adds one to `settings.read` or `settings.write` waits for the
-operator. Two keys lead people to this server: `remoteUrl`, the address its
-invitation, reset and Quick Connect links hold, and `remoteRelay`, the relays it
-is reached through. A module may declare a write of either only when the
-official registry shipped it or its operator uploaded it with `kroma dev`. Any
-other one fails to install, and an installed one does not start. The component's
+operator. Three keys lead people to this server: `remoteUrl`, the address its
+invitation, reset and Quick Connect links hold, `remoteDirectAddress`, the public
+address apps are offered, and `remoteRelay`, the relays it is reached through. A
+module may declare a write of one only when the official registry shipped it or
+its operator uploaded it with `kroma dev`. Any other one fails to install, and an
+installed one does not start. The component's
 `settings` import answers nothing; it is not a second way in.
 
 **The server's signature.** The server has an Ed25519 key of its own, and no

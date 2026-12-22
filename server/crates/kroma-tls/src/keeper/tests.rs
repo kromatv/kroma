@@ -1,0 +1,240 @@
+use super::*;
+use crate::shown::Side;
+use crate::testing::{FakeAuthority, own_certificate, shown_to, trusted_as};
+
+const HOME: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(203, 0, 113, 7));
+const MOVED: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(203, 0, 113, 8));
+const NOW: i64 = 1_800_000_000_000;
+const MINUTE_MS: i64 = 60_000;
+
+struct Home {
+    folder: tempfile::TempDir,
+    shown: Arc<Shown>,
+    authority: FakeAuthority,
+}
+
+impl Home {
+    fn new(name: &str) -> Self {
+        let folder = kroma_testing::temp_dir(&format!("tls-{name}"));
+        let shown = own_certificate(folder.path());
+        let authority = FakeAuthority::checking(name, shown.clone());
+        Self {
+            folder,
+            shown,
+            authority,
+        }
+    }
+
+    fn keeper(&self) -> Keeper {
+        let folder = self.folder.path();
+        let account = folder.join("account.json");
+        Keeper::new(
+            folder.to_path_buf(),
+            Authority::new(self.authority.directory(), account),
+            self.shown.clone(),
+        )
+    }
+
+    fn trusted_at(&self, ip: IpAddr) -> bool {
+        trusted_as(&self.shown, ip, self.authority.trusted())
+    }
+}
+
+fn signed(ip: IpAddr, at_ms: i64) -> Standing {
+    Standing::Signed {
+        ip,
+        until_ms: at_ms + LIFE_MS,
+    }
+}
+
+fn retry_of(standing: &Standing) -> i64 {
+    match standing {
+        Standing::Failed { retry_ms, .. } => *retry_ms,
+        other => panic!("{other:?} is no failure"),
+    }
+}
+
+#[tokio::test]
+async fn the_address_is_signed_for_and_the_internet_can_check_it() {
+    let home = Home::new("signed");
+    let mut keeper = home.keeper();
+
+    let standing = keeper.tend(Some(HOME), NOW).await;
+
+    assert_eq!(standing, signed(HOME, NOW));
+    assert!(home.trusted_at(HOME));
+    assert!(!home.trusted_at(MOVED));
+}
+
+#[tokio::test]
+async fn the_house_keeps_the_certificate_it_knows_and_the_check_is_answered_no_more() {
+    let home = Home::new("house");
+    let before = shown_to(&home.shown, Side::House, &[]);
+
+    home.keeper().tend(Some(HOME), NOW).await;
+
+    assert_eq!(shown_to(&home.shown, Side::House, &[]), before);
+    assert_ne!(shown_to(&home.shown, Side::Internet, &[]), before);
+    assert_eq!(
+        shown_to(&home.shown, Side::Internet, &[b"acme-tls/1"]),
+        None
+    );
+}
+
+#[tokio::test]
+async fn a_restart_shows_the_certificate_it_kept() {
+    let home = Home::new("restart");
+    home.keeper().tend(Some(HOME), NOW).await;
+    home.shown.sign_with(None);
+
+    let standing = home.keeper().tend(Some(HOME), NOW + HOUR_MS).await;
+
+    assert_eq!(standing, signed(HOME, NOW));
+    assert_eq!(home.authority.orders(), 1);
+    assert!(home.trusted_at(HOME));
+}
+
+#[tokio::test]
+async fn a_certificate_is_renewed_after_three_days_by_the_same_account() {
+    let home = Home::new("renewed");
+    let mut keeper = home.keeper();
+    keeper.tend(Some(HOME), NOW).await;
+
+    let before = keeper.tend(Some(HOME), NOW + RENEW_AFTER_MS - 1).await;
+    let after = keeper.tend(Some(HOME), NOW + RENEW_AFTER_MS).await;
+
+    assert_eq!(before, signed(HOME, NOW));
+    assert_eq!(after, signed(HOME, NOW + RENEW_AFTER_MS));
+    assert_eq!(home.authority.orders(), 2);
+    assert_eq!(home.authority.accounts(), 1);
+}
+
+#[tokio::test]
+async fn an_account_the_authority_forgot_is_opened_again() {
+    let home = Home::new("forgotten");
+    let mut keeper = home.keeper();
+    keeper.tend(Some(HOME), NOW).await;
+    home.authority.forget_accounts();
+
+    let standing = keeper.tend(Some(HOME), NOW + RENEW_AFTER_MS).await;
+
+    assert_eq!(standing, signed(HOME, NOW + RENEW_AFTER_MS));
+    assert_eq!(home.authority.accounts(), 2);
+}
+
+#[tokio::test]
+async fn an_account_at_one_authority_is_not_used_at_another() {
+    let home = Home::new("first");
+    home.keeper().tend(Some(HOME), NOW).await;
+    let elsewhere = FakeAuthority::checking("second", home.shown.clone());
+    let folder = home.folder.path();
+    let authority = Authority::new(elsewhere.directory(), folder.join("account.json"));
+    let mut keeper = Keeper::new(folder.to_path_buf(), authority, home.shown.clone());
+
+    let standing = keeper.tend(Some(MOVED), NOW).await;
+
+    assert_eq!(standing, signed(MOVED, NOW));
+    assert_eq!(elsewhere.accounts(), 1);
+}
+
+#[tokio::test]
+async fn a_failed_check_is_told_and_tried_again_later_and_later() {
+    let home = Home::new("unreachable");
+    let mut keeper = home.keeper();
+    home.authority.reach(false);
+
+    let first = keeper.tend(Some(HOME), NOW).await;
+    let waiting = keeper
+        .tend(Some(HOME), NOW + 15 * MINUTE_MS - 1)
+        .await;
+    let second_at = retry_of(&first);
+    let second = keeper.tend(Some(HOME), second_at).await;
+
+    assert_eq!(
+        first,
+        Standing::Failed {
+            why: "the authority could not check the address: \
+                  Timeout during connect (likely firewall problem)"
+                .into(),
+            retry_ms: NOW + 15 * MINUTE_MS,
+        }
+    );
+    assert_eq!(waiting, first);
+    assert_eq!(retry_of(&second), second_at + 30 * MINUTE_MS);
+    assert_eq!(home.authority.orders(), 2);
+}
+
+#[tokio::test]
+async fn the_wait_never_grows_past_six_hours() {
+    let home = Home::new("patient");
+    let mut keeper = home.keeper();
+    home.authority.reach(false);
+
+    let mut now = NOW;
+    let mut waits = Vec::new();
+    for _ in 0..7 {
+        let retry_ms = retry_of(&keeper.tend(Some(HOME), now).await);
+        waits.push((retry_ms - now) / MINUTE_MS);
+        now = retry_ms;
+    }
+
+    assert_eq!(waits, [15, 30, 60, 120, 240, 360, 360]);
+}
+
+#[tokio::test]
+async fn an_address_that_changes_is_signed_for_at_once() {
+    let home = Home::new("moved");
+    let mut keeper = home.keeper();
+    home.authority.reach(false);
+    keeper.tend(Some(HOME), NOW).await;
+    home.authority.reach(true);
+
+    let standing = keeper.tend(Some(MOVED), NOW + 1).await;
+
+    assert_eq!(standing, signed(MOVED, NOW + 1));
+    assert!(home.trusted_at(MOVED));
+    assert!(!home.trusted_at(HOME));
+}
+
+#[tokio::test]
+async fn the_certificate_is_withdrawn_with_the_address() {
+    let home = Home::new("withdrawn");
+    let mut keeper = home.keeper();
+    keeper.tend(Some(HOME), NOW).await;
+
+    let standing = keeper.tend(None, NOW + 1).await;
+
+    assert_eq!(standing, Standing::Idle);
+    assert!(!home.trusted_at(HOME));
+}
+
+#[tokio::test]
+async fn a_certificate_that_cannot_be_renewed_is_shown_until_it_expires() {
+    let home = Home::new("expired");
+    let mut keeper = home.keeper();
+    keeper.tend(Some(HOME), NOW).await;
+    home.authority.reach(false);
+
+    let still = keeper.tend(Some(HOME), NOW + LIFE_MS - 1).await;
+    let still_trusted = home.trusted_at(HOME);
+    let expired = keeper.tend(Some(HOME), NOW + LIFE_MS).await;
+
+    assert_eq!(still, signed(HOME, NOW));
+    assert!(still_trusted);
+    assert_eq!(retry_of(&expired), NOW + LIFE_MS - 1 + 15 * MINUTE_MS);
+    assert!(!home.trusted_at(HOME));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn the_keys_are_readable_by_the_server_alone() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = Home::new("private");
+
+    home.keeper().tend(Some(HOME), NOW).await;
+
+    for file in ["public.json", "account.json"] {
+        let kept = std::fs::metadata(home.folder.path().join(file)).unwrap();
+        assert_eq!(kept.permissions().mode() & 0o777, 0o600, "{file}");
+    }
+}

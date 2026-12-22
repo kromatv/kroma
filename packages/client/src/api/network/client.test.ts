@@ -61,5 +61,11 @@ describe('the network endpoints', () => {
       method: 'GET',
       path: '/admin/network/listeners',
     },
+    {
+      name: 'public route',
+      call: (c) => c.network.publicRoute(),
+      method: 'GET',
+      path: '/admin/network/public-route',
+    },
   ])('$name', checkEndpoint);
 });

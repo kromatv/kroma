@@ -66,6 +66,9 @@ impl JobManager {
             return Err(TriggerError::AlreadyRunning);
         }
         running.insert(job, handle.clone());
+        if self.stopping.load(Ordering::Relaxed) {
+            handle.interrupt();
+        }
         Ok(())
     }
 
@@ -105,11 +108,13 @@ impl JobManager {
         self.again.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Cancels every running job because the server is stopping: each run ends
-    /// `cancelled` with the restart as its error, so the next boot takes up the
-    /// pipeline stages among them. Each job observes its flag at the next poll
-    /// tick, so poll [`running_count`](Self::running_count) for the drain.
+    /// Cancels every running job, and every one that starts from now on, because
+    /// the server is stopping: each run ends `cancelled` with the restart as its
+    /// error, so the next boot takes up the pipeline stages among them. Each job
+    /// observes its flag at the next poll tick, so poll
+    /// [`running_count`](Self::running_count) for the drain.
     pub fn interrupt_all(&self) {
+        self.stopping.store(true, Ordering::Relaxed);
         for handle in self.running.read().unwrap().values() {
             handle.interrupt();
         }

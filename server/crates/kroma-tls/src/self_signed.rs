@@ -1,4 +1,4 @@
-//! Optional HTTPS listener with an auto-generated self-signed certificate.
+//! The self-signed certificate the house sees.
 //!
 //! On a local network the browser refuses the Web Crypto API (`crypto.subtle`,
 //! WebAuthn/passkeys) on a plain-HTTP origin that isn't `localhost`, so a phone
@@ -17,19 +17,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use crate::private;
+
 /// The certificate + key file paths inside `<data>/tls/`.
 pub struct CertPaths {
     pub cert_pem: PathBuf,
     pub key_pem: PathBuf,
-}
-
-/// Install aws-lc-rs as the process-wide rustls provider, with the hybrid
-/// post-quantum X25519MLKEM768 key exchange preferred and the classical groups
-/// kept for clients that lack it. Both ring and aws-lc-rs are compiled in, so
-/// rustls has no implicit default: this runs before the first TLS config is
-/// built, inbound or outbound. Idempotent.
-pub fn install_crypto_provider() {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
 /// Return the persisted self-signed cert, generating (and writing) it the first
@@ -47,23 +40,11 @@ pub fn ensure_self_signed(tls_dir: &Path, extra_sans: &[String]) -> Result<CertP
     let (cert, key) = generate(extra_sans)?;
     std::fs::write(&cert_pem, cert.as_bytes())
         .with_context(|| format!("failed to write {}", cert_pem.display()))?;
-    write_private(&key_pem, key.as_bytes())
+    private::write(&key_pem, key.as_bytes())
         .with_context(|| format!("failed to write {}", key_pem.display()))?;
 
     tracing::info!(cert = %cert_pem.display(), "generated a self-signed TLS certificate");
     Ok(CertPaths { cert_pem, key_pem })
-}
-
-// Owner-only permissions where the platform supports it (0600 on unix), so the
-// key isn't world-readable on a shared box.
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    std::fs::write(path, bytes)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
-    }
-    Ok(())
 }
 
 fn generate(extra_sans: &[String]) -> Result<(String, String)> {
@@ -176,6 +157,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::install_crypto_provider;
 
     #[test]
     fn sans_always_include_localhost_and_loopback() {
