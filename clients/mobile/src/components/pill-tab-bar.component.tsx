@@ -17,5 +17,5 @@ export function PillTabBar(props: Readonly<TabBarTabs>) {
 }
 
 const sDefinition = styles({
-  dock: { absolute: true, end: 0, start: 0, px: 12, align: 'center' },
+  dock: { absolute: true, end: 0, start: 0, px: 12 },
 });

@@ -2,14 +2,16 @@
 
 import { declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }),
 }));
 vi.mock('expo-haptics', () => ({ selectionAsync: vi.fn() }));
-vi.mock('#mobile/components/cast/cast-mini-bar.component', () => ({ CastMiniBar: () => null }));
+vi.mock('#mobile/components/cast/cast-mini-bar.component', () => ({
+  CastMiniBar: () => <Text>playing on a television</Text>,
+}));
 
 const { PillTabBar } = await import('./pill-tab-bar.component');
 
@@ -35,6 +37,13 @@ describe('<PillTabBar>', () => {
 
     const shadow = screen.getByRole('tablist').parentElement;
     expect(shadow && declared(shadow, 'align-self')).toBe('stretch');
+  });
+
+  it('leaves the casting strip the width of the pill', () => {
+    render(onScreen(<PillTabBar {...tabs()} />));
+
+    const dock = screen.getByText('playing on a television').parentElement;
+    expect(dock && declared(dock, 'align-items')).toBe('stretch');
   });
 
   it('frosts the pill on iOS only', () => {
