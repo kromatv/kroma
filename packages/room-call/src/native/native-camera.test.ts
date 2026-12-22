@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { openPhoneCamera, PhoneCamera } from '#mobile/lib/call/phone-camera';
+import { openNativeCamera, NativeCamera } from './native-camera';
 
 const phone = vi.hoisted(() => ({ getUserMedia: vi.fn() }));
 
@@ -15,11 +15,11 @@ beforeEach(() => {
   phone.getUserMedia.mockReset();
 });
 
-describe('openPhoneCamera', () => {
+describe('openNativeCamera', () => {
   it('asks for the camera facing the person, at 30 frames a second', async () => {
     phone.getUserMedia.mockResolvedValue(recording().stream);
 
-    await openPhoneCamera(vi.fn());
+    await openNativeCamera(vi.fn());
 
     expect(phone.getUserMedia).toHaveBeenCalledWith({
       video: { facingMode: 'user', width: 640, height: 480, frameRate: 30 },
@@ -30,16 +30,16 @@ describe('openPhoneCamera', () => {
     const { track, stream } = recording();
     phone.getUserMedia.mockResolvedValue(stream);
 
-    const camera = await openPhoneCamera(vi.fn());
+    const camera = await openNativeCamera(vi.fn());
 
-    expect(camera).toBeInstanceOf(PhoneCamera);
+    expect(camera).toBeInstanceOf(NativeCamera);
     expect(camera).toMatchObject({ track, picture: { id: 'mine', stream, track } });
   });
 
   it('turns the camera off when it stops, and lets it go', async () => {
     const { track, stream } = recording();
     phone.getUserMedia.mockResolvedValue(stream);
-    const camera = await openPhoneCamera(vi.fn());
+    const camera = await openNativeCamera(vi.fn());
 
     if (typeof camera !== 'string') {
       camera.stop();
@@ -54,7 +54,7 @@ describe('openPhoneCamera', () => {
     phone.getUserMedia.mockResolvedValue(stream);
     const lost = vi.fn();
 
-    await openPhoneCamera(lost);
+    await openNativeCamera(lost);
 
     expect(track.addEventListener).toHaveBeenCalledWith('ended', lost);
   });
@@ -62,12 +62,12 @@ describe('openPhoneCamera', () => {
   it('says there is none when the phone gives no picture', async () => {
     phone.getUserMedia.mockResolvedValue({ getVideoTracks: () => [] });
 
-    expect(await openPhoneCamera(vi.fn())).toBe('missing');
+    expect(await openNativeCamera(vi.fn())).toBe('missing');
   });
 
   it('points to the settings when the person or the phone said no', async () => {
     phone.getUserMedia.mockRejectedValue(new Error('denied'));
 
-    expect(await openPhoneCamera(vi.fn())).toBe('settings');
+    expect(await openNativeCamera(vi.fn())).toBe('settings');
   });
 });

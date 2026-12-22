@@ -1,17 +1,22 @@
 import Module from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callOnDemand } from '#mobile/lib/call/call-on-demand';
+import { callOnDemand } from './call-on-demand';
 
-const PHONE_CALL = '#mobile/lib/call/phone-call-media';
+const NATIVE_CALL = './native-call-media';
 const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
 const realLoad: unknown = Reflect.get(Module, '_load');
-const phoneCallMedia = { allowed: vi.fn(), microphone: vi.fn(), camera: vi.fn(), connect: vi.fn() };
+const nativeCallMedia = {
+  allowed: vi.fn(),
+  microphone: vi.fn(),
+  camera: vi.fn(),
+  connect: vi.fn(),
+};
 const load = vi.fn((request: string) => {
-  if (request !== PHONE_CALL) {
+  if (request !== NATIVE_CALL) {
     throw new Error(`${request} was not expected`);
   }
-  return { phoneCallMedia };
+  return { nativeCallMedia };
 });
 
 beforeEach(() => {
@@ -29,34 +34,34 @@ describe('callOnDemand', () => {
   });
 
   it('says whether the phone opens a device with no question', async () => {
-    phoneCallMedia.allowed.mockResolvedValue(true);
+    nativeCallMedia.allowed.mockResolvedValue(true);
 
     expect(await callOnDemand.allowed?.('microphone')).toBe(true);
-    expect(phoneCallMedia.allowed).toHaveBeenCalledWith('microphone');
+    expect(nativeCallMedia.allowed).toHaveBeenCalledWith('microphone');
   });
 
   it('opens the microphone of the phone', async () => {
-    phoneCallMedia.microphone.mockResolvedValue('settings');
+    nativeCallMedia.microphone.mockResolvedValue('settings');
 
     const lost = vi.fn();
 
     expect(await callOnDemand.microphone(lost)).toBe('settings');
-    expect(phoneCallMedia.microphone).toHaveBeenCalledWith(lost);
+    expect(nativeCallMedia.microphone).toHaveBeenCalledWith(lost);
   });
 
   it('opens the camera of the phone', async () => {
-    phoneCallMedia.camera.mockResolvedValue('missing');
+    nativeCallMedia.camera.mockResolvedValue('missing');
     const lost = vi.fn();
 
     expect(await callOnDemand.camera?.(lost)).toBe('missing');
-    expect(phoneCallMedia.camera).toHaveBeenCalledWith(lost);
+    expect(nativeCallMedia.camera).toHaveBeenCalledWith(lost);
   });
 
   it('opens a connection through the servers the room was given', () => {
     const connection = { close: vi.fn() };
-    phoneCallMedia.connect.mockReturnValue(connection);
+    nativeCallMedia.connect.mockReturnValue(connection);
 
     expect(callOnDemand.connect(SERVERS)).toBe(connection);
-    expect(phoneCallMedia.connect).toHaveBeenCalledWith(SERVERS);
+    expect(nativeCallMedia.connect).toHaveBeenCalledWith(SERVERS);
   });
 });

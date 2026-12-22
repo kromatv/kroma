@@ -27,6 +27,7 @@ final class VlcPlayerView: ExpoView {
   private var wantPaused = false
   private var wantAudioIndex = 0
   private var audioFilter = "off"
+  private var gain: Float = 1
   private var rate: Float = 1
   private var lastLengthMs: Int64 = 0
   private var lastTimeEmit: TimeInterval = 0
@@ -82,7 +83,9 @@ final class VlcPlayerView: ExpoView {
     }
   }
 
-  private func boostVolume() -> Int32 { audioFilter == "boost" ? 175 : 100 }
+  private func filmVolume() -> Int32 {
+    Int32((audioFilter == "boost" ? 175 : 100) * gain)
+  }
 
   func setStartMs(_ ms: Int64) { startMs = ms }
 
@@ -176,7 +179,7 @@ final class VlcPlayerView: ExpoView {
     let wasGainOnly = audioFilter == "boost" || audioFilter == "off"
     audioFilter = mode
     if let vlc = player, wasGainOnly, mode == "boost" || mode == "off" {
-      vlc.audio?.volume = boostVolume()
+      vlc.audio?.volume = filmVolume()
       return
     }
     guard let uri = loadedUri else { return }
@@ -184,6 +187,11 @@ final class VlcPlayerView: ExpoView {
     loadedUri = nil
     pendingUri = uri
     commit()
+  }
+
+  func setGain(_ next: Float) {
+    gain = next
+    player?.audio?.volume = filmVolume()
   }
 
   func release() {
@@ -230,7 +238,7 @@ extension VlcPlayerView: VLCMediaPlayerDelegate {
       // KROMA draws subtitles in React over the plane; left alone VLC burns the
       // embedded track into the picture and the viewer gets two.
       vlc.currentVideoSubTitleIndex = -1
-      vlc.audio?.volume = boostVolume()
+      vlc.audio?.volume = filmVolume()
       vlc.rate = rate
       onPlayerState(["state": "playing"])
     case .paused:

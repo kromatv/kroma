@@ -69,7 +69,7 @@ The two devices choose how they agree on those keys, and a web page has no say
 in it. Chromium has offered X25519 and ML-KEM-768 together since version 150, and
 the handshake of a call between two Chrome 158 shows them taking it. Firefox's
 source has it on too, not yet seen in a call here. The phone app asks its own
-engine for it before the first call (`clients/mobile/modules/room-call`), not
+engine for it before the first call (`packages/room-call`), not
 yet seen between real phones. A pair where one end lacks it falls back to X25519
 alone.
 

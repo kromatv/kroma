@@ -34,7 +34,7 @@ function levelIn(stats: unknown): number | null {
  * `level` how loud it is, read ten times a second from the stats of a
  * connection that sends it, as the phone has no analyser of its own. Silent
  * while nobody listens. */
-export class PhoneVoice implements CallVoice {
+export class NativeVoice implements CallVoice {
   readonly stream: MediaStream;
   readonly track: MediaStreamTrack;
   private heard = 0;
@@ -88,12 +88,12 @@ export class PhoneVoice implements CallVoice {
 /** Opens the phone's microphone, asking the person the first time, or says
  * why it did not: no microphone, or a no that the device's settings turn into
  * a yes. `lost` runs if the phone takes it back. */
-export async function openPhoneMicrophone(lost: () => void): Promise<CallVoice | CallRefusal> {
+export async function openNativeMicrophone(lost: () => void): Promise<CallVoice | CallRefusal> {
   try {
     const stream = await mediaDevices.getUserMedia({ audio: true });
     const [track] = stream.getAudioTracks();
     track?.addEventListener('ended', lost);
-    return track ? new PhoneVoice(stream, track) : 'missing';
+    return track ? new NativeVoice(stream, track) : 'missing';
   } catch (error) {
     return callRefusal(error, 'settings');
   }
