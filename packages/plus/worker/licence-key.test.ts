@@ -1,3 +1,4 @@
+import { b64url } from '@kromatv/relay-grant';
 import { describe, expect, it } from 'vitest';
 import { firstKeyOf, hashOf, LicenceKey, newLicenceId, newLicenceKey } from './licence-key';
 import { VECTORS } from './test-support';
@@ -39,6 +40,12 @@ describe('a licence key', () => {
     expect(await firstKeyOf('sub_1', seed)).toBe(key);
     expect(await firstKeyOf('sub_2', seed)).not.toBe(key);
     expect(await firstKeyOf('sub_1', other)).not.toBe(key);
+  });
+
+  it('bought by a subscription is worked out as it was for whoever bought it first', async () => {
+    const seed = b64url(new Uint8Array(32).fill(7));
+
+    expect(await firstKeyOf('sub_1', seed)).toBe('KROMA-CK5EF-96N1W-2D0VF-55AB1-PJS8E');
   });
 
   it('is stored as a hash that does not hold it', async () => {
