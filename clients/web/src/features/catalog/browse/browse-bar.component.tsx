@@ -13,10 +13,11 @@ import {
   useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 
 import { GenreSelect } from '#web/features/catalog/browse/genre-select.component';
 import { GenreStrip } from '#web/features/catalog/browse/genre-strip.component';
+import { useStuck } from '#web/features/catalog/browse/use-stuck.hook';
 import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 import { SortSelect } from '#web/shared/ui/select/sort-select.component';
 
@@ -67,37 +68,6 @@ const barGeometry = (gutter: number, top: number | string, scope: StyleScope) =>
     scope,
   );
 
-/** True once a `position: sticky` element has docked at its `top` offset. */
-function useStuck(bar: RefObject<HTMLDivElement | null>): boolean {
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const el = bar.current;
-      if (!el) {
-        return;
-      }
-      const top = Number.parseFloat(getComputedStyle(el).top) || 0;
-      setStuck(el.getBoundingClientRect().top <= top + 1);
-    };
-    const onScroll = () => {
-      if (raf === 0) {
-        raf = requestAnimationFrame(measure);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    measure();
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (raf !== 0) {
-        cancelAnimationFrame(raf);
-      }
-    };
-  }, [bar]);
-  return stuck;
-}
-
 export interface BrowseBarProps {
   sort: SortMode;
   onSort: (mode: SortMode) => void;
@@ -114,7 +84,7 @@ export interface BrowseBarProps {
 
 /** The controls above a catalogue grid: a line of quick genre chips, a Genres
  * select carrying the full list, and a sort select, pinned as a glass toolbar
- * once the page scrolls. Purely presentational the parent owns the state (URL
+ * once the page scrolls. Purely presentational: the parent owns the state (URL
  * search params), so it stays shareable and survives a refresh. */
 export function BrowseBar({
   sort,
@@ -125,30 +95,17 @@ export function BrowseBar({
   filters,
   innerRef,
 }: Readonly<BrowseBarProps>) {
-  const scope = useStyleScope();
-  useThemeVersion();
-
-  const barStyle = useStyles(barStyleDefinition);
   const fallbackRef = useRef<HTMLDivElement>(null);
   const bar = innerRef ?? fallbackRef;
-  const stuck = useStuck(bar);
-  const step = useBreakpoint();
-  const wide = step === 'lg' || step === 'tv';
   const picks = { genres, genre, onGenre };
+  const hasGenres = genres.length > 0;
 
   return (
-    <div
-      ref={bar}
-      className={classes(
-        barStyle.root,
-        stuck ? barStyle.stuck : null,
-        barGeometry(PAGE_GUTTER[step], wide ? 0 : DOCK_TOP, scope),
-      )}
-    >
+    <div ref={bar} className={useBarLook(bar)}>
       <BarRows
-        phone={step === 'base'}
-        strip={genres.length > 0 ? <GenreStrip {...picks} /> : <Box flex />}
-        genreSelect={genres.length > 0 ? <GenreSelect {...picks} /> : null}
+        phone={useBreakpoint() === 'base'}
+        strip={hasGenres ? <GenreStrip {...picks} /> : <Box flex />}
+        genreSelect={hasGenres ? <GenreSelect {...picks} /> : null}
         filters={filters}
         sorter={
           <SortSelect
@@ -161,6 +118,20 @@ export function BrowseBar({
         }
       />
     </div>
+  );
+}
+
+function useBarLook(bar: RefObject<HTMLDivElement | null>): string | undefined {
+  const scope = useStyleScope();
+  useThemeVersion();
+  const barStyle = useStyles(barStyleDefinition);
+  const stuck = useStuck(bar);
+  const step = useBreakpoint();
+  const wide = step === 'lg' || step === 'tv';
+  return classes(
+    barStyle.root,
+    stuck ? barStyle.stuck : null,
+    barGeometry(PAGE_GUTTER[step], wide ? 0 : DOCK_TOP, scope),
   );
 }
 

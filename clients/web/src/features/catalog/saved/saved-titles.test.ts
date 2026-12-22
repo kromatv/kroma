@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   featuredSavedTitle,
   filterSavedTitles,
+  isSavedKind,
+  isSavedSort,
+  isSavedTab,
   type SavedTitle,
   savedFacets,
   sortSavedTitles,
@@ -38,6 +41,16 @@ function title(over: Partial<SavedTitle> & { key: string }): SavedTitle {
 }
 
 const keysOf = (titles: readonly SavedTitle[]) => titles.map((one) => one.key);
+
+describe('the search params of a saved list', () => {
+  it('takes only what its own controls offer', () => {
+    const typed = ['title', 'watched', 'show', 'bogus', undefined, 3];
+
+    expect(typed.filter(isSavedSort)).toEqual(['title']);
+    expect(typed.filter(isSavedTab)).toEqual(['watched']);
+    expect(typed.filter(isSavedKind)).toEqual(['show']);
+  });
+});
 
 describe('savedFacets', () => {
   it('counts each kind and how many are not in the library', () => {
@@ -105,6 +118,17 @@ describe('sortSavedTitles', () => {
     expect(keysOf(sortSavedTitles(undated, 'year'))).toEqual(['first', 'second']);
   });
 
+  it('puts a title with no year or no rating last', () => {
+    const partial = [
+      title({ key: 'known', year: 1950, rating: 0.5 }),
+      title({ key: 'unknown' }),
+      title({ key: 'newer', year: 1960, rating: 0.7 }),
+    ];
+
+    expect(keysOf(sortSavedTitles(partial, 'year'))).toEqual(['newer', 'known', 'unknown']);
+    expect(keysOf(sortSavedTitles(partial, 'rating'))).toEqual(['newer', 'known', 'unknown']);
+  });
+
   it('leaves the list it was handed untouched', () => {
     sortSavedTitles(titles, 'title');
 
@@ -121,6 +145,21 @@ describe('featuredSavedTitle', () => {
     ];
 
     expect(featuredSavedTitle(titles)?.key).toBe('best-with-art');
+  });
+
+  it.each([
+    ['the first of two rated the same', [8, 8], 'first'],
+    ['the first of two rated zero', [0, 0], 'first'],
+    ['the first of two unrated', [null, null], 'first'],
+    ['one rated zero over an unrated one', [null, 0], 'second'],
+    ['one rated low over an unrated one', [0.5, null], 'first'],
+  ])('picks %s', (_, [first = null, second = null], picked) => {
+    const titles = [
+      title({ key: 'first', rating: first, backdrop: 'a.jpg' }),
+      title({ key: 'second', rating: second, backdrop: 'b.jpg' }),
+    ];
+
+    expect(featuredSavedTitle(titles)?.key).toBe(picked);
   });
 
   it('has nothing to feature when no title has artwork', () => {
