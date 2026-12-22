@@ -15,6 +15,7 @@ use tracing_subscriber::EnvFilter;
 
 const BACKLOG: i32 = 4096;
 const PATIENCE: Duration = Duration::from_secs(3600);
+const REPORTED_EVERY: Duration = Duration::from_secs(60);
 
 pub fn start() -> Result<()> {
     let level = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
@@ -25,7 +26,6 @@ pub fn start() -> Result<()> {
     let config = Config::from_env()?;
     let key = own_key(&config.key_file)?;
     allow_every_socket();
-    tracing::info!(name = config.name, key = %key.public(), "the relay listens on {}", config.listen);
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?
@@ -33,12 +33,14 @@ pub fn start() -> Result<()> {
 }
 
 async fn run(config: &Config, key: Identity) -> Result<()> {
+    let mut told = signal(SignalKind::terminate())?;
     let listener = listener(config.listen)?;
+    let at = listener.local_addr()?;
+    tracing::info!(name = config.name, key = %key.public(), "the relay listens on {at}");
     let relay = Relay::new(config, key);
     if let Some(to) = &config.reports {
-        tokio::spawn(Reporter::new(relay.clone(), to.clone())?.run());
+        tokio::spawn(Reporter::new(relay.clone(), to.clone())?.run(REPORTED_EVERY));
     }
-    let mut told = signal(SignalKind::terminate())?;
     let stop = async move {
         tokio::select! {
             _ = told.recv() => {}

@@ -9,6 +9,7 @@ use axum::Router;
 use kroma_pass::{Identity, Pass, Purpose};
 use serde_json::{json, Value};
 use tokio::net::TcpListener;
+use tokio::time::{sleep, timeout};
 
 use super::*;
 use crate::Config;
@@ -180,4 +181,22 @@ async fn an_answer_without_end_is_not_read_to_the_end() {
     let told = f.reporter.tell().await.unwrap_err();
 
     assert!(told.to_string().contains("too long"), "{told}");
+}
+
+#[tokio::test]
+async fn reports_go_on_after_one_that_failed() {
+    let broken = (StatusCode::BAD_GATEWAY, String::new());
+    let f = fixture(vec![broken]).await;
+    f.carry(1200);
+
+    let running = tokio::spawn(f.reporter.run(Duration::from_millis(5)));
+    let twice = async {
+        while f.service.heard.lock().unwrap().len() < 2 {
+            sleep(Duration::from_millis(5)).await;
+        }
+    };
+    let told = timeout(Duration::from_secs(8), twice).await;
+    running.abort();
+
+    assert!(told.is_ok());
 }
