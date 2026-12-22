@@ -112,6 +112,10 @@ est gratuit, y compris la connexion directe ci-dessus.
    navigateur.
 3. Payez, puis revenez dans KROMA. La licence s'affiche toute seule.
 
+Les offres indiquent les pays où KROMA+ est en vente. Une commande dont l'adresse de
+facturation se trouve ailleurs est remboursée en totalité, et aucune licence
+n'apparaît.
+
 Si vous avez déjà une licence, saisissez plutôt sa clé dans **Clé de licence** et
 sélectionnez **Utiliser cette licence**.
 
