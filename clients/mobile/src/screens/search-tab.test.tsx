@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { MediaItem } from '@kromatv/client/media';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardModel } from '#mobile/components/cards';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
@@ -217,22 +218,58 @@ describe('the search tab once two letters are typed', () => {
     expect(screen.queryByText('search.noResults')).toBeNull();
   });
 
+  it('waits for the provider before it says that nothing matches', async () => {
+    const provider = deferred<unknown>();
+    found([]);
+    signedInPhone.answers['/discover/search?q=heat'] = provider.promise;
+    searchFor('heat');
+    await waitFor(() => expect(signedInPhone.asked).toContain('/search?q=heat&limit=60'));
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+
+    expect(screen.getByText('common.loading')).toBeTruthy();
+    provider.resolve({ page: 1, totalPages: 1, results: [beyond('Heat Wave', null)] });
+
+    expect(await screen.findByText('Heat Wave')).toBeTruthy();
+  });
+
   it('says that nothing matches', async () => {
     found([]);
+    signedInPhone.answers['/discover/search?q=heat'] = { page: 1, totalPages: 1, results: [] };
 
     searchFor('heat');
 
     expect(await screen.findByText('search.noResults')).toBeTruthy();
   });
 
-  it('shows the suggestions again when the server fails', async () => {
+  it('says so above the suggestions when the server fails', async () => {
     signedInPhone.answers['/for-you'] = [titled(1)];
 
     searchFor('heat');
 
     expect(await screen.findByText('common.loading')).toBeTruthy();
     expect(await screen.findByText('Title 1')).toBeTruthy();
+    expect(screen.getByText('requests.searchFailed')).toBeTruthy();
     expect(screen.queryByText('search.noResults')).toBeNull();
+  });
+
+  it('says so above what it still found when the provider fails', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    expect(await screen.findByText('requests.searchFailed')).toBeTruthy();
+  });
+
+  it('says nothing failed when both answered', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+    signedInPhone.answers['/discover/search?q=heat'] = { page: 1, totalPages: 1, results: [] };
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    await waitFor(() => expect(signedInPhone.asked).toContain('/discover/search?q=heat'));
+    expect(screen.queryByText('requests.searchFailed')).toBeNull();
   });
 
   it('keeps the last results on screen while the next letters are looked up', async () => {

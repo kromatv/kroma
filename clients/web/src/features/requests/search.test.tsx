@@ -16,7 +16,7 @@ vi.mock('#web/features/requests/use-discover-search.hook', () => ({
     searched(query, type);
     return { loading, failed, local: [], people: [], discover: [], canDiscover: true };
   },
-  useTrending: () => ({ loading: false, entries: [] }),
+  useTrending: () => ({ loading: false, error: null, entries: [] }),
 }));
 vi.mock('#web/features/requests/search-results.component', () => ({
   SearchResults: ({ scope }: { scope: SearchScope }) => <p>{`results in ${scope}`}</p>,

@@ -4,6 +4,8 @@ import { Box, classes, Icon, Row, styles, Text, useStyles } from '@kromatv/ui/ki
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
+import { TitlesUnread } from '#web/features/requests/titles-unread.component';
+import type { TrendingState } from '#web/features/requests/use-discover-search.hook';
 import { PosterRail, SkeletonRow } from '#web/shared/ui';
 
 const CAPTION_HEIGHT = 52;
@@ -85,16 +87,16 @@ function TrendRail({ rail, entries }: Readonly<TrendRailProps>) {
 }
 
 interface TrendingBrowseProps {
-  entries: readonly DiscoverEntry[];
-  loading: boolean;
+  state: TrendingState;
   type: DiscoverType;
 }
 
-/** What is trending this week, a rail for each kind of title `type` lets through. */
-export function TrendingBrowse({ entries, loading, type }: Readonly<TrendingBrowseProps>) {
+/** What is trending this week, a rail for each kind of title `type` lets through, or why
+ * it cannot be read. */
+export function TrendingBrowse({ state, type }: Readonly<TrendingBrowseProps>) {
   const s = useStyles(sDefinition);
   const t = useT();
-  if (loading) {
+  if (state.loading) {
     return (
       <Box>
         <RailHeading title={t('discover.trending')} />
@@ -102,10 +104,13 @@ export function TrendingBrowse({ entries, loading, type }: Readonly<TrendingBrow
       </Box>
     );
   }
+  if (state.error && state.entries.length === 0) {
+    return <TitlesUnread error={state.error} />;
+  }
   return (
     <div className={classes(s.fadeIn)}>
       {RAILS.filter((rail) => type === 'all' || type === rail.type).map((rail) => (
-        <TrendRail key={rail.type} rail={rail} entries={entries} />
+        <TrendRail key={rail.type} rail={rail} entries={state.entries} />
       ))}
     </div>
   );

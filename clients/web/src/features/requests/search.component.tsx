@@ -71,7 +71,7 @@ function SearchBody({
     return <SearchResults state={state} scope={scope} onScopeChange={setScope} />;
   }
   if (canDiscover) {
-    return <TrendingBrowse entries={trending.entries} loading={trending.loading} type={type} />;
+    return <TrendingBrowse state={trending} type={type} />;
   }
   return <NoTitles title="discover.empty" />;
 }
