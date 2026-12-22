@@ -35,8 +35,8 @@ function useRefusals(wrongKey: MessageKey) {
     setRefusals((count) => count + 1);
   };
 
-  const fail = (cause: unknown) => {
-    const wait = pinLockout(cause);
+  const fail = (thrown: unknown) => {
+    const wait = pinLockout(thrown);
     setWaitSeconds(wait ?? 0);
     refuse(wait === null ? wrongKey : 'auth.pinLocked');
   };
@@ -64,8 +64,8 @@ export function usePinAttempt({ onSubmit, wrongKey }: PinAttemptHost): PinAttemp
       if (refused) {
         refuse(refused);
       }
-    } catch (cause) {
-      fail(cause);
+    } catch (error) {
+      fail(error);
     }
     setDigits('');
     setBusy(false);

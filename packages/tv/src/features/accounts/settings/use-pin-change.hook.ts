@@ -12,8 +12,8 @@ function send(client: KromaClient, call: PinCall) {
     : client.accounts.clearPin(call.current);
 }
 
-function startsOver(call: PinCall, cause: unknown): boolean {
-  return call.kind === 'save' && call.current !== undefined && pinLockout(cause) === null;
+function startsOver(call: PinCall, error: unknown): boolean {
+  return call.kind === 'save' && call.current !== undefined && pinLockout(error) === null;
 }
 
 /** The step the PIN pane is at, and what a PIN given to it does. A wrong
@@ -38,9 +38,9 @@ export function usePinChange() {
       updateUser(user);
       setStep({ kind: 'menu', done: true });
       return undefined;
-    } catch (cause) {
-      if (!startsOver(move, cause)) {
-        throw cause;
+    } catch (error) {
+      if (!startsOver(move, error)) {
+        throw error;
       }
       setStep({ kind: 'current', next: 'change' });
       return 'auth.pinCurrentWrong';

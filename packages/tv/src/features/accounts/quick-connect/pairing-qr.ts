@@ -26,9 +26,9 @@ export function pairingQr(url: string): string | null {
     qr.addData(url);
     qr.make();
     return qr.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
-  } catch (cause) {
+  } catch (error) {
     // oxlint-disable-next-line no-console -- the code still pairs, so nothing on screen says that its QR is missing.
-    console.warn('[kroma] QR code unavailable:', cause);
+    console.warn('[kroma] QR code unavailable:', error);
     return null;
   }
 }
