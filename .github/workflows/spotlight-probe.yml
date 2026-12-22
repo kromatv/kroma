@@ -43,35 +43,55 @@ jobs:
           nohup npx expo start --dev-client --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
           sleep 20
           curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/status || true
-      - name: Inject a Spotlight tap
+      - name: Build the springboard driver
+        run: |
+          brew install xcodegen
+          cd .github/probe/ui && xcodegen generate
+      - name: Tap a real Spotlight result
         run: |
           set -x
           sudo DevToolsSecurity -enable || true
           udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          app="$RUNNER_TEMP/app/KROMA.app"
-          xcrun simctl install "$udid" "$app"
+          drive() {
+            xcodebuild "$1" -project .github/probe/ui/Probe.xcodeproj -scheme Probe -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" > "$RUNNER_TEMP/$2.log" 2>&1 || true
+            grep -E "PROBE|Test Case|error:|BUILD" "$RUNNER_TEMP/$2.log" | head -40 || true
+          }
+          drive build-for-testing build
+          xcrun simctl install "$udid" "$RUNNER_TEMP/app/KROMA.app"
           pid=$(xcrun simctl launch "$udid" tv.kroma.app | awk '{print $NF}')
           sleep 15
-          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/inject.lldb" || true
-          sleep 8
+          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/index.lldb" || true
+          sleep 25
+          drive test-without-building warm
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-warm.png" || true
+          pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
           sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
-          xcrun simctl openurl "$udid" "kroma://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
-          for i in $(seq 1 60); do grep -q "PROBE intents" "$RUNNER_TEMP/metro.log" && break; sleep 5; done
+          xcrun simctl terminate "$udid" tv.kroma.app || true
+          sleep 5
+          drive test-without-building cold
           sleep 10
-          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/inject.lldb" || true
-          sleep 10
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-cold.png" || true
+          pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
+          echo "cold pid=$pid"
           sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
+          xcrun simctl openurl "$udid" "exp+kroma://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" || true
+          for i in $(seq 1 48); do grep -q "PROBE intents" "$RUNNER_TEMP/metro.log" && break; sleep 5; done
+          sleep 10
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-js.png" || true
           echo "=== metro ==="
-          grep -E "PROBE|ERROR|Error|WARN" "$RUNNER_TEMP/metro.log" | tail -60 || true
-          tail -30 "$RUNNER_TEMP/metro.log"
-          xcrun simctl spawn "$udid" defaults export tv.kroma.app - > "$RUNNER_TEMP/defaults.plist" || true
-          python3 - "$RUNNER_TEMP/defaults.plist" <<'PY'
-          import plistlib, sys
-          d = plistlib.load(open(sys.argv[1], 'rb'))
-          for k, v in d.items():
-              if 'appintents' in k:
-                  print(k, v if not isinstance(v, bytes) else v.decode('utf-8', 'replace'))
-          PY
-          xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "KROMA"' | grep -iE "spotlight|intent|continue|activity|error" | tail -60 || true
+          grep -E "PROBE|ERROR|Error" "$RUNNER_TEMP/metro.log" | tail -40 || true
+          tail -15 "$RUNNER_TEMP/metro.log"
+          echo "=== system log ==="
+          xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "KROMA"' | grep -iE "spotlight|corespotlight|useractivity|continue|PROBE" | tail -40 || true
+          echo "=== warm hierarchy ==="
+          sed -n '/PROBE hierarchy/,/PROBE kroma/p' "$RUNNER_TEMP/warm.log" | head -150
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-shots
+          path: |
+            ${{ runner.temp }}/shots-*.png
+            ${{ runner.temp }}/*.log
+          retention-days: 3

@@ -1,0 +1,6 @@
+thread select 1
+expr -l objc -- @import UIKit
+expr -l objc -- @import CoreSpotlight
+expr -l objc -O -- CSSearchableItemAttributeSet *kpSet = (CSSearchableItemAttributeSet *)[[CSSearchableItemAttributeSet alloc] initWithItemContentType:@"public.movie"]; [kpSet setTitle:@"Youkaliprobe"]; [kpSet setContentDescription:@"Film probe"]; CSSearchableItem *kpItem = (CSSearchableItem *)[[CSSearchableItem alloc] initWithUniqueIdentifier:@"movie:spot" domainIdentifier:@"title" attributeSet:kpSet]; CSSearchableIndex *kpIndex = (CSSearchableIndex *)[[CSSearchableIndex alloc] initWithName:@"tv.kroma.titles"]; [kpIndex indexSearchableItems:@[kpItem] completionHandler:nil]; @"index requested"
+detach
+quit
