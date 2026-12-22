@@ -22,6 +22,7 @@ import {
 import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 import {
   bindMediaEvents,
+  onceCanPlay,
   seekOnceOnMetadata,
   startStreamAt,
 } from '#tv/features/playback/player/html-events';
@@ -58,6 +59,7 @@ export class HtmlEngine implements TvEngine {
   private readonly opts: HtmlOptions;
   private readonly durSec: number;
   private readonly plan: BufferPlan;
+  private direct: boolean;
   private baseSec: number;
   private rendition: number;
   private hls: HlsInstance | null = null;
@@ -82,6 +84,7 @@ export class HtmlEngine implements TvEngine {
     // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
     // asks a remux for gigabytes, and the browser answers by evicting all film.
     this.plan = itemBufferPlan(opts.item);
+    this.direct = opts.direct;
     this.baseSec = opts.direct ? 0 : opts.startSec;
     this.rendition = opts.initialRendition;
     const v = this.v;
@@ -90,12 +93,7 @@ export class HtmlEngine implements TvEngine {
     if (opts.direct) {
       attachDirectPlay(v, opts.client, opts.item, { autoplay: false });
       if (opts.startSec > 0.5) {
-        const events = this.cleanupEvents;
-        const stopSeek = seekOnceOnMetadata(v, opts.startSec);
-        this.cleanupEvents = () => {
-          events();
-          stopSeek();
-        };
+        this.landing = seekOnceOnMetadata(v, opts.startSec);
       }
       return;
     }
@@ -108,7 +106,22 @@ export class HtmlEngine implements TvEngine {
       this.restarts.refill();
       listeners.onPlaying();
     };
-    return bindMediaEvents(this.v, { ...listeners, onPlaying }, durationSec, () => this.baseSec);
+    const onError = () => this.refused();
+    const heard = { ...listeners, onPlaying, onError };
+    return bindMediaEvents(this.v, heard, durationSec, () => this.baseSec);
+  }
+
+  // A set can turn down an AV1 file its maker lists; the server's master then
+  // arrives as H.264, since no television declares AV1 on one.
+  private refused(): void {
+    if (!this.direct || this.opts.item.video?.codec !== 'av1') {
+      this.opts.listeners.onError();
+      return;
+    }
+    const at = this.v.currentTime || this.opts.startSec;
+    this.direct = false;
+    this.opts.listeners.onWaiting();
+    this.reanchor(at);
   }
 
   private playsHlsItself(): boolean {
@@ -180,10 +193,7 @@ export class HtmlEngine implements TvEngine {
   }
 
   private dropResumeOnCanPlay(): void {
-    if (!this.resumeOnCanPlay) {
-      return;
-    }
-    this.v.removeEventListener('canplay', this.resumeOnCanPlay);
+    this.resumeOnCanPlay?.();
     this.resumeOnCanPlay = null;
   }
 
@@ -197,24 +207,13 @@ export class HtmlEngine implements TvEngine {
     this.dropResumeOnCanPlay();
   }
 
-  private resumeWhenPlayable(): void {
-    // The <video> outlives this engine, so a resume left armed would start the
-    // NEXT item by itself.
-    const resume = () => {
-      this.resumeOnCanPlay = null;
-      this.play();
-    };
-    this.resumeOnCanPlay = resume;
-    this.v.addEventListener('canplay', resume, { once: true });
-  }
-
   private reanchor(absSec: number): void {
     const wasPlaying = !this.v.paused;
     this.baseSec = absSec;
     this.release();
     this.attachMaster();
     if (wasPlaying) {
-      this.resumeWhenPlayable();
+      this.resumeOnCanPlay = onceCanPlay(this.v, () => this.play());
     }
   }
 
@@ -255,7 +254,7 @@ export class HtmlEngine implements TvEngine {
   }
 
   seekTo(absSec: number): void {
-    if (this.opts.direct) {
+    if (this.direct) {
       this.v.currentTime = absSec; // direct-play timeline is absolute
       return;
     }
@@ -280,7 +279,7 @@ export class HtmlEngine implements TvEngine {
   }
 
   setAudioRendition(rendition: number): void {
-    if (rendition === this.rendition || this.opts.direct) {
+    if (rendition === this.rendition || this.direct) {
       return;
     }
     this.rendition = rendition;

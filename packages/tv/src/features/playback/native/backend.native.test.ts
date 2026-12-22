@@ -2,7 +2,7 @@
 // player, so the only decision is direct playback versus a server remux.
 
 import type { MediaItem } from '@kromatv/client/media';
-import type { PlayEnv } from '@kromatv/core';
+import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 
@@ -21,7 +21,11 @@ const OVERSIZED = {
   frame: { width: 3840, height: 2160 },
   limit: { width: 1920, height: 1920 },
 } as never;
-vi.mock('@kromatv/core', () => ({ beyondDecoder, nativeDirectPlayable }));
+vi.mock('@kromatv/core', async (original) => ({
+  ...(await original<typeof import('@kromatv/core')>()),
+  beyondDecoder,
+  nativeDirectPlayable,
+}));
 
 const built = vi.hoisted(() => ({ args: [] as unknown[] }));
 vi.mock('#tv/features/playback/player/expo-video-engine', () => ({
@@ -49,7 +53,8 @@ import { createTvEngine, type Engine, planEngine } from './backend';
 const item = { id: 'itm_1' } as MediaItem;
 const env = {} as PlayEnv;
 
-const plan = (pref: EnginePref = 'auto') => planEngine(item, env, pref);
+const caps = { ...NATIVE_TV_CAPS, av1: true };
+const plan = (pref: EnginePref = 'auto') => planEngine(item, env, pref, caps);
 
 const args = (eng: Engine) => ({
   plan: {
@@ -79,20 +84,20 @@ beforeEach(() => {
 });
 
 describe('the one question it asks', () => {
-  it('asks about THIS platform’s player, not a television’s', () => {
+  it('asks about THIS platform’s player, and tells it what this set opens', () => {
     rn.os = 'ios';
     plan();
     // AVFoundation and Media3 disagree about containers: AVPlay demuxes Matroska,
     // AVFoundation does not.
-    expect(nativeDirectPlayable).toHaveBeenCalledWith(item, 'ios');
+    expect(nativeDirectPlayable).toHaveBeenCalledWith(item, 'ios', caps);
 
     rn.os = 'android';
     plan();
-    expect(nativeDirectPlayable).toHaveBeenLastCalledWith(item, 'android');
+    expect(nativeDirectPlayable).toHaveBeenLastCalledWith(item, 'android', caps);
 
     rn.os = 'tizen';
     plan();
-    expect(nativeDirectPlayable).toHaveBeenLastCalledWith(item, 'tizen');
+    expect(nativeDirectPlayable).toHaveBeenLastCalledWith(item, 'tizen', caps);
   });
 
   it('opens the original file when the player can', () => {
