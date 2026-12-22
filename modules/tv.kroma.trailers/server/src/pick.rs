@@ -90,12 +90,12 @@ mod tests {
                 Some(720),
                 2_000_000,
             ),
-            format(248, "video/webm; codecs=\"vp9\"", Some(1080), 3_000_000),
+            format(248, "video/webm; codecs=\"vp9\"", Some(1080), 5_000_000),
             format(
                 399,
                 "video/mp4; codecs=\"av01.0.08M.08\"",
                 Some(1080),
-                1_000_000,
+                6_000_000,
             ),
         ];
 
@@ -193,6 +193,91 @@ mod tests {
             false,
             true,
         )];
+
+        let picked = audio(&formats);
+
+        assert!(picked.is_none());
+    }
+
+    #[test]
+    fn a_track_nobody_dubbed_by_machine_is_taken_when_none_is_the_original() {
+        let formats = [
+            dubbed(
+                format(141, "audio/mp4; codecs=\"mp4a.40.2\"", None, 256_000),
+                "fr-FR.10",
+                false,
+                true,
+            ),
+            dubbed(
+                format(139, "audio/mp4; codecs=\"mp4a.40.5\"", None, 192_000),
+                "en-US.3",
+                false,
+                false,
+            ),
+            dubbed(
+                format(140, "audio/mp4; codecs=\"mp4a.40.2\"", None, 130_000),
+                "en-US.3",
+                false,
+                false,
+            ),
+        ];
+
+        let picked = audio(&formats).map(|f| f.itag);
+
+        assert_eq!(picked, Some(140));
+    }
+
+    #[test]
+    fn a_descriptive_track_and_a_compressed_copy_are_not_the_original() {
+        let mp4a = "audio/mp4; codecs=\"mp4a.40.2\"";
+        let described = dubbed(format(141, mp4a, None, 256_000), "Descriptive", true, false);
+        let compressed = Format {
+            is_drc: true,
+            ..format(142, mp4a, None, 200_000)
+        };
+        let formats = [described, compressed, format(140, mp4a, None, 130_000)];
+
+        let picked = audio(&formats).map(|f| f.itag);
+
+        assert_eq!(picked, Some(140));
+    }
+
+    #[test]
+    fn a_format_with_no_bytes_is_never_picked() {
+        let empty = Format {
+            content_length: Some("0".into()),
+            ..format(137, "video/mp4; codecs=\"avc1.640028\"", Some(1080), 1)
+        };
+
+        let one_byte = Format {
+            content_length: Some("1".into()),
+            ..empty.clone()
+        };
+
+        let picked = [empty, one_byte].map(|format| video(&[format], 1080).is_some());
+
+        assert_eq!(picked, [false, true]);
+    }
+
+    #[test]
+    fn the_default_track_beats_a_better_one_that_is_not() {
+        let mp4a = "audio/mp4; codecs=\"mp4a.40.2\"";
+        let formats = [
+            dubbed(format(141, mp4a, None, 256_000), "Commentary", false, false),
+            dubbed(format(140, mp4a, None, 130_000), "en-US.4", true, false),
+        ];
+
+        let picked = audio(&formats).map(|f| f.itag);
+
+        assert_eq!(picked, Some(140));
+    }
+
+    #[test]
+    fn a_track_that_is_not_aac_is_never_picked() {
+        let formats = [
+            format(328, "audio/mp4; codecs=\"ec-3\"", None, 384_000),
+            format(251, "audio/webm; codecs=\"opus\"", None, 160_000),
+        ];
 
         let picked = audio(&formats);
 

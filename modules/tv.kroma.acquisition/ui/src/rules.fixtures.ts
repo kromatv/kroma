@@ -1,5 +1,5 @@
 import type { Evaluation } from './judgement-schemas';
-import type { QualityId, QualityProfile } from './rules-schemas';
+import type { CustomFormat, QualityId, QualityProfile, RulesView } from './rules-schemas';
 
 export function profile(over: Partial<QualityProfile> = {}): QualityProfile {
   return {
@@ -27,4 +27,30 @@ export function profile(over: Partial<QualityProfile> = {}): QualityProfile {
 
 export function evaluation(quality: QualityId, rank: number | null, score = 0): Evaluation {
   return { quality, qualityRank: rank, formats: [], formatScore: score, revision: 1 };
+}
+
+const QUALITIES: QualityId[] = ['bluray-2160p', 'webdl-1080p', 'unknown'];
+
+/** The rules of a server with one profile and no format, unless `over` says
+ *  otherwise. */
+export function rules(over: Partial<RulesView> = {}): RulesView {
+  return {
+    profiles: [profile()],
+    defaultProfile: 'default',
+    formats: [],
+    sizes: { movie: [], episode: [], movieRuntime: 120, episodeRuntime: 45 },
+    qualities: QUALITIES,
+    ...over,
+  };
+}
+
+/** A custom format matching a release title on `VFF`, unless `over` says
+ *  otherwise. */
+export function customFormat(over: Partial<CustomFormat> = {}): CustomFormat {
+  return {
+    id: 'vff',
+    name: 'VFF',
+    conditions: [{ type: 'releaseTitle', pattern: 'VFF', negate: false, required: false }],
+    ...over,
+  };
 }

@@ -1,16 +1,44 @@
+import { UserId } from '@kromatv/client/accounts';
 import { describe, expect, it } from 'vitest';
-import { ANA, ME, member, peer, roomOf } from './call.fixture';
-import { talksElsewhere, voicesFor } from './call-plan';
+import { ANA, ME, member, peer, roomOf, seen } from './call.fixture';
+import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
 
-describe('voicesFor', () => {
+describe('talkersFor', () => {
   it('lists the device of each other member whose microphone is on', () => {
     const held = roomOf([member(ME, 'tme'), member(ANA, 'tana')]);
 
-    expect(voicesFor(held, ME)).toEqual([peer(ANA, 'tana')]);
+    expect(talkersFor(held, ME)).toEqual([peer(ANA, 'tana')]);
+  });
+
+  it('lists the device of a member whose camera alone is on', () => {
+    const held = roomOf([member(ME), seen(ANA, 'tana')]);
+
+    expect(talkersFor(held, ME)).toEqual([peer(ANA, 'tana')]);
   });
 
   it('lists nobody for someone not in the room', () => {
-    expect(voicesFor(roomOf([member(ANA, 'tana')]), ME)).toEqual([]);
+    expect(talkersFor(roomOf([member(ANA, 'tana')]), ME)).toEqual([]);
+  });
+});
+
+describe('audienceFor', () => {
+  it('is everyone in the room but the viewer', () => {
+    expect(audienceFor(roomOf([member(ME), member(ANA)]), ME)).toEqual(new Set([ANA]));
+  });
+});
+
+const others = (count: number) =>
+  Array.from({ length: count }, (_, at) => seen(UserId.parse(`u-${at}`)));
+
+describe('camerasFull', () => {
+  it('is true once four others show their face', () => {
+    const answers = [3, 4].map((count) => camerasFull(roomOf(others(count)), ME));
+
+    expect(answers).toEqual([false, true]);
+  });
+
+  it('leaves out the viewer s own camera', () => {
+    expect(camerasFull(roomOf([seen(ME), ...others(3)]), ME)).toBe(false);
   });
 });
 

@@ -1,11 +1,13 @@
 import {
   RoomBanner,
+  RoomCamera,
   RoomMic,
   RoomPill,
   RoomReactionFloat,
   RoomReactions,
   RoomStage,
   RoomStartButton,
+  RoomTiles,
   useRoomCall,
 } from '@kromatv/app';
 import { useFilmDuck, useRoomController, useRoomNext } from '@kromatv/core/react';
@@ -184,6 +186,7 @@ export function Player({
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
       <UnifiedPlayer.Actions>
         <RoomMic headphones />
+        <RoomCamera />
         <RoomReactions session={session} />
         <RoomPill session={session} kids={kids} />
         <RoomStartButton />
@@ -212,6 +215,7 @@ export function Player({
       {resumeAt != null ? <UnifiedPlayer.Resume at={resumeAt} art={art} /> : null}
       <UnifiedPlayer.Media>{surface}</UnifiedPlayer.Media>
       {airPlayElsewhere(airplay, art)}
+      <RoomTiles session={session} viewer={viewer} />
       <RoomBanner session={session} viewer={viewer} kids={kids} />
       <RoomReactionFloat session={session} viewer={viewer} />
       {terminated ? (
