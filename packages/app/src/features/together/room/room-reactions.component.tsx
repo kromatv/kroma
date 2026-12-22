@@ -1,5 +1,5 @@
 import { Reaction } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { ReactionFace, ReactionPicker, Text } from '@kromatv/ui/kit';
 import { useLiveRoom } from '@kromatv/core/react';
@@ -13,7 +13,7 @@ const DIAMETER = 44;
  *  it, over the picture, and a press sends one to the others, floats it over
  *  the picture and closes them. Nothing without a room, once it is over, and
  *  once the person left it. */
-export function RoomReactions({ session }: Readonly<{ session: RoomSession | null }>) {
+export function RoomReactions({ session }: Readonly<{ session: RoomPresence | null }>) {
   const room = useLiveRoom(session);
   if (!session || !room) {
     return null;
@@ -48,7 +48,7 @@ function Faces({ onReact }: Readonly<FacesProps>) {
   );
 }
 
-function Reactions({ session }: Readonly<{ session: RoomSession }>) {
+function Reactions({ session }: Readonly<{ session: RoomPresence }>) {
   const t = useT();
   const react = useRoomReaction(session);
   return (

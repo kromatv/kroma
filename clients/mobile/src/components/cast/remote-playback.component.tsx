@@ -1,13 +1,11 @@
 import type { CastNowPlaying } from '@kromatv/client/cast';
 import { useCast } from '@kromatv/ui';
-import { styles, useStyles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
-import { ScrollView } from 'react-native';
 import { goBack } from '#mobile/lib/nav';
-import { spacing } from '#mobile/lib/theme';
 import { playerHere } from './player-here';
 import { RemoteActions } from './remote-actions.component';
 import { RemoteArtwork } from './remote-artwork.component';
+import { RemoteBody } from './remote-room.component';
 import { RemoteScrub } from './remote-scrub.component';
 import { RemoteTransport } from './remote-transport.component';
 
@@ -40,13 +38,31 @@ function useHandOver(playing: CastNowPlaying) {
 
 /** What the television plays, and every order the phone can give about it. */
 export function RemotePlayback({ playing, ...actions }: Readonly<RemotePlaybackProps>) {
-  const s = useStyles(sDefinition);
   const { send } = useCast();
   const { stop, continueHere } = useHandOver(playing);
+  const { item } = playing;
 
   return (
-    <ScrollView contentContainerStyle={s.body}>
-      <RemoteArtwork item={playing.item} />
+    <RemoteBody
+      title={item.metadata?.title ?? item.title}
+      picture={<RemoteArtwork item={item} />}
+      controls={<RemoteControls playing={playing} />}
+    >
+      <RemoteActions
+        {...actions}
+        playing={playing}
+        onNext={() => void send({ type: 'skipNext' })}
+        onContinueHere={continueHere}
+        onStop={stop}
+      />
+    </RemoteBody>
+  );
+}
+
+function RemoteControls({ playing }: Readonly<Pick<RemotePlaybackProps, 'playing'>>) {
+  const { send } = useCast();
+  return (
+    <>
       <RemoteScrub
         durationMs={playing.durationMs ?? 0}
         bufferedMs={playing.bufferedMs ?? 0}
@@ -57,17 +73,6 @@ export function RemotePlayback({ playing, ...actions }: Readonly<RemotePlaybackP
         onSkip={(deltaMs) => void send({ type: 'skip', deltaMs })}
         onTogglePlay={() => void send({ type: 'togglePlay' })}
       />
-      <RemoteActions
-        {...actions}
-        playing={playing}
-        onNext={() => void send({ type: 'skipNext' })}
-        onContinueHere={continueHere}
-        onStop={stop}
-      />
-    </ScrollView>
+    </>
   );
 }
-
-const sDefinition = styles({
-  body: { gap: spacing.md, pb: spacing.xl },
-});

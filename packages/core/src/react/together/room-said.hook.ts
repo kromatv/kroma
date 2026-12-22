@@ -1,16 +1,17 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Reaction } from '@kromatv/client/together';
 import type { Translate } from '@kromatv/i18n';
-import type { RoomEntry, RoomMessage, RoomReaction, RoomSession } from '../../together';
-import { useEffect, useState } from 'react';
+import type { RoomEntry, RoomMessage, RoomPresence, RoomReaction } from '../../together';
+import { useEffect, useMemo, useState } from 'react';
 import { fromOthers, useRoomChat } from './room-chat';
 
 const MOST = 8;
 
-function useSaidSince(session: RoomSession | null): RoomEntry[] {
-  const { entries, takenOver } = useRoomChat(session);
-  const [shown] = useState(() => entries.at(-1)?.id ?? 0);
-  return entries.filter(({ id }) => id > Math.max(shown, takenOver));
+function useSaidSince(session: RoomPresence | null): RoomEntry[] {
+  const { entries } = useRoomChat(session);
+  const chat = session?.chat;
+  const before = useMemo(() => chat?.snapshot().entries.at(-1)?.id ?? 0, [chat]);
+  return entries.filter(({ id }) => id > before);
 }
 
 /** A reaction on its way up the picture: `label` says who sent it, and `name`
@@ -30,9 +31,9 @@ export interface ReactionsWatched {
 }
 
 /** The reactions sent in the room `session` watches in since the caller showed
- * and since `session` runs, each for `shownMs`, the eight latest at most. */
+ * them there, each for `shownMs`, the eight latest at most. */
 export function useRoomReactions(
-  session: RoomSession | null,
+  session: RoomPresence | null,
   { viewer, shownMs, t }: ReactionsWatched,
 ): ReactionShown[] {
   const [settled, setSettled] = useState(0);
@@ -59,9 +60,9 @@ export function useRoomReactions(
 }
 
 /** The last message someone other than `viewer` wrote in the room `session`
- * watches in since the caller showed and since `session` runs, or null. */
+ * watches in since the caller showed it there, or null. */
 export function useRoomMessage(
-  session: RoomSession | null,
+  session: RoomPresence | null,
   viewer: UserId | null,
 ): RoomMessage | null {
   const messages = useSaidSince(session).filter(

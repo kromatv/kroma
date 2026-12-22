@@ -265,7 +265,7 @@ that person's microphone and camera off.
 ## On a television
 
 Status: **AGREED**. A television joins from the invitation, its home, a phone or a computer, and
-plays in step. Reacting, writing and talking from the phone meanwhile is to come.
+plays in step. Its person reacts and writes from the phone meanwhile; talking there is to come.
 
 **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the
 *Watching together now* row on its home (PLAY-97).

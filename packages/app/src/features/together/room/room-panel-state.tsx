@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useLiveRoom } from '@kromatv/core/react';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 import type { RoomStartFrom } from '#app/features/together/use-room-start.hook';
@@ -37,7 +37,7 @@ function offerOutside(room: Room | null, offer: RoomStartOffer | undefined): Roo
 }
 
 interface RoomPanelProviderProps {
-  session: RoomSession | null;
+  session: RoomPresence | null;
   offer?: RoomStartOffer;
   children: ReactNode;
 }

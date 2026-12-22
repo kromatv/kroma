@@ -1,5 +1,5 @@
 import type { Room, Watcher } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -67,7 +67,7 @@ const sDefinition = styles({
 });
 
 interface RoomPillProps {
-  session: RoomSession | null;
+  session: RoomPresence | null;
   kids: boolean;
 }
 

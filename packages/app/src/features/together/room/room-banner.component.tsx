@@ -1,5 +1,5 @@
 import type { UserId } from '@kromatv/client/accounts';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { formatTimecodeMs } from '@kromatv/ui/intl';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
@@ -24,7 +24,7 @@ const sDefinition = styles({
 });
 
 interface RoomBannerProps {
-  session: RoomSession | null;
+  session: RoomPresence | null;
   viewer: UserId | null;
   kids: boolean;
   top?: number;

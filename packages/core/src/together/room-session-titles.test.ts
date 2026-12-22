@@ -142,17 +142,6 @@ describe('RoomSession left out of a room that moved on', () => {
 });
 
 describe('RoomSession carrying on from the session before it', () => {
-  it('carries on what was said in the room', () => {
-    const before = joined();
-    before.send(messageFrame());
-    before.session.stop();
-    const { session } = joined();
-
-    session.carryOn(before.session);
-
-    expect(session.chat.snapshot()).toMatchObject({ entries: [{ text: 'Next one?' }], unread: 1 });
-  });
-
   it('carries on the move that brought this player, which its banner names', () => {
     const before = joined();
     before.send(roomFrame(movedOn(), MOVED));

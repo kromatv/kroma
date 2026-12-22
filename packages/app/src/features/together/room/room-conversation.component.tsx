@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { RoomMember } from '@kromatv/client/together';
-import type { RoomSession } from '@kromatv/core';
+import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, MessageScroller, Text } from '@kromatv/ui/kit';
 import { useRoomChat } from '@kromatv/core/react';
@@ -11,7 +11,7 @@ import { timelineRows } from '#app/features/together/room/timeline-rows';
 const EMPTY_FACE = 52;
 
 interface RoomConversationProps {
-  session: RoomSession;
+  session: RoomPresence;
   members: readonly RoomMember[];
   viewer: UserId | null;
 }

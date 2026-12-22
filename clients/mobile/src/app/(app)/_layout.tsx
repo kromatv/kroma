@@ -1,6 +1,7 @@
 import { color, useTheme } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
@@ -63,7 +64,9 @@ export default function AppLayout() {
       <AppModuleHost>
         <SystemIntents />
         <WidgetsPublisher />
-        <AppStack />
+        <SteeredRoom>
+          <AppStack />
+        </SteeredRoom>
       </AppModuleHost>
     </CompatGate>
   );

@@ -318,7 +318,7 @@ describe('RoomSession and what is said in the room', () => {
 
     send(frame);
 
-    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0, takenOver: 0 });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('tells the watchers of what is said', () => {
@@ -347,7 +347,7 @@ describe('RoomSession and what is said in the room', () => {
 
     await session.leave();
 
-    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0, takenOver: 0 });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('forgets what was said once the room ends', () => {

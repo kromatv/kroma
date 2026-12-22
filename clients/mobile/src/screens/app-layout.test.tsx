@@ -27,6 +27,9 @@ vi.mock('expo-router', () => ({
     },
   }),
 }));
+vi.mock('#mobile/components/cast/remote-room.component', () => ({
+  SteeredRoom: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock('#mobile/components/compat-gate.component', () => ({
   CompatGate: ({ children }: { children: ReactNode }) => children,
 }));

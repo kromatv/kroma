@@ -7,6 +7,7 @@ import { receiverIcon } from '#mobile/components/cast/receiver-face';
 import { RemoteDevice } from '#mobile/components/cast/remote-device.component';
 import { RemoteHeader } from '#mobile/components/cast/remote-header.component';
 import { RemotePlayback } from '#mobile/components/cast/remote-playback.component';
+import { RemoteRoom, RemoteRoomActions } from '#mobile/components/cast/remote-room.component';
 import { TrackSheets } from '#mobile/components/cast/track-sheets.component';
 import { EmptyPage } from '#mobile/components/empty-page.component';
 import { Screen, type SheetHandle } from '#mobile/components/ui';
@@ -15,7 +16,7 @@ import { goBack } from '#mobile/lib/nav';
 
 export default function CastRemoteScreen() {
   const { active } = useCast();
-  return <Screen>{active ? <Remote device={active} /> : <NoDevice />}</Screen>;
+  return active ? <Remote device={active} /> : <NoDevice />;
 }
 
 function Remote({ device }: Readonly<{ device: CastReceiver }>) {
@@ -24,31 +25,35 @@ function Remote({ device }: Readonly<{ device: CastReceiver }>) {
   const { name, nowPlaying } = device;
 
   return (
-    <>
-      <RemoteHeader title={name} />
-      <RemoteDevice device={device} />
-      {nowPlaying ? (
-        <RemotePlayback
-          playing={nowPlaying}
-          deviceName={name}
-          onAudio={() => audio.current?.present()}
-          onSubtitles={() => subtitles.current?.present()}
-        />
-      ) : (
-        <IdleDevice device={device} />
-      )}
-      <TrackSheets playing={nowPlaying} audio={audio} subtitles={subtitles} />
-    </>
+    <RemoteRoom>
+      <Screen>
+        <RemoteHeader title={name}>
+          <RemoteRoomActions />
+        </RemoteHeader>
+        <RemoteDevice device={device} />
+        {nowPlaying ? (
+          <RemotePlayback
+            playing={nowPlaying}
+            deviceName={name}
+            onAudio={() => audio.current?.present()}
+            onSubtitles={() => subtitles.current?.present()}
+          />
+        ) : (
+          <IdleDevice device={device} />
+        )}
+        <TrackSheets playing={nowPlaying} audio={audio} subtitles={subtitles} />
+      </Screen>
+    </RemoteRoom>
   );
 }
 
 function NoDevice() {
   const t = useT();
   return (
-    <>
+    <Screen>
       <RemoteHeader title={t('cast.remote')} />
       <EmptyPage icon="cast" title={t('cast.noDevices')} hint={t('cast.noDevicesHint')} />
-    </>
+    </Screen>
   );
 }
 

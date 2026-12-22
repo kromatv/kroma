@@ -42,16 +42,18 @@ export type {
 export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
 export type { RoomWatcher } from './room-entry';
-export { enterRoom, isWatching, roomWatched } from './room-entry';
+export { enterRoom, isWatching, roomJoined, roomWatched } from './room-entry';
 export { roomPositionMs } from './room-position';
 export { isRoomFull } from './room-size';
 export type {
   RoomFrameListener,
   RoomLeftOut,
+  RoomPresenceOptions,
   RoomSessionClient,
   RoomSessionOptions,
   RoomSessionState,
 } from './room-session-options';
+export { RoomPresence } from './room-presence';
 export { RoomSession } from './room-session';
 export type { Schedule } from './timing';
 export type { TogetherPlayer } from './together-player';
