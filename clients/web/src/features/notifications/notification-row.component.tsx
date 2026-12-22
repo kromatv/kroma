@@ -2,7 +2,6 @@ import type { Notification } from '@kromatv/client/notifications';
 import { NotificationButtons, NotificationCard } from '@kromatv/admin';
 import { notificationLink, notificationUpdatedAt, sizedImageUrl } from '@kromatv/core';
 import { Badge, Box, classes, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { useNavigate } from '@tanstack/react-router';
 import { ReadToggle, RestoreButton } from '#web/features/notifications/row-control.component';
 import { useReadState } from '#web/features/notifications/use-notifications.hook';
 import { usePress } from '#web/features/notifications/use-press.hook';
@@ -37,20 +36,27 @@ export function NotificationEntry({
 
 function OpenRow({ one, onNavigate }: RowProps) {
   const s = useStyles(sDefinition);
-  const navigate = useNavigate();
   const { markRead } = useReadState();
   const { label, ...text } = useRowText(one);
-  const go = () => {
+  const href = notificationLink(one);
+  const row = { size: 'sm', label, chevron: false, style: s.rowPad } as const;
+  const card = <RowCard one={one} {...text} />;
+  if (!href) {
+    return (
+      <ListRow.Root {...row} onPress={() => markRead(one.id)}>
+        {card}
+      </ListRow.Root>
+    );
+  }
+  const follow = () => {
     markRead(one.id);
-    const href = notificationLink(one);
-    if (href) {
-      onNavigate();
-      void navigate({ href });
-    }
+    onNavigate();
   };
   return (
-    <ListRow.Root size="sm" label={label} onPress={go} chevron={false} style={s.rowPad}>
-      <RowCard one={one} {...text} />
+    <ListRow.Root {...row} asChild>
+      <RouteLink to={href} onClick={follow}>
+        {card}
+      </RouteLink>
     </ListRow.Root>
   );
 }

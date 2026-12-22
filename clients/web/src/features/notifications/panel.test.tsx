@@ -236,12 +236,24 @@ describe('one row', () => {
     const server = serveInbox([arrived('a', { link: '/movies/ab12' })]);
 
     const router = await openDrawer();
-    await row(/^Title a/);
-    await press(/^Title a/);
+    const opener = await screen.findByRole('link', { name: /^Title a/ });
+    expect(opener.getAttribute('href')).toBe('/movies/ab12');
+    await press(/^Title a/, 'link');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/movies/ab12'));
     expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/read', { ids: ['a'] });
     await waitFor(() => expect(drawer()).toBeNull());
+  });
+
+  it('keeps the tab its address asks for', async () => {
+    serveInbox([arrived('a', { link: '/admin/monitoring?tab=requests' })]);
+
+    const router = await openDrawer();
+    await screen.findByRole('link', { name: /^Title a/ });
+    await press(/^Title a/, 'link');
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/monitoring'));
+    expect(router.state.location.search).toEqual({ tab: 'requests' });
   });
 
   it('stays in the drawer when it leads nowhere', async () => {
