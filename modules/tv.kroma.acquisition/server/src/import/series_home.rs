@@ -9,10 +9,11 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 
 use kroma::db;
-use kroma::domain::naming::is_season_folder;
 use kroma::domain::RequestKind;
+use kroma::domain::naming::is_season_folder;
 use kroma::host::{HostStorage, LibraryFolders};
-use kroma_naming::{NameContext, NamingTemplates};
+
+use super::canonical::canonical;
 
 pub(super) struct SeriesHome {
     dir: PathBuf,
@@ -31,7 +32,7 @@ impl SeriesHome {
         let roots: Vec<PathBuf> = lib
             .folders
             .iter()
-            .map(|f| PathBuf::from(super::canonical(f)))
+            .map(|f| PathBuf::from(canonical(f)))
             .collect();
         let conn = state.db().get()?;
         let files = db::title_files(&conn, RequestKind::Show, tmdb_id)?;
@@ -62,7 +63,7 @@ impl SeriesHome {
         Some(Self { dir, seasons })
     }
 
-    fn place(&self, in_series: &Path, season: u32) -> Option<PathBuf> {
+    pub(super) fn place(&self, in_series: &Path, season: u32) -> Option<PathBuf> {
         let file = in_series.file_name()?;
         let season_dir = match self.seasons.get(&season) {
             Some(dir) => dir.clone(),
@@ -72,18 +73,6 @@ impl SeriesHome {
         };
         Some(season_dir.join(file))
     }
-}
-
-pub(super) fn episode_dest(
-    tpl: &NamingTemplates,
-    home: Option<&SeriesHome>,
-    lib_root: &Path,
-    ctx: &NameContext,
-    ext: &str,
-) -> PathBuf {
-    home.zip(ctx.season)
-        .and_then(|(home, season)| home.place(&tpl.episode_path_in_series(ctx, ext), season))
-        .unwrap_or_else(|| lib_root.join(tpl.episode_rel_path(ctx, ext)))
 }
 
 struct HeldEpisode {
