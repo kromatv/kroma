@@ -57,44 +57,47 @@ pub(crate) fn url_encode(s: &str) -> String {
     out
 }
 
+const NAMED_ENTITIES: &[(&str, char)] = &[
+    ("amp", '&'),
+    ("lt", '<'),
+    ("gt", '>'),
+    ("quot", '"'),
+    ("apos", '\''),
+    ("nbsp", '\u{00a0}'),
+];
+
+const LONGEST_ENTITY: usize = 10;
+
 pub(super) fn html_decode(s: &str) -> String {
     let mut out = String::new();
     let mut rest = s;
-    while let Some(amp) = rest.find('&') {
-        out.push_str(&rest[..amp]);
-        rest = &rest[amp..];
-        if let Some(semi) = rest.find(';').filter(|&i| i <= 10) {
-            let entity = &rest[1..semi];
-            let decoded = match entity {
-                "amp" => Some('&'),
-                "lt" => Some('<'),
-                "gt" => Some('>'),
-                "quot" => Some('"'),
-                "apos" => Some('\''),
-                "nbsp" => Some('\u{00a0}'),
-                e if e.starts_with("#x") || e.starts_with("#X") => u32::from_str_radix(&e[2..], 16)
-                    .ok()
-                    .and_then(char::from_u32),
-                e if e.starts_with('#') => e[1..].parse::<u32>().ok().and_then(char::from_u32),
-                _ => None,
-            };
-            match decoded {
-                Some(c) => {
-                    out.push(c);
-                    rest = &rest[semi + 1..];
-                }
-                None => {
-                    out.push('&');
-                    rest = &rest[1..];
-                }
-            }
-        } else {
-            out.push('&');
-            rest = &rest[1..];
-        }
+    while let Some(at) = rest.find('&') {
+        let (text, entity) = rest.split_at(at);
+        let (decoded, after) = decode_entity(entity).unwrap_or(('&', &entity[1..]));
+        out.push_str(text);
+        out.push(decoded);
+        rest = after;
     }
     out.push_str(rest);
     out
+}
+
+fn decode_entity(entity: &str) -> Option<(char, &str)> {
+    let end = entity.find(';').filter(|&at| at <= LONGEST_ENTITY)?;
+    let decoded = entity_char(&entity[1..end])?;
+    Some((decoded, &entity[end + 1..]))
+}
+
+fn entity_char(name: &str) -> Option<char> {
+    let Some(number) = name.strip_prefix('#') else {
+        let (_, named) = NAMED_ENTITIES.iter().find(|(known, _)| *known == name)?;
+        return Some(*named);
+    };
+    let code = match number.strip_prefix(['x', 'X']) {
+        Some(hex) => u32::from_str_radix(hex, 16),
+        None => number.parse(),
+    };
+    char::from_u32(code.ok()?)
 }
 
 pub(super) fn html_encode(s: &str) -> String {
@@ -174,5 +177,17 @@ mod tests {
         );
         // A bare `k=v&...` (no `?`) is treated as the query itself.
         assert_eq!(run("id=5&k=v", &[f("querystring", &["k"])]), "v");
+    }
+
+    #[test]
+    fn an_entity_of_ten_characters_is_decoded_and_a_longer_one_is_left_as_written() {
+        assert_eq!(run("&#00000065;", &[f("htmldecode", &[])]), "A");
+        assert_eq!(run("&#000000065;", &[f("htmldecode", &[])]), "&#000000065;");
+    }
+
+    #[test]
+    fn an_escape_cut_short_by_the_end_of_the_text_is_left_as_written() {
+        assert_eq!(run("a%2", &[f("urldecode", &[])]), "a%2");
+        assert_eq!(run("a%2F", &[f("urldecode", &[])]), "a/");
     }
 }

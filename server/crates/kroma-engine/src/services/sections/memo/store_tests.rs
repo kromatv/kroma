@@ -32,7 +32,8 @@ pub(super) fn stamp(at_ms: i64) -> Stamp {
 fn recalled(shelf: &Shelf<u32>, stamp: &Stamp) -> (&'static str, Option<u32>) {
     match shelf.recall(&Key::new("ann", "en"), stamp) {
         Recalled::Fresh(value) => ("fresh", Some(value)),
-        Recalled::Stale(value) => ("stale", Some(value)),
+        Recalled::Stale(held) if held.watched_past.is_some() => ("watched past", Some(held.value)),
+        Recalled::Stale(held) => ("stale", Some(held.value)),
         Recalled::Missing(_) => ("missing", None),
     }
 }
@@ -71,12 +72,12 @@ fn an_entry_built_before_the_catalogue_moved_is_not_served() {
 }
 
 #[test]
-fn an_entry_built_before_the_viewer_watched_on_is_not_served() {
+fn an_entry_built_before_the_viewer_watched_on_is_told_from_one_that_only_lags() {
     let shelf = kept_at_zero();
     let mut watched_on = stamp(1);
     watched_on.inputs.activity.progress = (1, Some("t".into()));
 
-    assert_eq!(recalled(&shelf, &watched_on), ("missing", None));
+    assert_eq!(recalled(&shelf, &watched_on), ("watched past", Some(7)));
 }
 
 #[test]

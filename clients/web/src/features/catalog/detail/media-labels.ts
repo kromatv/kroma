@@ -2,8 +2,6 @@ import type { MediaItem } from '@kromatv/client/media';
 import { channelLabel, codecLabel, langName } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 
-export { langName };
-
 /** "Français · AAC 5.1" language then codec/channels. */
 export function audioString(t: Translate, item: Pick<MediaItem, 'audio'>): string {
   const a = item.audio;
@@ -35,5 +33,3 @@ export function subString(t: Translate, item: Pick<MediaItem, 'subtitles'>): str
   const langs = [...new Set(item.subtitles.map((s) => langName(t, s.language)).filter(Boolean))];
   return langs.length ? langs.join(', ') : t('subtitle.none');
 }
-
-// `62vh`, the fluid gutter and an inherited `text-shadow` are all browser-only,

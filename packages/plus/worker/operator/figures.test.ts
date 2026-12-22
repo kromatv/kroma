@@ -26,8 +26,7 @@ describe('the figures of the operator page', () => {
     expect(moneyText(money)).toBe(text);
   });
 
-  it('write a day, and a licence without an end in words', () => {
-    expect(dateText(1_800_000_000)).toBe('2027-01-15');
-    expect(dateText(null)).toBe('for life');
+  it('write a day of the calendar in UTC', () => {
+    expect(dateText(1_800_000_000)).toBe('15 Jan 2027');
   });
 });
