@@ -7,8 +7,8 @@
 // out, and every message carries the relay's own opt-out link. Routes: POST /v1/register,
 // POST /v1/activate, POST /v1/send, GET+POST /confirm/:blob, GET+POST /block/:blob, GET /health.
 
-import { firstIssue, jsonBody } from '@kromatv/relay-grant';
-import { Hono, type MiddlewareHandler } from 'hono';
+import { bounded, firstIssue, jsonBody, networkOf, type RateLimit } from '@kromatv/relay-grant';
+import { Hono } from 'hono';
 import {
   activationBlob,
   activationUrl,
@@ -25,7 +25,7 @@ import { provesOrigin } from './challenge';
 import { type Allowed, exactly, onOrigin, refuseContent } from './content';
 import { deliver, type EmailSender, type FailureStatus, failure, printable } from './deliver';
 import { INSTANCE_TTL_SECS, importPublicKey, openSigned, sealInstance } from './identity';
-import { banned, budgetKey, type Counters, networkOf, takeDaily } from './limits';
+import { banned, budgetKey, type Counters, takeDaily } from './limits';
 import {
   ActivatePayload,
   PAYLOAD_WINDOW_SECS,
@@ -33,10 +33,6 @@ import {
   SendPayload,
   SignedRequest,
 } from './schemas';
-
-export interface RateLimit {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
 
 export interface Env {
   GRANT_SECRET: string;
@@ -75,30 +71,6 @@ app.onError((err, c) => {
 });
 
 app.notFound((c) => c.json({ error: 'not found' }, 404));
-
-// Refused off the declared length, before anything reads the body. A body
-// with no declared length (chunked) would have to be buffered to be measured,
-// which is exactly the work a flood wants done, so it is not accepted at all.
-const bounded =
-  (max: number): MiddlewareHandler<{ Bindings: Env }> =>
-  async (c, next) => {
-    if (c.req.method === 'GET' || c.req.method === 'HEAD') {
-      return next();
-    }
-    const declared = c.req.header('content-length');
-    const length = Number(declared);
-    let refused: Response | null = null;
-    if (declared === undefined) {
-      refused = c.json({ error: 'content-length required' }, 411);
-    } else if (!Number.isInteger(length) || length < 0 || length > max) {
-      refused = c.json({ error: 'body too large' }, 413);
-    }
-    if (refused) {
-      await c.req.raw.body?.cancel().catch(() => undefined);
-      return refused;
-    }
-    await next();
-  };
 
 app.use('/v1/register', bounded(MAX_SMALL_BYTES));
 app.use('/v1/activate', bounded(MAX_SMALL_BYTES));

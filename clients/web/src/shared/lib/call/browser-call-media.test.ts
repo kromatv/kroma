@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BrowserPeer, callBrowser, only } from '#web/shared/lib/call/browser-call.fixture';
 import { browserCallMedia } from '#web/shared/lib/call/browser-call-media';
-import { callBrowser, FakePeer, only } from '#web/shared/lib/call/browser-call.fixture';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,12 +13,17 @@ describe('browserCallMedia', () => {
     expect(browserCallMedia()).toBeUndefined();
   });
 
-  it('opens the browser microphone', async () => {
+  it('opens the microphone and the camera of the browser', async () => {
     const asked = callBrowser();
+    const media = browserCallMedia();
 
-    await browserCallMedia()?.microphone();
+    await media?.microphone(vi.fn());
+    await media?.camera?.(vi.fn());
 
-    expect(asked).toHaveBeenCalledOnce();
+    expect(asked.mock.calls).toEqual([
+      [{ audio: expect.any(Object) }],
+      [{ video: expect.any(Object) }],
+    ]);
   });
 
   it('connects through the servers it was given', () => {
@@ -26,7 +31,7 @@ describe('browserCallMedia', () => {
 
     browserCallMedia()?.connect([{ urls: ['stun:stun.cloudflare.com:443'] }]);
 
-    expect(only(FakePeer.made, 'peer connection').config).toEqual({
+    expect(only(BrowserPeer.made, 'peer connection').config).toMatchObject({
       iceServers: [{ urls: ['stun:stun.cloudflare.com:443'] }],
     });
   });

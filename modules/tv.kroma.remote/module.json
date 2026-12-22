@@ -62,10 +62,17 @@
       "remoteAccessToken",
       "remoteUrl",
       "remoteDirect",
+      "remoteDirectAddress",
       "httpsEnabled",
       "httpsPort"
     ],
-    "write": ["remoteAccess", "remoteAccessToken", "remoteUrl", "remoteDirect"]
+    "write": [
+      "remoteAccess",
+      "remoteAccessToken",
+      "remoteUrl",
+      "remoteDirect",
+      "remoteDirectAddress"
+    ]
   },
   "feRemote": {
     "module": "./remoteEntry.js"

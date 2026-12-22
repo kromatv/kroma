@@ -1,0 +1,163 @@
+# @kromatv/plus
+
+The Cloudflare Worker at `plus.kroma.tv`. It knows which server holds a KROMA+
+licence, signs the pass a relay lets that server in with, adds up what each
+licence used, and says when to slow one down or stop it.
+
+What it stores, what a server and a relay send it, and what none of them may
+learn is in [`docs/kroma-plus.md`](../../docs/kroma-plus.md). That document is
+the contract; this one is how to run the thing.
+
+## Routes
+
+| Route | Who calls it | Answers |
+|---|---|---|
+| `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
+| `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
+| `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
+| `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
+| `GET /health` | anyone | whether the database answers and a pass can be signed |
+
+A nightly cron deletes the traffic of the months before last, the reports and
+moves that no longer count, and the licences that ended a year ago.
+
+## The files
+
+- `worker/plans.ts` is what each plan includes.
+- `worker/standing.ts` is every rule that slows or stops a licence, with no
+  database under it.
+- `worker/servers.ts` answers a server, `worker/relays.ts` a relay.
+- `worker/store.ts` is every SQL statement. The tests run them, and the
+  migrations, on a real SQLite.
+- `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
+  manage a licence, and the announcements that write one down.
+- `worker/door/` is how the operator signs in: the passkeys, the invitations and
+  the session.
+- `worker/operator/` is the page behind that door. It is drawn on the
+  server, runs no script and loads nothing. Every answer says `no-transform`, or
+  Cloudflare would add its analytics script to it.
+- `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
+  in Rust. Both are tested with that crate's `vectors.json`.
+
+## Deploying
+
+Once:
+
+```bash
+cd packages/plus
+bunx wrangler d1 create kroma-plus --location weur   # paste the id into worker/wrangler.jsonc
+bun run migrate
+bun run deploy
+bun scripts/new-seed.ts | bunx wrangler secret put PASS_SEED --config worker/wrangler.jsonc
+```
+
+`new-seed.ts` prints the matching public key on its error output. Every relay is
+configured with it. A new seed ends every pass within a day, so give the relays
+both public keys first and change the seed after.
+
+Then, for each change:
+
+```bash
+bun run migrate
+bun run deploy
+```
+
+A relay is heard, and servers are sent to it, once its name, address and public
+key are in `RELAYS`. `RELAY_ZONE` is the zone every server's own name is in.
+
+## Selling
+
+Nothing is on sale until `OFFERS`, `STRIPE_KEY` and `STRIPE_WEBHOOK_SECRET` are
+all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
+
+| `SELLER` | Who the buyer's contract is with | Tax |
+|---|---|---|
+| `operator` | whoever holds the Stripe account | theirs to charge and declare, in each country they sell in |
+| `stripe` | Stripe, as the merchant of record (Managed Payments) | Stripe's, for 3.5 % more |
+
+`SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
+Checkout cannot refuse a country, so a purchase whose billing address is outside
+the list is paid back in full and ended the moment Stripe announces it. The price
+list names the countries, so that a page can say it before anyone pays. A country
+is added there only once what its law asks of a seller is in place.
+
+A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
+`localhost`: its cards are ones anyone can type, so on the live service it would
+give licences away. Try a purchase on this machine:
+
+```bash
+bunx wrangler dev --config worker/wrangler.jsonc --local --var PUBLIC_URL:http://localhost:8787
+stripe listen --forward-to localhost:8787/v1/stripe
+```
+
+Once, in the Stripe dashboard:
+
+1. Make one product per plan and one yearly price each. When Stripe is the
+   seller, give it a tax code Managed Payments accepts. Copy the price ids into
+   `OFFERS` with the same amounts, in cents.
+2. In the customer portal's settings, let a buyer change to the other plans,
+   change card, cancel at the end of the period and read their invoices. A change
+   of plan must start a new year (`billing_cycle_anchor: now`) and be invoiced at
+   once (`proration_behavior: always_invoice`): put on the next invoice, a bigger
+   plan would be free until the renewal. Turn its login page on and put the
+   address in `ORDERS_URL`.
+3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `checkout.session.completed`,
+   `charge.refunded` and `charge.dispute.created`.
+4. Make a restricted key that writes Checkout Sessions, Customer portal sessions,
+   Subscriptions and Refunds, and reads Invoices.
+5. When the operator is the seller, put the addresses of the terms and of the
+   privacy notice in the public details, which the box a buyer ticks links to.
+   Take only payments that go through at once, such as cards and TWINT, and have
+   Stripe send receipts and a reminder before each renewal.
+
+```bash
+bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
+bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config worker/wrangler.jsonc
+```
+
+A price that sold once stays in Stripe for the people who pay it. Before taking
+one out of `OFFERS`, move its subscriptions to another: an announcement for a
+price this Worker does not know is answered 500, and Stripe repeats it for three
+days.
+
+## Paying a buyer back
+
+The operator's page gives back the last payment, or the whole months that are
+left of its year, and stops the subscription. A refund made in Stripe's dashboard
+or by Link's support does the same when it is for the whole payment. One for a
+part of it changes nothing here, so stop the subscription there too when that is
+what was agreed. An error on that page means Stripe refused: nothing was paid
+back, and the Worker's log has the call and its status.
+
+## The operator's page
+
+`/operator` opens to a passkey, unlocked with a face, a finger or a code, and
+stays open on that browser for twelve hours. Nothing else opens it, and no
+password exists. A new device needs an invitation, which lets one passkey in and
+is then spent:
+
+```bash
+bun run --silent invite 2> link > invitation.sql
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --file invitation.sql
+cat link   # open it on the device, within a day (--days for longer)
+```
+
+A passkey a phone syncs works on its owner's other devices. To shut one out,
+delete its row in `passkeys`: its sessions end with it. Changing `PASS_SEED` ends
+all of them.
+
+## Giving a licence
+
+The operator's page gives one. Without it, `scripts/grant.ts` prints a new
+licence key on its error output and the statement that stores it on its output:
+
+```bash
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc \
+  --command "$(bun scripts/grant.ts --plan unlimited --note 'for life')"
+```
+
+`--plan` is any plan of `worker/plans.ts`, and `--until 2028-01-31` gives it an
+end. The key is shown once and stored as a hash.

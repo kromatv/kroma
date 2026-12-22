@@ -1,12 +1,17 @@
-# Reaching the server directly at home
+# Reaching the server directly
 
 A server published through a tunnel (`https://kroma.example`, cloudflared on the
 NAS) is slow to reach from the house it sits in: every request leaves for the
 tunnel provider's edge and comes back down the tunnel. A client that is signed in
 through the public address and can reach the same server on its own network
 switches to that address, and goes back to the public one when it stops
-answering. No certificate is involved: the direct route is plain http to a
-private address.
+answering. No certificate is involved: that route is plain http to a private
+address.
+
+Away from home there is a second one, off until the operator turns it on: the
+server's own public address, over https, once the router forwards port 443 to it
+and an authority has signed a certificate for that address. See
+[the public address](#the-public-address).
 
 ## The offer
 
@@ -27,7 +32,8 @@ with, never on a direct route:
   server listens on, the one the routing table leads with first. Loopback,
   link-local and container or tunnel interfaces (`docker*`, `br-*`, `veth*`,
   `tun*`, `wg*` and the like) are left out. A server bound to loopback has none,
-  one bound to a single address has that one.
+  one bound to a single address has that one. The public address, as
+  `https://203.0.113.7`, comes last while its route is open.
 - `nonce` and `answer` are a challenge, held in memory for a minute and good once.
 - `sameNetwork` is true when the caller's address (after the trusted-proxy rules
   in [network](setup/network.md#behind-your-own-reverse-proxy)) is itself
@@ -40,7 +46,8 @@ with, never on a direct route:
   it is ten minutes old.
 
 Admin → Réseau → Réglages → *Connexion directe à la maison* (`directConnections`, on by
-default) turns it off: `routes` is then empty and the echo is never asked.
+default) turns off the routes at home: `routes` then holds the public address at
+most, and the echo is never asked.
 
 ## The proof
 
@@ -53,7 +60,8 @@ So the client sends the nonce down the route,
 and takes the route only if the body carries the offer's `answer`. The server
 gives the answer once, and only to a request that:
 
-- comes from a private address that is not this machine itself, and
+- comes from a private address that is not this machine itself, or arrives on the
+  HTTPS listener from a public one while the public route is open, and
 - carries no forwarding header (`X-Forwarded-For`, `CF-Connecting-IP`, `CF-Ray`,
   `Forwarded`, `Via`, …) from a peer the server has not been told to trust.
 
@@ -63,8 +71,45 @@ cannot know the answer. The second rule covers a proxy nobody named in
 `KROMA_TRUSTED_PROXIES`: its requests arrive from a private bridge address, and
 without the rule a relay through it would look like a neighbour.
 
+On the public route the certificate is what names the server: the client only
+completes the handshake with whoever holds the key signed for that address. The
+proof is asked there too, so a client treats every route alike, and an address
+that now belongs to another KROMA server is refused.
+
 The design first asked for a `204`. A bare status proves nothing, because any
 host can send one, so the proof answers with the secret instead.
+
+## The public address
+
+`tv.kroma.remote` asks the router over UPnP to forward port 443 to the HTTPS
+listener, or, when the router refuses that port, the listener's own. It writes
+the address and the port in `remoteDirectAddress` and clears it when the forward
+goes away. The core then looks after the certificate
+(`server/src/boot/public_certificate.rs`, every 30 s):
+
+1. `internet_address` keeps the address only if it is public and on port 443: an
+   authority checks an address on ports 80 and 443 alone.
+2. `Keeper` (`kroma-tls`) asks [Let's Encrypt](https://letsencrypt.org/docs/profiles/)
+   for a certificate naming the address, under the `shortlived` profile, the only
+   one it signs addresses with. A certificate lives 160 hours.
+3. The authority connects to port 443 and checks the answer the listener shows
+   to the `acme-tls/1` protocol ([RFC 8737](https://www.rfc-editor.org/rfc/rfc8737),
+   [RFC 8738](https://www.rfc-editor.org/rfc/rfc8738)). Nothing listens on port 80.
+4. The route opens: the listener shows the signed certificate to a public
+   address and its self-signed one to a private one, and the offer names
+   `https://<address>`.
+
+A certificate is renewed after 72 hours and withdrawn after 156. A failure is
+tried again after 15 minutes, then twice as long each time, up to 6 hours, which
+stays under the authority's
+[limits](https://letsencrypt.org/docs/rate-limits/). An address that changes is
+signed for at once. The account and the certificate are kept in the data folder,
+in `tls/account.json` and `tls/public.json`, readable by the server alone.
+
+`GET /api/admin/network/public-route` (`settings.manage`) says where it stands:
+`closed`, `asking`, `refused` with the reason and the next try, or `open`.
+`KROMA_ACME_DIRECTORY` names another authority, for a test against
+[Pebble](https://github.com/letsencrypt/pebble).
 
 ## Which browsers may read the LAN answers
 
@@ -90,22 +135,26 @@ drops the route and is sent again on the configured base when it is idempotent
 (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`). A `POST` is not sent twice: the
 server may already have acted on it.
 
-Media URLs (streams, artwork) follow the direct route only when the client was
-built with `directMedia`. Artwork alone can be held back with `directArtwork:
-false`: a picture then keeps one URL wherever the client is, so an image cache
+Media URLs (streams, artwork) follow a direct route at home only when the client
+was built with `directMedia`. A stream follows the public address in every
+client, because an https page may play an https video from another origin.
+Artwork alone can be held back with `directArtwork: false`: a picture then keeps one URL wherever the client is, so an image cache
 keyed on the URL still finds a poster seen at home once the phone is away from
 it. `client.baseUrl` stays the configured base: it names the server in storage
 and in query keys.
 
 `connectDirect` in `@kromatv/core` is one attempt: ask the offer, race
-`/api/health` on every route for the same `instanceId` (1.5 s each), require the
-answer from the first that replies, then switch. `startDirectConnection` decides
+`/api/health` on every route for the same `instanceId` (1.5 s each at home, 5 s
+for the public address), require the answer from the first that replies, then
+switch. `startDirectConnection` decides
 when to try: on sign-in, when told the network is back, on coming back to the
 foreground after a minute away, and every five minutes while on the configured
 base. Signing out drops the route. `useDirectConnection` in `@kromatv/ui` binds
 it to React with the engine's foreground and `online` signals.
 
 ## What each shell does
+
+At home:
 
 | shell | direct API | direct media | when |
 | --- | --- | --- | --- |
@@ -117,6 +166,11 @@ it to React with the engine's foreground and `online` signals.
 | tv-native (Apple TV, Android TV) | yes | yes | always |
 | mobile (iOS, Android) | yes | yes, artwork excepted | always, and again on every network change (expo-network) |
 
+Away from home, every shell takes the public address for the API and for
+streams, with no permission to ask, as long as the device trusts the authority.
+A television too old to know Let's Encrypt's root fails the probe and keeps the
+usual address. Artwork follows as at home.
+
 Every television shell, and the desktop one, shares `@kromatv/tv`, which also
 asks again whenever its health loop sees the server come back.
 
@@ -126,7 +180,9 @@ platform facts behind this table are in
 [reference/direct-connection-platforms.md](reference/direct-connection-platforms.md).
 
 The web shell names the route in the sidebar, under the build stamp:
-*Connexion directe (192.168.1.2)*.
+*Connexion directe (192.168.1.2)*. On an https page at home, a public address
+that answers from inside the house is taken like any other route, and the offer
+to reach the local one is then not shown.
 
 ## The trade-off
 
@@ -136,7 +192,12 @@ traffic on that network can read them. The proof keeps a client from handing
 its bearer to a host on another network; it does nothing against someone already
 on yours. An operator who does not accept that turns the setting off.
 
-Two narrower limits:
+The public address costs something else: the server answers the internet
+itself, so nothing filters what reaches it, the address is listed in public
+certificate logs, and every account on the server learns it. That is why the
+operator turns it on.
+
+Narrower limits:
 
 - a router that rewrites the source of port-forwarded traffic to its own LAN
   address makes a request from the internet look private. A relay would then
@@ -145,3 +206,10 @@ Two narrower limits:
 - a media URL built while direct keeps the LAN address. A film started at home
   stops if the phone leaves the network mid-play; the next one is built on the
   public base.
+- when the internet provider hands the address to someone else, a client already
+  on it fails the handshake and goes back to its configured base, unless that
+  person had a certificate signed for the address in the meantime. The server
+  stops offering the old address at the router's next renewal, within 15 minutes.
+- a router, or a Docker bridge, that rewrites the source of forwarded traffic
+  makes every caller look private: the listener then shows its self-signed
+  certificate, and apps stay on their usual address.

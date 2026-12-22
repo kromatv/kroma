@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 export const CANONICAL = 'https://kroma.example';
 export const LAN = 'http://192.168.1.2:4040';
+export const PUBLIC = 'https://81.2.69.160';
 
 export const OFFER: DirectOffer = {
   instanceId: 'srv-1',
