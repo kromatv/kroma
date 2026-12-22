@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "Download failed",
   "notifications.download.imported.body": "{title} is in the library.",
   "notifications.download.imported.title": "Download complete",
+  "notifications.download.ready.body": "The smaller version of {title} is made. Open KROMA to finish the download.",
+  "notifications.download.ready.title": "Ready to download",
   "notifications.empty": "Nothing new",
   "notifications.emptyArchived": "Nothing archived",
   "notifications.emptyArchivedHint": "Read notifications you archive are kept here.",

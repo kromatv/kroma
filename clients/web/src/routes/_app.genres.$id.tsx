@@ -14,7 +14,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
-import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/cards.component';
+import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/catalog-grid.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 

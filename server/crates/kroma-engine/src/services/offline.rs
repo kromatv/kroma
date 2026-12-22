@@ -1,6 +1,8 @@
 //! The titles a phone takes away: the remuxes streamed as they are made, and
 //! the files made ahead that a transfer resumes into.
 
+pub mod small;
+
 use std::path::Path;
 use std::sync::Arc;
 

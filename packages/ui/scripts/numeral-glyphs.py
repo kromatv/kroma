@@ -18,7 +18,7 @@ except ModuleNotFoundError:
     sys.exit('numeral-glyphs needs fontTools with pathops: pip install "fonttools[pathops]"')
 
 UI = Path(__file__).resolve().parents[1]
-FACE = "BricolageGrotesque-ExtraBold.ttf"
+FACE = "SchibstedGrotesk-ExtraBold.ttf"
 OUT = UI / "src/components/atoms/numeral/numeral-glyphs.gen.ts"
 DIGITS = "0123456789"
 

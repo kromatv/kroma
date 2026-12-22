@@ -98,13 +98,16 @@ pub enum ReportedState {
     Away,
 }
 
-/// One person in a room, with what their player is doing and their part in
-/// the room's call, if they have one.
+/// One person in a room, with what their player is doing, the device it plays
+/// on when that device named itself, and their part in the room's call, if they
+/// have one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RoomMember {
     #[serde(flatten)]
     pub watcher: Watcher,
     pub state: MemberState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seat: Option<PeerId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub call: Option<Call>,
 }
@@ -204,11 +207,30 @@ pub struct NextTitle<'a> {
     pub staying: &'a HashSet<String>,
 }
 
-/// A member's beat: its player's state, for the room's `seq` it answers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// A member's beat: its player's state, for the room's `seq` it answers, and
+/// the device it comes from. One from a device the person no longer watches on
+/// changes nothing (PLAY-165).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberReport {
     pub state: ReportedState,
     pub seq: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seat: Option<PeerId>,
+}
+
+/// `PUT /api/together/rooms/{roomId}/seat`: the device the caller watches on
+/// from now on, in place of any other of theirs.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Sitting {
+    pub seat: PeerId,
+}
+
+/// The body `POST /api/together/rooms/{roomId}/leave` may carry: the device
+/// that closed. Without it the caller leaves whatever they watch on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct Leaving {
+    #[serde(default)]
+    pub seat: Option<PeerId>,
 }
 
 /// The six reactions, each drawn as an icon.

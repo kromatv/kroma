@@ -160,8 +160,7 @@ pub fn enqueue(
     priority: i64,
     now: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         "INSERT INTO pipeline_tasks \
            (stage,subject_kind,subject_id,status,attempts,priority,enqueued_at,updated_at) \
          VALUES (?1,?2,?3,'pending',0,?4,?5,?5) \
@@ -170,8 +169,7 @@ pub fn enqueue(
            priority=MAX(priority, excluded.priority), \
            enqueued_at=excluded.enqueued_at, updated_at=excluded.updated_at",
         params![stage, subject_kind, id, priority, now],
-    )?;
-    Ok(())
+    )
 }
 
 const REQUEUE_STAGE: &str = "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, input_sig=NULL, \

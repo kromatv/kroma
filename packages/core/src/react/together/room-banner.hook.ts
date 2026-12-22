@@ -16,7 +16,16 @@ export interface RoomBannerShown {
   positionMs: number;
 }
 
-function bannerOf({ room, change, leftOut }: RoomSessionState, viewer: UserId | null) {
+function movedBanner({ room }: RoomSessionState, viewer: UserId | null): RoomBannerShown | null {
+  const by = room.members.find(({ userId }) => userId === viewer);
+  return by ? { said: LEFT_OUT_SAID.elsewhere, by, positionMs: room.anchor.positionMs } : null;
+}
+
+function bannerOf(state: RoomSessionState, viewer: UserId | null): RoomBannerShown | null {
+  const { room, change, leftOut } = state;
+  if (leftOut === 'elsewhere') {
+    return movedBanner(state, viewer);
+  }
   if (!change || change.by.userId === viewer) {
     return null;
   }
@@ -28,7 +37,7 @@ const shownMs = ({ leftOut }: RoomSessionState) => (leftOut ? LEFT_OUT_SHOWN_MS 
 
 /** The banner for the change `session` last heard from someone other than
  * `viewer`, for about three seconds: a newer one takes its place and starts
- * the time again. Once the room went on without `viewer`, it says why, for
+ * the time again. Once the room went on without `viewer` here, it says why, for
  * twice as long. Null while there is none to show. */
 export function useRoomBanner(
   session: RoomSession | null,

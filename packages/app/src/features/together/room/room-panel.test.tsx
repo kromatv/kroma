@@ -129,7 +129,9 @@ describe('the head of the room panel', () => {
 
     tap('Leave');
 
-    await waitFor(() => expect(together.leave.mock.calls).toEqual([['room-1']]));
+    await waitFor(() =>
+      expect(together.leave.mock.calls).toEqual([['room-1', expect.any(String)]]),
+    );
     expect(screen.queryByText('No messages yet.')).toBeNull();
   });
 

@@ -1,5 +1,6 @@
+import { isTokenRevoked } from '@kromatv/core';
 import { makeClient } from '#tv/shared/device/api-client';
-import { isTokenRevoked, useAuth } from '#tv/shared/providers/auth';
+import { useAuth } from '#tv/shared/providers/auth';
 import { useConnectionMaybe } from '#tv/shared/providers/connection';
 import { type TvRoutes, useNav } from '#tv/shared/navigation/router';
 

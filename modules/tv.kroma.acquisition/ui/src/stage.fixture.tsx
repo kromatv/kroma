@@ -1,7 +1,7 @@
 import { User } from '@kromatv/client/accounts';
 import { AdminHostProvider, type AdminHostValue, useAdminHost } from '@kromatv/module-sdk';
 import { type Answers, type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
-import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
+import { ConfirmHost, KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
@@ -23,6 +23,7 @@ function ConsoleHost({
     <AdminHostProvider value={{ ...host, ...lent }}>
       <KitProvider config={KEYBOARD}>
         <ConfirmHost>{children}</ConfirmHost>
+        <Toaster />
       </KitProvider>
     </AdminHostProvider>
   );
@@ -73,6 +74,22 @@ export function isHeld(name: string): boolean {
   return screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
 }
 
+/** Presses the segment named `name`. */
+export function pressSegment(name: string): void {
+  press(screen.getByRole('radio', { name }));
+}
+
+/** Opens the menu named `menu` and presses its `action`. */
+export function chooseIn(menu: string, action: string): void {
+  pressButton(menu);
+  press(screen.getByRole('menuitem', { name: action }));
+}
+
+/** The field named `label`, apart from the row that wears the same name. */
+export function fieldOf(label: string): HTMLInputElement | HTMLTextAreaElement {
+  return screen.getByLabelText(label, { selector: 'input, textarea' });
+}
+
 /** Opens the select labelled `label` and lists its options. */
 export function openSelect(label: string): string[] {
   const named = (name: string) => name === label || name.startsWith(`${label}: `);
@@ -88,5 +105,5 @@ export function pick(label: string, option: string): void {
 
 /** Types `value` in the field named `label`. */
 export function fill(label: string, value: string): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(fieldOf(label), { target: { value } });
 }

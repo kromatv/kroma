@@ -1,0 +1,37 @@
+[data-theme='dark'].stage {
+  --color-bg: #0b0b0d;
+  --color-text: var(--kroma-text);
+  --color-muted: var(--kroma-text-muted);
+  --color-dim: var(--kroma-text-dim);
+  --color-surface-1: var(--kroma-surface-1);
+  --color-surface-2: var(--kroma-surface-2);
+  --color-border: var(--kroma-border);
+  --color-border-strong: var(--kroma-border-strong);
+  --color-accent: var(--kroma-accent);
+  --color-accent-text: var(--kroma-accent-text);
+  --color-accent-soft: var(--kroma-accent-soft);
+  --color-wash: var(--kroma-wash);
+}
+
+.stage .ground-switch {
+  display: none;
+}
+
+.stage-top {
+  margin-top: calc(var(--site-header) * -1);
+  padding-top: var(--site-header);
+}
+
+.stage-beams {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+
+.stage-screen {
+  width: min(100%, max(75rem - 2 * var(--gutter-web), min((100svh - 26rem) * 2.388, 100rem)));
+}

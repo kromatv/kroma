@@ -30,7 +30,7 @@ bun clients/tv-build/play-store-art.ts
 ```
 
 The exporter uses the existing KROMA vector lockup, app icon, self-hosted
-Bricolage Grotesque and Hanken Grotesk fonts, and design tokens. Chromium renders
+Schibsted Grotesk and Hanken Grotesk fonts, and design tokens. Chromium renders
 the fixed store canvases without a web server or an external design service.
 
 ## Native captures

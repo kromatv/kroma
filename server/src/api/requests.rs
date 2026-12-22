@@ -3,20 +3,16 @@
 //! approve / deny.
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
-use serde_json::json;
 
-use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
-use crate::api::util::{blocking, query, service};
+use crate::api::util::{query, service};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
-use crate::i18n;
 use crate::i18n::ContentLocale;
 use crate::model::{
     CalendarEntry, CreateRequestBody, MediaRequest, Permission, RequestCounts, RequestStatus,
@@ -27,10 +23,12 @@ use crate::state::SharedState;
 mod acquisition;
 mod gaps;
 mod ledger;
+mod withdraw;
 
 use acquisition::{auto_search_one, grab, interactive_search, search_all_missing};
 use gaps::visible_gaps;
 use ledger::{coverage, ledger, season_ledger, wanted};
+use withdraw::remove;
 
 pub fn routes() -> Router<SharedState> {
     Router::new()
@@ -244,55 +242,6 @@ pub async fn create(
     Ok(Json(req).into_response())
 }
 
-/// `DELETE /api/requests/:id` a manager deletes anything; a requester may
-/// withdraw their own request while it is still pending.
-pub async fn remove(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-    Path(id): Path<String>,
-) -> Result<Response, Response> {
-    require(&user, Permission::RequestsCreate)?;
-    let loc = i18n::user_locale(&user);
-    let manager = user.can(Permission::RequestsManage);
-    let uid = user.id.clone();
-    let id_for_event = id.clone();
-
-    enum Outcome {
-        Deleted,
-        NotFound,
-        Forbidden,
-    }
-    let pool = state.db.clone();
-    let outcome = blocking(move || {
-        let conn = pool.get()?;
-        let Some(req) = db::get_request(&conn, &id)? else {
-            return Ok(Outcome::NotFound);
-        };
-        let own_pending = req.requested_by.as_deref() == Some(uid.as_str())
-            && req.status == RequestStatus::Pending;
-        if !(manager || own_pending) {
-            return Ok(Outcome::Forbidden);
-        }
-        drop(conn);
-        db::delete_request(&pool, &id)?;
-        Ok(Outcome::Deleted)
-    })
-    .await?;
-    match outcome {
-        Outcome::NotFound => Err(lerr(loc, StatusCode::NOT_FOUND, "error.requestNotFound")),
-        Outcome::Forbidden => Err(lerr(loc, StatusCode::FORBIDDEN, "error.permissionDenied")),
-        Outcome::Deleted => {
-            state
-                .events
-                .publish(crate::infra::events::ServerEvent::RequestUpdated {
-                    id: id_for_event,
-                    status: "deleted".into(),
-                });
-            Ok(Json(json!({ "ok": true })).into_response())
-        }
-    }
-}
-
 pub async fn approve(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
@@ -329,6 +278,9 @@ pub async fn deny(
     .await?;
     Ok(Json(req).into_response())
 }
+
+#[cfg(test)]
+mod tests;
 
 #[cfg(test)]
 mod route_tests {

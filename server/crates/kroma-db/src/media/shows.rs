@@ -1,11 +1,11 @@
 //! The show listing: counted rows, and the stream that heads each one.
 
 use anyhow::Result;
-use rusqlite::{params, Row};
+use rusqlite::{params, params_from_iter, OptionalExtension, Row};
 
 use kroma_domain::{ColorInfo, HdrFormat, Show, VideoStream};
 
-use crate::{parse_metadata, Pool, IN_CHUNK};
+use crate::{parse_metadata, Pool, Statements};
 
 /// The condition a show aliased `s` meets unless every episode it has is
 /// absent, as a literal a `concat!` can take.
@@ -92,20 +92,12 @@ fn row_to_video_at(r: &Row, base: usize) -> rusqlite::Result<VideoStream> {
 
 pub fn list_shows(pool: &Pool, library: Option<&str>) -> Result<Vec<Show>> {
     let conn = pool.get()?;
-    let (where_sql, want_lib) = match library {
-        Some(_) => ("AND s.library = ?1", true),
-        None => ("", false),
-    };
-    let sql = format!("{SHOWS_COUNTED_SELECT} {where_sql} ORDER BY s.title COLLATE NOCASE");
-    let mut stmt = conn.prepare(&sql)?;
-
-    let mut shows: Vec<Show> = if want_lib {
-        stmt.query_map(params![library.unwrap()], row_to_show_counted)?
-            .collect::<rusqlite::Result<Vec<_>>>()?
-    } else {
-        stmt.query_map([], row_to_show_counted)?
-            .collect::<rusqlite::Result<Vec<_>>>()?
-    };
+    let scope = library.map_or("", |_| "AND s.library = ?1");
+    let mut shows: Vec<Show> = conn.query_map(
+        &format!("{SHOWS_COUNTED_SELECT} {scope} ORDER BY s.title COLLATE NOCASE"),
+        params_from_iter(library),
+        row_to_show_counted,
+    )?;
 
     apply_representative_videos(&conn, &mut shows)?;
     Ok(shows)
@@ -117,19 +109,11 @@ pub fn get_shows_by_ids(pool: &Pool, ids: &[String]) -> Result<Vec<Show>> {
         return Ok(Vec::new());
     }
     let conn = pool.get()?;
-    let mut shows: Vec<Show> = Vec::with_capacity(ids.len());
-    for chunk in ids.chunks(IN_CHUNK) {
-        let placeholders = vec!["?"; chunk.len()].join(",");
-        let sql = format!("{SHOWS_COUNTED_SELECT} AND s.id IN ({placeholders})");
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map(
-            rusqlite::params_from_iter(chunk.iter()),
-            row_to_show_counted,
-        )?;
-        for show in rows {
-            shows.push(show?);
-        }
-    }
+    let mut shows: Vec<Show> = conn.query_in(
+        ids,
+        |ph| format!("{SHOWS_COUNTED_SELECT} AND s.id IN ({ph})"),
+        row_to_show_counted,
+    )?;
     apply_representative_videos(&conn, &mut shows)?;
     Ok(shows)
 }
@@ -142,24 +126,19 @@ pub(super) fn apply_representative_videos(
         return Ok(());
     }
     let ids: Vec<&str> = shows.iter().map(|s| s.id.as_str()).collect();
-    let mut best = std::collections::HashMap::<String, VideoStream>::new();
-    for chunk in ids.chunks(IN_CHUNK) {
-        let ph = vec!["?"; chunk.len()].join(",");
-        let mut stmt = conn.prepare(&format!(
-            "SELECT b.show_id,{VIDEO_COLS} FROM (SELECT i.show_id, c.rowid AS file, \
-             ROW_NUMBER() OVER (PARTITION BY i.show_id ORDER BY c.v_width DESC NULLS LAST) AS rank \
-             FROM items i JOIN files c ON c.item_id = i.id \
-             WHERE i.show_id IN ({ph}) AND c.probed = 1 AND c.v_codec IS NOT NULL) b \
-             JOIN files f ON f.rowid = b.file WHERE b.rank = 1",
-        ))?;
-        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), |r| {
-            Ok((r.get::<_, String>(0)?, row_to_video_at(r, 1)?))
-        })?;
-        for row in rows {
-            let (show_id, video) = row?;
-            best.insert(show_id, video);
-        }
-    }
+    let mut best: std::collections::HashMap<String, VideoStream> = conn.query_in(
+        &ids,
+        |ph| {
+            format!(
+                "SELECT b.show_id,{VIDEO_COLS} FROM (SELECT i.show_id, c.rowid AS file, \
+                 ROW_NUMBER() OVER (PARTITION BY i.show_id ORDER BY c.v_width DESC NULLS LAST) AS rank \
+                 FROM items i JOIN files c ON c.item_id = i.id \
+                 WHERE i.show_id IN ({ph}) AND c.probed = 1 AND c.v_codec IS NOT NULL) b \
+                 JOIN files f ON f.rowid = b.file WHERE b.rank = 1"
+            )
+        },
+        |r| Ok((r.get(0)?, row_to_video_at(r, 1)?)),
+    )?;
     for s in shows.iter_mut() {
         s.video = best.remove(&s.id);
     }
@@ -170,17 +149,15 @@ pub(super) fn representative_video(
     conn: &rusqlite::Connection,
     show_id: &str,
 ) -> Result<Option<VideoStream>> {
-    let mut stmt = conn.prepare(&format!(
+    let sql = format!(
         "SELECT {VIDEO_COLS} FROM files f WHERE f.rowid = \
            (SELECT c.rowid FROM items i JOIN files c ON c.item_id = i.id \
              WHERE i.show_id = ?1 AND c.probed = 1 AND c.v_codec IS NOT NULL \
              ORDER BY c.v_width DESC NULLS LAST LIMIT 1)",
-    ))?;
-    let mut rows = stmt.query_map(params![show_id], |r| row_to_video_at(r, 0))?;
-    match rows.next() {
-        Some(v) => Ok(Some(v?)),
-        None => Ok(None),
-    }
+    );
+    Ok(conn
+        .query_row(&sql, params![show_id], |r| row_to_video_at(r, 0))
+        .optional()?)
 }
 
 #[cfg(test)]

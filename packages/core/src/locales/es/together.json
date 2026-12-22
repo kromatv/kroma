@@ -14,6 +14,7 @@
   "together.didPlay": "{name} ha reanudado",
   "together.didSeek": "{name} ha saltado a {time}",
   "together.didWatch": "{name} ha puesto el siguiente título",
+  "together.elsewhere": "Ahora lo estás viendo en otra pantalla.",
   "together.faces.move": "Mover las caras a otra esquina",
   "together.full": "La sesión está completa.",
   "together.invite": "Invitar",

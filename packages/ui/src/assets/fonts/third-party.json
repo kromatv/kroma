@@ -1,15 +1,15 @@
 [
   {
-    "name": "Bricolage Grotesque",
-    "version": "1.001",
+    "name": "Schibsted Grotesk",
+    "version": "1.100",
     "license": "OFL-1.1",
-    "source": "https://github.com/ateliertriay/bricolage",
+    "source": "https://github.com/schibsted/schibsted-grotesk",
     "files": [
-      "BricolageGrotesque-ExtraBold.ttf",
-      "bricolage-grotesque-latin.woff2",
-      "bricolage-grotesque-latin-ext.woff2"
+      "SchibstedGrotesk-ExtraBold.ttf",
+      "schibsted-grotesk-latin.woff2",
+      "schibsted-grotesk-latin-ext.woff2"
     ],
-    "notice": "OFL-bricolage-grotesque.txt"
+    "notice": "OFL-schibsted-grotesk.txt"
   },
   {
     "name": "Hanken Grotesk",

@@ -119,3 +119,23 @@ fn an_account_that_waits_says_where_its_invitation_stands() {
     assert_eq!(address(&owner.id).as_deref(), Some("o@b.c"));
     assert_eq!(address(&cy), None);
 }
+
+#[test]
+fn settings_go_by_prefix_and_say_how_many_went() {
+    let p = pool();
+    for key in ["module.a.url", "module.a.key", "module.b.url", "serverName"] {
+        settings_set(&p, key, &serde_json::json!(1)).unwrap();
+    }
+
+    let gone = settings_delete_prefixed(&p, "module.a.").unwrap();
+
+    let mut left: Vec<String> = settings_all(&p)
+        .unwrap()
+        .values
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect();
+    left.sort();
+    assert_eq!(gone, 2);
+    assert_eq!(left, ["module.b.url", "serverName"]);
+}

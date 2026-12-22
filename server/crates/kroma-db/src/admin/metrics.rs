@@ -24,8 +24,7 @@ pub struct MetricSample {
 
 /// Append one rolled-up window, replacing whatever sat at the same `(step, at)`.
 pub fn record_metric_sample(pool: &Pool, sample: &MetricSample) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute(
+    pool.write(
         &format!(
             "INSERT OR REPLACE INTO metric_samples ({COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)"
         ),
@@ -40,30 +39,28 @@ pub fn record_metric_sample(pool: &Pool, sample: &MetricSample) -> Result<()> {
             sample.bw_local,
             sample.bw_remote,
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// Every stored window opening in `[from, to)`, oldest first.
 pub fn metric_samples(pool: &Pool, from: i64, to: i64) -> Result<Vec<MetricSample>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM metric_samples WHERE at >= ?1 AND at < ?2 ORDER BY at"
-    ))?;
-    let rows = stmt.query_map(params![from, to], |r| {
-        Ok(MetricSample {
-            at: r.get(0)?,
-            step_secs: r.get(1)?,
-            cpu_kroma: r.get(2)?,
-            cpu_system: r.get(3)?,
-            cpu_media: r.get(4)?,
-            ram_kroma: r.get(5)?,
-            ram_system: r.get(6)?,
-            bw_local: r.get(7)?,
-            bw_remote: r.get(8)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    pool.query_map(
+        &format!("SELECT {COLS} FROM metric_samples WHERE at >= ?1 AND at < ?2 ORDER BY at"),
+        params![from, to],
+        |r| {
+            Ok(MetricSample {
+                at: r.get(0)?,
+                step_secs: r.get(1)?,
+                cpu_kroma: r.get(2)?,
+                cpu_system: r.get(3)?,
+                cpu_media: r.get(4)?,
+                ram_kroma: r.get(5)?,
+                ram_system: r.get(6)?,
+                bw_local: r.get(7)?,
+                bw_remote: r.get(8)?,
+            })
+        },
+    )
 }
 
 /// The unix second of the oldest stored window, or `None` on an empty record.

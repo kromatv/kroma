@@ -1,10 +1,12 @@
 //! How far through a show a user is, as a percent.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
 use kroma_domain::WatchThresholds;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 const EPISODES_PER_SHOW: &str = "SELECT show_id, COUNT(*) FROM items \
      WHERE kind = 'episode' AND show_id IS NOT NULL GROUP BY show_id";
@@ -25,71 +27,31 @@ pub fn show_progress(
     pool: &Pool,
     user_id: &str,
     thresholds: WatchThresholds,
-) -> Result<std::collections::HashMap<String, u8>> {
-    use std::collections::HashMap;
+) -> Result<HashMap<String, u8>> {
     let conn = pool.get()?;
-
-    // Total episodes per show.
-    let mut totals: HashMap<String, i64> = HashMap::new();
-    {
-        let mut s = conn.prepare(EPISODES_PER_SHOW)?;
-        for row in s.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
-            let (show, n) = row?;
-            totals.insert(show, n);
-        }
-    }
-
-    // Watched episodes per show.
-    let mut watched: HashMap<String, i64> = HashMap::new();
-    {
-        let mut s = conn.prepare(WATCHED_PER_SHOW)?;
-        for row in s.query_map(params![user_id], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-        })? {
-            let (show, n) = row?;
-            watched.insert(show, n);
-        }
-    }
-
-    // Most-recent in-progress episode's fraction per show (watched + in-progress are
-    // disjoint: mark_watched deletes the progress row).
-    let mut frac: HashMap<String, f64> = HashMap::new();
-    {
-        let mut s = conn.prepare(&format!(
+    let totals: HashMap<String, i64> =
+        conn.query_map(EPISODES_PER_SHOW, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let watched: HashMap<String, i64> =
+        conn.query_map(WATCHED_PER_SHOW, [user_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    // Watched and in-progress are disjoint: mark_watched deletes the progress row.
+    let resumed: Vec<(String, f64)> = conn.query_map(
+        &format!(
             "SELECT i.show_id, p.position_ms, p.duration_ms FROM progress p JOIN items i ON i.id = p.item_id \
              WHERE p.user_id = ?1 AND i.kind = 'episode' AND i.show_id IS NOT NULL AND {} \
              ORDER BY p.updated_at DESC",
             super::resumable_sql(thresholds)
-        ))?;
-        for row in s.query_map(params![user_id], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, Option<i64>>(2)?,
-            ))
-        })? {
-            let (show, pos, dur) = row?;
-            // ORDER BY updated_at DESC → keep the first (most recent) per show.
-            frac.entry(show).or_insert_with(|| match dur {
-                Some(d) if d > 0 => (pos as f64 / d as f64).clamp(0.0, 1.0),
-                _ => 0.0,
-            });
-        }
-    }
+        ),
+        [user_id],
+        |r| Ok((r.get(0)?, fraction(r.get(1)?, r.get(2)?))),
+    )?;
+    let latest: HashMap<String, f64> = resumed.into_iter().rev().collect();
 
-    let mut out = HashMap::new();
-    for (show, total) in totals {
-        if total <= 0 {
-            continue;
-        }
-        let w = *watched.get(&show).unwrap_or(&0) as f64;
-        let f = *frac.get(&show).unwrap_or(&0.0);
-        let pct = ((w + f) / total as f64 * 100.0).round().clamp(0.0, 100.0) as u8;
-        if pct > 0 {
-            out.insert(show, pct);
-        }
-    }
-    Ok(out)
+    let shares = totals.into_iter().filter_map(|(show, total)| {
+        let finished = watched.get(&show).copied().unwrap_or(0) as f64;
+        let seen = finished + latest.get(&show).unwrap_or(&0.0);
+        Some((show, percent(seen, total)?))
+    });
+    Ok(shares.collect())
 }
 
 /// Series-completion percent (0–100) for a single show, or `None` if no progress
@@ -105,28 +67,33 @@ pub fn show_progress_one(
         return Ok(None);
     }
     let watched: i64 = conn.query_row(WATCHED_OF_SHOW, params![user_id, show_id], |r| r.get(0))?;
-    let frac = {
-        let mut s = conn.prepare(&format!(
-            "SELECT p.position_ms, p.duration_ms FROM progress p JOIN items i ON i.id = p.item_id \
-             WHERE p.user_id = ?1 AND i.show_id = ?2 AND i.kind = 'episode' AND {} \
-             ORDER BY p.updated_at DESC LIMIT 1",
-            super::resumable_sql(thresholds)
-        ))?;
-        let row = s
-            .query_map(params![user_id, show_id], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?))
-            })?
-            .next()
-            .transpose()?;
-        match row {
-            Some((pos, Some(d))) if d > 0 => (pos as f64 / d as f64).clamp(0.0, 1.0),
-            _ => 0.0,
-        }
-    };
-    let pct = ((watched as f64 + frac) / total as f64 * 100.0)
+    let resumed = conn
+        .query_row(
+            &format!(
+                "SELECT p.position_ms, p.duration_ms FROM progress p JOIN items i ON i.id = p.item_id \
+                 WHERE p.user_id = ?1 AND i.show_id = ?2 AND i.kind = 'episode' AND {} \
+                 ORDER BY p.updated_at DESC LIMIT 1",
+                super::resumable_sql(thresholds)
+            ),
+            params![user_id, show_id],
+            |r| Ok(fraction(r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    Ok(percent(watched as f64 + resumed.unwrap_or(0.0), total))
+}
+
+fn fraction(position_ms: i64, duration_ms: Option<i64>) -> f64 {
+    match duration_ms {
+        Some(length) if length > 0 => (position_ms as f64 / length as f64).clamp(0.0, 1.0),
+        _ => 0.0,
+    }
+}
+
+fn percent(episodes_seen: f64, total: i64) -> Option<u8> {
+    let share = (episodes_seen / total as f64 * 100.0)
         .round()
         .clamp(0.0, 100.0) as u8;
-    Ok(if pct > 0 { Some(pct) } else { None })
+    (total > 0 && share > 0).then_some(share)
 }
 
 #[cfg(test)]
@@ -215,6 +182,29 @@ mod tests {
             meta.poster_url.is_none(),
             "there is no show artwork to borrow"
         );
+    }
+
+    #[test]
+    fn of_two_started_episodes_only_the_latest_counts() {
+        let (pool, uid) = pool_with_user();
+        seed_show(&pool, "s1", "e", 2);
+        for (episode, position, at) in [
+            ("e1", 20_000, "2021-01-02T00:00:00Z"),
+            ("e2", 80_000, "2021-01-01T00:00:00Z"),
+        ] {
+            pool.execute(
+                "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
+                 VALUES (?1,?2,?3,100000,?4)",
+                params![uid, episode, position, at],
+            )
+            .unwrap();
+        }
+
+        let one = show_progress_one(&pool, (&uid, "s1"), WatchThresholds::default()).unwrap();
+        let all = show_progress(&pool, &uid, WatchThresholds::default()).unwrap();
+
+        assert_eq!(one, Some(10));
+        assert_eq!(all.get("s1"), Some(&10));
     }
 
     #[test]

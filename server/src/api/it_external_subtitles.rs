@@ -152,3 +152,37 @@ async fn a_generated_native_track_is_scoped_to_its_item() {
     let (status, _) = text(&t.app, "GET", &uri(&other), None, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn a_native_rendition_that_makes_no_sense_is_refused() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Native", FILM);
+    let base = format!("/api/items/{item}/subtitles");
+    let answer = async |path: &str| {
+        let (status, body) = get(&t.app, path, Some(&t.token)).await;
+        (
+            status,
+            body["error"].as_str().unwrap_or_default().to_string(),
+        )
+    };
+
+    let no_length = answer(&format!("{base}/0/0/index.m3u8")).await;
+    let no_track = answer(&format!("{base}/french/600/index.m3u8")).await;
+    let no_file = answer(&format!("{base}/0/600/other.vtt")).await;
+    let no_cues = answer(&format!("{base}/99/600/cues.vtt")).await;
+
+    let refused = (
+        StatusCode::BAD_REQUEST,
+        "invalid subtitle rendition".to_string(),
+    );
+    assert_eq!(no_length, refused);
+    assert_eq!(no_track, refused);
+    assert_eq!(
+        no_file,
+        (
+            StatusCode::NOT_FOUND,
+            "subtitle rendition not found".to_string()
+        )
+    );
+    assert_eq!(no_cues.0, StatusCode::NOT_FOUND);
+}

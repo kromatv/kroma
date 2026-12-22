@@ -1,6 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Chip, type IconName, If, Row, SegmentGroup, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Chip, type IconName, Row, SegmentGroup, useBreakpoint } from '@kromatv/ui/kit';
 import {
   SAVED_SORTS,
   SAVED_TAB_COPY,
@@ -37,89 +37,15 @@ export interface SavedTitlesBarProps {
   onSort: (sort: SavedSort) => void;
 }
 
-export function SavedTitlesBar({
-  tab,
-  onTab,
-  facets,
-  filter,
-  onFilter,
-  sort,
-  onSort,
-}: Readonly<SavedTitlesBarProps>) {
-  const t = useT();
+/** What narrows a saved list: which list, which kind of title, and its sort. On
+ * a wide page they share one line, elsewhere the lists keep one of their own. */
+export function SavedTitlesBar(props: Readonly<SavedTitlesBarProps>) {
   const step = useBreakpoint();
-  const wide = step === 'lg' || step === 'tv';
-  const phone = step === 'base';
-  const pickKind = (kind: SavedKind) => onFilter({ ...filter, kind });
+  const tabs = <Tabs {...props} stretch={step === 'base'} />;
+  const chips = <Chips {...props} />;
+  const sorter = props.facets.total > 0 ? <Sorter {...props} /> : null;
 
-  const tabs = (
-    <SegmentGroup.Root<SavedTab>
-      value={tab}
-      onValueChange={onTab}
-      size="sm"
-      stretch={phone}
-      label={t('nav.myList')}
-    >
-      {SAVED_TABS.map((one) => (
-        <SegmentGroup.Item key={one} value={one} icon={SAVED_TAB_COPY[one].icon}>
-          <SegmentGroup.Label>{t(SAVED_TAB_COPY[one].label)}</SegmentGroup.Label>
-        </SegmentGroup.Item>
-      ))}
-    </SegmentGroup.Root>
-  );
-
-  const chips = (
-    <Row gap={8} align="center" wrap shrink={1}>
-      <If condition={(facets.movies > 0 && facets.shows > 0) || filter.kind !== 'all'}>
-        <Chip
-          active={filter.kind === 'all'}
-          pressed={filter.kind === 'all'}
-          label={t('content.filterAll')}
-          onPress={() => pickKind('all')}
-        />
-        <Chip
-          icon="movie"
-          active={filter.kind === 'movie'}
-          pressed={filter.kind === 'movie'}
-          label={t('nav.films')}
-          count={facets.movies}
-          onPress={() => pickKind('movie')}
-        />
-        <Chip
-          icon="device-tv"
-          active={filter.kind === 'show'}
-          pressed={filter.kind === 'show'}
-          label={t('nav.series')}
-          count={facets.shows}
-          onPress={() => pickKind('show')}
-        />
-      </If>
-      <If condition={facets.unavailable > 0}>
-        <Chip
-          icon="clock"
-          active={filter.unavailableOnly}
-          pressed={filter.unavailableOnly}
-          label={t('content.filterUnavailable')}
-          count={facets.unavailable}
-          onPress={() => onFilter({ ...filter, unavailableOnly: !filter.unavailableOnly })}
-        />
-      </If>
-    </Row>
-  );
-
-  const sorter = (
-    <If condition={facets.total > 0}>
-      <SortSelect
-        modes={SAVED_SORTS}
-        sort={sort}
-        onSort={onSort}
-        labels={SORT_LABEL_KEY}
-        icons={SORT_ICON}
-      />
-    </If>
-  );
-
-  if (wide) {
+  if (step === 'lg' || step === 'tv') {
     return (
       <Row gap={16} align="center" justify="space-between" wrap mb={24}>
         <Row gap={16} align="center" shrink={1}>
@@ -138,5 +64,78 @@ export function SavedTitlesBar({
         {sorter}
       </Row>
     </Box>
+  );
+}
+
+type TabsProps = Readonly<Pick<SavedTitlesBarProps, 'tab' | 'onTab'> & { stretch: boolean }>;
+
+function Tabs({ tab, onTab, stretch }: TabsProps) {
+  const t = useT();
+  return (
+    <SegmentGroup.Root<SavedTab>
+      value={tab}
+      onValueChange={onTab}
+      size="sm"
+      stretch={stretch}
+      label={t('nav.myList')}
+    >
+      {SAVED_TABS.map((one) => (
+        <SegmentGroup.Item key={one} value={one} icon={SAVED_TAB_COPY[one].icon}>
+          <SegmentGroup.Label>{t(SAVED_TAB_COPY[one].label)}</SegmentGroup.Label>
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  );
+}
+
+type ChipsProps = Readonly<Pick<SavedTitlesBarProps, 'facets' | 'filter' | 'onFilter'>>;
+
+function Chips({ facets, filter, onFilter }: ChipsProps) {
+  const t = useT();
+  const holdsBoth = facets.movies > 0 && facets.shows > 0;
+  return (
+    <Row gap={8} align="center" wrap shrink={1}>
+      {holdsBoth || filter.kind !== 'all' ? (
+        <KindChips facets={facets} filter={filter} onFilter={onFilter} />
+      ) : null}
+      {facets.unavailable > 0 ? (
+        <Chip
+          icon="clock"
+          active={filter.unavailableOnly}
+          pressed={filter.unavailableOnly}
+          label={t('content.filterUnavailable')}
+          count={facets.unavailable}
+          onPress={() => onFilter({ ...filter, unavailableOnly: !filter.unavailableOnly })}
+        />
+      ) : null}
+    </Row>
+  );
+}
+
+function KindChips({ facets, filter, onFilter }: ChipsProps) {
+  const t = useT();
+  const choosing = (kind: SavedKind) => ({
+    active: filter.kind === kind,
+    pressed: filter.kind === kind,
+    onPress: () => onFilter({ ...filter, kind }),
+  });
+  return (
+    <>
+      <Chip {...choosing('all')} label={t('content.filterAll')} />
+      <Chip {...choosing('movie')} icon="movie" label={t('nav.films')} count={facets.movies} />
+      <Chip {...choosing('show')} icon="device-tv" label={t('nav.series')} count={facets.shows} />
+    </>
+  );
+}
+
+function Sorter({ sort, onSort }: Readonly<Pick<SavedTitlesBarProps, 'sort' | 'onSort'>>) {
+  return (
+    <SortSelect
+      modes={SAVED_SORTS}
+      sort={sort}
+      onSort={onSort}
+      labels={SORT_LABEL_KEY}
+      icons={SORT_ICON}
+    />
   );
 }

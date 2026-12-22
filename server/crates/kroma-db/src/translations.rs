@@ -286,7 +286,7 @@ fn load_langs(
     let mut out: HashMap<String, HashMap<String, TransData>> = HashMap::new();
     let filter = match langs.len() {
         0 => String::new(),
-        n => format!(" AND lang IN ({})", vec!["?"; n].join(",")),
+        n => format!(" AND lang IN ({})", crate::placeholders(n)),
     };
     let rows = super::query_by_subject_ids(
         conn,

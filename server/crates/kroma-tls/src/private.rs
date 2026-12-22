@@ -16,3 +16,19 @@ pub(crate) fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     }
     options.open(path)?.write_all(bytes)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shorter_file_leaves_nothing_of_the_one_before() {
+        let folder = kroma_testing::temp_dir("private");
+        let file = folder.path().join("key");
+
+        write(&file, b"a longer key").unwrap();
+        write(&file, b"a key").unwrap();
+
+        assert_eq!(std::fs::read(&file).unwrap(), b"a key");
+    }
+}

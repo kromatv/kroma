@@ -4,7 +4,7 @@ use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::hydrate::{attach_files, attach_files_batch};
-use crate::Pool;
+use crate::{Pool, Statements};
 use crate::rows::row_to_item;
 use crate::schema::ITEM_COLS;
 use kroma_domain::{MediaItem, WatchThresholds};
@@ -52,13 +52,15 @@ pub fn up_next_episode(
 }
 
 fn show_episodes(conn: &Connection, show_id: &str) -> rusqlite::Result<Vec<MediaItem>> {
-    conn.prepare(&format!(
-        "SELECT {ITEM_COLS} FROM items \
-         WHERE show_id = ?1 AND kind = 'episode' AND absent_since IS NULL \
-         ORDER BY season, episode"
-    ))?
-    .query_map(params![show_id], row_to_item)?
-    .collect()
+    conn.query_map(
+        &format!(
+            "SELECT {ITEM_COLS} FROM items \
+             WHERE show_id = ?1 AND kind = 'episode' AND absent_since IS NULL \
+             ORDER BY season, episode"
+        ),
+        params![show_id],
+        row_to_item,
+    )
 }
 
 fn resumed_or_first(episodes: &[MediaItem], id: &str) -> (MediaItem, bool) {
@@ -76,10 +78,8 @@ fn after_last_watched(
     (user_id, show_id): (&str, &str),
     episodes: &[MediaItem],
 ) -> Result<MediaItem> {
-    let seen: std::collections::HashSet<String> = conn
-        .prepare(WATCHED_SQL)?
-        .query_map(params![user_id, show_id], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<_>>()?;
+    let seen: std::collections::HashSet<String> =
+        conn.query_map(WATCHED_SQL, params![user_id, show_id], |r| r.get(0))?;
     // `episodes` is ordered by (season, episode); the next after the last seen.
     let next = match episodes.iter().rposition(|e| seen.contains(&e.id)) {
         Some(i) => episodes.get(i + 1).or_else(|| episodes.first()).cloned(),
@@ -106,16 +106,16 @@ pub fn following_episodes(pool: &Pool, item_id: &str, n: usize) -> Result<Vec<Me
     let Some((Some(show_id), Some(season), Some(episode))) = coords else {
         return Ok(Vec::new());
     };
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {ITEM_COLS} FROM items \
-         WHERE show_id = ?1 AND kind = 'episode' AND absent_since IS NULL \
-           AND (season > ?2 OR (season = ?2 AND episode > ?3)) \
-         ORDER BY season, episode LIMIT ?4"
-    ))?;
-    let mut items: Vec<MediaItem> = stmt
-        .query_map(params![show_id, season, episode, n as i64], row_to_item)?
-        .collect::<rusqlite::Result<_>>()?;
-    drop(stmt);
+    let mut items: Vec<MediaItem> = conn.query_map(
+        &format!(
+            "SELECT {ITEM_COLS} FROM items \
+             WHERE show_id = ?1 AND kind = 'episode' AND absent_since IS NULL \
+               AND (season > ?2 OR (season = ?2 AND episode > ?3)) \
+             ORDER BY season, episode LIMIT ?4"
+        ),
+        params![show_id, season, episode, n as i64],
+        row_to_item,
+    )?;
     // Batch-hydrate (files + markers in one query each) instead of N queries per
     // episode - this rail can be up to UP_NEXT_EPISODES rows on every watch load.
     attach_files_batch(&conn, &mut items)?;

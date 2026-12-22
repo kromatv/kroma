@@ -12,10 +12,10 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 
 use crate::api::util::query;
-use crate::api::visibility::{self, AuthViewer, Title};
+use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
-use crate::model::Section;
+use crate::model::{Section, SectionItem};
 use crate::services::llm;
 use crate::state::SharedState;
 use axum::routing::get;
@@ -60,66 +60,76 @@ pub async fn ai_suggest(
     AuthViewer(viewer): AuthViewer,
     ReqLocale(locale): ReqLocale,
     Path(id): Path<String>,
-) -> Response {
-    if visibility::gate(&state, &viewer, Title::Subject(&id)).await.is_err() {
-        return section(locale, None, Vec::new());
+) -> Result<Response, Response> {
+    if visibility::gate(&state, &viewer, Title::Subject(&id))
+        .await
+        .is_err()
+    {
+        return Ok(empty(locale));
     }
-    let lookup_id = id.clone();
-    let result = query(&state.db, move |pool| {
-        let Some(row) = db::get_suggestion(&pool, &lookup_id)? else {
-            // `suggest_for` resolves its seed the same way, so a seed it would
-            // not find is one whose generation can only cache an empty row
-            // under whatever id the caller put in the path.
-            return Ok(match db::get_title(&pool, &lookup_id)? {
-                Some(_) => Cached::Pending,
-                None => Cached::UnknownSeed,
-            });
-        };
-        let refs: Vec<&str> = row.item_ids.iter().map(String::as_str).collect();
-        let items = db::entities_by_ids(&pool, &refs)?;
-        Ok(Cached::Ready(row, items))
-    })
-    .await;
-
+    let seed = id.clone();
     let reads = i18n::content_locale(locale);
-    match result {
-        Ok(Cached::Ready(row, _)) if !llm::covers(&row, reads) && regenerating(&state, &id) => {
-            Json::<Option<Section>>(None).into_response()
+    let answer = match query(&state.db, move |pool| cached(&pool, &seed)).await? {
+        Cached::Ready(row, _) if !llm::covers(&row, reads) && regenerating(&state, &id) => {
+            generating()
         }
-        Ok(Cached::Ready(row, items)) => {
-            let items = items
-                .into_iter()
-                .filter_map(|entry| visibility::keep_section_item(&viewer, Some(entry)))
-                .collect();
-            section(locale, i18n::pick(&row.reasons, locale).cloned(), items)
+        Cached::Ready(row, items) => {
+            let reason = i18n::pick(&row.reasons, locale).cloned();
+            section(locale, reason, visible(&viewer, items))
         }
-        Ok(Cached::UnknownSeed) => section(locale, None, Vec::new()),
-        Ok(Cached::Pending) if !crate::infra::llm::from_settings(&state.settings).available() => {
-            section(locale, None, Vec::new())
-        }
-        Ok(Cached::Pending) => {
-            spawn_generation(state.clone(), id);
-            Json::<Option<Section>>(None).into_response()
-        }
-        Err(resp) => resp,
-    }
+        Cached::UnknownSeed => empty(locale),
+        Cached::Pending => pending(state, id, locale),
+    };
+    Ok(answer)
 }
 
+fn cached(pool: &db::Pool, seed: &str) -> anyhow::Result<Cached> {
+    let Some(row) = db::get_suggestion(pool, seed)? else {
+        // `suggest_for` resolves its seed the same way, so a seed it would
+        // not find is one whose generation can only cache an empty row
+        // under whatever id the caller put in the path.
+        return Ok(match db::get_title(pool, seed)? {
+            Some(_) => Cached::Pending,
+            None => Cached::UnknownSeed,
+        });
+    };
+    let refs: Vec<&str> = row.item_ids.iter().map(String::as_str).collect();
+    let items = db::entities_by_ids(pool, &refs)?;
+    Ok(Cached::Ready(row, items))
+}
+
+fn visible(viewer: &Viewer, items: Vec<SectionItem>) -> Vec<SectionItem> {
+    items
+        .into_iter()
+        .filter_map(|entry| visibility::keep_section_item(viewer, Some(entry)))
+        .collect()
+}
+
+fn pending(state: SharedState, id: String, locale: &str) -> Response {
+    if !crate::infra::llm::from_settings(&state.settings).available() {
+        return empty(locale);
+    }
+    spawn_generation(state, id);
+    generating()
+}
+
+fn generating() -> Response {
+    Json::<Option<Section>>(None).into_response()
+}
+
+fn empty(locale: &str) -> Response {
+    section(locale, None, Vec::new())
+}
 
 enum Cached {
-    Ready(db::SuggestionRow, Vec<crate::model::SectionItem>),
+    Ready(db::SuggestionRow, Vec<SectionItem>),
     Pending,
     UnknownSeed,
 }
 
-fn section(
-    locale: &str,
-    reason: Option<String>,
-    items: Vec<crate::model::SectionItem>,
-) -> Response {
+fn section(locale: &str, reason: Option<String>, items: Vec<SectionItem>) -> Response {
     let title = i18n::t(locale, "content.aiSuggestions", &[]);
-    Json(Some(Section::rail("ai:suggest", title, reason, items)))
-    .into_response()
+    Json(Some(Section::rail("ai:suggest", title, reason, items))).into_response()
 }
 
 // A cached row that was never asked for the reader's language is regenerated,

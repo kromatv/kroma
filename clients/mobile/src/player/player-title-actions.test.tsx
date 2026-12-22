@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 
-const start = vi.hoisted(() => vi.fn());
+const choose = vi.hoisted(() => vi.fn());
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/downloads', () => ({
-  useDownloads: () => ({ start, stateFor: () => ({ status: 'none' }), canDownload: () => true }),
+  useDownloads: () => ({ choose, stateFor: () => ({ status: 'none' }), canDownload: () => true }),
 }));
 
 const { PlayerTitleActions } = await import('./player-title-actions.component');
@@ -44,7 +44,7 @@ describe('the pills under the title in the player', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'offline.download' }));
 
-    expect(start).toHaveBeenCalledWith(film);
+    expect(choose).toHaveBeenCalledWith(film);
   });
 
   it('offer a film nothing but its download', () => {

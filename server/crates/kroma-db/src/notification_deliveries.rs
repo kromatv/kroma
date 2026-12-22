@@ -10,6 +10,7 @@
 //! relay grant are credentials, and the record exists to be read by a person.
 
 use super::{params, Connection, Pool, Result, Row};
+use crate::Statements;
 use kroma_domain::{DeliveryAccount, DeliveryStatus, NotificationDelivery, PushTransport};
 
 /// How long a record is kept.
@@ -79,9 +80,7 @@ pub fn deliveries_for_user(
         "SELECT {DELIVERY_COLS} FROM notification_deliveries d \
          WHERE d.user_id = ?1 ORDER BY d.created_at DESC, d.rowid DESC LIMIT ?2"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![user_id, limit as i64], row_to_delivery)?;
-    rows.collect()
+    conn.query_map(&sql, params![user_id, limit as i64], row_to_delivery)
 }
 
 /// Every account's attempts, newest first, each naming whose device it was.
@@ -94,8 +93,7 @@ pub fn recent_deliveries(
          FROM notification_deliveries d LEFT JOIN users u ON u.id = d.user_id \
          ORDER BY d.created_at DESC, d.rowid DESC LIMIT ?1"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![limit as i64], |r| {
+    conn.query_map(&sql, params![limit as i64], |r| {
         let mut delivery = row_to_delivery(r)?;
         let id: String = r.get(8)?;
         let username: Option<String> = r.get(9)?;
@@ -104,18 +102,16 @@ pub fn recent_deliveries(
             username: username.unwrap_or_default(),
         });
         Ok(delivery)
-    })?;
-    rows.collect()
+    })
 }
 
 /// Drop records older than [`RETENTION_DAYS`]. `now_ms` is epoch milliseconds.
 pub fn prune(pool: &Pool, now_ms: i64) -> Result<usize> {
     let cutoff = now_ms - RETENTION_DAYS * 24 * 3_600 * 1_000;
-    let conn = pool.get()?;
-    Ok(conn.execute(
+    pool.execute(
         "DELETE FROM notification_deliveries WHERE created_at < ?1",
         params![cutoff],
-    )?)
+    )
 }
 
 #[cfg(test)]

@@ -7,20 +7,19 @@
 use axum::extract::{Path as AxPath, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, MethodRouter};
 use axum::{Json, Router};
 use serde::Deserialize;
 
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
-use crate::api::util::blocking;
-use crate::api::util::query;
+use crate::api::reports::{announce, event_data};
+use crate::api::util::{blocking, query, tell};
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::{
     Audience, NotificationEvent, NotificationSpec, NotificationSubject, Permission, Report,
-    ReportCategory,
-    ReportCounts, ReportStatus, ReportSubjectKind, ReportsView, User,
+    ReportCategory, ReportCounts, ReportStatus, ReportSubjectKind, ReportsView, User,
 };
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
@@ -30,9 +29,9 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/reports", get(list))
         .route("/reports/{id}", axum::routing::delete(remove))
-        .route("/reports/{id}/resolve", post(resolve))
-        .route("/reports/{id}/dismiss", post(dismiss))
-        .route("/reports/{id}/reopen", post(reopen))
+        .route("/reports/{id}/resolve", set_status(ReportStatus::Resolved))
+        .route("/reports/{id}/dismiss", set_status(ReportStatus::Dismissed))
+        .route("/reports/{id}/reopen", set_status(ReportStatus::Open))
 }
 
 /// Filters for the queue view. Each is an exact match on the parsed enum, except
@@ -114,34 +113,27 @@ pub async fn list(
 // localized 404.
 async fn transition(
     state: SharedState,
-    user: &User,
-    id: String,
-    status: ReportStatus,
+    user: User,
+    (id, status): (String, ReportStatus),
 ) -> Result<Response, Response> {
-    super::require(user, Permission::ReportsManage)?;
-    let loc = super::user_locale(user);
-    let actor = user.id.clone();
-    let id_for_query = id.clone();
+    super::require(&user, Permission::ReportsManage)?;
+    let loc = super::user_locale(&user);
+    let actor = user.id;
     let updated = query(&state.db, move |pool| {
-        if !db::set_report_status(&pool, &id_for_query, status, Some(&actor), now_ms())? {
+        if !db::set_report_status(&pool, &id, status, Some(&actor), now_ms())? {
             return Ok(None);
         }
         let conn = pool.get()?;
-        db::get_report(&conn, &id_for_query).map_err(Into::into)
+        db::get_report(&conn, &id).map_err(Into::into)
     })
     .await?;
-    match updated {
-        Some(report) => {
-            state.events.publish(ServerEvent::ReportUpdated {
-                id: report.id.clone(),
-                status: report.status.as_str().into(),
-            });
-            settle_review(&state, &report).await;
-            notify_reporter(&state, &report).await;
-            Ok(Json(report).into_response())
-        }
-        None => Err(lerr(loc, StatusCode::NOT_FOUND, "error.reportNotFound")),
-    }
+    let Some(report) = updated else {
+        return Err(lerr(loc, StatusCode::NOT_FOUND, "error.reportNotFound"));
+    };
+    announce(&state, &report);
+    settle_review(&state, &report).await;
+    notify_reporter(&state, &report).await;
+    Ok(Json(report).into_response())
 }
 
 async fn settle_review(state: &SharedState, report: &Report) {
@@ -182,24 +174,12 @@ async fn notify_reporter(state: &SharedState, report: &Report) {
     )
     .param("title", report.subject_title.clone())
     .subject(media_subject(report))
-    .data(&crate::model::ReportEventData {
-        report_id: report.id.clone(),
-        subject_kind: report.subject_kind,
-        subject_id: report.subject_id.clone(),
-        status: report.status,
-    })
+    .data(&event_data(report))
     .link(format!("/{}/{}", subject_route(report), report.subject_id));
     if let Some(moderator) = report.resolved_by.as_deref() {
         spec = spec.actor(moderator);
     }
-    let state = state.clone();
-    // `emit` resolves the audience and writes rows: blocking work, so it must
-    // not run inline on the async runtime.
-    let _ = blocking(move || {
-        kroma_engine::services::notify::emit(&state, &Audience::user(&reporter), &spec);
-        Ok(())
-    })
-    .await;
+    tell(state, Audience::user(&reporter), spec).await;
 }
 
 fn media_subject(report: &Report) -> NotificationSubject {
@@ -218,32 +198,12 @@ fn subject_route(report: &Report) -> &'static str {
     }
 }
 
-/// `POST /api/admin/reports/:id/resolve`.
-pub async fn resolve(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    transition(state, &user, id, ReportStatus::Resolved).await
-}
-
-/// `POST /api/admin/reports/:id/dismiss`.
-pub async fn dismiss(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    transition(state, &user, id, ReportStatus::Dismissed).await
-}
-
-/// `POST /api/admin/reports/:id/reopen` back to `open` (clears the resolver
-/// fields).
-pub async fn reopen(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    transition(state, &user, id, ReportStatus::Open).await
+fn set_status(status: ReportStatus) -> MethodRouter<SharedState> {
+    post(
+        move |State(state): State<SharedState>,
+              AuthUser(user): AuthUser,
+              AxPath(id): AxPath<String>| transition(state, user, (id, status)),
+    )
 }
 
 /// `DELETE /api/admin/reports/:id`.

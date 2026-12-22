@@ -1,0 +1,93 @@
+.ending-beams {
+  height: 46rem;
+  mask-image: linear-gradient(transparent, #000 12%, #000 60%, transparent);
+}
+
+.compose {
+  position: relative;
+}
+
+.compose-service + .compose-service {
+  margin-top: 1.25em;
+}
+
+.tour-shots {
+  margin-inline-end: calc(-1 * clamp(0rem, (100vw - 75rem) / 2, 9rem));
+}
+
+.tour-shot {
+  transition: clip-path 0.7s var(--ease-out);
+}
+
+.tour-shot-ahead {
+  clip-path: inset(100% 0 0);
+}
+
+.module-name {
+  transition: opacity 0.25s;
+}
+
+@media (hover: hover) {
+  .module-list:hover .module-name:not(:hover) {
+    opacity: 0.32;
+  }
+}
+
+@media (width < 64rem) {
+  .compose {
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-shot {
+    transition: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .screens-phone {
+      animation: glide-up linear both;
+      animation-timeline: view();
+    }
+
+    .lit {
+      background: linear-gradient(var(--color-text) 40%, var(--color-dim) 62%) 0 100% / 100% 260%;
+      background-clip: text;
+      color: transparent;
+      animation: light-up linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 58%;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+    .compose-service {
+      animation: switch-off linear both;
+      animation-timeline: view();
+      animation-range: cover 48% cover 62%;
+    }
+  }
+}
+
+@keyframes glide-up {
+  from {
+    translate: 0 14%;
+  }
+  to {
+    translate: 0 -14%;
+  }
+}
+
+@keyframes light-up {
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes switch-off {
+  to {
+    opacity: 0.14;
+  }
+}

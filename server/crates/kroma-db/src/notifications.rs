@@ -5,6 +5,7 @@
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Result};
+use crate::Statements;
 use kroma_domain::{Interruption, PushCategory};
 
 mod digest;
@@ -185,9 +186,11 @@ pub fn list_notifications(
     limit: usize,
     only_unread: bool,
 ) -> rusqlite::Result<Vec<StoredNotification>> {
-    let mut stmt = conn.prepare(&listed(only_unread))?;
-    let rows = stmt.query_map(params![user_id, limit as i64], row_to_notification)?;
-    rows.collect()
+    conn.query_map(
+        &listed(only_unread),
+        params![user_id, limit as i64],
+        row_to_notification,
+    )
 }
 
 fn listed(only_unread: bool) -> String {
@@ -601,5 +604,20 @@ mod tests {
         assert_eq!((late.folded, late.id.as_str()), (false, "n3"));
         let kept = find_notification(&conn, &u1, "n1").unwrap().unwrap();
         assert_eq!(kept.expires_at, Some(9_000));
+    }
+
+    #[test]
+    fn every_image_a_notification_points_at_is_named_once() {
+        let (p, u1, u2) = pool();
+        let conn = p.get().unwrap();
+        let bare = StoredNotification {
+            image_url: None,
+            ..new("n3", 3_000)
+        };
+        insert_notification(&conn, &u1, &new("n1", 1_000)).unwrap();
+        insert_notification(&conn, &u2, &new("n2", 2_000)).unwrap();
+        insert_notification(&conn, &u1, &bare).unwrap();
+
+        assert_eq!(referenced_images(&conn).unwrap(), ["https://img/p.jpg"]);
     }
 }

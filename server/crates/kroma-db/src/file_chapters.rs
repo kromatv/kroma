@@ -1,7 +1,6 @@
 //! The chapters the last probe read in each file.
 
 use kroma_domain::Chapter;
-use rusqlite::OptionalExtension;
 
 use crate::text_pairs::text_pairs;
 use crate::{Pool, Result, params};
@@ -10,24 +9,20 @@ use crate::{Pool, Result, params};
 /// the file was probed and names none.
 pub fn set_file_chapters(pool: &Pool, file_id: &str, chapters: &[Chapter]) -> Result<()> {
     let json = serde_json::to_string(chapters)?;
-    pool.get()?.execute(
+    pool.write(
         "INSERT OR REPLACE INTO file_chapters (file_id, chapters) VALUES (?1, ?2)",
         params![file_id, json],
-    )?;
-    Ok(())
+    )
 }
 
 /// The chapters kept for `file_id`, or `None` when it was probed before chapters
 /// were kept. A row that no longer parses reads as `None` too.
 pub fn file_chapters(pool: &Pool, file_id: &str) -> Result<Option<Vec<Chapter>>> {
-    let json: Option<String> = pool
-        .get()?
-        .query_row(
-            "SELECT chapters FROM file_chapters WHERE file_id = ?1",
-            params![file_id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let json: Option<String> = pool.query_optional(
+        "SELECT chapters FROM file_chapters WHERE file_id = ?1",
+        params![file_id],
+        |r| r.get(0),
+    )?;
     Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
 }
 

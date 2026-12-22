@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Catalog } from './catalog.ts';
-import { catalogDay, ordered, toSiteCatalog } from './modules.ts';
+import { catalogDay, needsOf, ordered, spoken, toSiteCatalog } from './modules.ts';
 
 // Through the real schema, so a fixture the published catalog could not produce
 // fails here rather than passing on a shape only this test believes in.
@@ -30,6 +30,7 @@ describe('toSiteCatalog', () => {
       version: '0.1.7',
       description: 'The engine',
       icon: 'data:image/svg+xml;base64,AAA',
+      words: {},
       library: false,
       answers: ['client'],
       needs: [],
@@ -131,6 +132,54 @@ describe('ordered', () => {
     const before = modules.map((x) => x.id);
     ordered(modules);
     expect(modules.map((x) => x.id)).toEqual(before);
+  });
+});
+
+describe('spoken', () => {
+  const { modules } = toSiteCatalog(
+    raw([
+      {
+        id: 'tv.kroma.lights',
+        name: 'Lights',
+        description: 'Dims the lights.',
+        translations: {
+          fr: { name: 'Lumières', description: 'Baisse les lumières.' },
+          de: { name: 'Licht' },
+        },
+      },
+    ]),
+  );
+
+  it('uses the words of the language when the module has them', () => {
+    expect(spoken(modules, 'fr')[0]).toMatchObject({
+      name: 'Lumières',
+      description: 'Baisse les lumières.',
+    });
+  });
+
+  it('falls back to English, one word at a time', () => {
+    expect(spoken(modules, 'de')[0]).toMatchObject({
+      name: 'Licht',
+      description: 'Dims the lights.',
+    });
+    expect(spoken(modules, 'en')[0]?.name).toBe('Lights');
+  });
+});
+
+describe('needsOf', () => {
+  it('names the modules this one is installed with, by id when the catalog lost one', () => {
+    const { modules } = toSiteCatalog(
+      raw([
+        {
+          id: 'tv.kroma.torrents',
+          dependencies: { 'tv.kroma.indexer': '*', 'tv.kroma.gone': '*' },
+        },
+        { id: 'tv.kroma.indexer', name: 'Indexers' },
+      ]),
+    );
+    const torrents = modules.find(({ id }) => id === 'tv.kroma.torrents');
+
+    expect(torrents && needsOf(torrents, modules)).toEqual(['Indexers', 'tv.kroma.gone']);
   });
 });
 

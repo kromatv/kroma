@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
-import type { Room } from '@kromatv/client/together';
+import type { Room, RoomChange } from '@kromatv/client/together';
 import type { Schedule } from './timing';
 import type { TogetherPlayer } from './together-player';
 
@@ -11,11 +11,26 @@ export interface RoomFrameListener {
   onEvent: (frame: unknown) => void;
 }
 
+/** Why a room went on without this person here: `nextTitle` once it moved on to
+ * a title they may not watch, `elsewhere` once they went on watching on another
+ * device. */
+export type RoomLeftOut = 'nextTitle' | 'elsewhere';
+
+/** The room as the session last heard it, and the change its frame came with:
+ * null when it came from a fetch or from this person's own command. `room`
+ * reads `ended` once the server no longer knows it, once this person left, and
+ * once the room went on without them here, which `leftOut` says why. */
+export interface RoomSessionState {
+  room: Room;
+  change: RoomChange | null;
+  leftOut: RoomLeftOut | null;
+}
+
 /** The calls a `RoomSession` makes. */
 export interface RoomSessionClient {
   together: Pick<
     KromaClient['together'],
-    'room' | 'command' | 'watch' | 'report' | 'leave' | 'react' | 'message'
+    'room' | 'sit' | 'command' | 'watch' | 'report' | 'leave' | 'react' | 'message'
   >;
   server: Pick<KromaClient['server'], 'time'>;
 }

@@ -72,6 +72,15 @@ mod tests {
     }
 
     #[test]
+    fn a_host_is_the_one_the_licence_service_publishes() {
+        let shared: serde_json::Value =
+            serde_json::from_str(include_str!("../../kroma-pass/vectors.json")).unwrap();
+        let key: PublicKey = shared["server"]["public"].as_str().unwrap().parse().unwrap();
+
+        assert_eq!(ServerName::of(&key).host("relay.test"), shared["name"]["host"]);
+    }
+
+    #[test]
     fn a_host_under_the_zone_names_a_server_whatever_its_case() {
         let host = name(1).host(ZONE);
 

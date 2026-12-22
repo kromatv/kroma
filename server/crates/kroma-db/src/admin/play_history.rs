@@ -10,7 +10,6 @@ use crate::Pool;
 
 /// Append one finished playback to the history log.
 pub fn record_play(pool: &Pool, play: &PlayRecord) -> Result<()> {
-    let conn = pool.get()?;
     let id = kroma_primitives::short_hash(&format!(
         "play|{}|{}|{}|{}",
         play.user_id.as_deref().unwrap_or("?"),
@@ -18,7 +17,7 @@ pub fn record_play(pool: &Pool, play: &PlayRecord) -> Result<()> {
         play.started_at,
         kroma_primitives::random_token()
     ));
-    conn.execute(
+    pool.write(
         "INSERT INTO play_history \
          (id,user_id,username,item_id,kind,title,library,started_at,ended_at,watched_ms,\
           device,player,mode,network,video_label,audio_label,show_title,season,episode) \
@@ -44,8 +43,7 @@ pub fn record_play(pool: &Pool, play: &PlayRecord) -> Result<()> {
             play.season,
             play.episode,
         ],
-    )?;
-    Ok(())
+    )
 }
 
 /// `item_or_show` matches one item, or every episode of one show when a show id
@@ -79,14 +77,13 @@ pub fn plays(
     limit: usize,
     offset: usize,
 ) -> Result<Vec<PlayEntry>> {
-    let conn = pool.get()?;
     let order = filter.sort.clause();
     let sql = format!(
         "SELECT {COLUMNS},{TIME_WATCHED},{RUNTIME_STANDS_IN} {SCOPE} \
          ORDER BY {order} LIMIT ?5 OFFSET ?6"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(
+    pool.query_map(
+        &sql,
         params![
             filter.since,
             filter.user,
@@ -96,15 +93,13 @@ pub fn plays(
             offset as i64
         ],
         entry,
-    )?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    )
 }
 
 /// How many rows [`plays`] would page through.
 pub fn plays_count(pool: &Pool, filter: &PlayFilter) -> Result<i64> {
-    let conn = pool.get()?;
     let sql = format!("SELECT COUNT(*) {SCOPE}");
-    Ok(conn.query_row(
+    pool.query_row(
         &sql,
         params![
             filter.since,
@@ -113,27 +108,26 @@ pub fn plays_count(pool: &Pool, filter: &PlayFilter) -> Result<i64> {
             filter.item_or_show
         ],
         |r| r.get(0),
-    )?)
+    )
 }
 
 /// The libraries the watch log references, named. A library with no history is
 /// left out; one deleted since keeps its id as its name.
 pub fn history_libraries(pool: &Pool) -> Result<Vec<HistoryLibrary>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT h.lib, COALESCE(l.name, h.lib) AS name FROM \
            (SELECT DISTINCT COALESCE(p.library, i.library) AS lib FROM play_history p \
             LEFT JOIN items i ON i.id = p.item_id) h \
          LEFT JOIN libraries l ON l.id = h.lib \
          WHERE h.lib IS NOT NULL ORDER BY name",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(HistoryLibrary {
-            id: r.get(0)?,
-            name: r.get(1)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        [],
+        |r| {
+            Ok(HistoryLibrary {
+                id: r.get(0)?,
+                name: r.get(1)?,
+            })
+        },
+    )
 }
 
 fn origin(r: &Row<'_>) -> rusqlite::Result<Option<ImportedFrom>> {
