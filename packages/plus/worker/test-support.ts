@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { b64url } from '@kromatv/relay-grant';
 import { vi } from 'vitest';
 import { z } from 'zod';
@@ -40,7 +41,8 @@ export const VECTORS = Vectors.parse(
   ),
 );
 
-/** The Worker's own schema and statements over a real SQLite, shaped like D1. */
+/** The Worker's own schema and statements over a real SQLite, shaped like D1: an
+ *  answer takes a while to come back, so requests made together overlap. */
 export function database(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
   for (const name of readdirSync(MIGRATIONS).sort((a, b) => a.localeCompare(b))) {
@@ -49,7 +51,11 @@ export function database(): D1Database {
   const statement = (sql: string, values: unknown[]): D1Statement => ({
     bind: (...bound) => statement(sql, bound),
     run: async () => sqlite.prepare(sql).run(...Bound.parse(values)),
-    all: async () => ({ results: sqlite.prepare(sql).all(...Bound.parse(values)) }),
+    async all() {
+      const results = sqlite.prepare(sql).all(...Bound.parse(values));
+      await nextTurn();
+      return { results };
+    },
   });
   return {
     prepare: (sql) => statement(sql, []),
