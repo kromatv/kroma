@@ -203,6 +203,40 @@ describe('a shop opened again', () => {
     expect(made.get('/v1/products')).toEqual([{ ...renamed, tax_code: 'txcd_10103000' }]);
   });
 
+  it.each([
+    ['keeps', 2900, 'price_by_hand'],
+    ['replaces', 3900, 'prices_2'],
+  ])('%s the price of a plan made by hand, on its own product', async (_, amount, price) => {
+    const { stripe, made } = account();
+    const product = 'prod_by_hand';
+    made.set('/v1/products', [{ id: product, tax_code: 'txcd_10103000' }]);
+    made.set('/v1/prices', [
+      {
+        id: 'price_by_hand',
+        product,
+        lookup_key: 'plus-home',
+        unit_amount: 2900,
+        currency: 'usd',
+        currency_options: Object.fromEntries(
+          SHELF.currencies.map((currency) => [currency, { unit_amount: 2900 }]),
+        ),
+      },
+    ]);
+
+    const { offers } = await openShop(stripe, {
+      ...SHELF,
+      prices: new Map([['plus-home', amount]]),
+    });
+
+    expect(offers.get('plus-home')?.price).toBe(price);
+    expect(made.get('/v1/products')).toHaveLength(1);
+    expect(made.get('/v1/prices')).toEqual([expect.objectContaining({ id: price, product })]);
+    expect(made.get(PORTALS)?.[0]).toMatchObject({
+      'features[subscription_update][products][0][product]': product,
+      'features[subscription_update][products][0][prices][0]': price,
+    });
+  });
+
   it('leaves the portal of another product alone', async () => {
     const { stripe, made } = account();
     made.set(PORTALS, [{ id: 'bpc_other', metadata: null }]);

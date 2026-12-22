@@ -175,8 +175,10 @@ Once, for each Stripe account:
    A plan costs the same number in every currency listed. Whoever pays in another one
    pays the first of them converted, at Stripe's rate.
 
-   Run again, it changes what differs and adds nothing. Stripe shows the secret only
-   when it makes the endpoint, so a second run has none to give.
+   Run again, it changes what differs and adds nothing. A plan made by hand in the
+   dashboard is taken over when the lookup key of its price is the plan's name, such
+   as `plus-home`. Stripe shows the secret only when it makes the endpoint, so a
+   second run has none to give.
 2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
    portal sessions, Subscriptions and Refunds, and reads Customers and Invoices.
 
