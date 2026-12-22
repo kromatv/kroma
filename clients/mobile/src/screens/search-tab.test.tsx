@@ -219,20 +219,42 @@ describe('the search tab once two letters are typed', () => {
 
   it('says that nothing matches', async () => {
     found([]);
+    signedInPhone.answers['/discover/search?q=heat'] = { page: 1, totalPages: 1, results: [] };
 
     searchFor('heat');
 
     expect(await screen.findByText('search.noResults')).toBeTruthy();
   });
 
-  it('shows the suggestions again when the server fails', async () => {
+  it('says so above the suggestions when the server fails', async () => {
     signedInPhone.answers['/for-you'] = [titled(1)];
 
     searchFor('heat');
 
     expect(await screen.findByText('common.loading')).toBeTruthy();
     expect(await screen.findByText('Title 1')).toBeTruthy();
+    expect(screen.getByText('requests.searchFailed')).toBeTruthy();
     expect(screen.queryByText('search.noResults')).toBeNull();
+  });
+
+  it('says so above what it still found when the provider fails', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    expect(await screen.findByText('requests.searchFailed')).toBeTruthy();
+  });
+
+  it('says nothing failed when both answered', async () => {
+    found([{ type: 'movie', item: HEAT }]);
+    signedInPhone.answers['/discover/search?q=heat'] = { page: 1, totalPages: 1, results: [] };
+
+    searchFor('heat');
+
+    expect(await screen.findByText('Heat')).toBeTruthy();
+    await waitFor(() => expect(signedInPhone.asked).toContain('/discover/search?q=heat'));
+    expect(screen.queryByText('requests.searchFailed')).toBeNull();
   });
 
   it('keeps the last results on screen while the next letters are looked up', async () => {
