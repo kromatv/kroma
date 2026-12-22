@@ -6,9 +6,11 @@
 # optionally IOS_PROFILE_EXTRA - a SECOND profile, for an app that ships an app
 # extension. The Apple TV app builds two targets (KROMA and KromaTopShelf) whose
 # bundle ids differ, and Apple issues a profile per bundle id, so one profile can
-# never cover both.
+# never cover both. IOS_PROFILE_NOTIFICATIONS is a THIRD, for the phone app's
+# notification service, which signs under its own bundle id beside the widgets.
 #
-# IOS_PROFILE_FILE / IOS_PROFILE_EXTRA_FILE name a base64 file minted earlier in
+# IOS_PROFILE_FILE / IOS_PROFILE_EXTRA_FILE / IOS_PROFILE_NOTIFICATIONS_FILE name
+# a base64 file minted earlier in
 # the job and TAKE PRECEDENCE over the matching secret. A stored profile is a
 # derived artifact that goes stale whenever the App ID's capabilities change, so
 # the freshly minted one is the answer whenever there is one; the secret remains
@@ -58,4 +60,5 @@ profile_or_secret() {
 
 install_profile "$(profile_or_secret "${IOS_PROFILE_FILE:-}" "${IOS_PROFILE:-}")"
 install_profile "$(profile_or_secret "${IOS_PROFILE_EXTRA_FILE:-}" "${IOS_PROFILE_EXTRA:-}")"
+install_profile "$(profile_or_secret "${IOS_PROFILE_NOTIFICATIONS_FILE:-}" "${IOS_PROFILE_NOTIFICATIONS:-}")"
 rm -f "$RUNNER_TEMP/ios-cert.p12"

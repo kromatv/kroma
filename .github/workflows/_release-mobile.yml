@@ -370,10 +370,11 @@ jobs:
           set -euo pipefail
           ver=$(node -p "require('./app.json').expo.version")
           build=$(node -p "require('./app.json').expo.ios.buildNumber")
-          plist=ios/KROMA/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $ver" "$plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $build" "$plist"
-          echo "re-stamped $plist -> $ver ($build)"
+          for plist in ios/KROMA/Info.plist ios/*/*-Info.plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $ver" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $build" "$plist"
+            echo "re-stamped $plist -> $ver ($build)"
+          done
           echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 
       # Mint the profile HERE rather than read a stored one.
@@ -407,7 +408,7 @@ jobs:
           # Not fatal: a mint failure should fall back to the stored secret
           # rather than fail a release outright.
           if ASC_PRIVATE_KEY_PATH="$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
-             python3 .github/scripts/asc-mint-profiles.py --out "$RUNNER_TEMP/profiles" --only ios,ios-widgets; then
+             python3 .github/scripts/asc-mint-profiles.py --out "$RUNNER_TEMP/profiles" --only ios,ios-widgets,ios-notifications; then
             echo "minted=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::minting failed; falling back to the stored profile secret"
@@ -426,6 +427,10 @@ jobs:
           # its own; the mint step registers that App ID the first time.
           IOS_PROFILE_EXTRA_FILE: ${{ steps.profiles.outputs.minted == 'true' && format('{0}/profiles/ios-widgets.b64', runner.temp) || '' }}
           IOS_PROFILE_EXTRA: ${{ secrets.MOBILE_IOS_WIDGETS_PROVISIONING_PROFILE }}
+          # The notification service signs as tv.kroma.app.NotificationService,
+          # minted and registered the same way.
+          IOS_PROFILE_NOTIFICATIONS_FILE: ${{ steps.profiles.outputs.minted == 'true' && format('{0}/profiles/ios-notifications.b64', runner.temp) || '' }}
+          IOS_PROFILE_NOTIFICATIONS: ${{ secrets.MOBILE_IOS_NOTIFICATIONS_PROVISIONING_PROFILE }}
         run: .github/scripts/ios-import-signing-assets.sh
 
       # DerivedData is cached SEPARATELY from the project above, and with
@@ -463,9 +468,9 @@ jobs:
         working-directory: clients/mobile/ios
         env:
           DERIVED_DATA: ${{ github.workspace }}/.derived/mobile
-          # The phone app builds KROMA and KromaWidgetsExtension, one profile
-          # each; manual signing pins every installed profile to the target
-          # whose bundle id it covers.
+          # The phone app builds KROMA, KromaWidgetsExtension and
+          # KromaNotificationService, one profile each; manual signing pins
+          # every installed profile to the target whose bundle id it covers.
           MANUAL_SIGNING: '1'
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VERSION: ${{ inputs.version }}

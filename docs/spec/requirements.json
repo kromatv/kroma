@@ -677,7 +677,7 @@
     "status": "AGREED",
     "text": "Every delivery attempt is recorded with its outcome (delivered, failed,",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 241
+    "line": 245
   },
   {
     "id": "ACCT-69",
@@ -687,7 +687,7 @@
     "status": "SHIPPED",
     "text": "A module tells people through this same inbox rather than inventing",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 255
+    "line": 259
   },
   {
     "id": "ACCT-70",
@@ -697,7 +697,7 @@
     "status": "SHIPPED",
     "text": "A module addresses the audiences the core addresses and no others: one",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 259
+    "line": 263
   },
   {
     "id": "ACCT-71",
@@ -707,7 +707,7 @@
     "status": "SHIPPED",
     "text": "A module declares the kinds of notification it sends and ships their",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 263
+    "line": 267
   },
   {
     "id": "ACCT-72",
@@ -1720,6 +1720,16 @@
     "line": 172
   },
   {
+    "id": "ACCT-203",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 203,
+    "status": "SHIPPED",
+    "text": "A banner on a phone shows the artwork its row carries, the poster of",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 241
+  },
+  {
     "id": "ACCT-204",
     "domain": "ACCT",
     "space": "accounts",
@@ -1727,7 +1737,7 @@
     "status": "AGREED",
     "text": "What a banner says is readable by the server that sends it and the",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 246
+    "line": 250
   },
   {
     "id": "ADMIN-1",

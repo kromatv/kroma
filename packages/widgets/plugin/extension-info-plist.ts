@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+/** The XML prologue every property list this plugin writes opens with. */
+export const PLIST_HEADER = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">`;
+
+const Identity = z.object({
+  version: z.string().default('1.0.0'),
+  build: z.string().default('1'),
+  displayName: z.string(),
+});
+
+/** What an app extension's Info.plist carries from the app's config. */
+export type ExtensionIdentity = z.infer<typeof Identity>;
+
+/** The part of an Expo config an extension's identity is read from. */
+export type IdentitySource = { name: string; version?: string; ios?: { buildNumber?: string } };
+
+/** The app's display name and version pair, a first version where the config
+ * names none, as the Info.plist of each of its extensions must repeat them. */
+export function extensionIdentity(config: IdentitySource): ExtensionIdentity {
+  return Identity.parse({
+    version: config.version,
+    build: config.ios?.buildNumber,
+    displayName: config.name,
+  });
+}
+
+/** The extension point an app extension plugs into, and the class iOS loads for
+ * one that names it in the plist rather than in a storyboard. */
+export type ExtensionPoint = { identifier: string; principalClass?: string };
+
+function xml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function principal(point: ExtensionPoint): string {
+  return point.principalClass
+    ? `\n    <key>NSExtensionPrincipalClass</key><string>${xml(point.principalClass)}</string>`
+    : '';
+}
+
+/** An app extension's Info.plist. It repeats the app's version pair, which App
+ * Store validation requires, and its ATS exception, because the artwork comes
+ * from a plain-http server on the local network. */
+export function extensionInfoPlist(identity: ExtensionIdentity, point: ExtensionPoint): string {
+  return `${PLIST_HEADER}
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDisplayName</key><string>${xml(identity.displayName)}</string>
+  <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+  <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>${xml(identity.version)}</string>
+  <key>CFBundleVersion</key><string>${xml(identity.build)}</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsArbitraryLoads</key><true/>
+    <key>NSAllowsLocalNetworking</key><true/>
+  </dict>
+  <key>NSExtension</key>
+  <dict>
+    <key>NSExtensionPointIdentifier</key><string>${xml(point.identifier)}</string>${principal(point)}
+  </dict>
+</dict>
+</plist>
+`;
+}

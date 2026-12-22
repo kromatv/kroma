@@ -53,7 +53,7 @@
       "expo-router",
       "./plugins/with-cleartext-traffic",
       "@kesha-antonov/react-native-background-downloader",
-      "./plugins/with-mmkv-pin",
+      "./plugins/with-pod-pins",
       [
         "expo-secure-store",
         {
@@ -102,6 +102,7 @@
           "color": "#0A0A0C"
         }
       ],
+      "./plugins/with-notification-service",
       "@kromatv/media3-ffmpeg",
       "expo-app-intents",
       [
