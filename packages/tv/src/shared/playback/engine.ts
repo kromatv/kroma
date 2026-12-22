@@ -84,6 +84,9 @@ export interface TvEngine {
   canChangeRate(): boolean;
   // Playback speed, as a multiple of normal: a no-op where `canChangeRate` fails.
   setRate?(rate: number): void;
+  /** How loud the film plays against what the set is turned up to, from 0 to 1.
+   *  Left out by an engine whose platform has no volume of its own for it. */
+  setGain?(gain: number): void;
   // Rows for the stats panel that only this engine can answer, already
   // localized. The panel shows what it is given and asks for nothing.
   debugRows?(): { label: string; value: string }[];

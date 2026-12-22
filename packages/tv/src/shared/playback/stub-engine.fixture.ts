@@ -10,6 +10,7 @@ export class StubEngine implements TvEngine {
   at = 0;
   paused = true;
   fineRate = true;
+  gain = 1;
   readonly seeks: number[] = [];
   onSeek: (absSec: number) => void = nothing;
   readonly nudge = nothing;
@@ -41,5 +42,8 @@ export class StubEngine implements TvEngine {
   }
   canChangeRate(): boolean {
     return this.fineRate;
+  }
+  setGain(gain: number): void {
+    this.gain = gain;
   }
 }

@@ -25,6 +25,7 @@ import {
   readPlayerNumber,
   releasePlayer,
   retirePlayer,
+  setPlayerRate,
 } from '#tv/features/playback/player/expo-video-player';
 
 export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
@@ -38,6 +39,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   private ended = false;
   private startSeq = 0;
   private rate = 1;
+  private gain = 1;
   private readonly rescue = new MasterRescue({
     refreshSession: () => this.client.refreshSession(),
     restart: () => this.reanchor(this.position()),
@@ -65,6 +67,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
       return;
     }
     const player = createPlayer(url);
+    player.volume = this.gain;
     // Only direct mode needs a seek: master's clock already starts at baseSec.
     this.pendingSeek = this.mode === 'direct' && seekSec > 0 ? seekSec : null;
     this.audio.opened(this.mode);
@@ -122,7 +125,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     add('playingChange', (payload: { isPlaying: boolean }) => {
       this.paused = !payload.isPlaying;
       if (payload.isPlaying) {
-        this.applyRate();
+        setPlayerRate(this.player, this.rate);
         this.rescue.playing();
         this.listeners.onPlay();
       } else {
@@ -288,13 +291,14 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   setRate(rate: number): void {
     this.rate = rate;
     if (!this.paused) {
-      this.applyRate();
+      setPlayerRate(this.player, this.rate);
     }
   }
 
-  private applyRate(): void {
-    if (this.player && this.canChangeRate()) {
-      this.player.playbackRate = this.rate;
+  setGain(gain: number): void {
+    this.gain = gain;
+    if (this.player) {
+      this.player.volume = gain;
     }
   }
 

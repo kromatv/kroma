@@ -36,12 +36,22 @@ function plainCompatibleMp4(item: MediaItem, caps: PlaybackCapabilities): boolea
 // Range support.
 const AVPLAY_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'mkv', 'webm', 'ts', 'm2ts']);
 
+/** Whether this television opens AV1 files, which no table can say for every
+ * set of a platform. */
+export type Av1Files = Pick<PlaybackCapabilities, 'av1'>;
+
+/** What this television's own player opens as a file: every set's table, and AV1
+ * where this one has it. */
+export function tvFileCaps({ av1 }: Av1Files = NATIVE_TV_CAPS): PlaybackCapabilities {
+  return { ...NATIVE_TV_CAPS, av1 };
+}
+
 /** Whether Tizen's native AVPlay can play the ORIGINAL file with no server
  * remux. Audio is not a gate; the engine falls back to the HLS master on a real
  * playback error. */
-export function avplayDirectPlayable(item: MediaItem): boolean {
+export function avplayDirectPlayable(item: MediaItem, set?: Av1Files): boolean {
   return (
-    AVPLAY_CONTAINERS.has(containerOf(item)) && canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay
+    AVPLAY_CONTAINERS.has(containerOf(item)) && canDirectPlay(item, tvFileCaps(set)).canDirectPlay
   );
 }
 
@@ -66,10 +76,14 @@ const NATIVE_CONTAINERS = {
  * ORIGINAL file rather than the server's remux. Split by platform because
  * container support is where the players differ.
  */
-export function nativeDirectPlayable(item: MediaItem, os: keyof typeof NATIVE_CONTAINERS): boolean {
+export function nativeDirectPlayable(
+  item: MediaItem,
+  os: keyof typeof NATIVE_CONTAINERS,
+  set?: Av1Files,
+): boolean {
   return (
     NATIVE_CONTAINERS[os].has(containerOf(item)) &&
-    canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay
+    canDirectPlay(item, tvFileCaps(set)).canDirectPlay
   );
 }
 

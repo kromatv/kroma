@@ -17,6 +17,7 @@ export const DAY = 86_400;
 export const HOST = 'plus.kroma.tv';
 export const RELAY = 'fsn-1';
 export const RELAY_ADDRESS = 'fsn-1.relay.test:443';
+export const RELAY_IP = '192.0.2.7';
 
 const MIGRATIONS = new URL('migrations/', import.meta.url);
 const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
@@ -27,6 +28,7 @@ const Vectors = z.object({
   relay: Pair,
   pass: z.object({ lic: z.string(), iat: z.number(), bps: z.number(), text: z.string() }),
   usage: z.object({ ts: z.number(), payload: z.string(), signature: z.string() }),
+  name: z.object({ host: z.string(), payload: z.string(), signature: z.string() }),
 });
 
 /** The keys `kroma-pass` tests itself with, so both sides check the same signatures. */
@@ -163,7 +165,7 @@ function settings(db: D1Database, relay: Party, letters: Letter[]): Env {
     ORDERS_URL: 'https://billing.stripe.com/p/login/1',
     SELLER: 'operator',
     SOLD_IN: ['CH'],
-    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey } },
+    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey, ips: [RELAY_IP] } },
     RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };

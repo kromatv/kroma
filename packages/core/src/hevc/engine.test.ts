@@ -32,7 +32,19 @@ describe('nativeDirectPlayable', () => {
     expect(nativeDirectPlayable(webm, 'webos')).toBe(false);
   });
 
-  it('refuses AV1 on either, whatever the container', () => {
+  it('opens an AV1 file on the television that says it plays one', () => {
+    const av1 = makeItem({ container: 'mkv', videoCodec: 'av1', audio: [] });
+
+    const opened = (['tizen', 'webos'] as const).map((os) =>
+      nativeDirectPlayable(av1, os, { av1: true }),
+    );
+
+    expect(opened).toEqual([true, true]);
+    expect(nativeDirectPlayable(av1, 'tizen', { av1: false })).toBe(false);
+    expect(avplayDirectPlayable(av1, { av1: true })).toBe(true);
+  });
+
+  it('refuses AV1 where nothing says it plays, whatever the container', () => {
     const av1 = makeItem({ container: 'mp4', videoCodec: 'av1', audio: [] });
     expect(nativeDirectPlayable(av1, 'ios')).toBe(false);
     expect(nativeDirectPlayable(av1, 'android')).toBe(false);

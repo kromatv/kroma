@@ -4,12 +4,15 @@ import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
 import { orderRoutes } from './billing/order-routes';
 import { dayOf } from './calendar';
-import { atPace, type PaceEnv } from './caller-pace';
+import { atPace } from './caller-pace';
 import { doorRoutes } from './door/door-routes';
 import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
+import { heard } from './heard';
 import { signingKey } from './identity';
+import { type NameEnv, nameRoutes } from './names/name-routes';
+import { follow, sweepNames } from './names/names';
 import { operatorRoutes } from './operator/operator-routes';
 import { d1Links } from './recovery/links';
 import { recoveryRoutes } from './recovery/recovery-routes';
@@ -26,10 +29,7 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export interface Env extends DoorEnv, BillingEnv, PaceEnv {
-  RELAYS: unknown;
-  RELAY_ZONE: string;
-}
+export type Env = DoorEnv & BillingEnv & NameEnv;
 
 const MAX_SERVER_BYTES = 4 * 1024;
 const MAX_REPORT_BYTES = 1024 * 1024;
@@ -52,24 +52,16 @@ function serverRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
   routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), atPace, async (c) => {
     const now = nowSecs();
-    const { server, payload: text, signature } = c.req.valid('json');
-    const asked = await opened({
-      publicKey: server,
-      purpose: 'plus',
-      text,
-      signature,
-      schema: ServerRequest,
-    });
-    if (asked?.to !== new URL(c.env.PUBLIC_URL).host) {
-      return c.json({ error: 'not-signed' }, 401);
-    }
-    if (Math.abs(now - asked.ts) > REQUEST_WINDOW_SECS) {
-      return c.json({ error: 'clock', now }, 400);
+    const envelope = c.req.valid('json');
+    const asked = await heard(c, { envelope, purpose: 'plus', schema: ServerRequest, now });
+    if (asked instanceof Response) {
+      return asked;
     }
     const issuer = await signingKey(c.env.PASS_SEED);
     const network = networkFrom(c.env);
     const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
-    const { status, body } = await answer(desk, server, asked);
+    const { status, body } = await answer(desk, envelope.server, asked);
+    await follow(c.env, asked.act === 'activate' ? null : envelope.server, now);
     return c.json(body, status);
   });
   return routes;
@@ -98,7 +90,7 @@ function relayRoutes(storeFor: (env: Env) => Store) {
 const httpsOnly = createMiddleware(async (c, next) =>
   c.req.header('x-forwarded-proto') === 'http'
     ? c.redirect(c.req.url.replace(/^http:/, 'https:'), 308)
-    : next(),
+    : await next(),
 );
 
 /** The routes, over whichever store the caller supplies. */
@@ -121,6 +113,7 @@ export function createApp(storeFor: (env: Env) => Store) {
     return c.json({ ok: true });
   });
   app.route('/v1/server', serverRoutes(storeFor));
+  app.route('/v1/name', nameRoutes());
   app.route('/v1/relay', relayRoutes(storeFor));
   app.route('/v1/orders', orderRoutes());
   app.route('/v1/recovery', recoveryRoutes());
@@ -148,6 +141,7 @@ export default {
   async scheduled(_event: unknown, env: Env): Promise<void> {
     const now = nowSecs();
     await sweep(d1Store(env.PLUS_DB), now);
+    await sweepNames(env, now);
     await d1Keyring(env.PLUS_DB).prune(now);
     await d1Links(env.PLUS_DB).prune(now);
   },

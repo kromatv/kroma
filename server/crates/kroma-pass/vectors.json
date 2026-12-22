@@ -31,5 +31,12 @@
     "bytes": 734003200,
     "payload": "{\"batch\":\"c2f1a7d09b3e4856\",\"ts\":1800000060,\"usage\":[{\"lic\":\"lic_3v9Qk2mB7xTzR5nW8yHcLd\",\"bytes\":734003200}]}",
     "signature": "s9RuYNhfdo50I6AP6k8mU3TYDEE5PvpHE21cCHI-6X4RsO0vt3NmnGHBzgpOZB8q3oq89UbJ7BbxfBXTJQcLDw"
+  },
+  "name": {
+    "ts": 1800000120,
+    "account": "https://acme-v02.api.letsencrypt.org/acme/acct/1234567890",
+    "host": "536hg6s37kdb6jbonjxm.relay.test",
+    "payload": "{\"account\":\"https://acme-v02.api.letsencrypt.org/acme/acct/1234567890\",\"to\":\"plus.kroma.tv\",\"ts\":1800000120}",
+    "signature": "on8PoAxEoI_vtFEp1sQ4PrT6zpTZf66zv_dPZbWXRmzBhfLC5cbNryLdRMLtVYeexxA0I7VGFVHn57LbawVDBw"
   }
 }
