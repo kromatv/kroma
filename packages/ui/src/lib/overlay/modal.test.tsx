@@ -93,6 +93,15 @@ describe('Modal', () => {
     expect(hidden).not.toHaveBeenCalled();
   });
 
+  it('counts a modal with no visible prop as open, as React Native does', () => {
+    const close = vi.fn();
+    render(<Modal onRequestClose={close} />);
+
+    closeNewestModal();
+
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('asks the latest handler a modal was given', () => {
     const first = vi.fn();
     const latest = vi.fn();

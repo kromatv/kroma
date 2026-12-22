@@ -1,3 +1,4 @@
+import { holdLast } from '#ui/lib/stack/hold-last';
 import type { FocusNavHandlers } from './focus-types';
 
 /** One mounted `useFocusNav`, in the order Back is offered: the newest first. */
@@ -9,13 +10,7 @@ const slots: BackSlot[] = [];
 
 /** Puts `slot` above every slot already held, and returns what takes it out. */
 export function holdBackSlot(slot: BackSlot): () => void {
-  slots.push(slot);
-  return () => {
-    const at = slots.indexOf(slot);
-    if (at !== -1) {
-      slots.splice(at, 1);
-    }
-  };
+  return holdLast(slots, slot);
 }
 
 /** Whether `slot` is the newest one held, the one that offers each Back. */

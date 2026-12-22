@@ -1,14 +1,10 @@
+import { holdLast } from '#ui/lib/stack/hold-last';
+
 const closes: (() => void)[] = [];
 
 /** Puts `close` above every open modal's, and returns what takes it out. */
 export function holdModalClose(close: () => void): () => void {
-  closes.push(close);
-  return () => {
-    const at = closes.indexOf(close);
-    if (at !== -1) {
-      closes.splice(at, 1);
-    }
-  };
+  return holdLast(closes, close);
 }
 
 /** Asks the newest open `Modal` to close through its `onRequestClose`, as a
