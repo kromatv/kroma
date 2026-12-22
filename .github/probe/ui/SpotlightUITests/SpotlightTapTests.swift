@@ -20,7 +20,7 @@ final class SpotlightTapTests: XCTestCase {
     springboard.swipeDown()
     sleep(2)
     dismissKeyboardTip()
-    let field = spotlight.searchFields.firstMatch
+XX
     guard field.waitForExistence(timeout: 10) else {
       print("PROBE no search field\n\(spotlight.debugDescription)")
       return

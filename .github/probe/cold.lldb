@@ -1,0 +1,5 @@
+thread select 1
+expr -l objc -- @import UIKit
+expr -l objc -O -- NSUserActivity *kc = (NSUserActivity *)[[NSUserActivity alloc] initWithActivityType:@"com.apple.corespotlightitem"]; [kc setUserInfo:@{@"kCSSearchableItemActivityIdentifier": @"movie:cold"}]; @((BOOL)[(id)[(UIApplication *)[UIApplication sharedApplication] delegate] application:(UIApplication *)[UIApplication sharedApplication] continueUserActivity:kc restorationHandler:^(NSArray *x){}])
+detach
+quit

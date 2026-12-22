@@ -72,6 +72,12 @@ jobs:
           load_js first 0
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-loaded.png" || true
           grep -E "PROBE" "$RUNNER_TEMP/metro.log" | tail -20 || true
+          pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
+          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/inject.lldb" || true
+          sleep 20
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-injected.png" || true
+          echo "=== after the injected warm taps ==="
+          grep -E "PROBE|Unhandled" "$RUNNER_TEMP/metro.log" | tail -20 || true
           drive test-without-building warm testTapsTheKromaResult
           sleep 15
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-warm.png" || true
@@ -80,8 +86,11 @@ jobs:
           before=$(probes)
           xcrun simctl terminate "$udid" tv.kroma.app || true
           sleep 5
-          drive test-without-building cold testTapsTheKromaResult
+          xcrun simctl launch "$udid" tv.kroma.app
           sleep 10
+          pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
+          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/cold.lldb" || true
+          sleep 5
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-cold.png" || true
           pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
           [ -n "$pid" ] && { sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true; }
