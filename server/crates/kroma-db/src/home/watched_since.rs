@@ -6,7 +6,7 @@ use rusqlite::params;
 use super::HomeActivity;
 use crate::Pool;
 
-pub(super) const WATCHED_SINCE: &str =
+const WATCHED_SINCE: &str =
     "SELECT COALESCE(i.show_id, t.item_id), MAX(i.show_id IS NOT NULL), MAX(t.finished) \
     FROM (SELECT item_id, 0 AS finished FROM progress WHERE user_id = ?1 AND updated_at >= ?2 \
           UNION ALL \
@@ -43,9 +43,11 @@ pub fn watched_since(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use rusqlite::params;
+
+    use super::{watched_since, WatchedTitle};
     use crate::home::test_support::{seeded, seeded_user};
-    use crate::home_activity;
+    use crate::{home_activity, Pool};
 
     fn resumed(pool: &Pool, user: &str, item: &str, at: &str) {
         pool.get()

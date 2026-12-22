@@ -3,8 +3,8 @@ use std::sync::Arc;
 use super::*;
 use crate::db;
 use crate::infra::events::ServerEvent;
-use crate::model::{Section, SectionItem};
-use crate::services::sections::memo::{bands, home};
+use crate::model::{Reaction, Section, SectionItem};
+use crate::services::sections::memo::{bands, hero, home};
 use crate::services::sections::{BandAsk, Browse, BrowseSort};
 use crate::test_support::{seed_movie, test_state};
 
@@ -66,7 +66,7 @@ fn a_held_home_whose_catalogue_moved_is_built_again_and_served_as_built() {
     let first = home(&state, &state.db, "en", &ann);
     renamed_and_announced(&state);
 
-    rebuild_held(&state);
+    rebuild_held(&state, |_| true);
     let ahead = held(&state, &ann);
     let visit = home(&state, &state.db, "en", &ann);
 
@@ -82,7 +82,7 @@ fn a_home_nothing_moved_is_left_as_it_is() {
     let ann = viewer(&state, "ann");
     let first = home(&state, &state.db, "en", &ann);
 
-    rebuild_held(&state);
+    rebuild_held(&state, |_| true);
 
     assert!(Arc::ptr_eq(&first, &held(&state, &ann)));
 }
@@ -94,8 +94,8 @@ fn a_home_held_past_its_keep_is_not_built_again() {
     let ann = viewer(&state, "ann");
     home(&state, &state.db, "en", &ann);
 
-    let kept = state.home.sections.held_keys(now_ms());
-    let past = state.home.sections.held_keys(now_ms() + KEPT_FOR_MS);
+    let kept = state.home.sections.held_keys(now_ms(), |_| true);
+    let past = state.home.sections.held_keys(now_ms() + KEPT_FOR_MS, |_| true);
 
     let keys: Vec<&Key> = kept.iter().map(|(key, _)| key).collect();
     assert_eq!(keys, [&Key::new(&ann, "en")]);
@@ -109,12 +109,64 @@ async fn the_server_builds_a_held_home_again_once_the_catalogue_settles() {
     let ann = viewer(&state, "ann");
     let first = home(&state, &state.db, "en", &ann);
 
-    let watcher = settle::after_settling(state.clone(), Duration::from_millis(10), FOLLOW);
+    let watcher = settle::after_settling(state.clone(), Duration::from_millis(10), CATALOGUE);
     renamed_and_announced(&state);
     let ahead = rebuilt(&state, &ann, &first).await;
     watcher.abort();
 
     assert!(titles(&ahead).contains(&"Renamed".to_string()));
+}
+
+#[test]
+fn only_the_homes_of_who_chose_something_are_built_again_and_only_once() {
+    let state = test_state();
+    catalogue(&state);
+    let [ann, bob] = ["ann", "bob"].map(|name| viewer(&state, name));
+    let [first_ann, first_bob] = [&ann, &bob].map(|user| home(&state, &state.db, "en", user));
+    state.home.moved(&ann);
+    renamed_and_announced(&state);
+
+    rebuild_chosen(&state);
+    let ahead = held(&state, &ann);
+    renamed_and_announced(&state);
+    rebuild_chosen(&state);
+
+    assert!(!Arc::ptr_eq(&first_ann, &ahead));
+    assert!(Arc::ptr_eq(&ahead, &held(&state, &ann)));
+    assert!(Arc::ptr_eq(&first_bob, &held(&state, &bob)));
+}
+
+#[test]
+fn the_hero_and_the_films_sections_of_who_chose_something_are_built_again_too() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = bands(&state, &state.db, films(&ann, 7));
+    hero(&state, &state.db, "en", &ann);
+    state.home.moved(&ann);
+
+    rebuild_chosen(&state);
+
+    let heroes = state.home.hero.held.lock().unwrap();
+    assert_eq!(heroes[&Key::new(&ann, "en")].stamp.inputs.moved, 1);
+    assert!(!Arc::ptr_eq(&first, &held_films(&state, &ann).0));
+}
+
+#[tokio::test]
+async fn the_server_builds_a_held_home_again_once_its_viewer_stops_choosing() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = home(&state, &state.db, "en", &ann);
+
+    let watcher = settle::after_settling(state.clone(), Duration::from_millis(10), CHOICES);
+    db::react(&state.db, &ann, ("m0", Reaction::NotForMe)).unwrap();
+    state.home.moved(&ann);
+    let ahead = rebuilt(&state, &ann, &first).await;
+    watcher.abort();
+    let visit = home(&state, &state.db, "en", &ann);
+
+    assert!(Arc::ptr_eq(&ahead, &visit));
 }
 
 fn films(user_id: &str, day: i64) -> BandAsk<'_> {
@@ -145,7 +197,7 @@ fn held_films_sections_whose_catalogue_moved_are_built_again_for_the_day_they_we
     let first = bands(&state, &state.db, films(&ann, 7));
     renamed_and_announced(&state);
 
-    rebuild_held(&state);
+    rebuild_held(&state, |_| true);
     let (ahead, day) = held_films(&state, &ann);
     let visit = bands(&state, &state.db, films(&ann, 7));
 
@@ -161,7 +213,7 @@ fn held_films_sections_nothing_moved_are_left_as_they_are() {
     let ann = viewer(&state, "ann");
     let first = bands(&state, &state.db, films(&ann, 7));
 
-    rebuild_held(&state);
+    rebuild_held(&state, |_| true);
 
     assert!(Arc::ptr_eq(&first, &held_films(&state, &ann).0));
 }

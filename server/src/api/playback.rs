@@ -3,9 +3,13 @@
 //! item the caller's library grant does not cover (ACCT-21).
 
 use axum::extract::DefaultBodyLimit;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 
+use crate::api::util::query;
+use crate::db::Pool;
 use crate::state::SharedState;
 
 mod heartbeat;
@@ -63,4 +67,19 @@ fn marks() -> Router<SharedState> {
         .route("/reactions", get(reactions::list))
         .route("/reactions/{id}", delete(reactions::unreact))
         .route("/reactions/{id}/{reaction}", put(reactions::react))
+}
+
+async fn choose(
+    state: &SharedState,
+    (user_id, title_id): (String, String),
+    write: impl FnOnce(&Pool, &str, &str) -> anyhow::Result<()> + Send + 'static,
+) -> Response {
+    let uid = user_id.clone();
+    match query(&state.db, move |pool| write(&pool, &uid, &title_id)).await {
+        Ok(()) => {
+            state.home.moved(&user_id);
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err(resp) => resp,
+    }
 }

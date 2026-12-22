@@ -1,4 +1,8 @@
-use super::*;
+use std::sync::Arc;
+
+use super::Stale;
+use crate::db;
+use crate::model::{Section, SectionItem};
 use crate::services::sections::memo::store_tests::stamp;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};

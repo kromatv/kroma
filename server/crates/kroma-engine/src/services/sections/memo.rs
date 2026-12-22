@@ -26,6 +26,7 @@ mod candidates;
 mod caught_up;
 mod inputs;
 mod miss;
+mod moves;
 mod phrases;
 
 pub use ahead::keep_homes_ahead;
@@ -34,6 +35,7 @@ use candidates::Slot;
 use caught_up::{CatchUp, Stale};
 use inputs::{Activity, Inputs};
 use miss::Miss;
+use moves::Moves;
 use phrases::Phrases;
 
 pub(super) use candidates::hero_candidates;
@@ -168,12 +170,13 @@ impl HomeMemo {
         }
     }
 
-    /// Has every remembered home and hero of `user_id` built again on the next
-    /// visit. For a write the stamps of [`HomeActivity`] cannot see: a row
-    /// rewritten with an older time keeps its table's count and newest time.
+    /// Has everything remembered for `user_id` built again before it is served,
+    /// ahead of their next visit when [`keep_homes_ahead`] gets there first. For
+    /// what they chose (a reaction, their list), and for a write the stamps of
+    /// [`HomeActivity`] cannot see: a row rewritten with an older time keeps its
+    /// table's count and newest time.
     pub fn moved(&self, user_id: &str) {
-        let mut moves = self.moves.0.lock().unwrap_or_else(PoisonError::into_inner);
-        *moves.entry(user_id.to_string()).or_default() += 1;
+        self.moves.add(user_id);
     }
 }
 
@@ -191,16 +194,6 @@ impl HomeMemo {
             ..Key::new(user_id, locale)
         };
         held.contains_key(&key)
-    }
-}
-
-#[derive(Default)]
-struct Moves(Mutex<HashMap<String, u64>>);
-
-impl Moves {
-    fn of(&self, user_id: &str) -> u64 {
-        let moves = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        moves.get(user_id).copied().unwrap_or_default()
     }
 }
 
