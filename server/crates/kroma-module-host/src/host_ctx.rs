@@ -106,6 +106,20 @@ pub trait HostCtx: Send + Sync + 'static {
         Err(LanFailure::Absent)
     }
 
+    /// The Ed25519 public key this server is known by to KROMA+, in base64url.
+    /// Only a module that declares a write of the setting `remoteRelay` is
+    /// told; `None` for any other, and on a server too old to have one.
+    fn server_key(&self) -> Option<String> {
+        None
+    }
+
+    /// The server's signature on `payload`, a request to the licence service of
+    /// KROMA+, in base64url. It is worth nothing anywhere else. Answered as
+    /// [`server_key`](Self::server_key) is.
+    fn sign_for_plus(&self, _payload: &str) -> Option<String> {
+        None
+    }
+
     // A credential the operator configured, by name (`"tmdb"`). `None` when that
     // one is not set up.
     //
@@ -214,6 +228,12 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
         request: &PinnedRequest,
     ) -> Result<PinnedAnswer, LanFailure> {
         (**self).lan_request(device, request)
+    }
+    fn server_key(&self) -> Option<String> {
+        (**self).server_key()
+    }
+    fn sign_for_plus(&self, payload: &str) -> Option<String> {
+        (**self).sign_for_plus(payload)
     }
     fn secret(&self, name: &str) -> Option<String> {
         (**self).secret(name)
@@ -417,6 +437,14 @@ mod tests {
         assert!(own.is_empty());
         assert_eq!(answered, Err(LanFailure::Absent));
         assert!(host.calls().is_empty());
+    }
+
+    #[test]
+    fn a_host_without_a_key_of_its_own_signs_nothing() {
+        let host: Arc<Recorder> = Arc::new(Recorder::default());
+
+        assert_eq!(host.server_key(), None);
+        assert_eq!(host.sign_for_plus("{}"), None);
     }
 
     #[test]
