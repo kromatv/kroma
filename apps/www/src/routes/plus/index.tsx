@@ -19,13 +19,15 @@ export const Route = createFileRoute('/plus/')({
   component: Plus,
 });
 
+const PLANS = 'plans';
+
 function Plus() {
   return (
     <>
-      <PlusHero />
+      <PlusHero plansId={PLANS} />
       <PlusRoad />
       <PlusKnowledge />
-      <PlusPlans />
+      <PlusPlans id={PLANS} />
       <PlusQuestions />
     </>
   );

@@ -1,5 +1,5 @@
 import { IconHeart, IconLockOpen } from '@tabler/icons-react';
-import { Container } from '#site/components/container.component';
+import { SplitHero } from '#site/components/split-hero.component';
 import { GiveCard } from '#site/components/sponsor/give-card.component';
 import { m } from '#site/paraglide/messages';
 
@@ -29,14 +29,9 @@ function HeroText() {
 
 export function SponsorHero() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="glow-amber pointer-events-none absolute inset-x-0 -top-16 h-[560px]" />
-      <Container>
-        <div className="relative grid items-center gap-12 pb-10 pt-14 sm:pb-14 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16">
-          <HeroText />
-          <GiveCard />
-        </div>
-      </Container>
-    </section>
+    <SplitHero>
+      <HeroText />
+      <GiveCard />
+    </SplitHero>
   );
 }

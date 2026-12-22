@@ -29,7 +29,7 @@ describe('PlusPlans', () => {
   it('shows what each plan costs and holds, with the terms beside', async () => {
     selling([PLAN]);
 
-    render(<PlusPlans />);
+    render(<PlusPlans id="plans" />);
 
     expect(await screen.findByText('Up to 10 accounts')).toBeTruthy();
     expect(screen.getByText('€29 a year')).toBeTruthy();
@@ -41,7 +41,7 @@ describe('PlusPlans', () => {
   it('says it is not on sale while the service sells nothing', async () => {
     selling([]);
 
-    render(<PlusPlans />);
+    render(<PlusPlans id="plans" />);
 
     expect(await screen.findByText('KROMA+ is not on sale yet.')).toBeTruthy();
   });
@@ -54,7 +54,7 @@ describe('PlusPlans', () => {
       }),
     );
 
-    render(<PlusPlans />);
+    render(<PlusPlans id="plans" />);
 
     expect(await screen.findByText(/could not be loaded/)).toBeTruthy();
   });

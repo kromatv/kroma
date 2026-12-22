@@ -72,10 +72,10 @@ function Prices({ state }: Readonly<{ state: Fetched<PlusPlan[]> }>) {
   );
 }
 
-export function PlusPlans() {
+export function PlusPlans({ id }: Readonly<{ id: string }>) {
   const state = useFetched(fetchPlusPlans);
   return (
-    <section id="plans" className="scroll-mt-24 py-12 sm:py-16">
+    <section id={id} className="scroll-mt-24 py-12 sm:py-16">
       <Container>
         <div className="max-w-2xl">
           <BandHeading eyebrow={m.plus_plans_eyebrow()} heading={m.plus_plans_heading()} />
