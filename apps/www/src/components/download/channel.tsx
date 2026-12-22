@@ -76,11 +76,11 @@ export function ChannelToggle() {
   const { channel, choose: chooseChannel } = useContext(ChannelContext);
 
   return (
-    <div className="max-w-lg text-center">
+    <div className="max-w-lg">
       <div
         role="radiogroup"
         aria-label={m.download_channel_label()}
-        className="inline-flex rounded-full border border-border bg-surface-1 p-1 shadow-sm"
+        className="inline-flex rounded-full bg-surface-1 p-1"
       >
         <Option active={channel === 'stable'} onSelect={() => chooseChannel('stable')}>
           {m.download_channel_stable()}
@@ -90,7 +90,7 @@ export function ChannelToggle() {
         </Option>
       </div>
       {channel === 'canary' && (
-        <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-dim">
+        <p className="mt-2.5 text-sm leading-relaxed text-muted">
           {m.download_channel_canary_note()}
         </p>
       )}
@@ -112,7 +112,7 @@ function Option({
       className={[
         'rounded-full px-4 py-1.5 font-sans text-sm font-semibold transition-colors',
         active
-          ? 'bg-surface-3 text-text shadow-sm'
+          ? 'bg-surface-3 text-text'
           : 'text-muted hover:text-text focus-visible:text-text',
       ].join(' ')}
     >

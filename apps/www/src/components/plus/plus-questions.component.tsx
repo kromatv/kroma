@@ -1,5 +1,6 @@
 import { Faq } from '#site/components/contact/faq.component';
 import { Container } from '#site/components/container.component';
+import { Title } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 export function PlusQuestions() {
@@ -15,9 +16,7 @@ export function PlusQuestions() {
   return (
     <section className="py-16 sm:py-24">
       <Container size="prose">
-        <h2 className="mb-10 text-center font-display text-4xl font-extrabold text-text sm:text-5xl">
-          {m.plus_questions_heading()}
-        </h2>
+        <Title className="mb-10">{m.plus_questions_heading()}</Title>
         <Faq items={items} />
       </Container>
     </section>

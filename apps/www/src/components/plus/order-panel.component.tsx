@@ -1,6 +1,6 @@
 import { LicenceReady } from '#site/components/plus/licence-ready.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
-import { SpectrumHeading } from '#site/components/plus/spectrum-heading.component';
+import { PageTitle } from '#site/components/title.component';
 import { type OrderView, useOrder } from '#site/lib/use-order.hook';
 import { m } from '#site/paraglide/messages';
 
@@ -22,9 +22,7 @@ export function OrderPanel() {
     <div className="flex flex-col items-center text-center">
       <PlusLockup className="h-8 sm:h-9" />
       <div aria-live="polite">
-        <h1 className="mt-9 text-balance font-display text-5xl font-extrabold leading-none text-text sm:text-7xl">
-          <SpectrumHeading text={title()} />
-        </h1>
+        <PageTitle className="mt-9">{title()}</PageTitle>
         <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted">
           {lead()}
         </p>

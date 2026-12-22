@@ -1,84 +1,34 @@
 import { site } from '@kromatv/site-meta';
-import { Fragment, useRef } from 'react';
 import { Button } from '#site/components/button.component';
+import { FilmScreen } from '#site/components/cinema/film-screen.component';
+import { useReel } from '#site/components/cinema/use-reel.hook';
 import { Container } from '#site/components/container.component';
-import { AccentHeading } from '#site/components/home/heading.component';
-import { HeroBeams } from '#site/components/home/hero-beams.component';
-import { Lockup } from '#site/components/lockup.component';
-import { useGround } from '#site/lib/use-ground.hook';
+import { PageTitle } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 export function Hero() {
-  const markRef = useRef<HTMLSpanElement>(null);
-  const facts = [m.home_hero_fact_1(), m.home_hero_fact_2(), m.home_hero_fact_3()];
-  const ground = useGround();
+  const reel = useReel();
 
   return (
-    <section className="relative overflow-hidden bg-bg">
-      <div className="glow-amber pointer-events-none absolute inset-x-0 -top-24 h-[620px]" />
-      {/* Beams of light read as mud on paper, so the light ground gets the bloom alone. */}
-      {ground === 'dark' && <HeroBeams anchorRef={markRef} />}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-bg" />
-
+    <section className="stage-top relative isolate overflow-hidden bg-bg pb-16 sm:pb-24">
+      <canvas ref={reel.refs.canvas} aria-hidden className="stage-beams" />
       <Container>
-        <div className="relative z-10 flex flex-col items-center py-24 text-center sm:py-32">
-          <div className="mb-9 motion-safe:animate-rise">
-            <span ref={markRef} className="inline-block">
-              <Lockup className="h-11 sm:h-14" />
-            </span>
+        <div ref={reel.refs.words}>
+          <PageTitle className="pt-8 sm:pt-10">{m.home_hero_title()}</PageTitle>
+          <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 pb-9 pt-6">
+            <p className="max-w-[38rem] text-pretty text-lg leading-snug">{m.home_hero_intro()}</p>
+            <div className="flex items-center gap-6">
+              <Button to="/download" size="lg">
+                {m.home_hero_install()}
+              </Button>
+              <a href={site.repo} className="font-semibold underline-offset-4 hover:underline">
+                {m.home_hero_code()}
+              </a>
+            </div>
           </div>
-
-          <p
-            className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-1/60 px-3.5 py-1.5 font-mono text-xs tracking-tight text-muted backdrop-blur-sm motion-safe:animate-rise"
-            style={{ animationDelay: '60ms' }}
-          >
-            <span className="inline-block size-1.5 rounded-full bg-accent" aria-hidden />
-            {m.home_hero_pill()}
-          </p>
-
-          <h1
-            className="max-w-4xl text-balance font-display text-5xl font-extrabold leading-[1.02] text-text motion-safe:animate-rise sm:text-6xl lg:text-7xl"
-            style={{ animationDelay: '120ms' }}
-          >
-            <AccentHeading text={m.home_hero_title()} />
-          </h1>
-
-          <p
-            className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted motion-safe:animate-rise sm:text-xl"
-            style={{ animationDelay: '180ms' }}
-          >
-            {m.home_hero_description()}
-          </p>
-
-          <div
-            className="mt-10 flex flex-wrap items-center justify-center gap-3 motion-safe:animate-rise"
-            style={{ animationDelay: '240ms' }}
-          >
-            <Button to="/download" size="lg">
-              {m.home_hero_install()}
-            </Button>
-            <Button href={site.repo} variant="outline" size="lg">
-              {m.home_hero_code()}
-            </Button>
-          </div>
-
-          <ul
-            className="mt-12 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-dim motion-safe:animate-rise"
-            style={{ animationDelay: '320ms' }}
-          >
-            {facts.map((fact, i) => (
-              <Fragment key={fact}>
-                {i > 0 && (
-                  <li aria-hidden className="text-border-strong">
-                    ·
-                  </li>
-                )}
-                <li>{fact}</li>
-              </Fragment>
-            ))}
-          </ul>
         </div>
       </Container>
+      <FilmScreen {...reel} />
     </section>
   );
 }

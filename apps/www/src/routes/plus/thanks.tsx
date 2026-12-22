@@ -1,5 +1,4 @@
 import { site } from '@kromatv/site-meta';
-import { IconMail } from '@tabler/icons-react';
 import { createFileRoute } from '@tanstack/react-router';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { Container } from '#site/components/container.component';
@@ -10,6 +9,7 @@ import { unlistedSeo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/thanks')({
+  staticData: { stage: true },
   head: () =>
     unlistedSeo({
       lang: getLocale(),
@@ -31,7 +31,6 @@ function Thanks() {
           </p>
           <div className="mx-auto mt-12 max-w-xl">
             <ContactCard
-              icon={IconMail}
               title={m.plus_thanks_help_title()}
               description={m.plus_thanks_help_body()}
               action={site.email.support}

@@ -36,11 +36,7 @@ export function Fleet({ stats }: Readonly<{ stats: Stats }>) {
 
   return (
     <section>
-      <StatsHeading
-        eyebrow={m.stats_fleet_eyebrow()}
-        title={m.stats_fleet_title()}
-        intro={m.stats_fleet_intro()}
-      />
+      <StatsHeading title={m.stats_fleet_title()} intro={m.stats_fleet_intro()} />
       <Card className="mt-8 grid gap-8 sm:grid-cols-2">
         <BarList
           title={m.stats_versions_title()}

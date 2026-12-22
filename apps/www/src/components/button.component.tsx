@@ -7,12 +7,11 @@ type Size = 'sm' | 'md' | 'lg';
 
 const base =
   'inline-flex select-none items-center justify-center gap-2 rounded-xl font-sans font-semibold ' +
-  'transition-all duration-200 ease-out focus-visible:outline-none disabled:opacity-50';
+  'transition-colors duration-200 ease-out focus-visible:outline-none disabled:opacity-50';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-accent text-accent-ink shadow-[var(--glow-play)] hover:bg-accent-hover hover:-translate-y-0.5',
-  outline: 'border border-border-strong text-text hover:border-accent hover:text-accent-text',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover',
+  outline: 'border border-border-strong text-text hover:border-text',
   ghost: 'text-muted hover:text-text',
 };
 

@@ -65,6 +65,11 @@ export function ordered(modules: readonly SiteModule[]): SiteModule[] {
   );
 }
 
+/** The names of the modules this one is installed with. */
+export function needsOf(mod: SiteModule, catalog: readonly SiteModule[]): string[] {
+  return mod.dependencies.map((id) => catalog.find((other) => other.id === id)?.name ?? id);
+}
+
 /** `2026-08-15T13:19:46.343Z` as `2026-08-15`, or null when it is not a date. */
 export function catalogDay(generatedAt: string | null): string | null {
   if (!generatedAt) {

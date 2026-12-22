@@ -2,7 +2,7 @@ import { IconCheck, IconMinus } from '@tabler/icons-react';
 import { Container } from '#site/components/container.component';
 import { Lockup } from '#site/components/lockup.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
-import { Band } from '#site/components/plus/spectrum-heading.component';
+import { Band } from '#site/components/plus/plus-band.component';
 import { m } from '#site/paraglide/messages';
 
 const ROWS = [
@@ -17,7 +17,7 @@ const CELL = 'w-24 py-5 text-center align-middle sm:w-40';
 function Yes() {
   return (
     <>
-      <IconCheck size={22} stroke={2.6} aria-hidden className="mx-auto text-accent-text" />
+      <IconCheck size={22} stroke={2.6} aria-hidden className="mx-auto text-text" />
       <span className="sr-only">{m.plus_compare_yes()}</span>
     </>
   );
@@ -37,7 +37,7 @@ function Offers() {
     <thead>
       <tr>
         <th scope="col">
-          <span className="sr-only">{m.plus_moments_eyebrow()}</span>
+          <span className="sr-only">{m.plus_moments_heading()}</span>
         </th>
         <th scope="col" className={CELL}>
           <Lockup className="h-3.5 sm:h-4" />
@@ -90,11 +90,10 @@ export function PlusCompare() {
     <section className="py-16 sm:py-24">
       <Container>
         <Band
-          eyebrow={m.plus_compare_eyebrow()}
           heading={m.plus_compare_heading()}
           lead={m.plus_compare_lead()}
         />
-        <div className="plus-tile plus-reveal mx-auto mt-14 max-w-4xl px-6 py-4 sm:px-10">
+        <div className="plus-reveal mt-14">
           <Table />
         </div>
       </Container>

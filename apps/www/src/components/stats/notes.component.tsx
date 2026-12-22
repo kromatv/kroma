@@ -9,21 +9,20 @@ function Note({
 }: Readonly<{ title: string; body: string; children?: ReactNode }>) {
   return (
     <section>
-      <h2 className="font-display text-base font-bold text-text">{title}</h2>
-      <p className="mt-2 text-pretty text-sm leading-relaxed text-muted">{body}</p>
+      <h2 className="font-display text-xl font-bold tracking-[-0.02em]">{title}</h2>
+      <p className="mt-2 text-pretty leading-relaxed text-muted">{body}</p>
       {children}
     </section>
   );
 }
 
-/** The small print, as two columns of text under a hairline rather than two
- * more cards: it is read once, and it should weigh like a footnote. */
+/** How the numbers are made, and how to stay out of them. */
 export function Notes() {
   return (
-    <div className="grid gap-8 border-t border-border pt-10 md:grid-cols-2 md:gap-12">
+    <div className="grid gap-8 border-t border-border pt-12 md:grid-cols-2 md:gap-20">
       <Note title={m.stats_method_title()} body={m.stats_method_body()} />
       <Note title={m.stats_switch_title()} body={m.stats_switch_body()}>
-        <L to="/privacy" className="mt-3 inline-block text-sm text-accent-text hover:underline">
+        <L to="/privacy" className="mt-4 inline-block font-semibold underline-offset-4 hover:underline">
           {m.stats_privacy_link()}
         </L>
       </Note>

@@ -19,10 +19,10 @@ function Sections({ current, listed }: Readonly<DocsNavProps>) {
         }
         return (
           <div key={section.id}>
-            <p className="mb-2.5 font-sans text-[0.7rem] font-bold uppercase tracking-[0.16em] text-dim">
+            <p className="mb-2 text-[0.95rem] font-semibold">
               {DOC_SECTION_LABEL[section.id]()}
             </p>
-            <ul className="flex flex-col gap-0.5 border-l border-border">
+            <ul className="flex flex-col">
               {slugs.map((slug) => {
                 const active = slug === current;
                 return (
@@ -30,10 +30,8 @@ function Sections({ current, listed }: Readonly<DocsNavProps>) {
                     <Link
                       to={docPath(slug) as LinkProps['to']}
                       activeOptions={{ exact: true }}
-                      className={`-ml-px block border-l-2 py-1.5 pl-4 text-sm transition-colors ${
-                        active
-                          ? 'border-accent font-semibold text-text'
-                          : 'border-transparent text-muted hover:border-border-strong hover:text-text'
+                      className={`-ms-3 block rounded-lg px-3 py-1.5 text-[0.95rem] transition-colors ${
+                        active ? 'bg-wash font-semibold' : 'text-muted hover:text-text'
                       }`}
                     >
                       {DOC_NAV_LABEL[slug]()}
@@ -58,7 +56,7 @@ export function DocsNav(props: Readonly<DocsNavProps>) {
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-text [&::-webkit-details-marker]:hidden">
           <span>
             {m.docs_menu()}
-            <span className="ml-2 font-normal text-muted">{DOC_NAV_LABEL[props.current]()}</span>
+            <span className="ms-2 font-normal text-muted">{DOC_NAV_LABEL[props.current]()}</span>
           </span>
           <IconChevronDown
             size={18}

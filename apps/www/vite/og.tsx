@@ -1,11 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { colors } from '@kromatv/ui/tokens/colors';
+import { lockupSvg } from '@kromatv/ui/lockup';
 import { render } from 'takumi-js';
 import { Renderer } from 'takumi-js/node';
 import type { Plugin } from 'vite';
 import { OgCard } from './og-card.component.tsx';
-import { OG_CARDS } from './og-cards.ts';
+import { OG_CARDS, type OgCardSpec } from './og-cards.ts';
 
 // The Open Graph social cards, one PNG per locale, emitted into `dist/client`
 // by the client build and served from memory in dev. JSX -> PNG with Takumi
@@ -24,10 +26,10 @@ function rendererFactory(getRoot: () => string) {
       const root = getRoot();
       const renderer = new Renderer();
       const [display, ui] = await Promise.all([
-        readFile(kitFont(root, 'BricolageGrotesque-ExtraBold.ttf')),
+        readFile(kitFont(root, 'SchibstedGrotesk-ExtraBold.ttf')),
         readFile(kitFont(root, 'HankenGrotesk.ttf')),
       ]);
-      await renderer.registerFont({ name: 'Bricolage Grotesque', data: display, weight: 800 });
+      await renderer.registerFont({ name: 'Schibsted Grotesk', data: display, weight: 800 });
       // No `weight` on the variable file: pinning one collapses its axes, and the card's
       // 400 and 600 runs would then both render at that single weight.
       await renderer.registerFont({ name: 'Hanken Grotesk', data: ui });
@@ -37,11 +39,14 @@ function rendererFactory(getRoot: () => string) {
   };
 }
 
-async function renderCard(
-  card: (typeof OG_CARDS)[keyof typeof OG_CARDS],
-  renderer: Renderer,
-): Promise<Buffer> {
-  const png = await render(<OgCard title={card.title} sub={card.sub} />, {
+const dataUrl = (type: string, data: Buffer) => `data:${type};base64,${data.toString('base64')}`;
+
+const LOCKUP = dataUrl('image/svg+xml', Buffer.from(lockupSvg(colors.text)));
+
+async function renderCard(card: OgCardSpec, renderer: Renderer, root: string): Promise<Buffer> {
+  const beams = dataUrl('image/jpeg', await readFile(join(root, 'vite/og-beams.jpg')));
+  const node = <OgCard title={card.title} sub={card.sub} beams={beams} lockup={LOCKUP} />;
+  const png = await render(node, {
     renderer,
     // `width`/`height` are the OUTPUT pixels and `devicePixelRatio` scales the layout into
     // them: the 1200x630 design rasterized @2x. Passing 1200x630 with a ratio of 2 would
@@ -68,7 +73,7 @@ export function ogPlugin(): Plugin {
     }
     let png = cache.get(file);
     if (!png) {
-      png = getRenderer().then((renderer) => renderCard(card, renderer));
+      png = getRenderer().then((renderer) => renderCard(card, renderer, root));
       cache.set(file, png);
     }
     return png;

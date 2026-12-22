@@ -1,5 +1,4 @@
 import { site } from '@kromatv/site-meta';
-import { IconShieldLock } from '@tabler/icons-react';
 import { createFileRoute } from '@tanstack/react-router';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { PageShell } from '#site/components/contact/page-shell.component';
@@ -25,19 +24,14 @@ function Privacy() {
   const policy = getLegalDoc('privacy', useLang());
   return (
     <PageShell
-      size="prose"
-      eyebrow={m.privacy_eyebrow()}
       title={m.privacy_title()}
       updated={m.privacy_updated()}
       intro={m.privacy_intro()}
     >
-      <div className="mt-12 h-px bg-border" />
-
       <div className="prose-kroma mt-12">{policy}</div>
 
       <div className="mt-14">
         <ContactCard
-          icon={IconShieldLock}
           title={m.privacy_card_title()}
           description={m.privacy_card_description()}
           action={site.email.privacy}

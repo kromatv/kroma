@@ -13,6 +13,8 @@
 @import "@kromatv/ui/css/theme";
 @import "@kromatv/ui/css/language";
 @import "./plus.css";
+@import "./stage.css";
+@import "./home.css";
 
 /* Tailwind v4 scans this app's own sources automatically; nothing outside
    apps/www contributes class names, so no extra @source is needed. */
@@ -58,6 +60,37 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
   font-family: var(--font-sans);
 }
 
+/* Clear over the top of a page, ground and hairline once the reader scrolls. */
+.site-header {
+  isolation: isolate;
+}
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  animation: arrive linear both;
+  animation-timeline: scroll();
+  animation-range: 0 7rem;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.lockup-wheel {
+  transition: rotate 0.6s var(--ease-out);
+}
+
+.site-logo:hover .lockup-wheel {
+  rotate: 60deg;
+}
+
 [dir="rtl"]
   :is(
     .tabler-icon-arrow-right,
@@ -70,6 +103,7 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 
 @layer base {
   html {
+    --site-header: 4rem;
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
     /* The header is sticky; anchored section links land below it, not under it. */
@@ -111,50 +145,6 @@ html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
 /* Custom utilities are declared with Tailwind v4's `@utility` API, so they are
    variant-aware (`hover:`, `md:`…) and ordered correctly against the generated
    utilities, unlike a plain class in `@layer utilities`. */
-
-@utility text-gradient-amber {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--kroma-accent-text) 78%, var(--kroma-tint)),
-    var(--kroma-accent-text)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* The same top-lit hairline trick the app's raised cards use. */
-@utility surface-hairline {
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.05),
-    rgba(255, 255, 255, 0) 120px
-  );
-}
-
-@utility glow-amber {
-  background: radial-gradient(
-    60% 60% at 50% 40%,
-    color-mix(in srgb, var(--kroma-accent) 18%, transparent),
-    transparent 70%
-  );
-}
-
-/* A plain class rather than an `@utility`, unlike the three above: it is
-   applied once, to <body>, so it never needs a variant, and a real selector
-   gives its ::before an explicit scoping root instead of a bare nesting `&`. */
-.page-grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(color-mix(in srgb, var(--kroma-tint) 1.5%, transparent) 1px, transparent 1px),
-    radial-gradient(color-mix(in srgb, var(--kroma-tint) 1%, transparent) 1px, transparent 1px);
-  background-size: 3px 3px, 4px 4px;
-  background-position: 0 0, 1px 2px;
-}
 
 /* Scoped to `.prose-kroma`, styling the raw elements MDX emits.
    rehype-slug puts ids on headings; rehype-pretty-code tokenises the code. */

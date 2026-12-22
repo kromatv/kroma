@@ -6,7 +6,7 @@ import type { TextStyle } from 'react-native';
 import type { TokenOf } from './registry';
 
 export const fonts = {
-  display: 'Bricolage Grotesque',
+  display: 'Schibsted Grotesk',
   ui: 'Hanken Grotesk',
   mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 } as const;

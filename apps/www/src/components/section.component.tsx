@@ -1,50 +1,24 @@
 import type { ReactNode } from 'react';
 import { Container } from '#site/components/container.component';
+import { Lead, Title } from '#site/components/title.component';
 
 export interface SectionProps {
   children: ReactNode;
   id?: string;
-  eyebrow?: string;
-  title?: ReactNode;
-  intro?: ReactNode;
-  className?: string;
-  align?: 'center' | 'left';
+  title: string;
+  lead?: ReactNode;
 }
 
-export function Section({
-  children,
-  id,
-  eyebrow,
-  title,
-  intro,
-  className,
-  align = 'center',
-}: Readonly<SectionProps>) {
-  const hasHeader = eyebrow || title || intro;
+/** A band of a page: its title, what it is about beside it, then what it shows. */
+export function Section({ children, id, title, lead }: Readonly<SectionProps>) {
   return (
-    <section
-      id={id}
-      className={['scroll-mt-24 py-20 sm:py-28', className].filter(Boolean).join(' ')}
-    >
+    <section id={id} className="scroll-mt-20 py-16 sm:py-24">
       <Container>
-        {hasHeader && (
-          <div className={['max-w-2xl', align === 'center' ? 'mx-auto text-center' : ''].join(' ')}>
-            {eyebrow && (
-              <p className="mb-3 font-sans text-xs font-bold uppercase tracking-[0.18em] text-accent-text">
-                {eyebrow}
-              </p>
-            )}
-            {title && (
-              <h2 className="text-balance font-display text-3xl font-extrabold leading-[1.05] text-text sm:text-4xl">
-                {title}
-              </h2>
-            )}
-            {intro && (
-              <p className="mt-4 text-pretty text-lg leading-relaxed text-muted">{intro}</p>
-            )}
-          </div>
-        )}
-        <div className={hasHeader ? 'mt-14' : ''}>{children}</div>
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-20">
+          <Title>{title}</Title>
+          {lead && <Lead>{lead}</Lead>}
+        </div>
+        <div className="mt-10 sm:mt-14">{children}</div>
       </Container>
     </section>
   );

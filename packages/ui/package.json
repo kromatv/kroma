@@ -59,7 +59,8 @@
     "build": "tsc --noEmit",
     "numeral-glyphs": "python3 ./scripts/numeral-glyphs.py",
     "shots": "bun ./scripts/shoot-stories.ts",
-    "subset-fonts": "python3 ./scripts/subset-fonts.py"
+    "subset-fonts": "python3 ./scripts/subset-fonts.py",
+    "title-font": "python3 ./scripts/title-font.py"
   },
   "dependencies": {
     "@kromatv/client": "workspace:*",
