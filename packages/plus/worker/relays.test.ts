@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sweep } from './index';
 import { DAY, NOW, type Party, party, RELAY, type Service, service, VECTORS } from './test-support';
 
-const TERABYTE = 1_000_000_000_000;
+const TERABYTE = 1024 ** 4;
 const MONTH_LATER = NOW + 31 * DAY;
 
 afterEach(() => vi.useRealTimers());
@@ -179,8 +179,8 @@ describe('the nightly sweep', () => {
     const { id } = await licensed(plus);
     await plus.report('batch-01', { [id]: 100 });
 
-    await sweep(plus.store, NOW + DAY);
-    vi.setSystemTime((NOW + DAY) * 1000);
+    await sweep(plus.store, NOW + 7 * DAY);
+    vi.setSystemTime((NOW + 7 * DAY) * 1000);
     await plus.report('batch-01', { [id]: 100 }, NOW);
 
     expect((await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes).toBe(100);

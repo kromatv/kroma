@@ -51,14 +51,14 @@ describe('the price list', () => {
         {
           id: 'plus-10',
           accounts: 10,
-          monthlyBytes: 1_000_000_000_000,
+          monthlyBytes: 1024 ** 4,
           bps: 100_000_000,
           yearly: { amount: 2900, currency: 'eur' },
         },
         {
           id: 'plus-25',
           accounts: 25,
-          monthlyBytes: 2_500_000_000_000,
+          monthlyBytes: 2.5 * 1024 ** 4,
           bps: 200_000_000,
           yearly: { amount: 5900, currency: 'eur' },
         },

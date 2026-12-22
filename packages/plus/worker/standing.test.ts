@@ -12,7 +12,7 @@ import {
 import { NOW } from './test-support';
 
 const PLAN = PLANS['plus-10'];
-const TERABYTE = 1_000_000_000_000;
+const TERABYTE = 1024 ** 4;
 
 function licence(overrides: Partial<Licence> = {}): Licence {
   return {

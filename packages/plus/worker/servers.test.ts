@@ -64,7 +64,7 @@ describe('a server with a key', () => {
         plan: 'plus-10',
         standing: { state: 'active', bps: 100_000_000 },
         accounts: { count: 4, included: 10, slowedAt: null },
-        traffic: { used: 0, included: 1_000_000_000_000, resetsAt: nextMonth(NOW) },
+        traffic: { used: 0, included: 1024 ** 4, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,
         endsAt: YEAR_END + GRACE_SECS,
         renews: false,

@@ -5,10 +5,10 @@ describe('the figures of the operator page', () => {
   it.each([
     [0, '0 B'],
     [999, '999 B'],
-    [1000, '1 kB'],
-    [1_253_000_000, '1.25 GB'],
-    [2_500_000_000_000, '2.5 TB'],
-    [4e18, '4000 PB'],
+    [1024, '1 kB'],
+    [1.253 * 1024 ** 3, '1.25 GB'],
+    [2.5 * 1024 ** 4, '2.5 TB'],
+    [4000 * 1024 ** 5, '4000 PB'],
   ])('write %i bytes as %s', (bytes, text) => {
     expect(bytesText(bytes)).toBe(text);
   });

@@ -51,7 +51,7 @@ async function standing(server: Party) {
 describe('the operator page', () => {
   it('shows what each licence used, the one that used most first', async () => {
     const [quiet, busy] = [await licensed(), await licensed()];
-    await plus.report('batch-01', { [quiet.id]: 1_000, [busy.id]: 250_000_000_000 });
+    await plus.report('batch-01', { [quiet.id]: 1_000, [busy.id]: 250 * 1024 ** 3 });
 
     const response = await read();
     const page = await textOf(response);
@@ -79,7 +79,7 @@ describe('the operator page', () => {
 
   it('says why a licence is slowed, blocked or over', async () => {
     const full = await licensed();
-    await plus.report('batch-01', { [full.id]: 1_000_000_000_000 });
+    await plus.report('batch-01', { [full.id]: 1024 ** 4 });
     await plus.grant('plus-25', 0);
     await plus.grant('unlimited');
 

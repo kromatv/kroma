@@ -133,7 +133,8 @@ A payment that is given back in full, or disputed, stops its subscription.
 | fourteen days after the last paid one | stops |
 | the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
 
-The relay hears a speed or a stop, never which of these it was.
+The relay hears a speed or a stop, never which of these it was. A terabyte is
+counted in steps of 1024, as KROMA writes every size.
 
 ## The traffic report
 
