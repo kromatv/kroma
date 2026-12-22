@@ -54,3 +54,4 @@ export type {
 export { RoomSession } from './room-session';
 export type { Schedule } from './timing';
 export type { TogetherPlayer } from './together-player';
+export { whoWatches } from './who-watches';
