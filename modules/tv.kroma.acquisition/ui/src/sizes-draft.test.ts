@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { QualityId, Sizes } from './rules-schemas';
-import { badCell, cellKey, draftOfSizes, limitBytes, setCell, toSizes } from './sizes-draft';
+import {
+  badCell,
+  cellKey,
+  draftOfSizes,
+  limitBytes,
+  type SizeField,
+  setCell,
+  toSizes,
+  typedIn,
+} from './sizes-draft';
 
 const QUALITIES: QualityId[] = ['webdl-1080p', 'remux-2160p'];
 
@@ -11,6 +20,11 @@ function sizes(): Sizes {
     movieRuntime: 110,
     episodeRuntime: 45,
   };
+}
+
+function badAfter(field: SizeField, value: string): string | null {
+  const key = cellKey('movie', 'webdl-1080p', field);
+  return badCell(setCell(draftOfSizes(sizes(), QUALITIES), key, value), QUALITIES);
 }
 
 describe('draftOfSizes', () => {
@@ -27,6 +41,62 @@ describe('draftOfSizes', () => {
 
     expect(draft.cells[cellKey('episode', 'remux-2160p', 'max')]).toBe('');
     expect(draft.episodeRuntime).toBe('45');
+  });
+});
+
+describe('typedIn', () => {
+  it('is blank for a cell the draft does not hold', () => {
+    const draft = setCell(draftOfSizes(sizes(), QUALITIES), 'held', '7');
+
+    expect(typedIn(draft, 'held')).toBe('7');
+    expect(typedIn(draft, 'elsewhere')).toBe('');
+  });
+});
+
+describe('a size shown in a cell', () => {
+  it('is rounded to a tenth', () => {
+    const fine = { ...sizes(), movie: [{ quality: QUALITIES[0] ?? 'unknown', min: 17.26 }] };
+
+    const draft = draftOfSizes(fine, QUALITIES);
+
+    expect(draft.cells[cellKey('movie', 'webdl-1080p', 'min')]).toBe('17.3');
+  });
+});
+
+describe('badCell, at the edges of a range', () => {
+  it.each([
+    ['min', '20'],
+    ['preferred', '2'],
+    ['preferred', '40'],
+    ['max', '20'],
+    ['min', '0'],
+  ] as const)('takes a %s of %s, which touches the next one', (field, value) => {
+    expect(badAfter(field, value)).toBeNull();
+  });
+
+  it.each([
+    ['min', '-1', 'min'],
+    ['min', 'Infinity', 'min'],
+    ['min', '21', 'preferred'],
+    ['min', '41', 'max'],
+    ['preferred', '1', 'preferred'],
+    ['max', '19', 'preferred'],
+    ['max', '0', 'max'],
+    ['preferred', '0', 'preferred'],
+  ] as const)('refuses a %s of %s', (field, value, blamed) => {
+    expect(badAfter(field, value)).toBe(cellKey('movie', 'webdl-1080p', blamed));
+  });
+
+  it('takes a range of one size, with nothing preferred', () => {
+    const one = { ...sizes(), movie: [{ quality: QUALITIES[0] ?? 'unknown', min: 5, max: 5 }] };
+
+    expect(badCell(draftOfSizes(one, QUALITIES), QUALITIES)).toBeNull();
+  });
+
+  it('blames the length of the films before any size', () => {
+    const draft = { ...draftOfSizes(sizes(), QUALITIES), movieRuntime: '1', episodeRuntime: '0.5' };
+
+    expect(badCell(draft, QUALITIES)).toBe('episodeRuntime');
   });
 });
 
@@ -80,6 +150,23 @@ describe('toSizes', () => {
     expect(payload.movieRuntime).toBe(110);
   });
 
+  it('reads a length or a floor nobody can read as the least there is', () => {
+    const draft = { cells: {}, movieRuntime: 'x', episodeRuntime: '' };
+
+    const payload = toSizes(draft, ['webdl-1080p']);
+
+    const free = [{ quality: 'webdl-1080p', min: 0, preferred: null, max: null }];
+    expect(payload).toEqual({ movie: free, episode: free, movieRuntime: 1, episodeRuntime: 1 });
+  });
+
+  it('sends a length of zero as it was typed, which is for badCell to refuse', () => {
+    const draft = { cells: {}, movieRuntime: '0', episodeRuntime: '0' };
+
+    const payload = toSizes(draft, []);
+
+    expect(payload).toMatchObject({ movieRuntime: 0, episodeRuntime: 0 });
+  });
+
   it('carries an edited cell through', () => {
     const edited = setCell(
       draftOfSizes(sizes(), QUALITIES),
@@ -104,6 +191,25 @@ describe('limitBytes', () => {
     const draft = draftOfSizes(sizes(), QUALITIES);
 
     expect(limitBytes(draft, 'episode', 'remux-2160p')).toBeNull();
+  });
+
+  it('has nothing to say of a ceiling of zero, or of titles under a minute', () => {
+    const draft = draftOfSizes(sizes(), QUALITIES);
+    const none = setCell(draft, cellKey('movie', 'webdl-1080p', 'max'), '0');
+
+    expect(limitBytes(none, 'movie', 'webdl-1080p')).toBeNull();
+    expect(limitBytes({ ...draft, movieRuntime: '0.9' }, 'movie', 'webdl-1080p')).toBeNull();
+    expect(limitBytes({ ...draft, movieRuntime: '1' }, 'movie', 'webdl-1080p')).toBe(41_943_040);
+  });
+
+  it('uses the length of the episodes for an episode', () => {
+    const draft = setCell(
+      draftOfSizes(sizes(), QUALITIES),
+      cellKey('episode', 'remux-2160p', 'max'),
+      '2',
+    );
+
+    expect(limitBytes(draft, 'episode', 'remux-2160p')).toBe(2 * 45 * 1_048_576);
   });
 
   it('has nothing to say while the runtime cannot be read', () => {

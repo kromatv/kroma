@@ -1,33 +1,19 @@
-import { apiErrorText } from '@kromatv/client';
-import { useAsyncAction, useT } from '@kromatv/module-sdk';
-import { useConfirm } from '@kromatv/ui/kit';
+import { useT } from '@kromatv/module-sdk';
 import { useAcquisitionApi } from './api.hook';
 import type { CustomFormat } from './rules-schemas';
+import { useDeleteQuestion } from './use-delete-question.hook';
+import { useRulesSave } from './use-rules-save.hook';
 
 export function useFormatRemoval(onSaved: () => Promise<void>) {
   const t = useT();
-  const confirm = useConfirm();
   const acquisition = useAcquisitionApi();
-  const { busy, error, run } = useAsyncAction();
+  const agreesTo = useDeleteQuestion();
+  const { busy, error, save } = useRulesSave({ onSaved });
 
-  const remove = async (format: CustomFormat) => {
-    const agreed = await confirm({
-      title: t('acq.formatDeleteTitle', { name: format.name }),
-      message: t('acq.formatDeleteHint'),
-      confirmLabel: t('common.delete'),
-      cancelLabel: t('common.cancel'),
-      destructive: true,
-    });
-    if (!agreed) {
-      return;
+  const remove = async ({ id, name }: CustomFormat) => {
+    if (await agreesTo(t('acq.formatDeleteTitle', { name }), t('acq.formatDeleteHint'))) {
+      await save(() => acquisition.deleteFormat(id));
     }
-    await run(
-      async () => {
-        await acquisition.deleteFormat(format.id);
-        await onSaved();
-      },
-      (e) => apiErrorText(e, t('requests.actionFailed')),
-    );
   };
 
   return { busy, error, remove };
