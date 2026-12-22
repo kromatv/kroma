@@ -41,7 +41,8 @@ export function OgCard({ title, sub, beams, lockup }: Readonly<OgCardProps>) {
               lineHeight: 1,
               letterSpacing: '-0.035em',
               color: colors.text,
-              maxWidth: 860,
+              maxWidth: 940,
+              textWrap: 'balance',
             }}
           >
             {title}
