@@ -1118,7 +1118,6 @@
     "packages/ui/src/components/organisms/table/table-sort-cell.component.tsx": 1,
     "packages/ui/src/components/organisms/table/table.component.tsx": 1,
     "packages/ui/src/components/organisms/table/table.fixtures.tsx": 1,
-    "packages/ui/src/components/organisms/toast/toast-card.component.tsx": 1,
     "packages/ui/src/components/organisms/toast/toast.tsx": 2,
     "packages/ui/src/components/organisms/virtual/virtual-grid/grid-row.component.tsx": 1,
     "packages/ui/src/components/organisms/virtual/virtual-grid/use-prefetch-rows.hook.ts": 1,
