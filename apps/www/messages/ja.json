@@ -382,7 +382,7 @@
   "privacy_head_title": "プライバシー",
   "privacy_intro": "KROMAは自分でホストするフリーソフトウェアで、kroma.tvは静的なマーケティングサイトです。サイトが収集する情報はほとんどありません。アプリで行うことは、自分のハードウェアの中にとどまります。",
   "privacy_title": "プライバシーポリシー",
-  "privacy_updated": "最終更新日：2026年10月30日",
+  "privacy_updated": "最終更新日：2026年12月22日",
   "site_description": "単一のRustバイナリで動くセルフホスト型メディアサーバー。Web、モバイル、あらゆるテレビでHEVCをダイレクト再生します。インデクサー、ダウンロード、VPN、AIはモジュールとしてインストールできます。",
   "site_tagline": "セルフホストのメディアを、トランスコードなしで。",
   "sponsor_choose_note": "支払いはGitHubまたはKo-fiで行われます。KROMAがカード情報を見ることはありません。",

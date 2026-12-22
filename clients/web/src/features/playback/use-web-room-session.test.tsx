@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { AppPlatformContext } from '@kromatv/app';
-import { heldRoom, roomServer, roomSocket, testPlatform } from '@kromatv/app/test';
+import { testPlatform } from '@kromatv/app/test';
+import { heldRoom, roomServer, roomSocket } from '@kromatv/core/test';
 import { type Room, RoomId } from '@kromatv/client/together';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

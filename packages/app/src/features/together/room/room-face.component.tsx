@@ -1,7 +1,7 @@
 import type { MemberState, RoomMember } from '@kromatv/client/together';
 import type { MessageKey } from '@kromatv/i18n';
 import { Box, type ColorToken, styles, useStyles } from '@kromatv/ui/kit';
-import { useSpeaking } from '#app/features/together/room/room-call-context.component';
+import { useSpeaking } from '@kromatv/core/react';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
 

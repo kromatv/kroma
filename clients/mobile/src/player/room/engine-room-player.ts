@@ -1,4 +1,4 @@
-import type { RoomReadiness } from '@kromatv/app';
+import type { RoomReadiness } from '@kromatv/core/react';
 import { Listeners, type TogetherPlayer } from '@kromatv/core';
 import type { VideoPlayer } from 'expo-video';
 import type { Engine } from '#mobile/player/engine';

@@ -9,9 +9,9 @@ import {
   RoomReactionFloat,
   RoomReactions,
   RoomStartButton,
-  useLiveSession,
   useRoomPanel,
 } from '@kromatv/app';
+import { useLiveSession } from '@kromatv/core/react';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
 import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';

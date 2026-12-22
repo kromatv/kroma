@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 
+import { type HeardCall, RoomCallContext } from '@kromatv/core/react';
+import { FakeCall } from '@kromatv/core/test';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type HeardCall,
-  RoomCallContext,
-} from '#app/features/together/room/room-call-context.component';
 import { HoldControlsContext } from '#app/features/together/room/controls-up.component';
-import { FakeCall } from '#app/features/together/room/room-call.fixture';
 import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
 import { RoomMic } from '#app/features/together/room/room-mic.component';
 

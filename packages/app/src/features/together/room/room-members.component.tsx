@@ -1,7 +1,7 @@
 import type { RoomMember } from '@kromatv/client/together';
 import { useT } from '@kromatv/ui';
 import { Icon, ListRow } from '@kromatv/ui/kit';
-import { useSpeaking } from '#app/features/together/room/room-call-context.component';
+import { useSpeaking } from '@kromatv/core/react';
 import { MEMBER_LOOK, RoomFace } from '#app/features/together/room/room-face.component';
 
 const FACE = 36;

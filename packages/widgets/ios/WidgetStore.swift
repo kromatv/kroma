@@ -20,12 +20,12 @@ enum WidgetStore {
     }
     try images.forEach(check)
     let payload = try JSONEncoder().encode(WidgetPayload(data: json, images: images))
-    try SharedKeychain.write(payload, account: kind)
+    try SharedKeychain.widgets.write(payload, account: kind)
     WidgetCenter.shared.reloadTimelines(ofKind: kindPrefix + kind)
   }
 
   static func clear() throws {
-    try SharedKeychain.removeAll()
+    try SharedKeychain.widgets.removeAll()
     WidgetCenter.shared.reloadAllTimelines()
   }
 

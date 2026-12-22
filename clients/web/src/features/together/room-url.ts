@@ -1,4 +1,4 @@
-import { enterRoom, type RoomWatcher, roomWatched } from '@kromatv/app';
+import { enterRoom, type RoomWatcher, roomWatched } from '@kromatv/core';
 import type { UserId } from '@kromatv/client/accounts';
 import { type Room, RoomId } from '@kromatv/client/together';
 import { redirect } from '@tanstack/react-router';

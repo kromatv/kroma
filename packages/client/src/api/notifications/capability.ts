@@ -100,11 +100,12 @@ export async function sealPush(capability: PushCapability, client: KromaClient):
   if (await sealing.covers(registration)) {
     return;
   }
+  const { push } = client.notifications;
+  // Making a key is slow on a phone. A server that cannot seal, or does not know
+  // this registration, refuses here first.
+  await push.seal({ endpoint });
   const half = await sealing.offer();
-  const { sealAnswer } = await client.notifications.push.seal({
-    endpoint,
-    sealOffer: half.sealOffer,
-  });
+  const { sealAnswer } = await push.seal({ endpoint, sealOffer: half.sealOffer });
   if (sealAnswer) {
     await keepOrUnseal(half.accept(sealAnswer, registration), { client, endpoint });
   }

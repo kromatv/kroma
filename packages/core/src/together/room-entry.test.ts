@@ -3,7 +3,7 @@ import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { Room, RoomId } from '@kromatv/client/together';
 import { describe, expect, it, vi } from 'vitest';
-import { enterRoom, isWatching, roomWatched } from '#app/features/together/room-entry';
+import { enterRoom, isWatching, roomWatched } from './room-entry';
 
 const ROOM = RoomId.parse('room-1');
 const ANA = UserId.parse('u-ana');

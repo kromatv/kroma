@@ -1,4 +1,4 @@
-import type { RoomSession } from '@kromatv/core';
+import type { RoomSession } from '../../together';
 
 const LEAVE_AFTER_MS = 2000;
 

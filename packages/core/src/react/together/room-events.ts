@@ -1,9 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import type { TogetherEvent } from '@kromatv/client/together';
-import type { RoomFrameListener } from '@kromatv/core';
+import type { RoomFrameListener } from '../../together';
 
-type EventsClient = Pick<KromaClient, 'baseUrl' | 'sessionToken' | 'refreshSession'>;
+/** What the event socket of a server is opened with. */
+export type EventsClient = Pick<KromaClient, 'baseUrl' | 'sessionToken' | 'refreshSession'>;
 
 function open(client: EventsClient, listeners: ReadonlySet<RoomFrameListener>) {
   const events = new KromaEvents<ServerEvent | TogetherEvent>(client.baseUrl, {
