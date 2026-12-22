@@ -3,7 +3,7 @@
 import { fakeClient } from '@kromatv/client/test';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeListeners, movie } from './engine.fixture';
+import { fakeListeners, movie } from '#tv/shared/playback/engine.fixture';
 import { HtmlEngine } from './html-engine';
 
 const DESKTOP = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';

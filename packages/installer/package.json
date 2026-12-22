@@ -34,7 +34,7 @@
     "@types/node": "^22.20.8",
     "@types/ssh2": "1.15.6",
     "bun-types": "^1.4.3",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

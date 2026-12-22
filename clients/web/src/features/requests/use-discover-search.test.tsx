@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import type { DiscoverEntry } from '@kromatv/client/discovery';
+import type { DiscoverType } from '@kromatv/client/discovery';
+import type { SearchHit } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
+import { discoverFilm } from './requests.fixture';
 
 const trending = vi.fn();
 const searchLibrary = vi.fn();
@@ -37,7 +40,7 @@ vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { per
 const { useDiscoverSearch, useTrending, useTrendingPage } =
   await import('#web/features/requests/use-discover-search.hook');
 
-const ENTRY = { tmdbId: 603, title: 'The Matrix' } as DiscoverEntry;
+const ENTRY = discoverFilm({ tmdbId: 603, title: 'The Matrix' });
 
 let queries: QueryClient;
 
@@ -51,9 +54,12 @@ beforeEach(() => {
   permissions = [];
 });
 
+const search = (type: DiscoverType = 'all') =>
+  renderHook(() => useDiscoverSearch(' dune ', type), { wrapper });
+
 describe('the trending rail', () => {
   it('hands back this week’s titles for a user who can request', async () => {
-    const { result } = renderHook(() => useTrending(true), { wrapper });
+    const { result } = renderHook(() => useTrending({ enabled: true }), { wrapper });
 
     await waitFor(() => expect(result.current.entries).toEqual([ENTRY]));
 
@@ -61,7 +67,7 @@ describe('the trending rail', () => {
   });
 
   it('fetches nothing, and reports neither loading nor entries, when it is off', () => {
-    const { result } = renderHook(() => useTrending(false), { wrapper });
+    const { result } = renderHook(() => useTrending({ enabled: false }), { wrapper });
 
     expect(trending).not.toHaveBeenCalled();
     expect(result.current).toEqual({ loading: false, entries: [] });
@@ -126,15 +132,78 @@ describe('a page of trending titles', () => {
 });
 
 describe('a search', () => {
-  it('leaves what the library already holds out of the titles it could request', async () => {
+  const FILM: SearchHit = { type: 'movie', item: mediaItem({ id: 'm1' }) };
+  const EPISODE: SearchHit = { type: 'episode', item: mediaItem({ id: 'e1' }) };
+
+  beforeEach(() => {
     permissions = ['requests.create'];
-    const owned = { ...ENTRY, tmdbId: 438631, title: 'Dune', inLibrary: true };
-    const missing = { ...ENTRY, tmdbId: 841, title: 'Dune (1984)', inLibrary: false };
-    searchLibrary.mockResolvedValue({ results: [], people: [] });
+    searchLibrary.mockReset().mockResolvedValue({ results: [FILM, EPISODE], people: [] });
+    searchProvider.mockReset().mockResolvedValue({ results: [ENTRY] });
+  });
+
+  it('leaves what the library already holds out of the titles it could request', async () => {
+    const owned = discoverFilm({ tmdbId: 438631, title: 'Dune', inLibrary: true });
+    const missing = discoverFilm();
     searchProvider.mockResolvedValue({ results: [owned, missing] });
 
-    const { result } = renderHook(() => useDiscoverSearch('dune', 'all'), { wrapper });
+    const { result } = search();
 
     await waitFor(() => expect(result.current.discover).toEqual([missing]));
+  });
+
+  it('is loading until both have answered', async () => {
+    const { result } = search();
+
+    expect(result.current).toMatchObject({ loading: true, local: [], discover: [] });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current).toMatchObject({ local: [FILM, EPISODE], discover: [ENTRY] });
+    expect(searchLibrary).toHaveBeenCalledWith('dune', { limit: 24 });
+    expect(searchProvider).toHaveBeenCalledWith('dune', { type: 'all' });
+  });
+
+  it.each([
+    { type: 'movie', kept: [FILM] },
+    { type: 'tv', kept: [EPISODE] },
+  ] as const)('keeps the kind picked out of the library: $type', async ({ type, kept }) => {
+    const { result } = search(type);
+
+    await waitFor(() => expect(result.current.local).toEqual(kept));
+  });
+
+  it('asks the library alone for someone who may not request', async () => {
+    permissions = [];
+
+    const { result } = search();
+
+    await waitFor(() => expect(result.current.local).toHaveLength(2));
+    expect(result.current).toMatchObject({ discover: [], canDiscover: false });
+    expect(searchProvider).not.toHaveBeenCalled();
+  });
+
+  it('shows what one of them found when the other cannot answer', async () => {
+    searchLibrary.mockRejectedValue(new Error('no catalogue'));
+
+    const { result } = search();
+
+    await waitFor(() => expect(result.current.discover).toEqual([ENTRY]));
+    expect(result.current).toMatchObject({ local: [], people: [] });
+  });
+
+  it('shows the library when the provider cannot answer', async () => {
+    searchProvider.mockRejectedValue(new Error('the provider is down'));
+
+    const { result } = search();
+
+    await waitFor(() => expect(result.current.local).toEqual([FILM, EPISODE]));
+    expect(result.current.discover).toEqual([]);
+  });
+
+  it('asks nothing before anything is typed', () => {
+    const { result } = renderHook(() => useDiscoverSearch('  ', 'all'), { wrapper });
+
+    expect(result.current).toMatchObject({ loading: false, local: [], people: [], discover: [] });
+    expect(searchLibrary).not.toHaveBeenCalled();
   });
 });

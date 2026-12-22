@@ -4,6 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { discoverFilm } from './requests.fixture';
 import type { TrendingPageState } from './use-discover-search.hook';
 
 let listing: TrendingPageState = { loading: false, entries: [], totalPages: 1 };
@@ -32,23 +33,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 
 const { TrendingPage } = await import('./trending-page.component');
 
-function film(tmdbId: number): DiscoverEntry {
-  return {
-    kind: 'movie',
-    tmdbId,
-    title: `Film ${tmdbId}`,
-    year: 2026,
-    posterUrl: null,
-    backdropUrl: null,
-    overview: null,
-    rating: null,
-    inLibrary: false,
-    localId: null,
-    requestId: null,
-    requestStatus: null,
-    requestProgress: null,
-  };
-}
+const film = (tmdbId: number) => discoverFilm({ tmdbId, title: `Film ${tmdbId}` });
 
 function open(kind: TmdbKind = 'movie', page = 1) {
   const onKindChange = vi.fn();

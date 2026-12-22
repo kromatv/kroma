@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeCamera, FakeVoice } from './call.fixture';
 import type { CallPicture, CallSending } from './call-media';
-import { FakePeer, type FakeTrackKind } from './peer.fixture';
+import { FakePeer, type FakeTrackKind, FakeTransceiver } from './peer.fixture';
 import { PeerCallConnection } from './peer-call-connection';
 
 const PATH = {
@@ -132,6 +132,26 @@ describe('the talking side', () => {
     await connection.limit(600_000);
 
     expect(peer.sends('audio').track).toBe(VOICE);
+  });
+
+  it('sends the face alone to a listener that asked for no voice', async () => {
+    const { connection, peer } = connected();
+    peer.asked = ['video'];
+
+    await connection.answer('v=0 offer', BOTH);
+
+    expect(peer.sends('video').track).toBe(FACE);
+  });
+
+  it('passes over what the listener asked for and named no track of', async () => {
+    const { connection, peer } = connected();
+    const unnamed = Object.assign(new FakeTransceiver('audio'), { receiver: { track: null } });
+    peer.asked = ['audio'];
+    peer.transceivers.push(unnamed);
+
+    await connection.answer('v=0 offer', BOTH);
+
+    expect(unnamed.sender.track).toBeNull();
   });
 
   it('keeps the face under the bits it was given', async () => {

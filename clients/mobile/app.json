@@ -94,7 +94,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "KROMA scans your TV's QR code to sign it in."
+          "cameraPermission": "KROMA scans your TV's QR code to sign it in, and shows your face to the people you watch with when you turn your camera on."
         }
       ],
       [

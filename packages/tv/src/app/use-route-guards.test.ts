@@ -10,10 +10,11 @@ interface Mocks {
   onSearch: Mock<(handler: () => void) => () => void>;
   onListen: Mock<(handler: () => void) => () => void>;
   clearDeepLink: Mock;
+  openRoom: Mock;
   route: string;
   ready: boolean;
   user: { kids?: boolean } | null;
-  deepLink: { type: 'movie' | 'show'; id: string } | null;
+  deepLink: { type: 'movie' | 'show' | 'room'; id: string } | null;
   movies: { id: string }[];
   shows: { id: string }[];
 }
@@ -24,6 +25,7 @@ const mocks: Mocks = vi.hoisted(() => ({
   onSearch: vi.fn(),
   onListen: vi.fn(),
   clearDeepLink: vi.fn(),
+  openRoom: vi.fn(),
   route: 'home',
   ready: true,
   user: null,
@@ -45,6 +47,9 @@ vi.mock('#tv/shared/providers/connection', () => ({
     shows: mocks.shows,
     clearDeepLink: mocks.clearDeepLink,
   }),
+}));
+vi.mock('#tv/shared/together/use-open-room.hook', () => ({
+  useOpenRoom: () => mocks.openRoom,
 }));
 vi.mock('#tv/shared/search/search-request', () => ({
   useSearchRequests: () => ({ onSearchRequest: mocks.onSearch, onListenRequest: mocks.onListen }),
@@ -146,6 +151,17 @@ describe('the television’s route guards', () => {
 
     expect(mocks.reset).not.toHaveBeenCalled();
     expect(mocks.clearDeepLink).not.toHaveBeenCalled();
+  });
+
+  it('open the room a deep link names at once, then forget the link', () => {
+    mocks.user = {};
+    mocks.deepLink = { type: 'room', id: 'r1' };
+
+    renderHook(() => useRouteGuards());
+
+    expect(mocks.openRoom).toHaveBeenCalledWith('r1');
+    expect(mocks.clearDeepLink).toHaveBeenCalled();
+    expect(mocks.reset).not.toHaveBeenCalled();
   });
 
   it('open no deep link before anyone is signed in', () => {

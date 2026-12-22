@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { resumeSeconds } from '@kromatv/core';
 import { useCallback, useEffect, useState } from 'react';
+import { usePlayerRoom } from '#tv/features/playback/room/player-room';
 
 export interface ResolvedStart {
   startSec: number | null;
@@ -9,50 +10,63 @@ export interface ResolvedStart {
   setStartSec: (sec: number) => void;
 }
 
+interface Spot {
+  id: string;
+  sec: number;
+}
+
+const WAITS_MS = 4000;
+
+const secOf = (spot: Spot | null, id: string) => (spot?.id === id ? spot.sec : null);
+
+// Never lets a stalled progress fetch block playback forever.
+function askWhereLeft(
+  client: KromaClient,
+  { id, durationMs }: MediaItem,
+  settle: (sec: number) => void,
+): () => void {
+  let done = false;
+  const once = (sec: number) => {
+    if (!done) {
+      done = true;
+      settle(sec);
+    }
+  };
+  const timer = setTimeout(() => once(0), WAITS_MS);
+  client.playback
+    .itemProgress(id)
+    .then((progress) => once(resumeSeconds(progress, durationMs)))
+    .catch(() => once(0));
+  return () => {
+    done = true;
+    clearTimeout(timer);
+  };
+}
+
 export function useResolvedStart(client: KromaClient, item: MediaItem): ResolvedStart {
   // Resolved BEFORE the engine is built so it opens there; loading at 0 and re-seeking
   // reloads the whole stream. Keyed by id: an item swap leaves this stale for a render.
-  const [resolved, setResolved] = useState<{ id: string; sec: number } | null>(null);
-  const [resumed, setResumed] = useState<{ id: string; sec: number } | null>(null);
+  const heldSec = usePlayerRoom()?.startSec ?? null;
+  const [resolved, setResolved] = useState<Spot | null>(
+    heldSec === null ? null : { id: item.id, sec: heldSec },
+  );
+  const [resumed, setResumed] = useState<Spot | null>(null);
   useEffect(() => {
-    if (!client.hasAuth) {
+    if (!client.hasAuth || heldSec !== null) {
       return undefined;
     }
-    let done = false;
-    const settle = (sec: number) => {
-      if (done) {
-        return;
-      }
-      done = true;
+    return askWhereLeft(client, item, (sec) => {
       setResolved({ id: item.id, sec });
       setResumed({ id: item.id, sec });
-    };
-    // Never let a stalled progress fetch block playback forever.
-    const timer = setTimeout(() => settle(0), 4000);
-    client.playback
-      .itemProgress(item.id)
-      .then((p) => {
-        settle(resumeSeconds(p, item.durationMs));
-      })
-      .catch(() => settle(0));
-    return () => {
-      done = true;
-      clearTimeout(timer);
-    };
-  }, [client, item]);
+    });
+  }, [client, item, heldSec]);
 
   const setStartSec = useCallback((sec: number) => setResolved({ id: item.id, sec }), [item.id]);
 
-  let startSec: number | null = null;
-  if (resolved?.id === item.id) {
-    startSec = resolved.sec;
-  } else if (!client.hasAuth) {
-    startSec = 0;
-  }
-
+  const leftAt = secOf(resumed, item.id);
   return {
-    startSec,
-    resumedAt: resumed?.id === item.id && resumed.sec > 0 ? resumed.sec : null,
+    startSec: secOf(resolved, item.id) ?? (client.hasAuth ? null : 0),
+    resumedAt: leftAt === 0 ? null : leftAt,
     setStartSec,
   };
 }

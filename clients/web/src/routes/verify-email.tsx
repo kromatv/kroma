@@ -1,7 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { TokenScreen, useTokenLink } from '#web/features/accounts/token-page';
+import { TokenScreen } from '#web/features/accounts/token/token-screen.component';
+import { useTokenLink } from '#web/features/accounts/token/use-token-link.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 // Public email-verification page. An admin mints a verification and the link

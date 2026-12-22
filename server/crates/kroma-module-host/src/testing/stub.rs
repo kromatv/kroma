@@ -66,6 +66,7 @@ pub struct StubHost {
     points: Arc<Mutex<Vec<crate::Contribution>>>,
     core_topics: Vec<String>,
     televisions: Arc<Mutex<Vec<Listed>>>,
+    server_key: Option<String>,
     log: Arc<Log>,
 }
 
@@ -119,6 +120,7 @@ impl StubHost {
             points: Arc::new(Mutex::new(Vec::new())),
             core_topics: Vec::new(),
             televisions: Arc::new(Mutex::new(Vec::new())),
+            server_key: None,
             log: Arc::new(Log::default()),
         }
     }
@@ -159,6 +161,13 @@ impl StubHost {
             .lock()
             .unwrap()
             .insert(token.to_string(), user);
+        self
+    }
+
+    /// Answer `server_key()` with `key`, and `sign_for_plus(payload)` with
+    /// `signed by <key>: <payload>` (default: neither).
+    pub fn with_server_key(mut self, key: &str) -> Self {
+        self.server_key = Some(key.into());
         self
     }
 
