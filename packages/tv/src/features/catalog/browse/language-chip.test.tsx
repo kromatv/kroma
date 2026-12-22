@@ -5,7 +5,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LanguageChip } from '#tv/features/catalog/language-chip.component';
+import { LanguageChip } from '#tv/features/catalog/browse/language-chip.component';
 
 const { clearPressGuard, render } = createInputTestHost();
 

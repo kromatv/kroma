@@ -17,12 +17,14 @@ import type { MoreEntry } from '#tv/features/catalog/detail/title-more.component
 const state = vi.hoisted(
   (): {
     reaction: string | null;
+    listed: boolean;
     react: Mock;
     toggleList: Mock;
     toggleSeen: Mock;
     toast: Mock;
   } => ({
     reaction: null,
+    listed: false,
     react: vi.fn(),
     toggleList: vi.fn(),
     toggleSeen: vi.fn(),
@@ -36,7 +38,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 }));
 
 vi.mock('#tv/shared/providers/mylist.component', () => ({
-  useMyList: () => ({ has: () => false, toggle: state.toggleList }),
+  useMyList: () => ({ has: () => state.listed, toggle: state.toggleList }),
 }));
 vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: () => false, toggle: state.toggleSeen }),
@@ -138,6 +140,7 @@ afterEach(() => {
   cleanup();
   inputHost.clearPressGuard();
   state.reaction = null;
+  state.listed = false;
   vi.clearAllMocks();
 });
 
@@ -159,6 +162,24 @@ describe('the title action row under a remote', () => {
     expect(screen.getByText('Rate')).toBeTruthy();
     expect(screen.queryByText('Add to my list')).toBeNull();
     expect(screen.queryByText('More')).toBeNull();
+  });
+});
+
+describe('the My list round', () => {
+  it('puts the title on the list', () => {
+    mount();
+
+    fireEvent.click(button('Add to my list'));
+
+    expect(state.toggleList).toHaveBeenCalledWith(DUNE);
+  });
+
+  it('says that the title is on it', () => {
+    state.listed = true;
+
+    mount();
+
+    expect(button('In my list').getAttribute('aria-pressed')).toBe('true');
   });
 });
 

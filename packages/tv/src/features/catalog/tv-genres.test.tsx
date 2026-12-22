@@ -1,101 +1,77 @@
 // @vitest-environment jsdom
 
-import type { MediaItem } from '@kromatv/client/media';
-import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
+import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
-  TvClientProvider,
-  type TvNav,
-  TvNavProvider,
-  type TvScreens,
-  useNav,
-} from '#tv/shared/navigation/router';
+  catalogClient,
+  focused,
+  openCatalog,
+  pick,
+  remote,
+} from '#tv/features/catalog/catalog-stage.fixture';
 import { TvGenres } from '#tv/features/catalog/tv-genres.component';
 
-const inputHost = createInputTestHost();
+const film = (id: string, genre: string) =>
+  mediaCard({ id, title: id, metadata: metadata({ genres: [genre] }) });
 
-const movie = (id: string, title: string, genre: string): MediaItem =>
-  ({
-    id,
-    title,
-    year: null,
-    addedAt: '',
-    video: null,
-    metadata: { genres: [genre] },
-  }) as unknown as MediaItem;
+const LIBRARY = {
+  movies: [film('m1', 'Comedy'), film('m2', 'Horror')],
+  shows: [show({ id: 's1', metadata: metadata({ genres: ['Horror'] }) })],
+};
 
-function NavHandle({ onReady }: Readonly<{ onReady: (nav: TvNav) => void }>) {
-  const nav = useNav();
-  onReady(nav);
-  return null;
-}
-
-// jsdom has no ResizeObserver: the grid paints no cells until it is handed a box.
-function measure(container: HTMLElement) {
-  for (const box of container.querySelectorAll<HTMLElement>('div')) {
-    const measurable = (box as { __reactLayoutHandler?: unknown }).__reactLayoutHandler;
-    if (typeof measurable === 'function') {
-      layout(box, { width: 1600, height: 900 });
-    }
-  }
-}
-
-function mount(movies: MediaItem[]) {
-  const client = fakeClient({ media: { artwork: { backdropFor: () => 'art:backdrop' } } });
-  let nav!: TvNav;
-  const { container } = inputHost.render(
-    onScreen(
-      <ConnectionProvider value={{ movies, shows: [] } as unknown as Connection}>
-        <TvClientProvider client={client}>
-          <TvNavProvider screens={{} as TvScreens}>
-            <NavHandle
-              onReady={(n) => {
-                nav = n;
-              }}
-            />
-            <TvGenres />
-          </TvNavProvider>
-        </TvClientProvider>
-      </ConnectionProvider>,
-    ),
+const open = (connection: { movies: typeof LIBRARY.movies; shows: typeof LIBRARY.shows }) => {
+  const client = catalogClient({ media: { artwork: { backdropFor: () => 'backdrop' } } });
+  return openCatalog({ screens: { genres: TvGenres }, connection, client }, (nav) =>
+    nav.go('genres'),
   );
-  measure(container);
-  inputHost.clearPressGuard();
-  return { nav: () => nav };
-}
+};
 
 beforeEach(() => {
   sessionStorage.clear();
 });
 
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
+afterEach(cleanup);
 
 describe('TvGenres', () => {
-  it('lists every genre the loaded catalogue carries', () => {
-    mount([
-      movie('m1', 'Dune', 'Horror'),
-      movie('m2', 'Arrival', 'Horror'),
-      movie('m3', 'Up', 'Comedy'),
-    ]);
+  it('lists every genre the loaded catalogue carries, with how many titles each has', async () => {
+    await open(LIBRARY);
+
     expect(screen.getByText('Horror')).toBeTruthy();
+    expect(screen.getByText('2 titles')).toBeTruthy();
     expect(screen.getByText('Comedy')).toBeTruthy();
+    expect(screen.getByText('1 title')).toBeTruthy();
   });
 
-  it('drills into the genre that was pressed', () => {
-    const { nav } = mount([movie('m1', 'Dune', 'Horror')]);
+  it('starts the remote on the most common one', async () => {
+    await open(LIBRARY);
+    const first = focused();
 
-    fireEvent.click(screen.getByText('Horror'));
+    await remote('ArrowRight');
+
+    expect(first).toContain('Horror');
+    expect(focused()).toContain('Comedy');
+  });
+
+  it('drills into the genre that was pressed', async () => {
+    const { nav } = await open(LIBRARY);
+
+    await pick(/Horror/);
+
     expect(nav().route).toEqual({ name: 'genre', params: { slug: 'horror' } });
   });
 
-  it('says so when the catalogue carries none', () => {
-    mount([]);
+  it('leaves for the screen it came from on Back', async () => {
+    await open(LIBRARY);
+
+    await remote('Escape');
+
+    expect(screen.getByText('screen:profiles')).toBeTruthy();
+  });
+
+  it('says so when the catalogue carries none', async () => {
+    await open({ movies: [], shows: [] });
+
     expect(screen.getByText('No genres yet.')).toBeTruthy();
   });
 });

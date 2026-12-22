@@ -3,7 +3,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EndsAtHint } from './parts.component';
+import { EndsAtHint } from './ends-at-hint.component';
 
 type Title = Parameters<typeof EndsAtHint>[0]['title'];
 
