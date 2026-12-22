@@ -289,8 +289,9 @@ naming templates, the download limits, the VPN config, the recycle bin), so a
 module that changes one does it in the open: the key is on its manifest, and an
 update that adds one to `settings.read` or `settings.write` waits for the
 operator. A module may declare a write of `remoteUrl`, the address the server's
-invitation, reset and Quick Connect links lead to, only when the official
-registry shipped it or its operator uploaded it with `kroma dev`. Any other
+invitation, reset and Quick Connect links lead to, or of `remoteDirectAddress`,
+the public address apps are offered, only when the official registry shipped it
+or its operator uploaded it with `kroma dev`. Any other
 one fails to install, and an installed one does not start. The component's
 `settings` import answers nothing; it is not a second way in.
 

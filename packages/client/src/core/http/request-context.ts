@@ -9,7 +9,7 @@ import { type Route, sendOnRoute } from './route';
 
 export interface KromaClientOptions {
   baseUrl: string;
-  /** Whether media URLs follow a direct route (default off), see `createRoute`. */
+  /** Whether media URLs follow a direct route in the clear (default off), see `createRoute`. */
   directMedia?: boolean;
   /** Whether artwork URLs follow it too (default: as `directMedia`). */
   directArtwork?: boolean;

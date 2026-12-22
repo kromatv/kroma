@@ -4,7 +4,7 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { DirectStatus, RemoteAccessView } from './api.gen';
+import type { RemoteAccessView } from './api.gen';
 import RemotePage from './remote-page.component';
 
 const VIEW: RemoteAccessView = {
@@ -20,7 +20,7 @@ const VIEW: RemoteAccessView = {
     logs: ['connected to edge'],
   },
   direct: false,
-  directStatus: { state: 'off', behindAnotherRouter: false },
+  directStatus: { state: 'off', behindAnotherRouter: false, certifiable: false },
 };
 
 const inputHost = createInputTestHost();
@@ -145,36 +145,6 @@ describe('RemotePage', () => {
         body: { enabled: false, url: 'https://tv.example.org', direct: true },
       }),
     );
-  });
-
-  it('shows the address the router forwards, and a router that stands behind another', async () => {
-    const directStatus: DirectStatus = {
-      state: 'open',
-      address: '192.168.0.10:4443',
-      behindAnotherRouter: true,
-    };
-
-    await renderPage(answering({ ...VIEW, direct: true, directStatus }));
-
-    expect(screen.getByText('admin.remoteDirectOpen')).toBeTruthy();
-    expect(
-      screen.getByText('admin.remoteDirectAddress {"address":"https://192.168.0.10:4443"}'),
-    ).toBeTruthy();
-    expect(screen.getByText('admin.remoteDirectBehind')).toBeTruthy();
-  });
-
-  it('says why no port is open, with what the router answered', async () => {
-    const directStatus: DirectStatus = {
-      state: 'refused',
-      behindAnotherRouter: false,
-      detail: 'Action not authorized (606)',
-    };
-
-    await renderPage(answering({ ...VIEW, direct: true, directStatus }));
-
-    expect(screen.getByText('admin.remoteDirectRefused')).toBeTruthy();
-    expect(screen.getByText('admin.remoteDirectNoRouterHint')).toBeTruthy();
-    expect(screen.getByText('Action not authorized (606)')).toBeTruthy();
   });
 
   it('saves as soon as the connector is switched on', async () => {

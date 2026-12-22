@@ -27,7 +27,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 
 | Where | How | Post-quantum |
 | --- | --- | --- |
-| Built-in HTTPS listener (`server/src/tls.rs`) | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 otherwise |
+| Built-in HTTPS listener (`server/crates/kroma-tls`), at home and at the public address | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 otherwise |
 | Server's reqwest clients (registries, artwork, metadata) and SMTP (lettre) | the same rustls provider | Yes: X25519MLKEM768 offered first |
 | Server's curl transport (`kroma-http`) | the system's curl and its TLS library | Docker: yes (Debian 13, OpenSSL 3.5). Synology: whatever DSM's curl offers |
 | KROMA Link (`tv.kroma.remote`) | cloudflared to Cloudflare's edge, the browser to the edge | Yes on both legs with a current browser: cloudflared and Cloudflare use X25519MLKEM768 by default |
@@ -39,7 +39,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 | Sealed notifications (`kroma-seal`, `packages/seal`) | X-Wing: X25519 and ML-KEM-768 together | Yes |
 
 A new TLS endpoint or client in the server uses the process-wide provider that
-`tls::install_crypto_provider` installs at boot, never a config built on ring,
+`kroma_tls::install_crypto_provider` installs at boot, never a config built on ring,
 which has no ML-KEM.
 
 ## Relays
@@ -103,6 +103,7 @@ still does not fit fails.
 | --- | --- | --- |
 | Module artifacts | Ed25519 author signature, key pinned on first install | KROMA. The `ed25519-` prefix of the key leaves room for another algorithm |
 | Self-signed HTTPS certificate | ECDSA P-256 (rcgen) | Browsers, which accept no ML-DSA certificate yet |
+| Certificate of the public address, and the account that asks for it | ECDSA P-256 keys (instant-acme on aws-lc-rs) | Let's Encrypt, which signs no ML-DSA certificate yet. A certificate lives about six days |
 | Passkeys | ES256, RS256 or EdDSA | The authenticator |
 | SSO ID tokens | RS256 or ES256 | The identity provider |
 | APNs, FCM and VAPID tokens | ES256, RS256 | Apple, Google, RFC 8292 |

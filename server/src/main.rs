@@ -23,7 +23,6 @@ pub const BUILD: &str = env!("KROMA_BUILD");
 
 mod api;
 mod boot;
-mod tls;
 
 // Only `api/test_support` reaches the config through the crate root.
 #[cfg(test)]

@@ -61,15 +61,25 @@ hors de chez vous.
    activez **Ouvrir un port sur mon routeur**.
 
 KROMA affiche d'abord **Recherche de votre routeur…**. Certains routeurs ne se
-signalent que toutes les quelques minutes : comptez jusqu'à dix minutes. Il
-affiche ensuite **Port ouvert** et l'adresse, par exemple
-`https://203.0.113.7:4443`. KROMA renouvelle la redirection tant qu'il tourne
-et referme le port quand vous désactivez l'option.
+signalent que toutes les quelques minutes : comptez jusqu'à dix minutes. KROMA
+obtient ensuite un certificat pour votre adresse publique, puis affiche **Les
+apps se connectent en direct** avec cette adresse, par exemple
+`https://203.0.113.7`. Il renouvelle la redirection et le certificat tant qu'il
+tourne, et referme le port quand vous désactivez l'option.
+
+Une app qui joint déjà votre serveur à une autre adresse publique, un tunnel ou
+votre propre domaine, passe d'elle-même à celle-ci, vidéos comprises. Elle
+revient à la première quand celle-ci ne répond plus. Dans une app sans adresse
+publique, saisissez celle-ci. Votre fournisseur d'accès peut la changer de temps
+en temps : gardez le tunnel si vous le pouvez, les apps y trouvent la nouvelle
+adresse.
 
 | KROMA affiche | Que faire |
 | --- | --- |
 | **HTTPS est désactivé** | Suivez l'étape 1. KROMA n'ouvre jamais son port HTTP non chiffré. |
 | **Aucun routeur trouvé** | Activez l'UPnP dans les réglages de votre routeur. |
+| **Port ouvert** | Votre routeur n'a pas donné à KROMA le port `443`, le seul sur lequel un certificat peut être vérifié, souvent parce qu'un autre appareil l'occupe. Les apps ne peuvent pas utiliser cette adresse. Supprimez cette règle sur le routeur, et KROMA prendra le port dans les 15 minutes. |
+| **Pas de certificat** | La raison s'affiche sous l'état, et KROMA réessaie tout seul. Vérifiez que votre fournisseur d'accès ne bloque pas le port `443`. |
 | **Port déjà utilisé** | Votre routeur redirige ce port vers un autre appareil. Changez **Port HTTPS** dans **Serveur** > **Réseau** > **Réglages**, ou supprimez cette règle sur le routeur. |
 | **Refusé par votre routeur** | La raison donnée par le routeur s'affiche sous l'état. Cherchez une option UPnP ou de redirection de ports dans ses réglages. |
 | **Routeur injoignable** | KROMA réessaie tout seul. Vérifiez que le routeur est allumé. |
@@ -80,10 +90,12 @@ est ouvert sur votre routeur, mais rien ne l'atteint depuis Internet. Utilisez
 plutôt le tunnel.
 
 > [!NOTE]
-> Le certificat que KROMA crée lui-même ne porte pas votre adresse publique, et
-> les navigateurs ne lui font pas confiance. Un navigateur avertit avant
-> d'ouvrir cette adresse, et les apps KROMA ne s'y connectent pas. Gardez le
-> tunnel ou votre propre reverse proxy pour les apps.
+> Le certificat est gratuit et vient de [Let's Encrypt](https://letsencrypt.org).
+> En activant l'option, vous acceptez ses
+> [conditions d'utilisation](https://letsencrypt.org/repository/). Votre adresse
+> publique figure alors dans les registres publics de certificats, et toute
+> personne ayant un compte sur votre serveur peut la voir. Chez vous,
+> `https://192.168.1.50:4443` garde le certificat créé par KROMA.
 
 ### Derrière votre propre reverse proxy
 
