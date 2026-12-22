@@ -1,17 +1,31 @@
 import Foundation
 import Security
 
-struct SharedKeychainError: Error, Equatable {
-  let status: OSStatus
+public struct SharedKeychainError: Error, Equatable {
+  public let status: OSStatus
+
+  public init(status: OSStatus) {
+    self.status = status
+  }
 }
 
-enum SharedKeychain {
-  static let service = "tv.kroma.widgets"
+/** The items the app and one of its extensions both reach, in the keychain group
+ named after them. */
+public struct SharedKeychain: Sendable {
+  /** What the widget extension draws. */
+  public static let widgets = SharedKeychain(name: "tv.kroma.widgets")
 
-  private static let groupName = "tv.kroma.widgets"
+  /** What the notification service extension opens a sealed push with. */
+  public static let push = SharedKeychain(name: "tv.kroma.push")
+
+  /** The account `push` keeps its keys under. */
+  public static let pushKeys = "keys"
+
   private static let probe = "tv.kroma.widgets.team"
 
-  static func read(account: String) -> Data? {
+  let name: String
+
+  public func read(account: String) -> Data? {
     guard let group = try? group() else {
       return nil
     }
@@ -25,38 +39,38 @@ enum SharedKeychain {
     return result as? Data
   }
 
-  static func write(_ data: Data, account: String) throws {
+  public func write(_ data: Data, account: String) throws {
     let query = item(account: account, group: try group())
     let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
     guard status == errSecItemNotFound else {
-      return try check(status)
+      return try Self.check(status)
     }
     var added = query
     added[kSecValueData as String] = data
     added[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    try check(SecItemAdd(added as CFDictionary, nil))
+    try Self.check(SecItemAdd(added as CFDictionary, nil))
   }
 
-  static func removeAll() throws {
+  public func removeAll() throws {
     let query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: service,
+      kSecAttrService as String: name,
       kSecAttrAccessGroup as String: try group(),
     ]
     let status = SecItemDelete(query as CFDictionary)
     if status != errSecItemNotFound {
-      try check(status)
+      try Self.check(status)
     }
   }
 
-  static func group() throws -> String {
-    "\(try teamPrefix()).\(groupName)"
+  func group() throws -> String {
+    "\(try Self.teamPrefix()).\(name)"
   }
 
-  private static func item(account: String, group: String) -> [String: Any] {
+  private func item(account: String, group: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: service,
+      kSecAttrService as String: name,
       kSecAttrAccount as String: account,
       kSecAttrAccessGroup as String: group,
     ]

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/config-plugins';
 import { withDangerousMod, withXcodeProject } from 'expo/config-plugins';
@@ -6,13 +7,22 @@ import {
   extensionIdentity,
   extensionInfoPlist,
 } from '@kromatv/widgets/plugin/extension-info-plist';
+import { extensionEntitlements, withKeychainGroup } from '@kromatv/widgets/plugin/keychain-group';
 import { z } from 'zod';
 
-/** The app extension that puts a notification's picture on the banner. */
+/** The app extension that opens a sealed notification and puts its picture on the
+ * banner. */
 export const SERVICE_TARGET = 'KromaNotificationService';
 
-const SOURCE = 'NotificationService.swift';
+const KEYCHAIN_GROUP = 'tv.kroma.push';
+
+const SOURCES = [
+  path.join(__dirname, 'notification-service', 'NotificationService.swift'),
+  path.join(__dirname, 'notification-service', 'SealedPush.swift'),
+  createRequire(__filename).resolve('@kromatv/widgets/ios/SharedKeychain.swift'),
+];
 const PLIST = `${SERVICE_TARGET}-Info.plist`;
+const ENTITLEMENTS = `${SERVICE_TARGET}.entitlements`;
 
 const BUILD_SETTINGS = {
   SDKROOT: 'iphoneos',
@@ -20,6 +30,7 @@ const BUILD_SETTINGS = {
   IPHONEOS_DEPLOYMENT_TARGET: '16.4',
   SWIFT_VERSION: '5.0',
   APPLICATION_EXTENSION_API_ONLY: 'YES',
+  CODE_SIGN_ENTITLEMENTS: `${SERVICE_TARGET}/${ENTITLEMENTS}`,
   GENERATE_INFOPLIST_FILE: 'NO',
 };
 
@@ -31,7 +42,10 @@ const SERVICE_POINT = {
 function writeService(cfg: ExportedConfigWithProps): void {
   const folder = path.join(cfg.modRequest.platformProjectRoot, SERVICE_TARGET);
   fs.mkdirSync(folder, { recursive: true });
-  fs.copyFileSync(path.join(__dirname, 'notification-service', SOURCE), path.join(folder, SOURCE));
+  for (const source of SOURCES) {
+    fs.copyFileSync(source, path.join(folder, path.basename(source)));
+  }
+  fs.writeFileSync(path.join(folder, ENTITLEMENTS), extensionEntitlements(KEYCHAIN_GROUP));
   fs.writeFileSync(
     path.join(folder, PLIST),
     extensionInfoPlist(extensionIdentity(cfg), SERVICE_POINT),
@@ -64,7 +78,7 @@ function addService(project: XcodeProject, appBundleId: string): void {
     SERVICE_TARGET,
     `${appBundleId}.NotificationService`,
   );
-  const sources = [`${SERVICE_TARGET}/${SOURCE}`];
+  const sources = SOURCES.map((source) => `${SERVICE_TARGET}/${path.basename(source)}`);
   project.addBuildPhase(sources, 'PBXSourcesBuildPhase', 'Sources', target.uuid);
   project.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', target.uuid);
   for (const settings of settingsOf(project, target.pbxNativeTarget.buildConfigurationList)) {
@@ -72,11 +86,12 @@ function addService(project: XcodeProject, appBundleId: string): void {
   }
 }
 
-/** Adds the Notification Service Extension that downloads the `imageUrl` a push
- * carries and attaches it, which is the only way iOS shows a remote picture. */
+/** Adds the Notification Service Extension that opens a sealed push, with the keys
+ * the app left it in the keychain group they share, and attaches the picture its
+ * `imageUrl` names, which is the only way iOS shows a remote one. */
 export const withNotificationService: ConfigPlugin = (config) =>
   withXcodeProject(
-    withDangerousMod(config, [
+    withDangerousMod(withKeychainGroup(config, KEYCHAIN_GROUP), [
       'ios',
       (cfg) => {
         writeService(cfg);

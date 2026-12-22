@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
-/** The XML prologue every property list this plugin writes opens with. */
-export const PLIST_HEADER = `<?xml version="1.0" encoding="UTF-8"?>
+const PLIST_HEADER = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">`;
+
+/** The property list file whose root is `dict`. */
+export const plistFile = (dict: string) => [PLIST_HEADER, dict, '</plist>', ''].join('\n');
 
 const Identity = z.object({
   version: z.string().default('1.0.0'),
@@ -45,8 +47,7 @@ function principal(point: ExtensionPoint): string {
  * Store validation requires, and its ATS exception, because the artwork comes
  * from a plain-http server on the local network. */
 export function extensionInfoPlist(identity: ExtensionIdentity, point: ExtensionPoint): string {
-  return `${PLIST_HEADER}
-<dict>
+  return plistFile(`<dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleDisplayName</key><string>${xml(identity.displayName)}</string>
   <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
@@ -65,7 +66,5 @@ export function extensionInfoPlist(identity: ExtensionIdentity, point: Extension
   <dict>
     <key>NSExtensionPointIdentifier</key><string>${xml(point.identifier)}</string>${principal(point)}
   </dict>
-</dict>
-</plist>
-`;
+</dict>`);
 }

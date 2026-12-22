@@ -33,6 +33,9 @@ vi.mock('./relay', () => relay);
 
 vi.mock('#mobile/lib/device', () => ({ deviceLabel: () => 'iPhone 17 Pro' }));
 
+const sealing = vi.hoisted(() => ({ offer: vi.fn(), covers: vi.fn() }));
+vi.mock('../../../modules/push-seal', () => ({ pushSealing: sealing }));
+
 const hardware = vi.hoisted(() => ({ isDevice: true }));
 vi.mock('expo-device', () => ({
   get isDevice() {
@@ -231,6 +234,10 @@ describe('turning push off', () => {
     // delete nothing, and a phone the reader believes is silent keeps buzzing.
     expect(await nativePush.endpoint()).toBe('v1.sealed');
     expect(relay.grantFor).not.toHaveBeenCalled();
+  });
+
+  it('seals what it is pushed with the native half', () => {
+    expect(nativePush.sealing).toBe(sealing);
   });
 
   it('forgets the grant so the next enable mints a fresh one', async () => {
