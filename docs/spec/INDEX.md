@@ -3,7 +3,7 @@
 
 # Requirement index
 
-1000 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
