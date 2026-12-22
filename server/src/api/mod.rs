@@ -237,6 +237,8 @@ mod it_licenses;
 #[cfg(test)]
 mod it_offline_downloads;
 #[cfg(test)]
+mod it_small_downloads;
+#[cfg(test)]
 mod it_reactions;
 #[cfg(test)]
 mod it_releases;

@@ -19,22 +19,33 @@ use crate::state::SharedState;
 mod audio_args;
 mod prepare;
 mod recipe;
+mod small;
 mod streamed;
 
 use super::byte_sink;
 pub use prepare::prepare_download;
 use recipe::{downloadable, recipe_of};
+pub use small::{give_up_small, small_offer};
 
 /// `?copy=` and `?video=` name codecs the client decodes natively. Absent means
 /// the default (`copy` → `aac,ac3,eac3`; `video` → stream-copy the source);
 /// present but empty (`?copy=`) means none, so transcode every track.
 /// `?audio=` names the audio tracks to keep by their `index`; absent, or naming
-/// none the title has, keeps every one.
+/// none the title has, keeps every one. `?size=small` asks for the smaller
+/// download: an AV1 picture the server makes on its own time, whatever `video`
+/// says, with every kept track in AAC.
 #[derive(Debug, Deserialize)]
 pub struct DownloadQuery {
     pub copy: Option<String>,
     pub video: Option<String>,
     pub audio: Option<String>,
+    pub size: Option<Size>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Size {
+    Small,
 }
 
 /// `GET /api/items/:id/download` (optional `?copy=aac,ac3`, `?video=hevc,h264`, `?audio=0,2`)
@@ -44,6 +55,7 @@ pub struct DownloadQuery {
 /// made, the file is sent as it is written; where nothing is making it, it is
 /// remuxed as it streams. Both are chunked with no `Content-Length`; the remux
 /// road is capped by `state.downloads.streamed`, and a full gate answers `503`.
+/// A smaller download answers `404` until its picture is made.
 pub async fn download_item(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
@@ -53,7 +65,7 @@ pub async fn download_item(
     headers: HeaderMap,
 ) -> Result<Response, Response> {
     let source = downloadable(&state, &viewer, id).await?;
-    let recipe = recipe_of(&state, &source, &q).await;
+    let recipe = recipe_of(&state, &source, &q).await?;
     let item = source.item;
     let sink = byte_sink(&state, &headers, &addr);
     let prepared = &state.downloads.prepared;
