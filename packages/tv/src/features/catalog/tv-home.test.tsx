@@ -29,7 +29,7 @@ const home = vi.hoisted(
 );
 
 vi.mock('#tv/shared/providers/connection', () => ({
-  useConnection: () => ({ movies: home.movies }),
+  useConnection: () => ({ movies: home.movies, events: { listen: () => home.refresh } }),
 }));
 vi.mock('#tv/shared/providers/continue', () => ({
   useContinue: () => ({ items: home.resuming, refresh: home.refresh }),

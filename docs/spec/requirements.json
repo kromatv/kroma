@@ -9067,7 +9067,7 @@
     "status": "AGREED",
     "text": "A television joins from the invitation prompt (PLAY-93), or from the",
     "file": "docs/spec/playback/together.md",
-    "line": 260
+    "line": 261
   },
   {
     "id": "PLAY-137",
@@ -9077,7 +9077,7 @@
     "status": "AGREED",
     "text": "Someone watching together on a phone can move onto a KROMA television on",
     "file": "docs/spec/playback/together.md",
-    "line": 263
+    "line": 264
   },
   {
     "id": "PLAY-138",
@@ -9087,7 +9087,7 @@
     "status": "AGREED",
     "text": "After moving onto a television, the phone stays that person's remote, and",
     "file": "docs/spec/playback/together.md",
-    "line": 267
+    "line": 268
   },
   {
     "id": "PLAY-141",
@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 278
+    "line": 279
   },
   {
     "id": "PLAY-142",
