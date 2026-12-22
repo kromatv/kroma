@@ -45,6 +45,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   signed-in client takes straight to its server, on the same network or at its
   public address, what proves it is the same server, and what each shell does
   with it.
+- [`docs/relay.md`](docs/relay.md) for the KROMA+ relay: how a visitor reaches a
+  server through it, what it may learn, its limits and how to run one. It is the
+  other half of [`docs/kroma-plus.md`](docs/kroma-plus.md), the licence.
 - [`docs/cryptography.md`](docs/cryptography.md) for every place the code uses
   cryptography, which of them a quantum computer would break, the TLS
   provider a new endpoint or client goes through, and the rule for a relay: it
@@ -186,6 +189,9 @@ server/
                       host, supervisor, store, wire. It carries the
                       MECHANISM and never the meaning: nothing here names a
                       module's domain (see docs/module-plugin-model.md)
+    kroma-pass        what KROMA+ signs and checks: passes, challenges, reports
+    kroma-tunnel      a server's connections to a KROMA+ relay
+    kroma-relay       the relay itself, a BINARY of its own, not in the server
     kroma-wasm-host   wasmtime and the WIT world every module is built against
     kroma-sqlite-guest  rusqlite's API for a component; the host runs each statement
 modules/<id>/       NOT in this workspace, see below

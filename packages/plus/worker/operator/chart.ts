@@ -23,6 +23,7 @@ export function daysChart(days: readonly number[], label: string) {
     role="img"
     aria-label="${label}"
     viewBox="0 0 ${days.length * DAY_WIDTH} ${HEIGHT}"
+    preserveAspectRatio="none"
     width="${days.length * DAY_WIDTH}"
     height="${HEIGHT}"
   >

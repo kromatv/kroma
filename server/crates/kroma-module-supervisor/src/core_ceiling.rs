@@ -17,7 +17,12 @@ const CREDENTIALS: [&str; 9] = [
     "reset_requests",
     "settings",
 ];
-const ADDRESS_SETTINGS: [&str; 3] = ["remoteUrl", "remoteDirectAddress", "remoteRelay"];
+const ADDRESS_SETTINGS: [&str; 4] = [
+    "remoteUrl",
+    "remoteDirect",
+    "remoteDirectAddress",
+    "remoteRelay",
+];
 
 /// Refuses a module that names, in `storage.core`, a table that holds a
 /// credential, the accounts whole or their password hash, or any write on the
@@ -140,13 +145,14 @@ mod tests {
 
     #[test]
     fn a_write_of_the_servers_address_is_refused() {
-        let writing = declaring(r#""settings": { "write": ["remoteUrl"] }"#);
-        let relaying = declaring(r#""settings": { "write": ["remoteRelay"] }"#);
+        let writing = ADDRESS_SETTINGS
+            .map(|key| declaring(&format!(r#""settings": {{ "write": ["{key}"] }}"#)));
         let reading =
             declaring(r#""settings": { "read": ["remoteUrl"], "write": ["namingCase"] }"#);
 
-        assert!(leaves_the_address_alone("com.example.x", &writing).is_err());
-        assert!(leaves_the_address_alone("com.example.x", &relaying).is_err());
+        for module in &writing {
+            assert!(leaves_the_address_alone("com.example.x", module).is_err());
+        }
         assert!(leaves_the_address_alone("com.example.x", &reading).is_ok());
     }
 

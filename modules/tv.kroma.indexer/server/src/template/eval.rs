@@ -1,6 +1,6 @@
 use crate::context::{Context, Value};
 
-use super::builtins::{call_function, is_function};
+use super::builtins::{builtin, Builtin};
 use super::{Command, Node, Term};
 
 pub(super) fn eval_nodes(nodes: &[Node], ctx: &Context, out: &mut String) {
@@ -9,54 +9,61 @@ pub(super) fn eval_nodes(nodes: &[Node], ctx: &Context, out: &mut String) {
             Node::Text(t) => out.push_str(t),
             Node::Action(pipe) => out.push_str(&eval_pipeline(pipe, ctx).render()),
             Node::If { cond, then, els } => {
-                if eval_pipeline(cond, ctx).truthy() {
-                    eval_nodes(then, ctx, out);
+                let taken = if eval_pipeline(cond, ctx).truthy() {
+                    then
                 } else {
-                    eval_nodes(els, ctx, out);
-                }
+                    els
+                };
+                eval_nodes(taken, ctx, out);
             }
             Node::Range { expr, body } => {
-                if let Value::List(items) = eval_pipeline(expr, ctx) {
-                    for item in items {
-                        let mut inner = ctx.clone();
-                        inner.dot = Some(Value::Str(item));
-                        eval_nodes(body, &inner, out);
-                    }
+                for inner in each_item(eval_pipeline(expr, ctx), ctx) {
+                    eval_nodes(body, &inner, out);
                 }
             }
         }
     }
+}
+
+fn each_item(value: Value, ctx: &Context) -> Vec<Context> {
+    let Value::List(items) = value else {
+        return Vec::new();
+    };
+    items
+        .into_iter()
+        .map(|item| Context {
+            dot: Some(Value::Str(item)),
+            ..ctx.clone()
+        })
+        .collect()
 }
 
 fn eval_pipeline(pipe: &[Command], ctx: &Context) -> Value {
-    let mut piped: Option<Value> = None;
-    for cmd in pipe {
-        piped = Some(eval_command(cmd, ctx, piped.take()));
-    }
-    piped.unwrap_or(Value::Nil)
+    pipe.iter()
+        .fold(None, |piped, command| {
+            Some(eval_command(command, ctx, piped))
+        })
+        .unwrap_or(Value::Nil)
 }
 
-fn eval_command(cmd: &Command, ctx: &Context, piped: Option<Value>) -> Value {
-    // A single non-function term is just a value (a piped value, if any, is
-    // ignored for a bare term - pipelines only feed function commands).
-    let first = &cmd.terms[0];
-    if let Term::Ident(name) = first {
-        if is_function(name) {
-            let mut args: Vec<Value> = cmd.terms[1..].iter().map(|t| eval_term(t, ctx)).collect();
-            if let Some(p) = piped {
-                args.push(p);
-            }
-            return call_function(name, &args);
-        }
-        // A bare identifier that isn't a function: treat as a string literal
-        // (covers numbers and stray words).
-        return Value::Str(name.clone());
+fn eval_command(command: &Command, ctx: &Context, piped: Option<Value>) -> Value {
+    let head = &command.terms[0];
+    let Some(run) = function_at(head) else {
+        return eval_term(head, ctx);
+    };
+    let args: Vec<Value> = command.terms[1..]
+        .iter()
+        .map(|term| eval_term(term, ctx))
+        .chain(piped)
+        .collect();
+    run(&args)
+}
+
+fn function_at(head: &Term) -> Option<Builtin> {
+    match head {
+        Term::Ident(name) => builtin(name),
+        _ => None,
     }
-    if cmd.terms.len() == 1 {
-        return eval_term(first, ctx);
-    }
-    // Multiple terms with a non-ident head: evaluate the head only.
-    eval_term(first, ctx)
 }
 
 fn eval_term(term: &Term, ctx: &Context) -> Value {
@@ -65,8 +72,7 @@ fn eval_term(term: &Term, ctx: &Context) -> Value {
             let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
             ctx.resolve(&refs)
         }
-        Term::Str(s) => Value::Str(s.clone()),
-        Term::Ident(w) => Value::Str(w.clone()),
+        Term::Str(s) | Term::Ident(s) => Value::Str(s.clone()),
         Term::Group(pipe) => eval_pipeline(pipe, ctx),
     }
 }

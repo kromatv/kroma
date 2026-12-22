@@ -1,156 +1,89 @@
+use std::cmp::Ordering;
+
 use crate::context::Value;
+use crate::filters;
 
-pub(super) fn is_function(name: &str) -> bool {
-    matches!(
-        name,
-        "join"
-            | "re_replace"
-            | "replace"
-            | "and"
-            | "or"
-            | "not"
-            | "eq"
-            | "ne"
-            | "lt"
-            | "le"
-            | "gt"
-            | "ge"
-            | "printf"
-    )
+use super::printf::sprintf;
+
+pub(super) type Builtin = fn(&[Value]) -> Value;
+
+const BUILTINS: &[(&str, Builtin)] = &[
+    ("join", join),
+    ("re_replace", re_replace),
+    ("replace", replace),
+    ("not", not),
+    ("and", |args| first_that(args, |arg| !arg.truthy(), true)),
+    ("or", |args| first_that(args, Value::truthy, false)),
+    ("eq", |args| Value::Bool(equal(args))),
+    ("ne", |args| Value::Bool(!equal(args))),
+    ("lt", |args| Value::Bool(ordered(args, Ordering::is_lt))),
+    ("le", |args| Value::Bool(ordered(args, Ordering::is_le))),
+    ("gt", |args| Value::Bool(ordered(args, Ordering::is_gt))),
+    ("ge", |args| Value::Bool(ordered(args, Ordering::is_ge))),
+    ("printf", |args| {
+        Value::Str(sprintf(&text(args, 0), args.get(1..).unwrap_or_default()))
+    }),
+];
+
+pub(super) fn builtin(name: &str) -> Option<Builtin> {
+    BUILTINS
+        .iter()
+        .find_map(|(known, run)| (*known == name).then_some(*run))
 }
 
-pub(super) fn call_function(name: &str, args: &[Value]) -> Value {
-    let s = |i: usize| args.get(i).map(Value::render).unwrap_or_default();
-    match name {
-        "join" => {
-            let sep = s(1);
-            match args.first() {
-                Some(Value::List(l)) => Value::Str(l.join(&sep)),
-                Some(v) => Value::Str(v.render()),
-                None => Value::Str(String::new()),
-            }
-        }
-        "re_replace" => {
-            let input = s(0);
-            let pattern = s(1);
-            let repl = s(2);
-            match regex::Regex::new(&pattern) {
-                Ok(re) => Value::Str(re.replace_all(&input, repl.as_str()).into_owned()),
-                Err(_) => Value::Str(input),
-            }
-        }
-        "replace" => Value::Str(s(0).replace(&s(1), &s(2))),
-        "not" => Value::Bool(!args.first().map(Value::truthy).unwrap_or(false)),
-        "and" => go_and(args),
-        "or" => go_or(args),
-        "eq" => Value::Bool(values_eq(args.first(), args.get(1))),
-        "ne" => Value::Bool(!values_eq(args.first(), args.get(1))),
-        "lt" | "le" | "gt" | "ge" => Value::Bool(compare(name, args.first(), args.get(1))),
-        "printf" => {
-            // Guard the slice: `{{ printf }}` with no args must not panic.
-            let rest = if args.len() > 1 { &args[1..] } else { &[][..] };
-            Value::Str(sprintf(&s(0), rest))
-        }
-        _ => Value::Nil,
-    }
+fn text(args: &[Value], i: usize) -> String {
+    args.get(i).map(Value::render).unwrap_or_default()
 }
 
-// Go `and`: the first falsy argument, else the last argument.
-fn go_and(args: &[Value]) -> Value {
-    for a in args {
-        if !a.truthy() {
-            return a.clone();
-        }
-    }
-    args.last().cloned().unwrap_or(Value::Bool(true))
+fn join(args: &[Value]) -> Value {
+    Value::Str(match args.first() {
+        Some(Value::List(items)) => items.join(&text(args, 1)),
+        _ => text(args, 0),
+    })
 }
 
-// Go `or`: the first truthy argument, else the last argument.
-fn go_or(args: &[Value]) -> Value {
-    for a in args {
-        if a.truthy() {
-            return a.clone();
-        }
-    }
-    args.last().cloned().unwrap_or(Value::Bool(false))
+fn re_replace(args: &[Value]) -> Value {
+    Value::Str(filters::re_replace(
+        &text(args, 0),
+        &text(args, 1),
+        &text(args, 2),
+    ))
 }
 
-fn values_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
-    match (a, b) {
-        (Some(Value::Bool(x)), Some(Value::Bool(y))) => x == y,
-        (Some(x), Some(y)) => x.render() == y.render(),
+fn replace(args: &[Value]) -> Value {
+    Value::Str(text(args, 0).replace(&text(args, 1), &text(args, 2)))
+}
+
+fn not(args: &[Value]) -> Value {
+    Value::Bool(!args.first().is_some_and(Value::truthy))
+}
+
+fn first_that(args: &[Value], decides: fn(&Value) -> bool, when_empty: bool) -> Value {
+    args.iter()
+        .find(|arg| decides(arg))
+        .or(args.last())
+        .cloned()
+        .unwrap_or(Value::Bool(when_empty))
+}
+
+fn equal(args: &[Value]) -> bool {
+    match args {
+        [Value::Bool(a), Value::Bool(b), ..] => a == b,
+        [a, b, ..] => a.render() == b.render(),
         _ => false,
     }
 }
 
-fn compare(op: &str, a: Option<&Value>, b: Option<&Value>) -> bool {
-    let (a, b) = match (a, b) {
-        (Some(a), Some(b)) => (a.render(), b.render()),
-        _ => return false,
+fn ordered(args: &[Value], holds: fn(Ordering) -> bool) -> bool {
+    let [a, b, ..] = args else {
+        return false;
     };
-    // Numeric when both parse; lexicographic otherwise.
-    let ord = match (a.parse::<f64>(), b.parse::<f64>()) {
-        (Ok(x), Ok(y)) => x.partial_cmp(&y),
+    let (a, b) = (a.render(), b.render());
+    let ordering = match (a.parse::<f64>(), b.parse::<f64>()) {
+        (Ok(a), Ok(b)) => a.partial_cmp(&b),
         _ => Some(a.cmp(&b)),
     };
-    match ord {
-        Some(o) => match op {
-            "lt" => o.is_lt(),
-            "le" => o.is_le(),
-            "gt" => o.is_gt(),
-            "ge" => o.is_ge(),
-            _ => false,
-        },
-        None => false,
-    }
-}
-
-// Minimal `printf`: supports `%s`, `%d`, `%v`, and zero-padded `%0Nd`.
-fn sprintf(format: &str, args: &[Value]) -> String {
-    let mut out = String::new();
-    let mut chars = format.chars().peekable();
-    let mut arg_i = 0;
-    while let Some(c) = chars.next() {
-        if c != '%' {
-            out.push(c);
-            continue;
-        }
-        let mut spec = String::from("%");
-        while let Some(&n) = chars.peek() {
-            spec.push(n);
-            chars.next();
-            if n.is_ascii_alphabetic() {
-                break;
-            }
-        }
-        let arg = args.get(arg_i).map(Value::render).unwrap_or_default();
-        arg_i += 1;
-        match spec.chars().last() {
-            Some('s') | Some('v') => out.push_str(&arg),
-            Some('d') => out.push_str(&format_d(&arg, &spec)),
-            _ => out.push_str(&spec),
-        }
-    }
-    out
-}
-
-// Formats one `%d` conversion: parses `arg` as an integer and applies the
-// width / zero-pad flags carried in `spec` (e.g. `%04d`, `%10d`).
-fn format_d(arg: &str, spec: &str) -> String {
-    let n: i64 = arg.parse().unwrap_or(0);
-    // Flags/width between '%' and 'd', e.g. "%04d" -> flags_width "04".
-    let flags_width = &spec[1..spec.len() - 1];
-    // Zero-pad only with an explicit leading '0' FLAG ("%04d"), not merely
-    // because the width digits contain a 0 ("%10d").
-    let zero_pad = flags_width.starts_with('0');
-    let width: usize = flags_width.trim_start_matches('0').parse().unwrap_or(0);
-    if zero_pad && width > 0 {
-        format!("{n:0width$}")
-    } else if width > 0 {
-        format!("{n:width$}")
-    } else {
-        n.to_string()
-    }
+    ordering.is_some_and(holds)
 }
 
 #[cfg(test)]
@@ -178,25 +111,6 @@ mod tests {
         // Cardigann funcs are input-first: `re_replace <input> <pat> <repl>`.
         let t = "{{ re_replace .Keywords \"[0-9]+\" \"\" }}";
         assert_eq!(render(t, &ctx()), "the matrix ");
-    }
-
-    #[test]
-    fn printf_padding_and_empty_args() {
-        // Explicit zero-pad flag vs a width that merely contains a 0 digit.
-        assert_eq!(
-            render("{{ printf \"%04d\" 5 }}", &Context::default()),
-            "0005"
-        );
-        assert_eq!(
-            render("{{ printf \"%10d\" 5 }}", &Context::default()),
-            "         5"
-        );
-        assert_eq!(
-            render("{{ printf \"%s-x\" \"a\" }}", &Context::default()),
-            "a-x"
-        );
-        // Must not panic with no args.
-        assert_eq!(render("{{ printf }}", &Context::default()), "");
     }
 
     #[test]
@@ -252,19 +166,6 @@ mod tests {
             render(r#"{{ if ne "a" "b" }}Y{{ else }}N{{ end }}"#, &d),
             "Y"
         );
-    }
-
-    #[test]
-    fn printf_conversions_and_unknown_spec() {
-        let d = Context::default();
-        assert_eq!(
-            render(r#"{{ printf "%v/%s/%d" "a" "b" "7" }}"#, &d),
-            "a/b/7"
-        );
-        // Unknown verb prints its spec verbatim.
-        assert_eq!(render(r#"{{ printf "%q" "x" }}"#, &d), "%q");
-        // Width without a zero-pad flag pads with spaces.
-        assert_eq!(render(r#"{{ printf "%3d" "7" }}"#, &d), "  7");
     }
 
     #[test]
