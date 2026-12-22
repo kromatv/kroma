@@ -54,6 +54,12 @@ async function isFlooding(c: Served): Promise<boolean> {
   return !success;
 }
 
+const networkFrom = ({ RELAY_ZONE, PUBLIC_URL, RELAYS }: Env) => ({
+  zone: RELAY_ZONE,
+  names: new URL('/v1/name', PUBLIC_URL).href,
+  relays: Relays.parse(RELAYS),
+});
+
 function serverRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
   routes.post('/', bounded(MAX_SERVER_BYTES), jsonBody(ServerEnvelope), async (c) => {
@@ -76,7 +82,7 @@ function serverRoutes(storeFor: (env: Env) => Store) {
       return c.json({ error: 'clock', now }, 400);
     }
     const issuer = await signingKey(c.env.PASS_SEED);
-    const network = { zone: c.env.RELAY_ZONE, relays: Relays.parse(c.env.RELAYS) };
+    const network = networkFrom(c.env);
     const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
     const { status, body } = await answer(desk, server, asked);
     return c.json(body, status);

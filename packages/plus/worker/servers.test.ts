@@ -58,6 +58,7 @@ describe('a server with a key', () => {
       relay: {
         pass: expect.stringMatching(PASS),
         zone: 'relay.test',
+        names: 'https://plus.kroma.tv/v1/name',
         relays: [{ name: RELAY, address: RELAY_ADDRESS, key: plus.relay.publicKey }],
       },
       licence: {

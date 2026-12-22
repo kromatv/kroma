@@ -92,10 +92,11 @@ unix seconds, at most five minutes from the service's clock):
 
 `accounts` is how many accounts the server has: a number, with no name in it.
 
-`relay` is `{pass, zone, relays: [{name, address, key}]}`: where the relays are,
-and the public key each one proves itself with. It is `null` while a licence is
-blocked or has ended, because a relay lets in whoever shows a pass newer than
-the block.
+`relay` is `{pass, zone, names, relays: [{name, address, key}]}`: where the
+relays are, the public key each one proves itself with, the domain the server's
+own name is under, and where it asks for the records of that name. It is `null`
+while a licence is blocked or has ended, because a relay lets in whoever shows a
+pass newer than the block.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five

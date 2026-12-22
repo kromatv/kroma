@@ -3,9 +3,11 @@ import type { Relays } from './schemas';
 import type { Store } from './store';
 import type { View } from './view';
 
-/** The relays a server may go through, and the zone its own name is in. */
+/** The relays a server may go through, the zone its own name is in, and where it asks for the
+ *  records of that name. */
 export interface Network {
   zone: string;
+  names: string;
   relays: Relays;
 }
 
@@ -24,6 +26,7 @@ export interface Desk {
 export interface Way {
   pass: string;
   zone: string;
+  names: string;
   relays: { name: string; address: string; key: string }[];
 }
 

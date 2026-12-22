@@ -28,9 +28,9 @@ async function counted(desk: Desk, held: Metered, accounts: number): Promise<Met
   return { ...held, licence: { ...licence, accounts, overSince } };
 }
 
-function wayWith(pass: string, { zone, relays }: Network): Way {
+function wayWith(pass: string, { zone, names, relays }: Network): Way {
   const listed = Array.from(relays, ([name, { address, key }]) => ({ name, address, key }));
-  return { pass, zone, relays: listed };
+  return { pass, zone, names, relays: listed };
 }
 
 async function admit(desk: Desk, server: string, accounts: number): Promise<Answer> {
