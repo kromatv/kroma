@@ -138,7 +138,10 @@ async fn what_is_asked_is_signed_for_the_service_and_counts_the_accounts() {
     let mut payload = asked(&service.requests()[0]);
     let ts = payload["ts"].take().as_i64().unwrap();
     assert_eq!(envelope["server"], SERVER);
-    assert_eq!(envelope["signature"].as_str().map(str::len), Some(86));
+    assert_eq!(
+        envelope["signature"],
+        format!("signed by {SERVER}: {}", envelope["payload"].as_str().unwrap())
+    );
     assert!((now() - ts).abs() < 60);
     assert_eq!(
         payload,

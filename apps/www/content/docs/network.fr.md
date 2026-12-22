@@ -136,6 +136,11 @@ l'autre serveur. Pour pouvoir la déplacer même si ce serveur tombe en panne,
 sélectionnez dès maintenant **Obtenir une clé de licence** et gardez cette clé en
 lieu sûr.
 
+Si vous avez perdu la clé d'une licence achetée, ouvrez
+[kroma.tv/fr/plus/recover](https://kroma.tv/fr/plus/recover) et saisissez
+l'adresse e-mail utilisée pour le paiement. KROMA vous envoie un lien, valable une
+heure et une seule fois, qui crée une nouvelle clé. L'ancienne ne fonctionne plus.
+
 > [!NOTE]
 > Le service des licences reçoit le nombre de comptes de votre serveur, jamais
 > leur identité ni ce qu'ils regardent. La page
