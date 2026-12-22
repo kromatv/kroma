@@ -4,6 +4,8 @@ use anyhow::{anyhow, Result};
 use kroma_http::{Fetch, Response};
 use serde_json::Value;
 
+use super::provider_reason::provider_reason;
+
 const COMPLETION_MAX_TIME_SECS: u32 = 180;
 const MODEL_LIST_MAX_TIME_SECS: u32 = 20;
 
@@ -48,6 +50,7 @@ fn answer(response: &Response, what: &str) -> Result<Value> {
 pub(super) struct ApiError {
     pub(super) status: u16,
     message: String,
+    reason: Option<String>,
 }
 
 impl ApiError {
@@ -58,7 +61,11 @@ impl ApiError {
 
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "LLM API error: {}", self.message)
+        write!(f, "LLM API error: {}", self.message)?;
+        match &self.reason {
+            Some(reason) => write!(f, " ({reason})"),
+            None => Ok(()),
+        }
     }
 }
 
@@ -80,7 +87,11 @@ fn check_error(http_status: u16, v: &Value) -> Result<(), ApiError> {
         .and_then(Value::as_u64)
         .and_then(|code| u16::try_from(code).ok())
         .unwrap_or(http_status);
-    Err(ApiError { status, message })
+    Err(ApiError {
+        status,
+        message,
+        reason: provider_reason(err),
+    })
 }
 
 #[cfg(test)]
@@ -158,6 +169,21 @@ mod tests {
         let api = err.downcast_ref::<ApiError>().unwrap();
         assert_eq!(api.status, 401);
         assert_eq!(err.to_string(), "LLM API error: bad key");
+    }
+
+    #[test]
+    fn an_error_relayed_from_a_provider_says_why_that_provider_refused() {
+        let server = RecordingServer::replying(
+            400,
+            r#"{"error":{"code":400,"message":"Provider returned error","metadata":{"provider_name":"Nvidia","raw":"model not found"}}}"#,
+        );
+
+        let err = post_json(server.base(), &[], &json!({})).unwrap_err();
+
+        assert_eq!(
+            err.to_string(),
+            "LLM API error: Provider returned error (Nvidia: model not found)"
+        );
     }
 
     #[test]

@@ -111,10 +111,11 @@ fn router_at(gateway: &FakeUpstream) -> Router {
 }
 
 #[test]
-fn opening_asks_the_router_to_forward_the_same_port_to_this_machine_for_a_lease() {
+fn opening_asks_the_router_to_forward_a_port_to_this_machine_for_a_lease() {
     let gateway = FakeUpstream::local().post("/ctl", |_| soap("<u:AddPortMappingResponse/>"));
     let mapping = Mapping {
-        port: 4443,
+        outside: 443,
+        inside: 4443,
         client: "192.168.1.2",
         lease: 3600,
     };
@@ -128,7 +129,7 @@ fn opening_asks_the_router_to_forward_the_same_port_to_this_machine_for_a_lease(
     );
     let body = call.text();
     for field in [
-        "<NewExternalPort>4443</NewExternalPort>",
+        "<NewExternalPort>443</NewExternalPort>",
         "<NewProtocol>TCP</NewProtocol>",
         "<NewInternalPort>4443</NewInternalPort>",
         "<NewInternalClient>192.168.1.2</NewInternalClient>",
@@ -146,7 +147,8 @@ fn a_port_another_device_holds_is_a_refusal() {
     );
     let gateway = FakeUpstream::local().post("/ctl", move |_| (500, fault.clone()));
     let mapping = Mapping {
-        port: 4443,
+        outside: 443,
+        inside: 4443,
         client: "192.168.1.2",
         lease: 3600,
     };

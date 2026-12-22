@@ -67,14 +67,23 @@ in between, which is the fastest way to watch from outside.
    turn on **Open a port on my router**.
 
 KROMA shows **Looking for your router…** first. Some routers only announce
-themselves every few minutes, so this can take up to ten minutes. Then it shows
-**Port open** and the address, such as `https://203.0.113.7:4443`. KROMA renews
-the forward while it runs, and closes the port when you turn the option off.
+themselves every few minutes, so this can take up to ten minutes. It then gets a
+certificate for your public address, and shows **Apps connect directly** with
+that address, such as `https://203.0.113.7`. KROMA renews the forward and the
+certificate while it runs, and closes the port when you turn the option off.
+
+An app that already reaches your server at another public address, a tunnel or
+your own domain, moves to this one by itself, videos included. It goes back to
+the first when this one stops answering. In an app that has no public address,
+enter this one. Your internet provider may change it from time to time, so keep
+the tunnel if you can: apps find the new address through it.
 
 | KROMA shows | What to do |
 | --- | --- |
 | **HTTPS is off** | Do step 1. KROMA never opens its plain HTTP port. |
 | **No router found** | Turn on UPnP in your router's settings. |
+| **Port open** | Your router did not give KROMA port `443`, the only one a certificate can be checked on, often because another device has it. Apps cannot use this address. Delete that rule on the router, and KROMA takes the port within 15 minutes. |
+| **No certificate** | The reason is shown below the status, and KROMA tries again by itself. Check that your internet provider does not block port `443`. |
 | **Port already in use** | Your router forwards this port to another device. Change **HTTPS port** in **Server** > **Network** > **Settings**, or delete that rule on the router. |
 | **Refused by your router** | The router's reason is shown below the status. Look for a UPnP or port forwarding option in its settings. |
 | **Router out of reach** | KROMA tries again by itself. Check that the router is on. |
@@ -84,10 +93,12 @@ or your internet provider stands in front of yours. The port is open on your
 router, but nothing from the internet reaches it. Use the tunnel instead.
 
 > [!NOTE]
-> The certificate KROMA makes for itself does not name your public address,
-> and browsers do not trust it. A browser warns before it opens this address,
-> and the KROMA apps do not connect to it. Keep the tunnel or your own reverse
-> proxy for the apps.
+> The certificate is free and comes from [Let's Encrypt](https://letsencrypt.org).
+> Turning the option on accepts its
+> [terms of service](https://letsencrypt.org/repository/). Your public address
+> then appears in public certificate logs, and everyone with an account on your
+> server can see it. At home, `https://192.168.1.50:4443` keeps the certificate
+> KROMA makes itself.
 
 ### Behind your own reverse proxy
 

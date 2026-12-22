@@ -11,6 +11,7 @@ pub mod hot;
 pub mod https;
 pub mod memory_timeline;
 pub mod profiling;
+pub mod public_certificate;
 pub mod scan;
 pub mod seam;
 pub mod serve;

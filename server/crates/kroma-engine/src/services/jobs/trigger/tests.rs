@@ -136,6 +136,35 @@ async fn interrupt_all_ends_every_run_as_one_a_restart_cut_short() {
 }
 
 #[tokio::test]
+async fn a_run_that_starts_while_the_server_stops_is_cut_short_too() {
+    let state = test_support::test_state();
+    let key = "test.remote.late";
+    state
+        .jobs
+        .register_remote(key, Category::Maintenance, None, until_cancelled());
+    state
+        .jobs
+        .trigger(state.clone(), JobKey(key), "manual")
+        .expect("triggered");
+    state
+        .jobs
+        .trigger_after(state.clone(), JobKey(key), "chain")
+        .expect("asked again");
+
+    state.jobs.interrupt_all();
+    let finished = finished_runs(&state, key, 2).await;
+    state.jobs.interrupt_all();
+    wait_idle(&state.jobs).await;
+
+    let runs = db::list_job_runs(&state.db, key, 10).unwrap();
+    assert_eq!(finished, 2);
+    for run in runs {
+        assert_eq!(run.status, "cancelled");
+        assert_eq!(run.error.as_deref(), Some(db::INTERRUPTED));
+    }
+}
+
+#[tokio::test]
 async fn a_builtin_runs_through_the_same_path_as_a_module_job() {
     let state = test_support::test_state();
     let manager = Arc::new({

@@ -31,7 +31,10 @@ describe('callOnDemand', () => {
   it('opens the microphone of the phone', async () => {
     phoneCallMedia.microphone.mockResolvedValue('settings');
 
-    expect(await callOnDemand.microphone()).toBe('settings');
+    const lost = vi.fn();
+
+    expect(await callOnDemand.microphone(lost)).toBe('settings');
+    expect(phoneCallMedia.microphone).toHaveBeenCalledWith(lost);
   });
 
   it('opens a connection through the servers the room was given', () => {
