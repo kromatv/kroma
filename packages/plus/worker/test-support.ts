@@ -4,9 +4,9 @@ import { b64url } from '@kromatv/relay-grant';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import type { D1Database, D1Statement } from './database';
-import { grantLicence } from './grant';
+import { newGrant } from './grant';
 import { message, type Purpose } from './identity';
-import { hashOf } from './licence-key';
+import { d1Ledger } from './operator/ledger';
 import type { PlanId } from './plans';
 import { createApp, type Env } from './plus-worker';
 import { d1Store, type Store } from './store';
@@ -94,16 +94,10 @@ export interface Service {
   report(batch: string, usage: Record<string, number>, ts?: number): Promise<Response>;
 }
 
-const Stored = z.tuple([z.object({ id: z.string() })]);
-
 async function granted(db: D1Database, plan: PlanId, paidUntil: number | null) {
-  const { key, sql } = await grantLicence({ plan, paidUntil, note: "a tester's", now: NOW });
-  await db.prepare(sql).run();
-  const { results } = await db
-    .prepare('SELECT id FROM licences WHERE key_hash = ?1')
-    .bind(await hashOf(key))
-    .all();
-  return { key, id: Stored.parse(results)[0].id };
+  const grant = await newGrant({ plan, paidUntil, note: "a tester's" }, NOW);
+  await d1Ledger(db).add(grant);
+  return { key: grant.key, id: grant.row.id };
 }
 
 type Post = Service['post'];

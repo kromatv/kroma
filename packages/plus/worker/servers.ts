@@ -2,9 +2,10 @@ import { monthStart } from './calendar';
 import { hashOf, newLicenceKey } from './licence-key';
 import { mintPass } from './pass';
 import { PLANS } from './plans';
+import type { Metered } from './rows';
 import type { ServerRequest } from './schemas';
 import { type Licence, limitOf } from './standing';
-import type { Metered, Rekey, Store } from './store';
+import type { Rekey, Store } from './store';
 import { type View, viewOf } from './view';
 
 const MOVE_WINDOW_SECS = 30 * 24 * 60 * 60;

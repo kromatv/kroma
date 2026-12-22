@@ -1,28 +1,48 @@
 import { hashOf, newLicenceId, newLicenceKey } from './licence-key';
 import type { PlanId } from './plans';
 
+/** What a licence nobody pays for is given with. */
 export interface Grant {
   plan: PlanId;
   paidUntil: number | null;
   note: string;
-  now: number;
 }
 
-const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
+/** A new licence as it is stored, column by column, and its key, shown once. */
+export interface Granted {
+  key: string;
+  row: {
+    id: string;
+    key_hash: string;
+    plan: PlanId;
+    paid_until: number | null;
+    note: string;
+    created_at: number;
+  };
+}
 
-/** A new licence nobody pays for: its key, shown once, and the statement that stores it. */
-export async function grantLicence(grant: Grant): Promise<{ key: string; sql: string }> {
+/** Makes a licence nobody pays for. */
+export async function newGrant({ plan, paidUntil, note }: Grant, now: number): Promise<Granted> {
   const key = newLicenceKey();
-  const values = [
-    quoted(newLicenceId()),
-    quoted(await hashOf(key)),
-    quoted(grant.plan),
-    grant.paidUntil ?? 'NULL',
-    quoted(grant.note),
-    grant.now,
-  ];
   return {
     key,
-    sql: `INSERT INTO licences (id, key_hash, plan, paid_until, note, created_at) VALUES (${values.join(', ')})`,
+    row: {
+      id: newLicenceId(),
+      key_hash: await hashOf(key),
+      plan,
+      paid_until: paidUntil,
+      note,
+      created_at: now,
+    },
   };
+}
+
+const literal = (value: string | number | null) =>
+  typeof value === 'string' ? `'${value.replaceAll("'", "''")}'` : String(value);
+
+/** The statement that stores a grant, for a database reached with `wrangler d1 execute`. */
+export function grantSql({ row }: Granted): string {
+  const columns = Object.keys(row).join(', ');
+  const values = Object.values(row).map(literal).join(', ');
+  return `INSERT INTO licences (${columns}) VALUES (${values})`;
 }

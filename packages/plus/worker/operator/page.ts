@@ -1,0 +1,166 @@
+import { html, raw } from 'hono/html';
+import { PlanId } from '../plans';
+import type { Standing } from '../standing';
+import { daysChart, meter } from './chart';
+import { bytesText, dateText, speedText } from './figures';
+import { DRAWN_DAYS, type Line, type Overview } from './overview';
+import { STYLE } from './style';
+
+/** What the page is drawn from. `nonce` is the one its style sheet is allowed under, and
+ *  `newKey` a licence key that is shown this once. */
+export interface Page {
+  overview: Overview;
+  nonce: string;
+  administrator: string;
+  newKey?: string;
+}
+
+const STATE_NAMES: Record<Standing['state'], string> = {
+  active: 'Active',
+  slowed: 'Slowed',
+  blocked: 'Blocked',
+  ended: 'Ended',
+};
+
+const WHY = {
+  volume: 'the month is used up',
+  accounts: 'too many accounts',
+  operator: 'slowed by hand',
+};
+
+function standingText(standing: Standing): string {
+  if (standing.state === 'active') {
+    return speedText(standing.bps);
+  }
+  if (standing.state === 'slowed') {
+    return `${speedText(standing.bps)}, ${standing.reason ?? WHY[standing.why]}`;
+  }
+  return standing.state === 'blocked' ? standing.reason : 'not renewed';
+}
+
+const outOf = (used: string, included: string | null) =>
+  included === null ? used : `${used} of ${included}`;
+
+function usage({ view }: Line) {
+  const { accounts, traffic } = view;
+  const month = traffic.included === null ? null : bytesText(traffic.included);
+  const seats = accounts.included === null ? null : String(accounts.included);
+  return html`<div>
+    <p>${outOf(bytesText(traffic.used), month)}</p>
+    ${traffic.included && meter(traffic.used, traffic.included)}
+    <p class="dim">
+      ${accounts.count === null ? 'Accounts not counted yet' : `${outOf(String(accounts.count), seats)} accounts`}
+    </p>
+  </div>`;
+}
+
+function actions({ id, view }: Line) {
+  const isHeld = view.standing.state === 'blocked' || 'reason' in view.standing;
+  return html`<details>
+    <summary>Slow, block or give a new key</summary>
+    <form method="post" action="/operator/licences/${id}/hold">
+      <label
+        >Reason, which the server's administrator reads<input
+          name="reason"
+          required
+          maxlength="500"
+      /></label>
+      <label
+        >Speed in Mb/s<input
+          name="megabits"
+          type="number"
+          min="0.1"
+          max="1000"
+          step="0.1"
+          value="4"
+      /></label>
+      <button name="act" value="slow">Slow down</button>
+      <button class="bad" name="act" value="block">Block</button>
+      ${isHeld && html`<button name="act" value="release" formnovalidate>Let go</button>`}
+    </form>
+    <form method="post" action="/operator/licences/${id}/key">
+      <button>Give a new key</button>
+      <p class="dim">The old one stops working. The server that uses the licence keeps it.</p>
+    </form>
+  </details>`;
+}
+
+function licence(line: Line) {
+  const { id, note, view, isInUse, days } = line;
+  return html`<li class="card licence">
+    <div>
+      <h2>${note || id}</h2>
+      <p class="dim">
+        ${note && `${id}, `}${view.plan}, ${isInUse ? 'in use' : 'on no server'},
+        ${view.paidUntil === null ? 'for life' : `paid until ${dateText(view.paidUntil)}`}
+      </p>
+      <p>
+        <span class="state ${view.standing.state}">${STATE_NAMES[view.standing.state]}</span>
+        <span class="dim">${standingText(view.standing)}</span>
+      </p>
+    </div>
+    ${usage(line)} ${daysChart(days, `Traffic of the last ${DRAWN_DAYS} days`)} ${actions(line)}
+  </li>`;
+}
+
+function totals({ usedBytes, states, month }: Overview) {
+  const counted = Object.entries(states).map(
+    ([state, count]) =>
+      html`<div class="card"><strong>${count}</strong><span class="dim">${state}</span></div>`,
+  );
+  return html`<div class="totals">
+    <div class="card">
+      <strong>${bytesText(usedBytes)}</strong><span class="dim">since ${month}</span>
+    </div>
+    ${counted}
+  </div>`;
+}
+
+const grantForm = () =>
+  html`<section class="card">
+    <h2>Give a licence</h2>
+    <form method="post" action="/operator/licences">
+      <label
+        >Plan<select name="plan">
+          ${PlanId.options.map((plan) => html`<option>${plan}</option>`)}
+        </select></label
+      >
+      <label>Who it is for<input name="note" maxlength="500" /></label>
+      <label>Until, empty for life<input name="until" type="date" /></label>
+      <button class="main">Give</button>
+    </form>
+  </section>`;
+
+const keyNotice = (key: string) =>
+  html`<section class="card notice" role="status">
+    <h2>The licence key</h2>
+    <p><code>${key}</code></p>
+    <p class="dim">It is shown this once and stored as a hash.</p>
+  </section>`;
+
+/** The operator's page: every licence with its traffic, and what can be done to it. */
+export function operatorPage({ overview, nonce, administrator, newKey }: Page) {
+  return html`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex" />
+        <title>KROMA+ licences</title>
+        <style nonce="${nonce}">
+          ${raw(STYLE)}
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>KROMA+ licences</h1>
+          <p class="dim">${administrator}</p>
+          ${newKey && keyNotice(newKey)} ${totals(overview)}
+          <ul class="licences">
+            ${overview.lines.map(licence)}
+          </ul>
+          ${grantForm()}
+        </main>
+      </body>
+    </html>`;
+}

@@ -1,7 +1,7 @@
 import { nextMonth } from './calendar';
 import { PLANS } from './plans';
 import { GRACE_SECS, OVER_SECS, type Standing, standingOf } from './standing';
-import type { Metered } from './store';
+import type { Metered } from './rows';
 
 /** What a server is told about the licence it holds. */
 export interface View {

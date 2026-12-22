@@ -1,9 +1,17 @@
-import { bounded, jsonBody, networkOf, type RateLimit, unhandled } from '@kromatv/relay-grant';
+import {
+  type AccessSettings,
+  bounded,
+  jsonBody,
+  networkOf,
+  type RateLimit,
+  unhandled,
+} from '@kromatv/relay-grant';
 import { type Context, Hono } from 'hono';
 import { dayOf } from './calendar';
 import type { D1Database } from './database';
 import { opened } from './envelope';
 import { signingKey } from './identity';
+import { operatorRoutes } from './operator/operator-routes';
 import { settle } from './relays';
 import {
   RelayEnvelope,
@@ -17,7 +25,7 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export interface Env {
+export interface Env extends AccessSettings {
   PLUS_DB: D1Database;
   PASS_SEED: string;
   PUBLIC_URL: string;
@@ -108,6 +116,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   });
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/relay', relayRoutes(storeFor));
+  app.route('/operator', operatorRoutes());
   return app;
 }
 

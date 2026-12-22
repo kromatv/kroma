@@ -14,6 +14,7 @@ the contract; this one is how to run the thing.
 |---|---|---|
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, or a new licence key |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block or re-key one |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
 A nightly cron deletes the traffic of the months before last, and the reports
@@ -27,6 +28,8 @@ and moves that no longer count.
 - `worker/servers.ts` answers a server, `worker/relays.ts` a relay.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
+- `worker/operator/` is the page behind Cloudflare Access. It is drawn on the
+  server, runs no script and loads nothing.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
 
@@ -54,9 +57,24 @@ bun run deploy
 
 A relay is heard once its name and its public key are in `RELAYS`.
 
+## The operator's page
+
+`/operator` answers 503 until it is told who may open it. Once, in the
+Cloudflare dashboard, add a self-hosted Access application on `plus.kroma.tv`,
+path `/operator`, with a policy naming the emails that get in. Then:
+
+```bash
+bunx wrangler secret put ACCESS_TEAM_DOMAIN --config worker/wrangler.jsonc   # <team>.cloudflareaccess.com
+bunx wrangler secret put ACCESS_AUD --config worker/wrangler.jsonc           # the application's AUD tag
+bunx wrangler secret put ADMIN_EMAILS --config worker/wrangler.jsonc         # comma separated
+```
+
+The Worker checks the assertion Access signs, and that it names one of those
+emails, on every request.
+
 ## Giving a licence
 
-`scripts/grant.ts` prints a new licence key on its error output and the
+The operator's page gives one. Without it, `scripts/grant.ts` prints a new licence key on its error output and the
 statement that stores it on its output:
 
 ```bash
