@@ -9,6 +9,7 @@ import { preload } from 'react-dom';
 import { SiteFooter } from '#site/components/site-footer.component';
 import { SiteHeader } from '#site/components/site-header.component';
 import { useLang } from '#site/lib/i18n';
+import { stageOf } from '#site/lib/stage';
 import { THEME_BOOTSTRAP } from '#site/lib/theme';
 import appCss from '#site/styles.css?url';
 
@@ -37,20 +38,9 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const STAGE = { 'data-theme': 'dark', className: 'stage' } as const;
-
-function useGround() {
-  const isStage = useMatches({
-    select: (matches) =>
-      matches.length === 1 ||
-      matches.some(({ staticData, status }) => staticData.stage || status === 'notFound'),
-  });
-  return isStage ? STAGE : undefined;
-}
-
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const lang = useLang();
-  const ground = useGround();
+  const ground = useMatches({ select: stageOf });
   // React hoists a `data-precedence` stylesheet to the top of the head, and a
   // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
   // so the route's own links land after the stylesheet. `preload()` puts the
