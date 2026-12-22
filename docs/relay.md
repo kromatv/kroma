@@ -219,8 +219,3 @@ sudo systemctl stop --no-block kroma-relay@blue
 
 The old one takes nobody new, sends its servers to the new one at once, and has
 an hour to finish what it carries.
-
-## Not there yet
-
-- **The DNS records.** The licence service does not publish them yet, and until
-  it does a server is given no `names` to ask at and stays `unsigned`.
