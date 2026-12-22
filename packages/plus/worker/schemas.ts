@@ -10,7 +10,7 @@ const MAX_REPORT_LICENCES = 5000;
 export const REQUEST_WINDOW_SECS = 5 * 60;
 
 /** How old a relay's report may be: it keeps sending one we never answered. */
-export const REPORT_WINDOW_SECS = 24 * 60 * 60;
+export const REPORT_WINDOW_SECS = 7 * 24 * 60 * 60;
 
 /** An Ed25519 public key, base64url: 32 bytes, 43 characters. */
 export const PublicKey = z.string().regex(B64URL).length(43);
@@ -18,6 +18,7 @@ export const PublicKey = z.string().regex(B64URL).length(43);
 /** An Ed25519 signature, base64url: 64 bytes, 86 characters. */
 export const Signature = z.string().regex(B64URL).length(86);
 
+const RelayName = z.string().regex(/^[a-z0-9-]{1,32}$/);
 const seconds = z.number().int().nonnegative();
 
 /** `POST /v1/server`: `payload` is the text the server signed, parsed once the signature holds. */
@@ -45,7 +46,7 @@ export type ServerRequest = z.infer<typeof ServerRequest>;
 
 /** `POST /v1/relay/usage`: the same envelope, from a relay known by its name. */
 export const RelayEnvelope = z.object({
-  relay: z.string().regex(/^[a-z0-9-]{1,32}$/),
+  relay: RelayName,
   payload: z.string().max(512 * 1024),
   signature: Signature,
 });
@@ -58,7 +59,11 @@ export const Report = z.object({
 });
 export type Report = z.infer<typeof Report>;
 
-/** The relays this service answers: each one's public key, by name. */
+/** Where a relay listens for servers, as `host:port`, and the key it signs with. */
+const Relay = z.object({ address: z.string().regex(/^[a-z0-9.-]+:\d+$/), key: PublicKey });
+
+/** The relays this service answers and sends servers to, by name. */
 export const Relays = z
-  .record(z.string(), PublicKey)
+  .record(RelayName, Relay)
   .transform((relays) => new Map(Object.entries(relays)));
+export type Relays = z.infer<typeof Relays>;

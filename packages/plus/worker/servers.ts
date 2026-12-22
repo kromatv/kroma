@@ -1,6 +1,6 @@
 import { buy, manage } from './billing/till';
 import { monthStart } from './calendar';
-import type { Answer, Desk } from './desk';
+import type { Answer, Desk, Network, Way } from './desk';
 import { hashOf, newLicenceKey } from './licence-key';
 import { mintPass } from './pass';
 import { PLANS } from './plans';
@@ -15,7 +15,7 @@ const MAX_MOVES = 5;
 
 type Asked<Act extends ServerRequest['act']> = Extract<ServerRequest, { act: Act }>;
 
-const NO_LICENCE: Answer = { status: 200, body: { pass: null, licence: null } };
+const NO_LICENCE: Answer = { status: 200, body: { relay: null, licence: null } };
 
 async function counted(desk: Desk, held: Metered, accounts: number): Promise<Metered> {
   const { licence } = held;
@@ -28,6 +28,11 @@ async function counted(desk: Desk, held: Metered, accounts: number): Promise<Met
   return { ...held, licence: { ...licence, accounts, overSince } };
 }
 
+function wayWith(pass: string, { zone, relays }: Network): Way {
+  const listed = Array.from(relays, ([name, { address, key }]) => ({ name, address, key }));
+  return { pass, zone, relays: listed };
+}
+
 async function admit(desk: Desk, server: string, accounts: number): Promise<Answer> {
   const { store, issuer, now } = desk;
   const found = await store.heldBy(server, monthStart(now));
@@ -37,10 +42,11 @@ async function admit(desk: Desk, server: string, accounts: number): Promise<Answ
   const held = await counted(desk, found, accounts);
   const licence = viewOf(held, now);
   const { bps, blocked } = limitOf(held.licence.id, licence.standing);
-  const pass = blocked
-    ? null
-    : await mintPass(issuer, { licence: held.licence.id, server, bps, now });
-  return { status: 200, body: { pass, licence } };
+  if (blocked) {
+    return { status: 200, body: { relay: null, licence } };
+  }
+  const pass = await mintPass(issuer, { licence: held.licence.id, server, bps, now });
+  return { status: 200, body: { relay: wayWith(pass, desk.network), licence } };
 }
 
 async function refusedMove(

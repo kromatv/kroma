@@ -31,6 +31,7 @@ export interface Env extends AccessSettings, BillingEnv {
   PASS_SEED: string;
   PUBLIC_URL: string;
   RELAYS: unknown;
+  RELAY_ZONE: string;
   CALLER_LIMIT: RateLimit;
 }
 
@@ -41,7 +42,7 @@ const MAX_REPORT_BYTES = 1024 * 1024;
 
 const DAY_SECS = 24 * 60 * 60;
 const KEEP_TRAFFIC_SECS = 62 * DAY_SECS;
-const KEEP_REPORTS_SECS = 2 * DAY_SECS;
+const KEEP_REPORTS_SECS = REPORT_WINDOW_SECS + DAY_SECS;
 const KEEP_MOVES_SECS = 31 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
@@ -74,7 +75,8 @@ function serverRoutes(storeFor: (env: Env) => Store) {
       return c.json({ error: 'clock', now }, 400);
     }
     const issuer = await signingKey(c.env.PASS_SEED);
-    const desk = { store: storeFor(c.env), issuer, till: tillOf(c.env), now };
+    const network = { zone: c.env.RELAY_ZONE, relays: Relays.parse(c.env.RELAYS) };
+    const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
     const { status, body } = await answer(desk, server, asked);
     return c.json(body, status);
   });
@@ -86,7 +88,7 @@ function relayRoutes(storeFor: (env: Env) => Store) {
   routes.post('/usage', bounded(MAX_REPORT_BYTES), jsonBody(RelayEnvelope), async (c) => {
     const now = nowSecs();
     const { relay, payload: text, signature } = c.req.valid('json');
-    const publicKey = Relays.parse(c.env.RELAYS).get(relay);
+    const publicKey = Relays.parse(c.env.RELAYS).get(relay)?.key;
     const report = publicKey
       ? await opened({ publicKey, purpose: 'usage', text, signature, schema: Report })
       : null;

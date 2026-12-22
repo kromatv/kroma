@@ -15,6 +15,7 @@ export const NOW = 1_800_000_000;
 export const DAY = 86_400;
 export const HOST = 'plus.kroma.tv';
 export const RELAY = 'fsn-1';
+export const RELAY_ADDRESS = 'fsn-1.relay.test:443';
 
 const MIGRATIONS = new URL('migrations/', import.meta.url);
 const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
@@ -143,7 +144,8 @@ export async function service(): Promise<Service> {
     PASS_SEED: VECTORS.issuer.seed,
     PUBLIC_URL: `https://${HOST}`,
     SITE_URL: 'https://kroma.tv/plus',
-    RELAYS: { [RELAY]: relay.publicKey },
+    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey } },
+    RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };
   const app = createApp((bound) => d1Store(bound.PLUS_DB));

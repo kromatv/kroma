@@ -72,7 +72,7 @@ describe('a traffic report', () => {
     const told = await (await plus.ask(server, { act: 'pass', accounts: 1 })).json();
 
     expect(limits).toEqual([{ lic: id, bps: 0, blocked: true }]);
-    expect(told.pass).toBeNull();
+    expect(told.relay).toBeNull();
     expect(told.licence.standing).toEqual({ state: 'blocked', reason: 'resold' });
   });
 
@@ -105,7 +105,7 @@ describe('a traffic report', () => {
 
   it('is read as the Rust side signs it', async () => {
     const plus = await service();
-    plus.env.RELAYS = { de1: VECTORS.relay.public };
+    plus.env.RELAYS = { de1: { address: 'de1.relay.test:443', key: VECTORS.relay.public } };
 
     const response = await plus.post('/v1/relay/usage', {
       relay: 'de1',
@@ -146,8 +146,8 @@ describe('a report nobody should believe', () => {
   });
 
   it.each([
-    [-DAY - 1, 400],
-    [-DAY, 200],
+    [-7 * DAY - 1, 400],
+    [-7 * DAY, 200],
     [300, 200],
     [301, 400],
   ])('is one made %i seconds from now: %i', async (offset, status) => {

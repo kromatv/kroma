@@ -35,8 +35,8 @@ const at = (secs: number) => vi.setSystemTime(secs * 1000);
 
 async function licenceOf(plus: Service, server: Party) {
   const response = await plus.ask(server, { act: 'pass', accounts: 4 });
-  const { pass, licence } = await response.json();
-  return { hasPass: pass !== null, licence };
+  const { relay, licence } = await response.json();
+  return { hasPass: relay !== null, licence };
 }
 
 describe('the price list', () => {

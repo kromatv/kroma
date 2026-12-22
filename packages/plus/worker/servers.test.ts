@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
 import { GRACE_SECS, OVER_SECS } from './standing';
-import { DAY, deny, HOST, NOW, type Party, party, type Service, service } from './test-support';
+import {
+  DAY,
+  deny,
+  HOST,
+  NOW,
+  type Party,
+  party,
+  RELAY,
+  RELAY_ADDRESS,
+  type Service,
+  service,
+} from './test-support';
 
 const YEAR_END = NOW + 365 * DAY;
 const PASS = /^v1\.[\w-]+\.[\w-]{86}$/;
@@ -9,8 +20,8 @@ const PASS = /^v1\.[\w-]+\.[\w-]{86}$/;
 afterEach(() => vi.useRealTimers());
 
 async function payloadOf(response: Response) {
-  const { pass } = await response.clone().json();
-  return JSON.parse(atob(pass.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
+  const { relay } = await response.clone().json();
+  return JSON.parse(atob(relay.pass.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
 }
 
 function activate(plus: Service, server: Party, key: string) {
@@ -44,7 +55,11 @@ describe('a server with a key', () => {
       bps: 100_000_000,
     });
     expect(await response.json()).toEqual({
-      pass: expect.stringMatching(PASS),
+      relay: {
+        pass: expect.stringMatching(PASS),
+        zone: 'relay.test',
+        relays: [{ name: RELAY, address: RELAY_ADDRESS, key: plus.relay.publicKey }],
+      },
       licence: {
         plan: 'plus-10',
         standing: { state: 'active', bps: 100_000_000 },
@@ -78,8 +93,8 @@ describe('a server with a key', () => {
     const moved = await activate(plus, fresh, key);
     const left = await plus.ask(old, { act: 'pass', accounts: 4 });
 
-    expect((await moved.json()).pass).toMatch(PASS);
-    expect(await left.json()).toEqual({ pass: null, licence: null });
+    expect((await moved.json()).relay.pass).toMatch(PASS);
+    expect(await left.json()).toEqual({ relay: null, licence: null });
   });
 
   it('cannot pass one licence round many servers', async () => {
@@ -165,7 +180,7 @@ describe('a new key', () => {
     const without = await plus.ask(server, { act: 'pass', accounts: 1 });
     const back = await activate(plus, server, fresh);
 
-    expect(await without.json()).toEqual({ pass: null, licence: null });
+    expect(await without.json()).toEqual({ relay: null, licence: null });
     expect(back.status).toBe(200);
   });
 
@@ -186,7 +201,7 @@ describe('a pass', () => {
 
     const body = await (await activate(plus, server, key)).json();
 
-    expect(body.pass).toBeNull();
+    expect(body.relay).toBeNull();
     expect(body.licence.standing).toEqual({ state: 'ended' });
   });
 
@@ -266,7 +281,7 @@ describe('a request nobody should believe', () => {
 
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual(
-      status === 200 ? { pass: null, licence: null } : { error: 'clock', now: NOW },
+      status === 200 ? { relay: null, licence: null } : { error: 'clock', now: NOW },
     );
   });
 

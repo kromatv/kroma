@@ -79,14 +79,19 @@ unix seconds, at most five minutes from the service's clock):
 
 | `act` | With | Answers |
 | --- | --- | --- |
-| `activate` | `key`, `accounts` | the licence that key stands for, and a pass |
-| `pass` | `accounts` | the licence the server holds, and a pass; both `null` without one |
+| `activate` | `key`, `accounts` | the `licence` that key stands for, and the way through a `relay` |
+| `pass` | `accounts` | the `licence` the server holds, and the same; both `null` without one |
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices |
 
 `accounts` is how many accounts the server has: a number, with no name in it.
+
+`relay` is `{pass, zone, relays: [{name, address, key}]}`: where the relays are,
+and the public key each one proves itself with. It is `null` while a licence is
+blocked or has ended, because a relay lets in whoever shows a pass newer than
+the block.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
@@ -142,7 +147,8 @@ The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence
 is slowed down or stopped within a minute. When a report gets no answer, the
 relay keeps the last limits it had and sends that same batch again, because the
-first one may have been counted.
+first one may have been counted. A report is counted up to a week after it was
+made, on the day it was made.
 
 A connection that goes straight to the server does not pass through a relay and
 is never counted.

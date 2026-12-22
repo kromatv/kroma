@@ -59,7 +59,8 @@ bun run migrate
 bun run deploy
 ```
 
-A relay is heard once its name and its public key are in `RELAYS`.
+A relay is heard, and servers are sent to it, once its name, address and public
+key are in `RELAYS`. `RELAY_ZONE` is the zone every server's own name is in.
 
 ## Selling
 

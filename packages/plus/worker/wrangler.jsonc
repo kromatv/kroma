@@ -17,8 +17,12 @@
   "vars": {
     // The only host a server's signed request may name.
     "PUBLIC_URL": "https://plus.kroma.tv",
-    // Each relay's own Ed25519 public key, by its name. Not listed, not heard.
+    // Where each relay listens for servers and the Ed25519 public key it signs with.
+    // Not listed, not heard, and no server is sent there.
+    //   "eu1": { "address": "eu1.example.net:443", "key": "..." }
     "RELAYS": {},
+    // The zone every server's own name is in.
+    "RELAY_ZONE": "",
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // The plans on sale: Stripe's price id, and its amount in cents to show.
