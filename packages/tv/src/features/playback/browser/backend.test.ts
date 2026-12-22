@@ -2,7 +2,7 @@
 
 import type { KromaClient } from '@kromatv/client';
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
-import type { PlayEnv } from '@kromatv/core';
+import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const E = vi.hoisted(() => ({ mpv: vi.fn(), start: vi.fn(), avplay: vi.fn(), html: vi.fn() }));
@@ -61,6 +61,7 @@ const env = (over: Partial<PlayEnv> = {}): PlayEnv => ({ platform: 'web', safari
 const PLAIN_MP4 = makeItem({ container: 'mp4', videoCodec: 'h264' });
 const MKV = makeItem({ container: 'mkv', videoCodec: 'hevc' });
 const AV1_MP4 = makeItem({ container: 'mp4', videoCodec: 'av1' });
+const AV1_SET = { ...NATIVE_TV_CAPS, av1: true };
 const AVI = makeItem({ container: 'avi', videoCodec: 'h264' });
 const NO_CONTAINER = { ...makeItem({}), container: null } as unknown as MediaItem;
 
@@ -218,6 +219,23 @@ describe('planEngine', () => {
     expect(plan.eng).toBe('video-remux');
     expect(plan.masterAac).toBe(true);
     expect(plan.playbackMode).toBe('transcode');
+  });
+
+  it('opens an AV1 file on the samsung set that plays one', () => {
+    tizen();
+
+    const plan = planEngine(AV1_MP4, env({ platform: 'tizen' }), 'auto', AV1_SET);
+
+    expect(plan).toMatchObject({ eng: 'avplay', avplayDirect: true, playbackMode: 'direct' });
+  });
+
+  it('opens a plain AV1 MP4 on the lg set that plays one, and keeps AAC for its master', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV)' });
+    webviewPlays({ 'video/mp4': 'probably' });
+
+    const plan = planEngine(AV1_MP4, env({ platform: 'webos' }), 'auto', AV1_SET);
+
+    expect(plan).toMatchObject({ eng: 'video-direct', masterAac: true, playbackMode: 'direct' });
   });
 
   it('sends an item with no container at all to the remux', () => {
