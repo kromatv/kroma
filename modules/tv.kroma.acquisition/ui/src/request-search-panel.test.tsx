@@ -71,12 +71,41 @@ describe('the catalogue of a requested show', () => {
     expect(screen.queryAllByRole('button')).toEqual([]);
   });
 
-  it('says the ledger could not be read, and why', async () => {
-    openPanel({ ledger: new Error('down') });
+  it('says the ledger could not be read, and why when the server says it', async () => {
+    openPanel({ ledger: new Error('no such title') });
 
     expect(await screen.findByText('requests.ledgerFailed')).toBeTruthy();
-    expect(screen.getByText('GET /requests/r1/ledger failed (500)')).toBeTruthy();
+    expect(screen.getByText('no such title')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'requests.editCoverage' })).toBeNull();
+  });
+
+  it('keeps the words of a failed request to itself when the server gave no reason', async () => {
+    openPanel({ ledger: new Error('') });
+
+    const failure = await screen.findByRole('alert');
+
+    expect(failure.textContent).toBe('requests.ledgerFailed');
+  });
+
+  it('says the episodes of a season could not be read, with the others still in reach', async () => {
+    openPanel({
+      ledger: requestLedger({ seasons: [ledgerSeason(1), ledgerSeason(2)] }),
+      answers: {
+        'GET /requests/r1/ledger/1': new Error('no such season'),
+        'GET /requests/r1/ledger/2': {
+          season: 2,
+          episodes: [ledgerEpisode(1, { season: 2, name: 'Return' })],
+        },
+      },
+    });
+    const failure = await screen.findByText('requests.ledgerFailed');
+    const reason = screen.queryByText('no such season');
+
+    press(seasonChip(2));
+
+    expect(await screen.findByText('Return')).toBeTruthy();
+    expect(reason).not.toBeNull();
+    expect(failure.isConnected).toBe(false);
   });
 
   it('opens the page of a show the library holds from one of its episodes', async () => {
