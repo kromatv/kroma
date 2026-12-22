@@ -7,6 +7,7 @@ const BYTES_PER_PIXEL: u64 = 24;
 const DEEP_BYTES_PER_PIXEL: u64 = 36;
 const UNMEASURED_PIXELS: u64 = 3840 * 2160;
 const MAX_PIXELS: u64 = 7680 * 4320;
+const AV1_ENCODER: u64 = 640 * MIB;
 
 /// The memory one ffmpeg pass is expected to hold at its peak, which the gate
 /// weighs against the host's free memory before the pass may start.
@@ -30,6 +31,12 @@ impl Footprint {
             _ => DEEP_BYTES_PER_PIXEL,
         };
         Self(DECODER_BASE + pixels * per_pixel)
+    }
+
+    /// A pass that decodes `video` and encodes it to AV1 at 720p or below, whose
+    /// encoder holds far more than the decoder does.
+    pub fn encoding_av1(video: Option<&VideoStream>) -> Self {
+        Self(Self::decoding(video).bytes() + AV1_ENCODER)
     }
 
     pub fn bytes(self) -> u64 {
@@ -74,6 +81,13 @@ mod tests {
             .collect();
 
         assert!(short.is_empty(), "under the measured peak: {short:?}");
+    }
+
+    #[test]
+    fn an_av1_encode_covers_the_peak_measured_for_a_1080p_film_at_720p() {
+        let footprint = Footprint::encoding_av1(Some(&stream(1920, 1080, 10)));
+
+        assert!(mib(footprint) >= 740, "{} MiB", mib(footprint));
     }
 
     #[test]

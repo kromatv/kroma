@@ -97,6 +97,7 @@ fn kept(name: &str, bytes: u64, idle: Duration) -> Kept {
         path: PathBuf::from(name),
         bytes,
         idle,
+        limit: 72 * HOUR,
     }
 }
 
