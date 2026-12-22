@@ -1,69 +1,28 @@
 import { TmdbKind } from '@kromatv/client/discovery';
-import { playableTrailer } from '@kromatv/core';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { useEffect } from 'react';
-import { TrailerPlayer } from '#web/features/playback/trailer-player.component';
+import { z } from 'zod';
+import { BlackScreen } from '#web/features/playback/black-screen.component';
+import { TrailerPage } from '#web/features/playback/trailer-page.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
-import { useBack } from '#web/shared/lib/navigation/use-back.hook';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-const sDefinition = styles({ black: { position: 'fixed', inset: 0, bg: 'black' } });
-
-interface TrailerSearch {
-  title?: string;
-}
+const Search = z.object({ title: z.string().optional().catch(undefined) });
 
 export const Route = createFileRoute('/_app/_player/trailer/$kind/$tmdbId')({
-  validateSearch: (s: Record<string, unknown>): TrailerSearch => ({
-    title: typeof s.title === 'string' ? s.title : undefined,
-  }),
+  validateSearch: (raw: Record<string, unknown>) => Search.parse(raw),
   loader: async ({ params, context: { runtime, queryClient } }) => {
-    if (!isAuthed()) {
-      throw redirect({ to: '/' });
-    }
     const kind = TmdbKind.safeParse(params.kind);
-    if (!kind.success) {
+    if (!isAuthed() || !kind.success) {
       throw redirect({ to: '/' });
     }
-    await queryClient.ensureQueryData(
-      runtime.client.query.trailers.list(kind.data, Number(params.tmdbId)),
-    );
+    const title = { kind: kind.data, tmdbId: Number(params.tmdbId) };
+    await queryClient.ensureQueryData(runtime.client.query.trailers.list(title.kind, title.tmdbId));
+    return title;
   },
-  pendingComponent: PendingTrailer,
-  component: TrailerPage,
+  pendingComponent: BlackScreen,
+  component: TrailerRoute,
 });
 
-function TrailerPage() {
-  const { client } = useWebRuntime();
-  const { kind, tmdbId } = Route.useParams();
+function TrailerRoute() {
   const { title } = Route.useSearch();
-  const close = useBack('/');
-  const tmdbKind = TmdbKind.parse(kind);
-  const { data } = useSuspenseQuery(client.query.trailers.list(tmdbKind, Number(tmdbId)));
-  const trailer = playableTrailer(data);
-  useEffect(() => {
-    if (!trailer) {
-      close();
-    }
-  });
-  if (!trailer) {
-    return <PendingTrailer />;
-  }
-  return (
-    <TrailerPlayer
-      key={trailer.video}
-      kind={tmdbKind}
-      tmdbId={Number(tmdbId)}
-      trailer={trailer}
-      title={title ?? trailer.name}
-      onClose={close}
-    />
-  );
-}
-
-function PendingTrailer() {
-  const s = useStyles(sDefinition);
-  return <Box style={s.black} />;
+  return <TrailerPage {...Route.useLoaderData()} title={title} />;
 }

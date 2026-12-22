@@ -1,12 +1,12 @@
-import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, type IconName, SegmentGroup } from '@kromatv/ui/kit';
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { Box, EmptyState } from '@kromatv/ui/kit';
+import type { ComponentType } from 'react';
 import { AccountHeader } from '#web/features/accounts/account/account-header.component';
+import type { AccountSection } from '#web/features/accounts/account/account-sections';
 import {
-  ACCOUNT_SECTIONS,
-  type AccountSection,
-} from '#web/features/accounts/account/account-sections';
+  AccountTabs,
+  type AccountTabsProps,
+} from '#web/features/accounts/account/account-tabs.component';
 import { IdentitiesCard } from '#web/features/accounts/account/identities-card.component';
 import { NotificationsCard } from '#web/features/accounts/account/notifications-card.component';
 import { PasskeysCard } from '#web/features/accounts/account/passkeys-card.component';
@@ -18,102 +18,58 @@ import { SessionsCard } from '#web/features/accounts/account/sessions-card.compo
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
 
-const LABEL: Record<AccountSection, MessageKey> = {
-  profile: 'account.profile',
-  preferences: 'account.preferences',
-  notifications: 'account.sectionNotifications',
-  security: 'account.sectionSecurity',
-  devices: 'account.devices',
-};
-
-const ICON: Record<AccountSection, IconName> = {
-  profile: 'user',
-  preferences: 'adjustments-horizontal',
-  notifications: 'bell',
-  security: 'shield-lock',
-  devices: 'devices',
-};
-
 const COLUMN = 920;
 
-function isSection(value: string): value is AccountSection {
-  return (ACCOUNT_SECTIONS as readonly string[]).includes(value);
-}
-
-interface AccountPageProps {
-  section: AccountSection;
-  onSection: (section: AccountSection) => void;
+interface SectionProps {
   pinAsked?: boolean;
 }
 
-const STRIP: CSSProperties = { overflowX: 'auto', scrollbarWidth: 'none', maxWidth: '100%' };
-
-function AccountTabs({ section, onSection }: Readonly<AccountPageProps>) {
-  const t = useT();
-  const strip = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    strip.current
-      ?.querySelector(`[aria-checked="true"]`)
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [section]);
-
+function SecuritySection({ pinAsked }: Readonly<SectionProps>) {
   return (
-    <Box mt={28} mb={24} align="flex-start">
-      <div ref={strip} style={STRIP}>
-        <SegmentGroup.Root
-          value={section}
-          onValueChange={(next) => {
-            if (isSection(next)) {
-              onSection(next);
-            }
-          }}
-          label={t('account.title')}
-        >
-          {ACCOUNT_SECTIONS.map((one) => (
-            <SegmentGroup.Item key={one} value={one} icon={ICON[one]}>
-              <SegmentGroup.Label>{t(LABEL[one])}</SegmentGroup.Label>
-            </SegmentGroup.Item>
-          ))}
-        </SegmentGroup.Root>
-      </div>
-    </Box>
+    <>
+      <SecurityCard />
+      <PasskeysCard />
+      <IdentitiesCard />
+      <PinCard asked={pinAsked} />
+    </>
   );
 }
 
-export function AccountPage({ section, onSection, pinAsked }: Readonly<AccountPageProps>) {
+const SECTION: Record<AccountSection, ComponentType<SectionProps>> = {
+  profile: ProfileSection,
+  preferences: PreferencesCard,
+  notifications: NotificationsCard,
+  security: SecuritySection,
+  devices: SessionsCard,
+};
+
+function SignedOut() {
   const t = useT();
+  return (
+    <PageFrame>
+      <EmptyState.Root icon="user-off">
+        <EmptyState.Title>{t('account.signedOut')}</EmptyState.Title>
+      </EmptyState.Root>
+    </PageFrame>
+  );
+}
+
+/** The settings of the account signed in, one section at a time. `pinAsked`
+ * opens the new PIN of the security section at once. */
+export function AccountPage({ pinAsked, ...tabs }: Readonly<AccountTabsProps & SectionProps>) {
   const { user } = useAuth();
-
   if (!user) {
-    return (
-      <PageFrame>
-        <EmptyState.Root icon="user-off">
-          <EmptyState.Title>{t('account.signedOut')}</EmptyState.Title>
-        </EmptyState.Root>
-      </PageFrame>
-    );
+    return <SignedOut />;
   }
-
+  const Section = SECTION[tabs.section];
   return (
     <PageFrame pt={20}>
       <Box w="100%" maxW={COLUMN} self="center">
         <AccountHeader />
-        <AccountTabs section={section} onSection={onSection} />
+        <AccountTabs {...tabs} />
         {/* Keyed by account id so switching profiles re-seeds every form. */}
         <Box key={user.id} gap={16}>
-          {section === 'profile' ? <ProfileSection /> : null}
-          {section === 'preferences' ? <PreferencesCard /> : null}
-          {section === 'notifications' ? <NotificationsCard /> : null}
-          {section === 'security' ? (
-            <>
-              <SecurityCard />
-              <PasskeysCard />
-              <IdentitiesCard />
-              <PinCard asked={pinAsked} />
-            </>
-          ) : null}
-          {section === 'devices' ? <SessionsCard /> : null}
+          <Section pinAsked={pinAsked} />
         </Box>
       </Box>
     </PageFrame>

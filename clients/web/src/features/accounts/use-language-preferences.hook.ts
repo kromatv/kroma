@@ -1,16 +1,9 @@
-import {
-  LANG_NO_PREF,
-  LANG_OFF,
-  LOCALES,
-  langOptions,
-  localeChoices,
-  sortLocales,
-} from '@kromatv/core';
+import { LOCALES, localeChoices, sortLocales } from '@kromatv/core';
 import { prefValue } from '@kromatv/core/react';
-import { flagRegion, type MessageKey, type Translate } from '@kromatv/i18n';
+import { flagRegion, type Translate } from '@kromatv/i18n';
 import { useLocale, useSetLocale } from '@kromatv/ui';
-import type { IconName } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
+import { TRACK_FACE, trackChoices } from '#web/features/accounts/account/track-choices';
 import {
   saveTrackLanguage,
   type TrackLanguage,
@@ -18,26 +11,9 @@ import {
 import type { ChoicePreference } from '#web/features/accounts/preference-commands';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
-interface TrackFace {
-  name: MessageKey;
-  icon: IconName;
-  keywords: string;
-  off: boolean;
-}
-
-const TRACK: Record<TrackLanguage, TrackFace> = {
-  audioLanguage: {
-    name: 'account.audioLanguage',
-    icon: 'volume',
-    keywords: 'audio sound son voice voix dub doublage',
-    off: false,
-  },
-  subtitleLanguage: {
-    name: 'account.subtitleLanguage',
-    icon: 'badge-cc',
-    keywords: 'subtitles sous-titres captions cc',
-    off: true,
-  },
+const KEYWORDS: Record<TrackLanguage, string> = {
+  audioLanguage: 'audio sound son voice voix dub doublage',
+  subtitleLanguage: 'subtitles sous-titres captions cc',
 };
 
 function useInterfaceLanguage(t: Translate): ChoicePreference {
@@ -61,32 +37,24 @@ function useInterfaceLanguage(t: Translate): ChoicePreference {
   };
 }
 
-function useTrackLanguages(t: Translate): ChoicePreference[] {
+function useTrackLanguage(t: Translate, track: TrackLanguage): ChoicePreference {
   const auth = useAuth();
   const locale = useLocale();
-  const langs = useMemo(() => langOptions(t, locale), [t, locale]);
-  const preferenceOf = (track: TrackLanguage): ChoicePreference => {
-    const face = TRACK[track];
-    const values = [
-      { value: LANG_NO_PREF, label: t('account.noPreference') },
-      ...(face.off ? [{ value: LANG_OFF, label: t('player.subtitlesOff') }] : []),
-      ...langs.map(({ code, label }) => ({ value: code, label })),
-    ];
-    return {
-      id: track,
-      name: t(face.name),
-      icon: face.icon,
-      keywords: face.keywords,
-      current: prefValue(auth.user?.[track] ?? null),
-      choices: values.map(({ value, label }) => ({
-        value,
-        label,
-        pick: () => saveTrackLanguage(auth, track, value),
-      })),
-      done: t('common.saved'),
-    };
+  const choices = useMemo(() => trackChoices(track, { t, locale }), [track, t, locale]);
+  const { name, icon } = TRACK_FACE[track];
+  return {
+    id: track,
+    name: t(name),
+    icon,
+    keywords: KEYWORDS[track],
+    current: prefValue(auth.user?.[track] ?? null),
+    choices: choices.map(({ value, label }) => ({
+      value,
+      label,
+      pick: () => saveTrackLanguage(auth, track, value),
+    })),
+    done: t('common.saved'),
   };
-  return [preferenceOf('audioLanguage'), preferenceOf('subtitleLanguage')];
 }
 
 /** The account's three languages as the command menu offers them: the interface's,
@@ -96,5 +64,7 @@ export function useLanguagePreferences(t: Translate): {
   screen: ChoicePreference;
   tracks: ChoicePreference[];
 } {
-  return { screen: useInterfaceLanguage(t), tracks: useTrackLanguages(t) };
+  const audio = useTrackLanguage(t, 'audioLanguage');
+  const subtitles = useTrackLanguage(t, 'subtitleLanguage');
+  return { screen: useInterfaceLanguage(t), tracks: [audio, subtitles] };
 }
