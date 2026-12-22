@@ -2,7 +2,13 @@
 // a plan carries. No engine is constructed here and nothing reads the DOM.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { audioTracksOf, canDirectPlay, NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
+import {
+  audioTracksOf,
+  type Av1Files,
+  canDirectPlay,
+  type PlayEnv,
+  tvFileCaps,
+} from '@kromatv/core';
 import { availableEngines, type EnginePref } from '#tv/shared/settings/engine-pref';
 import { avplayAvailable, mpvAvailable, type Surface } from '#tv/shared/playback/engine';
 
@@ -53,12 +59,12 @@ export function resolveEngine(pref: EnginePref, env: PlayEnv, autoDirect: boolea
 }
 
 /** A plain, single-audio MP4 a bare TV `<video>` direct-plays natively. */
-export function tvDirectPlay(item: MediaItem): boolean {
+export function tvDirectPlay(item: MediaItem, set?: Av1Files): boolean {
   const container = (item.container ?? '').toLowerCase();
   if (container !== 'mp4' && container !== 'mov' && container !== 'm4v') {
     return false;
   }
-  if (!canDirectPlay(item, NATIVE_TV_CAPS).canDirectPlay) {
+  if (!canDirectPlay(item, tvFileCaps(set)).canDirectPlay) {
     return false;
   }
   return audioTracksOf(item).length <= 1;

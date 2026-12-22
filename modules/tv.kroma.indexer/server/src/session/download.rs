@@ -1,8 +1,7 @@
-use anyhow::{bail, Result};
+use anyhow::{bail, Context as _, Result};
 
 use scraper::ElementRef;
 
-use crate::context::Context;
 use crate::definition::Download;
 use crate::selector;
 use crate::{engine, template, DownloadTarget, Release};
@@ -14,88 +13,61 @@ impl Session {
     /// else the `.torrent` link, else by fetching the details page and applying
     /// the definition's `download` selectors / infohash rule.
     pub fn resolve_download(&self, release: &Release) -> Result<DownloadTarget> {
-        if let Some(m) = &release.magnet {
-            return Ok(DownloadTarget::Magnet(m.clone()));
+        if let Some(magnet) = &release.magnet {
+            return Ok(DownloadTarget::Magnet(magnet.clone()));
         }
-        if let Some(download) = &self.def.download {
-            let details = release
-                .details_url
-                .clone()
-                .or_else(|| release.link.clone())
-                .ok_or_else(|| anyhow::anyhow!("no details page to resolve the download from"))?;
-            let page = self.get_text(&details, &[])?;
-            let doc = selector::parse_document(&page);
-            let root = doc.root_element();
-            let ctx = Context::with_config(&self.def, &self.cfg);
-
-            if let Some(target) = self.download_from_selectors(download, root, &ctx) {
-                return Ok(target);
-            }
-            // Fall back to an infohash rule -> synthesize a magnet.
-            if let Some(target) = self.download_from_infohash(download, root, release) {
-                return Ok(target);
-            }
-            bail!("download selectors matched nothing on the details page");
+        match (&self.def.download, &release.link) {
+            (Some(rule), _) => self.download_from_details(rule, release),
+            (None, Some(link)) => Ok(classify_target(link)),
+            (None, None) => bail!("release has no magnet, link, or download rule"),
         }
-        if let Some(link) = &release.link {
-            return Ok(classify_target(link));
-        }
-        bail!("release has no magnet, link, or download rule")
     }
 
-    // Skips an empty match rather than stopping at the first selector that
-    // merely exists.
-    fn download_from_selectors(
-        &self,
-        download: &Download,
-        root: ElementRef,
-        ctx: &Context,
-    ) -> Option<DownloadTarget> {
-        for sel in &download.selectors {
-            let Some(css) = &sel.selector else { continue };
-            let css = template::render(css, ctx);
-            if let Some(el) = selector::select_first(root, &css) {
-                let val = match &sel.attribute {
-                    Some(a) => selector::element_attr(el, a).unwrap_or_default(),
-                    None => selector::element_text(el),
-                };
-                if val.is_empty() {
-                    continue;
-                }
-                return Some(classify_target(&engine::join_url(
-                    &self.rendered_base(),
-                    &val,
-                )));
-            }
-        }
-        None
-    }
-
-    fn download_from_infohash(
-        &self,
-        download: &Download,
-        root: ElementRef,
-        release: &Release,
-    ) -> Option<DownloadTarget> {
-        let ih = download.infohash.as_ref()?;
-        let hash_sel = ih
-            .hash
+    fn download_from_details(&self, rule: &Download, release: &Release) -> Result<DownloadTarget> {
+        let details = release
+            .details_url
             .as_ref()
-            .and_then(|h| h.selector.clone())
-            .or_else(|| ih.selector.clone())?;
-        let el = selector::select_first(root, &hash_sel)?;
-        let hash = match &ih.attribute {
-            Some(a) => selector::element_attr(el, a).unwrap_or_default(),
-            None => selector::element_text(el),
-        };
-        if hash.is_empty() {
-            return None;
-        }
-        Some(DownloadTarget::Magnet(format!(
-            "magnet:?xt=urn:btih:{hash}&dn={}",
-            crate::filters::url_encode(&release.title)
+            .or(release.link.as_ref())
+            .context("no details page to resolve the download from")?;
+        let page = selector::parse_document(&self.get_text(details, &[])?);
+        let root = page.root_element();
+        self.download_from_selectors(rule, root)
+            .or_else(|| download_from_infohash(rule, root, &release.title))
+            .context("download selectors matched nothing on the details page")
+    }
+
+    fn download_from_selectors(&self, rule: &Download, root: ElementRef) -> Option<DownloadTarget> {
+        let ctx = self.ctx();
+        let link = rule
+            .selectors
+            .iter()
+            .filter_map(|wanted| {
+                let css = template::render(wanted.selector.as_ref()?, &ctx);
+                let el = selector::select_first(root, &css)?;
+                Some(selector::element_value(el, wanted.attribute.as_deref()))
+            })
+            .find(|value| !value.is_empty())?;
+        Some(classify_target(&engine::join_url(
+            &self.rendered_base(),
+            &link,
         )))
     }
+}
+
+fn download_from_infohash(
+    rule: &Download,
+    root: ElementRef,
+    title: &str,
+) -> Option<DownloadTarget> {
+    let infohash = rule.infohash.as_ref()?;
+    let css = infohash
+        .hash
+        .as_ref()
+        .and_then(|hash| hash.selector.as_ref())
+        .or(infohash.selector.as_ref())?;
+    let el = selector::select_first(root, css)?;
+    let hash = selector::element_value(el, infohash.attribute.as_deref());
+    (!hash.is_empty()).then(|| DownloadTarget::Magnet(engine::magnet_link(&hash, title)))
 }
 
 fn classify_target(url: &str) -> DownloadTarget {
