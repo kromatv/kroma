@@ -195,8 +195,7 @@ fn a_form_that_sends_the_account_to_another_site_is_not_filled() {
 
     assert_eq!(
         refused,
-        "the login form sends the account to https://elsewhere.test/enter, \
-         off the indexer's own site"
+        "the login form sends the account off the indexer's own site"
     );
     assert_eq!(tracker.asked(), ["GET /login"]);
 }

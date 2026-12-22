@@ -3,7 +3,7 @@ use anyhow::{bail, Result};
 use crate::context::Context;
 use crate::definition::{Login, LoginTest};
 use crate::selector;
-use crate::{engine, template};
+use crate::template;
 
 use form::filled_form;
 
@@ -82,19 +82,10 @@ impl Session {
         let page_url = self.url_for(login.path.as_deref().unwrap_or_default())?;
         let form = filled_form(&self.get_text(&page_url, &[])?, login, ctx);
         let submitted_to = match form.action {
-            Some(action) => self.own_site_action(&action)?,
+            Some(action) => self.own_site_url(&action, "the login form sends the account")?,
             None => page_url,
         };
         self.post_form_text(&submitted_to, &form.fields)
-    }
-
-    fn own_site_action(&self, action: &str) -> Result<String> {
-        let base = self.rendered_base();
-        let url = engine::join_url(&base, action);
-        if !engine::on_site(&url, &base) {
-            bail!("the login form sends the account to {url}, off the indexer's own site");
-        }
-        Ok(url)
     }
 }
 
