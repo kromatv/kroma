@@ -117,6 +117,43 @@ fn a_film_started_since_the_last_visit_leaves_the_rows() {
 }
 
 #[test]
+fn a_film_begun_since_is_left_out_of_the_held_home_while_a_fresh_one_builds_behind() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    home(&state, &state.db, "en", &ann);
+    retitle_silently(&state, "m1", "Renamed");
+
+    db::upsert_progress(&state.db, &ann, "m0", 60_000, Some(600_000)).unwrap();
+    let served = home(&state, &state.db, "en", &ann);
+    let fresh = built_behind_with(&state, &ann, "Renamed");
+
+    assert!(titles(&served).contains(&"Title m1".to_string()));
+    assert!(!ids(&served).contains(&"m0".to_string()));
+    assert!(!ids(&fresh).contains(&"m0".to_string()));
+}
+
+#[test]
+fn a_hero_the_viewer_began_gives_way_to_another() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    hero_candidates(&state, || {
+        let m1 = HeroCandidate {
+            id: "m1".into(),
+            ..one_candidate().remove(0)
+        };
+        [one_candidate(), vec![m1]].concat()
+    });
+    let begun = hero(&state, &state.db, "en", &ann).unwrap();
+
+    db::upsert_progress(&state.db, &ann, begun.id(), 60_000, Some(600_000)).unwrap();
+    let next = hero(&state, &state.db, "en", &ann).unwrap();
+
+    assert_ne!(next.id(), begun.id());
+}
+
+#[test]
 fn one_viewer_is_never_served_another_viewers_home() {
     let state = test_state();
     catalogue(&state);
@@ -292,6 +329,17 @@ fn built_behind(state: &SharedState, user_id: &str, held: &Arc<Vec<Section>>) ->
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     panic!("no home was built behind the one held");
+}
+
+fn built_behind_with(state: &SharedState, user_id: &str, title: &str) -> Arc<Vec<Section>> {
+    for _ in 0..500 {
+        let next = home(state, &state.db, "en", user_id);
+        if titles(&next).iter().any(|shown| shown == title) {
+            return next;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("no home showing {title} was built behind the one held");
 }
 
 #[test]

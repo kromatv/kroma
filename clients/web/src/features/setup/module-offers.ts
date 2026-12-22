@@ -75,3 +75,19 @@ export function offerState(offer: Offer, picks: OfferChoices): OfferState {
   }
   return picks.picked.includes(id) ? 'picked' : 'open';
 }
+
+/** Whether the owner may still choose for an offer: not while it installs, nor
+ * for a module this server cannot run and does not hold. */
+export function canChoose({ installed, module }: Offer, state: OfferState): boolean {
+  return state !== 'installing' && (installed || module.compatible);
+}
+
+/** Whether the server will hold the module once the owner leaves the setup. */
+export function isTaken(state: OfferState): boolean {
+  return state === 'picked' || state === 'installed';
+}
+
+/** `ids` without `id`, or with it when it was not there. */
+export function flipped(ids: readonly string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((held) => held !== id) : [...ids, id];
+}

@@ -1,4 +1,3 @@
-import { hasPermission } from '@kromatv/client/accounts';
 import type { TmdbKind } from '@kromatv/client/discovery';
 import { useT } from '@kromatv/ui';
 import {
@@ -20,7 +19,7 @@ import {
   type TrendingPageState,
   useTrendingPage,
 } from '#web/features/requests/use-discover-search.hook';
-import { useAuth } from '#web/shared/lib/providers/auth';
+import { usePermission } from '#web/features/requests/use-permission.hook';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
 import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
@@ -55,8 +54,7 @@ export function TrendingPage({
   onPageChange,
 }: Readonly<TrendingPageProps>) {
   const t = useT();
-  const { user } = useAuth();
-  const canDiscover = !!user && hasPermission(user, 'requests.create');
+  const canDiscover = usePermission('requests.create');
   const title = kind === 'movie' ? t('discover.trendingMovies') : t('discover.trendingShows');
 
   return (

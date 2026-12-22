@@ -90,3 +90,9 @@ export function seo({
     ],
   };
 }
+
+/** `seo` for a page that search engines leave out. */
+export function unlistedSeo(input: SeoInput) {
+  const { meta, links } = seo(input);
+  return { meta: [...meta, { name: 'robots', content: 'noindex' }], links };
+}
