@@ -124,7 +124,7 @@ regardez à la maison, ou par une connexion directe, ne compte pas.
 | **Active** | La licence est payée. |
 | **Ralentie** | Le trafic du mois est épuisé, ou le serveur a plus de comptes que l'offre n'en prévoit depuis plus de 30 jours. Le relais fonctionne toujours, à 4 Mbit/s. |
 | **Bloquée** | KROMA a coupé le relais pour ce serveur. La raison s'affiche sous l'état. |
-| **Expirée** | La licence n'a pas été renouvelée. Le relais s'arrête 14 jours après le dernier jour payé. |
+| **Expirée** | La licence a été résiliée, remboursée ou n'a pas été renouvelée. Si le paiement d'un renouvellement échoue, le relais continue d'abord pendant 14 jours. |
 
 Une licence ne sert qu'à un serveur à la fois. Pour la déplacer, sélectionnez
 **Ne plus l'utiliser ici**, gardez la clé que KROMA affiche et saisissez-la sur

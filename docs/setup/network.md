@@ -126,7 +126,7 @@ counts: what you watch at home, or over a direct connection, does not.
 | **Active** | The licence is paid. |
 | **Slowed down** | This month's traffic is used up, or the server has had more accounts than the plan includes for over 30 days. The relay still works, at 4 Mb/s. |
 | **Blocked** | KROMA stopped the relay for this server. The reason is shown below the status. |
-| **Ended** | The licence was not renewed. The relay stops 14 days after the last paid day. |
+| **Ended** | The licence was cancelled, paid back or not renewed. When a renewal cannot be paid, the relay goes on for 14 days first. |
 
 A licence works on one server at a time. To move it, select **Stop using it
 here**, keep the key KROMA shows, and enter that key on the other server. Select
