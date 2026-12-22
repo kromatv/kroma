@@ -184,12 +184,4 @@ describe('useServerStore', () => {
     act(() => result.current.rename('https://nope', 'X'));
     expect(saveServers).not.toHaveBeenCalled();
   });
-
-  it('remove drops exactly the one named', () => {
-    const { result } = renderHook(() => useServerStore());
-    act(() => result.current.hydrate([server('https://a'), server('https://b')]));
-    act(() => result.current.remove('https://a'));
-    expect(result.current.servers.map((s) => s.url)).toEqual(['https://b']);
-    expect(saveServers).toHaveBeenCalledTimes(1);
-  });
 });

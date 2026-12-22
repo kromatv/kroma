@@ -179,35 +179,13 @@ describe('connecting to a server', () => {
 
 describe('signing in', () => {
   it('opens the session and remembers who came in, and where', async () => {
-    serve(`POST ${ATTIC}/auth/login`, { json: signInOf(mia) });
-    const session = await phone();
-    act(() => session.current.selectServer(ATTIC));
-
-    await act(() => session.current.login('mia', 'secret'));
+    const session = await phoneOf(mia);
 
     expect(session.current.status).toBe('signedIn');
     expect(session.current.user).toEqual(mia);
-    expect(sentTo(`POST ${ATTIC}/auth/login`)).toEqual([{ email: 'mia', password: 'secret' }]);
     expect(names(await loadAccounts())).toEqual(['mia']);
     expect(await loadActive()).toEqual({ serverUrl: ATTIC, userId: 'mia' });
     expect(session.current.servers).toMatchObject([{ url: ATTIC }]);
-  });
-
-  it('needs a server first', async () => {
-    const session = await phone();
-
-    await expect(session.current.login('mia', 'secret')).rejects.toThrow('no server');
-  });
-
-  it('leaves everybody out when the password is refused', async () => {
-    serve(`POST ${ATTIC}/auth/login`, { status: 401 });
-    const session = await phone();
-    act(() => session.current.selectServer(ATTIC));
-
-    await expect(act(() => session.current.login('mia', 'wrong'))).rejects.toThrow('failed (401)');
-
-    expect(session.current.status).toBe('signedOut');
-    expect(session.current.accounts).toEqual([]);
   });
 
   it('takes the session a sign-in made another way returned, media ticket included', async () => {
@@ -333,6 +311,34 @@ describe('a bearer the server no longer takes', () => {
     expect(client?.hasAuth).toBe(false);
     expect(names(session.current.accounts)).toEqual(['mia']);
     expect(await loadActive()).toBeNull();
+  });
+
+  it('never puts the name of the one before on the profile that opened meanwhile', async () => {
+    const answer = holdBack(`POST ${ATTIC}/auth/token`);
+    const session = await phoneOf(mia);
+    const renewal = session.current.client?.refreshSession();
+    act(() => session.current.adopt(ATTIC, signInOf(leo)));
+
+    await act(async () => {
+      answer({ json: { token: 'fresh', user: mia } });
+      await renewal;
+    });
+
+    expect(session.current.user?.username).toBe('leo');
+  });
+
+  it('names nobody once the one it was renewed for signed out', async () => {
+    const answer = holdBack(`POST ${ATTIC}/auth/token`);
+    const session = await phoneOf(mia);
+    const renewal = session.current.client?.refreshSession();
+    act(() => session.current.signOut());
+
+    await act(async () => {
+      answer({ json: { token: 'fresh', user: mia } });
+      await renewal;
+    });
+
+    expect(session.current).toMatchObject({ status: 'signedOut', user: null });
   });
 
   it('leaves in the profile that opened while its refusal was on the way', async () => {
@@ -477,25 +483,6 @@ describe('taking something off the phone', () => {
     expect(names(session.current.accounts)).toEqual(['leo']);
     await waitFor(async () => expect(await knowsOfflinePin(owner)).toBe(false));
   });
-
-  it('forgets a server with every profile it holds, and is on none any more', async () => {
-    const session = await phoneOf(mia);
-    act(() => session.current.adopt('https://lodge', signInOf(leo)));
-
-    act(() => session.current.forgetServer('https://lodge'));
-
-    expect(session.current.serverUrl).toBeNull();
-    expect(session.current.servers.map(({ url }) => url)).toEqual([ATTIC]);
-    expect(names(session.current.accounts)).toEqual(['mia']);
-  });
-
-  it('stays on its server when another one is forgotten', async () => {
-    const session = await phoneOf(mia);
-
-    act(() => session.current.forgetServer('https://lodge'));
-
-    expect(session.current.serverUrl).toBe(ATTIC);
-  });
 });
 
 describe('a person who changed their profile', () => {
@@ -512,13 +499,22 @@ describe('a person who changed their profile', () => {
     );
   });
 
-  it('is shown as they are now even when their server was just forgotten', async () => {
+  it('is remembered so, and not shown in the place of who is in now', async () => {
     const session = await phoneOf(mia);
-    act(() => session.current.forgetServer(ATTIC));
+    act(() => session.current.adopt(ATTIC, signInOf(leo)));
 
     act(() => session.current.setUser(person('mia', { username: 'Mia the second' })));
 
-    expect(session.current.user?.username).toBe('Mia the second');
-    expect(session.current.accounts).toEqual([]);
+    expect(session.current.user?.username).toBe('leo');
+    expect(names(session.current.accounts)).toEqual(['leo', 'Mia the second']);
+  });
+
+  it('is not shown any more once they signed out', async () => {
+    const session = await phoneOf(mia);
+    act(() => session.current.signOut());
+
+    act(() => session.current.setUser(person('mia', { username: 'Mia the second' })));
+
+    expect(session.current).toMatchObject({ user: null, accounts: [] });
   });
 });

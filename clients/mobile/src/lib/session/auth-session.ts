@@ -12,7 +12,6 @@ export interface AuthSession {
   connect: (url: string) => Promise<void>;
   selectServer: (url: string) => void;
   renameServer: (url: string, name: string) => void;
-  login: (identifier: string, password: string) => Promise<void>;
   /** Opens the session a sign-in made another way returned. */
   adopt: (serverUrl: string, result: AuthResult) => void;
   // PIN-locked profiles need `pin` (401 body `pinRequired: true` otherwise).
@@ -27,7 +26,6 @@ export interface AuthSession {
   switchProfile: () => void;
   signOut: () => void;
   forgetAccount: (account: MobileAccount) => void;
-  forgetServer: (url: string) => void;
   setUser: (user: User) => void;
   setRequestLocale: (locale: string) => void;
   requestLocale: () => string;
