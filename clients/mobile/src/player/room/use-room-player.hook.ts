@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 import type { PlayerRoom } from '#mobile/player/room/player-room';
+import { useCameraInSight } from '#mobile/player/room/use-camera-in-sight.hook';
 
 const heedApp = (changed: () => void) => {
   const subscription = AppState.addEventListener('change', changed);
@@ -41,8 +42,9 @@ function useOutsideToggles({
  *  the room hears this person is away while the app is in the background or
  *  covered, by a phone call for one, with the picture on no other screen, and
  *  a play or pause they make outside the player's controls while in sight is
- *  asked of the room. The room's call runs beside it, and the film plays
- *  lower while someone else in it talks. */
+ *  asked of the room. The room's call runs beside it, the film plays lower
+ *  while someone else in it talks, and the camera records only while the app
+ *  is on screen. */
 export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const [player] = useState(() => new EngineRoomPlayer());
   const [elsewhere, setElsewhere] = useState(false);
@@ -52,5 +54,6 @@ export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   useOutsideToggles({ session: useLiveSession(session), player, away });
   const call = useRoomCall(session, viewer);
   useFilmDuck(call, viewer, player.duck);
+  useCameraInSight(call);
   return useMemo(() => ({ player, session, call, see: setElsewhere }), [player, session, call]);
 }

@@ -1,8 +1,8 @@
 # Watching together
 
 Status: **AGREED**. Not released yet: the web and the phone hold most of it, the TV none.
-Talking works on a computer and on a phone, and faces on a computer. The design and the reasons
-for it are in [RFC 1289](../../rfcs/1289-watch-together.md).
+Talking and faces work on a computer and on a phone. The design and the reasons for it are in
+[RFC 1289](../../rfcs/1289-watch-together.md).
 
 People on one server watch the same film or episode at the same moment, each on their own
 screen and in their own home. It is meant to feel as simple as watching alone: one button to
@@ -186,8 +186,8 @@ and sees reactions, and neither sends nor sees messages (see
 
 ## Talking and faces
 
-Status: **AGREED**. Talking is built on a computer and on a phone. Televisions and faces are
-not built yet.
+Status: **AGREED**. Talking and faces are built on a computer and on a phone. Televisions have
+neither yet.
 
 People watching together can talk while they watch, and show their faces, the way a call
 does beside a film. On a phone or a computer, the player gains a microphone button and a
@@ -221,6 +221,9 @@ see the face of each person whose camera is on in a small round tile over the pi
 **PLAY-150** (AGREED) - At most four cameras are on at once in a room, because every face goes
 to every other screen. A fifth person who turns theirs on is told the room has four, and
 their camera stays off.
+
+**PLAY-164** (AGREED) - On a phone, the camera goes off when the person leaves the app, and
+back on when they return.
 
 **PLAY-151** (AGREED) - A person talks from one device at a time. Turning the microphone or
 the camera on from a second device turns both off on the first.
