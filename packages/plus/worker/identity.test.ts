@@ -19,6 +19,10 @@ describe('signatures', () => {
     expect(minted).toBe(pass.text);
   });
 
+  it('keeps the signing key where nothing can read it back', async () => {
+    expect((await signingKey(issuer.seed)).extractable).toBe(false);
+  });
+
   it('checks the traffic report the Rust side signs', async () => {
     const signed = {
       publicKey: relay.public,

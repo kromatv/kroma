@@ -206,6 +206,21 @@ describe('a pass', () => {
     expect(body.licence.standing).toEqual({ state: 'ended' });
   });
 
+  it('remembers how many accounts the server last had', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key, id } = await plus.grant('plus-10');
+    const accounts = async () =>
+      (await plus.store.metered([id], '2000-01-01'))[0]?.licence.accounts;
+
+    await activate(plus, server, key);
+    const first = await accounts();
+    await plus.ask(server, { act: 'pass', accounts: 7 });
+
+    expect(first).toBe(4);
+    expect(await accounts()).toBe(7);
+  });
+
   it('slows down a server that kept too many accounts for a month', async () => {
     const plus = await service();
     const server = await party();

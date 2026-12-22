@@ -7,6 +7,7 @@ import {
   unhandled,
 } from '@kromatv/relay-grant';
 import { type Context, Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
 import { dayOf } from './calendar';
 import type { D1Database } from './database';
@@ -110,6 +111,12 @@ function relayRoutes(storeFor: (env: Env) => Store) {
   return routes;
 }
 
+const httpsOnly = createMiddleware(async (c, next) =>
+  c.req.header('x-forwarded-proto') === 'http'
+    ? c.redirect(c.req.url.replace(/^http:/, 'https:'), 308)
+    : next(),
+);
+
 /** The routes, over whichever store the caller supplies. */
 export function createApp(storeFor: (env: Env) => Store) {
   const app = new Hono<{ Bindings: Env }>();
@@ -122,6 +129,7 @@ export function createApp(storeFor: (env: Env) => Store) {
       c.header('cache-control', 'no-store');
     }
   });
+  app.use('*', httpsOnly);
 
   app.get('/health', async (c) => {
     await Promise.all([storeFor(c.env).metered([], dayOf(nowSecs())), signingKey(c.env.PASS_SEED)]);

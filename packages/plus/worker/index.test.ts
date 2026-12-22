@@ -38,15 +38,33 @@ describe('the service', () => {
     expect(await response.json()).toEqual({ error: 'not found' });
   });
 
-  it('sweeps on its schedule', async () => {
+  it('is asked again over HTTPS when it was asked in the clear', async () => {
     const plus = await service();
-    const { key, id } = await plus.grant('plus-10');
-    await plus.report('batch-01', { [id]: 5 });
-    vi.setSystemTime((NOW + 70 * DAY) * 1000);
+    const headers = { 'x-forwarded-proto': 'http' };
 
+    const response = await worker.fetch(
+      new Request('http://plus.kroma.tv/v1/plans?x=1', { headers }),
+      plus.env,
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe('https://plus.kroma.tv/v1/plans?x=1');
+  });
+
+  it('forgets on its schedule what is old enough, and nothing newer', async () => {
+    const plus = await service();
+    const { id } = await plus.grant('plus-10');
+    await plus.report('batch-01', { [id]: 5 });
+    await plus.store.assign(id, 'a server', NOW + 40 * DAY);
+    const used = async () => (await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes;
+
+    vi.setSystemTime((NOW + 60 * DAY) * 1000);
+    await worker.scheduled({}, plus.env);
+    const recent = [await used(), await plus.store.movesSince(id, NOW)];
+    vi.setSystemTime((NOW + 70 * DAY) * 1000);
     await worker.scheduled({}, plus.env);
 
-    expect(key).toMatch(/^KROMA-/);
-    expect((await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes).toBe(0);
+    expect(recent).toEqual([5, 1]);
+    expect([await used(), await plus.store.movesSince(id, NOW)]).toEqual([0, 1]);
   });
 });

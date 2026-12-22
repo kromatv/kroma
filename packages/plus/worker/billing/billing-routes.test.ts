@@ -67,8 +67,13 @@ describe('the price list', () => {
     });
   });
 
-  it('is empty until something is on sale', async () => {
+  it.each([
+    ['a key', 'STRIPE_KEY'],
+    ['prices', 'OFFERS'],
+  ] as const)('is empty until there are %s to sell with', async (_what, setting) => {
     const plus = await service();
+    selling(plus);
+    plus.env[setting] = undefined;
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
