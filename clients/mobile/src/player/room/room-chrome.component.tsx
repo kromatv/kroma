@@ -1,4 +1,6 @@
 import {
+  type HoldControls,
+  HoldControlsContext,
   RoomBanner,
   RoomDock,
   RoomMic,
@@ -16,16 +18,17 @@ import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 
 /** The room's controls in a player's bar, the microphone, the reactions and
  *  the pill that opens the room's panel, or outside a room the button that
- *  starts one. */
-export function RoomActions() {
+ *  starts one. A bar that goes by itself is kept up by `hold` while one of them
+ *  has something open. */
+export function RoomActions({ hold = null }: Readonly<{ hold?: HoldControls | null }>) {
   const { session, kids } = useRoomViewer();
   return (
-    <>
+    <HoldControlsContext value={hold}>
       <RoomStartButton />
       <RoomMic />
       <RoomReactions session={session} />
       <RoomPill session={session} kids={kids} />
-    </>
+    </HoldControlsContext>
   );
 }
 

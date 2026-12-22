@@ -6,6 +6,7 @@ import {
   type HeardCall,
   RoomCallContext,
 } from '#app/features/together/room/room-call-context.component';
+import { HoldControlsContext } from '#app/features/together/room/controls-up.component';
 import { FakeCall } from '#app/features/together/room/room-call.fixture';
 import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
 import { RoomMic } from '#app/features/together/room/room-mic.component';
@@ -132,6 +133,25 @@ describe('the microphone button of a player in a room', () => {
 
     expect(openSettings).toHaveBeenCalledOnce();
     expect(screen.queryByText(KEPT_BY_DEVICE)).toBeNull();
+  });
+
+  it('keeps the controls around it up from what it says to its closing', async () => {
+    const release = vi.fn();
+    const hold = vi.fn(() => release);
+    const call = new FakeCall();
+    call.answer = 'settings';
+    drawn(
+      <HoldControlsContext value={hold}>
+        <InCall call={call} headphones={false} />
+      </HoldControlsContext>,
+      { openSettings: () => undefined },
+    );
+    await pressMic();
+    const whileShown = [hold.mock.calls.length, release.mock.calls.length];
+
+    act(() => press(screen.getByRole('button', { name: 'Open settings' })));
+
+    expect([...whileShown, release.mock.calls.length]).toEqual([1, 0, 1]);
   });
 
   it('offers no settings where the app cannot open them', async () => {

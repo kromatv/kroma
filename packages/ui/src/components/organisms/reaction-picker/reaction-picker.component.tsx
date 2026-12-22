@@ -49,19 +49,21 @@ const [Context, useReactionPicker] = partContext<ReactionPickerState>('ReactionP
 
 const ITEM_WIDTH = 80;
 const ITEM_GAP = 8;
-const FACE_BOX = 52;
+const FACE_BOX = 44;
+const FACE_GAP = 4;
 const FACE_GROWS = 1.35;
 
 const sDefinition = styles({
   row: { row: true, align: 'flex-start', gap: ITEM_GAP },
+  faces: { row: true, center: true, gap: FACE_GAP },
   item: { flex: true, minW: 0, align: 'center', gap: 12 },
 });
 
-const widthOf = ({ props }: { props: ReactionPickerItemProps }) =>
-  props.children === undefined ? ITEM_WIDTH : FACE_BOX;
-
-const rowWidth = (items: readonly { props: ReactionPickerItemProps }[]) =>
-  items.reduce((sum, item) => sum + widthOf(item) + ITEM_GAP, -ITEM_GAP);
+function rowOf(items: readonly { props: ReactionPickerItemProps }[]) {
+  const faces = items.some((item) => item.props.children !== undefined);
+  const [each, gap] = faces ? [FACE_BOX, FACE_GAP] : [ITEM_WIDTH, ITEM_GAP];
+  return { faces, width: items.length * (each + gap) - gap };
+}
 
 interface ReactionPickerRootProps {
   /** Names the trigger and the popup. The trigger adds the label of the item
@@ -93,7 +95,7 @@ function Root({
   const s = useStyles(sDefinition);
   const [{ value, open, choose, setOpen }] = useControl(reactionPickerControl, props);
   const [items, rest] = sortParts(children, Item);
-  const width = rowWidth(partsOf(children, Item));
+  const { faces, width } = rowOf(partsOf(children, Item));
   const chosen = partsOf(children, Item).find((item) => item.props.value === value)?.props;
   const state = useMemo<ReactionPickerState>(
     () => ({ value, choose, label, chosen }),
@@ -105,7 +107,7 @@ function Root({
         {rest}
         <Popover.Popup width={width}>
           <Context value={state}>
-            <FocusRegion style={s.row}>{items}</FocusRegion>
+            <FocusRegion style={faces ? s.faces : s.row}>{items}</FocusRegion>
           </Context>
         </Popover.Popup>
       </Popover.Root>

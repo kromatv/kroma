@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { ReactionFace } from '#ui/components/atoms/reaction-face';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { wearsRing } from '#ui/testing';
+import { declared, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { ReactionPicker, type ReactionPickerRootProps } from './reaction-picker.component';
 
@@ -97,7 +97,30 @@ function Faces() {
   );
 }
 
+const SIX = ['heart', 'laugh', 'wow', 'sad', 'fire', 'star'] as const;
+
+function SixFaces() {
+  return (
+    <ReactionPicker.Root label="React" presentation="panel">
+      <ReactionPicker.Trigger icon="mood-smile" />
+      {SIX.map((kind) => (
+        <ReactionPicker.Item key={kind} value={kind} label={kind}>
+          <ReactionFace kind={kind} />
+        </ReactionPicker.Item>
+      ))}
+    </ReactionPicker.Root>
+  );
+}
+
 describe('<ReactionPicker> of drawn faces', () => {
+  it('holds six faces in the narrowest panel, which a phone has room for', () => {
+    render(<SixFaces />);
+
+    fireEvent.click(button('React'));
+
+    expect(declared(screen.getByRole('dialog'), 'width')).toBe('320px');
+  });
+
   it('draws each face as a button named by its label, with no label under it', () => {
     render(<Faces />);
 

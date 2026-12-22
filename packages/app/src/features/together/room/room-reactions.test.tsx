@@ -3,6 +3,7 @@
 import type { RoomSession } from '@kromatv/core';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HoldControlsContext } from '#app/features/together/room/controls-up.component';
 import { drawn, press } from '#app/features/together/room/room-chrome.fixture';
 import { RoomReactions } from '#app/features/together/room/room-reactions.component';
 import { startedSession } from '#app/features/together/room/room.fixture';
@@ -16,6 +17,19 @@ function reacting() {
   running.push(started.session);
   drawn(<RoomReactions session={started.session} />);
   return started;
+}
+
+function heldReacting() {
+  const release = vi.fn();
+  const hold = vi.fn(() => release);
+  const { session } = startedSession();
+  running.push(session);
+  drawn(
+    <HoldControlsContext value={hold}>
+      <RoomReactions session={session} />
+    </HoldControlsContext>,
+  );
+  return { hold, release };
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -110,5 +124,21 @@ describe('the reactions button of a player in a room', () => {
     });
 
     expect(screen.queryByText("Couldn't send the reaction.")).toBeNull();
+  });
+
+  it('leaves the controls around it alone while closed', () => {
+    const { hold } = heldReacting();
+
+    expect(hold).not.toHaveBeenCalled();
+  });
+
+  it('keeps the controls around it up from its opening to its closing', () => {
+    const { hold, release } = heldReacting();
+    press(button('React'));
+    const whileOpen = release.mock.calls.length;
+
+    press(button('Fire'));
+
+    expect([hold.mock.calls.length, whileOpen, release.mock.calls.length]).toEqual([1, 0, 1]);
   });
 });
