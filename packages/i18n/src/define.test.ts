@@ -21,6 +21,10 @@ function build() {
   return defineI18n({ catalogs: CATALOGS, project: PROJECT });
 }
 
+function readerOf(locale: string) {
+  return build().i18n.translator(locale as never) as (key: string) => string;
+}
+
 describe('defineI18n', () => {
   it('offers the languages past a draft, and says which are still being translated', () => {
     expect(build().LOCALES).toEqual([
@@ -46,13 +50,13 @@ describe('defineI18n', () => {
   });
 
   it('reads an unfinished language in its fallback, then in the source', () => {
-    const t = build().i18n.translator('de' as never) as (key: string) => string;
+    const t = readerOf('de');
 
     expect([t('nav.home'), t('nav.back'), t('nav.more')]).toEqual(['Start', 'Back', 'Plus']);
   });
 
   it('takes a catalog the moment a chunk announces it', () => {
-    const t = build().i18n.translator('en' as never) as (key: string) => string;
+    const t = readerOf('en');
     const [take] = vi.mocked(drainAnnouncements).mock.lastCall ?? [];
 
     take?.({ file: 'cart', catalogs: { fr: { 'cart.pay': 'Payer' }, en: { 'cart.pay': 'Pay' } } });
