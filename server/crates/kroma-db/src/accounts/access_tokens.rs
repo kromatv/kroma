@@ -124,12 +124,20 @@ pub fn delete_access_token_by_id(pool: &Pool, user_id: &str, id: &str) -> Result
     else {
         return Ok(false);
     };
+    revoke(&conn, &token)?;
+    Ok(true)
+}
+
+fn revoke(conn: &Connection, stored_token: &str) -> Result<()> {
     conn.execute(
         "DELETE FROM sessions WHERE access_token = ?1",
-        params![token],
+        params![stored_token],
     )?;
-    conn.execute("DELETE FROM access_tokens WHERE token = ?1", params![token])?;
-    Ok(true)
+    conn.execute(
+        "DELETE FROM access_tokens WHERE token = ?1",
+        params![stored_token],
+    )?;
+    Ok(())
 }
 
 /// The user behind a non-expired access token, plus its `pin_verified` flag.
@@ -197,11 +205,9 @@ pub fn reset_access_pin_verified(pool: &Pool, user_id: &str) -> Result<()> {
     pool.write(UNVERIFY_PIN, params![user_id])
 }
 
+/// Revoke a device credential, and every live session minted from it.
 pub fn delete_access_token(pool: &Pool, token: &str) -> Result<()> {
-    pool.write(
-        "DELETE FROM access_tokens WHERE token = ?1",
-        params![stored(token)],
-    )
+    revoke(&*pool.get()?, &stored(token))
 }
 
 #[cfg(test)]
@@ -322,6 +328,29 @@ mod tests {
         );
         delete_access_token(&p, "at-alice").unwrap();
         assert!(access_token_user_by_id(&p, &id).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_revoked_credential_takes_only_its_own_sessions_with_it() {
+        let p = pool();
+        let alice = mk_user(&p, "a@b.c", "alice");
+        for (device, session) in [("phone", "phone-session"), ("tv", "tv-session")] {
+            create_access_token(
+                &p,
+                device,
+                &alice.id,
+                FUTURE,
+                true,
+                &DeviceHints::default(),
+            )
+            .unwrap();
+            create_session(&p, session, &alice.id, FUTURE, Some(device)).unwrap();
+        }
+
+        delete_access_token(&p, "phone").unwrap();
+
+        assert!(session_user(&p, "phone-session").unwrap().is_none());
+        assert!(session_user(&p, "tv-session").unwrap().is_some());
     }
 
     #[test]
