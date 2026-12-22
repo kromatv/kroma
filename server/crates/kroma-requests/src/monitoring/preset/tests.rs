@@ -174,3 +174,44 @@ fn a_preset_reads_only_the_seasons_it_looks_at() {
     );
     assert!(seasons_to_read(only(MonitorPreset::None), &seasons, &disk()).is_empty());
 }
+
+#[test]
+fn each_preset_says_which_seasons_it_follows_and_whether_new_ones_join() {
+    for (preset, seasons, new_seasons) in [
+        (MonitorPreset::All, vec![1, 2], true),
+        (MonitorPreset::Future, vec![1, 2], true),
+        (MonitorPreset::Missing, vec![1, 2], true),
+        (MonitorPreset::Recent, vec![1, 2], true),
+        (MonitorPreset::Existing, vec![], false),
+        (MonitorPreset::FirstSeason, vec![1], false),
+        (MonitorPreset::LatestSeason, vec![2], false),
+        (MonitorPreset::Pilot, vec![], false),
+        (MonitorPreset::None, vec![], false),
+    ] {
+        let chosen = select(only(preset), &roster(), &disk(), TODAY);
+
+        assert_eq!(chosen.seasons, seasons, "{preset:?}");
+        assert_eq!(chosen.monitor_new_seasons, new_seasons, "{preset:?}");
+    }
+}
+
+#[test]
+fn an_episode_airing_today_has_aired_and_ninety_days_ago_is_still_recent() {
+    let roster = vec![
+        ep(1, 1, "2026-03-02"),
+        ep(1, 2, "2026-03-03"),
+        ep(1, 3, TODAY),
+        ep(1, 4, "2026-06-02"),
+    ];
+    let chosen = |preset| select(only(preset), &roster, &disk(), TODAY).episodes;
+
+    assert_eq!(chosen(MonitorPreset::Future), [(1, 4)]);
+    assert_eq!(chosen(MonitorPreset::Recent), [(1, 2), (1, 3), (1, 4)]);
+}
+
+#[test]
+fn a_date_that_cannot_be_read_makes_nothing_recent() {
+    let chosen = select(only(MonitorPreset::Recent), &roster(), &disk(), "2026");
+
+    assert_eq!(chosen.episodes, [(2, 1), (2, 2)]);
+}

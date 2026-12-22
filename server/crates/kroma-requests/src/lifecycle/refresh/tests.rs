@@ -1,3 +1,5 @@
+mod next_air_date;
+
 use serde_json::json;
 
 use super::*;
@@ -5,7 +7,7 @@ use crate::lifecycle::test_fixtures::{
     breaking_bad, detail, movie_detail, raw_detail, req, show_detail, wanted,
 };
 use crate::lifecycle::test_support::{
-    host_without_tmdb, insert_req, test_host, wanted_pairs,
+    host_without_tmdb, insert_req, test_host, wanted_pairs, TestHost,
 };
 use crate::testing::FakeTmdb;
 
@@ -221,41 +223,6 @@ fn the_refresh_pass_extends_a_shows_ledger_with_the_episodes_tmdb_has_since_list
         first.air_date.as_deref(),
         Some("2008-01-20"),
         "its air date was backfilled"
-    );
-}
-
-#[test]
-fn a_film_tmdb_has_no_date_for_gets_its_airing_signals_and_nothing_else() {
-    let host = test_host();
-    let _tmdb = FakeTmdb::start(|_| {
-        let mut d = movie_detail("Untitled Villeneuve Project", "");
-        d["release_date"] = json!("");
-        d["status"] = json!("In Production");
-        (200, d)
-    });
-    insert_req(
-        &host,
-        "r-1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
-    let undated = wanted("w1", "r-1", None, None, None, "wanted");
-    db::insert_wanted(host.db(), std::slice::from_ref(&undated), now_ms()).unwrap();
-
-    assert_eq!(refresh_pass(&host).unwrap(), 1);
-
-    let conn = host.db().get().unwrap();
-    assert!(db::wanted_for_request(&conn, "r-1").unwrap()[0]
-        .air_date
-        .is_none());
-    assert_eq!(
-        db::get_request(&conn, "r-1")
-            .unwrap()
-            .unwrap()
-            .air_status
-            .as_deref(),
-        Some("In Production")
     );
 }
 

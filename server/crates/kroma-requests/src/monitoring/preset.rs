@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use crate::model::MonitorPreset;
 use crate::lifecycle::shift_ymd;
+use crate::model::MonitorPreset;
 
 const RECENT_DAYS: i64 = 90;
 
@@ -71,45 +71,44 @@ pub(crate) fn select(
     today: &str,
 ) -> Selection {
     let listed: Vec<&RosterEpisode> = roster.iter().filter(|e| choice.takes(e.season)).collect();
-    let all_seasons = distinct_seasons(&listed);
-    let latest = all_seasons.last().copied();
+    let seasons = distinct_seasons(&listed);
+    let latest = seasons.last().copied();
     let since = shift_ymd(today, -RECENT_DAYS);
-    let keep = |e: &RosterEpisode| {
-        let unaired = e.air_date.as_deref().is_none_or(|d| d > today);
-        let recent = e
-            .air_date
-            .as_deref()
-            .zip(since.as_deref())
-            .is_some_and(|(aired, from)| aired >= from);
-        match choice.preset {
-            MonitorPreset::All => true,
-            MonitorPreset::Future => unaired,
-            MonitorPreset::Missing => unaired || !on_disk.contains(&(e.season, e.episode)),
-            MonitorPreset::Recent => unaired || recent,
-            MonitorPreset::Existing => on_disk.contains(&(e.season, e.episode)),
-            MonitorPreset::FirstSeason => e.season == 1,
-            MonitorPreset::LatestSeason => Some(e.season) == latest,
-            MonitorPreset::Pilot => (e.season, e.episode) == (1, 1),
-            MonitorPreset::None => false,
-        }
+    let unaired = |e: &RosterEpisode| e.air_date.as_deref().is_none_or(|aired| aired > today);
+    let recent = |e: &RosterEpisode| since.is_some() && e.air_date >= since;
+    let held = |e: &RosterEpisode| on_disk.contains(&(e.season, e.episode));
+    let keep = |e: &RosterEpisode| match choice.preset {
+        MonitorPreset::All => true,
+        MonitorPreset::Future => unaired(e),
+        MonitorPreset::Missing => unaired(e) || !held(e),
+        MonitorPreset::Recent => unaired(e) || recent(e),
+        MonitorPreset::Existing => held(e),
+        MonitorPreset::FirstSeason => e.season == 1,
+        MonitorPreset::LatestSeason => Some(e.season) == latest,
+        MonitorPreset::Pilot => (e.season, e.episode) == (1, 1),
+        MonitorPreset::None => false,
     };
-    let (seasons, monitor_new_seasons) = match choice.preset {
-        MonitorPreset::All
-        | MonitorPreset::Future
-        | MonitorPreset::Missing
-        | MonitorPreset::Recent => (all_seasons.clone(), true),
-        MonitorPreset::FirstSeason => (vec![1], false),
-        MonitorPreset::LatestSeason => (latest.into_iter().collect(), false),
-        MonitorPreset::Existing | MonitorPreset::Pilot | MonitorPreset::None => (Vec::new(), false),
-    };
+    let episodes = listed.iter().filter(|e| keep(e));
     Selection {
-        episodes: listed
-            .iter()
-            .filter(|e| keep(e))
-            .map(|e| (e.season, e.episode))
-            .collect(),
-        seasons,
-        monitor_new_seasons,
+        episodes: episodes.map(|e| (e.season, e.episode)).collect(),
+        monitor_new_seasons: is_open_ended(choice.preset),
+        seasons: seasons_to_follow(choice.preset, seasons),
+    }
+}
+
+fn is_open_ended(preset: MonitorPreset) -> bool {
+    matches!(
+        preset,
+        MonitorPreset::All | MonitorPreset::Future | MonitorPreset::Missing | MonitorPreset::Recent
+    )
+}
+
+fn seasons_to_follow(preset: MonitorPreset, seasons: Vec<u32>) -> Vec<u32> {
+    match preset {
+        MonitorPreset::FirstSeason => vec![1],
+        MonitorPreset::LatestSeason => seasons.last().copied().into_iter().collect(),
+        preset if is_open_ended(preset) => seasons,
+        _ => Vec::new(),
     }
 }
 

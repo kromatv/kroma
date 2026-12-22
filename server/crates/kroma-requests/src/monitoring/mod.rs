@@ -30,9 +30,10 @@ pub use episodes::set_episodes;
 pub use reconcile::{ReconcileSummary, reconcile_pass};
 pub use refresh::refresh_pass;
 pub use search_now::search_now;
+pub(crate) use title::{fetch_detail, tmdb_key};
 
 use preset::RosterEpisode;
-use title::{apply_detail, episode_row, fetch_detail, movie_row, new_title, note_known, roster};
+use title::{apply_detail, episode_row, movie_row, new_title, note_known, roster};
 
 /// Monitors a title, or changes how it is monitored. A show monitored for the
 /// first time with no preset takes `All`.

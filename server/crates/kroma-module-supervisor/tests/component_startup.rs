@@ -10,6 +10,7 @@ use component_support::wasm::lifecycle_component;
 use component_support::{Server, wait_until};
 
 const LIFECYCLE: &str = "tv.example.lifecycle";
+const ONE: &str = r#", "storage": {}"#;
 const FOUR: &str = r#", "storage": {}, "component": { "instances": 4 }"#;
 
 fn database_at_schema_one(server: &Server) {
@@ -53,6 +54,28 @@ fn a_module_with_four_instances_migrates_registers_and_enables_once() {
     assert_eq!(core.count("/api/_host/register-job"), 2);
     assert_eq!(core.count("/api/_host/register-events"), 1);
     assert_eq!(count(&file, "enabled"), 1);
+}
+
+#[test]
+fn a_module_the_core_refuses_to_register_still_answers_and_says_what_was_refused() {
+    let server = Server::new("component-startup-refused", NetworkAction::Direct);
+    let core = server.core_answering(axum::http::StatusCode::FORBIDDEN);
+    let endpoint = server.started(LIFECYCLE, lifecycle_component(), ONE);
+
+    let answer = server
+        .as_the_core(LIFECYCLE)
+        .get(&endpoint.url("/state"))
+        .unwrap()
+        .text();
+
+    assert!(answer.starts_with("primary enabled"), "{answer}");
+    assert_eq!(core.count("/api/_host/register-events"), 1);
+    let said = server.said.lock().unwrap();
+    assert!(
+        said.iter()
+            .any(|line| line.starts_with("WARN the core refused register-events: 403")),
+        "{said:?}"
+    );
 }
 
 fn calls_counted_by(answers: &[String], instance: &str) -> Vec<u32> {

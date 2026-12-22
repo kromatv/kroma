@@ -20,6 +20,7 @@ use crate::model::{
     SeasonLedgerView, VideoStream,
 };
 use crate::lifecycle::today_ymd;
+use crate::monitoring::tmdb_key;
 
 mod preview;
 #[cfg(test)]
@@ -252,12 +253,6 @@ fn season_episodes<S: HostStorage>(
 ) -> Result<Vec<tmdb::EpisodeArt>> {
     let key = tmdb_key(state)?;
     Ok(tmdb::season_episodes(&key, language, tmdb_id, season).episodes)
-}
-
-fn tmdb_key<S: HostStorage>(state: &S) -> Result<String> {
-    state
-        .secret("tmdb")
-        .ok_or_else(|| anyhow!("TMDB is not configured"))
 }
 
 fn on_disk(conn: &db::PooledConn, kind: RequestKind, tmdb_id: u64) -> Result<OnDisk> {
