@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 use crate::shown::{Shown, Side};
 use crate::{ensure_self_signed, install_crypto_provider};
 
-pub(crate) use client::{shown_to, trusted_as};
+pub(crate) use client::{shown_at, shown_to, trusted_as};
 
 const TOKEN: &str = "a-token";
 const ACME_IDENTIFIER: &[u8] = &[0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x01, 0x1f];
@@ -54,23 +54,7 @@ pub(crate) fn own_certificate(folder: &std::path::Path) -> Arc<Shown> {
 impl FakeAuthority {
     pub(crate) fn checking(name: &str, shown: Arc<Shown>) -> Self {
         let origin = format!("https://{name}.authority.test");
-        let key = KeyPair::generate().expect("a key");
-        let mut params = CertificateParams::new(vec!["authority.test".into()]).expect("params");
-        params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
-        let root = params.self_signed(&key).expect("a root").der().clone();
-        let state = Arc::new(Mutex::new(State {
-            shown,
-            signer: Issuer::new(params, key),
-            root,
-            asked: Vec::new(),
-            accounts: 0,
-            forgets: false,
-            unreachable: false,
-            thumbprint: String::new(),
-            ip: None,
-            checked: None,
-            chain: None,
-        }));
+        let state = Arc::new(Mutex::new(State::new(shown)));
         let (at, answering) = (origin.clone(), state.clone());
         fake::serve(
             &origin,
@@ -120,21 +104,40 @@ impl Drop for FakeAuthority {
 }
 
 impl State {
+    fn new(shown: Arc<Shown>) -> Self {
+        let key = KeyPair::generate().expect("a key");
+        let mut params = CertificateParams::new(vec!["authority.test".into()]).expect("params");
+        params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        let root = params.self_signed(&key).expect("a root").der().clone();
+        Self {
+            shown,
+            signer: Issuer::new(params, key),
+            root,
+            asked: Vec::new(),
+            accounts: 0,
+            forgets: false,
+            unreachable: false,
+            thumbprint: String::new(),
+            ip: None,
+            checked: None,
+            chain: None,
+        }
+    }
+
     fn answer(&mut self, at: &str, received: &Received) -> Response {
         let path = received.path().to_string();
         self.asked.push(path.clone());
         match path.as_str() {
-            "/directory" => json!({
-                "newNonce": format!("{at}/nonce"),
-                "newAccount": format!("{at}/account"),
-                "newOrder": format!("{at}/order"),
-                "meta": { "profiles": { "shortlived": "about six days" } },
-            })
-            .into(),
+            "/directory" => directory(at),
             "/nonce" => Response::new(204, ""),
             "/account" => self.registers(at, received),
-            "/order" if std::mem::take(&mut self.forgets) => refused("accountDoesNotExist"),
             "/order" => self.opens(at, received),
+            _ => self.follows(at, received),
+        }
+    }
+
+    fn follows(&mut self, at: &str, received: &Received) -> Response {
+        match received.path() {
             "/orders/1" => self.order(at),
             "/authorizations/1" => self.authorization(at),
             "/challenges/1" => self.checks(at),
@@ -157,6 +160,9 @@ impl State {
     }
 
     fn opens(&mut self, at: &str, received: &Received) -> Response {
+        if std::mem::take(&mut self.forgets) {
+            return refused("accountDoesNotExist");
+        }
         let order = payload(received);
         assert_eq!(order["profile"], "shortlived");
         assert_eq!(order["identifiers"][0]["type"], "ip");
@@ -237,6 +243,16 @@ impl State {
         self.chain = Some(signed.pem());
         self.order(at)
     }
+}
+
+fn directory(at: &str) -> Response {
+    json!({
+        "newNonce": format!("{at}/nonce"),
+        "newAccount": format!("{at}/account"),
+        "newOrder": format!("{at}/order"),
+        "meta": { "profiles": { "shortlived": "about six days" } },
+    })
+    .into()
 }
 
 fn refused(kind: &str) -> Response {

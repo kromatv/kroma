@@ -4,11 +4,12 @@
 
 use std::net::{IpAddr, SocketAddr};
 
-use axum::extract::{ConnectInfo, Query, State};
+use axum::extract::{ConnectInfo, FromRequestParts, Query, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Extension, Json, Router};
+use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
@@ -79,24 +80,44 @@ async fn offer(
     .into_response()
 }
 
+struct Prover {
+    client: IpAddr,
+    came_straight: bool,
+}
+
 // A relay elsewhere that forwards the nonce through the public route arrives
 // from a public address, so only a request that crossed this machine's own
-// network is told the answer.
+// network, or its HTTPS port while that is open to the internet, is told the
+// answer.
+impl FromRequestParts<SharedState> for Prover {
+    type Rejection = <ConnectInfo<SocketAddr> as FromRequestParts<SharedState>>::Rejection;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &SharedState,
+    ) -> Result<Self, Self::Rejection> {
+        let ConnectInfo(addr) = ConnectInfo::from_request_parts(parts, state).await?;
+        let proxies = &state.config.trusted_proxies;
+        let client = resolved_client(&parts.headers, &addr, proxies);
+        let over_https = parts.extensions.get::<OverHttps>().is_some();
+        let admitted = is_private_client(client) || (over_https && open_to(state, addr.ip()));
+        Ok(Self {
+            client,
+            came_straight: admitted && !unseen_proxy(&parts.headers, &addr, proxies),
+        })
+    }
+}
+
 async fn proof(
     State(state): State<SharedState>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    over_https: Option<Extension<OverHttps>>,
-    headers: HeaderMap,
+    prover: Prover,
     Query(query): Query<ProofQuery>,
 ) -> Response {
-    let proxies = &state.config.trusted_proxies;
-    let client = resolved_client(&headers, &addr, proxies);
-    if !state.direct.admit_proof(&client.to_string()) {
+    if !state.direct.admit_proof(&prover.client.to_string()) {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    let came_straight = over_https.is_some() && open_to(&state, addr.ip());
-    let answer = ((is_private_client(client) || came_straight)
-        && !unseen_proxy(&headers, &addr, proxies))
+    let answer = prover
+        .came_straight
         .then(|| state.direct.redeem(&query.nonce))
         .flatten();
     match answer {

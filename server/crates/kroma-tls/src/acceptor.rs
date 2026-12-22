@@ -59,6 +59,23 @@ impl<S> Accept<TcpStream, S> for ByPeer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{own_certificate, shown_at, shown_to};
+
+    #[tokio::test]
+    async fn a_device_of_the_house_is_shown_the_self_signed_certificate() {
+        let folder = kroma_testing::temp_dir("by-peer");
+        let shown = own_certificate(folder.path());
+        let expected = shown_to(&shown, Side::House, &[]).expect("a certificate");
+        let door = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = door.local_addr().unwrap();
+        let caller = tokio::task::spawn_blocking(move || shown_at(at));
+
+        let (stream, _) = door.accept().await.unwrap();
+        let accepted = ByPeer::new(&shown).unwrap().accept(stream, ()).await;
+
+        assert!(accepted.is_ok());
+        assert_eq!(caller.await.unwrap(), Some(expected));
+    }
 
     #[test]
     fn only_a_caller_with_a_public_address_comes_from_the_internet() {

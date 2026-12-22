@@ -49,15 +49,12 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::api::test_support::{TestApp, test_app};
+    use crate::api::test_support::{TestApp, store_settings, test_app};
 
     const NOBODY_THERE: &str = "http://127.0.0.1:1/directory";
 
     fn reached_at(t: &TestApp, address: &str) {
-        let written = [(ADDRESS_KEY.to_string(), json!(address))];
-        t.state
-            .settings
-            .set_patch(&t.state.db, written.into_iter().collect());
+        store_settings(t, &[(ADDRESS_KEY, json!(address))]);
     }
 
     fn keeper(t: &TestApp) -> Keeper {

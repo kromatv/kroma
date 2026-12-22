@@ -1,6 +1,6 @@
-//! A client's side of the handshake, with no socket in between.
+//! A client's side of the handshake.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::Arc;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -14,12 +14,21 @@ use crate::shown::{Shown, Side};
 
 /// The certificate a client offering `protocols` is shown on `side`.
 pub(crate) fn shown_to(shown: &Arc<Shown>, side: Side, protocols: &[&[u8]]) -> Option<Vec<u8>> {
-    let mut client = trusting()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(AnyCertificate))
-        .with_no_client_auth();
+    let mut client = believing();
     client.alpn_protocols = protocols.iter().map(|protocol| protocol.to_vec()).collect();
     let client = handshake(shown.config(side).ok()?, client, [192, 0, 2, 1].into())?;
+    Some(client.peer_certificates()?.first()?.to_vec())
+}
+
+/// The certificate a client that connects to `at` is shown.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the listener is the test's own, on the loopback"
+)]
+pub(crate) fn shown_at(at: SocketAddr) -> Option<Vec<u8>> {
+    let mut wire = TcpStream::connect(at).ok()?;
+    let mut client = ClientConnection::new(Arc::new(believing()), at.ip().into()).ok()?;
+    client.complete_io(&mut wire).ok()?;
     Some(client.peer_certificates()?.first()?.to_vec())
 }
 
@@ -30,6 +39,13 @@ pub(crate) fn trusted_as(shown: &Arc<Shown>, ip: IpAddr, roots: RootCertStore) -
         .with_no_client_auth();
     let config = shown.config(Side::Internet).expect("a configuration");
     handshake(config, client, ip).is_some()
+}
+
+fn believing() -> ClientConfig {
+    trusting()
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(AnyCertificate))
+        .with_no_client_auth()
 }
 
 fn trusting() -> rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier> {

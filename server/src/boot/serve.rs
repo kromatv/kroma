@@ -8,7 +8,8 @@ use tracing::info;
 
 use crate::api;
 use crate::boot::https::{
-    build_https, cert_download_route, https_redirect_router, spawn_https_listener,
+    build_https, cert_download_route, https_redirect_router, redirects, spawn_https_listener,
+    CERT_ROUTE,
 };
 use crate::boot::seam::{SeamSocket, Served};
 
@@ -41,35 +42,20 @@ pub async fn run(
 
     // Built before serving so the cert-download route can be merged into the router.
     let https = build_https(&state);
-    let mut cert_pem_shared: Option<std::sync::Arc<String>> = None;
     if let Some(https) = &https {
-        let cert_pem = std::sync::Arc::new(
-            tokio::fs::read_to_string(&https.cert_pem)
-                .await
-                .unwrap_or_default(),
-        );
-        app = app.route("/api/tls/cert.pem", cert_download_route(cert_pem.clone()));
-        cert_pem_shared = Some(cert_pem);
+        app = app.route(CERT_ROUTE, cert_download_route(https.cert_pem.clone()));
     }
-
-    // Off by default: a hard redirect onto a self-signed origin walls every
-    // client behind a trust prompt, and some TV/native clients can't take it.
-    let https_port = https.as_ref().map(|https| https.socket.port());
-    let redirect_to_https = https.is_some()
-        && state
-            .config
-            .https_redirect_override
-            .unwrap_or_else(|| state.settings.get_bool("httpsRedirect", false));
+    let redirecting = https
+        .as_ref()
+        .filter(|_| redirects(&state))
+        .map(https_redirect_router);
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .with_context(|| format!("failed to bind {addr}"))?;
 
-    if redirect_to_https {
-        info!("KROMA listening on http://{addr}  (redirecting to https)");
-    } else {
-        info!("KROMA listening on http://{addr}  (API under /api)");
-    }
+    let role = redirecting.as_ref().map_or("API under /api", |_| "redirecting to https");
+    info!("KROMA listening on http://{addr}  ({role})");
 
     rule_module_traffic(&state, &supervisor);
     let seam = open_seam(&state, &supervisor, subscriptions);
@@ -84,14 +70,7 @@ pub async fn run(
         super::public_certificate::keep(state.clone(), https.shown);
     }
 
-    let http_app = if redirect_to_https {
-        https_redirect_router(
-            https_port.expect("redirect_to_https implies HTTPS is running"),
-            cert_pem_shared,
-        )
-    } else {
-        app
-    };
+    let http_app = redirecting.unwrap_or(app);
 
     let stopping = std::sync::Arc::new(tokio::sync::Notify::new());
     let signalled = stopping.clone();

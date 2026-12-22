@@ -42,40 +42,45 @@ function followers(options: RouteOptions): { media: boolean; artwork: boolean } 
  * picture keeps one URL wherever the client is, so a cache keyed on its URL
  * finds it away from home. */
 export function createRoute(canonical: string, options: RouteOptions = {}): Route {
-  let current: { base: string; abort: AbortController } | undefined;
-  const listeners = new Set<(direct: string | undefined) => void>();
+  const direct = directSlot();
   const follows = followers(options);
-  const api = () => current?.base ?? canonical;
-  const announce = () => {
-    for (const listener of listeners) {
-      listener(current?.base);
-    }
-  };
+  const api = () => direct.base() ?? canonical;
 
   return {
     canonical,
     api,
     media: () => (follows.media || ENCRYPTED.test(api()) ? api() : canonical),
     artwork: () => (follows.artwork ? api() : canonical),
-    direct: () => current?.base,
-    directSignal: () => current?.abort.signal,
+    direct: direct.base,
+    directSignal: direct.signal,
     useDirect(base) {
-      if (current?.base === base) {
-        return;
+      if (direct.base() !== base) {
+        direct.hold(base);
       }
-      current?.abort.abort();
-      current = { base, abort: new AbortController() };
-      announce();
     },
-    drop(base) {
-      if (!current || (base !== undefined && current.base !== base)) {
-        return;
+    drop(base = direct.base()) {
+      if (base !== undefined && direct.base() === base) {
+        direct.hold(undefined);
       }
-      current.abort.abort();
-      current = undefined;
-      announce();
     },
-    subscribe(listener) {
+    subscribe: direct.subscribe,
+  };
+}
+
+function directSlot() {
+  let held: { base: string; abort: AbortController } | undefined;
+  const listeners = new Set<(direct: string | undefined) => void>();
+  return {
+    base: () => held?.base,
+    signal: () => held?.abort.signal,
+    hold(base: string | undefined) {
+      held?.abort.abort();
+      held = base === undefined ? undefined : { base, abort: new AbortController() };
+      for (const listener of listeners) {
+        listener(base);
+      }
+    },
+    subscribe: (listener: (direct: string | undefined) => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },

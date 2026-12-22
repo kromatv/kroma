@@ -14,6 +14,8 @@ export type DirectOutcome =
   | { kind: 'canonical'; reason: 'no-route' | 'unreachable' | 'unproven' }
   | { kind: 'unknown' };
 
+const UNPROVEN: DirectOutcome = { kind: 'canonical', reason: 'unproven' };
+
 export interface ConnectDirectOptions {
   fetch: typeof globalThis.fetch;
   /** The only side to probe: `house` for the server's private addresses,
@@ -77,9 +79,8 @@ export async function connectDirect(
   if (routes.length === 0) {
     return settle(client, { kind: 'canonical', reason: 'no-route' });
   }
-  const patience = (route: string) =>
-    options.timeoutMs ?? (isPublicRoute(route) ? PUBLIC_TIMEOUT_MS : LAN_TIMEOUT_MS);
-  const route = await firstToAnswer(routes, known.instanceId, options.fetch, patience);
+  const probe = probeOf(options);
+  const route = await firstToAnswer(routes, known.instanceId, probe);
   if (!route) {
     return settle(client, { kind: 'canonical', reason: 'unreachable' });
   }
@@ -87,13 +88,25 @@ export async function connectDirect(
   if (!offer) {
     return { kind: 'unknown' };
   }
-  const proven =
-    offer.instanceId === known.instanceId &&
-    (await answers(route, offer, options.fetch, patience(route)));
-  return settle(
-    client,
-    proven ? { kind: 'direct', route } : { kind: 'canonical', reason: 'unproven' },
-  );
+  const sameServer = offer.instanceId === known.instanceId;
+  return settle(client, sameServer ? await proven(route, offer, probe) : UNPROVEN);
+}
+
+interface Probe {
+  fetch: typeof globalThis.fetch;
+  patience: (route: string) => number;
+}
+
+function probeOf({ fetch, timeoutMs }: ConnectDirectOptions): Probe {
+  return { fetch, patience: (route) => timeoutMs ?? usualPatience(route) };
+}
+
+function usualPatience(route: string): number {
+  return isPublicRoute(route) ? PUBLIC_TIMEOUT_MS : LAN_TIMEOUT_MS;
+}
+
+async function proven(route: string, offer: DirectOffer, probe: Probe): Promise<DirectOutcome> {
+  return (await answers(route, offer, probe)) ? { kind: 'direct', route } : UNPROVEN;
 }
 
 function routesThrough(
@@ -118,13 +131,12 @@ function settle(client: KromaClient, outcome: DirectOutcome): DirectOutcome {
 function firstToAnswer(
   routes: readonly string[],
   instanceId: string,
-  fetchFn: typeof globalThis.fetch,
-  patience: (route: string) => number,
+  probe: Probe,
 ): Promise<string | null> {
   return new Promise((resolve) => {
     let left = routes.length;
     for (const route of routes) {
-      void probeHealth(fetchFn, route, patience(route)).then((health) => {
+      void probeHealth(probe.fetch, route, probe.patience(route)).then((health) => {
         left -= 1;
         if (health?.instanceId === instanceId) {
           resolve(route);
@@ -136,17 +148,12 @@ function firstToAnswer(
   });
 }
 
-async function answers(
-  route: string,
-  offer: DirectOffer,
-  fetchFn: typeof globalThis.fetch,
-  timeoutMs: number,
-): Promise<boolean> {
+async function answers(route: string, offer: DirectOffer, probe: Probe): Promise<boolean> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), probe.patience(route));
   try {
     const url = `${route}/api/server/direct/proof?nonce=${encodeURIComponent(offer.nonce)}`;
-    const res = await fetchFn(url, { signal: ctrl.signal });
+    const res = await probe.fetch(url, { signal: ctrl.signal });
     if (!res.ok) {
       return false;
     }

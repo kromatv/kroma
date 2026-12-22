@@ -192,20 +192,11 @@ impl Config {
             .map(|v| !matches!(v.trim(), "0" | "false" | "no" | "off"))
             .unwrap_or(true);
 
-        let web_url = env::var("KROMA_WEB_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let web_url = base_url("KROMA_WEB_URL");
 
-        let mail_relay_url = env::var("KROMA_MAIL_RELAY_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let mail_relay_url = base_url("KROMA_MAIL_RELAY_URL");
 
-        let releases_url = env::var("KROMA_RELEASES_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let releases_url = base_url("KROMA_RELEASES_URL");
 
         let web_dir = env::var("KROMA_WEB_DIR")
             .ok()
@@ -250,10 +241,7 @@ impl Config {
             Err(_) => Some(DEFAULT_PUBLIC_IP_URL.to_string()),
         };
 
-        let acme_directory = env::var("KROMA_ACME_DIRECTORY")
-            .ok()
-            .map(|raw| raw.trim().to_string())
-            .filter(|url| !url.is_empty());
+        let acme_directory = text("KROMA_ACME_DIRECTORY");
 
         let tls_extra_sans = env::var("KROMA_TLS_SANS")
             .ok()
@@ -323,6 +311,16 @@ impl Config {
     pub fn logs_dir(&self) -> PathBuf {
         self.data_dir.join("logs")
     }
+}
+
+fn text(name: &str) -> Option<String> {
+    let raw = env::var(name).ok()?;
+    Some(raw.trim().to_string()).filter(|text| !text.is_empty())
+}
+
+fn base_url(name: &str) -> Option<String> {
+    let url = text(name)?.trim_end_matches('/').to_string();
+    Some(url).filter(|url| !url.is_empty())
 }
 
 fn parse_csv_list(raw: &str) -> Vec<String> {

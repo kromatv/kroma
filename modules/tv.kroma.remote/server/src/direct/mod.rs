@@ -4,30 +4,31 @@
 
 mod address;
 mod discover;
+mod opening;
 mod remembered;
 mod router;
 mod soap;
+mod status;
+mod wish;
 mod xml;
 
-use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use kroma::host::{HostCtx, run_blocking};
+use kroma::host::run_blocking;
 use kroma::tokio;
-use serde::Serialize;
 use tracing::info;
 
 pub(crate) use discover::{HostLan, Neighbourhood};
 use discover::{heard_gateways, searched_gateways};
-use router::{Mapping, Router};
-use soap::{Failure, PERMANENT_LEASES_ONLY, PORT_TAKEN};
-
-const LEASE_SECS: u32 = 3600;
-const HTTPS_PORT: u16 = 4443;
-const CHECKED_PORT: u16 = 443;
+use opening::{CHECKED_PORT, Held, Opening, map};
+use router::Router;
+use soap::{Failure, PORT_TAKEN};
+use status::behind_another_router;
+pub use status::{DirectState, DirectStatus};
+pub(crate) use wish::Wish;
 
 /// Where the core reads the address a router forwards to it from.
 pub(crate) const ADDRESS_SETTING: &str = "remoteDirectAddress";
@@ -51,81 +52,6 @@ impl Default for Pace {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Wish {
-    Off,
-    HttpsOff,
-    Open(u16),
-}
-
-impl Wish {
-    pub(crate) fn of(host: &dyn HostCtx) -> Self {
-        if !host.setting_bool("remoteDirect", false) {
-            return Self::Off;
-        }
-        if !host.setting_bool("httpsEnabled", false) {
-            return Self::HttpsOff;
-        }
-        let port = u16::try_from(host.setting_i64("httpsPort", HTTPS_PORT.into()))
-            .ok()
-            .filter(|port| *port > 0);
-        Self::Open(port.unwrap_or(HTTPS_PORT))
-    }
-}
-
-/// Where the direct way in stands.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, kroma::Wire)]
-#[serde(rename_all = "camelCase")]
-pub enum DirectState {
-    #[default]
-    Off,
-    HttpsOff,
-    Searching,
-    NoRouter,
-    Open,
-    Taken,
-    Refused,
-    Unreachable,
-}
-
-/// The direct way in, for the admin page.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, kroma::Wire)]
-#[serde(rename_all = "camelCase")]
-pub struct DirectStatus {
-    pub state: DirectState,
-    pub address: Option<String>,
-    pub behind_another_router: bool,
-    /// Whether an authority can sign a certificate for the address.
-    pub certifiable: bool,
-    pub detail: Option<String>,
-}
-
-impl DirectStatus {
-    fn of(state: DirectState, detail: Option<String>) -> Self {
-        Self {
-            state,
-            detail,
-            ..Self::default()
-        }
-    }
-}
-
-struct Held {
-    router: Router,
-    outside: u16,
-    inside: u16,
-    renewed: Instant,
-}
-
-#[derive(Default)]
-struct Opening {
-    router: Option<Router>,
-    held: Option<Held>,
-    looking_since: Option<Instant>,
-    searched: Option<Instant>,
-    next_try: Option<Instant>,
-}
-
 pub(crate) struct Direct {
     lan: Arc<dyn Neighbourhood>,
     folder: PathBuf,
@@ -133,41 +59,6 @@ pub(crate) struct Direct {
     opening: Mutex<Opening>,
     status: Mutex<DirectStatus>,
     busy: AtomicBool,
-}
-
-fn behind_another_router(address: &str) -> bool {
-    address.parse::<Ipv4Addr>().is_ok_and(|ip| {
-        let [first, second, ..] = ip.octets();
-        ip.is_private() || (first == 100 && (64..128).contains(&second))
-    })
-}
-
-fn map(router: &Router, inside: u16, client: &str) -> Result<u16, Failure> {
-    let mapping = |outside| Mapping {
-        outside,
-        inside,
-        client,
-        lease: LEASE_SECS,
-    };
-    match lease(router, mapping(CHECKED_PORT)) {
-        Err(Failure::Refused { .. }) if inside != CHECKED_PORT => {
-            lease(router, mapping(inside)).map(|()| inside)
-        }
-        opened => opened.map(|()| CHECKED_PORT),
-    }
-}
-
-fn lease(router: &Router, mapping: Mapping<'_>) -> Result<(), Failure> {
-    match router.open(mapping) {
-        Err(Failure::Refused {
-            code: PERMANENT_LEASES_ONLY,
-            ..
-        }) => router.open(Mapping {
-            lease: 0,
-            ..mapping
-        }),
-        opened => opened,
-    }
 }
 
 impl Direct {
@@ -227,28 +118,22 @@ impl Direct {
         match wish {
             Wish::Open(port) => self.open(&mut opening, port),
             Wish::HttpsOff => {
-                release(&mut opening);
+                opening.release();
                 self.show(DirectStatus::of(DirectState::HttpsOff, None));
             }
             Wish::Off => {
-                release(&mut opening);
+                opening.release();
                 self.show(DirectStatus::default());
             }
         }
     }
 
     fn open(&self, opening: &mut Opening, port: u16) {
-        let fresh = |held: &Held| held.inside == port && held.renewed.elapsed() < self.pace.renew;
-        let waiting = opening.next_try.is_some_and(|at| Instant::now() < at);
-        if waiting || opening.held.as_ref().is_some_and(fresh) {
+        if opening.settled(port, self.pace.renew) {
             return;
         }
-        if opening
-            .held
-            .as_ref()
-            .is_some_and(|held| held.inside != port)
-        {
-            release(opening);
+        if opening.leads_elsewhere(port) {
+            opening.release();
         }
         let Some(router) = self.router(opening) else {
             return;
@@ -261,16 +146,12 @@ impl Direct {
         match map(&router, port, &client) {
             Ok(outside) => {
                 self.show_open(&router, outside);
-                let held = Held {
+                opening.hold(Held {
                     router,
                     outside,
                     inside: port,
                     renewed: Instant::now(),
-                };
-                let before = opening.held.replace(held);
-                if let Some(before) = before.filter(|before| before.outside != outside) {
-                    let _ = before.router.close(before.outside);
-                }
+                });
             }
             Err(failure) => self.failed(opening, &failure),
         }
@@ -358,14 +239,6 @@ impl Direct {
         opening.next_try = Some(Instant::now() + self.pace.retry);
         self.show(DirectStatus::of(state, trouble));
     }
-}
-
-fn release(opening: &mut Opening) {
-    if let Some(held) = opening.held.take() {
-        let _ = held.router.close(held.outside);
-    }
-    opening.looking_since = None;
-    opening.next_try = None;
 }
 
 #[cfg(test)]
