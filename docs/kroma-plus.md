@@ -49,7 +49,7 @@ preceded by its length in bytes as a 4-byte big-endian number.
 | Purpose | Signed by | Parts |
 | --- | --- | --- |
 | `pass` | the licence service | the pass's payload |
-| `name` | a server | the payload of its request for its name |
+| `name` | a server, and only its core | the payload of a request about its name |
 | `plus` | a server | the payload of a request to the licence service |
 | `relay` | a server | the relay's name, the relay's challenge |
 | `usage` | a relay | the payload of its report |

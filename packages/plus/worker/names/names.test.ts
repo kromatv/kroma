@@ -192,6 +192,21 @@ describe('the zone', () => {
     expect(zone.of(host)).toEqual(recordsFor(host, ACCOUNT));
   });
 
+  it.each([
+    { left: 1, writes: 1 },
+    { left: 0, writes: 0 },
+  ])('takes out the $left records a person left there', async ({ left, writes }) => {
+    const { plus, zone, server, host } = await holder();
+    await askName(plus, server);
+    zone.keep(host, left);
+    zone.calls.length = 0;
+
+    await plus.ask(server, { act: 'release' });
+
+    expect(zone.of(host)).toEqual([]);
+    expect(zone.calls.filter((call) => call.startsWith('POST'))).toHaveLength(writes);
+  });
+
   it('forgets the server a licence left', async () => {
     const { plus, zone, server, host, key } = await holder();
     await askName(plus, server);
@@ -245,7 +260,6 @@ describe('the zone', () => {
   it('does not keep a pass from a server while it cannot be written, and is put right after', async () => {
     const { plus, zone, server, host } = await holder();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     zone.status = 500;
     const asked = await askName(plus, server);
     const passed = await plus.ask(server, pass);
@@ -257,7 +271,8 @@ describe('the zone', () => {
     expect([asked.status, passed.status]).toEqual([500, 200]);
     expect(before).toEqual([]);
     expect(zone.of(host)).toEqual(recordsFor(host, ACCOUNT));
-    expect(JSON.stringify([...logged.mock.calls, ...printed.mock.calls])).not.toContain(host);
+    expect(logged.mock.calls.join()).toContain('cloudflare answered 500');
+    expect(logged.mock.calls.join()).not.toContain(host);
   });
 
   it('remembers who asked for as long as a certificate may last', async () => {

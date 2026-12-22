@@ -58,7 +58,7 @@ export function zoneWith(token: string, zoneId: string): Zone {
   const call = callerWith(token, zoneId);
   const replace = async (host: string, posts: readonly unknown[]) => {
     const { result } = Listed.parse(await call(`?${new URLSearchParams({ 'name.exact': host })}`));
-    if (result.length > 0 || posts.length > 0) {
+    if (result.length + posts.length > 0) {
       await call('/batch', { deletes: result.map(({ id }) => ({ id })), posts });
     }
   };
