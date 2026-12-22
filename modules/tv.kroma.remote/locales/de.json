@@ -14,7 +14,7 @@
   "admin.plusForLife": "Auf Lebenszeit",
   "admin.plusHint": "Wenn dein Router keinen Port öffnen kann, bleibt dein Server über das Relay von KROMA auch unterwegs erreichbar. Die Verbindung ist von der App bis zu deinem Server verschlüsselt. Das Relay leitet sie weiter, ohne sie lesen zu können.",
   "admin.plusKey": "Lizenzschlüssel",
-  "admin.plusKeyHint": "Du hast schon eine Lizenz? Gib ihren Schlüssel ein. Eine Lizenz gilt immer nur für einen Server.",
+  "admin.plusKeyHint": "Du hast schon eine Lizenz? Gib ihren Schlüssel ein. Eine Lizenz gilt immer nur für einen Server. Schlüssel verloren? Einen neuen gibt es auf kroma.tv/plus/recover.",
   "admin.plusManage": "Abo verwalten",
   "admin.plusMovedTooOften": "Diese Lizenz hat in 30 Tagen zu oft den Server gewechselt. Versuche es später erneut.",
   "admin.plusNewKey": "Lizenzschlüssel erstellen",

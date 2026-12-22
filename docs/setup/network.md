@@ -136,6 +136,11 @@ here**, keep the key KROMA shows, and enter that key on the other server. Select
 **Get a licence key** now and keep it safe if you want to be able to move the
 licence after this server breaks down.
 
+If you lose the key of a licence you bought, open
+[kroma.tv/plus/recover](https://kroma.tv/plus/recover) and enter the email
+address you paid with. KROMA sends a link that makes a new key, once and within
+an hour. The old key stops working.
+
 > [!NOTE]
 > The licence service receives how many accounts your server has, never who they
 > are or what they watch. [Privacy](https://kroma.tv/privacy) says what it keeps

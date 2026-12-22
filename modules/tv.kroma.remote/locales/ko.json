@@ -14,7 +14,7 @@
   "admin.plusForLife": "평생 이용",
   "admin.plusHint": "공유기에서 포트를 열 수 없어도 KROMA 릴레이를 통해 집 밖에서 서버에 연결할 수 있습니다. 연결은 앱에서 서버까지 암호화되므로 릴레이는 내용을 읽을 수 없습니다.",
   "admin.plusKey": "라이선스 키",
-  "admin.plusKeyHint": "이미 라이선스가 있다면 키를 입력하세요. 라이선스 하나는 한 번에 한 서버에서만 사용할 수 있습니다.",
+  "admin.plusKeyHint": "이미 라이선스가 있다면 키를 입력하세요. 라이선스 하나는 한 번에 한 서버에서만 사용할 수 있습니다. 키를 잃어버렸다면 kroma.tv/plus/recover에서 새 키를 만드세요.",
   "admin.plusManage": "구독 관리",
   "admin.plusMovedTooOften": "이 라이선스는 30일 동안 서버를 너무 자주 변경했습니다. 나중에 다시 시도하세요.",
   "admin.plusNewKey": "라이선스 키 발급",

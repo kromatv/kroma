@@ -14,7 +14,7 @@
   "admin.plusForLife": "终身有效",
   "admin.plusHint": "路由器无法开放端口时，你在外面仍可通过 KROMA 的中继访问服务器。从应用到服务器的连接全程加密，中继只负责转发，无法读取内容。",
   "admin.plusKey": "许可证密钥",
-  "admin.plusKeyHint": "已有许可证？输入它的密钥即可。一个许可证同一时间只能用于一台服务器。",
+  "admin.plusKeyHint": "已有许可证？输入它的密钥即可。一个许可证同一时间只能用于一台服务器。密钥丢失？可在 kroma.tv/plus/recover 生成新密钥。",
   "admin.plusManage": "管理订阅",
   "admin.plusMovedTooOften": "此许可证在 30 天内更换服务器的次数过多。请稍后重试。",
   "admin.plusNewKey": "获取许可证密钥",

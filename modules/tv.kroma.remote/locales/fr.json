@@ -14,7 +14,7 @@
   "admin.plusForLife": "À vie",
   "admin.plusHint": "Quand votre routeur ne peut pas ouvrir de port, le relais de KROMA garde votre serveur joignable hors de chez vous. La connexion est chiffrée de l'app jusqu'à votre serveur : le relais la transporte sans pouvoir la lire.",
   "admin.plusKey": "Clé de licence",
-  "admin.plusKeyHint": "Vous avez déjà une licence ? Saisissez sa clé. Une licence ne sert qu'à un serveur à la fois.",
+  "admin.plusKeyHint": "Vous avez déjà une licence ? Saisissez sa clé. Une licence ne sert qu'à un serveur à la fois. Clé perdue ? Créez-en une nouvelle sur kroma.tv/plus/recover.",
   "admin.plusManage": "Gérer l'abonnement",
   "admin.plusMovedTooOften": "Cette licence a changé de serveur trop souvent en 30 jours. Réessayez plus tard.",
   "admin.plusNewKey": "Obtenir une clé de licence",

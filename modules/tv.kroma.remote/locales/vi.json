@@ -14,7 +14,7 @@
   "admin.plusForLife": "Trọn đời",
   "admin.plusHint": "Khi bộ định tuyến không mở được cổng, dịch vụ chuyển tiếp của KROMA giúp bạn vẫn kết nối được tới máy chủ khi ở ngoài. Kết nối được mã hóa từ ứng dụng đến máy chủ, nên dịch vụ chuyển tiếp không thể đọc nội dung.",
   "admin.plusKey": "Khóa giấy phép",
-  "admin.plusKeyHint": "Đã có giấy phép? Nhập khóa của giấy phép đó. Mỗi giấy phép chỉ dùng được cho một máy chủ tại một thời điểm.",
+  "admin.plusKeyHint": "Đã có giấy phép? Nhập khóa của giấy phép đó. Mỗi giấy phép chỉ dùng được cho một máy chủ tại một thời điểm. Mất khóa? Hãy tạo khóa mới tại kroma.tv/plus/recover.",
   "admin.plusManage": "Quản lý gói đăng ký",
   "admin.plusMovedTooOften": "Giấy phép này đã đổi máy chủ quá nhiều lần trong 30 ngày. Hãy thử lại sau.",
   "admin.plusNewKey": "Lấy khóa giấy phép",

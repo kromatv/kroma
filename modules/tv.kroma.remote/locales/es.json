@@ -14,7 +14,7 @@
   "admin.plusForLife": "De por vida",
   "admin.plusHint": "Si tu router no puede abrir un puerto, el relay de KROMA mantiene tu servidor accesible fuera de casa. La conexión va cifrada desde la app hasta tu servidor: el relay la transporta sin poder leerla.",
   "admin.plusKey": "Clave de licencia",
-  "admin.plusKeyHint": "¿Ya tienes una licencia? Introduce su clave. Una licencia solo sirve para un servidor a la vez.",
+  "admin.plusKeyHint": "¿Ya tienes una licencia? Introduce su clave. Una licencia solo sirve para un servidor a la vez. ¿Has perdido la clave? Crea una nueva en kroma.tv/plus/recover.",
   "admin.plusManage": "Gestionar la suscripción",
   "admin.plusMovedTooOften": "Esta licencia ha cambiado de servidor demasiadas veces en 30 días. Vuelve a intentarlo más tarde.",
   "admin.plusNewKey": "Obtener una clave de licencia",

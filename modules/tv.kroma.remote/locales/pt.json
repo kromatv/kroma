@@ -14,7 +14,7 @@
   "admin.plusForLife": "Vitalícia",
   "admin.plusHint": "Quando o roteador não consegue abrir uma porta, o relay do KROMA mantém seu servidor acessível fora de casa. A conexão é criptografada do app até o servidor: o relay a transporta sem conseguir ler nada.",
   "admin.plusKey": "Chave de licença",
-  "admin.plusKeyHint": "Já tem uma licença? Digite a chave dela. Cada licença funciona em um servidor por vez.",
+  "admin.plusKeyHint": "Já tem uma licença? Digite a chave dela. Cada licença funciona em um servidor por vez. Perdeu a chave? Crie uma nova em kroma.tv/plus/recover.",
   "admin.plusManage": "Gerenciar assinatura",
   "admin.plusMovedTooOften": "Esta licença mudou de servidor vezes demais em 30 dias. Tente novamente mais tarde.",
   "admin.plusNewKey": "Obter chave de licença",

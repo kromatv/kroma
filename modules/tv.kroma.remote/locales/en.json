@@ -14,7 +14,7 @@
   "admin.plusForLife": "For life",
   "admin.plusHint": "When your router cannot open a port, KROMA's own relay keeps your server reachable away from home. The connection is encrypted between the app and your server, so the relay carries it without being able to read it.",
   "admin.plusKey": "Licence key",
-  "admin.plusKeyHint": "Already have a licence? Enter its key. A licence works on one server at a time.",
+  "admin.plusKeyHint": "Already have a licence? Enter its key. A licence works on one server at a time. Lost your key? Get a new one at kroma.tv/plus/recover.",
   "admin.plusManage": "Manage the subscription",
   "admin.plusMovedTooOften": "This licence has changed servers too many times in 30 days. Try again later.",
   "admin.plusNewKey": "Get a licence key",
