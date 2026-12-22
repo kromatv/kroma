@@ -152,8 +152,8 @@ cannot drift. Default environment is `node`; a test needing a DOM opts in with
 
 Each universe is two projects. `web` and `native` share one module graph per
 worker (`isolate: false`), which is what makes the suite fast; a file that calls
-`vi.mock` or `vi.doMock` would leak its mock into the next file, so
-`vitest.config.ts` moves it to `web-isolated` or `native-isolated` on its own.
+`vi.mock` or `vi.doMock`, or imports a `*.fixture` that does, would leak its
+mock into the next file, so `vitest.config.ts` moves it to `web-isolated` or `native-isolated` on its own.
 `vitest.setup.ts` resets what a file can leave behind (timers, spies, stubbed
 globals and env, the DOM, web storage), so a test still cleans up after itself
 but a slip cannot fail a stranger. It cannot reset `document.head`, where
