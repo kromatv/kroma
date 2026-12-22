@@ -1,7 +1,7 @@
 import type { ConfigPlugin } from 'expo/config-plugins';
 import { withEntitlementsPlist } from 'expo/config-plugins';
 import { z } from 'zod';
-import { PLIST_HEADER } from './extension-info-plist.ts';
+import { plistFile } from './extension-info-plist.ts';
 
 const GROUPS = 'keychain-access-groups';
 const APP_GROUP = '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)';
@@ -28,11 +28,6 @@ export const withKeychainGroup: ConfigPlugin<string> = (config, name) =>
 /** An extension's entitlements: the keychain group called `name` that it shares
  * with the app, and nothing else. */
 export function extensionEntitlements(name: string): string {
-  return `${PLIST_HEADER}
-<dict>
-  <key>${GROUPS}</key>
-  <array><string>${entitled(name)}</string></array>
-</dict>
-</plist>
-`;
+  const shared = `<array><string>${entitled(name)}</string></array>`;
+  return plistFile(`<dict>\n  <key>${GROUPS}</key>\n  ${shared}\n</dict>`);
 }
