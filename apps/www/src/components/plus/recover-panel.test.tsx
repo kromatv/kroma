@@ -25,6 +25,7 @@ function open(hash = '') {
 const press = (name: string) =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name }));
+    await Promise.resolve();
   });
 const askFor = async (email: string) => {
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } });
@@ -79,7 +80,7 @@ describe('RecoverPanel', () => {
     expect(screen.getByText(/already used/)).toBeTruthy();
 
     await press('Send me another link');
-    await act(async () => {
+    act(() => {
       dispatchEvent(new HashChangeEvent('hashchange'));
     });
 

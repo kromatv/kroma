@@ -132,7 +132,7 @@ function poster({ app, env, errands }: Running): Post {
       'content-type': 'application/json',
       'content-length': String(new TextEncoder().encode(json).byteLength),
     };
-    return app.request(path, { method: 'POST', headers, body: json }, env, context);
+    return await app.request(path, { method: 'POST', headers, body: json }, env, context);
   };
 }
 
