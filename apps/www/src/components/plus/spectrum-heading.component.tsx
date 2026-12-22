@@ -5,7 +5,10 @@ export function SpectrumHeading({ text }: Readonly<{ text: string }>) {
   return (
     <>
       {parseRich(text).map(({ kind, value }) => (
-        <span key={value} className={kind === 'accent' ? 'text-spectrum sm:inline-block' : undefined}>
+        <span
+          key={value}
+          className={kind === 'accent' ? 'text-spectrum sm:inline-block' : undefined}
+        >
           {value}
         </span>
       ))}

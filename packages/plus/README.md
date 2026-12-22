@@ -36,6 +36,8 @@ moves that no longer count, and the licences that ended a year ago.
   manage a licence, and the announcements that write one down.
 - `worker/door/` is how the operator signs in: the passkeys, the invitations and
   the session.
+- `worker/look/` is how a page the operator sees is dressed: the design's own
+  colours and type, and its fonts, which the Worker serves as files.
 - `worker/operator/` is the page behind that door. It is drawn on the
   server, runs no script and loads nothing. Every answer says `no-transform`, or
   Cloudflare would add its analytics script to it.
