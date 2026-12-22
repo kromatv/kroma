@@ -2,10 +2,10 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
+use super::choose;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
@@ -29,12 +29,10 @@ pub async fn react(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Subject(&title_id)).await {
         return resp;
     }
-    let uid = viewer.user.id.clone();
-    let saved = query(&state.db, move |pool| {
-        db::react(&pool, &uid, (&title_id, reaction))
+    choose(&state, (viewer.user.id, title_id), move |pool, uid, title| {
+        db::react(pool, uid, (title, reaction))
     })
-    .await;
-    moved(&state, &viewer.user.id, saved)
+    .await
 }
 
 /// `DELETE /api/reactions/:id` (Bearer) → 204. Forgets what the caller said of
@@ -44,9 +42,7 @@ pub async fn unreact(
     AuthViewer(viewer): AuthViewer,
     Path(title_id): Path<String>,
 ) -> Response {
-    let uid = viewer.user.id.clone();
-    let forgotten = query(&state.db, move |pool| db::unreact(&pool, &uid, &title_id)).await;
-    moved(&state, &viewer.user.id, forgotten)
+    choose(&state, (viewer.user.id, title_id), db::unreact).await
 }
 
 /// `GET /api/reactions` (Bearer) → `{ id, reaction }[]`, the latest first,
@@ -66,16 +62,6 @@ pub async fn list(State(state): State<SharedState>, AuthViewer(viewer): AuthView
                 .collect::<Vec<_>>(),
         )
         .into_response(),
-        Err(resp) => resp,
-    }
-}
-
-fn moved(state: &SharedState, user_id: &str, written: Result<(), Response>) -> Response {
-    match written {
-        Ok(()) => {
-            state.home.moved(user_id);
-            StatusCode::NO_CONTENT.into_response()
-        }
         Err(resp) => resp,
     }
 }

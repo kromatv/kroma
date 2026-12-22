@@ -1,221 +1,50 @@
-// Search results: "Dans votre bibliotheque" (local catalog hits) + "A
-// decouvrir" (TMDB, gated), each a counted grid. Skeletons while loading, a
-// friendly empty state when nothing matches.
-
-import type { PersonHit, SearchHit } from '@kromatv/client/media';
-import { episodeTag, personSegment, posterColors, sizedImageUrl } from '@kromatv/core';
+import type { SearchHit } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import {
-  Avatar,
-  Box,
-  Button,
-  classes,
-  EmptyState,
-  Focusable,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
-
-import type { ReactNode } from 'react';
+import { Box, Button, EmptyState } from '@kromatv/ui/kit';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
 import type { SearchScope } from '#web/features/requests/discover-search';
 import { NoTitles } from '#web/features/requests/no-titles.component';
+import { LibraryHit } from '#web/features/requests/search/library-hit.component';
+import { PeopleBand } from '#web/features/requests/search/people-band.component';
+import {
+  foundNothing,
+  type SearchAnswers,
+  within,
+} from '#web/features/requests/search/search-answers';
+import { TitleBand } from '#web/features/requests/search/title-band.component';
 import type { DiscoverSearchState } from '#web/features/requests/use-discover-search.hook';
-import { imageUrl } from '#web/shared/lib/connection/api';
-import { useAuth } from '#web/shared/lib/providers/auth';
 import { SkeletonRow } from '#web/shared/ui';
-import { Poster } from '#web/shared/ui/posters/poster.component';
-import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
-import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
-import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
-const sDefinition = styles({
-  count: { fontVariant: ['tabular-nums'] },
-  band: {
-    mb: 36,
-    animationKeyframes: 'fade-in',
-    animationDuration: '250ms',
-    animationTimingFunction: 'var(--ease-out)',
-  },
-  heading: { m: 0 },
-  person: {
-    row: true,
-    align: 'center',
-    gap: 12,
-    ps: 6,
-    pe: 18,
-    py: 6,
-    radius: 'pill',
-    bg: 'white/6',
-    borderWidth: 1,
-    borderColor: 'white/10',
-    maxW: 280,
-  },
-});
+const hitKey = (hit: SearchHit) => `${hit.type}-${hit.type === 'show' ? hit.show.id : hit.item.id}`;
 
-function Section({
-  title,
-  count,
-  children,
-}: Readonly<{ title: string; count: number; children: (width: number) => ReactNode }>) {
-  const s = useStyles(sDefinition);
-
+function Answers({ people, local, discover }: Readonly<SearchAnswers>) {
   return (
-    <section className={classes(s.band)}>
-      {/* Still an <h2>: <Text accessibilityRole="header"> can only render an h1. */}
-      <h2 className={classes(s.heading)}>
-        <Row align="baseline" gap={10} mb={16}>
-          <Text variant="title">{title}</Text>
-          <Text variant="meta" color="textDim" style={s.count}>
-            {count}
-          </Text>
-        </Row>
-      </h2>
-      <TileGrid>{children}</TileGrid>
-    </section>
+    <Box mt={28}>
+      <PeopleBand people={people} />
+      <TitleBand title="discover.sectionLibrary" found={local}>
+        {(hit, width) => <LibraryHit key={hitKey(hit)} hit={hit} width={width} />}
+      </TitleBand>
+      <TitleBand title="discover.sectionDiscover" found={discover}>
+        {(entry, width) => (
+          <DiscoverCard key={`${entry.kind}-${entry.tmdbId}`} entry={entry} width={width} />
+        )}
+      </TitleBand>
+    </Box>
   );
 }
 
-function LocalHit({ hit, width }: Readonly<{ hit: SearchHit; width: number }>) {
-  const { client } = useAuth();
-  if (hit.type === 'show') {
-    const show = hit.show;
-    return (
-      <Poster
-        title={show.title}
-        colors={posterColors(show.id)}
-        poster={client.media.artwork.showPosterFor(show)}
-        width={width}
-        asChild
-      >
-        <RouteLink to="/shows/$id" params={{ id: show.id }} />
-      </Poster>
-    );
-  }
-  const item = hit.item;
-  // Episodes route to their show; movies to their own fiche.
-  const episode = hit.type === 'episode' && item.showId ? item.showId : null;
-  const to = episode ? '/shows/$id' : '/movies/$id';
-  return (
-    <Poster
-      title={item.episodeTitle ?? item.title}
-      // An episode wears its show's poster, so it has to say which one it is.
-      genre={episode ? [item.showTitle, episodeTag(item)].filter(Boolean).join(' · ') : undefined}
-      colors={posterColors(item.id)}
-      poster={client.media.artwork.posterFor(item)}
-      width={width}
-      asChild
-    >
-      <RouteLink
-        to={to}
-        params={{ id: episode ?? item.id }}
-        search={episode && item.season !== null ? { season: item.season } : {}}
-        hash={episode ? EPISODES_ANCHOR : undefined}
-      />
-    </Poster>
-  );
+interface SearchResultsProps {
+  state: DiscoverSearchState;
+  scope: SearchScope;
+  onScopeChange: (next: SearchScope) => void;
 }
 
-const FACE_W = 56;
-
-function PersonChip({ person }: Readonly<{ person: PersonHit }>) {
-  const s = useStyles(sDefinition);
-  const t = useT();
-  return (
-    <Focusable label={person.name} style={s.person} asChild>
-      <RouteLink to="/people/$person" params={{ person: personSegment(person) }}>
-        <Avatar
-          name={person.name}
-          src={sizedImageUrl(imageUrl(person.profileUrl ?? null), FACE_W)}
-          size={FACE_W}
-          circle
-        />
-        <Box minW={0}>
-          <Text variant="label" lines={1}>
-            {person.name}
-          </Text>
-          <Text variant="meta" color="textMuted" lines={1}>
-            {t('person.titleCount', { count: person.titles })}
-          </Text>
-        </Box>
-      </RouteLink>
-    </Focusable>
-  );
-}
-
-function People({ people }: Readonly<{ people: readonly PersonHit[] }>) {
-  const s = useStyles(sDefinition);
-  const t = useT();
-  return (
-    <section className={classes(s.band)} aria-label={t('search.people')}>
-      <h2 className={classes(s.heading)}>
-        <Text variant="title" mb={16}>
-          {t('search.people')}
-        </Text>
-      </h2>
-      <Row wrap gap={12}>
-        {people.map((person) => (
-          <PersonChip key={person.tmdbId ?? person.name} person={person} />
-        ))}
-      </Row>
-    </section>
-  );
-}
-
-function foundNothing({ local, discover, people }: Readonly<SearchAnswers>): boolean {
-  return local.length === 0 && discover.length === 0 && people.length === 0;
-}
-
-type SearchAnswers = Pick<DiscoverSearchState, 'local' | 'people' | 'discover'>;
-
-function within(state: Readonly<DiscoverSearchState>, scope: SearchScope): SearchAnswers {
-  if (scope === 'library') {
-    return { ...state, discover: [] };
-  }
-  if (scope === 'discover') {
-    return { ...state, local: [], people: [] };
-  }
-  return state;
-}
-
-function Answers({ answers }: Readonly<{ answers: SearchAnswers }>) {
-  const t = useT();
-  return (
-    <>
-      {answers.people.length > 0 ? <People people={answers.people} /> : null}
-      {answers.local.length > 0 ? (
-        <Section title={t('discover.sectionLibrary')} count={answers.local.length}>
-          {(width) =>
-            answers.local.map((hit) => {
-              // Stable, unique key from the hit's own id (show vs item/episode).
-              const id = hit.type === 'show' ? hit.show.id : hit.item.id;
-              return <LocalHit key={`${hit.type}-${id}`} hit={hit} width={width} />;
-            })
-          }
-        </Section>
-      ) : null}
-      {answers.discover.length > 0 ? (
-        <Section title={t('discover.sectionDiscover')} count={answers.discover.length}>
-          {(width) =>
-            answers.discover.map((entry) => (
-              <DiscoverCard key={`${entry.kind}-${entry.tmdbId}`} entry={entry} width={width} />
-            ))
-          }
-        </Section>
-      ) : null}
-    </>
-  );
-}
-
-function OtherPart({
-  scope,
-  discover,
-  onScopeChange,
-}: Readonly<{ scope: SearchScope; discover: number; onScopeChange: (next: SearchScope) => void }>) {
+function OtherPart({ state, scope, onScopeChange }: Readonly<SearchResultsProps>) {
   const t = useT();
   const inLibrary = scope === 'library';
+  const label = inLibrary
+    ? t('discover.showDiscover', { count: state.discover.length })
+    : t('discover.showLibrary');
   return (
     <EmptyState.Root icon="mood-empty">
       <EmptyState.Title>
@@ -225,9 +54,7 @@ function OtherPart({
         <Button
           variant="glass"
           size="sm"
-          label={
-            inLibrary ? t('discover.showDiscover', { count: discover }) : t('discover.showLibrary')
-          }
+          label={label}
           onPress={() => onScopeChange(inLibrary ? 'discover' : 'library')}
         />
       </EmptyState.Actions>
@@ -235,15 +62,10 @@ function OtherPart({
   );
 }
 
-export function SearchResults({
-  state,
-  scope,
-  onScopeChange,
-}: Readonly<{
-  state: DiscoverSearchState;
-  scope: SearchScope;
-  onScopeChange: (next: SearchScope) => void;
-}>) {
+/** What a search found, in the part `scope` names, or the way to the other part when that
+ * one holds nothing. Someone who may not request has the library alone, whatever the scope. */
+export function SearchResults(props: Readonly<SearchResultsProps>) {
+  const { state, scope } = props;
   if (state.loading) {
     return (
       <Box mt={32}>
@@ -255,14 +77,5 @@ export function SearchResults({
     return <NoTitles title="discover.noResults" hint="discover.noResultsHint" />;
   }
   const answers = within(state, state.canDiscover ? scope : 'all');
-  if (foundNothing(answers)) {
-    return (
-      <OtherPart scope={scope} discover={state.discover.length} onScopeChange={onScopeChange} />
-    );
-  }
-  return (
-    <Box mt={28}>
-      <Answers answers={answers} />
-    </Box>
-  );
+  return foundNothing(answers) ? <OtherPart {...props} /> : <Answers {...answers} />;
 }

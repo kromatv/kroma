@@ -23,7 +23,7 @@ impl Timeline {
     }
 
     pub(super) fn append(&mut self, mut run: Run<'_>, start: u64) -> Result<u64> {
-        if self.samples.len() + run.count > MAX_SAMPLES {
+        if run.count > MAX_SAMPLES - self.samples.len() {
             bail!("more samples than this remuxer takes");
         }
         let mut position = start;

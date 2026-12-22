@@ -1,53 +1,26 @@
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-// Passkeys section ("Clés d'accès"): register WebAuthn credentials for
-// passwordless sign-in, list them, and remove them. WebAuthn only works in a
-// secure context (HTTPS or localhost), so on plain-HTTP LAN access the card
-// shows a notice instead of the add button.
-
-import { apiErrorText } from '@kromatv/client';
 import type { PasskeyInfo } from '@kromatv/client/accounts';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, Icon, IconWell, ListRow, Text } from '@kromatv/ui/kit';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Box, Button, Icon, ListRow, Text } from '@kromatv/ui/kit';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
+import { PrefRow } from '#web/features/accounts/account/ui';
+import {
+  useAddPasskey,
+  useDeletePasskey,
+  usePasskeys,
+} from '#web/features/accounts/account/use-passkeys.hook';
+import { passkeysSupported } from '#web/shared/lib/accounts/webauthn';
 
-import { deviceInfo } from '@kromatv/core';
+const logFailure = (reason: unknown) => console.error('passkey registration failed', reason);
 
-import { createPasskey, passkeysSupported } from '#web/shared/lib/accounts/webauthn';
-
-function isCancel(e: unknown): boolean {
-  return e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError');
+interface PasskeyRowProps {
+  passkey: PasskeyInfo;
+  onRemoved: () => void;
 }
 
-// WebAuthn failures are DOMExceptions whose `name` (e.g. SecurityError for an
-// invalid RP id like an IP address) is the actionable part.
-function ceremonyError(e: unknown, fallback: string): string {
-  if (e instanceof DOMException) {
-    return `${fallback} (${e.name})`;
-  }
-  return apiErrorText(e, fallback);
-}
-
-function PasskeyRow({
-  passkey,
-  onRemoved,
-}: Readonly<{ passkey: PasskeyInfo; onRemoved: () => void }>) {
-  const webRuntime = useWebRuntime();
-
+function PasskeyRow({ passkey, onRemoved }: Readonly<PasskeyRowProps>) {
   const t = useT();
   const fmt = useFormat();
-  const [removing, setRemoving] = useState(false);
-
-  const remove = async () => {
-    setRemoving(true);
-    try {
-      await webRuntime.client.accounts.passkeys.delete(passkey.id);
-      onRemoved();
-    } finally {
-      setRemoving(false);
-    }
-  };
-
+  const { deleting, remove } = useDeletePasskey(passkey, onRemoved);
   return (
     <ListRow.Root>
       <ListRow.Label>{passkey.name}</ListRow.Label>
@@ -60,9 +33,9 @@ function PasskeyRow({
         </Box>
       </ListRow.Leading>
       <ListRow.Trailing>
-        <Button variant="ghost" size="sm" onPress={remove} loading={removing}>
+        <Button variant="ghost" size="sm" onPress={() => void remove()} loading={deleting}>
           <Text variant="meta" color="danger">
-            {removing ? t('common.saving') : t('common.delete')}
+            {deleting ? t('common.saving') : t('common.delete')}
           </Text>
         </Button>
       </ListRow.Trailing>
@@ -70,94 +43,41 @@ function PasskeyRow({
   );
 }
 
-export function PasskeysCard() {
-  const webRuntime = useWebRuntime();
-
+function AddKey({ busy, onPress }: Readonly<{ busy: boolean; onPress: () => void }>) {
   const t = useT();
-  const qc = useQueryClient();
-  const supported = passkeysSupported();
-  const { data: keys } = useQuery({
-    ...webRuntime.queries.userQueries.passkeys(),
-    enabled: supported,
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const invalidate = () =>
-    qc.invalidateQueries({ queryKey: webRuntime.queries.userQueries.passkeys().queryKey });
-
-  const add = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const client = webRuntime.client;
-      const { ceremonyId, options } = await client.accounts.passkeys.registerStart();
-      const credential = await createPasskey(options);
-      const name = deviceInfo(navigator.userAgent, t('account.unknownDevice')).label;
-      await client.accounts.passkeys.registerFinish({ ceremonyId, name, credential });
-      await invalidate();
-    } catch (e) {
-      if (!isCancel(e)) {
-        console.error('passkey registration failed', e);
-        setError(ceremonyError(e, t('account.passkeyAddFailed')));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const note = noteOf(supported, keys, t);
   return (
-    <ListRow.Group size="md">
-      <ListRow.Root>
-        <ListRow.Label>{t('account.passkeys')}</ListRow.Label>
-        <ListRow.Hint>{t('account.passkeysDesc')}</ListRow.Hint>
-        <ListRow.Leading>
-          <IconWell name="shield-lock" size="sm" tone="accent" />
-        </ListRow.Leading>
-        {supported ? (
-          <ListRow.Trailing>
-            <Button
-              size="sm"
-              icon="plus"
-              label={busy ? t('common.saving') : t('account.passkeyAdd')}
-              onPress={add}
-              loading={busy}
-            />
-          </ListRow.Trailing>
-        ) : null}
-      </ListRow.Root>
-      {error ? (
-        <ListRow.Root>
-          <Text variant="meta" color="danger">
-            {error}
-          </Text>
-        </ListRow.Root>
-      ) : null}
-      {note ? (
-        <ListRow.Root>
-          <Text variant="meta" color="textMuted">
-            {note}
-          </Text>
-        </ListRow.Root>
-      ) : null}
-      {(keys ?? []).map((k) => (
-        <PasskeyRow key={k.id} passkey={k} onRemoved={() => void invalidate()} />
-      ))}
-    </ListRow.Group>
+    <Button
+      size="sm"
+      icon="plus"
+      label={busy ? t('common.saving') : t('account.passkeyAdd')}
+      onPress={onPress}
+      loading={busy}
+    />
   );
 }
 
-function noteOf(
-  supported: boolean,
-  keys: PasskeyInfo[] | undefined,
-  t: ReturnType<typeof useT>,
-): string | null {
-  if (!supported) {
-    return t('account.passkeysInsecure');
-  }
-  if (!keys || keys.length === 0) {
-    return t('account.passkeysEmpty');
-  }
-  return null;
+/** The account's passkeys, to add one or remove one. A browser holds none over
+ * plain http, which is how most servers are reached on a LAN: the card then
+ * says so in place of its button. */
+export function PasskeysCard() {
+  const t = useT();
+  const supported = passkeysSupported();
+  const { keys, refresh } = usePasskeys({ supported });
+  const { busy, error, add } = useAddPasskey({ onAdded: refresh, onFailed: logFailure });
+  return (
+    <ListRow.Group size="md">
+      <PrefRow
+        icon="shield-lock"
+        label={t('account.passkeys')}
+        desc={t('account.passkeysDesc')}
+        control={supported ? <AddKey busy={busy} onPress={() => void add()} /> : null}
+      />
+      {error ? <NoteRow text={error} color="danger" /> : null}
+      {supported ? null : <NoteRow text={t('account.passkeysInsecure')} />}
+      {supported && keys.length === 0 ? <NoteRow text={t('account.passkeysEmpty')} /> : null}
+      {keys.map((passkey) => (
+        <PasskeyRow key={passkey.id} passkey={passkey} onRemoved={() => void refresh()} />
+      ))}
+    </ListRow.Group>
+  );
 }

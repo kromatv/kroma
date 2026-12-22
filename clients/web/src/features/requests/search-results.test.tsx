@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import type { SearchScope } from './discover-search';
+import { discoverFilm, heldShow } from './requests.fixture';
 import type { DiscoverSearchState } from './use-discover-search.hook';
 
 const artwork = { posterFor: () => null, showPosterFor: () => null };
@@ -33,21 +34,7 @@ const { SearchResults } = await import('./search-results.component');
 
 const OWNED: SearchHit = { type: 'movie', item: mediaItem({ id: 'm1', title: 'Dune' }) };
 const PERSON: PersonHit = { name: 'Denis Villeneuve', titles: 1 };
-const MISSING: DiscoverEntry = {
-  kind: 'movie',
-  tmdbId: 841,
-  title: 'Dune (1984)',
-  year: 1984,
-  posterUrl: null,
-  backdropUrl: null,
-  overview: null,
-  rating: null,
-  inLibrary: false,
-  localId: null,
-  requestId: null,
-  requestStatus: null,
-  requestProgress: null,
-};
+const MISSING = discoverFilm();
 
 function found(over: Partial<DiscoverSearchState> = {}): DiscoverSearchState {
   return {
@@ -79,6 +66,14 @@ describe('the search results', () => {
     expect(screen.getByText('Dune')).toBeTruthy();
     expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
     expect(screen.getByText('Dune (1984)')).toBeTruthy();
+  });
+
+  it('shows a film and a show of the library side by side, and counts them', () => {
+    show(found({ local: [OWNED, { type: 'show', show: heldShow() }], people: [], discover: [] }));
+
+    expect(screen.getByRole('heading', { name: /^In your library\s*2$/ })).toBeTruthy();
+    expect(screen.getByText('Dune')).toBeTruthy();
+    expect(screen.getByText('Silo')).toBeTruthy();
   });
 
   it('keeps to the library, its people included, when narrowed to it', () => {
@@ -120,6 +115,13 @@ describe('the search results', () => {
 
     expect(screen.getByText('Dune')).toBeTruthy();
     expect(screen.queryByText('Nothing new to discover')).toBeNull();
+  });
+
+  it('draws neither a title nor a verdict while it looks', () => {
+    show(found({ loading: true, local: [], people: [], discover: [] }));
+
+    expect(screen.queryByText('No results.')).toBeNull();
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('says nothing was found when no part holds anything', () => {

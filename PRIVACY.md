@@ -1,6 +1,6 @@
 # KROMA Privacy Policy
 
-**Last updated: 26 August 2026**
+**Last updated: 22 December 2026**
 
 KROMA is a client for a media server **you** run. It is not a streaming service:
 we host no catalogue, we hold no account for you, and the films and series you
@@ -44,7 +44,11 @@ to read your library.
 the app finds by looking for a server on your own local network. Everything the
 app shows you (your libraries, your profiles, your viewing progress) comes from
 there and goes back there. That server is yours; how it handles your data is
-governed by whoever operates it, which is normally you.
+governed by whoever operates it, which is normally you. If its operator has a
+KROMA+ licence, the connection may cross a relay we run when you are away from
+home. It is encrypted between the app and the server, so the relay sees the
+address you connect from, for as long as you are connected, and a number of
+bytes. [kroma.tv/privacy](https://kroma.tv/privacy#plus) says what is kept.
 
 **2. Artwork hosts, if your server uses them.** Posters and backdrops are
 addresses supplied by *your* server. If it stores absolute links to a metadata
@@ -67,8 +71,8 @@ anonymous statistics described above to `stats.kroma.tv`.
 The typefaces are bundled inside the app rather than fetched from a font CDN, so
 a television with no route to the internet runs KROMA normally against a server
 on its own network, and no third party is told that you launched it. Beyond the
-update check above, the app contacts no KROMA-operated service in the course of
-normal use.
+update check and the relay above, the app contacts no KROMA-operated service in
+the course of normal use.
 
 ## What is stored on your device
 
@@ -90,8 +94,8 @@ by Apple or Google for a **grant** at `push.kroma.tv`, a sealed capability that
 names one device and can do exactly one thing: deliver a notification to it. Your
 server is given the grant, never the token, so a KROMA server never learns your
 device's push address, and neither the grant nor our rate-limit records can be
-read back into one. This is the only KROMA-operated service any app contacts, it
-is used only when you turn notifications on, and it carries no information about
+read back into one. The KROMA+ relay aside, this is the only KROMA-operated
+service any app contacts, it is used only when you turn notifications on, and it carries no information about
 what you watch. The TV apps do not use it.
 
 ## Children
