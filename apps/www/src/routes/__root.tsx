@@ -1,6 +1,6 @@
 import { directionOf } from '@kromatv/i18n';
 import { site } from '@kromatv/site-meta';
-import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
+import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
 import { colors } from '@kromatv/ui/tokens';
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
@@ -37,7 +37,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   // so the route's own links land after the stylesheet. `preload()` puts the
   // face in React's font bucket, which is emitted first. `font-display:
   // optional` has no swap period, so arriving late is the same as never.
-  for (const href of [hankenLatin, bricolageLatin]) {
+  for (const href of [hankenLatin, schibstedLatin]) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
   return (
