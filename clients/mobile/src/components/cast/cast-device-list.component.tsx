@@ -1,30 +1,17 @@
-// The device list itself: which screen should this play on.
-//
-// Shared between the bottom sheet (<CastSheet>) and the player's own panel
-// (<CastPanel>): the player is a native fullScreenModal, and @gorhom's sheet
-// renders into a host that sits behind it.
-
 import { CheckPrompt } from '@kromatv/app';
 import type { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
-import {
-  checkRetryable,
-  type DiscoveredTv,
-  type FinalRefusal,
-  type GrantResult,
-  grantRefusal,
-} from '@kromatv/core';
-import { type CastRowState, castRowDetail, castRowState, useCast } from '@kromatv/ui';
-import { Badge, Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-
-import { Animated } from 'react-native';
+import type { DiscoveredTv } from '@kromatv/core';
+import type { Translate } from '@kromatv/i18n';
+import { castRowDetail, castRowState, useCast } from '@kromatv/ui';
+import { Badge } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
 import { DeviceRow } from '#mobile/components/cast/cast-device-row.component';
 import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
+import { RosterEnd } from '#mobile/components/cast/roster-end.component';
+import { type SignInState, useTvSignIn } from '#mobile/components/cast/tv-sign-in.hook';
 import { SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
-import { useClient } from '#mobile/lib/session';
-import { radius, spacing, type } from '#mobile/lib/theme';
 
 export interface CastDeviceListProps {
   onPick: (receiverId: DeviceId | null) => void;
@@ -34,250 +21,107 @@ export interface CastDeviceListProps {
   more?: ReactNode;
 }
 
-// Every ending is its own word. Two of them reading the same was a bug: a code
-// that was refused looked exactly like a television that had signed in.
-type PairingState = 'signingIn' | 'done' | FinalRefusal;
-
-interface Attempt {
-  handle: string;
-  state: PairingState;
-}
-
+/** Which screen should this play on. The cast sheet and the player's own panel
+ *  both draw it. */
 export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<CastDeviceListProps>) {
   const t = useT();
-  const client = useClient();
-  const cast = useCast();
-  const { receivers, active, pairable } = cast;
-  // A television with no account cannot be cast to, and saying "none available"
-  // with one in the room is the dead end this answers. The provider already
-  // found it; the one useful thing to add here is the act of signing it in.
-  //
-  // Deliberately NOT `useNearbyTvs`: that hook does its own looking, and this
-  // list is rendered inside a provider that is already looking.
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [asking, setAsking] = useState<DiscoveredTv | null>(null);
-  // A grant at a time, read through a ref because two taps can land inside one
-  // render: a second one in flight would settle the row of the first.
-  const granting = useRef(false);
-  const grant = useCallback(
-    async (tv: DiscoveredTv, check?: string): Promise<GrantResult> => {
-      if (granting.current) {
-        return 'dropped';
-      }
-      granting.current = true;
-      setAttempt({ handle: tv.handle, state: 'signingIn' });
-      try {
-        await client.handoff.grant(tv.handle, { proof: tv.proof, check });
-        setAttempt({ handle: tv.handle, state: 'done' });
-        setAsking(null);
-        return 'granted';
-      } catch (cause) {
-        const refusal = grantRefusal(cause);
-        // A code that can be retyped is the prompt's to report; the row is only
-        // told about an ending it has to keep.
-        if (checkRetryable(refusal)) {
-          setAttempt(null);
-          // A row this picker believed needed no code, and the server says
-          // otherwise: ask for it rather than leave a tap that did nothing.
-          if (refusal === 'checkRequired') {
-            setAsking(tv);
-          }
-          return refusal;
-        }
-        setAttempt({ handle: tv.handle, state: refusal });
-        setAsking(null);
-        return refusal;
-      } finally {
-        granting.current = false;
-      }
-    },
-    [client],
-  );
-
-  // The link says nothing about whether a television wants its code typed, and
-  // nothing here guesses: the grant goes out, and a beacon that wants one comes
-  // back `checkRequired`, which is what raises the prompt above. The flag is
-  // still read because a row that DOES carry the server's word saves that trip.
-  const start = (tv: DiscoveredTv) => {
-    if (tv.confirmRequired) {
-      setAsking(tv);
-      return;
-    }
-    void grant(tv);
-  };
+  const { receivers, pairable } = useCast();
+  const signIn = useTvSignIn();
+  const { asking } = signIn;
 
   if (asking) {
     return (
       <>
         <SheetTitle>{t('cast.title')}</SheetTitle>
-        <CheckPrompt device={asking} onGrant={grant} onCancel={() => setAsking(null)} />
+        <CheckPrompt device={asking} onGrant={signIn.grant} onCancel={signIn.stopAsking} />
       </>
     );
   }
 
+  const listed = receivers.length + pairable.length + (more ? 1 : 0);
   return (
     <>
       <SheetTitle>{t('cast.title')}</SheetTitle>
-
-      {offerLocal ? (
-        <DeviceRow
-          icon="device-mobile"
-          name={t('cast.thisDevice')}
-          // Say which of the two it is: leaving a TV behind is a different act
-          // from choosing where to start something.
-          detail={active ? t('cast.disconnect') : t('cast.playHere')}
-          selected={!active}
-          onPress={() => onPick(null)}
-        />
-      ) : null}
-
-      {receivers.map((r) => (
-        <DeviceRow
-          key={r.id}
-          icon={receiverIcon(r)}
-          name={r.name}
-          detail={detailOf(r, castRowState(r, cast), t)}
-          selected={active?.id === r.id}
-          onPress={() => onPick(r.id)}
+      {offerLocal ? <ThisDeviceRow onPress={() => onPick(null)} /> : null}
+      {receivers.map((receiver) => (
+        <ReceiverRow key={receiver.id} receiver={receiver} onPress={() => onPick(receiver.id)} />
+      ))}
+      {pairable.map((tv) => (
+        <PairableRow
+          key={tv.handle}
+          tv={tv}
+          state={signIn.stateOf(tv)}
+          onPress={() => signIn.start(tv)}
         />
       ))}
-
-      {pairable.map((tv) => {
-        const state = attempt?.handle === tv.handle ? attempt.state : null;
-        return (
-          <DeviceRow
-            key={tv.handle}
-            icon="device-tv"
-            name={tv.name}
-            detail={detailOfPairable(state, t)}
-            // The check string this television is printing on its own screen,
-            // so a device that named itself after yours can be told from yours.
-            // Shown, not asked for: see `start`.
-            trailing={state || !tv.check ? undefined : <Badge tone="neutral">{tv.check}</Badge>}
-            selected={false}
-            // A granted beacon is spent: the server mints a new handle when that
-            // television waits again, so this row will never be the one to tap.
-            onPress={state === 'done' ? undefined : () => start(tv)}
-          />
-        );
-      })}
-
       {more}
-
-      <RosterEnd listed={receivers.length + pairable.length} more={more} />
+      <RosterEnd listed={listed} />
     </>
   );
 }
 
-function RosterEnd({ listed, more }: Readonly<{ listed: number; more?: ReactNode }>) {
-  const s = useStyles(sDefinition);
+function ThisDeviceRow({ onPress }: Readonly<{ onPress: () => void }>) {
+  const t = useT();
+  const { active } = useCast();
 
-  if (listed === 0 && !more) {
-    return <NoDevices />;
-  }
-  // Shown even with devices already listed: the roster is live, so a
-  // second receiver can still appear below.
   return (
-    <Box style={s.searchingRow}>
-      <Searching />
-    </Box>
+    <DeviceRow
+      icon="device-mobile"
+      name={t('cast.thisDevice')}
+      detail={active ? t('cast.disconnect') : t('cast.playHere')}
+      selected={!active}
+      onPress={onPress}
+    />
   );
 }
 
-// Not a dead end: the roster stays live, so a device that wakes up appears
-// here without reopening the picker.
-function NoDevices() {
-  const s = useStyles(sDefinition);
+function ReceiverRow(props: Readonly<{ receiver: CastReceiver; onPress: () => void }>) {
+  const { receiver, onPress } = props;
+  const t = useT();
+  const cast = useCast();
+  const detail = castRowDetail(receiver, castRowState(receiver, cast), t);
 
+  return (
+    <DeviceRow
+      icon={receiverIcon(receiver)}
+      name={receiver.name}
+      detail={detail.idle ? `${receiverOwner(receiver, t)} · ${detail.text}` : detail.text}
+      selected={cast.active?.id === receiver.id}
+      onPress={onPress}
+    />
+  );
+}
+
+interface PairableRowProps {
+  tv: DiscoveredTv;
+  state: SignInState | null;
+  onPress: () => void;
+}
+
+function PairableRow({ tv, state, onPress }: Readonly<PairableRowProps>) {
   const t = useT();
 
   return (
-    <Box style={s.empty}>
-      <Box style={s.emptyDisc}>
-        <Icon name="device-tv" size={34} thickness={1.4} color="textMuted" />
-      </Box>
-      <Text style={s.emptyTitle}>{t('cast.noDevices')}</Text>
-      <Text style={s.emptyHint}>{t('cast.noDevicesHint')}</Text>
-      <Searching />
-    </Box>
+    <DeviceRow
+      icon="device-tv"
+      name={tv.name}
+      detail={signInDetail(state, t)}
+      trailing={state || !tv.check ? undefined : <Badge tone="neutral">{tv.check}</Badge>}
+      selected={false}
+      onPress={state === 'done' ? undefined : onPress}
+    />
   );
 }
 
-function Searching() {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
-  const [pulse] = useState(() => new Animated.Value(0.35));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.35, duration: 900, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-
-  return (
-    <Box style={s.searching}>
-      <Animated.View style={[s.searchingDot, { opacity: pulse }]} />
-      <Text style={s.searchingLabel}>{t('cast.searching')}</Text>
-    </Box>
-  );
+function signInDetail(state: SignInState | null, t: Translate): string {
+  switch (state) {
+    case null:
+      return t('cast.signInThisTv');
+    case 'signingIn':
+      return t('handoff.connecting');
+    case 'done':
+      return t('handoff.rowDone');
+    default:
+      return t(`handoff.${state}`);
+  }
 }
-
-function detailOfPairable(state: PairingState | null, t: ReturnType<typeof useT>): string {
-  if (state === 'signingIn') {
-    return t('handoff.connecting');
-  }
-  if (state === 'done') {
-    return t('handoff.rowDone');
-  }
-  if (state === 'gone') {
-    return t('handoff.gone');
-  }
-  if (state === 'checkTooMany') {
-    return t('handoff.checkTooMany');
-  }
-  return t('cast.signInThisTv');
-}
-
-function detailOf(r: CastReceiver, state: CastRowState, t: ReturnType<typeof useT>): string {
-  const detail = castRowDetail(r, state, t);
-  return detail.idle ? `${receiverOwner(r, t)} · ${detail.text}` : detail.text;
-}
-
-const sDefinition = styles({
-  empty: { align: 'center', gap: 6, pt: spacing.md, pb: spacing.lg },
-  searchingRow: { align: 'center' },
-  emptyDisc: {
-    center: true,
-    w: 84,
-    h: 84,
-    mb: spacing.sm,
-    bg: 'surface3',
-    radius: cornerRadius.emptyState,
-  },
-  emptyTitle: { ...type.section, color: 'text', textAlign: 'center' },
-  emptyHint: {
-    ...type.caption,
-    maxW: 300,
-    color: 'textMuted',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  searching: {
-    row: true,
-    align: 'center',
-    gap: 8,
-    px: 14,
-    py: 8,
-    mt: spacing.md,
-    // The surfaces around it are `surfaceRaised`; a pill in the same fill is no pill.
-    bg: 'surface3',
-    radius: radius.pill,
-  },
-  searchingDot: { w: 7, h: 7, bg: 'accent', radius: cornerRadius.compact },
-  searchingLabel: { ...type.small, color: 'textMuted' },
-});

@@ -9,7 +9,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { type Ref, useMemo, useState } from 'react';
+import { type Ref, useState } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoAnswer } from '#mobile/components/no-answer.component';
@@ -25,21 +25,17 @@ import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
-const COLUMNS = 2;
+interface GenrePickerSheetProps {
+  onPick: (slug: string) => void;
+  ref?: Ref<SheetHandle>;
+}
 
-export function GenrePickerSheet({
-  onPick,
-  ref,
-}: Readonly<{ onPick: (slug: string) => void; ref?: Ref<SheetHandle> }>) {
+/** Every genre of the library with its count, asked for once the sheet opens. */
+export function GenrePickerSheet({ onPick, ref }: Readonly<GenrePickerSheetProps>) {
   const s = useStyles(sDefinition);
-
   const t = useT();
-  const client = useClient();
-  const insets = useSafeAreaInsets();
   const [asked, setAsked] = useState(false);
-
-  const catalogue = useQuery({ ...genreCatalogueQuery(client), enabled: asked });
-  const genres = useMemo(() => collectGenres(catalogue.data ?? []), [catalogue.data]);
+  const catalogue = useQuery({ ...genreCatalogueQuery(useClient()), enabled: asked });
 
   return (
     <SheetModal
@@ -55,37 +51,52 @@ export function GenrePickerSheet({
       {catalogue.data === undefined ? (
         <NoAnswer lookups={[catalogue]} />
       ) : (
-        <SheetFlatList
-          data={genres}
-          keyExtractor={(genre: GenreCount) => genre.slug}
-          numColumns={COLUMNS}
-          columnWrapperStyle={s.row}
-          contentContainerStyle={[s.list, { paddingBottom: insets.bottom + spacing.lg }]}
-          renderItem={({ item }: { item: GenreCount }) => (
-            <Pressable
-              onPress={() => onPick(item.slug)}
-              style={({ pressed }) => [s.tile, pressed && s.tilePressed]}
-              accessibilityRole="button"
-            >
-              <Box style={s.well}>
-                <Icon
-                  name={genreIcon(item.slug) ?? 'category'}
-                  size={18}
-                  thickness={1.9}
-                  color="accentText"
-                />
-              </Box>
-              <Box style={s.names}>
-                <Text lines={1} style={s.label}>
-                  {genreLabel(t, item.name)}
-                </Text>
-                <Text style={s.count}>{item.count}</Text>
-              </Box>
-            </Pressable>
-          )}
-        />
+        <GenreList genres={collectGenres(catalogue.data)} onPick={onPick} />
       )}
     </SheetModal>
+  );
+}
+
+interface GenreListProps {
+  genres: readonly GenreCount[];
+  onPick: (slug: string) => void;
+}
+
+function GenreList({ genres, onPick }: Readonly<GenreListProps>) {
+  const s = useStyles(sDefinition);
+  const insets = useSafeAreaInsets();
+  return (
+    <SheetFlatList
+      data={genres}
+      keyExtractor={(genre) => genre.slug}
+      numColumns={2}
+      columnWrapperStyle={s.row}
+      contentContainerStyle={[s.list, { paddingBottom: insets.bottom + spacing.lg }]}
+      renderItem={({ item }) => <GenreChoice genre={item} onPress={() => onPick(item.slug)} />}
+    />
+  );
+}
+
+function GenreChoice({ genre, onPress }: Readonly<{ genre: GenreCount; onPress: () => void }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const icon = genreIcon(genre.slug) ?? 'category';
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.tile, pressed && s.tilePressed]}
+      accessibilityRole="button"
+    >
+      <Box style={s.well}>
+        <Icon name={icon} size={18} thickness={1.9} color="accentText" />
+      </Box>
+      <Box style={s.names}>
+        <Text lines={1} style={s.label}>
+          {genreLabel(t, genre.name)}
+        </Text>
+        <Text style={s.count}>{genre.count}</Text>
+      </Box>
+    </Pressable>
   );
 }
 

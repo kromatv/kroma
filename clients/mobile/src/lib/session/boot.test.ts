@@ -9,6 +9,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '#mobile/lib/deferred.fixture';
 
 const loadServers = vi.hoisted(() => vi.fn(async () => [] as Array<{ url: string }>));
 const loadAccounts = vi.hoisted(() => vi.fn(async () => [] as Account[]));
@@ -109,14 +110,6 @@ function deps(over: Record<string, unknown> = {}) {
     ...over,
   };
   return { d: d as never, state };
-}
-
-function deferred<T>() {
-  let settle!: { resolve: (value: T) => void; reject: (reason: unknown) => void };
-  const promise = new Promise<T>((resolve, reject) => {
-    settle = { resolve, reject };
-  });
-  return { promise, ...settle };
 }
 
 async function flush() {
