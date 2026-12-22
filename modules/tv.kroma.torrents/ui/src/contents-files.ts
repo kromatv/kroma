@@ -46,7 +46,7 @@ function seasonsOf(files: readonly TorrentFileView[]): ContentsGroup[] {
       key: `s${season}`,
       kind: 'season',
       season,
-      files: episodes.sort((a, b) => a.episode - b.episode),
+      files: [...episodes].sort((a, b) => a.episode - b.episode),
     }));
 }
 
