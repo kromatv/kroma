@@ -59,7 +59,7 @@ function Sheet({ ref, children }: Readonly<SheetProps>) {
     present: () => setOpen(true),
     dismiss: () => setOpen(false),
   }));
-  return open ? <div role="dialog">{children}</div> : null;
+  return open ? <dialog open>{children}</dialog> : null;
 }
 
 /** `@gorhom/bottom-sheet`, drawn in place once presented. */
