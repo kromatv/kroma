@@ -9,6 +9,7 @@
 
 mod casing;
 mod labels;
+mod languages;
 mod templates;
 mod title;
 mod tokens;
@@ -16,6 +17,7 @@ mod truncate;
 
 pub use casing::*;
 pub use labels::*;
+pub use languages::*;
 pub use templates::*;
 
 /// The facts a template renders against; some fields are only populated on one
