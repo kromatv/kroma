@@ -148,6 +148,16 @@ describe('sending the form', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('sends nothing more while a sign-in is running', async () => {
+    await show([PASSWORD], { busy: true });
+    type('Email or username', 'ana');
+    type('Password', 'secret');
+
+    enter();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('keeps its button off until there is a password', async () => {
     await show([PASSWORD]);
     expect(disabled('Sign in')).toBe(true);

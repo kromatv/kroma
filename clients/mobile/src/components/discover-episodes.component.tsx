@@ -1,11 +1,13 @@
 import type { DiscoverEpisode, DiscoverSeason } from '@kromatv/client/discovery';
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, Button, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import type { View } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
-import { type PopoverAnchor, PopoverMenu } from '#mobile/components/popover-menu.component';
+import {
+  type ChosenSeason,
+  useChosenSeason,
+} from '#mobile/components/title-page/chosen-season.hook';
+import { SeasonMenu } from '#mobile/components/title-page/season-menu.component';
 import { SectionTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
@@ -16,7 +18,6 @@ const STILL_W = 480;
 
 function EpisodeRow({ episode }: Readonly<{ episode: DiscoverEpisode }>) {
   const s = useStyles(sDefinition);
-
   const t = useT();
   const client = useClient();
   return (
@@ -41,62 +42,59 @@ function EpisodeRow({ episode }: Readonly<{ episode: DiscoverEpisode }>) {
   );
 }
 
-export function DiscoverEpisodes({
-  tmdbId,
-  seasons,
-}: Readonly<{ tmdbId: number; seasons: readonly DiscoverSeason[] }>) {
-  const s = useStyles(sDefinition);
+type SeasonsProps = Readonly<{ seasons: ChosenSeason<DiscoverSeason>; season: DiscoverSeason }>;
 
+function SeasonHeader({ seasons, season }: SeasonsProps) {
+  const s = useStyles(sDefinition);
   const t = useT();
+  const gutters = useGutters();
+  return (
+    <Box style={[s.seasonHeader, gutters.style]}>
+      <SeasonMenu
+        label={t('content.season', { number: season.season })}
+        seasons={seasons.all.map((entry) => ({
+          number: entry.season,
+          label: t('content.season', { number: entry.season }),
+          episodes: entry.episodeCount,
+        }))}
+        chosen={seasons.chosen}
+        onChoose={seasons.choose}
+      />
+    </Box>
+  );
+}
+
+function EpisodeList({ tmdbId, season }: Readonly<{ tmdbId: number; season: DiscoverSeason }>) {
+  const s = useStyles(sDefinition);
   const client = useClient();
   const gutters = useGutters();
-  const [chosen, setChosen] = useState(0);
-  const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
-  const button = useRef<View>(null);
-  const season = seasons[Math.min(chosen, seasons.length - 1)];
-  const episodes = useQuery({
-    ...client.query.discovery.season(tmdbId, season?.season ?? 1),
-    enabled: season != null,
-  });
+  const { data } = useQuery(client.query.discovery.season(tmdbId, season.season));
+  return (
+    <Box style={[s.list, gutters.style]}>
+      {data?.episodes.map((episode) => (
+        <EpisodeRow key={episode.episode} episode={episode} />
+      ))}
+    </Box>
+  );
+}
 
-  if (seasons.length === 0) {
+/** The episodes of a series outside the library, one season at a time, or
+ *  nothing where the provider lists no season. */
+export function DiscoverEpisodes({
+  tmdbId,
+  seasons: all,
+}: Readonly<{ tmdbId: number; seasons: readonly DiscoverSeason[] }>) {
+  const t = useT();
+  const seasons = useChosenSeason(all);
+  const { season } = seasons;
+  if (!season) {
     return null;
   }
-
   return (
     <Box>
       <SectionTitle>{t('content.episodes')}</SectionTitle>
-      <Box style={[s.seasonHeader, gutters.style]}>
-        <Button
-          ref={button}
-          variant="glass"
-          size="sm"
-          iconRight="chevron-down"
-          label={t('content.season', { number: season?.season ?? 1 })}
-          onPress={() =>
-            button.current?.measureInWindow((x, y, width, height) =>
-              setAnchor({ x, y, width, height }),
-            )
-          }
-        />
-      </Box>
-      <Box style={[s.list, gutters.style]}>
-        {(episodes.data?.episodes ?? []).map((episode) => (
-          <EpisodeRow key={episode.episode} episode={episode} />
-        ))}
-      </Box>
-      <PopoverMenu
-        visible={anchor !== null}
-        anchor={anchor}
-        onClose={() => setAnchor(null)}
-        items={seasons.map((entry, index) => ({
-          key: String(entry.season),
-          label: t('content.season', { number: entry.season }),
-          detail: t('content.episodeCount', { count: entry.episodeCount }),
-          active: index === chosen,
-          onPress: () => setChosen(index),
-        }))}
-      />
+      <SeasonHeader seasons={seasons} season={season} />
+      <EpisodeList tmdbId={tmdbId} season={season} />
     </Box>
   );
 }

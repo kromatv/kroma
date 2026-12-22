@@ -268,6 +268,15 @@ describe('the installed modules', () => {
     expect(screen.getByText('v1.2.0 available')).toBeTruthy();
     expect(screen.getByText('tv.kroma.vpn · v1.0.0 · Registry')).toBeTruthy();
     expect(screen.getByText('wireguard', { exact: false })).toBeTruthy();
+    expect(screen.queryByText('No longer offered')).toBeNull();
+  });
+
+  it('flags one that no registry offers any more', async () => {
+    const origin = { kind: 'registry', installedAt: 0, localBuild: false, official: true } as const;
+    show({ modules: [VPN, heldModule('tv.kroma.together', { origin })] });
+    await tab(/^Installed/);
+
+    expect(await screen.findAllByText('No longer offered')).toHaveLength(1);
   });
 
   it('switches a module off and says what the server warned', async () => {

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "messages": {
+    "accounts": "718bec35 ae6569a0",
+    "bought.action": "493a1825 34e7120a",
+    "bought.body": "fced44df e90fe92d",
+    "bought.keep": "fe4723bb 0bb3294f",
+    "bought.subject": "f08142c9 2a62feb7",
+    "help": "4d12de04 7a2f7c4e",
+    "lost.action": "ac87339f a32144c6",
+    "lost.body": "c24f6803 37cd1704",
+    "lost.expiry": "8e2f6bef 437b3019",
+    "lost.subject": "d5d5427b d9ba0965"
+  }
+}

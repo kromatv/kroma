@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { Invite } from '@kromatv/client/accounts';
+import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -23,6 +24,7 @@ import { openInvitations, useInvitations } from './use-invitations.hook';
 
 const HERE = 'http://localhost';
 const NOTIFY_MS = 1;
+const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
 const SERVER_LINK = 'https://kroma.test/join/made-by-the-server';
 
 function invitation(over: { used?: boolean } = {}) {
@@ -43,7 +45,9 @@ function created(invite: Invite, url: string | null) {
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <I18nProvider locale="en">
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </I18nProvider>
   );
 }
 
@@ -142,13 +146,13 @@ describe('creating an invitation', () => {
     expect(result.current.busy).toBe(true);
   });
 
-  it('frees the owner and lists the invitations again when the server refuses', async () => {
+  it('says why, frees the owner and lists the invitations again when the server refuses', async () => {
     accounts.createInvite.mockRejectedValue(new Error('refused'));
     const { result } = await renderInvitations([]);
 
-    const failure = await act(() => result.current.create().catch((error: unknown) => error));
+    await act(() => result.current.create());
 
-    expect(failure).toEqual(new Error('refused'));
+    expect(result.current.error).toBe(UNEXPECTED);
     expect(result.current.busy).toBe(false);
     expect(accounts.invites).toHaveBeenCalledTimes(2);
   });
@@ -167,13 +171,14 @@ describe('revoking an invitation', () => {
     expect(result.current.open).toEqual([]);
   });
 
-  it('lists the invitations again even when the server refuses', async () => {
+  it('says why, and lists the invitations again, when the server refuses', async () => {
     const open = invitation();
     accounts.revokeInvite.mockRejectedValue(new Error('already gone'));
     const { result } = await renderInvitations([open]);
 
     await act(() => result.current.revoke(open.token));
 
+    expect(result.current.error).toBe(UNEXPECTED);
     expect(accounts.invites).toHaveBeenCalledTimes(2);
   });
 });
@@ -198,8 +203,9 @@ describe('changing the rights of an invitation', () => {
     accounts.revokeInvite.mockRejectedValue(new Error('offline'));
     const { result } = await renderInvitations([old]);
 
-    await act(() => result.current.change(old.token, ['requests.create']).catch(() => undefined));
+    await act(() => result.current.change(old.token, ['requests.create']));
 
+    expect(result.current.error).toBe(UNEXPECTED);
     expect(accounts.createInvite).not.toHaveBeenCalled();
   });
 });

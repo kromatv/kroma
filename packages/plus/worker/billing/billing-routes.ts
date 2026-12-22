@@ -1,7 +1,10 @@
+import { quietly } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { D1Database } from '../database';
+import { boughtLetter } from '../mail/letter';
+import { type EmailSender, type Postman, postmanOf } from '../mail/postman';
 import { marketOf, Purchased, turnAway } from './market';
 import { offersOf, priceList } from './offers';
 import { type Books, writeDown } from './paid-licences';
@@ -15,6 +18,7 @@ import type { Till } from './till';
 /** What selling is configured with. Without a key, nothing is on sale and nothing is heard. */
 export interface BillingEnv {
   PLUS_DB: D1Database;
+  EMAIL: EmailSender;
   PASS_SEED: string;
   PUBLIC_URL: string;
   SITE_URL: string;
@@ -70,14 +74,31 @@ export function tillOf(env: BillingEnv): Till | null {
 /** The books a Worker's settings open. */
 export const booksOf = ({ PLUS_DB: db, PASS_SEED: seed }: BillingEnv): Books => ({ db, seed });
 
-async function follow({ data }: Announced, till: Till, books: Books): Promise<void> {
+interface Office {
+  till: Till;
+  books: Books;
+  post: Postman;
+}
+
+async function welcome({ till, post }: Office, purchased: Purchased): Promise<void> {
+  const { id, metadata, customer_details: buyer } = purchased;
+  if (metadata.lang && buyer.email) {
+    const letter = boughtLetter(metadata.lang, `${till.site}/thanks?order=${id}`);
+    await quietly('plus.letter', post(buyer.email, letter));
+  }
+}
+
+async function follow({ data }: Announced, office: Office): Promise<void> {
+  const { till, books } = office;
   if ('payment_intent' in data.object) {
     await endWhatPaid(till.stripe, data.object.payment_intent);
     return;
   }
   const now = Math.floor(Date.now() / 1000);
   if ('customer_details' in data.object) {
-    await turnAway(till, data.object, now);
+    if (!(await turnAway(till, data.object, now))) {
+      await welcome(office, data.object);
+    }
     return;
   }
   const paid = await readPaid(till.stripe, data.object.id, till.offers);
@@ -112,7 +133,8 @@ export function billingRoutes() {
     }
     const announced = Announced.safeParse(JSON.parse(delivery.body));
     if (announced.success) {
-      await follow(announced.data, till, booksOf(c.env));
+      const office = { till, books: booksOf(c.env), post: postmanOf(c.env.EMAIL) };
+      await follow(announced.data, office);
     }
     return c.json({ received: true });
   });

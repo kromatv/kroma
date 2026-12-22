@@ -39,6 +39,7 @@ const MISSING = discoverFilm();
 function found(over: Partial<DiscoverSearchState> = {}): DiscoverSearchState {
   return {
     loading: false,
+    failed: false,
     local: [OWNED],
     people: [PERSON],
     discover: [MISSING],
@@ -128,5 +129,24 @@ describe('the search results', () => {
     show(found({ local: [], people: [], discover: [] }));
 
     expect(screen.getByText('No results.')).toBeTruthy();
+    expect(screen.queryByText('Search failed')).toBeNull();
   });
+
+  it('says the search failed above what one part still found', () => {
+    show(found({ failed: true, local: [], people: [] }));
+
+    expect(screen.getByText('Search failed')).toBeTruthy();
+    expect(screen.getByText('Dune (1984)')).toBeTruthy();
+  });
+
+  it.each(['all', 'library'] as const)(
+    'gives no verdict on %s when a failed search found nothing there',
+    (scope) => {
+      show(found({ failed: true, local: [], people: [], discover: [] }), scope);
+
+      expect(screen.getByText('Search failed')).toBeTruthy();
+      expect(screen.queryByText('No results.')).toBeNull();
+      expect(screen.queryByText('Nothing in your library')).toBeNull();
+    },
+  );
 });

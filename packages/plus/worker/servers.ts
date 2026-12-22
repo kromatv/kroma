@@ -57,8 +57,9 @@ async function refusedMove(
   if (await store.heldBy(server, monthStart(now))) {
     return { status: 409, body: { error: 'already-licensed' } };
   }
-  const moves = await store.movesSince(licence.id, now - MOVE_WINDOW_SECS);
-  return moves < MAX_MOVES ? null : { status: 429, body: { error: 'moved-too-often' } };
+  const limit = { since: now - MOVE_WINDOW_SECS, most: MAX_MOVES };
+  const isCounted = await store.countMove(licence.id, now, limit);
+  return isCounted ? null : { status: 429, body: { error: 'moved-too-often' } };
 }
 
 async function activate(desk: Desk, server: string, asked: Asked<'activate'>): Promise<Answer> {
@@ -71,7 +72,7 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
     if (refused) {
       return refused;
     }
-    await desk.store.assign(licence.id, server, desk.now);
+    await desk.store.assign(licence.id, server);
   }
   return admit(desk, server, asked.accounts);
 }

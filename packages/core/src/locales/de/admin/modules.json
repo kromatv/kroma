@@ -122,6 +122,8 @@
   "admin.modulesUpload": ".kmod hochladen",
   "admin.modulesUploadTitle": "{name} v{version} installieren",
   "admin.modulesVersion": "Version",
+  "admin.modulesWithdrawn": "Nicht mehr verfügbar",
+  "admin.modulesWithdrawnHint": "Keine Registry bietet dieses Modul mehr an, es bekommt also keine Updates. Wenn du es nicht nutzt, kannst du es deinstallieren.",
   "admin.registriesAdd": "Registry hinzufügen",
   "admin.registriesCheck": "Prüfen",
   "admin.registriesHttps": "Die URL einer Registry muss mit https:// beginnen",
