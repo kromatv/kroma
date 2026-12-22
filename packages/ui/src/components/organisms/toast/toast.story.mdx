@@ -11,7 +11,7 @@ export const story = defineStory({
   width: 'fill',
   args: {
     message: 'iPhone connected',
-    detail: 'maxime',
+    detail: 'camille',
     tone: 'success',
     position: 'top-end',
     size: 'sm',
@@ -34,7 +34,7 @@ Transient notices, the shadcn/sonner shape: one `<Toaster/>` mounted by the shel
 <Toaster position="top-end" size="tv" />
 
 // anywhere
-toast({ message: 'iPhone connected', detail: 'maxime', icon: 'cast', tone: 'success' })
+toast({ message: 'iPhone connected', detail: 'camille', icon: 'cast', tone: 'success' })
 
 // and the rare notice that belongs somewhere else
 toast({ message: 'Link copied', position: 'bottom-center' })
@@ -81,7 +81,7 @@ toast({ message: 'Link copied', position: 'bottom-center' })
       onPress={() =>
         toast({
           message: 'iPhone connected',
-          detail: 'maxime',
+          detail: 'camille',
           icon: 'cast',
           tone: 'success',
         })

@@ -28,7 +28,7 @@ badly.
 
 ## Controller and contact
 
-Maxime Scharwath, publisher of KROMA and operator of the kroma.tv domain. Not a
+The publisher of KROMA, who operates the kroma.tv domain. Not a
 company, and no data protection officer is appointed: Article 37 does not require
 one here, since this is neither a public authority nor large-scale or systematic
 monitoring.

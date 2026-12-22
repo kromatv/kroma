@@ -84,7 +84,7 @@ Documented, and the insets seen on the simulator (below).
 
 ## Simulator
 
-Seen on Maxime's Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
+Seen on a Mac, Xcode 27.3 with the iOS 27.3 simulator runtime (24C64),
 2026-12-20. Measured in a Release build of `clients/mobile`, from
 `useWindowDimensions`, `useSafeAreaInsets` and the fold module, in points.
 

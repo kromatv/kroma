@@ -79,7 +79,7 @@ A registry is a set of JSON files a plain file host (Cloudflare, Pages, S3, ngin
     "id": "tv.kroma.torrents",
     "name": "Torrents",
     "description": "…",
-    "author": "Max Scharwath",
+    "author": "KROMA",
     "homepage": "https://…",
     "license": "AGPL-3.0-or-later",
     "keywords": ["download", "torrent"],
