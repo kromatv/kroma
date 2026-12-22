@@ -4,15 +4,12 @@ import { LicenceReady } from '#site/components/plus/licence-ready.component';
 import { LinkRequest } from '#site/components/plus/link-request.component';
 import { PlusNotice } from '#site/components/plus/plus-notice.component';
 import { linkToken, makeKey } from '#site/lib/plus-recovery';
+import { onWindow } from '#site/lib/window-event';
 import { m } from '#site/paraglide/messages';
 
 type Making = { state: 'idle' | 'making' | 'failed' } | { state: 'made'; key: string };
 
-function onHash(changed: () => void) {
-  addEventListener('hashchange', changed);
-  return () => removeEventListener('hashchange', changed);
-}
-
+const onHash = onWindow('hashchange');
 const noToken = () => null;
 
 const askAgain = () => {

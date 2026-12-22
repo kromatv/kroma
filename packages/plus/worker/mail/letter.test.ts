@@ -31,7 +31,7 @@ describe('a letter', () => {
 
     expect(text).toContain(`Comptes\u00a0: 10\nCréer une nouvelle clé: ${HREF}1`);
     expect(text).toContain(`\n\nCréer une nouvelle clé: ${HREF}2`);
-    expect(html.match(/Comptes/g)).toHaveLength(1);
+    expect(html.match(/>Comptes\u00a0: 10<\/div>/g)).toHaveLength(1);
   });
 
   it('is laid out from right to left in Arabic', async () => {

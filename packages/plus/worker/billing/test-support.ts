@@ -37,7 +37,7 @@ export interface FakeStripe {
   /** Payments and the invoice each one paid. */
   invoices: Map<string, string>;
   /** Who bought: the id of each customer and the address they paid with. */
-  customers: Map<string, string | null>;
+  customers: Map<string, string>;
   /** Purchases, by the name Stripe gives each one. */
   sessions: Map<string, Record<string, unknown>>;
 }
@@ -85,7 +85,7 @@ const invoicesOf = ({ invoices }: FakeStripe, payer: string | null) =>
 function customersFound({ customers }: FakeStripe, asked: URLSearchParams) {
   const wanted = asked.get('query')?.slice('email:"'.length, -1).toLowerCase() ?? '';
   return [...customers]
-    .filter(([, email]) => email?.toLowerCase().includes(wanted))
+    .filter(([, email]) => email.toLowerCase().includes(wanted))
     .map(([id, email]) => ({ id, email }));
 }
 

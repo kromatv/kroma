@@ -1,13 +1,9 @@
 import { z } from 'zod';
 import { listOf, type Stripe } from '../billing/stripe';
 
-const Customers = listOf(z.object({ id: z.string(), email: z.string().nullable() }));
-
+const Buyer = z.object({ id: z.string(), email: z.string() });
 /** Somebody who bought something, as Stripe knows them. */
-export interface Buyer {
-  id: string;
-  email: string;
-}
+export type Buyer = z.infer<typeof Buyer>;
 
 const escaped = (text: string) => text.replaceAll(/[\\"]/g, String.raw`\$&`);
 
@@ -18,10 +14,8 @@ export async function buyersOf(stripe: Stripe, email: string): Promise<Buyer[]> 
     method: 'GET',
     path: '/customers/search',
     form: { query: `email:"${escaped(email)}"`, limit: '100' },
-    schema: Customers,
+    schema: listOf(Buyer),
   });
   const wanted = email.toLowerCase();
-  return data.flatMap(({ id, email: held }) =>
-    held?.toLowerCase() === wanted ? [{ id, email: held }] : [],
-  );
+  return data.filter((buyer) => buyer.email.toLowerCase() === wanted);
 }
