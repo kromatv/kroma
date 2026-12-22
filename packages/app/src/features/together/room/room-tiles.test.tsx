@@ -16,10 +16,10 @@ const ANA = UserId.parse('u-ana');
 const STAGE = { width: 1000, height: 600 };
 
 const CORNERS = {
-  topLeft: [32, 24],
-  topRight: [778, 24],
-  bottomRight: [778, 486],
-  bottomLeft: [32, 486],
+  topLeft: [28, 21],
+  topRight: [782, 21],
+  bottomRight: [782, 489],
+  bottomLeft: [28, 489],
 };
 
 const running: RoomSession[] = [];
@@ -181,7 +181,7 @@ describe('the faces over the picture', () => {
     const held = spot();
     letGo(-600, 20);
 
-    expect(held).toEqual([178, 44]);
+    expect(held).toEqual([182, 41]);
     expect(spot()).toEqual(CORNERS.topLeft);
   });
 
@@ -194,7 +194,7 @@ describe('the faces over the picture', () => {
     const held = spot();
     letGo(-600, 20);
 
-    expect(held).toEqual([178, 44]);
+    expect(held).toEqual([182, 41]);
     expect(spot()).toEqual(CORNERS.topLeft);
   });
 
@@ -203,9 +203,9 @@ describe('the faces over the picture', () => {
     measured();
 
     mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
-    mouse('mousemove', row(), { x: 2, y: 2, timeStamp: 1010 });
+    mouse('mousemove', row(), { x: 4, y: 0, timeStamp: 1010 });
     const held = spot();
-    letGo(2, 2);
+    letGo(4, 0);
     act(() => press(row()));
 
     expect(held).toEqual(CORNERS.topRight);

@@ -93,11 +93,11 @@ describe('the room pill', () => {
     expect(pill().textContent).toBe('MAANBE3');
   });
 
-  it('shows two on a phone held upright, and how many watch', () => {
+  it('shows one on a phone held upright, and how many watch', () => {
     windowWidth(390);
     const { pill } = staged();
 
-    expect(pill().textContent).toBe('MAAN3');
+    expect(pill().textContent).toBe('MA3');
   });
 
   it('draws nothing without a room', () => {

@@ -2,7 +2,9 @@
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { heldRoom, roomServer } from '@kromatv/core/test';
+import type { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
+import { PeerId, RoomMember } from '@kromatv/client/together';
 import type { CallMedia, RoomFrameListener } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -36,7 +38,9 @@ function app(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-function opened(room = heldRoom(), callMedia?: CallMedia) {
+const MAX = RoomMember.parse({ userId: 'u-max', name: 'Max', state: 'watching' });
+
+function opened(room = heldRoom(), callMedia?: CallMedia, viewer: UserId | null = null) {
   const api = roomServer(room);
   const client = createQueryClient({ baseUrl: 'http://kroma.test', fetch: vi.fn() });
   Object.assign(client.together, api.together);
@@ -45,7 +49,7 @@ function opened(room = heldRoom(), callMedia?: CallMedia) {
   const wrapper = ({ children }: { children?: ReactNode }) => (
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
-  const hook = renderHook(() => useRoomPlayer(room, null), { wrapper });
+  const hook = renderHook(() => useRoomPlayer(room, viewer), { wrapper });
   const states = () => api.reports.map(({ state }) => state);
   return { hook, states, ...api };
 }
@@ -140,6 +144,26 @@ describe('useRoomPlayer', () => {
     await act(() => Promise.resolve());
 
     expect(hook.result.current.call?.snapshot().open).toBe(true);
+  });
+
+  it('turns the camera off while the app is in the background', async () => {
+    const camera = { picture: { id: 'mine' }, stop: vi.fn() };
+    const call = { peer: PeerId.parse('tmax'), mic: false, camera: true };
+    const media: CallMedia = {
+      microphone: () => Promise.resolve('refused'),
+      camera: () => Promise.resolve(camera),
+      connect: vi.fn(),
+    };
+    const { hook, together } = opened(heldRoom({ members: [MAX] }), media, MAX.userId);
+    together.call.mockResolvedValue(heldRoom({ members: [{ ...MAX, call }] }));
+    await act(() => Promise.resolve());
+    await act(async () => hook.result.current.call?.show());
+    const before = hook.result.current.call?.snapshot().camera;
+
+    act(() => app('hidden'));
+
+    expect([before, hook.result.current.call?.snapshot().camera]).toEqual(['on', 'off']);
+    expect(camera.stop).toHaveBeenCalledOnce();
   });
 
   it('asks the room nothing for what the person does while away', () => {

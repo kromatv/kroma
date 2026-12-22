@@ -9067,7 +9067,7 @@
     "status": "AGREED",
     "text": "A television joins from the invitation prompt (PLAY-93), or from the",
     "file": "docs/spec/playback/together.md",
-    "line": 261
+    "line": 263
   },
   {
     "id": "PLAY-137",
@@ -9077,7 +9077,7 @@
     "status": "AGREED",
     "text": "Someone watching together on a phone can move onto a KROMA television on",
     "file": "docs/spec/playback/together.md",
-    "line": 264
+    "line": 266
   },
   {
     "id": "PLAY-138",
@@ -9087,7 +9087,7 @@
     "status": "AGREED",
     "text": "After moving onto a television, the phone stays that person's remote, and",
     "file": "docs/spec/playback/together.md",
-    "line": 268
+    "line": 270
   },
   {
     "id": "PLAY-141",
@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 279
+    "line": 281
   },
   {
     "id": "PLAY-142",
@@ -9197,7 +9197,7 @@
     "status": "AGREED",
     "text": "A person talks from one device at a time. Turning the microphone or",
     "file": "docs/spec/playback/together.md",
-    "line": 225
+    "line": 228
   },
   {
     "id": "PLAY-152",
@@ -9207,7 +9207,7 @@
     "status": "AGREED",
     "text": "A device never plays the voice of its own account: someone who",
     "file": "docs/spec/playback/together.md",
-    "line": 228
+    "line": 231
   },
   {
     "id": "PLAY-153",
@@ -9217,7 +9217,7 @@
     "status": "AGREED",
     "text": "A television plays the others' voices and shows their faces, and",
     "file": "docs/spec/playback/together.md",
-    "line": 231
+    "line": 234
   },
   {
     "id": "PLAY-154",
@@ -9227,7 +9227,7 @@
     "status": "AGREED",
     "text": "A television that cannot play voices still marks who is talking in the",
     "file": "docs/spec/playback/together.md",
-    "line": 234
+    "line": 237
   },
   {
     "id": "PLAY-155",
@@ -9237,7 +9237,7 @@
     "status": "AGREED",
     "text": "A Kids profile has no microphone or camera in a room, and hears and",
     "file": "docs/spec/playback/together.md",
-    "line": 237
+    "line": 240
   },
   {
     "id": "PLAY-156",
@@ -9247,7 +9247,7 @@
     "status": "AGREED",
     "text": "Nothing anyone says or shows is recorded or kept.",
     "file": "docs/spec/playback/together.md",
-    "line": 240
+    "line": 243
   },
   {
     "id": "PLAY-157",
@@ -9257,7 +9257,7 @@
     "status": "AGREED",
     "text": "Only the people watching together hear and see each other. The server",
     "file": "docs/spec/playback/together.md",
-    "line": 242
+    "line": 245
   },
   {
     "id": "PLAY-158",
@@ -9267,7 +9267,7 @@
     "status": "AGREED",
     "text": "When a device refuses the microphone or the camera, the player says so",
     "file": "docs/spec/playback/together.md",
-    "line": 245
+    "line": 248
   },
   {
     "id": "PLAY-159",
@@ -9277,7 +9277,7 @@
     "status": "AGREED",
     "text": "A voice or a face that drops comes back on its own once the network",
     "file": "docs/spec/playback/together.md",
-    "line": 248
+    "line": 251
   },
   {
     "id": "PLAY-160",
@@ -9287,7 +9287,7 @@
     "status": "AGREED",
     "text": "Nobody can turn off someone else's microphone or camera.",
     "file": "docs/spec/playback/together.md",
-    "line": 251
+    "line": 254
   },
   {
     "id": "PLAY-161",
@@ -9297,7 +9297,7 @@
     "status": "AGREED",
     "text": "Leaving, closing the player, or being shown as gone (PLAY-121) turns",
     "file": "docs/spec/playback/together.md",
-    "line": 253
+    "line": 256
   },
   {
     "id": "PLAY-162",
@@ -9318,6 +9318,16 @@
     "text": "Reactions show only over the picture. The conversation keeps messages",
     "file": "docs/spec/playback/together.md",
     "line": 168
+  },
+  {
+    "id": "PLAY-164",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 164,
+    "status": "AGREED",
+    "text": "On a phone, the camera goes off when the person leaves the app, and",
+    "file": "docs/spec/playback/together.md",
+    "line": 225
   },
   {
     "id": "SURF-1",
