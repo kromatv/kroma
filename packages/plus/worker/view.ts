@@ -11,6 +11,10 @@ export interface View {
   traffic: { used: number; included: number | null; resetsAt: number };
   paidUntil: number | null;
   endsAt: number | null;
+  /** Whether a year is taken again on `paidUntil`. */
+  renews: boolean;
+  /** Whether its administrator can ask for the page that manages it. */
+  isManaged: boolean;
 }
 
 /** The licence a server holds, as its administrator reads it. */
@@ -28,5 +32,7 @@ export function viewOf({ licence, usedBytes }: Metered, now: number): View {
     traffic: { used: usedBytes, included: plan.monthlyBytes, resetsAt: nextMonth(now) },
     paidUntil,
     endsAt: paidUntil === null ? null : paidUntil + GRACE_SECS,
+    renews: licence.renews,
+    isManaged: licence.customer !== null,
   };
 }

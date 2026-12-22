@@ -84,6 +84,7 @@ export interface Service {
   db: D1Database;
   store: Store;
   env: Env;
+  app: ReturnType<typeof createApp>;
   relay: Party;
   /** Stores a licence and answers its key and its id. */
   grant(plan: PlanId, paidUntil?: number): Promise<{ key: string; id: string }>;
@@ -104,8 +105,7 @@ type Post = Service['post'];
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-function poster(env: Env): Post {
-  const app = createApp((bound) => d1Store(bound.PLUS_DB));
+function poster(app: Service['app'], env: Env): Post {
   return async (path, body) => {
     const json = JSON.stringify(body);
     const headers = {
@@ -142,14 +142,17 @@ export async function service(): Promise<Service> {
     PLUS_DB: db,
     PASS_SEED: VECTORS.issuer.seed,
     PUBLIC_URL: `https://${HOST}`,
+    SITE_URL: 'https://kroma.tv/plus',
     RELAYS: { [RELAY]: relay.publicKey },
     CALLER_LIMIT: allow(),
   };
-  const post = poster(env);
+  const app = createApp((bound) => d1Store(bound.PLUS_DB));
+  const post = poster(app, env);
   return {
     db,
     store: d1Store(db),
     env,
+    app,
     relay,
     grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
     post,

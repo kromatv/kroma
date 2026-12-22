@@ -24,6 +24,8 @@ function licence(overrides: Partial<Licence> = {}): Licence {
     overSince: null,
     hold: null,
     note: null,
+    customer: null,
+    renews: false,
     createdAt: NOW,
     ...overrides,
   };

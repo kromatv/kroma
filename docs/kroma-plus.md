@@ -30,7 +30,9 @@ This page is the contract between the three programs involved:
   the address anybody connects from, because a relay's report has no field for
   either. It limits how often one address may call it, and stores no address.
 - The payment provider holds the buyer's name, address and card. The licence
-  service keeps the provider's subscription id and nothing else about the buyer.
+  service keeps the provider's customer and subscription ids and nothing else about the
+  buyer. The provider is told the server's public key and nothing else about
+  the server.
 
 ## Signatures
 
@@ -81,15 +83,41 @@ unix seconds, at most five minutes from the service's clock):
 | `pass` | `accounts` | the licence the server holds, and a pass; both `null` without one |
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
+| `buy` | `plan` | the `url` of the page that sells a year of that plan |
+| `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices |
 
 `accounts` is how many accounts the server has: a number, with no name in it.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
-servers in thirty days), `no-licence-or-already-asked`, `too-many-requests`.
+servers in thirty days), `no-licence-or-already-asked`, `not-on-sale`,
+`not-paid-here` (a licence that was given has nothing to manage),
+`too-many-requests`.
 
 A licence key is 125 random bits, and the service stores only its hash. Nobody
 can look a key up again, so showing one always makes a new one.
+
+## Buying one
+
+`GET /v1/plans` is the price list. `buy` opens a page of the payment provider's,
+which sells a subscription that renews every year and carries the server's
+public key. Nobody types a key: the licence belongs to the server it was bought
+from the first time its subscription is announced, and follows its own key after
+that. A server whose licence still runs is refused another.
+
+The provider announces every change to `POST /v1/stripe`, signed. The service
+believes no announcement for what it says: it reads the subscription again and
+writes down what that pays for, so events that arrive late, twice or out of
+order end in the same licence.
+
+| The subscription | The licence is paid until |
+| --- | --- |
+| is paid | the end of the year it is in |
+| will not renew | the same, and says so |
+| could not be renewed | the end of the last year that was paid |
+| was stopped before its year ended | the day it stopped |
+
+A payment that is given back in full, or disputed, stops its subscription.
 
 ## When a licence is slowed or stopped
 

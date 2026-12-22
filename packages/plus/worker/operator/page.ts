@@ -85,14 +85,21 @@ function actions({ id, view }: Line) {
   </details>`;
 }
 
+function term({ view: { paidUntil, renews }, customer }: Line): string {
+  if (paidUntil === null) {
+    return 'for life';
+  }
+  const until = `${renews ? 'renews on' : 'paid until'} ${dateText(paidUntil)}`;
+  return customer ? `${until}, ${customer}` : until;
+}
+
 function licence(line: Line) {
   const { id, note, view, isInUse, days } = line;
   return html`<li class="card licence">
     <div>
       <h2>${note || id}</h2>
       <p class="dim">
-        ${note && `${id}, `}${view.plan}, ${isInUse ? 'in use' : 'on no server'},
-        ${view.paidUntil === null ? 'for life' : `paid until ${dateText(view.paidUntil)}`}
+        ${note && `${id}, `}${view.plan}, ${isInUse ? 'in use' : 'on no server'}, ${term(line)}
       </p>
       <p>
         <span class="state ${view.standing.state}">${STATE_NAMES[view.standing.state]}</span>

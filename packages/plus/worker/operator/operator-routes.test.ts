@@ -65,6 +65,18 @@ describe('the operator page', () => {
     expect(page).toContain(OWNER);
   });
 
+  it('says which licences are bought and which one Stripe will charge again', async () => {
+    const { id } = await licensed();
+    await plus.db
+      .prepare("UPDATE licences SET customer = 'cus_1', renews = 1 WHERE id = ?1")
+      .bind(id)
+      .run();
+
+    const page = await textOf(await read());
+
+    expect(page).toContain('renews on 2027-01-16, cus_1');
+  });
+
   it('says why a licence is slowed, blocked or over', async () => {
     const full = await licensed();
     await plus.report('batch-01', { [full.id]: 1_000_000_000_000 });

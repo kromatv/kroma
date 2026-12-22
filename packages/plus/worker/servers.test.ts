@@ -52,6 +52,8 @@ describe('a server with a key', () => {
         traffic: { used: 0, included: 1_000_000_000_000, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,
         endsAt: YEAR_END + GRACE_SECS,
+        renews: false,
+        isManaged: false,
       },
     });
   });

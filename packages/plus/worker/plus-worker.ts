@@ -7,6 +7,7 @@ import {
   unhandled,
 } from '@kromatv/relay-grant';
 import { type Context, Hono } from 'hono';
+import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
 import { dayOf } from './calendar';
 import type { D1Database } from './database';
 import { opened } from './envelope';
@@ -25,7 +26,7 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export interface Env extends AccessSettings {
+export interface Env extends AccessSettings, BillingEnv {
   PLUS_DB: D1Database;
   PASS_SEED: string;
   PUBLIC_URL: string;
@@ -72,7 +73,8 @@ function serverRoutes(storeFor: (env: Env) => Store) {
     if (Math.abs(now - asked.ts) > REQUEST_WINDOW_SECS) {
       return c.json({ error: 'clock', now }, 400);
     }
-    const desk = { store: storeFor(c.env), issuer: await signingKey(c.env.PASS_SEED), now };
+    const issuer = await signingKey(c.env.PASS_SEED);
+    const desk = { store: storeFor(c.env), issuer, till: tillOf(c.env), now };
     const { status, body } = await answer(desk, server, asked);
     return c.json(body, status);
   });
@@ -107,7 +109,9 @@ export function createApp(storeFor: (env: Env) => Store) {
   app.notFound((c) => c.json({ error: 'not found' }, 404));
   app.use('*', async (c, next) => {
     await next();
-    c.header('cache-control', 'no-store');
+    if (!c.res.headers.has('cache-control')) {
+      c.header('cache-control', 'no-store');
+    }
   });
 
   app.get('/health', async (c) => {
@@ -116,6 +120,7 @@ export function createApp(storeFor: (env: Env) => Store) {
   });
   app.route('/v1/server', serverRoutes(storeFor));
   app.route('/v1/relay', relayRoutes(storeFor));
+  app.route('/v1', billingRoutes());
   app.route('/operator', operatorRoutes());
   return app;
 }

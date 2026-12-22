@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LicenceKey } from './licence-key';
+import { PlanId } from './plans';
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
 const MAX_ACCOUNTS = 1_000_000;
@@ -30,12 +31,15 @@ const asked = { to: z.string().max(255), ts: seconds };
 const accounts = seconds.max(MAX_ACCOUNTS);
 
 /** What a server asks of the service named in `to`: a pass, the licence a key stands for,
- *  a new key for its licence, or to stop using it, which answers a new key as well. */
+ *  a new key for its licence, to stop using it, which answers a new key as well, or the page
+ *  where its administrator buys a licence or manages the one they pay for. */
 export const ServerRequest = z.discriminatedUnion('act', [
   z.object({ act: z.literal('pass'), ...asked, accounts }),
   z.object({ act: z.literal('activate'), ...asked, accounts, key: LicenceKey }),
   z.object({ act: z.literal('key'), ...asked }),
   z.object({ act: z.literal('release'), ...asked }),
+  z.object({ act: z.literal('buy'), ...asked, plan: PlanId }),
+  z.object({ act: z.literal('manage'), ...asked }),
 ]);
 export type ServerRequest = z.infer<typeof ServerRequest>;
 

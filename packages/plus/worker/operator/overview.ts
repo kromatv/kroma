@@ -14,6 +14,8 @@ export interface Line {
   note: string;
   view: View;
   isInUse: boolean;
+  /** Who pays for it, as Stripe's dashboard finds them, empty when it was given. */
+  customer: string;
   /** The bytes of each drawn day, oldest first, zero for a quiet one. */
   days: number[];
 }
@@ -55,6 +57,7 @@ export async function overviewOf(ledger: Ledger, now: number): Promise<Overview>
       note: held.licence.note ?? '',
       view: viewOf(held, now),
       isInUse: held.licence.server !== null,
+      customer: held.licence.customer ?? '',
       days: drawn.map((day) => carried.get(`${held.licence.id} ${day}`) ?? 0),
     })),
   };

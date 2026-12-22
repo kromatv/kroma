@@ -1,26 +1,17 @@
+import { buy, manage } from './billing/till';
 import { monthStart } from './calendar';
+import type { Answer, Desk } from './desk';
 import { hashOf, newLicenceKey } from './licence-key';
 import { mintPass } from './pass';
 import { PLANS } from './plans';
 import type { Metered } from './rows';
 import type { ServerRequest } from './schemas';
 import { type Licence, limitOf } from './standing';
-import type { Rekey, Store } from './store';
-import { type View, viewOf } from './view';
+import type { Rekey } from './store';
+import { viewOf } from './view';
 
 const MOVE_WINDOW_SECS = 30 * 24 * 60 * 60;
 const MAX_MOVES = 5;
-
-/** What answering a server takes: the licences, the key passes are signed with, the time. */
-export interface Desk {
-  store: Store;
-  issuer: CryptoKey;
-  now: number;
-}
-
-export type Answer =
-  | { status: 200; body: { pass: string | null; licence: View | null } | { key: string } }
-  | { status: 404 | 409 | 429; body: { error: string } };
 
 type Asked<Act extends ServerRequest['act']> = Extract<ServerRequest, { act: Act }>;
 
@@ -98,6 +89,12 @@ export async function answer(desk: Desk, server: string, asked: ServerRequest): 
   }
   if (asked.act === 'activate') {
     return activate(desk, server, asked);
+  }
+  if (asked.act === 'buy') {
+    return buy(desk, server, asked.plan);
+  }
+  if (asked.act === 'manage') {
+    return manage(desk, server);
   }
   const { changeKey, release } = desk.store;
   return newKey(server, asked.ts, asked.act === 'key' ? changeKey : release);

@@ -19,6 +19,12 @@
     "PUBLIC_URL": "https://plus.kroma.tv",
     // Each relay's own Ed25519 public key, by its name. Not listed, not heard.
     "RELAYS": {},
+    // Where a buyer lands after paying, or after changing their mind.
+    "SITE_URL": "https://kroma.tv/plus",
+    // The plans on sale: Stripe's price id, and its amount in cents to show.
+    //   "plus-10": { "price": "price_...", "amount": 2900, "currency": "eur" }
+    // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
+    "OFFERS": {},
   },
   "d1_databases": [
     {

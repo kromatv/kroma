@@ -12,8 +12,10 @@ the contract; this one is how to run the thing.
 
 | Route | Who calls it | Answers |
 |---|---|---|
-| `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, or a new licence key |
+| `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
+| `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
 | `GET /operator` | the person who runs the service, through Cloudflare Access | every licence with its traffic, and the forms that give, slow, block or re-key one |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
@@ -28,6 +30,8 @@ and moves that no longer count.
 - `worker/servers.ts` answers a server, `worker/relays.ts` a relay.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
+- `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
+  manage a licence, and the announcements that write one down.
 - `worker/operator/` is the page behind Cloudflare Access. It is drawn on the
   server, runs no script and loads nothing.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
@@ -57,6 +61,36 @@ bun run deploy
 
 A relay is heard once its name and its public key are in `RELAYS`.
 
+## Selling
+
+Nothing is on sale until `OFFERS`, `STRIPE_KEY` and `STRIPE_WEBHOOK_SECRET` are
+all set. Stripe sells as the merchant of record (Managed Payments): it charges
+the tax of each buyer's country, declares it and answers for the invoice.
+
+Once, in the Stripe dashboard, first in its test mode:
+
+1. Make one product per plan, with a tax code Managed Payments accepts, and one
+   yearly price each. Copy the price ids into `OFFERS` in `worker/wrangler.jsonc`
+   with the same amounts, in cents.
+2. In the customer portal's settings, let a buyer change to the other plans,
+   change card, cancel at the end of the period and read their invoices.
+3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `charge.refunded` and
+   `charge.dispute.created`.
+4. Make a restricted key that writes Checkout Sessions, Customer portal sessions
+   and Subscriptions, and reads Invoices.
+
+```bash
+bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
+bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config worker/wrangler.jsonc
+```
+
+A price that sold once stays in Stripe for the people who pay it. Before taking
+one out of `OFFERS`, move its subscriptions to another: an announcement for a
+price this Worker does not know is answered 500, and Stripe repeats it for three
+days.
+
 ## The operator's page
 
 `/operator` answers 503 until it is told who may open it. Once, in the
@@ -74,8 +108,8 @@ emails, on every request.
 
 ## Giving a licence
 
-The operator's page gives one. Without it, `scripts/grant.ts` prints a new licence key on its error output and the
-statement that stores it on its output:
+The operator's page gives one. Without it, `scripts/grant.ts` prints a new
+licence key on its error output and the statement that stores it on its output:
 
 ```bash
 bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc \

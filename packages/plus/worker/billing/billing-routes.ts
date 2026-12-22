@@ -1,0 +1,92 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
+import type { D1Database } from '../database';
+import { PublicKey } from '../schemas';
+import { offersOf, priceList } from './offers';
+import { writeDown } from './paid-licences';
+import { endWhatPaid } from './refunds';
+import { isFromStripe } from './signature';
+import { stripeWith } from './stripe';
+import { readPaid } from './subscriptions';
+import type { Till } from './till';
+
+/** What selling is configured with. Without a key, nothing is on sale and nothing is heard. */
+export interface BillingEnv {
+  PLUS_DB: D1Database;
+  SITE_URL: string;
+  OFFERS?: unknown;
+  STRIPE_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+}
+
+const MAX_EVENT_BYTES = 256 * 1024;
+const PRICES_MAX_AGE = 3600;
+
+const Announced = z.union([
+  z.object({
+    type: z.string().startsWith('customer.subscription.'),
+    data: z.object({
+      object: z.object({ id: z.string(), metadata: z.object({ server: PublicKey }) }),
+    }),
+  }),
+  z.object({
+    type: z.literal('charge.refunded'),
+    data: z.object({
+      object: z.object({ refunded: z.literal(true), payment_intent: z.string() }),
+    }),
+  }),
+  z.object({
+    type: z.literal('charge.dispute.created'),
+    data: z.object({ object: z.object({ payment_intent: z.string() }) }),
+  }),
+]);
+type Announced = z.infer<typeof Announced>;
+
+/** The till a Worker's settings make, or `null` when it sells nothing. */
+export function tillOf({ STRIPE_KEY, OFFERS, SITE_URL }: BillingEnv): Till | null {
+  const offers = offersOf(OFFERS);
+  return STRIPE_KEY && offers.size > 0
+    ? { stripe: stripeWith(STRIPE_KEY), offers, site: SITE_URL }
+    : null;
+}
+
+async function follow({ data }: Announced, till: Till, db: D1Database): Promise<void> {
+  if ('payment_intent' in data.object) {
+    await endWhatPaid(till.stripe, data.object.payment_intent);
+    return;
+  }
+  const paid = await readPaid(till.stripe, data.object.id, till.offers);
+  if (paid) {
+    await writeDown(db, paid, Math.floor(Date.now() / 1000));
+  }
+}
+
+/** The price list anyone may read, and the address Stripe announces payments to. */
+export function billingRoutes() {
+  const routes = new Hono<{ Bindings: BillingEnv }>();
+
+  routes.get('/plans', (c) => {
+    const till = tillOf(c.env);
+    c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
+    return c.json({ plans: till ? priceList(till.offers) : [] });
+  });
+
+  routes.post('/stripe', bodyLimit({ maxSize: MAX_EVENT_BYTES }), async (c) => {
+    const till = tillOf(c.env);
+    const secret = c.env.STRIPE_WEBHOOK_SECRET;
+    if (!till || !secret) {
+      return c.json({ error: 'not-on-sale' }, 503);
+    }
+    const delivery = { body: await c.req.text(), header: c.req.header('stripe-signature') ?? '' };
+    if (!(await isFromStripe(delivery, secret, Math.floor(Date.now() / 1000)))) {
+      return c.json({ error: 'not-signed' }, 401);
+    }
+    const announced = Announced.safeParse(JSON.parse(delivery.body));
+    if (announced.success) {
+      await follow(announced.data, till, c.env.PLUS_DB);
+    }
+    return c.json({ received: true });
+  });
+  return routes;
+}

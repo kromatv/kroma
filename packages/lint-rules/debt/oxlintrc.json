@@ -243,7 +243,6 @@
         "packages/spatial-nav/src/nearest.ts",
         "packages/spatial-nav/src/resolve-move.ts",
         "packages/spatial-nav/src/spatial-navigator.ts",
-        "packages/stats-relay/worker/access.ts",
         "packages/stats-relay/worker/integrity.ts",
         "packages/stats-relay/worker/store.ts",
         "packages/tv/src/app/auth-boot.test.tsx",
@@ -996,7 +995,6 @@
         "packages/spatial-nav/src/react/navigator-root.component.tsx",
         "packages/spatial-nav/src/react/pointer-hold.hook.ts",
         "packages/spatial-nav/src/react/spatial-node.component.tsx",
-        "packages/stats-relay/worker/access.ts",
         "packages/stats-relay/worker/aggregate.ts",
         "packages/stats-relay/worker/stats-relay-worker.ts",
         "packages/stats-relay/worker/store.ts",
@@ -1496,7 +1494,6 @@
         "packages/spatial-nav/src/react/navigator-item.component.tsx",
         "packages/spatial-nav/src/react/spatial-rows.test.tsx",
         "packages/spatial-nav/src/resolve-move.ts",
-        "packages/stats-relay/worker/access.ts",
         "packages/synology-repo/src/gen-catalog.test.ts",
         "packages/tv/src/app/crash-report.ts",
         "packages/tv/src/app/use-catalogue-sync.hook.ts",
@@ -1663,7 +1660,6 @@
         "packages/shots/src/apple.ts",
         "packages/shots/src/cli.ts",
         "packages/shots/src/dom.ts",
-        "packages/stats-relay/worker/access.test.ts",
         "packages/stats-relay/worker/index.test.ts",
         "packages/stats-relay/worker/stats-relay-worker.ts",
         "packages/tv-probe/src/drive.ts",
@@ -1812,7 +1808,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/notes/notes-model.ts"],
+      "files": [
+        "packages/ci-tools/src/notes/notes-model.ts"
+      ],
       "rules": {
         "import/no-named-as-default-member": "off"
       }
@@ -1964,7 +1962,6 @@
         "packages/module-sdk/src/admin/engines.tsx",
         "packages/module-sdk/src/admin/settings.test.tsx",
         "packages/spatial-nav/src/tree.fixture.ts",
-        "packages/stats-relay/worker/access.test.ts",
         "packages/synology-repo/src/render-landing.ts",
         "packages/tv-probe/src/reading.test.ts",
         "packages/tv/src/app/use-catalogue-sync.hook.ts",
@@ -2361,7 +2358,9 @@
       }
     },
     {
-      "files": ["packages/workbench/src/workbench.component.tsx"],
+      "files": [
+        "packages/workbench/src/workbench.component.tsx"
+      ],
       "rules": {
         "sonarjs/cognitive-complexity": "off"
       }
@@ -2864,7 +2863,6 @@
         "packages/spatial-nav/src/react/navigator-item.component.tsx",
         "packages/spatial-nav/src/react/navigator-item.test.tsx",
         "packages/spatial-nav/src/react/spatial-rows.test.tsx",
-        "packages/stats-relay/worker/access.test.ts",
         "packages/stats-relay/worker/index.test.ts",
         "packages/stats-relay/worker/stats-relay-worker.ts",
         "packages/synology-repo/src/backfill-info.ts",
@@ -3311,7 +3309,9 @@
       }
     },
     {
-      "files": ["packages/i18n/src/registry.ts"],
+      "files": [
+        "packages/i18n/src/registry.ts"
+      ],
       "rules": {
         "typescript/no-duplicate-type-constituents": "off"
       }
@@ -3363,7 +3363,10 @@
       }
     },
     {
-      "files": ["packages/i18n-tools/src/status.test.ts", "packages/i18n/src/messages.test.ts"],
+      "files": [
+        "packages/i18n-tools/src/status.test.ts",
+        "packages/i18n/src/messages.test.ts"
+      ],
       "rules": {
         "typescript/no-non-null-assertion": "off"
       }
@@ -3910,7 +3913,6 @@
         "packages/site-kit/test/cloudflare-workers.ts",
         "packages/spatial-nav/src/react/navigator-item.test.tsx",
         "packages/spatial-nav/src/react/spatial-rows.test.tsx",
-        "packages/stats-relay/worker/access.test.ts",
         "packages/stats-relay/worker/index.test.ts",
         "packages/stats-relay/worker/stats-relay-worker.ts",
         "packages/synology-repo/src/backfill-info.ts",
@@ -4281,13 +4283,17 @@
       }
     },
     {
-      "files": ["packages/ui/src/testing-style.tsx"],
+      "files": [
+        "packages/ui/src/testing-style.tsx"
+      ],
       "rules": {
         "typescript/no-useless-default-assignment": "off"
       }
     },
     {
-      "files": ["packages/i18n/vite/folder.test.ts"],
+      "files": [
+        "packages/i18n/vite/folder.test.ts"
+      ],
       "rules": {
         "typescript/require-array-sort-compare": "off"
       }
@@ -4354,13 +4360,17 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/npm/registry.test.ts"],
+      "files": [
+        "packages/ci-tools/src/npm/registry.test.ts"
+      ],
       "rules": {
         "unicorn/no-thenable": "off"
       }
     },
     {
-      "files": ["packages/core/src/playback/player.test.ts"],
+      "files": [
+        "packages/core/src/playback/player.test.ts"
+      ],
       "rules": {
         "unicorn/no-useless-spread": "off"
       }
@@ -4381,7 +4391,9 @@
       }
     },
     {
-      "files": ["packages/ci-tools/src/cli.ts"],
+      "files": [
+        "packages/ci-tools/src/cli.ts"
+      ],
       "rules": {
         "unicorn/require-module-specifiers": "off"
       }

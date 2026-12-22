@@ -24,6 +24,9 @@ export interface Licence {
   overSince: number | null;
   hold: Hold | null;
   note: string | null;
+  /** Who pays for it at the payment provider, null when nobody does. */
+  customer: string | null;
+  renews: boolean;
   createdAt: number;
 }
 
