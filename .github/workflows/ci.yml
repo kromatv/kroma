@@ -12,6 +12,9 @@ name: CI
 # workflow_dispatch runs every lane: the Rust caches save only from main, so
 # once evicted they stay cold until a Rust-touching push lands there. A manual
 # run on main rebuilds and saves them.
+#
+# A run on main is never cancelled, and `lanes` looks at everything since the
+# last run that passed: a push that replaces a waiting one tests its changes too.
 
 on:
   workflow_dispatch:
@@ -21,7 +24,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SHARDS: 4
@@ -31,6 +34,7 @@ jobs:
     name: Lanes
     runs-on: ubuntu-latest
     permissions:
+      actions: read # finds the last run on main that passed
       contents: read
       pull-requests: read
     timeout-minutes: 5

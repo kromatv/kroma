@@ -65,12 +65,22 @@ Rust coverage is merged by the scan that reads it.
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` or `packages/ci-tools` opens every lane;
-so does a push with no parent or a manual run. A GitHub that answers 5xx or 429
-is asked again, four times in all, and a change that still cannot be listed
-opens every lane with a warning: one failed API call costs a longer run, not a
-red one. Another workflow, or a script
-only a release workflow calls, cannot change what CI checks: it is linted as
-code and builds nothing (`synology.yml` reaches the synology lane).
+so does a push with no earlier green run, or a manual run. A GitHub that
+answers 5xx or 429 is asked again, four times in all, and a change that still
+cannot be listed opens every lane with a warning: one failed API call costs a
+longer run, not a red one. Another workflow, or a script only a release
+workflow calls, cannot change what CI checks: it is linted as code and builds
+nothing (`synology.yml` reaches the synology lane).
+
+On a push to main, `ci.yml` and `synology.yml` list everything since the commit
+of their own last run that passed, not since the push's parent. Neither cancels
+the run in progress there: GitHub keeps that run and the newest push waiting
+behind it, and drops the pushes in between. A change whose run was dropped or
+failed is therefore in the next run's list, whatever that next push touched.
+Until 2026-12-22 a push cancelled the run before it and looked at its own files
+alone, so a documentation merge cancelled the package of the code merged before
+it, built nothing and passed. An old run started again compares with the last
+one that passed before it, so it still builds its own commit.
 
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
