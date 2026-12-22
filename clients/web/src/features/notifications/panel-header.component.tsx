@@ -48,8 +48,18 @@ export function PanelHeader(filtering: FilterProps) {
         </h2>
         <Spacer />
         <Row gap={2}>
-          <InboxAction label="archiveRead" icon="archive" idle={!anyRead} run={archiveRead} />
-          <InboxAction label="markAllRead" icon="checks" idle={unread === 0} run={markAllRead} />
+          <InboxAction
+            label={t('notifications.archiveRead')}
+            icon="archive"
+            idle={!anyRead}
+            run={archiveRead}
+          />
+          <InboxAction
+            label={t('notifications.markAllRead')}
+            icon="checks"
+            idle={unread === 0}
+            run={markAllRead}
+          />
           <Drawer.Close diameter={36} radius="sm" glyph={18} />
         </Row>
       </Row>
@@ -59,7 +69,7 @@ export function PanelHeader(filtering: FilterProps) {
 }
 
 type InboxActionProps = Readonly<{
-  label: 'archiveRead' | 'markAllRead';
+  label: string;
   icon: IconName;
   idle: boolean;
   run: () => Promise<unknown>;
@@ -67,7 +77,6 @@ type InboxActionProps = Readonly<{
 
 function InboxAction({ label, icon, idle, run }: InboxActionProps) {
   const s = useStyles(sDefinition);
-  const t = useT();
   const [busy, setBusy] = useState(false);
   const off = idle || busy;
   const press = () => {
@@ -79,7 +88,7 @@ function InboxAction({ label, icon, idle, run }: InboxActionProps) {
       variant="ghost"
       diameter={36}
       radius="sm"
-      label={t(`notifications.${label}`)}
+      label={label}
       onPress={press}
       disabled={off}
       style={off ? s.off : undefined}
