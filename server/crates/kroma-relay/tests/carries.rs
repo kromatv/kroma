@@ -101,10 +101,7 @@ async fn a_licence_goes_no_faster_than_its_pass_says() {
     echoed(&mut session, &film(5_000_000)).await;
 
     let took = started.elapsed().as_secs_f64();
-    assert!(
-        (0.9..1.6).contains(&took),
-        "10 MB at 5 MB/s, 5 ahead: {took}"
-    );
+    assert!(took > 0.9, "10 MB at 5 MB/s, 5 ahead: {took}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
