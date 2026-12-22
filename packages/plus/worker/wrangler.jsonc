@@ -21,8 +21,16 @@
     "RELAY_ZONE": "",
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
+    // Where anyone who paid finds their own orders: the customer portal's login page, or
+    // https://app.link.com when Stripe is the seller.
+    "ORDERS_URL": "https://kroma.tv/plus",
+    // The countries a buyer may live in. None listed, any of them.
+    "SOLD_IN": ["CH"],
+    // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in
+    // its own name (Managed Payments), which sees to the VAT of every country.
+    "SELLER": "operator",
     // The plans on sale: Stripe's price id, and its amount in cents to show.
-    //   "plus-10": { "price": "price_...", "amount": 2900, "currency": "eur" }
+    //   "plus-10": { "price": "price_...", "amount": 2900, "currency": "chf" }
     // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
     "OFFERS": {},
   },

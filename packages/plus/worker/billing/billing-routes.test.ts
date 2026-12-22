@@ -64,6 +64,7 @@ describe('the price list', () => {
           yearly: { amount: 5900, currency: 'eur' },
         },
       ],
+      soldIn: ['CH'],
     });
   });
 
@@ -76,7 +77,7 @@ describe('the price list', () => {
     plus.env.PUBLIC_URL = 'http://localhost:8787';
     const local = await plus.app.request('/v1/plans', {}, plus.env);
 
-    expect(await live.json()).toEqual({ plans: [] });
+    expect(await live.json()).toEqual({ plans: [], soldIn: [] });
     expect((await local.json()).plans).toHaveLength(2);
   });
 
@@ -90,7 +91,7 @@ describe('the price list', () => {
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
-    expect(await response.json()).toEqual({ plans: [] });
+    expect(await response.json()).toEqual({ plans: [], soldIn: [] });
   });
 });
 

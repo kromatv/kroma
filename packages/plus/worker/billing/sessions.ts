@@ -1,11 +1,17 @@
 import { z } from 'zod';
+import type { Seller } from './market';
 import type { Offer } from './offers';
 import type { Stripe } from './stripe';
 
 const PURCHASE_SECS = 60 * 60;
 
-/** Where anyone who paid finds their own orders, once signed in with the payment provider. */
-export const ORDERS_PAGE = 'https://app.link.com';
+const SELLER_FORMS: Readonly<Record<Seller, Record<string, string>>> = {
+  operator: {
+    billing_address_collection: 'required',
+    'consent_collection[terms_of_service]': 'required',
+  },
+  stripe: { 'managed_payments[enabled]': 'true' },
+};
 
 const Page = z.object({ url: z.url({ protocol: /^https$/ }) });
 
@@ -13,13 +19,14 @@ const Page = z.object({ url: z.url({ protocol: /^https$/ }) });
 export interface Purchase {
   server: string;
   offer: Offer;
+  seller: Seller;
   site: string;
   now: number;
 }
 
 /** Opens a page of Stripe's that sells a year of `offer` for `server`, and answers its address. */
 export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<string> {
-  const { server, offer, site, now } = purchase;
+  const { server, offer, seller, site, now } = purchase;
   const { url } = await stripe({
     method: 'POST',
     path: '/checkout/sessions',
@@ -28,11 +35,11 @@ export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<
       mode: 'subscription',
       'line_items[0][price]': offer.price,
       'line_items[0][quantity]': '1',
-      'managed_payments[enabled]': 'true',
       'subscription_data[metadata][server]': server,
       expires_at: String(now + PURCHASE_SECS),
       success_url: `${site}/thanks`,
       cancel_url: site,
+      ...SELLER_FORMS[seller],
     },
   });
   return url;

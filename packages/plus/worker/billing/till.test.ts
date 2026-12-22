@@ -21,14 +21,27 @@ describe('buying a licence', () => {
           mode: 'subscription',
           'line_items[0][price]': PRICES['plus-10'],
           'line_items[0][quantity]': '1',
-          'managed_payments[enabled]': 'true',
           'subscription_data[metadata][server]': server.publicKey,
           expires_at: String(NOW + 3600),
           success_url: 'https://kroma.tv/plus/thanks',
           cancel_url: 'https://kroma.tv/plus',
+          billing_address_collection: 'required',
+          'consent_collection[terms_of_service]': 'required',
         },
       },
     ]);
+  });
+
+  it('is from Stripe in its own name when it is the seller', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+    plus.env.SELLER = 'stripe';
+
+    await plus.ask(await party(), { act: 'buy', plan: 'plus-10' });
+
+    const form = stripe.asked[0]?.form;
+    expect(form).toMatchObject({ 'managed_payments[enabled]': 'true' });
+    expect(form).not.toHaveProperty('billing_address_collection');
   });
 
   it.each(['plus-50', 'unlimited'])('is refused for %s, which is not on sale', async (plan) => {
@@ -93,7 +106,7 @@ describe('managing a licence', () => {
 
     const response = await plus.ask(holder, { act: 'manage' });
 
-    expect(await response.json()).toEqual({ url: 'https://app.link.com' });
+    expect(await response.json()).toEqual({ url: 'https://billing.stripe.com/p/login/1' });
     expect(stripe.asked.map(({ method }) => method)).toEqual(['GET']);
   });
 

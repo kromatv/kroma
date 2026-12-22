@@ -2,16 +2,20 @@ import { monthStart } from '../calendar';
 import type { Answer, Desk } from '../desk';
 import type { PlanId } from '../plans';
 import { viewOf } from '../view';
+import type { Market } from './market';
 import type { Offers } from './offers';
-import { managementPage, ORDERS_PAGE, purchasePage } from './sessions';
+import { managementPage, purchasePage } from './sessions';
 import type { Stripe } from './stripe';
 import { readSubscription } from './subscriptions';
 
-/** What selling takes: Stripe, what is on sale, and the site a buyer comes back to. */
+/** What selling takes: Stripe, what is on sale, who sells it and where, the site a buyer comes
+ *  back to, and the page where anyone who paid finds their own orders. */
 export interface Till {
   stripe: Stripe;
   offers: Offers;
+  market: Market;
   site: string;
+  orders: string;
 }
 
 /** Answers where `server`'s administrator buys a year of `plan`. A server whose licence still
@@ -29,8 +33,9 @@ export async function buy(
   if (held && viewOf(held, now).standing.state !== 'ended') {
     return { status: 409, body: { error: 'already-licensed' } };
   }
-  const { stripe, site } = till;
-  return { status: 200, body: { url: await purchasePage(stripe, { server, offer, site, now }) } };
+  const { stripe, site, market } = till;
+  const purchase = { server, offer, seller: market.seller, site, now };
+  return { status: 200, body: { url: await purchasePage(stripe, purchase) } };
 }
 
 /** Answers where the buyer of `server`'s licence manages it. Only the server it was bought from
@@ -40,9 +45,9 @@ export async function manage({ store, till, now }: Desk, server: string): Promis
   if (!till || !subscription) {
     return { status: 409, body: { error: 'not-paid-here' } };
   }
-  const { stripe, site } = till;
+  const { stripe, site, orders } = till;
   const { customer, metadata } = await readSubscription(stripe, subscription);
   const url =
-    metadata.server === server ? await managementPage(stripe, { customer, site }) : ORDERS_PAGE;
+    metadata.server === server ? await managementPage(stripe, { customer, site }) : orders;
   return { status: 200, body: { url } };
 }

@@ -66,8 +66,18 @@ key are in `RELAYS`. `RELAY_ZONE` is the zone every server's own name is in.
 ## Selling
 
 Nothing is on sale until `OFFERS`, `STRIPE_KEY` and `STRIPE_WEBHOOK_SECRET` are
-all set. Stripe sells as the merchant of record (Managed Payments): it charges
-the tax of each buyer's country, declares it and answers for the invoice.
+all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
+
+| `SELLER` | Who the buyer's contract is with | Tax |
+|---|---|---|
+| `operator` | whoever holds the Stripe account | theirs to charge and declare, in each country they sell in |
+| `stripe` | Stripe, as the merchant of record (Managed Payments) | Stripe's, for 3.5 % more |
+
+`SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
+Checkout cannot refuse a country, so a purchase whose billing address is outside
+the list is paid back in full and ended the moment Stripe announces it. The price
+list names the countries, so that a page can say it before anyone pays. A country
+is added there only once what its law asks of a seller is in place.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
@@ -80,20 +90,25 @@ stripe listen --forward-to localhost:8787/v1/stripe
 
 Once, in the Stripe dashboard:
 
-1. Make one product per plan, with a tax code Managed Payments accepts, and one
-   yearly price each. Copy the price ids into `OFFERS` in `worker/wrangler.jsonc`
-   with the same amounts, in cents.
+1. Make one product per plan and one yearly price each. When Stripe is the
+   seller, give it a tax code Managed Payments accepts. Copy the price ids into
+   `OFFERS` with the same amounts, in cents.
 2. In the customer portal's settings, let a buyer change to the other plans,
    change card, cancel at the end of the period and read their invoices. A change
    of plan must start a new year (`billing_cycle_anchor: now`) and be invoiced at
    once (`proration_behavior: always_invoice`): put on the next invoice, a bigger
-   plan would be free until the renewal.
+   plan would be free until the renewal. Turn its login page on and put the
+   address in `ORDERS_URL`.
 3. Add a webhook endpoint for `https://plus.kroma.tv/v1/stripe` with the events
    `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `charge.refunded` and
-   `charge.dispute.created`.
+   `customer.subscription.deleted`, `checkout.session.completed`,
+   `charge.refunded` and `charge.dispute.created`.
 4. Make a restricted key that writes Checkout Sessions, Customer portal sessions,
    Subscriptions and Refunds, and reads Invoices.
+5. When the operator is the seller, put the addresses of the terms and of the
+   privacy notice in the public details, which the box a buyer ticks links to.
+   Take only payments that go through at once, such as cards and TWINT, and have
+   Stripe send receipts and a reminder before each renewal.
 
 ```bash
 bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
