@@ -1,13 +1,15 @@
 const CONTEXT: &[u8] = b"kroma-identity/1";
 
 /// What a signature is made for: a pass, a server's request to the licence
-/// service, its answer to a relay's challenge, or a relay's traffic report. One
-/// made for a purpose proves nothing for another.
+/// service, its answer to a relay's challenge, a relay's word on a visitor it
+/// brings to a server, or its traffic report. One made for a purpose proves
+/// nothing for another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Purpose {
     Pass,
     Plus,
     Relay,
+    Visit,
     Usage,
 }
 
@@ -21,6 +23,7 @@ pub(crate) fn message(purpose: Purpose, parts: &[&[u8]]) -> Vec<u8> {
         Purpose::Pass => b"pass",
         Purpose::Plus => b"plus",
         Purpose::Relay => b"relay",
+        Purpose::Visit => b"visit",
         Purpose::Usage => b"usage",
     };
     [CONTEXT, name]
@@ -46,8 +49,14 @@ mod tests {
 
     #[test]
     fn every_purpose_has_a_message_of_its_own() {
-        let messages = [Purpose::Pass, Purpose::Plus, Purpose::Relay, Purpose::Usage]
-            .map(|purpose| message(purpose, &[b"same"]));
+        let every = [
+            Purpose::Pass,
+            Purpose::Plus,
+            Purpose::Relay,
+            Purpose::Visit,
+            Purpose::Usage,
+        ];
+        let messages = every.map(|purpose| message(purpose, &[b"same"]));
 
         for (at, one) in messages.iter().enumerate() {
             assert!(!messages[at + 1..].contains(one));

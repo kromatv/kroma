@@ -37,43 +37,41 @@ impl DefinitionStore {
         let tmp = self.dir.join(".sync-tmp");
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).context("create sync tmp")?;
-
-        let fetch = match &self.route {
-            Ok(Some(proxy)) => kroma::http::Fetch::new()
-                .purpose(PURPOSE)
-                .socks5(proxy.as_str()),
-            Ok(None) => kroma::http::Fetch::new().purpose(PURPOSE),
-            Err(refusal) => bail!("{refusal}"),
-        };
-        let bytes = fetch
-            .max_time(120)
-            .get(&self.source)
-            .context("download definitions")?
-            .ensure_ok()?
-            .body;
-        unpack(&bytes, &tmp).context("tar failed")?;
+        unpack(&self.download()?, &tmp).context("tar failed")?;
 
         let defs_root = find_definitions_root(&tmp)
             .context("no definitions/ directory in the downloaded archive")?;
         let version =
             pick_version_dir(&defs_root).context("no version directory under definitions/")?;
-        let src = defs_root.join(&version);
-
-        let entries = std::fs::read_dir(&src)
-            .context("read version dir")?
-            .collect::<std::io::Result<Vec<_>>>()
-            .context("read version dir")?;
-        let mut count = 0;
-        for entry in entries.iter().filter(|entry| is_yml(entry)) {
-            std::fs::rename(entry.path(), self.dir.join(entry.file_name()))?;
-            count += 1;
-        }
+        let count = self.move_in(&defs_root.join(&version))?;
         let _ = std::fs::remove_dir_all(&tmp);
 
         if count == 0 {
             bail!("archive contained no definitions");
         }
         Ok(SyncReport { count, version })
+    }
+
+    fn download(&self) -> Result<Vec<u8>> {
+        let fetch = kroma::http::Fetch::new().purpose(PURPOSE).max_time(120);
+        let fetch = match &self.route {
+            Ok(Some(proxy)) => fetch.socks5(proxy.as_str()),
+            Ok(None) => fetch,
+            Err(refusal) => bail!("{refusal}"),
+        };
+        let answer = fetch.get(&self.source).context("download definitions")?;
+        Ok(answer.ensure_ok()?.body)
+    }
+
+    fn move_in(&self, version_dir: &Path) -> Result<usize> {
+        let entries = std::fs::read_dir(version_dir)
+            .and_then(Iterator::collect::<std::io::Result<Vec<_>>>)
+            .context("read version dir")?;
+        let definitions: Vec<_> = entries.iter().filter(|entry| is_yml(entry)).collect();
+        for entry in &definitions {
+            std::fs::rename(entry.path(), self.dir.join(entry.file_name()))?;
+        }
+        Ok(definitions.len())
     }
 }
 
@@ -92,40 +90,27 @@ fn find_definitions_root(tmp: &Path) -> Option<PathBuf> {
 }
 
 fn definitions_in(dir: &Path) -> usize {
-    std::fs::read_dir(dir).map_or(0, |entries| {
-        entries
-            .flatten()
-            .filter(|entry| {
-                let path = entry.path();
-                path.extension()
-                    .is_some_and(|extension| extension == "yml" || extension == "yaml")
-            })
-            .count()
-    })
+    std::fs::read_dir(dir).map_or(0, |entries| entries.flatten().filter(is_yml).count())
 }
 
 // Upstream opens a new schema folder long before it moves anything there: `v12` once
 // held one definition beside `v11`'s 580. So the folder with the most wins, and the
 // newer one when two hold the same.
 fn pick_version_dir(defs_root: &Path) -> Option<String> {
-    let mut best: Option<(usize, u32, String)> = None;
-    for entry in std::fs::read_dir(defs_root).ok()? {
-        let entry = entry.ok()?;
-        if !entry.path().is_dir() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if let Some(number) = name.strip_prefix('v').and_then(|d| d.parse::<u32>().ok()) {
-            let held = definitions_in(&entry.path());
-            if best
-                .as_ref()
-                .is_none_or(|(most, newest, _)| (held, number) > (*most, *newest))
-            {
-                best = Some((held, number, name));
-            }
-        }
-    }
-    best.map(|(_, _, name)| name)
+    let entries: Vec<_> = std::fs::read_dir(defs_root)
+        .ok()?
+        .collect::<std::io::Result<_>>()
+        .ok()?;
+    entries
+        .iter()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let number: u32 = name.strip_prefix('v')?.parse().ok()?;
+            Some((definitions_in(&entry.path()), number, name))
+        })
+        .max()
+        .map(|(_, _, name)| name)
 }
 
 #[cfg(test)]

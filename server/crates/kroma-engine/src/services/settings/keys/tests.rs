@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use super::*;
 
 const CREDENTIAL_WORDS: [&str; 4] = ["password", "token", "secret", "credential"];
@@ -177,6 +179,35 @@ fn a_key_nothing_declares_reaches_no_module_whatever_it_is_called() {
     for key in ["neverDeclared", "aPlausiblePreference", ""] {
         assert_eq!(reach_of_setting(key), SettingReach::Unknown, "{key}");
     }
+}
+
+fn settings_declared_by(manifest: &Path) -> Vec<String> {
+    let manifest: Value = serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap();
+    ["read", "write"]
+        .iter()
+        .filter_map(|access| manifest["settings"][access].as_array())
+        .flatten()
+        .map(|key| key.as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn every_setting_a_first_party_module_declares_is_one_it_can_reach() {
+    let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../modules");
+    let declared: Vec<String> = std::fs::read_dir(modules)
+        .unwrap()
+        .map(|module| module.unwrap().path().join("module.json"))
+        .filter(|manifest| manifest.exists())
+        .flat_map(|manifest| settings_declared_by(&manifest))
+        .collect();
+
+    let unreachable: Vec<&String> = declared
+        .iter()
+        .filter(|key| reach_of_setting(key) != SettingReach::Declared)
+        .collect();
+
+    assert!(declared.contains(&"remoteDirect".to_string()));
+    assert!(unreachable.is_empty(), "{unreachable:?}");
 }
 
 #[test]

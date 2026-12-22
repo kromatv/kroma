@@ -1,150 +1,68 @@
 import { RequestStatusChip } from '@kromatv/admin';
-import {
-  activeTheme,
-  Box,
-  CheckboxFace,
-  color,
-  Focusable,
-  IconButton,
-  Text,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-  WatchedBadge,
-} from '@kromatv/ui/kit';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-
-// One line of a season: an owned, playable episode, or a gap the viewer can
-// request. The whole row is the control, so the trailing edit / report /
-// watched buttons are actions inside it rather than a second stop beside it.
-
 import type { MediaItem } from '@kromatv/client/media';
-import {
-  datedDayLabel,
-  formatRuntime,
-  posterColors,
-  relativeAirDate,
-  sentenceCase,
-  titleRuntime,
-} from '@kromatv/core';
+import { titleRuntime } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-
-import { IconPlayerPlayFilled } from '@tabler/icons-react';
-import { EpisodeEditButtons } from '#web/features/catalog/detail/episode-edit-buttons.component';
-import {
-  episodeRow,
-  episodeRowStyles,
-  missingRow,
-  ROW_GAP,
-  STILL_W,
-} from '#web/features/catalog/detail/episode-row-styles';
-import { ReportDialog } from '#web/features/catalog/detail/report-dialog.component';
-
-import { wash } from '#web/shared/lib/style/art-styles';
+import { Box, CheckboxFace, Focusable } from '@kromatv/ui/kit';
+import { episodeRow, missingRow, ROW_GAP } from '#web/features/catalog/detail/episode-row-styles';
+import { EpisodeButtons } from '#web/features/catalog/detail/seasons/episode-buttons.component';
+import { episodeName } from '#web/features/catalog/detail/seasons/episode-name';
+import { EpisodeStill } from '#web/features/catalog/detail/seasons/episode-still.component';
+import { EpisodeText } from '#web/features/catalog/detail/seasons/episode-text.component';
+import { gapFacts } from '#web/features/catalog/detail/seasons/gap-facts';
+import { GapStill } from '#web/features/catalog/detail/seasons/gap-still.component';
 import type { SeasonGap } from '#web/shared/lib/catalog/title-seasons';
-import { Image } from '#web/shared/ui';
 
-export function EpisodeRow({
-  episode,
-  watched,
-  progress,
-  onPlay,
-  onToggleWatched,
-}: Readonly<{
+type HeldRow = Readonly<{
   episode: MediaItem;
   progress: number | null;
   watched: boolean;
   onPlay: () => void;
   onToggleWatched: () => void;
-}>) {
-  const webRuntime = useWebRuntime();
+}>;
 
-  const scope = useStyleScope();
-  useThemeVersion();
-
-  const s = useStyles(episodeRowStyles);
-
+/** An episode on disk. The whole row plays it, and the buttons at its end act
+ * inside the row rather than as a second stop beside it. */
+export function EpisodeRow({ episode, watched, progress, onPlay, onToggleWatched }: HeldRow) {
   const t = useT();
-  const [g1, g2] = posterColors(episode.id);
-  const runtime = titleRuntime(t, episode);
-  const synopsis = episode.metadata?.overview;
-  const still = webRuntime.client.media.artwork.backdropFor(episode);
-  const num =
-    episode.season != null && episode.episode != null
-      ? `S${String(episode.season).padStart(2, '0')}E${String(episode.episode).padStart(2, '0')} · `
-      : '';
-  const reportLabel = `${num}${episode.episodeTitle ?? episode.title}`;
+  const name = episodeName(episode);
   return (
-    <Focusable
-      sv={episodeRow}
-      vars={{ watched }}
-      label={episode.episodeTitle ?? episode.title}
-      onPress={onPlay}
-    >
+    <Focusable sv={episodeRow} vars={{ watched }} label={name} onPress={onPlay}>
       {({ hovered }) => (
         <>
-          <Box
-            w={STILL_W}
-            aspect={16 / 9}
-            shrink={0}
-            center
-            overflow="hidden"
-            radius="md"
-            style={wash(g1, g2, 135, scope)}
-          >
-            <Image src={still} fit="cover" fill style={watched ? s.dimmed : undefined} />
-            <Box fill style={s.scrim} />
-            {watched ? <WatchedBadge size={28} /> : null}
-            <Box w={44} h={44} center radius="circle" bg="bg/50" style={hovered ? s.lift : s.frost}>
-              <IconPlayerPlayFilled size={18} color={color('white', activeTheme(scope.theme))} />
-            </Box>
-            {progress != null && !watched ? (
-              <Box absolute start={0} end={0} bottom={0} h={4} bg="white/25">
-                <Box h="100%" bg="accent" w={`${progress}%`} />
-              </Box>
-            ) : null}
-          </Box>
-
-          <Box minW={0} flex>
-            <Box row align="center" gap={10} mb={6}>
-              <Text variant="label" lines={1} color={watched ? 'white/55' : 'text'} style={s.bold}>
-                {`${episode.episode}. ${episode.episodeTitle ?? episode.title}`}
-              </Text>
-              {runtime ? (
-                <Text variant="meta" color="white/45" shrink={0}>
-                  {runtime}
-                </Text>
-              ) : null}
-            </Box>
-            {synopsis ? (
-              <Text variant="meta" color="white/60" lines={2}>
-                {synopsis}
-              </Text>
-            ) : null}
-          </Box>
-
-          <EpisodeEditButtons episode={episode} title={reportLabel} />
-          <IconButton
-            icon="flag"
-            label={t('report.action')}
-            onPress={() =>
-              void ReportDialog.call({
-                subjectKind: 'episode',
-                subjectId: episode.id,
-                subjectTitle: reportLabel,
-              })
-            }
+          <EpisodeStill episode={episode} watched={watched} progress={progress} hovered={hovered} />
+          <EpisodeText
+            name={`${episode.episode}. ${name}`}
+            tone={watched ? 'white/55' : 'text'}
+            facts={titleRuntime(t, episode)}
+            overview={episode.metadata?.overview}
           />
-          <IconButton
-            icon="check"
-            active={watched}
-            pressed={watched}
-            label={watched ? t('content.markUnwatched') : t('content.markWatched')}
-            onPress={onToggleWatched}
-          />
+          <EpisodeButtons episode={episode} watched={watched} onToggleWatched={onToggleWatched} />
         </>
       )}
     </Focusable>
+  );
+}
+
+type Gap = Readonly<{ episode: number; listed: SeasonGap | null }>;
+
+function useGapName({ episode, listed }: Gap): string {
+  const t = useT();
+  return listed?.title ? `${episode}. ${listed.title}` : t('content.episodeN', { n: episode });
+}
+
+function GapWords({ episode, listed, picked }: Gap & Readonly<{ picked: boolean }>) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <>
+      <GapStill episode={episode} still={listed?.stillUrl ?? null} />
+      <EpisodeText
+        name={useGapName({ episode, listed })}
+        tone={picked ? 'text' : 'white/70'}
+        facts={gapFacts({ t, locale }, listed)}
+        overview={listed?.overview}
+      />
+    </>
   );
 }
 
@@ -154,28 +72,16 @@ export function EpisodeRow({
  * for the episode (title, still, air date, synopsis, runtime) rides along once
  * enrichment has fetched the season. */
 export function MissingEpisodeRow({
-  episode,
-  listed,
   pending,
   selected,
   onToggle,
-}: Readonly<{
-  season: number;
-  episode: number;
-  listed: SeasonGap | null;
-  pending: boolean;
-  selected: boolean;
-  onToggle: () => void;
-}>) {
-  const t = useT();
-  const label = listed?.title
-    ? `${episode}. ${listed.title}`
-    : t('content.episodeN', { n: episode });
+  ...gap
+}: Gap & Readonly<{ pending: boolean; selected: boolean; onToggle: () => void }>) {
+  const name = useGapName(gap);
   if (pending) {
     return (
       <Box row align="center" gap={ROW_GAP} radius="xl" p={14} bg="white/1.5" border="white/5">
-        <MissingStill episode={episode} still={listed?.stillUrl ?? null} />
-        <MissingText label={label} listed={listed} color="white/70" />
+        <GapWords {...gap} picked={false} />
         <RequestStatusChip status="pending" variant="card" />
       </Box>
     );
@@ -186,85 +92,11 @@ export function MissingEpisodeRow({
       checked={selected}
       sv={missingRow}
       vars={{ selected }}
-      label={label}
+      label={name}
       onPress={onToggle}
     >
-      <MissingStill episode={episode} still={listed?.stillUrl ?? null} />
-      <MissingText label={label} listed={listed} color={selected ? 'text' : 'white/70'} />
+      <GapWords {...gap} picked={selected} />
       <CheckboxFace checked={selected} />
     </Focusable>
-  );
-}
-
-function runtimeMinOf(listed: SeasonGap | null): number {
-  if (!listed || !('runtimeMin' in listed)) {
-    return 0;
-  }
-  return listed.runtimeMin ?? 0;
-}
-
-function MissingText({
-  label,
-  listed,
-  color: tone,
-}: Readonly<{ label: string; listed: SeasonGap | null; color: 'text' | 'white/70' }>) {
-  const s = useStyles(episodeRowStyles);
-
-  const t = useT();
-  const locale = useLocale();
-  const airDate = listed?.airDate ?? null;
-  const facts: string[] = [];
-  if (airDate) {
-    facts.push(
-      sentenceCase(relativeAirDate(airDate, locale), locale),
-      datedDayLabel(airDate, locale),
-    );
-  } else if (listed) {
-    facts.push(t('requests.noDate'));
-  }
-  const runtime = formatRuntime(t, runtimeMinOf(listed) * 60_000);
-  if (runtime) {
-    facts.push(runtime);
-  }
-  return (
-    <Box minW={0} flex>
-      <Box row align="center" gap={10} mb={6}>
-        <Text variant="label" lines={1} color={tone} style={s.bold}>
-          {label}
-        </Text>
-        {facts.length > 0 ? (
-          <Text variant="meta" color="white/45" shrink={0}>
-            {facts.join(' · ')}
-          </Text>
-        ) : null}
-      </Box>
-      {listed?.overview ? (
-        <Text variant="meta" color="white/60" lines={2}>
-          {listed.overview}
-        </Text>
-      ) : null}
-    </Box>
-  );
-}
-
-function MissingStill({ episode, still }: Readonly<{ episode: number; still: string | null }>) {
-  const webRuntime = useWebRuntime();
-
-  const s = useStyles(episodeRowStyles);
-
-  const src = webRuntime.client.media.artwork.resolve(still);
-  return (
-    <Box w={STILL_W} aspect={16 / 9} shrink={0} center overflow="hidden" radius="md" bg="white/4">
-      {src ? (
-        <>
-          <Image src={src} fit="cover" fill style={s.dimmed} />
-          <Box fill style={s.scrim} />
-        </>
-      ) : (
-        <Text variant="label" color="white/35" style={s.bold}>
-          {String(episode)}
-        </Text>
-      )}
-    </Box>
   );
 }
