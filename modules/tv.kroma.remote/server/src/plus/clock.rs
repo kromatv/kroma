@@ -37,7 +37,11 @@ impl Clock {
         if now - self.read < READ_FOR {
             return Some(EVERY_WHILE_READ);
         }
-        Some(if self.failed { EVERY_AFTER_A_FAILURE } else { EVERY })
+        Some(if self.failed {
+            EVERY_AFTER_A_FAILURE
+        } else {
+            EVERY
+        })
     }
 }
 

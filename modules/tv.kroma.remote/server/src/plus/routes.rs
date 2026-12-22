@@ -70,28 +70,35 @@ async fn activate(ctx: Ctx, asked: Activation) -> Result<PlusOutcome> {
 #[kroma::post("/plus/key", requires = "settings.manage")]
 async fn new_key(ctx: Ctx) -> Result<PlusOutcome> {
     let plus = held(&ctx)?;
-    Ok(match plus.ask::<NewKey>(&ctx, json!({ "act": "key" })).await? {
-        Ok(NewKey { key }) => PlusOutcome {
-            key: Some(key),
-            ..outcome(&ctx, &plus, None)
+    Ok(
+        match plus.ask::<NewKey>(&ctx, json!({ "act": "key" })).await? {
+            Ok(NewKey { key }) => PlusOutcome {
+                key: Some(key),
+                ..outcome(&ctx, &plus, None)
+            },
+            Err(problem) => outcome(&ctx, &plus, Some(problem)),
         },
-        Err(problem) => outcome(&ctx, &plus, Some(problem)),
-    })
+    )
 }
 
 #[kroma::delete("/plus/key", requires = "settings.manage")]
 async fn release(ctx: Ctx) -> Result<PlusOutcome> {
     let plus = held(&ctx)?;
-    Ok(match plus.ask::<NewKey>(&ctx, json!({ "act": "release" })).await? {
-        Ok(NewKey { key }) => {
-            plus.leave(&**ctx);
-            PlusOutcome {
-                key: Some(key),
-                ..outcome(&ctx, &plus, None)
+    Ok(
+        match plus
+            .ask::<NewKey>(&ctx, json!({ "act": "release" }))
+            .await?
+        {
+            Ok(NewKey { key }) => {
+                plus.leave(&**ctx);
+                PlusOutcome {
+                    key: Some(key),
+                    ..outcome(&ctx, &plus, None)
+                }
             }
-        }
-        Err(problem) => outcome(&ctx, &plus, Some(problem)),
-    })
+            Err(problem) => outcome(&ctx, &plus, Some(problem)),
+        },
+    )
 }
 
 #[kroma::post("/plus/purchase", requires = "settings.manage")]

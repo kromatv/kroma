@@ -4,7 +4,6 @@
 
 mod clock;
 mod licence;
-mod remembered;
 mod routes;
 mod service;
 #[cfg(test)]
@@ -26,8 +25,11 @@ pub(crate) use licence::Licence;
 pub(crate) use routes::routes;
 use service::{now, Admission, Problem};
 
+use crate::kept;
+
 /// Where the core reads what it opens the relay with, `null` to close it.
 const RELAY_SETTING: &str = "remoteRelay";
+const LICENCE_FILE: &str = "licence.json";
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
@@ -54,7 +56,7 @@ pub struct PlusView {
 }
 
 pub(crate) struct Plus {
-    folder: PathBuf,
+    licence_file: PathBuf,
     service: String,
     known: Mutex<Known>,
     turn: tokio::sync::Mutex<()>,
@@ -71,12 +73,13 @@ impl Plus {
     }
 
     pub(crate) fn at(folder: &Path, service: &str) -> Self {
+        let licence_file = folder.join(LICENCE_FILE);
         let known = Known {
-            licence: remembered::read(folder),
+            licence: kept::read(&licence_file),
             ..Known::default()
         };
         Self {
-            folder: folder.to_path_buf(),
+            licence_file,
             service: service.to_string(),
             known: Mutex::new(known),
             turn: tokio::sync::Mutex::new(()),
@@ -93,7 +96,10 @@ impl Plus {
         let now = now();
         PlusView {
             is_supported: host.server_key().is_some(),
-            is_unpaid: known.licence.as_ref().is_some_and(|held| held.is_unpaid(now)),
+            is_unpaid: known
+                .licence
+                .as_ref()
+                .is_some_and(|held| held.is_unpaid(now)),
             licence: known.licence.clone(),
             problem: known.problem,
             is_buying: known.clock.is_buying(now),
@@ -138,7 +144,10 @@ impl Plus {
 
     fn settle(&self, host: &dyn HostCtx, Admission { relay, licence }: Admission) {
         host.set_settings([(RELAY_SETTING.to_string(), relay.unwrap_or(Value::Null))].into());
-        remembered::keep(&self.folder, licence.as_ref());
+        match &licence {
+            Some(licence) => kept::keep(&self.licence_file, licence),
+            None => kept::forget(&self.licence_file),
+        }
         let mut known = self.known();
         if licence.as_ref().is_some_and(Licence::is_running) {
             known.clock.buying = None;

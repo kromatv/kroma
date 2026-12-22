@@ -5,7 +5,6 @@
 mod address;
 mod discover;
 mod opening;
-mod remembered;
 mod router;
 mod soap;
 mod status;
@@ -29,6 +28,10 @@ use soap::{Failure, PORT_TAKEN};
 use status::behind_another_router;
 pub use status::{DirectState, DirectStatus};
 pub(crate) use wish::Wish;
+
+use crate::kept;
+
+const ROUTER_FILE: &str = "router.json";
 
 /// Where the core reads the address a router forwards to it from.
 pub(crate) const ADDRESS_SETTING: &str = "remoteDirectAddress";
@@ -54,7 +57,9 @@ impl Default for Pace {
 
 pub(crate) struct Direct {
     lan: Arc<dyn Neighbourhood>,
-    folder: PathBuf,
+    /// The router found last time, so a restart does not wait for one that only
+    /// announces itself every few minutes.
+    router_file: PathBuf,
     pace: Pace,
     opening: Mutex<Opening>,
     status: Mutex<DirectStatus>,
@@ -65,7 +70,7 @@ impl Direct {
     pub(crate) fn new(folder: &Path, lan: Arc<dyn Neighbourhood>, pace: Pace) -> Self {
         Self {
             lan,
-            folder: folder.to_path_buf(),
+            router_file: folder.join(ROUTER_FILE),
             pace,
             opening: Mutex::new(Opening::default()),
             status: Mutex::new(DirectStatus::default()),
@@ -183,7 +188,7 @@ impl Direct {
             Failure::Refused { .. } => DirectState::Refused,
             Failure::Unreachable(_) => {
                 opening.router = None;
-                remembered::forget(&self.folder);
+                kept::forget(&self.router_file);
                 DirectState::Unreachable
             }
         };
@@ -194,12 +199,12 @@ impl Direct {
 
     fn router(&self, opening: &mut Opening) -> Option<Router> {
         if opening.router.is_none() {
-            opening.router = remembered::read(&self.folder);
+            opening.router = kept::read(&self.router_file);
         }
         if opening.router.is_none() {
             match self.find(opening) {
                 Ok(Some(router)) => {
-                    remembered::keep(&self.folder, &router);
+                    kept::keep(&self.router_file, &router);
                     opening.router = Some(router);
                 }
                 Ok(None) => self.show_looking(opening, None),

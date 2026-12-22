@@ -65,14 +65,15 @@ fn server() -> StubHost {
     host.db()
         .get()
         .unwrap()
-        .execute_batch("CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('ana'), ('bo');")
+        .execute_batch(
+            "CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users VALUES ('ana'), ('bo');",
+        )
         .unwrap();
     host
 }
 
 fn licensed(host: StubHost, state: &str) -> StubHost {
-    let known = serde_json::from_value(licence(state)).unwrap();
-    remembered::keep(host.data_dir(), Some(&known));
+    kept::keep(&host.data_dir().join(LICENCE_FILE), &licence(state));
     host
 }
 
@@ -89,7 +90,10 @@ fn started(service: &FakeUpstream, host: StubHost) -> (Ctx, Arc<Plus>) {
 
 fn relays_written(host: &StubHost) -> Vec<Value> {
     let written = host.settings_written();
-    written.iter().map(|patch| patch["remoteRelay"].clone()).collect()
+    written
+        .iter()
+        .map(|patch| patch["remoteRelay"].clone())
+        .collect()
 }
 
 #[kroma::test]
@@ -111,7 +115,9 @@ async fn a_key_brings_the_licence_and_opens_the_relay() {
     let service = answering(|_| admitted());
     let app = app(&service, server());
 
-    let answer = app.put("/plus/key", json!({ "key": format!(" {KEY} ") })).await;
+    let answer = app
+        .put("/plus/key", json!({ "key": format!(" {KEY} ") }))
+        .await;
 
     let outcome: Value = answer.expect(200).json();
     assert_eq!(outcome["view"]["licence"]["plan"], "plus-10");
@@ -124,7 +130,9 @@ async fn what_is_asked_is_signed_for_the_service_and_counts_the_accounts() {
     let service = answering(|_| admitted());
     let app = app(&service, server());
 
-    app.put("/plus/key", json!({ "key": KEY })).await.expect(200);
+    app.put("/plus/key", json!({ "key": KEY }))
+        .await
+        .expect(200);
 
     let envelope: Value = service.requests()[0].json();
     let mut payload = asked(&service.requests()[0]);
@@ -143,12 +151,17 @@ async fn a_licence_is_still_known_after_a_restart() {
     let service = answering(|_| admitted());
     let host = server();
     let app = app(&service, host.clone());
-    app.put("/plus/key", json!({ "key": KEY })).await.expect(200);
+    app.put("/plus/key", json!({ "key": KEY }))
+        .await
+        .expect(200);
 
     let restarted = Plus::at(host.data_dir(), &service.url());
 
     let view = restarted.view(&host);
-    assert_eq!(view.licence.map(|licence| licence.plan), Some("plus-10".to_string()));
+    assert_eq!(
+        view.licence.map(|licence| licence.plan),
+        Some("plus-10".to_string())
+    );
     assert!(restarted.is_due());
 }
 
@@ -226,7 +239,11 @@ async fn a_server_with_no_key_of_its_own_says_so_and_asks_nobody() {
     let app = app(&service, host);
 
     let view: Value = app.get("/plus").await.expect(200).json();
-    let outcome: Value = app.post("/plus/management", json!({})).await.expect(200).json();
+    let outcome: Value = app
+        .post("/plus/management", json!({}))
+        .await
+        .expect(200)
+        .json();
 
     assert_eq!(view["isSupported"], false);
     assert_eq!(outcome["problem"], "unsupported");
@@ -257,7 +274,7 @@ async fn a_licence_given_back_closes_the_relay_and_is_forgotten() {
     assert_eq!(outcome["key"], KEY);
     assert_eq!(outcome["view"]["licence"], Value::Null);
     assert_eq!(relays_written(&host), [Value::Null]);
-    assert!(remembered::read(host.data_dir()).is_none());
+    assert!(!host.data_dir().join(LICENCE_FILE).exists());
 }
 
 #[kroma::test]
@@ -280,7 +297,9 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     });
     let app = app(&service, server());
 
-    let answer = app.post("/plus/purchase", json!({ "plan": "plus-10" })).await;
+    let answer = app
+        .post("/plus/purchase", json!({ "plan": "plus-10" }))
+        .await;
     let bought: Value = answer.expect(200).json();
     let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
     let is_due = plus.is_due();
@@ -300,7 +319,9 @@ async fn a_purchase_that_was_refused_waits_for_nothing() {
     let service = answering(|_| (409, json!({ "error": "not-on-sale" }).to_string()));
     let app = app(&service, server());
 
-    let answer = app.post("/plus/purchase", json!({ "plan": "plus-10" })).await;
+    let answer = app
+        .post("/plus/purchase", json!({ "plan": "plus-10" }))
+        .await;
 
     let outcome: Value = answer.expect(200).json();
     assert_eq!(outcome["problem"], "notOnSale");
@@ -323,7 +344,11 @@ async fn whoever_pays_is_sent_to_their_own_page() {
     let service = answering(|_| json!({ "url": "https://pay.test/me" }));
     let app = app(&service, licensed(server(), "active"));
 
-    let outcome: Value = app.post("/plus/management", json!({})).await.expect(200).json();
+    let outcome: Value = app
+        .post("/plus/management", json!({}))
+        .await
+        .expect(200)
+        .json();
 
     assert_eq!(asked(&service.requests()[0])["act"], "manage");
     assert_eq!(outcome["url"], "https://pay.test/me");
@@ -339,7 +364,8 @@ async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
         "yearly": { "amount": 2900, "currency": "eur" },
     });
     let sold = plan.clone();
-    let service = FakeUpstream::new().get("/v1/plans", move |_: &Received| json!({ "plans": [sold] }));
+    let service =
+        FakeUpstream::new().get("/v1/plans", move |_: &Received| json!({ "plans": [sold] }));
     let app = app(&service, server());
 
     let plans: Value = app.get("/plus/plans").await.expect(200).json();
@@ -387,7 +413,10 @@ async fn a_licence_another_server_took_closes_the_relay_here() {
 #[kroma::test]
 async fn accounts_that_cannot_be_counted_are_tried_again_later() {
     let service = answering(|_| admitted());
-    let host = licensed(StubHost::with_db("kroma-plus-empty").with_server_key(SERVER), "active");
+    let host = licensed(
+        StubHost::with_db("kroma-plus-empty").with_server_key(SERVER),
+        "active",
+    );
     let (ctx, plus) = started(&service, host);
 
     let refreshed = plus.refresh(&ctx).await;

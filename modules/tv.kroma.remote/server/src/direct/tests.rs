@@ -340,7 +340,7 @@ fn a_remembered_router_that_stopped_answering_is_forgotten() {
     assert_eq!(failed.state, DirectState::Unreachable);
     assert_eq!(failed.detail.as_deref(), Some("the router answered 404"));
     assert_eq!(restarted.status().state, DirectState::Searching);
-    assert!(remembered::read(host.data_dir()).is_none());
+    assert!(!host.data_dir().join(ROUTER_FILE).exists());
 }
 
 #[test]
