@@ -59,35 +59,42 @@ jobs:
             grep -E "PROBE|Test Case|error:|BUILD" "$RUNNER_TEMP/$2.log" | head -40 || true
           }
           drive build-for-testing build
+          probes() { grep -c "PROBE intents" "$RUNNER_TEMP/metro.log" || true; }
+          load_js() {
+            xcrun simctl openurl "$udid" "exp+kroma://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" || true
+            drive test-without-building "prompt-$1" testAcceptsTheOpenPrompt
+            for i in $(seq 1 72); do [ "$(probes)" -gt "$2" ] && break; sleep 5; done
+            sleep 20
+          }
           xcrun simctl install "$udid" "$RUNNER_TEMP/app/KROMA.app"
-          pid=$(xcrun simctl launch "$udid" tv.kroma.app | awk '{print $NF}')
-          sleep 15
-          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/index.lldb" || true
-          sleep 25
+          xcrun simctl launch "$udid" tv.kroma.app
+          sleep 10
+          load_js first 0
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-loaded.png" || true
+          grep -E "PROBE" "$RUNNER_TEMP/metro.log" | tail -20 || true
           drive test-without-building warm testTapsTheKromaResult
+          sleep 15
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-warm.png" || true
-          pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
-          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
+          echo "=== after the warm tap ==="
+          grep -E "PROBE" "$RUNNER_TEMP/metro.log" | tail -20 || true
+          before=$(probes)
           xcrun simctl terminate "$udid" tv.kroma.app || true
           sleep 5
           drive test-without-building cold testTapsTheKromaResult
           sleep 10
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-cold.png" || true
           pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
-          echo "cold pid=$pid"
-          sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
-          xcrun simctl openurl "$udid" "exp+kroma://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" || true
-          drive test-without-building prompt testAcceptsTheOpenPrompt
-          for i in $(seq 1 48); do grep -q "PROBE intents" "$RUNNER_TEMP/metro.log" && break; sleep 5; done
-          sleep 10
-          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-js.png" || true
+          [ -n "$pid" ] && { sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true; }
+          load_js second "$before"
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-cold-js.png" || true
           echo "=== metro ==="
-          grep -E "PROBE|ERROR|Error" "$RUNNER_TEMP/metro.log" | tail -40 || true
+          grep -E "PROBE|ERROR|Error" "$RUNNER_TEMP/metro.log" | tail -60 || true
           tail -15 "$RUNNER_TEMP/metro.log"
           echo "=== system log ==="
-          xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "KROMA"' | grep -iE "spotlight|corespotlight|useractivity|continue|PROBE" | tail -40 || true
-          echo "=== warm hierarchy ==="
-          sed -n '/PROBE hierarchy/,/PROBE kroma/p' "$RUNNER_TEMP/warm.log" | grep -iE "youkali|cell|button|PROBE" | head -60
+          xcrun simctl spawn "$udid" log show --last 15m --style compact --predicate 'process == "KROMA"' | grep -iE "corespotlight|useractivity|continue|PROBE" | tail -40 || true
+          echo "=== warm taps ==="
+          grep -E "PROBE" "$RUNNER_TEMP/warm.log" "$RUNNER_TEMP/cold.log" | head -20 || true
+          sed -n '/PROBE hierarchy/,/PROBE kroma/p' "$RUNNER_TEMP/warm.log" | grep -iE "youkali|cell|button|PROBE" | head -40
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
