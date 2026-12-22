@@ -63,6 +63,7 @@ describe('watchStageVideo', () => {
   it('reads no more often than it is asked to', () => {
     const { video, present } = playingVideo();
     sampler.read.mockReturnValue(RED);
+    vi.spyOn(performance, 'now').mockReturnValue(0);
     watched(video);
 
     present(0);
