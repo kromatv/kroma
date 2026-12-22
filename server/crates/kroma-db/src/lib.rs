@@ -73,6 +73,7 @@ mod schema;
 mod visibility;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+pub mod small_downloads;
 pub mod text_beside;
 pub mod title_edits;
 pub mod tmdb_answers;

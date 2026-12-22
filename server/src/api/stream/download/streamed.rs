@@ -9,6 +9,7 @@ use tokio::io::{AsyncReadExt, Chain};
 use tokio::process::{Child, ChildStderr, ChildStdout, Command};
 use tokio::sync::OwnedSemaphorePermit;
 
+use super::small::require_made;
 use crate::api::error::json_error;
 use crate::state::SharedState;
 
@@ -34,6 +35,7 @@ pub(super) async fn remux(
     item_id: &str,
     recipe: Recipe,
 ) -> Result<Remux, Response> {
+    require_made(&recipe).await?;
     let permit = state
         .downloads
         .streamed

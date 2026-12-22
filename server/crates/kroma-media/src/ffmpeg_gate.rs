@@ -274,6 +274,12 @@ pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option
     Some(Permit::admitted(need))
 }
 
+/// Whether this host could ever hold `need`, with nothing else running. Where
+/// its memory cannot be read, it is taken to be enough.
+pub fn could_hold(need: Footprint) -> bool {
+    host::memory().is_none_or(|memory| memory.has_room_for(need.bytes()))
+}
+
 /// Starts `cmd`'s program behind everything a viewer waits on: from its first
 /// instruction it reads the disk at the lowest best-effort priority and runs at
 /// a nice of 10, so a long job nobody watches yields the disk and the CPU to

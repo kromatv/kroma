@@ -27,9 +27,10 @@ to them:
 | A report was filed | Admins who handle reports |
 | A report was answered or dismissed | The person who filed it |
 | A job failed | Admins who run the server |
+| A smaller download of a title is ready ([`surfaces/`](../surfaces/), SURF-66) | The people who asked for it |
 
-Downloads and a disk filling up have names in the same vocabulary, and nothing in the core
-raises them today. A module that owns downloads is what would.
+A module's downloads and a disk filling up have names in the same vocabulary, and nothing in
+the core raises them today. A module that owns downloads is what would.
 
 **ACCT-186** (AGREED) - An invitation to watch together is addressed to the person invited
 ([`playback/together.md`](../playback/together.md), PLAY-92). It is a notification type of its
