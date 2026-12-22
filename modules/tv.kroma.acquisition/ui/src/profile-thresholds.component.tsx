@@ -4,6 +4,35 @@ import type { QualityProfile } from './rules-schemas';
 
 const FIELD_W = 170;
 
+interface Threshold {
+  field: 'minFormatScore' | 'upgradeUntilScore' | 'minUpgradeIncrement';
+  label: string;
+  hint: string;
+  min?: number;
+  step?: number;
+}
+
+const THRESHOLDS: readonly Threshold[] = [
+  {
+    field: 'minFormatScore',
+    label: 'acq.minFormatScore',
+    hint: 'acq.minFormatScoreHint',
+    step: 50,
+  },
+  {
+    field: 'upgradeUntilScore',
+    label: 'acq.upgradeUntilScore',
+    hint: 'acq.upgradeUntilScoreHint',
+    step: 50,
+  },
+  {
+    field: 'minUpgradeIncrement',
+    label: 'acq.minUpgradeIncrement',
+    hint: 'acq.minUpgradeIncrementHint',
+    min: 1,
+  },
+];
+
 export function ProfileThresholds({
   profile,
   onChange,
@@ -11,60 +40,21 @@ export function ProfileThresholds({
   const t = useT();
   return (
     <Row wrap gap={12} align="flex-start">
-      <Threshold
-        label={t('acq.minFormatScore')}
-        hint={t('acq.minFormatScoreHint')}
-        step={50}
-        value={profile.minFormatScore}
-        onPick={(minFormatScore) => onChange({ ...profile, minFormatScore })}
-      />
-      <Threshold
-        label={t('acq.upgradeUntilScore')}
-        hint={t('acq.upgradeUntilScoreHint')}
-        step={50}
-        value={profile.upgradeUntilScore}
-        onPick={(upgradeUntilScore) => onChange({ ...profile, upgradeUntilScore })}
-      />
-      <Threshold
-        label={t('acq.minUpgradeIncrement')}
-        hint={t('acq.minUpgradeIncrementHint')}
-        min={1}
-        value={profile.minUpgradeIncrement}
-        onPick={(minUpgradeIncrement) => onChange({ ...profile, minUpgradeIncrement })}
-      />
+      {THRESHOLDS.map(({ field, label, hint, ...bounds }) => (
+        <Box key={field} w={FIELD_W} gap={4}>
+          <Text variant="meta" color="textMuted">
+            {t(label)}
+          </Text>
+          <NumberField
+            size="sm"
+            label={t(label)}
+            {...bounds}
+            value={profile[field]}
+            onValueChange={(next) => onChange({ ...profile, [field]: next })}
+          />
+          <Hint text={t(hint)} size={12} />
+        </Box>
+      ))}
     </Row>
-  );
-}
-
-function Threshold({
-  label,
-  hint,
-  min,
-  step,
-  value,
-  onPick,
-}: Readonly<{
-  label: string;
-  hint: string;
-  min?: number;
-  step?: number;
-  value: number;
-  onPick: (next: number) => void;
-}>) {
-  return (
-    <Box w={FIELD_W} gap={4}>
-      <Text variant="meta" color="textMuted">
-        {label}
-      </Text>
-      <NumberField
-        size="sm"
-        label={label}
-        min={min}
-        step={step}
-        value={value}
-        onValueChange={onPick}
-      />
-      <Hint text={hint} size={12} />
-    </Box>
   );
 }
