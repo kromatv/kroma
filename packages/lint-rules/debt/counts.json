@@ -363,8 +363,6 @@
     "apps/www/src/components/download/families/tv.component.tsx": 1,
     "apps/www/src/components/download/platform-download.component.tsx": 1,
     "apps/www/src/components/download/server-address-form.component.tsx": 1,
-    "apps/www/src/components/home/blog-teaser.component.tsx": 1,
-    "apps/www/src/components/home/modules.component.tsx": 1,
     "apps/www/src/components/lang-switcher.component.tsx": 1,
     "apps/www/src/components/site-footer.component.tsx": 1,
     "apps/www/src/components/stats/bar-list.component.tsx": 2,

@@ -59,9 +59,13 @@ own look.
   goes with it. One colour, no gradient, no small label above.
 - **A band** is `Section`: its title on the left, its lead on the right, its
   content under both. Rows and columns are separated by a hairline, not boxed.
+  The bands of the home page centre their words over a wide scene instead.
+- **A panel** ([`panel.component.tsx`](./src/components/home/panel.component.tsx))
+  is the one box there is: a title, a sentence and a scene, lit from below in one
+  colour of the ring. It holds a picture, never an icon and three lines of text.
 - **The colour is in the light.** Links, bullets and icons are neutral. The six
-  colours of the KROMA ring belong to the beams, and amber to the one button that
-  matters on the page.
+  colours of the KROMA ring belong to the beams and to the scenes, and amber to
+  the one button that matters on the page.
 - **A stage page** is always dark, like a cinema: its route sets
   `staticData: { stage: true }`. The others follow the reader's theme.
 
@@ -83,13 +87,35 @@ page with beams, `LitName` the end of one. A reader who asked for less motion se
 the beams already out and still, and a browser without WebGL 2 sees the page
 without them.
 
+### The scenes
+
+The home page explains KROMA with one small world, modelled in Blender: a dark
+podium with the ring for a rim. The people in it are five characters of Blender
+Studio (Spring, Ellie, Vincent, Rain and Snow, CC BY), posed for each scene and
+named in the credits at the end of the page. The screens show the real apps,
+photographed. KROMA is software, so it is drawn as its app
+icon or on a screen. The machine it runs on is a plain NAS, laptop or PC with no
+logo: a box with the ring on it reads as a device for sale.
+The pictures are in [`src/assets/home/`](./src/assets/home), with a transparent
+ground, and `picture(name)` gives the address of one.
+
+| Scene | What moves in it |
+| --- | --- |
+| `stage-*`, `menu-*` | one stage and one television menu for each film. The reel plays inside the television, under the menu, and the stage changes with the film |
+| `house` | flashes that run along the four lines of light, whose ways are in [`house-wires.ts`](./src/lib/house-wires.ts) |
+| `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
+| `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
+
+A scene rendered again keeps its camera, or what is drawn over it no longer
+lands: the television in `home.css`, the lines of the house, the labels.
+
 ### The films
 
-The home page plays five open films of the [Blender Studio](https://studio.blender.org/films/),
+The reel is five open films of the [Blender Studio](https://studio.blender.org/films/),
 under CC BY: `Spring`, `Sprite Fright`, `Cosmos Laundromat`, `WING IT!` and
 `Charge`. [`src/lib/reel.ts`](./src/lib/reel.ts) says when each one starts in
-`public/reel/`, and the end of the page names them with their licence. The
-Worker sends them, in the parts a browser asks for
+`public/reel/`. The end of the page names every film the page shows, with its
+licence. The Worker sends the videos in the parts a browser asks for
 ([`src/server/parts.ts`](./src/server/parts.ts)): Safari plays no video without that,
 and Cloudflare sends a static asset whole.
 

@@ -13,16 +13,25 @@ const FILMS = [
   'Sintel, 2010',
   'Tears of Steel, 2012',
   'Big Buck Bunny, 2008',
+  'Elephants Dream, 2006',
+  'Coffee Run, 2020',
 ];
+
+const CHARACTERS = ['Spring', 'Ellie, Sprite Fright', 'Vincent', 'Rain', 'Snow'];
 
 const CREDITS = [
   { id: 'films', role: m.home_credits_films, names: FILMS },
+  { id: 'characters', role: m.home_credits_characters, names: CHARACTERS },
   {
     id: 'studio',
     role: m.home_credits_studio,
     names: ['Blender Foundation', 'studio.blender.org'],
   },
-  { id: 'licence', role: m.home_credits_licence, names: ['Creative Commons Attribution 4.0'] },
+  {
+    id: 'licence',
+    role: m.home_credits_licence,
+    names: ['Creative Commons Attribution, 2.5 to 4.0'],
+  },
   {
     id: 'type',
     role: m.home_credits_type,
