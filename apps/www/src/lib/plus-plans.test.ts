@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { currencyFor, fetchPlusPlans, type PlusPlan, plusPlanFigures } from './plus-plans';
+import { fetchPlusPlans, type PlusPlan, plusPlanFigures } from './plus-plans';
 
 const PLAN: PlusPlan = {
   id: 'plus-25',
@@ -50,23 +50,5 @@ describe('plusPlanFigures', () => {
     const plan: PlusPlan = { ...PLAN, yearly: { amount: 2900, currencies: ['usd'] } };
 
     expect(plusPlanFigures(plan, { locale: 'en', currency: 'usd' }).monthly).toBe('$2.42');
-  });
-});
-
-describe('currencyFor', () => {
-  it.each([
-    [['fr-CH', 'fr'], 'chf'],
-    [['de-LI'], 'chf'],
-    [['fr', 'fr-FR'], 'eur'],
-    [['en-US'], 'usd'],
-    [['ja-JP'], 'usd'],
-    [['fr'], 'usd'],
-    [[], 'usd'],
-  ])('is, for %j, %s', (languages, currency) => {
-    expect(currencyFor(PLAN.yearly.currencies, languages)).toBe(currency);
-  });
-
-  it('is the only one there is when the visitor has another', () => {
-    expect(currencyFor(['chf'], ['fr-FR'])).toBe('chf');
   });
 });

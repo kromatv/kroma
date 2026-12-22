@@ -665,7 +665,7 @@
   "plus_thanks_intro": "サーバーからKROMA+を購入した場合は、通常1分以内に、サーバーで自動的にオンになります。",
   "plus_thanks_receipt": "領収書と請求書は、KROMAに代わってライセンスを販売するStripeの会社、Linkからメールで届きます。",
   "plus_thanks_help_title": "お困りですか？",
-  "plus_thanks_help_body": "支払いの日付を添えてメールでお知らせください。もう一度支払わないでください。",
+  "plus_thanks_help_body": "支払いの日付を添えてメールでお知らせください。",
   "plus_order_loading": "ライセンスを準備しています。",
   "plus_order_unpaid": "支払いの確認を待っています。このページは自動で更新されます。",
   "plus_order_ready_title": "ライセンスの[準備ができました]。",
@@ -677,6 +677,6 @@
   "plus_order_used_lead": "サーバーにライセンスが登録されました。このページは閉じてかまいません。",
   "plus_order_ended_title": "このライセンスは[終了しました]。",
   "plus_order_ended_lead": "返金された場合、代金は支払いに使ったカードまたは口座に通常数日以内に戻ります。",
-  "plus_order_failed": "注文を読み込めませんでした。ページを再読み込みしてください。",
+  "plus_order_failed": "注文を読み込めませんでした。ページを再読み込みしてください。もう一度支払わないでください。",
   "plus_order_waiting": "まだどのサーバーでも使われていないライセンスがあります。"
 }

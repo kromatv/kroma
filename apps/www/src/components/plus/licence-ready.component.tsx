@@ -19,7 +19,7 @@ export function LicenceReady({ licenceKey }: Readonly<{ licenceKey: string }>) {
         </div>
         <p
           dir="ltr"
-          className="mt-2 break-all font-mono text-base font-semibold text-text sm:text-lg"
+          className="mt-2 whitespace-nowrap font-mono text-[clamp(0.75rem,3.4vw,1.125rem)] font-semibold text-text"
         >
           {licenceKey}
         </p>

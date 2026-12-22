@@ -665,7 +665,7 @@
   "plus_thanks_intro": "Nếu bạn mua KROMA+ từ máy chủ, KROMA+ sẽ tự bật ở đó, thường trong chưa đầy một phút.",
   "plus_thanks_receipt": "Biên lai và hóa đơn được gửi qua email từ Link, công ty thuộc Stripe bán giấy phép thay cho KROMA.",
   "plus_thanks_help_title": "Bạn cần trợ giúp?",
-  "plus_thanks_help_body": "Hãy viết cho KROMA và ghi rõ ngày thanh toán. Đừng thanh toán lần thứ hai.",
+  "plus_thanks_help_body": "Hãy viết cho KROMA và ghi rõ ngày thanh toán.",
   "plus_order_loading": "Đang chuẩn bị giấy phép của bạn.",
   "plus_order_unpaid": "Đang chờ xác nhận thanh toán. Trang này tự cập nhật.",
   "plus_order_ready_title": "Giấy phép [đã sẵn sàng].",
@@ -677,6 +677,6 @@
   "plus_order_used_lead": "Máy chủ của bạn đã có giấy phép. Bạn có thể đóng trang này.",
   "plus_order_ended_title": "Giấy phép này [đã kết thúc].",
   "plus_order_ended_lead": "Nếu được hoàn tiền, bạn sẽ nhận lại tiền vào thẻ hoặc tài khoản đã thanh toán, thường trong vài ngày.",
-  "plus_order_failed": "Không tải được đơn hàng. Hãy tải lại trang để thử lại.",
+  "plus_order_failed": "Không tải được đơn hàng. Hãy tải lại trang để thử lại. Đừng thanh toán lần thứ hai.",
   "plus_order_waiting": "Bạn có một giấy phép chưa máy chủ nào sử dụng."
 }

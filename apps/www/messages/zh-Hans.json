@@ -665,7 +665,7 @@
   "plus_thanks_intro": "如果你是在服务器上购买的 KROMA+，它会在那里自动开启，通常不到一分钟。",
   "plus_thanks_receipt": "收据和发票由 Stripe 旗下代我们销售许可证的 Link 通过邮件发送给你。",
   "plus_thanks_help_title": "需要帮助？",
-  "plus_thanks_help_body": "请写信给我们并注明付款日期。不要重复付款。",
+  "plus_thanks_help_body": "请写信给我们并注明付款日期。",
   "plus_order_loading": "正在准备你的许可证。",
   "plus_order_unpaid": "正在等待付款确认。此页面会自动更新。",
   "plus_order_ready_title": "许可证[已准备好]。",
@@ -677,6 +677,6 @@
   "plus_order_used_lead": "你的服务器已有许可证。可以关闭此页面了。",
   "plus_order_ended_title": "此许可证[已结束]。",
   "plus_order_ended_lead": "如果已退款，款项通常会在几天内退回你付款时使用的银行卡或账户。",
-  "plus_order_failed": "无法加载你的订单。请刷新页面重试。",
+  "plus_order_failed": "无法加载你的订单。请刷新页面重试。不要重复付款。",
   "plus_order_waiting": "你有一个尚未被任何服务器使用的许可证。"
 }

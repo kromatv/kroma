@@ -24,26 +24,6 @@ export function fetchPlusPlans(signal?: AbortSignal): Promise<PriceList> {
   return fetchJson(`${site.plusUrl}/v1/plans`, { schema: PriceList, signal });
 }
 
-const EURO = 'AD AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MC MT NL PT SI SK SM VA'.split(
-  ' ',
-);
-const CURRENCIES = new Map([
-  ...EURO.map((region) => [region, 'eur'] as const),
-  ['CH', 'chf'],
-  ['LI', 'chf'],
-]);
-
-/** Which of a plan's currencies a visitor pays in, from the languages their browser asks for:
- *  its first when none of them is theirs. */
-export function currencyFor(
-  [fallback, ...others]: PlusPlan['yearly']['currencies'],
-  languages: readonly string[],
-): string {
-  const [region] = languages.flatMap((tag) => new Intl.Locale(tag).region ?? []);
-  const theirs = CURRENCIES.get(region ?? '');
-  return others.find((currency) => currency === theirs) ?? fallback;
-}
-
 /** A plan's figures as `locale` writes them, its price in `currency`. */
 export function plusPlanFigures(
   { accounts, monthlyBytes, bps, yearly }: PlusPlan,

@@ -665,7 +665,7 @@
   "plus_thanks_intro": "서버에서 KROMA+를 구매했다면 보통 1분 안에 서버에서 자동으로 켜집니다.",
   "plus_thanks_receipt": "영수증과 청구서는 KROMA를 대신해 라이선스를 판매하는 Stripe의 회사 Link에서 이메일로 보냅니다.",
   "plus_thanks_help_title": "도움이 필요하세요?",
-  "plus_thanks_help_body": "결제한 날짜를 적어 메일을 보내 주세요. 다시 결제하지는 마세요.",
+  "plus_thanks_help_body": "결제한 날짜를 적어 메일을 보내 주세요.",
   "plus_order_loading": "라이선스를 준비하고 있습니다.",
   "plus_order_unpaid": "결제가 확인되기를 기다리고 있습니다. 이 페이지는 자동으로 업데이트됩니다.",
   "plus_order_ready_title": "라이선스가 [준비되었습니다].",
@@ -677,6 +677,6 @@
   "plus_order_used_lead": "서버에 라이선스가 등록되었습니다. 이 페이지를 닫아도 됩니다.",
   "plus_order_ended_title": "이 라이선스는 [종료되었습니다].",
   "plus_order_ended_lead": "환불된 경우 금액은 결제에 사용한 카드나 계좌로 보통 며칠 안에 돌아옵니다.",
-  "plus_order_failed": "주문을 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
+  "plus_order_failed": "주문을 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요. 다시 결제하지는 마세요.",
   "plus_order_waiting": "아직 어떤 서버에서도 사용하지 않는 라이선스가 있습니다."
 }

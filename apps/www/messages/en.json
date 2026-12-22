@@ -669,7 +669,7 @@
   "plus_thanks_intro": "If you bought KROMA+ from your server, it turns on there by itself, usually within a minute.",
   "plus_thanks_receipt": "Your receipt and your invoice arrive by email from Link, the Stripe company that sells the licence for us.",
   "plus_thanks_help_title": "Need help?",
-  "plus_thanks_help_body": "Write to us with the date of the payment. Do not pay a second time.",
+  "plus_thanks_help_body": "Write to us with the date of the payment.",
   "plus_order_loading": "We are getting your licence ready.",
   "plus_order_unpaid": "We are waiting for the payment to be confirmed. This page updates by itself.",
   "plus_order_ready_title": "Your licence [is ready].",
@@ -681,6 +681,6 @@
   "plus_order_used_lead": "Your server has its licence. You can close this page.",
   "plus_order_ended_title": "This licence [has ended].",
   "plus_order_ended_lead": "If you were refunded, the money goes back to the card or account you paid with, usually within a few days.",
-  "plus_order_failed": "Your order could not be loaded. Reload the page to try again.",
+  "plus_order_failed": "Your order could not be loaded. Reload the page to try again. Do not pay a second time.",
   "plus_order_waiting": "You have a licence that no server uses yet."
 }

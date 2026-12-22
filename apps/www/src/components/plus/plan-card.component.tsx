@@ -1,9 +1,9 @@
-import { intlLocale } from '@kromatv/i18n';
+import { currencyFor, deviceLanguageTags, intlLocale } from '@kromatv/i18n';
 import { IconCheck } from '@tabler/icons-react';
 import { useId } from 'react';
 import { BuyButton } from '#site/components/plus/buy-button.component';
 import { getLocale } from '#site/lib/i18n';
-import { currencyFor, type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
+import { type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
 import { m } from '#site/paraglide/messages';
 
 const FOR: Readonly<Record<string, (() => string) | undefined>> = {
@@ -47,7 +47,7 @@ export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   const isFeatured = plan.id === FEATURED;
   const { count, price, monthly, size, speed } = plusPlanFigures(plan, {
     locale: intlLocale(getLocale()),
-    currency: currencyFor(plan.yearly.currencies, navigator.languages),
+    currency: currencyFor(plan.yearly.currencies, deviceLanguageTags()),
   });
   return (
     <article className={`plus-tile h-full p-7 sm:p-8 ${isFeatured ? 'plus-ring' : ''}`}>
