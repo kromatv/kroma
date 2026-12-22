@@ -148,7 +148,9 @@ export async function holdOk() {
   host.clearPressGuard();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   await send('keyDown', 'Enter');
-  act(() => void vi.advanceTimersByTime(500));
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
   await send('keyUp', 'Enter');
   vi.useRealTimers();
 }
