@@ -37,6 +37,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 | Web Push payloads (`kroma-push`) | ECDH P-256 and AES-128-GCM (RFC 8291) | No: fixed by the Web Push standard. A sealed notification inside one is |
 | Android TV pairing (`packages/installer`) | SPAKE2 over P-256, then TLS | No: fixed by adb |
 | Sealed notifications (`kroma-seal`, `packages/seal`) | X-Wing: X25519 and ML-KEM-768 together | Yes |
+| Voices and faces while watching together (`packages/core/src/together/call`) | WebRTC, from device to device: DTLS, with an ECDHE exchange, makes the keys of SRTP | No: WebRTC ships ML-KEM switched off, and a page cannot switch it on. It follows with the browsers, with nothing to change here |
 
 A new TLS endpoint or client in the server uses the process-wide provider that
 `tls::install_crypto_provider` installs at boot, never a config built on ring,
@@ -55,6 +56,24 @@ the relay itself, so what matters is what it can read.
 | `mail.kroma.tv`, then the recipient's mail provider | The whole mail. A mailbox opens nothing we could seal, so a mail never carries a password or the code a reset asks for, and the link in one works once, for a limited time |
 | Cloudflare, under KROMA Link and every tunnel | Everything: it ends the TLS connection of the browser and opens another one to the server. A direct HTTPS connection avoids it |
 | `stats.kroma.tv` | What it is sent. It is the recipient, not a relay |
+
+### Voices and faces
+
+People who watch together hear and see each other from device to device, through
+no relay. A connection that finds no direct path is not made, rather than sent
+through one. Every packet is encrypted by the device that records it and opened
+by the one that plays it, with keys that exist on those two alone.
+
+The server passes on the messages that set a connection up. They hold the
+addresses of the two devices and the SHA-256 of the certificate each one made for
+that connection. So the server, and a tunnel in front of it, learn who is in a
+call with whom and from which addresses, and nothing they carry opens what is
+said or shown.
+
+What rests on them is that they pass those messages on unchanged. A server that
+swaps both certificates for its own could stand between the two devices. A call
+trusts the server as the web page and the sign-in do, since both come from it,
+and a direct HTTPS connection leaves nobody else to trust.
 
 ### How a notification is sealed
 
@@ -120,5 +139,7 @@ All of these are safe against a quantum computer as they are:
 - media tickets and remote artwork URLs: HMAC-SHA256;
 - encrypted backups: a PBKDF2 key and ChaCha20-Poly1305;
 - relay grants (`packages/relay-grant`): HKDF-SHA256 and AES-256-GCM;
+- voices and faces: SRTP, whose AES-128 the browsers and WebRTC choose. Grover's
+  algorithm leaves it far out of reach too;
 - sealed notifications: HKDF-SHA256 and AES-256-GCM;
 - the integrity of downloads, modules and migrations: SHA-256.

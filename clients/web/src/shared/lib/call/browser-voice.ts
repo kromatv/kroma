@@ -1,4 +1,5 @@
-import { type CallVoice, type MicrophoneRefusal, microphoneRefusal } from '@kromatv/core';
+import type { CallRefusal, CallVoice } from '@kromatv/core';
+import { type OpenedDevice, openDevice } from '#web/shared/lib/call/browser-devices';
 
 const LOUDNESS = 3;
 const WINDOW = 512;
@@ -19,7 +20,7 @@ export class BrowserVoice implements CallVoice {
   private readonly analyser: AnalyserNode;
   private readonly samples = new Float32Array(WINDOW);
 
-  constructor(stream: MediaStream, track: MediaStreamTrack) {
+  constructor({ stream, track }: OpenedDevice) {
     this.stream = stream;
     this.track = track;
     this.analyser = this.context.createAnalyser();
@@ -39,19 +40,8 @@ export class BrowserVoice implements CallVoice {
   };
 }
 
-/** Opens the browser's microphone, or says why it did not: no secure address,
- * where the browser offers none, no microphone, or a no from the person or the
- * browser. */
-export async function openMicrophone(): Promise<CallVoice | MicrophoneRefusal> {
-  const devices: MediaDevices | undefined = globalThis.navigator.mediaDevices;
-  if (!globalThis.isSecureContext || !devices) {
-    return 'insecure';
-  }
-  try {
-    const stream = await devices.getUserMedia({ audio: VOICE });
-    const [track] = stream.getAudioTracks();
-    return track ? new BrowserVoice(stream, track) : 'missing';
-  } catch (error) {
-    return microphoneRefusal(error, 'refused');
-  }
+/** Opens the browser's microphone, or says why it did not. `lost` runs if the
+ * browser takes it back. */
+export function openMicrophone(lost: () => void): Promise<CallVoice | CallRefusal> {
+  return openDevice({ audio: VOICE }, { from: (opened) => new BrowserVoice(opened), lost });
 }

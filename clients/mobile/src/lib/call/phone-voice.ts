@@ -1,4 +1,4 @@
-import { type CallVoice, type MicrophoneRefusal, microphoneRefusal } from '@kromatv/core';
+import { type CallRefusal, type CallVoice, callRefusal } from '@kromatv/core';
 import {
   type MediaStream,
   type MediaStreamTrack,
@@ -87,13 +87,14 @@ export class PhoneVoice implements CallVoice {
 
 /** Opens the phone's microphone, asking the person the first time, or says
  * why it did not: no microphone, or a no that the device's settings turn into
- * a yes. */
-export async function openPhoneMicrophone(): Promise<CallVoice | MicrophoneRefusal> {
+ * a yes. `lost` runs if the phone takes it back. */
+export async function openPhoneMicrophone(lost: () => void): Promise<CallVoice | CallRefusal> {
   try {
     const stream = await mediaDevices.getUserMedia({ audio: true });
     const [track] = stream.getAudioTracks();
+    track?.addEventListener('ended', lost);
     return track ? new PhoneVoice(stream, track) : 'missing';
   } catch (error) {
-    return microphoneRefusal(error, 'settings');
+    return callRefusal(error, 'settings');
   }
 }
