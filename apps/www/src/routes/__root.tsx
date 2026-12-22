@@ -41,7 +41,9 @@ const STAGE = { 'data-theme': 'dark', className: 'stage' } as const;
 
 function useGround() {
   const isStage = useMatches({
-    select: (matches) => matches.some(({ staticData }) => staticData.stage),
+    select: (matches) =>
+      matches.length === 1 ||
+      matches.some(({ staticData, status }) => staticData.stage || status === 'notFound'),
   });
   return isStage ? STAGE : undefined;
 }

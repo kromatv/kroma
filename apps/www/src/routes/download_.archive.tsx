@@ -37,9 +37,9 @@ function Top() {
 }
 
 function Runs({ filter }: Readonly<{ filter: BuildFilter }>) {
-  const [isOpen, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <details className="mt-10" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="mt-10" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold text-muted">{m.archive_ci_builds()}</summary>
       {isOpen && <CanaryRuns filter={filter} />}
     </details>

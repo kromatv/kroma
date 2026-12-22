@@ -50,7 +50,7 @@ function watch(film: HTMLVideoElement, { onTime, onPlaying }: Watcher) {
 
 function useFollowed(video: RefObject<HTMLVideoElement | null>) {
   const bar = useRef<HTMLDivElement>(null);
-  const [isPlaying, setPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [scene, setScene] = useState(() => sceneAt(0));
   useEffect(() => {
     const film = video.current;
@@ -61,7 +61,7 @@ function useFollowed(video: RefObject<HTMLVideoElement | null>) {
       fill(bar.current, seconds);
       setScene(sceneAt(seconds));
     };
-    const off = watch(film, { onTime, onPlaying: setPlaying });
+    const off = watch(film, { onTime, onPlaying: setIsPlaying });
     if (wantsMotion()) {
       start(film);
     }
