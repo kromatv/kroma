@@ -1,9 +1,6 @@
 import { useT } from '@kromatv/ui';
 import { Box, Button, Callout, classes, IconButton, styles, useStyles } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { useDirectRoute } from '#web/shared/lib/connection/direct-connection';
-import { dismissOffer, offerDismissed, shouldOffer } from '#web/shared/lib/connection/direct-offer';
-import { useKromaClient } from '#web/shared/lib/providers/web-runtime';
+import { useDirectOffer } from '#web/shared/ui/connection/direct-offer.hook';
 
 // Fixed over the page, so it reads the same beside the rail and under the
 // phone top bar; `env()` has no React Native spelling.
@@ -21,7 +18,11 @@ const sDefinition = styles({
   card: { width: '100%', maxWidth: 560, pointerEvents: 'auto' },
 });
 
-type Attempt = 'idle' | 'trying' | 'failed';
+const DETAILS = {
+  idle: 'connection.directOfferDetail',
+  trying: 'connection.directOfferDetail',
+  failed: 'connection.directOfferFailed',
+} as const;
 
 /** Offers the direct route when the server places this browser on its network
  * and only the browser's permission is missing. The button is what raises the
@@ -29,55 +30,42 @@ type Attempt = 'idle' | 'trying' | 'failed';
 export function DirectOffer() {
   const t = useT();
   const s = useStyles(sDefinition);
-  const client = useKromaClient();
-  const direct = useDirectRoute();
-  const [dismissed, setDismissed] = useState(() => offerDismissed(client.baseUrl));
-  const [attempt, setAttempt] = useState<Attempt>('idle');
-
-  if (!shouldOffer(direct, dismissed)) {
+  const offer = useDirectOffer();
+  if (!offer.offered) {
     return null;
   }
-
-  const connect = () => {
-    setAttempt('trying');
-    void direct.connectNow().then((outcome) => {
-      setAttempt(outcome.kind === 'direct' ? 'idle' : 'failed');
-    });
-  };
-  const dismiss = () => {
-    dismissOffer(client.baseUrl);
-    setDismissed(true);
-  };
-
   return (
     <div className={classes(s.dock)}>
       <Box style={s.card} radius="md" bg="surface2">
         <Callout.Root tone="accent" icon="router">
           <Callout.Title>{t('connection.directOfferTitle')}</Callout.Title>
-          <Callout.Detail>
-            {t(
-              attempt === 'failed'
-                ? 'connection.directOfferFailed'
-                : 'connection.directOfferDetail',
-            )}
-          </Callout.Detail>
+          <Callout.Detail>{t(DETAILS[offer.attempt])}</Callout.Detail>
           <Callout.Actions>
-            <Button
-              size="sm"
-              label={t('connection.directOfferAction')}
-              loading={attempt === 'trying'}
-              onPress={connect}
-            />
-            <IconButton
-              variant="ghost"
-              control="sm"
-              icon="x"
-              label={t('connection.directOfferDismiss')}
-              onPress={dismiss}
-            />
+            <OfferButtons {...offer} />
           </Callout.Actions>
         </Callout.Root>
       </Box>
     </div>
+  );
+}
+
+function OfferButtons({ attempt, connect, dismiss }: Readonly<ReturnType<typeof useDirectOffer>>) {
+  const t = useT();
+  return (
+    <>
+      <Button
+        size="sm"
+        label={t('connection.directOfferAction')}
+        loading={attempt === 'trying'}
+        onPress={() => void connect()}
+      />
+      <IconButton
+        variant="ghost"
+        control="sm"
+        icon="x"
+        label={t('connection.directOfferDismiss')}
+        onPress={dismiss}
+      />
+    </>
   );
 }
