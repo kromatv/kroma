@@ -70,7 +70,7 @@ export function SessionStats({ s }: Readonly<{ s: PlaybackSession }>) {
       <StatField label={t('admin.statAudioTrack')} ink={transcode ? 'accent' : 'success'}>
         {transcode ? `${s.audioLabel} → AAC` : s.audioLabel}
       </StatField>
-      <StatField label={t('admin.statSubtitles')}>{s.subtitle}</StatField>
+      <StatField label={t('admin.statSubtitles')}>{s.subtitle || t('subtitle.none')}</StatField>
       <StatField label={t('admin.statBitrate')} style={TABULAR}>
         {s.bitrate > 0 ? `${fmt.mbps(s.bitrate)} Mb/s` : '-'}
       </StatField>
