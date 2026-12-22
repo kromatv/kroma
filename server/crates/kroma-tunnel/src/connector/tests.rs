@@ -133,6 +133,17 @@ async fn a_visitor_the_relay_did_not_sign_for_is_dropped_and_the_line_dialled_ag
 
     assert_eq!(stream.read(&mut [0; 1]).await.unwrap(), 0);
     assert!(f.visits.try_recv().is_err());
+    let why = "the relay did not sign this visitor".into();
+    f.stands(Standing::Unreachable(why)).await;
+}
+
+#[tokio::test]
+async fn it_is_dialling_until_the_relay_has_answered() {
+    let mut f = fixture("a pass").await;
+
+    f.stands(Standing::Dialling).await;
+    f.welcomed().await;
+    f.stands(Standing::Open).await;
 }
 
 #[tokio::test]

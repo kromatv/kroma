@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{ensure, Result};
+use aws_lc_rs::rand::{self, SystemRandom};
 use kroma_pass::{Limits, Report, SignedReport};
 use tokio::time::{interval, MissedTickBehavior};
 
@@ -95,8 +96,7 @@ impl Relay {
         if usage.is_empty() {
             return Ok(None);
         }
-        let mut batch = [0; 16];
-        aws_lc_rs::rand::fill(&mut batch)?;
+        let batch: [u8; 16] = rand::generate(&SystemRandom::new())?.expose();
         let report = Report {
             batch: hex::encode(batch),
             ts: now(),

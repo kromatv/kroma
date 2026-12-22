@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use aws_lc_rs::rand::{self, SystemRandom};
+
 const FIRST: Duration = Duration::from_millis(500);
 const DOUBLINGS: u32 = 7;
 const REFUSED: Duration = Duration::from_secs(300);
@@ -33,9 +35,9 @@ impl Pace {
 }
 
 fn scattered(wait: Duration) -> Duration {
-    let mut byte = [0];
-    let _ = aws_lc_rs::rand::fill(&mut byte);
-    wait - wait * u32::from(byte[0]) / 512
+    let byte = rand::generate(&SystemRandom::new());
+    let [byte] = byte.map(|byte| byte.expose()).unwrap_or_default();
+    wait - wait * u32::from(byte) / 512
 }
 
 #[cfg(test)]
@@ -54,6 +56,14 @@ mod tests {
         }
         assert!(pace.again() <= FIRST);
         assert!(pace.later() <= FIRST);
+    }
+
+    #[test]
+    fn no_two_servers_are_likely_to_come_back_together() {
+        let waits: Vec<Duration> = (0..200).map(|_| Pace::refused()).collect();
+
+        assert!(waits.iter().any(|wait| *wait < REFUSED * 5 / 8));
+        assert!(waits.iter().any(|wait| *wait > REFUSED * 7 / 8));
     }
 
     #[test]

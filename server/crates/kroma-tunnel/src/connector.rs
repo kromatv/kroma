@@ -113,7 +113,7 @@ impl<D: Dial> Connector<D> {
             .await
             .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
         self.now(Standing::Open);
-        Ok(self.visitor(stream, nonce).await)
+        self.visitor(stream, nonce).await
     }
 
     async fn connect(&self, pass: &str) -> Result<(TcpStream, Nonce), Unmet> {
@@ -123,18 +123,15 @@ impl<D: Dial> Connector<D> {
         Ok((stream, nonce))
     }
 
-    async fn visitor(&self, mut stream: TcpStream, nonce: Nonce) -> Option<Visit> {
+    async fn visitor(&self, mut stream: TcpStream, nonce: Nonce) -> Result<Option<Visit>, Unmet> {
         match Introduction::read(&mut stream, &self.relay.key, &nonce).await {
-            Ok(Introduction { from, first }) => Some(Visit {
+            Ok(Introduction { from, first }) => Ok(Some(Visit {
                 from,
                 first,
                 stream,
-            }),
-            Err(why) if why.kind() == io::ErrorKind::InvalidData => {
-                tracing::warn!(relay = self.relay.name, "a visitor was refused: {why}");
-                None
-            }
-            Err(_) => None,
+            })),
+            Err(why) if why.kind() == io::ErrorKind::InvalidData => Err(why.into()),
+            Err(_) => Ok(None),
         }
     }
 

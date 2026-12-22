@@ -98,7 +98,7 @@ pub struct Knock {
 impl Knock {
     /// Reads what the server says first.
     pub async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> io::Result<Self> {
-        let mut greeting = [0; GREETING.len()];
+        let mut greeting = <[u8; GREETING.len()]>::default();
         stream.read_exact(&mut greeting).await?;
         if greeting != GREETING {
             return Err(invalid("this is not a KROMA server"));

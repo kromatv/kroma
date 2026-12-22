@@ -63,6 +63,15 @@ async fn a_message_cut_short_endless_or_not_tls_is_refused() {
 }
 
 #[tokio::test]
+async fn a_first_message_that_reaches_the_most_is_read_no_further() {
+    let endless = [&[22, 3, 1, 0x40, 0, 1, 0, 0xff, 0xff][..], &[0; MOST - 9]].concat();
+
+    let refused = Opening::read(&mut &endless[..]).await.unwrap_err();
+
+    assert_eq!(refused.kind(), io::ErrorKind::InvalidData);
+}
+
+#[tokio::test]
 async fn no_message_bent_out_of_shape_breaks_the_reader() {
     let said = said_to(HOST);
     let mut bent_at = [0; 2048];
