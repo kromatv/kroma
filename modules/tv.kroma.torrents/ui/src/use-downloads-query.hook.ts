@@ -4,7 +4,8 @@ import type { DownloadQuery } from './schemas';
 const SEARCH_SETTLE_MS = 350;
 
 function searchedFor(query: DownloadQuery, words: string): DownloadQuery {
-  return query.q === (words || undefined) ? query : { ...query, q: words, page: 1 };
+  const q = words || undefined;
+  return query.q === q ? query : { ...query, q, page: 1 };
 }
 
 /** What the queue is asked for. The words in `search` are kept as they are
