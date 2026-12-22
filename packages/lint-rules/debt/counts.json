@@ -365,7 +365,6 @@
     "packages/ui/audit/sweep.ts": 1
   },
   "eslint/max-lines": {
-    "clients/mobile/src/app/(app)/downloads.tsx": 1,
     "clients/mobile/src/lib/downloads/queue.hook.ts": 1,
     "clients/mobile/src/player/engine/engine.hook.ts": 1,
     "packages/core/src/i18n/lang-table.ts": 1,
@@ -489,7 +488,6 @@
     "clients/mobile/src/components/connect/scan-code.component.tsx": 1,
     "clients/mobile/src/components/detail-actions.component.tsx": 2,
     "clients/mobile/src/components/discover-episodes.component.tsx": 1,
-    "clients/mobile/src/components/download-button.component.tsx": 1,
     "clients/mobile/src/components/genre-picker-sheet.component.tsx": 1,
     "clients/mobile/src/components/home-filter-chips.component.tsx": 1,
     "clients/mobile/src/components/lang-picker-sheet.component.tsx": 1,
