@@ -69,6 +69,7 @@ export function billingRoutes() {
   routes.get('/plans', (c) => {
     const till = tillOf(c.env);
     c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
+    c.header('access-control-allow-origin', '*');
     return c.json({ plans: till ? priceList(till.offers) : [] });
   });
 

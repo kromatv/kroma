@@ -44,6 +44,7 @@ const DAY_SECS = 24 * 60 * 60;
 const KEEP_TRAFFIC_SECS = 62 * DAY_SECS;
 const KEEP_REPORTS_SECS = REPORT_WINDOW_SECS + DAY_SECS;
 const KEEP_MOVES_SECS = 31 * DAY_SECS;
+const KEEP_ENDED_SECS = 365 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
@@ -128,12 +129,13 @@ export function createApp(storeFor: (env: Env) => Store) {
 }
 
 /** The nightly sweep: forgets the traffic of the months before last, the reports no relay
- *  sends again and the moves that no longer count. */
+ *  sends again, the moves that no longer count and the licences that ended a year ago. */
 export async function sweep(store: Store, now: number): Promise<void> {
   await store.prune({
     day: dayOf(now - KEEP_TRAFFIC_SECS),
     report: now - KEEP_REPORTS_SECS,
     move: now - KEEP_MOVES_SECS,
+    ended: now - KEEP_ENDED_SECS,
   });
 }
 

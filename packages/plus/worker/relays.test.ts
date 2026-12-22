@@ -185,4 +185,17 @@ describe('the nightly sweep', () => {
 
     expect((await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes).toBe(100);
   });
+
+  it('forgets a licence a year after it ended, and never one that has no end', async () => {
+    const plus = await service();
+    const [ended, forLife] = [await plus.grant('plus-10', NOW), await plus.grant('unlimited')];
+
+    await sweep(plus.store, NOW + 365 * DAY);
+    const kept = await plus.store.metered([ended.id, forLife.id], '2000-01-01');
+    await sweep(plus.store, NOW + 366 * DAY);
+    const left = await plus.store.metered([ended.id, forLife.id], '2000-01-01');
+
+    expect(kept).toHaveLength(2);
+    expect(left.map(({ licence }) => licence.id)).toEqual([forLife.id]);
+  });
 });

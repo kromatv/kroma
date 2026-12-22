@@ -10,6 +10,14 @@ export interface Rekey {
   askedAt: number;
 }
 
+/** The oldest traffic, relay reports, moves and end of a licence that are still kept. */
+export interface Expiry {
+  day: string;
+  report: number;
+  move: number;
+  ended: number;
+}
+
 export interface Store {
   heldBy: (server: string, since: string) => Promise<Metered | null>;
   withKey: (keyHash: string) => Promise<Licence | null>;
@@ -24,7 +32,7 @@ export interface Store {
   add: (relay: string, report: Report, stamp: { day: string; now: number }) => Promise<void>;
   metered: (licences: readonly string[], since: string) => Promise<Metered[]>;
   /** Forgets what is older than each of these. */
-  prune: (before: { day: string; report: number; move: number }) => Promise<void>;
+  prune: (before: Expiry) => Promise<void>;
 }
 
 function licenceQueries(db: D1Database) {
@@ -129,11 +137,12 @@ function trafficQueries(db: D1Database) {
         .all();
       return results.map(meteredOf);
     },
-    async prune({ day, report, move }: { day: string; report: number; move: number }) {
+    async prune({ day, report, move, ended }: Expiry) {
       await db.batch([
         db.prepare('DELETE FROM traffic WHERE day < ?1').bind(day),
         db.prepare('DELETE FROM batches WHERE at < ?1').bind(report),
         db.prepare('DELETE FROM moves WHERE at < ?1').bind(move),
+        db.prepare('DELETE FROM licences WHERE paid_until < ?1').bind(ended),
       ]);
     },
   };

@@ -34,6 +34,10 @@ This page is the contract between the three programs involved:
   buyer. The provider is told the server's public key and nothing else about
   the server.
 
+The service forgets by itself: a day's traffic after two months, a relay's
+report after eight days, a change of server after a month, and a licence a year
+after it ended.
+
 ## Signatures
 
 Every signature is Ed25519, written in base64url without padding, over one
