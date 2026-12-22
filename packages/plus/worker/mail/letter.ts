@@ -72,29 +72,42 @@ const LABEL = `padding-bottom:10px;font-size:14px;font-weight:600;color:${colors
 const BUTTON = `display:inline-block;padding:14px 34px;font-size:15px;font-weight:700;color:${colors.accentInk};background-color:${colors.accent};border-radius:12px;text-decoration:none`;
 const SMALL = 'padding-top:12px;font-size:13px;line-height:1.6;color:#9B9B99';
 
+const LETTERHEAD = html`<div dir="ltr" style="${NAME}">
+  KROMA<span style="color:${colors.accent}">+</span>
+</div>`;
+
 const row = (padding: string, content: unknown) =>
   html`<tr>
     <td align="center" style="padding:${padding}">${content}</td>
   </tr>`;
 
+const labelOf = (label: string) => html`<div style="${LABEL}">${label}</div>`;
+
 const button = (action: string, { href, label }: Way) =>
   row(
     '28px 32px 0',
-    html`${label ? html`<div style="${LABEL}">${label}</div>` : ''}<a
-        href="${href}"
-        style="${BUTTON}"
-        >${action}</a
-      >`,
+    html`${label && labelOf(label)}<a href="${href}" style="${BUTTON}">${action}</a>`,
   );
 
-const laidOut = ({ lang, subject, body, action, ways, closing }: Letter) =>
+const card = ({ body, action, ways, closing }: Letter) =>
+  html` <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="${CARD}">
+    ${row('36px 32px 0', LETTERHEAD)}
+    ${row('24px 32px 0', html`<div style="${BODY}">${body}</div>`)}
+    ${ways.map((way) => button(action, way))}
+    ${row(
+      '24px 32px 36px',
+      closing.map((line) => html`<div style="${SMALL}">${line}</div>`),
+    )}
+  </table>`;
+
+const laidOut = (letter: Letter) =>
   html`${raw('<!doctype html>')}
-    <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+    <html lang="${letter.lang}" dir="${letter.lang === 'ar' ? 'rtl' : 'ltr'}">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="dark" />
-        <title>${subject}</title>
+        <title>${letter.subject}</title>
       </head>
       <body style="${PAGE}">
         <table
@@ -104,25 +117,7 @@ const laidOut = ({ lang, subject, body, action, ways, closing }: Letter) =>
           cellspacing="0"
           style="background-color:${colors.bg}"
         >
-          <tr>
-            <td align="center" style="padding:48px 16px">
-              <table
-                role="presentation"
-                width="520"
-                cellpadding="0"
-                cellspacing="0"
-                style="${CARD}"
-              >
-                ${row('36px 32px 0', html`<div dir="ltr" style="${NAME}">KROMA<span style="color:${colors.accent}">+</span></div>`)}
-                ${row('24px 32px 0', html`<div style="${BODY}">${body}</div>`)}
-                ${ways.map((way) => button(action, way))}
-                ${row(
-                  '24px 32px 36px',
-                  closing.map((line) => html`<div style="${SMALL}">${line}</div>`),
-                )}
-              </table>
-            </td>
-          </tr>
+          ${row('48px 16px', card(letter))}
         </table>
       </body>
     </html>`;
