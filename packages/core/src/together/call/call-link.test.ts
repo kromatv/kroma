@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scheduleTimeout } from '../timing';
 import { FakeConnection, FakeVoice } from './call.fixture';
 import { CallLink } from './call-link';
+import { stayingOpen } from './staying-open';
 
 const PATH = { candidate: 'candidate:1 1 udp 1 192.168.1.20 5000 typ host', sdpMid: '0' };
 const SENDING = { voice: new FakeVoice(), camera: null };
@@ -16,6 +17,14 @@ function linked() {
   const send = (signal: Signal) => sent.push(signal);
   const link = new CallLink({ connection, schedule: scheduleTimeout, send, failed, up, face });
   return { connection, sent, failed, up, face, link };
+}
+
+async function upWith(answer: string) {
+  const setup = linked();
+  await setup.link.offer();
+  await setup.link.accept(answer);
+  setup.connection.events?.state('up');
+  return setup;
 }
 
 beforeEach(() => {
@@ -56,16 +65,24 @@ describe('its setup', () => {
     expect(connection.paths).toEqual([]);
   });
 
-  it('sends each path the connection finds, and the end of them', () => {
+  it('sends each path the connection finds, and nothing for the end of them', () => {
     const { connection, sent } = linked();
 
     connection.events?.path(PATH);
     connection.events?.path(null);
 
-    expect(sent).toEqual([
-      { type: 'candidate', candidate: PATH },
-      { type: 'candidate', candidate: null },
-    ]);
+    expect(sent).toEqual([{ type: 'candidate', candidate: PATH }]);
+  });
+
+  it('answers before it takes the paths that waited', async () => {
+    const { connection, sent, link } = linked();
+    await link.path(PATH);
+    connection.path = () => new Promise(() => undefined);
+
+    void link.answer('v=0 ana', SENDING);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(sent).toEqual([{ type: 'answer', sdp: stayingOpen('v=0 answer') }]);
   });
 });
 
@@ -150,6 +167,57 @@ describe('where it stands', () => {
 
     link.close();
     await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(failed).not.toHaveBeenCalled();
+  });
+});
+
+describe('a rest', () => {
+  it('suits a connection that carries, to a device that keeps it too', async () => {
+    const kept = await upWith(stayingOpen('v=0 back'));
+    const older = await upWith('v=0 back');
+
+    expect(kept.link.lasting).toBe(true);
+    expect(kept.connection.accepted).toEqual(['v=0 back']);
+    expect(older.link.lasting).toBe(false);
+  });
+
+  it('does not suit a connection that is down', async () => {
+    const { connection, link } = await upWith(stayingOpen('v=0 back'));
+
+    connection.events?.state('broken');
+
+    expect(link.lasting).toBe(false);
+  });
+
+  it('ends the connection when nothing wakes it in time', async () => {
+    const { link, failed } = linked();
+
+    link.rest(1_000);
+    await vi.advanceTimersByTimeAsync(500);
+    link.rest(1_000);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(failed).toHaveBeenCalledOnce();
+  });
+
+  it('is over once woken, and leaves the connection alone', async () => {
+    const { link, failed } = linked();
+    link.rest(1_000);
+
+    const woken = [link.wake(), link.wake()];
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(woken).toEqual([true, false]);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('is over once the connection closes', async () => {
+    const { link, failed } = linked();
+    link.rest(1_000);
+
+    link.close();
+    await vi.advanceTimersByTimeAsync(5_000);
 
     expect(failed).not.toHaveBeenCalled();
   });

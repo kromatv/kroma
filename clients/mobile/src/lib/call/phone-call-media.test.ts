@@ -7,10 +7,14 @@ const device = vi.hoisted(() => ({
   setAdvancedDuckingEnabled: vi.fn(),
   connected: vi.fn(),
   microphone: vi.fn(() => Promise.resolve('missing')),
+  query: vi.fn(),
 }));
 
 vi.mock('react-native', () => ({ Platform: device }));
-vi.mock('@livekit/react-native-webrtc', () => ({ AudioDeviceModule: device }));
+vi.mock('@livekit/react-native-webrtc', () => ({
+  AudioDeviceModule: device,
+  permissions: { query: device.query },
+}));
 vi.mock('#mobile/lib/call/phone-voice', () => ({ openPhoneMicrophone: device.microphone }));
 function FakeConnection(iceServers: unknown) {
   device.connected(iceServers);
@@ -26,6 +30,16 @@ beforeEach(() => {
 });
 
 describe('phoneCallMedia', () => {
+  it.each([
+    ['granted', true],
+    ['prompt', false],
+  ])('for a microphone the phone calls %s says %s', async (state, allowed) => {
+    device.query.mockResolvedValue(state);
+
+    expect(await phoneCallMedia.allowed?.('microphone')).toBe(allowed);
+    expect(device.query).toHaveBeenCalledWith({ name: 'microphone' });
+  });
+
   it('opens the microphone of the phone', async () => {
     expect(await phoneCallMedia.microphone(lost)).toBe('missing');
     expect(device.microphone).toHaveBeenCalledWith(lost);

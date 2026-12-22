@@ -1,10 +1,17 @@
-import { type CallRefusal, callRefusal } from '@kromatv/core';
+import { type CallDevice, type CallRefusal, callRefusal } from '@kromatv/core';
 
 /** One recording device the browser opened: `stream` and its `track`, which
  * a connection sends, and `stop`, which closes it. */
 export interface OpenedDevice {
   stream: MediaStream;
   track: MediaStreamTrack;
+}
+
+/** Whether the person already lets this site use `device`, so it opens with no
+ * question. Rejects in a browser that does not say. */
+export async function deviceAllowed(device: CallDevice): Promise<boolean> {
+  const { state } = await globalThis.navigator.permissions.query({ name: device });
+  return state === 'granted';
 }
 
 /** Opens the browser's device that answers `asked` and gives what `from` makes

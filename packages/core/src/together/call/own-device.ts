@@ -5,8 +5,10 @@ import type { CallRefusal } from './call-media';
 export type DeviceState = 'off' | 'opening' | 'on' | 'full' | CallRefusal;
 
 /** How an {@link OwnDevice} opens, `lost` running if the system takes it back,
- * and whom it tells of each change. */
+ * whether it opens with no question to the person (`allowed`), and whom it
+ * tells of each change. */
 export interface OwnDeviceOptions<T> {
+  allowed: () => Promise<boolean>;
   open: (lost: () => void) => Promise<T | CallRefusal>;
   onChange: () => void;
 }
@@ -19,6 +21,7 @@ export class OwnDevice<T extends { stop: () => void }> {
   private asked: object | null = null;
   private standing: DeviceState = 'off';
   private recording: T | null = null;
+  private sure = false;
 
   constructor(options: OwnDeviceOptions<T>) {
     this.options = options;
@@ -33,6 +36,12 @@ export class OwnDevice<T extends { stop: () => void }> {
     return this.recording;
   }
 
+  /** Whether it is on, or opening with nothing to ask the person: the others
+   * can get ready for it already. */
+  get coming(): boolean {
+    return this.sure || this.recording !== null;
+  }
+
   /** Turns it on, unless it is on or opening. */
   async turnOn(): Promise<void> {
     if (this.standing === 'on' || this.standing === 'opening') {
@@ -41,6 +50,7 @@ export class OwnDevice<T extends { stop: () => void }> {
     const asked = {};
     this.asked = asked;
     this.become('opening');
+    void this.foresee(asked);
     const opened = await this.options.open(() => this.lost(asked));
     if (this.asked === asked) {
       this.took(opened);
@@ -52,12 +62,22 @@ export class OwnDevice<T extends { stop: () => void }> {
   /** Turns it off at once, saying `why` in its state. */
   turnOff(why: DeviceState = 'off'): void {
     this.asked = null;
+    this.sure = false;
     this.recording?.stop();
     this.recording = null;
     this.become(why);
   }
 
+  private async foresee(asked: object): Promise<void> {
+    const allowed = await this.options.allowed().catch(() => false);
+    if (allowed && this.asked === asked && this.standing === 'opening') {
+      this.sure = true;
+      this.options.onChange();
+    }
+  }
+
   private took(opened: T | CallRefusal): void {
+    this.sure = false;
     if (typeof opened === 'string') {
       this.become(opened);
     } else {

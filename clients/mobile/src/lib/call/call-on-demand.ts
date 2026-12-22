@@ -8,6 +8,7 @@ const phoneCall = (): PhoneCall => require('#mobile/lib/call/phone-call-media');
  * the microphone opens: its WebRTC engine starts as its module loads, so the
  * app's launch never pays for it. */
 export const callOnDemand: CallMedia = {
+  allowed: async (device) => phoneCall().phoneCallMedia.allowed?.(device) ?? false,
   microphone: (lost) => phoneCall().phoneCallMedia.microphone(lost),
   connect: (iceServers) => phoneCall().phoneCallMedia.connect(iceServers),
 };

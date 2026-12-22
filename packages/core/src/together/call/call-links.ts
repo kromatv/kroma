@@ -23,13 +23,14 @@ export class CallLinks {
     this.talkers.hear(talkers);
   }
 
-  /** Lets `people` alone hear and see this device. */
+  /** Has connections with `people` alone. */
   allow(people: ReadonlySet<UserId>): void {
+    this.talkers.allow(people);
     this.listeners.allow(people);
   }
 
-  /** Sends `sending` to everyone who hears and sees this device, or hangs up
-   * on them all with null. */
+  /** Sends `sending` to everyone who hears and sees this device, or nothing
+   * with null. */
   send(sending: CallSending | null): void {
     this.listeners.send(sending);
   }
@@ -43,7 +44,7 @@ export class CallLinks {
   }
 
   close(): void {
-    this.talkers.hear([]);
-    this.listeners.send(null);
+    this.talkers.close();
+    this.listeners.close();
   }
 }
