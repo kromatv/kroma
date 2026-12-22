@@ -19,7 +19,7 @@ export function unhandled(event: string): ErrorHandler {
 export async function quietly(event: string, errand: Promise<unknown>): Promise<void> {
   try {
     await errand;
-  } catch (failure) {
-    logKind(event, failure);
+  } catch (error_) {
+    logKind(event, error_);
   }
 }

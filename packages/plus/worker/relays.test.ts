@@ -9,13 +9,13 @@ afterEach(() => vi.useRealTimers());
 
 async function licensed(plus: Service): Promise<{ id: string; server: Party }> {
   const server = await party();
-  const { key, id } = await plus.grant('plus-10');
-  await plus.ask(server, { act: 'activate', key, accounts: 1 });
+  const { key, id } = await plus.grant('plus-home');
+  await plus.ask(server, { act: 'activate', key });
   return { id, server };
 }
 
 async function used(plus: Service, server: Party): Promise<number> {
-  const response = await plus.ask(server, { act: 'pass', accounts: 1 });
+  const response = await plus.ask(server, { act: 'pass' });
   return (await response.json()).licence.traffic.used;
 }
 
@@ -69,7 +69,7 @@ describe('a traffic report', () => {
       .run();
 
     const { limits } = await (await plus.report('batch-01', { [id]: 1 })).json();
-    const told = await (await plus.ask(server, { act: 'pass', accounts: 1 })).json();
+    const told = await (await plus.ask(server, { act: 'pass' })).json();
 
     expect(limits).toEqual([{ lic: id, bps: 0, blocked: true }]);
     expect(told.relay).toBeNull();
@@ -190,7 +190,7 @@ describe('the nightly sweep', () => {
 
   it('forgets a licence a year after it ended, and never one that has no end', async () => {
     const plus = await service();
-    const [ended, forLife] = [await plus.grant('plus-10', NOW), await plus.grant('unlimited')];
+    const [ended, forLife] = [await plus.grant('plus-home', NOW), await plus.grant('unlimited')];
 
     await sweep(plus.store, NOW + 365 * DAY);
     const kept = await plus.store.metered([ended.id, forLife.id], '2000-01-01');

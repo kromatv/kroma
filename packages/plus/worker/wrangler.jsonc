@@ -68,7 +68,7 @@
     "SELLER": "stripe",
     // The plans on sale: Stripe's price id, and its amount in cents to show, the same in
     // each currency.
-    //   "plus-10": { "price": "price_...", "amount": 2900, "currencies": ["usd", "eur", "chf"] }
+    //   "plus-home": { "price": "price_...", "amount": 2900, "currencies": ["usd", "eur", "chf"] }
     // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
     "OFFERS": {},
   },

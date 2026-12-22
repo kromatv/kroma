@@ -4,12 +4,12 @@ import { z } from 'zod';
 import type { PaceEnv } from '../caller-pace';
 import { fromSite } from '../from-site';
 import { Lang } from '../mail/words';
-import { PlanId } from '../plans';
+import { SoldPlanId } from '../plans';
 import { type BillingEnv, booksOf, tillOf } from './billing-routes';
 import { OrderId, readOrder } from './orders';
 import { purchasePage } from './sessions';
 
-const Wanted = z.object({ plan: PlanId, lang: Lang.default('en') });
+const Wanted = z.object({ plan: SoldPlanId, lang: Lang.default('en') });
 const Known = z.object({ order: OrderId });
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
