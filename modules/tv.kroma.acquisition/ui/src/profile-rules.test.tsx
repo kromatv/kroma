@@ -65,4 +65,12 @@ describe('the rules of a quality profile', () => {
 
     expect(onChange).toHaveBeenCalledWith({ ...edited, [field]: ['MULTi', 'VFQ'] });
   });
+
+  it('keep the line begun in a box of terms', () => {
+    openRules({ mustContain: ['MULTi'] });
+
+    fill('acq.mustContain', 'MULTi\n');
+
+    expect(fieldOf('acq.mustContain').value).toBe('MULTi\n');
+  });
 });

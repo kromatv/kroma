@@ -28,7 +28,7 @@ function TestForm({ busy, onRun }: Readonly<TestFormProps>) {
   const [name, setName] = useState('');
   const [original, setOriginal] = useState('');
   const blank = name.trim() === '';
-  const run = () => (blank ? undefined : onRun(name, original));
+  const run = () => (blank || busy ? undefined : onRun(name, original));
   return (
     <Row wrap gap={10} align="flex-end">
       <Box flex minW={240}>

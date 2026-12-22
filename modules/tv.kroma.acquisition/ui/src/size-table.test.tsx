@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { declared, windowWidth } from '@kromatv/ui/testing';
+import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rules } from './rules.fixtures';
 import { SizeTableView } from './size-table.component';
 import { cellKey, draftOfSizes, type SizeTable } from './sizes-draft';
-import { fill, onStage, press } from './stage.fixture';
+import { edge, fill, onStage, press } from './stage.fixture';
 
 const { sizes, qualities } = rules();
 
@@ -14,7 +14,7 @@ const LIMITS = {
   movie: [{ quality: 'bluray-2160p', min: 10, preferred: 60, max: 100 }] as const,
 };
 
-function openSizes(table: SizeTable, bad: string | null = null) {
+function openSizes(table: SizeTable, bad?: string) {
   const onCell = vi.fn();
   const draft = draftOfSizes({ ...LIMITS, movie: [...LIMITS.movie] }, qualities);
   onStage(
@@ -24,11 +24,6 @@ function openSizes(table: SizeTable, bad: string | null = null) {
 }
 
 const cell = (name: string) => screen.getByLabelText(name);
-
-const edge = (name: string) => {
-  const well = cell(name).parentElement;
-  return well && declared(well, 'border-top-color');
-};
 
 afterEach(() => windowWidth(0));
 

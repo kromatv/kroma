@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ConditionLanguage } from './condition-language.component';
 import { fieldOf, fill, onStage, openSelect, pick } from './stage.fixture';
@@ -9,6 +10,13 @@ function openLanguage(value: string) {
   onStage(<ConditionLanguage label="Audio" value={value} onPick={(next) => picked.push(next)} />);
   return picked;
 }
+
+function Typed({ first }: Readonly<{ first: string }>) {
+  const [value, setValue] = useState(first);
+  return <ConditionLanguage label="Audio" value={value} onPick={setValue} />;
+}
+
+const typeLanguage = (first: string) => onStage(<Typed first={first} />);
 
 describe('the language of a condition', () => {
   it('is one of the known ones, or another tag', () => {
@@ -40,5 +48,29 @@ describe('the language of a condition', () => {
     fill('acq.conditionTag', 'pt-BR');
 
     expect(picked).toEqual(['pt-BR']);
+  });
+
+  it('keeps its field while the tag typed is one of the list', () => {
+    typeLanguage('pt');
+
+    fill('acq.conditionTag', 'fr');
+
+    expect(fieldOf('acq.conditionTag').value).toBe('fr');
+  });
+
+  it('opens an empty field when another tag is asked for', () => {
+    typeLanguage('fr-CA');
+
+    pick('Audio', 'acq.langOther');
+
+    expect(fieldOf('acq.conditionTag').value).toBe('');
+  });
+
+  it('drops the field once a known one is picked', () => {
+    typeLanguage('pt');
+
+    pick('Audio', 'acq.langFrench');
+
+    expect(screen.queryByLabelText('acq.conditionTag')).toBeNull();
   });
 });

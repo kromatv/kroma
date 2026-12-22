@@ -80,6 +80,24 @@ describe('the sizes a quality may have', () => {
     expect(isHeld('common.save')).toBe(true);
   });
 
+  it('name the cell that is wrong once the other table is shown', () => {
+    openSizes();
+    fill(`${MOVIE} acq.sizeMax`, '1');
+
+    pressSegment('acq.sizesEpisodes');
+
+    expect(screen.getByText(`acq.sizesMovies · ${MOVIE} acq.sizeMax`)).toBeTruthy();
+  });
+
+  it('name the length that is wrong once the other table is shown', () => {
+    openSizes();
+    fill('acq.defaultRuntime', '0');
+
+    pressSegment('acq.sizesEpisodes');
+
+    expect(screen.getByText('acq.sizesMovies · acq.defaultRuntime')).toBeTruthy();
+  });
+
   it('say why the save was refused and keep what was typed', async () => {
     const { onSaved } = openSizes({ [SAVE]: new Error('the settings are read only') });
     fill(`${MOVIE} acq.sizeMax`, '90');

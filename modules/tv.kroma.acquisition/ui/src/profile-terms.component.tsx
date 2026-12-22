@@ -2,6 +2,7 @@ import { useT } from '@kromatv/module-sdk';
 import { Box, Field, Row, Text } from '@kromatv/ui/kit';
 import { termsOf, termsText } from './profile-draft';
 import type { QualityProfile } from './rules-schemas';
+import { useTypedText } from './use-typed-text.hook';
 
 export function ProfileTerms({
   profile,
@@ -40,14 +41,10 @@ interface TermsProps {
 
 function Terms({ label, example, terms, onChange }: Readonly<TermsProps>) {
   const t = useT();
+  const typed = useTypedText(termsText(terms), (text) => onChange(termsOf(text)));
   return (
     <Box flex minW={220}>
-      <Field.Root
-        label={label}
-        size="sm"
-        value={termsText(terms)}
-        onValueChange={(text) => onChange(termsOf(text))}
-      >
+      <Field.Root label={label} size="sm" {...typed}>
         <Field.Textarea rows={3} placeholder={t('acq.termExample', { term: example })} />
       </Field.Root>
     </Box>

@@ -99,9 +99,15 @@ export function freeId(name: string, taken: readonly string[]): string {
   return taken.includes(slug) ? numbered(2) : slug;
 }
 
+const PATTERN = /^\/.*\/$/;
+
+/** The terms of a text, one a line or between commas. A line between slashes is
+ *  one regular expression, commas included. */
 export function termsOf(text: string): string[] {
   return text
-    .split(/[\n,]/)
+    .split('\n')
+    .map((line) => line.trim())
+    .flatMap((line) => (PATTERN.test(line) ? [line] : line.split(',')))
     .map((term) => term.trim())
     .filter((term) => term.length > 0);
 }

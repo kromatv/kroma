@@ -104,7 +104,8 @@ describe('a download client card', () => {
 
   it.each([
     [44_999, 'dlclients.state.starting'],
-    [45_000, 'dlclients.state.startingSlow {"minutes":"0"}'],
+    [45_000, 'dlclients.state.startingSlow {"minutes":"1"}'],
+    [119_999, 'dlclients.state.startingSlow {"minutes":"1"}'],
     [150_000, 'dlclients.state.startingSlow {"minutes":"2"}'],
   ])('counts the minutes of an engine %i ms into a start', (startingForMs, line) => {
     mount(

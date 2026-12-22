@@ -2,7 +2,7 @@ import { User } from '@kromatv/client/accounts';
 import { AdminHostProvider, type AdminHostValue, useAdminHost } from '@kromatv/module-sdk';
 import { type Answers, type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
 import { ConfirmHost, KitProvider, Toaster } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, declared } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -88,6 +88,12 @@ export function chooseIn(menu: string, action: string): void {
 /** The field named `label`, apart from the row that wears the same name. */
 export function fieldOf(label: string): HTMLInputElement | HTMLTextAreaElement {
   return screen.getByLabelText(label, { selector: 'input, textarea' });
+}
+
+/** The colour around the field named `label`, which says whether it is wrong. */
+export function edge(label: string): string | null {
+  const well = fieldOf(label).parentElement;
+  return well && declared(well, 'border-top-color');
 }
 
 /** Opens the select labelled `label` and lists its options. */

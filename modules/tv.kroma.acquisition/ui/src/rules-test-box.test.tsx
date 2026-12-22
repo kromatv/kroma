@@ -67,6 +67,17 @@ describe('trying a release name against the rules', () => {
     expect(requests.map((sent) => sent.body)).toEqual([{ name: 'Film.1080p', original: null }]);
   });
 
+  it('sends one name at a time, on Enter too', async () => {
+    const { requests } = openBox();
+    fill('acq.testName', 'Film.1080p');
+    pressButton('acq.testRun');
+
+    fireEvent.keyDown(fieldOf('acq.testName'), { key: 'Enter' });
+
+    await screen.findByText('Living room');
+    expect(requests).toHaveLength(1);
+  });
+
   it('says what each profile would do with it', async () => {
     openBox();
     fill('acq.testName', 'Film.1080p');

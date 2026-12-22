@@ -1,4 +1,4 @@
-import { useT } from '@kromatv/module-sdk';
+import { ModuleFailed, useT } from '@kromatv/module-sdk';
 import { Button, EmptyState, Grid, Section, TableSkeleton } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { DownloadClientCard } from './download-client-card.component';
@@ -26,7 +26,7 @@ export function DownloadClientsSection() {
         <Section.Title>{t('dlclients.sectionTitle')}</Section.Title>
         {addButton ? <Section.Actions>{addButton}</Section.Actions> : null}
       </Section.Header>
-      {clients ? <ClientCards clients={clients} {...changes} /> : <TableSkeleton rows={3} />}
+      {clients ? <ClientCards clients={clients} {...changes} /> : <Unread {...changes} />}
       {clients?.length === 0 ? <NoClient action={addButton} /> : null}
       <DownloadClientModal />
     </Section.Root>
@@ -34,6 +34,18 @@ export function DownloadClientsSection() {
 }
 
 type ClientList = ReturnType<typeof useDownloadClients>;
+
+function Unread({
+  failed,
+  error,
+  reload,
+}: Readonly<Pick<ClientList, 'failed' | 'error' | 'reload'>>) {
+  return failed ? (
+    <ModuleFailed error={error} retry={() => void reload()} />
+  ) : (
+    <TableSkeleton rows={3} />
+  );
+}
 
 interface ClientCardsProps extends Pick<ClientList, 'edit' | 'change'> {
   clients: NonNullable<ClientList['clients']>;

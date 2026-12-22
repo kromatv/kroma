@@ -146,6 +146,14 @@ describe('termsOf', () => {
     expect(termsOf(' MULTi \n\n VFF, VFQ ')).toEqual(['MULTi', 'VFF', 'VFQ']);
   });
 
+  it('keeps the commas of a pattern', () => {
+    expect(termsOf('/x26[45]{1,2}/\nVFF, VFQ')).toEqual(['/x26[45]{1,2}/', 'VFF', 'VFQ']);
+  });
+
+  it.each(['/, VFF', 'VFF, /'])('splits "%s", which is no whole pattern', (line) => {
+    expect(termsOf(line)).toHaveLength(2);
+  });
+
   it('keeps a term of one letter', () => {
     expect(termsOf('X')).toEqual(['X']);
   });

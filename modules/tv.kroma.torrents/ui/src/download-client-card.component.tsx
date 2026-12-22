@@ -82,7 +82,7 @@ interface Outcome {
 function slowMinutes(client: DownloadClientView): number | null {
   const waited = client.startingForMs ?? 0;
   return client.state === 'starting' && waited >= SLOW_START_MS
-    ? Math.floor(waited / 60_000)
+    ? Math.max(1, Math.floor(waited / 60_000))
     : null;
 }
 
