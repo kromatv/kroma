@@ -102,6 +102,16 @@ describe('an AV1 file the set turns down', () => {
     expect(listeners.onError).toHaveBeenCalledOnce();
   });
 
+  it('leaves a file nobody probed to fail as before', () => {
+    const fv = fakeVideo();
+    const { listeners, hlsMasterUrl } = open(fv, { ...movie('vid1'), video: null });
+
+    fv.fire('error');
+
+    expect(listeners.onError).toHaveBeenCalledOnce();
+    expect(hlsMasterUrl).not.toHaveBeenCalled();
+  });
+
   it('is the only file with that way out', () => {
     const fv = fakeVideo();
     const { listeners, hlsMasterUrl } = open(fv, coded('hevc'));

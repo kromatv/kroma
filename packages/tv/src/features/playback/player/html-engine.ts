@@ -111,8 +111,6 @@ export class HtmlEngine implements TvEngine {
     return bindMediaEvents(this.v, heard, durationSec, () => this.baseSec);
   }
 
-  // A set can turn down an AV1 file its maker lists; the server's master then
-  // arrives as H.264, since no television declares AV1 on one.
   private refused(): void {
     if (!this.direct || this.opts.item.video?.codec !== 'av1') {
       this.opts.listeners.onError();

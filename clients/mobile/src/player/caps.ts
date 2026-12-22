@@ -77,8 +77,6 @@ export function mobileCaps(): PlaybackCapabilities {
   return Platform.OS === 'ios' ? IOS_CAPS : ANDROID_CAPS;
 }
 
-// What this phone plays from the server: its table, and AV1 where its chip has
-// the decoder. A download keeps to the table, having no server to fall back to.
 function streamingCaps(): PlaybackCapabilities {
   return { ...mobileCaps(), av1: decodesAv1() };
 }
