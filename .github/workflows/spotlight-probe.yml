@@ -55,7 +55,7 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           drive() {
-            xcodebuild "$1" -project .github/probe/ui/Probe.xcodeproj -scheme Probe -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" > "$RUNNER_TEMP/$2.log" 2>&1 || true
+            xcodebuild "$1" -project .github/probe/ui/Probe.xcodeproj -scheme Probe -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" ${3:+-only-testing:SpotlightUITests/SpotlightTapTests/$3} > "$RUNNER_TEMP/$2.log" 2>&1 || true
             grep -E "PROBE|Test Case|error:|BUILD" "$RUNNER_TEMP/$2.log" | head -40 || true
           }
           drive build-for-testing build
@@ -64,19 +64,20 @@ jobs:
           sleep 15
           sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/index.lldb" || true
           sleep 25
-          drive test-without-building warm
+          drive test-without-building warm testTapsTheKromaResult
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-warm.png" || true
           pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
           sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
           xcrun simctl terminate "$udid" tv.kroma.app || true
           sleep 5
-          drive test-without-building cold
+          drive test-without-building cold testTapsTheKromaResult
           sleep 10
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-cold.png" || true
           pid=$(pgrep -f "KROMA.app/KROMA" | head -1)
           echo "cold pid=$pid"
           sudo lldb --batch -p "$pid" -o "command source -e false .github/probe/read.lldb" || true
           xcrun simctl openurl "$udid" "exp+kroma://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081" || true
+          drive test-without-building prompt testAcceptsTheOpenPrompt
           for i in $(seq 1 48); do grep -q "PROBE intents" "$RUNNER_TEMP/metro.log" && break; sleep 5; done
           sleep 10
           xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots-js.png" || true
@@ -86,7 +87,7 @@ jobs:
           echo "=== system log ==="
           xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "KROMA"' | grep -iE "spotlight|corespotlight|useractivity|continue|PROBE" | tail -40 || true
           echo "=== warm hierarchy ==="
-          sed -n '/PROBE hierarchy/,/PROBE kroma/p' "$RUNNER_TEMP/warm.log" | head -150
+          sed -n '/PROBE hierarchy/,/PROBE kroma/p' "$RUNNER_TEMP/warm.log" | grep -iE "youkali|cell|button|PROBE" | head -60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
