@@ -65,12 +65,12 @@ export function SsoReturn({ flow, code }: Readonly<{ flow?: string; code?: strin
         setProviderId(end.provider);
         if (end.purpose !== 'signIn') {
           leaveOutcome({ purpose: end.purpose, provider: end.provider, result });
-          void navigate({ to: safeRedirect(end.returnTo) ?? '/', replace: true });
+          void navigate({ href: safeRedirect(end.returnTo) ?? '/', replace: true });
           return;
         }
         if (result.status === 'signedIn') {
           enter(result);
-          void navigate({ to: safeRedirect(end.returnTo) ?? '/', replace: true });
+          void navigate({ href: safeRedirect(end.returnTo) ?? '/', replace: true });
           return;
         }
         if (

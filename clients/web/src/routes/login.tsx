@@ -43,7 +43,7 @@ function LoginPage() {
     }
     if (user) {
       const next = kidsProfileAsked(user.id) ? '/admin/users' : (redirect ?? '/');
-      void navigate({ to: next, replace: true });
+      void navigate({ href: next, replace: true });
     }
   }, [armed, ready, user, redirect, navigate]);
 

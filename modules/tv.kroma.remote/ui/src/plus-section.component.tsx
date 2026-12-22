@@ -1,11 +1,14 @@
 import { useAdminHost, useT } from '@kromatv/module-sdk';
 import { Section, Surface, Text } from '@kromatv/ui/kit';
+import { useEffect, useState } from 'react';
 import { type PlusView, usePlus } from './api.gen';
+import { dropHandedKey, handedKey } from './handed-key';
 import { PlusLicenceActions } from './plus-licence-actions.component';
 import { PlusLicence } from './plus-licence.component';
 import { PlusOffer } from './plus-offer.component';
+import { PlusReady } from './plus-ready.component';
 import { PlusTold } from './plus-told.component';
-import { usePlusActs } from './use-plus-acts.hook';
+import { type PlusActs, usePlusActs } from './use-plus-acts.hook';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
 const POLL_MS = 5000;
@@ -43,13 +46,42 @@ export function PlusSection() {
 }
 
 function PlusDesk({ view: { licence, isBuying } }: Readonly<{ view: PlusView }>) {
+  const t = useT();
   const acts = usePlusActs();
-  const isRunning = licence && licence.standing.state !== 'ended';
+  const { handed, isRunning, isSpare } = useHandedKey(licence);
   return (
     <>
-      <PlusTold told={acts.told} />
+      <PlusTold
+        told={isSpare ? { key: null, problem: t('admin.plusAlreadyLicensed') } : acts.told}
+      />
       {licence ? <PlusLicenceActions licence={licence} acts={acts} /> : null}
-      {isRunning ? null : <PlusOffer isBuying={isBuying} acts={acts} />}
+      {isRunning ? null : <PlusEntry handed={handed} isBuying={isBuying} acts={acts} />}
     </>
+  );
+}
+
+function useHandedKey(licence: PlusView['licence']) {
+  const isRunning = Boolean(licence && licence.standing.state !== 'ended');
+  const [handed] = useState(handedKey);
+  const [isSpare] = useState(isRunning && handed !== null);
+  useEffect(() => {
+    if (isRunning) {
+      dropHandedKey();
+    }
+  }, [isRunning]);
+  return { handed, isRunning, isSpare };
+}
+
+interface PlusEntryProps {
+  handed: string | null;
+  isBuying: boolean;
+  acts: PlusActs;
+}
+
+function PlusEntry({ handed, isBuying, acts }: Readonly<PlusEntryProps>) {
+  return handed ? (
+    <PlusReady licenceKey={handed} acts={acts} />
+  ) : (
+    <PlusOffer isBuying={isBuying} acts={acts} />
   );
 }

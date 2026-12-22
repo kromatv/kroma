@@ -1,16 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { priceIn } from './price';
+
+const CURRENCIES = ['usd', 'eur', 'chf'];
+
+const askingFor = (...languages: string[]) => vi.stubGlobal('navigator', { languages });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('priceIn', () => {
   it('leaves the decimals out of a whole amount', () => {
-    expect(priceIn('en', { amount: 2900, currency: 'EUR' })).toBe('€29');
+    askingFor('en-US');
+
+    expect(priceIn('en', { amount: 2900, currencies: CURRENCIES })).toBe('$29');
   });
 
   it('keeps both decimals of any other', () => {
-    expect(priceIn('en', { amount: 2950, currency: 'EUR' })).toBe('€29.50');
+    askingFor('en-US');
+
+    expect(priceIn('en', { amount: 2950, currencies: CURRENCIES })).toBe('$29.50');
   });
 
-  it('writes the amount the way the reader does', () => {
-    expect(priceIn('fr', { amount: 2900, currency: 'EUR' })).toBe('29\u00a0€');
+  it('writes the amount the way the reader does, in their own currency', () => {
+    askingFor('fr-FR');
+
+    expect(priceIn('fr', { amount: 2900, currencies: CURRENCIES })).toBe('29\u00a0€');
   });
 });

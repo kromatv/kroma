@@ -361,7 +361,7 @@ async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
         "accounts": 10,
         "monthlyBytes": 1_000_000_000_000_u64,
         "bps": 100_000_000,
-        "yearly": { "amount": 2900, "currency": "eur" },
+        "yearly": { "amount": 2900, "currencies": ["usd", "eur"] },
     });
     let sold = plan.clone();
     let service = FakeUpstream::new().get("/v1/plans", move |_: &Received| {

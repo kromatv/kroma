@@ -49,9 +49,32 @@ beforeEach(() => {
   inputHost.clearPressGuard();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  history.replaceState(null, '', '/');
+});
+
+function isBefore(first: string, second: string) {
+  const order = screen.getByText(first).compareDocumentPosition(screen.getByText(second));
+  return (order & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
 
 describe('RemotePage', () => {
+  it('starts with KROMA+ for somebody who came to turn on the licence they bought', async () => {
+    history.replaceState(null, '', '/#plus=KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE');
+
+    await renderPage();
+
+    expect(isBefore('KROMA+', 'admin.customUrl')).toBe(true);
+  });
+
+  it('keeps KROMA+ among the other ways in otherwise', async () => {
+    await renderPage();
+
+    expect(isBefore('admin.remoteDirect', 'KROMA+')).toBe(true);
+    expect(isBefore('KROMA+', 'admin.remoteManaged')).toBe(true);
+  });
+
   it('shows the stored address and the live connector', async () => {
     await renderPage();
 

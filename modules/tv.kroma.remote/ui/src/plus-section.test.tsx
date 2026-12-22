@@ -12,7 +12,7 @@ const PLAN = {
   accounts: 10,
   monthlyBytes: 1024 ** 4,
   bps: 100_000_000,
-  yearly: { amount: 2900, currency: 'EUR' },
+  yearly: { amount: 2900, currencies: ['usd', 'eur'] },
 };
 
 async function confirmed(name: string) {
@@ -32,7 +32,10 @@ function onTheWeb(view: PlusView, answers: Record<string, unknown> = {}) {
   return page.then((host) => ({ ...host, openShop }));
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  history.replaceState(null, '', '/');
+});
 
 describe('PlusSection where a purchase can be opened', () => {
   it('offers a licence to a server that has none', async () => {
@@ -57,7 +60,7 @@ describe('PlusSection where a purchase can be opened', () => {
 
     press('admin.plusSeePlans');
     await screen.findByText('admin.plusPlanAccounts {"count":10}');
-    press('admin.plusPlanPrice {"price":"€29"}');
+    press('admin.plusPlanPrice {"price":"$29"}');
 
     await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
     expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-10' } });
@@ -68,11 +71,10 @@ describe('PlusSection where a purchase can be opened', () => {
 
     press('admin.plusSeePlans');
 
-    const countries = 'admin.plusSoldIn {"countries":"Switzerland, Liechtenstein"}';
-    expect(await screen.findByText(countries)).toBeTruthy();
+    expect(await screen.findByText('admin.plusSoldIn {"count":2}')).toBeTruthy();
   });
 
-  it('names no country when it sells in all of them', async () => {
+  it('counts no country when it sells in all of them', async () => {
     await onTheWeb(FREE, { 'GET /plus/plans': { plans: [PLAN], soldIn: [] } });
 
     press('admin.plusSeePlans');
@@ -103,6 +105,47 @@ describe('PlusSection where a purchase can be opened', () => {
     await waitFor(() =>
       expect(requests).toContainEqual({ route: 'PUT /plus/key', body: { key: KEY } }),
     );
+  });
+
+  it('turns on a licence bought on the site with one press', async () => {
+    history.replaceState(null, '', `/admin/remote?x=1#plus=${KEY}`);
+    const answers = { 'GET /plus': FREE, 'PUT /plus/key': outcome({ view: LICENSED }) };
+    const { requests } = await mount(<PlusSection />, answers, { openShop: vi.fn() });
+    expect(screen.queryByText('admin.plusOffer')).toBeNull();
+    answers['GET /plus'] = LICENSED;
+
+    press('admin.plusTurnOn');
+
+    await waitFor(() => expect(location.href).toMatch(/\/admin\/remote\?x=1$/));
+    expect(requests).toContainEqual({ route: 'PUT /plus/key', body: { key: KEY } });
+    expect(screen.queryByText('admin.plusAlreadyLicensed')).toBeNull();
+  });
+
+  it('keeps that licence at hand when it was not taken', async () => {
+    history.replaceState(null, '', `/admin/remote#plus=${KEY}`);
+    await onTheWeb(FREE, { 'PUT /plus/key': outcome({ problem: 'unreachable' }) });
+
+    press('admin.plusTurnOn');
+
+    expect(await screen.findByText('admin.plusUnreachable')).toBeTruthy();
+    expect(location.hash).toBe(`#plus=${KEY}`);
+  });
+
+  it('leaves a running licence alone when another one is handed to it', async () => {
+    history.replaceState(null, '', `/admin/remote#plus=${KEY}`);
+
+    await onTheWeb(LICENSED);
+
+    expect(screen.getByText('admin.plusAlreadyLicensed')).toBeTruthy();
+    expect(screen.queryByText('admin.plusTurnOn')).toBeNull();
+  });
+
+  it.each(['plus=KROMA-1', `plus=${KEY}<b>`, 'other=1'])('is not led by "%s"', async (hash) => {
+    history.replaceState(null, '', `/admin/remote#${hash}`);
+
+    await onTheWeb(FREE);
+
+    expect(screen.getByText('admin.plusOffer')).toBeTruthy();
   });
 
   it.each([

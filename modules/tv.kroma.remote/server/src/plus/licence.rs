@@ -73,9 +73,10 @@ impl Licence {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 pub struct Price {
-    /// In hundredths of `currency`.
+    /// In hundredths, the same in each of `currencies`.
     pub amount: u32,
-    pub currency: String,
+    /// Whoever pays in another one pays the first of them converted.
+    pub currencies: Vec<String>,
 }
 
 /// A plan on sale.

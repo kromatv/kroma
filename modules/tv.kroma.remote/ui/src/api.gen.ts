@@ -63,7 +63,7 @@ export type Licence = z.infer<typeof Licence>;
 
 export const Price = z.object({
   amount: z.number().int(),
-  currency: z.string(),
+  currencies: z.array(z.string()),
 });
 export type Price = z.infer<typeof Price>;
 

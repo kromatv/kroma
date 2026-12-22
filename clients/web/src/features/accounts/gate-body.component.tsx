@@ -28,9 +28,9 @@ type Mode =
   | { kind: 'pin'; account: StoredSession };
 
 function pathToReturnTo(): string {
-  const { pathname, search } = window.location;
+  const { pathname, search, hash } = window.location;
   const asked = new URLSearchParams(search).get('redirect');
-  return safeRedirect(pathname === '/login' ? asked : `${pathname}${search}`) ?? '/';
+  return safeRedirect(pathname === '/login' ? asked : `${pathname}${search}${hash}`) ?? '/';
 }
 
 function entryMode(config: AuthConfig, accounts: readonly StoredSession[]): Mode {
