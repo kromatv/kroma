@@ -178,6 +178,29 @@ fn a_form_with_no_action_is_sent_to_its_own_page() {
     assert_eq!(tracker.asked(), ["GET /login", "POST /login user=bob"]);
 }
 
+#[test]
+#[cfg_attr(
+    target_family = "wasm",
+    ignore = "binds a test server, and a component holds no socket"
+)]
+fn a_form_that_sends_the_account_to_another_site_is_not_filled() {
+    let tracker = FakeTracker::serving(&[(
+        "GET /login",
+        "<form action='https://elsewhere.test/enter'></form>",
+    )]);
+    let (session, _dir) = tracker
+        .session("login: {path: /login, inputs: {user: bob}}\nsearch: {rows: {selector: tr}}");
+
+    let refused = session.ensure_login().unwrap_err().to_string();
+
+    assert_eq!(
+        refused,
+        "the login form sends the account to https://elsewhere.test/enter, \
+         off the indexer's own site"
+    );
+    assert_eq!(tracker.asked(), ["GET /login"]);
+}
+
 fn cookie_sent_after(login: &str) -> Vec<String> {
     let tracker = FakeTracker::serving(&[]);
     let (session, _dir) = tracker.session(&format!(

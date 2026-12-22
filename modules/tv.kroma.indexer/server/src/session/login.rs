@@ -81,10 +81,20 @@ impl Session {
     fn submit_form(&self, login: &Login, ctx: &Context) -> Result<String> {
         let page_url = self.url_for(login.path.as_deref().unwrap_or_default())?;
         let form = filled_form(&self.get_text(&page_url, &[])?, login, ctx);
-        let action = form.action.map_or(page_url, |action| {
-            engine::join_url(&self.rendered_base(), &action)
-        });
-        self.post_form_text(&action, &form.fields)
+        let submitted_to = match form.action {
+            Some(action) => self.own_site_action(&action)?,
+            None => page_url,
+        };
+        self.post_form_text(&submitted_to, &form.fields)
+    }
+
+    fn own_site_action(&self, action: &str) -> Result<String> {
+        let base = self.rendered_base();
+        let url = engine::join_url(&base, action);
+        if !engine::on_site(&url, &base) {
+            bail!("the login form sends the account to {url}, off the indexer's own site");
+        }
+        Ok(url)
     }
 }
 
