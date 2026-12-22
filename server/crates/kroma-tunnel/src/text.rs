@@ -1,5 +1,6 @@
 use std::io;
 
+use bytes::BytesMut;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// `bytes` behind their length.
@@ -16,9 +17,9 @@ where
     if length > most {
         return Err(invalid("longer than it may be"));
     }
-    let mut bytes = vec![0; length];
+    let mut bytes = BytesMut::zeroed(length);
     from.read_exact(&mut bytes).await?;
-    Ok(bytes)
+    Ok(bytes.into())
 }
 
 pub(crate) async fn read_text<R>(from: &mut R, most: usize) -> io::Result<String>

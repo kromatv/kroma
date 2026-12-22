@@ -15,7 +15,6 @@ sha2 = { workspace = true }
 socket2 = { version = "0.6", features = ["all"] }
 thiserror = "2"
 tokio = { workspace = true }
-tracing = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

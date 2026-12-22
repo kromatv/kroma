@@ -14,6 +14,8 @@ mod socket;
 mod text;
 mod visit;
 
+use aws_lc_rs::rand::{self, SystemRandom};
+
 pub use connector::{Connector, Dial, Relay, Standing};
 pub use hello::{Knock, Refusal, FIRST_BYTE};
 pub use name::ServerName;
@@ -24,8 +26,7 @@ pub use visit::{Introduction, Visit};
 pub type Nonce = [u8; 32];
 
 fn nonce() -> std::io::Result<Nonce> {
-    let mut bytes = [0; 32];
-    aws_lc_rs::rand::fill(&mut bytes)
-        .map_err(|_| std::io::Error::other("no randomness from the system"))?;
-    Ok(bytes)
+    rand::generate(&SystemRandom::new())
+        .map(|bytes| bytes.expose())
+        .map_err(|_| std::io::Error::other("no randomness from the system"))
 }
