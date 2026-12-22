@@ -1,4 +1,5 @@
 use kroma::axum;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
@@ -6,11 +7,21 @@ use axum::extract::State;
 use axum::routing::post;
 use serde_json::{Value, json};
 
+use kroma::host::LibraryFolders;
 use kroma::host::testing::StubHost;
 
 use crate::points::torrents;
 
+use super::download::owe_cleanup;
 use super::*;
+
+mod cleanup;
+mod episodes;
+mod films;
+mod queue;
+mod refusals;
+mod season_packs;
+mod stage;
 
 type Moves = Arc<Mutex<Vec<(String, String, String)>>>;
 
@@ -128,8 +139,7 @@ async fn an_import_that_finds_another_still_running_leaves_the_queue_to_it() {
     std::fs::create_dir_all(&folder).unwrap();
     let moves = Moves::default();
     let resolve =
-        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
-            .await;
+        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
     let mut conn = crate::lease::import_lock(host.store()).unwrap();
@@ -158,8 +168,7 @@ async fn a_download_that_holds_no_video_fails_so_its_release_is_replaced() {
     std::fs::write(folder.join("The.Sopranos.S01.exe"), "MZ").unwrap();
     let moves = Moves::default();
     let resolve =
-        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone())
-            .await;
+        kroma::testing::serve(ledger(vec![season_row("f1", &folder)]), moves.clone()).await;
     let (base, token) = resolve().expect("the fake ledger is up");
     let host = ledger_host(&base, &token);
 
@@ -236,44 +245,6 @@ fn shows_in(folder: &Path) -> LibraryFolders {
         name: "Shows".into(),
         folders: vec![folder.to_string_lossy().into_owned()],
     }
-}
-
-fn placement(files: &[&str]) -> String {
-    let row: DownloadRow =
-        serde_json::from_value(episode_row("f1", Path::new("/downloads/f1"))).unwrap();
-    let videos: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
-    placed_like(&row, &videos).to_string()
-}
-
-#[test]
-fn an_episode_download_naming_several_episodes_is_placed_file_by_file() {
-    let placed = placement(&["The.Court.S01E17.mkv", "The.Court.S01E18.mkv"]);
-
-    assert_eq!(placed, "season");
-}
-
-#[test]
-fn an_episode_download_whose_files_glue_the_episode_word_is_placed_file_by_file() {
-    let placed = placement(&[
-        "The Court (2026) S01 EP17 TRUE WEB-DL - 1080p - AVC.mkv",
-        "The Court (2026) S01 EP18 TRUE WEB-DL - 1080p - AVC.mkv",
-    ]);
-
-    assert_eq!(placed, "season");
-}
-
-#[test]
-fn an_episode_download_with_an_unnumbered_extra_is_placed_as_one_episode() {
-    let placed = placement(&["The.Court.S01E17.mkv", "sample.mkv"]);
-
-    assert_eq!(placed, "episode");
-}
-
-#[test]
-fn an_episode_split_across_two_files_is_placed_as_one_episode() {
-    let placed = placement(&["The.Court.S01E17.CD1.mkv", "The.Court.S01E17.CD2.mkv"]);
-
-    assert_eq!(placed, "episode");
 }
 
 #[tokio::test]

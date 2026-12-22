@@ -1,7 +1,7 @@
 import type { ItemId, MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import type { Room } from '@kromatv/client/together';
-import type { CallMedia, CallPicture, LanDiscoveryBridge } from '@kromatv/core';
+import type { CallMedia, FacePictureProps, LanDiscoveryBridge } from '@kromatv/core';
 import type { BreakpointName } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
@@ -78,14 +78,6 @@ export interface TitleMenuProps {
 /** What a shell's `EdgeDock` is handed: what to pin to the screen's end edge. */
 export interface EdgeDockProps {
   children: ReactNode;
-}
-
-/** What a shell's `FacePicture` is handed: the moving picture of a face in a
- *  room's call, and whether to draw it the way a mirror would, as a person
- *  expects their own. */
-export interface FacePictureProps {
-  picture: CallPicture;
-  mirrored: boolean;
 }
 
 /** What only the shell mounting the app knows. `imageUrl` turns a path the

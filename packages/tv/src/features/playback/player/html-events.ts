@@ -116,3 +116,13 @@ export function seekOnceOnMetadata(v: HTMLVideoElement, startSec: number): () =>
   v.addEventListener('loadedmetadata', seekOnce);
   return () => v.removeEventListener('loadedmetadata', seekOnce);
 }
+
+/**
+ * Call `then` the next time the element can play, and return the unbind. The
+ * `<video>` outlives an engine, so a call left armed would start the NEXT item
+ * by itself.
+ */
+export function onceCanPlay(v: HTMLVideoElement, then: () => void): () => void {
+  v.addEventListener('canplay', then, { once: true });
+  return () => v.removeEventListener('canplay', then);
+}

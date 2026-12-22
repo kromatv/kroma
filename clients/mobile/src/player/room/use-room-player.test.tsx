@@ -131,10 +131,12 @@ describe('useRoomPlayer', () => {
     expect(commands).toEqual([{ type: 'pause', seq: 4, positionMs: 40_000 }]);
   });
 
-  it('has no call on a phone with no sound for one', () => {
+  it('opens no call on a phone with no sound for one', async () => {
     const { hook } = opened();
 
-    expect(hook.result.current.call).toBeNull();
+    await act(() => Promise.resolve());
+
+    expect(hook.result.current.call?.snapshot().open).toBe(false);
   });
 
   it('runs the room call beside the session', async () => {

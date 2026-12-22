@@ -29,14 +29,16 @@ This page is the contract between the three programs involved:
   how many bytes a day went through the relay. It never learns who they are or
   the address anybody connects from, because a relay's report has no field for
   either. It limits how often one address may call it, and stores no address.
+  Of a server's name it keeps the account at Let's Encrypt the server made for
+  itself, which says nothing about the person.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
   the server.
 
 The service forgets by itself: a day's traffic after two months, a relay's
-report after eight days, a change of server after a month, and a licence a year
-after it ended.
+report after eight days, a change of server after a month, a server's name three
+months after it was taken out of the zone, and a licence a year after it ended.
 
 ## Signatures
 
@@ -47,8 +49,10 @@ preceded by its length in bytes as a 4-byte big-endian number.
 | Purpose | Signed by | Parts |
 | --- | --- | --- |
 | `pass` | the licence service | the pass's payload |
+| `name` | a server, and only its core | the payload of a request about its name |
 | `plus` | a server | the payload of a request to the licence service |
 | `relay` | a server | the relay's name, the relay's challenge |
+| `visit` | a relay | the nonce of the server's connection, the visitor's address, the bytes they already sent |
 | `usage` | a relay | the payload of its report |
 
 A signature made for one purpose proves nothing for another, and the lengths
@@ -101,7 +105,8 @@ loses the relay.
 
 A pass is not a secret worth stealing. When a server connects, the relay sends
 it a random challenge and lets it in only if the answer is signed by `srv` over
-the relay's own name and that challenge.
+the relay's own name and that challenge. [The relay](relay.md) has the rest of
+that conversation.
 
 ## What a server asks
 

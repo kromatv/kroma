@@ -1,7 +1,6 @@
 export type {
   AppPlatform,
   EdgeDockProps,
-  FacePictureProps,
   Feedback,
   HeldTitle,
   ListMark,

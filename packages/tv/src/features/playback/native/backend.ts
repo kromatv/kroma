@@ -75,7 +75,8 @@ export function planEngine(
       rebuildKey: 'vlc',
     };
   }
-  const direct = pref !== 'remux' && !oversized && nativeDirectPlayable(item, os);
+  const direct =
+    pref !== 'remux' && !oversized && nativeDirectPlayable(item, os, playbackCapabilities);
   const eng: Engine = direct ? 'expo-direct' : 'expo-remux';
   return {
     eng,

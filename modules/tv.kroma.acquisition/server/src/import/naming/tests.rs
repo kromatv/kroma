@@ -13,6 +13,15 @@ fn meta(kind: RequestKind) -> ImportMeta {
     }
 }
 
+fn episode(season: u32, episode: u32, name: &str) -> EpisodeFile {
+    EpisodeFile {
+        src: name.into(),
+        season,
+        episode,
+        parsed: kroma_scene::parse_release_name(name),
+    }
+}
+
 fn row(release_title: &str) -> DownloadRow {
     DownloadRow {
         id: "d1".into(),
@@ -51,7 +60,10 @@ fn a_film_is_filed_under_the_catalogue_title_and_the_releases_own_quality() {
 
 #[test]
 fn a_film_whose_name_says_nothing_about_its_quality_renders_without_one() {
-    let ctx = movie_ctx(&meta(RequestKind::Movie), Path::new("/downloads/m/movie.mkv"));
+    let ctx = movie_ctx(
+        &meta(RequestKind::Movie),
+        Path::new("/downloads/m/movie.mkv"),
+    );
 
     assert_eq!(ctx.resolution, None);
     assert_eq!(ctx.codec, None);
@@ -63,9 +75,9 @@ fn a_film_whose_name_says_nothing_about_its_quality_renders_without_one() {
 
 #[test]
 fn an_episode_carries_the_season_and_episode_the_match_settled_on() {
-    let parsed = kroma_scene::parse_release_name("A.Show.S02E05.1080p.WEB-DL.x264-GRP");
+    let file = episode(2, 5, "A.Show.S02E05.1080p.WEB-DL.x264-GRP");
 
-    let ctx = episode_ctx(&meta(RequestKind::Show), 2, 5, &parsed);
+    let ctx = episode_ctx(&meta(RequestKind::Show), &file);
 
     assert_eq!(ctx.title, "The Matrix");
     assert_eq!(ctx.year, Some(1999));
@@ -77,9 +89,9 @@ fn an_episode_carries_the_season_and_episode_the_match_settled_on() {
 
 #[test]
 fn a_proper_is_marked_so_the_rendered_name_says_which_cut_it_is() {
-    let parsed = kroma_scene::parse_release_name("A.Show.S01E01.PROPER.1080p.HDR.x265-GRP");
+    let file = episode(1, 1, "A.Show.S01E01.PROPER.1080p.HDR.x265-GRP");
 
-    let ctx = episode_ctx(&meta(RequestKind::Show), 1, 1, &parsed);
+    let ctx = episode_ctx(&meta(RequestKind::Show), &file);
 
     assert!(ctx.proper);
     assert_eq!(ctx.dynamic_range.as_deref(), Some("HDR"));

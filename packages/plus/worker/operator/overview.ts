@@ -24,6 +24,8 @@ export interface Line {
 export interface Overview {
   month: string;
   usedBytes: number;
+  /** The bytes of each drawn day over every licence, oldest first. */
+  days: number[];
   states: Record<Standing['state'], number>;
   lines: Line[];
 }
@@ -32,7 +34,12 @@ const drawnDays = (now: number) =>
   Array.from({ length: DRAWN_DAYS }, (_, at) => dayOf(now - (DRAWN_DAYS - 1 - at) * DAY_SECS));
 
 function bytesPerDay(days: readonly Day[]): Map<string, number> {
-  return new Map(days.map(({ licence, day, bytes }) => [`${licence} ${day}`, bytes]));
+  const carried = new Map<string, number>();
+  for (const { licence, day, bytes } of days) {
+    carried.set(`${licence} ${day}`, bytes);
+    carried.set(day, (carried.get(day) ?? 0) + bytes);
+  }
+  return carried;
 }
 
 /** Reads every licence and what it used, as of `now`. */
@@ -52,6 +59,7 @@ export async function overviewOf(ledger: Ledger, now: number): Promise<Overview>
     month,
     states,
     usedBytes: metered.reduce((total, { usedBytes }) => total + usedBytes, 0),
+    days: drawn.map((day) => carried.get(day) ?? 0),
     lines: metered.map((held) => ({
       id: held.licence.id,
       note: held.licence.note ?? '',

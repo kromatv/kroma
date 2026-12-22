@@ -73,10 +73,10 @@ export function planEngine(
   item: MediaItem,
   env: PlayEnv,
   pref: EnginePref,
-  _capabilities?: PlaybackCapabilities,
+  capabilities?: PlaybackCapabilities,
 ): EnginePlan {
   const decision = selectEngine(item, env);
-  const autoDirect = decision.kind === 'direct' || tvDirectPlay(item);
+  const autoDirect = decision.kind === 'direct' || tvDirectPlay(item, capabilities);
   // The user can override the automatic engine (profile menu -> Playback engine);
   // `auto` follows selectEngine.
   let eng = resolveEngine(pref, env, autoDirect);
@@ -87,7 +87,7 @@ export function planEngine(
   }
   const useMpv = eng === 'mpv';
   const useAvplay = eng === 'avplay';
-  const avplayDirect = useAvplay && avplayDirectPlayable(item);
+  const avplayDirect = useAvplay && avplayDirectPlayable(item, capabilities);
   const direct = eng === 'video-direct';
   // Shaka drives the MSE master wherever it ships, like the web client; only
   // the explicit `remux` preference keeps hls.js.

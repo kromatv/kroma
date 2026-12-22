@@ -1,4 +1,4 @@
-import type { FacePictureProps } from '@kromatv/app';
+import type { FacePictureProps } from '@kromatv/core';
 import { RTCView } from '@livekit/react-native-webrtc';
 import { StyleSheet } from 'react-native';
 import { PhonePicture } from '#mobile/lib/call/phone-picture';

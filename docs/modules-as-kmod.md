@@ -179,6 +179,7 @@ modules.yml
     |     publish   -> cut <module-id>@<version>
     |     unchanged -> skip, carry the live entry forward at its own older tag
     |     stale     -> name it, leave it unpublished (kroma stamp leaves none)
+    |     withdrawn -> no source left under modules/: drop it from the catalog
     |- publish-modules.sh        the per-module releases, then modules.json
                                  onto the rolling `modules` release
 ```
@@ -192,6 +193,15 @@ Two releases are involved, and they are different kinds of thing:
 
 Both are prereleases, so neither can become the repo's `latest` and displace a
 server release.
+
+### Withdrawing a module
+
+Delete `modules/<id>`. The next run finds the id in the live catalog with no
+source in the repository, names it `withdrawn` in the plan and writes a catalog
+without it, so no server offers it any more. Its releases and its lines in
+`history.json` stay: a server that holds the module keeps it until someone
+uninstalls it. A module whose source is there but that a run did not build is
+`carried`, as it was.
 
 ### The version gate
 

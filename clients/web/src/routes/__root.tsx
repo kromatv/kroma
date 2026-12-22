@@ -4,6 +4,7 @@ import {
   type PageGuttersProps,
   type PagePadding,
 } from '@kromatv/app';
+import { browserCallMedia, FacePicture } from '@kromatv/room-call/browser';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
@@ -24,8 +25,6 @@ import { ModuleHostProvider } from '#web/modules/module-host-provider.component'
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { AuthProvider } from '#web/shared/lib/providers/auth';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
-import { browserCallMedia } from '#web/shared/lib/call/browser-call-media';
-import { FacePicture } from '#web/shared/lib/call/face-picture.component';
 import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';

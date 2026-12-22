@@ -13,6 +13,7 @@ the contract; this one is how to run the thing.
 | Route | Who calls it | Answers |
 |---|---|---|
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
+| `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
@@ -22,7 +23,8 @@ the contract; this one is how to run the thing.
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
 A nightly cron deletes the traffic of the months before last, the reports and
-moves that no longer count, and the licences that ended a year ago.
+moves that no longer count, and the licences that ended a year ago. It also
+takes the names of the servers without a licence out of the zone.
 
 ## The files
 
@@ -32,13 +34,17 @@ moves that no longer count, and the licences that ended a year ago.
 - `worker/servers.ts` answers a server, `worker/relays.ts` a relay.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
+- `worker/names/` writes the servers' names in the relays' zone, through
+  Cloudflare's API.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
 - `worker/door/` is how the operator signs in: the passkeys, the invitations and
   the session.
+- `worker/look/` is how a page the operator sees is dressed: the design's own
+  colours and type, and its fonts, which the Worker serves as files.
 - `worker/operator/` is the page behind that door. It is drawn on the
-  server, runs no script and loads nothing. Every answer says `no-transform`, or
-  Cloudflare would add its analytics script to it.
+  server, runs no script and loads nothing but its fonts. Every answer says
+  `no-transform`, or Cloudflare would add its analytics script to it.
 - `worker/identity.ts` builds the signed bytes `server/crates/kroma-pass` builds
   in Rust. Both are tested with that crate's `vectors.json`.
 
@@ -65,8 +71,45 @@ bun run migrate
 bun run deploy
 ```
 
-A relay is heard, and servers are sent to it, once its name, address and public
-key are in `RELAYS`. `RELAY_ZONE` is the zone every server's own name is in.
+A relay is heard, and servers are sent to it, once its name, address, public key
+and the IP addresses visitors reach it at are in `RELAYS`.
+
+## The servers' names
+
+`RELAY_ZONE` is the domain every server's own name is in. Use one that holds
+nothing else: never `kroma.tv`. Until the steps below are done, `/v1/name`
+answers 503 and no server gets a certificate.
+
+1. Put the domain on Cloudflare and sign it with DNSSEC.
+2. Turn off Universal SSL in it (SSL/TLS, Edge Certificates). While it is on,
+   Cloudflare [adds its own authorities](https://developers.cloudflare.com/ssl/edge-certificates/caa-records/)
+   to the CAA records it answers with and does not show them in the dashboard.
+   One of them is the authority the servers use, for any account.
+3. Add one CAA record at the root: flag `0`, tag `issue`, value `;`. It forbids
+   every authority to sign for any name in the zone. Each server's own CAA
+   record then makes the one exception.
+4. Write the domain in `RELAY_ZONE` and the zone's id in `RELAY_ZONE_ID`.
+5. Make an API token with the permission Zone, DNS, Edit on that one zone:
+
+```bash
+bunx wrangler secret put RELAY_ZONE_TOKEN --config worker/wrangler.jsonc
+```
+
+Then check what the internet is told. The root answers `0 issue ";"` and nothing
+else, and the name of a server that asked answers one line, with its account:
+
+```bash
+dig +short CAA <domain>
+dig +short CAA <server>.<domain>
+```
+
+A server takes one address record for each address of each relay, and one CAA
+record. A zone on Cloudflare's free plan holds 200 records, which is 100 servers
+behind one relay with one address. A paid plan holds 3,500.
+
+When a relay moves, change its `ips` and deploy. Every server's records follow
+when it next asks for a pass, within twelve hours, and twenty more of them each
+night.
 
 ## Selling
 
@@ -81,12 +124,18 @@ all set. Two more settings in `worker/wrangler.jsonc` say who sells, and where:
 `SOLD_IN` lists the countries a buyer may live in, and is empty for all of them.
 Checkout cannot refuse a country, so a purchase whose billing address is outside
 the list is paid back in full and ended the moment Stripe announces it. The price
-list names the countries, so that a page can say it before anyone pays. It
-holds the countries whose taxes Managed Payments sees to. Two are left out: Belarus,
-for the sanctions against it, and India, which asks whoever carries traffic to keep
-logs this service does not make. The European Union, Iceland, Liechtenstein, Norway
-and the United Kingdom each ask a seller from elsewhere for a representative there:
-take them out until one is appointed.
+list names the countries, so that a page can say it before anyone pays.
+
+Managed Payments sees to the taxes of 82 countries. These are not in the list yet:
+
+| Countries | What they wait for |
+|---|---|
+| The European Union, Iceland, Liechtenstein, Norway, the United Kingdom | a representative there, for the GDPR and the Digital Services Act |
+| Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand, Turkey | a representative there, which their law asks for or may |
+| Canada, Indonesia, Japan, Singapore, Vietnam | a look at their register of network services, and an entry in it if a relay belongs there |
+| Egypt, Kazakhstan, Kyrgyzstan, Laos, Qatar, Saudi Arabia, Tajikistan, Uganda | a sure answer on what they allow a VPN, which a relay looks like |
+| India | nothing: it asks whoever carries traffic to keep logs this service does not make |
+| Belarus | nothing: the sanctions against it |
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
