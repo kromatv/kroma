@@ -21,7 +21,7 @@ use date::{date_parse, reltime};
 pub(crate) use encoding::url_encode;
 use encoding::{html_decode, html_encode, query_param, url_decode};
 pub(crate) use text::re_replace;
-use text::{regexp_extract, remove_diacritics, split, trim, valid_filename, validate};
+use text::{regexp_extract, remove_diacritics, replace, split, trim, valid_filename, validate};
 
 enum Filtering {
     Value(fn(&str) -> String),
@@ -32,10 +32,7 @@ enum Filtering {
 
 const FILTERS: &[(&[&str], Filtering)] = &[
     (&["re_replace"], Filtering::WithTwo(re_replace)),
-    (
-        &["replace"],
-        Filtering::WithTwo(|value, from, to| value.replace(from, to)),
-    ),
+    (&["replace"], Filtering::WithTwo(replace)),
     (&["trim"], Filtering::WithAll(trim)),
     (
         &["trimprefix"],

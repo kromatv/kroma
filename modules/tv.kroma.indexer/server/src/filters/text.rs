@@ -13,6 +13,10 @@ pub(super) fn trim(value: &str, args: &[String]) -> String {
     trimmed.to_string()
 }
 
+pub(super) fn replace(value: &str, from: &str, to: &str) -> String {
+    value.replace(from, to)
+}
+
 // Split on a separator and take the element at `index` (negative counts from
 // the end, Cardigann-style). Out-of-range yields the original value.
 pub(super) fn split(value: &str, sep: &str, index: &str) -> String {
@@ -28,8 +32,9 @@ pub(super) fn split(value: &str, sep: &str, index: &str) -> String {
     };
     usize::try_from(from_start)
         .ok()
-        .and_then(|i| parts.get(i))
-        .map_or_else(|| value.to_string(), |part| part.to_string())
+        .and_then(|i| parts.get(i).copied())
+        .unwrap_or(value)
+        .to_string()
 }
 
 // Returns the first capture group of `pattern` (or the whole match if the

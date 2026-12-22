@@ -1,6 +1,7 @@
 use super::super::build_requests;
-use super::*;
-use crate::IndexerConfig;
+use super::sends_episode_inputs;
+use crate::definition::Definition;
+use crate::{IndexerConfig, Query};
 
 fn def_with_inputs(inputs: &str) -> Definition {
     crate::definition::parse(
