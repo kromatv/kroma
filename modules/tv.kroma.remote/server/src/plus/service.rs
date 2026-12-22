@@ -51,6 +51,16 @@ pub(crate) struct Page {
     pub(crate) url: String,
 }
 
+const REFUSALS: [(&str, Problem); 7] = [
+    ("unknown-key", Problem::UnknownKey),
+    ("already-licensed", Problem::AlreadyLicensed),
+    ("moved-too-often", Problem::MovedTooOften),
+    ("no-licence-or-already-asked", Problem::NoLicence),
+    ("not-on-sale", Problem::NotOnSale),
+    ("not-paid-here", Problem::NotPaidHere),
+    ("too-many-requests", Problem::TooManyRequests),
+];
+
 #[derive(Deserialize)]
 struct Refusal {
     error: String,
@@ -129,18 +139,11 @@ fn refusal(response: &Response) -> Failure {
     let Ok(Refusal { error, now }) = response.json() else {
         return Problem::Refused.into();
     };
-    let problem = match (error.as_str(), now) {
-        ("clock", Some(theirs)) => return Failure::Clock(theirs),
-        ("unknown-key", _) => Problem::UnknownKey,
-        ("already-licensed", _) => Problem::AlreadyLicensed,
-        ("moved-too-often", _) => Problem::MovedTooOften,
-        ("no-licence-or-already-asked", _) => Problem::NoLicence,
-        ("not-on-sale", _) => Problem::NotOnSale,
-        ("not-paid-here", _) => Problem::NotPaidHere,
-        ("too-many-requests", _) => Problem::TooManyRequests,
-        _ => Problem::Refused,
-    };
-    problem.into()
+    if let ("clock", Some(theirs)) = (error.as_str(), now) {
+        return Failure::Clock(theirs);
+    }
+    let known = REFUSALS.iter().find(|(said, _)| *said == error);
+    known.map_or(Problem::Refused, |(_, problem)| *problem).into()
 }
 
 /// What `origin` sells, nothing when it cannot be reached.
