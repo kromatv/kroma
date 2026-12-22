@@ -12,6 +12,8 @@ import {
   useRangeOptions,
   useScopeOptions,
 } from '#admin/features/dashboard/dashboard-filters';
+import { firstRead, type PolledState } from '#admin/shared/page/poll-status.component';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
 const LIVE_POLL_MS = 5000;
 const STORED_POLL_MS = 60000;
@@ -21,6 +23,7 @@ const DEFAULT_SAMPLE_MS = 3000;
 export interface MetricsWindow {
   range: Choice<MetricRange>;
   metrics: MetricsSnapshot | null;
+  poll: PolledState<MetricsSnapshot>;
 }
 
 /** Each chart calls this for itself: three charts on one range share the
@@ -28,12 +31,12 @@ export interface MetricsWindow {
 export function useMetricsWindow(): MetricsWindow {
   const { client } = useAdminHost();
   const range = useChoice(useRangeOptions(METRIC_RANGES), 'live');
-  const { data } = usePoll(
+  const { data, failed, error } = usePoll(
     ['admin', 'metrics', range.value],
     () => client.admin.metrics(range.value),
     range.value === 'live' ? LIVE_POLL_MS : STORED_POLL_MS,
   );
-  return { range, metrics: data };
+  return { range, metrics: data, poll: { data, failed, error } };
 }
 
 export function useScopeChoice<S extends ChartScope>(scopes: readonly [S, ...S[]]): Choice<S> {
@@ -69,38 +72,46 @@ export function averageOf(metrics: MetricsSnapshot | null, key: SeriesKey): numb
   return meanOf(metrics?.means?.[key], seriesOf(metrics, key));
 }
 
-interface ResourceSectionProps<S extends ChartScope> {
+interface Children {
+  children: ReactNode;
+}
+
+interface ResourceSectionProps<S extends ChartScope> extends Children {
   title: string;
   scope: Choice<S>;
-  range: Choice<MetricRange>;
-  complete: boolean;
-  children: ReactNode;
+  shown: MetricsWindow;
 }
 
 export function ResourceSection<S extends ChartScope>({
   title,
   scope,
-  range,
-  complete,
+  shown,
   children,
 }: Readonly<ResourceSectionProps<S>>) {
-  const t = useT();
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{title}</Section.Title>
         <Section.Actions>
           <FilterSelect label={title} choice={scope} />
-          <FilterSelect label={title} choice={range} />
+          <FilterSelect label={title} choice={shown.range} />
         </Section.Actions>
       </Section.Header>
-      {complete ? (
-        children
-      ) : (
-        <EmptyState.Root size="sm" icon="chart-line">
-          <EmptyState.Title>{t('admin.rangeIncomplete')}</EmptyState.Title>
-        </EmptyState.Root>
-      )}
+      <Measured poll={shown.poll}>{children}</Measured>
     </Section.Root>
+  );
+}
+
+function Measured({ poll, children }: Readonly<Pick<MetricsWindow, 'poll'> & Children>) {
+  const t = useT();
+  if (firstRead(poll).failed) {
+    return <ReadFailed error={poll.error} />;
+  }
+  return poll.data?.complete === false ? (
+    <EmptyState.Root size="sm" icon="chart-line">
+      <EmptyState.Title>{t('admin.rangeIncomplete')}</EmptyState.Title>
+    </EmptyState.Root>
+  ) : (
+    children
   );
 }

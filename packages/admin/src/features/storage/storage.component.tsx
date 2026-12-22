@@ -5,22 +5,23 @@ import { Box, PageHeader, Section } from '@kromatv/ui/kit';
 import { useCacheLimitName } from '#admin/features/storage/cache-limit-name.hook';
 import { type Stat, StatGrid } from '#admin/shared/stats/stat-grid.component';
 import { CacheMaintenance } from '#admin/features/storage/storage-maintenance.component';
-import { EMPTY_CACHE, percentUsed } from '#admin/features/storage/storage-usage';
+import { percentUsed } from '#admin/features/storage/storage-usage';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { StorageVolumes } from '#admin/features/storage/storage-volume.component';
 
 const POLL_MS = 10000;
 
-function useTotals(info: StorageInfo | null): Stat[] {
+function useTotals(info: StorageInfo): Stat[] {
   const fmt = useFormat();
   return [
-    { labelKey: 'admin.totalCapacity', value: fmt.bytes(info?.totalBytes ?? 0) },
+    { labelKey: 'admin.totalCapacity', value: fmt.bytes(info.totalBytes) },
     {
       labelKey: 'admin.used',
-      value: fmt.bytes(info?.usedBytes ?? 0),
+      value: fmt.bytes(info.usedBytes),
       unit: `${percentUsed(info)}%`,
       color: 'accent',
     },
-    { labelKey: 'admin.available', value: fmt.bytes(info?.availableBytes ?? 0), color: 'success' },
+    { labelKey: 'admin.available', value: fmt.bytes(info.availableBytes), color: 'success' },
   ];
 }
 
@@ -70,9 +71,7 @@ function CacheContent({ cache }: Readonly<{ cache: CacheInfo }>) {
 export function StorageScreen() {
   const t = useT();
   const { client } = useAdminHost();
-  const { data, reload } = usePoll(['admin', 'storage'], () => client.admin.storage(), POLL_MS);
-  const totals = useTotals(data);
-  const cache = data?.cache ?? EMPTY_CACHE;
+  const { reload, ...poll } = usePoll(['admin', 'storage'], () => client.admin.storage(), POLL_MS);
   return (
     <>
       <PageHeader.Root>
@@ -80,11 +79,20 @@ export function StorageScreen() {
         <PageHeader.Subtitle>{t('admin.storageSub')}</PageHeader.Subtitle>
       </PageHeader.Root>
       <Box mt={24}>
-        <StatGrid stats={totals} />
+        <Polled poll={poll}>{(info) => <Usage info={info} reload={reload} />}</Polled>
       </Box>
-      <StorageVolumes volumes={data?.volumes ?? null} />
-      <CacheContent cache={cache} />
-      <CacheMaintenance cache={cache} reload={reload} />
+    </>
+  );
+}
+
+function Usage({ info, reload }: Readonly<{ info: StorageInfo; reload: () => Promise<void> }>) {
+  const totals = useTotals(info);
+  return (
+    <>
+      <StatGrid stats={totals} />
+      <StorageVolumes volumes={info.volumes} />
+      <CacheContent cache={info.cache} />
+      <CacheMaintenance cache={info.cache} reload={reload} />
     </>
   );
 }

@@ -21,6 +21,7 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { effortName, encoderName } from '#admin/features/dashboard/dashboard-encoder-name';
+import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 import { Pill, PillDot } from '#admin/shared/pills/pill.component';
 import { StatField } from '#admin/features/dashboard/stat-field.component';
 
@@ -32,12 +33,6 @@ type Tone = { ink: ColorValue; bg: ColorValue };
 const OK: Tone = { ink: 'success', bg: 'success/14' };
 const WARN: Tone = { ink: 'accent', bg: 'accentWash/16' };
 const BAD: Tone = { ink: 'danger', bg: 'danger/14' };
-
-const NO_TRANSCODES: Pick<Transcodes, 'sessions' | 'encoding' | 'cacheBytes'> = {
-  sessions: [],
-  encoding: 0,
-  cacheBytes: 0,
-};
 
 function speedTone(speed: number): Tone {
   if (speed <= 0) {
@@ -186,41 +181,49 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
   );
 }
 
-export function TranscodingSection({ data }: Readonly<{ data: Transcodes | null }>) {
+function Summary({ data }: Readonly<{ data: Transcodes }>) {
   const t = useT();
   const fmt = useFormat();
-  const { sessions, encoding, cacheBytes } = data ?? NO_TRANSCODES;
-
   return (
-    <Section.Root mt={28}>
-      <Section.Header>
-        <Section.Title>{t('admin.transcoding')}</Section.Title>
-        <Section.Actions>
-          <Text variant="label" color="textMuted">
-            {t('admin.tcSummary', {
-              live: sessions.length,
-              encoding,
-              cache: fmt.bytes(cacheBytes),
-            })}
-          </Text>
-        </Section.Actions>
-      </Section.Header>
-      {data ? (
-        <Box mb={sessions.length ? 14 : 0}>
-          <HardwareLine hardware={data.hardware} />
-        </Box>
-      ) : null}
+    <Text variant="label" color="textMuted">
+      {t('admin.tcSummary', {
+        live: data.sessions.length,
+        encoding: data.encoding,
+        cache: fmt.bytes(data.cacheBytes),
+      })}
+    </Text>
+  );
+}
+
+function Transcoding({ data }: Readonly<{ data: Transcodes }>) {
+  const t = useT();
+  const { sessions, hardware } = data;
+  return (
+    <Box gap={sessions.length === 0 ? 0 : 14}>
+      <HardwareLine hardware={hardware} />
       {sessions.length === 0 ? (
         <EmptyState.Root size="sm" icon="transform">
           <EmptyState.Title>{t('admin.tcNone')}</EmptyState.Title>
         </EmptyState.Root>
-      ) : (
-        <Box gap={14}>
-          {sessions.map((s) => (
-            <TranscodeRow key={s.id} s={s} />
-          ))}
-        </Box>
-      )}
+      ) : null}
+      {sessions.map((s) => (
+        <TranscodeRow key={s.id} s={s} />
+      ))}
+    </Box>
+  );
+}
+
+export function TranscodingSection({ poll }: Readonly<{ poll: PolledState<Transcodes> }>) {
+  const t = useT();
+  return (
+    <Section.Root mt={28}>
+      <Section.Header>
+        <Section.Title>{t('admin.transcoding')}</Section.Title>
+        <Section.Actions>{poll.data ? <Summary data={poll.data} /> : null}</Section.Actions>
+      </Section.Header>
+      <Polled poll={firstRead(poll)} rows={2}>
+        {(data) => <Transcoding data={data} />}
+      </Polled>
     </Section.Root>
   );
 }
