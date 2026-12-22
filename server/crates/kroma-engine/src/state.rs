@@ -79,6 +79,7 @@ pub struct AppState {
     pub embedder: crate::point::Point,
     pub network: Arc<crate::services::network::Network>,
     pub direct: crate::services::direct::Direct,
+    pub relay: crate::services::relay::Relay,
     pub search: Arc<SearchEngine>,
     pub people: Watched<crate::db::Credits>,
     pub listings: Listings,
@@ -141,9 +142,8 @@ impl AppState {
             network_providers,
             network_listeners,
         } = wiring;
-        let hls = hls_engine(&config, &settings);
+        let hls = start_media(&config, &settings);
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
-        apply_media_settings(&settings);
         let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
         let network = Arc::new(
@@ -156,6 +156,7 @@ impl AppState {
         let events = Bus::new();
         Arc::new_cyclic(|weak| AppState {
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
+            relay: crate::services::relay::Relay::default(),
             storyboard: Storyboard::new(&config.data_dir),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
@@ -230,11 +231,6 @@ fn job_manager(
     jobs
 }
 
-fn apply_media_settings(settings: &Settings) {
-    kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(settings));
-    crate::services::settings::apply_encoder_choice(settings);
-}
-
 fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     // Mint (or read back) this install's stable identity before anything can
     // serve `/api/health`.
@@ -252,7 +248,9 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     (instance_id, media_ticket_key)
 }
 
-fn hls_engine(config: &Config, settings: &Settings) -> hls::HlsEngine {
+fn start_media(config: &Config, settings: &Settings) -> hls::HlsEngine {
+    kroma_media::ffmpeg_gate::set_capacity(crate::services::settings::media_workers(settings));
+    crate::services::settings::apply_encoder_choice(settings);
     hls::HlsEngine::new(
         config.data_dir.join("hls"),
         crate::services::settings::max_transcodes(settings),
