@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compareRaw, foldHistory, parse } from '@kromatv/registry';
+import { compareRaw, foldHistory, parse, type VersionHistory } from '@kromatv/registry';
 import type { Catalog, Entry } from '../bundle/catalog';
 import { type Bundle, readBundles, toEntries } from '../bundle/read';
 import { versions } from '../scaffold/plan';
@@ -8,6 +8,7 @@ import { floorBeyondRelease } from '../server-floor';
 import { byCodeUnit } from '../sort';
 import { DEFAULT_CATALOG, defaultHistory, loadHistory, loadPublished } from './published';
 import { resolveDir } from './registry';
+import { report } from './release-report';
 import { withoutDeleted } from './withdrawn';
 
 /** The git tag a module's release is cut under. Kept in one place: the workflow,
@@ -73,8 +74,6 @@ export interface Plan {
   /** In the live catalog but not packed here: kept, so a partial run cannot
    *  delete the rest from everyone's Store. */
   carried: string[];
-  /** In the live catalog, but their source is gone from the repository: left out. */
-  withdrawn: string[];
 }
 
 export interface Decisions {
@@ -102,7 +101,7 @@ export function decide(
       `https://github.com/${repo}/releases/download/${tagFor(b.manifest.id, b.manifest.version)}`,
   );
 
-  const plan: Plan = { publish: [], unchanged: [], carried: [], withdrawn: [] };
+  const plan: Plan = { publish: [], unchanged: [], carried: [] };
   const stale: string[] = [];
   const errors: string[] = [];
   const entries: Entry[] = [];
@@ -171,39 +170,6 @@ export function decide(
   return { plan, catalog: { schema: 2, generatedAt: now, modules: entries }, stale, errors };
 }
 
-function report(plan: Plan, stale: string[], errors: string[], strict: boolean): void {
-  for (const r of plan.publish) {
-    const label = r.reason === 'new' ? 'new' : 'update';
-    console.log(`  publish  ${r.tag}  (${label})`);
-  }
-  for (const id of plan.unchanged) {
-    console.log(`  unchanged ${id}`);
-  }
-  for (const id of plan.carried) {
-    console.log(`  carried  ${id} (not built in this run)`);
-  }
-  for (const id of plan.withdrawn) {
-    console.log(`  withdrawn ${id} (its source is gone)`);
-  }
-  if (stale.length > 0) {
-    console.warn(`\n${stale.length} module(s) changed without a version bump, NOT published:\n`);
-    for (const s of stale) {
-      console.warn(`  ! ${s}\n`);
-    }
-    console.warn(
-      strict
-        ? '  --strict: treating unbumped modules as a failure.'
-        : '  The ready modules above still ship. Build these with `kroma stamp` to release them.',
-    );
-  }
-  if (errors.length > 0) {
-    console.error(`\n${errors.length} module(s) cannot be released:\n`);
-    for (const e of errors) {
-      console.error(`  x ${e}\n`);
-    }
-  }
-}
-
 export interface ReleaseOptions {
   repo?: string;
   published?: string;
@@ -215,49 +181,59 @@ export interface ReleaseOptions {
   cwd?: string;
 }
 
-/** `kroma release`: decide which packed modules publish on their own tags, and
- *  merge the catalog against what is already live. Writes `modules.json`,
- *  `history.json` and `plan.json` under `--out`. */
-export async function releaseCommand(options: ReleaseOptions): Promise<number> {
-  const repo = options.repo ?? process.env.GITHUB_REPOSITORY;
+/** The plan `kroma release` writes: what `decide` says of the modules the
+ *  repository has, and the ids it deleted, which leave the catalog. */
+export interface ReleasePlan extends Plan {
+  withdrawn: string[];
+}
+
+function repoOf({ repo = process.env.GITHUB_REPOSITORY }: ReleaseOptions): string {
   if (!repo) {
     throw new Error('--repo owner/name is required (or set GITHUB_REPOSITORY)');
   }
-  const cwd = options.cwd ?? process.cwd();
-  const modulesDir = resolveDir(options.from, 'dist/modules', cwd);
-  const outDir = resolveDir(options.out, 'dist/registry', cwd);
+  return repo;
+}
 
-  const bundles = readBundles(modulesDir);
-  const live = await loadPublished(options.published ?? DEFAULT_CATALOG);
-  const { catalog: published, withdrawn } = withoutDeleted(live, cwd);
-  const publishedHistory = await loadHistory(options.publishedHistory ?? defaultHistory(repo));
-  const now = new Date().toISOString();
-  const { plan, catalog, stale, errors } = decide(
-    bundles,
-    published,
-    repo,
-    now,
-    versions(cwd).server,
-  );
-  plan.withdrawn = withdrawn;
-  report(plan, stale, errors, options.strict === true);
-  if (errors.length > 0) {
-    return 1;
+interface Output {
+  plan: ReleasePlan;
+  catalog: Catalog;
+  history: VersionHistory;
+}
+
+function write(outDir: string, { plan, catalog, history }: Output): void {
+  const files = { 'modules.json': catalog, 'history.json': history, 'plan.json': plan };
+  mkdirSync(outDir, { recursive: true });
+  for (const [name, content] of Object.entries(files)) {
+    writeFileSync(join(outDir, name), `${JSON.stringify(content, null, 2)}\n`);
   }
-  if (options.strict && stale.length > 0) {
+  console.log(
+    `\n${plan.publish.length} release(s) to cut; catalog describes ${catalog.modules.length} module(s) -> ${outDir}`,
+  );
+}
+
+/** `kroma release`: decide which packed modules publish on their own tags, and
+ *  merge the catalog against what is already live, without the modules the
+ *  repository deleted. Writes `modules.json`, `history.json` and `plan.json`
+ *  under `--out`. */
+export async function releaseCommand(options: ReleaseOptions): Promise<number> {
+  const repo = repoOf(options);
+  const { cwd = process.cwd(), strict = false } = options;
+  const bundles = readBundles(resolveDir(options.from, 'dist/modules', cwd));
+  const live = await loadPublished(options.published ?? DEFAULT_CATALOG);
+  const known = await loadHistory(options.publishedHistory ?? defaultHistory(repo));
+  const kept = withoutDeleted(live, cwd);
+  const now = new Date().toISOString();
+  const decided = decide(bundles, kept.catalog, repo, now, versions(cwd).server);
+  const plan = { ...decided.plan, withdrawn: kept.withdrawn };
+  if (!report({ ...decided, plan }, { strict })) {
     return 1;
   }
   if (options.dryRun) {
     console.log('\n--dry-run: wrote nothing');
     return 0;
   }
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'modules.json'), `${JSON.stringify(catalog, null, 2)}\n`);
-  const history = foldHistory(publishedHistory, catalog.modules, now);
-  writeFileSync(join(outDir, 'history.json'), `${JSON.stringify(history, null, 2)}\n`);
-  writeFileSync(join(outDir, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
-  console.log(
-    `\n${plan.publish.length} release(s) to cut; catalog describes ${catalog.modules.length} module(s) -> ${outDir}`,
-  );
+  const { catalog } = decided;
+  const history = foldHistory(known, catalog.modules, now);
+  write(resolveDir(options.out, 'dist/registry', cwd), { plan, catalog, history });
   return 0;
 }
