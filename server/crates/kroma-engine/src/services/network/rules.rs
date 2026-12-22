@@ -162,48 +162,32 @@ impl NetworkRules {
 }
 
 fn check(rule: &Rule) -> Result<(), RulesError> {
-    if !is_token(&rule.id, MAX_ID_CHARS, |c| {
-        c.is_ascii_alphanumeric() || matches!(c, '-' | '_')
-    }) {
-        return Err(RulesError::InvalidId(rule.id.clone()));
+    let network = match &rule.action {
+        Action::Network(name) => Some(name),
+        Action::Direct | Action::Block => None,
+    };
+    valid(Some(&rule.id), is_id, RulesError::InvalidId)?;
+    valid(rule.caller.as_ref(), is_caller, RulesError::InvalidCaller)?;
+    valid(
+        rule.purpose.as_ref(),
+        is_purpose,
+        RulesError::InvalidPurpose,
+    )?;
+    valid(rule.host.as_ref(), is_host_pattern, RulesError::InvalidHost)?;
+    valid(rule.address.as_ref(), is_range, RulesError::InvalidAddress)?;
+    valid(network, is_network, RulesError::InvalidNetwork)?;
+    valid(rule.note.as_ref(), is_note, |_| RulesError::InvalidNote)
+}
+
+fn valid(
+    field: Option<&String>,
+    is_valid: impl Fn(&str) -> bool,
+    refusal: impl Fn(String) -> RulesError,
+) -> Result<(), RulesError> {
+    match field {
+        Some(value) if !is_valid(value) => Err(refusal(value.clone())),
+        _ => Ok(()),
     }
-    if let Some(caller) = &rule.caller {
-        if !is_token(caller, MAX_CALLER_CHARS, |c| {
-            c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')
-        }) {
-            return Err(RulesError::InvalidCaller(caller.clone()));
-        }
-    }
-    if let Some(purpose) = &rule.purpose {
-        if !is_token(purpose, MAX_PURPOSE_CHARS, |c| {
-            c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')
-        }) {
-            return Err(RulesError::InvalidPurpose(purpose.clone()));
-        }
-    }
-    if let Some(host) = &rule.host {
-        if !is_host_pattern(host) {
-            return Err(RulesError::InvalidHost(host.clone()));
-        }
-    }
-    if let Some(range) = &rule.address {
-        if address_range(range).is_none() {
-            return Err(RulesError::InvalidAddress(range.clone()));
-        }
-    }
-    if let Action::Network(name) = &rule.action {
-        if !is_token(name, MAX_NETWORK_CHARS, |c| {
-            c.is_ascii_alphanumeric() || matches!(c, '-' | '_')
-        }) {
-            return Err(RulesError::InvalidNetwork(name.clone()));
-        }
-    }
-    if let Some(note) = &rule.note {
-        if note.chars().count() > MAX_NOTE_CHARS {
-            return Err(RulesError::InvalidNote);
-        }
-    }
-    Ok(())
 }
 
 pub(super) fn address_range(range: &str) -> Option<(std::net::IpAddr, u32)> {
@@ -214,15 +198,41 @@ pub(super) fn address_range(range: &str) -> Option<(std::net::IpAddr, u32)> {
     (bits <= width).then_some((address, bits))
 }
 
-fn is_token(value: &str, max_chars: usize, allowed: impl Fn(char) -> bool) -> bool {
-    !value.is_empty() && value.len() <= max_chars && value.chars().all(allowed)
+fn is_id(id: &str) -> bool {
+    is_token(id, MAX_ID_CHARS, "-_")
+}
+
+fn is_caller(caller: &str) -> bool {
+    is_token(caller, MAX_CALLER_CHARS, ".-_")
+}
+
+fn is_purpose(purpose: &str) -> bool {
+    is_token(purpose, MAX_PURPOSE_CHARS, ".-_")
 }
 
 fn is_host_pattern(host: &str) -> bool {
     let name = host.trim_prefix("*.");
-    is_token(name, MAX_HOST_CHARS, |c| {
-        c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '-' | ':')
-    }) && !name.starts_with('.')
+    is_token(name, MAX_HOST_CHARS, ".-:") && !name.starts_with('.')
+}
+
+fn is_range(range: &str) -> bool {
+    address_range(range).is_some()
+}
+
+fn is_network(name: &str) -> bool {
+    is_token(name, MAX_NETWORK_CHARS, "-_")
+}
+
+fn is_note(note: &str) -> bool {
+    note.chars().count() <= MAX_NOTE_CHARS
+}
+
+fn is_token(value: &str, max_chars: usize, punctuation: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= max_chars
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || punctuation.contains(c))
 }
 
 #[cfg(test)]

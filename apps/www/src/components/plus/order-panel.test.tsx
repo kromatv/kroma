@@ -6,7 +6,7 @@ import { OrderPanel } from './order-panel.component';
 
 const ORDER = `cs_live_${'a'.repeat(58)}`;
 const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
-const READY = { state: 'ready', key: KEY, plan: 'plus-10' };
+const READY = { state: 'ready', key: KEY, plan: 'plus-home' };
 
 type Told = Record<string, string> | Error;
 

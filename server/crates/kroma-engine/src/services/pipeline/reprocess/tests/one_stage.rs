@@ -1,0 +1,115 @@
+use super::*;
+
+#[test]
+fn a_stage_retried_twice_waits_once() {
+    let state = test_state();
+
+    for id in ["a", "b", "a"] {
+        requeue_stage(&state, ("item", id), "embed").unwrap();
+    }
+
+    assert_eq!(pending(&state, "embed"), 2);
+}
+
+#[test]
+fn a_show_and_a_film_are_both_enriched_as_items() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+    seed_show_episode(&state, "sh1", "ep1");
+    exec(&state, "UPDATE shows SET metadata='{\"title\":\"S\"}'");
+
+    requeue_stage(&state, ("item", "m1"), "metadata").unwrap();
+    requeue_stage(&state, ("show", "sh1"), "metadata").unwrap();
+
+    let show = db::get_show(&state.db, "sh1").unwrap().unwrap().show;
+    assert_eq!(
+        queued(&state, "metadata"),
+        [subject("item", "m1"), subject("item", "sh1")]
+    );
+    assert!(show.metadata.is_none());
+}
+
+#[test]
+fn a_show_retries_a_stage_for_each_of_its_episodes() {
+    let state = test_state();
+    seed_series(&state);
+
+    for stage in ["probe", "storyboard", "subtitles"] {
+        requeue_stage(&state, ("show", "sh1"), stage).unwrap();
+
+        assert_eq!(pending(&state, stage), 3, "{stage}");
+    }
+}
+
+#[test]
+fn an_item_retries_a_stage_for_itself_alone() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+
+    for stage in ["probe", "storyboard", "subtitles"] {
+        requeue_stage(&state, ("item", "m1"), stage).unwrap();
+
+        assert_eq!(pending(&state, stage), 1, "{stage}");
+    }
+}
+
+#[test]
+fn an_element_that_is_gone_has_no_file_and_no_season_to_retry() {
+    let state = test_state();
+
+    for (kind, stage) in [
+        ("item", "probe"),
+        ("item", "markers"),
+        ("item", "credits"),
+        ("show", "probe"),
+        ("show", "markers"),
+        ("show", "storyboard"),
+    ] {
+        requeue_stage(&state, (kind, "ghost"), stage).unwrap();
+
+        assert_eq!(pending(&state, stage), 0, "{kind} {stage}");
+    }
+}
+
+#[test]
+fn a_picture_or_subtitle_stage_is_still_queued_for_an_item_that_vanished() {
+    let state = test_state();
+
+    requeue_stage(&state, ("item", "vanished"), "storyboard").unwrap();
+    requeue_stage(&state, ("item", "vanished"), "subtitles").unwrap();
+
+    assert_eq!(pending(&state, "storyboard"), 1);
+    assert_eq!(pending(&state, "subtitles"), 1);
+}
+
+#[test]
+fn a_film_has_no_season_to_retry_markers_for() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+
+    requeue_stage(&state, ("item", "m1"), "markers").unwrap();
+
+    assert_eq!(pending(&state, "markers"), 0);
+}
+
+#[test]
+fn retrying_credits_queues_a_film_and_nothing_for_an_episode() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+    seed_show_episode(&state, "sh1", "ep1");
+
+    for element in [("item", "m1"), ("item", "ep1"), ("show", "sh1")] {
+        requeue_stage(&state, element, "credits").unwrap();
+    }
+
+    assert_eq!(queued(&state, "credits"), [subject("item", "m1")]);
+}
+
+#[test]
+fn a_stage_nobody_defined_is_refused() {
+    let state = test_state();
+
+    let refused = stage_for(&state, "item", "x", "bogus-stage").unwrap_err();
+
+    assert_eq!(refused.to_string(), r#"unknown stage "bogus-stage""#);
+}

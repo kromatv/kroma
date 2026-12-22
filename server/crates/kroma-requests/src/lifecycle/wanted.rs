@@ -7,7 +7,7 @@ use crate::db;
 use crate::tmdb::discover;
 use crate::model::{EpisodeRef, MediaRequest, RequestKind};
 
-use super::{language, tmdb_key};
+use crate::monitoring::{fetch_detail, tmdb_key};
 
 pub(super) fn normalize_episodes(episodes: Option<Vec<EpisodeRef>>) -> Option<Vec<EpisodeRef>> {
     let mut list = episodes.filter(|e| !e.is_empty())?;
@@ -57,7 +57,7 @@ pub(super) fn materialize_wanted<S: HostStorage>(state: &S, id: &str) -> Result<
     let conn = state.db().get()?;
     let req = db::get_request(&conn, id)?.ok_or_else(|| anyhow!("request not found"))?;
     drop(conn);
-    let detail = fetch_detail(state, &req)?;
+    let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
     let rows = build_wanted_rows_from(state, &req, &detail)?;
     db::claim_wanted(state.db(), &req.id, &rows, now_ms())?;
     crate::monitoring::monitor_for_request(state, &req, &detail)
@@ -77,18 +77,8 @@ pub(super) fn build_wanted_rows<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
 ) -> Result<Vec<db::WantedRow>> {
-    let detail = fetch_detail(state, req)?;
+    let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
     build_wanted_rows_from(state, req, &detail)
-}
-
-fn fetch_detail<S: HostStorage>(
-    state: &S,
-    req: &MediaRequest,
-) -> Result<discover::DiscoverRawDetail> {
-    let key = tmdb_key(state)?;
-    discover::detail(&key, &language(state), req.kind, req.tmdb_id)
-        .map_err(|()| anyhow!("TMDB lookup failed"))?
-        .ok_or_else(|| anyhow!("title not found on TMDB"))
 }
 
 pub(super) fn build_wanted_rows_from<S: HostStorage>(
@@ -97,7 +87,7 @@ pub(super) fn build_wanted_rows_from<S: HostStorage>(
     detail: &discover::DiscoverRawDetail,
 ) -> Result<Vec<db::WantedRow>> {
     let key = tmdb_key(state)?;
-    let lang = language(state);
+    let lang = state.metadata_language();
 
     let mut rows: Vec<db::WantedRow> = Vec::new();
     match req.kind {

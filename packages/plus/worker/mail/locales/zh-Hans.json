@@ -1,5 +1,4 @@
 {
-  "accounts": "账户数：{accounts}",
   "bought.action": "开启 KROMA+",
   "bought.body": "感谢购买。你的 KROMA+ 许可证已准备好，只需在服务器上开启即可。",
   "bought.keep": "请保留这封邮件。在服务器使用许可证密钥之前，可随时通过其中的链接查看密钥。",
@@ -8,5 +7,6 @@
   "lost.action": "生成新密钥",
   "lost.body": "这是你请求的链接，可为你的 KROMA+ 许可证生成新密钥，旧密钥随即失效。已在使用该许可证的服务器不受影响。",
   "lost.expiry": "链接在一小时内有效，且只能使用一次。如果不是你本人请求的，请忽略这封邮件，不会有任何更改。",
+  "lost.size": "每月 {size}",
   "lost.subject": "KROMA+ 许可证的新密钥"
 }

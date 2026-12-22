@@ -7,7 +7,7 @@ import {
   type UserId,
 } from '@kromatv/client/accounts';
 import { adoptBearer, relockToken, revokeToken } from '@kromatv/core';
-import { type DeviceSession, heldOnDevice, useRememberedSession } from '@kromatv/ui';
+import { type DeviceSession, heldOnDevice, useRememberedSession, useUserPatch } from '@kromatv/ui';
 import { useCallback, useEffect, useMemo } from 'react';
 import { signOutClient, useBearer } from '#tv/shared/providers/use-bearer.hook';
 import {
@@ -72,7 +72,6 @@ function useSignOut({ client, session, device, drop }: Held) {
           device.storage.forgetAccount(session.user.id, session.serverUrl);
         }
         drop();
-        device.readAccounts();
       },
     }),
     [client, session, device, drop],
@@ -135,16 +134,9 @@ export function useTvSession(server: TvServer): TvSession {
   const signIn = useSignIn(server, { device, add, heldFor });
   const signOut = useSignOut({ client, session, device, drop });
 
-  const updateUser = useCallback(
-    (patch: Partial<User>) => {
-      if (session) {
-        device.remember({ ...session, user: { ...session.user, ...patch } });
-      }
-    },
-    [session, device],
-  );
-
   const user = session?.user ?? null;
+  const updateUser = useUserPatch(device, session);
+
   return useMemo(
     () => ({ session, user, accounts, ready, ...signIn, ...signOut, updateUser, isUnlocked: has }),
     [session, user, accounts, ready, signIn, signOut, updateUser, has],

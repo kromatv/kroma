@@ -6,9 +6,6 @@ const DAY_SECS = 24 * 60 * 60;
  *  is late. */
 export const GRACE_SECS = 14 * DAY_SECS;
 
-/** How long a server may have more accounts than its plan before it is slowed. */
-export const OVER_SECS = 30 * DAY_SECS;
-
 /** What a slowed licence is carried at: enough for one film, not for a crowd. */
 export const SLOW_BPS = 4_000_000;
 
@@ -21,8 +18,6 @@ export interface Licence {
   plan: PlanId;
   paidUntil: number | null;
   server: string | null;
-  accounts: number | null;
-  overSince: number | null;
   hold: Hold | null;
   note: string | null;
   /** Who pays for it at the payment provider, and with which subscription. Null when it was
@@ -35,7 +30,7 @@ export interface Licence {
 
 export type Standing =
   | { state: 'active'; bps: number | null }
-  | { state: 'slowed'; bps: number; why: 'volume' | 'accounts' | 'operator'; reason?: string }
+  | { state: 'slowed'; bps: number; why: 'volume' | 'operator'; reason?: string }
   | { state: 'blocked'; reason: string }
   | { state: 'ended' };
 
@@ -44,38 +39,33 @@ export interface Reading {
   now: number;
 }
 
-const isPast = (since: number | null, secs: number, now: number) =>
-  since !== null && now >= since + secs;
-
 /** When a licence stops, `null` for one that never does. One that was cancelled, paid back or
  *  given for a time stops on its last day. */
 export function endOf({ paidUntil, renews }: Licence): number | null {
   return paidUntil !== null && renews ? paidUntil + GRACE_SECS : paidUntil;
 }
 
-function slowedByUse({ plan, overSince }: Licence, { usedBytes, now }: Reading): Standing | null {
-  const { monthlyBytes } = PLANS[plan];
-  if (monthlyBytes !== null && usedBytes >= monthlyBytes) {
-    return { state: 'slowed', bps: SLOW_BPS, why: 'volume' };
-  }
-  return isPast(overSince, OVER_SECS, now)
-    ? { state: 'slowed', bps: SLOW_BPS, why: 'accounts' }
-    : null;
+function standingByUse({ plan }: Licence, { usedBytes }: Reading): Standing {
+  const { monthlyBytes, bps } = PLANS[plan];
+  return monthlyBytes !== null && usedBytes >= monthlyBytes
+    ? { state: 'slowed', bps: SLOW_BPS, why: 'volume' }
+    : { state: 'active', bps };
 }
 
 /** Where a licence stands, given what the relay carried for it this month. */
 export function standingOf(licence: Licence, reading: Reading): Standing {
-  const { hold, plan } = licence;
+  const { hold } = licence;
   if (hold?.kind === 'blocked') {
     return { state: 'blocked', reason: hold.reason };
   }
-  if (isPast(endOf(licence), 0, reading.now)) {
+  const end = endOf(licence);
+  if (end !== null && reading.now >= end) {
     return { state: 'ended' };
   }
   if (hold) {
     return { state: 'slowed', bps: hold.bps, why: 'operator', reason: hold.reason };
   }
-  return slowedByUse(licence, reading) ?? { state: 'active', bps: PLANS[plan].bps };
+  return standingByUse(licence, reading);
 }
 
 export interface Limit {

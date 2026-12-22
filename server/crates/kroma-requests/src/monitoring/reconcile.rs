@@ -5,7 +5,7 @@ use anyhow::Result;
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
-use crate::db;
+use crate::db::{self, PooledConn, WantedRow};
 use crate::model::RequestKind;
 
 // A file imported a moment ago may not be matched to its title yet: the scan
@@ -34,6 +34,61 @@ struct Plan {
     held: usize,
 }
 
+impl Plan {
+    fn title<S: HostStorage>(&mut self, state: &S, kind: RequestKind, tmdb_id: u64) -> Result<()> {
+        let conn = state.db().get()?;
+        let rows = db::wanted_for_title(&conn, kind, tmdb_id)?;
+        let disk = on_disk(&conn, kind, tmdb_id)?;
+        drop(conn);
+        for row in rows {
+            self.row(row, &disk);
+        }
+        Ok(())
+    }
+
+    fn row(&mut self, row: WantedRow, disk: &OnDisk) {
+        let unit = (row.season.unwrap_or(0), row.episode.unwrap_or(0));
+        match (disk.units.contains(&unit), row.status == "available") {
+            (true, false) => self.available.push(row.id),
+            (true, true) => {
+                self.held += 1;
+                self.present.push(row.id);
+            }
+            (false, true) if disk.known => self.missing.push(row.id),
+            (false, true) => self.held += 1,
+            (false, false) => {}
+        }
+    }
+}
+
+// What the library holds of a title. A show the catalog no longer knows at all
+// is a source gone dark as often as a show deleted, so it is not `known` and
+// none of its episodes count as missing.
+#[derive(Default)]
+struct OnDisk {
+    units: HashSet<(u32, u32)>,
+    known: bool,
+}
+
+fn on_disk(conn: &PooledConn, kind: RequestKind, tmdb_id: u64) -> Result<OnDisk> {
+    let units = match kind {
+        RequestKind::Movie => movie_present(conn, tmdb_id)?
+            .then_some((0, 0))
+            .into_iter()
+            .collect(),
+        RequestKind::Show => match db::show_by_tmdb(conn, tmdb_id)? {
+            Some(show_id) => db::episodes_present(conn, &show_id)?.into_iter().collect(),
+            None => return Ok(OnDisk::default()),
+        },
+    };
+    Ok(OnDisk { units, known: true })
+}
+
+fn movie_present(conn: &PooledConn, tmdb_id: u64) -> Result<bool> {
+    Ok(db::movie_item_by_tmdb(conn, tmdb_id)?.is_some()
+        || db::acquired_file_present(conn, tmdb_id)?)
+}
+
 /// Brings every monitored row in line with the library: a unit that is on disk
 /// is available, and one whose file is gone is missing again so it gets
 /// searched. When more files vanish at once than a person deletes, nothing is
@@ -44,7 +99,7 @@ pub fn reconcile_pass<S: HostStorage>(state: &S) -> Result<ReconcileSummary> {
     drop(conn);
     let mut plan = Plan::default();
     for title in &titles {
-        plan_title(state, title.kind, title.tmdb_id, &mut plan)?;
+        plan.title(state, title.kind, title.tmdb_id)?;
     }
     let mut summary = ReconcileSummary {
         titles: titles.len(),
@@ -61,7 +116,7 @@ pub(crate) fn reconcile_title<S: HostStorage>(
     tmdb_id: u64,
 ) -> Result<()> {
     let mut plan = Plan::default();
-    plan_title(state, kind, tmdb_id, &mut plan)?;
+    plan.title(state, kind, tmdb_id)?;
     apply(state, &mut plan, &mut ReconcileSummary::default())
 }
 
@@ -92,48 +147,4 @@ fn apply<S: HostStorage>(state: &S, plan: &mut Plan, summary: &mut ReconcileSumm
     summary.available += plan.available.len();
     summary.missing_again += settled.len();
     Ok(())
-}
-
-fn plan_title<S: HostStorage>(
-    state: &S,
-    kind: RequestKind,
-    tmdb_id: u64,
-    plan: &mut Plan,
-) -> Result<()> {
-    let conn = state.db().get()?;
-    let rows = db::wanted_for_title(&conn, kind, tmdb_id)?;
-    let on_disk: Option<HashSet<(u32, u32)>> = match kind {
-        RequestKind::Movie => (db::movie_item_by_tmdb(&conn, tmdb_id)?.is_some()
-            || db::acquired_file_present(&conn, tmdb_id)?)
-        .then(|| [(0, 0)].into()),
-        RequestKind::Show => match db::show_by_tmdb(&conn, tmdb_id)? {
-            Some(show_id) => Some(db::episodes_present(&conn, &show_id)?.into_iter().collect()),
-            None => None,
-        },
-    };
-    drop(conn);
-    for row in rows {
-        let unit = (row.season.unwrap_or(0), row.episode.unwrap_or(0));
-        let held = on_disk.as_ref().is_some_and(|disk| disk.contains(&unit));
-        match (held, row.status.as_str()) {
-            (true, "available") => {
-                plan.held += 1;
-                plan.present.push(row.id);
-            }
-            (true, _) => plan.available.push(row.id),
-            (false, "available") if gone(kind, on_disk.as_ref()) => plan.missing.push(row.id),
-            (false, "available") => plan.held += 1,
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
-// A show the catalog no longer knows at all is a source gone dark as often as
-// a show deleted, so only an episode missing from a show still on disk counts.
-fn gone(kind: RequestKind, on_disk: Option<&HashSet<(u32, u32)>>) -> bool {
-    match kind {
-        RequestKind::Movie => true,
-        RequestKind::Show => on_disk.is_some(),
-    }
 }

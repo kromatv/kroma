@@ -13,7 +13,7 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 async function standing(server: Party) {
-  const response = await desk.plus.ask(server, { act: 'pass', accounts: 3 });
+  const response = await desk.plus.ask(server, { act: 'pass' });
   return (await response.json()).licence.standing;
 }
 
@@ -28,7 +28,6 @@ describe('the operator page', () => {
     expect(response.status).toBe(200);
     expect(page.indexOf(busy.id)).toBeLessThan(page.indexOf(quiet.id));
     expect(page).toContain('250 GB of 1 TB');
-    expect(page).toContain('3 of 10 accounts');
     expect(page).toContain('100 Mb/s');
     expect(page).toContain('paid until 16 Jan 2027');
   });
@@ -56,7 +55,7 @@ describe('the operator page', () => {
   it('adds up the licences in each state, and what the relay carried since the first', async () => {
     const { id } = await desk.licensed();
     await desk.licensed();
-    await desk.plus.grant('plus-25', 0);
+    await desk.plus.grant('plus-family', 0);
     await desk.plus.report('batch-01', { [id]: 250 * 1024 ** 3 });
 
     const page = await textOf(await desk.read());
@@ -70,7 +69,7 @@ describe('the operator page', () => {
   it('says why a licence is slowed, blocked or over', async () => {
     const full = await desk.licensed();
     await desk.plus.report('batch-01', { [full.id]: 1024 ** 4 });
-    await desk.plus.grant('plus-25', 0);
+    await desk.plus.grant('plus-family', 0);
     await desk.plus.grant('unlimited');
 
     const page = await textOf(await desk.read());
@@ -87,7 +86,6 @@ describe('the operator page', () => {
     const page = await textOf(await desk.read());
 
     expect(page).toContain('<p>0 B</p>');
-    expect(page).toContain('Accounts not counted yet');
     expect(page).not.toContain('class="meter"');
     expect(page).not.toContain('Let go');
     expect(page).not.toContain('The licence key');
@@ -128,7 +126,7 @@ describe('a licence given by hand', () => {
     });
     const page = await textOf(response);
     const key = KEY.exec(page)?.[0];
-    const activated = await desk.plus.ask(await party(), { act: 'activate', key, accounts: 900 });
+    const activated = await desk.plus.ask(await party(), { act: 'activate', key });
 
     expect(response.status).toBe(200);
     expect(page).not.toContain('<script>');
@@ -137,25 +135,25 @@ describe('a licence given by hand', () => {
   });
 
   it('goes by its note, and by its id without one', async () => {
-    await desk.submit('/operator/licences', { plan: 'plus-10', note: 'A friend', until: '' });
-    await desk.submit('/operator/licences', { plan: 'plus-25', note: '', until: '' });
+    await desk.submit('/operator/licences', { plan: 'plus-home', note: 'A friend', until: '' });
+    await desk.submit('/operator/licences', { plan: 'plus-family', note: '', until: '' });
 
     const page = await textOf(await desk.read());
 
-    expect(page).toMatch(/<h2>A friend<\/h2>.*?<p class="dim"> lic_[\w-]+, plus-10,/);
-    expect(page).toMatch(/<h2>lic_[\w-]+<\/h2>.*?<p class="dim"> plus-25,/);
+    expect(page).toMatch(/<h2>A friend<\/h2>.*?<p class="dim"> lic_[\w-]+, plus-home,/);
+    expect(page).toMatch(/<h2>lic_[\w-]+<\/h2>.*?<p class="dim"> plus-family,/);
   });
 
   it('ends on the day it was given until', async () => {
-    await desk.submit('/operator/licences', { plan: 'plus-10', note: '', until: '2028-01-31' });
+    await desk.submit('/operator/licences', { plan: 'plus-home', note: '', until: '2028-01-31' });
 
     expect(await textOf(await desk.read())).toContain('paid until 31 Jan 2028');
   });
 
   it.each([
     { plan: 'plus-1000', note: '', until: '' },
-    { plan: 'plus-10', note: '', until: 'tomorrow' },
-    { plan: 'plus-10', note: 'x'.repeat(501), until: '' },
+    { plan: 'plus-home', note: '', until: 'tomorrow' },
+    { plan: 'plus-home', note: 'x'.repeat(501), until: '' },
   ])('is refused as %o', async (fields) => {
     const response = await desk.submit('/operator/licences', fields);
 
@@ -237,7 +235,7 @@ describe('a lost key', () => {
     const page = await (await desk.submit(`/operator/licences/${id}/key`, {})).text();
     const kept = await standing(server);
     const key = KEY.exec(page)?.[0];
-    const moved = await desk.plus.ask(await party(), { act: 'activate', key, accounts: 1 });
+    const moved = await desk.plus.ask(await party(), { act: 'activate', key });
 
     expect(kept.state).toBe('active');
     expect(moved.status).toBe(200);

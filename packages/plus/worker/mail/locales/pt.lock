@@ -1,7 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "accounts": "718bec35 8e6187a0",
     "bought.action": "493a1825 f4a4cdce",
     "bought.body": "fced44df bf51a3eb",
     "bought.keep": "fe4723bb e9d3252c",
@@ -10,6 +9,7 @@
     "lost.action": "ac87339f db649ef8",
     "lost.body": "c24f6803 31c78c6c",
     "lost.expiry": "8e2f6bef 345fff23",
+    "lost.size": "a855f3eb 8c8e7390",
     "lost.subject": "d5d5427b e7b97d94"
   }
 }

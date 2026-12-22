@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PlanId } from '../plans';
+import { SOLD_PLANS, type SoldPlanId, TERABYTE } from '../plans';
 import type { Offer } from './offers';
 import { listOf, type Stripe } from './stripe';
 
@@ -18,9 +18,9 @@ const Price = Id.extend({
 type Price = z.infer<typeof Price>;
 
 /** The product a plan is, in Stripe. */
-export const productOf = (plan: PlanId) => `kroma-${plan}`;
+export const productOf = (plan: SoldPlanId) => `kroma-${plan}`;
 
-async function shelve(stripe: Stripe, plan: PlanId): Promise<void> {
+async function shelve(stripe: Stripe, plan: SoldPlanId): Promise<void> {
   const id = productOf(plan);
   const { data } = await stripe({
     method: 'GET',
@@ -32,7 +32,7 @@ async function shelve(stripe: Stripe, plan: PlanId): Promise<void> {
   if (held?.tax_code === SAAS_FOR_PERSONAL_USE) {
     return;
   }
-  const name = `KROMA+, ${plan.replace('plus-', '')} accounts`;
+  const name = `KROMA+, ${SOLD_PLANS[plan].monthlyBytes / TERABYTE} TB a month`;
   await stripe({
     method: 'POST',
     path: held ? `/products/${id}` : '/products',
@@ -60,7 +60,7 @@ function alsoIn(currencies: readonly string[], amount: number): Record<string, s
   );
 }
 
-function priceForm(plan: PlanId, amount: number, [currency, ...others]: Currencies) {
+function priceForm(plan: SoldPlanId, amount: number, [currency, ...others]: Currencies) {
   return {
     product: productOf(plan),
     currency,
@@ -77,9 +77,9 @@ function priceForm(plan: PlanId, amount: number, [currency, ...others]: Currenci
  *  has when that is the same. */
 export async function priced(
   stripe: Stripe,
-  [plan, amount]: [PlanId, number],
+  [plan, amount]: [SoldPlanId, number],
   currencies: Currencies,
-): Promise<[PlanId, Offer]> {
+): Promise<[SoldPlanId, Offer]> {
   await shelve(stripe, plan);
   const { data } = await stripe({
     method: 'GET',

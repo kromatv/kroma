@@ -7,61 +7,42 @@ mod database;
 mod files;
 mod hosts;
 mod lan;
-mod notices;
 mod media;
 mod memory;
+mod notices;
 mod outside;
 mod pool;
 mod programs;
 mod roots;
 mod sockets;
+mod start;
 mod startup;
 
-use answer::answer;
 pub(crate) use hosts::WasmHosts;
 pub use memory::ModuleMemory;
 pub(crate) use pool::{Lifetimes, Pool};
-use pool::tick_forever;
 pub use roots::{FolderRoots, Folders};
 
-use std::sync::atomic::{AtomicBool, AtomicU32};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
-use anyhow::Context;
-use kroma_http::egress::Gateway;
-use kroma_module_manifest::{ComponentNeeds, FsRoot, MediaTool, ModuleManifest};
-use kroma_wasm_host::{Limits, Readied};
-use tokio::net::UnixListener;
-use tokio::sync::Semaphore;
+use kroma_module_manifest::ModuleManifest;
+use kroma_wasm_host::Readied;
 
-use super::asked::Watch;
 use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
-use super::gateway::{serve_gateway, ModulePolicy, Running};
-use super::lifecycle::Proc;
-use super::private_folder::private_folder;
-use super::program_env::module_env;
-use super::{Endpoint, Supervisor, HELPERS_DIR};
+use super::{Endpoint, Supervisor};
+use start::Start;
 
-const DEFAULT_MEMORY_MIB: u32 = 512;
-const DEFAULT_CPU_SECONDS: u32 = 60;
-const MAX_INSTANCES: u32 = 16;
-const CORE_DATABASE: &str = "/kroma/core.sqlite";
 const COMPILED_COPY: &str = "module.cwasm";
-const LOG_FILTERS: [&str; 2] = ["KROMA_MODULE_LOG", "RUST_LOG"];
-
-fn limits_of(needs: ComponentNeeds) -> Limits {
-    Limits {
-        memory_bytes: needs.memory_mib.unwrap_or(DEFAULT_MEMORY_MIB) as usize * 1024 * 1024,
-        cpu_budget: Duration::from_secs(u64::from(needs.cpu_seconds.unwrap_or(DEFAULT_CPU_SECONDS))),
-    }
-}
 
 impl Supervisor {
     /// How long a worker instance with nothing left running outlives its last
     /// call, for the modules started after this. A minute unless set.
     pub fn keep_idle_workers_for(&self, lifetime: Duration) {
-        self.lifetimes.write().unwrap_or_else(PoisonError::into_inner).worker = lifetime;
+        self.lifetimes
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .worker = lifetime;
     }
 
     /// How long the primary instance of a module that runs more than one waits,
@@ -69,9 +50,19 @@ impl Supervisor {
     /// grew to, and how much it must hold for that, for the modules started after
     /// this. Ten minutes and 64 MiB unless set. The next call starts another.
     pub fn keep_idle_primaries_for(&self, lifetime: Duration, from_bytes: usize) {
-        let mut lifetimes = self.lifetimes.write().unwrap_or_else(PoisonError::into_inner);
+        let mut lifetimes = self
+            .lifetimes
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
         lifetimes.primary = lifetime;
         lifetimes.primary_from_bytes = from_bytes;
+    }
+
+    fn lifetimes(&self) -> Lifetimes {
+        *self
+            .lifetimes
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn manifest_to_start(&self, id: &str) -> anyhow::Result<(ModuleManifest, bool)> {
@@ -95,180 +86,28 @@ impl Supervisor {
             .get()
             .ok_or_else(|| anyhow::anyhow!("'{id}' is a component, and no gateway is running"))?;
         let started = Instant::now();
+        let compiled = self.component_of(id)?;
+        let start = Start::prepared(self, wiring, id)?;
+        let served = start.serve(compiled.component)?;
+        let endpoint = served.endpoint.clone();
+        self.procs.write().unwrap().insert(id.to_string(), served);
+        self.say(
+            id,
+            &hosts::contained(compiled.readied, compiled.compilation, started),
+        );
+        Ok(endpoint)
+    }
+
+    fn component_of(&self, id: &str) -> anyhow::Result<hosts::Compiled> {
         let (wasm, key) = self.verified_component(id)?;
         super::manifests::check_interface(id, &wasm)?;
-        let helpers_dir = self.cfg.data_dir.join(HELPERS_DIR).join(id);
-        let hosts::Compiled { component, readied, compilation } = self.compiled(id, &wasm, &key)?;
-        if readied == Readied::CopyRefused {
+        let compiled = self.compiled(id, &wasm, &key)?;
+        if compiled.readied == Readied::CopyRefused {
             self.say(
                 id,
                 "WARN the compiled copy of this component is not the one recorded beside it; compiled again",
             );
         }
-        let own_dir = self.own_dir(id);
-        private_folder(&own_dir).with_context(|| format!("create '{id}'s own folder"))?;
-        let (manifest, first_party) = self.manifest_to_start(id)?;
-        let storage = manifest.storage.clone();
-        let kept_in = storage.as_ref().map(|_| self.module_databases(id)).transpose()?;
-        let no_network = manifest.permissions.is_none();
-        let token = self.module_token(id);
-        let policy = Arc::new(ModulePolicy {
-            module: id.to_string(),
-            token: token.clone(),
-            network: wiring.network.0.clone(),
-            no_network,
-            own_ports: self.own_ports(),
-        });
-        let _entered = wiring.runtime.enter();
-        let (address, gateway_task) = serve_gateway(&wiring.runtime, policy)?;
-        let mut tasks = vec![gateway_task];
-
-        let endpoint = self.assign_endpoint(id)?;
-        let listener = UnixListener::from_std({
-            let listener = std::os::unix::net::UnixListener::bind(&endpoint.socket)?;
-            listener.set_nonblocking(true)?;
-            listener
-        })?;
-        let say = {
-            let log_line = self.cfg.log_line.clone();
-            let id = id.to_string();
-            Arc::new(move |line: &str| {
-                if let Some(log_line) = &log_line {
-                    log_line(&id, line);
-                }
-            })
-        };
-        if let (true, Some(kept_in)) = (first_party, &kept_in) {
-            self.adopt_declared_tables(id, storage.as_ref(), kept_in);
-        }
-        let gateway = Gateway {
-            address,
-            credential: token.clone(),
-        };
-        let downloads = (first_party && roots::declares(&manifest, FsRoot::Downloads)).then(|| {
-            let folders = self.download_folders(wiring.folders());
-            for refused in &folders.refused {
-                self.say(
-                    id,
-                    &format!(
-                        "WARN download folder {} is not held: it lies inside or above the server's own files",
-                        refused.display()
-                    ),
-                );
-            }
-            folders.held
-        });
-        let roots = self.component_roots(
-            id,
-            &manifest,
-            first_party,
-            wiring.folders(),
-            downloads.as_deref().unwrap_or_default(),
-        )?;
-        let media = roots::declares(&manifest, FsRoot::Media).then(|| (wiring.folders().media)());
-        let databases = storage.zip(kept_in).map(|(storage, kept_in)| {
-            Arc::new(database::ModuleDatabases::new(
-                id,
-                self.cfg.db_path.clone(),
-                CORE_DATABASE,
-                own_dir.clone(),
-                kept_in,
-                kroma_sqlite::Grant {
-                    read: storage.core.read,
-                    write: storage.core.write,
-                },
-            ))
-        });
-        let lan = lan::ModuleLan::declared(id, &manifest);
-        let media_tools = manifest
-            .permissions
-            .as_ref()
-            .filter(|p| p.media.contains(&MediaTool::Decode))
-            .map(|_| Arc::new(media::ModuleMedia::new(roots.clone())));
-        let watch = Watch::over(id, self.watching.get().cloned());
-        let programs = Arc::new(programs::Programs::new(
-            id,
-            own_dir,
-            helpers_dir,
-            manifest.permissions.as_ref().map(|p| p.run.clone()).unwrap_or_default(),
-            manifest.helpers.clone(),
-            gateway.clone(),
-            first_party,
-        )
-        .watched(watch.clone()));
-        programs.reap_all_stale();
-        let port_token = self.port_token(id);
-        let mut env = vec![
-            ("KROMA_MODULE_ID".to_string(), id.to_string()),
-            ("KROMA_HOST_TOKEN".to_string(), port_token.clone()),
-            ("KROMA_CORE_URL".to_string(), "http://core".to_string()),
-            ("KROMA_CORE_PORT".to_string(), self.cfg.core_port.to_string()),
-            ("KROMA_DB_PATH".to_string(), CORE_DATABASE.to_string()),
-            ("KROMA_DATA_DIR".to_string(), self.cfg.data_dir.to_string_lossy().into_owned()),
-            ("TMPDIR".to_string(), "/tmp".to_string()),
-        ];
-        for name in LOG_FILTERS {
-            if let Ok(value) = std::env::var(name) {
-                env.push((name.to_string(), value));
-            }
-        }
-        env.extend(module_env(&manifest));
-        let needs = manifest.component;
-        let instances = needs.instances.unwrap_or(1).clamp(1, MAX_INSTANCES);
-        let pool = Arc::new(Pool {
-            module: id.to_string(),
-            component,
-            outside: Arc::new(outside::Outside {
-                module: id.to_string(),
-                token,
-                host_socket: self.host_socket(),
-                gateway,
-                network: wiring.network.0.clone(),
-                no_network,
-                roots: roots.clone(),
-                watch: watch.clone(),
-            }),
-            env,
-            limits: limits_of(needs),
-            files: Arc::new(files::ModuleFiles::new(roots.clone()).watched(watch)),
-            roots,
-            databases,
-            programs,
-            lan,
-            media: media_tools,
-            sockets: sockets::socket_grant(&manifest, self.sockets.get().cloned(), wiring.network.0.clone()),
-            idle: Mutex::new(Vec::new()),
-            slots: Arc::new(Semaphore::new(1)),
-            capacity: AtomicU32::new(1),
-            instances,
-            lifetimes: *self.lifetimes.read().unwrap_or_else(PoisonError::into_inner),
-            port_token,
-            started_up: AtomicBool::new(false),
-            primary_up: AtomicBool::new(false),
-            awake: AtomicBool::new(true),
-            say,
-        });
-        let app = axum::Router::new().fallback(answer).with_state(pool.clone());
-        tasks.push(
-            wiring
-                .runtime
-                .spawn(async move {
-                    let _ = axum::serve(listener, app).await;
-                })
-                .abort_handle(),
-        );
-        tasks.push(wiring.runtime.spawn(tick_forever(pool.clone())).abort_handle());
-        self.procs.write().unwrap().insert(
-            id.to_string(),
-            Proc {
-                endpoint: endpoint.clone(),
-                media,
-                downloads,
-                component: pool,
-                _gateway: Running { tasks },
-            },
-        );
-        self.say(id, &hosts::contained(readied, compilation, started));
-        Ok(endpoint)
+        Ok(compiled)
     }
 }

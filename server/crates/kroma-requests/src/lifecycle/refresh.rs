@@ -1,14 +1,17 @@
-use anyhow::{anyhow, Result};
+use std::collections::HashMap;
+
+use anyhow::Result;
 
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::tmdb::discover;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
+use crate::tmdb::discover;
 
+use super::today_ymd;
 use super::wanted::build_wanted_rows_from;
-use super::{language, tmdb_key, today_ymd};
+use crate::monitoring::fetch_detail;
 
 #[cfg(test)]
 mod tests;
@@ -72,69 +75,83 @@ pub fn refresh_pass<S: HostStorage>(state: &S) -> Result<usize> {
 // already past their air date, plus rows whose date was backfilled into the
 // past. Both are cases where waiting for the next cron tick loses a day.
 fn refresh_one<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<String>> {
-    let key = tmdb_key(state)?;
-    let lang = language(state);
-    let detail = discover::detail(&key, &lang, req.kind, req.tmdb_id)
-        .map_err(|()| anyhow!("TMDB lookup failed"))?
-        .ok_or_else(|| anyhow!("title not found on TMDB"))?;
-
+    let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
     let today = today_ymd();
-    let mut newly_aired: Vec<String> = Vec::new();
-    if req.kind == RequestKind::Show {
-        newly_aired = refresh_wanted(state, req, &detail, &today)?;
-    } else if let Some(avail) = detail.available_date.as_deref() {
-        // set_wanted_air_date only writes rows whose air_date IS NULL, so a known
-        // date is never overwritten.
-        let conn = state.db().get()?;
-        let rows = db::wanted_for_request(&conn, &req.id)?;
-        drop(conn);
-        for w in rows.iter().filter(|w| w.air_date.is_none()) {
-            db::set_wanted_air_date(state.db(), &w.id, avail, now_ms())?;
-            if avail <= today.as_str() && w.status == "wanted" {
-                newly_aired.push(w.id.clone());
-            }
+    let (newly_aired, next_air_date) = match req.kind {
+        RequestKind::Show => (
+            refresh_wanted(state, req, &detail, &today)?,
+            detail.next_air.as_ref().map(|(date, _, _)| date.as_str()),
+        ),
+        RequestKind::Movie => {
+            let release = AirDate::of(detail.available_date.as_deref(), &today);
+            (refresh_release(state, req, release)?, release.upcoming())
         }
-    }
-
-    // A movie's next air date is only reported while still in the future: a past
-    // date means "already out", which gets no upcoming badge.
-    let next_air_date = match req.kind {
-        RequestKind::Show => detail.next_air.as_ref().map(|(d, _, _)| d.clone()),
-        RequestKind::Movie => detail
-            .available_date
-            .clone()
-            .filter(|d| d.as_str() > today.as_str()),
     };
     db::set_request_air(
         state.db(),
         &req.id,
         detail.status.as_deref(),
-        next_air_date.as_deref(),
+        next_air_date,
         now_ms(),
     )?;
     Ok(newly_aired)
 }
 
+#[derive(Clone, Copy)]
+struct AirDate<'a> {
+    date: Option<&'a str>,
+    has_aired: bool,
+}
+
+impl<'a> AirDate<'a> {
+    fn of(date: Option<&'a str>, today: &str) -> Self {
+        Self {
+            date,
+            has_aired: date.is_some_and(|date| date <= today),
+        }
+    }
+
+    fn upcoming(self) -> Option<&'a str> {
+        self.date.filter(|_| !self.has_aired)
+    }
+}
+
+fn refresh_release<S: HostStorage>(
+    state: &S,
+    req: &MediaRequest,
+    release: AirDate,
+) -> Result<Vec<String>> {
+    let mut newly_aired = Vec::new();
+    for row in &wanted_by(state, req)? {
+        if backfill_air_date(state, row, release)? {
+            newly_aired.push(row.id.clone());
+        }
+    }
+    Ok(newly_aired)
+}
+
+fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::WantedRow>> {
+    let conn = state.db().get()?;
+    Ok(db::wanted_for_request(&conn, &req.id)?)
+}
+
 // Additive only: inserts missing (season, episode) rows and backfills air dates.
 // Never deletes a row and never changes a row's status. Answers with the rows
-// that became searchable in the process.
+// that became searchable in the process. An empty ledger is never seeded, only
+// extended: a pending request must stay empty or the search pass would grab
+// before a moderator green-lit it.
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
     detail: &discover::DiscoverRawDetail,
     today: &str,
 ) -> Result<Vec<String>> {
-    let conn = state.db().get()?;
-    let existing = db::wanted_for_request(&conn, &req.id)?;
-    drop(conn);
-    // Never seed a ledger, only extend one: a pending request must stay empty or
-    // the search pass would grab before a moderator green-lit it.
+    let existing = wanted_by(state, req)?;
     if existing.is_empty() {
         return Ok(Vec::new());
     }
     let desired = build_wanted_rows_from(state, req, detail)?;
 
-    use std::collections::HashMap;
     // Key on (season, episode), not id: a row minted under an older id formula
     // must still dedup.
     let have: HashMap<(Option<u32>, Option<u32>), &db::WantedRow> = existing
@@ -142,42 +159,38 @@ fn refresh_wanted<S: HostStorage>(
         .map(|w| ((w.season, w.episode), w))
         .collect();
 
-    let mut to_insert: Vec<db::WantedRow> = Vec::new();
+    let mut missing: Vec<db::WantedRow> = Vec::new();
     let mut newly_aired: Vec<String> = Vec::new();
-    for d in desired {
-        match have.get(&(d.season, d.episode)) {
-            None => {
-                if d.air_date.as_deref().is_none_or(|air| air <= today) {
-                    newly_aired.push(d.id.clone());
-                }
-                to_insert.push(d);
-            }
-            Some(row) => {
-                backfill_air_date(state, row, d.air_date.as_deref(), today, &mut newly_aired)?
-            }
+    for row in desired {
+        let Some(held) = have.get(&(row.season, row.episode)) else {
+            missing.push(row);
+            continue;
+        };
+        if backfill_air_date(state, held, AirDate::of(row.air_date.as_deref(), today))? {
+            newly_aired.push(held.id.clone());
         }
     }
-    db::claim_wanted(state.db(), &req.id, &to_insert, now_ms())?;
+    let searchable = missing.iter().filter(|row| is_searchable(row, today));
+    newly_aired.extend(searchable.map(|row| row.id.clone()));
+    db::claim_wanted(state.db(), &req.id, &missing, now_ms())?;
     Ok(newly_aired)
 }
 
+fn is_searchable(row: &db::WantedRow, today: &str) -> bool {
+    row.air_date.as_deref().is_none_or(|aired| aired <= today)
+}
+
 // A row TMDB has since dated. Only ever fills a blank -- a date already known is
-// the one the ledger was built with -- and reports the row when that date turns
-// out to be in the past, since it just became searchable.
+// the one the ledger was built with -- and says whether the row just became
+// searchable, its date being in the past.
 fn backfill_air_date<S: HostStorage>(
     state: &S,
     row: &db::WantedRow,
-    air_date: Option<&str>,
-    today: &str,
-    newly_aired: &mut Vec<String>,
-) -> Result<()> {
-    if row.air_date.is_some() {
-        return Ok(());
-    }
-    let Some(air) = air_date else { return Ok(()) };
-    db::set_wanted_air_date(state.db(), &row.id, air, now_ms())?;
-    if air <= today && row.status == "wanted" {
-        newly_aired.push(row.id.clone());
-    }
-    Ok(())
+    aired: AirDate,
+) -> Result<bool> {
+    let (None, Some(date)) = (&row.air_date, aired.date) else {
+        return Ok(false);
+    };
+    db::set_wanted_air_date(state.db(), &row.id, date, now_ms())?;
+    Ok(aired.has_aired && row.status == "wanted")
 }

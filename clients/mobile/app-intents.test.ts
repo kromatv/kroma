@@ -48,7 +48,7 @@ const swift = fs
 const SHOWN =
   /(?:title:|shortTitle:|LocalizedStringResource =|TypeDisplayRepresentation =|IntentDescription\()\s*"([^"\\]+)"/g;
 
-const tokens = (phrase: string) => phrase.match(/\$\{\w+\}/g)?.toSorted() ?? [];
+const tokens = (phrase: string) => [...(phrase.match(/\$\{\w+\}/g) ?? [])].sort();
 
 const inSwift = (phrase: string) =>
   phrase
@@ -71,7 +71,7 @@ describe('the App Intents strings', () => {
   it.each(languages)('says every spoken phrase in %s', (language) => {
     const spoken = spokenPhrases(language);
 
-    expect([...spoken.keys()].toSorted()).toEqual(phrases.toSorted());
+    expect([...spoken.keys()].sort()).toEqual([...phrases].sort());
     expect([...spoken.values()].every(Boolean)).toBe(true);
   });
 
@@ -94,9 +94,7 @@ describe('the App Intents strings', () => {
   it('translates every word an intent shows and nothing else', () => {
     const shown = new Set([...swift.matchAll(SHOWN)].map(([, text]) => text));
 
-    expect([...shown].toSorted()).toEqual(
-      Object.keys(catalog('Localizable.xcstrings').strings).toSorted(),
-    );
+    expect([...shown].sort()).toEqual(Object.keys(catalog('Localizable.xcstrings').strings).sort());
   });
 
   it('reads the poster and the summary under the record fields the catalog writes', () => {

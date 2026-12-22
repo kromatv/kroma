@@ -4,11 +4,11 @@ import { Text } from '@kromatv/ui/kit/atoms/text';
 import { TextArea } from '@kromatv/ui/kit/atoms/text-area';
 import type { FieldBox } from '#site/lib/field-dom';
 import { fieldMarks, type Mark } from '#site/lib/field-marks';
+import { mirrorGeometry } from '#site/lib/mirror-geometry';
 import { useFieldMirror } from '#site/lib/use-field-mirror.hook';
 import type { RowView } from '#site/lib/views';
 
 const CHIP = { borderWidth: 1, radius: 5, px: 2, py: 1, mx: -3 } as const;
-const BLEED = 4;
 const WORD_SPACING = 2;
 
 const sDefinition = styles({
@@ -38,40 +38,9 @@ export interface FieldWiring {
   onBlur: () => void;
 }
 
-const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'] as const;
-
-const weightOf = (weight: string) => WEIGHTS.find((known) => known === weight) ?? '400';
-
-function geometryOf(box: FieldBox) {
-  const type = {
-    fontFamily: box.fontFamily,
-    fontSize: box.fontSize,
-    fontWeight: weightOf(box.fontWeight),
-    lineHeight: box.lineHeight,
-    letterSpacing: box.letterSpacing,
-  };
-  return {
-    layer: {
-      top: box.top,
-      left: box.left - BLEED,
-      width: box.width + 2 * BLEED,
-      height: box.height,
-    },
-    type,
-    text: {
-      ...type,
-      paddingTop: box.padding.top,
-      paddingRight: box.padding.right + BLEED,
-      paddingBottom: box.padding.bottom,
-      paddingLeft: box.padding.left + BLEED,
-      transform: [{ translateY: -box.scrollTop }],
-    },
-  };
-}
-
 function Mirror({ box, marks }: Readonly<{ box: FieldBox; marks: readonly Mark[] }>) {
   const s = useStyles(sDefinition);
-  const geometry = geometryOf(box);
+  const geometry = mirrorGeometry(box);
   return (
     <Box style={[s.layer, geometry.layer]} aria-hidden>
       <Text style={[s.ink, geometry.text]}>

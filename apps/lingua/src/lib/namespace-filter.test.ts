@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { NamespaceSummary } from '#site/lib/views';
-import { matchesNamespace, namespaceCounts, nextNamespace, workLeft } from './namespace-filter';
+import {
+  listedNamespaces,
+  matchesNamespace,
+  namespaceCounts,
+  nextNamespace,
+  workLeft,
+} from './namespace-filter';
 
 function namespace(file: string, over: Partial<NamespaceSummary['states']> = {}, drafts = 0) {
   const states = { missing: 0, translated: 4, outdated: 0, unreviewed: 0, ...over };
@@ -14,8 +20,8 @@ function namespace(file: string, over: Partial<NamespaceSummary['states']> = {},
 }
 
 const nav = namespace('nav');
-const player = namespace('player', { missing: 2 });
-const admin = namespace('admin', { outdated: 1, unreviewed: 3 }, 2);
+const player = namespace('player', { missing: 1 });
+const admin = namespace('admin', { outdated: 1, unreviewed: 1 }, 1);
 
 const shown = (filter: Parameters<typeof matchesNamespace>[1]) =>
   [nav, player, admin].filter((n) => matchesNamespace(n, filter)).map((n) => n.file);
@@ -27,6 +33,22 @@ describe('matchesNamespace', () => {
     expect(shown('outdated')).toEqual(['admin']);
     expect(shown('unreviewed')).toEqual(['admin']);
     expect(shown('mine')).toEqual(['admin']);
+  });
+});
+
+describe('listedNamespaces', () => {
+  const files = [namespace('admin/Backup', { missing: 1 }), namespace('admin/users'), player];
+  const listed = (...by: ['all' | 'incomplete', string]) =>
+    listedNamespaces(files, ...by).map((n) => n.file);
+
+  it('finds a part of a name, whatever the case and the spaces around it', () => {
+    expect(listed('all', ' bACK ')).toEqual(['admin/Backup']);
+    expect(listed('all', 'ADMIN')).toEqual(['admin/Backup', 'admin/users']);
+  });
+
+  it('keeps only what passes both the filter and the search', () => {
+    expect(listed('incomplete', 'admin')).toEqual(['admin/Backup']);
+    expect(listed('incomplete', ' ')).toEqual(['admin/Backup', 'player']);
   });
 });
 
@@ -44,7 +66,9 @@ describe('namespaceCounts', () => {
 
 describe('workLeft', () => {
   it('adds what is missing, outdated and unreviewed', () => {
-    expect(workLeft(admin)).toBe(4);
+    const users = namespace('admin/users', { missing: 2, outdated: 1, unreviewed: 3 });
+
+    expect(workLeft(users)).toBe(6);
   });
 });
 

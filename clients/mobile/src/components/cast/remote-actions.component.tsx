@@ -1,14 +1,11 @@
-import type { useCast } from '@kromatv/ui';
+import type { CastNowPlaying, CastTrack } from '@kromatv/client/cast';
 import { Box, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
-type NowPlaying = NonNullable<NonNullable<ReturnType<typeof useCast>['active']>['nowPlaying']>;
-
 export function RemoteActions({
   playing,
-  isEpisode,
   deviceName,
   onAudio,
   onSubtitles,
@@ -16,8 +13,7 @@ export function RemoteActions({
   onContinueHere,
   onStop,
 }: Readonly<{
-  playing: NowPlaying;
-  isEpisode: boolean;
+  playing: CastNowPlaying;
   deviceName: string;
   onAudio: () => void;
   onSubtitles: () => void;
@@ -46,7 +42,7 @@ export function RemoteActions({
           onPress={onSubtitles}
         />
       ) : null}
-      {isEpisode ? (
+      {playing.item.kind === 'episode' ? (
         <Wide icon="player-track-next" label={t('player.nextEpisode')} onPress={onNext} />
       ) : null}
       <Wide icon="device-mobile" label={t('cast.continueHere')} onPress={onContinueHere} />
@@ -60,7 +56,7 @@ export function RemoteActions({
   );
 }
 
-function labelOf(tracks: { index: number; label: string }[], index?: number | null) {
+function labelOf(tracks: CastTrack[], index?: number | null) {
   return tracks.find((track) => track.index === index)?.label;
 }
 

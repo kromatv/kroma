@@ -9,6 +9,7 @@ use serde::Serialize;
 use tracing::info;
 
 use crate::direct::{Direct, HostLan, Pace};
+use crate::plus::Plus;
 use crate::process::binary_version;
 use crate::provision;
 use crate::registration::{self, Registration};
@@ -46,6 +47,7 @@ pub struct RemoteAccess {
     // One reconcile loop per process, however often `spawn_boot` is called.
     pub(crate) watching: AtomicBool,
     pub(crate) direct: Arc<Direct>,
+    pub(crate) plus: Arc<Plus>,
 }
 
 /// Snapshot for the admin panel. Never carries the token.
@@ -71,6 +73,7 @@ impl RemoteAccess {
             stopping: AtomicBool::new(false),
             watching: AtomicBool::new(false),
             direct: Arc::new(Direct::new(&data_dir, Arc::new(HostLan), Pace::default())),
+            plus: Arc::new(Plus::new(&data_dir)),
         }
     }
 

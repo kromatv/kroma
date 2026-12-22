@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+
+import type { MediaItem, Section } from '@kromatv/client/media';
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mediaCard, mediaItem, metadata } from '#tv/shared/media.fixtures';
+import {
+  catalogClient,
+  focused,
+  openCatalog,
+  pick,
+  remote,
+  walk,
+} from '#tv/features/catalog/catalog-stage.fixture';
+import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
+import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
+
+vi.mock('#tv/shared/providers/watched.component', () => ({
+  useWatched: () => ({ has: () => false, toggle: () => undefined }),
+}));
+vi.mock('#tv/shared/providers/mylist.component', () => ({
+  useMyList: () => ({ has: () => false, toggle: () => undefined }),
+}));
+vi.mock('#tv/shared/providers/reactions', () => ({
+  useReactions: () => ({ of: () => null, set: () => undefined }),
+}));
+
+const DUNE = mediaCard({
+  id: 'm1',
+  title: 'Dune',
+  year: 2021,
+  durationMs: 155 * 60_000,
+  metadata: metadata({ rating: 8.1, overview: 'A duke takes a desert planet.' }),
+});
+const FULL = mediaItem({
+  id: 'm1',
+  title: 'Dune',
+  metadata: metadata({
+    cast: [{ name: 'Zendaya', character: 'Chani', profileUrl: null }],
+    crew: [{ name: 'Denis Villeneuve', job: 'Director', profileUrl: null }],
+  }),
+});
+const ARRIVAL = mediaItem({ id: 'm2', title: 'Arrival' });
+
+const SUGGESTED: Section = {
+  id: 'ai',
+  title: 'More like Dune',
+  reason: null,
+  layout: 'rail',
+  notes: {},
+  items: [{ type: 'movie', item: ARRIVAL }],
+};
+
+function open(item = async () => FULL) {
+  const client = catalogClient({ media: { item, aiSuggest: async () => SUGGESTED } });
+  return openCatalog({ screens: { movie: TvMovieDetail }, client }, (nav) =>
+    nav.go('movie', { item: DUNE }),
+  );
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+});
+
+afterEach(cleanup);
+
+describe('a film page under a remote', () => {
+  it('starts on the play button', async () => {
+    await open();
+
+    expect(focused()).toBe('Play');
+  });
+
+  it('walks down from the actions to the cast, then the suggestions', async () => {
+    await open();
+
+    const walked = await walk(['ArrowDown', 'ArrowDown']);
+
+    expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival']);
+  });
+
+  it('leaves for the screen it came from on Back', async () => {
+    await open();
+
+    await remote('Escape');
+
+    expect(screen.getByText('screen:profiles')).toBeTruthy();
+  });
+
+  it('closes an open menu on Back before leaving the page', async () => {
+    await open();
+    await pick('More');
+
+    await remote('Escape');
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByText('A duke takes a desert planet.')).toBeTruthy();
+  });
+});
+
+describe('a film page', () => {
+  it('draws the card at once and says when the film would end', async () => {
+    await open(() => new Promise(() => undefined));
+
+    expect(screen.getByText('8.1★')).toBeTruthy();
+    expect(screen.getByText('2021 · 2h35')).toBeTruthy();
+    expect(screen.getByText(/if you start now/)).toBeTruthy();
+    expect(screen.queryByText('Cast')).toBeNull();
+  });
+
+  it('plays the file behind the card', async () => {
+    const { nav } = await open();
+
+    await pick('Play');
+
+    expect(nav().route).toEqual({ name: 'player', params: { item: FULL } });
+  });
+
+  it('plays it as soon as it lands when it is pressed before', async () => {
+    const { answer, land } = pendingAnswer<MediaItem>();
+    const { nav, go } = await open(() => answer);
+    await pick('Play');
+    const before = nav().route.name;
+
+    await go(() => land(FULL));
+
+    expect(before).toBe('movie');
+    expect(nav().route).toEqual({ name: 'player', params: { item: FULL } });
+  });
+
+  it('opens a person of the cast', async () => {
+    const { nav } = await open();
+
+    await pick('See titles with Zendaya');
+
+    expect(nav().route).toEqual({ name: 'person', params: { name: 'Zendaya' } });
+  });
+
+  it('reports the film', async () => {
+    const { nav } = await open();
+    await pick('More');
+
+    await pick('Report a problem', 'menuitem');
+
+    expect(nav().route).toEqual({
+      name: 'report',
+      params: { kind: 'movie', id: DUNE.id, title: 'Dune' },
+    });
+  });
+});

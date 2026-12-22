@@ -1,0 +1,89 @@
+use kroma::prelude::*;
+
+/// Why a licence is carried slower than its plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub enum SlowedBy {
+    Volume,
+    Operator,
+}
+
+/// Whether the relay carries a licence, and at which speed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub enum LicenceState {
+    Active,
+    Slowed,
+    Blocked,
+    Ended,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct Standing {
+    pub state: LicenceState,
+    /// Bits a second, none when the relay does not limit it.
+    pub bps: Option<u64>,
+    pub why: Option<SlowedBy>,
+    /// What the operator wrote for this server's administrator.
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct Traffic {
+    pub used: u64,
+    pub included: Option<u64>,
+    pub resets_at: i64,
+}
+
+/// The licence this server holds, as the licence service describes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct Licence {
+    pub plan: String,
+    pub standing: Standing,
+    pub traffic: Traffic,
+    pub paid_until: Option<i64>,
+    pub ends_at: Option<i64>,
+    pub renews: bool,
+    /// Whether the page where its buyer manages it can be asked for.
+    pub is_managed: bool,
+}
+
+impl Licence {
+    pub(crate) fn is_running(&self) -> bool {
+        self.standing.state != LicenceState::Ended
+    }
+
+    pub(crate) fn is_unpaid(&self, now: i64) -> bool {
+        self.is_running() && self.paid_until.is_some_and(|until| until < now)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+pub struct Price {
+    /// In hundredths, the same in each of `currencies`.
+    pub amount: u32,
+    /// Whoever pays in another one pays the first of them converted.
+    pub currencies: Vec<String>,
+}
+
+/// A plan on sale.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan {
+    pub id: String,
+    pub monthly_bytes: u64,
+    pub bps: u64,
+    pub yearly: Price,
+}
+
+/// The plans on sale, and the countries a buyer may live in, none for any of them.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceList {
+    pub plans: Vec<Plan>,
+    #[serde(default)]
+    pub sold_in: Vec<String>,
+}

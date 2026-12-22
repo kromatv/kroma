@@ -6,7 +6,7 @@ const HREF = 'https://kroma.tv/plus/recover#abc';
 describe('a letter', () => {
   it('says the same with its styles and without', async () => {
     const { subject, text, html } = await written(
-      lostKeyLetter('en', [{ href: HREF, accounts: 10 }]),
+      lostKeyLetter('en', [{ href: HREF, monthlyBytes: 1024 ** 4 }]),
     );
 
     expect(subject).toBe('A new key for your KROMA+ licence');
@@ -18,20 +18,20 @@ describe('a letter', () => {
     ]);
     expect(html).toContain(`href="${HREF}"`);
     expect(html).toMatch(/^<!doctype html>\s*<html lang="en" dir="ltr">/);
-    expect(html).not.toContain('Accounts');
+    expect(html).not.toContain('a month');
   });
 
   it('names each licence when it is about several', async () => {
     const licences = [
-      { href: `${HREF}1`, accounts: 10 },
-      { href: `${HREF}2`, accounts: null },
+      { href: `${HREF}1`, monthlyBytes: 2.5 * 1024 ** 4 },
+      { href: `${HREF}2`, monthlyBytes: null },
     ];
 
     const { text, html } = await written(lostKeyLetter('fr', licences));
 
-    expect(text).toContain(`Comptes\u00a0: 10\nCréer une nouvelle clé: ${HREF}1`);
+    expect(text).toContain(`2,5\u202fTo par mois\nCréer une nouvelle clé: ${HREF}1`);
     expect(text).toContain(`\n\nCréer une nouvelle clé: ${HREF}2`);
-    expect(html.match(/>Comptes\u00a0: 10<\/div>/g)).toHaveLength(1);
+    expect(html.match(/>2,5\u202fTo par mois<\/div>/g)).toHaveLength(1);
   });
 
   it('is laid out from right to left in Arabic', async () => {

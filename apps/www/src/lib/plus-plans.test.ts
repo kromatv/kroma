@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchPlusPlans, type PlusPlan, plusPlanFigures } from './plus-plans';
 
 const PLAN: PlusPlan = {
-  id: 'plus-25',
-  accounts: 25,
+  id: 'plus-family',
   monthlyBytes: 2.5 * 1024 ** 4,
   bps: 200_000_000,
   yearly: { amount: 5900, currencies: ['usd', 'eur', 'chf'] },
@@ -29,9 +28,10 @@ describe('fetchPlusPlans', () => {
 describe('plusPlanFigures', () => {
   it('writes a whole price without cents, in the way of the language', () => {
     expect(plusPlanFigures(PLAN, { locale: 'en', currency: 'eur' })).toMatchObject({
-      count: '25',
       size: '2.5 TB',
       speed: '200',
+      films: '380',
+      count: '25',
       price: '€59',
     });
     const { size, price } = plusPlanFigures(PLAN, { locale: 'fr', currency: 'eur' });

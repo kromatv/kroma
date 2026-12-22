@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { DAY, NOW, type Service } from '../test-support';
 
-export const PRICES = { 'plus-10': 'price_ten', 'plus-25': 'price_many' };
+export const PRICES = { 'plus-home': 'price_ten', 'plus-family': 'price_many' };
 export const WEBHOOK_SECRET = 'whsec_test';
 export const YEAR = 365 * DAY;
 
@@ -57,7 +57,7 @@ export function subscription(
     latest_invoice: { billing_reason: 'subscription_create' },
     cancellation_details: null,
     metadata: { shop: 'kroma-plus', ...(server && { server }) },
-    items: { data: [period(PRICES['plus-10'])] },
+    items: { data: [period(PRICES['plus-home'])] },
     ...changed,
   };
 }
@@ -139,8 +139,8 @@ export function selling(plus: Service): FakeStripe {
     STRIPE_KEY: 'rk_live_1',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     OFFERS: {
-      'plus-10': { price: PRICES['plus-10'], amount: 2900, currencies: ['usd', 'eur'] },
-      'plus-25': { price: PRICES['plus-25'], amount: 5900, currencies: ['usd', 'eur'] },
+      'plus-home': { price: PRICES['plus-home'], amount: 2900, currencies: ['usd', 'eur'] },
+      'plus-family': { price: PRICES['plus-family'], amount: 5900, currencies: ['usd', 'eur'] },
     },
   });
   return fake;
