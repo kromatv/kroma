@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import type { AnchorRect } from '#ui/lib/popup/anchor';
 import { followWindow, measureAnchor, viewport } from '#ui/lib/popup/anchored-panel';
 import { useDirection } from '#ui/lib/language/direction';
+import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import {
   type AnchorAlign,
   type AnchorPoint,
@@ -19,7 +20,12 @@ export interface BesidePlacement {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
+function laidOut({ left, top, width, height }: AnchorRect, zoom: number): AnchorRect {
+  return { left: left / zoom, top: top / zoom, width: width / zoom, height: height / zoom };
+}
+
 function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
+  const zoom = useWindowZoom();
   const [trigger, setTrigger] = useState<AnchorRect | null>(null);
   const [size, setSize] = useState<AnchorSize | null>(null);
   useLayoutEffect(() => {
@@ -27,12 +33,13 @@ function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
     const stop = followWindow(() => {
       measureAnchor(anchor, (rect) => {
         if (live) {
-          setTrigger(rect);
+          setTrigger(laidOut(rect, zoom));
         }
       });
       if (popup) {
-        measureAnchor(popup, ({ width, height }) => {
+        measureAnchor(popup, (rect) => {
           if (live) {
+            const { width, height } = laidOut(rect, zoom);
             setSize({ width, height });
           }
         });
@@ -42,7 +49,7 @@ function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
       live = false;
       stop();
     };
-  }, [anchor, popup]);
+  }, [anchor, popup, zoom]);
   return { trigger, size, setSize };
 }
 

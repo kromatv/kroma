@@ -11,6 +11,7 @@ import {
   micNotice,
   suggestsHeadphones,
 } from '#app/features/together/room/mic-notice';
+import { ControlsUp } from '#app/features/together/room/controls-up.component';
 import { useBriefly } from '#app/features/together/room/use-briefly.hook';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
@@ -73,6 +74,7 @@ function Mic(props: Readonly<MicProps>) {
       </Popover.Trigger>
       {shown ? (
         <Popover.Popup>
+          <ControlsUp />
           <Notice notice={shown} onDone={dismiss} />
         </Popover.Popup>
       ) : null}
