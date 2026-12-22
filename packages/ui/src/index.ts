@@ -21,6 +21,7 @@ export type { AuthSession } from './services/auth.hook';
 export { useAuthSession } from './services/auth.hook';
 export type { DeviceSession } from './services/use-remembered-session.hook';
 export { heldOnDevice, useRememberedSession } from './services/use-remembered-session.hook';
+export { useUserPatch } from './services/use-user-patch.hook';
 export type { Cast, CastFailure, CastProviderProps, CastRowState } from './services/cast';
 export { CastProvider, castRowDetail, castRowState, useCast } from './services/cast';
 export { useCastPosition } from './services/cast-position.hook';

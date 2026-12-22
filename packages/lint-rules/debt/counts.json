@@ -1084,7 +1084,7 @@
     "packages/ui/src/lib/search/text-match.ts": 2,
     "packages/ui/src/lib/style/box-layers.ts": 1,
     "packages/ui/src/services/ai-suggest.hook.ts": 2,
-    "packages/ui/src/services/auth.hook.tsx": 2,
+    "packages/ui/src/services/auth.hook.tsx": 1,
     "packages/ui/src/services/cast.tsx": 1,
     "packages/ui/src/services/direct-connection.hook.ts": 1,
     "packages/ui/src/services/locale.component.tsx": 1,

@@ -46,7 +46,6 @@ function refused({ session, device, drop }: Renewal, error: unknown): undefined 
     device.storage.saveSession({ ...session, user: { ...session.user, hasPin: true } });
   }
   drop();
-  device.readAccounts();
 }
 
 function keepRenewed(renewal: Renewal) {
