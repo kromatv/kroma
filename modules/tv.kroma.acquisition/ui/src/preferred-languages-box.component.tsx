@@ -2,19 +2,19 @@ import { TABULAR, useT } from '@kromatv/module-sdk';
 import { Box, Button, Callout, Row, Surface, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type DubScore, dubScores, withDubScores } from './preferred-languages';
+import { scoreOf } from './profile-draft';
 import type { CustomFormat, QualityProfile } from './rules-schemas';
 
-export function PreferredLanguagesBox({
-  profile,
-  formats,
-  onChange,
-}: Readonly<{
+interface PreferredLanguagesBoxProps {
   profile: QualityProfile;
   formats: readonly CustomFormat[];
   onChange: (next: QualityProfile) => void;
-}>) {
+}
+
+export function PreferredLanguagesBox(props: Readonly<PreferredLanguagesBoxProps>) {
+  const { profile, formats, onChange } = props;
   const t = useT();
-  const [preview, setPreview] = useState<DubScore[] | null>(null);
+  const [proposal, setProposal] = useState<DubScore[] | null>(null);
   if (formats.length === 0) {
     return null;
   }
@@ -32,25 +32,23 @@ export function PreferredLanguagesBox({
             size="sm"
             variant="glass"
             icon="wand"
-            label={t(preview ? 'acq.preferredRecompute' : 'acq.preferredPropose')}
-            onPress={() => setPreview(dubScores(profile, formats))}
+            label={t(proposal ? 'acq.preferredRecompute' : 'acq.preferredPropose')}
+            onPress={() => setProposal(dubScores(profile, formats))}
           />
         </Row>
-        {preview ? <Proposal profile={profile} proposal={preview} onChange={onChange} /> : null}
+        {proposal ? <Proposal profile={profile} proposal={proposal} onChange={onChange} /> : null}
       </Box>
     </Surface>
   );
 }
 
-function Proposal({
-  profile,
-  proposal,
-  onChange,
-}: Readonly<{
+interface ProposalProps {
   profile: QualityProfile;
   proposal: readonly DubScore[];
   onChange: (next: QualityProfile) => void;
-}>) {
+}
+
+function Proposal({ profile, proposal, onChange }: Readonly<ProposalProps>) {
   const t = useT();
   if (proposal.length === 0) {
     return (
@@ -62,21 +60,7 @@ function Proposal({
   }
   return (
     <Box gap={8}>
-      <Box gap={4}>
-        {proposal.map((entry) => (
-          <Row key={entry.dub} between gap={12}>
-            <Text variant="meta" color="textDim" lines={1} shrink={1} minW={0}>
-              {entry.format.name}
-            </Text>
-            <Text variant="meta" color="text" style={TABULAR}>
-              {t('acq.preferredFromTo', {
-                from: profile.formatScores[entry.format.id] ?? 0,
-                to: entry.score,
-              })}
-            </Text>
-          </Row>
-        ))}
-      </Box>
+      <ProposedScores profile={profile} proposal={proposal} />
       <Row>
         <Button
           size="sm"
@@ -85,6 +69,24 @@ function Proposal({
           onPress={() => onChange(withDubScores(profile, proposal))}
         />
       </Row>
+    </Box>
+  );
+}
+
+function ProposedScores({ profile, proposal }: Readonly<Omit<ProposalProps, 'onChange'>>) {
+  const t = useT();
+  return (
+    <Box gap={4}>
+      {proposal.map(({ dub, format, score }) => (
+        <Row key={dub} between gap={12}>
+          <Text variant="meta" color="textDim" lines={1} shrink={1} minW={0}>
+            {format.name}
+          </Text>
+          <Text variant="meta" color="text" style={TABULAR}>
+            {t('acq.preferredFromTo', { from: scoreOf(profile, format.id), to: score })}
+          </Text>
+        </Row>
+      ))}
     </Box>
   );
 }

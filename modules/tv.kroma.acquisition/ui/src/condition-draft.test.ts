@@ -3,7 +3,9 @@ import {
   appendCondition,
   blankCondition,
   conditionsOf,
+  conditionTypeOf,
   draftConditions,
+  neighbourOf,
   retypeCondition,
   withCondition,
   withoutCondition,
@@ -98,5 +100,35 @@ describe('appendCondition', () => {
     const rows = appendCondition(draftConditions([]), 'fresh', 'hdr');
 
     expect(rows).toEqual([{ id: 'fresh', condition: blankCondition('hdr') }]);
+  });
+});
+
+describe('conditionTypeOf', () => {
+  it('finds the criterion of that name', () => {
+    expect(conditionTypeOf('releaseGroup')).toBe('releaseGroup');
+    expect(conditionTypeOf('year')).toBe('year');
+  });
+
+  it('takes the release name for one nothing knows', () => {
+    expect(conditionTypeOf('weather')).toBe('releaseTitle');
+  });
+});
+
+describe('neighbourOf', () => {
+  const rows = draftConditions(
+    ['year', 'hdr', 'size'].map((name) => blankCondition(conditionTypeOf(name))),
+  );
+
+  it('is the row under it', () => {
+    expect(neighbourOf(rows, 'condition-0')?.id).toBe('condition-1');
+    expect(neighbourOf(rows, 'condition-1')?.id).toBe('condition-2');
+  });
+
+  it('is the row over it when it is the last', () => {
+    expect(neighbourOf(rows, 'condition-2')?.id).toBe('condition-1');
+  });
+
+  it('is nobody when it is alone', () => {
+    expect(neighbourOf(rows.slice(0, 1), 'condition-0')).toBeNull();
   });
 });
