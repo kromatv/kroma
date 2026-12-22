@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type HeardCall,
@@ -98,6 +98,19 @@ describe('the microphone button of a player in a room', () => {
     expect(screen.getByText(BLOCKED)).toBeTruthy();
   });
 
+  it('says where to allow the microphone the device keeps from the app', async () => {
+    const call = talking();
+    call.answer = 'settings';
+
+    await pressMic();
+
+    expect(
+      screen.getByText(
+        "KROMA can't use the microphone. Allow it in this device's settings, under KROMA.",
+      ),
+    ).toBeTruthy();
+  });
+
   it('says the device has no microphone', async () => {
     const call = talking();
     call.answer = 'missing';
@@ -131,6 +144,28 @@ describe('the microphone button of a player in a room', () => {
     await act(() => vi.advanceTimersByTimeAsync(6000));
 
     expect(screen.queryByText(HEADPHONES)).toBeNull();
+  });
+
+  it('lets the words go when the person presses elsewhere', async () => {
+    const call = talking();
+    call.answer = 'refused';
+    await pressMic();
+
+    act(() => {
+      fireEvent.pointerDown(document.body);
+    });
+
+    expect(screen.queryByText(BLOCKED)).toBeNull();
+  });
+
+  it('says a refusal again when the button is pressed over the words', async () => {
+    const call = talking();
+    call.answer = 'refused';
+    await pressMic();
+
+    await pressMic();
+
+    expect(screen.getByText(BLOCKED)).toBeTruthy();
   });
 
   it('suggests headphones once in the room', async () => {

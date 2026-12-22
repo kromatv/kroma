@@ -24,7 +24,7 @@ function alone({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const IN_ROOM = { player: new EngineRoomPlayer(), session: null, see: vi.fn() };
+const IN_ROOM = { player: new EngineRoomPlayer(), session: null, call: null, see: vi.fn() };
 
 function inRoom({ children }: Readonly<{ children: ReactNode }>) {
   return <PlayerRoomContext value={IN_ROOM}>{alone({ children })}</PlayerRoomContext>;

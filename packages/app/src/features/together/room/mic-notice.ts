@@ -10,6 +10,7 @@ export interface MicNotice {
 
 const REFUSALS: Partial<Record<MicState, MicNotice>> = {
   refused: { said: 'together.mic.refused', icon: 'microphone-off' },
+  settings: { said: 'together.mic.settings', icon: 'microphone-off' },
   missing: { said: 'together.mic.missing', icon: 'microphone-off' },
   insecure: { said: 'together.mic.insecure', icon: 'lock' },
 };

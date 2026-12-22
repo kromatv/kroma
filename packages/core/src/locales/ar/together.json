@@ -18,6 +18,7 @@
   "together.mic.label": "الميكروفون",
   "together.mic.missing": "لم يُعثر على ميكروفون في هذا الجهاز.",
   "together.mic.refused": "يحظر المتصفح الميكروفون. اسمح به من إعدادات الموقع عبر الرمز المجاور للعنوان.",
+  "together.mic.settings": "لا يستطيع KROMA استخدام الميكروفون. اسمح به من إعدادات الجهاز، ضمن KROMA.",
   "together.noMessages": "لا توجد رسائل بعد.",
   "together.nobody": "لا يمكن لأي شخص آخر مشاهدة هذا العمل.",
   "together.now": "المشاهدة معًا الآن",

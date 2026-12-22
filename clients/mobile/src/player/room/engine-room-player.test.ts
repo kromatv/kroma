@@ -15,7 +15,7 @@ function engine(over: Partial<RoomEngine> = {}): RoomEngine {
     togglePlay: vi.fn(),
     seekTo: vi.fn(),
     positionSec: () => 30.25,
-    player: { playing: false, pause: vi.fn(), playbackRate: 1, preservesPitch: false },
+    player: { playing: false, pause: vi.fn(), playbackRate: 1, preservesPitch: false, volume: 1 },
     ...over,
   };
 }
@@ -388,5 +388,44 @@ describe('a play or pause made outside the player in a room', () => {
     room.drive(engine());
 
     expect(toggles).toEqual([]);
+  });
+});
+
+describe('the film while someone talks in the room', () => {
+  it('plays at the gain the room asks', () => {
+    const { room, first } = driven();
+
+    room.duck(0.4);
+
+    expect(first.player.volume).toBe(0.4);
+  });
+
+  it('keeps that gain on a new engine that takes over', () => {
+    const { room } = driven();
+    room.duck(0.4);
+    const next = engine();
+
+    room.drive(next);
+
+    expect(next.player.volume).toBe(0.4);
+  });
+
+  it('plays at full volume again once the talking stops', () => {
+    const { room, first } = driven();
+    room.duck(0.4);
+
+    room.duck(1);
+
+    expect(first.player.volume).toBe(1);
+  });
+
+  it('waits for an engine to play at that gain', () => {
+    const room = new EngineRoomPlayer();
+    room.duck(0.4);
+    const first = engine();
+
+    room.drive(first);
+
+    expect(first.player.volume).toBe(0.4);
   });
 });

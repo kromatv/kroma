@@ -5,6 +5,7 @@ import { Room } from '@kromatv/client/together';
 import { render, renderHook, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { callOnDemand } from '#mobile/lib/call/call-on-demand';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 interface Fakes {
@@ -113,6 +114,12 @@ describe('the phone platform the shared screens read', () => {
     const { result } = renderHook(() => useMobileAppPlatform());
 
     expect(result.current.lan).toBe(BEACON);
+  });
+
+  it('talks in a room through the phone microphone', () => {
+    const { result } = renderHook(() => useMobileAppPlatform());
+
+    expect(result.current.callMedia).toBe(callOnDemand);
   });
 
   it('answers a television signing in with a success buzz', () => {

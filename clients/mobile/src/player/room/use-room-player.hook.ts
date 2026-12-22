@@ -1,4 +1,4 @@
-import { useLiveSession, useRoomSession } from '@kromatv/app';
+import { useFilmDuck, useLiveSession, useRoomCall, useRoomSession } from '@kromatv/app';
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
@@ -40,7 +40,8 @@ function useOutsideToggles({
  *  the room hears this person is away while the app is in the background or
  *  covered, by a phone call for one, with the picture on no other screen, and
  *  a play or pause they make outside the player's controls while in sight is
- *  asked of the room. */
+ *  asked of the room. The room's call runs beside it, and the film plays
+ *  lower while someone else in it talks. */
 export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const [player] = useState(() => new EngineRoomPlayer());
   const [elsewhere, setElsewhere] = useState(false);
@@ -48,5 +49,7 @@ export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const away = useSyncExternalStore(heedApp, outOfSight) && !elsewhere;
   const session = useRoomSession({ room, viewer, player, readiness, away });
   useOutsideToggles({ session: useLiveSession(session), player, away });
-  return useMemo(() => ({ player, session, see: setElsewhere }), [player, session]);
+  const call = useRoomCall(session, viewer);
+  useFilmDuck(call, viewer, player.duck);
+  return useMemo(() => ({ player, session, call, see: setElsewhere }), [player, session, call]);
 }

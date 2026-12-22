@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { phoneCallMedia } from '#mobile/lib/call/phone-call-media';
+
+const device = vi.hoisted(() => ({
+  OS: 'ios',
+  setAutomaticAudioSessionConfiguration: vi.fn(),
+  setAdvancedDuckingEnabled: vi.fn(),
+  connected: vi.fn(),
+  microphone: vi.fn(() => Promise.resolve('missing')),
+}));
+
+vi.mock('react-native', () => ({ Platform: device }));
+vi.mock('@livekit/react-native-webrtc', () => ({ AudioDeviceModule: device }));
+vi.mock('#mobile/lib/call/phone-voice', () => ({ openPhoneMicrophone: device.microphone }));
+function FakeConnection(iceServers: unknown) {
+  device.connected(iceServers);
+}
+
+vi.mock('#mobile/lib/call/phone-connection', () => ({ PhoneConnection: FakeConnection }));
+
+const SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+
+beforeEach(() => {
+  device.OS = 'ios';
+});
+
+describe('phoneCallMedia', () => {
+  it('opens the microphone of the phone', async () => {
+    expect(await phoneCallMedia.microphone()).toBe('missing');
+    expect(device.microphone).toHaveBeenCalled();
+  });
+
+  it('keeps the film on the speaker of an iPhone while it records', async () => {
+    await phoneCallMedia.microphone();
+
+    expect(device.setAutomaticAudioSessionConfiguration).toHaveBeenCalledWith({
+      recording: {
+        audioCategory: 'playAndRecord',
+        audioMode: 'voiceChat',
+        audioCategoryOptions: ['allowBluetoothA2DP', 'allowAirPlay', 'defaultToSpeaker'],
+      },
+      playout: { audioCategory: 'playback', audioMode: 'moviePlayback', audioCategoryOptions: [] },
+      deactivateOnStop: false,
+    });
+  });
+
+  it('lets an iPhone lower the film only while someone talks', async () => {
+    await phoneCallMedia.microphone();
+
+    expect(device.setAdvancedDuckingEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('opens one connection with the servers the room was given', () => {
+    phoneCallMedia.connect(SERVERS);
+
+    expect(device.connected).toHaveBeenCalledWith(SERVERS);
+    expect(device.setAdvancedDuckingEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('leaves the sound of any other phone to its system', async () => {
+    device.OS = 'android';
+
+    await phoneCallMedia.microphone();
+    phoneCallMedia.connect(SERVERS);
+
+    expect(device.setAutomaticAudioSessionConfiguration).not.toHaveBeenCalled();
+    expect(device.setAdvancedDuckingEnabled).not.toHaveBeenCalled();
+  });
+});

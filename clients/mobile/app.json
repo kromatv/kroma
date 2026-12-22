@@ -19,6 +19,7 @@
           "NSAllowsArbitraryLoads": true
         },
         "NSLocalNetworkUsageDescription": "KROMA finds your media server on your local network, and finds televisions in the same room so you can sign one in with a tap or cast to it.",
+        "NSMicrophoneUsageDescription": "KROMA lets you talk with the people you watch with, while you watch together.",
         "NSBonjourServices": [
           "_http._tcp",
           "_kroma._tcp",
@@ -42,11 +43,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.INTERNET"],
-      "blockedPermissions": [
-        "android.permission.ACTIVITY_RECOGNITION",
-        "android.permission.RECORD_AUDIO"
-      ]
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"]
     },
     "plugins": [
       ["@kromatv/android-build/plugin", { "formFactor": "mobile" }],

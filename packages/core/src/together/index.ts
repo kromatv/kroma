@@ -5,6 +5,9 @@ export type {
   CallVoice,
   MicrophoneRefusal,
 } from './call/call-media';
+export type { CallPeer, PeerDescription, PeerPath } from './call/peer-call-connection';
+export { PeerCallConnection } from './call/peer-call-connection';
+export { microphoneRefusal } from './call/microphone-refusal';
 export type {
   CallRoomSource,
   MicState,
