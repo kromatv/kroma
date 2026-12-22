@@ -1,0 +1,6 @@
+thread select 1
+expr -l objc -- @import UIKit
+expr -l objc -O -- NSData *pd = (NSData *)[(NSUserDefaults *)[NSUserDefaults standardUserDefaults] dataForKey:@"dev.expo.appintents.invocations.pending"]; pd ? (NSString *)[[NSString alloc] initWithData:pd encoding:4] : @"no pending queue";
+expr -l objc -O -- (NSArray *)[[(NSDictionary *)[(NSUserDefaults *)[NSUserDefaults standardUserDefaults] dictionaryRepresentation] allKeys] filteredArrayUsingPredicate:(NSPredicate *)[NSPredicate predicateWithFormat:@"SELF CONTAINS[c] 'expo'"]]
+detach
+quit
