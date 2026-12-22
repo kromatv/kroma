@@ -246,6 +246,20 @@ mod tests {
     }
 
     #[test]
+    fn hearing_starts_on_the_first_call_and_ends_when_the_module_stops() {
+        let lan = ModuleLan::new("tv.example", &[Discovery::Ssdp]);
+
+        let first = lan.heard("urn:kroma-tv:device:nobody:1").unwrap();
+        let listening = lan.hearing.lock().unwrap().is_some();
+        let again = lan.heard("urn:kroma-tv:device:nobody:1").unwrap();
+        lan.withdraw_all();
+
+        assert!(first.is_empty() && again.is_empty());
+        assert!(listening);
+        assert!(lan.hearing.lock().unwrap().is_none());
+    }
+
+    #[test]
     fn a_target_cannot_add_a_header_to_the_message() {
         let lan = ModuleLan::new("tv.example", &[Discovery::Ssdp]);
 

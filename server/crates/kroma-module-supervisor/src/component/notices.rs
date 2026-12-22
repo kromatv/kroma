@@ -279,6 +279,15 @@ SERVER: Unspecified, UPnP/1.0, SoftAtHome\r\nUSN: {device}::{target}\r\n\r\n"
     }
 
     #[test]
+    fn the_group_is_heard_beside_another_program_that_listens_to_it() {
+        let other = group_socket(Ipv4Addr::LOCALHOST).unwrap();
+
+        let ours = group_socket(Ipv4Addr::LOCALHOST).unwrap();
+
+        assert_eq!(ours.local_addr().unwrap(), other.local_addr().unwrap());
+    }
+
+    #[test]
     #[expect(
         clippy::disallowed_methods,
         reason = "the test plays the router, sending its notice to the socket under test"

@@ -52,3 +52,29 @@ pub fn heard(target: &str) -> Result<Vec<LanReply>, String> {
 pub fn addresses() -> Vec<String> {
     outside().map(|outside| outside.addresses()).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn one_router(target: &str) -> Result<Vec<LanReply>, String> {
+        Ok(vec![LanReply {
+            source: "192.168.1.1".into(),
+            headers: vec![("nt".into(), target.into())],
+        }])
+    }
+
+    #[test]
+    fn nothing_is_heard_until_the_runtime_connects_a_way_to_hear() {
+        let before = heard("upnp:rootdevice");
+
+        connect_hearing(one_router);
+        let after = heard("upnp:rootdevice").unwrap();
+
+        assert_eq!(before.unwrap_err(), NOT_HEARING);
+        assert_eq!(
+            after[0].headers,
+            [("nt".to_string(), "upnp:rootdevice".to_string())]
+        );
+    }
+}
