@@ -593,6 +593,19 @@ describe('HtmlEngine direct mode', () => {
     expect(listeners.onReady).toHaveBeenCalled();
   });
 
+  it('reports where the file is, not that plus the resume offset', () => {
+    const fv = fakeVideo({ buffered: { length: 1, start: () => 20, end: () => 60 } });
+    const { engine, listeners } = makeEngine({ fv, direct: true, startSec: 20 });
+    fv.fire('loadedmetadata');
+    fv.set('currentTime', 25);
+
+    fv.fire('timeupdate');
+
+    expect(engine.position()).toBe(25);
+    expect(engine.bufferedEnd()).toBe(60);
+    expect(listeners.onTime).toHaveBeenLastCalledWith(25);
+  });
+
   it('seekTo sets the absolute element time and audio switching is a no-op', () => {
     const fv = fakeVideo();
     const { engine, hlsMasterUrl } = makeEngine({ fv, direct: true, startSec: 0 });
