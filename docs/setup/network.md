@@ -13,6 +13,7 @@ these:
 | Way | Needs | Good for |
 | --- | --- | --- |
 | [Remote access module](#with-the-remote-access-module) | a free Cloudflare account and a domain on Cloudflare | most people: no port to open on your router |
+| [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address, HTTPS turned on in KROMA | the fastest way: nothing between your device and the server |
 | [Your own reverse proxy](#behind-your-own-reverse-proxy) | a domain name, a reverse proxy such as Caddy or nginx, port 443 open on your router | people who already run one |
 | A VPN to your home, such as WireGuard or Tailscale | the VPN app on each device | people who do not want KROMA on the internet at all |
 
@@ -52,6 +53,41 @@ already run a tunnel yourself, leave **Enable remote access** off and only fill
 > In the Cloudflare dashboard, open the **Edge Certificates** page of your
 > domain and set **Minimum TLS Version** to **TLS 1.2**, as in
 > [Cloudflare's guide](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/minimum-tls/).
+
+### Through a port on your router
+
+The **Remote access** module can also ask your router to forward KROMA's HTTPS
+port to the server, over UPnP. Your devices then reach the server with nothing
+in between, which is the fastest way to watch from outside.
+
+1. Open **Server** > **Network** > **Settings**, turn on
+   **HTTPS (self-signed)**, and restart KROMA.
+2. Allow UPnP in your router's settings. Many routers allow it by default.
+3. Open **Server** > **Remote access**, and under **Direct connection (UPnP)**
+   turn on **Open a port on my router**.
+
+KROMA shows **Looking for your router…** first. Some routers only announce
+themselves every few minutes, so this can take up to ten minutes. Then it shows
+**Port open** and the address, such as `https://203.0.113.7:4443`. KROMA renews
+the forward while it runs, and closes the port when you turn the option off.
+
+| KROMA shows | What to do |
+| --- | --- |
+| **HTTPS is off** | Do step 1. KROMA never opens its plain HTTP port. |
+| **No router found** | Turn on UPnP in your router's settings. |
+| **Port already in use** | Your router forwards this port to another device. Change **HTTPS port** in **Server** > **Network** > **Settings**, or delete that rule on the router. |
+| **Refused by your router** | The router's reason is shown below the status. Look for a UPnP or port forwarding option in its settings. |
+| **Router out of reach** | KROMA tries again by itself. Check that the router is on. |
+
+If KROMA also warns that your router's address is not public, another router
+or your internet provider stands in front of yours. The port is open on your
+router, but nothing from the internet reaches it. Use the tunnel instead.
+
+> [!NOTE]
+> The certificate KROMA makes for itself does not name your public address,
+> and browsers do not trust it. A browser warns before it opens this address,
+> and the KROMA apps do not connect to it. Keep the tunnel or your own reverse
+> proxy for the apps.
 
 ### Behind your own reverse proxy
 

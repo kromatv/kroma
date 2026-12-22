@@ -3,7 +3,7 @@ use std::net::{TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
 
 use exports::kroma::module::route::{Guest, Request, Response};
-use kroma::module::{media, net, settings};
+use kroma::module::{lan, media, net, settings};
 
 wit_bindgen::generate!({ path: "../../../kroma-module-runtime/wit", world: "module" });
 
@@ -48,6 +48,7 @@ impl Guest for Probes {
             "/fetch" => answer(fetch(&argument)),
             "/settings" => answer(settings::get(&argument).ok_or_else(|| "absent".into())),
             "/media/decode" => answer(decode(&argument)),
+            "/lan/heard" => answer(heard(&argument)),
             "/bench/settings" => answer(read_settings_repeatedly(&argument)),
             _ => Response {
                 status: 404,
@@ -245,6 +246,14 @@ fn decode(source: &str) -> Result<String, String> {
         destination: "/tmp/pcm".to_string(),
     })?;
     Ok(format!("decoded {bytes} bytes"))
+}
+
+fn heard(target: &str) -> Result<String, String> {
+    let sources: Vec<String> = lan::heard(target)?
+        .into_iter()
+        .map(|reply| reply.source)
+        .collect();
+    Ok(sources.join(" "))
 }
 
 fn read_settings_repeatedly(count: &str) -> Result<String, String> {

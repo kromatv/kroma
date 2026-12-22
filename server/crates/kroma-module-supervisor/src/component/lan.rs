@@ -2,7 +2,7 @@
 //! so the module holds no socket of its own.
 
 use std::collections::HashMap;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -11,6 +11,8 @@ use kroma_http::address::primary_address;
 use kroma_module_manifest::{Discovery, ModuleManifest};
 use kroma_wasm_host::{Lan, Reply, Service};
 use mdns_sd::{ServiceDaemon, ServiceInfo};
+
+use super::notices::{group_socket, Hearing};
 
 const SSDP_ADDRESS: &str = "239.255.255.250:1900";
 const MULTICAST_TTL: u32 = 2;
@@ -23,6 +25,7 @@ pub(super) struct ModuleLan {
     daemon: Mutex<Option<ServiceDaemon>>,
     announced: Mutex<HashMap<u64, String>>,
     next: AtomicU64,
+    hearing: Mutex<Option<Hearing>>,
 }
 
 fn search_message(target: &str) -> String {
@@ -31,12 +34,19 @@ fn search_message(target: &str) -> String {
     )
 }
 
-fn headers_of(text: &str) -> Vec<(String, String)> {
+pub(super) fn headers_of(text: &str) -> Vec<(String, String)> {
     text.lines()
         .skip(1)
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
         .collect()
+}
+
+fn interface() -> Ipv4Addr {
+    match primary_address() {
+        Some(IpAddr::V4(address)) => address,
+        _ => Ipv4Addr::UNSPECIFIED,
+    }
 }
 
 fn is_plain_target(target: &str) -> bool {
@@ -57,10 +67,12 @@ impl ModuleLan {
             daemon: Mutex::new(None),
             announced: Mutex::new(HashMap::new()),
             next: AtomicU64::new(0),
+            hearing: Mutex::new(None),
         }
     }
 
     pub(super) fn withdraw_all(&self) {
+        self.hearing.lock().unwrap_or_else(PoisonError::into_inner).take();
         let names: Vec<String> = self
             .announced
             .lock()
@@ -165,6 +177,21 @@ impl Lan for ModuleLan {
         }
     }
 
+    fn heard(&self, target: &str) -> Result<Vec<Reply>, String> {
+        if !self.ssdp {
+            return Err(format!("{} does not declare ssdp", self.module));
+        }
+        if !is_plain_target(target) {
+            return Err("a search target has no spaces or line breaks".to_string());
+        }
+        let mut hearing = self.hearing.lock().unwrap_or_else(PoisonError::into_inner);
+        if hearing.is_none() {
+            let socket = group_socket(interface()).map_err(|error| error.to_string())?;
+            *hearing = Some(Hearing::on(socket).map_err(|error| error.to_string())?);
+        }
+        Ok(hearing.as_ref().map(|ear| ear.heard(target)).unwrap_or_default())
+    }
+
     fn addresses(&self) -> Vec<String> {
         primary_address().map(|ip| ip.to_string()).into_iter().collect()
     }
@@ -196,6 +223,40 @@ mod tests {
         let searched = lan.search("roku:ecp", Duration::from_millis(1));
 
         assert!(searched.is_err());
+    }
+
+    #[test]
+    fn a_module_that_declares_no_ssdp_hears_nothing() {
+        let lan = ModuleLan::new("tv.example", &[Discovery::Mdns]);
+
+        let heard = lan.heard("upnp:rootdevice");
+
+        assert!(heard.is_err());
+        assert!(lan.hearing.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_target_to_hear_is_one_plain_word() {
+        let lan = ModuleLan::new("tv.example", &[Discovery::Ssdp]);
+
+        let heard = lan.heard("upnp:rootdevice\r\nEVIL: 1");
+
+        assert!(heard.is_err());
+        assert!(lan.hearing.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn hearing_starts_on_the_first_call_and_ends_when_the_module_stops() {
+        let lan = ModuleLan::new("tv.example", &[Discovery::Ssdp]);
+
+        let first = lan.heard("urn:kroma-tv:device:nobody:1").unwrap();
+        let listening = lan.hearing.lock().unwrap().is_some();
+        let again = lan.heard("urn:kroma-tv:device:nobody:1").unwrap();
+        lan.withdraw_all();
+
+        assert!(first.is_empty() && again.is_empty());
+        assert!(listening);
+        assert!(lan.hearing.lock().unwrap().is_none());
     }
 
     #[test]

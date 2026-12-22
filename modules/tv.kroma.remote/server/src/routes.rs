@@ -5,6 +5,7 @@ use kroma::prelude::*;
 use serde_json::json;
 
 use crate::access::{RemoteAccess, RemoteStatus};
+use crate::direct::DirectStatus;
 
 pub fn routes() -> Routes {
     routes![status, save]
@@ -17,6 +18,8 @@ pub struct RemoteAccessView {
     url: String,
     has_token: bool,
     status: RemoteStatus,
+    direct: bool,
+    direct_status: DirectStatus,
 }
 
 impl RemoteAccessView {
@@ -30,6 +33,8 @@ impl RemoteAccessView {
                 .to_string(),
             has_token: !host.setting_str("remoteAccessToken", "").trim().is_empty(),
             status: remote.status().await,
+            direct: host.setting_bool("remoteDirect", false),
+            direct_status: remote.direct.status(),
         }
     }
 }
@@ -39,6 +44,7 @@ pub struct RemoteSettings {
     enabled: bool,
     url: String,
     token: Option<String>,
+    direct: Option<bool>,
 }
 
 impl RemoteSettings {
@@ -50,6 +56,9 @@ impl RemoteSettings {
         let token = self.token.as_deref().map(str::trim).filter(|t| !t.is_empty());
         if let Some(token) = token {
             patch.insert("remoteAccessToken".to_string(), json!(token));
+        }
+        if let Some(direct) = self.direct {
+            patch.insert("remoteDirect".to_string(), json!(direct));
         }
         patch
     }
@@ -95,6 +104,8 @@ mod tests {
         assert_eq!(body["enabled"], json!(false));
         assert_eq!(body["url"], json!("https://kroma.example.com"));
         assert_eq!(body["hasToken"], json!(true));
+        assert_eq!(body["direct"], json!(false));
+        assert_eq!(body["directStatus"]["state"], json!("off"));
         assert!(!response.text().contains("secret"));
     }
 
@@ -125,6 +136,20 @@ mod tests {
         assert_eq!(written[0]["remoteUrl"], json!("https://kroma.example.com"));
         assert_eq!(written[0]["remoteAccessToken"], json!("abc"));
         assert_eq!(body["hasToken"], json!(true));
+    }
+
+    #[tokio::test]
+    async fn turns_the_direct_way_in_on_only_when_asked() {
+        let app = TestApp::with_host(RemoteModule, host()).signed_in(admin());
+
+        app.put("/remote", json!({ "enabled": false, "url": "" })).await.expect(200);
+        app.put("/remote", json!({ "enabled": false, "url": "", "direct": true }))
+            .await
+            .expect(200);
+
+        let written = app.host().settings_written();
+        assert!(!written[0].contains_key("remoteDirect"));
+        assert_eq!(written[1]["remoteDirect"], json!(true));
     }
 
     #[tokio::test]

@@ -7,6 +7,7 @@ mod database;
 mod files;
 mod hosts;
 mod lan;
+mod notices;
 mod media;
 mod memory;
 mod outside;

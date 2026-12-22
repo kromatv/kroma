@@ -4,6 +4,17 @@
 import { useModuleMutation, useModuleQuery } from '@kromatv/module-sdk';
 import { z } from 'zod';
 
+export const DirectState = z.enum(['off', 'httpsOff', 'searching', 'noRouter', 'open', 'taken', 'refused', 'unreachable']);
+export type DirectState = z.infer<typeof DirectState>;
+
+export const DirectStatus = z.object({
+  address: z.string().nullish(),
+  behindAnotherRouter: z.boolean(),
+  detail: z.string().nullish(),
+  state: DirectState,
+});
+export type DirectStatus = z.infer<typeof DirectStatus>;
+
 export const RemoteStatus = z.object({
   binaryFound: z.boolean(),
   binaryVersion: z.string().nullish(),
@@ -18,6 +29,8 @@ export const RemoteStatus = z.object({
 export type RemoteStatus = z.infer<typeof RemoteStatus>;
 
 export const RemoteAccessView = z.object({
+  direct: z.boolean(),
+  directStatus: DirectStatus,
   enabled: z.boolean(),
   hasToken: z.boolean(),
   status: RemoteStatus,
@@ -26,6 +39,7 @@ export const RemoteAccessView = z.object({
 export type RemoteAccessView = z.infer<typeof RemoteAccessView>;
 
 export const RemoteSettings = z.object({
+  direct: z.boolean().nullish(),
   enabled: z.boolean(),
   token: z.string().nullish(),
   url: z.string(),

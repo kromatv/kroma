@@ -21,6 +21,7 @@ import {
 } from '@kromatv/ui/kit';
 import { type CSSProperties, useState } from 'react';
 import { type RemoteStatus, useSave, useStatus } from './api.gen';
+import { DirectSection } from './direct-section.component';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
 // Deep link to the Zero Trust "Tunnels" page (`:account` auto-resolves to the
@@ -61,6 +62,7 @@ export default function RemotePage() {
   const [url, setUrl] = useState(view.url);
   const [enabled, setEnabled] = useState(view.enabled);
   const [token, setToken] = useState('');
+  const [direct, setDirect] = useState(view.direct);
   const [saved, setSaved] = useState(false);
   const st = view.status;
 
@@ -76,6 +78,10 @@ export default function RemotePage() {
   const toggle = (v: boolean) => {
     setEnabled(v);
     void persist(v);
+  };
+  const toggleDirect = (v: boolean) => {
+    setDirect(v);
+    void save.run({ enabled, url, direct: v });
   };
 
   return (
@@ -95,6 +101,8 @@ export default function RemotePage() {
           <Field.Hint>{t('admin.customUrlHint')}</Field.Hint>
         </Field.Root>
       </Surface>
+
+      <DirectSection enabled={direct} status={view.directStatus} onEnabledChange={toggleDirect} />
 
       {/* Managed connector (optional). */}
       <Section.Root mt={28}>

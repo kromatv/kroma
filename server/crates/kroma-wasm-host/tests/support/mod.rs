@@ -7,7 +7,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use kroma_wasm_host::{
-    Compilation, FetchRequest, Grant, Limits, Media, ModuleComponent, ModuleInstance, NetPolicy,
+    Compilation, FetchRequest, Grant, Lan, Limits, Media, ModuleComponent, ModuleInstance, NetPolicy,
     Request, Response, Settings, SocketGrant, Verdict, WasmHost,
 };
 
@@ -115,6 +115,14 @@ fn granted(
 pub fn with_sockets(sockets: SocketGrant) -> ModuleInstance {
     let mut grant = grant(Arc::new(BlockEverything), Settings::default(), LIMITS, None);
     grant.sockets = Some(sockets);
+    component()
+        .instantiate(grant)
+        .expect("instantiate the test guest")
+}
+
+pub fn with_lan(lan: Arc<dyn Lan>) -> ModuleInstance {
+    let mut grant = grant(Arc::new(BlockEverything), Settings::default(), LIMITS, None);
+    grant.lan = Some(lan);
     component()
         .instantiate(grant)
         .expect("instantiate the test guest")

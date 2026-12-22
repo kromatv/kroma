@@ -47,6 +47,8 @@ kroma-media = { workspace = true }
 kroma-sqlite = { workspace = true }
 kroma-module-wire = { workspace = true }
 mdns-sd = "0.21"
+# Hearing the SSDP group beside any other program that listens on its port.
+socket2 = "0.6"
 
 [features]
 default = ["core"]

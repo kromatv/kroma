@@ -13,6 +13,7 @@ choisissez l'une de ces solutions :
 | Solution | Prérequis | Idéale pour |
 | --- | --- | --- |
 | [Module Accès distant](#avec-le-module-accès-distant) | un compte Cloudflare gratuit et un domaine sur Cloudflare | la plupart des gens : aucun port à ouvrir sur votre routeur |
+| [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique, HTTPS activé dans KROMA | la solution la plus rapide : rien entre votre appareil et le serveur |
 | [Votre propre reverse proxy](#derrière-votre-propre-reverse-proxy) | un nom de domaine, un reverse proxy comme Caddy ou nginx, le port 443 ouvert sur votre routeur | ceux qui en utilisent déjà un |
 | Un VPN vers votre domicile, comme WireGuard ou Tailscale | l'app VPN sur chaque appareil | ceux qui ne veulent pas du tout de KROMA sur Internet |
 
@@ -44,6 +45,45 @@ un tunnel de votre compte, par exemple parce que le tunnel a été supprimé ou 
 jeton renouvelé : copiez à nouveau le jeton depuis la page du tunnel et
 collez-le. Si vous gérez déjà un tunnel vous-même, laissez **Activer l'accès
 distant** désactivé et renseignez seulement **URL personnalisée**.
+
+### Par un port sur votre routeur
+
+Le module **Accès distant** peut aussi demander à votre routeur, en UPnP, de
+rediriger le port HTTPS de KROMA vers le serveur. Vos appareils joignent alors
+le serveur sans intermédiaire : c'est la solution la plus rapide pour regarder
+hors de chez vous.
+
+1. Ouvrez **Serveur** > **Réseau** > **Réglages**, activez
+   **HTTPS (auto-signé)** et redémarrez KROMA.
+2. Autorisez l'UPnP dans les réglages de votre routeur. Beaucoup de routeurs
+   l'autorisent déjà.
+3. Ouvrez **Serveur** > **Accès distant** et, sous **Connexion directe (UPnP)**,
+   activez **Ouvrir un port sur mon routeur**.
+
+KROMA affiche d'abord **Recherche de votre routeur…**. Certains routeurs ne se
+signalent que toutes les quelques minutes : comptez jusqu'à dix minutes. Il
+affiche ensuite **Port ouvert** et l'adresse, par exemple
+`https://203.0.113.7:4443`. KROMA renouvelle la redirection tant qu'il tourne
+et referme le port quand vous désactivez l'option.
+
+| KROMA affiche | Que faire |
+| --- | --- |
+| **HTTPS est désactivé** | Suivez l'étape 1. KROMA n'ouvre jamais son port HTTP non chiffré. |
+| **Aucun routeur trouvé** | Activez l'UPnP dans les réglages de votre routeur. |
+| **Port déjà utilisé** | Votre routeur redirige ce port vers un autre appareil. Changez **Port HTTPS** dans **Serveur** > **Réseau** > **Réglages**, ou supprimez cette règle sur le routeur. |
+| **Refusé par votre routeur** | La raison donnée par le routeur s'affiche sous l'état. Cherchez une option UPnP ou de redirection de ports dans ses réglages. |
+| **Routeur injoignable** | KROMA réessaie tout seul. Vérifiez que le routeur est allumé. |
+
+Si KROMA signale aussi que l'adresse de votre routeur n'est pas publique, un
+autre routeur ou votre fournisseur d'accès se trouve devant le vôtre. Le port
+est ouvert sur votre routeur, mais rien ne l'atteint depuis Internet. Utilisez
+plutôt le tunnel.
+
+> [!NOTE]
+> Le certificat que KROMA crée lui-même ne porte pas votre adresse publique, et
+> les navigateurs ne lui font pas confiance. Un navigateur avertit avant
+> d'ouvrir cette adresse, et les apps KROMA ne s'y connectent pas. Gardez le
+> tunnel ou votre propre reverse proxy pour les apps.
 
 ### Derrière votre propre reverse proxy
 

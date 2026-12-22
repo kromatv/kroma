@@ -142,6 +142,7 @@ interface lan {
   announce: func(service: service) -> result<u64, string>;
   withdraw: func(announcement: u64);
   search: func(target: string, wait-ms: u32) -> result<list<reply>, string>;
+  heard: func(target: string) -> result<list<reply>, string>;
   addresses: func() -> list<string>;
 }
 

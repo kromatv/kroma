@@ -5,17 +5,17 @@ name = "kroma-remote"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.100"
-description = "KROMA Remote access module (backend): the managed Cloudflare Tunnel connector + its admin routes, over the HostCtx seam (no dependency on the app)."
+description = "KROMA Remote access module (backend): the managed Cloudflare Tunnel connector, the port it asks the router to forward, and their admin routes, over the HostCtx seam (no dependency on the app)."
 license = "AGPL-3.0-or-later"
 
 [dependencies]
-kroma = { path = "../../../server/crates/kroma" }
+kroma = { path = "../../../server/crates/kroma", features = ["lan-notices"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-kroma = { path = "../../../server/crates/kroma", features = ["testing"] }
+kroma = { path = "../../../server/crates/kroma", features = ["lan-notices", "testing"] }
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 
 [profile.dev]

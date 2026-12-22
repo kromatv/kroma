@@ -14,6 +14,10 @@ storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]
 # `net.peer-key`. Off by default, so a module that pins nothing imports neither
 # and keeps starting on a server that predates them.
 peer-keys = []
+# Hearing what devices announce over SSDP: `lan.heard`. Off by default, so a
+# module that listens for nothing does not import it and keeps starting on a
+# server that predates it.
+lan-notices = []
 
 [dependencies]
 # The host contract the module code is written against (HostCtx / ServerModule /

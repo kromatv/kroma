@@ -314,6 +314,11 @@ impl lan::Host for State {
         lan.search(&target, Duration::from_millis(u64::from(wait_ms)))
     }
 
+    fn heard(&mut self, target: String) -> Result<Vec<lan::Reply>, String> {
+        let lan = self.lan()?;
+        lan.heard(&target)
+    }
+
     fn addresses(&mut self) -> Vec<String> {
         self.lan().map(|lan| lan.addresses()).unwrap_or_default()
     }
