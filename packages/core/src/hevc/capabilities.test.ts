@@ -144,6 +144,16 @@ describe('detectCapabilities (TV platforms)', () => {
     });
   });
 
+  it('claims AV1 for a television that opens it', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0)' });
+    vi.stubGlobal('MediaSource', { isTypeSupported: () => true });
+
+    const detected = detectCapabilities();
+
+    vi.unstubAllGlobals();
+    expect(detected).toMatchObject({ source: 'platform-tv', av1: true });
+  });
+
   it('treats webOS as platform-tv', () => {
     g.webOS = {};
     expect(detectCapabilities().source).toBe('platform-tv');
@@ -229,6 +239,12 @@ describe('decodableAudioCodecs', () => {
 });
 
 describe('decodableVideoCodecs', () => {
+  it('leaves AV1 out on a television, whose player is only known to open it as a file', () => {
+    const set = videoCaps({ h264: true, av1: true, source: 'platform-tv' });
+
+    expect(decodableVideoCodecs(set)).toEqual(['h264']);
+  });
+
   it('names only the codecs the set marks decodable', () => {
     expect(decodableVideoCodecs(videoCaps({ h264: true, vp9: true }))).toEqual(['h264', 'vp9']);
   });

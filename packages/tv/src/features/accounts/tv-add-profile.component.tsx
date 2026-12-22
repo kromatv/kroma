@@ -1,4 +1,3 @@
-import { normalizeServerUrl as norm } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -10,7 +9,7 @@ import {
   useFocusNav,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useNav } from '#tv/shared/navigation/router';
 import { useServersHealth } from '#tv/shared/health/use-servers-health.hook';
@@ -19,24 +18,9 @@ import {
   ServerRow,
   ServerRowSkeleton,
 } from '#tv/features/accounts/server-row.component';
-import { AuthScreen, hostOf } from '#tv/shared/ui';
-
-interface Entry {
-  url: string;
-  fallbackName: string;
-  savedName?: string | null;
-  address: string;
-  isNew: boolean;
-}
-
-function addrOf(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.port ? `${u.hostname} · port ${u.port}` : u.hostname;
-  } catch {
-    return url;
-  }
-}
+import { AuthScreen } from '#tv/shared/ui';
+import { GateTitle } from './gate-title.component';
+import { type ServerEntry, serverEntries } from './server-entries';
 
 /**
  * Add-profile wizard, step 1: choose a server. Every listed server is polled
@@ -44,81 +28,22 @@ function addrOf(url: string): string {
  * answers before you commit to it. Picking one advances to Quick Connect.
  */
 export function TvAddProfile() {
-  const s = useStyles(sDefinition);
-
   const nav = useNav();
   const t = useT();
-  const { servers, discovered, discovering, discover, addServer } = useConnection();
+  const { servers, discovered, discovering, discover } = useConnection();
   useFocusNav({ onBack: nav.back, resetKey: discovered.length + servers.length });
 
-  // Kick off (or refresh) LAN discovery when the wizard opens.
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- run once on open.
   useEffect(() => discover(), []);
 
-  const entries = useMemo<Entry[]>(() => {
-    const localUrls = discovered.map((u) => norm(u));
-    const of = (url: string, saved?: { name?: string | null }, isNew = false): Entry => ({
-      url,
-      fallbackName: saved?.name || (hostOf(url) ?? url),
-      savedName: saved?.name,
-      address: addrOf(url),
-      isNew,
-    });
-    const out = localUrls.map((url) => {
-      const saved = servers.find((entry) => entry.url === url);
-      return of(url, saved, !saved);
-    });
-    for (const other of servers.filter((entry) => !localUrls.includes(entry.url))) {
-      out.push(of(other.url, other));
-    }
-    return out;
-  }, [discovered, servers]);
-
-  const health = useServersHealth(entries.map((e) => e.url));
-
-  const pick = (url: string, name?: string | null) => {
-    addServer(url, name);
-    nav.go('quick');
-  };
-
+  const entries = serverEntries(discovered, servers);
   return (
     <AuthScreen>
       <Box w="100%" maxW={720}>
-        <Text variant="titleTv" textAlign="center" mb={6}>
-          {t('addProfile.title')}
-        </Text>
-        <Text variant="leadTv" textAlign="center" mb={36} color="textDim">
-          {t('addProfile.subtitle')}
-        </Text>
-
-        <Box row align="center" gap={10} mb={12}>
-          <Text variant="overlineTv" style={s.section} color="text/42">
-            {t('addProfile.availableServers')}
-          </Text>
-          {discovering ? <Spinner size={13} thickness={2} /> : null}
-        </Box>
+        <GateTitle title={t('addProfile.title')} lead={t('addProfile.subtitle')} mb={36} />
+        <ServersHeading discovering={discovering} />
         <Box gap={12}>
-          {/* The navigator orders a group's children by registration order, not
-              position, so this group holds the servers' place above "Ajouter
-              manuellement"; keys are list positions for the same reason. */}
-          <FocusColumn style={s.list}>
-            {entries.map((e, index) => {
-              const probe = health[e.url];
-              return (
-                <ServerRow
-                  // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the list, and the navigator registers by mount order.
-                  key={index}
-                  address={e.address}
-                  fallbackName={e.fallbackName}
-                  isNew={e.isNew}
-                  probe={probe}
-                  autoFocus={index === 0}
-                  onPress={() => pick(e.url, probe?.name ?? e.savedName)}
-                />
-              );
-            })}
-            {entries.length === 0 && discovering ? <ServerRowSkeleton /> : null}
-          </FocusColumn>
+          <ServerList entries={entries} discovering={discovering} />
           <ActionRow
             icon="plus"
             title={t('addProfile.addManually')}
@@ -129,6 +54,55 @@ export function TvAddProfile() {
         </Box>
       </Box>
     </AuthScreen>
+  );
+}
+
+function ServersHeading({ discovering }: Readonly<{ discovering: boolean }>) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  return (
+    <Box row align="center" gap={10} mb={12}>
+      <Text variant="overlineTv" style={s.section} color="text/42">
+        {t('addProfile.availableServers')}
+      </Text>
+      {discovering ? <Spinner size={13} thickness={2} /> : null}
+    </Box>
+  );
+}
+
+function ServerList({
+  entries,
+  discovering,
+}: Readonly<{ entries: readonly ServerEntry[]; discovering: boolean }>) {
+  const s = useStyles(sDefinition);
+  const nav = useNav();
+  const { addServer } = useConnection();
+  const health = useServersHealth(entries.map((entry) => entry.url));
+
+  const pick = ({ url, savedName }: ServerEntry) => {
+    addServer(url, health[url]?.name ?? savedName);
+    nav.go('quick');
+  };
+
+  // The navigator orders a group by when its children registered, not by where
+  // they are: the group keeps the servers above "Add manually", and a row is
+  // keyed by its place in the list for the same reason.
+  return (
+    <FocusColumn style={s.list}>
+      {entries.map((entry, index) => (
+        <ServerRow
+          // oxlint-disable-next-line react/no-array-index-key -- the index IS the identity here - it is the slot in the list, and the navigator registers by mount order.
+          key={index}
+          address={entry.address}
+          fallbackName={entry.fallbackName}
+          isNew={entry.isNew}
+          probe={health[entry.url]}
+          autoFocus={index === 0}
+          onPress={() => pick(entry)}
+        />
+      ))}
+      {entries.length === 0 && discovering ? <ServerRowSkeleton /> : null}
+    </FocusColumn>
   );
 }
 
