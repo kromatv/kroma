@@ -18,6 +18,7 @@ import type * as ExpoNotifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { deviceLabel } from '#mobile/lib/device';
 
+import { pushSealing } from '../../../modules/push-seal';
 import { push as loadPush } from './native';
 import { forgetGrant, grantFor, storedGrant } from './relay';
 
@@ -209,6 +210,8 @@ export function createNativePush(translate: Translate): PushCapability {
     async unsubscribe() {
       await forgetGrant();
     },
+
+    sealing: pushSealing,
   };
 }
 

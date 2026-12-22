@@ -2,21 +2,20 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/config-plugins';
-import { withDangerousMod, withEntitlementsPlist, withXcodeProject } from 'expo/config-plugins';
+import { withDangerousMod, withXcodeProject } from 'expo/config-plugins';
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
 import { extensionIdentity, extensionInfoPlist } from './extension-info-plist.ts';
 import {
-  appKeychainGroups,
   assetCatalogJson,
-  extensionEntitlements,
   imageSetJson,
   localizableStrings,
   widgetBundleSwift,
 } from './ios-sources.ts';
+import { extensionEntitlements, withKeychainGroup } from './keychain-group.ts';
 
 const TARGET = 'KromaWidgetsExtension';
-const KEYCHAIN_GROUPS = 'keychain-access-groups';
+const KEYCHAIN_GROUP = 'tv.kroma.widgets';
 const TEMPLATES = 'widget-templates.json';
 const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI'];
 const SHARED_SWIFT = ['SharedKeychain.swift', 'WidgetPayload.swift'];
@@ -54,12 +53,6 @@ function isFileReference(value: unknown): value is z.infer<typeof FileReference>
 function isBuildConfiguration(value: unknown): value is z.infer<typeof BuildConfiguration> {
   return BuildConfiguration.safeParse(value).success;
 }
-
-const withSharedKeychain: ConfigPlugin = (config) =>
-  withEntitlementsPlist(config, (cfg) => {
-    cfg.modResults[KEYCHAIN_GROUPS] = appKeychainGroups(cfg.modResults[KEYCHAIN_GROUPS]);
-    return cfg;
-  });
 
 function packageRoot(projectRoot: string): string {
   return path.dirname(
@@ -117,7 +110,7 @@ function writeExtension(cfg: ExportedConfigWithProps, options: WidgetsPluginOpti
     `${TARGET}-Info.plist`,
     extensionInfoPlist(extensionIdentity(cfg), WIDGET_POINT),
   );
-  writeFile(folder, `${TARGET}.entitlements`, extensionEntitlements());
+  writeFile(folder, `${TARGET}.entitlements`, extensionEntitlements(KEYCHAIN_GROUP));
 }
 
 const withExtensionFiles: ConfigPlugin<WidgetsPluginOptions> = (config, options) =>
@@ -206,4 +199,4 @@ const withExtensionTarget: ConfigPlugin = (config) =>
  * the app shares with it, and a `KromaWidgetsExtension` target built from the
  * templates the app's widget entry compiles to and this package's Swift interpreter. */
 export const withIosWidgets: ConfigPlugin<WidgetsPluginOptions> = (config, options) =>
-  withExtensionTarget(withExtensionFiles(withSharedKeychain(config), options));
+  withExtensionTarget(withExtensionFiles(withKeychainGroup(config, KEYCHAIN_GROUP), options));

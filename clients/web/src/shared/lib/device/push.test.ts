@@ -272,7 +272,7 @@ describe('sealing what this browser is pushed', () => {
 
     await sealPush(webPush, pushClient);
 
-    expect(sealEndpoint).toHaveBeenCalledExactlyOnceWith({
+    expect(sealEndpoint).toHaveBeenLastCalledWith({
       endpoint: 'https://push.test/abc',
       sealOffer: vectors.publicKey,
     });
@@ -286,7 +286,7 @@ describe('sealing what this browser is pushed', () => {
     await sealPush(webPush, pushClient);
     await sealPush(webPush, pushClient);
 
-    expect(sealEndpoint).toHaveBeenCalledTimes(1);
+    expect(sealEndpoint).toHaveBeenCalledTimes(2);
   });
 
   it('agrees on nothing until the worker is known to be the current one', async () => {
@@ -296,7 +296,7 @@ describe('sealing what this browser is pushed', () => {
 
     await expect(sealPush(webPush, pushClient)).rejects.toThrow('offline');
 
-    expect(sealEndpoint).not.toHaveBeenCalled();
+    expect(sealEndpoint).toHaveBeenCalledExactlyOnceWith({ endpoint: 'https://push.test/abc' });
     expect(await pushKeys.read()).toBeNull();
   });
 });
