@@ -2,7 +2,7 @@ import type { RequestContext } from '../../core/client';
 import type { UserId } from '../accounts';
 import type { ItemId } from '../media';
 import { IceServers, type MemberCall, type SignalSend } from './call';
-import type { RoomId } from './ids';
+import type { PeerId, RoomId } from './ids';
 import {
   type MemberReport,
   type Reaction,
@@ -16,6 +16,25 @@ import {
 const ROOM = '/together/rooms/:roomId';
 
 const at = (roomId: RoomId) => ({ params: { roomId } });
+
+const callApi = (ctx: RequestContext) => ({
+  /** Sets the caller's part in the room's call, and resolves with the room
+   * after it. A part with neither the microphone nor the camera on ends it.
+   * A server older than the call answers 404. */
+  call: (roomId: RoomId, part: MemberCall) =>
+    ctx.put(`${ROOM}/call`, Room, { ...at(roomId), body: part }),
+
+  /** Passes one setup message on to the device it names in the room. */
+  signal: (roomId: RoomId, send: SignalSend) =>
+    ctx.post(`${ROOM}/call/signals`, { ...at(roomId), body: send }),
+
+  /** Where the caller's device finds its own address for the room's call. */
+  iceServers: (roomId: RoomId) => ctx.get(`${ROOM}/call/ice-servers`, IceServers, at(roomId)),
+
+  /** Tells the others in the room whether the caller is heard right now. */
+  speaking: (roomId: RoomId, heard: { speaking: boolean }) =>
+    ctx.post(`${ROOM}/call/speaking`, { ...at(roomId), body: heard }),
+});
 
 /** Watching together: people on one server playing the same title at the same
  * moment, each on their own device. Every call acts for the caller alone, as a
@@ -35,7 +54,16 @@ export default function togetherApi(ctx: RequestContext) {
     /** Also settles the caller's invitation on every device. */
     join: (roomId: RoomId) => ctx.post(`${ROOM}/join`, Room, at(roomId)),
 
-    leave: (roomId: RoomId) => ctx.post(`${ROOM}/leave`, at(roomId)),
+    /** Makes `seat` the one device the caller watches on, in place of any other
+     * of theirs, and resolves with the room after it. A server from before it
+     * answers 404. */
+    sit: (roomId: RoomId, seat: PeerId) =>
+      ctx.put(`${ROOM}/seat`, Room, { ...at(roomId), body: { seat } }),
+
+    /** Leaves the room. Naming the `seat` that closed leaves nothing when the
+     * caller watches on another device by now. */
+    leave: (roomId: RoomId, seat?: PeerId) =>
+      ctx.post(`${ROOM}/leave`, { ...at(roomId), body: seat && { seat } }),
 
     invite: (roomId: RoomId, userIds: readonly UserId[]) =>
       ctx.post(`${ROOM}/invite`, { ...at(roomId), body: { userIds } }),
@@ -63,22 +91,7 @@ export default function togetherApi(ctx: RequestContext) {
     message: (roomId: RoomId, text: string) =>
       ctx.post(`${ROOM}/messages`, { ...at(roomId), body: { text } }),
 
-    /** Sets the caller's part in the room's call, and resolves with the room
-     * after it. A part with neither the microphone nor the camera on ends it.
-     * A server older than the call answers 404. */
-    call: (roomId: RoomId, part: MemberCall) =>
-      ctx.put(`${ROOM}/call`, Room, { ...at(roomId), body: part }),
-
-    /** Passes one setup message on to the device it names in the room. */
-    signal: (roomId: RoomId, send: SignalSend) =>
-      ctx.post(`${ROOM}/call/signals`, { ...at(roomId), body: send }),
-
-    /** Where the caller's device finds its own address for the room's call. */
-    iceServers: (roomId: RoomId) => ctx.get(`${ROOM}/call/ice-servers`, IceServers, at(roomId)),
-
-    /** Tells the others in the room whether the caller is heard right now. */
-    speaking: (roomId: RoomId, heard: { speaking: boolean }) =>
-      ctx.post(`${ROOM}/call/speaking`, { ...at(roomId), body: heard }),
+    ...callApi(ctx),
   };
 }
 

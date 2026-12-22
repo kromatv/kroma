@@ -83,7 +83,11 @@ pub(crate) fn watched_at(now_ms: i64) -> KeptRoom {
 }
 
 pub(crate) fn beat(state: ReportedState, seq: u64) -> MemberReport {
-    MemberReport { state, seq }
+    MemberReport {
+        state,
+        seq,
+        seat: None,
+    }
 }
 
 pub(crate) fn pause(seq: u64, position_ms: u64) -> RoomCommand {

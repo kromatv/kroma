@@ -21,7 +21,11 @@ fn r7() -> RoomId {
 }
 
 fn beat(state: ReportedState) -> MemberReport {
-    MemberReport { state, seq: 0 }
+    MemberReport {
+        state,
+        seq: 0,
+        seat: None,
+    }
 }
 
 fn watched_at(since: i64) -> KeptRoom {

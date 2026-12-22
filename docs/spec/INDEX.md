@@ -3,7 +3,7 @@
 
 # Requirement index
 
-999 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
+1000 requirements across the spec. The machine-readable source is [`requirements.json`](requirements.json).
 
 ## ACCT - [accounts](accounts/)
 
@@ -961,6 +961,7 @@
 - **PLAY-162** (AGREED) - The person who sends a reaction sees it float at once, with no name <sub>[together.md](playback/together.md)</sub>
 - **PLAY-163** (AGREED) - Reactions show only over the picture. The conversation keeps messages <sub>[together.md](playback/together.md)</sub>
 - **PLAY-164** (AGREED) - On a phone, the camera goes off when the person leaves the app, and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
