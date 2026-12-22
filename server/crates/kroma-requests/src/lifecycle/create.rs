@@ -4,7 +4,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::tmdb::discover::{self, DiscoverRawDetail};
+use crate::tmdb::discover::DiscoverRawDetail;
 use crate::model::{
     CreateRequestBody, EpisodeRef, MediaRequest, Permission, RequestKind, RequestStatus, User,
 };
@@ -13,7 +13,7 @@ use super::availability::match_one;
 use super::notify::{notify_moderators, publish};
 use super::review::approve_request;
 use super::wanted::{materialize_wanted, merge_target, normalize_episodes};
-use super::{language, tmdb_key};
+use crate::monitoring::fetch_detail;
 
 #[cfg(test)]
 mod tests;
@@ -26,11 +26,7 @@ pub fn create_request<S: HostStorage>(
     user: &User,
     body: &CreateRequestBody,
 ) -> Result<MediaRequest> {
-    let key = tmdb_key(state)?;
-    let lang = language(state);
-    let detail = discover::detail(&key, &lang, body.kind, body.tmdb_id)
-        .map_err(|()| anyhow!("TMDB lookup failed"))?
-        .ok_or_else(|| anyhow!("title not found on TMDB"))?;
+    let detail = fetch_detail(state, body.kind, body.tmdb_id)?;
     let ask = Ask::of(user, body);
     let conn = state.db().get()?;
     let open = db::find_open_request(&conn, body.kind, body.tmdb_id)?;

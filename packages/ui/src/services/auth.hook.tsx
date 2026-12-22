@@ -11,6 +11,7 @@ import { useCallback, useMemo } from 'react';
 import { type ActivateResult, activationFailure, UNREACHABLE } from './activation';
 import { type DeviceSession, useRememberedSession } from './use-remembered-session.hook';
 import { leaveSession, useResumedSession } from './use-resumed-session.hook';
+import { useUserPatch } from './use-user-patch.hook';
 
 export interface AuthSession {
   /** The active account (access token + user), or null when signed out. */
@@ -33,7 +34,8 @@ export interface AuthSession {
   forget: (userId: UserId) => void;
   /** Fully sign out of the current account (revoke tokens + forget this device). */
   logout: () => Promise<void>;
-  /** Merge a patch into the active user, persisting it to the stored session. */
+  /** Merge a patch into the active user, persisting it to the stored session. One
+   * that names another user by `id` changes that user, and nobody once they left. */
   updateUser: (patch: Partial<User>) => void;
 }
 
@@ -112,18 +114,7 @@ export function useAuthSession(client: KromaClient | null): AuthSession {
   const signIn = useSignIn(client, adopt);
   const signOut = useSignOut(client, device);
 
-  const updateUser = useCallback(
-    (patch: Partial<User>) =>
-      device.setSession((current) => {
-        if (!current) {
-          return current;
-        }
-        const next = { ...current, user: { ...current.user, ...patch } };
-        device.storage.saveSession(next);
-        return next;
-      }),
-    [device],
-  );
+  const updateUser = useUserPatch(device, session);
 
   return useMemo<AuthSession>(
     () => ({

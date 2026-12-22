@@ -3,7 +3,7 @@ import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { Room, RoomId } from '@kromatv/client/together';
 import { describe, expect, it, vi } from 'vitest';
-import { enterRoom, isWatching, roomWatched } from './room-entry';
+import { enterRoom, isWatching, roomJoined, roomWatched } from './room-entry';
 
 const ROOM = RoomId.parse('room-1');
 const ANA = UserId.parse('u-ana');
@@ -118,6 +118,24 @@ describe('enterRoom', () => {
     const together = server(() => Promise.reject(offline));
 
     await expect(enterRoom(together, ROOM, ANA)).rejects.toBe(offline);
+  });
+});
+
+describe('roomJoined', () => {
+  it('gives the room to someone who watches in it, whatever it plays', async () => {
+    const together = server(async () => room({ itemId: ItemId.parse('item-other') }));
+
+    expect((await roomJoined(together, ROOM, ANA))?.itemId).toBe('item-other');
+  });
+
+  it('gives nothing to someone who does not', async () => {
+    const together = server(async () => room());
+
+    expect(await roomJoined(together, ROOM, BEN)).toBeNull();
+  });
+
+  it('gives nothing once the room is gone', async () => {
+    expect(await roomJoined(server(gone), ROOM, ANA)).toBeNull();
   });
 });
 

@@ -15,8 +15,9 @@ export interface CallNames {
   listener: PeerId;
 }
 
-/** What every connection of a device in a call is made with. `onFace` takes
- * the picture of each person seen, and null once they no longer are. */
+/** What every connection of a device in a call is made with. `faces` says
+ * whether it asks for the others' faces beside their voices. `onFace` takes the
+ * picture of each person seen, and null once they no longer are. */
 export interface CallLinksOptions {
   roomId: RoomId;
   names: CallNames;
@@ -24,6 +25,7 @@ export interface CallLinksOptions {
   media: CallMedia;
   iceServers: readonly RTCIceServer[];
   schedule: Schedule;
+  faces: boolean;
   onFace: (userId: UserId, picture: CallPicture | null) => void;
 }
 

@@ -27,6 +27,13 @@ export interface PeerDescription {
   sdp: string;
 }
 
+/** The part of a W3C `MediaStreamTrack` a call drives: one that is not
+ * `enabled` plays nothing. */
+export interface PeerTrack {
+  readonly kind: string;
+  enabled: boolean;
+}
+
 /** How a sender encodes what it sends, as a W3C sender's parameters name
  * it. */
 export interface PeerSendParameters {
@@ -84,17 +91,19 @@ function pathOf({ candidate, sdpMid, sdpMLineIndex, usernameFragment }: PeerPath
 }
 
 /** One connection of a room's call over a W3C peer connection: it carries one
- * person's voice and face to one listener. The listener asks for both from
- * the start, so a microphone or a camera that turns on or off later changes
+ * person's voice and face to one listener. The listener asks from the start
+ * for all it takes, so a microphone or a camera that turns on or off later changes
  * what is sent with no new setup. The answer names both as one stream, so the
  * lips keep in step with the voice. A platform adds how its own recordings are
  * sent ({@link PeerCallConnection.trackOf}), how a voice is played, and what
  * draws a face. */
 export abstract class PeerCallConnection<
-  T extends { readonly kind: string },
+  T extends PeerTrack,
   P extends CallPeer<T> = CallPeer<T>,
 > implements CallConnection {
   protected readonly peer: P;
+  private brought: T | null = null;
+  private aloud = true;
 
   constructor(peer: P) {
     this.peer = peer;
@@ -115,13 +124,24 @@ export abstract class PeerCallConnection<
         face(this.picture(track));
       } else if (track) {
         this.play(track);
+        this.brought = track;
+        this.voice({ aloud: this.aloud });
       }
     });
   }
 
-  async offer(): Promise<string> {
+  voice({ aloud }: { aloud: boolean }): void {
+    this.aloud = aloud;
+    if (this.brought) {
+      this.brought.enabled = aloud;
+    }
+  }
+
+  async offer({ face }: { face: boolean }): Promise<string> {
     this.peer.addTransceiver('audio', { direction: 'recvonly' });
-    this.peer.addTransceiver('video', { direction: 'recvonly' });
+    if (face) {
+      this.peer.addTransceiver('video', { direction: 'recvonly' });
+    }
     return this.describe('offer', await this.peer.createOffer());
   }
 

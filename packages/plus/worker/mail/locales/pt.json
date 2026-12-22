@@ -1,5 +1,4 @@
 {
-  "accounts": "Contas: {accounts}",
   "bought.action": "Ativar o KROMA+",
   "bought.body": "Agradecemos a compra. Sua licença do KROMA+ está pronta: agora é só ativá-la no seu servidor.",
   "bought.keep": "Guarde este e-mail: o link mostra sua chave de licença até que um servidor a use.",
@@ -8,5 +7,6 @@
   "lost.action": "Criar uma nova chave",
   "lost.body": "Aqui está o link que você pediu. Ele cria uma nova chave para sua licença do KROMA+, e a anterior deixa de funcionar. Se um servidor já tem a licença, ele continua com ela.",
   "lost.expiry": "O link funciona uma única vez, durante uma hora. Se você não pediu nada, ignore este e-mail: nada muda.",
+  "lost.size": "{size} por mês",
   "lost.subject": "Uma nova chave para sua licença do KROMA+"
 }

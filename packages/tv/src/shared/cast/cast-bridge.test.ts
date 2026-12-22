@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { MediaItem } from '@kromatv/client/media';
+import { RoomId } from '@kromatv/client/together';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController, PlayerSub } from '@kromatv/ui';
 import { cleanup, renderHook } from '@testing-library/react';
@@ -7,16 +8,16 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type CastBridge,
-  bufferedMsOf,
   CastBridgeProvider,
   createCastBridge,
-  isPlaying,
   useCastTarget,
 } from './cast-bridge';
+import { bufferedMsOf, isPlaying } from './cast-report';
 
 const t = ((key: string) => key) as unknown as Translate;
 const item = { id: 'm1' } as MediaItem;
 const other = { id: 'm2' } as MediaItem;
+const room = { id: RoomId.parse('room-1'), voices: false, playNext: undefined };
 
 function controller(over: Partial<PlayerController> = {}): PlayerController {
   return {
@@ -190,6 +191,20 @@ describe('onCastReportChange', () => {
     expect(seen).toHaveBeenCalledTimes(2);
   });
 
+  it('fires when the player goes on into a room, and names the room', async () => {
+    const bridge = createCastBridge();
+    const seen = vi.fn();
+    bridge.setCastTarget({ item, controller: controller() });
+    await microtask();
+    bridge.onCastReportChange(seen);
+
+    bridge.setCastTarget({ item, controller: controller(), room });
+    await microtask();
+
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(bridge.castReport(t)).toMatchObject({ roomId: 'room-1', voices: false });
+  });
+
   it('fires when the playhead jumps, which is a seek from any source', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const bridge = createCastBridge();
@@ -225,7 +240,7 @@ describe('onCastReportChange', () => {
 describe('useCastTarget', () => {
   it('registers the running player and clears it on unmount', () => {
     const bridge = createCastBridge();
-    const { unmount } = renderHook(() => useCastTarget(item, controller()), {
+    const { unmount } = renderHook(() => useCastTarget({ item, controller: controller() }), {
       wrapper: wrap(bridge),
     });
     expect(bridge.castTarget()?.item.id).toBe('m1');
@@ -238,7 +253,7 @@ describe('useCastTarget', () => {
     const seekTo = vi.fn();
     bridge.requestCastSeek('m1', 30_000);
     const { rerender } = renderHook(
-      ({ ready }) => useCastTarget(item, controller({ ready, seekTo })),
+      ({ ready }) => useCastTarget({ item, controller: controller({ ready, seekTo }) }),
       {
         initialProps: { ready: false },
         wrapper: wrap(bridge),
@@ -258,15 +273,19 @@ describe('useCastTarget', () => {
     const bridge = createCastBridge();
     const seekTo = vi.fn();
     bridge.requestCastSeek('m2', 30_000);
-    renderHook(() => useCastTarget(item, controller({ ready: true, seekTo })), {
+    renderHook(() => useCastTarget({ item, controller: controller({ ready: true, seekTo }) }), {
       wrapper: wrap(bridge),
     });
     expect(seekTo).not.toHaveBeenCalled();
 
     const otherSeek = vi.fn();
-    renderHook(() => useCastTarget(other, controller({ ready: true, seekTo: otherSeek })), {
-      wrapper: wrap(bridge),
-    });
+    renderHook(
+      () =>
+        useCastTarget({ item: other, controller: controller({ ready: true, seekTo: otherSeek }) }),
+      {
+        wrapper: wrap(bridge),
+      },
+    );
     expect(otherSeek).toHaveBeenCalledWith(30);
   });
 
@@ -274,7 +293,7 @@ describe('useCastTarget', () => {
     const bridge = createCastBridge();
     const seekTo = vi.fn();
     bridge.requestCastSeek('m1', 0);
-    renderHook(() => useCastTarget(item, controller({ ready: true, seekTo })), {
+    renderHook(() => useCastTarget({ item, controller: controller({ ready: true, seekTo }) }), {
       wrapper: wrap(bridge),
     });
     expect(seekTo).not.toHaveBeenCalled();

@@ -79,10 +79,12 @@ function stillPlayer(): TogetherPlayer {
 }
 
 /** A {@link RoomSession} on `held` for `viewer`, started over
- * {@link roomServer} and {@link roomSocket}, and its server and socket. The
- * test stops it. */
-export function startedSession(held: Room = heldRoom(), viewer: UserId | null = null) {
-  const api = roomServer(held);
+ * `api` and {@link roomSocket}, and its server and socket. The test stops it. */
+export function startedSession(
+  held: Room = heldRoom(),
+  viewer: UserId | null = null,
+  api: ReturnType<typeof roomServer> = roomServer(held),
+) {
   const wire = roomSocket();
   const session = new RoomSession({
     client: api,

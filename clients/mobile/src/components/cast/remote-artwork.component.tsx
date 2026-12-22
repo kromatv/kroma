@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { sizedImageUrl } from '@kromatv/core';
+import { entryTitle, sizedImageUrl } from '@kromatv/core';
 import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { useWindowDimensions } from 'react-native';
@@ -8,15 +8,8 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 
 export function RemoteArtwork({ item }: Readonly<{ item?: MediaItem }>) {
   const s = useStyles(sDefinition);
+  const art = useWideArt(item);
 
-  const client = useClient();
-  const { width } = useWindowDimensions();
-  const art = item
-    ? sizedImageUrl(
-        client.media.artwork.backdropFor(item) ?? client.media.artwork.posterFor(item),
-        width,
-      )
-    : null;
   return (
     <>
       {art ? (
@@ -27,7 +20,7 @@ export function RemoteArtwork({ item }: Readonly<{ item?: MediaItem }>) {
         </Box>
       )}
       <Text lines={2} style={s.title}>
-        {item?.metadata?.title ?? item?.title ?? ''}
+        {item ? entryTitle({ type: 'movie', item }) : ''}
       </Text>
       {item?.showTitle ? (
         <Text lines={1} style={s.subtitle}>
@@ -36,6 +29,16 @@ export function RemoteArtwork({ item }: Readonly<{ item?: MediaItem }>) {
       ) : null}
     </>
   );
+}
+
+function useWideArt(item: MediaItem | undefined): string | null {
+  const { artwork } = useClient().media;
+  const { width } = useWindowDimensions();
+
+  if (!item) {
+    return null;
+  }
+  return sizedImageUrl(artwork.backdropFor(item) ?? artwork.posterFor(item), width);
 }
 
 const sDefinition = styles({

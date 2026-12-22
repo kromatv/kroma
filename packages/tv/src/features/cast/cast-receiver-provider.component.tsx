@@ -15,7 +15,8 @@ import { useEnv } from '#tv/shared/providers/env';
 import { useNav } from '#tv/shared/navigation/router';
 import { useStoredPref } from '#tv/shared/settings/store';
 import { applyCastCommand } from '#tv/features/cast/apply-command';
-import { CastPlaybackProvider, isPlaying, useCastBridge } from '#tv/shared/cast/cast-bridge';
+import { CastPlaybackProvider, useCastBridge } from '#tv/shared/cast/cast-bridge';
+import { isPlaying } from '#tv/shared/cast/cast-report';
 import { CastControllersProvider, useCastControllerStore } from '#tv/shared/cast/controllers';
 import { useForgetWake } from '#tv/features/cast/forget-wake.hook';
 import { watchWakeHint, type WakeHintSource } from '#tv/features/cast/wake-hint';
@@ -79,9 +80,9 @@ function CastReceiver({
   const [castable] = useStoredPref(useDevicePreferences().castReceiver);
 
   // Read through a ref so the effect below doesn't reconnect on every render.
-  const deps = useRef({ client, nav, t, platform, name, bridge });
+  const deps = useRef({ client, nav, t, platform, name, bridge, user });
   useEffect(() => {
-    deps.current = { client, nav, t, platform, name, bridge };
+    deps.current = { client, nav, t, platform, name, bridge, user };
   });
 
   const applied = useRef(0);

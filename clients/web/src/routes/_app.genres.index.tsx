@@ -1,80 +1,19 @@
-import { GENRE_GAP, genreCellMin } from '@kromatv/app';
-import { collectGenres, genreShowcases } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
-import { Box, EmptyState, Grid, PageHeader } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
-import { GenreTile } from '#web/features/catalog/browse/genre-tile.component';
+import { GenresPending } from '#web/features/catalog/browse/genres-frame.component';
+import { GenresPage } from '#web/features/catalog/browse/genres-page.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-
-import { PageFrame, SkeletonRow } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/genres/')({
-  loader: async ({ context: { runtime: webRuntime, queryClient } }) => {
+  loader: async ({ context: { runtime, queryClient } }) => {
     if (!isAuthed()) {
       return;
     }
+    const { catalogQueries } = runtime.queries;
     await Promise.all([
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.moviesView()),
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView()),
+      queryClient.query({ ...catalogQueries.moviesView(), staleTime: 'static' }),
+      queryClient.query({ ...catalogQueries.showsView(), staleTime: 'static' }),
     ]);
   },
   pendingComponent: GenresPending,
   component: GenresPage,
 });
-
-function GenresPending() {
-  const t = useT();
-  return (
-    <PageFrame>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('nav.genres')}</PageHeader.Title>
-      </PageHeader.Root>
-      <Box mt={24}>
-        <SkeletonRow count={10} />
-      </Box>
-    </PageFrame>
-  );
-}
-
-function GenresPage() {
-  const webRuntime = useWebRuntime();
-
-  const t = useT();
-  const { width } = useWindowDimensions();
-  const { data: movies } = useSuspenseQuery(webRuntime.queries.catalogQueries.moviesView());
-  const { data: shows } = useSuspenseQuery(webRuntime.queries.catalogQueries.showsView());
-
-  const catalogue = useMemo(() => [...movies, ...shows], [movies, shows]);
-  const genres = useMemo(() => collectGenres(catalogue), [catalogue]);
-  const showcases = useMemo(() => genreShowcases(catalogue), [catalogue]);
-
-  return (
-    <PageFrame>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('nav.genres')}</PageHeader.Title>
-      </PageHeader.Root>
-      {genres.length === 0 ? (
-        <EmptyState.Root icon="category">
-          <EmptyState.Title>{t('genres.empty')}</EmptyState.Title>
-        </EmptyState.Root>
-      ) : (
-        <Box mt={24}>
-          <Grid min={genreCellMin(width)} gap={GENRE_GAP}>
-            {genres.map((g) => (
-              <GenreTile
-                key={g.slug}
-                genre={g}
-                count={t('person.titleCount', { count: g.count })}
-                backdrop={showcases.get(g.slug)?.backdrop ?? null}
-              />
-            ))}
-          </Grid>
-        </Box>
-      )}
-    </PageFrame>
-  );
-}

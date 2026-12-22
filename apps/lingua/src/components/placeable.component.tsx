@@ -1,11 +1,9 @@
-import { type StyleDecl, svFor, type TypeRole } from '@kromatv/ui/kit';
-import { Box, Row } from '@kromatv/ui/kit/atoms/box';
+import { type StyleDecl, svFor } from '@kromatv/ui/kit';
 import { Focusable } from '@kromatv/ui/kit/atoms/focusable';
 import { Icon, type IconName } from '@kromatv/ui/kit/atoms/icon';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { Tooltip } from '@kromatv/ui/kit/molecules/tooltip';
-import { type Part, partsOf, type Variable, type VariableState } from '#site/lib/placeables';
-import { placeableHint } from '#site/lib/plural-examples';
+import type { VariableState } from '#site/lib/placeables';
 
 type TokenTone = 'placeholder' | 'ref' | VariableState;
 
@@ -56,7 +54,8 @@ const GLYPH: Partial<Record<TokenTone, IconName>> = {
   unknown: 'alert-circle',
 };
 
-function Placeable({
+/** One placeholder or reference as a chip in its `tone`, `hint` told over it; with `onInsert`, a button that inserts it. */
+export function Placeable({
   value,
   tone,
   hint,
@@ -84,74 +83,5 @@ function Placeable({
         )}
       </Focusable>
     </Tooltip>
-  );
-}
-
-/** How a text with placeables is drawn, and what pressing a placeable does. */
-export interface PlaceableLook {
-  variant?: TypeRole;
-  color?: 'text' | 'textMuted' | 'textDim';
-  plural: boolean;
-  onInsert?: (value: string) => void;
-}
-
-function chipOf(part: Exclude<Part, { kind: 'text' }>, look: PlaceableLook) {
-  const { onInsert } = look;
-  return (
-    <Placeable
-      key={part.at}
-      value={part.value}
-      tone={part.kind}
-      hint={placeableHint(part, { plural: look.plural })}
-      onInsert={onInsert ? () => onInsert(part.value) : undefined}
-    />
-  );
-}
-
-/** A message's text with its placeholders and references drawn as chips; `onInsert` makes them insert into the field. */
-export function PlaceableText({ text, look }: Readonly<{ text: string; look: PlaceableLook }>) {
-  return (
-    <Text variant={look.variant ?? 'body'} color={look.color ?? 'text'}>
-      {partsOf(text).map((part) => (part.kind === 'text' ? part.value : chipOf(part, look)))}
-    </Text>
-  );
-}
-
-const STATE_HINT: Record<VariableState, string> = {
-  present: 'In your translation',
-  missing: 'Missing from your translation. Press to insert it.',
-  optional: 'This plural form may leave it out. Press to insert it.',
-  unknown: 'Not in the source: the app would show it as written',
-};
-
-/** The source's placeholders as the translation being typed uses them, and any it names that the source does not. */
-export function VariablesLine({
-  id,
-  variables,
-  onInsert,
-}: Readonly<{ id: string; variables: readonly Variable[]; onInsert?: (value: string) => void }>) {
-  if (variables.length === 0) {
-    return null;
-  }
-  return (
-    <Row nativeID={id} gap={6} wrap align="center" accessibilityLiveRegion="polite">
-      <Text variant="meta" color="textDim">
-        Variables
-      </Text>
-      {variables.map((variable) => (
-        <Box key={variable.name}>
-          <Placeable
-            value={variable.value}
-            tone={variable.state}
-            hint={STATE_HINT[variable.state]}
-            onInsert={
-              onInsert && (variable.state === 'missing' || variable.state === 'optional')
-                ? () => onInsert(variable.value)
-                : undefined
-            }
-          />
-        </Box>
-      ))}
-    </Row>
   );
 }

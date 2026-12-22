@@ -19,7 +19,7 @@ export function handledInvocations(pending: readonly AppIntentInvocation[]): App
 }
 
 function newestClears(pending: readonly AppIntentInvocation[]): boolean {
-  const newest = handledInvocations(pending).toSorted((a, b) => b.createdAt - a.createdAt)[0];
+  const newest = handledInvocations(pending).sort((a, b) => b.createdAt - a.createdAt)[0];
   return newest !== undefined && asksToClear(newest);
 }
 

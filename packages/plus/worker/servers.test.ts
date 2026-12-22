@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
-import { OVER_SECS } from './standing';
 import {
   DAY,
   deny,
@@ -25,7 +24,7 @@ async function payloadOf(response: Response) {
 }
 
 function activate(plus: Service, server: Party, key: string) {
-  return plus.ask(server, { act: 'activate', key, accounts: 4 });
+  return plus.ask(server, { act: 'activate', key });
 }
 
 /** What each of these servers is answered, one after the other. */
@@ -41,7 +40,7 @@ describe('a server with a key', () => {
   it('gets the licence and a pass for a day', async () => {
     const plus = await service();
     const server = await party();
-    const { key, id } = await plus.grant('plus-10', YEAR_END);
+    const { key, id } = await plus.grant('plus-home', YEAR_END);
 
     const response = await activate(plus, server, key.toLowerCase());
 
@@ -62,9 +61,8 @@ describe('a server with a key', () => {
         relays: [{ name: RELAY, address: RELAY_ADDRESS, key: plus.relay.publicKey }],
       },
       licence: {
-        plan: 'plus-10',
+        plan: 'plus-home',
         standing: { state: 'active', bps: 100_000_000 },
-        accounts: { count: 4, included: 10, slowedAt: null },
         traffic: { used: 0, included: 1024 ** 4, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,
         endsAt: YEAR_END,
@@ -76,7 +74,7 @@ describe('a server with a key', () => {
 
   it('is told when the key is not one', async () => {
     const plus = await service();
-    const { key } = await plus.grant('plus-10');
+    const { key } = await plus.grant('plus-home');
     const wrong = key.endsWith('0') ? key.replace(/.$/, '1') : key.replace(/.$/, '0');
 
     const response = await activate(plus, await party(), wrong);
@@ -92,7 +90,7 @@ describe('a server with a key', () => {
     await activate(plus, old, key);
 
     const moved = await activate(plus, fresh, key);
-    const left = await plus.ask(old, { act: 'pass', accounts: 4 });
+    const left = await plus.ask(old, { act: 'pass' });
 
     expect((await moved.json()).relay.pass).toMatch(PASS);
     expect(await left.json()).toEqual({ relay: null, licence: null });
@@ -128,7 +126,7 @@ describe('a server with a key', () => {
   it('keeps the licence it has until it gives it back', async () => {
     const plus = await service();
     const server = await party();
-    const [first, second] = [await plus.grant('plus-10'), await plus.grant('plus-50')];
+    const [first, second] = [await plus.grant('plus-home'), await plus.grant('plus-circle')];
     await activate(plus, server, first.key);
 
     const refused = await activate(plus, server, second.key);
@@ -138,7 +136,7 @@ describe('a server with a key', () => {
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({ error: 'already-licensed' });
     expect(released.status).toBe(200);
-    expect((await taken.json()).licence.plan).toBe('plus-50');
+    expect((await taken.json()).licence.plan).toBe('plus-circle');
   });
 });
 
@@ -178,7 +176,7 @@ describe('a new key', () => {
     await activate(plus, server, key);
 
     const { key: fresh } = await (await plus.ask(server, { act: 'release' })).json();
-    const without = await plus.ask(server, { act: 'pass', accounts: 1 });
+    const without = await plus.ask(server, { act: 'pass' });
     const back = await activate(plus, server, fresh);
 
     expect(await without.json()).toEqual({ relay: null, licence: null });
@@ -198,74 +196,39 @@ describe('a pass', () => {
   it('is refused to a licence that ended, with the licence to renew', async () => {
     const plus = await service();
     const server = await party();
-    const { key } = await plus.grant('plus-10', NOW);
+    const { key } = await plus.grant('plus-home', NOW);
 
     const body = await (await activate(plus, server, key)).json();
 
     expect(body.relay).toBeNull();
     expect(body.licence.standing).toEqual({ state: 'ended' });
   });
-
-  it('remembers how many accounts the server last had', async () => {
-    const plus = await service();
-    const server = await party();
-    const { key, id } = await plus.grant('plus-10');
-    const accounts = async () =>
-      (await plus.store.metered([id], '2000-01-01'))[0]?.licence.accounts;
-
-    await activate(plus, server, key);
-    const first = await accounts();
-    await plus.ask(server, { act: 'pass', accounts: 7 });
-
-    expect(first).toBe(4);
-    expect(await accounts()).toBe(7);
-  });
-
-  it('slows down a server that kept too many accounts for a month', async () => {
-    const plus = await service();
-    const server = await party();
-    const { key } = await plus.grant('plus-10');
-
-    await activate(plus, server, key);
-    const first = await (await plus.ask(server, { act: 'pass', accounts: 11 })).json();
-    vi.setSystemTime((NOW + OVER_SECS) * 1000);
-    const slowed = await plus.ask(server, { act: 'pass', accounts: 12 });
-    const back = await (await plus.ask(server, { act: 'pass', accounts: 10 })).json();
-
-    expect(first.licence.accounts).toEqual({ count: 11, included: 10, slowedAt: NOW + OVER_SECS });
-    expect((await payloadOf(slowed)).bps).toBe(4_000_000);
-    expect(back.licence.standing.state).toBe('active');
-    expect(back.licence.accounts.slowedAt).toBeNull();
-  });
-
-  it('forgets there were too many accounts once a bigger plan holds them all', async () => {
-    const plus = await service();
-    const server = await party();
-    const { key, id } = await plus.grant('plus-10');
-    await activate(plus, server, key);
-    await plus.ask(server, { act: 'pass', accounts: 11 });
-
-    await plus.db.prepare("UPDATE licences SET plan = 'plus-25' WHERE id = ?1").bind(id).run();
-    await plus.ask(server, { act: 'pass', accounts: 11 });
-
-    const [held] = await plus.store.metered([id], '2000-01-01');
-    expect(held?.licence).toMatchObject({ accounts: 11, overSince: null });
-  });
 });
 
 describe('a server that tries to get more than its licence', () => {
-  it('starts no new month of too many accounts by giving the licence back and taking it again', async () => {
+  it('is believed on nothing it says about itself', async () => {
     const plus = await service();
     const server = await party();
-    const { key } = await plus.grant('plus-10');
+    const { key } = await plus.grant('plus-home');
+    const honest = await (await activate(plus, server, key)).json();
+
+    const liar = await plus.ask(server, { act: 'pass', accounts: 1, plan: 'unlimited', bps: 1e12 });
+
+    expect(await liar.clone().json()).toEqual(honest);
+    expect((await payloadOf(liar)).bps).toBe(100_000_000);
+  });
+
+  it('stays slowed when it gives the licence back and takes it again', async () => {
+    const plus = await service();
+    const [server, next] = [await party(), await party()];
+    const { key, id } = await plus.grant('plus-home');
     await activate(plus, server, key);
-    await plus.ask(server, { act: 'pass', accounts: 11 });
+    await plus.report('batch-01', { [id]: 1024 ** 4 });
 
-    vi.setSystemTime((NOW + OVER_SECS - DAY) * 1000);
     const { key: fresh } = await (await plus.ask(server, { act: 'release' })).json();
-    const taken = await plus.ask(server, { act: 'activate', key: fresh, accounts: 11 });
+    const taken = await activate(plus, next, fresh);
 
-    expect((await taken.json()).licence.accounts.slowedAt).toBe(NOW + OVER_SECS);
+    expect((await payloadOf(taken)).bps).toBe(4_000_000);
   });
 
   it('moves no more often by asking from many servers at the same instant', async () => {
@@ -283,7 +246,7 @@ describe('a server that tries to get more than its licence', () => {
   it('gets no second key from a request that was already answered', async () => {
     const plus = await service();
     const server = await party();
-    const { key } = await plus.grant('plus-10');
+    const { key } = await plus.grant('plus-home');
     await activate(plus, server, key);
 
     const { key: fresh } = await (await plus.ask(server, { act: 'release', ts: NOW })).json();
@@ -298,7 +261,7 @@ describe('a request nobody should believe', () => {
   it('is one another key signed', async () => {
     const plus = await service();
     const [server, thief] = [await party(), await party()];
-    const text = JSON.stringify({ act: 'pass', to: HOST, ts: NOW, accounts: 1 });
+    const text = JSON.stringify({ act: 'pass', to: HOST, ts: NOW });
 
     const response = await plus.post('/v1/server', {
       server: server.publicKey,
@@ -313,7 +276,7 @@ describe('a request nobody should believe', () => {
   it('is one signed for another service', async () => {
     const plus = await service();
 
-    const response = await plus.ask(await party(), { act: 'pass', to: 'evil.test', accounts: 1 });
+    const response = await plus.ask(await party(), { act: 'pass', to: 'evil.test' });
 
     expect(response.status).toBe(401);
   });
@@ -348,7 +311,7 @@ describe('a request nobody should believe', () => {
   ])('is one from a clock %i seconds off: %i', async (offset, status) => {
     const plus = await service();
 
-    const response = await plus.ask(await party(), { act: 'pass', accounts: 1, ts: NOW + offset });
+    const response = await plus.ask(await party(), { act: 'pass', ts: NOW + offset });
 
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual(
@@ -360,7 +323,7 @@ describe('a request nobody should believe', () => {
     const plus = await service();
     plus.env.CALLER_LIMIT = deny();
 
-    const response = await plus.ask(await party(), { act: 'pass', accounts: 1 });
+    const response = await plus.ask(await party(), { act: 'pass' });
 
     expect(response.status).toBe(429);
   });

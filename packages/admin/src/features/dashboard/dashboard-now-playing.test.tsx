@@ -62,6 +62,15 @@ describe('a now playing card', () => {
     expect(screen.getByRole('heading').textContent).toBe('Heat');
   });
 
+  it.each([
+    ['', 'None'],
+    ['French', 'French'],
+  ])('says which subtitles are on, or that there are none: %j', (subtitle, said) => {
+    stage(session({ subtitle }));
+
+    expect(screen.getByText(said)).toBeTruthy();
+  });
+
   it('offers a stop control to an account that may end the stream', () => {
     stage(session());
 

@@ -105,6 +105,7 @@ export function Player({
   const offer = castOffer(cast, airplay);
   const flags = useMemo(() => ({ ...WEB_FLAGS, cast: offer.cast }), [offer.cast]);
   const castHere = useCastFromPlayer(item.id, {
+    session,
     positionMs: () => Math.round(pb.getPosition() * 1000),
     onClose,
     airPlay: offer.airPlay,

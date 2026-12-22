@@ -31,11 +31,11 @@ describe('a purchase made on the site', () => {
   it('opens the page of the payment provider, with no server named', async () => {
     const { plus, stripe } = await counter();
 
-    const response = await plus.post('/v1/orders', { plan: 'plus-25', lang: 'ja' });
+    const response = await plus.post('/v1/orders', { plan: 'plus-family', lang: 'ja' });
 
     expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/1' });
     expect(stripe.asked[0]?.form).toMatchObject({
-      'line_items[0][price]': PRICES['plus-25'],
+      'line_items[0][price]': PRICES['plus-family'],
       'subscription_data[metadata][shop]': 'kroma-plus',
       'metadata[lang]': 'ja',
       expires_at: String(NOW + 3600),
@@ -43,12 +43,15 @@ describe('a purchase made on the site', () => {
     expect(stripe.asked[0]?.form).not.toHaveProperty(['subscription_data[metadata][server]']);
   });
 
-  it.each(['plus-50', 'unlimited'])('is refused for %s, which is not on sale', async (plan) => {
+  it.each([
+    ['plus-circle', 409],
+    ['unlimited', 400],
+  ])('is refused for %s, which is not on sale', async (plan, status) => {
     const { plus, stripe } = await counter();
 
     const response = await plus.post('/v1/orders', { plan });
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(status);
     expect(stripe.asked).toEqual([]);
   });
 
@@ -56,7 +59,7 @@ describe('a purchase made on the site', () => {
     const plus = await service();
 
     const responses = await Promise.all([
-      plus.post('/v1/orders', { plan: 'plus-10' }),
+      plus.post('/v1/orders', { plan: 'plus-home' }),
       plus.post('/v1/orders/state', { order: ORDER }),
     ]);
 
@@ -77,7 +80,7 @@ describe('a purchase made on the site', () => {
     const { plus, stripe } = await counter();
     plus.env.CALLER_LIMIT = deny();
 
-    const response = await plus.post('/v1/orders', { plan: 'plus-10' });
+    const response = await plus.post('/v1/orders', { plan: 'plus-home' });
 
     expect(response.status).toBe(429);
     expect(stripe.asked).toEqual([]);
@@ -91,12 +94,12 @@ describe('what became of a purchase', () => {
     pay();
 
     const { body } = await ask();
-    const taken = await plus.ask(server, { act: 'activate', key: body.key, accounts: 4 });
+    const taken = await plus.ask(server, { act: 'activate', key: body.key });
 
     expect(body).toEqual({
       state: 'ready',
       key: expect.stringMatching(/^KROMA-/),
-      plan: 'plus-10',
+      plan: 'plus-home',
     });
     expect((await taken.json()).licence).toMatchObject({ paidUntil: NOW + YEAR, isManaged: true });
   });
@@ -117,7 +120,7 @@ describe('what became of a purchase', () => {
     const { plus, ask, pay } = await counter();
     pay();
     const { body } = await ask();
-    await plus.ask(await party(), { act: 'activate', key: body.key, accounts: 4 });
+    await plus.ask(await party(), { act: 'activate', key: body.key });
 
     const used = await ask();
 
@@ -129,7 +132,7 @@ describe('what became of a purchase', () => {
     const server = await party();
     pay();
     const { body } = await ask();
-    await plus.ask(server, { act: 'activate', key: body.key, accounts: 4 });
+    await plus.ask(server, { act: 'activate', key: body.key });
     await plus.ask(server, { act: 'release' });
 
     const released = await ask();
@@ -149,8 +152,8 @@ describe('what became of a purchase', () => {
   it('is a key when the server it was bought from had another licence', async () => {
     const { plus, ask, pay } = await counter();
     const server = await party();
-    const { key } = await plus.grant('plus-10');
-    await plus.ask(server, { act: 'activate', key, accounts: 4 });
+    const { key } = await plus.grant('plus-home');
+    await plus.ask(server, { act: 'activate', key });
     pay(server);
 
     const bought = await ask();

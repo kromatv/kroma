@@ -318,7 +318,7 @@ describe('RoomSession and what is said in the room', () => {
 
     send(frame);
 
-    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0, takenOver: 0 });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('tells the watchers of what is said', () => {
@@ -347,7 +347,7 @@ describe('RoomSession and what is said in the room', () => {
 
     await session.leave();
 
-    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0, takenOver: 0 });
+    expect(session.chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('forgets what was said once the room ends', () => {
@@ -596,6 +596,18 @@ describe('RoomSession stopping', () => {
       true,
       1,
     ]);
+  });
+
+  it('stops without leaving its room once handed over to another screen', async () => {
+    const { session, feed, together, player } = joined(playingAt(3));
+
+    session.handOver();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(together.leave).not.toHaveBeenCalled();
+    expect(feed.listening).toBe(0);
+    expect(session.snapshot()).toMatchObject({ room: { phase: 'ended' }, leftOut: null });
+    expect(player.playing).toBe(true);
   });
 
   it('settles a leave the server refused', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anyReading, repositoriesState, syncFacts, whileDriven } from './sync-facts';
+import { anyReading, drivenSync, repositoriesState, syncFacts } from './sync-facts';
 
 describe('syncFacts', () => {
   it('reads a repository holding its branch head as up to date', () => {
@@ -20,13 +20,16 @@ describe('syncFacts', () => {
     });
   });
 
-  it('reads as syncing before a pass has counted the files, or while the page drives one', () => {
+  it('reads as syncing before a pass has counted the files', () => {
     expect(syncFacts({ kind: 'reading', progress: null })).toMatchObject({
       label: 'Syncing',
       ratio: null,
       detail: 'Reading the latest changes',
     });
-    expect(syncFacts(whileDriven({ kind: 'current' }))).toMatchObject({ label: 'Syncing' });
+  });
+
+  it('has a ratio for a sync of a single file', () => {
+    expect(syncFacts({ kind: 'reading', progress: { done: 0, total: 1 } }).ratio).toBe(0);
   });
 
   it('has no ratio for a sync that counted nothing', () => {
@@ -45,15 +48,26 @@ describe('syncFacts', () => {
   });
 });
 
-describe('whileDriven', () => {
-  it('reads as reading, keeping what a pass already counted', () => {
-    const counted = { kind: 'reading', progress: { done: 1, total: 2 } } as const;
+describe('drivenSync', () => {
+  const held = { kind: 'failed', error: 'GitHub said 502' } as const;
+  const counted = { kind: 'reading', progress: { done: 1, total: 2 } } as const;
 
-    expect(whileDriven({ kind: 'failed', error: 'x' })).toEqual({
+  it('is what the server held until the page syncs it', () => {
+    expect(drivenSync({ live: null, running: false }, held)).toBe(held);
+  });
+
+  it('is what the last answer to the page said, once it stopped', () => {
+    const live = { sync: { kind: 'current' } } as const;
+
+    expect(drivenSync({ live, running: false }, held)).toBe(live.sync);
+  });
+
+  it('reads as reading while the page keeps it going, with what a pass counted', () => {
+    expect(drivenSync({ live: null, running: true }, held)).toEqual({
       kind: 'reading',
       progress: null,
     });
-    expect(whileDriven(counted)).toBe(counted);
+    expect(drivenSync({ live: { sync: counted }, running: true }, held)).toBe(counted);
   });
 });
 
@@ -75,6 +89,7 @@ describe('repositoriesState', () => {
   });
 
   it('is done once every repository holds its branch, and to do otherwise or with none', () => {
+    expect(repositoriesState([{ kind: 'current' }])).toBe('done');
     expect(repositoriesState([{ kind: 'current' }, { kind: 'current' }])).toBe('done');
     expect(repositoriesState([{ kind: 'current' }, { kind: 'waiting' }])).toBe('todo');
     expect(repositoriesState([])).toBe('todo');

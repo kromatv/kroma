@@ -25,7 +25,7 @@ describe('a subscription', () => {
       subscription: 'sub_1',
       customer: 'cus_1',
       server,
-      plan: 'plus-10',
+      plan: 'plus-home',
       paidUntil: NOW + YEAR,
       renews: true,
     });
@@ -61,9 +61,9 @@ describe('a subscription', () => {
   });
 
   it('that changed plan pays for the new one', async () => {
-    const { paid } = await read({ items: { data: [period(PRICES['plus-25'], NOW + DAY)] } });
+    const { paid } = await read({ items: { data: [period(PRICES['plus-family'], NOW + DAY)] } });
 
-    expect(paid?.plan).toBe('plus-25');
+    expect(paid?.plan).toBe('plus-family');
     expect(paid?.paidUntil).toBe(NOW + DAY + YEAR);
   });
 

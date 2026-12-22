@@ -29,7 +29,8 @@ export function givenName({ serverName }: Pick<AuthConfig, 'serverName'>): strin
 export function pathToReturnTo({
   pathname,
   search,
-}: Pick<Location, 'pathname' | 'search'>): string {
+  hash,
+}: Pick<Location, 'pathname' | 'search' | 'hash'>): string {
   const asked = new URLSearchParams(search).get('redirect');
-  return safeRedirect(pathname === '/login' ? asked : `${pathname}${search}`) ?? '/';
+  return safeRedirect(pathname === '/login' ? asked : `${pathname}${search}${hash}`) ?? '/';
 }

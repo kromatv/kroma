@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@kromatv/client": "workspace:*",
+    "@kromatv/i18n": "workspace:*",
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.9",

@@ -130,7 +130,9 @@ interface Running {
 
 function poster({ app, env, errands }: Running): Post {
   const context = {
-    waitUntil: (errand: Promise<unknown>) => void errands.push(errand),
+    waitUntil: (errand: Promise<unknown>) => {
+      errands.push(errand);
+    },
     passThroughOnException: () => {},
     props: {},
   };
@@ -194,7 +196,9 @@ export async function service(): Promise<Service> {
     app,
     relay,
     letters,
-    settled: async () => void (await Promise.all(errands)),
+    settled: async () => {
+      await Promise.all(errands);
+    },
     grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
     post,
     ask: asker(post),

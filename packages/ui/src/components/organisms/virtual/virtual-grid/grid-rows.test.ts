@@ -7,6 +7,7 @@ import {
   rowTop,
   rowWindow,
   stripOffset,
+  tileRows,
 } from './grid-rows';
 
 /** A 350px viewport clips this grid to three rows. */
@@ -155,5 +156,20 @@ describe('catchUpWindow', () => {
 
   it('never reaches past either end of the list', () => {
     expect(catchUpWindow(10, 10, METRICS, 2)).toEqual({ start: 7, end: 10 });
+  });
+});
+
+describe('tileRows', () => {
+  it('leaves the header out of the rows that hold tiles', () => {
+    expect(tileRows({ start: 0, end: 3 }, METRICS)).toEqual([1, 2, 3]);
+    expect(tileRows({ start: 0, end: 3 }, BARE)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('starts where the window does once the header has left it', () => {
+    expect(tileRows({ start: 4, end: 5 }, METRICS)).toEqual([4, 5]);
+  });
+
+  it('holds nothing for a window that ends before it starts', () => {
+    expect(tileRows({ start: 0, end: -2 }, BARE)).toEqual([]);
   });
 });

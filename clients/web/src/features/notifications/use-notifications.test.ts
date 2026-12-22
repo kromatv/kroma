@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { NotificationsView } from '@kromatv/client/notifications';
+import { NotificationId, type NotificationsView } from '@kromatv/client/notifications';
 import { act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,7 +7,6 @@ import {
   client,
   expectBadge,
   H,
-  ids,
   installHarness,
   type Listener,
   listNotifications,
@@ -58,7 +57,8 @@ const {
   useReadState,
   useUnreadCount,
   useUnseenCount,
-} = await import('#web/features/notifications/use-notifications');
+} = await import('#web/features/notifications/use-notifications.hook');
+const { useKromaClient } = await import('#web/shared/lib/providers/web-runtime');
 const { createQueries } = await import('#web/shared/lib/catalog/queries');
 const { createWebTestClient } = await import('#web/shared/lib/providers/web-runtime.fixture');
 const { userQueries } = createQueries(createWebTestClient(client));
@@ -213,6 +213,20 @@ describe('the event stream', () => {
     expect(H.client.getQueryData(userQueries.notifications().queryKey)).toBeUndefined();
   });
 
+  it('opens another stream once the session changes', () => {
+    const { result, rerender } = render(() => {
+      useNotificationStream();
+      return useKromaClient();
+    });
+    const first = stream();
+
+    Object.defineProperty(result.current, 'sessionToken', { value: 'next', configurable: true });
+    rerender();
+
+    expect(first.closed).toBe(true);
+    expect(H.streams).toHaveLength(2);
+  });
+
   it('closes the stream when the bell unmounts', () => {
     const { unmount } = render(() => useNotificationStream());
     const s = stream();
@@ -231,22 +245,22 @@ describe('the panel latch', () => {
 
   it('flips both on the click that opens it', () => {
     const { result } = render(() => usePanelState());
-    act(() => result.current.setOpen(true));
+    act(() => result.current.show());
     expect(result.current.open).toBe(true);
     expect(result.current.everOpened).toBe(true);
   });
 
   it('stays latched once closed again', () => {
     const { result } = render(() => usePanelState());
-    act(() => result.current.setOpen(true));
-    act(() => result.current.setOpen(false));
+    act(() => result.current.show());
+    act(() => result.current.hide());
     expect(result.current.open).toBe(false);
     expect(result.current.everOpened).toBe(true);
   });
 
   it('closing without ever opening leaves the latch alone', () => {
     const { result } = render(() => usePanelState());
-    act(() => result.current.setOpen(false));
+    act(() => result.current.hide());
     expect(result.current.everOpened).toBe(false);
   });
 });
@@ -257,7 +271,7 @@ describe('a press that lands before the inbox does', () => {
     listNotifications.mockReturnValue(new Promise(() => {}));
     const { result } = render(() => useReadState());
 
-    act(() => result.current.markRead(ids('a')));
+    act(() => result.current.markRead(NotificationId.parse('a')));
 
     expect(H.client.getQueryData<NotificationsView>(key)).toBeUndefined();
     expect(markNotificationsRead).toHaveBeenCalledWith(['a']);

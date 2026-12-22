@@ -71,7 +71,8 @@
       "remoteAccessToken",
       "remoteUrl",
       "remoteDirect",
-      "remoteDirectAddress"
+      "remoteDirectAddress",
+      "remoteRelay"
     ]
   },
   "feRemote": {
@@ -94,6 +95,11 @@
         {
           "purpose": "router",
           "to": ["lan"]
+        },
+        {
+          "purpose": "licence",
+          "to": ["plus.kroma.tv"],
+          "ports": [443]
         }
       ],
       "discovery": ["ssdp"],

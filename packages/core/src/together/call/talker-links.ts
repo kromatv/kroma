@@ -17,6 +17,7 @@ export class TalkerLinks {
   private readonly links = new Map<string, { talker: Peer; link: CallLink }>();
   private readonly failures = new Map<string, number>();
   private talkers = new Map<string, Peer>();
+  private heardVoices = { aloud: true };
 
   constructor(options: CallLinksOptions) {
     this.options = options;
@@ -46,7 +47,16 @@ export class TalkerLinks {
     }
   }
 
-  /** Hangs up on everyone. */
+  /** Plays the voices of everyone it hears, or keeps them silent, with every
+   * connection left as it is. */
+  voices(heard: { aloud: boolean }): void {
+    this.heardVoices = heard;
+    for (const { link } of this.links.values()) {
+      link.voice(heard);
+    }
+  }
+
+  /** Hears and sees nobody, with no connection kept. */
   close(): void {
     this.talkers.clear();
     this.allow(new Set());
@@ -75,7 +85,8 @@ export class TalkerLinks {
       face: (picture) => this.options.onFace(talker.userId, picture),
     });
     this.links.set(key, { talker, link });
-    link.offer().catch(failed);
+    link.voice(this.heardVoices);
+    link.offer({ face: this.options.faces }).catch(failed);
   }
 
   private hears(talker: Peer): boolean {

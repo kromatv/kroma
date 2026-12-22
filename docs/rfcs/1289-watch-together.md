@@ -74,6 +74,26 @@ the phone took them out of the room the television played.
   and the server goes by the account alone, as today. An older client names no seat, so its
   reports and its leaving count as they do now.
 
+## 2026-12-22: sending the room to a television
+
+- **The room travels with the order.** A cast `play` may carry a `roomId`. The television opens
+  the title in that room and takes the person's seat, so the others see nobody leave. When the
+  room is over by then, it plays alone from `positionMs`.
+- **The device that sent it** closes its player and says nothing to the room: the seat is the
+  television's now. It stays the remote, as after any cast.
+- **What the television says.** Its report and `nowPlaying` carry the same `roomId`, so a remote
+  knows that others watch too. Taking the title back opens the room on that device, which takes
+  the seat back. No `stop` is sent: the television ends its own player when it loses the seat.
+- **Next title.** A `skipNext` in a room asks the room for it (`POST .../watch`), so everyone
+  follows.
+- **Beside the television** (PLAY-138). A phone whose television plays in a room hears that room
+  too, with no seat and no report (`RoomPresence`), so it never holds the others up. It does so
+  for as long as the television plays, whatever the app shows. The conversation is one per
+  device: what was said while the phone played is still there on the remote, and after the
+  title comes back.
+- **Compatibility.** A television from before this passes over `roomId` and plays alone. So does
+  a television that plays through Google Cast, which holds no KROMA session.
+
 ## 2026-12-22: faces are sharper than planned
 
 - **Size.** A face is 480 by 480 at 30 frames a second, not 180p at 15: at 180p it blurs on a

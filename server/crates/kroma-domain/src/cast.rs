@@ -50,6 +50,12 @@ pub struct CastPlayback {
     pub subtitles: Vec<CastTrack>,
     #[serde(rename = "subtitleIndex", default)]
     pub subtitle_index: Option<i64>,
+    /// The room it plays in, when people watch together.
+    #[serde(rename = "roomId", default)]
+    pub room_id: Option<String>,
+    /// Whether it plays the voices of that room itself.
+    #[serde(default)]
+    pub voices: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -69,6 +75,10 @@ pub struct CastNowPlaying {
     pub subtitles: Vec<CastTrack>,
     #[serde(rename = "subtitleIndex", skip_serializing_if = "Option::is_none")]
     pub subtitle_index: Option<i64>,
+    #[serde(rename = "roomId", skip_serializing_if = "Option::is_none")]
+    pub room_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub voices: Option<bool>,
 }
 
 /// A sender currently driving a receiver. Presence is that sender's socket, so
@@ -111,6 +121,9 @@ pub enum CastCommand {
         item_id: String,
         #[serde(rename = "positionMs", default)]
         position_ms: i64,
+        // The room to play it in: a receiver from before rooms plays it alone.
+        #[serde(rename = "roomId", default, skip_serializing_if = "Option::is_none")]
+        room_id: Option<String>,
     },
     Pause,
     Resume,
@@ -152,6 +165,7 @@ mod tests {
         let play = CastCommand::Play {
             item_id: "it1".into(),
             position_ms: 42,
+            room_id: None,
         };
         let json = serde_json::to_string(&play).unwrap();
         assert_eq!(json, r#"{"type":"play","itemId":"it1","positionMs":42}"#);
@@ -165,7 +179,8 @@ mod tests {
             serde_json::from_str::<CastCommand>(r#"{"type":"play","itemId":"x"}"#).unwrap(),
             CastCommand::Play {
                 item_id: "x".into(),
-                position_ms: 0
+                position_ms: 0,
+                room_id: None,
             }
         );
         // Subtitles off is an explicit null, not an omission.
@@ -173,6 +188,15 @@ mod tests {
             serde_json::to_string(&CastCommand::SetSubtitle { index: None }).unwrap(),
             r#"{"type":"setSubtitle","index":null}"#
         );
+    }
+
+    #[test]
+    fn a_play_names_the_room_it_happens_in() {
+        let together = r#"{"type":"play","itemId":"x","positionMs":0,"roomId":"room-0001"}"#;
+
+        let command: CastCommand = serde_json::from_str(together).unwrap();
+
+        assert_eq!(serde_json::to_string(&command).unwrap(), together);
     }
 
     #[test]

@@ -24,7 +24,8 @@ export function PlusQuestions() {
     { question: m.plus_q_refund(), answer: m.plus_a_refund() },
     { question: m.plus_q_move(), answer: m.plus_a_move() },
     { question: m.plus_q_lost(), answer: <LostKey /> },
-    { question: m.plus_q_accounts(), answer: m.plus_a_accounts() },
+    { question: m.plus_q_people(), answer: m.plus_a_people() },
+    { question: m.plus_q_traffic(), answer: m.plus_a_traffic() },
     { question: m.plus_q_end(), answer: m.plus_a_end() },
   ];
   return (

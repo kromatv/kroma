@@ -1,18 +1,13 @@
 import { useT } from '@kromatv/module-sdk';
-import { Badge, Box, Button, Callout, Dropzone, Row, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { readWireGuard, type WireGuardFile } from './wireguard-file';
+import { Badge, Box, Callout, Dropzone, type DropzoneRootProps, Row, Text } from '@kromatv/ui/kit';
+import { ConnectButton } from './connect-button.component';
+import { MetaLine } from './meta-line.component';
+import { type DroppedFile, useProtonFiles } from './use-proton-files.hook';
 
 const PROTON_DOWNLOADS = 'https://account.protonvpn.com/downloads';
 const MAX_CONFIG_BYTES = 16 * 1024;
 const STEPS = ['vpn.protonStep1', 'vpn.protonStep2', 'vpn.protonStep3'] as const;
 const LINK = { color: 'inherit', textDecoration: 'underline' } as const;
-
-interface Dropped {
-  name: string;
-  text: string;
-  file: WireGuardFile;
-}
 
 /** Proton offers no way for another app to make a config, so the page walks
  * the admin through Proton's own generator and takes the files it hands out:
@@ -22,26 +17,32 @@ export function ProtonPanel({
   onSave,
 }: Readonly<{ busy: boolean; onSave: (configs: string[]) => void }>) {
   const t = useT();
-  const [dropped, setDropped] = useState<Dropped[]>([]);
-  const [refused, setRefused] = useState(false);
-  const valid = dropped.length > 0 && dropped.every((one) => one.file.valid);
-
-  const take = async (picked: File[]) => {
-    const read = await Promise.all(
-      picked.map(async (one) => {
-        const text = await one.text();
-        return { name: one.name, text, file: readWireGuard(text) };
-      }),
-    );
-    setRefused(read.some((one) => !one.file.valid));
-    setDropped(read);
-  };
-
+  const { files, valid, refused, take, refuse } = useProtonFiles();
   return (
     <Box gap={16}>
-      <Text variant="meta" color="textDim">
-        {t('vpn.protonIntro')}
-      </Text>
+      <Steps />
+      <DropFiles onDrop={(picked) => void take(picked)} onReject={refuse} />
+      {refused ? (
+        <Callout.Root tone="danger">
+          <Callout.Title>{t('vpn.invalidConfig')}</Callout.Title>
+        </Callout.Root>
+      ) : null}
+      {valid ? <ReadFiles files={files} /> : null}
+      <ConnectButton
+        label={t('vpn.connect')}
+        busy={busy}
+        ready={valid}
+        onPress={() => onSave(files.map((one) => one.text.trim()))}
+      />
+    </Box>
+  );
+}
+
+function Steps() {
+  const t = useT();
+  return (
+    <>
+      <MetaLine text={t('vpn.protonIntro')} />
       <Box gap={8}>
         {STEPS.map((step, index) => (
           <Row key={step} gap={10} align="flex-start">
@@ -57,45 +58,38 @@ export function ProtonPanel({
           <Text variant="label">{t('vpn.protonOpen')}</Text>
         </a>
       </Row>
-      <Dropzone.Root
-        label={t('vpn.protonDrop')}
-        accept=".conf,text/plain"
-        maxSize={MAX_CONFIG_BYTES}
-        multiple
-        onDrop={(picked) => void take(picked)}
-        onReject={() => setRefused(true)}
-      >
-        <Dropzone.Icon />
-        <Dropzone.Title>{t('vpn.protonDrop')}</Dropzone.Title>
-        <Dropzone.Description>{t('vpn.protonDropHint')}</Dropzone.Description>
-      </Dropzone.Root>
-      {refused ? (
-        <Callout.Root tone="danger">
-          <Callout.Title>{t('vpn.invalidConfig')}</Callout.Title>
-        </Callout.Root>
-      ) : null}
-      {valid ? (
-        <Callout.Root tone="success">
-          <Callout.Title>{t('vpn.protonFiles', { count: dropped.length })}</Callout.Title>
-          {dropped.map((one) => (
-            <Callout.Detail key={one.name}>
-              {one.file.proton?.server
-                ? t('vpn.protonDetected', { server: one.file.proton.server })
-                : one.name}
-              {one.file.proton?.portForwarding ? ` · ${t('vpn.protonPortForwarding')}` : ''}
-            </Callout.Detail>
-          ))}
-        </Callout.Root>
-      ) : null}
-      <Row>
-        <Button
-          variant="primary"
-          label={t('vpn.connect')}
-          onPress={() => onSave(dropped.map((one) => one.text.trim()))}
-          loading={busy}
-          disabled={!valid || busy}
-        />
-      </Row>
-    </Box>
+    </>
+  );
+}
+
+function DropFiles(props: Readonly<Pick<DropzoneRootProps, 'onDrop' | 'onReject'>>) {
+  const t = useT();
+  return (
+    <Dropzone.Root
+      label={t('vpn.protonDrop')}
+      accept=".conf,text/plain"
+      maxSize={MAX_CONFIG_BYTES}
+      multiple
+      {...props}
+    >
+      <Dropzone.Icon />
+      <Dropzone.Title>{t('vpn.protonDrop')}</Dropzone.Title>
+      <Dropzone.Description>{t('vpn.protonDropHint')}</Dropzone.Description>
+    </Dropzone.Root>
+  );
+}
+
+function ReadFiles({ files }: Readonly<{ files: readonly DroppedFile[] }>) {
+  const t = useT();
+  return (
+    <Callout.Root tone="success">
+      <Callout.Title>{t('vpn.protonFiles', { count: files.length })}</Callout.Title>
+      {files.map(({ name, proton }) => (
+        <Callout.Detail key={name}>
+          {proton?.server ? t('vpn.protonDetected', { server: proton.server }) : name}
+          {proton?.portForwarding ? ` · ${t('vpn.protonPortForwarding')}` : ''}
+        </Callout.Detail>
+      ))}
+    </Callout.Root>
   );
 }

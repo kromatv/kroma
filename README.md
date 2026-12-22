@@ -167,7 +167,7 @@ and [CODE_STYLE.md](CODE_STYLE.md) first. Security reports go through
 
 <div align="center">
 
-[AGPL-3.0-or-later](LICENSE) © 2026 [Maxime Scharwath](https://github.com/maxscharwath)
+[AGPL-3.0-or-later](LICENSE) © 2026 [KROMA](https://github.com/kromatv)
 
 </div>
 

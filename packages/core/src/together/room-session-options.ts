@@ -36,14 +36,18 @@ export interface RoomSessionClient {
 }
 
 /** `room` is the room as joined or started, and `viewer` the person watching in
- * it. `listen` hears the event socket until the function it returns is called.
- * `now` is a local monotonic clock in ms, by default `performance.now()`. */
-export interface RoomSessionOptions {
-  client: RoomSessionClient;
+ * it. `listen` hears the event socket until the function it returns is called. */
+export interface RoomPresenceOptions {
+  client: { together: Pick<KromaClient['together'], 'room' | 'leave' | 'react' | 'message'> };
   room: Room;
   viewer: UserId | null;
-  player: TogetherPlayer;
   listen: (listener: RoomFrameListener) => () => void;
+}
+
+/** `now` is a local monotonic clock in ms, by default `performance.now()`. */
+export interface RoomSessionOptions extends RoomPresenceOptions {
+  client: RoomSessionClient;
+  player: TogetherPlayer;
   now?: () => number;
   schedule?: Schedule;
 }

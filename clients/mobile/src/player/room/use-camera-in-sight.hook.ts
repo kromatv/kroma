@@ -1,11 +1,11 @@
-import type { RoomCall } from '@kromatv/core';
+import type { HeardCall } from '@kromatv/core/react';
 import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 /** Turns the person's camera in `call` off when they leave the app, where a
  *  phone stops it and the others would see a frozen face, and on again when
  *  they come back. One they turned off themselves stays off. */
-export function useCameraInSight(call: RoomCall | null): void {
+export function useCameraInSight(call: HeardCall | null): void {
   useEffect(() => {
     if (!call) {
       return undefined;

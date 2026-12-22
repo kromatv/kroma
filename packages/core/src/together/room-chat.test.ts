@@ -47,7 +47,7 @@ describe('RoomChat', () => {
   it('starts with nothing said and nothing unread', () => {
     const chat = new RoomChat();
 
-    expect(chat.snapshot()).toEqual({ entries: [], unread: 0, takenOver: 0 });
+    expect(chat.snapshot()).toEqual({ entries: [], unread: 0 });
   });
 
   it('keeps every message it hears, oldest first, each with its own id', () => {
@@ -230,10 +230,7 @@ describe('RoomChat', () => {
 
     chat.clear();
 
-    expect([chat.snapshot(), told.mock.calls.length]).toEqual([
-      { entries: [], unread: 0, takenOver: 0 },
-      1,
-    ]);
+    expect([chat.snapshot(), told.mock.calls.length]).toEqual([{ entries: [], unread: 0 }, 1]);
   });
 
   it('tells nobody when cleared with nothing said', () => {

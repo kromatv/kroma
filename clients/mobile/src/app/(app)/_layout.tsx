@@ -1,6 +1,7 @@
-import { activeTheme, color, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
+import { color, useTheme } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
@@ -30,15 +31,14 @@ const PLAYER_SCREEN = {
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
 function AppStack() {
-  const scope = useStyleScope();
-  useThemeVersion();
+  const theme = useTheme();
   const upright = useUprightOrientation();
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
+        contentStyle: { backgroundColor: color('bg', theme) },
         orientation: upright,
       }}
     >
@@ -64,7 +64,9 @@ export default function AppLayout() {
       <AppModuleHost>
         <SystemIntents />
         <WidgetsPublisher />
-        <AppStack />
+        <SteeredRoom>
+          <AppStack />
+        </SteeredRoom>
       </AppModuleHost>
     </CompatGate>
   );

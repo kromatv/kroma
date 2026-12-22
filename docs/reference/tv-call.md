@@ -73,6 +73,14 @@ The film plays at 0.4 of its volume while someone else talks (PLAY-146), through
 | `avplay` | none: AVPlay has no volume of its own, only the set's | D [Samsung](https://developer.samsung.com/smarttv/develop/api-references/samsung-product-api-references/avplay-api.html) |
 | `vlc` on Android TV and Apple TV | libVLC's own volume, 100 being the film as it is | S |
 
+## While its person talks from their phone
+
+The set keeps its connections and its faces, and switches the voices off: a
+remote track with `enabled` false plays silence
+([W3C](https://www.w3.org/TR/mediacapture-streams/#dom-mediastreamtrack-enabled)).
+They are back the moment the phone's microphone goes off, with nothing to set up
+again.
+
 ## To check on a real television
 
 - A set has one or two hardware video decoders. Whether a face, which the

@@ -1,4 +1,7 @@
+import { UserId } from '@kromatv/client/accounts';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
+import { RoomId } from '@kromatv/client/together';
+import { heldRoom } from '@kromatv/core/test';
 import type { PlayerController } from '@kromatv/ui';
 import { describe, expect, it, vi } from 'vitest';
 import { applyCastCommand, type CastDeps } from '#tv/features/cast/apply-command';
@@ -42,7 +45,9 @@ function deps(bridge: CastBridge): CastDeps & {
     client: {
       media: { item: vi.fn(async (id: string) => item(id)) },
       playback: { nextEpisode: vi.fn(async () => item('s01e02')) },
+      together: { room: vi.fn(async () => heldRoom()) },
     } as unknown as CastDeps['client'],
+    user: { id: UserId.parse('u-ana') },
     nav: { reset: vi.fn(), swap: vi.fn(), home: vi.fn() },
   } as never;
 }
@@ -108,6 +113,73 @@ describe('play', () => {
   });
 });
 
+describe('play in a room', () => {
+  const ROOM = RoomId.parse('room-1');
+  const together = {
+    type: 'play',
+    itemId: ItemId.parse('m1'),
+    positionMs: 30_000,
+    roomId: ROOM,
+  } as const;
+
+  it('opens the player in the room, and leaves where it starts to the room', async () => {
+    const bridge = createCastBridge();
+    const d = deps(bridge);
+
+    await applyCastCommand(together, d);
+
+    expect(d.nav.reset).toHaveBeenCalledWith('player', {
+      item: expect.objectContaining({ id: 'm1' }),
+      room: heldRoom(),
+    });
+    expect(bridge.takeCastSeek('m1')).toBeNull();
+  });
+
+  it('takes a television that plays the title alone into the room', async () => {
+    const bridge = createCastBridge();
+    const c = controller();
+    bridge.setCastTarget({ item: item('m1'), controller: c.player });
+    const d = deps(bridge);
+
+    await applyCastCommand(together, d);
+
+    expect(d.nav.reset).toHaveBeenCalledWith(
+      'player',
+      expect.objectContaining({ room: heldRoom() }),
+    );
+    expect(c.calls.seekTo).not.toHaveBeenCalled();
+  });
+
+  it('leaves a television that already plays in the room as it is', async () => {
+    const bridge = createCastBridge();
+    const c = controller();
+    const room = { id: ROOM, voices: true, playNext: undefined };
+    bridge.setCastTarget({ item: item('m1'), controller: c.player, room });
+    const d = deps(bridge);
+
+    await applyCastCommand(together, d);
+
+    expect(d.nav.reset).not.toHaveBeenCalled();
+    expect(c.calls.seekTo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is over', async () => heldRoom({ phase: 'ended' })],
+    ['cannot be read', async () => Promise.reject(new Error('404'))],
+  ])('plays the title alone from where it was once the room %s', async (_, read) => {
+    const bridge = createCastBridge();
+    const d = deps(bridge);
+    vi.mocked(d.client.together.room).mockImplementationOnce(read);
+
+    await applyCastCommand(together, d);
+
+    expect(d.nav.reset).toHaveBeenCalledWith('player', {
+      item: expect.objectContaining({ id: 'm1' }),
+    });
+    expect(bridge.takeCastSeek('m1')).toBe(30_000);
+  });
+});
+
 describe('transport', () => {
   it('pause and resume respect what the player is already doing', async () => {
     const bridge = createCastBridge();
@@ -157,6 +229,19 @@ describe('skipNext / stop', () => {
       'player',
       expect.objectContaining({ item: expect.objectContaining({ id: 's01e02' }) }),
     );
+  });
+
+  it('moves everyone in the room on to the next episode', async () => {
+    const bridge = createCastBridge();
+    const playNext = vi.fn();
+    const room = { id: RoomId.parse('room-1'), voices: true, playNext };
+    bridge.setCastTarget({ item: item('s01e01'), controller: controller().player, room });
+    const d = deps(bridge);
+
+    await applyCastCommand({ type: 'skipNext' }, d);
+
+    expect(playNext).toHaveBeenCalledOnce();
+    expect(d.nav.swap).not.toHaveBeenCalled();
   });
 
   it('leaves the player alone when there is no next episode', async () => {

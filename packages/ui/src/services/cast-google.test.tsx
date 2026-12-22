@@ -225,7 +225,7 @@ describe('casting to a Google Cast device', () => {
 
     let failure: unknown;
     await act(async () => {
-      failure = await result.current.playOn(CHOOSER, FILM, 30_000);
+      failure = await result.current.playOn(CHOOSER, FILM, { positionMs: 30_000 });
     });
 
     expect(failure).toBeNull();

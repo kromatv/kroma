@@ -25,7 +25,7 @@ vi.mock('#web/app/sidebar.component', () => ({
   MobileTopbar: () => <div>topbar</div>,
 }));
 vi.mock('#web/features/catalog/modal-hosts.component', () => ({ CatalogModalHosts: () => null }));
-vi.mock('#web/features/notifications/use-notifications', () => ({
+vi.mock('#web/features/notifications/use-notifications.hook', () => ({
   useNotificationStream: () => undefined,
 }));
 vi.mock('#web/features/notifications/notification-presses.component', () => ({

@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import { PAGE_GUTTER, PageFrame } from '#web/shared/ui/page/page';
 import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
-export { CardSkeleton, Skeleton, TableSkeleton } from '@kromatv/ui/kit';
+export { Skeleton } from '@kromatv/ui/kit';
 
 const LIST_ROWS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 

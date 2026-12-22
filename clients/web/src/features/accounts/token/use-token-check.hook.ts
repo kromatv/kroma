@@ -6,12 +6,13 @@ export type TokenStatus = 'checking' | 'invalid' | 'ok' | 'done';
  * account it names so the page can greet the user without leaking an address. */
 export type TokenCheck = { valid: boolean; username?: string | null };
 
-type Check = (token: string) => Promise<TokenCheck>;
-
 /** Asks what `token` still opens, again whenever it changes. The answer for a
  * token the page no longer carries is dropped, and one that cannot be checked
  * is invalid. */
-export function useTokenCheck(token: string | undefined, check: Check) {
+export function useTokenCheck<Token extends string>(
+  token: Token | undefined,
+  check: (token: Token) => Promise<TokenCheck>,
+) {
   const [status, setStatus] = useState<TokenStatus>('checking');
   const [username, setUsername] = useState<string | null>(null);
   const ask = useEffectEvent(check);

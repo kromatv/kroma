@@ -9067,7 +9067,7 @@
     "status": "AGREED",
     "text": "A television joins from the invitation prompt (PLAY-93), or from the",
     "file": "docs/spec/playback/together.md",
-    "line": 269
+    "line": 270
   },
   {
     "id": "PLAY-137",
@@ -9075,9 +9075,9 @@
     "space": "playback",
     "number": 137,
     "status": "AGREED",
-    "text": "Someone watching together on a phone can move onto a KROMA television on",
+    "text": "Someone watching together on a phone or a computer can send it to a KROMA",
     "file": "docs/spec/playback/together.md",
-    "line": 272
+    "line": 273
   },
   {
     "id": "PLAY-138",
@@ -9087,7 +9087,7 @@
     "status": "AGREED",
     "text": "After moving onto a television, the phone stays that person's remote, and",
     "file": "docs/spec/playback/together.md",
-    "line": 276
+    "line": 277
   },
   {
     "id": "PLAY-141",
@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 287
+    "line": 295
   },
   {
     "id": "PLAY-142",
@@ -9338,6 +9338,26 @@
     "text": "A person watches together on one device at a time. Opening the room on",
     "file": "docs/spec/playback/together.md",
     "line": 138
+  },
+  {
+    "id": "PLAY-166",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 166,
+    "status": "AGREED",
+    "text": "While someone on a television talks through their phone, the others'",
+    "file": "docs/spec/playback/together.md",
+    "line": 280
+  },
+  {
+    "id": "PLAY-167",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 167,
+    "status": "AGREED",
+    "text": "Beside a television that cannot play voices (PLAY-154), the phone that",
+    "file": "docs/spec/playback/together.md",
+    "line": 284
   },
   {
     "id": "SURF-1",

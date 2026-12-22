@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Lingua (lingua.kroma.tv): translate a repository's catalogs in the browser, sign in with GitHub, and send each contributor's suggestions as a rolling pull request. Self-hosted on Cloudflare Workers + D1, reading public repositories on a cron.",
-  "author": "Maxime Scharwath <maxscharwath@gmail.com>",
+  "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",

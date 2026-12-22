@@ -1,76 +1,10 @@
-import {
-  type AppPlatform,
-  AppPlatformContext,
-  type PageGuttersProps,
-  type PagePadding,
-} from '@kromatv/app';
-import { browserCallMedia, FacePicture } from '@kromatv/room-call/browser';
 import appCss from '@kromatv/ui/css?url';
-import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
-import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
-import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-import {
-  createRootRouteWithContext,
-  HeadContent,
-  Scripts,
-  useRouter,
-} from '@tanstack/react-router';
-import { lazy, type ReactNode, Suspense, useMemo } from 'react';
-import { preload } from 'react-dom';
-import type { ViewStyle } from 'react-native';
-import { NotificationBell } from '#web/features/notifications/panel.component';
-import { ModuleHostProvider } from '#web/modules/module-host-provider.component';
+import type { QueryClient } from '@tanstack/react-query';
+import { createRootRouteWithContext } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { RootDocument } from '#web/app/root-document.component';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
-import { AuthProvider } from '#web/shared/lib/providers/auth';
-import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
-import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
-import { imageUrl } from '#web/shared/lib/connection/api';
-import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';
-import { DirectConnectionProvider } from '#web/shared/lib/connection/direct-connection';
-import { LocaleProvider } from '#web/shared/lib/providers/locale.component';
-import { MyListMark, MyListProvider } from '#web/shared/lib/providers/mylist';
-import { ReactionsProvider } from '#web/shared/lib/providers/reactions';
-import { WatchedProvider } from '#web/shared/lib/providers/watched';
-import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
-import { BOOT_SCREEN_CSS, BootScreen } from '#web/shared/ui/page/boot-screen.component';
-import { CompatGate } from '#web/shared/ui/connection/compat-gate.component';
-import { KidsLook } from '#web/shared/ui/accounts/kids-look.component';
-import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.component';
-import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
-import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
-import { openRoom, watchInRoom } from '#web/shared/ui/navigation/room-navigation';
-import { PAGE_GUTTER, PAGE_TOP } from '#web/shared/ui/page/page';
-import { EdgeDock } from '#web/shared/ui/page/edge-dock.component';
-import {
-  BrowserTitleMenu,
-  openTitle,
-  TitleLink,
-} from '#web/shared/ui/navigation/title-link.component';
-
-// Dev-only: lazy so the devtools bundle never ships in the packaged SPA.
-const ReactQueryDevtools = import.meta.env.DEV
-  ? lazy(() =>
-      import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
-    )
-  : () => null;
-
-const NAV_ACTIONS = (
-  <>
-    <CommandMenuButton />
-    <NotificationBell />
-  </>
-);
-
-const loadCommandMenu = () =>
-  import('#web/command-menu.component').then((menu) => menu.CommandMenu);
-
-const BROWSER_KIT = { formFactor: 'browser', ground: 'dark' } as const;
-
-const sDefinition = styles({
-  toasts: { position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none' },
-});
+import { BOOT_SCREEN_CSS } from '#web/shared/ui/page/boot-screen.component';
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -78,8 +12,6 @@ export interface RouterContext {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  // No apiBase injection: the SPA resolves the API origin at runtime (same origin
-  // in the packaged build, VITE_KROMA_SERVER in dev see lib/api `apiBase`).
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -103,106 +35,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
     styles: [{ href: 'kroma-boot', precedence: 'default', children: BOOT_SCREEN_CSS }],
   }),
-  shellComponent: RootDocument,
+  shellComponent: RootShell,
 });
 
-const PADDED_BY_THE_PAGE: ViewStyle = {};
-
-const PAGE_PADDING: PagePadding = { top: PAGE_TOP, side: PAGE_GUTTER };
-
-function PaddedPage({ children }: Readonly<PageGuttersProps>) {
-  return children(PADDED_BY_THE_PAGE);
-}
-
-function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  const { runtime, queryClient } = Route.useRouteContext();
-  const s = useStyles(sDefinition);
-  const router = useRouter();
-  const appPlatform = useMemo<AppPlatform>(
-    () => ({
-      imageUrl,
-      client: runtime.client,
-      callMedia: browserCallMedia(),
-      FacePicture,
-      TitleLink,
-      openTitle: (target) => openTitle(router, target),
-      PageGutters: PaddedPage,
-      pagePadding: PAGE_PADDING,
-      PlayLink,
-      PlayPress,
-      MyList: MyListMark,
-      PageInFront: TabInFront,
-      EdgeDock,
-      TitleMenu: BrowserTitleMenu,
-      openRoom: (room) => openRoom(router, room),
-      watchInRoom: (room) => watchInRoom(router, room),
-    }),
-    [runtime.client, router],
-  );
-
-  // React hoists a `data-precedence` stylesheet to the top of the head, and a
-  // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
-  // so the route's own links land after the stylesheet and every modulepreload.
-  // `preload()` puts the face in React's font bucket, which is emitted first.
-  // `font-display: optional` has no swap period, so arriving late is the same
-  // as never arriving.
-  for (const href of [hankenLatin, schibstedLatin]) {
-    preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
-  }
-  return (
-    // `lang` is the SSR default; LocaleProvider updates it client-side to match
-    // the active locale (account preference → device → browser).
-    // The app is dark-only for now: an unstamped root is the `system` choice and
-    // would follow prefers-color-scheme into a light palette nothing here has
-    // been designed against.
-    <html lang="fr" data-theme={BROWSER_KIT.ground}>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <KitProvider config={BROWSER_KIT}>
-          <BlurPreferenceProvider>
-            <QueryClientProvider client={queryClient}>
-              <ConfirmHost>
-                <WebRuntimeProvider value={runtime}>
-                  <AuthProvider>
-                    <KidsLook />
-                    <DirectConnectionProvider>
-                      <WatchedProvider>
-                        <MyListProvider>
-                          <ReactionsProvider>
-                            <LocaleProvider>
-                              <ModuleHostProvider>
-                                <CommandMenuProvider load={loadCommandMenu}>
-                                  <NavActionsProvider actions={NAV_ACTIONS}>
-                                    <BootScreen>
-                                      <AppPlatformContext value={appPlatform}>
-                                        <CompatGate>{children}</CompatGate>
-                                      </AppPlatformContext>
-                                    </BootScreen>
-                                  </NavActionsProvider>
-                                </CommandMenuProvider>
-                              </ModuleHostProvider>
-                            </LocaleProvider>
-                          </ReactionsProvider>
-                        </MyListProvider>
-                      </WatchedProvider>
-                    </DirectConnectionProvider>
-                  </AuthProvider>
-                </WebRuntimeProvider>
-
-                <div className={classes(s.toasts)}>
-                  <Toaster position="bottom-center" inset={{ x: 16, y: 24 }} />
-                </div>
-                <Suspense fallback={null}>
-                  <ReactQueryDevtools buttonPosition="bottom-left" />
-                </Suspense>
-              </ConfirmHost>
-            </QueryClientProvider>
-          </BlurPreferenceProvider>
-        </KitProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
+function RootShell({ children }: Readonly<{ children: ReactNode }>) {
+  const { runtime } = Route.useRouteContext();
+  return <RootDocument runtime={runtime}>{children}</RootDocument>;
 }

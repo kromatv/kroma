@@ -81,6 +81,7 @@ interface MountOptions {
   requests?: SearchRequests;
   voiceSearch?: VoiceSearchBackend | null;
   searchShell?: SearchShell | null;
+  remote?: boolean;
 }
 
 function searchClient({ search, discover }: Pick<MountOptions, 'search' | 'discover'>) {
@@ -92,6 +93,7 @@ function searchClient({ search, discover }: Pick<MountOptions, 'search' | 'disco
     media: {
       search: asked.search,
       artwork: {
+        backdropFor: () => null,
         posterFor: (m) => `art:${m.id}`,
         showPosterFor: (s) => `art:${s.id}`,
         resolve: (url) => url ?? null,
@@ -115,7 +117,9 @@ function NavTree({ client, connection, onReady }: Readonly<SearchTreeProps>) {
         <TvClientProvider client={client}>
           <TvNavProvider screens={stubScreens()}>
             <NavHandle onReady={onReady} />
-            <TvSearch />
+            <main>
+              <TvSearch />
+            </main>
           </TvNavProvider>
         </TvClientProvider>
       </ConnectionProvider>
@@ -145,6 +149,7 @@ export function mount(options: MountOptions = {}) {
           </SearchShellProvider>
         </VoiceSearchProvider>
       </SearchRequestsProvider>,
+      { remote: options.remote },
     ),
   );
   // The screen arms the press guard as it mounts, and would otherwise swallow

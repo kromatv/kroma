@@ -5,8 +5,8 @@ import { stripeWith } from './stripe';
 
 const SHELF: Shelf = {
   prices: new Map([
-    ['plus-10', 2900],
-    ['plus-25', 5900],
+    ['plus-home', 2900],
+    ['plus-family', 5900],
   ]),
   currencies: ['usd', 'eur', 'chf'],
   service: 'https://plus.kroma.tv',
@@ -80,12 +80,12 @@ describe('a shop opened in an empty account', () => {
     const shop = await openShop(stripe, SHELF);
 
     expect(Object.fromEntries(shop.offers)).toEqual({
-      'plus-10': {
+      'plus-home': {
         price: expect.stringMatching(/^prices_/),
         amount: 2900,
         currencies: SHELF.currencies,
       },
-      'plus-25': {
+      'plus-family': {
         price: expect.stringMatching(/^prices_/),
         amount: 5900,
         currencies: SHELF.currencies,
@@ -105,15 +105,15 @@ describe('a shop opened in an empty account', () => {
 
     expect(made.get('/v1/products')).toEqual([
       expect.objectContaining({
-        id: 'kroma-plus-10',
-        name: 'KROMA+, 10 accounts',
+        id: 'kroma-plus-home',
+        name: 'KROMA+, 1 TB a month',
         tax_code: 'txcd_10103000',
       }),
-      expect.objectContaining({ id: 'kroma-plus-25', name: 'KROMA+, 25 accounts' }),
+      expect.objectContaining({ id: 'kroma-plus-family', name: 'KROMA+, 2.5 TB a month' }),
     ]);
     expect(made.get('/v1/prices')).toContainEqual(
       expect.objectContaining({
-        product: 'kroma-plus-10',
+        product: 'kroma-plus-home',
         unit_amount: 2900,
         currency: 'usd',
         'currency_options[eur][unit_amount]': '2900',
@@ -133,8 +133,8 @@ describe('a shop opened in an empty account', () => {
     expect(made.get(PORTALS)?.[0]).toMatchObject({
       'features[subscription_update][billing_cycle_anchor]': 'now',
       'features[subscription_update][proration_behavior]': 'always_invoice',
-      'features[subscription_update][products][1][product]': 'kroma-plus-25',
-      'features[subscription_update][products][1][prices][0]': offers.get('plus-25')?.price,
+      'features[subscription_update][products][1][product]': 'kroma-plus-family',
+      'features[subscription_update][products][1][prices][0]': offers.get('plus-family')?.price,
       'features[subscription_cancel][mode]': 'at_period_end',
       'business_profile[privacy_policy_url]': 'https://kroma.tv/privacy',
     });
@@ -180,7 +180,7 @@ describe('a shop opened again', () => {
   });
 
   it.each<[string, Partial<Shelf>]>([
-    ['another amount', { prices: new Map([['plus-10', 3900]]) }],
+    ['another amount', { prices: new Map([['plus-home', 3900]]) }],
     ['another currency', { currencies: ['usd', 'eur', 'gbp'] }],
     ['another first currency', { currencies: ['eur', 'usd', 'chf'] }],
     ['fewer currencies', { currencies: ['usd', 'eur'] }],
@@ -190,17 +190,51 @@ describe('a shop opened again', () => {
 
     const again = await openShop(stripe, { ...SHELF, ...changed });
 
-    expect(again.offers.get('plus-10')?.price).not.toBe(first.offers.get('plus-10')?.price);
+    expect(again.offers.get('plus-home')?.price).not.toBe(first.offers.get('plus-home')?.price);
   });
 
   it('puts right a product with another tax code, and leaves its name', async () => {
     const { stripe, made } = account();
-    const renamed = { id: 'kroma-plus-10', name: 'KROMA+ at home', tax_code: null };
+    const renamed = { id: 'kroma-plus-home', name: 'KROMA+ at home', tax_code: null };
     made.set('/v1/products', [renamed]);
 
-    await openShop(stripe, { ...SHELF, prices: new Map([['plus-10', 2900]]) });
+    await openShop(stripe, { ...SHELF, prices: new Map([['plus-home', 2900]]) });
 
     expect(made.get('/v1/products')).toEqual([{ ...renamed, tax_code: 'txcd_10103000' }]);
+  });
+
+  it.each([
+    ['keeps', 2900, 'price_by_hand'],
+    ['replaces', 3900, 'prices_2'],
+  ])('%s the price of a plan made by hand, on its own product', async (_, amount, price) => {
+    const { stripe, made } = account();
+    const product = 'prod_by_hand';
+    made.set('/v1/products', [{ id: product, tax_code: 'txcd_10103000' }]);
+    made.set('/v1/prices', [
+      {
+        id: 'price_by_hand',
+        product,
+        lookup_key: 'plus-home',
+        unit_amount: 2900,
+        currency: 'usd',
+        currency_options: Object.fromEntries(
+          SHELF.currencies.map((currency) => [currency, { unit_amount: 2900 }]),
+        ),
+      },
+    ]);
+
+    const { offers } = await openShop(stripe, {
+      ...SHELF,
+      prices: new Map([['plus-home', amount]]),
+    });
+
+    expect(offers.get('plus-home')?.price).toBe(price);
+    expect(made.get('/v1/products')).toHaveLength(1);
+    expect(made.get('/v1/prices')).toEqual([expect.objectContaining({ id: price, product })]);
+    expect(made.get(PORTALS)?.[0]).toMatchObject({
+      'features[subscription_update][products][0][product]': product,
+      'features[subscription_update][products][0][prices][0]': price,
+    });
   });
 
   it('leaves the portal of another product alone', async () => {

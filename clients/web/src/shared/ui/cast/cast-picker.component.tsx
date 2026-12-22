@@ -1,9 +1,3 @@
-// The device picker, as an imperative callable: `const id = await castPicker()`.
-//
-// A callable rather than a popover because the answer is what every caller
-// actually wants - "which screen" - and none of them should have to hold open
-// state to ask. Its single root is mounted in the app shell.
-
 import type { DeviceId } from '@kromatv/client';
 import { useCast, useT } from '@kromatv/ui';
 import { Dialog, EmptyState, ListRow } from '@kromatv/ui/kit';
@@ -19,44 +13,60 @@ export interface CastPickerProps {
 
 type Picked = DeviceId | null | undefined;
 
-export const CastPicker = createCallable<CastPickerProps, Picked>(
-  ({ call, offerLocal, airPlay }) => {
-    const t = useT();
-    const { receivers, active } = useCast();
-    return (
-      <Dialog.Root open title={t('cast.title')} onClose={() => call.end(undefined)} width="md">
-        {offerLocal || airPlay || receivers.length > 0 ? (
-          <ListRow.Group size="sm">
-            {offerLocal ? (
-              <DeviceRow
-                icon="device-desktop"
-                name={t('cast.thisDevice')}
-                detail={t('cast.playHere')}
-                selected={!active}
-                onPick={() => call.end(null)}
-              />
-            ) : null}
-            {receivers.map((r) => (
-              <CastReceiverRow
-                key={r.id}
-                receiver={r}
-                selected={active?.id === r.id}
-                onPick={() => call.end(r.id)}
-              />
-            ))}
-            {airPlay ? <AirPlayRow airPlay={airPlay} onPicked={() => call.end(undefined)} /> : null}
-          </ListRow.Group>
-        ) : null}
-        {receivers.length === 0 && !airPlay ? (
-          <EmptyState.Root size="sm">
-            <EmptyState.Title>{t('cast.noDevices')}</EmptyState.Title>
-            <EmptyState.Hint>{t('cast.noDevicesHint')}</EmptyState.Hint>
-          </EmptyState.Root>
-        ) : null}
-      </Dialog.Root>
-    );
-  },
-);
+function Screens({
+  offerLocal,
+  airPlay,
+  onPick,
+}: Readonly<CastPickerProps & { onPick: (picked: Picked) => void }>) {
+  const t = useT();
+  const { receivers, active } = useCast();
+  return (
+    <ListRow.Group size="sm">
+      {offerLocal ? (
+        <DeviceRow
+          icon="device-desktop"
+          name={t('cast.thisDevice')}
+          detail={t('cast.playHere')}
+          selected={!active}
+          onPick={() => onPick(null)}
+        />
+      ) : null}
+      {receivers.map((receiver) => (
+        <CastReceiverRow
+          key={receiver.id}
+          receiver={receiver}
+          selected={active?.id === receiver.id}
+          onPick={() => onPick(receiver.id)}
+        />
+      ))}
+      {airPlay ? <AirPlayRow airPlay={airPlay} onPicked={() => onPick(undefined)} /> : null}
+    </ListRow.Group>
+  );
+}
+
+function NoScreen() {
+  const t = useT();
+  return (
+    <EmptyState.Root size="sm">
+      <EmptyState.Title>{t('cast.noDevices')}</EmptyState.Title>
+      <EmptyState.Hint>{t('cast.noDevicesHint')}</EmptyState.Hint>
+    </EmptyState.Root>
+  );
+}
+
+export const CastPicker = createCallable<CastPickerProps, Picked>(({ call, ...offer }) => {
+  const t = useT();
+  const { receivers } = useCast();
+  const elsewhere = receivers.length > 0 || Boolean(offer.airPlay);
+  return (
+    <Dialog.Root open title={t('cast.title')} onClose={() => call.end(undefined)} width="md">
+      {elsewhere || offer.offerLocal ? (
+        <Screens {...offer} onPick={(picked) => call.end(picked)} />
+      ) : null}
+      {elsewhere ? null : <NoScreen />}
+    </Dialog.Root>
+  );
+});
 
 /** Ask which screen to play on. Resolves the receiver id, `null` for "this
  * device", or `undefined` when dismissed. */

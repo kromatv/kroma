@@ -45,8 +45,10 @@ export { WatchTogether } from './features/together/watch-together.component';
 export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';
+export { RemoteRoomProvider, useRemoteRoom } from './features/together/remote/remote-room';
 export type { HoldControls } from './features/together/room/controls-up.component';
 export { HoldControlsContext } from './features/together/room/controls-up.component';
+export { OwnFace } from './features/together/room/own-face.component';
 export { RoomBanner } from './features/together/room/room-banner.component';
 export { RoomCamera } from './features/together/room/room-camera.component';
 export { RoomDock } from './features/together/room/room-dock.component';
@@ -61,5 +63,7 @@ export { RoomReactions } from './features/together/room/room-reactions.component
 export { RoomStartButton } from './features/together/room/room-start-button.component';
 export { RoomTiles } from './features/together/room/room-tiles.component';
 export { RoomStage } from './features/together/room/room-stage.component';
+export type { PlayedAt } from './features/together/room/use-play-on.hook';
+export { usePlayOn } from './features/together/room/use-play-on.hook';
 export { useRoomCall } from './features/together/room/use-room-call.hook';
 export { useRoomSession } from './features/together/room/use-room-session.hook';

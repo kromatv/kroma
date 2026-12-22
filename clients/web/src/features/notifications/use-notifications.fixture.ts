@@ -1,4 +1,4 @@
-import { NotificationId, type NotificationsView } from '@kromatv/client/notifications';
+import { NotificationsView } from '@kromatv/client/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
@@ -9,12 +9,14 @@ export type Listener = (e: ServerFrame) => void;
 
 const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+interface Harness {
+  streams: { url: string; emit: Listener; closed: boolean }[];
+  client: QueryClient;
+}
+
 /** The event streams the mocked `KromaEvents` records (newest last), and the
  *  query client the current test is rendering against. */
-export const H = {
-  streams: [] as { url: string; emit: Listener; closed: boolean }[],
-  client: freshClient(),
-};
+export const H: Harness = { streams: [], client: freshClient() };
 
 export const listNotifications = vi.fn();
 export const markNotificationsRead = vi.fn();
@@ -48,7 +50,7 @@ export function render<T>(hook: () => T) {
 }
 
 export function view(unread: number, unseen = unread): NotificationsView {
-  return { notifications: [], unread, unseen } as unknown as NotificationsView;
+  return NotificationsView.parse({ notifications: [], unread, unseen });
 }
 
 // A fixed number of turns is not enough: react-query's batched observer
@@ -72,15 +74,6 @@ export function stream() {
     throw new Error('no stream was connected');
   }
   return s;
-}
-
-export function row(id: string, read: boolean): NotificationsView['notifications'][number] {
-  return { id, read } as NotificationsView['notifications'][number];
-}
-
-/** The ids a test names, branded the way the inbox carries them. */
-export function ids(...raw: string[]): NotificationId[] {
-  return raw.map((one) => NotificationId.parse(one));
 }
 
 export function inbox(...rows: NotificationsView['notifications']): NotificationsView {

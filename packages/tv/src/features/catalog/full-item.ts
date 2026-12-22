@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, MediaItem } from '@kromatv/client/media';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useAnswer } from '#tv/features/catalog/use-answer.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
 const isFullItem = (title: MediaCard): title is MediaItem => 'files' in title;
@@ -13,31 +14,8 @@ export function fullItem(client: KromaClient, title: MediaCard): Promise<MediaIt
 
 /** {@link fullItem} as state: null until the item lands, and whenever it cannot. */
 export function useFullItem(title: MediaCard): MediaItem | null {
-  const client = useClient();
-  const [loaded, setLoaded] = useState<{ client: KromaClient; item: MediaItem } | null>(null);
-
-  useEffect(() => {
-    if (isFullItem(title)) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.media.item(title.id).then(
-      (item) => {
-        if (!cancelled) {
-          setLoaded({ client, item });
-        }
-      },
-      () => undefined,
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [client, title]);
-
-  if (isFullItem(title)) {
-    return title;
-  }
-  return loaded?.client === client && loaded.item.id === title.id ? loaded.item : null;
+  const { value } = useAnswer(fullItem, title);
+  return isFullItem(title) ? title : value;
 }
 
 /** Opens the player on a catalogue title, fetching what it plays first when the

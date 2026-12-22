@@ -5,6 +5,7 @@ fn play(item_id: &str) -> CastCommand {
     CastCommand::Play {
         item_id: item_id.into(),
         position_ms: 0,
+        room_id: None,
     }
 }
 
@@ -112,6 +113,7 @@ fn a_held_position_is_bounded_like_any_other() {
         CastCommand::Play {
             item_id: "film-1".into(),
             position_ms: -5,
+            room_id: None,
         },
     );
 

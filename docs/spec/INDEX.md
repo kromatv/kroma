@@ -935,7 +935,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-134** (AGREED) - A television shows the others' reactions and messages, and sends <sub>[together.md](playback/together.md)</sub>
 - **PLAY-135** (AGREED) - A Kids profile watches together on titles under its ceiling. It sends <sub>[together.md](playback/together.md)</sub>
 - **PLAY-136** (AGREED) - A television joins from the invitation prompt (PLAY-93), or from the <sub>[together.md](playback/together.md)</sub>
-- **PLAY-137** (AGREED) - Someone watching together on a phone can move onto a KROMA television on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-137** (AGREED) - Someone watching together on a phone or a computer can send it to a KROMA <sub>[together.md](playback/together.md)</sub>
 - **PLAY-138** (AGREED) - After moving onto a television, the phone stays that person's remote, and <sub>[together.md](playback/together.md)</sub>
 - **PLAY-141** (AGREED) - A client facing a server from before watching together offers no <sub>[together.md](playback/together.md)</sub>
 - **PLAY-142** (AGREED) - On a phone or a computer, a person can turn on their microphone, and <sub>[together.md](playback/together.md)</sub>
@@ -962,6 +962,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-163** (AGREED) - Reactions show only over the picture. The conversation keeps messages <sub>[together.md](playback/together.md)</sub>
 - **PLAY-164** (AGREED) - On a phone, the camera goes off when the person leaves the app, and <sub>[together.md](playback/together.md)</sub>
 - **PLAY-165** (AGREED) - A person watches together on one device at a time. Opening the room on <sub>[together.md](playback/together.md)</sub>
+- **PLAY-166** (AGREED) - While someone on a television talks through their phone, the others' <sub>[together.md](playback/together.md)</sub>
+- **PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

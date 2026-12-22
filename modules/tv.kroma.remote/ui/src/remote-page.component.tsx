@@ -22,6 +22,7 @@ import {
 import { type CSSProperties, useState } from 'react';
 import { type RemoteStatus, useSave, useStatus } from './api.gen';
 import { DirectSection } from './direct-section.component';
+import { PlusPlace } from './plus-place.component';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
 // Deep link to the Zero Trust "Tunnels" page (`:account` auto-resolves to the
@@ -94,6 +95,8 @@ export default function RemotePage() {
         </PageHeader.Actions>
       </PageHeader.Root>
 
+      <PlusPlace at="top" />
+
       {/* Public URL (used for share / Quick Connect links; always applicable). */}
       <Surface elevated border="border" pad="none" px={22} py={20} mt={24}>
         <Field.Root label={t('admin.customUrl')} value={url} onValueChange={setUrl}>
@@ -103,6 +106,8 @@ export default function RemotePage() {
       </Surface>
 
       <DirectSection enabled={direct} status={view.directStatus} onEnabledChange={toggleDirect} />
+
+      <PlusPlace at="middle" />
 
       {/* Managed connector (optional). */}
       <Section.Root mt={28}>

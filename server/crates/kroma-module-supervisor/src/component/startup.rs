@@ -172,4 +172,34 @@ mod tests {
 
         assert_eq!(lifecycle_of(&refused), Err("step 2 runs code".to_string()));
     }
+
+    #[test]
+    fn a_lifecycle_larger_than_the_host_reads_is_refused_unread() {
+        let mut huge = answer(200, &[LIFECYCLE_HEADER], "");
+        huge.body = vec![b' '; MAX_LIFECYCLE_BYTES + 1];
+
+        let refused = lifecycle_of(&huge).unwrap_err();
+
+        assert_eq!(refused, "its lifecycle is larger than 4194304 bytes");
+    }
+
+    #[test]
+    fn a_lifecycle_of_exactly_the_largest_size_is_read() {
+        let mut largest = answer(200, &[LIFECYCLE_HEADER], "{}");
+        largest.body.resize(MAX_LIFECYCLE_BYTES, b' ');
+
+        assert!(matches!(lifecycle_of(&largest), Ok(Some(_))));
+    }
+
+    #[test]
+    fn a_lifecycle_that_is_not_json_is_refused() {
+        let garbled = answer(200, &[LIFECYCLE_HEADER], "not json");
+
+        let refused = lifecycle_of(&garbled).unwrap_err();
+
+        assert!(
+            refused.starts_with("its lifecycle could not be read: "),
+            "{refused}"
+        );
+    }
 }

@@ -58,9 +58,12 @@ export interface CallConnectionEvents {
  * gives are the setup messages' `sdp`. */
 export interface CallConnection {
   on: (events: CallConnectionEvents) => void;
-  /** The listening side: a description that asks for the other's voice and
-   * face. */
-  offer: () => Promise<string>;
+  /** The listening side: a description that asks for the other's voice, and
+   * for their face with `face`. */
+  offer: (asked: { face: boolean }) => Promise<string>;
+  /** The listening side: plays the voice it brings, or keeps it silent until
+   * told otherwise, with no new setup. */
+  voice: (heard: { aloud: boolean }) => void;
   /** The talking side: takes the listener's description, sends `sending`, and
    * gives the answer. */
   answer: (sdp: string, sending: CallSending) => Promise<string>;

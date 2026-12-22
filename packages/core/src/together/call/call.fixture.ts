@@ -20,7 +20,7 @@ import type {
   CallSending,
   CallVoice,
 } from './call-media';
-import { RoomCall } from './room-call';
+import { RoomCall, type ScreenBeside } from './room-call';
 
 export const ME = UserId.parse('u-me');
 export const ANA = UserId.parse('u-ana');
@@ -70,7 +70,8 @@ function keeping<T, R>(into: T[], answer: R): (value: T) => Promise<R> {
 
 export class FakeConnection implements CallConnection {
   events: CallConnectionEvents | null = null;
-  offers = 0;
+  readonly asked: { face: boolean }[] = [];
+  aloud: boolean | null = null;
   readonly answered: string[] = [];
   readonly sent: CallSending[] = [];
   readonly limits: number[] = [];
@@ -82,9 +83,10 @@ export class FakeConnection implements CallConnection {
     this.events = events;
   };
 
-  offer = (): Promise<string> => {
-    this.offers += 1;
-    return Promise.resolve('v=0 offer');
+  offer = keeping(this.asked, 'v=0 offer');
+
+  voice = ({ aloud }: { aloud: boolean }): void => {
+    this.aloud = aloud;
   };
 
   answer = (sdp: string, sending: CallSending): Promise<string> => {
@@ -186,6 +188,7 @@ export class FakeSession {
 }
 
 interface CallSetup extends FakeDevices {
+  beside?: ScreenBeside;
   old?: boolean;
   full?: boolean;
 }
@@ -230,7 +233,9 @@ export function callIn(held: Room, setup?: CallSetup) {
   const server = fakeClient(held, setup);
   const { media, connections, lost } = fakeMedia(setup);
   const feed = socket();
-  const options = { client: server.client, session, viewer: ME, media, listen: feed.listen };
+  const { beside } = setup ?? {};
+  const heard = { listen: feed.listen, beside };
+  const options = { client: server.client, session, viewer: ME, media, ...heard };
   const call = new RoomCall({ ...options, name: () => NAME });
   return { call, options, session, server, connections, feed, lost };
 }

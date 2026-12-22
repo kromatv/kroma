@@ -39,6 +39,17 @@ export async function enterRoom(
   return roomOrGone(together.join(roomId));
 }
 
+/** The room `viewer` watches in, on any of their screens, or null when they do
+ * not watch in it now. */
+export async function roomJoined(
+  together: Pick<RoomCalls, 'room'>,
+  roomId: RoomId,
+  viewer: UserId | null,
+): Promise<Room | null> {
+  const room = await roomOrGone(together.room(roomId));
+  return room && isWatching(room, viewer) ? room : null;
+}
+
 /** Who opens `/watch/$itemId?room=` and on what title. */
 export interface RoomWatcher {
   itemId: ItemId;
@@ -52,6 +63,6 @@ export async function roomWatched(
   roomId: RoomId,
   { itemId, viewer }: RoomWatcher,
 ): Promise<Room | null> {
-  const room = await roomOrGone(together.room(roomId));
-  return room?.itemId === itemId && isWatching(room, viewer) ? room : null;
+  const room = await roomJoined(together, roomId, viewer);
+  return room?.itemId === itemId ? room : null;
 }

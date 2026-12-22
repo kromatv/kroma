@@ -21,7 +21,7 @@ function linked() {
 
 async function upWith(answer: string) {
   const setup = linked();
-  await setup.link.offer();
+  await setup.link.offer({ face: true });
   await setup.link.accept(answer);
   setup.connection.events?.state('up');
   return setup;
@@ -120,7 +120,7 @@ describe('where it stands', () => {
   it('gives up on an offer nobody answered for ten seconds', async () => {
     const { link, failed } = linked();
 
-    await link.offer();
+    await link.offer({ face: true });
     await vi.advanceTimersByTimeAsync(9_999);
     const early = failed.mock.calls.length;
     await vi.advanceTimersByTimeAsync(1);
@@ -131,7 +131,7 @@ describe('where it stands', () => {
 
   it('gives up on a connection down for four seconds', async () => {
     const { connection, link, failed } = linked();
-    await link.offer();
+    await link.offer({ face: true });
     connection.events?.state('up');
 
     connection.events?.state('broken');
@@ -142,7 +142,7 @@ describe('where it stands', () => {
 
   it('keeps a connection that came back before that', async () => {
     const { connection, link, failed } = linked();
-    await link.offer();
+    await link.offer({ face: true });
 
     connection.events?.state('broken');
     connection.events?.state('up');
@@ -163,7 +163,7 @@ describe('where it stands', () => {
 
   it('gives up on nothing once closed', async () => {
     const { link, failed } = linked();
-    await link.offer();
+    await link.offer({ face: true });
 
     link.close();
     await vi.advanceTimersByTimeAsync(60_000);

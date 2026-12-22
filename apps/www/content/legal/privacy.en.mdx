@@ -119,7 +119,7 @@ With one, three parties each hold a part, and none of them holds it all:
 | Who | What it holds | For how long |
 |---|---|---|
 | **The relay**, on servers we rent from Hetzner in the European Union | The address of each connection, your server's public key, the licence number and the number of bytes passed on | In memory, while the connection is open. No address is written down. |
-| **The licence service**, on Cloudflare in Western Europe | The licence number, your server's public key, how many accounts it has, the volume passed on each day, the plan and its end date, and the numbers under which Stripe knows the customer and the subscription | The daily volumes, two months. The rest, while the licence runs and a year after it ends. |
+| **The licence service**, on Cloudflare in Western Europe | The licence number, your server's public key, the volume passed on each day, the plan and its end date, and the numbers under which Stripe knows the customer and the subscription | The daily volumes, two months. The rest, while the licence runs and a year after it ends. |
 | **Stripe**, whose Link service sells the licence and takes the payment | Your card, your name, your email address, your billing address, your payment and your invoices. We can read all of it there except the full card number | As its [own policy](https://stripe.com/privacy) says, and as long as accounting law requires. |
 
 **What the relay carries is encrypted between your devices and your server**, and the

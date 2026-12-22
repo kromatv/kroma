@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { AdminPlatform, CurrentLink } from '@kromatv/admin';
-import { cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { useMobileAdminPlatform, useSidebarAdminPlatform } from './admin-platform.hook';
@@ -12,6 +12,9 @@ interface Mocks {
   push: Mock;
   dismissTo: Mock;
   browse: Mock;
+  share: Mock;
+  pickImage: Mock;
+  prevent: Mock;
 }
 
 const mocks: Mocks = vi.hoisted(() => ({
@@ -19,14 +22,26 @@ const mocks: Mocks = vi.hoisted(() => ({
   push: vi.fn(),
   dismissTo: vi.fn(),
   browse: vi.fn(),
+  share: vi.fn(),
+  pickImage: vi.fn(),
+  prevent: vi.fn(),
 }));
 
 vi.mock('expo-router', () => ({
   usePathname: () => mocks.pathname,
-  usePreventRemove: () => undefined,
+  usePreventRemove: mocks.prevent,
   useRouter: () => ({ push: mocks.push, dismissTo: mocks.dismissTo }),
 }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: mocks.browse }));
+vi.mock('react-native', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-native')>()),
+  Share: { share: mocks.share, sharedAction: 'sharedAction' },
+}));
+vi.mock('#mobile/lib/device-files', () => ({
+  pickImage: mocks.pickImage,
+  pickFile: vi.fn(),
+  saveFile: vi.fn(),
+}));
 vi.mock('#mobile/lib/modules/app-module-panels.component', () => ({ AppModulePanels: () => null }));
 
 const SERVER = 'https://media.example';
@@ -54,6 +69,10 @@ function current(link: CurrentLink, layout: ConsoleLayout = 'stack'): boolean {
   const said = screen.getByRole('status').textContent;
   cleanup();
   return said === 'current';
+}
+
+function platform(): AdminPlatform {
+  return renderHook(() => useMobileAdminPlatform(SERVER)).result.current;
 }
 
 function sidebar(): AdminPlatform {
@@ -128,5 +147,68 @@ describe('the way back of a page under another', () => {
     const { result } = renderHook(() => useMobileAdminPlatform(SERVER));
 
     expect(result.current.drawsBack).toBe(true);
+  });
+});
+
+describe('a link of the console', () => {
+  it("opens the app's screen, the page shown staying under it", () => {
+    platform().open({ to: '/admin/users' });
+
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/admin/users');
+    expect(mocks.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('is drawn around what it is given', () => {
+    const { Link } = platform();
+
+    render(<Link to="/admin/users">people</Link>);
+
+    expect(screen.getByText('people')).toBeTruthy();
+  });
+
+  it.each([
+    ['is sent', { action: 'sharedAction' }, true],
+    ['is not', { action: 'dismissedAction' }, false],
+  ])('says whether it %s from the share sheet', async (_case, result, sent) => {
+    mocks.share.mockResolvedValue(result);
+
+    const answer = await platform().handOver.run('https://kroma.test/invite');
+
+    expect(mocks.share).toHaveBeenCalledExactlyOnceWith({ message: 'https://kroma.test/invite' });
+    expect(answer).toBe(sent);
+  });
+
+  it('is not sent by a share sheet that failed', async () => {
+    mocks.share.mockRejectedValue(new Error('no sheet'));
+
+    expect(await platform().handOver.run('text')).toBe(false);
+  });
+});
+
+describe('an image the console asks for', () => {
+  it('comes from the photo library as it is', async () => {
+    const image = new Blob(['logo']);
+    mocks.pickImage.mockResolvedValue(image);
+
+    expect(await platform().pickImage()).toBe(image);
+    expect(mocks.pickImage).toHaveBeenCalledExactlyOnceWith();
+  });
+});
+
+describe('a screen with changes not saved yet', () => {
+  it.each([
+    ['is left when the person says so', true, 1],
+    ['is kept when they do not', false, 0],
+  ])('%s', async (_case, leaving, times) => {
+    const { LeaveGuard } = platform();
+    const repeat = vi.fn();
+    render(<LeaveGuard unsaved ask={async () => leaving} />);
+
+    const [unsaved, leave] = mocks.prevent.mock.lastCall ?? [];
+    leave({ repeat });
+    await act(async () => undefined);
+
+    expect(unsaved).toBe(true);
+    expect(repeat).toHaveBeenCalledTimes(times);
   });
 });

@@ -22,6 +22,7 @@ import {
   directorsOf,
   formatRuntime,
   genreLabels,
+  playLabel,
   titleLengthMs,
   tmdbIdOf,
 } from '@kromatv/core';
@@ -108,10 +109,6 @@ const NOTHING_OWNED = {
   playLabel: null,
 };
 
-const PLAY_EPISODE = 'player.playEpisode';
-const RESUME_EPISODE = 'player.resumeEpisode';
-type EpisodeKey = typeof PLAY_EPISODE | typeof RESUME_EPISODE;
-
 const storyOf = (meta: Meta) => ({
   originalTitle: meta?.originalTitle ?? null,
   overview: meta?.overview ?? null,
@@ -190,17 +187,10 @@ function discoverSimilarTarget(t: Translate, e: DiscoverEntry): SimilarTarget {
   };
 }
 
-function episodeLabel(t: Translate, episode: MediaItem | null, key: EpisodeKey): string | null {
-  if (episode?.season == null || episode.episode == null) {
-    return null;
-  }
-  return t(key, { season: episode.season, episode: episode.episode });
-}
-
 function showPlay(t: Translate, detail: ShowDetail, upNext: UpNext | null) {
-  const playable = upNext?.item ?? detail.seasons[0]?.episodes[0] ?? null;
-  const key = upNext?.resume ? RESUME_EPISODE : PLAY_EPISODE;
-  return { playable, playLabel: episodeLabel(t, playable, key) };
+  const first = detail.seasons[0]?.episodes[0];
+  const next = upNext ?? (first ? { item: first, resume: false } : null);
+  return { playable: next?.item ?? null, playLabel: next ? playLabel(t, next) : null };
 }
 
 type Source<S extends TitleInput['source']> = Extract<TitleInput, { source: S }>;

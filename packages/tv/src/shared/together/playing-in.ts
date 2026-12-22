@@ -10,7 +10,10 @@ export interface RoomPlaying extends Playing {
 }
 
 /** What the player screen plays to watch in `room`: the title the room is on. */
-export async function playingIn(client: KromaClient, room: Room): Promise<RoomPlaying> {
+export async function playingIn(
+  client: Pick<KromaClient, 'media'>,
+  room: Room,
+): Promise<RoomPlaying> {
   return { item: await client.media.item(room.itemId), room };
 }
 
@@ -18,7 +21,7 @@ export async function playingIn(client: KromaClient, room: Room): Promise<RoomPl
  *  were only invited, and answers what its player plays: null once the room is
  *  over, or when the server will not let them in. */
 export async function playingOnceIn(
-  client: KromaClient,
+  client: Pick<KromaClient, 'media' | 'together'>,
   roomId: RoomId,
   viewer: UserId | null,
 ): Promise<Playing | null> {

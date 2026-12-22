@@ -175,12 +175,12 @@ describe('what a series plays', () => {
     expect(await screen.findByText('player.resumeEpisode 2 1')).toBeTruthy();
   });
 
-  it('says play alone for an episode with no number', async () => {
+  it('says to go on, with no number, for an episode that has none', async () => {
     resumes(next({ season: null, episode: null }));
 
     await opened();
 
-    expect(await screen.findByText('player.play')).toBeTruthy();
+    expect(await screen.findByText('player.resume')).toBeTruthy();
     expect(screen.getByText('Hello')).toBeTruthy();
   });
 

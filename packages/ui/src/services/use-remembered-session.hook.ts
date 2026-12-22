@@ -59,6 +59,7 @@ function deviceSession(
     leave() {
       storage.clearSession();
       setSession(null);
+      readAccounts();
     },
     forget(userId, serverUrl) {
       storage.forgetAccount(userId, serverUrl);

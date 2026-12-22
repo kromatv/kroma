@@ -9,7 +9,7 @@ import { CallLinks } from './call-links';
 import type { CallLinksOptions, CallNames } from './call-links-options';
 import type { CallCamera, CallDevice, CallMedia, CallRefusal, CallVoice } from './call-media';
 import { CallPart, type PartOn } from './call-part';
-import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
+import { audienceFor, camerasFull, hearsHere, talkersFor, talksElsewhere } from './call-plan';
 import { CLOSED_CALL, facedIn, heardIn, hushedIn, type RoomCallState } from './call-state';
 import { OwnDevice } from './own-device';
 import { watchVoice } from './voice-watch';
@@ -25,16 +25,25 @@ export interface CallRoomSource {
   snapshot: () => { room: Room };
 }
 
+/** The screen a person watches on, as a device they hold beside it takes it:
+ * one that is `voiced` plays the voices, so the device plays them only while
+ * its microphone is on (PLAY-166), and one that is `mute` cannot, so the device
+ * always does (PLAY-167). */
+export type ScreenBeside = 'voiced' | 'mute';
+
 /** `session` is the room the call follows, `viewer` the person, `listen` the
  * event socket and `media` the platform's sound and pictures, null on a device
- * that has none for a call and only marks who talks (PLAY-154). `name` makes
- * the random part of this device's names in the call. */
+ * that has none for a call and only marks who talks (PLAY-154). `beside` is the
+ * screen the person watches on, for a device they hold beside it, which leaves
+ * the faces to that screen. `name` makes the random part of this device's names in the
+ * call. */
 export interface RoomCallOptions {
   client: RoomCallClient;
   session: CallRoomSource;
   viewer: UserId | null;
   media: CallMedia | null;
   listen: (listener: RoomFrameListener) => () => void;
+  beside?: ScreenBeside;
   schedule?: Schedule;
   name?: () => string;
 }
@@ -47,11 +56,12 @@ type CallDevices = Pick<CallMedia, 'allowed' | 'microphone' | 'camera'>;
 
 const noDevices: CallDevices = { microphone: noDevice };
 
-/** One device in a room's call (PLAY-142 to PLAY-161): it hears and sees every
+/** One device in a room's call (PLAY-142 to PLAY-167): it hears and sees every
  * other member who talks or shows their face, as soon as the server says it
  * takes calls, and sends the person's own voice and face while they keep the
  * microphone and the camera on. Both start off (PLAY-143), and go off here
- * when the person uses them from another device (PLAY-151). Nothing is kept
+ * when the person uses them from another device (PLAY-151), whose voices then
+ * play there and not here. Nothing is kept
  * once the call stops. `subscribe` and `snapshot` are the shape
  * `useSyncExternalStore` takes. */
 export class RoomCall extends Watched<RoomCallState> {
@@ -160,6 +170,7 @@ export class RoomCall extends Watched<RoomCallState> {
       names: this.names,
       client: this.options.client,
       schedule: this.schedule,
+      faces: !this.options.beside,
       onFace: (userId, picture) => this.change(facedIn(this.state, userId, picture)),
     });
     this.change({ ...this.state, open: true });
@@ -180,6 +191,7 @@ export class RoomCall extends Watched<RoomCallState> {
     const camera = this.camera.recorded;
     const on = { mic: this.mic.coming, camera: this.camera.coming };
     this.links?.send(on.mic || on.camera ? { voice, camera } : null);
+    this.hear();
     this.watch(voice);
     const { viewer } = this.options;
     const now = { ...this.state, mic: this.mic.state, camera: this.camera.state };
@@ -224,13 +236,24 @@ export class RoomCall extends Watched<RoomCallState> {
       return;
     }
     this.links?.allow(audienceFor(room, viewer));
-    this.links?.hear(talkersFor(room, viewer));
+    this.hear();
     if (this.part.answeredBy(room) && talksElsewhere(room, viewer, this.names.talker)) {
       this.part.forget();
       this.mic.turnOff();
       this.camera.turnOff();
     }
     this.change(hushedIn(this.state, room));
+  }
+
+  private hear(): void {
+    const { viewer, beside } = this.options;
+    if (beside === 'voiced' && !this.mic.coming) {
+      this.links?.hearNobody();
+      return;
+    }
+    const room = this.room();
+    this.links?.voices({ aloud: hearsHere(room, viewer, this.names.talker) });
+    this.links?.hear(talkersFor(room, viewer));
   }
 
   private heard(frame: unknown): void {

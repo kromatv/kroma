@@ -6,12 +6,14 @@ mod server_files;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use anyhow::Context;
 use kroma_module_manifest::{FsRoot, ModuleManifest};
 use kroma_wasm_host::Preopen;
 
+use self::server_files::ServerFiles;
+use super::start::Start;
 use crate::private_folder::private_folder;
 use crate::program_env::handed_to_module;
-use crate::Supervisor;
 
 /// A list of folders, asked again each time a module starts.
 pub type Folders = Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>;
@@ -81,69 +83,81 @@ fn held(dir: impl Into<PathBuf>, writable: bool) -> Preopen {
     }
 }
 
-impl Supervisor {
-    pub(super) fn component_roots(
-        &self,
-        id: &str,
-        manifest: &ModuleManifest,
-        first_party: bool,
-        folders: &FolderRoots,
-        downloads: &[PathBuf],
-    ) -> anyhow::Result<Vec<Preopen>> {
-        let default_fs = kroma_module_manifest::FsPermissions::default();
-        let permissions = manifest.permissions.as_ref();
-        let fs = permissions.map_or(&default_fs, |p| &p.fs);
-        let mut roots = Vec::new();
+impl Start<'_> {
+    pub(super) fn roots(&self, downloads: &[PathBuf]) -> anyhow::Result<Vec<Preopen>> {
+        let files = self.supervisor.server_files(self.wiring.folders());
+        let writable = self.writes(FsRoot::Downloads);
+        let mut roots = vec![self.tmp()?];
+        roots.extend(self.own_folders()?);
+        roots.extend(downloads.iter().map(|dir| held(dir, writable)));
+        roots.extend(self.libraries(&files));
+        roots.extend(self.named_by_the_environment(&files));
+        Ok(roots)
+    }
 
-        let run_dir = self.run.prepare_module_dir(id)?;
-        let tmp = run_dir
+    fn writes(&self, root: FsRoot) -> bool {
+        let permissions = self.manifest.permissions.as_ref();
+        permissions.is_some_and(|p| p.fs.write.contains(&root))
+    }
+
+    fn tmp(&self) -> anyhow::Result<Preopen> {
+        let socket = self.supervisor.run.prepare_module_dir(self.id)?;
+        let run_dir = socket
             .parent()
-            .map(|dir| dir.join("tmp"))
-            .ok_or_else(|| anyhow::anyhow!("'{id}' has no run directory"))?;
+            .with_context(|| format!("'{}' has no run directory", self.id))?;
+        let tmp = run_dir.join("tmp");
         let _ = std::fs::remove_dir_all(&tmp);
         private_folder(&tmp)?;
-        roots.push(Preopen {
+        Ok(Preopen {
             host: tmp,
             guest: TMP.to_string(),
             writable: true,
-        });
+        })
+    }
 
-        let own_writable = fs.write.contains(&FsRoot::Module) || manifest.storage.is_some();
-        roots.push(held(self.own_dir(id), own_writable));
-        if first_party {
-            for name in manifest.data_dirs.iter().filter(|name| is_data_dir_name(name)) {
-                let dir = self.cfg.data_dir.join(name);
+    fn own_folders(&self) -> anyhow::Result<Vec<Preopen>> {
+        let writable = self.writes(FsRoot::Module) || self.manifest.storage.is_some();
+        let mut own = vec![held(self.supervisor.own_dir(self.id), writable)];
+        if self.first_party {
+            for name in self
+                .manifest
+                .data_dirs
+                .iter()
+                .filter(|name| is_data_dir_name(name))
+            {
+                let dir = self.supervisor.cfg.data_dir.join(name);
                 private_folder(&dir)?;
-                roots.push(held(dir, own_writable));
+                own.push(held(dir, writable));
             }
         }
-        let writable = fs.write.contains(&FsRoot::Downloads);
-        roots.extend(downloads.iter().map(|dir| held(dir, writable)));
-        let files = self.server_files(folders);
-        if declares(manifest, FsRoot::Media) {
-            let writable = fs.write.contains(&FsRoot::Media);
-            roots.extend(
-                (folders.media)()
-                    .into_iter()
-                    .filter(|root| root.is_dir() && !files.inside_reserved(root))
-                    .map(|root| {
-                        let writable = writable && !files.above(&root);
-                        held(root, writable)
-                    }),
-            );
+        Ok(own)
+    }
+
+    fn libraries(&self, files: &ServerFiles) -> Vec<Preopen> {
+        if !declares(&self.manifest, FsRoot::Media) {
+            return Vec::new();
         }
-        for name in permissions.map_or(&[][..], |p| p.env.as_slice()) {
-            if let Some(path) = handed_to_module(name).map(PathBuf::from) {
-                if path.is_absolute()
-                    && path.is_dir()
-                    && !files.above(&path)
-                    && !files.inside_reserved(&path)
-                {
-                    roots.push(held(path, false));
-                }
-            }
-        }
-        Ok(roots)
+        let writable = self.writes(FsRoot::Media);
+        (self.wiring.folders().media)()
+            .into_iter()
+            .filter(|root| root.is_dir() && !files.inside_reserved(root))
+            .map(|root| {
+                let writable = writable && !files.above(&root);
+                held(root, writable)
+            })
+            .collect()
+    }
+
+    fn named_by_the_environment(&self, files: &ServerFiles) -> Vec<Preopen> {
+        self.manifest
+            .permissions
+            .iter()
+            .flat_map(|permissions| &permissions.env)
+            .filter_map(|name| handed_to_module(name).map(PathBuf::from))
+            .filter(|path| path.is_absolute() && path.is_dir())
+            .filter(|path| !files.above(path) && !files.inside_reserved(path))
+            .map(|path| held(path, false))
+            .collect()
     }
 }
 
@@ -169,7 +183,11 @@ mod tests {
         let data = root.path().join("kroma");
         std::fs::create_dir_all(&data).unwrap();
 
-        let held = (holds(root.path(), &data), holds(&data, &data), holds(&data, root.path()));
+        let held = (
+            holds(root.path(), &data),
+            holds(&data, &data),
+            holds(&data, root.path()),
+        );
 
         assert_eq!(held, (true, true, false));
     }

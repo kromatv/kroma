@@ -28,6 +28,9 @@ export interface SentRequest {
   body: unknown;
 }
 
+/** What only some shells lend a module page. */
+export type LentByShell = Pick<AdminHostValue, 'openMediaInfo' | 'openShop'>;
+
 export interface ModuleHost {
   wrapper: (props: Readonly<{ children: ReactNode }>) => ReactNode;
   requests: readonly SentRequest[];
@@ -90,9 +93,9 @@ function stubSockets(): Set<ListeningSocket> {
   return sockets;
 }
 
-function hostWrapper(client: KromaClient): ModuleHost['wrapper'] {
+function hostWrapper(client: KromaClient, lent: LentByShell): ModuleHost['wrapper'] {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const host: AdminHostValue = { client, user: null, apiBase: API_BASE };
+  const host: AdminHostValue = { ...lent, client, user: null, apiBase: API_BASE };
   return function ModuleHostWrapper({ children }) {
     return (
       <QueryClientProvider client={queries}>
@@ -111,8 +114,9 @@ function hostWrapper(client: KromaClient): ModuleHost['wrapper'] {
  *  `useT` echoes keys ({@link echoT}), `useFetch` and `usePoll` share a fresh
  *  query cache that never retries, the module's API and the core client answer
  *  from `answers` and log each call in `requests`, and `emit(type, fields)`
- *  reaches every `useServerEvents` under it. Stubs `WebSocket` for the test. */
-export function moduleHost(answers: Answers = {}): ModuleHost {
+ *  reaches every `useServerEvents` under it. `lent` is what the shell lends the
+ *  page, nothing by default. Stubs `WebSocket` for the test. */
+export function moduleHost(answers: Answers = {}, lent: LentByShell = {}): ModuleHost {
   const requests: SentRequest[] = [];
   const sockets = stubSockets();
   const { client } = recordingClient(answering(answers, requests), { authToken: SESSION });
@@ -121,5 +125,5 @@ export function moduleHost(answers: Answers = {}): ModuleHost {
       socket.onmessage?.({ data: JSON.stringify({ ...fields, type }) });
     }
   };
-  return { wrapper: hostWrapper(client), requests, emit };
+  return { wrapper: hostWrapper(client, lent), requests, emit };
 }

@@ -1,16 +1,11 @@
 import type { DeviceId } from '@kromatv/client';
 import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
-import type { ItemId } from '@kromatv/client/media';
 import { isGoogleCastRowId } from '@kromatv/core';
 import { useMemo, useState } from 'react';
-import type { CastFailure } from './cast-context';
+import type { Cast, CastFailure } from './cast-context';
 import type { GoogleCast } from './cast-google.hook';
 
-type PlayOn = (
-  receiverId: DeviceId,
-  itemId: ItemId,
-  startMs?: number,
-) => Promise<CastFailure | null>;
+type PlayOn = Cast['playOn'];
 type Send = (command: CastCommand) => Promise<CastFailure | null>;
 type Select = (receiverId: DeviceId | null) => void;
 
@@ -55,11 +50,11 @@ function drive({ pick }: Route, receiverId: DeviceId): void {
 }
 
 function playOnEither(route: Route, kroma: PlayOn): PlayOn {
-  return async (receiverId, itemId, startMs = 0) => {
+  return async (receiverId, itemId, from = {}) => {
     if (!isGoogleCastRowId(receiverId)) {
-      return kroma(receiverId, itemId, startMs);
+      return kroma(receiverId, itemId, from);
     }
-    const failure = await route.google.playOn(receiverId, itemId, startMs);
+    const failure = await route.google.playOn(receiverId, itemId, from.positionMs ?? 0);
     route.pick.setError(shownError(failure));
     if (!failure) {
       drive(route, receiverId);
