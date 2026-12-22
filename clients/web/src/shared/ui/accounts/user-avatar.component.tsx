@@ -15,7 +15,7 @@ import { imageUrl } from '#web/shared/lib/connection/api';
 export { gradientFor as avatarGradient, initialsOf as initials } from '@kromatv/ui/kit';
 
 /**
- * Account avatar in the KROMA shape: a rounded-square gradient with Bricolage
+ * Account avatar in the KROMA shape: a rounded-square gradient with Schibsted
  * initials, with the uploaded WebP photo layered over it once loaded (the kit
  * Avatar handles the swap, so SSR shows initials and the photo fades in).
  */

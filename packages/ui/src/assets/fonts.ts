@@ -4,6 +4,6 @@
 import { fonts } from '#ui/core/tokens/typography';
 
 export const KIT_FONTS = {
-  [fonts.display]: require('./fonts/BricolageGrotesque-ExtraBold.ttf'),
+  [fonts.display]: require('./fonts/SchibstedGrotesk-ExtraBold.ttf'),
   [fonts.ui]: require('./fonts/HankenGrotesk.ttf'),
 };

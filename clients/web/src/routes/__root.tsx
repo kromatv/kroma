@@ -7,7 +7,7 @@ import {
 import { browserCallMedia, FacePicture } from '@kromatv/room-call/browser';
 import appCss from '@kromatv/ui/css?url';
 import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
-import bricolageLatin from '@kromatv/ui/src/assets/fonts/bricolage-grotesque-latin.woff2?url';
+import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -146,7 +146,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   // `preload()` puts the face in React's font bucket, which is emitted first.
   // `font-display: optional` has no swap period, so arriving late is the same
   // as never arriving.
-  for (const href of [hankenLatin, bricolageLatin]) {
+  for (const href of [hankenLatin, schibstedLatin]) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
   return (
