@@ -3,6 +3,7 @@
 //! relay with it, and this decides nothing.
 
 mod clock;
+mod held;
 mod licence;
 mod routes;
 mod service;
@@ -21,6 +22,7 @@ use kroma::serde_json::{json, Value};
 use kroma::tokio;
 
 use clock::Clock;
+use held::Held;
 pub(crate) use licence::Licence;
 pub(crate) use routes::routes;
 use service::{now, Admission, Problem};
@@ -63,6 +65,10 @@ pub(crate) struct Plus {
     watching: AtomicBool,
 }
 
+fn open_with(host: &dyn HostCtx, relay: Option<Value>) {
+    host.set_settings([(RELAY_SETTING.to_string(), relay.unwrap_or(Value::Null))].into());
+}
+
 async fn accounts(ctx: &Ctx) -> Result<u32> {
     ctx.db().one("SELECT COUNT(id) FROM users", ()).await
 }
@@ -75,7 +81,7 @@ impl Plus {
     pub(crate) fn at(folder: &Path, service: &str) -> Self {
         let licence_file = folder.join(LICENCE_FILE);
         let known = Known {
-            licence: kept::read(&licence_file),
+            licence: kept::read(&licence_file).map(|held: Held| held.licence),
             ..Known::default()
         };
         Self {
@@ -143,9 +149,9 @@ impl Plus {
     }
 
     fn settle(&self, host: &dyn HostCtx, Admission { relay, licence }: Admission) {
-        host.set_settings([(RELAY_SETTING.to_string(), relay.unwrap_or(Value::Null))].into());
-        match &licence {
-            Some(licence) => kept::keep(&self.licence_file, licence),
+        open_with(host, relay.clone());
+        match licence.clone() {
+            Some(licence) => kept::keep(&self.licence_file, &Held { licence, relay }),
             None => kept::forget(&self.licence_file),
         }
         let mut known = self.known();
@@ -179,11 +185,13 @@ impl Plus {
         known.clock.is_due(known.licence.is_some(), now())
     }
 
-    /// Keeps the pass fresh for as long as the module runs.
+    /// Opens the relay with the pass of the last run, and keeps it fresh for as
+    /// long as the module runs.
     pub(crate) fn watch(self: &Arc<Self>, ctx: Ctx) {
         if self.watching.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.resume(&**ctx);
         let plus = self.clone();
         tokio::spawn(async move {
             while plus.watching.load(Ordering::SeqCst) {
@@ -197,10 +205,17 @@ impl Plus {
         });
     }
 
+    fn resume(&self, host: &dyn HostCtx) {
+        let held: Option<Held> = kept::read(&self.licence_file);
+        if let Some(relay) = held.and_then(|held| held.relay_at(now())) {
+            open_with(host, Some(relay));
+        }
+    }
+
     /// Stops asking, and closes the relay.
     pub(crate) fn stop(&self, host: &dyn HostCtx) {
         if self.watching.swap(false, Ordering::SeqCst) {
-            host.set_settings([(RELAY_SETTING.to_string(), Value::Null)].into());
+            open_with(host, None);
         }
     }
 }

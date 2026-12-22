@@ -451,6 +451,40 @@ async fn a_running_module_reads_its_licence_and_closes_the_relay_when_it_stops()
     assert_eq!(relays_written(&host), [relay(), Value::Null]);
 }
 
+async fn stopped_with(relay: &Value) -> StubHost {
+    let answer = json!({ "relay": relay, "licence": licence("active") });
+    let service = answering(move |_| answer.clone());
+    let host = licensed(server(), "active");
+    let (ctx, plus) = started(&service, host.clone());
+
+    plus.refresh(&ctx).await.unwrap();
+    host
+}
+
+#[kroma::test]
+async fn a_restarted_server_is_back_in_the_relay_while_the_service_is_down() {
+    let last = held::tests::relay_until(now() + 60);
+    let host = stopped_with(&last).await;
+    let service = answering(|_| (502, "down"));
+    let (ctx, plus) = started(&service, host.clone());
+
+    plus.watch(ctx.clone());
+
+    assert_eq!(relays_written(&host), [last.clone(), last]);
+}
+
+#[kroma::test]
+async fn a_restarted_server_does_not_open_the_relay_with_a_pass_that_is_over() {
+    let over = held::tests::relay_until(now());
+    let host = stopped_with(&over).await;
+    let service = answering(|_| (502, "down"));
+    let (ctx, plus) = started(&service, host.clone());
+
+    plus.watch(ctx.clone());
+
+    assert_eq!(relays_written(&host), [over]);
+}
+
 fn plus_of(host: &StubHost) -> Arc<Plus> {
     let ctx = ctx(host.clone());
     ctx.state::<RemoteAccess>().unwrap().plus.clone()
