@@ -77,9 +77,9 @@ fn ffmpeg(cmd: &mut Command) {
     );
 }
 
-fn probed(file: &Path, entries: &str) -> Vec<String> {
+fn probed(file: &Path, stream: &str, entries: &str) -> Vec<String> {
     let out = Command::new("ffprobe")
-        .args(["-v", "error", "-select_streams", "v:0"])
+        .args(["-v", "error", "-select_streams", stream])
         .args(["-show_entries", entries, "-of", "csv=p=0"])
         .args(input::file(file))
         .output()
@@ -90,11 +90,18 @@ fn probed(file: &Path, entries: &str) -> Vec<String> {
         .collect()
 }
 
-fn times(file: &Path) -> Vec<i64> {
-    let start = probed(file, "format=start_time")[0].parse::<f64>().unwrap();
-    let mut times: Vec<i64> = probed(file, "packet=pts_time")
+fn seconds(file: &Path, stream: &str) -> Vec<f64> {
+    probed(file, stream, "packet=pts_time")
         .iter()
-        .map(|time| ((time.parse::<f64>().unwrap() - start) * 1000.0).round() as i64)
+        .map(|time| time.parse().unwrap())
+        .collect()
+}
+
+fn times_after_the_sound_starts(file: &Path) -> Vec<i64> {
+    let sound = seconds(file, "a:0")[0];
+    let mut times: Vec<i64> = seconds(file, "v:0")
+        .iter()
+        .map(|time| ((time - sound) * 1000.0).round() as i64)
         .collect();
     times.sort_unstable();
     times
@@ -133,10 +140,13 @@ async fn a_film_made_small_keeps_every_frame_where_its_sound_has_it() {
     let outcome = bench.small().make(&film, 0, &never);
     let download = downloaded(&bench, &small_recipe(&bench, &film)).await;
 
-    let codecs = probed(&download, "stream=codec_name");
+    let codecs = probed(&download, "v:0", "stream=codec_name");
     assert_eq!(outcome, Outcome::Made);
     assert_eq!(codecs, ["av1"]);
-    assert_eq!(times(&download)[1..], times(&film.input)[1..]);
+    assert_eq!(
+        times_after_the_sound_starts(&download)[1..],
+        times_after_the_sound_starts(&film.input)[1..]
+    );
 }
 
 #[test]
@@ -196,7 +206,7 @@ fn a_film_whose_sound_outlasts_its_picture_by_minutes_is_made_all_the_same() {
 
     let picture = bench.small().picture(&film.input).unwrap();
     assert_eq!(outcome, Outcome::Made);
-    assert_eq!(times(&picture).len() as u64, 65 * RATE);
+    assert_eq!(seconds(&picture, "v:0").len() as u64, 65 * RATE);
 }
 
 #[test]
@@ -208,7 +218,7 @@ fn a_film_whose_picture_ends_before_its_middle_is_measured_on_its_start() {
 
     let picture = bench.small().picture(&film.input).unwrap();
     assert_eq!(outcome, Outcome::Made);
-    assert_eq!(times(&picture).len() as u64, 10 * RATE);
+    assert_eq!(seconds(&picture, "v:0").len() as u64, 10 * RATE);
 }
 
 #[test]

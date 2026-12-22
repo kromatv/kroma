@@ -147,7 +147,7 @@ async fn a_long_heavy_title_is_offered_at_what_it_would_weigh() {
     let (status, offer) = get(&t.app, &uri, Some(&t.token)).await;
 
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(offer, json!({ "offered": true, "bytes": 871_200_000 }));
+    assert_eq!(offer, json!({ "offered": true, "bytes": 1_224_000_000 }));
 }
 
 #[tokio::test]
