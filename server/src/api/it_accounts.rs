@@ -385,6 +385,27 @@ async fn logout_also_revokes_the_supplied_access_token() {
 }
 
 #[tokio::test]
+async fn logout_ends_the_session_of_a_device_that_sends_its_access_token_alone() {
+    let t = test_app();
+    let (uid, _) = seed_session(
+        &t.state,
+        "phone@test.dev",
+        "phone",
+        &[Permission::Playback],
+    );
+    let access = seed_access_token(&t.state, &uid, true);
+    let device = Some(json!({ "accessToken": access }));
+    let (_, opened) = send(&t.app, "POST", "/api/auth/token", None, device.clone()).await;
+    let bearer = opened["token"].as_str().unwrap();
+    let (before, _) = get(&t.app, "/api/auth/me", Some(bearer)).await;
+
+    send(&t.app, "POST", "/api/auth/logout", None, device).await;
+
+    let (after, _) = get(&t.app, "/api/auth/me", Some(bearer)).await;
+    assert_eq!([before, after], [StatusCode::OK, StatusCode::UNAUTHORIZED]);
+}
+
+#[tokio::test]
 async fn logout_revokes_the_current_session() {
     let t = test_app();
     let (_uid, token) = seed_session(&t.state, "bye@test.dev", "bye", &[Permission::Playback]);

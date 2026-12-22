@@ -28,71 +28,58 @@ interface VersionListProps {
   horizontal: boolean;
 }
 
-export function VersionList({
-  releases,
-  current,
-  selected,
-  onSelect,
-  horizontal,
-}: Readonly<VersionListProps>) {
-  const entries = releases.map((release) => (
-    <VersionEntry
-      key={release.version}
-      release={release}
-      current={release.version === current}
-      selected={release.version === selected}
-      onSelect={onSelect}
-    />
-  ));
+export function VersionList({ horizontal, ...versions }: Readonly<VersionListProps>) {
   if (horizontal) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <Row role="tablist" gap={8}>
-          {entries}
+          <VersionEntries {...versions} />
         </Row>
       </ScrollView>
     );
   }
   return (
     <Box role="tablist" w={220} shrink={0} gap={2}>
-      {entries}
+      <VersionEntries {...versions} />
     </Box>
   );
 }
 
-interface VersionEntryProps {
-  release: Release;
-  current: boolean;
-  selected: boolean;
-  onSelect: (version: string) => void;
-}
-
-function VersionEntry({ release, current, selected, onSelect }: Readonly<VersionEntryProps>) {
+function VersionEntries({
+  releases,
+  current,
+  selected,
+  onSelect,
+}: Readonly<Omit<VersionListProps, 'horizontal'>>) {
   const t = useT();
-  const locale = useLocale();
-  const date = formatReleaseDate(release.date, locale, 'medium');
-  return (
+  return releases.map(({ version, date }) => (
     <Focusable
+      key={version}
       sv={entry}
-      vars={{ selected }}
+      vars={{ selected: version === selected }}
       role="tab"
-      selected={selected}
-      onPress={() => onSelect(release.version)}
+      selected={version === selected}
+      onPress={() => onSelect(version)}
     >
-      <Box w={7} h={7} mt={6} radius="pill" bg={current ? 'accent' : 'glyphDim'} />
+      <Box w={7} h={7} mt={6} radius="pill" bg={version === current ? 'accent' : 'glyphDim'} />
       <Box gap={2}>
         <Row gap={8}>
-          <Text variant="meta" color={selected ? 'text' : 'textMuted'}>
-            {release.version}
+          <Text variant="meta" color={version === selected ? 'text' : 'textMuted'}>
+            {version}
           </Text>
-          {current ? <Badge tone="success">{t('releases.current')}</Badge> : null}
+          {version === current ? <Badge tone="success">{t('releases.current')}</Badge> : null}
         </Row>
-        {date ? (
-          <Text variant="meta" color="textDim">
-            {date}
-          </Text>
-        ) : null}
+        <ReleaseDay date={date} />
       </Box>
     </Focusable>
-  );
+  ));
+}
+
+function ReleaseDay({ date }: Readonly<Pick<Release, 'date'>>) {
+  const day = formatReleaseDate(date, useLocale(), 'medium');
+  return day ? (
+    <Text variant="meta" color="textDim">
+      {day}
+    </Text>
+  ) : null;
 }

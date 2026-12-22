@@ -177,7 +177,7 @@ impl Registry {
                 episode: snap.episode,
                 video_label: snap.video_label,
                 audio_label: snap.audio_label,
-                subtitle: ping.subtitle.clone().unwrap_or_else(|| "Aucun".into()),
+                subtitle: ping.subtitle.clone().unwrap_or_default(),
                 bitrate: snap.bitrate,
                 mode: ping.mode.clone(),
                 player: ping.player.clone(),

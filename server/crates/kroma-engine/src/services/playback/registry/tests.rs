@@ -51,6 +51,15 @@ fn upsert_updates_audio_and_subtitle_labels() {
 }
 
 #[test]
+fn a_session_names_no_subtitle_until_its_player_does() {
+    let reg = Registry::new();
+
+    beat(&reg, ping("s1", 0, "playing"), None);
+
+    assert_eq!(reg.list()[0].subtitle, "");
+}
+
+#[test]
 fn remove_returns_session() {
     let reg = Registry::new();
     beat(&reg, ping("s1", 0, "playing"), None);

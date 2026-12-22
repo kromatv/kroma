@@ -1,18 +1,6 @@
-import type { Highlight, Release } from '@kromatv/client/releases';
 import { describe, expect, it } from 'vitest';
 import { formatReleaseDate, highlightLayout, releaseCounts } from './release-model';
-
-function highlight(title: string): Highlight {
-  return { title, body: `${title}, in one paragraph.` };
-}
-
-function pictured(title: string): Highlight {
-  return { ...highlight(title), image: { url: `https://example.test/${title}.webp`, alt: title } };
-}
-
-function release(over: Partial<Release> = {}): Release {
-  return { version: '0.1.39', action: [], highlights: [], fixed: [], owner: [], ...over };
-}
+import { highlight, pictured, release } from './release.fixture';
 
 describe('formatReleaseDate', () => {
   it('writes the day in French for a French reader', () => {

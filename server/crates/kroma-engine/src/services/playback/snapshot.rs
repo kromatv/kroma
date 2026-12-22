@@ -1,7 +1,7 @@
 //! Derive a display-ready snapshot (title + stream labels + bitrate) from a
 //! catalog item, for a live session card. Pure formatting no state.
 
-use crate::model::MediaItem;
+use crate::model::{AudioStream, MediaItem, VideoStream};
 
 /// Derived, display-ready snapshot of an item for a session card.
 #[derive(Default)]
@@ -19,30 +19,6 @@ pub(super) struct Snapshot {
 }
 
 pub(super) fn snapshot(item: &MediaItem) -> Snapshot {
-    let video_label = item
-        .video
-        .as_ref()
-        .map(|v| {
-            let res = resolution_label(v.width);
-            let codec = video_codec_label(&v.codec);
-            if v.hdr {
-                format!("{res} HDR · {codec}")
-            } else {
-                format!("{res} · {codec}")
-            }
-        })
-        .unwrap_or_else(|| "-".into());
-
-    let audio_label = item
-        .audio
-        .as_ref()
-        .map(|a| {
-            let ch = channels_label(a.channels);
-            let codec = a.codec.to_uppercase();
-            format!("{ch} · {codec}")
-        })
-        .unwrap_or_else(|| "-".into());
-
     Snapshot {
         title: item.title.clone(),
         year: item.year,
@@ -50,10 +26,25 @@ pub(super) fn snapshot(item: &MediaItem) -> Snapshot {
         show_title: item.show_title.clone(),
         season: item.season,
         episode: item.episode,
-        video_label,
-        audio_label,
+        video_label: item.video.as_ref().map_or_else(|| "-".into(), video_label),
+        audio_label: item.audio.as_ref().map_or_else(|| "-".into(), audio_label),
         bitrate: bitrate_mbps(item),
         library: item.library.clone(),
+    }
+}
+
+fn video_label(video: &VideoStream) -> String {
+    let resolution = resolution_label(video.width);
+    let range = if video.hdr { " HDR" } else { "" };
+    let codec = video_codec_label(&video.codec);
+    format!("{resolution}{range} · {codec}")
+}
+
+fn audio_label(audio: &AudioStream) -> String {
+    let codec = audio.codec.to_uppercase();
+    match channels_label(audio.channels) {
+        Some(channels) => format!("{channels} · {codec}"),
+        None => codec,
     }
 }
 
@@ -85,14 +76,14 @@ fn video_codec_label(codec: &str) -> String {
     }
 }
 
-fn channels_label(ch: Option<u32>) -> &'static str {
-    match ch.unwrap_or(0) {
-        8 => "7.1",
-        7 => "6.1",
-        6 => "5.1",
-        2 => "Stéréo",
-        1 => "Mono",
-        _ => "Audio",
+fn channels_label(channels: Option<u32>) -> Option<&'static str> {
+    match channels? {
+        8 => Some("7.1"),
+        7 => Some("6.1"),
+        6 => Some("5.1"),
+        2 => Some("2.0"),
+        1 => Some("Mono"),
+        _ => None,
     }
 }
 
@@ -119,7 +110,7 @@ fn bitrate_mbps(item: &MediaItem) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{AudioStream, HdrFormat, Kind, MediaFile, VideoStream};
+    use crate::model::{HdrFormat, Kind, MediaFile};
 
     fn base_item() -> MediaItem {
         MediaItem {
@@ -192,6 +183,17 @@ mod tests {
     }
 
     #[test]
+    fn an_audio_label_holds_no_word_of_any_language() {
+        let mut it = base_item();
+        let mut label = |channels| {
+            it.audio = Some(aud("aac", channels));
+            snapshot(&it).audio_label
+        };
+
+        assert_eq!([label(2), label(3)], ["2.0 · AAC", "AAC"]);
+    }
+
+    #[test]
     fn every_catalog_kind_reaches_the_wire_under_its_own_name() {
         let mut it = base_item();
         for (kind, name) in [
@@ -243,13 +245,13 @@ mod tests {
 
     #[test]
     fn channels_label_maps() {
-        assert_eq!(channels_label(Some(8)), "7.1");
-        assert_eq!(channels_label(Some(7)), "6.1");
-        assert_eq!(channels_label(Some(6)), "5.1");
-        assert_eq!(channels_label(Some(2)), "Stéréo");
-        assert_eq!(channels_label(Some(1)), "Mono");
-        assert_eq!(channels_label(Some(3)), "Audio");
-        assert_eq!(channels_label(None), "Audio");
+        assert_eq!(channels_label(Some(8)), Some("7.1"));
+        assert_eq!(channels_label(Some(7)), Some("6.1"));
+        assert_eq!(channels_label(Some(6)), Some("5.1"));
+        assert_eq!(channels_label(Some(2)), Some("2.0"));
+        assert_eq!(channels_label(Some(1)), Some("Mono"));
+        assert_eq!(channels_label(Some(3)), None);
+        assert_eq!(channels_label(None), None);
     }
 
     #[test]
