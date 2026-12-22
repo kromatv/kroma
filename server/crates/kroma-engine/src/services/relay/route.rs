@@ -25,10 +25,10 @@ pub enum RelayRoute {
     Connecting {
         address: String,
     },
-    /// The relay said no: `pass`, `key`, `blocked` or `full`.
+    /// The relay said no.
     Refused {
         address: String,
-        why: &'static str,
+        why: Refusal,
     },
     Unreachable {
         address: String,
@@ -78,7 +78,7 @@ impl Relay {
             Standing::Off | Standing::Dialling => RelayRoute::Connecting { address },
             Standing::Refused(refusal) => RelayRoute::Refused {
                 address,
-                why: code(*refusal),
+                why: *refusal,
             },
             Standing::Unreachable(why) => RelayRoute::Unreachable {
                 address,
@@ -97,15 +97,6 @@ fn open(address: String, signed: &Signed) -> RelayRoute {
             address,
             why: Some(why.clone()),
         },
-    }
-}
-
-fn code(refusal: Refusal) -> &'static str {
-    match refusal {
-        Refusal::Pass => "pass",
-        Refusal::Key => "key",
-        Refusal::Blocked => "blocked",
-        Refusal::Full => "full",
     }
 }
 

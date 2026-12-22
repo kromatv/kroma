@@ -204,7 +204,7 @@ async fn a_refusal_of_the_relay_is_told_and_the_next_pass_is_shown_at_once() {
         let (mut stream, _) = knocks(&f.relay).await;
         Knock::refuse(&mut stream, Refusal::Blocked).await.unwrap();
     }
-    f.becomes(|route| matches!(route, RelayRoute::Refused { why: "blocked", .. }))
+    f.becomes(|route| matches!(route, RelayRoute::Refused { why: Refusal::Blocked, .. }))
         .await;
 
     f.led_by("a new pass", vec![f.relay_at(&f.relay, "eu1")]);
