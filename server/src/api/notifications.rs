@@ -21,13 +21,12 @@ use axum::{Json, Router};
 use kroma_seal::{Agreement, Channel};
 use serde::Deserialize;
 
-use crate::api::error::{lerr, lerr_for};
+use crate::api::error::lerr_for;
 use crate::api::extract::AuthUser;
 use crate::api::util::{blocking, query};
 use crate::api::visibility::AuthViewer;
 use crate::db;
 use crate::db::notifications::StoredNotification;
-use crate::i18n;
 use crate::model::{DeliveriesView, NotificationsView, PushTransport, SealBody, SubscribeBody, User};
 use crate::services::auth::random_token;
 use crate::services::jobs::now_ms;
@@ -177,38 +176,35 @@ pub async fn subscribe(
     AuthUser(user): AuthUser,
     Json(body): Json<SubscribeBody>,
 ) -> Result<Response, Response> {
-    if body.transport == PushTransport::WebPush
-        && !notify::push::accepts_web_push_endpoint(&body.endpoint)
-    {
-        return Err(lerr(
-            i18n::user_locale(&user),
-            StatusCode::BAD_REQUEST,
-            "error.pushBadEndpoint",
-        ));
-    }
+    refuse_a_bad_endpoint(&user, &body)?;
     let offer = body.seal_offer.as_deref().filter(|_| body.transport.seals());
     let agreed = agree_on_a_seal(&user, offer)?;
     let seal_key = agreed.as_ref().map(|a| a.key.to_stored());
-    let uid = user.id.clone();
+    let id = short_hash(&format!("push|{}|{}|{}", user.id, body.endpoint, random_token()));
+    let subscription = db::push_subs::NewSubscription {
+        id,
+        user_id: user.id,
+        transport: body.transport,
+        endpoint: body.endpoint,
+        p256dh: body.p256dh,
+        auth: body.auth,
+        device: body.device,
+        seal_key,
+    };
     query(&state.db, move |pool| {
-        let id = short_hash(&format!("push|{uid}|{}|{}", body.endpoint, random_token()));
-        db::push_subs::upsert_subscription(
-            &pool,
-            &db::push_subs::NewSubscription {
-                id,
-                user_id: uid,
-                transport: body.transport,
-                endpoint: body.endpoint,
-                p256dh: body.p256dh,
-                auth: body.auth,
-                device: body.device,
-                seal_key,
-            },
-            now_ms(),
-        )
+        db::push_subs::upsert_subscription(&pool, &subscription, now_ms())
     })
     .await?;
     Ok(seal_answer(agreed))
+}
+
+fn refuse_a_bad_endpoint(user: &User, body: &SubscribeBody) -> Result<(), Response> {
+    if body.transport == PushTransport::WebPush
+        && !notify::push::accepts_web_push_endpoint(&body.endpoint)
+    {
+        return Err(lerr_for(user, StatusCode::BAD_REQUEST, "error.pushBadEndpoint"));
+    }
+    Ok(())
 }
 
 /// `POST /api/push/seal` agree on the key an endpoint the caller already
@@ -224,7 +220,11 @@ pub async fn seal(
     let seal_key = agreed.as_ref().map(|a| a.key.to_stored());
     let uid = user.id.clone();
     let found = query(&state.db, move |pool| {
-        db::push_subs::set_seal_key(&pool, &uid, &body.endpoint, seal_key.as_deref())
+        let mine = db::push_subs::OwnedEndpoint {
+            user_id: &uid,
+            endpoint: &body.endpoint,
+        };
+        db::push_subs::set_seal_key(&pool, mine, seal_key.as_deref())
     })
     .await?;
     if !found {

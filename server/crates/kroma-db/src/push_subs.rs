@@ -148,21 +148,21 @@ pub fn find_by_endpoint(
         .optional()
 }
 
+/// An endpoint and the account that says it is theirs.
+#[derive(Debug, Clone, Copy)]
+pub struct OwnedEndpoint<'a> {
+    pub user_id: &'a str,
+    pub endpoint: &'a str,
+}
+
+const SET_SEAL_KEY: &str = "UPDATE push_subscriptions SET seal_key = ?3 \
+     WHERE user_id = ?1 AND endpoint = ?2 AND transport IN ('webpush', 'relay')";
+
 /// Replace what a browser or a phone has its pushes sealed with, or clear it.
-/// Scoped to the owner, like [`delete_subscription`]; false when `user_id` has no
-/// such endpoint that seals.
-pub fn set_seal_key(
-    pool: &Pool,
-    user_id: &str,
-    endpoint: &str,
-    seal_key: Option<&str>,
-) -> Result<bool> {
-    let changed = pool.execute(
-        "UPDATE push_subscriptions SET seal_key = ?3 \
-         WHERE user_id = ?1 AND endpoint = ?2 AND transport IN ('webpush', 'relay')",
-        params![user_id, endpoint, seal_key],
-    )?;
-    Ok(changed > 0)
+/// Scoped to the owner, like [`delete_subscription`]; false when the account has
+/// no such endpoint that seals.
+pub fn set_seal_key(pool: &Pool, of: OwnedEndpoint, seal_key: Option<&str>) -> Result<bool> {
+    Ok(pool.execute(SET_SEAL_KEY, params![of.user_id, of.endpoint, seal_key])? > 0)
 }
 
 const DELETE_SUBSCRIPTION: &str =
@@ -337,7 +337,9 @@ mod tests {
         };
         upsert_subscription(&p, &sub("s1", &a, "https://push.example/1"), 1_000).unwrap();
         upsert_subscription(&p, &raw_token, 1_000).unwrap();
-        let seal = |user: &str, endpoint| set_seal_key(&p, user, endpoint, Some("key")).unwrap();
+        let seal = |user_id: &str, endpoint| {
+            set_seal_key(&p, OwnedEndpoint { user_id, endpoint }, Some("key")).unwrap()
+        };
 
         assert!(seal(&a, "https://push.example/1"));
         assert!(!seal(&b, "https://push.example/1"));

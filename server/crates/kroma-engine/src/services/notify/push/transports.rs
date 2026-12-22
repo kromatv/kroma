@@ -105,61 +105,81 @@ pub fn build(
     now_secs: i64,
 ) -> Result<Option<PushRequest>> {
     use kroma_domain::PushTransport as T;
-    // One alert for every native transport: they read the same shape, so
-    // building it per arm only created three places for a field to be forgotten.
-    let alert = alert(out);
+    let delivery = Delivery {
+        sub,
+        out,
+        // One alert for every native transport: they read the same shape, so
+        // building it per arm only created three places for a field to be forgotten.
+        alert: alert(out),
+        now_secs,
+    };
     match sub.transport {
-        T::WebPush => {
-            let Some(web) = senders.web.as_ref() else {
-                return Ok(None);
-            };
-            let (Some(p256dh), Some(auth)) = (sub.p256dh.clone(), sub.auth.clone()) else {
-                anyhow::bail!("web push subscription {} is missing its keys", sub.id);
-            };
-            let subscription = webpush::Subscription {
-                endpoint: sub.endpoint.clone(),
-                p256dh,
-                auth,
-            };
-            webpush::build_request(
-                &web.key,
-                &subscription,
-                &web_payload(sub, out)?,
-                &web.subject,
-                out.urgency,
-                now_secs,
-            )
-            .map(Some)
-        }
-        T::Apns => {
-            let Some(apns) = senders.apns.as_ref() else {
-                return Ok(None);
-            };
-            apns::build_request(&apns.key, &sub.endpoint, &alert, out.urgency, now_secs).map(Some)
-        }
-        T::Fcm => {
-            let Some(google) = senders.fcm.as_ref() else {
-                return Ok(None);
-            };
-            fcm::build_request(
-                &google.key,
-                &google.access_token,
-                &sub.endpoint,
-                &alert,
-                out.urgency,
-            )
-            .map(Some)
-        }
-        // No `let Some(..) else` here: the relay needs no credentials, so unlike
-        // the two above it can never be "not configured on this server".
-        //
-        // `sub.endpoint` is a grant, not a device token — the server has never
-        // seen the token this will reach.
-        T::Relay => match seal_key(sub)? {
-            Some(key) => relay::build_sealed_request(&sub.endpoint, &alert, out.urgency, &key),
-            None => relay::build_request(&sub.endpoint, &alert, out.urgency),
-        }
-        .map(Some),
+        T::WebPush => senders.web.as_ref().map(|web| delivery.to_browser(web)),
+        T::Apns => senders.apns.as_ref().map(|apns| delivery.to_apple(apns)),
+        T::Fcm => senders.fcm.as_ref().map(|google| delivery.to_google(google)),
+        // The relay needs no credentials, so unlike the three above it can never
+        // be "not configured on this server".
+        T::Relay => Some(delivery.to_relay()),
+    }
+    .transpose()
+}
+
+struct Delivery<'a> {
+    sub: &'a PushSubscription,
+    out: &'a Outgoing<'a>,
+    alert: kroma_push::Alert<'a>,
+    now_secs: i64,
+}
+
+impl Delivery<'_> {
+    fn to_browser(&self, web: &WebPush) -> Result<PushRequest> {
+        let (Some(p256dh), Some(auth)) = (self.sub.p256dh.clone(), self.sub.auth.clone()) else {
+            anyhow::bail!("web push subscription {} is missing its keys", self.sub.id);
+        };
+        let subscription = webpush::Subscription {
+            endpoint: self.sub.endpoint.clone(),
+            p256dh,
+            auth,
+        };
+        webpush::build_request(
+            &web.key,
+            &subscription,
+            &web_payload(self.sub, self.out)?,
+            &web.subject,
+            self.out.urgency,
+            self.now_secs,
+        )
+    }
+
+    fn to_apple(&self, apns: &Apns) -> Result<PushRequest> {
+        apns::build_request(
+            &apns.key,
+            &self.sub.endpoint,
+            &self.alert,
+            self.out.urgency,
+            self.now_secs,
+        )
+    }
+
+    fn to_google(&self, google: &Fcm) -> Result<PushRequest> {
+        fcm::build_request(
+            &google.key,
+            &google.access_token,
+            &self.sub.endpoint,
+            &self.alert,
+            self.out.urgency,
+        )
+    }
+
+    // `endpoint` is a grant here, not a device token — the server has never seen
+    // the token this will reach.
+    fn to_relay(&self) -> Result<PushRequest> {
+        let seal_key = seal_key(self.sub)?;
+        let device = relay::Device {
+            grant: &self.sub.endpoint,
+            seal_key: seal_key.as_ref(),
+        };
+        relay::build_request(device, &self.alert, self.out.urgency)
     }
 }
 
