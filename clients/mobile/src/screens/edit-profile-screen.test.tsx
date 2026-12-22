@@ -154,7 +154,7 @@ describe('the name and the address of a profile', () => {
   });
 
   it.each([
-    [new KromaApiError(409, 'taken'), 'auth.emailTaken'],
+    [new KromaApiError(409, 'taken', { error: 'Name taken' }), 'Name taken'],
     [new KromaApiError(500, 'down'), 'account.saveFailed'],
   ])('says why it was not saved: %s', async (error, said) => {
     account.update.mockRejectedValue(error);
@@ -171,27 +171,45 @@ describe('the password of a profile', () => {
   it('changes it and empties the fields', async () => {
     openScreen(<EditProfile />);
 
-    changePassword('after', 'after');
+    changePassword('ever after', 'ever after');
 
     expect(await screen.findByText('account.profileSaved')).toBeTruthy();
-    expect(account.changePassword).toHaveBeenCalledWith('before', 'after');
-    await waitFor(() => expect(screen.queryByDisplayValue('after')).toBeNull());
+    expect(account.changePassword).toHaveBeenCalledWith('before', 'ever after');
+    await waitFor(() => expect(screen.queryByDisplayValue('ever after')).toBeNull());
   });
 
   it('asks for the same one twice before it changes anything', () => {
     openScreen(<EditProfile />);
 
-    changePassword('after', 'afther');
+    changePassword('ever after', 'ever afther');
 
     expect(screen.getByText('account.passwordMismatch')).toBeTruthy();
     expect(account.changePassword).not.toHaveBeenCalled();
   });
 
-  it('says that the server refused it', async () => {
-    account.changePassword.mockRejectedValue(new Error('wrong'));
+  it('is not sent while it is shorter than the server takes', () => {
     openScreen(<EditProfile />);
 
-    changePassword('after', 'after');
+    changePassword('seven c', 'seven c');
+
+    expect(account.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('says why the server refused it', async () => {
+    const refusal = new KromaApiError(401, 'failed (401)', { error: 'Wrong current password' });
+    account.changePassword.mockRejectedValue(refusal);
+    openScreen(<EditProfile />);
+
+    changePassword('ever after', 'ever after');
+
+    expect(await screen.findByText('Wrong current password')).toBeTruthy();
+  });
+
+  it('says it was not saved when the server gave no reason', async () => {
+    account.changePassword.mockRejectedValue(new Error('offline'));
+    openScreen(<EditProfile />);
+
+    changePassword('ever after', 'ever after');
 
     expect(await screen.findByText('account.saveFailed')).toBeTruthy();
   });

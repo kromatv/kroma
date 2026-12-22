@@ -1,4 +1,4 @@
-import { KromaApiError } from '@kromatv/client';
+import { apiErrorText } from '@kromatv/client';
 import { Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ProfileForm } from '#mobile/components/profile/profile-form.component';
@@ -44,8 +44,7 @@ function useSaveIdentity(identity: { username: string; email: string }) {
       setUser(user);
       return { text: t('account.profileSaved'), ok: true };
     } catch (error) {
-      const taken = error instanceof KromaApiError && error.status === 409;
-      return { text: t(taken ? 'auth.emailTaken' : 'account.saveFailed'), ok: false };
+      return { text: apiErrorText(error, t('account.saveFailed')), ok: false };
     }
   };
 }

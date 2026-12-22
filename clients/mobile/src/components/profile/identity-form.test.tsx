@@ -65,11 +65,11 @@ describe('IdentityForm', () => {
 
     expect(update).toHaveBeenCalledExactlyOnceWith(saved);
     expect(setUser).toHaveBeenCalledExactlyOnceWith(saved);
-    expect(screen.getByText('account.profileSaved')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('account.profileSaved');
   });
 
   it.each([
-    ['the address is taken', new KromaApiError(409, 'taken'), 'auth.emailTaken'],
+    ['the address is taken', new KromaApiError(409, 'taken', { error: 'In use' }), 'In use'],
     ['the server fails', new KromaApiError(500, 'broken'), 'account.saveFailed'],
     ['nothing answers', new TypeError('offline'), 'account.saveFailed'],
   ])('says so when %s, the person unchanged', async (_case, cause, said) => {
@@ -78,7 +78,7 @@ describe('IdentityForm', () => {
 
     await save();
 
-    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(said);
     expect(setUser).not.toHaveBeenCalled();
   });
 

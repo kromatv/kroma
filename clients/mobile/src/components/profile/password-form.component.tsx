@@ -1,3 +1,5 @@
+import { apiErrorText } from '@kromatv/client';
+import { isPassword } from '@kromatv/client/accounts';
 import { Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ProfileForm } from '#mobile/components/profile/profile-form.component';
@@ -21,8 +23,8 @@ export function PasswordForm() {
       await client.accounts.changePassword(currentPassword, newPassword);
       setTyped(BLANK);
       return { text: t('account.profileSaved'), ok: true };
-    } catch {
-      return { text: t('account.saveFailed'), ok: false };
+    } catch (error) {
+      return { text: apiErrorText(error, t('account.saveFailed')), ok: false };
     }
   };
 
@@ -38,7 +40,7 @@ export function PasswordForm() {
     <ProfileForm
       variant="glass"
       label={t('account.updatePassword')}
-      disabled={!currentPassword || newPassword.length < 4}
+      disabled={!currentPassword || !isPassword(newPassword)}
       saving={saving}
       onSave={save}
     >
