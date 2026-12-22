@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Spinner } from '#ui/components/atoms/spinner';
 
-import { Toaster, type ToastOptions, type ToastPosition, toast } from './toast';
+import { Toaster, type ToastOptions, type ToastPosition, type ToastSize, toast } from './toast';
 
 export // The story's stand-in for a screen. <Toaster/> is a full-bleed layer over its
 // parent, so a demo has to give it one; the app gives it the view the shell
@@ -11,14 +11,20 @@ export // The story's stand-in for a screen. <Toaster/> is a full-bleed layer ov
 function Screen({
   height = 340,
   position,
+  size,
   children,
-}: Readonly<{ height?: number; position?: ToastPosition; children: ReactNode }>) {
+}: Readonly<{
+  height?: number;
+  position?: ToastPosition;
+  size?: ToastSize;
+  children: ReactNode;
+}>) {
   return (
     <Box h={height} radius="xl" bg="surface1" border="border" overflow="hidden">
       <Box flex p={20} gap={12} align="flex-start" justify="center">
         {children}
       </Box>
-      <Toaster position={position} inset={16} />
+      <Toaster position={position} size={size} inset={16} />
     </Box>
   );
 }

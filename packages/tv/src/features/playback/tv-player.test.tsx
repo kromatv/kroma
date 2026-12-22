@@ -31,7 +31,11 @@ import { CastPlaybackProvider } from '#tv/shared/cast/cast-bridge';
 import { createEventTap } from '#tv/shared/events/event-tap';
 import { EnvProvider } from '#tv/shared/providers/env';
 
-vi.mock('#tv/shared/providers/auth', () => ({ useAuth: () => ({ user: { id: 'u-ana' } }) }));
+const profile = vi.hoisted(() => ({ kids: false }));
+
+vi.mock('#tv/shared/providers/auth', () => ({
+  useAuth: () => ({ user: { id: 'u-ana', kids: profile.kids } }),
+}));
 
 const inputHost = createInputTestHost();
 const BEN = { userId: 'u-ben', name: 'Ben' };
@@ -134,6 +138,7 @@ afterEach(() => {
   cleanup();
   inputHost.clearPressGuard();
   sessionStorage.clear();
+  profile.kids = false;
 });
 
 describe('the television player in a room', () => {
@@ -254,6 +259,49 @@ describe('the voices and faces of the others on a television', () => {
     expect(latest(tv.built).engine.gain).toBe(1);
     expect(tv.together.iceServers).not.toHaveBeenCalled();
     expect(screen.queryByRole('img', { name: 'Ben' })).toBeNull();
+  });
+});
+
+describe('what the others say on a television', () => {
+  const said = { roomId: 'room-1', by: BEN };
+  const wrote = { ...said, type: 'together.message', text: 'Look behind him', atMs: 5 };
+  const reacted = { ...said, type: 'together.reaction', reaction: 'fire' };
+
+  it('says what someone else wrote, with their name', async () => {
+    const tv = await watching(heldRoom());
+
+    await act(async () => tv.hear(wrote));
+
+    expect(screen.getByText('Look behind him')).toBeTruthy();
+    expect(screen.getByText('Ben')).toBeTruthy();
+  });
+
+  it('keeps quiet about what the viewer wrote on their phone', async () => {
+    const tv = await watching(heldRoom());
+
+    await act(async () => tv.hear({ ...wrote, by: { userId: 'u-ana', name: 'Ana' } }));
+
+    expect(screen.queryByText('Look behind him')).toBeNull();
+  });
+
+  it('floats a reaction over the picture, with the name of who sent it', async () => {
+    const tv = await watching(heldRoom());
+
+    await act(async () => tv.hear(reacted));
+
+    expect(screen.getByLabelText('Ben reacted: Fire')).toBeTruthy();
+    expect(screen.getByText('Ben')).toBeTruthy();
+  });
+
+  it('shows a Kids profile the reactions and never a message', async () => {
+    profile.kids = true;
+    const tv = await watching(heldRoom());
+
+    await act(async () => tv.hear(wrote));
+    await act(async () => tv.hear(reacted));
+
+    expect(screen.queryByText('Look behind him')).toBeNull();
+    expect(screen.getByLabelText('Ben reacted: Fire')).toBeTruthy();
   });
 });
 

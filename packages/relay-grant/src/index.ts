@@ -14,4 +14,4 @@ export {
   seal,
   subjectKey,
 } from './seal';
-export { unhandled } from './unhandled';
+export { quietly, unhandled } from './unhandled';

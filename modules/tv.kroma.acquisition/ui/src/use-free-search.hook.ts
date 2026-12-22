@@ -33,12 +33,12 @@ function useSweep(api: FreeSearchApi) {
     api
       .search({ query: asked.query.trim(), kind: asked.target, ...scopeOf(asked) })
       .then((view) => settle({ view }))
-      .catch((e) => settle({ error: apiErrorText(e, t('requests.searchFailed')) }));
+      .catch((error) => settle({ error: apiErrorText(error, t('requests.searchFailed')) }));
   };
 
   const retire = () => {
     generation.current += 1;
-    setSweep(({ busy }) => ({ ...IDLE, busy }));
+    setSweep(IDLE);
   };
 
   return { sweep, run, retire };

@@ -80,7 +80,7 @@ export function useMissingActions(groups: readonly MissingGroup[]): MissingActio
     selected: selection.keys,
     busyKeys,
     startedKeys,
-    selectedCount: selection.keys.size,
+    selectedCount: picked.reduce((count, { items }) => count + items.length, 0),
     canMonitor: rights.canMonitor,
     selectedAction: sharedAction(picked.map(({ group }) => actionOf(group, rights))),
     actionOf: (group) => actionOf(group, rights),
