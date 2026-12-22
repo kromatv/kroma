@@ -3,7 +3,7 @@ import type { Money } from '../billing/give-back';
 const UNITS = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'];
 const STEP = 1024;
 const MEGABIT = 1_000_000;
-const DAY_LENGTH = 'YYYY-MM-DD'.length;
+const DAYS = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 /** A number of bytes as a KROMA server writes it, in steps of 1024: `1.25 TB`. */
 export function bytesText(bytes: number): string {
@@ -28,7 +28,5 @@ export function moneyText({ amount, currency }: Money): string {
   return written.format(amount / 10 ** digits).replace('\u00a0', ' ');
 }
 
-/** The UTC day of a moment, `for life` for `null`. */
-export function dateText(at: number | null): string {
-  return at === null ? 'for life' : new Date(at * 1000).toISOString().slice(0, DAY_LENGTH);
-}
+/** The UTC day of a moment: `15 Jan 2027`. */
+export const dateText = (at: number) => DAYS.format(at * 1000);

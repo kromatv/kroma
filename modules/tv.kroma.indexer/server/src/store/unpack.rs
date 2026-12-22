@@ -1,35 +1,45 @@
 use std::fs::File;
+use std::io::Read;
 use std::path::{Component, Path};
 
 use anyhow::Result;
 use flate2::read::GzDecoder;
-use tar::Archive;
+use tar::{Archive, Entry};
 
 pub(super) fn unpack(tarball: &[u8], into: &Path) -> Result<()> {
     let mut archive = Archive::new(GzDecoder::new(tarball));
     for entry in archive.entries()? {
-        let mut entry = entry?;
-        let kind = entry.header().entry_type();
-        if !kind.is_file() && !kind.is_dir() {
-            continue;
-        }
-        let path = entry.path()?.into_owned();
-        if !path
-            .components()
-            .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
-        {
-            continue;
-        }
-        let dest = into.join(path);
-        if kind.is_dir() {
-            std::fs::create_dir_all(&dest)?;
-            continue;
-        }
-        if let Some(parent) = dest.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::io::copy(&mut entry, &mut File::create(&dest)?)?;
+        unpack_entry(&mut entry?, into)?;
     }
+    Ok(())
+}
+
+fn unpack_entry(entry: &mut Entry<impl Read>, into: &Path) -> Result<()> {
+    let kind = entry.header().entry_type();
+    if !kind.is_file() && !kind.is_dir() {
+        return Ok(());
+    }
+    let path = entry.path()?.into_owned();
+    if !stays_inside(&path) {
+        return Ok(());
+    }
+    let dest = into.join(path);
+    if kind.is_dir() {
+        return Ok(std::fs::create_dir_all(&dest)?);
+    }
+    write_file(entry, &dest)
+}
+
+fn stays_inside(path: &Path) -> bool {
+    path.components()
+        .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
+}
+
+fn write_file(body: &mut impl Read, dest: &Path) -> Result<()> {
+    if let Some(folder) = dest.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::io::copy(body, &mut File::create(dest)?)?;
     Ok(())
 }
 

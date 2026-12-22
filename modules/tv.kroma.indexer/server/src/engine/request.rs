@@ -1,13 +1,14 @@
 use crate::category;
-use crate::context::Context;
+use crate::context::{Context, Value};
 use crate::definition::{Definition, SearchPath};
 use crate::template;
 use crate::{filters, IndexerConfig, Query};
 
+use super::base_context;
 use super::off_site_search::off_site_search_allowed;
 use super::on_site::on_site;
-use super::query_attributes::query_attributes;
-use super::query_attributes::sends_episode_inputs;
+use super::query_attributes::{query_attributes, sends_episode_inputs};
+use super::url::join_url;
 
 /// One prepared search request against the tracker.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,27 +30,15 @@ pub fn build_requests(
     query: &Query,
     wanted_cats: &[u32],
 ) -> Vec<SearchRequest> {
-    let mut ctx = Context::with_config(def, cfg);
-    ctx.query = query_attributes(query);
-    let base_keywords = if sends_episode_inputs(def) {
-        query.title()
-    } else {
-        query.keywords()
-    };
-    ctx.keywords = base_keywords.clone();
-    ctx.keywords = filters::apply(&base_keywords, &def.search.keywordsfilters, &ctx);
-    ctx.query
-        .insert("Keywords".to_string(), ctx.keywords.clone());
+    let mut ctx = query_context(def, cfg, query);
     ctx.categories = category::tracker_ids_for(def, wanted_cats);
 
     // The base link can itself be a template (`{{ .Config.apiurl }}` on
     // API/private trackers whose site URL is a user setting); render it and
     // expose the resolved value as `.Config.sitelink`.
     let base = template::render(&cfg.base_url, &ctx);
-    ctx.config.insert(
-        "sitelink".to_string(),
-        crate::context::Value::Str(base.clone()),
-    );
+    ctx.config
+        .insert("sitelink".to_string(), Value::Str(base.clone()));
 
     let requests: Vec<SearchRequest> = def
         .search
@@ -64,6 +53,20 @@ pub fn build_requests(
         return requests;
     }
     on_site_only(requests, &base, &def.name)
+}
+
+fn query_context(def: &Definition, cfg: &IndexerConfig, query: &Query) -> Context {
+    let mut ctx = base_context(def, cfg);
+    ctx.query = query_attributes(query);
+    ctx.keywords = if sends_episode_inputs(def) {
+        query.title()
+    } else {
+        query.keywords()
+    };
+    ctx.keywords = filters::apply(&ctx.keywords, &def.search.keywordsfilters, &ctx);
+    ctx.query
+        .insert("Keywords".to_string(), ctx.keywords.clone());
+    ctx
 }
 
 fn inputs_for(def: &Definition, path: &SearchPath, ctx: &Context) -> Vec<(String, String)> {
@@ -108,103 +111,10 @@ fn on_site_only(requests: Vec<SearchRequest>, base: &str, indexer: &str) -> Vec<
     kept
 }
 
-/// Join a base URL with a rendered path, percent-encoding URL-illegal
-/// characters a definition template can emit (space, `"`, `<`, `>`, backtick,
-/// `{}`, `|`, `\`, `^`, controls) while leaving structural characters and
-/// existing `%`-escapes untouched, so self-escaping definitions are not
-/// double-encoded. Absolute URLs are sanitized too; `magnet:` URIs pass through.
-pub fn join_url(base: &str, path: &str) -> String {
-    let p = path.trim();
-    if p.starts_with("magnet:") {
-        return p.to_string();
-    }
-    if p.starts_with("http://") || p.starts_with("https://") {
-        return sanitize_url_path(p);
-    }
-    let base = base.trim_end_matches('/');
-    let p = sanitize_url_path(p.trim_start_matches('/'));
-    format!("{base}/{p}")
-}
-
-fn sanitize_url_path(p: &str) -> String {
-    let mut out = String::with_capacity(p.len());
-    for c in p.chars() {
-        match c {
-            ' ' | '"' | '<' | '>' | '`' | '{' | '}' | '|' | '\\' | '^' => {
-                out.push_str(&format!("%{:02X}", c as u32));
-            }
-            c if (c as u32) < 0x20 || (c as u32) == 0x7F => {
-                out.push_str(&format!("%{:02X}", c as u32));
-            }
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::test_support::{build_def, cfg};
     use super::*;
-
-    #[test]
-    fn url_joining() {
-        assert_eq!(
-            join_url("https://x.to/", "/browse?q=a"),
-            "https://x.to/browse?q=a"
-        );
-        assert_eq!(join_url("https://x.to", "dl/1"), "https://x.to/dl/1");
-        assert_eq!(join_url("https://x.to/", "https://cdn/z"), "https://cdn/z");
-        assert_eq!(join_url("https://x.to/", "magnet:?xt=1"), "magnet:?xt=1");
-    }
-
-    #[test]
-    fn url_joining_encodes_spaces_in_path_segments_and_query() {
-        assert_eq!(
-            join_url("https://x.to", "/sort-search/The Matrix 1999/time"),
-            "https://x.to/sort-search/The%20Matrix%201999/time"
-        );
-        assert_eq!(
-            join_url("https://x.to", "/search?q=The Matrix 1999"),
-            "https://x.to/search?q=The%20Matrix%201999"
-        );
-    }
-
-    #[test]
-    fn url_joining_encodes_spaces_in_absolute_urls() {
-        // Pirate Bay: template produces `q.php?q=toy story 5&cat=200,201`
-        assert_eq!(
-            join_url(
-                "https://x.to",
-                "https://api.example/q.php?q=toy story 5&cat=200,201"
-            ),
-            "https://api.example/q.php?q=toy%20story%205&cat=200,201"
-        );
-    }
-
-    #[test]
-    fn url_joining_leaves_existing_percent_escapes_and_structure_untouched() {
-        assert_eq!(
-            join_url("https://x.to", "/search?q=The%20Matrix"),
-            "https://x.to/search?q=The%20Matrix"
-        );
-        assert_eq!(
-            join_url("https://x.to", "/s?a=1&b=2#frag"),
-            "https://x.to/s?a=1&b=2#frag"
-        );
-        assert_eq!(
-            join_url("https://x.to", "/p/100%25-off"),
-            "https://x.to/p/100%25-off"
-        );
-    }
-
-    #[test]
-    fn url_joining_encodes_other_illegal_characters() {
-        assert_eq!(
-            join_url("https://x.to", "/q?a\"b<c>d`e{f}|g\\h^i"),
-            "https://x.to/q?a%22b%3Cc%3Ed%60e%7Bf%7D%7Cg%5Ch%5Ei"
-        );
-    }
 
     #[test]
     fn build_requests_get_movie_with_imdb_and_categories() {
@@ -250,8 +160,6 @@ search:
             .contains(&("cat".to_string(), "42".to_string())));
     }
 
-    // A definition that echoes the whole `.Query.*` namespace back as inputs, so
-    // a test can read exactly which variables were set.
     #[test]
     fn build_requests_post_json_path() {
         let def = build_def(

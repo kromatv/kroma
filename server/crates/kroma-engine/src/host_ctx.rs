@@ -73,11 +73,13 @@ impl HostCtx for AppState {
     }
 
     fn setting_bool(&self, key: &str, default: bool) -> bool {
-        self.settings.get_bool(key, default)
+        let forced = self.config.https_override.filter(|_| key == "httpsEnabled");
+        forced.unwrap_or_else(|| self.settings.get_bool(key, default))
     }
 
     fn setting_i64(&self, key: &str, default: i64) -> i64 {
-        self.settings.get_i64(key, default)
+        let forced = self.config.https_port_override.filter(|_| key == "httpsPort");
+        forced.map_or_else(|| self.settings.get_i64(key, default), i64::from)
     }
 
     fn set_settings(&self, patch: std::collections::BTreeMap<String, serde_json::Value>) {
@@ -223,7 +225,9 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support::{test_state, test_state_with_tmdb, FakeTmdb};
+    use crate::test_support::{
+        test_state, test_state_forcing_https, test_state_with_tmdb, FakeTmdb,
+    };
 
     fn body(env: &crate::infra::events::Envelope) -> serde_json::Value {
         serde_json::from_str(env.payload_unrouted()).unwrap()
@@ -295,6 +299,16 @@ mod tests {
         let u = user(&state, &[]);
         let res = state.lerr(&u, StatusCode::NOT_FOUND, "error.notFound");
         assert_eq!(res.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn https_asked_for_by_the_environment_is_what_a_module_reads() {
+        let state = test_state_forcing_https(8443);
+
+        assert!(state.setting_bool("httpsEnabled", false));
+        assert_eq!(state.setting_i64("httpsPort", 4443), 8443);
+        assert!(!state.setting_bool("httpsRedirect", false));
+        assert_eq!(state.setting_i64("cacheLimitDays", 7), 7);
     }
 
     #[test]
