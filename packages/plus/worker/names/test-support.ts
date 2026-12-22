@@ -46,7 +46,7 @@ export function cloudflare(plus: Service): Cloudflare {
   Object.assign(plus.env, { RELAY_ZONE_ID: ZONE_ID, RELAY_ZONE_TOKEN: ZONE_TOKEN });
   const zone = heldInMemory();
   const fake: Cloudflare = { ...zone, calls: [], status: 200 };
-  vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+  const answer = (input: string, init: RequestInit) => {
     const { pathname, searchParams } = new URL(input);
     fake.calls.push(`${init.method} ${pathname}`);
     const isAllowed = new Headers(init.headers).get('authorization') === `Bearer ${ZONE_TOKEN}`;
@@ -57,7 +57,10 @@ export function cloudflare(plus: Service): Cloudflare {
       ? zone.change(init.body)
       : zone.idsOf(searchParams.get('name.exact'));
     return Response.json({ success: true, result });
-  });
+  };
+  vi.stubGlobal('fetch', (input: string, init: RequestInit) =>
+    Promise.resolve(answer(input, init)),
+  );
   onTestFinished(() => {
     vi.unstubAllGlobals();
   });

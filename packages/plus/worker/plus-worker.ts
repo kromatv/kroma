@@ -85,11 +85,12 @@ function relayRoutes(storeFor: (env: Env) => Store) {
   return routes;
 }
 
-const httpsOnly = createMiddleware(async (c, next) =>
-  c.req.header('x-forwarded-proto') === 'http'
-    ? c.redirect(c.req.url.replace(/^http:/, 'https:'), 308)
-    : next(),
-);
+const httpsOnly = createMiddleware(async (c, next) => {
+  if (c.req.header('x-forwarded-proto') === 'http') {
+    return c.redirect(c.req.url.replace(/^http:/, 'https:'), 308);
+  }
+  await next();
+});
 
 /** The routes, over whichever store the caller supplies. */
 export function createApp(storeFor: (env: Env) => Store) {

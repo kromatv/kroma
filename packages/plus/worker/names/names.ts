@@ -89,8 +89,8 @@ export async function follow(env: NamesEnv, server: string | null, now: number):
   try {
     const names = namesOf(env);
     await (names && correctNames(names, now, server));
-  } catch (failure) {
-    logFailure('plus.names', failure);
+  } catch (error_) {
+    logFailure('plus.names', error_);
   }
 }
 
