@@ -6,6 +6,7 @@ import { useT } from '@kromatv/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ownLibraries } from '#web/features/setup/media/own-libraries';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { useRefused } from '#web/shared/lib/use-refused.hook';
 
 const LIBRARIES = ['setup', 'libraries'] as const;
 
@@ -53,12 +54,14 @@ export function useAddFolders(onAdded: () => void) {
   return { busy, error, add };
 }
 
-/** Takes a library out of the server. One it did not take out stays listed. */
+/** Takes a library out of the server. One it did not take out stays listed, and
+ * the owner is told why. */
 export function useRemoveLibrary() {
   const { client } = useWebRuntime();
   const refresh = useRefresh();
+  const refused = useRefused();
   return async (id: LibraryId) => {
-    await client.library.delete(id).catch(() => undefined);
+    await client.library.delete(id).catch(refused);
     await refresh();
   };
 }

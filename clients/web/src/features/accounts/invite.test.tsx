@@ -43,6 +43,11 @@ function open(permissions = ['users.manage']) {
   });
 }
 
+async function openList() {
+  await open();
+  await screen.findByText('Pending invitations');
+}
+
 const link = () => screen.getByRole('textbox', { name: 'Invitation link' });
 
 beforeEach(() => {
@@ -135,7 +140,7 @@ describe('making an invitation', () => {
     await act(async () => answer.answer(created(null)));
 
     expect(screen.getByRole('button', { name: 'Create invitation link' })).toBeTruthy();
-    expect(screen.getByText('3 days left')).toBeTruthy();
+    expect(await screen.findByText('3 days left')).toBeTruthy();
   });
 
   it('says what went wrong, and takes the last link away', async () => {
@@ -197,19 +202,53 @@ describe('copying a link', () => {
   });
 });
 
+describe('copying a link on a page served over plain http', () => {
+  const execCommand = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { userAgent: 'test' });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'execCommand');
+  });
+
+  it('copies through the selection, and says so', async () => {
+    execCommand.mockReturnValue(true);
+    await open();
+    await press('Create invitation link');
+
+    await press('Copy');
+
+    expect(execCommand).toHaveBeenCalledExactlyOnceWith('copy');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+  });
+});
+
 describe('the invitations that wait', () => {
   it('says there are none', async () => {
-    await open();
+    await openList();
 
     expect(screen.getByText('No pending invitations')).toBeTruthy();
   });
 
-  it('shows no list at all while the server has not answered, or will not', async () => {
-    invites.mockRejectedValue(new Error('offline'));
+  it('shows no list at all while the server has not answered', async () => {
+    invites.mockReturnValue(pendingAnswer<Invite[]>().promise);
 
     await open();
 
     expect(screen.queryByText('Pending invitations')).toBeNull();
+    expect(screen.queryByText('No pending invitations')).toBeNull();
+    expect(screen.queryByText('This could not be loaded')).toBeNull();
+  });
+
+  it('says why the server did not list them', async () => {
+    invites.mockRejectedValue(new KromaApiError(500, 'broken', { error: 'The disk is full' }));
+
+    await open();
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
     expect(screen.queryByText('No pending invitations')).toBeNull();
   });
 
@@ -219,7 +258,7 @@ describe('the invitations that wait', () => {
       invite({ token: InviteToken.parse('i2'), permissions: [], expiresAt: now + DAY_SECONDS }),
     ]);
 
-    await open();
+    await openList();
 
     expect(screen.getByText('Playback · Requests')).toBeTruthy();
     expect(screen.getByText('Expires on 12/4/2026 · Created by Max')).toBeTruthy();
@@ -231,14 +270,14 @@ describe('the invitations that wait', () => {
   it('counts no day left for one that lapsed since', async () => {
     invites.mockResolvedValue([invite({ expiresAt: now - DAY_SECONDS })]);
 
-    await open();
+    await openList();
 
     expect(screen.getByText('0 days left')).toBeTruthy();
   });
 
   it('copies the join link of one', async () => {
     invites.mockResolvedValue([invite()]);
-    await open();
+    await openList();
 
     await press('Copy');
 
@@ -248,7 +287,7 @@ describe('the invitations that wait', () => {
 
   it('revokes one after asking, then reads the list again', async () => {
     invites.mockResolvedValueOnce([invite()]).mockResolvedValueOnce([]);
-    await open();
+    await openList();
 
     await press('Revoke');
     expect(screen.getByText('This invitation link will stop working immediately.')).toBeTruthy();
@@ -270,7 +309,7 @@ describe('the invitations that wait', () => {
   ])('says $name why the server would not revoke one', async ({ body, said }) => {
     invites.mockResolvedValue([invite()]);
     revokeInvite.mockRejectedValue(new KromaApiError(409, 'DELETE /invites failed (409)', body));
-    await open();
+    await openList();
     await press('Revoke');
 
     await press('Revoke');
@@ -284,7 +323,7 @@ describe('the invitations that wait', () => {
 
   it('keeps one when the person changes their mind', async () => {
     invites.mockResolvedValue([invite()]);
-    await open();
+    await openList();
     await press('Revoke');
 
     await press('Cancel');

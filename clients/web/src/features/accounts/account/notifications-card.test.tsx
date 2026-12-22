@@ -45,6 +45,17 @@ describe('the last pushes sent to the devices of an account', () => {
     expect(await screen.findByText(EMPTY)).toBeTruthy();
   });
 
+  it('are not said to be none when the server refuses, but why', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ error: 'The disk is full' }, { status: 500 }),
+    );
+
+    await showPage(<NotificationsCard />);
+
+    expect(await screen.findAllByText('The disk is full')).not.toHaveLength(0);
+    expect(screen.queryByText(EMPTY)).toBeNull();
+  });
+
   it('are not said to be none while the server has not answered', async () => {
     serve(new Promise(() => undefined));
 
