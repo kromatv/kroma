@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import type { SummaryWindow } from '#admin/shared/network/network-host-groups';
 import { InboundTable } from '#admin/features/network/network-inbound-table.component';
-import { PollStatus } from '#admin/shared/network/network-poll-status.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { StatGrid } from '#admin/shared/stats/stat-grid.component';
 import { WindowSelect } from '#admin/shared/network/network-window-select.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
@@ -48,8 +48,9 @@ export function NetworkInbound() {
       <Box align="flex-start">
         <WindowSelect value={days} onValueChange={setDays} />
       </Box>
-      <PollStatus poll={poll} rows={6} />
-      {poll.data ? <InboundView summary={poll.data} /> : null}
+      <Polled poll={poll} rows={6}>
+        {(data) => <InboundView summary={data} />}
+      </Polled>
     </Box>
   );
 }

@@ -1,8 +1,9 @@
+import { apiErrorText } from '@kromatv/client';
 import type { MediaRequest, RequestCounts, RequestStatus } from '@kromatv/client/requests';
 import type { MessageKey } from '@kromatv/i18n';
 import { Table, useAdminHost, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, type ColorValue, Row, TableSkeleton } from '@kromatv/ui/kit';
+import { Box, type ColorValue, Row } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
@@ -13,6 +14,7 @@ import { RequestRowView } from '#admin/features/requests/request-row.component';
 import { Chip, ConsoleSearch, flash } from '#admin/shared/console/table-console';
 import { useRequestList } from '#admin/features/requests/use-request-list.hook';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 type Bucket = 'pending' | 'active' | 'available' | 'closed' | 'all';
 
@@ -89,7 +91,7 @@ function useReview(reload: () => Promise<void>) {
         flash(label);
         return reload();
       })
-      .catch(() => flash(t('requests.actionFailed')));
+      .catch((error: unknown) => flash(apiErrorText(error, t('requests.actionFailed'))));
   };
   return {
     canReview,
@@ -171,13 +173,13 @@ function QueueToolbar({ query, onQuery, onAdd, ...chips }: Readonly<ToolbarProps
 }
 
 interface TableProps {
-  data: { requests: MediaRequest[] } | null;
+  none: boolean;
   rows: readonly MediaRequest[];
   review: ReturnType<typeof useReview>;
   onOpen: (id: string) => void;
 }
 
-function QueueTable({ data, rows, review, onOpen }: Readonly<TableProps>) {
+function QueueTable({ none, rows, review, onOpen }: Readonly<TableProps>) {
   const t = useT();
   return (
     <Table.Root columns={COLUMNS}>
@@ -198,50 +200,49 @@ function QueueTable({ data, rows, review, onOpen }: Readonly<TableProps>) {
           onDeny={() => review.deny(r)}
         />
       ))}
-      {data === null ? <TableSkeleton rows={8} /> : null}
-      <QueueEmpty data={data} rows={rows} />
+      {rows.length === 0 ? (
+        <EmptyNote icon="inbox" title={none ? 'requests.empty' : 'requests.noMatch'} />
+      ) : null}
     </Table.Root>
   );
 }
 
-function QueueEmpty({ data, rows }: Readonly<Pick<TableProps, 'data' | 'rows'>>) {
-  if (!data || rows.length > 0) {
-    return null;
-  }
-  return (
-    <EmptyNote
-      icon="inbox"
-      title={data.requests.length === 0 ? 'requests.empty' : 'requests.noMatch'}
-    />
-  );
-}
-
-/** The moderation queue, as the Requests tab of the library page. */
 function useQueue() {
   const { open } = useAdminPlatform();
-  const { data, reload } = useRequestList();
+  const { reload, ...poll } = useRequestList();
   const review = useReview(reload);
   const [bucket, setBucket] = useState<Bucket>(FIRST_BUCKET);
   const [query, setQuery] = useState('');
-  const rows = queueRows(data?.requests ?? [], bucket, query);
+  const [adding, setAdding] = useState(false);
+  const rows = queueRows(poll.data?.requests ?? [], bucket, query);
   const openRequest = (id: string) => open({ to: '/admin/requests/$id', params: { id } });
-  return { data, reload, review, bucket, setBucket, query, setQuery, rows, openRequest };
+  const toolbar = {
+    query,
+    onQuery: setQuery,
+    onAdd: review.canReview ? () => setAdding(true) : null,
+    counts: poll.data?.counts,
+    bucket,
+    onBucket: setBucket,
+  };
+  return { poll, reload, review, toolbar, rows, openRequest, adding, setAdding };
 }
 
+/** The moderation queue, as the Requests tab of the library page. */
 export function RequestsQueue() {
-  const { data, reload, review, rows, openRequest, ...picked } = useQueue();
-  const [adding, setAdding] = useState(false);
+  const { poll, reload, review, toolbar, rows, openRequest, adding, setAdding } = useQueue();
   return (
     <>
-      <QueueToolbar
-        query={picked.query}
-        onQuery={picked.setQuery}
-        onAdd={review.canReview ? () => setAdding(true) : null}
-        counts={data?.counts}
-        bucket={picked.bucket}
-        onBucket={picked.setBucket}
-      />
-      <QueueTable data={data} rows={rows} review={review} onOpen={openRequest} />
+      <QueueToolbar {...toolbar} />
+      <Polled poll={poll}>
+        {(data) => (
+          <QueueTable
+            none={data.requests.length === 0}
+            rows={rows}
+            review={review}
+            onOpen={openRequest}
+          />
+        )}
+      </Polled>
       <NewRequestDialog
         open={adding}
         onClose={() => setAdding(false)}

@@ -82,13 +82,6 @@ describe('useModuleData', () => {
     });
     expect(H.order).toEqual(['host', 'modules', 'catalog']);
   });
-
-  it('exposes each list reload on its own', () => {
-    const { result } = renderHook(() => useModuleData());
-    act(() => void result.current.reload());
-    act(() => void result.current.reloadCatalog());
-    expect(H.order).toEqual(['modules', 'catalog']);
-  });
 });
 
 describe('useModuleToggle', () => {

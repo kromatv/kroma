@@ -3,7 +3,7 @@
 // Store responses cross a trust boundary and are parsed with the zod wire
 // schemas from @kromatv/client/modules.
 
-import type { KromaClient } from '@kromatv/client';
+import { ApiErrorBody, KromaApiError, type KromaClient } from '@kromatv/client';
 import {
   StoreBundleInspection,
   ModuleEnabledResult,
@@ -99,8 +99,7 @@ async function adminApi<T>(client: KromaClient, path: string, init?: RequestInit
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(text || `${init?.method ?? 'GET'} ${path} -> ${res.status}`);
+    throw await refusal(res, `${init?.method ?? 'GET'} ${path}`);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
@@ -109,14 +108,23 @@ function postJson(client: KromaClient, path: string, body: unknown): Promise<unk
   return adminApi<unknown>(client, path, { method: 'POST', body: JSON.stringify(body) });
 }
 
-async function failure(res: Response, what: string): Promise<Error> {
-  return new Error((await res.text().catch(() => '')) || `${what} failed (${res.status})`);
+function refusalBody(text: string): ApiErrorBody {
+  try {
+    return ApiErrorBody.parse(JSON.parse(text));
+  } catch {
+    return { error: text };
+  }
+}
+
+async function refusal(res: Response, what: string): Promise<KromaApiError> {
+  const body = refusalBody(await res.text().catch(() => ''));
+  return new KromaApiError(res.status, body.error || `${what} failed (${res.status})`, body);
 }
 
 async function inspectBundle(client: KromaClient, file: Blob): Promise<StoreBundleInspection> {
   const res = await adminFetch(client, '/store/inspect', { method: 'POST', body: file });
   if (!res.ok) {
-    throw await failure(res, 'inspect');
+    throw await refusal(res, 'inspect');
   }
   return StoreBundleInspection.parse(await res.json());
 }
@@ -124,7 +132,7 @@ async function inspectBundle(client: KromaClient, file: Blob): Promise<StoreBund
 async function installBundle(client: KromaClient, file: Blob): Promise<void> {
   const res = await adminFetch(client, '/store/install', { method: 'POST', body: file });
   if (!res.ok) {
-    throw await failure(res, 'install');
+    throw await refusal(res, 'install');
   }
 }
 
@@ -132,7 +140,7 @@ async function restartModule(client: KromaClient, id: string): Promise<ModuleRes
   const path = `/modules/${encodeURIComponent(id)}/restart`;
   const res = await adminFetch(client, path, { method: 'POST' });
   if (!res.ok) {
-    throw await failure(res, 'restart');
+    throw await refusal(res, 'restart');
   }
   return ModuleRestartResult.parse(await res.json());
 }
@@ -145,7 +153,7 @@ async function uninstallModule(client: KromaClient, id: string, query: string): 
     throw new UninstallConflictError(conflict.error, conflict.dependents);
   }
   if (!res.ok) {
-    throw await failure(res, 'uninstall');
+    throw await refusal(res, 'uninstall');
   }
 }
 

@@ -1,7 +1,7 @@
 import type { PerfSlowRequest, PerfWindow } from '@kromatv/client/performance';
 import { useFormat, useT } from '@kromatv/ui';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { type SortColumn, Table, TableSkeleton, Text } from '@kromatv/ui/kit';
+import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
   figuresOf,
@@ -17,6 +17,7 @@ import {
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'at', labelKey: 'perf.colAt', width: 130 },
@@ -70,10 +71,14 @@ function SlowTable({ requests }: Readonly<{ requests: readonly PerfSlowRequest[]
  *  newest first; a row opens its waterfall. */
 export function PerfSlowList({ window }: Readonly<{ window: PerfWindow }>) {
   const { client } = useAdminHost();
-  const { data } = usePoll(
+  const poll = usePoll(
     ['admin', 'performance', 'slow', window],
     () => client.performance.slow(window),
     10000,
   );
-  return data ? <SlowTable requests={data.requests} /> : <TableSkeleton rows={8} />;
+  return (
+    <>
+      <Polled poll={poll}>{(data) => <SlowTable requests={data.requests} />}</Polled>
+    </>
+  );
 }

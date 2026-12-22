@@ -233,6 +233,17 @@ describe('the catalog', () => {
     expect(await screen.findByText('No module matches “zzz”.')).toBeTruthy();
   });
 
+  it('waits for the catalog with cards, and for the installed ones with rows', async () => {
+    show();
+    api.fetchStoreCatalog.mockReturnValue(new Promise(() => undefined));
+    api.fetchAdminModules.mockReturnValue(new Promise(() => undefined));
+
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await tab(/^Installed/);
+
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
   it('says why no catalog could be read', async () => {
     show({ catalog: catalogOf([], 'registry unreachable') });
 

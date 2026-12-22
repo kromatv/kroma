@@ -200,12 +200,14 @@ function CatalogDown({ error }: Readonly<{ error: string }>) {
 
 function Loading() {
   return (
-    <Grid min={320} gap={12}>
-      <CardSkeleton />
-      <CardSkeleton />
-      <CardSkeleton />
-      <CardSkeleton />
-    </Grid>
+    <Box aria-busy>
+      <Grid min={320} gap={12}>
+        <CardSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+      </Grid>
+    </Box>
   );
 }
 

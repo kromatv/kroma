@@ -22,15 +22,15 @@ const FOLLOWED = [followedShow()];
 
 const TITLE = 'PUT /monitoring/show/126308';
 
-function openInBar(ledger = showLedger()) {
+function openInBar(ledger: unknown = showLedger()) {
   const client = answeringClient({
     'GET /monitoring': [],
-    [`GET /monitoring/show/${ledger.tmdbId}/ledger`]: ledger,
+    'GET /monitoring/show/126308/ledger': ledger,
   });
   detailHost.render(
     <ConsoleStage client={client} user={MANAGER}>
       <BarDrawsBack>
-        <MonitoringDetailScreen kind="show" tmdbId={ledger.tmdbId} />
+        <MonitoringDetailScreen kind="show" tmdbId={126308} />
       </BarDrawsBack>
     </ConsoleStage>,
   );
@@ -80,6 +80,33 @@ describe('a title the library may follow, on a phone', () => {
     openDetail({ answers: { 'GET /monitoring/show/126308/ledger': undefined } });
 
     expect(await screen.findByText("This title's details could not be loaded.")).toBeTruthy();
+  });
+
+  it('says so under a bar that draws the way back', async () => {
+    openInBar(Response.json({ error: 'TMDB is down' }, { status: 502 }));
+
+    expect(await screen.findByText('TMDB is down')).toBeTruthy();
+  });
+
+  it('is not followed because a film of the same number is', async () => {
+    openDetail({ monitored: [followedShow({ kind: 'movie' })] });
+
+    expect(await screen.findByRole('button', { name: 'Monitor' })).toBeTruthy();
+  });
+
+  it('waits to know if it is followed before it offers to follow it', async () => {
+    let answer: ((titles: unknown) => void) | undefined;
+    const titles = new Promise((resolve) => {
+      answer = resolve;
+    });
+    openDetail({ answers: { 'GET /monitoring': () => titles } });
+
+    await expect(
+      screen.findByRole('button', { name: 'Monitor' }, { timeout: 150 }),
+    ).rejects.toThrow();
+    answer?.([]);
+
+    expect(await screen.findByRole('button', { name: 'Monitor' })).toBeTruthy();
   });
 });
 

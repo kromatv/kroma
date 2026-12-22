@@ -6,7 +6,7 @@ import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { DestinationTable } from '#admin/shared/network/network-destination-table.component';
 import { groupByHost, type SummaryWindow } from '#admin/shared/network/network-host-groups';
 import { type HostAction, useHostRule } from '#admin/shared/network/network-host-rule.hook';
-import { PollStatus } from '#admin/shared/network/network-poll-status.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { StatGrid } from '#admin/shared/stats/stat-grid.component';
 import { WindowSelect } from '#admin/shared/network/network-window-select.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
@@ -55,18 +55,21 @@ function DestinationsView({ summary, onHostAction }: Readonly<DestinationsViewPr
   );
 }
 
-/** Where connections went over a window of days: every caller's, or only
- * `caller`'s, whose host rules then apply to it alone. */
-export function NetworkDestinations({ caller }: Readonly<{ caller?: string }>) {
+function useSummary(days: SummaryWindow, caller?: string) {
   const { client } = useAdminHost();
-  const [days, setDays] = useState<SummaryWindow>(7);
-  const scope = caller ?? null;
-  const poll = usePoll(
-    ['admin', 'network', 'summary', days, scope],
+  return usePoll(
+    ['admin', 'network', 'summary', days, caller ?? null],
     () => client.network.summary(days, caller),
     SUMMARY_POLL_MS,
   );
-  const hostRule = useHostRule(scope);
+}
+
+/** Where connections went over a window of days: every caller's, or only
+ * `caller`'s, whose host rules then apply to it alone. */
+export function NetworkDestinations({ caller }: Readonly<{ caller?: string }>) {
+  const [days, setDays] = useState<SummaryWindow>(7);
+  const poll = useSummary(days, caller);
+  const hostRule = useHostRule(caller ?? null);
 
   return (
     <Box gap={20}>
@@ -78,13 +81,14 @@ export function NetworkDestinations({ caller }: Readonly<{ caller?: string }>) {
           <Callout.Title>{hostRule.error}</Callout.Title>
         </Callout.Root>
       ) : null}
-      <PollStatus poll={poll} rows={6} />
-      {poll.data ? (
-        <DestinationsView
-          summary={poll.data}
-          onHostAction={(host, action) => void hostRule.apply(host, action)}
-        />
-      ) : null}
+      <Polled poll={poll} rows={6}>
+        {(data) => (
+          <DestinationsView
+            summary={data}
+            onHostAction={(host, action) => void hostRule.apply(host, action)}
+          />
+        )}
+      </Polled>
     </Box>
   );
 }

@@ -1,4 +1,4 @@
-import type { MonitorBody, SearchNow } from '@kromatv/client/monitoring';
+import type { MonitorBody, MonitoredSummary, SearchNow } from '@kromatv/client/monitoring';
 import type { RequestKind } from '@kromatv/client/requests';
 import { episodeTag } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
@@ -41,14 +41,23 @@ interface TitleAsk {
   tmdbId: number;
 }
 
-/** The title's ledger, its follow summary when something follows it, and the
- *  name either of them gives it. */
+const rowOf = (rows: readonly MonitoredSummary[], { kind, tmdbId }: TitleAsk) =>
+  rows.find((row) => row.kind === kind && row.tmdbId === tmdbId) ?? null;
+
+/** The title's ledger, its follow summary when something follows it, the name
+ *  either of them gives it, and why one could not be read. */
 export function useDetailTitle({ kind, tmdbId }: TitleAsk) {
-  const { data: titles, loading } = useMonitoredTitles();
+  const titles = useMonitoredTitles();
   const ledger = useTitleLedger(kind, tmdbId);
-  const monitored = titles?.find((row) => row.kind === kind && row.tmdbId === tmdbId) ?? null;
+  const monitored = rowOf(titles.data ?? [], { kind, tmdbId });
   const title = monitored?.title ?? ledger.data?.title ?? '';
-  return { ledger, monitored, title, loading: ledger.isPending || loading };
+  return {
+    ledger,
+    monitored,
+    title,
+    loading: ledger.isPending || titles.loading,
+    failure: ledger.error ?? titles.error,
+  };
 }
 
 interface ActionAsk extends TitleAsk {

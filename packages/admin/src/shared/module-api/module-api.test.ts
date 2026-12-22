@@ -68,21 +68,33 @@ describe('adminApi', () => {
     );
   });
 
+  it('reads the reason out of a JSON refusal', async () => {
+    stubFetch(Response.json({ error: 'the registry is closed' }, { status: 503 }));
+
+    const refused = adminApi('/modules');
+
+    await expect(refused).rejects.toMatchObject({
+      message: 'the registry is closed',
+      status: 503,
+      body: { error: 'the registry is closed' },
+    });
+  });
+
   it('falls back to a method/path/status message when the body is empty', async () => {
     stubFetch(new Response('', { status: 500 }));
     await expect(adminApi('/modules/x', { method: 'DELETE' })).rejects.toThrow(
-      'DELETE /modules/x -> 500',
+      'DELETE /modules/x failed (500)',
     );
   });
 
   it('defaults the fallback verb to GET', async () => {
     stubFetch(new Response('', { status: 500 }));
-    await expect(adminApi('/modules')).rejects.toThrow('GET /modules -> 500');
+    await expect(adminApi('/modules')).rejects.toThrow('GET /modules failed (500)');
   });
 
   it('still reports the status when the error body cannot be read', async () => {
     stubFetch(unreadable(502));
-    await expect(adminApi('/modules')).rejects.toThrow('GET /modules -> 502');
+    await expect(adminApi('/modules')).rejects.toThrow('GET /modules failed (502)');
   });
 });
 

@@ -15,6 +15,7 @@ import { JoinRequests } from '#admin/features/users/users-join-requests.componen
 import { KidsModal } from '#admin/features/users/users-kids-modal.component';
 import { PendingInvite } from '#admin/features/users/users-pending-invite.component';
 import { MembersTable } from '#admin/features/users/users-table.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const USERS_POLL_MS = 8000;
 const INVITES_POLL_MS = 15000;
@@ -28,7 +29,7 @@ function useMembers() {
   const users = usePoll(['admin', 'users'], () => client.admin.users(), USERS_POLL_MS);
   const invites = usePoll(['admin', 'invites'], () => client.accounts.invites(), INVITES_POLL_MS);
   return {
-    users: users.data?.users ?? null,
+    users,
     invites: invites.data ?? [],
     reload: users.reload,
     reloadInvites: invites.reload,
@@ -99,6 +100,22 @@ function PendingInvites({
   );
 }
 
+function Members({ members }: Readonly<{ members: ReturnType<typeof useMembers> }>) {
+  const t = useT();
+  return (
+    <Section.Root mt={28}>
+      <Section.Header>
+        <Section.Title>{t('admin.membersSharing')}</Section.Title>
+      </Section.Header>
+      <Polled poll={members.users}>
+        {({ users }) => (
+          <MembersTable users={users} onEdit={members.edit} onInvite={members.invite} />
+        )}
+      </Polled>
+    </Section.Root>
+  );
+}
+
 function UsersPage() {
   const t = useT();
   const members = useMembers();
@@ -115,14 +132,9 @@ function UsersPage() {
           />
         }
       />
-      <UsersStats users={members.users ?? []} invites={members.invites.length} />
+      <UsersStats users={members.users.data?.users ?? []} invites={members.invites.length} />
       <JoinRequests onApproved={() => void members.reload()} />
-      <Section.Root mt={28}>
-        <Section.Header>
-          <Section.Title>{t('admin.membersSharing')}</Section.Title>
-        </Section.Header>
-        <MembersTable users={members.users} onEdit={members.edit} onInvite={members.invite} />
-      </Section.Root>
+      <Members members={members} />
       <PendingInvites invites={members.invites} onChange={() => void members.reloadInvites()} />
     </>
   );

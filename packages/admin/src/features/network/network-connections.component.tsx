@@ -22,7 +22,7 @@ import {
   NO_FLOW_FILTERS,
   purposeChoices,
 } from '#admin/shared/network/network-flows';
-import { NetworkLoadFailed } from '#admin/shared/network/network-load-failed.component';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 const FLOW_POLL_MS = 3000;
@@ -141,7 +141,7 @@ export function NetworkConnections() {
         live={live}
         onLiveChange={setLive}
       />
-      {journal.isError ? <NetworkLoadFailed error={journal.error} /> : null}
+      {journal.isError ? <ReadFailed error={journal.error} /> : null}
       {journal.isPending ? <TableSkeleton rows={8} /> : null}
       {journal.data && flows.length === 0 ? <FlowsEmpty filtered={isFiltered(filters)} /> : null}
       <FlowJournal flows={flows} rules={rules} />

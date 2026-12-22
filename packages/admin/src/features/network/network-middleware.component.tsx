@@ -14,7 +14,7 @@ import {
 import { useState } from 'react';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
-import { PollStatus } from '#admin/shared/network/network-poll-status.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 const MIDDLEWARE_POLL_MS = 15000;
@@ -221,8 +221,9 @@ export function NetworkMiddleware() {
   );
   return (
     <>
-      <PollStatus poll={poll} rows={3} />
-      {poll.data ? <MiddlewareList list={poll.data.middleware} reload={poll.reload} /> : null}
+      <Polled poll={poll} rows={3}>
+        {(data) => <MiddlewareList list={data.middleware} reload={poll.reload} />}
+      </Polled>
     </>
   );
 }
