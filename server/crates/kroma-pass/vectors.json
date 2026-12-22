@@ -1,0 +1,35 @@
+{
+  "about": "Test keys only. No service trusts them.",
+  "issuer": {
+    "seed": "kXmvOt-Zf_gvMpPzrxkxm6jdg_HnEyfCFuRxiFu5xBY",
+    "public": "nwWvUQI6Fy7BCoagslXIVdNmbYoZGWb9ETQbTqmzbic"
+  },
+  "server": {
+    "seed": "3SAF8cGXmOUN40RYrSpFLgQ92nX0IYhV4PalKk-FW08",
+    "public": "p8y6ZPHw8JVa5TTC-g2ENcoQffX6p7upHvk5X4Nr4cI"
+  },
+  "relay": {
+    "seed": "NBnzTDmWo5uCb_oyK4ZuP_BC6QzLTcqEJJCpZ6oqAiU",
+    "public": "dXnYbzRUntKWG2GBb7Ihc83Gd8MBOrKf8eCJAE7FNWg"
+  },
+  "pass": {
+    "lic": "lic_3v9Qk2mB7xTzR5nW8yHcLd",
+    "iat": 1800000000,
+    "exp": 1800086400,
+    "bps": 100000000,
+    "text": "v1.eyJsaWMiOiJsaWNfM3Y5UWsybUI3eFR6UjVuVzh5SGNMZCIsInNydiI6InA4eTZaUEh3OEpWYTVUVEMtZzJFTmNvUWZmWDZwN3VwSHZrNVg0TnI0Y0kiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDA4NjQwMCwiYnBzIjoxMDAwMDAwMDB9.qvhPZYbEREwnvX6ReAwXd9zhuWhSfVgdEd-i1MyCxaEtpXf-0HnWXyW82mmI86my-PB3SlXvN6RybyC3sYlgDQ"
+  },
+  "challenge": {
+    "relay": "de1",
+    "challenge": "lpL_-tZt8e589UoqW2nMYhKG5FLuxUtFndwdW2ccJWc",
+    "message": "AAAAEGtyb21hLWlkZW50aXR5LzEAAAAFcmVsYXkAAAADZGUxAAAAIJaS__rWbfHufPVKKltpzGIShuRS7sVLRZ3cHVtnHCVn",
+    "signature": "0j7LJNz1Xg0TbAVHhUbyI1WYXABk3XkXX22RquuKiCr6hAiJ6CJ6-WhKjThUvYbbxhNs5JK4a26HQt0CavOFAA"
+  },
+  "usage": {
+    "batch": "c2f1a7d09b3e4856",
+    "ts": 1800000060,
+    "bytes": 734003200,
+    "payload": "{\"batch\":\"c2f1a7d09b3e4856\",\"ts\":1800000060,\"usage\":[{\"lic\":\"lic_3v9Qk2mB7xTzR5nW8yHcLd\",\"bytes\":734003200}]}",
+    "signature": "s9RuYNhfdo50I6AP6k8mU3TYDEE5PvpHE21cCHI-6X4RsO0vt3NmnGHBzgpOZB8q3oq89UbJ7BbxfBXTJQcLDw"
+  }
+}

@@ -74,6 +74,9 @@ pub struct Config {
     /// how the server tells a client leaving through the same router. `None`
     /// never asks.
     pub public_ip_url: Option<String>,
+    /// The ACME directory of the authority that signs a certificate for this
+    /// server's public address. `None` is Let's Encrypt.
+    pub acme_directory: Option<String>,
     /// How this server was installed. Reported with the anonymous statistics
     /// and nowhere else.
     pub install: Install,
@@ -189,20 +192,11 @@ impl Config {
             .map(|v| !matches!(v.trim(), "0" | "false" | "no" | "off"))
             .unwrap_or(true);
 
-        let web_url = env::var("KROMA_WEB_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let web_url = base_url("KROMA_WEB_URL");
 
-        let mail_relay_url = env::var("KROMA_MAIL_RELAY_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let mail_relay_url = base_url("KROMA_MAIL_RELAY_URL");
 
-        let releases_url = env::var("KROMA_RELEASES_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let releases_url = base_url("KROMA_RELEASES_URL");
 
         let web_dir = env::var("KROMA_WEB_DIR")
             .ok()
@@ -247,6 +241,8 @@ impl Config {
             Err(_) => Some(DEFAULT_PUBLIC_IP_URL.to_string()),
         };
 
+        let acme_directory = text("KROMA_ACME_DIRECTORY");
+
         let tls_extra_sans = env::var("KROMA_TLS_SANS")
             .ok()
             .map(|raw| parse_csv_list(&raw))
@@ -285,6 +281,7 @@ impl Config {
             trusted_proxies,
             allowed_origins,
             public_ip_url,
+            acme_directory,
             install,
             sign_in_provider: ProviderEnv::from_env(),
         }
@@ -314,6 +311,16 @@ impl Config {
     pub fn logs_dir(&self) -> PathBuf {
         self.data_dir.join("logs")
     }
+}
+
+fn text(name: &str) -> Option<String> {
+    let raw = env::var(name).ok()?;
+    Some(raw.trim().to_string()).filter(|text| !text.is_empty())
+}
+
+fn base_url(name: &str) -> Option<String> {
+    let url = text(name)?.trim_end_matches('/').to_string();
+    Some(url).filter(|url| !url.is_empty())
 }
 
 fn parse_csv_list(raw: &str) -> Vec<String> {
@@ -443,6 +450,7 @@ mod tests {
         "KROMA_OIDC_CLIENT_SECRET",
         "KROMA_OIDC_LABEL",
         "KROMA_PUBLIC_IP_URL",
+        "KROMA_ACME_DIRECTORY",
     ];
 
     static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -524,6 +532,7 @@ mod tests {
         assert_eq!(c.install, Install::Unknown);
         assert!(c.tls_extra_sans.is_empty());
         assert_eq!(c.public_ip_url.as_deref(), Some(DEFAULT_PUBLIC_IP_URL));
+        assert_eq!(c.acme_directory, None);
 
         clear_env();
     }
@@ -540,6 +549,21 @@ mod tests {
 
         assert_eq!(silent, None);
         assert_eq!(named.as_deref(), Some("https://echo.example"));
+        clear_env();
+    }
+
+    #[test]
+    fn a_blank_certificate_authority_is_none_named() {
+        let _g = env_guard();
+        clear_env();
+
+        env::set_var("KROMA_ACME_DIRECTORY", " ");
+        let blank = Config::from_env().acme_directory;
+        env::set_var("KROMA_ACME_DIRECTORY", "https://ca.example/directory ");
+        let named = Config::from_env().acme_directory;
+
+        assert_eq!(blank, None);
+        assert_eq!(named.as_deref(), Some("https://ca.example/directory"));
         clear_env();
     }
 

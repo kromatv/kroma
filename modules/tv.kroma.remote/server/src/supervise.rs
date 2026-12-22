@@ -5,10 +5,11 @@ use std::time::Duration;
 use kroma::host::process::Child;
 use kroma::host::{run_blocking, HostCtx};
 use kroma::tokio;
+use serde_json::json;
 use tracing::{info, warn};
 
 use crate::access::{Inner, RemoteAccess};
-use crate::direct::Wish;
+use crate::direct::{ADDRESS_SETTING, Wish};
 use crate::process::{drain, spawn_tunnel};
 
 const RECONCILE_SECS: u64 = 3;
@@ -100,6 +101,7 @@ impl RemoteAccess {
     pub async fn reconcile(self: &Arc<Self>, host: &dyn HostCtx) {
         let stopping = self.stopping.load(Ordering::SeqCst);
         self.direct.reconcile(if stopping { Wish::Off } else { Wish::of(host) });
+        self.tell_the_core(host);
         let wanted = self.wanted_token(host);
         if self.alive().await && !self.runs(wanted.as_deref()).await {
             self.kill_child().await;
@@ -110,6 +112,13 @@ impl RemoteAccess {
         let starting = self.inner.lock().await.starting;
         if !starting && !self.alive().await {
             self.clone().launch(token);
+        }
+    }
+
+    fn tell_the_core(&self, host: &dyn HostCtx) {
+        let reached = self.direct.reached_at();
+        if host.setting_str(ADDRESS_SETTING, "") != reached {
+            host.set_settings([(ADDRESS_SETTING.to_string(), json!(reached))].into());
         }
     }
 
@@ -133,10 +142,11 @@ impl RemoteAccess {
     /// the child. Idempotent, and awaited by the caller that matters: the
     /// module being disabled or stopped, so the tunnel is gone before the module
     /// is.
-    pub async fn shutdown(&self) {
+    pub async fn shutdown(&self, host: &dyn HostCtx) {
         self.stopping.store(true, Ordering::SeqCst);
         self.kill_child().await;
         self.direct.close().await;
+        self.tell_the_core(host);
         info!("remote access: connector shut down");
     }
 
@@ -179,6 +189,8 @@ impl Inner {
 mod tests {
     use serde_json::json;
 
+    use crate::direct::street::{Street, gateway_answering};
+    use crate::direct::{Direct, Pace};
     use crate::test_support::{
         enabled, eventually, host, install_inert_file, install_script, remote_for, EXITING,
         REFUSED, REGISTERED, RUNNING,
@@ -272,7 +284,7 @@ mod tests {
             status.refusal.as_deref(),
             Some("Unauthorized: Invalid tunnel secret")
         );
-        remote.shutdown().await;
+        remote.shutdown(&host).await;
     }
 
     #[tokio::test]
@@ -283,7 +295,7 @@ mod tests {
 
         remote.reconcile(&host).await;
         eventually(|| async { remote.status().await.connections == 1 }).await;
-        remote.shutdown().await;
+        remote.shutdown(&host).await;
 
         assert_eq!(remote.status().await.connections, 0);
     }
@@ -302,7 +314,7 @@ mod tests {
         eventually(|| async { remote.inner.lock().await.token.as_deref() == Some("eyJuZXcifQ") })
             .await;
         assert!(remote.status().await.running);
-        remote.shutdown().await;
+        remote.shutdown(&host).await;
     }
 
     #[tokio::test]
@@ -311,7 +323,7 @@ mod tests {
         let remote = remote_for(&host);
         install_script(host.data_dir(), RUNNING);
 
-        remote.shutdown().await;
+        remote.shutdown(&host).await;
         remote.reconcile(&host).await;
 
         let inner = remote.inner.lock().await;
@@ -329,6 +341,35 @@ mod tests {
 
         eventually(|| async { remote.status().await.running }).await;
         assert!(remote.watching.load(Ordering::SeqCst));
-        remote.shutdown().await;
+        remote.shutdown(&host).await;
+    }
+
+    #[tokio::test]
+    async fn the_core_is_told_the_address_the_router_forwards_and_when_it_no_longer_does() {
+        let gateway = gateway_answering("203.0.113.7");
+        let host = host()
+            .with_setting("remoteDirect", json!(true))
+            .with_setting("httpsEnabled", json!(true));
+        let remote = Arc::new(RemoteAccess {
+            direct: Arc::new(Direct::new(
+                host.data_dir(),
+                Arc::new(Street::announcing(&gateway)),
+                Pace::default(),
+            )),
+            ..RemoteAccess::new(host.data_dir().to_path_buf())
+        });
+
+        eventually(|| async {
+            remote.reconcile(&host).await;
+            host.setting_str(ADDRESS_SETTING, "") == "203.0.113.7:443"
+        })
+        .await;
+        let written = host.settings_written().len();
+        remote.reconcile(&host).await;
+        let once = host.settings_written().len();
+        remote.shutdown(&host).await;
+
+        assert_eq!(once, written);
+        assert_eq!(host.setting_str(ADDRESS_SETTING, "none"), "");
     }
 }

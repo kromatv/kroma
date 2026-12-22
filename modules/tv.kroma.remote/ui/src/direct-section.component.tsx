@@ -1,37 +1,7 @@
 import { useT } from '@kromatv/module-sdk';
-import { Badge, Box, Icon, Row, Section, Surface, Switch, Text } from '@kromatv/ui/kit';
-import type { DirectState, DirectStatus } from './api.gen';
-
-const SHOWN = {
-  off: { tone: 'neutral', label: 'admin.remoteDisconnected', hint: null },
-  httpsOff: {
-    tone: 'warning',
-    label: 'admin.remoteDirectHttpsOff',
-    hint: 'admin.remoteDirectHttpsOffHint',
-  },
-  searching: {
-    tone: 'warning',
-    label: 'admin.remoteDirectSearching',
-    hint: 'admin.remoteDirectSearchingHint',
-  },
-  noRouter: {
-    tone: 'danger',
-    label: 'admin.remoteDirectNoRouter',
-    hint: 'admin.remoteDirectNoRouterHint',
-  },
-  open: {
-    tone: 'success',
-    label: 'admin.remoteDirectOpen',
-    hint: 'admin.remoteDirectOpenHint',
-  },
-  taken: { tone: 'danger', label: 'admin.remoteDirectTaken', hint: 'admin.remoteDirectTakenHint' },
-  refused: {
-    tone: 'danger',
-    label: 'admin.remoteDirectRefused',
-    hint: 'admin.remoteDirectNoRouterHint',
-  },
-  unreachable: { tone: 'danger', label: 'admin.remoteDirectUnreachable', hint: null },
-} as const satisfies Record<DirectState, unknown>;
+import { Box, Icon, Row, Section, Surface, Switch, Text } from '@kromatv/ui/kit';
+import type { DirectStatus } from './api.gen';
+import { DirectProgress } from './direct-progress.component';
 
 interface DirectSectionProps {
   enabled: boolean;
@@ -46,8 +16,11 @@ export function DirectSection({ enabled, status, onEnabledChange }: Readonly<Dir
       <Section.Header>
         <Section.Title>{t('admin.remoteDirect')}</Section.Title>
       </Section.Header>
-      <Text variant="meta" color="textDim" mt={-8} mb={16}>
+      <Text variant="meta" color="textDim" mt={-8} mb={8}>
         {t('admin.remoteDirectHint')}
+      </Text>
+      <Text variant="meta" color="textDim" mb={16}>
+        {t('admin.remoteDirectCertificate')}
       </Text>
       <Surface elevated border="border" pad="none" px={22} py={20}>
         <DirectToggle enabled={enabled} onEnabledChange={onEnabledChange} />
@@ -78,49 +51,5 @@ function DirectToggle({ enabled, onEnabledChange }: Readonly<Omit<DirectSectionP
         label={t('admin.remoteDirectEnable')}
       />
     </Row>
-  );
-}
-
-function DirectProgress({ status }: Readonly<{ status: DirectStatus }>) {
-  const t = useT();
-  if (status.state === 'off') {
-    return null;
-  }
-  return (
-    <Box mt={16}>
-      <Row wrap gapX={12} gapY={6}>
-        <Badge tone={SHOWN[status.state].tone}>{t(SHOWN[status.state].label)}</Badge>
-        {status.address ? (
-          <Text variant="meta" color="textDim">
-            {t('admin.remoteDirectAddress', { address: `https://${status.address}` })}
-          </Text>
-        ) : null}
-      </Row>
-      <DirectNotes status={status} />
-    </Box>
-  );
-}
-
-function DirectNotes({ status }: Readonly<{ status: DirectStatus }>) {
-  const t = useT();
-  const hint = SHOWN[status.state].hint;
-  return (
-    <>
-      {hint ? (
-        <Text variant="meta" color="textDim" mt={8}>
-          {t(hint)}
-        </Text>
-      ) : null}
-      {status.behindAnotherRouter ? (
-        <Text variant="meta" color="danger" mt={8}>
-          {t('admin.remoteDirectBehind')}
-        </Text>
-      ) : null}
-      {status.detail ? (
-        <Text variant="meta" color="textDim" mt={8}>
-          {status.detail}
-        </Text>
-      ) : null}
-    </>
   );
 }
