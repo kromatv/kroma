@@ -185,25 +185,25 @@ function ProbeIntents() {
   const router = useRouter();
   const path = usePathname();
   useEffect(() => {
-    console.log('PROBE path', path);
+    console.warn('PROBE path', path);
   }, [path]);
   useEffect(() => {
     void setEntityCatalogAsync(TITLE_CATALOG, [
       { id: 'movie:spot', title: 'Youkaliprobe', subtitle: 'Film 2020', synonyms: [] },
     ])
       .then(() => showTitles())
-      .then(() => console.log('PROBE indexed'))
-      .catch((error: unknown) => console.log('PROBE index failed', String(error)));
+      .then(() => console.warn('PROBE indexed'))
+      .catch((error: unknown) => console.warn('PROBE index failed', String(error)));
   }, []);
   useAppIntents((pending, fresh) => {
-    console.log('PROBE intents', JSON.stringify({ pending, fresh }));
+    console.warn('PROBE intents', JSON.stringify({ pending, fresh }));
     return answerAsks(pending, {
       forget: removePendingInvocationAsync,
       title: (ask) =>
         answerAsk(ask, {
           playback: { upNext: () => Promise.resolve(null), itemProgress: () => Promise.resolve(null) },
           open: (target) => {
-            console.log('PROBE open', titleRoute(target));
+            console.warn('PROBE open', titleRoute(target));
             router.push(titleRoute(target));
           },
           play: () => Promise.resolve(),
