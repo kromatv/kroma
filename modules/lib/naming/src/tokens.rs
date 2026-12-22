@@ -2,9 +2,9 @@
 //! honoring the optional `:spec` suffix (zero-pad width for numbers, byte
 //! truncation for strings, `EN+DE` language filter for MediaInfo tokens).
 
+use super::NameContext;
 use super::title::{clean_title, first_character, title_the};
 use super::truncate::truncate;
-use super::NameContext;
 
 // Characters that may decorate a token inside the braces (`{[Quality Full]}`,
 // `{-Release Group}`); the decoration is emitted only when the token resolves
@@ -37,79 +37,136 @@ pub fn resolve_token(inner: &str, ctx: &NameContext) -> String {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SoleEnglish {
+    Hidden,
+    Shown,
+}
+
+enum Token {
+    Padded(fn(&NameContext) -> Option<u32>),
+    Number(fn(&NameContext) -> Option<u64>),
+    Languages(fn(&NameContext) -> &[String], SoleEnglish),
+    Text(fn(&NameContext) -> String),
+    Field(fn(&NameContext) -> &Option<String>),
+}
+
+const TOKENS: &[(&[&str], Token)] = &[
+    (&["season", "seasonnumber"], Token::Padded(|c| c.season)),
+    (&["episode", "episodenumber"], Token::Padded(|c| c.episode)),
+    (
+        &["year", "releaseyear"],
+        Token::Number(|c| c.year.map(u64::from)),
+    ),
+    (&["tmdbid"], Token::Number(|c| c.tmdb_id)),
+    (
+        &["mediainfoaudiolanguages"],
+        Token::Languages(|c| &c.audio_languages, SoleEnglish::Hidden),
+    ),
+    (
+        &["mediainfoaudiolanguagesall"],
+        Token::Languages(|c| &c.audio_languages, SoleEnglish::Shown),
+    ),
+    (
+        &["mediainfosubtitlelanguages"],
+        Token::Languages(|c| &c.subtitle_languages, SoleEnglish::Shown),
+    ),
+    (
+        &["title", "movietitle", "seriestitle", "titleyear"],
+        Token::Text(|c| c.title.clone()),
+    ),
+    (
+        &["cleantitle", "moviecleantitle", "seriescleantitle"],
+        Token::Text(|c| clean_title(&c.title)),
+    ),
+    (
+        &["titlethe", "movietitlethe", "seriestitlethe"],
+        Token::Text(|c| title_the(&c.title)),
+    ),
+    (
+        &["cleantitlethe", "moviecleantitlethe", "seriescleantitlethe"],
+        Token::Text(|c| clean_title(&title_the(&c.title))),
+    ),
+    (
+        &[
+            "titlefirstcharacter",
+            "movietitlefirstcharacter",
+            "seriestitlefirstcharacter",
+        ],
+        Token::Text(|c| first_character(&c.title)),
+    ),
+    (
+        &["quality", "qualityfull"],
+        Token::Text(NameContext::quality_full),
+    ),
+    (&["qualitytitle"], Token::Text(NameContext::quality_title)),
+    (
+        &["mediainfovideobitdepth"],
+        Token::Text(|c| c.video_bit_depth.map(|d| d.to_string()).unwrap_or_default()),
+    ),
+    (&["episodetitle"], Token::Field(|c| &c.episode_title)),
+    (&["resolution"], Token::Field(|c| &c.resolution)),
+    (
+        &["codec", "videocodec", "mediainfovideocodec"],
+        Token::Field(|c| &c.codec),
+    ),
+    (&["source"], Token::Field(|c| &c.source)),
+    (&["releasegroup"], Token::Field(|c| &c.release_group)),
+    (&["edition", "editiontags"], Token::Field(|c| &c.edition)),
+    (&["imdbid"], Token::Field(|c| &c.imdb_id)),
+    (&["mediainfoaudiocodec"], Token::Field(|c| &c.audio_codec)),
+    (
+        &["mediainfoaudiochannels"],
+        Token::Field(|c| &c.audio_channels),
+    ),
+    (
+        &[
+            "mediainfovideodynamicrange",
+            "mediainfovideodynamicrangetype",
+        ],
+        Token::Field(|c| &c.dynamic_range),
+    ),
+];
+
 fn resolve_core(inner: &str, ctx: &NameContext) -> String {
-    let (name, spec) = match inner.split_once(':') {
-        Some((n, s)) => (n, Some(s)),
-        None => (inner, None),
+    let (name, spec) = inner
+        .split_once(':')
+        .map_or((inner, None), |(n, s)| (n, Some(s)));
+    let Some(token) = token_named(&token_key(name)) else {
+        return String::new();
     };
-    // Normalize the token name: drop spaces/punctuation, lowercase, so
-    // `{Movie Title}`, `{Movie.Title}` and `{movietitle}` are the same token.
-    let key: String = name
-        .chars()
+    match token {
+        Token::Padded(read) => read(ctx).map(|n| padded(n, spec)).unwrap_or_default(),
+        Token::Number(read) => read(ctx).map(|n| n.to_string()).unwrap_or_default(),
+        Token::Languages(read, sole_english) => langs(read(ctx), spec, *sole_english),
+        Token::Text(read) => truncated(read(ctx), spec),
+        Token::Field(read) => truncated(read(ctx).clone().unwrap_or_default(), spec),
+    }
+}
+
+fn token_key(name: &str) -> String {
+    name.chars()
         .filter(|c| c.is_alphanumeric())
         .collect::<String>()
-        .to_lowercase();
+        .to_lowercase()
+}
 
-    // Number tokens: an all-zeros spec is a zero-pad width (`00` => 2).
-    let pad_width = spec
-        .filter(|s| !s.is_empty() && s.chars().all(|c| c == '0'))
-        .map(str::len)
-        .unwrap_or(1);
-    let pad = |n: u32| {
-        if pad_width > 1 {
-            format!("{n:0pad_width$}")
-        } else {
-            n.to_string()
-        }
-    };
-    match key.as_str() {
-        "season" | "seasonnumber" => return ctx.season.map(pad).unwrap_or_default(),
-        "episode" | "episodenumber" => return ctx.episode.map(pad).unwrap_or_default(),
-        "year" | "releaseyear" => return ctx.year.map(|y| y.to_string()).unwrap_or_default(),
-        "tmdbid" => return ctx.tmdb_id.map(|x| x.to_string()).unwrap_or_default(),
-        _ => {}
-    }
+fn token_named(key: &str) -> Option<&'static Token> {
+    TOKENS
+        .iter()
+        .find(|(names, _)| names.contains(&key))
+        .map(|(_, token)| token)
+}
 
-    // MediaInfo language tokens honor the `:EN+DE` include / `-DE` exclude spec.
-    match key.as_str() {
-        "mediainfoaudiolanguages" => return langs(&ctx.audio_languages, spec, false),
-        "mediainfoaudiolanguagesall" => return langs(&ctx.audio_languages, spec, true),
-        "mediainfosubtitlelanguages" => return langs(&ctx.subtitle_languages, spec, true),
-        _ => {}
-    }
+fn padded(n: u32, spec: Option<&str>) -> String {
+    let width = spec
+        .filter(|s| s.chars().all(|c| c == '0'))
+        .unwrap_or_default()
+        .len();
+    format!("{n:0width$}")
+}
 
-    // String tokens (a signed-integer spec truncates them to N bytes).
-    let value = match key.as_str() {
-        "title" | "movietitle" | "seriestitle" | "titleyear" => ctx.title.clone(),
-        "cleantitle" | "moviecleantitle" | "seriescleantitle" => clean_title(&ctx.title),
-        "titlethe" | "movietitlethe" | "seriestitlethe" => title_the(&ctx.title),
-        "cleantitlethe" | "moviecleantitlethe" | "seriescleantitlethe" => {
-            clean_title(&title_the(&ctx.title))
-        }
-        "titlefirstcharacter" | "movietitlefirstcharacter" | "seriestitlefirstcharacter" => {
-            first_character(&ctx.title)
-        }
-        "episodetitle" => ctx.episode_title.clone().unwrap_or_default(),
-        "quality" | "qualityfull" => ctx.quality_full(),
-        "qualitytitle" => ctx.quality_title(),
-        "resolution" => ctx.resolution.clone().unwrap_or_default(),
-        "codec" | "videocodec" | "mediainfovideocodec" => ctx.codec.clone().unwrap_or_default(),
-        "source" => ctx.source.clone().unwrap_or_default(),
-        "releasegroup" => ctx.release_group.clone().unwrap_or_default(),
-        "edition" | "editiontags" => ctx.edition.clone().unwrap_or_default(),
-        "imdbid" => ctx.imdb_id.clone().unwrap_or_default(),
-        "mediainfoaudiocodec" => ctx.audio_codec.clone().unwrap_or_default(),
-        "mediainfoaudiochannels" => ctx.audio_channels.clone().unwrap_or_default(),
-        "mediainfovideobitdepth" => ctx
-            .video_bit_depth
-            .map(|d| d.to_string())
-            .unwrap_or_default(),
-        "mediainfovideodynamicrange" | "mediainfovideodynamicrangetype" => {
-            ctx.dynamic_range.clone().unwrap_or_default()
-        }
-        _ => String::new(),
-    };
-
+fn truncated(value: String, spec: Option<&str>) -> String {
     match spec.and_then(|s| s.parse::<i32>().ok()) {
         Some(n) if n != 0 => truncate(&value, n),
         _ => value,
@@ -118,34 +175,38 @@ fn resolve_core(inner: &str, ctx: &NameContext) -> String {
 
 // Render a `[EN+FR]` language tag with Radarr's include/exclude filter and the
 // "hide a sole-English audio track" rule (footnote 2 in the token modal).
-fn langs(all: &[String], spec: Option<&str>, keep_sole_english: bool) -> String {
-    let mut list: Vec<String> = all.to_vec();
-    match spec.filter(|s| !s.is_empty()) {
-        Some(spec) => {
-            let (mut include, mut exclude): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
-            for tok in spec.split('+') {
-                match tok.strip_prefix('-') {
-                    Some(x) if !x.is_empty() => exclude.push(x.to_uppercase()),
-                    _ if !tok.is_empty() => include.push(tok.to_uppercase()),
-                    _ => {}
-                }
-            }
-            if !include.is_empty() {
-                list.retain(|l| include.contains(l));
-            }
-            if !exclude.is_empty() {
-                list.retain(|l| !exclude.contains(l));
-            }
-        }
-        // No spec: hide the tag entirely when the only audio language is English.
-        None if !keep_sole_english && list == ["EN"] => return String::new(),
-        None => {}
-    }
-    if list.is_empty() {
+fn langs(all: &[String], spec: Option<&str>, sole_english: SoleEnglish) -> String {
+    let shown = match spec.filter(|s| !s.is_empty()) {
+        Some(spec) => filtered(all, spec),
+        None if sole_english == SoleEnglish::Hidden && all == ["EN"] => Vec::new(),
+        None => all.to_vec(),
+    };
+    if shown.is_empty() {
         String::new()
     } else {
-        format!("[{}]", list.join("+"))
+        format!("[{}]", shown.join("+"))
     }
+}
+
+fn filtered(all: &[String], spec: &str) -> Vec<String> {
+    let tokens = || spec.split('+').filter(|t| !t.is_empty());
+    let include: Vec<String> = tokens()
+        .filter(|t| excluded(t).is_none())
+        .map(str::to_uppercase)
+        .collect();
+    let exclude: Vec<String> = tokens()
+        .filter_map(excluded)
+        .map(str::to_uppercase)
+        .collect();
+    all.iter()
+        .filter(|l| include.is_empty() || include.contains(l))
+        .filter(|l| !exclude.contains(l))
+        .cloned()
+        .collect()
+}
+
+fn excluded(token: &str) -> Option<&str> {
+    token.strip_prefix('-').filter(|x| !x.is_empty())
 }
 
 #[cfg(test)]
@@ -179,6 +240,8 @@ mod tests {
         let c = ctx();
         assert_eq!(render("{Movie CleanTitle}", &c), "The Matrix");
         assert_eq!(render("{Movie TitleThe}", &c), "Matrix, The");
+        assert_eq!(render("{Movie CleanTitleThe}", &c), "Matrix The");
+        assert_eq!(render("{Source}", &c), "Bluray");
         assert_eq!(render("{ImdbId}", &c), "tt0133093");
         assert_eq!(render("{TmdbId}", &c), "603");
         assert_eq!(render("[{MediaInfo VideoCodec}]", &c), "[x265]");
@@ -225,11 +288,11 @@ mod tests {
     #[test]
     fn language_filter_and_sole_english() {
         let both = ["EN".to_string(), "FR".to_string()];
-        assert_eq!(langs(&both, Some("FR"), false), "[FR]");
-        assert_eq!(langs(&both, Some("-EN"), false), "[FR]");
+        assert_eq!(langs(&both, Some("FR"), SoleEnglish::Hidden), "[FR]");
+        assert_eq!(langs(&both, Some("-EN"), SoleEnglish::Hidden), "[FR]");
         // Sole English is hidden for AudioLanguages but kept for AudioLanguagesAll.
-        assert_eq!(langs(&["EN".to_string()], None, false), "");
-        assert_eq!(langs(&["EN".to_string()], None, true), "[EN]");
+        assert_eq!(langs(&["EN".to_string()], None, SoleEnglish::Hidden), "");
+        assert_eq!(langs(&["EN".to_string()], None, SoleEnglish::Shown), "[EN]");
     }
 
     #[test]
@@ -251,6 +314,28 @@ mod tests {
         assert_eq!(render("[{Totally Unknown}]", &c), "");
         // Year with no value renders empty.
         assert_eq!(render("{Release Year}", &NameContext::default()), "");
+    }
+
+    #[test]
+    fn a_number_token_pads_only_to_a_spec_of_zeros() {
+        let c = NameContext {
+            season: Some(4),
+            ..Default::default()
+        };
+
+        assert_eq!(render("{season:000}", &c), "004");
+        assert_eq!(render("{season:13}", &c), "4");
+        assert_eq!(render("{season:}", &c), "4");
+    }
+
+    #[test]
+    fn a_sole_english_subtitle_track_keeps_its_tag() {
+        let c = NameContext {
+            subtitle_languages: vec!["EN".into()],
+            ..Default::default()
+        };
+
+        assert_eq!(render("{MediaInfo SubtitleLanguages}", &c), "[EN]");
     }
 
     #[test]
@@ -281,11 +366,11 @@ mod tests {
     fn langs_include_and_exclude_together() {
         let all = ["EN".to_string(), "FR".to_string(), "DE".to_string()];
         // Include narrows, exclude then removes from the narrowed set.
-        assert_eq!(langs(&all, Some("EN+FR+-FR"), true), "[EN]");
+        assert_eq!(langs(&all, Some("EN+FR+-FR"), SoleEnglish::Shown), "[EN]");
         // An empty filtered list yields no tag at all.
-        assert_eq!(langs(&all, Some("JA"), true), "");
+        assert_eq!(langs(&all, Some("JA"), SoleEnglish::Shown), "");
         // Empty spec is treated as no spec.
-        assert_eq!(langs(&all, Some(""), true), "[EN+FR+DE]");
+        assert_eq!(langs(&all, Some(""), SoleEnglish::Shown), "[EN+FR+DE]");
     }
 
     #[test]
@@ -321,8 +406,8 @@ mod tests {
     #[test]
     fn an_empty_language_filter_token_is_ignored() {
         let all = ["EN".to_string(), "FR".to_string(), "DE".to_string()];
-        assert_eq!(langs(&all, Some("EN++FR"), true), "[EN+FR]");
-        assert_eq!(langs(&all, Some("+"), true), "[EN+FR+DE]");
+        assert_eq!(langs(&all, Some("EN++FR"), SoleEnglish::Shown), "[EN+FR]");
+        assert_eq!(langs(&all, Some("+"), SoleEnglish::Shown), "[EN+FR+DE]");
     }
 
     #[test]
