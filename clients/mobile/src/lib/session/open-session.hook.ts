@@ -37,7 +37,7 @@ function useSessionState() {
   return {
     state: { status, serverUrl, client, user },
     setServerUrl,
-    setUser,
+    refreshUser: (fresh: User) => setUser((shown) => (shown?.id === fresh.id ? fresh : shown)),
     setSignedOut: () => setStatus('signedOut'),
     show: (nextClient: QueryClient | null, nextUser: User | null) => {
       setClient(nextClient);
@@ -65,7 +65,7 @@ export function useOpenSession(remembered: Remembered, requestClient: RequestCli
     const next = requestClient(entry.url);
     signIn(next, entry);
     armRefresh(next, entry, {
-      onUser: session.setUser,
+      onUser: session.refreshUser,
       onRefused: () => {
         if (live.current === next) {
           close();

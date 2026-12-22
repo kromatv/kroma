@@ -68,7 +68,6 @@ export interface ServerStore {
   hydrate: (stored: ServerEntry[]) => void;
   touch: (url: string, name?: string) => void;
   rename: (url: string, name: string) => void;
-  remove: (url: string) => void;
 }
 
 export function useServerStore(): ServerStore {
@@ -111,12 +110,5 @@ export function useServerStore(): ServerStore {
     [persist],
   );
 
-  const remove = useCallback(
-    (url: string) => {
-      persist(ref.current.filter((s) => s.url !== url));
-    },
-    [persist],
-  );
-
-  return { servers, ref, persist, hydrate, touch, rename, remove };
+  return { servers, ref, persist, hydrate, touch, rename };
 }

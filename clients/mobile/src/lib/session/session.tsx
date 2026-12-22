@@ -29,9 +29,9 @@ export function useClient(): QueryClient {
   return client;
 }
 
-function updateUser(accounts: AccountStore, { state, setUser }: OpenSession, user: User): void {
+function updateUser(accounts: AccountStore, { state, refreshUser }: OpenSession, user: User): void {
   const { serverUrl } = state;
-  setUser(user);
+  refreshUser(user);
   if (serverUrl) {
     accounts.persist(
       accounts.ref.current.map((a) => (sameAccount(a, serverUrl, user.id) ? { ...a, user } : a)),
