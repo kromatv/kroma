@@ -1,54 +1,44 @@
+use serde_json::Value;
+
 // Resolves a dotted JSON path (`$.a.b`, `a`, `a[0].b`) against a value.
-pub(super) fn json_get<'a>(
-    value: &'a serde_json::Value,
-    path: &str,
-) -> Option<&'a serde_json::Value> {
+pub(super) fn json_get<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
     let path = path.trim().trim_start_matches('$').trim_start_matches('.');
-    if path.is_empty() {
-        return Some(value);
-    }
-    let mut cur = value;
-    for seg in path.split('.') {
-        // Split `key[idx]` into a key then any number of array indices.
-        let (key, rest) = match seg.find('[') {
-            Some(i) => (&seg[..i], &seg[i..]),
-            None => (seg, ""),
-        };
-        if !key.is_empty() {
-            cur = cur.get(key)?;
-        }
-        let mut r = rest;
-        while let Some(inner) = r.strip_prefix('[') {
-            let close = inner.find(']')?;
-            let idx: usize = inner[..close].parse().ok()?;
-            cur = cur.get(idx)?;
-            r = &inner[close + 1..];
-        }
-        if !r.is_empty() {
-            return None;
-        }
-    }
-    Some(cur)
+    path.split('.').try_fold(value, step_into)
 }
 
-pub(super) fn json_scalar_string(v: &serde_json::Value) -> String {
+fn step_into<'a>(value: &'a Value, segment: &str) -> Option<&'a Value> {
+    let (key, mut indices) = segment.split_at(segment.find('[').unwrap_or(segment.len()));
+    let mut found = if key.is_empty() {
+        value
+    } else {
+        value.get(key)?
+    };
+    while !indices.is_empty() {
+        let (index, rest) = indices.strip_prefix('[')?.split_once(']')?;
+        found = found.get(index.parse::<usize>().ok()?)?;
+        indices = rest;
+    }
+    Some(found)
+}
+
+pub(super) fn json_scalar_string(v: &Value) -> String {
     match v {
-        serde_json::Value::String(s) => s.clone(),
-        serde_json::Value::Number(n) => n.to_string(),
-        serde_json::Value::Bool(b) => b.to_string(),
-        serde_json::Value::Null => String::new(),
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => b.to_string(),
+        Value::Null => String::new(),
         other => other.to_string(),
     }
 }
 
-pub(super) fn json_truthy(v: &serde_json::Value) -> bool {
+pub(super) fn json_truthy(v: &Value) -> bool {
     match v {
-        serde_json::Value::Null => false,
-        serde_json::Value::Bool(b) => *b,
-        serde_json::Value::String(s) => !s.is_empty(),
-        serde_json::Value::Number(n) => n.as_f64() != Some(0.0),
-        serde_json::Value::Array(a) => !a.is_empty(),
-        serde_json::Value::Object(o) => !o.is_empty(),
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::String(s) => !s.is_empty(),
+        Value::Number(n) => n.as_f64() != Some(0.0),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
     }
 }
 

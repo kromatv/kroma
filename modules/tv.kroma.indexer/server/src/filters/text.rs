@@ -1,3 +1,18 @@
+pub(crate) fn re_replace(value: &str, pattern: &str, replacement: &str) -> String {
+    match regex::Regex::new(pattern) {
+        Ok(re) => re.replace_all(value, replacement).into_owned(),
+        Err(_) => value.to_string(),
+    }
+}
+
+pub(super) fn trim(value: &str, args: &[String]) -> String {
+    let trimmed = match args.first() {
+        Some(cut) => value.trim_matches(|c| cut.contains(c)),
+        None => value.trim(),
+    };
+    trimmed.to_string()
+}
+
 // Split on a separator and take the element at `index` (negative counts from
 // the end, Cardigann-style). Out-of-range yields the original value.
 pub(super) fn split(value: &str, sep: &str, index: &str) -> String {
@@ -5,17 +20,16 @@ pub(super) fn split(value: &str, sep: &str, index: &str) -> String {
         return value.to_string();
     }
     let parts: Vec<&str> = value.split(sep).collect();
-    let idx: i64 = index.parse().unwrap_or(0);
-    let i = if idx < 0 {
-        parts.len() as i64 + idx
+    let index: i64 = index.parse().unwrap_or(0);
+    let from_start = if index < 0 {
+        parts.len() as i64 + index
     } else {
-        idx
+        index
     };
-    if i >= 0 && (i as usize) < parts.len() {
-        parts[i as usize].to_string()
-    } else {
-        value.to_string()
-    }
+    usize::try_from(from_start)
+        .ok()
+        .and_then(|i| parts.get(i))
+        .map_or_else(|| value.to_string(), |part| part.to_string())
 }
 
 // Returns the first capture group of `pattern` (or the whole match if the
@@ -52,30 +66,35 @@ pub(super) fn valid_filename(value: &str) -> String {
     value.replace(['<', '>', ':', '"', '/', '\\', '|', '?', '*'], "")
 }
 
+const BASE_LETTERS: &[(&str, char)] = &[
+    ("àáâãäå", 'a'),
+    ("ÀÁÂÃÄÅ", 'A'),
+    ("èéêë", 'e'),
+    ("ÈÉÊË", 'E'),
+    ("ìíîï", 'i'),
+    ("ÌÍÎÏ", 'I'),
+    ("òóôõö", 'o'),
+    ("ÒÓÔÕÖ", 'O'),
+    ("ùúûü", 'u'),
+    ("ÙÚÛÜ", 'U'),
+    ("ñ", 'n'),
+    ("Ñ", 'N'),
+    ("ç", 'c'),
+    ("Ç", 'C'),
+    ("ýÿ", 'y'),
+];
+
 // Strips common Latin diacritics (à->a, é->e, ü->u, ñ->n…). A pragmatic table,
 // not full Unicode normalization.
 pub(super) fn remove_diacritics(value: &str) -> String {
-    value
-        .chars()
-        .map(|c| match c {
-            'à'..='å' => 'a',
-            'À'..='Å' => 'A',
-            'è'..='ë' => 'e',
-            'È'..='Ë' => 'E',
-            'ì'..='ï' => 'i',
-            'Ì'..='Ï' => 'I',
-            'ò'..='ö' => 'o',
-            'Ò'..='Ö' => 'O',
-            'ù'..='ü' => 'u',
-            'Ù'..='Ü' => 'U',
-            'ñ' => 'n',
-            'Ñ' => 'N',
-            'ç' => 'c',
-            'Ç' => 'C',
-            'ý' | 'ÿ' => 'y',
-            other => other,
-        })
-        .collect()
+    value.chars().map(base_letter).collect()
+}
+
+fn base_letter(letter: char) -> char {
+    BASE_LETTERS
+        .iter()
+        .find(|(accented, _)| accented.contains(letter))
+        .map_or(letter, |(_, base)| *base)
 }
 
 #[cfg(test)]
