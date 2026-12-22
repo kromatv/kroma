@@ -65,6 +65,9 @@ pub enum NotificationEvent {
     DownloadImported,
     #[serde(rename = "download.failed")]
     DownloadFailed,
+    // The smaller copy of a title someone waited for, ready for their phone.
+    #[serde(rename = "download.ready")]
+    DownloadReady,
     #[serde(rename = "system.job.failed")]
     SystemJobFailed,
     #[serde(rename = "system.disk.low")]
@@ -92,6 +95,7 @@ crate::spellings! {
         ReportDismissed => "report.dismissed",
         DownloadImported => "download.imported",
         DownloadFailed => "download.failed",
+        DownloadReady => "download.ready",
         SystemJobFailed => "system.job.failed",
         SystemDiskLow => "system.disk.low",
         SystemJoinRequested => "system.join.requested",
@@ -103,7 +107,7 @@ crate::spellings! {
 impl NotificationEvent {
     /// The admin console's test bench walks this, so an event missing here is
     /// an event nobody can preview.
-    pub const ALL: [NotificationEvent; 16] = [
+    pub const ALL: [NotificationEvent; 17] = [
         NotificationEvent::RequestSubmitted,
         NotificationEvent::RequestApproved,
         NotificationEvent::RequestDenied,
@@ -116,6 +120,7 @@ impl NotificationEvent {
         NotificationEvent::ReportDismissed,
         NotificationEvent::DownloadImported,
         NotificationEvent::DownloadFailed,
+        NotificationEvent::DownloadReady,
         NotificationEvent::SystemJobFailed,
         NotificationEvent::SystemDiskLow,
         NotificationEvent::SystemJoinRequested,
@@ -134,9 +139,9 @@ impl NotificationEvent {
             NotificationEvent::ReportSubmitted
             | NotificationEvent::ReportResolved
             | NotificationEvent::ReportDismissed => NotificationCategory::Reports,
-            NotificationEvent::DownloadImported | NotificationEvent::DownloadFailed => {
-                NotificationCategory::Downloads
-            }
+            NotificationEvent::DownloadImported
+            | NotificationEvent::DownloadFailed
+            | NotificationEvent::DownloadReady => NotificationCategory::Downloads,
             NotificationEvent::SystemJobFailed
             | NotificationEvent::SystemDiskLow
             | NotificationEvent::SystemJoinRequested
@@ -200,6 +205,10 @@ mod tests {
         );
         assert_eq!(
             NotificationEvent::DownloadFailed.category(),
+            NotificationCategory::Downloads
+        );
+        assert_eq!(
+            NotificationEvent::DownloadReady.category(),
             NotificationCategory::Downloads
         );
     }

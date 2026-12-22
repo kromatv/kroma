@@ -1,7 +1,7 @@
 //! The failed PIN guesses behind the profile-switch cooldown.
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
 use crate::Pool;
 
@@ -44,21 +44,17 @@ pub fn reserve_pin_attempt(
     user_id: &str,
     rule: PinRule,
 ) -> Result<Option<PinAttempts>> {
-    let conn = pool.get()?;
-    let reserved = conn
-        .query_row(
-            "INSERT INTO pin_attempts (user_id, fails, locked_until) \
-             VALUES (?1, 1, CASE WHEN 1 >= ?2 THEN ?4 ELSE 0 END) \
-             ON CONFLICT(user_id) DO UPDATE SET \
-                fails = fails + 1, \
-                locked_until = CASE WHEN fails + 1 >= ?2 THEN ?4 ELSE locked_until END \
-             WHERE locked_until <= ?3 \
-             RETURNING fails, locked_until",
-            params![user_id, rule.max_fails, rule.now, rule.locked_until],
-            read_attempts,
-        )
-        .optional()?;
-    Ok(reserved)
+    pool.query_optional(
+        "INSERT INTO pin_attempts (user_id, fails, locked_until) \
+         VALUES (?1, 1, CASE WHEN 1 >= ?2 THEN ?4 ELSE 0 END) \
+         ON CONFLICT(user_id) DO UPDATE SET \
+            fails = fails + 1, \
+            locked_until = CASE WHEN fails + 1 >= ?2 THEN ?4 ELSE locked_until END \
+         WHERE locked_until <= ?3 \
+         RETURNING fails, locked_until",
+        params![user_id, rule.max_fails, rule.now, rule.locked_until],
+        read_attempts,
+    )
 }
 
 const CLEAR: &str = "DELETE FROM pin_attempts WHERE user_id = ?1";

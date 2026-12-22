@@ -151,4 +151,15 @@ describe('preparedDownload', () => {
     await expect(preparedDownload(ask, w.hooks)).rejects.toThrow(CANCELLED);
     expect(ask).not.toHaveBeenCalled();
   });
+
+  it.each<PreparedDownload>([{ status: 'waiting', progress: 0.5 }, { status: 'refused' }])(
+    'fails a smaller download whose picture the server no longer has',
+    async (answer) => {
+      const w = watched();
+
+      const made = preparedDownload(answers(answer), w.hooks);
+
+      await expect(made).rejects.toThrow(`the smaller download is ${answer.status}`);
+    },
+  );
 });

@@ -1,11 +1,14 @@
+import { apiErrorText } from '@kromatv/client';
 import type { AuthConfig } from '@kromatv/client/accounts';
 import { dropKidsProfileAsk, kidsDoor } from '@kromatv/core';
+import { useT } from '@kromatv/ui';
 import { useState } from 'react';
 import { entryMode, type GateMode } from '#web/features/accounts/gate/gate-mode';
 import { useGateSignIn } from '#web/features/accounts/gate/use-gate-sign-in.hook';
 import { useListedProfiles } from '#web/features/accounts/gate/use-listed-profiles.hook';
 import { pickerTiles } from '#web/features/accounts/picker-tiles';
 import type { ProfileChoice } from '#web/features/accounts/profile-picker.component';
+import { useAttempt } from '#web/features/accounts/use-attempt.hook';
 import { useProfilePick } from '#web/features/accounts/use-profile-pick.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
@@ -23,13 +26,21 @@ function useGateMode(config: AuthConfig) {
 }
 
 function usePicker(config: AuthConfig, onStep: (step: GateMode) => void) {
+  const t = useT();
   const { accounts } = useAuth();
   const profiles = useListedProfiles(config);
   const { kids, pick, addKids } = useProfilePick(onStep);
+  const { error, clear, run } = useAttempt();
   const door = kidsDoor(accounts);
   return {
     tiles: pickerTiles({ accounts, profiles, kids: kids.profiles }),
-    pick,
+    error,
+    clear,
+    pick: (tile: ProfileChoice) =>
+      run(
+        () => pick(tile),
+        (reason) => apiErrorText(reason, t('error.serverBody')),
+      ),
     addKids: door ? () => void addKids(door) : undefined,
   };
 }
@@ -42,6 +53,7 @@ export function useGate(config: AuthConfig, onPasskeyFailed: (reason: unknown) =
   const picker = usePicker(config, setMode);
   const show = (next: GateMode) => {
     signIn.clear();
+    picker.clear();
     setMode(next);
   };
   return {

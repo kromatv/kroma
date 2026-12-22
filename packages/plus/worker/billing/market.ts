@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Lang } from '../mail/words';
 import { giveBack } from './give-back';
 import { end } from './refunds';
 import { SHOP } from './shop-mark';
@@ -22,11 +23,14 @@ export function marketOf({ SELLER, SOLD_IN }: { SELLER?: unknown; SOLD_IN?: unkn
   return { seller: Seller.parse(SELLER), countries: Countries.parse(SOLD_IN) };
 }
 
-/** A purchase that went through: the subscription it opened, and the buyer's billing address. */
+/** A purchase that went through: the subscription it opened, the buyer's addresses, and the
+ *  language they read when they bought it on the site. */
 export const Purchased = z.object({
-  metadata: z.object({ shop: z.literal(SHOP) }),
+  id: z.string(),
+  metadata: z.object({ shop: z.literal(SHOP), lang: Lang.optional().catch(undefined) }),
   subscription: z.string(),
   customer_details: z.object({
+    email: z.string().nullish(),
     address: z.object({ country: z.string().nullable() }).nullable(),
   }),
 });
@@ -38,16 +42,18 @@ export function isServed({ countries }: Market, { customer_details }: Purchased)
   return countries.length === 0 || (country ? countries.includes(country) : false);
 }
 
-/** Pays back and ends what somebody bought who lives where nothing is sold. */
+/** Pays back and ends what somebody bought who lives where nothing is sold, and answers whether
+ *  it did. */
 export async function turnAway(
   { stripe, market }: { stripe: Stripe; market: Market },
   purchased: Purchased,
   now: number,
-): Promise<void> {
+): Promise<boolean> {
   if (isServed(market, purchased)) {
-    return;
+    return false;
   }
   const { subscription } = purchased;
   await giveBack(stripe, { subscription, share: 'everything', now });
   await end(stripe, subscription);
+  return true;
 }

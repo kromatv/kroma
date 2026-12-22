@@ -15,7 +15,7 @@ import {
   TvApp,
   type WakeHintSource,
 } from '@kromatv/tv';
-import { NATIVE_PLAYBACK } from '@kromatv/tv/native-playback';
+import { nativePlayback } from '@kromatv/tv/native-playback';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import { KIT_FONTS } from '@kromatv/ui/fonts';
 import { configureKit, KitProvider, TvStage } from '@kromatv/ui/kit';
@@ -35,6 +35,7 @@ import { decoderFrameLimits, localAddress } from '../modules/device-hardware';
 import { browseForServers } from '../modules/server-discovery';
 import { playsAv1Files } from './lib/av1-files';
 import { startLauncherLinks } from './lib/launcher-links';
+import { nativeCall } from './lib/native-call';
 import { nativeLauncher } from './lib/native-launcher';
 import { nativeSearchShell } from './lib/native-search';
 import { startSiriSearch } from './lib/siri-search';
@@ -53,6 +54,7 @@ const DEVICE_NAME: DeviceNameSource = { get: () => Device.deviceName };
 const WAKE_HINT: WakeHintSource = () =>
   Promise.resolve(nativeWakeHint({ expoConfig: Constants.expoConfig, address: localAddress() }));
 const HOME_REQUEST = pinnedRequest();
+const PLAYBACK = nativePlayback(nativeCall);
 const PLAYS_AV1_FILES = playsAv1Files();
 // How large a picture this set's decoders take, which decides whether a title
 // direct-plays at all. Every other client guesses from the codec alone, and a
@@ -146,7 +148,7 @@ export function App() {
           deviceName={DEVICE_NAME}
           wake={WAKE_HINT}
           homeRequest={HOME_REQUEST}
-          playback={NATIVE_PLAYBACK}
+          playback={PLAYBACK}
         />
       </TvStage>
     </KitProvider>

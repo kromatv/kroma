@@ -9,6 +9,7 @@ import { movie } from '#mobile/lib/downloads/media-item.fixture';
 interface Held {
   state: DownloadState;
   start: Mock;
+  choose: Mock;
   pause: Mock;
   resume: Mock;
   cancel: Mock;
@@ -18,6 +19,7 @@ interface Held {
 const held = vi.hoisted((): Held => ({
   state: { status: 'none' },
   start: vi.fn(),
+  choose: vi.fn(),
   pause: vi.fn(),
   resume: vi.fn(),
   cancel: vi.fn(),
@@ -49,7 +51,7 @@ function asked(): AlertButton[] {
   return vi.mocked(Alert.alert).mock.calls.at(-1)?.[2] ?? [];
 }
 
-function choose(text: string) {
+function answer(text: string) {
   asked()
     .find((button) => button.text === text)
     ?.onPress?.();
@@ -65,13 +67,13 @@ afterEach(() => {
 });
 
 describe('a title not downloaded', () => {
-  it('offers to download it and starts at once', () => {
+  it('offers to download it, in the size the viewer takes', () => {
     const idle = action({ status: 'none' });
 
     idle.onPress();
 
     expect([idle.icon, idle.label, idle.progress]).toEqual(['download', 'offline.download', 0]);
-    expect(held.start).toHaveBeenCalledWith(HEAT);
+    expect(held.choose).toHaveBeenCalledWith(HEAT);
   });
 
   it('is not offered when the title has no file the phone knows of', () => {
@@ -112,7 +114,7 @@ describe('a title downloading', () => {
   it('asks before pausing it', () => {
     action({ status: 'downloading', progress: 0.5 }).onPress();
 
-    choose('offline.pause');
+    answer('offline.pause');
 
     expect(asked().map((button) => button.text)).toEqual([
       'offline.pause',
@@ -125,7 +127,35 @@ describe('a title downloading', () => {
   it('cancels it when asked to', () => {
     action({ status: 'downloading', progress: 0.5 }).onPress();
 
-    choose('offline.cancelDownload');
+    answer('offline.cancelDownload');
+
+    expect(held.cancel).toHaveBeenCalledWith(HEAT.id);
+  });
+});
+
+describe('a title the server is making smaller', () => {
+  it.each([
+    [null, 'offline.smaller · offline.queued'],
+    [0.4, 'offline.smaller · 40%'],
+  ])('says how far the server is (%s)', (progress, label) => {
+    const waiting = action({ status: 'waiting', progress });
+
+    expect([waiting.icon, waiting.label, waiting.progress]).toEqual(['clock', label, 0]);
+  });
+
+  it('is downloaded in full at once when asked to', () => {
+    action({ status: 'waiting', progress: null }).onPress();
+
+    answer('offline.downloadNow');
+
+    expect(vi.mocked(Alert.alert).mock.calls.at(-1)?.[1]).toBe('offline.smallerWaiting');
+    expect(held.start).toHaveBeenCalledWith(HEAT);
+  });
+
+  it('is given up when asked to', () => {
+    action({ status: 'waiting', progress: null }).onPress();
+
+    answer('offline.cancelDownload');
 
     expect(held.cancel).toHaveBeenCalledWith(HEAT.id);
   });
@@ -145,7 +175,7 @@ describe('a title paused', () => {
   it('resumes it when asked to', () => {
     action({ status: 'paused', progress: 0.3 }).onPress();
 
-    choose('offline.resume');
+    answer('offline.resume');
 
     expect(held.resume).toHaveBeenCalledWith(HEAT.id);
   });
@@ -177,7 +207,7 @@ describe('a title downloaded', () => {
   it('removes the file once confirmed', () => {
     action(done).onPress();
 
-    choose('offline.remove');
+    answer('offline.remove');
 
     expect(held.remove).toHaveBeenCalledWith(HEAT.id);
   });

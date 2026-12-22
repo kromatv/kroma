@@ -38,6 +38,8 @@ function app(state: DocumentVisibilityState) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
+const heldAt = (positionMs: number) => heldRoom({ anchor: { positionMs, atServerMs: 0 } });
+
 const MAX = RoomMember.parse({ userId: 'u-max', name: 'Max', state: 'watching' });
 
 function opened(room = heldRoom(), callMedia?: CallMedia, viewer: UserId | null = null) {
@@ -50,7 +52,10 @@ function opened(room = heldRoom(), callMedia?: CallMedia, viewer: UserId | null 
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
   const hook = renderHook(() => useRoomPlayer(room, viewer), { wrapper });
-  const states = () => api.reports.map(({ state }) => state);
+  const states = async () => {
+    await act(() => Promise.resolve());
+    return api.reports.map(({ state }) => state);
+  };
   return { hook, states, ...api };
 }
 
@@ -78,38 +83,38 @@ describe('useRoomPlayer', () => {
     expect(wire.heard).not.toBeNull();
   });
 
-  it('tells the room once the engine can play', () => {
-    const { hook, states } = opened();
+  it('tells the room once the engine can play', async () => {
+    const { hook, states } = opened(heldAt(40_000));
 
     drawn(hook, {});
 
-    expect(states()).toEqual(['loading', 'watching']);
+    expect(await states()).toEqual(['loading', 'watching']);
   });
 
-  it('tells the room when the app goes to the background', () => {
+  it('tells the room when the app goes to the background', async () => {
     const { states } = opened();
 
     act(() => app('hidden'));
 
-    expect(states()).toEqual(['loading', 'away']);
+    expect(await states()).toEqual(['loading', 'away']);
   });
 
-  it('tells the room when a phone call covers the app', () => {
+  it('tells the room when a phone call covers the app', async () => {
     const { states } = opened();
 
     vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('inactive');
     act(() => app('visible'));
 
-    expect(states()).toEqual(['loading', 'away']);
+    expect(await states()).toEqual(['loading', 'away']);
   });
 
-  it('keeps watching in the background while the picture shows elsewhere', () => {
-    const { hook, states } = opened();
+  it('keeps watching in the background while the picture shows elsewhere', async () => {
+    const { hook, states } = opened(heldAt(0));
     act(() => hook.result.current.see(true));
 
     act(() => app('hidden'));
 
-    expect(states()).toEqual(['loading']);
+    expect(await states()).toEqual(['loading']);
   });
 
   it('asks the room to play when the person plays outside the player', () => {
@@ -131,10 +136,12 @@ describe('useRoomPlayer', () => {
     expect(commands).toEqual([{ type: 'pause', seq: 4, positionMs: 40_000 }]);
   });
 
-  it('has no call on a phone with no sound for one', () => {
+  it('opens no call on a phone with no sound for one', async () => {
     const { hook } = opened();
 
-    expect(hook.result.current.call).toBeNull();
+    await act(() => Promise.resolve());
+
+    expect(hook.result.current.call?.snapshot().open).toBe(false);
   });
 
   it('runs the room call beside the session', async () => {

@@ -15,12 +15,12 @@ use rustls::sign::CertifiedKey;
 /// that this server answers at the address it asks a certificate for (RFC 8737).
 const CHALLENGE_ALPN: &[u8] = b"acme-tls/1";
 
-/// The certificates the HTTPS listener holds: its own, for the house, the one
-/// signed for its public address while there is one, and the one that answers
-/// the authority during a check.
+/// The certificates a listener holds: its own, for the house, the one signed
+/// for the internet while there is one, and the one that answers the authority
+/// during a check.
 #[derive(Debug)]
 pub struct Shown {
-    own: Arc<CertifiedKey>,
+    own: Option<Arc<CertifiedKey>>,
     signed: RwLock<Option<Arc<CertifiedKey>>>,
     challenge: RwLock<Option<Arc<CertifiedKey>>>,
 }
@@ -41,10 +41,20 @@ impl Shown {
     /// Hold `cert_pem` and `key_pem` as this server's own certificate.
     pub fn new(cert_pem: &[u8], key_pem: &[u8]) -> Result<Self> {
         Ok(Self {
-            own: certified(cert_pem, key_pem)?,
+            own: Some(certified(cert_pem, key_pem)?),
             signed: RwLock::default(),
             challenge: RwLock::default(),
         })
+    }
+
+    /// Hold no certificate until one is signed, and take no session meanwhile:
+    /// nobody reached by name could check a certificate of this server's own.
+    pub fn nothing_yet() -> Self {
+        Self {
+            own: None,
+            signed: RwLock::default(),
+            challenge: RwLock::default(),
+        }
     }
 
     pub(crate) fn sign_with(&self, signed: Option<Arc<CertifiedKey>>) {
@@ -74,12 +84,12 @@ impl Shown {
         Ok(Arc::new(config))
     }
 
-    fn to(&self, side: Side) -> Arc<CertifiedKey> {
+    fn to(&self, side: Side) -> Option<Arc<CertifiedKey>> {
         let signed = match side {
             Side::House => None,
             Side::Internet => held(&self.signed),
         };
-        signed.unwrap_or_else(|| self.own.clone())
+        signed.or_else(|| self.own.clone())
     }
 }
 
@@ -91,7 +101,7 @@ impl ResolvesServerCert for Facing {
         if checking {
             held(&self.shown.challenge)
         } else {
-            Some(self.shown.to(self.side))
+            self.shown.to(self.side)
         }
     }
 }

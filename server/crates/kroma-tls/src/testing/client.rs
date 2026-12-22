@@ -1,6 +1,6 @@
 //! A client's side of the handshake.
 
-use std::net::{IpAddr, SocketAddr, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::Arc;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -16,7 +16,8 @@ use crate::shown::{Shown, Side};
 pub(crate) fn shown_to(shown: &Arc<Shown>, side: Side, protocols: &[&[u8]]) -> Option<Vec<u8>> {
     let mut client = believing();
     client.alpn_protocols = protocols.iter().map(|protocol| protocol.to_vec()).collect();
-    let client = handshake(shown.config(side).ok()?, client, [192, 0, 2, 1].into())?;
+    let anywhere = IpAddr::from(Ipv4Addr::new(192, 0, 2, 1)).into();
+    let client = handshake(shown.config(side).ok()?, client, anywhere)?;
     Some(client.peer_certificates()?.first()?.to_vec())
 }
 
@@ -32,13 +33,15 @@ pub(crate) fn shown_at(at: SocketAddr) -> Option<Vec<u8>> {
     Some(client.peer_certificates()?.first()?.to_vec())
 }
 
-/// Whether a client that trusts `roots` accepts this server as `ip`.
-pub(crate) fn trusted_as(shown: &Arc<Shown>, ip: IpAddr, roots: RootCertStore) -> bool {
+/// Whether a client that trusts `roots` accepts this server as `host`, a name or
+/// an address.
+pub(crate) fn trusted_as(shown: &Arc<Shown>, host: &str, roots: RootCertStore) -> bool {
     let client = trusting()
         .with_root_certificates(roots)
         .with_no_client_auth();
     let config = shown.config(Side::Internet).expect("a configuration");
-    handshake(config, client, ip).is_some()
+    let host = ServerName::try_from(host.to_owned()).expect("a host");
+    handshake(config, client, host).is_some()
 }
 
 fn believing() -> ClientConfig {
@@ -54,8 +57,11 @@ fn trusting() -> rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier> {
         .expect("protocol versions")
 }
 
-fn handshake(server: Arc<ServerConfig>, client: ClientConfig, ip: IpAddr) -> Option<Connection> {
-    let name = ServerName::from(ip);
+fn handshake(
+    server: Arc<ServerConfig>,
+    client: ClientConfig,
+    name: ServerName<'static>,
+) -> Option<Connection> {
     let mut client = Connection::from(ClientConnection::new(Arc::new(client), name).ok()?);
     let mut server = Connection::from(ServerConnection::new(server).ok()?);
     for _ in 0..8 {

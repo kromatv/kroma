@@ -15,8 +15,8 @@ use crate::model::User;
 use crate::services::auth;
 use crate::state::SharedState;
 
-use super::credentials::{MIN_PASSWORD_LEN, RegisterBody};
-use super::waiting::Joining;
+use super::credentials::{RegisterBody, MIN_PASSWORD_LEN};
+use super::waiting::{claim, invited_account, Joining};
 
 pub(super) struct Registrant {
     pub email: String,
@@ -36,7 +36,84 @@ pub(super) fn registrant(body: &RegisterBody) -> Option<Registrant> {
     })
 }
 
-pub(super) async fn invite_open(
+pub(super) struct Arrival {
+    pub who: Registrant,
+    pub invite: Option<String>,
+    pub is_local: bool,
+}
+
+pub(super) async fn open_account(
+    state: &SharedState,
+    loc: &'static str,
+    arrival: Arrival,
+) -> Result<User, Response> {
+    let is_first = query(&state.db, move |pool| db::user_count(&pool)).await? == 0;
+    if !is_first {
+        invite_open(state, loc, arrival.invite.clone()).await?;
+    }
+    let waiting = account_with_free_names(state, loc, &arrival).await?;
+    if is_first {
+        if let Some(owner) = first_owner(state, loc, &arrival).await? {
+            return Ok(owner);
+        }
+    }
+    join(state, loc, (arrival, waiting)).await
+}
+
+async fn join(
+    state: &SharedState,
+    loc: &'static str,
+    (arrival, waiting): (Arrival, Option<String>),
+) -> Result<User, Response> {
+    let joining =
+        joining(arrival).ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteOnly"))?;
+    if waiting.is_some() {
+        return claim(state, loc, joining).await;
+    }
+    invited_user(state, loc, joining).await
+}
+
+// Reject a duplicate email before consuming any invite, or a retry spends the
+// single-use invite. `create_user`'s UNIQUE constraint is the atomic backstop.
+// Same for the username, and before the invite too: a duplicate would make
+// username login ambiguous.
+async fn account_with_free_names(
+    state: &SharedState,
+    loc: &'static str,
+    arrival: &Arrival,
+) -> Result<Option<String>, Response> {
+    let waiting = invited_account(state, arrival.invite.as_deref()).await?;
+    let names = NameCheck {
+        email: arrival.who.email.clone(),
+        username: arrival.who.username.clone(),
+        own: waiting.clone(),
+    };
+    names_free(state, loc, names).await?;
+    Ok(waiting)
+}
+
+async fn first_owner(
+    state: &SharedState,
+    loc: &'static str,
+    arrival: &Arrival,
+) -> Result<Option<User>, Response> {
+    if !arrival.is_local {
+        return Err(lerr(loc, StatusCode::FORBIDDEN, "auth.firstRunLocalOnly"));
+    }
+    create_owner(state, &arrival.who).await
+}
+
+fn joining(arrival: Arrival) -> Option<Joining> {
+    let token = arrival.invite.filter(|token| !token.trim().is_empty())?;
+    Some(Joining {
+        token,
+        email: arrival.who.email,
+        username: arrival.who.username,
+        password: arrival.who.password,
+    })
+}
+
+async fn invite_open(
     state: &SharedState,
     loc: &'static str,
     token: Option<String>,
@@ -54,13 +131,13 @@ pub(super) async fn invite_open(
     }
 }
 
-pub(super) struct NameCheck {
-    pub email: String,
-    pub username: String,
-    pub own: Option<String>,
+struct NameCheck {
+    email: String,
+    username: String,
+    own: Option<String>,
 }
 
-pub(super) async fn names_free(
+async fn names_free(
     state: &SharedState,
     loc: &'static str,
     check: NameCheck,
@@ -100,10 +177,7 @@ pub(super) fn from_lan(state: &SharedState, headers: &HeaderMap, addr: &SocketAd
     )
 }
 
-pub(super) async fn create_owner(
-    state: &SharedState,
-    who: &Registrant,
-) -> Result<Option<User>, Response> {
+async fn create_owner(state: &SharedState, who: &Registrant) -> Result<Option<User>, Response> {
     let hash = auth::hash_password(&who.password);
     let (email, username) = (who.email.clone(), who.username.clone());
     query(&state.db, move |pool| {
@@ -117,7 +191,7 @@ pub(super) async fn create_owner(
     .await
 }
 
-pub(super) async fn invited_user(
+async fn invited_user(
     state: &SharedState,
     loc: &'static str,
     joining: Joining,

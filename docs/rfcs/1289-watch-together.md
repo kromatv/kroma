@@ -34,9 +34,10 @@ the core* was the fallback kept for that case.
 - An invitation is the core notification `together.invited`, with the same *Join* and *Not now*.
 - A client offers the feature unless `GET /api/together/rooms` answers 404, as a server from
   before it does.
-- `tv.kroma.together` 0.1.0 and 0.1.1 stay in the official catalog, because a registry has no
-  way to withdraw a released module. Both need a server of 0.1.40 or later, which never calls
-  the point, so an installed copy does nothing.
+- `tv.kroma.together` left the official catalog with its source: a release drops a module the
+  repository deleted. Its releases 0.1.0 and 0.1.1 stay on GitHub. Both need a server of 0.1.40
+  or later, which never calls the point, so an installed copy does nothing and can be
+  uninstalled.
 
 ## 2026-12-21: the room moves on to the next title
 
@@ -54,6 +55,24 @@ room. Now the room moves on, and every player follows it.
   second, room-only countdown (PLAY-124, PLAY-125).
 - A player at the end of its title no longer follows a room whose clock ran past that end. It
   used to seek there again on every frame, a few dozen changes a second for every member.
+
+## 2026-12-22: one person, one screen
+
+A person who joined on the phone and then on the television was one member with two players.
+Both reported for them, so one that still loaded could hold the room for the other, and closing
+the phone took them out of the room the television played.
+
+- **A seat.** Each player names itself when it opens in a room, and
+  `PUT /api/together/rooms/{roomId}/seat` with `{ seat }` makes it the one the person watches
+  on. The room's member carries that name, and the last device to sit down holds the seat
+  (PLAY-165).
+- **The device before it** sees another name on its own member. It stops following, pauses, and
+  says that the person watches on another screen.
+- **Late words change nothing.** A report carries the seat it comes from, and so may
+  `POST .../leave`. The server passes over both from a device that no longer holds the seat.
+- **Compatibility.** A server from before seats answers 404: the device goes on without one,
+  and the server goes by the account alone, as today. An older client names no seat, so its
+  reports and its leaving count as they do now.
 
 ## 2026-12-22: faces are sharper than planned
 

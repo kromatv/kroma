@@ -71,14 +71,12 @@ fn insert_session(
 /// minted from, so the handler never touches the raw token. `None` when the
 /// session predates parent-token tracking.
 pub fn session_device_id(pool: &Pool, token: &str) -> Result<Option<String>> {
-    let conn = pool.get()?;
-    let access = conn
-        .query_row(
+    let access = pool
+        .query_optional(
             "SELECT access_token FROM sessions WHERE token = ?1",
             params![stored(token)],
             |r| r.get::<_, Option<String>>(0),
-        )
-        .optional()?
+        )?
         .flatten();
     Ok(access.map(|kept| device_id(&kept)))
 }
@@ -100,28 +98,25 @@ pub fn session_user(pool: &Pool, token: &str) -> Result<Option<User>> {
 /// [`session_user`], with when the session expires.
 pub fn live_session(pool: &Pool, token: &str) -> Result<Option<LiveSession>> {
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let found = pool
-        .get()?
-        .query_row(
-            "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries,s.expires_at \
-             FROM sessions s JOIN users u ON u.id = s.user_id \
-             WHERE s.token = ?1 AND s.expires_at > ?2 AND u.waiting = 0",
-            params![stored(token), now],
-            |r| {
-                Ok(LiveSession {
-                    user: row_to_user(r)?,
-                    expires_at: r.get(11)?,
-                })
-            },
-        )
-        .optional()?;
-    Ok(found)
+    pool.query_optional(
+        "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries,s.expires_at \
+         FROM sessions s JOIN users u ON u.id = s.user_id \
+         WHERE s.token = ?1 AND s.expires_at > ?2 AND u.waiting = 0",
+        params![stored(token), now],
+        |r| {
+            Ok(LiveSession {
+                user: row_to_user(r)?,
+                expires_at: r.get(11)?,
+            })
+        },
+    )
 }
 
 pub fn delete_session(pool: &Pool, token: &str) -> Result<()> {
-    let conn = pool.get()?;
-    conn.execute("DELETE FROM sessions WHERE token = ?1", params![stored(token)])?;
-    Ok(())
+    pool.write(
+        "DELETE FROM sessions WHERE token = ?1",
+        params![stored(token)],
+    )
 }
 
 /// Drop every session and device token except `keep_token` and the device it

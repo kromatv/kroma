@@ -29,6 +29,8 @@
   "notifications.download.failed.title": "Tải xuống không thành công",
   "notifications.download.imported.body": "{title} đã có trong thư viện.",
   "notifications.download.imported.title": "Đã tải xong",
+  "notifications.download.ready.body": "Bản nhẹ hơn của {title} đã sẵn sàng. Mở KROMA để hoàn tất việc tải xuống.",
+  "notifications.download.ready.title": "Sẵn sàng tải xuống",
   "notifications.empty": "Không có gì mới",
   "notifications.emptyArchived": "Chưa lưu trữ thông báo nào",
   "notifications.emptyArchivedHint": "Các thông báo đã đọc mà bạn lưu trữ sẽ nằm ở đây.",

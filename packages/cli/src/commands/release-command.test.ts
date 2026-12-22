@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VersionHistory } from '@kromatv/registry';
 import type { Catalog } from '../bundle/catalog';
 import { packBundle } from '../bundle/pack';
-import type { Plan } from './release';
+import type { ReleasePlan } from './release';
 import { releaseCommand } from './release';
 
 const REPO = 'kromatv/kroma';
@@ -89,7 +89,7 @@ describe('releaseCommand', () => {
     const code = await releaseCommand({ repo: REPO, cwd: dir });
 
     expect(code).toBe(0);
-    expect(written<Plan>('plan.json').publish).toMatchObject([
+    expect(written<ReleasePlan>('plan.json').publish).toMatchObject([
       { id: 'tv.acme.notes', tag: 'tv.acme.notes@0.1.0', reason: 'new' },
     ]);
   });
@@ -112,7 +112,7 @@ describe('releaseCommand', () => {
     const code = await releaseCommand({ repo: REPO, cwd: dir });
 
     expect(code).toBe(0);
-    expect(written<Plan>('plan.json')).toMatchObject({
+    expect(written<ReleasePlan>('plan.json')).toMatchObject({
       publish: [{ version: '0.2.0', reason: 'publish' }],
       unchanged: [],
     });
@@ -125,7 +125,10 @@ describe('releaseCommand', () => {
     const code = await releaseCommand({ repo: REPO, cwd: dir });
 
     expect(code).toBe(0);
-    expect(written<Plan>('plan.json')).toMatchObject({ publish: [], unchanged: ['tv.acme.notes'] });
+    expect(written<ReleasePlan>('plan.json')).toMatchObject({
+      publish: [],
+      unchanged: ['tv.acme.notes'],
+    });
   });
 
   it('warns about bytes that moved without a bump, and still answers 0', async () => {
@@ -136,7 +139,7 @@ describe('releaseCommand', () => {
     const code = await releaseCommand({ repo: REPO, cwd: dir });
 
     expect(code).toBe(0);
-    expect(written<Plan>('plan.json').publish).toEqual([]);
+    expect(written<ReleasePlan>('plan.json').publish).toEqual([]);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('tv.acme.notes'));
   });
 
@@ -187,7 +190,53 @@ describe('releaseCommand', () => {
     const code = await releaseCommand({ repo: REPO, cwd: dir, published: path });
 
     expect(code).toBe(0);
-    expect(written<Plan>('plan.json').unchanged).toEqual(['tv.acme.notes']);
+    expect(written<ReleasePlan>('plan.json').unchanged).toEqual(['tv.acme.notes']);
+  });
+
+  it('leaves out a module the repository deleted, and keeps its versions in the history', async () => {
+    await firstRelease('tv.acme.gone', '0.1.0');
+    pack('tv.acme.notes', '0.1.0');
+    await releaseCommand({ repo: REPO, cwd: dir });
+    stubCatalog(written<Catalog>('modules.json'), written<VersionHistory>('history.json'));
+    rmSync(join(dir, 'modules', 'tv.acme.gone'), { recursive: true });
+    rmSync(join(dir, 'dist', 'modules', 'tv.acme.gone.kmod'));
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<Catalog>('modules.json').modules.map((entry) => entry.id)).toEqual([
+      'tv.acme.notes',
+    ]);
+    expect(written<ReleasePlan>('plan.json')).toMatchObject({
+      carried: [],
+      withdrawn: ['tv.acme.gone'],
+    });
+    expect(Object.keys(written<VersionHistory>('history.json').modules)).toContain('tv.acme.gone');
+  });
+
+  it('keeps a module it did not build while the repository has its source', async () => {
+    await firstRelease('tv.acme.notes', '0.1.0');
+    stubCatalog(written<Catalog>('modules.json'));
+    rmSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'));
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<ReleasePlan>('plan.json')).toMatchObject({
+      carried: ['tv.acme.notes'],
+      withdrawn: [],
+    });
+  });
+
+  it('withdraws nothing from a directory that holds no modules', async () => {
+    const live = await firstRelease('tv.acme.notes', '0.1.0');
+    stubCatalog(live);
+    rmSync(join(dir, 'modules'), { recursive: true });
+
+    await releaseCommand({ repo: REPO, cwd: dir });
+
+    expect(written<ReleasePlan>('plan.json')).toMatchObject({
+      unchanged: ['tv.acme.notes'],
+      withdrawn: [],
+    });
   });
 
   it('starts the version history with the version it publishes', async () => {

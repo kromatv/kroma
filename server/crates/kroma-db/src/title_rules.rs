@@ -23,20 +23,15 @@ pub struct RuledTitle {
 /// Every rule on `user_id`'s profile, by title. A row whose rule no longer
 /// parses is left out, as if the title carried none.
 pub fn title_rules(pool: &Pool, user_id: &str) -> Result<HashMap<String, TitleRule>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT title_id, rule FROM profile_title_rules WHERE user_id = ?1")?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-    })?;
-    let mut out = HashMap::new();
-    for row in rows {
-        let (title, stored) = row?;
-        if let Some(rule) = read_rule(&stored) {
-            out.insert(title, rule);
-        }
-    }
-    Ok(out)
+    let stored: Vec<(String, String)> = pool.query_map(
+        "SELECT title_id, rule FROM profile_title_rules WHERE user_id = ?1",
+        params![user_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(stored
+        .into_iter()
+        .filter_map(|(title, rule)| Some((title, read_rule(&rule)?)))
+        .collect())
 }
 
 /// Block or allow `title_id` for `user_id`, replacing whichever rule it had

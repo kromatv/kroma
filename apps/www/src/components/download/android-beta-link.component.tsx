@@ -6,7 +6,7 @@ export function AndroidBetaLink() {
   return (
     <L
       to="/beta/android"
-      className="group flex items-center justify-between gap-3 rounded-xl border border-border-strong px-5 py-3 text-sm font-semibold text-accent-text transition-colors hover:bg-wash"
+      className="group flex items-center justify-between gap-3 rounded-xl border border-border-strong px-5 py-3 text-sm font-semibold transition-colors hover:bg-wash"
     >
       {m.android_beta_action()}
       <IconArrowRight

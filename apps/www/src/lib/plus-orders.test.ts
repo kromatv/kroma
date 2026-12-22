@@ -20,7 +20,7 @@ describe('a purchase', () => {
     expect(await orderPage('plus-25')).toBe('https://checkout.stripe.com/c/1');
     expect(fetched.mock.calls[0]).toEqual([
       'https://plus.kroma.tv/v1/orders',
-      expect.objectContaining({ method: 'POST', body: '{"plan":"plus-25"}' }),
+      expect.objectContaining({ method: 'POST', body: '{"plan":"plus-25","lang":"en"}' }),
     ]);
   });
 

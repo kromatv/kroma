@@ -28,6 +28,8 @@
   "jobs.cronInvalid": "Ungültiger Cron-Ausdruck",
   "jobs.database.tidy.desc": "Entfernt jede Nacht abgelaufene Anmeldungen und Geräte-Tokens sowie Verarbeitungsaufgaben gelöschter Dateien, aktualisiert dann die Statistiken, nach denen SQLite seine Indizes wählt, und kürzt das Write-Ahead-Log.",
   "jobs.database.tidy.name": "Datenbankpflege",
+  "jobs.downloads.small.desc": "Erstellt in AV1 die kleineren Versionen, die auf Smartphones angefordert wurden, eine Filmminute nach der anderen. Läuft nur, solange niemand schaut oder stöbert, und macht später an derselben Stelle weiter.",
+  "jobs.downloads.small.name": "Kleinere Downloads",
   "jobs.editSchedule": "Zeitplan bearbeiten",
   "jobs.empty": "Keine Aufgaben registriert.",
   "jobs.history": "Verlauf",

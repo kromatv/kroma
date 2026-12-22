@@ -1,6 +1,7 @@
 import type { UserId } from '@kromatv/client/accounts';
 import {
   type MemberReport,
+  type PeerId,
   Room,
   type RoomCommand,
   type RoomWatch,
@@ -30,6 +31,7 @@ export function roomServer(held: Room = heldRoom()) {
   const reports: MemberReport[] = [];
   const together = {
     room: vi.fn(() => Promise.resolve(held)),
+    sit: vi.fn(() => Promise.resolve(held)),
     command: vi.fn((_roomId: string, command: RoomCommand) => {
       commands.push(command);
       return Promise.resolve(held);
@@ -39,11 +41,12 @@ export function roomServer(held: Room = heldRoom()) {
       reports.push(report);
       return Promise.resolve();
     }),
-    leave: vi.fn(() => Promise.resolve()),
+    leave: vi.fn((_roomId: string, _seat?: PeerId) => Promise.resolve()),
     react: vi.fn(() => Promise.resolve()),
     message: vi.fn(() => Promise.resolve()),
     iceServers: vi.fn(() => Promise.resolve({ iceServers: [] })),
     call: vi.fn(() => Promise.resolve(held)),
+    signal: vi.fn(() => Promise.resolve()),
   };
   const server = { time: vi.fn(() => Promise.resolve({ nowMs: Date.now() })) };
   return { together, server, commands, reports };

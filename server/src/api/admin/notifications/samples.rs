@@ -20,11 +20,7 @@ pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec 
             .param("user", admin)
             .link(REQUEST_QUEUE)
             .push_category(PushCategory::RequestReview)
-            .action(link_action(
-                "review",
-                "notifications.action.review",
-                REQUEST_QUEUE,
-            )),
+            .action(review(REQUEST_QUEUE)),
         NotificationEvent::RequestApproved => keyed(event).param("title", film).link("/requests"),
         NotificationEvent::RequestDenied => keyed(event)
             .param("title", film)
@@ -48,15 +44,13 @@ pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec 
             .param("title", film)
             .param("user", admin)
             .link("/admin/reports")
-            .action(link_action(
-                "review",
-                "notifications.action.review",
-                "/admin/reports",
-            )),
+            .action(review("/admin/reports")),
         NotificationEvent::ReportResolved | NotificationEvent::ReportDismissed => {
             keyed(event).param("title", film)
         }
-        NotificationEvent::DownloadImported => keyed(event).param("title", film).link("/"),
+        NotificationEvent::DownloadImported | NotificationEvent::DownloadReady => {
+            keyed(event).param("title", film).link("/")
+        }
         NotificationEvent::DownloadFailed => keyed(event).param("title", film).link("/admin/jobs"),
         NotificationEvent::SystemJobFailed => keyed(event)
             .param("job", "Library scan")
@@ -69,11 +63,7 @@ pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec 
             .param("user", "Léa")
             .param("provider", "Authentik")
             .link("/admin/users")
-            .action(link_action(
-                "review",
-                "notifications.action.review",
-                "/admin/users",
-            )),
+            .action(review("/admin/users")),
         // The push self-check's own wording, so "does push work" can be asked
         // from here too and not only from a viewer's own settings.
         NotificationEvent::SystemTest => {
@@ -96,6 +86,10 @@ fn keyed(event: NotificationEvent) -> NotificationSpec {
         &format!("notifications.{key}.title"),
         &format!("notifications.{key}.body"),
     )
+}
+
+fn review(href: &str) -> ActionSpec {
+    link_action("review", "notifications.action.review", href)
 }
 
 // A button that only navigates. See `sample` for why nothing here POSTs.

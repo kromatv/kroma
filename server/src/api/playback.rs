@@ -6,9 +6,10 @@ use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
-use axum::Router;
+use axum::{Json, Router};
 
 use crate::api::util::query;
+use crate::api::visibility::{self, AuthViewer};
 use crate::db::Pool;
 use crate::state::SharedState;
 
@@ -16,6 +17,7 @@ mod heartbeat;
 mod not_interested;
 mod progress;
 mod reactions;
+mod saved;
 mod up_next;
 mod viewing;
 mod watch_state;
@@ -82,4 +84,18 @@ async fn choose(
         }
         Err(resp) => resp,
     }
+}
+
+type Answer = Result<Response, Response>;
+
+async fn visible_ids(
+    state: &SharedState,
+    AuthViewer(viewer): AuthViewer,
+    read: impl FnOnce(&Pool, &str) -> anyhow::Result<Vec<String>> + Send + 'static,
+) -> Answer {
+    let uid = viewer.user.id.clone();
+    let mut ids = query(&state.db, move |pool| read(&pool, &uid)).await?;
+    let visible = visibility::visible_saved_ids(state, &viewer, ids.clone()).await?;
+    ids.retain(|id| visible.contains(id));
+    Ok(Json(ids).into_response())
 }

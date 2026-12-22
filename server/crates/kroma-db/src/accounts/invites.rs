@@ -1,7 +1,7 @@
 //! Invites: the token a new account is created against.
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::{params, Row};
 
 use kroma_domain::{Invite, Permission};
 
@@ -27,14 +27,12 @@ pub fn create_invite(
     created_by: &str,
     expires_at: i64,
 ) -> Result<()> {
-    let conn = pool.get()?;
     let perms_json = serde_json::to_string(permissions).unwrap_or_else(|_| "[\"playback\"]".into());
-    conn.execute(
+    pool.write(
         "INSERT INTO invites (token,permissions,created_by,created_at,expires_at,used_at) \
          VALUES (?1,?2,?3,?4,?5,NULL)",
         params![token, perms_json, created_by, now_or_blank(), expires_at],
-    )?;
-    Ok(())
+    )
 }
 
 const BY_TOKEN: &str = "SELECT token,permissions,created_by,created_at,expires_at,used_at FROM invites WHERE token = ?1";
@@ -49,35 +47,31 @@ pub fn get_invite(pool: &Pool, token: &str) -> Result<Option<Invite>> {
 /// invitation of an account that waits: that one creates nobody, it is
 /// redeemed with [`super::claim_account`].
 pub fn consume_invite(pool: &Pool, token: &str) -> Result<Option<Vec<Permission>>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
     // `used_at IS NULL` is checked in the same statement that stamps it, and
     // `RETURNING` only yields to the caller that flipped the row, so two
     // concurrent registrations can't both win a single-use invite.
-    let perms: Option<String> = conn
-        .query_row(
-            "UPDATE invites SET used_at = ?2 \
-             WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NULL \
-             RETURNING permissions",
-            params![token, now_or_blank(), now],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let perms: Option<String> = pool.query_optional(
+        "UPDATE invites SET used_at = ?2 \
+         WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NULL \
+         RETURNING permissions",
+        params![token, now_or_blank(), now],
+        |r| r.get(0),
+    )?;
     Ok(perms.map(|json| parse_permissions(&json)))
 }
 
 /// Pending invites (unused, unexpired) that create an account, newest first.
 /// The invitation of an account that waits is reported on that account.
 pub fn list_invites(pool: &Pool) -> Result<Vec<Invite>> {
-    let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let mut stmt = conn.prepare(
+    pool.query_map(
         "SELECT token,permissions,created_by,created_at,expires_at,used_at FROM invites \
          WHERE used_at IS NULL AND expires_at > ?1 AND user_id IS NULL \
          ORDER BY created_at DESC",
-    )?;
-    let rows = stmt.query_map(params![now], row_to_invite)?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        params![now],
+        row_to_invite,
+    )
 }
 
 pub fn delete_invite(pool: &Pool, token: &str) -> Result<()> {

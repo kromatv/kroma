@@ -7,12 +7,14 @@ import type { HeardCall } from './room-call-now';
 export const DUCKED = 0.4;
 
 function gainFor(state: RoomCallState, viewer: UserId | null): number {
-  return [...state.speaking].some((userId) => userId !== viewer) ? DUCKED : 1;
+  const talked = [...state.speaking].some((userId) => userId !== viewer);
+  return state.open && talked ? DUCKED : 1;
 }
 
 /** Tells `onGain` the gain the film plays at: {@link DUCKED} while anyone but
- * `viewer` is heard in `call`, and 1 when they stop or the call goes, so the
- * volume the person set never moves (PLAY-146). */
+ * `viewer` is heard in `call`, and 1 when they stop, the call goes or this
+ * device plays no voices, so the volume the person set never moves
+ * (PLAY-146). */
 export function useFilmDuck(
   call: HeardCall | null,
   viewer: UserId | null,

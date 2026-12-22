@@ -29,6 +29,7 @@
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
     "@kromatv/i18n": "workspace:*",
+    "@kromatv/room-call": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/widgets": "workspace:*",
     "@tanstack/react-query": "^5.108.9"

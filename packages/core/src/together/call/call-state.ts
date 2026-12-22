@@ -3,8 +3,8 @@ import type { Room } from '@kromatv/client/together';
 import type { CallPicture } from './call-media';
 import type { DeviceState } from './own-device';
 
-/** What a room's call is on one device: whether the server takes calls at
- * all, the person's microphone and camera, who is heard right now, and the
+/** What a room's call is on one device: whether the server and the device both
+ * take calls at all, the person's microphone and camera, who is heard right now, and the
  * picture of each face seen, the person included in both. */
 export interface RoomCallState {
   open: boolean;

@@ -26,14 +26,14 @@ pub fn keep_folders(pool: &Pool, server_id: &str, folders: &[KeptFolder]) -> Res
 /// Every folder of one server the owner confirmed, by the other server's name
 /// for it.
 pub fn kept_folders(pool: &Pool, server_id: &str) -> Result<Vec<KeptFolder>> {
-    let conn = pool.get()?;
-    let mut stmt = conn
-        .prepare("SELECT folder, here FROM import_folders WHERE server_id = ?1 ORDER BY folder")?;
-    let rows = stmt.query_map([server_id], |r| {
-        Ok(KeptFolder {
-            folder: r.get(0)?,
-            here: r.get(1)?,
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    pool.query_map(
+        "SELECT folder, here FROM import_folders WHERE server_id = ?1 ORDER BY folder",
+        [server_id],
+        |r| {
+            Ok(KeptFolder {
+                folder: r.get(0)?,
+                here: r.get(1)?,
+            })
+        },
+    )
 }

@@ -44,6 +44,7 @@ export type DownloadState =
   | { status: 'downloading'; progress: number }
   | { status: 'paused'; progress: number }
   | { status: 'queued' }
+  | { status: 'waiting'; progress: number | null }
   | { status: 'done'; entry: DownloadEntry };
 
 export function mediaPath(itemId: string, ext: string): string {

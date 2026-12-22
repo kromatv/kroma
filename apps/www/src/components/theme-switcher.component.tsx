@@ -36,7 +36,7 @@ export function ThemeSwitcher({ className }: Readonly<{ className?: string }>) {
             className={[
               'flex size-7 items-center justify-center rounded-md transition-colors',
               isActive
-                ? 'bg-accent text-accent-ink'
+                ? 'bg-surface-3 text-text'
                 : 'text-muted hover:text-text focus-visible:text-text',
             ].join(' ')}
           >

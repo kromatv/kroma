@@ -16,7 +16,12 @@ import { PlaybackCoordinator } from './playback-coordinator';
 import { RoomChat, type RoomChatFeed } from './room-chat';
 import { RoomClock } from './room-clock';
 import { isWatching } from './room-entry';
-import type { RoomSessionClient, RoomSessionOptions } from './room-session-options';
+import { RoomSeat } from './room-seat';
+import type {
+  RoomSessionClient,
+  RoomSessionOptions,
+  RoomSessionState,
+} from './room-session-options';
 import { monotonicNow, scheduleTimeout } from './timing';
 
 const GONE = 404;
@@ -24,31 +29,19 @@ const GONE = 404;
 const roomIdOf = (event: TogetherEvent) =>
   event.type === 'together.room' ? event.room.id : event.roomId;
 
-/** Why a room went on without this person: `nextTitle` once it moved on to a
- * title they may not watch. */
-export type RoomLeftOut = 'nextTitle';
-
-/** The room as the session last heard it, and the change its frame came with:
- * null when it came from a fetch or from this person's own command. `room`
- * reads `ended` once the server no longer knows it, once this person left, and
- * once the room went on without them, which `leftOut` says why. */
-export interface RoomSessionState {
-  room: Room;
-  change: RoomChange | null;
-  leftOut: RoomLeftOut | null;
-}
-
 /** One person watching in one room, on any screen: one {@link RoomClock} and one
  * {@link PlaybackCoordinator} fed with every frame for this room, the room
  * fetched again on every open of the socket, and the person's commands and
  * reports sent for it. It stops when the room ends, which halts the player, and
  * when the server answers that the room is gone, the person leaves, or the room
  * moves on to a title they may not watch, which leaves the player playing on its
- * own. A room that moves on to another title with them is one this player no
- * longer follows: the player of that title takes over. `subscribe` and
- * `snapshot` are the shape `useSyncExternalStore` takes. `chat` holds what is
- * said in the room while it runs, the person's own messages and changes among
- * them, and forgets it once the room is over for the person. */
+ * own. A person watches on one device, the last a session started on: the one
+ * they had before stops there, its player paused. A room that moves on to
+ * another title with them is one this player no longer follows: the player of
+ * that title takes over. `subscribe` and `snapshot` are the shape
+ * `useSyncExternalStore` takes. `chat` holds what is said in the room while it
+ * runs, the person's own messages and changes among them, and forgets it once
+ * the room is over for the person. */
 export class RoomSession {
   private readonly client: RoomSessionClient;
   /** The event socket the session hears, for another part of the room, such
@@ -57,6 +50,7 @@ export class RoomSession {
   private readonly viewer: UserId | null;
   private readonly clock: RoomClock;
   private readonly coordinator: PlaybackCoordinator;
+  private readonly seat: RoomSeat;
   private readonly watchers = new Listeners();
   private readonly talk = new RoomChat();
   readonly chat: RoomChatFeed = this.talk;
@@ -70,6 +64,7 @@ export class RoomSession {
     this.listen = options.listen;
     this.viewer = options.viewer;
     this.state = { room, change: null, leftOut: null };
+    this.seat = new RoomSeat(client.together, room.id, options.viewer);
     this.clock = new RoomClock({
       readServerMs: () => client.server.time().then(({ nowMs }) => nowMs),
       now,
@@ -93,8 +88,9 @@ export class RoomSession {
     this.running = true;
     this.clock.start();
     this.coordinator.start();
+    this.sit();
     this.unlisten = this.listen({
-      onOpen: () => this.fetch(),
+      onOpen: () => this.opened(),
       onEvent: (frame) => this.heard(frame),
     });
   }
@@ -160,7 +156,7 @@ export class RoomSession {
 
   async leave(): Promise<void> {
     this.end();
-    await this.client.together.leave(this.state.room.id).catch(() => undefined);
+    await this.seat.leave();
   }
 
   stop(): void {
@@ -214,9 +210,16 @@ export class RoomSession {
     }
   }
 
-  private fetch(): void {
+  private sit(): void {
+    this.seat.take((room) => this.running && this.follow(room, null));
+  }
+
+  private opened(): void {
     if (this.running) {
       this.take(this.client.together.room(this.state.room.id));
+      if (!this.seat.taken()) {
+        this.sit();
+      }
     }
   }
 
@@ -237,12 +240,15 @@ export class RoomSession {
   }
 
   private report(report: MemberReport): Promise<void> {
-    return this.client.together
-      .report(this.state.room.id, report)
-      .catch((error: unknown) => this.failed(error));
+    return this.seat.report(report).catch((error: unknown) => this.failed(error));
   }
 
   private follow(room: Room, change: RoomChange | null): void {
+    if (this.seat.lostIn(room)) {
+      this.coordinator.letGo();
+      this.end({ room, change, leftOut: 'elsewhere' });
+      return;
+    }
     if (this.leavesOut(room, change)) {
       this.end({ room, change, leftOut: 'nextTitle' });
       return;

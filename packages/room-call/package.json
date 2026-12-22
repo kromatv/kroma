@@ -1,0 +1,54 @@
+{
+  "name": "@kromatv/room-call",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A device's own end of a room's call: its microphone, its camera, the connections that carry voices and faces, and what draws a face. One folder per kind of engine: a browser's own, and WebRTC's native library on a phone and an Android television.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/room-call"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser/index.ts",
+    "./native": "./src/native/index.ts",
+    "./android-linking.json": "./android-linking.json"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/client": "workspace:*",
+    "@kromatv/core": "workspace:*",
+    "@kromatv/ui": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@livekit/react-native-webrtc": "150.1.0",
+    "expo": "*",
+    "react": "^19.3.0",
+    "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "@livekit/react-native-webrtc": {
+      "optional": true
+    },
+    "expo": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@livekit/react-native-webrtc": "150.1.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.0",
+    "expo": "~58.1.4",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
+    "typescript": "^7.0.2"
+  }
+}

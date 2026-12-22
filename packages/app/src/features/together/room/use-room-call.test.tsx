@@ -49,10 +49,13 @@ afterEach(() => {
 });
 
 describe('useRoomCall', () => {
-  it('has no call on a shell with no sound for one', () => {
-    const { hook } = calling(null);
+  it('never opens a call on a shell with no sound for one', async () => {
+    const { hook, iceServers } = calling(null);
 
-    expect(hook.result.current).toBeNull();
+    await act(() => Promise.resolve());
+
+    expect(hook.result.current?.snapshot().open).toBe(false);
+    expect(iceServers).not.toHaveBeenCalled();
   });
 
   it('has no call without a room', () => {
