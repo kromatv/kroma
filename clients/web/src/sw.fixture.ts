@@ -83,13 +83,13 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
 
   let pushKeys: string | undefined;
   const cache = {
-    match: async () => (pushKeys === undefined ? undefined : new Response(pushKeys)),
+    match: () => Promise.resolve(pushKeys === undefined ? undefined : new Response(pushKeys)),
   };
 
   // eslint-disable-next-line no-new-func
   new Function('self', 'caches', 'fetch', 'btoa', 'URL', 'Uint8Array', SOURCE)(
     self,
-    { open: async () => cache },
+    { open: () => Promise.resolve(cache) },
     fetchSpy,
     (s: string) => Buffer.from(s, 'binary').toString('base64'),
     URL,
