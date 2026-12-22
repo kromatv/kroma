@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pendingAnswer, press, showPage } from '../accounts-stage.fixture';
+import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from '../accounts-stage.fixture';
 import { TokenScreen } from './token-screen.component';
 import type { TokenCheck } from './use-token-check.hook';
 import { useTokenLink } from './use-token-link.hook';

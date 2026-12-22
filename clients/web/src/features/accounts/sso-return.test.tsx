@@ -6,14 +6,8 @@ import { cleanup, configure, fireEvent, screen, waitFor } from '@testing-library
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
 import { type FlowPurpose, tabFlowStore, takeOutcome } from '#web/shared/lib/accounts/sso-flow';
-import {
-  pendingAnswer,
-  press,
-  remembered,
-  showPage,
-  type,
-  withPasskeys,
-} from './accounts-stage.fixture';
+import { pendingAnswer, press, type } from '#web/shared/lib/providers/page-stage.fixture';
+import { remembered, showPage, withPasskeys } from './accounts-stage.fixture';
 import { SsoReturn } from './sso-return.component';
 
 const FLOW = FlowId.parse('f1');
@@ -124,7 +118,7 @@ describe('coming back from a provider', () => {
 
     expect(enter).toHaveBeenCalledExactlyOnceWith(SESSION);
     expect(router.state.location.href).toBe('/movies?sort=recent');
-    expect(router.history.length).toBe(1);
+    expect(router.history).toHaveLength(1);
   });
 
   it.each(['https://evil.test/', '//evil.test/', '/login'])(
@@ -299,7 +293,7 @@ describe('an identity that waits for an account', () => {
     expect(login).toHaveBeenCalledExactlyOnceWith('ana', 'secret');
     expect(claim).toHaveBeenCalledExactlyOnceWith(KEYS);
     expect(router.state.location.href).toBe('/');
-    expect(router.history.length).toBe(1);
+    expect(router.history).toHaveLength(1);
     expect(tabFlowStore.load(FLOW)).toBeNull();
   });
 

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pendingAnswer, press, showPage, withPasskeys } from '../accounts-stage.fixture';
+import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage, withPasskeys } from '../accounts-stage.fixture';
 import { PasskeysCard } from './passkeys-card.component';
 
 const PASSKEYS = '/api/auth/me/passkeys';

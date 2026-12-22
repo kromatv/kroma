@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { pendingAnswer } from './accounts-stage.fixture';
+import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
 import { useAttempt } from './use-attempt.hook';
 
 const refused = async () => {

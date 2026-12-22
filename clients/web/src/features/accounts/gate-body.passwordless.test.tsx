@@ -5,7 +5,8 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tabFlowStore } from '#web/shared/lib/accounts/sso-flow';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
-import { press, showPage, withPasskeys } from './accounts-stage.fixture';
+import { press } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage, withPasskeys } from './accounts-stage.fixture';
 import { GateBody } from './gate-body.component';
 
 const PRIVATE: AuthConfig = { publicUserList: false, hasAccounts: true };

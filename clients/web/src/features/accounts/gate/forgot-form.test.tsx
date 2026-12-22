@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showPage, type } from '../accounts-stage.fixture';
+import { type } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from '../accounts-stage.fixture';
 import { ForgotForm } from './forgot-form.component';
 
 const onSubmit = vi.fn();

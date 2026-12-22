@@ -4,8 +4,9 @@ import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { press, showPage } from '../accounts-stage.fixture';
-import { GateSettings } from './gate-settings.component';
+import { press } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from '../accounts-stage.fixture';
+import { SignInSettings } from './sign-in-settings.component';
 
 const INFO = {
   version: '0.1.40',
@@ -37,7 +38,7 @@ function Speaking() {
   const [locale, setLocale] = useState<Locale>('en');
   return (
     <I18nProvider locale={locale} onLocaleChange={setLocale}>
-      <GateSettings info={INFO} />
+      <SignInSettings info={INFO} />
     </I18nProvider>
   );
 }
@@ -54,14 +55,14 @@ afterEach(() => {
 
 describe("the gate's settings", () => {
   it('stay behind their gear, and ask the server nothing before', async () => {
-    await showPage(<GateSettings info={INFO} />);
+    await showPage(<SignInSettings info={INFO} />);
 
     expect(screen.queryByText('Interface language')).toBeNull();
     expect(health).not.toHaveBeenCalled();
   });
 
   it('name the build of this client', async () => {
-    await showPage(<GateSettings info={INFO} />);
+    await showPage(<SignInSettings info={INFO} />);
 
     await press('Settings');
 
@@ -71,7 +72,7 @@ describe("the gate's settings", () => {
   });
 
   it('say a local build has changes no commit holds', async () => {
-    await showPage(<GateSettings info={LOCAL} />);
+    await showPage(<SignInSettings info={LOCAL} />);
 
     await press('Settings');
 
@@ -81,7 +82,7 @@ describe("the gate's settings", () => {
   });
 
   it('name the server and what it holds', async () => {
-    await showPage(<GateSettings info={INFO} />);
+    await showPage(<SignInSettings info={INFO} />);
 
     await press('Settings');
 
@@ -92,7 +93,7 @@ describe("the gate's settings", () => {
 
   it('leave the server blank while it does not answer', async () => {
     health.mockReturnValue(new Promise(() => undefined));
-    await showPage(<GateSettings info={INFO} />);
+    await showPage(<SignInSettings info={INFO} />);
 
     await press('Settings');
 
@@ -101,7 +102,7 @@ describe("the gate's settings", () => {
   });
 
   it('close from the cross and from the page behind them', async () => {
-    await showPage(<GateSettings info={INFO} />);
+    await showPage(<SignInSettings info={INFO} />);
 
     await press('Settings');
     await press('Close');

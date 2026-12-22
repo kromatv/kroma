@@ -3,7 +3,8 @@ import { ProviderId } from '@kromatv/client/sso';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { leaveOutcome, tabFlowStore, takeOutcome } from '#web/shared/lib/accounts/sso-flow';
-import { pendingAnswer, press, showPage } from '../accounts-stage.fixture';
+import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from '../accounts-stage.fixture';
 import { IdentitiesCard } from './identities-card.component';
 
 const IDENTITIES = '/api/auth/me/identities';

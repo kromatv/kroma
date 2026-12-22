@@ -2,7 +2,8 @@
 import { type PublicUser, UserId } from '@kromatv/client/accounts';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { pendingAnswer, sessionOf } from '../accounts-stage.fixture';
+import { pendingAnswer, sessionOf } from '#web/shared/lib/providers/page-stage.fixture';
+import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
 import { AuthContext } from '#web/shared/lib/providers/auth-context';
 import { useListedProfiles } from './use-listed-profiles.hook';
 
@@ -14,7 +15,7 @@ const named = (name: string): PublicUser => ({
 
 function server() {
   const { promise, answer } = pendingAnswer<PublicUser[]>();
-  return { auth: sessionOf({ accounts: { users: () => promise } }), answer };
+  return { auth: sessionOf(createWebTestClient({ accounts: { users: () => promise } })), answer };
 }
 
 it('drops the accounts of a server the gate no longer stands for', async () => {

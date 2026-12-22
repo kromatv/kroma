@@ -7,7 +7,8 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type AuthValue, useAuth } from '#web/shared/lib/providers/auth-context';
-import { pendingAnswer, press, remembered, showPage, type } from './accounts-stage.fixture';
+import { pendingAnswer, press, type } from '#web/shared/lib/providers/page-stage.fixture';
+import { remembered, showPage } from './accounts-stage.fixture';
 import { GateBody } from './gate-body.component';
 
 const LISTED: AuthConfig = { publicUserList: true, hasAccounts: true, serverName: 'Home' };

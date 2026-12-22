@@ -80,7 +80,7 @@ function Gear({ onPress }: Readonly<{ onPress: () => void }>) {
  * branch and build time, the server's identity, version and content counts,
  * and this device's playback capabilities, for checking a deployment before
  * anyone can sign in. */
-export function GateSettings({ info }: Readonly<{ info: BuildInfo }>) {
+export function SignInSettings({ info }: Readonly<{ info: BuildInfo }>) {
   const { queries } = useWebRuntime();
   const [open, setOpen] = useState(false);
   const { data: health } = useQuery({ ...queries.serverQueries.health(), enabled: open });

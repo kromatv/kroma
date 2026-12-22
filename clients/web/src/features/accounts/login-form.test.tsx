@@ -3,7 +3,8 @@ import { type PublicUser, type SignInMethod, UserId } from '@kromatv/client/acco
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { press, showPage, type } from './accounts-stage.fixture';
+import { press, type } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from './accounts-stage.fixture';
 import { LoginForm } from './login-form.component';
 
 const PASSWORD: SignInMethod = { id: 'password', kind: 'password' };

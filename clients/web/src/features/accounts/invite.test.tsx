@@ -3,7 +3,8 @@ import { KromaApiError } from '@kromatv/client';
 import { type Invite, InviteToken, type InviteCreated } from '@kromatv/client/accounts';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pendingAnswer, press, remembered, showPage } from './accounts-stage.fixture';
+import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
+import { remembered, showPage } from './accounts-stage.fixture';
 import { InvitePage } from './invite.component';
 
 const DAY_SECONDS = 86_400;

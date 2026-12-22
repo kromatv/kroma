@@ -2,7 +2,8 @@
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginGate } from './auth-gate.component';
-import { pendingAnswer, showPage } from './accounts-stage.fixture';
+import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
+import { showPage } from './accounts-stage.fixture';
 
 vi.mock('#web/features/accounts/login-settings.component', () => ({
   LoginSettings: () => <p>settings</p>,
