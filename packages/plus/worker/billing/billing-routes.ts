@@ -1,0 +1,115 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
+import type { D1Database } from '../database';
+import { PublicKey } from '../schemas';
+import { marketOf, Purchased, turnAway } from './market';
+import { offersOf, priceList } from './offers';
+import { writeDown } from './paid-licences';
+import { endWhatPaid } from './refunds';
+import { isFromStripe } from './signature';
+import { stripeWith } from './stripe';
+import { readPaid } from './subscriptions';
+import type { Till } from './till';
+
+/** What selling is configured with. Without a key, nothing is on sale and nothing is heard. */
+export interface BillingEnv {
+  PLUS_DB: D1Database;
+  PUBLIC_URL: string;
+  SITE_URL: string;
+  ORDERS_URL: string;
+  OFFERS?: unknown;
+  SELLER?: unknown;
+  SOLD_IN?: unknown;
+  STRIPE_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+}
+
+const MAX_EVENT_BYTES = 256 * 1024;
+const PRICES_MAX_AGE = 3600;
+
+const Announced = z.union([
+  z.object({
+    type: z.string().startsWith('customer.subscription.'),
+    data: z.object({
+      object: z.object({ id: z.string(), metadata: z.object({ server: PublicKey }) }),
+    }),
+  }),
+  z.object({
+    type: z.literal('checkout.session.completed'),
+    data: z.object({ object: Purchased }),
+  }),
+  z.object({
+    type: z.literal('charge.refunded'),
+    data: z.object({
+      object: z.object({ refunded: z.literal(true), payment_intent: z.string() }),
+    }),
+  }),
+  z.object({
+    type: z.literal('charge.dispute.created'),
+    data: z.object({ object: z.object({ payment_intent: z.string() }) }),
+  }),
+]);
+type Announced = z.infer<typeof Announced>;
+
+const isTestKey = (key: string) => /^[a-z]+_test_/.test(key);
+
+/** The till a Worker's settings make, or `null` when it sells nothing. A test key takes cards
+ *  anyone can type, so it sells on this machine and nowhere else. */
+export function tillOf(env: BillingEnv): Till | null {
+  const { STRIPE_KEY: key, SITE_URL: site, ORDERS_URL: orders } = env;
+  const offers = offersOf(env.OFFERS);
+  const isLocal = new URL(env.PUBLIC_URL).hostname === 'localhost';
+  return key && offers.size > 0 && (isLocal || !isTestKey(key))
+    ? { stripe: stripeWith(key), offers, market: marketOf(env), site, orders }
+    : null;
+}
+
+async function follow({ data }: Announced, till: Till, db: D1Database): Promise<void> {
+  if ('payment_intent' in data.object) {
+    await endWhatPaid(till.stripe, data.object.payment_intent);
+    return;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if ('customer_details' in data.object) {
+    await turnAway(till, data.object, now);
+    return;
+  }
+  const paid = await readPaid(till.stripe, data.object.id, till.offers);
+  if (paid) {
+    await writeDown(db, paid, now);
+  }
+}
+
+/** The price list anyone may read, with the countries it is for, and the address Stripe announces payments to. */
+export function billingRoutes() {
+  const routes = new Hono<{ Bindings: BillingEnv }>();
+
+  routes.get('/plans', (c) => {
+    const till = tillOf(c.env);
+    c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
+    c.header('access-control-allow-origin', '*');
+    return c.json({
+      plans: till ? priceList(till.offers) : [],
+      soldIn: till ? till.market.countries : [],
+    });
+  });
+
+  routes.post('/stripe', bodyLimit({ maxSize: MAX_EVENT_BYTES }), async (c) => {
+    const till = tillOf(c.env);
+    const secret = c.env.STRIPE_WEBHOOK_SECRET;
+    if (!till || !secret) {
+      return c.json({ error: 'not-on-sale' }, 503);
+    }
+    const delivery = { body: await c.req.text(), header: c.req.header('stripe-signature') ?? '' };
+    if (!(await isFromStripe(delivery, secret, Math.floor(Date.now() / 1000)))) {
+      return c.json({ error: 'not-signed' }, 401);
+    }
+    const announced = Announced.safeParse(JSON.parse(delivery.body));
+    if (announced.success) {
+      await follow(announced.data, till, c.env.PLUS_DB);
+    }
+    return c.json({ received: true });
+  });
+  return routes;
+}

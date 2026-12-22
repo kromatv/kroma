@@ -1,11 +1,7 @@
 {
   // KROMA+ licence service. Deploy from anywhere with
   //   bun run --filter '@kromatv/plus' deploy
-  // Once, before the first deploy:
-  //   bunx wrangler d1 create kroma-plus --location weur   # paste the id below
-  //   bun run --filter '@kromatv/plus' migrate
-  //   bun packages/plus/scripts/new-seed.ts | bunx wrangler secret put PASS_SEED --config packages/plus/worker/wrangler.jsonc
-  // The public key `new-seed.ts` prints is what every relay is configured with.
+  // The first deploy, with its database and its secrets, is in ../README.md.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kroma-plus",
   "main": "index.ts",
@@ -17,14 +13,32 @@
   "vars": {
     // The only host a server's signed request may name.
     "PUBLIC_URL": "https://plus.kroma.tv",
-    // Each relay's own Ed25519 public key, by its name. Not listed, not heard.
+    // Where each relay listens for servers and the Ed25519 public key it signs with.
+    // Not listed, not heard, and no server is sent there.
+    //   "eu1": { "address": "eu1.example.net:443", "key": "..." }
     "RELAYS": {},
+    // The zone every server's own name is in.
+    "RELAY_ZONE": "",
+    // Where a buyer lands after paying, or after changing their mind.
+    "SITE_URL": "https://kroma.tv/plus",
+    // Where anyone who paid finds their own orders: the customer portal's login page, or
+    // https://app.link.com when Stripe is the seller.
+    "ORDERS_URL": "https://kroma.tv/plus",
+    // The countries a buyer may live in. None listed, any of them.
+    "SOLD_IN": ["CH"],
+    // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in
+    // its own name (Managed Payments), which sees to the VAT of every country.
+    "SELLER": "operator",
+    // The plans on sale: Stripe's price id, and its amount in cents to show.
+    //   "plus-10": { "price": "price_...", "amount": 2900, "currency": "chf" }
+    // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
+    "OFFERS": {},
   },
   "d1_databases": [
     {
       "binding": "PLUS_DB",
       "database_name": "kroma-plus",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8e9c83cf-dab0-4ac2-932a-46668cb1e898",
       "migrations_dir": "migrations",
     },
   ],

@@ -4,9 +4,9 @@ import { b64url } from '@kromatv/relay-grant';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import type { D1Database, D1Statement } from './database';
-import { grantLicence } from './grant';
+import { newGrant } from './grant';
 import { message, type Purpose } from './identity';
-import { hashOf } from './licence-key';
+import { d1Ledger } from './operator/ledger';
 import type { PlanId } from './plans';
 import { createApp, type Env } from './plus-worker';
 import { d1Store, type Store } from './store';
@@ -15,6 +15,7 @@ export const NOW = 1_800_000_000;
 export const DAY = 86_400;
 export const HOST = 'plus.kroma.tv';
 export const RELAY = 'fsn-1';
+export const RELAY_ADDRESS = 'fsn-1.relay.test:443';
 
 const MIGRATIONS = new URL('migrations/', import.meta.url);
 const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
@@ -84,6 +85,7 @@ export interface Service {
   db: D1Database;
   store: Store;
   env: Env;
+  app: ReturnType<typeof createApp>;
   relay: Party;
   /** Stores a licence and answers its key and its id. */
   grant(plan: PlanId, paidUntil?: number): Promise<{ key: string; id: string }>;
@@ -94,24 +96,17 @@ export interface Service {
   report(batch: string, usage: Record<string, number>, ts?: number): Promise<Response>;
 }
 
-const Stored = z.tuple([z.object({ id: z.string() })]);
-
 async function granted(db: D1Database, plan: PlanId, paidUntil: number | null) {
-  const { key, sql } = await grantLicence({ plan, paidUntil, note: "a tester's", now: NOW });
-  await db.prepare(sql).run();
-  const { results } = await db
-    .prepare('SELECT id FROM licences WHERE key_hash = ?1')
-    .bind(await hashOf(key))
-    .all();
-  return { key, id: Stored.parse(results)[0].id };
+  const grant = await newGrant({ plan, paidUntil, note: "a tester's" }, NOW);
+  await d1Ledger(db).add(grant);
+  return { key: grant.key, id: grant.row.id };
 }
 
 type Post = Service['post'];
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-function poster(env: Env): Post {
-  const app = createApp((bound) => d1Store(bound.PLUS_DB));
+function poster(app: Service['app'], env: Env): Post {
   return async (path, body) => {
     const json = JSON.stringify(body);
     const headers = {
@@ -148,14 +143,21 @@ export async function service(): Promise<Service> {
     PLUS_DB: db,
     PASS_SEED: VECTORS.issuer.seed,
     PUBLIC_URL: `https://${HOST}`,
-    RELAYS: { [RELAY]: relay.publicKey },
+    SITE_URL: 'https://kroma.tv/plus',
+    ORDERS_URL: 'https://billing.stripe.com/p/login/1',
+    SELLER: 'operator',
+    SOLD_IN: ['CH'],
+    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey } },
+    RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };
-  const post = poster(env);
+  const app = createApp((bound) => d1Store(bound.PLUS_DB));
+  const post = poster(app, env);
   return {
     db,
     store: d1Store(db),
     env,
+    app,
     relay,
     grant: (plan, paidUntil) => granted(db, plan, paidUntil ?? null),
     post,

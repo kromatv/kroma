@@ -1,7 +1,7 @@
 import { nextMonth } from './calendar';
 import { PLANS } from './plans';
-import { GRACE_SECS, OVER_SECS, type Standing, standingOf } from './standing';
-import type { Metered } from './store';
+import { endOf, OVER_SECS, type Standing, standingOf } from './standing';
+import type { Metered } from './rows';
 
 /** What a server is told about the licence it holds. */
 export interface View {
@@ -11,12 +11,16 @@ export interface View {
   traffic: { used: number; included: number | null; resetsAt: number };
   paidUntil: number | null;
   endsAt: number | null;
+  /** Whether a year is taken again on `paidUntil`. */
+  renews: boolean;
+  /** Whether its administrator can ask for the page that manages it. */
+  isManaged: boolean;
 }
 
 /** The licence a server holds, as its administrator reads it. */
 export function viewOf({ licence, usedBytes }: Metered, now: number): View {
   const plan = PLANS[licence.plan];
-  const { paidUntil, overSince } = licence;
+  const { overSince } = licence;
   return {
     plan: licence.plan,
     standing: standingOf(licence, { usedBytes, now }),
@@ -26,7 +30,9 @@ export function viewOf({ licence, usedBytes }: Metered, now: number): View {
       slowedAt: overSince === null ? null : overSince + OVER_SECS,
     },
     traffic: { used: usedBytes, included: plan.monthlyBytes, resetsAt: nextMonth(now) },
-    paidUntil,
-    endsAt: paidUntil === null ? null : paidUntil + GRACE_SECS,
+    paidUntil: licence.paidUntil,
+    endsAt: endOf(licence),
+    renews: licence.renews,
+    isManaged: licence.customer !== null,
   };
 }

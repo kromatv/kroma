@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
-import { GRACE_SECS, OVER_SECS } from './standing';
-import { DAY, deny, HOST, NOW, type Party, party, type Service, service } from './test-support';
+import { OVER_SECS } from './standing';
+import {
+  DAY,
+  deny,
+  HOST,
+  NOW,
+  type Party,
+  party,
+  RELAY,
+  RELAY_ADDRESS,
+  type Service,
+  service,
+} from './test-support';
 
 const YEAR_END = NOW + 365 * DAY;
 const PASS = /^v1\.[\w-]+\.[\w-]{86}$/;
@@ -9,8 +20,8 @@ const PASS = /^v1\.[\w-]+\.[\w-]{86}$/;
 afterEach(() => vi.useRealTimers());
 
 async function payloadOf(response: Response) {
-  const { pass } = await response.clone().json();
-  return JSON.parse(atob(pass.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
+  const { relay } = await response.clone().json();
+  return JSON.parse(atob(relay.pass.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
 }
 
 function activate(plus: Service, server: Party, key: string) {
@@ -35,7 +46,7 @@ describe('a server with a key', () => {
     const response = await activate(plus, server, key.toLowerCase());
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
     expect(await payloadOf(response)).toEqual({
       lic: id,
       srv: server.publicKey,
@@ -44,14 +55,21 @@ describe('a server with a key', () => {
       bps: 100_000_000,
     });
     expect(await response.json()).toEqual({
-      pass: expect.stringMatching(PASS),
+      relay: {
+        pass: expect.stringMatching(PASS),
+        zone: 'relay.test',
+        names: 'https://plus.kroma.tv/v1/name',
+        relays: [{ name: RELAY, address: RELAY_ADDRESS, key: plus.relay.publicKey }],
+      },
       licence: {
         plan: 'plus-10',
         standing: { state: 'active', bps: 100_000_000 },
         accounts: { count: 4, included: 10, slowedAt: null },
-        traffic: { used: 0, included: 1_000_000_000_000, resetsAt: nextMonth(NOW) },
+        traffic: { used: 0, included: 1024 ** 4, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,
-        endsAt: YEAR_END + GRACE_SECS,
+        endsAt: YEAR_END,
+        renews: false,
+        isManaged: false,
       },
     });
   });
@@ -76,8 +94,8 @@ describe('a server with a key', () => {
     const moved = await activate(plus, fresh, key);
     const left = await plus.ask(old, { act: 'pass', accounts: 4 });
 
-    expect((await moved.json()).pass).toMatch(PASS);
-    expect(await left.json()).toEqual({ pass: null, licence: null });
+    expect((await moved.json()).relay.pass).toMatch(PASS);
+    expect(await left.json()).toEqual({ relay: null, licence: null });
   });
 
   it('cannot pass one licence round many servers', async () => {
@@ -163,7 +181,7 @@ describe('a new key', () => {
     const without = await plus.ask(server, { act: 'pass', accounts: 1 });
     const back = await activate(plus, server, fresh);
 
-    expect(await without.json()).toEqual({ pass: null, licence: null });
+    expect(await without.json()).toEqual({ relay: null, licence: null });
     expect(back.status).toBe(200);
   });
 
@@ -180,12 +198,27 @@ describe('a pass', () => {
   it('is refused to a licence that ended, with the licence to renew', async () => {
     const plus = await service();
     const server = await party();
-    const { key } = await plus.grant('plus-10', NOW - GRACE_SECS);
+    const { key } = await plus.grant('plus-10', NOW);
 
     const body = await (await activate(plus, server, key)).json();
 
-    expect(body.pass).toBeNull();
+    expect(body.relay).toBeNull();
     expect(body.licence.standing).toEqual({ state: 'ended' });
+  });
+
+  it('remembers how many accounts the server last had', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key, id } = await plus.grant('plus-10');
+    const accounts = async () =>
+      (await plus.store.metered([id], '2000-01-01'))[0]?.licence.accounts;
+
+    await activate(plus, server, key);
+    const first = await accounts();
+    await plus.ask(server, { act: 'pass', accounts: 7 });
+
+    expect(first).toBe(4);
+    expect(await accounts()).toBe(7);
   });
 
   it('slows down a server that kept too many accounts for a month', async () => {
@@ -203,6 +236,20 @@ describe('a pass', () => {
     expect((await payloadOf(slowed)).bps).toBe(4_000_000);
     expect(back.licence.standing.state).toBe('active');
     expect(back.licence.accounts.slowedAt).toBeNull();
+  });
+
+  it('forgets there were too many accounts once a bigger plan holds them all', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key, id } = await plus.grant('plus-10');
+    await activate(plus, server, key);
+    await plus.ask(server, { act: 'pass', accounts: 11 });
+
+    await plus.db.prepare("UPDATE licences SET plan = 'plus-25' WHERE id = ?1").bind(id).run();
+    await plus.ask(server, { act: 'pass', accounts: 11 });
+
+    const [held] = await plus.store.metered([id], '2000-01-01');
+    expect(held?.licence).toMatchObject({ accounts: 11, overSince: null });
   });
 });
 
@@ -293,7 +340,7 @@ describe('a request nobody should believe', () => {
 
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual(
-      status === 200 ? { pass: null, licence: null } : { error: 'clock', now: NOW },
+      status === 200 ? { relay: null, licence: null } : { error: 'clock', now: NOW },
     );
   });
 
