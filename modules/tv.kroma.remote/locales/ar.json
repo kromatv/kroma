@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "لم يُعثر على موجّه",
   "admin.remoteDirectNoRouterHint": "تحقّق من تشغيل UPnP في إعدادات الموجّه.",
   "admin.remoteDirectOpen": "المنفذ مفتوح",
+  "admin.remoteDirectOpenHint": "شهادة KROMA الخاصة لا تتضمن هذا العنوان: يعرض المتصفح تحذيرًا قبل فتحه، ولا تتصل به تطبيقات KROMA بعد.",
   "admin.remoteDirectRefused": "رفضه الموجّه",
   "admin.remoteDirectSearching": "جارٍ البحث عن الموجّه…",
   "admin.remoteDirectSearchingHint": "بعض الموجّهات لا تعلن عن نفسها إلا كل بضع دقائق، لذا قد يستغرق ذلك حتى عشر دقائق.",

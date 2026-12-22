@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "Không tìm thấy bộ định tuyến",
   "admin.remoteDirectNoRouterHint": "Hãy kiểm tra xem UPnP đã được bật trong phần cài đặt của bộ định tuyến chưa.",
   "admin.remoteDirectOpen": "Cổng đã mở",
+  "admin.remoteDirectOpenHint": "Chứng chỉ do KROMA tự tạo không chứa địa chỉ này: trình duyệt sẽ cảnh báo trước khi mở, và các ứng dụng KROMA chưa kết nối được qua địa chỉ này.",
   "admin.remoteDirectRefused": "Bị bộ định tuyến từ chối",
   "admin.remoteDirectSearching": "Đang tìm bộ định tuyến…",
   "admin.remoteDirectSearchingHint": "Một số bộ định tuyến chỉ tự báo vài phút một lần, nên có thể mất đến mười phút.",

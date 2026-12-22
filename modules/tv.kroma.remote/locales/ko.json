@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "공유기를 찾지 못했습니다",
   "admin.remoteDirectNoRouterHint": "공유기 설정에서 UPnP가 켜져 있는지 확인하세요.",
   "admin.remoteDirectOpen": "포트 열림",
+  "admin.remoteDirectOpenHint": "KROMA가 만든 인증서에는 이 주소가 들어 있지 않습니다. 브라우저에서 열면 경고가 표시되고, KROMA 앱은 아직 이 주소로 연결되지 않습니다.",
   "admin.remoteDirectRefused": "공유기가 거부함",
   "admin.remoteDirectSearching": "공유기를 찾는 중…",
   "admin.remoteDirectSearchingHint": "몇 분에 한 번만 자신을 알리는 공유기도 있어 최대 10분까지 걸릴 수 있습니다.",

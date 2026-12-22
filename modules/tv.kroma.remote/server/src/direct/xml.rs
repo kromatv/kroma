@@ -97,6 +97,7 @@ mod tests {
     #[test]
     fn an_empty_or_unclosed_field_reads_as_nothing() {
         assert_eq!(text_of("<a></a>", "a"), None);
+        assert_eq!(blocks("<a></a>", "a"), vec![""]);
         assert_eq!(text_of("<a>open", "a"), None);
     }
 

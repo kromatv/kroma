@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "ルーターが見つかりません",
   "admin.remoteDirectNoRouterHint": "ルーターの設定でUPnPがオンになっているか確認してください。",
   "admin.remoteDirectOpen": "ポートは開いています",
+  "admin.remoteDirectOpenHint": "KROMAが作成した証明書にはこのアドレスが含まれていません。ブラウザーで開くと警告が表示され、KROMAアプリからはまだ接続できません。",
   "admin.remoteDirectRefused": "ルーターに拒否されました",
   "admin.remoteDirectSearching": "ルーターを探しています…",
   "admin.remoteDirectSearchingHint": "数分おきにしか自分を知らせないルーターもあるため、最大で10分ほどかかることがあります。",

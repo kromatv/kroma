@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "未找到路由器",
   "admin.remoteDirectNoRouterHint": "请检查路由器设置中是否已开启 UPnP。",
   "admin.remoteDirectOpen": "端口已开放",
+  "admin.remoteDirectOpenHint": "KROMA 自己生成的证书不包含这个地址：浏览器打开前会发出警告，KROMA 应用目前还无法通过它连接。",
   "admin.remoteDirectRefused": "被路由器拒绝",
   "admin.remoteDirectSearching": "正在查找路由器…",
   "admin.remoteDirectSearchingHint": "有些路由器每隔几分钟才广播一次，最长可能需要十分钟。",

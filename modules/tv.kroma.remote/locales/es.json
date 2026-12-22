@@ -19,6 +19,7 @@
   "admin.remoteDirectNoRouter": "No se ha encontrado ningún router",
   "admin.remoteDirectNoRouterHint": "Comprueba que UPnP está activado en los ajustes de tu router.",
   "admin.remoteDirectOpen": "Puerto abierto",
+  "admin.remoteDirectOpenHint": "El certificado propio de KROMA no incluye esta dirección: el navegador avisa antes de abrirla y las apps de KROMA aún no se conectan a ella.",
   "admin.remoteDirectRefused": "Rechazado por tu router",
   "admin.remoteDirectSearching": "Buscando tu router…",
   "admin.remoteDirectSearchingHint": "Algunos routers solo se anuncian cada pocos minutos, así que puede tardar hasta diez minutos.",

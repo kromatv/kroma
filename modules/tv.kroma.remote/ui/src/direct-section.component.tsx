@@ -19,7 +19,11 @@ const SHOWN = {
     label: 'admin.remoteDirectNoRouter',
     hint: 'admin.remoteDirectNoRouterHint',
   },
-  open: { tone: 'success', label: 'admin.remoteDirectOpen', hint: null },
+  open: {
+    tone: 'success',
+    label: 'admin.remoteDirectOpen',
+    hint: 'admin.remoteDirectOpenHint',
+  },
   taken: { tone: 'danger', label: 'admin.remoteDirectTaken', hint: 'admin.remoteDirectTakenHint' },
   refused: {
     tone: 'danger',

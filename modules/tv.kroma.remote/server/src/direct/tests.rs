@@ -9,6 +9,7 @@ use super::*;
 
 const CLIENT: &str = "192.168.1.2";
 const IGD: &str = "urn:schemas-upnp-org:device:InternetGatewayDevice:2";
+const OLDEST_IGD: &str = "urn:schemas-upnp-org:device:InternetGatewayDevice:1";
 
 #[derive(Default)]
 struct Street {
@@ -50,9 +51,13 @@ impl Neighbourhood for Street {
         })
     }
 
-    fn search(&self, _target: &str) -> Result<Vec<LanReply>, String> {
+    fn search(&self, target: &str) -> Result<Vec<LanReply>, String> {
         self.searches.fetch_add(1, Ordering::SeqCst);
-        Ok(self.answered.clone())
+        Ok(if target == OLDEST_IGD {
+            self.answered.clone()
+        } else {
+            Vec::new()
+        })
     }
 
     fn address(&self) -> Option<String> {
@@ -158,6 +163,18 @@ fn a_router_with_a_private_or_shared_address_of_its_own_stands_behind_another() 
         direct.step(Wish::Open(4443));
 
         assert!(direct.status().behind_another_router, "{public}");
+    }
+}
+
+#[test]
+fn a_router_with_a_public_address_close_to_a_shared_one_stands_behind_nothing() {
+    for public in ["100.1.2.3", "203.72.1.9"] {
+        let gateway = gateway_answering(public);
+        let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+
+        direct.step(Wish::Open(4443));
+
+        assert!(!direct.status().behind_another_router, "{public}");
     }
 }
 
@@ -371,6 +388,27 @@ fn a_router_that_announces_itself_later_is_picked_up_on_the_next_try() {
 }
 
 #[test]
+fn a_router_not_heard_yet_is_not_looked_for_again_before_the_next_try() {
+    let gateway = gateway_answering("203.0.113.7");
+    let street = Arc::new(Street::default());
+    let pace = Pace {
+        retry: Duration::from_secs(60),
+        ..quick()
+    };
+    let direct = Arc::new(Direct::new(
+        StubHost::new().data_dir(),
+        street.clone(),
+        pace,
+    ));
+
+    direct.step(Wish::Open(4443));
+    street.announce(&gateway);
+    direct.step(Wish::Open(4443));
+
+    assert_eq!(direct.status().state, DirectState::Searching);
+}
+
+#[test]
 fn what_keeps_the_host_from_listening_is_shown_while_looking() {
     let street = Street {
         trouble: Some("Address in use".into()),
@@ -410,24 +448,31 @@ fn the_wish_follows_the_settings() {
         Wish::of(&set(&[direct.clone(), https.clone(), other])),
         Wish::Open(8443)
     );
-    let nonsense = ("httpsPort", json!(70000));
-    assert_eq!(Wish::of(&set(&[direct, https, nonsense])), Wish::Open(4443));
+    for (port, opened) in [(70000, 4443), (0, 4443), (1, 1)] {
+        let port = ("httpsPort", json!(port));
+        let host = set(&[direct.clone(), https.clone(), port]);
+        assert_eq!(Wish::of(&host), Wish::Open(opened));
+    }
 }
 
-#[tokio::test]
-async fn reconciling_in_the_background_opens_the_port_and_closing_takes_it_back() {
-    let gateway = gateway_answering("203.0.113.7");
-    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
-
-    direct.reconcile(Wish::Off);
-    direct.reconcile(Wish::Open(4443));
+async fn reconciled(direct: &Arc<Direct>, wish: Wish, state: DirectState) {
     for _ in 0..200 {
-        if direct.status().state == DirectState::Open {
-            break;
+        direct.reconcile(wish);
+        if direct.status().state == state {
+            return;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    direct.close().await;
+    panic!("never reached {state:?}");
+}
+
+#[tokio::test]
+async fn reconciling_in_the_background_opens_the_port_and_later_takes_it_back() {
+    let gateway = gateway_answering("203.0.113.7");
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+
+    reconciled(&direct, Wish::Open(4443), DirectState::Open).await;
+    reconciled(&direct, Wish::Off, DirectState::Off).await;
 
     assert_eq!(
         actions(&gateway),
@@ -437,4 +482,19 @@ async fn reconciling_in_the_background_opens_the_port_and_closing_takes_it_back(
             "DeletePortMapping"
         ]
     );
+}
+
+#[tokio::test]
+async fn closing_takes_the_port_back() {
+    let gateway = gateway_answering("203.0.113.7");
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+
+    direct.step(Wish::Open(4443));
+    direct.close().await;
+
+    assert_eq!(
+        actions(&gateway).last().map(String::as_str),
+        Some("DeletePortMapping")
+    );
+    assert_eq!(direct.status().state, DirectState::Off);
 }
