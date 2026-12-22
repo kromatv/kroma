@@ -60,9 +60,8 @@ async function shelve(stripe: Stripe, plan: PlanId): Promise<void> {
   }
 }
 
-async function priced(stripe: Stripe, plan: PlanId, { prices, currency }: Shelf) {
+async function priced(stripe: Stripe, [plan, amount]: [PlanId, number], currency: string) {
   await shelve(stripe, plan);
-  const amount = prices.get(plan) ?? 0;
   const { data } = await stripe({
     method: 'GET',
     path: '/prices',
@@ -131,8 +130,10 @@ async function listen(stripe: Stripe, service: string): Promise<string | null> {
 /** Puts the plans, the page where a buyer manages their subscription and the announcements of
  *  payments in place in a Stripe account. Done again, it changes what differs and adds nothing. */
 export async function openShop(stripe: Stripe, shelf: Shelf): Promise<Shop> {
-  const plans = [...shelf.prices.keys()];
-  const offers = new Map(await Promise.all(plans.map((plan) => priced(stripe, plan, shelf))));
-  const { portal, orders } = await openPortal(stripe, offers, shelf.site);
-  return { offers, portal, orders, secret: await listen(stripe, shelf.service) };
+  const { prices, currency, service, site } = shelf;
+  const offers = new Map(
+    await Promise.all(Array.from(prices, (one) => priced(stripe, one, currency))),
+  );
+  const { portal, orders } = await openPortal(stripe, offers, site);
+  return { offers, portal, orders, secret: await listen(stripe, service) };
 }
