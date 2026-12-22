@@ -129,6 +129,7 @@ fn positions_are_clamped_before_they_reach_the_tv() {
             CastCommand::Play {
                 item_id: "it1".into(),
                 position_ms: i64::MAX,
+                room_id: None,
             },
         )
         .unwrap();
@@ -136,7 +137,29 @@ fn positions_are_clamped_before_they_reach_the_tv() {
         play.command,
         CastCommand::Play {
             item_id: "it1".into(),
-            position_ms: MAX_SKIP_MS
+            position_ms: MAX_SKIP_MS,
+            room_id: None,
         }
     );
+}
+
+#[test]
+fn an_order_keeps_only_a_room_that_could_be_one() {
+    let reg = Registry::new();
+    announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
+    let sent = |room_id: &str| {
+        let play = CastCommand::Play {
+            item_id: "it1".into(),
+            position_ms: 0,
+            room_id: Some(room_id.into()),
+        };
+        reg.enqueue("tv-salon-01", "u1", play).unwrap().command
+    };
+
+    let named = [sent("room-0001"), sent("../../admin")].map(|command| match command {
+        CastCommand::Play { room_id, .. } => room_id,
+        _ => None,
+    });
+
+    assert_eq!(named, [Some("room-0001".to_string()), None]);
 }

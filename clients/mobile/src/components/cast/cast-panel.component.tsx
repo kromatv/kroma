@@ -2,9 +2,9 @@
 // shell, which is a plain <Modal>, because this screen is a native
 // fullScreenModal and @gorhom's sheet renders behind it.
 
+import { usePlayOn } from '@kromatv/app';
 import type { DeviceId } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { useCast } from '@kromatv/ui';
 import type { ReactNode } from 'react';
 import {
   AirPlayPickerRow,
@@ -12,6 +12,7 @@ import {
 } from '#mobile/components/cast/airplay-picker-row.component';
 import { CastDeviceList } from '#mobile/components/cast/cast-device-list.component';
 import { PlayerPanel } from '#mobile/player/player-panel.component';
+import { usePlayerRoom } from '#mobile/player/room/player-room';
 
 interface CastPanelProps {
   visible: boolean;
@@ -24,13 +25,14 @@ interface CastPanelProps {
 }
 
 /** Every screen the player can hand `item` to, AirPlay among them: a
- *  television takes it from `positionMs`, and `onHanded` runs once it has. */
+ *  television takes it from `positionMs`, in the player's room when people
+ *  watch together, and `onHanded` runs once it has. */
 export function CastPanel(props: Readonly<CastPanelProps>) {
   const { visible, onClose, item, positionMs, onHanded } = props;
-  const cast = useCast();
+  const playOn = usePlayOn(usePlayerRoom()?.session ?? null);
   const pick = async (id: DeviceId | null) => {
     onClose();
-    if (id && !(await cast.playOn(id, item.id, positionMs()))) {
+    if (id && !(await playOn(id, { itemId: item.id, positionMs: positionMs() }))) {
       onHanded();
     }
   };

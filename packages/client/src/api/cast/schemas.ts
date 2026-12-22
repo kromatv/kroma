@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DeviceId } from '../../core/ids';
 import { ItemId, MediaItem } from '../media';
+import { RoomId } from '../together';
 import { ControllerId } from './ids';
 
 /** The catch-all keeps an older client from rejecting a state a newer receiver
@@ -33,6 +34,8 @@ export const CastNowPlaying = z.object({
   audioIndex: z.number().optional(),
   subtitles: z.array(CastTrack).default([]),
   subtitleIndex: z.number().optional(),
+  /** The room it plays in, when people watch together. */
+  roomId: RoomId.optional(),
 });
 export type CastNowPlaying = z.infer<typeof CastNowPlaying>;
 
@@ -62,10 +65,17 @@ export const CastReceiver = z.object({
 });
 export type CastReceiver = z.infer<typeof CastReceiver>;
 
-/** `skipNext` names no target on purpose: the receiver already knows what follows
+/** A `play` that names a `roomId` plays there with the others, or alone from
+ * `positionMs` once that room is over, and on a receiver from before rooms.
+ * `skipNext` names no target on purpose: the receiver already knows what follows
  * what it is playing, and resolving it sender-side would race the TV. */
 export const CastCommand = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('play'), itemId: ItemId, positionMs: z.number().optional() }),
+  z.object({
+    type: z.literal('play'),
+    itemId: ItemId,
+    positionMs: z.number().optional(),
+    roomId: RoomId.optional(),
+  }),
   z.object({ type: z.literal('pause') }),
   z.object({ type: z.literal('resume') }),
   z.object({ type: z.literal('togglePlay') }),
@@ -97,6 +107,7 @@ export const CastPlaybackReport = z.object({
   audioIndex: z.number().optional(),
   subtitles: z.array(CastTrack).optional(),
   subtitleIndex: z.number().optional(),
+  roomId: RoomId.optional(),
 });
 export type CastPlaybackReport = z.infer<typeof CastPlaybackReport>;
 

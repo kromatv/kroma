@@ -210,3 +210,24 @@ fn a_socket_attaches_a_receiver_and_reports_only_what_changed() {
     ));
     assert!(reg.set_state("tv-ghost-01", None, None).is_none());
 }
+
+#[test]
+fn a_television_says_which_room_it_plays_in() {
+    let reg = Registry::new();
+    announce_ok(
+        &reg,
+        beat("tv-salon-01", 0, Some(playing("it1", 0))),
+        "u1",
+        Some(item("it1")),
+    );
+
+    let together = CastPlayback {
+        room_id: Some("room-0001".into()),
+        ..playing("it1", 0)
+    };
+    let changed = reg.set_state("tv-salon-01", Some(together), None);
+
+    assert!(matches!(changed, Some(StateChange::Row(_))));
+    let playing = reg.list("u1")[0].now_playing.clone().expect("now playing");
+    assert_eq!(playing.room_id.as_deref(), Some("room-0001"));
+}

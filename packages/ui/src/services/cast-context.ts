@@ -1,6 +1,7 @@
 import type { DeviceId } from '@kromatv/client';
 import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
 import type { ItemId } from '@kromatv/client/media';
+import type { RoomId } from '@kromatv/client/together';
 import { type DiscoveredTv, isGoogleCastReceiver } from '@kromatv/core';
 import { createContext, useContext } from 'react';
 
@@ -8,6 +9,14 @@ import { createContext, useContext } from 'react';
  * is the title's failure rather than the set's, so the sender keeps driving it.
  * `cast.notChosen` is a Google Cast chooser closed with no device picked. */
 export type CastFailure = 'cast.gone' | 'cast.titleGone' | 'cast.failed' | 'cast.notChosen';
+
+/** Where a title sent to a TV starts: at `positionMs`, by default where the
+ * account left it, or where the others are in `roomId`, the room people watch
+ * it in together. A Google Cast device plays it alone. */
+export interface CastFrom {
+  positionMs?: number;
+  roomId?: RoomId;
+}
 
 /** What a sender can do with the TV it is driving. */
 export interface Cast {
@@ -34,11 +43,7 @@ export interface Cast {
   /** Start driving a receiver (or `null` to go back to local playback). */
   select: (receiverId: DeviceId | null) => void;
   /** Start a title on `receiverId`, and drive that TV from now on. */
-  playOn: (
-    receiverId: DeviceId,
-    itemId: ItemId,
-    positionMs?: number,
-  ) => Promise<CastFailure | null>;
+  playOn: (receiverId: DeviceId, itemId: ItemId, from?: CastFrom) => Promise<CastFailure | null>;
   /** Send an order to the active receiver. */
   send: (command: CastCommand) => Promise<CastFailure | null>;
   /** The last failure, or `cast.kicked` where the television let this remote go,

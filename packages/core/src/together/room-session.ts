@@ -159,6 +159,11 @@ export class RoomSession {
     await this.seat.leave();
   }
 
+  /** Stops here, and leaves the place in the room to another of the person's screens. */
+  handOver(): void {
+    this.end();
+  }
+
   stop(): void {
     this.running = false;
     this.unlisten?.();
@@ -167,9 +172,8 @@ export class RoomSession {
     this.coordinator.stop();
   }
 
-  /** Sends `reaction` to the others, and keeps it at once as the viewer's, so
-   * it shows here as soon as it is picked: the server tells only the others.
-   * Rejects what the server refused. */
+  /** Sends `reaction` to the others, and keeps it at once as the viewer's: the
+   * server tells only the others. Rejects what the server refused. */
   react(reaction: Reaction): Promise<void> {
     const { room } = this.state;
     const me = room.members.find(({ userId }) => userId === this.viewer);
@@ -268,7 +272,7 @@ export class RoomSession {
       return;
     }
     if (room.phase === 'ended') {
-      this.end({ room, change, leftOut: null });
+      this.end({ room, change });
       return;
     }
     this.state = { room, change, leftOut: null };
@@ -282,15 +286,12 @@ export class RoomSession {
     }
   }
 
-  private end(last: RoomSessionState = this.unchanged()): void {
+  private end(last: Partial<RoomSessionState> = {}): void {
+    const { room = this.state.room, change = null, leftOut = null } = last;
     this.stop();
     this.talk.clear();
-    this.state = { ...last, room: { ...last.room, phase: 'ended' } };
+    this.state = { room: { ...room, phase: 'ended' }, change, leftOut };
     this.tell();
-  }
-
-  private unchanged(): RoomSessionState {
-    return { room: this.state.room, change: null, leftOut: null };
   }
 
   private tell(): void {

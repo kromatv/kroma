@@ -598,6 +598,18 @@ describe('RoomSession stopping', () => {
     ]);
   });
 
+  it('stops without leaving its room once handed over to another screen', async () => {
+    const { session, feed, together, player } = joined(playingAt(3));
+
+    session.handOver();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(together.leave).not.toHaveBeenCalled();
+    expect(feed.listening).toBe(0);
+    expect(session.snapshot()).toMatchObject({ room: { phase: 'ended' }, leftOut: null });
+    expect(player.playing).toBe(true);
+  });
+
   it('settles a leave the server refused', async () => {
     const { session, together } = joined();
     together.leave.mockRejectedValueOnce(gone());

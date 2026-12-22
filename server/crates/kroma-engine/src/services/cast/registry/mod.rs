@@ -128,7 +128,7 @@ impl Receiver {
         if playback.is_none() {
             self.item = None;
         }
-        self.playback = playback.map(trim_tracks);
+        self.playback = playback.map(trimmed);
         self.last_seen = Instant::now();
     }
 
@@ -167,6 +167,7 @@ impl Receiver {
                 audio_index: pb.audio_index,
                 subtitles: pb.subtitles.clone(),
                 subtitle_index: pb.subtitle_index,
+                room_id: pb.room_id.clone(),
             }),
             _ => None,
         }
@@ -192,18 +193,7 @@ impl Receiver {
     }
 
     fn differs(&self, next: Option<&CastPlayback>) -> bool {
-        match (self.playback.as_ref(), next) {
-            (None, None) => false,
-            (Some(a), Some(b)) => {
-                a.item_id != b.item_id
-                    || a.state != b.state
-                    || a.audio_index != b.audio_index
-                    || a.subtitle_index != b.subtitle_index
-                    || a.audio_tracks != b.audio_tracks
-                    || a.subtitles != b.subtitles
-            }
-            _ => true,
-        }
+        self.playback.as_ref().map(told) != next.map(told)
     }
 }
 
@@ -270,7 +260,24 @@ pub fn valid_receiver_id(id: &str) -> bool {
     kroma_primitives::valid_device_id(id)
 }
 
-fn trim_tracks(mut pb: CastPlayback) -> CastPlayback {
+fn told(pb: &CastPlayback) -> impl PartialEq + '_ {
+    (
+        &pb.item_id,
+        &pb.state,
+        pb.audio_index,
+        pb.subtitle_index,
+        &pb.audio_tracks,
+        &pb.subtitles,
+        &pb.room_id,
+    )
+}
+
+fn named_room(room_id: Option<String>) -> Option<String> {
+    room_id.filter(|id| kroma_primitives::valid_device_id(id))
+}
+
+fn trimmed(mut pb: CastPlayback) -> CastPlayback {
+    pb.room_id = named_room(pb.room_id);
     for list in [&mut pb.audio_tracks, &mut pb.subtitles] {
         list.truncate(MAX_TRACKS);
         for track in list.iter_mut() {

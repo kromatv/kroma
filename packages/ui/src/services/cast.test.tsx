@@ -11,6 +11,7 @@
 import { DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import { ItemId } from '@kromatv/client/media';
+import { RoomId } from '@kromatv/client/together';
 import { fakeClient } from '@kromatv/client/test';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -171,7 +172,7 @@ describe('a TV that is off', () => {
     await waitFor(() => expect(result.current.receivers).toHaveLength(1));
 
     await act(async () => {
-      await result.current.playOn(SALON_ID, ItemId.parse('it1'), 60_000);
+      await result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 });
     });
 
     expect(client.cast.wake).toHaveBeenCalledWith(SALON_ID, {
@@ -252,7 +253,7 @@ describe('sending', () => {
     await waitFor(() => expect(result.current.receivers).toHaveLength(1));
 
     await act(async () => {
-      await result.current.playOn(SALON_ID, ItemId.parse('it1'), 60_000);
+      await result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 });
     });
     expect(client.cast.command).toHaveBeenCalledWith(SALON_ID, {
       type: 'play',
@@ -262,6 +263,24 @@ describe('sending', () => {
     expect(result.current.active?.id).toBe(SALON_ID);
     // Held where the film will start until the TV says the picture moves.
     expect(result.current.position()).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('starts a title in the room people watch it in together', async () => {
+    const client = castClient();
+    const { result } = mount(client);
+    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.playOn(SALON_ID, ItemId.parse('it1'), {
+        positionMs: 60_000,
+        roomId: RoomId.parse('room-1'),
+      });
+    });
+
+    expect(client.cast.command).toHaveBeenCalledWith(
+      SALON_ID,
+      expect.objectContaining({ type: 'play', itemId: 'it1', roomId: 'room-1' }),
+    );
   });
 
   it('reports a TV that went away, and stops driving it', async () => {

@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
+import { playerHere } from '#mobile/components/cast/player-here';
 import { RemoteActions } from '#mobile/components/cast/remote-actions.component';
 import { RemoteArtwork } from '#mobile/components/cast/remote-artwork.component';
 import { RemoteHeader } from '#mobile/components/cast/remote-header.component';
@@ -85,14 +86,12 @@ export default function CastRemoteScreen() {
             onSubtitles={() => subtitles.current?.present()}
             onNext={() => void send({ type: 'skipNext' })}
             onContinueHere={() => {
-              const at = Math.round(position() / 1000);
-              void send({ type: 'stop' });
-              select(null);
-              if (item) {
-                router.replace(`/player/${item.id}?start=${at}` as never);
-              } else {
-                goBack(router);
+              const here = playerHere(playing, position());
+              if (!playing.roomId) {
+                void send({ type: 'stop' });
               }
+              select(null);
+              router.replace(here);
             }}
             onStop={() => {
               void send({ type: 'stop' });

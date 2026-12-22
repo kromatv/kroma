@@ -61,5 +61,7 @@ export { RoomReactions } from './features/together/room/room-reactions.component
 export { RoomStartButton } from './features/together/room/room-start-button.component';
 export { RoomTiles } from './features/together/room/room-tiles.component';
 export { RoomStage } from './features/together/room/room-stage.component';
+export type { PlayedAt } from './features/together/room/use-play-on.hook';
+export { usePlayOn } from './features/together/room/use-play-on.hook';
 export { useRoomCall } from './features/together/room/use-room-call.hook';
 export { useRoomSession } from './features/together/room/use-room-session.hook';

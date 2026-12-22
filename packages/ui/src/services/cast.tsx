@@ -33,7 +33,7 @@ import {
   useState,
 } from 'react';
 import { useLanCast } from '#ui/services/cast-lan.hook';
-import { type Cast, CastCtx, type CastFailure } from './cast-context';
+import { type Cast, CastCtx, type CastFailure, type CastFrom } from './cast-context';
 import { applyCastEvent } from './cast-events';
 import { useBringBack } from './cast-bring-back.hook';
 import { useGoogleCast } from './cast-google.hook';
@@ -251,16 +251,17 @@ export function CastProvider({
   });
 
   const playOn = useCallback(
-    async (receiverId: DeviceId, itemId: ItemId, startMs = 0) => {
+    async (receiverId: DeviceId, itemId: ItemId, { positionMs = 0, roomId }: CastFrom = {}) => {
+      const play = { type: 'play', itemId, positionMs, roomId } as const;
       if (isAsleep(receiversRef.current, receiverId)) {
-        return bringBack(receiverId, { type: 'play', itemId, positionMs: startMs });
+        return bringBack(receiverId, play);
       }
-      const failure = await sendTo(receiverId, { type: 'play', itemId, positionMs: startMs });
+      const failure = await sendTo(receiverId, play);
       if (!failure) {
         setActiveId(receiverId);
         socket.current?.send({ type: 'cast.control', receiverId, name: name.current });
         // Held at the start: the television says when the picture moves.
-        setBase({ id: receiverId, positionMs: startMs, playing: false, at: Date.now() });
+        setBase({ id: receiverId, positionMs, playing: false, at: Date.now() });
       }
       return failure;
     },
@@ -323,5 +324,5 @@ export function CastProvider({
   return <CastCtx value={value}>{children}</CastCtx>;
 }
 
-export type { Cast, CastFailure, CastRowKey, CastRowState } from './cast-context';
+export type { Cast, CastFailure, CastFrom, CastRowKey, CastRowState } from './cast-context';
 export { castRowDetail, castRowState, useCast } from './cast-context';

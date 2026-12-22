@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use crate::model::{CastCommand, CastCommandEnvelope};
 
-use super::{Registry, MAX_INBOX, MAX_SKIP_MS};
+use super::{named_room, Registry, MAX_INBOX, MAX_SKIP_MS};
 
 #[cfg(test)]
 mod tests;
@@ -69,9 +69,11 @@ pub(super) fn clamp(command: CastCommand) -> CastCommand {
         CastCommand::Play {
             item_id,
             position_ms,
+            room_id,
         } => CastCommand::Play {
             item_id,
             position_ms: position_ms.clamp(0, MAX_SKIP_MS),
+            room_id: named_room(room_id),
         },
         CastCommand::Seek { position_ms } => CastCommand::Seek {
             position_ms: position_ms.clamp(0, MAX_SKIP_MS),

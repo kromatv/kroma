@@ -2,6 +2,8 @@
 
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
+import { startedSession } from '@kromatv/core/test';
+import type { RoomSession } from '@kromatv/core';
 import { type Cast, type CastFailure, I18nProvider } from '@kromatv/ui';
 import { cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -35,12 +37,12 @@ function wrapper({ children }: Readonly<{ children: ReactNode }>) {
   return <I18nProvider locale="en">{children}</I18nProvider>;
 }
 
-function press(failure: CastFailure | null) {
+function press(failure: CastFailure | null, session: RoomSession | null = null) {
   const playOn = vi.fn(async () => failure);
   hold.cast = castSession({ playOn });
   const onClose = vi.fn();
   const { result } = renderHook(
-    () => useCastFromPlayer(ITEM, { positionMs: () => 42_000, onClose }),
+    () => useCastFromPlayer(ITEM, { session, positionMs: () => 42_000, onClose }),
     { wrapper },
   );
   return { run: result.current, playOn, onClose };
@@ -59,9 +61,21 @@ describe('the player cast press', () => {
 
     await run();
 
-    expect(playOn).toHaveBeenCalledWith(SALON, ITEM, 42_000);
+    expect(playOn).toHaveBeenCalledWith(SALON, ITEM, { positionMs: 42_000 });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('takes the room along to a television with KROMA', async () => {
+    choose.mockResolvedValue(DeviceId.parse('tv-salon-01'));
+    const { session } = startedSession();
+    const { run, playOn, onClose } = press(null, session);
+
+    await run();
+
+    const from = { positionMs: 42_000, roomId: 'room-1' };
+    expect(playOn).toHaveBeenCalledWith('tv-salon-01', ITEM, from);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('says why and stays open when the screen cannot be reached', async () => {
@@ -90,7 +104,13 @@ describe('the player cast press', () => {
     hold.cast = session;
     const airPlay = { active: true, show: vi.fn() };
     const { result } = renderHook(
-      () => useCastFromPlayer(ITEM, { positionMs: () => 0, onClose: vi.fn(), airPlay }),
+      () =>
+        useCastFromPlayer(ITEM, {
+          session: null,
+          positionMs: () => 0,
+          onClose: vi.fn(),
+          airPlay,
+        }),
       { wrapper },
     );
 
