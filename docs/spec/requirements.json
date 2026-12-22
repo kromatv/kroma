@@ -9974,7 +9974,7 @@
     "domain": "SURF",
     "space": "surfaces",
     "number": 65,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A device that decodes AV1 can ask for a **smaller download** instead:",
     "file": "docs/spec/surfaces/README.md",
     "line": 218
@@ -9984,7 +9984,7 @@
     "domain": "SURF",
     "space": "surfaces",
     "number": 66,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "The server makes smaller downloads only while nobody watches or",
     "file": "docs/spec/surfaces/README.md",
     "line": 221

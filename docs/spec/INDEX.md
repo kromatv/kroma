@@ -1028,5 +1028,5 @@
 - **SURF-62** (AGREED) - Setting a server up is the web surface's job
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
-- **SURF-65** (AGREED) - A device that decodes AV1 can ask for a **smaller download** instead:
-- **SURF-66** (AGREED) - The server makes smaller downloads only while nobody watches or
+- **SURF-65** (SHIPPED) - A device that decodes AV1 can ask for a **smaller download** instead:
+- **SURF-66** (SHIPPED) - The server makes smaller downloads only while nobody watches or
