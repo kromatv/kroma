@@ -117,8 +117,9 @@ merges the rerun's report rather than the one that failed.
 Each module-resolution universe is two vitest projects. `web` and `native`
 share one module graph per worker (`isolate: false`), so a worker imports
 React, react-native-web and the kit once instead of once per file. A file that
-calls `vi.mock` or `vi.doMock` would hand its mock to the files after it, so
-`vitest.config.ts` reads every test file and moves those to `web-isolated` and
+calls `vi.mock` or `vi.doMock`, or imports a `*.fixture` that does, would hand
+its mock to the files after it, so `vitest.config.ts` reads every test file and
+moves those to `web-isolated` and
 `native-isolated`, which keep the per-file isolation and run after the shared
 ones. `vitest.setup.ts` takes back what a file can leave behind: fake timers,
 spies, stubbed globals and env, the DOM body and web storage. It cannot take
