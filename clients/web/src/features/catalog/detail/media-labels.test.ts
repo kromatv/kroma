@@ -10,7 +10,7 @@ const NAMES: Record<string, string> = {
   'content.audioQuietDialog': 'Dialogues bas',
   'subtitle.none': 'Aucun',
 };
-const t = ((key: string) => NAMES[key] ?? key) as Translate;
+const t: Translate = (key: string, _vars?: Record<string, unknown>) => NAMES[key] ?? key;
 
 const audio = (fields: Partial<AudioTrack>): AudioTrack => ({
   index: 0,
