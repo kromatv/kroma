@@ -1,7 +1,7 @@
 import type { Season } from '@kromatv/client/media';
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
-import { episodeToPlay, playLabel, showLine } from '#tv/features/catalog/detail/show-lines';
+import { episodeToPlay, showLine, showPlayLabel } from '#tv/features/catalog/detail/show-lines';
 import { mediaItem } from '#tv/shared/media.fixtures';
 
 const t = createTranslator('en');
@@ -45,17 +45,11 @@ describe('the episode a series plays', () => {
 
 describe('the name of the play button', () => {
   it('says which episode starts, and whether it goes on from where it was left', () => {
-    expect(playLabel(t, { item: SECOND, resume: false })).toBe('Play S1E2');
-    expect(playLabel(t, { item: SECOND, resume: true })).toBe('Resume S1E2');
-  });
-
-  it('counts an episode with no number as the zeroth', () => {
-    const special = mediaItem({ id: 'e9', season: null, episode: null });
-
-    expect(playLabel(t, { item: special, resume: false })).toBe('Play S0E0');
+    expect(showPlayLabel(t, { item: SECOND, resume: false })).toBe('Play S1E2');
+    expect(showPlayLabel(t, { item: SECOND, resume: true })).toBe('Resume S1E2');
   });
 
   it('only says to play until the episode is known', () => {
-    expect(playLabel(t, null)).toBe('Play');
+    expect(showPlayLabel(t, null)).toBe('Play');
   });
 });

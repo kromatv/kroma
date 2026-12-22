@@ -2,7 +2,7 @@ import type { Season, Show, UpNext } from '@kromatv/client/media';
 import { episodeTag, tmdbIdOf } from '@kromatv/core';
 import { useT, useThemeAudio } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
-import { playLabel } from '#tv/features/catalog/detail/show-lines';
+import { showPlayLabel } from '#tv/features/catalog/detail/show-lines';
 import { themeEntry } from '#tv/features/catalog/detail/theme-entry';
 import { TitleActionRow } from '#tv/features/catalog/detail/title-action-row.component';
 import { useClient, useNav } from '#tv/shared/navigation/router';
@@ -17,7 +17,7 @@ interface ShowActionsProps {
 const reportChoices = (season: Season | null) =>
   (season?.episodes ?? []).map((episode) => ({
     id: episode.id,
-    label: episodeTag(episode) || `${episode.episode}`,
+    label: episodeTag(episode) || (episode.episodeTitle ?? episode.title),
   }));
 
 /** The action row of a series page. Its play button takes the focus as the page
@@ -42,7 +42,7 @@ export function ShowActions({ show, season, next, onPopupChange }: Readonly<Show
         size="lg"
         autoFocus
         icon="player-play-filled"
-        label={playLabel(t, next)}
+        label={showPlayLabel(t, next)}
         onPress={() => next && nav.go('player', { item: next.item })}
       />
     </TitleActionRow>

@@ -2,7 +2,7 @@ import type { ButtonProps } from '@expo/ui/swift-ui';
 import type { HeldTitle } from '@kromatv/app';
 import type { MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
-import type { Translate } from '@kromatv/i18n';
+import { playLabel } from '@kromatv/core';
 import type { IconName } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -56,16 +56,6 @@ function subjectOf(title: MenuTitle): Subject {
   return { id: item.id, name: item.metadata?.title ?? item.title, kind };
 }
 
-const PLAY = { plain: 'player.play', episode: 'player.playEpisode' } as const;
-const RESUME = { plain: 'player.resume', episode: 'player.resumeEpisode' } as const;
-
-function startLabel(t: Translate, item: MediaItem, keys: typeof PLAY | typeof RESUME): string {
-  if (item.season === null || item.episode === null) {
-    return t(keys.plain);
-  }
-  return t(keys.episode, { season: item.season, episode: item.episode });
-}
-
 function usePlayShow(): (id: ShowId) => void {
   const client = useClient();
   const queryClient = useQueryClient();
@@ -90,7 +80,7 @@ function useLead(title: MenuTitle): QuickAction {
     return { ...lead, label: t('player.play'), run: () => playShow(title.id) };
   }
   const { item } = title;
-  const label = startLabel(t, item, title.kind === 'resume' ? RESUME : PLAY);
+  const label = playLabel(t, { item, resume: title.kind === 'resume' });
   return { ...lead, label, run: () => void play(item.id) };
 }
 
