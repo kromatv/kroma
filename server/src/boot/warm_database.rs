@@ -49,7 +49,7 @@ fn warm(path: &Path, held: Option<File>) -> Option<Passed> {
     let log = journal_of(path, "-wal");
     let in_database = told(path, read_through(&database, MAPPED_BYTES));
     let in_log = told(&log, File::open(&log).and_then(|log| read_through(&log, MAPPED_BYTES)));
-    let read = in_database.unwrap_or(0) + in_log.unwrap_or(0);
+    let read = in_database.unwrap_or_default() + in_log.unwrap_or_default();
     Some(Passed { database, read })
 }
 

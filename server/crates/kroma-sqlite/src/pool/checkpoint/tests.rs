@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::Log;
+use super::{full, Log};
 use crate::testing::{temp_pool, TempPool};
 use crate::Pool;
 
@@ -56,7 +56,7 @@ fn within_ten_seconds(happened: impl Fn() -> bool) -> bool {
 fn a_log_is_due_every_thousand_pages_and_counts_again_once_it_starts_over() {
     let log = Log::default();
 
-    let filling = [999, 1_000, 1_001, 1_999, 2_000].map(|pages| log.due(pages));
+    let filling = [999, 1_000, 1_000, 1_999, 2_000].map(|pages| log.due(pages));
     let started_over = [3, 999, 1_000].map(|pages| log.due(pages));
 
     assert_eq!(filling, [false, true, false, false, true]);
@@ -120,6 +120,11 @@ fn a_log_that_grew_long_is_cut_back_to_eight_megabytes() {
 
     assert!(grown > 24 * MEGABYTE, "the log only held {grown} bytes");
     assert!(cut_back, "the log still holds {} bytes", log_size(&pool));
+}
+
+#[test]
+fn a_commit_folds_the_log_itself_from_ten_thousand_pages() {
+    assert_eq!([9_999, 10_000].map(full), [false, true]);
 }
 
 #[test]
