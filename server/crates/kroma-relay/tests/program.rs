@@ -1,0 +1,122 @@
+//! The program itself, from its environment to the signal that stops it.
+#![cfg(target_os = "linux")]
+#![allow(clippy::disallowed_methods, reason = "a visitor connects to the relay")]
+
+mod world;
+
+use std::io::{BufRead, BufReader, Lines};
+use std::net::SocketAddr;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
+
+use kroma_pass::Identity;
+use rustix::process::{kill_process, Pid, Signal};
+use serde_json::json;
+use tokio::net::TcpStream;
+use world::{echoed, identity, issuer, pass, server, NAME, ZONE};
+
+const LISTENS: &str = "the relay listens on ";
+
+struct Program {
+    child: Child,
+    _said: Lines<BufReader<ChildStdout>>,
+}
+
+impl Program {
+    fn with(key_file: &Path) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_kroma-relay"));
+        command
+            .env_remove("RUST_LOG")
+            .env("NO_COLOR", "1")
+            .env("KROMA_RELAY_LISTEN", "127.0.0.1:0")
+            .env("KROMA_RELAY_NAME", NAME)
+            .env("KROMA_RELAY_ZONE", ZONE)
+            .env("KROMA_RELAY_ISSUERS", issuer().public().to_string())
+            .env("KROMA_RELAY_REPORTS", "http://127.0.0.1:1/usage")
+            .env("KROMA_RELAY_KEY_FILE", key_file)
+            .stdout(Stdio::piped());
+        command
+    }
+
+    fn started(key_file: &Path) -> (Self, SocketAddr) {
+        let mut child = Self::with(key_file).spawn().unwrap();
+        let mut said = BufReader::new(child.stdout.take().unwrap()).lines();
+        let at = said
+            .by_ref()
+            .map_while(Result::ok)
+            .find_map(|line| {
+                let (_, after) = line.split_once(LISTENS)?;
+                after.split(' ').next()?.parse().ok()
+            })
+            .expect("the program says where it listens");
+        (Self { child, _said: said }, at)
+    }
+
+    fn told_to_stop(&self) {
+        kill_process(Pid::from_child(&self.child), Signal::TERM).unwrap();
+    }
+
+    fn ended(mut self) -> ExitStatus {
+        self.child.wait().unwrap()
+    }
+}
+
+impl Drop for Program {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn told_to_stop_it_takes_nobody_new_and_lets_a_film_go_on() {
+    let folder = kroma_testing::temp_dir("relay");
+    let key_file = folder.path().join("key");
+    std::fs::write(&key_file, [2; 32]).unwrap();
+    let (program, at) = Program::started(&key_file);
+    let key = identity(3);
+    let server = server(at, key.clone(), pass(&key, json!({}))).await;
+    let mut session = server.visited(at).await.unwrap();
+    echoed(&mut session, b"before").await;
+
+    program.told_to_stop();
+    while TcpStream::connect(at).await.is_ok() {}
+    let heard = echoed(&mut session, b"after").await;
+    drop(session);
+
+    assert_eq!(heard, b"after");
+    assert!(program.ended().success());
+}
+
+#[test]
+fn its_key_is_made_once_and_is_its_own_to_read() {
+    let folder = kroma_testing::temp_dir("relay-key");
+    let key_file = folder.path().join("key");
+    let start_and_stop = || {
+        let (program, _) = Program::started(&key_file);
+        program.told_to_stop();
+        assert!(program.ended().success());
+        std::fs::read(&key_file).unwrap()
+    };
+
+    let (first, again) = (start_and_stop(), start_and_stop());
+
+    assert_eq!(first, again);
+    assert!(Identity::from_seed(&first).is_ok());
+    let mode = std::fs::metadata(&key_file).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+}
+
+#[test]
+fn it_does_not_start_without_a_zone() {
+    let folder = kroma_testing::temp_dir("relay-zone");
+
+    let ended = Program::with(&folder.path().join("key"))
+        .env_remove("KROMA_RELAY_ZONE")
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+
+    assert!(!ended.status.success());
+    assert!(String::from_utf8_lossy(&ended.stderr).contains("KROMA_RELAY_ZONE is not set"));
+}

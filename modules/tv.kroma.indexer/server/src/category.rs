@@ -3,40 +3,54 @@
 
 use crate::definition::Definition;
 
+const NAMED_IDS: &[(&str, u32)] = &[
+    ("Movies", 2000),
+    ("Movies/Foreign", 2010),
+    ("Movies/Other", 2020),
+    ("Movies/SD", 2030),
+    ("Movies/HD", 2040),
+    ("Movies/UHD", 2045),
+    ("Movies/4K", 2045),
+    ("Movies/BluRay", 2050),
+    ("Movies/3D", 2060),
+    ("Movies/DVD", 2070),
+    ("Movies/WEB-DL", 2080),
+    ("TV", 5000),
+    ("TV/WEB-DL", 5010),
+    ("TV/Foreign", 5020),
+    ("TV/SD", 5030),
+    ("TV/HD", 5040),
+    ("TV/UHD", 5045),
+    ("TV/Other", 5050),
+    ("TV/Sport", 5060),
+    ("TV/Anime", ANIME),
+    ("TV/Documentary", 5080),
+];
+
+const FAMILY_IDS: &[(&str, u32)] = &[
+    ("Console", 1000),
+    ("Audio", 3000),
+    ("PC", 4000),
+    ("XXX", 6000),
+    ("Books", 7000),
+];
+
+const OTHER: u32 = 8000;
+
 /// Maps a Cardigann category name to its Newznab id; anything unknown falls
 /// into `Other` (8000).
 pub fn newznab_id(name: &str) -> u32 {
-    match name.trim() {
-        "Movies" => 2000,
-        "Movies/Foreign" => 2010,
-        "Movies/Other" => 2020,
-        "Movies/SD" => 2030,
-        "Movies/HD" => 2040,
-        "Movies/UHD" | "Movies/4K" => 2045,
-        "Movies/BluRay" => 2050,
-        "Movies/3D" => 2060,
-        "Movies/DVD" => 2070,
-        "Movies/WEB-DL" => 2080,
-        "TV" => 5000,
-        "TV/WEB-DL" => 5010,
-        "TV/Foreign" => 5020,
-        "TV/SD" => 5030,
-        "TV/HD" => 5040,
-        "TV/UHD" => 5045,
-        "TV/Other" => 5050,
-        "TV/Sport" => 5060,
-        "TV/Anime" => 5070,
-        "TV/Documentary" => 5080,
-        n => match n.split('/').next().unwrap_or("") {
-            "Console" => 1000,
-            "Audio" => 3000,
-            "PC" => 4000,
-            "XXX" => 6000,
-            "Books" => 7000,
-            "Other" => 8000,
-            _ => 8000,
-        },
-    }
+    let name = name.trim();
+    let family = name.split('/').next().unwrap_or_default();
+    id_of(name, NAMED_IDS)
+        .or_else(|| id_of(family, FAMILY_IDS))
+        .unwrap_or(OTHER)
+}
+
+fn id_of(name: &str, ids: &[(&str, u32)]) -> Option<u32> {
+    ids.iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, id)| *id)
 }
 
 /// Newznab's anime category. Anime trackers file their films under it too.

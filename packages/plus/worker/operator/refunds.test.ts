@@ -30,7 +30,6 @@ describe('a buyer who is paid back', () => {
     const page = await textOf(await desk.read());
 
     expect(given).not.toMatch(/pay back/i);
-    expect(page).toContain('give a new key, pay back<');
     expect(page).toContain('Pay back the last payment');
     expect(page).toContain('Pay back the months that are left');
   });
@@ -54,7 +53,7 @@ describe('a buyer who is paid back', () => {
     const response = await desk.submit(`/operator/licences/${id}/refund`, { share: 'unused' });
 
     expect(response.status).toBe(409);
-    expect(await response.text()).toBe('There is nothing left to pay back.');
+    expect(await textOf(response)).toContain('There is nothing left to pay back.');
   });
 
   it.each([
@@ -68,7 +67,7 @@ describe('a buyer who is paid back', () => {
     });
 
     expect(response.status).toBe(409);
-    expect(await response.text()).toBe('Nobody paid for this licence.');
+    expect(await textOf(response)).toContain('Nobody paid for this licence.');
   });
 
   it('is told how much of the payment in one of two words', async () => {

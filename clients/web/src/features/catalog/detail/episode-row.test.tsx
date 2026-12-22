@@ -17,12 +17,11 @@ afterAll(() => {
 
 afterEach(cleanup);
 
-function row(listed: Parameters<typeof MissingEpisodeRow>[0]['listed'], pending = false) {
+function row(listed: Parameters<typeof MissingEpisodeRow>[0]['listed'], { pending = false } = {}) {
   return render(
     <WebRuntimeProvider value={createWebTestRuntime({})}>
       <I18nProvider locale="en">
         <MissingEpisodeRow
-          season={1}
           episode={9}
           listed={listed}
           pending={pending}
@@ -78,7 +77,7 @@ describe('MissingEpisodeRow', () => {
   });
 
   it('keeps the listing on a row already asked for', () => {
-    row({ episode: 9, title: 'The Wedding', airDate: '2031-03-14' }, true);
+    row({ episode: 9, title: 'The Wedding', airDate: '2031-03-14' }, { pending: true });
 
     expect(screen.getByText('9. The Wedding')).toBeTruthy();
     expect(screen.getByText(/2031/)).toBeTruthy();

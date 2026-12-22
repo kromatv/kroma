@@ -7,7 +7,7 @@
 //!
 //! The commonly-used filters are implemented faithfully; unknown filters pass
 //! the value through unchanged (a definition using one exotic filter still
-//! returns usable releases) - see [`apply_one`].
+//! returns usable releases) - see [`FILTERS`].
 
 mod date;
 mod encoding;
@@ -20,7 +20,54 @@ use crate::template;
 use date::{date_parse, reltime};
 pub(crate) use encoding::url_encode;
 use encoding::{html_decode, html_encode, query_param, url_decode};
-use text::{regexp_extract, remove_diacritics, split, valid_filename, validate};
+pub(crate) use text::re_replace;
+use text::{regexp_extract, remove_diacritics, replace, split, trim, valid_filename, validate};
+
+enum Filtering {
+    Value(fn(&str) -> String),
+    With(fn(&str, &str) -> String),
+    WithTwo(fn(&str, &str, &str) -> String),
+    WithAll(fn(&str, &[String]) -> String),
+}
+
+const FILTERS: &[(&[&str], Filtering)] = &[
+    (&["re_replace"], Filtering::WithTwo(re_replace)),
+    (&["replace"], Filtering::WithTwo(replace)),
+    (&["trim"], Filtering::WithAll(trim)),
+    (
+        &["trimprefix"],
+        Filtering::With(|value, prefix| value.trim_prefix(prefix).to_string()),
+    ),
+    (
+        &["trimsuffix"],
+        Filtering::With(|value, suffix| value.trim_suffix(suffix).to_string()),
+    ),
+    (
+        &["prepend"],
+        Filtering::With(|value, before| format!("{before}{value}")),
+    ),
+    (
+        &["append"],
+        Filtering::With(|value, after| format!("{value}{after}")),
+    ),
+    (&["tolower"], Filtering::Value(str::to_lowercase)),
+    (&["toupper"], Filtering::Value(str::to_uppercase)),
+    (&["split"], Filtering::WithTwo(split)),
+    (&["regexp"], Filtering::With(regexp_extract)),
+    (&["htmldecode"], Filtering::Value(html_decode)),
+    (&["htmlencode"], Filtering::Value(html_encode)),
+    (&["urldecode"], Filtering::Value(url_decode)),
+    (&["urlencode"], Filtering::Value(url_encode)),
+    (&["validate"], Filtering::With(validate)),
+    (&["validfilename"], Filtering::Value(valid_filename)),
+    (&["diacritics"], Filtering::Value(remove_diacritics)),
+    (&["querystring"], Filtering::With(query_param)),
+    (&["dateparse", "date"], Filtering::WithAll(date_parse)),
+    (
+        &["timeago", "reltime", "fuzzytime", "timeparse"],
+        Filtering::Value(reltime),
+    ),
+];
 
 /// Run a filter chain over `value`.
 pub fn apply(value: &str, filters: &[Filter], ctx: &Context) -> String {
@@ -33,42 +80,14 @@ pub fn apply(value: &str, filters: &[Filter], ctx: &Context) -> String {
 }
 
 fn apply_one(name: &str, value: &str, args: &[String]) -> String {
-    let arg = |i: usize| args.get(i).map(String::as_str).unwrap_or("");
-    match name {
-        "re_replace" => match regex::Regex::new(arg(0)) {
-            Ok(re) => re.replace_all(value, arg(1)).into_owned(),
-            Err(_) => value.to_string(),
-        },
-        "replace" => value.replace(arg(0), arg(1)),
-        "trim" => {
-            if args.is_empty() {
-                value.trim().to_string()
-            } else {
-                let cut: Vec<char> = arg(0).chars().collect();
-                value.trim_matches(|c| cut.contains(&c)).to_string()
-            }
-        }
-        "trimprefix" => value.trim_prefix(arg(0)).to_string(),
-        "trimsuffix" => value.trim_suffix(arg(0)).to_string(),
-        "prepend" => format!("{}{}", arg(0), value),
-        "append" => format!("{}{}", value, arg(0)),
-        "tolower" => value.to_lowercase(),
-        "toupper" => value.to_uppercase(),
-        "split" => split(value, arg(0), arg(1)),
-        "regexp" => regexp_extract(value, arg(0)),
-        "htmldecode" => html_decode(value),
-        "htmlencode" => html_encode(value),
-        "urldecode" => url_decode(value),
-        "urlencode" => url_encode(value),
-        "validate" => validate(value, arg(0)),
-        "validfilename" => valid_filename(value),
-        "diacritics" => remove_diacritics(value),
-        "querystring" => query_param(value, arg(0)),
-        "dateparse" | "date" => date_parse(value, args),
-        "timeago" | "reltime" | "fuzzytime" | "timeparse" => reltime(value),
-        // Debug helpers + not-yet-modeled filters: pass through unchanged.
-        "hexdump" | "strdump" | "widthfix" => value.to_string(),
-        _ => value.to_string(),
+    let arg = |i: usize| args.get(i).map(String::as_str).unwrap_or_default();
+    let named = FILTERS.iter().find(|(names, _)| names.contains(&name));
+    match named {
+        Some((_, Filtering::Value(run))) => run(value),
+        Some((_, Filtering::With(run))) => run(value, arg(0)),
+        Some((_, Filtering::WithTwo(run))) => run(value, arg(0), arg(1)),
+        Some((_, Filtering::WithAll(run))) => run(value, args),
+        None => value.to_string(),
     }
 }
 

@@ -23,6 +23,7 @@ describe('what the operator page is drawn from', () => {
     expect(await read()).toEqual({
       month: MONTH_START,
       usedBytes: 0,
+      days: Array.from({ length: DRAWN_DAYS }, () => 0),
       states: { active: 0, slowed: 0, blocked: 0, ended: 0 },
       lines: [],
     });
@@ -56,6 +57,18 @@ describe('what the operator page is drawn from', () => {
     expect(days?.slice(-3)).toEqual([0, 2, 3]);
     expect(days?.[0]).toBe(1);
     expect(days?.reduce((total, bytes) => total + bytes, 0)).toBe(6);
+  });
+
+  it('adds up each day over every licence', async () => {
+    const [one, other] = [await plus.grant('unlimited'), await plus.grant('unlimited')];
+    await carried(one.id, '2027-01-15', 3);
+    await carried(other.id, '2027-01-15', 4);
+    await carried(other.id, '2027-01-14', 5);
+
+    const { days } = await read();
+
+    expect(days).toHaveLength(DRAWN_DAYS);
+    expect(days.slice(-3)).toEqual([0, 5, 7]);
   });
 
   it('says which licence a server uses, without saying which server', async () => {
