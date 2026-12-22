@@ -13,6 +13,7 @@ bytes = { workspace = true }
 hex = { workspace = true }
 kroma-pass = { workspace = true }
 kroma-tunnel = { workspace = true }
+libc = "0.2"
 reqwest = { workspace = true, features = ["json", "rustls-tls"] }
 # Reads which server a visitor asks for in the first bytes of their TLS
 # session. It holds no key and ends no session.

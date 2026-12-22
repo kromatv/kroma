@@ -2749,6 +2749,7 @@ dependencies = [
  "kroma-pass",
  "kroma-testing",
  "kroma-tunnel",
+ "libc",
  "rcgen",
  "reqwest",
  "rustix",
