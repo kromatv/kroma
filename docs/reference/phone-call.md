@@ -46,6 +46,10 @@ The code is in `clients/mobile/src/lib/call/` and, for the native half,
   both systems.
   Its Android manifest declares a screen sharing service that KROMA never
   starts. (LK)
+- Its Android library names a generated class, `JniZeroJni`, that it does not
+  carry, so a release build stops when R8 shrinks the app. Nothing calls it.
+  `patches/@livekit%2Freact-native-webrtc@150.1.0.patch` tells R8 so. A debug
+  build never shows this. (LK)
 
 ## iOS: the film and the voices
 

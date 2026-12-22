@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sweep } from './index';
 import { DAY, NOW, type Party, party, RELAY, type Service, service, VECTORS } from './test-support';
 
-const TERABYTE = 1_000_000_000_000;
+const TERABYTE = 1024 ** 4;
 const MONTH_LATER = NOW + 31 * DAY;
 
 afterEach(() => vi.useRealTimers());
@@ -72,7 +72,7 @@ describe('a traffic report', () => {
     const told = await (await plus.ask(server, { act: 'pass', accounts: 1 })).json();
 
     expect(limits).toEqual([{ lic: id, bps: 0, blocked: true }]);
-    expect(told.pass).toBeNull();
+    expect(told.relay).toBeNull();
     expect(told.licence.standing).toEqual({ state: 'blocked', reason: 'resold' });
   });
 
@@ -105,7 +105,7 @@ describe('a traffic report', () => {
 
   it('is read as the Rust side signs it', async () => {
     const plus = await service();
-    plus.env.RELAYS = { de1: VECTORS.relay.public };
+    plus.env.RELAYS = { de1: { address: 'de1.relay.test:443', key: VECTORS.relay.public } };
 
     const response = await plus.post('/v1/relay/usage', {
       relay: 'de1',
@@ -146,8 +146,8 @@ describe('a report nobody should believe', () => {
   });
 
   it.each([
-    [-DAY - 1, 400],
-    [-DAY, 200],
+    [-7 * DAY - 1, 400],
+    [-7 * DAY, 200],
     [300, 200],
     [301, 400],
   ])('is one made %i seconds from now: %i', async (offset, status) => {
@@ -179,10 +179,23 @@ describe('the nightly sweep', () => {
     const { id } = await licensed(plus);
     await plus.report('batch-01', { [id]: 100 });
 
-    await sweep(plus.store, NOW + DAY);
-    vi.setSystemTime((NOW + DAY) * 1000);
+    await sweep(plus.store, NOW + 7 * DAY);
+    vi.setSystemTime((NOW + 7 * DAY) * 1000);
     await plus.report('batch-01', { [id]: 100 }, NOW);
 
     expect((await plus.store.metered([id], '2000-01-01'))[0]?.usedBytes).toBe(100);
+  });
+
+  it('forgets a licence a year after it ended, and never one that has no end', async () => {
+    const plus = await service();
+    const [ended, forLife] = [await plus.grant('plus-10', NOW), await plus.grant('unlimited')];
+
+    await sweep(plus.store, NOW + 365 * DAY);
+    const kept = await plus.store.metered([ended.id, forLife.id], '2000-01-01');
+    await sweep(plus.store, NOW + 366 * DAY);
+    const left = await plus.store.metered([ended.id, forLife.id], '2000-01-01');
+
+    expect(kept).toHaveLength(2);
+    expect(left.map(({ licence }) => licence.id)).toEqual([forLife.id]);
   });
 });

@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { grantLicence } from '../worker/grant';
+import { grantSql, newGrant } from '../worker/grant';
 import { PlanId } from '../worker/plans';
 
 const { values } = parseArgs({
@@ -10,12 +10,14 @@ const { values } = parseArgs({
   },
 });
 
-const { key, sql } = await grantLicence({
-  plan: PlanId.parse(values.plan),
-  paidUntil: values.until ? Date.parse(values.until) / 1000 : null,
-  note: values.note,
-  now: Math.floor(Date.now() / 1000),
-});
+const granted = await newGrant(
+  {
+    plan: PlanId.parse(values.plan),
+    paidUntil: values.until ? Date.parse(values.until) / 1000 : null,
+    note: values.note,
+  },
+  Math.floor(Date.now() / 1000),
+);
 
-console.error(key);
-console.log(sql);
+console.error(granted.key);
+console.log(grantSql(granted));

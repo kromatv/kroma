@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const TERABYTE = 1_000_000_000_000;
+const TERABYTE = 1024 ** 4;
 const MEGABIT = 1_000_000;
 
 export const PlanId = z.enum(['plus-10', 'plus-25', 'plus-50', 'unlimited']);

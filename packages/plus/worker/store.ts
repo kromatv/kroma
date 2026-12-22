@@ -1,20 +1,21 @@
-import { z } from 'zod';
 import type { D1Database } from './database';
-import { PlanId } from './plans';
+import { COLUMNS, type Metered, meteredOf, USED } from './rows';
 import type { Report } from './schemas';
-import { type Hold, type Licence, SLOW_BPS } from './standing';
-
-/** A licence and what the relay carried for it since a given day. */
-export interface Metered {
-  licence: Licence;
-  usedBytes: number;
-}
+import type { Licence } from './standing';
 
 /** A new key for the licence `server` holds, asked for at `askedAt`. */
 export interface Rekey {
   server: string;
   keyHash: string;
   askedAt: number;
+}
+
+/** The oldest traffic, relay reports, moves and end of a licence that are still kept. */
+export interface Expiry {
+  day: string;
+  report: number;
+  move: number;
+  ended: number;
 }
 
 export interface Store {
@@ -31,54 +32,7 @@ export interface Store {
   add: (relay: string, report: Report, stamp: { day: string; now: number }) => Promise<void>;
   metered: (licences: readonly string[], since: string) => Promise<Metered[]>;
   /** Forgets what is older than each of these. */
-  prune: (before: { day: string; report: number; move: number }) => Promise<void>;
-}
-
-const Row = z.object({
-  id: z.string(),
-  plan: PlanId,
-  paid_until: z.number().nullable(),
-  server: z.string().nullable(),
-  accounts: z.number().nullable(),
-  over_since: z.number().nullable(),
-  hold: z.enum(['slowed', 'blocked']).nullable(),
-  hold_bps: z.number().nullable(),
-  hold_reason: z.string().nullable(),
-  note: z.string().nullable(),
-  created_at: z.number(),
-  used: z.number().default(0),
-});
-type Row = z.infer<typeof Row>;
-
-const COLUMNS =
-  'l.id, l.plan, l.paid_until, l.server, l.accounts, l.over_since, l.hold, l.hold_bps, l.hold_reason, l.note, l.created_at';
-const USED =
-  '(SELECT COALESCE(SUM(t.bytes), 0) FROM traffic t WHERE t.licence = l.id AND t.day >= ?2) AS used';
-
-function holdOf({ hold, hold_bps, hold_reason }: Row): Hold | null {
-  const reason = hold_reason ?? '';
-  if (hold === 'slowed') {
-    return { kind: 'slowed', bps: hold_bps ?? SLOW_BPS, reason };
-  }
-  return hold && { kind: 'blocked', reason };
-}
-
-function meteredOf(raw: unknown): Metered {
-  const row = Row.parse(raw);
-  return {
-    usedBytes: row.used,
-    licence: {
-      id: row.id,
-      plan: row.plan,
-      paidUntil: row.paid_until,
-      server: row.server,
-      accounts: row.accounts,
-      overSince: row.over_since,
-      hold: holdOf(row),
-      note: row.note,
-      createdAt: row.created_at,
-    },
-  };
+  prune: (before: Expiry) => Promise<void>;
 }
 
 function licenceQueries(db: D1Database) {
@@ -91,7 +45,7 @@ function licenceQueries(db: D1Database) {
   };
   return {
     heldBy: (server: string, since: string) =>
-      first(`SELECT ${COLUMNS}, ${USED} FROM licences l WHERE l.server = ?1`, server, since),
+      first(`SELECT ${COLUMNS}, ${USED} FROM licences l WHERE l.server = ?2`, since, server),
     withKey: async (keyHash: string) =>
       (await first(`SELECT ${COLUMNS} FROM licences l WHERE l.key_hash = ?1`, keyHash))?.licence ??
       null,
@@ -174,17 +128,18 @@ function trafficQueries(db: D1Database) {
       const { results } = await db
         .prepare(
           `SELECT ${COLUMNS}, ${USED} FROM licences l
-            WHERE l.id IN (SELECT value FROM json_each(?1))`,
+            WHERE l.id IN (SELECT value FROM json_each(?2))`,
         )
-        .bind(JSON.stringify(licences), since)
+        .bind(since, JSON.stringify(licences))
         .all();
       return results.map(meteredOf);
     },
-    async prune({ day, report, move }: { day: string; report: number; move: number }) {
+    async prune({ day, report, move, ended }: Expiry) {
       await db.batch([
         db.prepare('DELETE FROM traffic WHERE day < ?1').bind(day),
         db.prepare('DELETE FROM batches WHERE at < ?1').bind(report),
         db.prepare('DELETE FROM moves WHERE at < ?1').bind(move),
+        db.prepare('DELETE FROM licences WHERE paid_until < ?1').bind(ended),
       ]);
     },
   };
