@@ -1,96 +1,16 @@
 import { usePageWidth } from '@kromatv/app';
-import type { CrewMember } from '@kromatv/client/media';
-import { originalLanguageName, originCountryName, personSegment } from '@kromatv/core';
+import { originalLanguageName, originCountryName } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Box,
-  CONTROL,
-  DataField,
-  IconButton,
-  styles,
-  Text,
-  Tooltip,
-  useBreakpoint,
-  useEntryDefaults,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { Link } from '@tanstack/react-router';
+import { Box, DataField, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import type { DimensionValue } from 'react-native';
 import { HERO_TEXT_END } from '#web/features/catalog/detail/hero-backdrop.component';
-import { useFocusRing } from '#web/shared/lib/style/use-focus-ring.hook';
 import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
 const FIELD_GAP = { base: 24, md: 40, lg: 40, tv: 40 } as const;
 const FIELD_MIN = 132;
 const sDefinition = styles({
   rule: { borderTopWidth: 1, borderTopColor: 'white/8' },
-  link: { color: 'inherit', textDecorationLine: 'underline', textUnderlineOffset: 2, radius: 'xs' },
-  bold: { fontWeight: '600' },
 });
-
-function DirectorLink({ person, label }: Readonly<{ person: CrewMember; label: string }>) {
-  const s = useStyles(sDefinition);
-
-  const focus = useFocusRing(s.link);
-  return (
-    <Link
-      to="/people/$person"
-      params={{ person: personSegment(person) }}
-      aria-label={label}
-      className={focus.className}
-      {...focus.bind}
-    >
-      {person.name}
-    </Link>
-  );
-}
-
-export function DirectorsLine({ directors }: Readonly<{ directors?: CrewMember[] }>) {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
-  if (!directors || directors.length === 0) {
-    return null;
-  }
-  return (
-    <Text variant="meta" color="white/72" mb={12} onArt>
-      <Text variant="meta" color="white/86" style={s.bold}>
-        {t('content.directedBy')}
-      </Text>{' '}
-      {directors.map((d, i) => (
-        <span key={personSegment(d)}>
-          {i > 0 ? ', ' : ''}
-          <DirectorLink person={d} label={t('person.viewWorks', { name: d.name })} />
-        </span>
-      ))}
-    </Text>
-  );
-}
-
-export function ListButton({
-  inList,
-  onToggle,
-}: Readonly<{ inList?: boolean; onToggle?: () => void }>) {
-  const entryDefaults = useEntryDefaults();
-  const t = useT();
-  if (!onToggle) {
-    return null;
-  }
-  const label = inList ? t('content.removeFromList') : t('content.addToList');
-  return (
-    <Tooltip label={label}>
-      <IconButton
-        diameter={CONTROL[entryDefaults.size].height}
-        glyph={20}
-        active={inList ?? false}
-        pressed={inList ?? false}
-        icon={inList ? 'bookmark-filled' : 'bookmark'}
-        label={label}
-        onPress={onToggle}
-      />
-    </Tooltip>
-  );
-}
 
 type HeroField = Readonly<{ label: string; value: string }>;
 
@@ -193,31 +113,5 @@ export function HeroFields({
         </Box>
       ))}
     </Box>
-  );
-}
-
-const sameName = (a: string, b: string) =>
-  a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'accent' }) === 0;
-
-/** The hero's title, with the title in its original language under it when the
- * two differ by more than their case. */
-export function HeroTitle({
-  title,
-  originalTitle,
-}: Readonly<{ title: string; originalTitle: string | null | undefined }>) {
-  const other = originalTitle && !sameName(originalTitle, title) ? originalTitle : null;
-  return (
-    <>
-      <h1>
-        <Text variant="h1" mb={other ? 6 : 16} onArt>
-          {title}
-        </Text>
-      </h1>
-      {other ? (
-        <Text variant="label" color="white/72" mb={16} onArt>
-          {other}
-        </Text>
-      ) : null}
-    </>
   );
 }

@@ -115,3 +115,71 @@ it('asks for the episodes picked and leaves their season as it was', async () =>
     episodes: [{ season: 1, episode: 2 }],
   });
 });
+
+it('scrolls to the episodes of a show rather than asking for all of it', () => {
+  const list = document.createElement('section');
+  list.id = 'episodes';
+  const scrolled = vi.fn();
+  list.scrollIntoView = scrolled;
+  document.body.append(list);
+  const { result } = render(showView(season(1)));
+
+  act(() => result.current.onRequestClick());
+  list.remove();
+
+  expect(scrolled).toHaveBeenCalledWith({ behavior: 'smooth' });
+  expect(requests.create).not.toHaveBeenCalled();
+});
+
+it('asks for the whole show when there is no season to pick from', async () => {
+  requests.create.mockResolvedValue({ status: 'pending' });
+  const { result } = render(showView());
+
+  await act(async () => result.current.onRequestClick());
+
+  expect(requests.create).toHaveBeenCalledWith({ kind: 'show', tmdbId: 9, seasons: null });
+});
+
+it('asks for a film from the same button', async () => {
+  requests.create.mockResolvedValue({ status: 'pending' });
+  const { result } = render({ ...showView(season(1)), kind: 'movie' });
+
+  await act(async () => result.current.onRequestClick());
+
+  expect(requests.create).toHaveBeenCalledWith({ kind: 'movie', tmdbId: 9, seasons: null });
+});
+
+it('asks for nothing while no episode is picked, or for a title TMDB does not know', () => {
+  const { result } = render(showView(season(1)));
+  const { result: unknown } = render({ ...showView(season(1)), tmdbId: null });
+
+  act(() => result.current.requestSelected());
+  act(() => unknown.current.requestAllSeasons());
+
+  expect(requests.create).not.toHaveBeenCalled();
+});
+
+it('is busy until the server has answered, and drops the last refusal when asked again', async () => {
+  requests.create.mockRejectedValueOnce(new Error('offline'));
+  const { result } = render(showView(season(1)));
+  await act(async () => result.current.requestSeason(1));
+  const refused = result.current.error;
+  requests.create.mockReturnValueOnce(new Promise(() => undefined));
+
+  act(() => result.current.requestSeason(1));
+
+  expect(refused).toBe('Request failed');
+  expect(result.current.error).toBeNull();
+  expect(result.current.busy).toBe(true);
+});
+
+it('keeps the picks when the request is refused', async () => {
+  requests.create.mockRejectedValue(new Error('offline'));
+  const { result } = render(showView(season(1)));
+  act(() => result.current.toggleEpisode(1, 2));
+
+  await act(async () => result.current.requestSelected());
+
+  expect(result.current.selected.size).toBe(1);
+  expect(result.current.busy).toBe(false);
+});
