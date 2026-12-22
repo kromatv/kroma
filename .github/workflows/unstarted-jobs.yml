@@ -1,0 +1,36 @@
+name: Unstarted jobs
+
+# GitHub gives up on a job that no hosted runner took after about 25 minutes,
+# and the run ends red with that job cancelled. On 2026-12-22 it did so to one
+# Mac job in four, and no push built the iPhone app for three hours. The next
+# push builds what is missing; when none is waiting, this starts the lost jobs
+# again, three times at most (docs/ci.md).
+
+on:
+  workflow_run:
+    workflows: ['Build & Release']
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  restart:
+    name: Start them again
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # starts the lost jobs again
+      checks: read # says why a job was cancelled
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
+      - run: bun run ci unstarted
+        env:
+          GH_TOKEN: ${{ github.token }}
