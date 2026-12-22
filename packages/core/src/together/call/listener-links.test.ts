@@ -132,6 +132,16 @@ describe('ListenerLinks', () => {
     expect(connections[0]?.closed).toBe(true);
     expect(connections[0]?.paths).toEqual([]);
   });
+
+  it('lets go once of a connection that fails after its listener left', async () => {
+    const { links, connections } = await sendingTo(ANA_LISTENS);
+    links.allow(new Set([ME]));
+
+    const fails = () => connections[0]?.events?.state('failed');
+
+    expect(fails).not.toThrow();
+    expect(connections[0]?.closed).toBe(true);
+  });
 });
 
 describe('the share of each listener', () => {

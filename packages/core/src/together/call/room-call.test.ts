@@ -43,7 +43,7 @@ async function showingNow(setup?: Parameters<typeof callIn>[1]) {
 }
 
 async function pressedOpening(setup?: Parameters<typeof callIn>[1]) {
-  const { options, ...rest } = callIn(quiet(), { ...setup, allowed: true });
+  const { options, ...rest } = callIn(quiet(), { allowed: true, ...setup });
   const opening: ((opened: FakeCamera | CallRefusal) => void)[] = [];
   const camera = () => new Promise<FakeCamera | CallRefusal>((resolve) => opening.push(resolve));
   const media = { ...options.media, camera };
@@ -359,6 +359,22 @@ describe('a camera that opens with nothing to ask', () => {
     expect(answered).toBe('full');
     expect(camera.stopped).toBe(true);
     expect(call.snapshot().camera).toBe('full');
+  });
+});
+
+describe('a camera that may have to ask first', () => {
+  it.each([
+    ['says so', false],
+    ['cannot say', undefined],
+  ])('takes no part before it opened, on a platform that %s', async (_platform, allowed) => {
+    const { server, opens } = await pressedOpening({ allowed });
+    const before = [...server.parts];
+
+    opens(new FakeCamera());
+    await settle();
+
+    expect(before).toEqual([]);
+    expect(server.parts).toEqual([{ peer: `t${NAME}`, mic: false, camera: true }]);
   });
 });
 
