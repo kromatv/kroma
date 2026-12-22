@@ -74,6 +74,9 @@ pub struct Config {
     /// how the server tells a client leaving through the same router. `None`
     /// never asks.
     pub public_ip_url: Option<String>,
+    /// The ACME directory of the authority that signs a certificate for this
+    /// server's public address. `None` is Let's Encrypt.
+    pub acme_directory: Option<String>,
     /// How this server was installed. Reported with the anonymous statistics
     /// and nowhere else.
     pub install: Install,
@@ -247,6 +250,11 @@ impl Config {
             Err(_) => Some(DEFAULT_PUBLIC_IP_URL.to_string()),
         };
 
+        let acme_directory = env::var("KROMA_ACME_DIRECTORY")
+            .ok()
+            .map(|raw| raw.trim().to_string())
+            .filter(|url| !url.is_empty());
+
         let tls_extra_sans = env::var("KROMA_TLS_SANS")
             .ok()
             .map(|raw| parse_csv_list(&raw))
@@ -285,6 +293,7 @@ impl Config {
             trusted_proxies,
             allowed_origins,
             public_ip_url,
+            acme_directory,
             install,
             sign_in_provider: ProviderEnv::from_env(),
         }
@@ -524,6 +533,7 @@ mod tests {
         assert_eq!(c.install, Install::Unknown);
         assert!(c.tls_extra_sans.is_empty());
         assert_eq!(c.public_ip_url.as_deref(), Some(DEFAULT_PUBLIC_IP_URL));
+        assert_eq!(c.acme_directory, None);
 
         clear_env();
     }

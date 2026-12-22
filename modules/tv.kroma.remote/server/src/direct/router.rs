@@ -25,7 +25,8 @@ pub(crate) struct Router {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Mapping<'a> {
-    pub(crate) port: u16,
+    pub(crate) outside: u16,
+    pub(crate) inside: u16,
     pub(crate) client: &'a str,
     pub(crate) lease: u32,
 }
@@ -83,14 +84,13 @@ impl Router {
     }
 
     pub(crate) fn open(&self, mapping: Mapping<'_>) -> Result<(), Failure> {
-        let port = mapping.port.to_string();
         self.call(
             "AddPortMapping",
             &[
                 ("NewRemoteHost", String::new()),
-                ("NewExternalPort", port.clone()),
+                ("NewExternalPort", mapping.outside.to_string()),
                 ("NewProtocol", "TCP".into()),
-                ("NewInternalPort", port),
+                ("NewInternalPort", mapping.inside.to_string()),
                 ("NewInternalClient", mapping.client.to_string()),
                 ("NewEnabled", "1".into()),
                 ("NewPortMappingDescription", DESCRIPTION.into()),

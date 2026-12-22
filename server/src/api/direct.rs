@@ -8,13 +8,17 @@ use axum::extract::{ConnectInfo, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
 use crate::api::util::{client_ip, trusted, unseen_proxy};
-use crate::services::direct::{Asker, is_private_client};
+use crate::services::direct::{Asker, PublicRoute, is_private_client};
 use crate::state::SharedState;
+
+/// Carried by every request that arrived on the HTTPS listener.
+#[derive(Debug, Clone, Copy)]
+pub struct OverHttps;
 
 /// The proof a candidate route answers. Public: the client asks it before it
 /// trusts the route with a bearer.
@@ -81,6 +85,7 @@ async fn offer(
 async fn proof(
     State(state): State<SharedState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    over_https: Option<Extension<OverHttps>>,
     headers: HeaderMap,
     Query(query): Query<ProofQuery>,
 ) -> Response {
@@ -89,13 +94,20 @@ async fn proof(
     if !state.direct.admit_proof(&client.to_string()) {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
-    let answer = (is_private_client(client) && !unseen_proxy(&headers, &addr, proxies))
+    let came_straight = over_https.is_some() && open_to(&state, addr.ip());
+    let answer = ((is_private_client(client) || came_straight)
+        && !unseen_proxy(&headers, &addr, proxies))
         .then(|| state.direct.redeem(&query.nonce))
         .flatten();
     match answer {
         Some(answer) => Json(Proof { answer }).into_response(),
         None => json_error(StatusCode::NOT_FOUND, "no such challenge"),
     }
+}
+
+fn open_to(state: &SharedState, peer: IpAddr) -> bool {
+    kroma_http::address::is_public(peer)
+        && matches!(state.direct.public_route(), PublicRoute::Open { .. })
 }
 
 fn resolved_client(headers: &HeaderMap, addr: &SocketAddr, proxies: &[String]) -> IpAddr {

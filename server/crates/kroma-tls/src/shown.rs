@@ -1,0 +1,124 @@
+//! Which certificate a connection is shown.
+
+use std::sync::{Arc, PoisonError, RwLock};
+
+use anyhow::{Context, Result};
+use rustls::ServerConfig;
+use rustls::crypto::aws_lc_rs::default_provider;
+use rustls::crypto::aws_lc_rs::sign::any_supported_type;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use rustls::server::{ClientHello, ResolvesServerCert};
+use rustls::sign::CertifiedKey;
+
+/// The protocol a certificate authority speaks, and nobody else, when it checks
+/// that this server answers at the address it asks a certificate for (RFC 8737).
+const CHALLENGE_ALPN: &[u8] = b"acme-tls/1";
+
+/// The certificates the HTTPS listener holds: its own, for the house, the one
+/// signed for its public address while there is one, and the one that answers
+/// the authority during a check.
+#[derive(Debug)]
+pub struct Shown {
+    own: Arc<CertifiedKey>,
+    signed: RwLock<Option<Arc<CertifiedKey>>>,
+    challenge: RwLock<Option<Arc<CertifiedKey>>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Side {
+    House,
+    Internet,
+}
+
+#[derive(Debug)]
+struct Facing {
+    shown: Arc<Shown>,
+    side: Side,
+}
+
+impl Shown {
+    /// Hold `cert_pem` and `key_pem` as this server's own certificate.
+    pub fn new(cert_pem: &[u8], key_pem: &[u8]) -> Result<Self> {
+        Ok(Self {
+            own: certified(cert_pem, key_pem)?,
+            signed: RwLock::default(),
+            challenge: RwLock::default(),
+        })
+    }
+
+    pub(crate) fn sign_with(&self, signed: Option<Arc<CertifiedKey>>) {
+        *self.signed.write().unwrap_or_else(PoisonError::into_inner) = signed;
+    }
+
+    pub(crate) fn answer_with(&self, challenge: Option<Arc<CertifiedKey>>) {
+        *self
+            .challenge
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = challenge;
+    }
+
+    pub(crate) fn config(self: &Arc<Self>, side: Side) -> Result<Arc<ServerConfig>> {
+        let mut config = ServerConfig::builder_with_provider(Arc::new(default_provider()))
+            .with_safe_default_protocol_versions()?
+            .with_no_client_auth()
+            .with_cert_resolver(Arc::new(Facing {
+                shown: self.clone(),
+                side,
+            }));
+        config.alpn_protocols = vec![
+            b"h2".to_vec(),
+            b"http/1.1".to_vec(),
+            CHALLENGE_ALPN.to_vec(),
+        ];
+        Ok(Arc::new(config))
+    }
+
+    fn to(&self, side: Side) -> Arc<CertifiedKey> {
+        let signed = match side {
+            Side::House => None,
+            Side::Internet => held(&self.signed),
+        };
+        signed.unwrap_or_else(|| self.own.clone())
+    }
+}
+
+impl ResolvesServerCert for Facing {
+    fn resolve(&self, hello: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
+        let checking = hello
+            .alpn()
+            .is_some_and(|mut offered| offered.any(|protocol| protocol == CHALLENGE_ALPN));
+        if checking {
+            held(&self.shown.challenge)
+        } else {
+            Some(self.shown.to(self.side))
+        }
+    }
+}
+
+fn held(slot: &RwLock<Option<Arc<CertifiedKey>>>) -> Option<Arc<CertifiedKey>> {
+    slot.read().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+pub(crate) fn certified(chain_pem: &[u8], key_pem: &[u8]) -> Result<Arc<CertifiedKey>> {
+    let certified = paired(chain_pem, key_pem)?;
+    certified
+        .keys_match()
+        .context("the certificate and its key do not match")?;
+    Ok(certified)
+}
+
+pub(crate) fn paired(chain_pem: &[u8], key_pem: &[u8]) -> Result<Arc<CertifiedKey>> {
+    let chain = CertificateDer::pem_slice_iter(chain_pem)
+        .collect::<Result<Vec<_>, _>>()
+        .context("the certificate is not PEM")?;
+    let key = PrivateKeyDer::from_pem_slice(key_pem).context("the certificate's key is not PEM")?;
+    anyhow::ensure!(
+        !chain.is_empty(),
+        "the certificate file holds no certificate"
+    );
+    Ok(Arc::new(CertifiedKey::new(
+        chain,
+        any_supported_type(&key)?,
+    )))
+}

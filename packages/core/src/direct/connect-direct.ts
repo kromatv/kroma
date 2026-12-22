@@ -1,9 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import { type DirectOffer, DirectProof } from '@kromatv/client/server';
 import { probeHealth } from '../connection/health-probe';
-import { isLanBase, isLanRoute } from './lan-base';
+import { isLanBase, isLanRoute, isPublicRoute } from './lan-base';
 
-const DEFAULT_TIMEOUT_MS = 1500;
+const LAN_TIMEOUT_MS = 1500;
+const PUBLIC_TIMEOUT_MS = 5000;
 const MAX_PROOF_BYTES = 1024;
 
 /** How one attempt at a direct route ended. `unknown` is an offer that could
@@ -15,6 +16,9 @@ export type DirectOutcome =
 
 export interface ConnectDirectOptions {
   fetch: typeof globalThis.fetch;
+  /** The only side to probe: `house` for the server's private addresses,
+   * `internet` for its public one. Omitted, both race. */
+  through?: 'house' | 'internet';
   timeoutMs?: number;
   offer?: DirectOffer;
   routesFrom?: DirectOffer;
@@ -35,12 +39,19 @@ export function lanRoutes(offer: DirectOffer, client: KromaClient): string[] {
   return offer.routes.filter((route) => isLanRoute(route) && route !== client.route.canonical);
 }
 
+/** The routes of an offer worth probing from the internet: `https` on a public
+ * address, whose certificate the client checks. */
+export function publicRoutes(offer: DirectOffer): string[] {
+  return offer.routes.filter(isPublicRoute);
+}
+
 /**
  * One attempt at a direct route to the server `client` is configured for: ask
  * the offer on the configured base, race `/api/health` on every route for the
- * same `instanceId` (each given `timeoutMs`, default 1.5 s), then require the
- * route that answered first to return the offer's answer to its challenge. The
- * probes go through `fetch` and carry no credential. Only a route that answers
+ * same `instanceId` (each given `timeoutMs`, by default 1.5 s inside the house
+ * and 5 s from the internet), then require the route that answered first to
+ * return the offer's answer to its challenge. The probes go through `fetch` and
+ * carry no credential. Only a route that answers
  * is taken; any other outcome drops the direct route in use, except an offer
  * that could not be asked at all. A client already configured with a base on
  * its own network is left alone.
@@ -61,12 +72,13 @@ export async function connectDirect(
   if (!known) {
     return { kind: 'unknown' };
   }
-  const routes = lanRoutes(known, client);
+  const routes = routesThrough(options.through, known, client);
   if (routes.length === 0) {
     return settle(client, { kind: 'canonical', reason: 'no-route' });
   }
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const route = await firstToAnswer(routes, known.instanceId, options.fetch, timeoutMs);
+  const patience = (route: string) =>
+    options.timeoutMs ?? (isPublicRoute(route) ? PUBLIC_TIMEOUT_MS : LAN_TIMEOUT_MS);
+  const route = await firstToAnswer(routes, known.instanceId, options.fetch, patience);
   if (!route) {
     return settle(client, { kind: 'canonical', reason: 'unreachable' });
   }
@@ -76,11 +88,21 @@ export async function connectDirect(
   }
   const proven =
     offer.instanceId === known.instanceId &&
-    (await answers(route, offer, options.fetch, timeoutMs));
+    (await answers(route, offer, options.fetch, patience(route)));
   return settle(
     client,
     proven ? { kind: 'direct', route } : { kind: 'canonical', reason: 'unproven' },
   );
+}
+
+function routesThrough(
+  through: ConnectDirectOptions['through'],
+  offer: DirectOffer,
+  client: KromaClient,
+): string[] {
+  const inHouse = through === 'internet' ? [] : lanRoutes(offer, client);
+  const fromOutside = through === 'house' ? [] : publicRoutes(offer);
+  return [...inHouse, ...fromOutside];
 }
 
 function settle(client: KromaClient, outcome: DirectOutcome): DirectOutcome {
@@ -96,12 +118,12 @@ function firstToAnswer(
   routes: readonly string[],
   instanceId: string,
   fetchFn: typeof globalThis.fetch,
-  timeoutMs: number,
+  patience: (route: string) => number,
 ): Promise<string | null> {
   return new Promise((resolve) => {
     let left = routes.length;
     for (const route of routes) {
-      void probeHealth(fetchFn, route, timeoutMs).then((health) => {
+      void probeHealth(fetchFn, route, patience(route)).then((health) => {
         left -= 1;
         if (health?.instanceId === instanceId) {
           resolve(route);

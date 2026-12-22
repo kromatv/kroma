@@ -127,6 +127,7 @@ fn declared() -> Declared {
     m.module_declared("moduleAutoUpdate", json!(true));
     m.module_declared("remoteAccess", json!(false));
     m.module_declared("remoteUrl", json!(""));
+    m.module_declared(crate::services::direct::ADDRESS_KEY, json!(""));
     // Cloudflare Tunnel token for the `cloudflared` child the remote-access
     // module supervises. Never returned to clients.
     m.module_declared("remoteAccessToken", json!(""));

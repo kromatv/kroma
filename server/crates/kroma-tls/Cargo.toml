@@ -1,0 +1,42 @@
+[package]
+name = "kroma-tls"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "What the HTTPS listener shows: a self-signed certificate to the house, and to the internet one a public authority signed for this server's own address."
+license.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+kroma-http = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+# The process-wide rustls provider is aws-lc-rs, installed at boot, because it
+# is the one that offers the hybrid post-quantum X25519MLKEM768 key exchange;
+# `prefer-post-quantum` puts it first. It serves the HTTPS listener and every
+# reqwest client (registries, artwork, metadata).
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum"] }
+# Terminates TLS with rustls while keeping axum's make-service and its
+# SocketAddr connect-info.
+axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+# The ACME exchange (RFC 8555) with the certificate authority. Its own HTTP
+# client stays off: every request goes through kroma-http.
+instant-acme = { version = "0.8.6", default-features = false, features = ["aws-lc-rs"] }
+http = "1"
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+# Cross-platform hostname for the certificate's DNS SANs (<host>, <host>.local).
+hostname = "0.4"
+
+[dev-dependencies]
+base64 = { workspace = true }
+kroma-http = { workspace = true, features = ["testing"] }
+kroma-testing = { workspace = true }
+# Reads the signing request the authority the tests stand in for is sent.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"] }
+sha2 = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }

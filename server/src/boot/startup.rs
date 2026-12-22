@@ -11,7 +11,7 @@ use tracing::{info, warn};
 /// ruled on, before anything can make one, and have TMDB lookups keep their
 /// connections.
 pub fn outbound() {
-    crate::tls::install_crypto_provider();
+    kroma_tls::install_crypto_provider();
     kroma_http::egress::require_gate();
     infra::metadata::kept::install();
 }

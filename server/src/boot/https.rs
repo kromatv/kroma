@@ -1,29 +1,35 @@
-//! The optional self-signed HTTPS listener, and the plain-HTTP escape hatch a
-//! device needs to fetch and trust that certificate in the first place.
+//! The optional HTTPS listener, the certificates it shows, and the plain-HTTP
+//! escape hatch a device needs to fetch and trust the self-signed one first.
 
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use anyhow::Context;
+use axum_server::Handle;
 use kroma_engine::state;
+use kroma_tls::{ByPeer, Shown};
 use tracing::{info, warn};
 
-use crate::tls;
+use crate::api::direct::OverHttps;
 
-pub fn spawn_https_listener(
-    https: Option<(
-        std::path::PathBuf,
-        axum_server::tls_rustls::RustlsConfig,
-        std::net::SocketAddr,
-    )>,
-    app: &axum::Router,
-    handle: axum_server::Handle<std::net::SocketAddr>,
-) {
-    let Some((_cert, rustls_config, https_socket)) = https else {
-        return;
-    };
-    info!("KROMA listening on https://{https_socket}  (self-signed)");
-    let app_https = app.clone();
+pub struct Https {
+    pub cert_pem: PathBuf,
+    pub shown: Arc<Shown>,
+    pub socket: SocketAddr,
+    acceptor: ByPeer,
+}
+
+pub fn spawn_https_listener(https: &Https, app: &axum::Router, handle: Handle<SocketAddr>) {
+    let socket = https.socket;
+    let acceptor = https.acceptor.clone();
+    info!("KROMA listening on https://{socket}  (self-signed)");
+    let app_https = app.clone().layer(axum::Extension(OverHttps));
     tokio::spawn(async move {
-        if let Err(e) = axum_server::bind_rustls(https_socket, rustls_config)
+        if let Err(e) = axum_server::bind(socket)
+            .acceptor(acceptor)
             .handle(handle)
-            .serve(app_https.into_make_service_with_connect_info::<std::net::SocketAddr>())
+            .serve(app_https.into_make_service_with_connect_info::<SocketAddr>())
             .await
         {
             warn!(error = %e, "HTTPS listener stopped");
@@ -84,40 +90,35 @@ pub fn https_redirect_router(
 }
 
 // `None` when disabled or when cert/config setup fails (logged; HTTP still serves).
-pub async fn build_https(
-    state: &state::SharedState,
-) -> Option<(
-    std::path::PathBuf,
-    axum_server::tls_rustls::RustlsConfig,
-    std::net::SocketAddr,
-)> {
-    let config = &state.config;
+pub fn build_https(state: &state::SharedState) -> Option<Https> {
     let port = https_port(state)?;
-
-    // The rustls crypto provider must be installed before any TLS config is built.
-    tls::install_crypto_provider();
-
-    let paths = match tls::ensure_self_signed(&config.tls_dir(), &config.tls_extra_sans) {
-        Ok(p) => p,
+    match prepared(state, port) {
+        Ok(https) => Some(https),
         Err(e) => {
             warn!(error = %format!("{e:#}"), "HTTPS enabled but the certificate could not be prepared; serving HTTP only");
-            return None;
+            None
         }
+    }
+}
+
+fn prepared(state: &state::SharedState, port: u16) -> anyhow::Result<Https> {
+    let config = &state.config;
+    // The rustls crypto provider must be installed before any TLS config is built.
+    kroma_tls::install_crypto_provider();
+    let paths = kroma_tls::ensure_self_signed(&config.tls_dir(), &config.tls_extra_sans)?;
+    let read = |path: &PathBuf| {
+        std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))
     };
-
-    let rustls_config =
-        match axum_server::tls_rustls::RustlsConfig::from_pem_file(&paths.cert_pem, &paths.key_pem)
-            .await
-        {
-            Ok(c) => c,
-            Err(e) => {
-                warn!(error = %e, "failed to load the TLS certificate; serving HTTP only");
-                return None;
-            }
-        };
-
-    let socket = tls::https_addr(&config.host, port);
-    Some((paths.cert_pem, rustls_config, socket))
+    let shown = Arc::new(Shown::new(
+        &read(&paths.cert_pem)?,
+        &read(&paths.key_pem)?,
+    )?);
+    Ok(Https {
+        cert_pem: paths.cert_pem,
+        acceptor: ByPeer::new(&shown)?,
+        shown,
+        socket: kroma_tls::https_addr(&config.host, port),
+    })
 }
 
 /// The port the HTTPS listener binds, `None` while HTTPS is off.

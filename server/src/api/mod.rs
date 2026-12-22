@@ -14,7 +14,7 @@ mod accounts;
 mod cast;
 mod chapters;
 mod diagnostics;
-mod direct;
+pub mod direct;
 mod discover;
 mod downloads_overlay;
 mod etag;

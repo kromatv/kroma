@@ -27,6 +27,10 @@ use soap::{Failure, PERMANENT_LEASES_ONLY, PORT_TAKEN};
 
 const LEASE_SECS: u32 = 3600;
 const HTTPS_PORT: u16 = 4443;
+const CHECKED_PORT: u16 = 443;
+
+/// Where the core reads the address a router forwards to it from.
+pub(crate) const ADDRESS_SETTING: &str = "remoteDirectAddress";
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Pace {
@@ -91,6 +95,8 @@ pub struct DirectStatus {
     pub state: DirectState,
     pub address: Option<String>,
     pub behind_another_router: bool,
+    /// Whether an authority can sign a certificate for the address.
+    pub certifiable: bool,
     pub detail: Option<String>,
 }
 
@@ -106,7 +112,8 @@ impl DirectStatus {
 
 struct Held {
     router: Router,
-    port: u16,
+    outside: u16,
+    inside: u16,
     renewed: Instant,
 }
 
@@ -135,12 +142,22 @@ fn behind_another_router(address: &str) -> bool {
     })
 }
 
-fn map(router: &Router, port: u16, client: &str) -> Result<(), Failure> {
-    let mapping = Mapping {
-        port,
+fn map(router: &Router, inside: u16, client: &str) -> Result<u16, Failure> {
+    let mapping = |outside| Mapping {
+        outside,
+        inside,
         client,
         lease: LEASE_SECS,
     };
+    match lease(router, mapping(CHECKED_PORT)) {
+        Err(Failure::Refused { .. }) if inside != CHECKED_PORT => {
+            lease(router, mapping(inside)).map(|()| inside)
+        }
+        opened => opened.map(|()| CHECKED_PORT),
+    }
+}
+
+fn lease(router: &Router, mapping: Mapping<'_>) -> Result<(), Failure> {
     match router.open(mapping) {
         Err(Failure::Refused {
             code: PERMANENT_LEASES_ONLY,
@@ -163,6 +180,15 @@ impl Direct {
             status: Mutex::new(DirectStatus::default()),
             busy: AtomicBool::new(false),
         }
+    }
+
+    /// The address the internet reaches this server at, empty when it does not.
+    pub(crate) fn reached_at(&self) -> String {
+        let status = self.status();
+        if status.behind_another_router {
+            return String::new();
+        }
+        status.address.unwrap_or_default()
     }
 
     pub(crate) fn status(&self) -> DirectStatus {
@@ -212,12 +238,16 @@ impl Direct {
     }
 
     fn open(&self, opening: &mut Opening, port: u16) {
-        let fresh = |held: &Held| held.port == port && held.renewed.elapsed() < self.pace.renew;
+        let fresh = |held: &Held| held.inside == port && held.renewed.elapsed() < self.pace.renew;
         let waiting = opening.next_try.is_some_and(|at| Instant::now() < at);
         if waiting || opening.held.as_ref().is_some_and(fresh) {
             return;
         }
-        if opening.held.as_ref().is_some_and(|held| held.port != port) {
+        if opening
+            .held
+            .as_ref()
+            .is_some_and(|held| held.inside != port)
+        {
             release(opening);
         }
         let Some(router) = self.router(opening) else {
@@ -229,13 +259,18 @@ impl Direct {
             return;
         };
         match map(&router, port, &client) {
-            Ok(()) => {
-                self.show_open(&router, port);
-                opening.held = Some(Held {
+            Ok(outside) => {
+                self.show_open(&router, outside);
+                let held = Held {
                     router,
-                    port,
+                    outside,
+                    inside: port,
                     renewed: Instant::now(),
-                });
+                };
+                let before = opening.held.replace(held);
+                if let Some(before) = before.filter(|before| before.outside != outside) {
+                    let _ = before.router.close(before.outside);
+                }
             }
             Err(failure) => self.failed(opening, &failure),
         }
@@ -243,12 +278,14 @@ impl Direct {
 
     fn show_open(&self, router: &Router, port: u16) {
         let public = router.public_address().ok();
+        let behind_another_router = public.as_deref().is_some_and(behind_another_router);
         if self.status().state != DirectState::Open {
             info!("remote access: the router forwards port {port} to this machine");
         }
         self.show(DirectStatus {
             state: DirectState::Open,
-            behind_another_router: public.as_deref().is_some_and(behind_another_router),
+            behind_another_router,
+            certifiable: port == CHECKED_PORT && public.is_some() && !behind_another_router,
             address: public.map(|ip| format!("{ip}:{port}")),
             detail: None,
         });
@@ -322,11 +359,13 @@ impl Direct {
 
 fn release(opening: &mut Opening) {
     if let Some(held) = opening.held.take() {
-        let _ = held.router.close(held.port);
+        let _ = held.router.close(held.outside);
     }
     opening.looking_since = None;
     opening.next_try = None;
 }
 
+#[cfg(test)]
+pub(crate) mod street;
 #[cfg(test)]
 mod tests;

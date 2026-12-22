@@ -40,11 +40,11 @@ pub async fn run(
     let mut app = api::router(state.clone(), supervisor.clone());
 
     // Built before serving so the cert-download route can be merged into the router.
-    let https = build_https(&state).await;
+    let https = build_https(&state);
     let mut cert_pem_shared: Option<std::sync::Arc<String>> = None;
-    if let Some((cert_path, _, _)) = &https {
+    if let Some(https) = &https {
         let cert_pem = std::sync::Arc::new(
-            tokio::fs::read_to_string(cert_path)
+            tokio::fs::read_to_string(&https.cert_pem)
                 .await
                 .unwrap_or_default(),
         );
@@ -54,7 +54,7 @@ pub async fn run(
 
     // Off by default: a hard redirect onto a self-signed origin walls every
     // client behind a trust prompt, and some TV/native clients can't take it.
-    let https_port = https.as_ref().map(|(_, _, sock)| sock.port());
+    let https_port = https.as_ref().map(|https| https.socket.port());
     let redirect_to_https = https.is_some()
         && state
             .config
@@ -79,7 +79,10 @@ pub async fn run(
     after_modules_start(&state, &supervisor);
 
     let https_handle = axum_server::Handle::new();
-    spawn_https_listener(https, &app, https_handle.clone());
+    if let Some(https) = https {
+        spawn_https_listener(&https, &app, https_handle.clone());
+        super::public_certificate::keep(state.clone(), https.shown);
+    }
 
     let http_app = if redirect_to_https {
         https_redirect_router(
