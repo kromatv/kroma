@@ -7,7 +7,7 @@ import { onScreen } from '#ui/testing';
 import { render } from '@testing-library/react';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';
-import { usePlayerClearance } from './player-clearance.component';
+import { PlayerClearance, usePlayerClearance } from './player-clearance.component';
 import { WEB_FLAGS } from './types';
 
 function Told() {
@@ -50,6 +50,18 @@ describe('what the controls of a player cover', () => {
     render(onScreen(<Told />));
 
     expect(told()).toEqual([0, 0]);
+  });
+
+  it('is what a player with controls of its own says', () => {
+    render(
+      onScreen(
+        <PlayerClearance top={64} bottom={130}>
+          <Told />
+        </PlayerClearance>,
+      ),
+    );
+
+    expect(told()).toEqual([64, 130]);
   });
 
   it('is both bars while they show, and nothing once they are hidden', () => {

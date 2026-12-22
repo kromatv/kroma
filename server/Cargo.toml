@@ -198,6 +198,7 @@ kroma-module-host = { workspace = true }
 # `crate::model` wire types come through `kroma-engine`.
 kroma-config = { workspace = true }
 kroma-db = { workspace = true }
+kroma-pass = { workspace = true }
 kroma-seal = { workspace = true }
 # The byte routes are a thin shell over this: the HLS engine, the per-request
 # program over it, and the range streamer.

@@ -33,21 +33,35 @@ export const FACE_CORNERS: readonly FaceCorner[] = [
 export const FACE_GAP = 10;
 
 const EDGE = 24;
-const SIDE = 32;
+const LEAST_EDGE = 12;
+const EDGE_SHARE = 0.035;
+const SIDE_TO_EDGE = 4 / 3;
 const LEAST = 56;
 const MOST = 104;
 const SHARE = 0.15;
 
-/** What the faces leave free on a picture whose player's controls cover `top`
- *  and `bottom`: those, and a little at every edge. */
-export function clearOf({ top, bottom }: { top: number; bottom: number }): FaceClearance {
-  return { top: Math.max(EDGE, top), bottom: Math.max(EDGE, bottom), side: SIDE };
+const shorterSide = ({ width, height }: PixelBox): number => Math.min(width, height);
+
+/** What the faces leave free on a picture of `stage` whose player's controls
+ *  cover `top` and `bottom`: those, and a little at every edge, less on a
+ *  phone. */
+export function clearOf(
+  { top, bottom }: { top: number; bottom: number },
+  stage: PixelBox,
+): FaceClearance {
+  const share = shorterSide(stage) * EDGE_SHARE;
+  const edge = Math.round(Math.min(EDGE, Math.max(LEAST_EDGE, share)));
+  return {
+    top: Math.max(edge, top),
+    bottom: Math.max(edge, bottom),
+    side: Math.round(edge * SIDE_TO_EDGE),
+  };
 }
 
 /** How wide each face is on a picture of `stage`: a small part of its shorter
  *  side, on a phone as on a large screen. */
-export function faceSize({ width, height }: PixelBox): number {
-  return Math.round(Math.min(MOST, Math.max(LEAST, Math.min(width, height) * SHARE)));
+export function faceSize(stage: PixelBox): number {
+  return Math.round(Math.min(MOST, Math.max(LEAST, shorterSide(stage) * SHARE)));
 }
 
 /** The box of `count` faces side by side, each `size` wide. */

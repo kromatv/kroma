@@ -55,6 +55,35 @@ preceded by its length in bytes as a 4-byte big-endian number.
 A signature made for one purpose proves nothing for another, and the lengths
 keep two different lists of parts from being the same message.
 
+## The server's key
+
+The server makes its key on its first start and keeps it for good, because a
+licence is bound to it. A backup carries it, so a server restored from one keeps
+its licence. The core keeps the secret half to itself: no module and no admin
+page is ever shown it.
+
+The module that looks after the licence reaches it through two calls, which the
+core answers only when the module's manifest declares a write of `remoteRelay`:
+
+| `HostCtx` | Answers |
+| --- | --- |
+| `server_key()` | the public key, in base64url |
+| `sign_for_plus(payload)` | the signature of `payload` for the purpose `plus`, and for no other |
+
+What the module gets back from the licence service goes in the setting
+`remoteRelay`, which the core reads to open and close its connections:
+
+```json
+{
+  "pass": "v1.<payload>.<signature>",
+  "zone": "<the domain every server's name is under>",
+  "relays": [{ "name": "<the relay's name>", "address": "<host>:443", "key": "<its public key>" }]
+}
+```
+
+`null` closes them. The relay's challenge is signed by the core alone, so a
+module can neither answer one nor have one answered.
+
 ## The pass
 
 `v1.<payload>.<signature>`, the payload being JSON in base64url:
@@ -107,15 +136,27 @@ servers in thirty days), `no-licence-or-already-asked`, `not-on-sale`,
 `too-many-requests`.
 
 A licence key is 125 random bits, and the service stores only its hash. Nobody
-can look a key up again, so showing one always makes a new one.
+can look a key up again, so showing one makes a new one. The one exception is the
+first key of a licence that was paid for: the service works it out from its own
+seed and the subscription, so it can show it to the buyer until a server uses it.
 
 ## Buying one
 
-`GET /v1/plans` is the price list. `buy` opens a page of the payment provider's,
-which sells a subscription that renews every year and carries the server's
-public key. Nobody types a key: the licence belongs to the server it was bought
-from the first time its subscription is announced, and follows its own key after
-that. A server whose licence still runs is refused another.
+`GET /v1/plans` is the price list. A licence is a subscription that renews every
+year, sold on a page of the payment provider's. There are two ways to it.
+
+A server asks with `buy`, and the subscription carries its public key. Nobody types
+a key: the licence belongs to that server the first time the subscription is
+announced, and follows its own key after that. A server whose licence still runs is
+refused another.
+
+The site asks with `POST /v1/orders`, `{plan}`, for somebody who has picked a plan
+there. The provider sends them back with the name of their purchase, which only
+their browser is given. `POST /v1/orders/state`, `{order}`, answers what became of
+it: `{state: "ready", key, plan}` while no server uses the licence, then `used`,
+`unpaid` before the payment is through, `ended` once it was given back. The page
+opens the buyer's own server with the key after the `#` of the address, which a
+browser sends to nobody, and the administrator turns it on there with one press.
 
 The provider announces every change to `POST /v1/stripe`, signed. The service
 believes no announcement for what it says: it reads the subscription again and
