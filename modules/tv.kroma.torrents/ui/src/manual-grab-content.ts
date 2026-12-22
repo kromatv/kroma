@@ -1,17 +1,15 @@
 import type { TorrentAnalysis } from '@kromatv/module-acquisition/schemas';
-import type { GrabTarget } from './grab-target';
+import { type GrabTarget, textOf } from './grab-target';
 
 type DetectedContent = Pick<GrabTarget, 'kind' | 'season' | 'episode'>;
 
-const written = (value: number | null | undefined) => (value == null ? '' : String(value));
-
 function episodeIn({ files }: TorrentAnalysis): DetectedContent {
   const first = files.find((file) => file.isVideo && file.episode !== null);
-  return { kind: 'episode', season: written(first?.season), episode: written(first?.episode) };
+  return { kind: 'episode', season: textOf(first?.season), episode: textOf(first?.episode) };
 }
 
 function packOf([season, ...others]: readonly number[]): DetectedContent {
-  return { kind: 'season', season: others.length === 0 ? written(season) : '', episode: '' };
+  return { kind: 'season', season: others.length === 0 ? textOf(season) : '', episode: '' };
 }
 
 /** What a torrent's files say the grab is for, or null when they say nothing,

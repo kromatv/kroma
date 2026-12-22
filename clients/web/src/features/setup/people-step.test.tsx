@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KromaApiError } from '@kromatv/client';
 import { Invite, type Permission } from '@kromatv/client/accounts';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { canPress, OWNER, press, settle, showStep } from './setup-screen.fixture
 const INVITE = 'Create an invitation link';
 const MORE = 'More actions';
 const LINK = 'http://localhost/join?invite=t1';
+const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
 
 const accounts = {
   invites: vi.fn(),
@@ -52,11 +54,13 @@ beforeEach(() => {
   });
   accounts.revokeInvite.mockResolvedValue(undefined);
   accounts.mailInvite.mockResolvedValue({ delivered: 'smtp' });
+  writeText.mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'clipboard');
+  Reflect.deleteProperty(document, 'execCommand');
 });
 
 describe('the people step', () => {
@@ -103,6 +107,26 @@ describe('the people step', () => {
   });
 });
 
+describe('an invitation the server refuses', () => {
+  it.each([
+    { name: 'in its own words', body: { error: 'Too many invitations' } },
+    { name: 'in general words', body: {} },
+  ])('is not created, and the step says why $name', async ({ body }) => {
+    accounts.createInvite.mockRejectedValueOnce(new KromaApiError(429, 'failed (429)', body));
+    await show();
+
+    await press(INVITE);
+
+    const said = body.error ?? UNEXPECTED;
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.getByRole('button', { name: INVITE }).getAttribute('aria-busy')).not.toBe('true');
+
+    await press(INVITE);
+
+    expect(screen.queryByText(said)).toBeNull();
+  });
+});
+
 describe('an open invitation', () => {
   it('reads as what its account may do, in the order the rights have, and its link', async () => {
     accounts.invites.mockResolvedValue([invitation('t1', ['requests.create', 'playback'])]);
@@ -119,6 +143,27 @@ describe('an open invitation', () => {
     await press('Copy the link');
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith(LINK);
+  });
+
+  it('gives its link over plain http, where the page has no clipboard', async () => {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+    await show();
+
+    await press('Copy the link');
+
+    expect(execCommand).toHaveBeenCalledExactlyOnceWith('copy');
+    expect(screen.queryByText("Couldn't copy")).toBeNull();
+  });
+
+  it('says so when the browser will not copy its link', async () => {
+    writeText.mockRejectedValue(new Error('NotAllowedError'));
+    await show();
+
+    await press('Copy the link');
+
+    expect(screen.getByText("Couldn't copy")).toBeTruthy();
   });
 
   it('is deleted from its menu', async () => {
@@ -179,6 +224,18 @@ describe('the rights of an invitation', () => {
       permissions: ['playback', 'library.manage'],
     });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('stay as they are when the server refuses, and the step says why', async () => {
+    accounts.revokeInvite.mockRejectedValue(new Error('offline'));
+
+    await press('Save');
+    await settle();
+
+    expect(screen.getByText(UNEXPECTED)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Playback · Requests')).toBeTruthy();
+    expect(accounts.createInvite).not.toHaveBeenCalled();
   });
 
   it('cannot be none at all', async () => {

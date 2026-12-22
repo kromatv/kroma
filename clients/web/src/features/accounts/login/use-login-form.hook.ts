@@ -6,18 +6,19 @@ import { passwordLeads } from '#web/features/accounts/login/password-leads';
 export interface LoginFormOptions {
   profile: PublicUser | null;
   methods: SignInMethods;
+  busy: boolean;
   canUsePasskey?: boolean;
   onSubmit: (identifier: string, password: string) => void;
   onPasskey: () => void;
   onProvider?: (provider: SignInButton) => void;
 }
 
-function usePasswordEntry({ profile, onSubmit }: LoginFormOptions) {
+function usePasswordEntry({ profile, busy, onSubmit }: LoginFormOptions) {
   const [identifier, setIdentifier] = useState(profile?.username ?? '');
   const [password, setPassword] = useState('');
   const who = identifier.trim();
   const submit = () => {
-    if (who && password) {
+    if (who && password && !busy) {
       onSubmit(who, password);
     }
   };

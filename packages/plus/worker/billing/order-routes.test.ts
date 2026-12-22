@@ -6,6 +6,7 @@ afterEach(() => vi.useRealTimers());
 
 const ORDER = `cs_live_${'a'.repeat(58)}`;
 const PAID = {
+  id: ORDER,
   status: 'complete',
   metadata: { shop: 'kroma-plus' },
   subscription: 'sub_1',
@@ -30,12 +31,13 @@ describe('a purchase made on the site', () => {
   it('opens the page of the payment provider, with no server named', async () => {
     const { plus, stripe } = await counter();
 
-    const response = await plus.post('/v1/orders', { plan: 'plus-25' });
+    const response = await plus.post('/v1/orders', { plan: 'plus-25', lang: 'ja' });
 
     expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/1' });
     expect(stripe.asked[0]?.form).toMatchObject({
       'line_items[0][price]': PRICES['plus-25'],
       'subscription_data[metadata][shop]': 'kroma-plus',
+      'metadata[lang]': 'ja',
       expires_at: String(NOW + 3600),
     });
     expect(stripe.asked[0]?.form).not.toHaveProperty(['subscription_data[metadata][server]']);

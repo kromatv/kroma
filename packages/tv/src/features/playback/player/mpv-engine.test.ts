@@ -662,6 +662,19 @@ describe('MpvEngine rate', () => {
     expect(t.cmds()).toContainEqual(['set_property', 'speed', 1.05]);
   });
 
+  it('plays as loud as it is told, and leaves mpv at its full volume for the next item', () => {
+    const { e, t } = startedForEnd();
+
+    e.setGain(0.4);
+    e.destroy();
+
+    const volumes = t.cmds().filter(([, name]) => name === 'volume');
+    expect(volumes).toEqual([
+      ['set_property', 'volume', 40],
+      ['set_property', 'volume', 100],
+    ]);
+  });
+
   it('leaves the mpv process at the normal rate for the next item', () => {
     const { e, t } = startedForEnd();
     e.setRate(1.05);

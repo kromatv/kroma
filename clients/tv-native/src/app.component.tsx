@@ -33,6 +33,7 @@ import { pinnedRequest } from '@kromatv/lan-reach';
 import { useEffect, useState } from 'react';
 import { decoderFrameLimits, localAddress } from '../modules/device-hardware';
 import { browseForServers } from '../modules/server-discovery';
+import { playsAv1Files } from './lib/av1-files';
 import { startLauncherLinks } from './lib/launcher-links';
 import { nativeLauncher } from './lib/native-launcher';
 import { nativeSearchShell } from './lib/native-search';
@@ -52,6 +53,7 @@ const DEVICE_NAME: DeviceNameSource = { get: () => Device.deviceName };
 const WAKE_HINT: WakeHintSource = () =>
   Promise.resolve(nativeWakeHint({ expoConfig: Constants.expoConfig, address: localAddress() }));
 const HOME_REQUEST = pinnedRequest();
+const PLAYS_AV1_FILES = playsAv1Files();
 // How large a picture this set's decoders take, which decides whether a title
 // direct-plays at all. Every other client guesses from the codec alone, and a
 // television that stops at 1080p answers a 4K file with a slideshow.
@@ -129,6 +131,7 @@ export function App() {
           admin dashboard and the About screen alike. */}
         <TvApp
           decoderFrameLimits={frameLimits ?? undefined}
+          playsAv1Files={PLAYS_AV1_FILES}
           deepLinks={deepLinks}
           searchRequests={searchRequests}
           voiceSearch={nativeVoiceSearch}

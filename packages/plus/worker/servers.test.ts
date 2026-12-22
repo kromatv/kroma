@@ -268,6 +268,18 @@ describe('a server that tries to get more than its licence', () => {
     expect((await taken.json()).licence.accounts.slowedAt).toBe(NOW + OVER_SECS);
   });
 
+  it('moves no more often by asking from many servers at the same instant', async () => {
+    const plus = await service();
+    const { key } = await plus.grant('unlimited');
+    const servers = await Promise.all(Array.from({ length: 20 }, party));
+
+    const answers = await Promise.all(servers.map((server) => activate(plus, server, key)));
+
+    const statuses = answers.map(({ status }) => status);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(15);
+  });
+
   it('gets no second key from a request that was already answered', async () => {
     const plus = await service();
     const server = await party();

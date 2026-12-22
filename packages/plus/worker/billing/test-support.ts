@@ -36,6 +36,8 @@ export interface FakeStripe {
   subscriptions: Map<string, FakeSubscription>;
   /** Payments and the invoice each one paid. */
   invoices: Map<string, string>;
+  /** Who bought: the id of each customer and the address they paid with. */
+  customers: Map<string, string>;
   /** Purchases, by the name Stripe gives each one. */
   sessions: Map<string, Record<string, unknown>>;
 }
@@ -80,6 +82,13 @@ const invoicesOf = ({ invoices }: FakeStripe, payer: string | null) =>
     .filter(([, subscribed]) => subscribed === payer)
     .map(([payment]) => ({ id: `in_${payment}`, amount_paid: INVOICED }));
 
+function customersFound({ customers }: FakeStripe, asked: URLSearchParams) {
+  const wanted = asked.get('query')?.slice('email:"'.length, -1).toLowerCase() ?? '';
+  return [...customers]
+    .filter(([, email]) => email.toLowerCase().includes(wanted))
+    .map(([id, email]) => ({ id, email }));
+}
+
 function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
   const { pathname, searchParams } = new URL(url);
   const id = pathname.split('/').at(-1) ?? '';
@@ -93,6 +102,7 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
     '/v1/billing_portal/sessions': { url: 'https://billing.stripe.com/p/1' },
     '/v1/invoice_payments': { data: invoicePayments(fake, searchParams) },
     '/v1/invoices': { data: invoicesOf(fake, searchParams.get('subscription')) },
+    '/v1/customers/search': { data: customersFound(fake, searchParams) },
     '/v1/refunds': { amount: Number(form.amount ?? INVOICED), currency: 'eur' },
     [`/v1/checkout/sessions/${id}`]: fake.sessions.get(id),
     [`/v1/subscriptions/${id}`]: held,
@@ -116,6 +126,7 @@ export function selling(plus: Service): FakeStripe {
     asked: [],
     subscriptions: new Map(),
     invoices: new Map(),
+    customers: new Map(),
     sessions: new Map(),
   };
   vi.stubGlobal('fetch', async (request: Request) => {

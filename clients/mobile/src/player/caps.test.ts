@@ -14,6 +14,9 @@ vi.mock('react-native', () => ({
   },
 }));
 
+const chip = vi.hoisted(() => ({ av1: false }));
+vi.mock('../../modules/video-decoders', () => ({ decodesAv1: () => chip.av1 }));
+
 import {
   ANDROID_CAPS,
   canRawDownload,
@@ -22,6 +25,7 @@ import {
   IOS_CAPS,
   mobileCaps,
   mobileVideoCodecs,
+  streamingVideoCodecs,
 } from './caps';
 
 type Track = { codec: string; default?: boolean };
@@ -44,6 +48,7 @@ const item = (over: Over = {}): MediaItem =>
 
 beforeEach(() => {
   rn.os = 'ios';
+  chip.av1 = false;
 });
 
 describe('the capability tables', () => {
@@ -54,8 +59,7 @@ describe('the capability tables', () => {
     expect(mobileCaps()).toBe(ANDROID_CAPS);
   });
 
-  it('claims no AV1 on either, which is a deliberate under-claim', () => {
-    // A17+ only on iOS, and pre-2023 Android SoCs lack it entirely.
+  it('claims no AV1 on either, because it takes the phone itself to know', () => {
     expect(IOS_CAPS.av1).toBe(false);
     expect(ANDROID_CAPS.av1).toBe(false);
   });
@@ -113,6 +117,38 @@ describe('the download codec sets', () => {
       expect(downloadCopyCodecs().every((c) => typeof c === 'string' && c.length > 0)).toBe(true);
     }
   });
+});
+
+describe('a phone whose chip decodes AV1', () => {
+  const AV1 = { codec: 'av1', bitDepth: 10 };
+
+  beforeEach(() => {
+    chip.av1 = true;
+  });
+
+  it.each(['ios', 'android'] as const)('streams an AV1 file as it is on %s', (os) => {
+    rn.os = os;
+
+    expect(decideSource(item({ video: AV1 })).direct).toBe(true);
+  });
+
+  it('takes an AV1 copy from the server where it cannot open the container', () => {
+    const matroska = item({ container: 'mkv', video: AV1 });
+
+    expect(decideSource(matroska).direct).toBe(false);
+    expect(streamingVideoCodecs()).toEqual(['hevc', 'h264', 'av1']);
+  });
+
+  it('downloads as every other phone does', () => {
+    expect(mobileVideoCodecs()).toEqual(['hevc', 'h264']);
+    expect(canRawDownload(item({ video: AV1 }))).toBe(false);
+  });
+});
+
+it.each(['ios', 'android'] as const)('declares no AV1 on %s without the chip', (os) => {
+  rn.os = os;
+
+  expect(streamingVideoCodecs()).toEqual(mobileVideoCodecs());
 });
 
 describe('deciding the streaming source', () => {

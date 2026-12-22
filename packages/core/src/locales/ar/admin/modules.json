@@ -128,6 +128,8 @@
   "admin.modulesUpload": "رفع ملف .kmod",
   "admin.modulesUploadTitle": "تثبيت {name} (الإصدار {version})",
   "admin.modulesVersion": "الإصدار",
+  "admin.modulesWithdrawn": "لم تعد متاحة",
+  "admin.modulesWithdrawnHint": "لم يعد أي سجل يقدّم هذه الوحدة، لذا لن تصلها تحديثات. إن كنت لا تستخدمها فيمكنك إلغاء تثبيتها.",
   "admin.registriesAdd": "إضافة سجل",
   "admin.registriesCheck": "التحقق",
   "admin.registriesHttps": "يجب أن يبدأ عنوان URL للسجل بالبادئة https://",

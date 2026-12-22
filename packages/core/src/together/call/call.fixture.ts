@@ -54,6 +54,13 @@ export const signalFrame = (
   signal,
 });
 
+export const speakingFrame = (userId: UserId, heard: { speaking: boolean }) => ({
+  type: 'together.speaking',
+  roomId: 'room-1',
+  userId,
+  ...heard,
+});
+
 function keeping<T, R>(into: T[], answer: R): (value: T) => Promise<R> {
   return (value) => {
     into.push(value);
@@ -129,6 +136,8 @@ interface FakeDevices {
   camera?: CallCamera | CallRefusal;
 }
 
+/** A device's microphone and camera, each answering at once, and connections
+ * a test speaks for: every one made, and `lost`, which takes a device back. */
 export function fakeMedia({
   allowed,
   voice = new FakeVoice(),

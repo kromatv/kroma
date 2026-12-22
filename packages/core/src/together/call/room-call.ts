@@ -6,7 +6,7 @@ import type { RoomFrameListener } from '../room-session-options';
 import { type Schedule, scheduleTimeout } from '../timing';
 import { Watched } from '../watched';
 import { CallLinks } from './call-links';
-import type { CallNames } from './call-links-options';
+import type { CallLinksOptions, CallNames } from './call-links-options';
 import type { CallCamera, CallDevice, CallMedia, CallRefusal, CallVoice } from './call-media';
 import { CallPart, type PartOn } from './call-part';
 import { audienceFor, camerasFull, talkersFor, talksElsewhere } from './call-plan';
@@ -26,13 +26,14 @@ export interface CallRoomSource {
 }
 
 /** `session` is the room the call follows, `viewer` the person, `listen` the
- * event socket and `media` the platform's sound and pictures. `name` makes the
- * random part of this device's names in the call. */
+ * event socket and `media` the platform's sound and pictures, null on a device
+ * that has none for a call and only marks who talks (PLAY-154). `name` makes
+ * the random part of this device's names in the call. */
 export interface RoomCallOptions {
   client: RoomCallClient;
   session: CallRoomSource;
   viewer: UserId | null;
-  media: CallMedia;
+  media: CallMedia | null;
   listen: (listener: RoomFrameListener) => () => void;
   schedule?: Schedule;
   name?: () => string;
@@ -40,7 +41,11 @@ export interface RoomCallOptions {
 
 const idle = (): void => undefined;
 
-const noCamera = () => Promise.resolve<CallRefusal>('missing');
+const noDevice = () => Promise.resolve<CallRefusal>('missing');
+
+type CallDevices = Pick<CallMedia, 'allowed' | 'microphone' | 'camera'>;
+
+const noDevices: CallDevices = { microphone: noDevice };
 
 /** One device in a room's call (PLAY-142 to PLAY-161): it hears and sees every
  * other member who talks or shows their face, as soon as the server says it
@@ -64,25 +69,25 @@ export class RoomCall extends Watched<RoomCallState> {
 
   constructor(options: RoomCallOptions) {
     super(CLOSED_CALL);
-    const { media, viewer } = options;
+    const devices = options.media ?? noDevices;
     this.options = options;
     this.schedule = options.schedule ?? scheduleTimeout;
     const name = (options.name ?? newName)();
     this.names = { talker: deviceNamed('t', name), listener: deviceNamed('l', name) };
     const onChange = () => this.turned();
-    const allowed = (device: CallDevice) => async () => media.allowed?.(device) ?? false;
+    const allowed = (device: CallDevice) => async () => devices.allowed?.(device) ?? false;
     this.mic = new OwnDevice({
       allowed: allowed('microphone'),
-      open: (lost) => media.microphone(lost),
+      open: (lost) => devices.microphone(lost),
       onChange,
     });
     this.camera = new OwnDevice({
       allowed: allowed('camera'),
-      open: (lost) => media.camera?.(lost) ?? noCamera(),
+      open: (lost) => devices.camera?.(lost) ?? noDevice(),
       onChange,
     });
     this.part = new CallPart({
-      viewer,
+      viewer: options.viewer,
       put: (on) => options.client.together.call(this.room().id, { peer: this.names.talker, ...on }),
       onRefused: (kept, { full }) => this.refused(kept, full ? 'full' : 'off'),
     });
@@ -90,11 +95,16 @@ export class RoomCall extends Watched<RoomCallState> {
 
   start(): void {
     this.stop();
+    const { client, media } = this.options;
+    if (!media) {
+      this.join();
+      return;
+    }
     const run = {};
     this.run = run;
-    this.options.client.together
+    client.together
       .iceServers(this.room().id)
-      .then(({ iceServers }) => this.opened(run, iceServers))
+      .then(({ iceServers }) => this.opened(run, { media, iceServers }))
       .catch(idle);
   }
 
@@ -140,25 +150,28 @@ export class RoomCall extends Watched<RoomCallState> {
     this.camera.turnOff();
   }
 
-  private opened(run: object, iceServers: readonly RTCIceServer[]): void {
+  private opened(run: object, means: Pick<CallLinksOptions, 'media' | 'iceServers'>): void {
     if (this.run !== run) {
       return;
     }
-    const { client, media, session, listen } = this.options;
     this.links = new CallLinks({
+      ...means,
       roomId: this.room().id,
       names: this.names,
-      client,
-      media,
-      iceServers,
+      client: this.options.client,
       schedule: this.schedule,
       onFace: (userId, picture) => this.change(facedIn(this.state, userId, picture)),
     });
+    this.change({ ...this.state, open: true });
+    this.join();
+  }
+
+  private join(): void {
+    const { session, listen } = this.options;
     this.stops.push(
       session.subscribe(() => this.follow()),
       listen({ onOpen: idle, onEvent: (frame) => this.heard(frame) }),
     );
-    this.change({ ...this.state, open: true });
     this.follow();
   }
 

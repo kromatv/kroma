@@ -20,10 +20,8 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play }) }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/downloads', () => ({ useDownloads: vi.fn() }));
 vi.mock('./download-button.component', () => ({ DownloadButton: () => null }));
 vi.mock('./fade-image.component', () => ({ FadeImage: () => null }));
-vi.mock('./progress-ring.component', () => ({ ProgressRing: () => null }));
 
 const { EpisodeRow } = await import('./show-episodes.component');
 

@@ -90,12 +90,16 @@ function Problem({
   ) : null;
 }
 
-/** What went wrong with the last change, and what keeps this server from the
- *  catalog's version. */
-export function Problems({
-  failure,
-  entry,
-}: Readonly<{ failure: string | null | undefined; entry: StoreModule | undefined }>) {
+interface ProblemsProps {
+  failure: string | null | undefined;
+  entry: StoreModule | undefined;
+  withdrawn: boolean;
+}
+
+/** What went wrong with the last change, what keeps this server from the
+ *  catalog's version, and that no registry lists the module any more. */
+export function Problems({ failure, entry, withdrawn }: Readonly<ProblemsProps>) {
+  const t = useT();
   const incompatible = useRefusalText(entry);
   const newest = useNewestText(entry);
   return (
@@ -103,6 +107,7 @@ export function Problems({
       <Problem text={failure} color="danger" />
       <Problem text={incompatible} color={entry?.updateBlocked ? 'textDim' : 'danger'} />
       <Problem text={newest} color="textDim" />
+      <Problem text={withdrawn ? t('admin.modulesWithdrawnHint') : null} color="danger" />
     </>
   );
 }
