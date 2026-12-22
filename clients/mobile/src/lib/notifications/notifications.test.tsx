@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import {
   useArchivedNotifications,
   useMarkSeen,
@@ -124,7 +125,7 @@ describe('the bell cleared', () => {
   });
 
   it('shows the count of a server that refused again', async () => {
-    const { promise, resolve } = Promise.withResolvers<void>();
+    const { promise, resolve } = deferred();
     home.refusal = promise;
     const { result } = hook(() => ({ unseen: useUnseenCount(), clear: useMarkSeen() }));
     await waitFor(() => expect(result.current.unseen).toBe(2));

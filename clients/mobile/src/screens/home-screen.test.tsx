@@ -167,6 +167,7 @@ describe('Home', () => {
     await act(async () => fireEvent.click(screen.getByText('pull')));
 
     expect(recheck).toHaveBeenCalledOnce();
-    expect(phone.asked.toSorted()).toEqual(asked.toSorted());
+    expect(phone.asked).toHaveLength(asked.length);
+    expect(phone.asked).toEqual(expect.arrayContaining(asked));
   });
 });

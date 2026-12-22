@@ -1,5 +1,6 @@
 import { type User, UserId } from '@kromatv/client/accounts';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
+import { deferred } from '#mobile/lib/deferred.fixture';
 
 interface Reply {
   status?: number;
@@ -27,7 +28,7 @@ export function serve(call: string, answer: Answer): void {
 
 /** Has the servers keep `call` waiting until the function it returns gives the answer. */
 export function holdBack(call: string): (answer: Reply) => void {
-  const { promise, resolve } = Promise.withResolvers<Reply>();
+  const { promise, resolve } = deferred<Reply>();
   serve(call, promise);
   return resolve;
 }

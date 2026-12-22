@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import { filmPlaying, television } from './television.fixture';
 
 const hold = vi.hoisted((): { cast: Cast | null } => ({ cast: null }));
@@ -181,7 +182,7 @@ describe('a television nobody is signed in on', () => {
   });
 
   it('signs in on a press, and is spent', async () => {
-    const { promise, resolve } = Promise.withResolvers<void>();
+    const { promise, resolve } = deferred();
     grant.mockReturnValue(promise);
     list({ pairable: [attic({ check: 'AB123', proof: 'seen-on-the-link' })] });
 
