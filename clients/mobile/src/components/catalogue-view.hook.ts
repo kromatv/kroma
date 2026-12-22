@@ -25,9 +25,10 @@ export function useCatalogueView(entries: readonly CatalogueTitle[]) {
   const [sort, setSort] = useState<SortMode>('added');
   const [genre, setGenre] = useState<string | null>(null);
   const [spoken, setSpoken] = useState<LanguageFilter>({});
-  const titled = entries.map((entry) =>
-    Object.assign({}, entry, { title: entry.metadata?.title ?? entry.title }),
-  );
+  const titled = entries.map((entry) => ({
+    ...entry,
+    title: entry.metadata?.title ?? entry.title,
+  }));
   const kept = narrowCatalogue(titled, genre, spoken);
   const titles = sortTitles(kept, sort);
   return {
