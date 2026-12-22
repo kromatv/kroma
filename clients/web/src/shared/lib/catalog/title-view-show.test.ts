@@ -115,16 +115,21 @@ describe('buildTitleView: show source', () => {
     expect(v.playLabel).toBe('player.resumeEpisode:2,4');
   });
 
-  it('yields a null play label when the target lacks season/episode numbers', () => {
-    const noNums = { show: showObj, seasons: [{ number: 1, episodes: [ep(null, null)] }] };
+  it.each([
+    ['says to play alone when the first episode has no number', [ep(null, null)], 'player.play'],
+    ['offers nothing to play in a season with no episode yet', [], null],
+  ])('%s', (_rule, episodes, playLabel) => {
+    const held = { show: showObj, seasons: [{ number: 1, episodes }] };
     const v = build({
       source: 'show',
-      detail: noNums as never,
+      detail: held as never,
       similarShows: [],
       upNext: null,
       discover: null,
     });
-    expect(v.playLabel).toBeNull();
+
+    expect(v.playLabel).toBe(playLabel);
+    expect(v.playable).toBe(episodes[0] ?? null);
   });
 
   it('merges owned seasons with a TMDB availability overlay', () => {

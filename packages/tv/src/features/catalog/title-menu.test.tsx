@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import type { MediaItem, Show } from '@kromatv/client/media';
+import type { MediaItem, Show, UpNext } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
+import { TvClientProvider, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { type HeldTitle, useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
@@ -72,6 +72,7 @@ const NEXT = {
 afterEach(() => {
   cleanup();
   inputHost.clearPressGuard();
+  sessionStorage.clear();
   state.listed.clear();
   state.seen.clear();
   state.refused.clear();
@@ -85,10 +86,10 @@ function Screen({
 }: Readonly<{
   title: HeldTitle;
   onBack: (() => void) | undefined;
-  onReady: (menu: ReturnType<typeof useTitleMenu>) => void;
+  onReady: (menu: ReturnType<typeof useTitleMenu>, nav: ReturnType<typeof useNav>) => void;
 }>) {
   const menu = useTitleMenu(onBack);
-  onReady(menu);
+  onReady(menu, useNav());
   return (
     <>
       <button type="button" onClick={() => menu.open(title)}>
@@ -101,13 +102,14 @@ function Screen({
 
 function mount(title: HeldTitle, unbound = false) {
   const forget = vi.fn(async () => undefined);
-  const upNext = vi.fn(async () => ({ item: NEXT, resume: true }));
+  const upNext = vi.fn(async (): Promise<UpNext | null> => ({ item: NEXT, resume: true }));
   const client = fakeClient({
     playback: { forget, upNext },
     media: { artwork: { backdropFor: () => null, posterFor: () => '', showPosterFor: () => '' } },
   });
   const onBack = vi.fn();
   let menu!: ReturnType<typeof useTitleMenu>;
+  let nav!: ReturnType<typeof useNav>;
   inputHost.render(
     onScreen(
       <TvClientProvider client={client}>
@@ -115,8 +117,9 @@ function mount(title: HeldTitle, unbound = false) {
           <Screen
             title={title}
             onBack={unbound ? undefined : onBack}
-            onReady={(m) => {
+            onReady={(m, n) => {
               menu = m;
+              nav = n;
             }}
           />
           <TvOutlet />
@@ -128,7 +131,7 @@ function mount(title: HeldTitle, unbound = false) {
     fireEvent.click(screen.getByText('hold'));
     inputHost.clearPressGuard();
   };
-  return { hold, forget, upNext, onBack, menu: () => menu };
+  return { hold, forget, upNext, onBack, menu: () => menu, nav: () => nav };
 }
 
 const rows = (name: string) =>
@@ -177,6 +180,67 @@ describe('the title menu', () => {
 
     expect(upNext).toHaveBeenCalledWith('s1');
     expect(screen.getByText('screen:player')).toBeTruthy();
+  });
+
+  it('starts a series pressed before the server said where it stands', async () => {
+    const { hold, upNext } = mount({ kind: 'show', item: SILO });
+    const answers: ((next: UpNext) => void)[] = [];
+    upNext.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    hold();
+
+    fireEvent.click(screen.getByText('Play'));
+    await act(async () => answers.at(-1)?.({ item: NEXT, resume: false }));
+
+    expect(screen.getByText('screen:player')).toBeTruthy();
+  });
+
+  it.each([
+    ['has nothing left to play', async () => null],
+    ['does not answer', () => Promise.reject(new Error('unreachable'))],
+  ])('starts nothing when the server %s', async (_when, answer) => {
+    const { hold, upNext } = mount({ kind: 'show', item: SILO });
+    upNext.mockImplementation(answer);
+    hold();
+
+    await act(async () => fireEvent.click(screen.getByText('Play')));
+
+    expect(screen.queryByText('screen:player')).toBeNull();
+  });
+
+  it('starts the film it was opened on', async () => {
+    const whole = { ...DUNE, files: [] };
+    const { hold } = mount({ kind: 'movie', item: whole });
+    hold();
+
+    await act(async () => fireEvent.click(screen.getByText('Play')));
+
+    expect(screen.getByText('screen:player')).toBeTruthy();
+  });
+
+  it.each<[string, HeldTitle, object]>([
+    ['a film', { kind: 'movie', item: DUNE }, { kind: 'movie', id: 'm1', title: 'Dune' }],
+    ['a series', { kind: 'show', item: SILO }, { kind: 'show', id: 's1', title: 'Silo' }],
+    [
+      'an episode',
+      { kind: 'episode', item: EPISODE },
+      { kind: 'episode', id: 'e1', title: 'Le Pacte' },
+    ],
+  ])('reports %s for what it is', (_what, title, params) => {
+    const { hold, nav } = mount(title);
+    hold();
+
+    fireEvent.click(screen.getByText('Report a problem'));
+
+    expect(nav().route).toEqual({ name: 'report', params });
+  });
+
+  it('opens the page of a Continue watching film', () => {
+    const { hold } = mount({ kind: 'resume', item: DUNE, progress: 0.3 });
+    hold();
+
+    fireEvent.click(screen.getByText('More info'));
+
+    expect(screen.getByText('screen:movie')).toBeTruthy();
   });
 
   it('resumes a Continue watching tile from its first row', () => {

@@ -276,4 +276,26 @@ describe('the episodes of a series page', () => {
       },
     });
   });
+
+  it('names an episode with no number by its title, on the choices and on the play button', async () => {
+    const reunion = { ...FREEDOM, season: null, episode: null, episodeTitle: 'The Reunion' };
+    const bare = {
+      ...HOLSTON,
+      season: null,
+      episode: null,
+      title: 'silo.extra',
+      episodeTitle: null,
+    };
+    const { nav } = await open({
+      detail: async () => ({ show: SILO, seasons: [{ number: 0, episodes: [reunion, bare] }] }),
+    });
+    expect(focused()).toBe('Play');
+    await pick('More');
+
+    await pick('Report a problem', 'menuitem');
+
+    expect(nav().route).toMatchObject({
+      params: { episodes: [{ label: 'The Reunion' }, { label: 'silo.extra' }] },
+    });
+  });
 });
