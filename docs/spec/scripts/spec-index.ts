@@ -190,8 +190,7 @@ function renderIndex(reqs: Requirement[]): string {
     '',
     '# Requirement index',
     '',
-    `${reqs.length} requirement${reqs.length === 1 ? '' : 's'} across the spec. ` +
-      'The machine-readable source is [`requirements.json`](requirements.json).',
+    'The machine-readable source is [`requirements.json`](requirements.json).',
     '',
   ];
   // Group by space (reqs are already sorted by space, then number).
