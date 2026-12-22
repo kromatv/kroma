@@ -4,6 +4,11 @@
 import { useModuleMutation, useModuleQuery } from '@kromatv/module-sdk';
 import { z } from 'zod';
 
+export const Activation = z.object({
+  key: z.string(),
+});
+export type Activation = z.infer<typeof Activation>;
+
 export const DirectState = z.enum(['off', 'httpsOff', 'searching', 'noRouter', 'open', 'taken', 'refused', 'unreachable']);
 export type DirectState = z.infer<typeof DirectState>;
 
@@ -15,6 +20,85 @@ export const DirectStatus = z.object({
   state: DirectState,
 });
 export type DirectStatus = z.infer<typeof DirectStatus>;
+
+export const Seats = z.object({
+  count: z.number().int().nullish(),
+  included: z.number().int().nullish(),
+  slowedAt: z.number().int().nullish(),
+});
+export type Seats = z.infer<typeof Seats>;
+
+export const LicenceState = z.enum(['active', 'slowed', 'blocked', 'ended']);
+export type LicenceState = z.infer<typeof LicenceState>;
+
+export const SlowedBy = z.enum(['volume', 'accounts', 'operator']);
+export type SlowedBy = z.infer<typeof SlowedBy>;
+
+export const Standing = z.object({
+  bps: z.number().int().nullish(),
+  reason: z.string().nullish(),
+  state: LicenceState,
+  why: SlowedBy.nullish(),
+});
+export type Standing = z.infer<typeof Standing>;
+
+export const Traffic = z.object({
+  included: z.number().int().nullish(),
+  resetsAt: z.number().int(),
+  used: z.number().int(),
+});
+export type Traffic = z.infer<typeof Traffic>;
+
+export const Licence = z.object({
+  accounts: Seats,
+  endsAt: z.number().int().nullish(),
+  isManaged: z.boolean(),
+  paidUntil: z.number().int().nullish(),
+  plan: z.string(),
+  renews: z.boolean(),
+  standing: Standing,
+  traffic: Traffic,
+});
+export type Licence = z.infer<typeof Licence>;
+
+export const Price = z.object({
+  amount: z.number().int(),
+  currency: z.string(),
+});
+export type Price = z.infer<typeof Price>;
+
+export const Plan = z.object({
+  accounts: z.number().int().nullish(),
+  bps: z.number().int().nullish(),
+  id: z.string(),
+  monthlyBytes: z.number().int().nullish(),
+  yearly: Price,
+});
+export type Plan = z.infer<typeof Plan>;
+
+export const Problem = z.enum(['unsupported', 'unreachable', 'unknownKey', 'alreadyLicensed', 'movedTooOften', 'noLicence', 'notOnSale', 'notPaidHere', 'tooManyRequests', 'refused']);
+export type Problem = z.infer<typeof Problem>;
+
+export const PlusView = z.object({
+  isBuying: z.boolean(),
+  isSupported: z.boolean(),
+  licence: Licence.nullish(),
+  problem: Problem.nullish(),
+});
+export type PlusView = z.infer<typeof PlusView>;
+
+export const PlusOutcome = z.object({
+  key: z.string().nullish(),
+  problem: Problem.nullish(),
+  url: z.string().nullish(),
+  view: PlusView,
+});
+export type PlusOutcome = z.infer<typeof PlusOutcome>;
+
+export const Purchase = z.object({
+  plan: z.string(),
+});
+export type Purchase = z.infer<typeof Purchase>;
 
 export const RemoteStatus = z.object({
   binaryFound: z.boolean(),
@@ -59,5 +143,68 @@ export function useSave() {
     body: 'fields',
     answer: RemoteAccessView,
     touches: ['/remote'],
+  });
+}
+
+export function usePlus() {
+  return useModuleQuery({ path: '/plus', answer: PlusView });
+}
+
+export function usePlans() {
+  return useModuleQuery({ path: '/plus/plans', answer: z.array(Plan) });
+}
+
+export function useActivate() {
+  return useModuleMutation<Activation, PlusOutcome>({
+    method: 'PUT',
+    path: '/plus/key',
+    params: [],
+    body: 'fields',
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useNewKey() {
+  return useModuleMutation<void, PlusOutcome>({
+    method: 'POST',
+    path: '/plus/key',
+    params: [],
+    body: null,
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useRelease() {
+  return useModuleMutation<void, PlusOutcome>({
+    method: 'DELETE',
+    path: '/plus/key',
+    params: [],
+    body: null,
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useBuy() {
+  return useModuleMutation<Purchase, PlusOutcome>({
+    method: 'POST',
+    path: '/plus/purchase',
+    params: [],
+    body: 'fields',
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useManage() {
+  return useModuleMutation<void, PlusOutcome>({
+    method: 'POST',
+    path: '/plus/management',
+    params: [],
+    body: null,
+    answer: PlusOutcome,
+    touches: ['/plus'],
   });
 }

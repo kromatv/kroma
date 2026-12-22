@@ -9,7 +9,7 @@ pub struct RemoteModule;
 
 impl Module for RemoteModule {
     fn routes(&self) -> Routes {
-        crate::routes::routes()
+        crate::routes::routes().merge(crate::plus::routes())
     }
 
     fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
@@ -18,12 +18,14 @@ impl Module for RemoteModule {
 
     async fn on_enable(&self, ctx: Ctx) {
         if let Ok(remote) = ctx.state::<RemoteAccess>() {
+            remote.plus.watch(ctx.clone());
             remote.spawn_boot(Host::from(ctx));
         }
     }
 
     async fn on_disable(&self, ctx: Ctx) {
         if let Ok(remote) = ctx.state::<RemoteAccess>() {
+            remote.plus.stop(&**ctx);
             remote.shutdown(&*ctx).await;
         }
     }
@@ -46,7 +48,7 @@ mod tests {
         let requires: Vec<Option<&str>> =
             table.routes.iter().map(|r| r.requires.as_deref()).collect();
 
-        assert_eq!(requires, [Some("settings.manage"); 2]);
+        assert_eq!(requires, [Some("settings.manage"); 9]);
     }
 
     #[tokio::test]
