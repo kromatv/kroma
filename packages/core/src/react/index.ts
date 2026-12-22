@@ -50,6 +50,8 @@ export type { RoomControls, RoomTransport } from './together/room-controller';
 export { roomTransport, useRoomController } from './together/room-controller';
 export type { RoomNext, RoomNextOptions } from './together/room-next.hook';
 export { useRoomNext } from './together/room-next.hook';
+export type { ReactionShown, ReactionsWatched } from './together/room-said.hook';
+export { useRoomMessage, useRoomReactions } from './together/room-said.hook';
 export type { RoomOpening, RoomReadiness } from './together/room-session.hook';
 export { useRoomSession } from './together/room-session.hook';
 export type { TrailerState } from './trailer-preparation.hook';

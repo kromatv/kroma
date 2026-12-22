@@ -1,6 +1,5 @@
 import { LicenceReady } from '#site/components/plus/licence-ready.component';
-import { PlusLockup } from '#site/components/plus/plus-lockup.component';
-import { PageTitle } from '#site/components/title.component';
+import { PlusNotice } from '#site/components/plus/plus-notice.component';
 import { type OrderView, useOrder } from '#site/lib/use-order.hook';
 import { m } from '#site/paraglide/messages';
 
@@ -19,19 +18,10 @@ export function OrderPanel() {
   const order = useOrder();
   const { title, lead } = SAID[order.state];
   return (
-    <div className="flex flex-col items-center text-center">
-      <PlusLockup className="h-8 sm:h-9" />
-      <div aria-live="polite">
-        <PageTitle className="mt-9">{title()}</PageTitle>
-        <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted">
-          {lead()}
-        </p>
-      </div>
+    <PlusNotice title={title()} lead={lead()}>
       {order.state === 'ready' ? (
-        <div className="mt-11 flex w-full justify-center">
-          <LicenceReady licenceKey={order.key} />
-        </div>
+        <LicenceReady licenceKey={order.key} hint={m.plus_order_key_hint()} />
       ) : null}
-    </div>
+    </PlusNotice>
   );
 }

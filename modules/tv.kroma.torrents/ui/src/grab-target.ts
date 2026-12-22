@@ -19,7 +19,8 @@ export const UNSETTLED_TARGET: GrabTarget = {
   episode: '',
 };
 
-const typed = (value: number | null | undefined) => (value ? String(value) : '');
+/** What a field shows for a number, empty while there is none. */
+export const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
 
 /** What a field holds as a number, or null while it is empty. */
 export const numberIn = (text: string) => (text ? Number.parseInt(text, 10) : null);
@@ -30,9 +31,9 @@ export function targetNamedBy(source: ReleaseSource): GrabTarget {
     kind: source.kind,
     tmdbId: null,
     title: source.title,
-    year: typed(source.year),
-    season: typed(source.season),
-    episode: typed(source.episodes?.[0]),
+    year: textOf(source.year),
+    season: textOf(source.season),
+    episode: textOf(source.episodes?.[0]),
   };
 }
 

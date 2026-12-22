@@ -11,6 +11,7 @@ import type { DownloadView } from './schemas';
 
 const CONTENTS = 'GET /downloads/d1/contents';
 const EPISODES = 'GET /downloads/episodes?tmdbId=7&season=1';
+const PILOT = { episode: 1, name: 'Pilot', overview: null, airDate: null, stillUrl: null };
 const FILM = { kind: 'movie', seasons: [], files: [aFile({ path: 'Dune.mkv' })] };
 
 async function modal(dl: Partial<DownloadView> = {}, answers: Answers = {}) {
@@ -42,17 +43,30 @@ describe('what a download holds', () => {
   });
 
   it('names each episode the way the provider does', async () => {
-    const pilot = { episode: 1, name: 'Pilot', overview: null, airDate: null, stillUrl: null };
     await modal(
       { tmdbId: 7, season: 1 },
       {
         [CONTENTS]: { kind: 'season', seasons: [1], files: [anEpisode(1, 1), anEpisode(1, 2)] },
-        [EPISODES]: [pilot],
+        [EPISODES]: [PILOT],
       },
     );
     await settle();
 
     expect(screen.getByText('Pilot')).toBeTruthy();
+  });
+
+  it('leaves the episodes of another season under the name of their file', async () => {
+    await modal(
+      { tmdbId: 7, season: 1 },
+      {
+        [CONTENTS]: { kind: 'series', seasons: [1, 2], files: [anEpisode(1, 1), anEpisode(2, 1)] },
+        [EPISODES]: [PILOT],
+      },
+    );
+    await settle();
+
+    expect(screen.getAllByText('Pilot')).toHaveLength(1);
+    expect(screen.getByLabelText('Show/S2/e1.mkv').textContent).toBe('e1.mkv');
   });
 
   it('writes a release named like its title once', async () => {

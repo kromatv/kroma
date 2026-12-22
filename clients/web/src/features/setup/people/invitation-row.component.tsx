@@ -1,7 +1,8 @@
 import type { Invite } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import { IconButton, ListRow, Menu } from '@kromatv/ui/kit';
+import { IconButton, ListRow, Menu, toast } from '@kromatv/ui/kit';
 import { rightsLine } from '#web/features/setup/people/rights';
+import { copyText } from '#web/shared/lib/device/copy-text';
 
 interface InvitationMenuProps {
   onMail: () => void;
@@ -43,6 +44,11 @@ interface InvitationRowProps extends InvitationMenuProps {
 export function InvitationRow({ invite, link, ...menu }: Readonly<InvitationRowProps>) {
   const t = useT();
   const rights = rightsLine(invite.permissions, t);
+  const copy = async () => {
+    if (!(await copyText(link))) {
+      toast({ message: t('common.copyFailed'), icon: 'alert-triangle' });
+    }
+  };
   return (
     <ListRow.Root icon="link" label={rights} chevron={false}>
       <ListRow.Label>{rights}</ListRow.Label>
@@ -54,7 +60,7 @@ export function InvitationRow({ invite, link, ...menu }: Readonly<InvitationRowP
           glyph={16}
           icon="copy"
           label={t('setup.peopleCopy')}
-          onPress={() => void navigator.clipboard.writeText(link)}
+          onPress={() => void copy()}
         />
         <InvitationMenu {...menu} />
       </ListRow.Trailing>

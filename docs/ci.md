@@ -122,10 +122,11 @@ its mock to the files after it, so `vitest.config.ts` reads every test file and
 moves those to `web-isolated` and
 `native-isolated`, which keep the per-file isolation and run after the shared
 ones. `vitest.setup.ts` takes back what a file can leave behind: fake timers,
-spies, stubbed globals and env, the DOM body and web storage. It cannot take
-back `document.head`, where react-native-web writes its rules into one style
-element per worker, so a test removes only the elements it added there and
-never empties the head. On a four-core machine the whole suite with coverage
+spies, stubbed globals and env, the DOM body, web storage and a touch still
+waiting for its mouse events, during which react-native-web ignores the mouse.
+It cannot take back `document.head`, where react-native-web writes its rules
+into one style element per worker, so a test removes only the elements it added
+there and never empties the head. On a four-core machine the whole suite with coverage
 went from 869 s to 701 s.
 
 Rust runs clippy and then every test under `cargo llvm-cov`, but only for the

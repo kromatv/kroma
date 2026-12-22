@@ -142,7 +142,7 @@ describe('linking a provider', () => {
 
     expect(
       await screen.findByText(
-        'This your provider sign-in already belongs to another account on KROMA.',
+        'This sign-in with your provider already belongs to another account on KROMA.',
       ),
     ).toBeTruthy();
     expect(takeOutcome('link')).toBeNull();

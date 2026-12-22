@@ -97,6 +97,7 @@ Object.assign(globalThis, {
   clearImmediate: timers.clearImmediate,
 });
 if (hasDom) {
+  document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
   document.body.replaceChildren();
   localStorage.clear();
   sessionStorage.clear();

@@ -1,14 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { L } from '#site/components/localized-link';
-import { keptOrder } from '#site/lib/plus-orders';
 import { textLink } from '#site/components/text-link';
+import { keptOrder } from '#site/lib/plus-orders';
+import { onWindow } from '#site/lib/window-event';
 import { m } from '#site/paraglide/messages';
 
-function onStorage(changed: () => void) {
-  addEventListener('storage', changed);
-  return () => removeEventListener('storage', changed);
-}
-
+const onStorage = onWindow('storage');
 const isWaiting = () => keptOrder() !== null;
 const isWaitingAtBuild = () => false;
 
