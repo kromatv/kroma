@@ -13,10 +13,6 @@ fn language(tag: &str) -> &str {
     &tag[..end]
 }
 
-fn is(tag: &str, codes: &[&str]) -> bool {
-    codes.iter().any(|code| language(tag).eq_ignore_ascii_case(code))
-}
-
 fn european_portuguese(tag: &str) -> bool {
     tag.len() == 5 && tag[..2].eq_ignore_ascii_case("pt") && tag[3..].eq_ignore_ascii_case("pt")
 }
@@ -135,6 +131,76 @@ fn filipino(n: u64) -> Category {
     }
 }
 
+fn icelandic(n: u64) -> Category {
+    one_at_one(u64::from(n % 10 == 1 && n % 100 != 11))
+}
+
+fn czech(n: u64) -> Category {
+    match n {
+        1 => Category::One,
+        2..=4 => Category::Few,
+        _ => Category::Other,
+    }
+}
+
+fn hebrew(n: u64) -> Category {
+    match n {
+        1 => Category::One,
+        2 => Category::Two,
+        _ => Category::Other,
+    }
+}
+
+fn spanish(n: u64) -> Category {
+    many_at_millions(n, n == 1)
+}
+
+fn french(n: u64) -> Category {
+    many_at_millions(n, n <= 1)
+}
+
+type Rule = fn(u64) -> Category;
+
+const RULES: [(&[&str], Rule); 18] = [
+    (
+        &[
+            "id", "ja", "km", "ko", "lo", "ms", "my", "th", "vi", "yue", "zh",
+        ],
+        |_| Category::Other,
+    ),
+    (&["ca", "es", "it"], spanish),
+    (&["fr", "pt"], french),
+    (
+        &["am", "bn", "fa", "gu", "hi", "hy", "kn", "pa", "si", "zu"],
+        |n| one_at_one(n.max(1)),
+    ),
+    (&["be", "ru", "uk"], east_slavic),
+    (&["bs", "hr", "sr"], south_slavic),
+    (&["is", "mk"], icelandic),
+    (&["cs", "sk"], czech),
+    (&["he", "iw"], hebrew),
+    (&["pl"], polish),
+    (&["ar"], arabic),
+    (&["cy"], welsh),
+    (&["ga"], irish),
+    (&["lt"], lithuanian),
+    (&["lv"], latvian),
+    (&["ro", "mo"], romanian),
+    (&["sl"], slovenian),
+    (&["fil", "tl"], filipino),
+];
+
+fn rule_of(locale: &str) -> Rule {
+    if european_portuguese(locale) {
+        return spanish;
+    }
+    let language = language(locale);
+    RULES
+        .iter()
+        .find(|(codes, _)| codes.iter().any(|code| language.eq_ignore_ascii_case(code)))
+        .map_or(one_at_one, |(_, rule)| *rule)
+}
+
 /// The CLDR category a whole `count` falls in for `locale`, however the tag is
 /// spelled (`pt-BR`, `pt_br`). A language this table does not know is singular
 /// at one and plural elsewhere, which is the commonest rule.
@@ -144,54 +210,7 @@ fn filipino(n: u64) -> Category {
 /// server that guesses differently renders a count one way in a notification
 /// and another way on screen.
 pub fn cldr(locale: &str, count: i64) -> Category {
-    let n = count.unsigned_abs();
-    if is(locale, &["id", "ja", "km", "ko", "lo", "ms", "my", "th", "vi", "yue", "zh"]) {
-        Category::Other
-    } else if european_portuguese(locale) || is(locale, &["ca", "es", "it"]) {
-        many_at_millions(n, n == 1)
-    } else if is(locale, &["fr", "pt"]) {
-        many_at_millions(n, n <= 1)
-    } else if is(locale, &["am", "bn", "fa", "gu", "hi", "hy", "kn", "pa", "si", "zu"]) {
-        one_at_one(n.max(1))
-    } else if is(locale, &["be", "ru", "uk"]) {
-        east_slavic(n)
-    } else if is(locale, &["bs", "hr", "sr"]) {
-        south_slavic(n)
-    } else if is(locale, &["is", "mk"]) {
-        one_at_one(if n % 10 == 1 && n % 100 != 11 { 1 } else { 0 })
-    } else if is(locale, &["cs", "sk"]) {
-        match n {
-            1 => Category::One,
-            2..=4 => Category::Few,
-            _ => Category::Other,
-        }
-    } else if is(locale, &["he", "iw"]) {
-        match n {
-            1 => Category::One,
-            2 => Category::Two,
-            _ => Category::Other,
-        }
-    } else if is(locale, &["pl"]) {
-        polish(n)
-    } else if is(locale, &["ar"]) {
-        arabic(n)
-    } else if is(locale, &["cy"]) {
-        welsh(n)
-    } else if is(locale, &["ga"]) {
-        irish(n)
-    } else if is(locale, &["lt"]) {
-        lithuanian(n)
-    } else if is(locale, &["lv"]) {
-        latvian(n)
-    } else if is(locale, &["ro", "mo"]) {
-        romanian(n)
-    } else if is(locale, &["sl"]) {
-        slovenian(n)
-    } else if is(locale, &["fil", "tl"]) {
-        filipino(n)
-    } else {
-        one_at_one(n)
-    }
+    rule_of(locale)(count.unsigned_abs())
 }
 
 #[cfg(test)]

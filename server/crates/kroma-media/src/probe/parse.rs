@@ -155,33 +155,30 @@ fn pixel_format_bit_depth(pix_fmt: Option<&str>) -> Option<u32> {
     }
 }
 
+const CODEC_ALIASES: [(&str, &str); 13] = [
+    ("h265", "hevc"),
+    ("avc", "h264"),
+    ("av01", "av1"),
+    ("vp09", "vp9"),
+    ("vp08", "vp8"),
+    ("e-ac-3", "eac3"),
+    ("ac-3", "ac3"),
+    ("dca", "dts"),
+    ("mp4a", "aac"),
+    ("mp3float", "mp3"),
+    ("srt", "subrip"),
+    ("ssa", "ass"),
+    ("hdmv_pgs_subtitle", "pgs"),
+];
+
 /// The lowercase canonical form clients expect.
 pub fn normalize_codec(name: Option<&str>) -> String {
     let raw = name.unwrap_or("unknown").to_ascii_lowercase();
-    match raw.as_str() {
-        "h265" | "hevc" => "hevc",
-        "h264" | "avc" => "h264",
-        "av01" | "av1" => "av1",
-        "vp09" | "vp9" => "vp9",
-        "vp08" | "vp8" => "vp8",
-        "mpeg4" => "mpeg4",
-        "eac3" | "e-ac-3" => "eac3",
-        "ac3" | "ac-3" => "ac3",
-        "dca" | "dts" => "dts",
-        "truehd" => "truehd",
-        "mp4a" | "aac" => "aac",
-        "mp3" | "mp3float" => "mp3",
-        "flac" => "flac",
-        "opus" => "opus",
-        "vorbis" => "vorbis",
-        "subrip" | "srt" => "subrip",
-        "ass" | "ssa" => "ass",
-        "hdmv_pgs_subtitle" | "pgs" => "pgs",
-        "mov_text" => "mov_text",
-        // Hand back the owned, already-lowercased string rather than a copy.
-        _ => return raw,
-    }
-    .to_string()
+    CODEC_ALIASES
+        .iter()
+        .find(|(alias, _)| *alias == raw)
+        .map_or(raw.as_str(), |(_, canonical)| canonical)
+        .to_string()
 }
 
 #[cfg(test)]
@@ -194,6 +191,31 @@ mod tests {
         build_result(raw)
             .video
             .expect("the fixture describes one video stream")
+    }
+
+    #[test]
+    fn a_codec_is_named_as_clients_expect_whatever_its_case() {
+        let cases = [
+            ("h265", "hevc"),
+            ("AVC", "h264"),
+            ("av01", "av1"),
+            ("vp09", "vp9"),
+            ("vp08", "vp8"),
+            ("E-AC-3", "eac3"),
+            ("ac-3", "ac3"),
+            ("dca", "dts"),
+            ("mp4a", "aac"),
+            ("mp3float", "mp3"),
+            ("srt", "subrip"),
+            ("ssa", "ass"),
+            ("hdmv_pgs_subtitle", "pgs"),
+            ("TrueHD", "truehd"),
+        ];
+
+        for (name, canonical) in cases {
+            assert_eq!(normalize_codec(Some(name)), canonical);
+        }
+        assert_eq!(normalize_codec(None), "unknown");
     }
 
     #[test]
