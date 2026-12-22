@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use kroma::prelude::*;
 use kroma::Host;
 
@@ -13,7 +15,7 @@ impl Module for RemoteModule {
     }
 
     fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
-        RemoteAccess::new(ctx.data_dir().to_path_buf())
+        RemoteAccess::new(own_folder(ctx.data_dir()))
     }
 
     async fn on_enable(&self, ctx: Ctx) {
@@ -27,6 +29,10 @@ impl Module for RemoteModule {
             remote.shutdown(&*ctx).await;
         }
     }
+}
+
+fn own_folder(data_dir: &Path) -> PathBuf {
+    data_dir.join("modules").join(kroma::id!())
 }
 
 #[cfg(test)]
@@ -47,6 +53,16 @@ mod tests {
             table.routes.iter().map(|r| r.requires.as_deref()).collect();
 
         assert_eq!(requires, [Some("settings.manage"); 2]);
+    }
+
+    #[test]
+    fn keeps_its_files_in_the_only_folder_the_server_lets_it_write_in() {
+        let host = with_state(&RemoteModule, host());
+
+        let remote = ctx(host.clone()).state::<RemoteAccess>().unwrap();
+
+        let own = ctx(host).data_dir().join("modules/tv.kroma.remote");
+        assert_eq!(remote.data_dir, own);
     }
 
     #[tokio::test]

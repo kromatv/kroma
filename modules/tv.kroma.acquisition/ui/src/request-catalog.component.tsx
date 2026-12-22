@@ -1,6 +1,7 @@
 import type { SearchScope } from '@kromatv/client/requests';
 import { useT } from '@kromatv/module-sdk';
-import { Button, Callout, Row, Skeleton } from '@kromatv/ui/kit';
+import { Button, Row, Skeleton } from '@kromatv/ui/kit';
+import { LedgerFailed } from './ledger-failed.component';
 import { RequestLedger } from './request-ledger.component';
 import type { CoverageEdit } from './use-coverage-edit.hook';
 import type { SearchRunner } from './use-release-search.hook';
@@ -48,15 +49,9 @@ function ShowCatalog({ catalog, coverage, search }: Readonly<Omit<RequestCatalog
 /** What was asked for, and the searches that start from it: one button for a
  *  film, the ledger of its seasons for a show. */
 export function RequestCatalog({ kind, ...show }: Readonly<RequestCatalogProps>) {
-  const t = useT();
   const { catalog, search } = show;
   if (catalog.failure) {
-    return (
-      <Callout.Root tone="danger">
-        <Callout.Title>{t('requests.ledgerFailed')}</Callout.Title>
-        <Callout.Detail>{catalog.failure.message}</Callout.Detail>
-      </Callout.Root>
-    );
+    return <LedgerFailed error={catalog.failure} />;
   }
   if (kind === 'movie') {
     return <FilmSearch busy={search.state.busy} onSearch={search.run} />;

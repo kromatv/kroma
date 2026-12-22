@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { party, service } from '../test-support';
 import { headerOf, selling, subscription } from './test-support';
 
-const PURCHASE = { soldIn: ['CH'], invoices: [['pi_1', 'sub_1'] as const], shop: 'kroma-plus' };
+const PURCHASE = {
+  soldIn: ['CH'],
+  invoices: [['pi_1', 'sub_1'] as const],
+  shop: 'kroma-plus',
+  lang: 'fr',
+};
+const BUYER = 'jo@home.test';
 
 async function buyFrom(country: string | null, changed: Partial<typeof PURCHASE> = {}) {
-  const { soldIn, invoices, shop } = { ...PURCHASE, ...changed };
+  const { soldIn, invoices, shop, lang } = { ...PURCHASE, ...changed };
   const plus = await service();
   const stripe = selling(plus);
   plus.env.SOLD_IN = soldIn;
@@ -13,12 +19,17 @@ async function buyFrom(country: string | null, changed: Partial<typeof PURCHASE>
   stripe.subscriptions.set('sub_1', subscription(publicKey));
   invoices.forEach(([payment, subscribed]) => stripe.invoices.set(payment, subscribed));
   const address = country && { country };
-  const object = { metadata: { shop }, subscription: 'sub_1', customer_details: { address } };
+  const object = {
+    id: 'cs_live_1',
+    metadata: { shop, ...(lang && { lang }) },
+    subscription: 'sub_1',
+    customer_details: { address, email: BUYER },
+  };
   const body = JSON.stringify({ type: 'checkout.session.completed', data: { object } });
   const headers = { 'stripe-signature': await headerOf(body) };
   const heard = await plus.app.request('/v1/stripe', { method: 'POST', headers, body }, plus.env);
   const refunds = stripe.asked.filter(({ url }) => url.endsWith('/refunds'));
-  return { heard, refunds, stripe, status: stripe.subscriptions.get('sub_1')?.status };
+  return { plus, heard, refunds, stripe, status: stripe.subscriptions.get('sub_1')?.status };
 }
 
 describe('a purchase', () => {
@@ -63,5 +74,32 @@ describe('a purchase', () => {
 
     expect(stripe.asked).toEqual([]);
     expect(status).toBe('active');
+  });
+});
+
+describe('the letter to a buyer', () => {
+  it('leads back to a licence bought on the site, in the language it was bought in', async () => {
+    const { plus } = await buyFrom('CH');
+
+    expect(plus.letters).toEqual([
+      expect.objectContaining({
+        to: BUYER,
+        from: { email: 'no-reply@kroma.tv', name: 'KROMA+' },
+        replyTo: 'support@kroma.tv',
+        subject: 'Votre licence KROMA+',
+        text: expect.stringContaining('https://kroma.tv/plus/thanks?order=cs_live_1'),
+      }),
+    ]);
+  });
+
+  it.each([
+    ['from a server, which has the licence already', 'CH', { lang: '' }],
+    ['in a language nobody writes', 'CH', { lang: 'xx' }],
+    ['where nothing is sold', 'FR', {}],
+  ])('is not sent for a purchase made %s', async (_made, country, changed) => {
+    const { plus, heard } = await buyFrom(country, changed);
+
+    expect(heard.status).toBe(200);
+    expect(plus.letters).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gitHistory } from '@kromatv/bundler/git-history';
 import { kromaMdx } from '@kromatv/bundler/mdx';
@@ -110,18 +111,29 @@ const MOCKS = /\bvi\.(?:do)?[mM]ock\(/;
 const run = (cmd: string, args: string[]) =>
   execFileSync(cmd, args, { cwd: dir('.'), encoding: 'utf8' });
 
-const testFiles = run('git', [
-  'ls-files',
-  '--cached',
-  '--others',
-  '--exclude-standard',
-  '*.test.ts',
-  '*.test.tsx',
-])
-  .split('\n')
-  .filter((file) => file !== '' && existsSync(dir(`./${file}`)));
+const sources = (...patterns: string[]) =>
+  run('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...patterns])
+    .split('\n')
+    .filter((file) => file !== '' && existsSync(dir(`./${file}`)));
 
-const mocking = testFiles.filter((file) => MOCKS.test(readFileSync(dir(`./${file}`), 'utf8')));
+const testFiles = sources('*.test.ts', '*.test.tsx');
+
+const mocks = (file: string) => MOCKS.test(readFileSync(dir(`./${file}`), 'utf8'));
+
+const mockingFixtures = sources('*.fixture.ts', '*.fixture.tsx').filter(mocks);
+
+const FIXTURE = /from '([^']+\.fixture)(?:\.tsx?)?'/g;
+
+const fixturesOf = (file: string) =>
+  [...readFileSync(dir(`./${file}`), 'utf8').matchAll(FIXTURE)].map(([, spec = '']) =>
+    spec.startsWith('.') ? join(dirname(file), spec) : spec.replace(/^#[^/]+/, 'src'),
+  );
+
+const mocking = testFiles.filter(
+  (file) =>
+    mocks(file) ||
+    fixturesOf(file).some((path) => mockingFixtures.some((f) => f.includes(`${path}.ts`))),
+);
 const sharing = testFiles.filter((file) => !mocking.includes(file));
 
 const webExclude = [...configDefaults.exclude, '**/*.native.test.*', ...auditInclude];

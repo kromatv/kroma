@@ -439,7 +439,7 @@
         "**/vite/**",
         "apps/lingua/src/server/log.ts",
         "apps/modules/src/lib/log.ts",
-        "packages/relay-grant/src/unhandled.ts",
+        "packages/relay-grant/src/log.ts",
         "packages/ui/src/lib/dev-warning.ts"
       ],
       "rules": {

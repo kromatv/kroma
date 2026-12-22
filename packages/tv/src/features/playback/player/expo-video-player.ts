@@ -1,4 +1,4 @@
-import { nativeBufferBudget, nativePlayerPlane } from '@kromatv/ui/native-player';
+import { nativeBufferBudget, nativeFineRate, nativePlayerPlane } from '@kromatv/ui/native-player';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 
 type DebugRow = { label: string; value: string };
@@ -38,6 +38,13 @@ export function createPlayer(url: string): VideoPlayer {
     player.bufferOptions = budget;
   }
   return player;
+}
+
+/** Plays at `rate`, where the platform's player can. */
+export function setPlayerRate(player: VideoPlayer | null, rate: number): void {
+  if (player && nativeFineRate()) {
+    player.playbackRate = rate;
+  }
 }
 
 function stop(player: VideoPlayer): void {

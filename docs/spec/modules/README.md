@@ -360,7 +360,7 @@ data must never be at risk:
   history, and keeps every option: leave it disabled, replace it, or uninstall it
   deliberately.
 
-**MOD-50** (AGREED) - A module that has disappeared from every configured registry is flagged
+**MOD-50** (SHIPPED) - A module that has disappeared from every configured registry is flagged
 the same way a module that fails its floor is, and for the same reason: it is a signal the
 server can read without anyone's cooperation.
 

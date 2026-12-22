@@ -124,6 +124,8 @@
   "admin.modulesUpload": "Enviar .kmod",
   "admin.modulesUploadTitle": "Instalar {name} v{version}",
   "admin.modulesVersion": "Versão",
+  "admin.modulesWithdrawn": "Não é mais oferecido",
+  "admin.modulesWithdrawnHint": "Nenhum registro oferece mais este módulo, então ele não recebe atualizações. Se você não o usa, pode desinstalá-lo.",
   "admin.registriesAdd": "Adicionar registro",
   "admin.registriesCheck": "Verificar",
   "admin.registriesHttps": "A URL de um registro precisa começar com https://",

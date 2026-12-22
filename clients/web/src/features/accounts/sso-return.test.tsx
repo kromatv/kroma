@@ -223,7 +223,9 @@ describe('coming back with nobody signed in', () => {
     await comeBack();
 
     expect(
-      screen.getByText('This your provider sign-in already belongs to another account on KROMA.'),
+      screen.getByText(
+        'This sign-in with your provider already belongs to another account on KROMA.',
+      ),
     ).toBeTruthy();
   });
 

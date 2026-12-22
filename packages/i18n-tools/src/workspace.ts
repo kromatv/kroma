@@ -80,8 +80,17 @@ function siteSet(root: string, app: Project): CatalogSet | null {
   };
 }
 
+const LETTERS = 'packages/plus/worker/mail/locales';
+
+// The letters of the licence service, in the languages the website offers.
+function letterSet(root: string, site: CatalogSet | null): CatalogSet | null {
+  const dir = join(root, LETTERS);
+  return site && existsSync(dir) ? { ...site, name: 'plus', dir } : null;
+}
+
 /** Every body of messages in this repository: the app's first, whose policy
- *  file the rest follow, then each module that ships any, then the website. */
+ *  file the rest follow, then each module that ships any, then the letters of the
+ *  licence service and the website. */
 export function workspace(root: string = REPO): CatalogSet[] {
   const dir = join(root, CORE);
   const project = readProject(dir);
@@ -96,5 +105,6 @@ export function workspace(root: string = REPO): CatalogSet[] {
     .map((entry) => moduleSet(entry.name, join(modules, entry.name), policy))
     .sort((a, b) => a.name.localeCompare(b.name));
   const site = siteSet(root, project);
-  return [core, ...sets, ...(site ? [site] : [])];
+  const letters = letterSet(root, site);
+  return [core, ...sets, ...(letters ? [letters] : []), ...(site ? [site] : [])];
 }

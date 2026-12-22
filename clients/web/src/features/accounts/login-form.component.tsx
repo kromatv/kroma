@@ -49,7 +49,6 @@ function ServerHeading({ server }: Readonly<{ server: string | null }>) {
 
 interface LoginFormProps extends LoginFormOptions {
   server?: string | null;
-  busy: boolean;
   error: string | null;
   notice?: string | null;
   canGoBack: boolean;

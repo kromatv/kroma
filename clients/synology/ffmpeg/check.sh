@@ -26,6 +26,11 @@ run hls-copy $F/ffmpeg -y -hide_banner -i demo2.mkv -map 0:v:0 -c:v copy -map 0:
 run burst-flag sh -c "$F/ffmpeg -hide_banner -h full | grep -q readrate_initial_burst"
 run download sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -movflags frag_keyframe+default_base_moof -f mp4 pipe:1 > d.mp4"
 run download-x264 sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -c:a aac -movflags frag_keyframe+default_base_moof -f mp4 pipe:1 > d2.mp4"
+run av1-piece $F/ffmpeg -y -hide_banner -nostdin -copyts -i demo2.mkv -map 0:v:0 -vf "trim=end=3,scale=-2:480:flags=bicubic" -fps_mode passthrough -enc_time_base 1/1000 -pix_fmt yuv420p10le -c:v libsvtav1 -preset 10 -crf 32 -g 120 -f matroska piece0.mkv
+run av1-piece-later $F/ffmpeg -y -hide_banner -nostdin -copyts -noaccurate_seek -seek_timestamp 1 -ss 3 -i demo2.mkv -map 0:v:0 -vf "trim=start=3,scale=-2:480:flags=bicubic" -fps_mode passthrough -enc_time_base 1/1000 -pix_fmt yuv420p10le -c:v libsvtav1 -preset 10 -crf 32 -g 120 -f matroska piece1.mkv
+printf "file 'piece0.mkv'\nduration 3\nfile 'piece1.mkv'\n" > pieces.txt
+run av1-join $F/ffmpeg -y -hide_banner -nostdin -copyts -itsoffset 0 -i demo2.mkv -itsoffset 0 -f concat -safe 0 -i pieces.txt -map 1:v:0 -c:v copy -map 0:a:0 -c:a copy -avoid_negative_ts make_zero -movflags frag_keyframe+default_base_moof -f mp4 small.mp4
+run av1-frames sh -c "test \"\$($F/ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=codec_name,nb_read_packets -of csv=p=0 small.mp4)\" = av1,150"
 run webvtt sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -map 0:s:0 -f webvtt - | grep -q Hello"
 run webvtt-ext sh -c "$F/ffmpeg -hide_banner -i s.srt -f webvtt - | grep -q Hello"
 run probe-json sh -c "$F/ffprobe -v error -show_format -show_streams -show_chapters -of json demo2.mkv | grep -q codec_name"
