@@ -15,7 +15,7 @@ export class PhoneCamera implements CallCamera {
   readonly track: MediaStreamTrack;
 
   constructor(stream: MediaStream, track: MediaStreamTrack) {
-    this.picture = new PhonePicture(stream, track);
+    this.picture = new PhonePicture(track, stream);
     this.track = track;
   }
 

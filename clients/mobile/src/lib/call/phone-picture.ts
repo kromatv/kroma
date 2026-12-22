@@ -1,15 +1,15 @@
 import type { CallPicture } from '@kromatv/core';
-import type { MediaStream, MediaStreamTrack } from '@livekit/react-native-webrtc';
+import { MediaStream, type MediaStreamTrack } from '@livekit/react-native-webrtc';
 
-/** A face the phone draws from the `track` of `stream`: the person's own
- * camera, or the one a connection brings. */
+/** A face the phone draws from `track`: the person's own camera, in the
+ * `stream` that recorded it, or the one a connection brings. */
 export class PhonePicture implements CallPicture {
-  readonly stream: MediaStream;
   readonly track: MediaStreamTrack;
+  readonly stream: MediaStream;
 
-  constructor(stream: MediaStream, track: MediaStreamTrack) {
-    this.stream = stream;
+  constructor(track: MediaStreamTrack, stream = new MediaStream([track])) {
     this.track = track;
+    this.stream = stream;
   }
 
   get id(): string {

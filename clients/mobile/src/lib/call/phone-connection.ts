@@ -1,9 +1,5 @@
 import { type CallSending, PeerCallConnection } from '@kromatv/core';
-import {
-  MediaStream,
-  type MediaStreamTrack,
-  RTCPeerConnection,
-} from '@livekit/react-native-webrtc';
+import { type MediaStreamTrack, RTCPeerConnection } from '@livekit/react-native-webrtc';
 import { Platform } from 'react-native';
 import { hardwareFirst } from '#mobile/lib/call/hardware-first';
 import { PhoneCamera } from '#mobile/lib/call/phone-camera';
@@ -44,7 +40,7 @@ export class PhoneConnection extends PeerCallConnection<MediaStreamTrack, RTCPee
   }
 
   protected picture(track: MediaStreamTrack): PhonePicture {
-    return new PhonePicture(new MediaStream([track]), track);
+    return new PhonePicture(track);
   }
 
   private readLevelOf(voice: PhoneVoice | null, sender?: VoiceSender): void {

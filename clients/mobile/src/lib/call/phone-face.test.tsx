@@ -3,8 +3,6 @@ import type { CallPicture } from '@kromatv/core';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FacePicture } from '#mobile/lib/call/face-picture.component';
-import { PhonePicture } from '#mobile/lib/call/phone-picture';
 
 const phone = vi.hoisted((): { CutFace: ((props: object) => ReactNode) | null } => ({
   CutFace: null,
@@ -21,12 +19,14 @@ const Drawn = (props: object) => <output>{JSON.stringify(props)}</output>;
 
 vi.mock('@livekit/react-native-webrtc', () => ({ RTCView: Drawn }));
 
+const { FacePicture } = await import('#mobile/lib/call/face-picture.component');
 const { PhoneFace } = await import('#mobile/lib/call/phone-face.component');
+const { PhonePicture } = await import('#mobile/lib/call/phone-picture');
 
 const STREAM = { id: 'a stream', toURL: () => 'stream-url' };
 
-function face(track: object): PhonePicture {
-  return Reflect.construct(PhonePicture, [STREAM, track]);
+function face(track: object): CallPicture {
+  return Reflect.construct(PhonePicture, [track, STREAM]);
 }
 
 function drawn(picture: CallPicture, { mirrored } = { mirrored: false }) {
