@@ -181,18 +181,48 @@ describe('the faces over the picture', () => {
     const held = spot();
     letGo(-600, 20);
 
-    expect(held).toEqual([184, 38]);
+    expect(held).toEqual([178, 44]);
     expect(spot()).toEqual(CORNERS.topLeft);
   });
 
-  it('are not pressed by the drag that carries them', () => {
+  it('follow a pointer that leaves them in its first move', () => {
+    faces();
+    measured();
+
+    mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
+    mouse('mousemove', document.body, { x: -600, y: 20, timeStamp: 2000 });
+    const held = spot();
+    letGo(-600, 20);
+
+    expect(held).toEqual([178, 44]);
+    expect(spot()).toEqual(CORNERS.topLeft);
+  });
+
+  it('stay where they are while the pointer barely moves', () => {
+    faces();
+    measured();
+
+    mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
+    mouse('mousemove', row(), { x: 2, y: 2, timeStamp: 1010 });
+    const held = spot();
+    letGo(2, 2);
+    act(() => press(row()));
+
+    expect(held).toEqual(CORNERS.topRight);
+    expect(spot()).toEqual(CORNERS.bottomRight);
+  });
+
+  it('are not pressed by the drag that carries them, but by the next press', () => {
     faces();
     measured();
 
     carry(40, 10);
     letGo(40, 10);
     act(() => press(row()));
+    const dropped = spot();
+    act(() => press(row()));
 
-    expect(spot()).toEqual(CORNERS.topRight);
+    expect(dropped).toEqual(CORNERS.topRight);
+    expect(spot()).toEqual(CORNERS.bottomRight);
   });
 });

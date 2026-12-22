@@ -37,7 +37,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 | Web Push payloads (`kroma-push`) | ECDH P-256 and AES-128-GCM (RFC 8291) | No: fixed by the Web Push standard. A sealed notification inside one is |
 | Android TV pairing (`packages/installer`) | SPAKE2 over P-256, then TLS | No: fixed by adb |
 | Sealed notifications (`kroma-seal`, `packages/seal`) | X-Wing: X25519 and ML-KEM-768 together | Yes |
-| Voices and faces while watching together (`packages/core/src/together/call`) | WebRTC, from device to device: DTLS, with an ECDHE exchange, makes the keys of SRTP | No: WebRTC ships ML-KEM switched off, and a page cannot switch it on. It follows with the browsers, with nothing to change here |
+| Voices and faces while watching together (`packages/core/src/together/call`) | WebRTC, from device to device: DTLS makes the keys of SRTP, with ML-KEM-768 and X25519 together where both ends have it | Yes between Chromium browsers from version 150. No with Safari, which has it off, and then X25519 alone |
 
 A new TLS endpoint or client in the server uses the process-wide provider that
 `tls::install_crypto_provider` installs at boot, never a config built on ring,
@@ -63,6 +63,12 @@ People who watch together hear and see each other from device to device, through
 no relay. A connection that finds no direct path is not made, rather than sent
 through one. Every packet is encrypted by the device that records it and opened
 by the one that plays it, with keys that exist on those two alone.
+
+The two browsers choose how they agree on those keys, and a page has no say in
+it. Chromium has offered X25519 and ML-KEM-768 together since version 150, and
+the handshake of a call between two Chrome 158 shows them taking it. Firefox's
+source has it on too, not yet seen in a call here. A pair where one end lacks it
+falls back to X25519 alone.
 
 The server passes on the messages that set a connection up. They hold the
 addresses of the two devices and the SHA-256 of the certificate each one made for

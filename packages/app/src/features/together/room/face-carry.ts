@@ -1,3 +1,4 @@
+import { DRAGS_AT_ONCE } from '@kromatv/ui/kit';
 import { type GestureResponderHandlers, PanResponder } from 'react-native';
 import type { PixelPoint } from '#app/features/together/room/face-corner';
 
@@ -30,9 +31,11 @@ export class FaceCarry {
     }).panHandlers;
   }
 
-  /** Whether the last touch carried the faces, so that it was no press. */
-  get carried(): boolean {
-    return this.moved;
+  /** Whether the press that just came is one, and not the end of a drag. */
+  pressed(): boolean {
+    const { moved } = this;
+    this.moved = false;
+    return !moved;
   }
 
   /** Has `onDrop` told of each drop from now on: how far the faces were
@@ -46,16 +49,20 @@ export class FaceCarry {
 
   private touch(): boolean {
     this.moved = false;
-    return false;
+    return DRAGS_AT_ONCE;
   }
 
   private move(by: PixelPoint): void {
-    this.moved = true;
-    this.onMove(by);
+    this.moved ||= Math.hypot(by.x, by.y) > SLOP;
+    if (this.moved) {
+      this.onMove(by);
+    }
   }
 
   private drop(by: PixelPoint): void {
-    this.onMove(null);
-    this.onDrop(by);
+    if (this.moved) {
+      this.onMove(null);
+      this.onDrop(by);
+    }
   }
 }

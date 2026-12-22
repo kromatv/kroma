@@ -42,7 +42,7 @@ export function useFacePlace(
   );
   useEffect(() => carry.dropsOn((at) => drop(at)), [carry]);
   const press = () => {
-    if (!carry.carried) {
+    if (carry.pressed()) {
       keep(nextCorner(corner));
     }
   };
