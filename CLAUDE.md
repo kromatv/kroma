@@ -321,6 +321,7 @@ packages/  libraries, consumed by name and never by path
   app/      the phone, tablet and desktop screens the web and mobile shells share
   workbench the component atelier + the story SDK the kit's stories are written in
   bundler   the shared Vite/Metro pipeline (rnw, mdx, shell, props-docs, site)
+  kromies   the mascots as a live React Three Fiber component
   site-kit site-meta module-sdk cli push-relay ...
 clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native ·
            mobile · desktop (Tauri+mpv) · synology · tv-build + expo-build (pipelines)

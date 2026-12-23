@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { MOODS } from '../feeling/moods';
+import { Actor } from './actor';
+
+describe('Actor', () => {
+  it('shows the mood it starts with', () => {
+    const actor = new Actor('sad', 'breathe');
+
+    const { feeling } = actor.step(0);
+
+    expect(feeling.tear).toBe(1);
+    expect(feeling.smile).toBe(MOODS.sad.smile);
+  });
+
+  it('moves from one mood into the next', () => {
+    const actor = new Actor('calm', 'breathe');
+    actor.step(0.1);
+
+    actor.play('love', 'breathe');
+    const before = actor.step(0).feeling.heart;
+    const between = actor.step(0.175).feeling.heart;
+    const after = actor.step(0.175).feeling.heart;
+
+    expect(before).toBe(0);
+    expect(between).toBeCloseTo(0.5, 5);
+    expect(after).toBe(1);
+  });
+
+  it('starts a new move from where the body is', () => {
+    const actor = new Actor('joy', 'cheer');
+    const last = actor.step(0.3).pose;
+
+    actor.play('joy', 'wave');
+    const first = actor.step(0).pose;
+
+    expect(first.hop).toBeCloseTo(last.hop ?? Number.NaN, 5);
+    expect(first.aims.armR).toEqual(last.aims.armR);
+  });
+
+  it('keeps the time of a move when only the mood changes', () => {
+    const [changed, same] = [new Actor('joy', 'dance'), new Actor('joy', 'dance')];
+    changed.step(0.4);
+    same.step(0.4);
+
+    changed.play('laugh', 'dance');
+    const { pose } = changed.step(0.35);
+
+    expect(pose.tilt).toBeCloseTo(same.step(0.35).pose.tilt ?? Number.NaN, 5);
+  });
+
+  it('does not open closed eyes to blink', () => {
+    const actor = new Actor('sleepy', 'breathe');
+
+    const { feeling } = actor.step(1);
+
+    expect(feeling.open).toEqual([0, 0]);
+  });
+
+  it('blinks', () => {
+    const actor = new Actor('calm', 'breathe');
+
+    const { feeling } = actor.step(2);
+
+    expect(feeling.open).toEqual([0, 0]);
+  });
+
+  it('starts its move again when it is over', () => {
+    const [long, short] = [new Actor('joy', 'wave'), new Actor('joy', 'wave')];
+
+    const turned = long.step(3.25).pose.tilt;
+
+    expect(turned).toBeCloseTo(short.step(0.25).pose.tilt ?? Number.NaN, 5);
+  });
+});

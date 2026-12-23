@@ -1,0 +1,39 @@
+{
+  "name": "@kromatv/kromies",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Kromies, KROMA's mascots, drawn live with React Three Fiber: one composed component with their moods, their moves and what they wear and hold.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/kromies"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.186.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@kromatv/ui": "workspace:*",
+    "@react-three/fiber": "^9.8.2",
+    "three": "^0.186.1"
+  }
+}

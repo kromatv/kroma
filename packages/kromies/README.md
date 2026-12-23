@@ -1,0 +1,88 @@
+# @kromatv/kromies
+
+The Kromies, KROMA's mascots, drawn live in 3D with React Three Fiber: the ring
+of the logo in plush, with a face, two arms and two feet.
+
+```tsx
+import { Kromie } from '@kromatv/kromies';
+
+<Kromie.Root who="coco" mood="joy" move="wave">
+  <Kromie.Cap />
+  <Kromie.Popcorn />
+</Kromie.Root>
+```
+
+A Kromie fills the box it is given, so its size comes from `className`. Its eyes
+and its head follow the pointer.
+
+| Prop | Values |
+|---|---|
+| `who` | `coco` `pop` `kiwi` `azu` `indi` `vio`: the ring colour of its arms and feet |
+| `mood` | `calm` `happy` `joy` `laugh` `love` `star` `wow` `wink` `cheeky` `think` `sad` `sleepy` |
+| `move` | `breathe` `wave` `cheer` `dance` `think` |
+| `label` | what a screen reader is told. Without it the picture is decoration |
+| `fallback` | drawn where there is no WebGL 2 |
+
+A new mood or a new move grows out of the one before it. Change the prop, and
+nothing else.
+
+## What it wears and holds
+
+Each thing is a part, written as a child:
+
+- on its head: `Cap` `Beanie` `NightCap` `Crown` `Bow` `Leaf` `Headphones`
+- on its face: `Glasses` `CinemaGlasses` `Shades`
+- under its face: `BowTie`
+- in its hand: `Popcorn` `Clapper` `Remote` `Phone` `Tablet` `Laptop`
+
+A Kromie that holds something keeps that arm around it in every move. Give it
+one thing to hold.
+
+## Several together
+
+One canvas for all of them. A `Kromie.Root` inside a `Kromie.Stage` draws there
+instead of opening a canvas of its own:
+
+```tsx
+<Kromie.Stage label="Three Kromies watching a film">
+  <Kromie.Root who="azu" />
+  <Kromie.Root who="pop" mood="laugh"><Kromie.Popcorn /></Kromie.Root>
+  <Kromie.Root who="vio" mood="love" />
+</Kromie.Stage>
+```
+
+They stand side by side in the order they are written, and the camera steps back
+until all of them fit.
+
+## What it costs
+
+three.js and the body are about 1.2 MB before compression, so load the package
+where it is used:
+
+```tsx
+const Mascot = lazy(() => import('./mascot.component'));
+```
+
+Every accessory is a file of its own, fetched when it is first worn. The stage
+stops drawing off the screen, and holds still for a reader who asked for less
+motion.
+
+A page that shows one Kromie doing one thing does not need any of this:
+`apps/www/src/assets/kromies` has them as animated pictures.
+
+## How it is made
+
+| Folder | What |
+|---|---|
+| `anatomy/` | sizes and colours |
+| `feeling/` | a mood as numbers, and the way from one to the next |
+| `move/` | a move as directions of the limbs over time |
+| `rig/` | those directions as turns of the skeleton's bones |
+| `skin/` | the plush: 20 shells of fur in one draw call, and the face, drawn by the shader |
+| `stage/` | the canvas, its lights, and where the camera stands |
+| `parts/` | the components |
+
+To add a mood, add a line to `feeling/moods.ts`. To add a move, write one file
+beside `move/wave.ts` and name it in `move/moves.ts`. To add an accessory, model
+it on the resting body, export it as a `.glb` in `assets/`, and give it a part in
+`parts/clothes.component.tsx` or `parts/held.component.tsx`.

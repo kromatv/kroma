@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Open films of the Blender Studio (pictures on the screens of the Kromies)",
+    "version": "2010-2023",
+    "license": "CC-BY-4.0 AND CC-BY-3.0",
+    "source": "https://studio.blender.org/films/",
+    "files": ["laptop.glb", "phone.glb", "tablet.glb"],
+    "notice": "CC-BY-blender-films.txt"
+  }
+]
