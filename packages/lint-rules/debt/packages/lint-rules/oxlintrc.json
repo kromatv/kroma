@@ -28,12 +28,6 @@
       }
     },
     {
-      "files": ["packages/lint-rules/src/debt.test.mjs"],
-      "rules": {
-        "eslint/no-shadow": "off"
-      }
-    },
-    {
       "files": ["packages/lint-rules/src/rules/no-relative-workspace-imports.mjs"],
       "rules": {
         "typescript/consistent-return": "off"

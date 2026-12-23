@@ -13,9 +13,6 @@
   "eslint/max-params": {
     "packages/lint-rules/src/rules/house-rules.test.mjs": 1
   },
-  "eslint/no-shadow": {
-    "packages/lint-rules/src/debt.test.mjs": 2
-  },
   "typescript/consistent-return": {
     "packages/lint-rules/src/rules/no-relative-workspace-imports.mjs": 1
   },
