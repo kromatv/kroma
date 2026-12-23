@@ -18,12 +18,6 @@ pub struct ByPeer {
     internet: RustlsAcceptor,
 }
 
-/// Ends TLS with the certificate the internet can check, wherever the caller
-/// seems to come from.
-pub fn for_the_internet(shown: &Arc<Shown>) -> anyhow::Result<RustlsAcceptor> {
-    facing(shown, Side::Internet)
-}
-
 fn facing(shown: &Arc<Shown>, side: Side) -> anyhow::Result<RustlsAcceptor> {
     let config = RustlsConfig::from_config(shown.config(side)?);
     Ok(RustlsAcceptor::new(config))

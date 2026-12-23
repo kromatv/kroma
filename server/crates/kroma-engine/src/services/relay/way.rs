@@ -14,6 +14,9 @@ pub struct Way {
     /// The host its owner chose for this server, when they chose one.
     #[serde(default)]
     pub host: Option<String>,
+    /// The domain of theirs its owner attached to it, when they did.
+    #[serde(default)]
+    pub domain: Option<String>,
     pub relays: Vec<Relay>,
     /// Where the licence service is told which authority account may have a
     /// certificate for this server's name signed.
@@ -61,6 +64,7 @@ mod tests {
         assert_eq!(way.relays[0].name, "eu1");
         assert_eq!(way.names.as_deref(), Some("https://plus.kroma.test/v1/name"));
         assert_eq!(way.host(&key), ServerName::of(&key).host("kroma.test"));
+        assert_eq!(way.domain, None);
     }
 
     #[test]

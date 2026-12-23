@@ -1,3 +1,5 @@
+mod domain;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -43,8 +45,12 @@ fn who() -> Router {
 }
 
 fn certified(app: &TestApp, host: &str) -> CertificateDer<'static> {
+    certified_in(app, "relay", host)
+}
+
+fn certified_in(app: &TestApp, folder: &str, host: &str) -> CertificateDer<'static> {
     let signed = rcgen::generate_simple_self_signed([host.to_owned()]).unwrap();
-    let folder = app.state.config.tls_dir().join("relay");
+    let folder = app.state.config.tls_dir().join(folder);
     std::fs::create_dir_all(&folder).unwrap();
     let kept = json!({
         "subject": host,
@@ -122,16 +128,25 @@ impl Fixture {
     }
 
     async fn asks(&self, stream: TcpStream) -> std::io::Result<String> {
+        self.asks_for(&self.host, &self.signed, stream).await
+    }
+
+    async fn asks_for(
+        &self,
+        name: &str,
+        signed: &CertificateDer<'static>,
+        stream: TcpStream,
+    ) -> std::io::Result<String> {
         let mut trusted = RootCertStore::empty();
-        trusted.add(self.signed.clone()).unwrap();
+        trusted.add(signed.clone()).unwrap();
         let client = ClientConfig::builder_with_provider(Arc::new(default_provider()))
             .with_safe_default_protocol_versions()
             .unwrap()
             .with_root_certificates(trusted)
             .with_no_client_auth();
-        let host = Host::try_from(self.host.clone()).unwrap();
+        let host = Host::try_from(name.to_owned()).unwrap();
         let mut session = TlsConnector::from(Arc::new(client)).connect(host, stream).await?;
-        let asked = format!("GET /who HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\r\n", self.host);
+        let asked = format!("GET /who HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\r\n", name);
         session.write_all(asked.as_bytes()).await?;
         let mut answer = String::new();
         session.read_to_string(&mut answer).await?;

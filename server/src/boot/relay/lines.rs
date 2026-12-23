@@ -7,7 +7,7 @@ use kroma_engine::services::relay::Way;
 use kroma_engine::services::server_key::{identity, RELAY_SETTING};
 use kroma_engine::state::SharedState;
 use kroma_pass::Identity;
-use kroma_tls::{HostName, Shown};
+use kroma_tls::{ByName, HostName};
 use kroma_tunnel::{Connector, Relay, Standing, Visit};
 use serde_json::Value;
 use tokio::sync::{mpsc, watch};
@@ -27,7 +27,7 @@ const TIME_TO_FINISH: Duration = Duration::from_secs(3);
 /// where they stand.
 pub(super) async fn follow(
     state: SharedState,
-    served: (Router, Arc<Shown>),
+    served: (Router, ByName),
     tell: watch::Sender<Reached>,
 ) {
     let key = match identity(&state.settings, &state.db) {
@@ -53,7 +53,7 @@ pub(super) async fn follow(
 fn followed(
     lines: Option<Lines>,
     (setting, key): (&Value, &Arc<Identity>),
-    served: &(Router, Arc<Shown>),
+    served: &(Router, ByName),
 ) -> Option<Lines> {
     let opened = Way::read(setting).and_then(|way| {
         let Some(way) = way else { return Ok(None) };
@@ -75,6 +75,7 @@ fn followed(
 struct Lines {
     key: Arc<Identity>,
     host: HostName,
+    domain: Option<HostName>,
     pass: watch::Sender<String>,
     visits: mpsc::Sender<Visit>,
     waiting: Vec<Line>,
@@ -88,11 +89,12 @@ struct Line {
 }
 
 impl Lines {
-    fn open(key: Arc<Identity>, (app, shown): &(Router, Arc<Shown>)) -> anyhow::Result<Self> {
+    fn open(key: Arc<Identity>, (app, shown): &(Router, ByName)) -> anyhow::Result<Self> {
         let (visits, brought) = mpsc::channel(MOST_WAITING);
         Ok(Self {
             key,
             host: HostName(String::new()),
+            domain: None,
             pass: watch::Sender::default(),
             visits,
             waiting: Vec::new(),
@@ -102,10 +104,12 @@ impl Lines {
 
     fn lead(&mut self, way: Way) {
         let host = HostName(way.host(&self.key.public()));
+        let domain = way.domain.map(HostName);
         self.pass.send_replace(way.pass);
-        if self.host != host {
+        if self.host != host || self.domain != domain {
             self.waiting.clear();
             self.host = host;
+            self.domain = domain;
         }
         self.waiting.retain(|line| way.relays.contains(&line.relay));
         for relay in way.relays {
@@ -138,6 +142,7 @@ impl Lines {
         let standings = self.waiting.iter().map(|line| line.standing.borrow().clone());
         Reached {
             host: Some(self.host.clone()),
+            domain: self.domain.clone(),
             standing: standings.min_by_key(rank).unwrap_or_default(),
         }
     }

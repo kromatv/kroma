@@ -407,6 +407,7 @@ async fn an_admin_reads_where_the_server_stands_with_its_relay() {
     let address = format!("https://{host}");
     let told = |mut route: serde_json::Value| {
         route["takesNames"] = json!(true);
+        route["domain"] = json!(null);
         route
     };
     assert_eq!(off, told(json!({ "state": "off" })));
