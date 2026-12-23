@@ -111,6 +111,7 @@ pub async fn relay(change: impl FnOnce(&mut Config)) -> Running {
         most: 1000,
         most_each: 1000,
         most_visitors: 1000,
+        most_each_visitor: 1000,
     };
     change(&mut config);
     let (stop, stopped) = oneshot::channel::<()>();

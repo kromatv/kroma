@@ -1,6 +1,7 @@
 use std::io;
 use std::net::SocketAddr;
 use std::str::FromStr;
+use std::time::Duration;
 
 use anyhow::{Context, Error, Result};
 use kroma_tunnel::tune;
@@ -50,7 +51,12 @@ impl Beside {
         let line = proxy_line(visitor.from, visitor.stream.local_addr()?);
         stream.write_all(line.as_bytes()).await?;
         stream.write_all(&visitor.first).await?;
-        carry(&visitor.stream, &stream, &Licence::default()).await
+        carry(
+            (&visitor.stream, Duration::MAX),
+            &stream,
+            &Licence::default(),
+        )
+        .await
     }
 }
 

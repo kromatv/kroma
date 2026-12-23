@@ -12,7 +12,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::carry::carry;
 use crate::crowd::Place;
-use crate::door::{late, Relay, MANNERS};
+use crate::door::{late, Relay, FIRST_EXCHANGE, MANNERS};
 use crate::licence::Licence;
 use crate::now;
 use crate::roll::{Server, Visitor};
@@ -115,7 +115,7 @@ impl Relay {
         }
         line.licence.carried(visitor.first.len());
         tokio::select! {
-            carried = carry(&visitor.stream, &stream, &line.licence) => carried,
+            carried = carry((&visitor.stream, FIRST_EXCHANGE), &stream, &line.licence) => carried,
             () = line.licence.blocked() => Ok(()),
         }
     }
