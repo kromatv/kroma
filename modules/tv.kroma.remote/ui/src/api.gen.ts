@@ -29,6 +29,20 @@ export type DirectStatus = z.infer<typeof DirectStatus>;
 export const Every = z.enum(['year', 'month']);
 export type Every = z.infer<typeof Every>;
 
+export const Place = z.object({
+  city: z.string().nullish(),
+  country: z.string(),
+  id: z.string(),
+});
+export type Place = z.infer<typeof Place>;
+
+export const Whereabouts = z.object({
+  at: z.string().nullish(),
+  chosen: z.string().nullish(),
+  open: z.array(Place),
+});
+export type Whereabouts = z.infer<typeof Whereabouts>;
+
 export const LicenceState = z.enum(['active', 'slowed', 'blocked', 'ended']);
 export type LicenceState = z.infer<typeof LicenceState>;
 
@@ -55,6 +69,7 @@ export const Licence = z.object({
   isManaged: z.boolean(),
   name: z.string().nullish(),
   paidUntil: z.number().int().nullish(),
+  place: Whereabouts.nullish(),
   plan: z.string(),
   renews: z.boolean(),
   standing: Standing,
@@ -146,6 +161,11 @@ export const RemoteSettings = z.object({
 });
 export type RemoteSettings = z.infer<typeof RemoteSettings>;
 
+export const Settling = z.object({
+  place: z.string().nullish(),
+});
+export type Settling = z.infer<typeof Settling>;
+
 export function useStatus() {
   return useModuleQuery({ path: '/remote', answer: RemoteAccessView });
 }
@@ -217,6 +237,17 @@ export function useAttach() {
   return useModuleMutation<Attaching, PlusOutcome>({
     method: 'PUT',
     path: '/plus/domain',
+    params: [],
+    body: 'fields',
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useSettle() {
+  return useModuleMutation<Settling, PlusOutcome>({
+    method: 'PUT',
+    path: '/plus/place',
     params: [],
     body: 'fields',
     answer: PlusOutcome,

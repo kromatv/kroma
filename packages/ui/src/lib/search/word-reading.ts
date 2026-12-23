@@ -1,39 +1,38 @@
 import { editDistance } from './edit-distance';
-import { COVERAGE, type Reading, STRENGTH, type TextRange } from './text-reading';
-import type { Word } from './text-words';
+import { COVERAGE, rangeOf, type Reading, STRENGTH, type TextRange } from './text-reading';
+import type { Letters } from './text-words';
 
 const TYPO_STEP = 10;
 const OUT_OF_ORDER = 6;
 const STILL_TYPING = 5;
 
 interface Landing {
-  word: Word;
+  word: Letters;
   reading: Reading;
 }
 
-const wholeRange = ({ start, text }: Word): TextRange => [start, start + text.length];
+const wholeRange = (word: Letters): TextRange => rangeOf(word, 0, word.text.length);
 
-function wholeWord(term: string, word: Word): Reading | null {
+function wholeWord(term: string, word: Letters): Reading | null {
   return word.text === term ? { score: STRENGTH.wholeWord, ranges: [wholeRange(word)] } : null;
 }
 
-function wordPrefix(term: string, word: Word): Reading | null {
+function wordPrefix(term: string, word: Letters): Reading | null {
   if (!word.text.startsWith(term)) {
     return null;
   }
   return {
     score: STRENGTH.wordPrefix + COVERAGE * (term.length / word.text.length),
-    ranges: [[word.start, word.start + term.length]],
+    ranges: [rangeOf(word, 0, term.length)],
   };
 }
 
-function insideWord(term: string, word: Word): Reading | null {
+function insideWord(term: string, word: Letters): Reading | null {
   const at = term.length > 1 ? word.text.indexOf(term) : -1;
   if (at < 0) {
     return null;
   }
-  const from = word.start + at;
-  return { score: STRENGTH.inside, ranges: [[from, from + term.length]] };
+  return { score: STRENGTH.inside, ranges: [rangeOf(word, at, term.length)] };
 }
 
 function typosAllowed(term: string): number {
@@ -50,7 +49,7 @@ function typosIn(term: string, word: string): number {
     : Math.min(whole, editDistance(term, word.slice(0, term.length)));
 }
 
-function mistypedWord(term: string, word: Word): Reading | null {
+function mistypedWord(term: string, word: Letters): Reading | null {
   const allowed = typosAllowed(term);
   if (allowed === 0 || !word.text.startsWith(term.charAt(0))) {
     return null;
@@ -62,7 +61,7 @@ function mistypedWord(term: string, word: Word): Reading | null {
   return { score: STRENGTH.typo - TYPO_STEP * (typos - 1), ranges: [wholeRange(word)] };
 }
 
-function readWord(term: string, word: Word): Reading | null {
+function readWord(term: string, word: Letters): Reading | null {
   return (
     wholeWord(term, word) ??
     wordPrefix(term, word) ??
@@ -73,8 +72,8 @@ function readWord(term: string, word: Word): Reading | null {
 
 function bestLanding(
   term: string,
-  words: readonly Word[],
-  taken: ReadonlySet<Word>,
+  words: readonly Letters[],
+  taken: ReadonlySet<Letters>,
 ): Landing | null {
   let best: Landing | null = null;
   for (const word of words) {
@@ -86,20 +85,14 @@ function bestLanding(
   return best;
 }
 
-function inOrder(words: Iterable<Word>): boolean {
-  let last = -1;
-  for (const { start } of words) {
-    if (start < last) {
-      return false;
-    }
-    last = start;
-  }
-  return true;
+function inOrder(words: Iterable<Letters>): boolean {
+  const starts = Array.from(words, ({ at }) => at[0] ?? 0);
+  return starts.every((start, at) => start >= (starts[at - 1] ?? 0));
 }
 
 /** Every term landing on a word of its own, in any order, or `null` when one lands nowhere. */
-export function readWords(terms: readonly string[], words: readonly Word[]): Reading | null {
-  const taken = new Set<Word>();
+export function readWords(terms: readonly string[], words: readonly Letters[]): Reading | null {
+  const taken = new Set<Letters>();
   const ranges: TextRange[] = [];
   let score = 0;
   for (const term of terms) {

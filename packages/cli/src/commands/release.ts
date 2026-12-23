@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { foldHistory, type VersionHistory } from '@kromatv/registry';
 import type { Catalog } from '../bundle/catalog';
 import { readBundles } from '../bundle/read';
-import { versions } from '../scaffold/plan';
+import { versions } from '../scaffold/versions';
 import { DEFAULT_CATALOG, defaultHistory, loadHistory, loadPublished } from './published';
 import { resolveDir } from './registry';
 import { decide, type Plan } from './release-decision';

@@ -3,11 +3,11 @@ import { end } from './refunds';
 import { listOf, type Stripe } from './stripe';
 import { readSubscription, type Subscription } from './subscriptions';
 
-const MONTHS = 12;
+const MONTH_SECS = (365 * 24 * 60 * 60) / 12;
 const WITHDRAWAL_SECS = 14 * 24 * 60 * 60;
 
 /** What is given back of a licence: every payment of the last fourteen days, or the last one when
- *  it is older, or else the whole months that are left of its year, with what a smaller plan left
+ *  it is older, or else the whole months that are left of what was paid, with what a smaller plan left
  *  on the buyer's account. */
 export const Share = z.enum(['everything', 'unused']);
 type Share = z.infer<typeof Share>;
@@ -51,9 +51,10 @@ function unusedOf(last: Invoice, { status, items }: Subscription, now: number): 
     return 0;
   }
   const [{ current_period_start: start, current_period_end: until }] = items.data;
-  const months = Math.max(0, Math.floor(((until - now) * MONTHS) / (until - start)));
-  const year = last.lines.data.reduce((total, { amount }) => total + Math.max(0, amount), 0);
-  return Math.floor((year * months) / MONTHS) + Math.max(0, -last.ending_balance);
+  const months = Math.round((until - start) / MONTH_SECS);
+  const left = Math.max(0, Math.floor(((until - now) * months) / (until - start)));
+  const price = last.lines.data.reduce((total, { amount }) => total + Math.max(0, amount), 0);
+  return Math.floor((price * left) / months) + Math.max(0, -last.ending_balance);
 }
 
 function spread(paid: readonly Invoice[], owed: number): Part[] {

@@ -1,27 +1,23 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { posterColors } from '@kromatv/core';
 import {
-  activeTheme,
   Box,
-  color,
+  Icon,
   useStyleScope,
   useStyles,
   useThemeVersion,
   WatchedBadge,
 } from '@kromatv/ui/kit';
-import { IconPlayerPlayFilled } from '@tabler/icons-react';
 import { episodeRowStyles, STILL_W } from '#web/features/catalog/detail/episode-row-styles';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { wash } from '#web/shared/lib/style/art-styles';
 import { Image } from '#web/shared/ui';
 
 function PlayFace({ hovered }: Readonly<{ hovered: boolean }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
   const s = useStyles(episodeRowStyles);
   return (
     <Box w={44} h={44} center radius="circle" bg="bg/50" style={hovered ? s.lift : s.frost}>
-      <IconPlayerPlayFilled size={18} color={color('white', activeTheme(scope.theme))} />
+      <Icon name="player-play-filled" size={18} color="white" />
     </Box>
   );
 }

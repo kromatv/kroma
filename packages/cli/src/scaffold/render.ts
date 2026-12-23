@@ -15,7 +15,8 @@ export function outputName(name: string): string {
   return name.startsWith('_') ? `.${name.slice(1)}` : name;
 }
 
-function files(dir: string): string[] {
+/** Every file under `dir`, by its full path. */
+export function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name));

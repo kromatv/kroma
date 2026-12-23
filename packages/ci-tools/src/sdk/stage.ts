@@ -4,6 +4,7 @@ import { $ } from 'bun';
 import { oneByOne } from '../one-by-one';
 import { root } from '../root';
 import { bundleCli } from './bundle-cli';
+import { declareDomains } from './client-domains';
 import { emitDeclarations } from './emit-declarations';
 import { inlineIconNames } from './icon-names';
 import { BUILT_IN, PackageJson, sdkManifest, tsconfigPreset } from './manifest';
@@ -17,6 +18,7 @@ const CORE_TABLE_VERSIONS = 'server/crates/kroma-db/src/schema/table_versions.js
 const FINISHES = new Map<string, (from: string, typesDir: string) => void>([
   ['ui', inlineIconNames],
   ['core', shipMessageKeys],
+  ['client', declareDomains],
 ]);
 
 const packageDir = (dir: string) => join(root, 'packages', dir);

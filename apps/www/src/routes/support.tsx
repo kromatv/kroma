@@ -47,6 +47,11 @@ function Places() {
           title: m.support_channel_docs_title(),
           description: m.support_channel_docs_description(),
         },
+        {
+          href: site.statusUrl,
+          title: m.support_channel_status_title(),
+          description: m.support_channel_status_description(),
+        },
       ]}
     />
   );

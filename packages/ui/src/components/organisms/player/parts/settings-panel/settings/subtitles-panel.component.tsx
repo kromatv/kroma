@@ -22,7 +22,7 @@ interface SubtitlesPanelProps extends Picking<number | null> {
 
 /**
  * Subtitle picker (§5): an "Off" row, the embedded / downloaded tracks (AI tracks
- * carry a violet "IA" badge + a delete control), the live generation rows, and a
+ * carry a violet "AI" badge + a delete control), the live generation rows, and a
  * "create missing" row (leading sparkle) that opens the {@link GenerateWizard}
  * inline. Selecting a track returns to the menu; Back puts the wizard away first.
  */

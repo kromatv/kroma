@@ -1,0 +1,5 @@
+{
+  "nav.__SLUG__": "__NAME__",
+  "page.title": "__NAME__",
+  "page.hello": "Hello from __NAME__. The module answered: {answer}"
+}

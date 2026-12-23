@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CoreScope } from '@kromatv/registry';
 import { z } from 'zod';
-import { CLI_ROOT, repoRoot } from '../scaffold/plan';
+import { CLI_ROOT, repoRoot } from '../scaffold/versions';
 
 const TABLE_VERSIONS_FILE = 'table_versions.json';
 const IN_REPO = join('server', 'crates', 'kroma-db', 'src', 'schema', TABLE_VERSIONS_FILE);

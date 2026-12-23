@@ -13,26 +13,37 @@ export interface Cycle<V> {
   step: (step: Step) => void;
 }
 
-function useCycle<V>(options: readonly V[], first = 0): Cycle<V> {
-  const [at, setAt] = useState(first);
+function useCycle<V>(options: readonly V[], keys: readonly string[], first = keys[0]): Cycle<V> {
+  const [picked, setPicked] = useState(first);
+  const placeOf = (key = '') => Math.max(0, keys.indexOf(key));
 
   return {
-    value: options[at],
-    step: (step) => setAt((from) => (from + step + options.length) % options.length),
+    value: options[placeOf(picked)],
+    step: (step) => setPicked((from) => keys[(placeOf(from) + step + keys.length) % keys.length]),
   };
+}
+
+function modeOf(caps: PlayerSubCapabilities | null, picked?: GenerationMode): GenerationMode {
+  if (picked && caps?.[picked]) {
+    return picked;
+  }
+  return caps?.transcribe ? 'transcribe' : 'translate';
 }
 
 function useMode(caps: PlayerSubCapabilities | null) {
-  const [mode, setMode] = useState<GenerationMode>(caps?.transcribe ? 'transcribe' : 'translate');
+  const [picked, setPicked] = useState<GenerationMode>();
 
   const turnMode = () => {
-    if (caps?.transcribe && caps.translate) {
-      setMode((from) => (from === 'transcribe' ? 'translate' : 'transcribe'));
-    }
+    setPicked((from) => (modeOf(caps, from) === 'transcribe' ? 'translate' : 'transcribe'));
   };
 
-  return { mode, setMode, turnMode };
+  return { mode: modeOf(caps, picked), setMode: setPicked, turnMode };
 }
+
+const LANG_CODES = GEN_LANGS.map((lang) => lang.code);
+
+// A generated track is renumbered when another one goes; its own id is not.
+const trackKey = ({ subId, index }: PlayerSub) => subId ?? String(index);
 
 /** What the generation form holds: a mode, the fields of each, and the request
  * they add up to, `null` while there is nothing to translate. */
@@ -41,9 +52,9 @@ export function useGenerationForm(
   sources: readonly PlayerSub[],
 ) {
   const { mode, setMode, turnMode } = useMode(caps);
-  const lang = useCycle(GEN_LANGS);
-  const quality = useCycle(GEN_QUALITIES, GEN_QUALITIES.indexOf('balanced'));
-  const source = useCycle(sources);
+  const lang = useCycle(GEN_LANGS, LANG_CODES);
+  const quality = useCycle(GEN_QUALITIES, GEN_QUALITIES, 'balanced');
+  const source = useCycle(sources, sources.map(trackKey));
 
   const request = (): SubtitleGenRequest | null => {
     if (mode === 'transcribe') {

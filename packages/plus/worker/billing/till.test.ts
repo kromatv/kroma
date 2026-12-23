@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DAY, haveRoom, NOW, type Party, party, type Service, service } from '../test-support';
-import { PRICES, selling, subscription } from './test-support';
+import { MONTHLY, PRICES, selling, subscription } from './test-support';
 
 afterEach(() => vi.useRealTimers());
 
@@ -32,6 +32,15 @@ describe('buying a licence', () => {
         },
       },
     ]);
+  });
+
+  it('is paid by the month for a server that asks for it', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+
+    await plus.ask(await party(), { act: 'buy', plan: 'plus-home', every: 'month' });
+
+    expect(stripe.asked[0]?.form).toMatchObject({ 'line_items[0][price]': MONTHLY });
   });
 
   it('is from Stripe in its own name when it is the seller', async () => {

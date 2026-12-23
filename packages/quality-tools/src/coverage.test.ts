@@ -22,6 +22,16 @@ describe('measuredBy', () => {
     expect(measured('other-server/src/main.rs')).toBe(false);
   });
 
+  it('keeps a record that names a file from the root for that file alone', () => {
+    const recorded = new Set(['server/src/main.rs', 'src/rules/zod-nonempty.mjs']);
+
+    const measured = measuredBy(recorded, (file) => file === 'server/src/main.rs');
+
+    expect(measured('server/src/main.rs')).toBe(true);
+    expect(measured('packages/cli/templates/server/server/src/main.rs')).toBe(false);
+    expect(measured('packages/lint-rules/src/rules/zod-nonempty.mjs')).toBe(true);
+  });
+
   it('does not take a bare file name for a match', () => {
     expect(measuredBy(new Set(['index.ts']))('packages/core/src/index.ts')).toBe(false);
   });

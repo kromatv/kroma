@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Lang } from '../mail/words';
 import type { Seller } from './market';
-import type { Offer } from './offers';
 import { SHOP } from './shop-mark';
 import type { Stripe } from './stripe';
 
@@ -21,10 +20,10 @@ const Page = z.object({ url: z.url({ protocol: /^https$/ }) });
  *  in the language its buyer reads. */
 export type Counter = { server: string } | { lang: Lang };
 
-/** Who buys what. */
+/** Who buys what, at which of Stripe's prices. */
 export interface Purchase {
   counter: Counter;
-  offer: Offer;
+  price: string;
   seller: Seller;
   site: string;
   now: number;
@@ -35,16 +34,16 @@ const marksOf = (counter: Counter): Record<string, string> =>
     ? { 'subscription_data[metadata][server]': counter.server }
     : { 'metadata[lang]': counter.lang };
 
-/** Opens a page of Stripe's that sells a year of `offer`, and answers its address. */
+/** Opens a page of Stripe's that sells what `price` pays for, and answers its address. */
 export async function purchasePage(stripe: Stripe, purchase: Purchase): Promise<string> {
-  const { counter, offer, seller, site, now } = purchase;
+  const { counter, price, seller, site, now } = purchase;
   const { url } = await stripe({
     method: 'POST',
     path: '/checkout/sessions',
     schema: Page,
     form: {
       mode: 'subscription',
-      'line_items[0][price]': offer.price,
+      'line_items[0][price]': price,
       'line_items[0][quantity]': '1',
       'metadata[shop]': SHOP,
       'subscription_data[metadata][shop]': SHOP,

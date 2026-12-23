@@ -12,7 +12,7 @@ import {
   EMPTY_ICON_CATALOG,
   type IconCatalog,
 } from '#ui/lib/icons/icon-catalog';
-import { BUILTIN_GLYPHS, createGlyphSet, type GlyphExports, RAW } from './glyphs';
+import { BUILTIN_GLYPHS, createGlyphSet, type GlyphExports, type IconName, RAW } from './glyphs';
 
 type IconCatalogLoader = () => Promise<IconCatalog>;
 interface IconLibraryOptions {
@@ -100,6 +100,25 @@ export function useIconAssets() {
     library?.read ?? readBuiltin,
     library?.read ?? readBuiltin,
   );
+}
+/** The glyphs of this root, and whether `name` is one of the rest its library
+ *  can still fetch, which asking for it starts. */
+export function useGlyphs(name: string) {
+  const library = useContext(Context);
+  const { glyphs, ready } = useIconAssets();
+  const awaited = !ready && !glyphs.hasGlyph(name);
+  useEffect(() => {
+    if (awaited) {
+      void library?.load();
+    }
+  }, [library, awaited]);
+  return { glyphs, awaited };
+}
+/** `hasGlyph` for a name from data, which also takes one this root's library
+ *  has still to fetch: `<Icon>` fetches it when it draws. */
+export function useHasGlyph(): (name: string) => name is IconName {
+  const { glyphs, ready } = useIconAssets();
+  return (name): name is IconName => !ready || glyphs.hasGlyph(name);
 }
 export function useIconLibrary(): boolean {
   const library = useContext(Context);

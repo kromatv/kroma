@@ -1,0 +1,21 @@
+{
+  // The watcher of status.kroma.tv that stands on Cloudflare. How to deploy it is in ../README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kroma-status",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-26",
+  // For `node:net`, which asks the relay.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "STATUS_DB",
+      "database_name": "kroma-status",
+      "database_id": "0a51f60d-9ecc-4bbf-90e1-370770839ef8",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "routes": [{ "pattern": "status-edge.kroma.tv", "custom_domain": true }],
+}

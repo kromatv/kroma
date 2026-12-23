@@ -326,13 +326,15 @@ packages/  libraries, consumed by name and never by path
   site-kit site-meta module-sdk cli push-relay ...
 clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native ·
            mobile · desktop (Tauri+mpv) · synology · tv-build + expo-build (pipelines)
-apps/      the web properties, deployed to Cloudflare
+apps/      the web properties, deployed to Cloudflare unless their line says otherwise
   www/      @kromatv/site: kroma.tv, prerendered marketing + blog
   kit/      @kromatv/kit: the workbench, as a site and as a phone/TV app
   modules/  @kromatv/modules-site: the official .kmod catalog
   packages/ @kromatv/package-source: the release listing DSM downloads from
   lingua/   @kromatv/lingua: lingua.kroma.tv, translate the catalogs and send
             each contributor's edits as a pull request (`lingua.json` at the root)
+  status/   @kromatv/status: status.kroma.tv, how every service is, from the two
+            watchers in packages/status-watch. On GitHub Pages, not on Cloudflare
 ```
 
 A client ships the product; an app is a website about it. The two never import
