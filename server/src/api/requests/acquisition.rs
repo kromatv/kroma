@@ -7,7 +7,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::api::error::{json_error, lerr};
 use crate::api::extract::AuthUser;
@@ -18,7 +18,14 @@ use crate::state::SharedState;
 
 use super::{require, service};
 
+mod release;
+mod scope;
+
+use release::best_release;
+use scope::ScopeParams;
+
 const ACQUISITION: &str = "acquisition";
+const SEARCH_JOB: &str = "acquisition.search";
 
 // Resolving IS the gate: with no module installed, enabled and answering the
 // point, search/grab 404 everywhere.
@@ -33,8 +40,8 @@ fn require_acquisition_point(
 fn search_at(
     resolve: &kroma_module_host::Resolver,
     id: &str,
-    scope: &serde_json::Value,
-) -> anyhow::Result<serde_json::Value> {
+    scope: &Value,
+) -> anyhow::Result<Value> {
     kroma_module_host::call_point(
         resolve,
         ACQUISITION,
@@ -45,10 +52,8 @@ fn search_at(
 
 fn grab_at(
     resolve: &kroma_module_host::Resolver,
-    id: &str,
-    scope: &serde_json::Value,
-    guid: &str,
-    indexer_id: &str,
+    (id, scope): (&str, &Value),
+    (guid, indexer_id): (&str, &str),
 ) -> anyhow::Result<String> {
     kroma_module_host::call_point(
         resolve,
@@ -73,24 +78,18 @@ pub async fn search_all_missing(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     require(&user, Permission::RequestsManage)?;
-    let job = state.jobs.resolve("acquisition.search").ok_or_else(|| {
-        lerr(
-            crate::i18n::user_locale(&user),
-            StatusCode::NOT_FOUND,
-            "error.moduleDisabled",
-        )
-    })?;
+    let disabled = || {
+        let locale = crate::i18n::user_locale(&user);
+        lerr(locale, StatusCode::NOT_FOUND, "error.moduleDisabled")
+    };
+    let job = state.jobs.resolve(SEARCH_JOB).ok_or_else(disabled)?;
     match state.jobs.trigger(state.clone(), job, "manual") {
         Ok(run_id) => Ok(Json(json!({ "runId": run_id })).into_response()),
         Err(TriggerError::AlreadyRunning) => Err(json_error(
             StatusCode::CONFLICT,
             "a search pass is already running",
         )),
-        Err(TriggerError::Unknown) => Err(lerr(
-            crate::i18n::user_locale(&user),
-            StatusCode::NOT_FOUND,
-            "error.moduleDisabled",
-        )),
+        Err(TriggerError::Unknown) => Err(disabled()),
     }
 }
 
@@ -105,82 +104,19 @@ pub async fn auto_search_one(
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
     let resolve = require_acquisition_point(&state, &user)?;
-    let rid = id.clone();
     let grabbed = service(move || {
         let scope = json!({ "kind": "all" });
-        let view = search_at(&resolve, &rid, &scope)?;
-        let Some((guid, indexer_id, title)) = best_release(&view) else {
+        let view = search_at(&resolve, &id, &scope)?;
+        let Some(best) = best_release(&view) else {
             return Ok(None);
         };
-        grab_at(&resolve, &rid, &scope, &guid, &indexer_id)?;
-        Ok(Some(title))
+        grab_at(&resolve, (&id, &scope), (&best.guid, &best.indexer_id))?;
+        Ok(Some(best.title.unwrap_or_default()))
     })
     .await?;
     match grabbed {
         Some(title) => Ok(Json(json!({ "grabbed": true, "title": title })).into_response()),
         None => Ok(Json(json!({ "grabbed": false })).into_response()),
-    }
-}
-
-fn best_release(view: &serde_json::Value) -> Option<(String, String, String)> {
-    view.get("releases")?
-        .as_array()?
-        .iter()
-        .filter(|r| {
-            r.get("grabbable")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false)
-        })
-        .filter(|r| r.get("rejected").is_none_or(serde_json::Value::is_null))
-        .filter_map(|r| {
-            let score = r.get("score")?.as_i64()?;
-            let guid = r.get("guid")?.as_str()?.to_string();
-            let indexer_id = r.get("indexerId")?.as_str()?.to_string();
-            let title = r
-                .get("title")
-                .and_then(|v| v.as_str())
-                .unwrap_or_default()
-                .to_string();
-            Some((score, guid, indexer_id, title))
-        })
-        .max_by_key(|(score, ..)| *score)
-        .map(|(_, guid, indexer_id, title)| (guid, indexer_id, title))
-}
-
-/// What one search covers. `all` (the default) is the whole request; the others
-/// narrow it to the one thing the admin pointed at, so a ten-season show is not
-/// a hundred indexer round trips when only S03E07 is wanted.
-#[derive(Debug, Default, Deserialize)]
-pub struct ScopeParams {
-    #[serde(default)]
-    scope: Option<String>,
-    #[serde(default)]
-    season: Option<u32>,
-    #[serde(default)]
-    episode: Option<u32>,
-}
-
-fn scope_value(params: &ScopeParams) -> Result<serde_json::Value, Response> {
-    let bad = |what: &str| json_error(StatusCode::BAD_REQUEST, what);
-    match params.scope.as_deref().unwrap_or("all") {
-        "all" => Ok(json!({ "kind": "all" })),
-        "movie" => Ok(json!({ "kind": "movie" })),
-        "season" => {
-            let season = params
-                .season
-                .ok_or_else(|| bad("a season scope needs a season"))?;
-            Ok(json!({ "kind": "season", "season": season }))
-        }
-        "episode" => {
-            let season = params
-                .season
-                .ok_or_else(|| bad("an episode scope needs a season"))?;
-            let episode = params
-                .episode
-                .ok_or_else(|| bad("an episode scope needs an episode"))?;
-            Ok(json!({ "kind": "episode", "season": season, "episode": episode }))
-        }
-        other => Err(bad(&format!("unknown search scope {other:?}"))),
     }
 }
 
@@ -196,7 +132,7 @@ pub async fn interactive_search(
     Query(params): Query<ScopeParams>,
 ) -> Result<Response, Response> {
     let resolve = require_acquisition_point(&state, &user)?;
-    let scope = scope_value(&params)?;
+    let scope = params.ask()?;
     let view = service(move || search_at(&resolve, &id, &scope)).await?;
     Ok(Json(view).into_response())
 }
@@ -221,76 +157,13 @@ pub async fn grab(
     Json(body): Json<GrabBody>,
 ) -> Result<Response, Response> {
     let resolve = require_acquisition_point(&state, &user)?;
-    let scope = scope_value(&body.scope)?;
+    let scope = body.scope.ask()?;
     // The module enqueues (fast) and backgrounds the slow torrent add, so the
     // request returns right away.
     let rid = id.clone();
-    service(move || grab_at(&resolve, &rid, &scope, &body.guid, &body.indexer_id)).await?;
+    service(move || grab_at(&resolve, (&rid, &scope), (&body.guid, &body.indexer_id))).await?;
     Ok(Json(json!({ "ok": true, "id": id })).into_response())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn params(scope: Option<&str>, season: Option<u32>, episode: Option<u32>) -> ScopeParams {
-        ScopeParams {
-            scope: scope.map(str::to_string),
-            season,
-            episode,
-        }
-    }
-
-    fn ok(scope: Option<&str>, season: Option<u32>, episode: Option<u32>) -> serde_json::Value {
-        scope_value(&params(scope, season, episode)).expect("a valid scope")
-    }
-
-    #[test]
-    fn an_absent_scope_is_the_whole_request() {
-        assert_eq!(ok(None, None, None), json!({ "kind": "all" }));
-        assert_eq!(ok(Some("all"), None, None), json!({ "kind": "all" }));
-    }
-
-    #[test]
-    fn a_narrowed_scope_carries_its_numbers() {
-        assert_eq!(ok(Some("movie"), None, None), json!({ "kind": "movie" }));
-        assert_eq!(
-            ok(Some("season"), Some(2), None),
-            json!({ "kind": "season", "season": 2 })
-        );
-        assert_eq!(
-            ok(Some("episode"), Some(2), Some(5)),
-            json!({ "kind": "episode", "season": 2, "episode": 5 })
-        );
-    }
-
-    #[test]
-    fn a_stray_number_never_widens_or_narrows_the_wrong_scope() {
-        // `?scope=all&season=2` is a client bug; answering with a season sweep
-        // would grab a pack nobody asked for.
-        assert_eq!(ok(Some("all"), Some(2), Some(5)), json!({ "kind": "all" }));
-        assert_eq!(
-            ok(Some("movie"), Some(2), Some(5)),
-            json!({ "kind": "movie" })
-        );
-        assert_eq!(
-            ok(Some("season"), Some(2), Some(5)),
-            json!({ "kind": "season", "season": 2 })
-        );
-    }
-
-    #[test]
-    fn a_half_filled_narrowing_is_refused_rather_than_widened() {
-        // Falling back to "everything" here would run a ten-season sweep the
-        // admin did not ask for, and grab from it.
-        assert!(scope_value(&params(Some("season"), None, None)).is_err());
-        assert!(scope_value(&params(Some("episode"), Some(2), None)).is_err());
-        assert!(scope_value(&params(Some("episode"), None, Some(5))).is_err());
-    }
-
-    #[test]
-    fn an_unknown_scope_is_refused() {
-        assert!(scope_value(&params(Some("sideways"), None, None)).is_err());
-        assert!(scope_value(&params(Some(""), None, None)).is_err());
-    }
-}
+mod tests;

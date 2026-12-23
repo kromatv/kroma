@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::model::{show_card, MediaCard, MediaItem, Metadata, Show};
+use crate::model::{show_card, MediaCard, MediaItem, Metadata, SectionItem, Show};
 
 /// One ranked result of `GET /api/search` a `type`-tagged union so the client
 /// can switch on it (`movie`/`episode` carry a `MediaItem`, `show` a `Show`).
@@ -63,6 +63,15 @@ impl SearchHit {
         match self {
             Self::Show { show } => show.episode_count,
             _ => 0,
+        }
+    }
+}
+
+impl From<SectionItem> for SearchHit {
+    fn from(entry: SectionItem) -> Self {
+        match entry {
+            SectionItem::Movie { item } => Self::Movie { item: *item },
+            SectionItem::Show { show } => Self::Show { show: *show },
         }
     }
 }
@@ -208,5 +217,77 @@ mod tests {
         let listed = one_per_title(hits);
 
         assert_eq!(ids(&listed), ["first", "other"]);
+    }
+
+    fn episode(id: &str, tmdb: u64) -> SearchHit {
+        match movie(id, tmdb) {
+            SearchHit::Movie { item } => SearchHit::Episode { item },
+            other => other,
+        }
+    }
+
+    #[test]
+    fn two_episodes_of_one_show_are_two_answers() {
+        let hits = vec![episode("s01e01", 5), episode("s01e02", 5)];
+
+        let listed = one_per_title(hits);
+
+        assert_eq!(ids(&listed), ["s01e01", "s01e02"]);
+    }
+
+    #[test]
+    fn a_title_the_provider_does_not_know_is_never_merged() {
+        let hits = vec![movie("home-video", 0), movie("holidays", 0)];
+
+        let listed = one_per_title(hits);
+
+        assert_eq!(ids(&listed), ["home-video", "holidays"]);
+    }
+
+    #[test]
+    fn a_film_copied_into_two_libraries_is_one_card_too() {
+        let hits = vec![movie("first", 9).into_card(), movie("second", 9).into_card()];
+
+        let listed = one_per_title(hits);
+
+        assert_eq!(ids(&listed), ["first"]);
+    }
+
+    #[test]
+    fn a_card_says_what_it_is_a_card_of_and_leaves_the_files_out() {
+        let kind_of = |hit: SearchHit| {
+            let card = serde_json::to_value(hit.into_card()).unwrap();
+            assert_eq!(card["item"].get("files"), None, "{card}");
+            card["type"].as_str().unwrap().to_string()
+        };
+
+        let kinds = [movie("film", 1), episode("episode", 2), show("show", 3, 1)].map(kind_of);
+
+        assert_eq!(kinds, ["movie", "episode", "show"]);
+    }
+
+    #[test]
+    fn a_card_has_no_metadata_left_to_relabel() {
+        let mut hits = [movie("film", 1), episode("episode", 2), show("show", 3, 1)];
+        let whole = hits.iter_mut().all(|hit| hit.metadata_mut().is_some());
+
+        let mut card = movie("film", 1).into_card().into_card();
+
+        assert!(whole);
+        assert!(card.metadata_mut().is_none());
+    }
+
+    #[test]
+    fn a_person_is_told_with_the_titles_the_asker_may_see() {
+        let found = crate::services::search::PersonHit {
+            name: "Michael Mann".into(),
+            tmdb_id: Some(638),
+            profile_url: None,
+            titles: 2,
+        };
+
+        let told = serde_json::to_value(PersonHit::from(found)).unwrap();
+
+        assert_eq!(told, json!({ "name": "Michael Mann", "tmdbId": 638, "titles": 2 }));
     }
 }

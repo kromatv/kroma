@@ -12,12 +12,12 @@ mod mail_relay;
 mod media;
 mod modules;
 mod passkey;
+mod point_module;
 mod requests;
 mod socket;
 mod sso;
 mod waiting;
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
@@ -26,6 +26,8 @@ use axum::Router;
 use kroma_engine::point::Point;
 use tempfile::TempDir;
 
+use crate::boot::state::Parts;
+use crate::boot::wiring::{services_answering, wiring};
 use crate::config::Config;
 use crate::db;
 use crate::model::Permission;
@@ -46,6 +48,7 @@ pub use modules::{
     store_settings, write_settings,
 };
 pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
+pub use point_module::{module_answering, HeardCalls};
 pub use requests::{fetch, get, get_from, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, ORIGIN};
@@ -201,7 +204,17 @@ pub fn test_app_with_home_rows(home_rows: Point) -> TestApp {
     build_app_answering(None, &[], |_| {}, answering)
 }
 
+/// Like [`test_app`] but with `embedder` answering the `embedder` point.
+pub fn test_app_with_embedder(embedder: Point) -> TestApp {
+    let answering = Answering {
+        embedder,
+        ..Answering::nobody()
+    };
+    build_app_answering(None, &[], |_| {}, answering)
+}
+
 struct Answering {
+    embedder: Point,
     importers: Point,
     home_rows: Point,
 }
@@ -209,6 +222,7 @@ struct Answering {
 impl Answering {
     fn nobody() -> Self {
         Self {
+            embedder: Point::absent("embedder"),
             importers: Point::absent(kroma_engine::services::importers::POINT),
             home_rows: Point::absent(kroma_engine::services::home_rows::POINT),
         }
@@ -256,41 +270,25 @@ fn build_app_answering(
     }
     let settings = Settings::load(&db);
     let supervisor = test_supervisor(&data_dir);
-    let mut services: HashMap<std::any::TypeId, Arc<dyn std::any::Any + Send + Sync>> =
-        HashMap::from([
-            (
-                std::any::TypeId::of::<kroma_module_supervisor::Supervisor>(),
-                supervisor.clone() as Arc<_>,
-            ),
-            (
-                std::any::TypeId::of::<kroma_engine::services::notify::types::DeclaredTypes>(),
-                Arc::new(crate::boot::state::declared_types(&supervisor)) as Arc<_>,
-            ),
-            (
-                std::any::TypeId::of::<kroma_engine::services::trailers::Trailers>(),
-                Arc::new(kroma_engine::services::trailers::Trailers::in_data_dir(&data_dir)) as Arc<_>,
-            ),
-        ]);
-    services.extend(crate::boot::state::services_answering(
+    let parts = Parts {
+        config,
+        ffprobe_available: false,
+        db: db.clone(),
+        settings,
+    };
+    let mut wiring = wiring(&supervisor, &parts);
+    wiring.services.extend(services_answering(
         &supervisor,
         answering.importers,
         answering.home_rows,
     ));
     let state = AppState::new(
-        config,
-        false,
-        db.clone(),
-        settings,
-        Point::absent("embedder"),
-        kroma_engine::state::ModuleWiring {
-            services,
-            jobs: &[],
-            contributions: std::sync::Arc::new(|_| Vec::new()),
-            official_modules: std::sync::Arc::new(Vec::new),
-            permissions: std::sync::Arc::new(|_| None),
-            network_providers: std::sync::Arc::new(Vec::new),
-            network_listeners: std::sync::Arc::new(Vec::new),
-        },
+        parts.config,
+        parts.ffprobe_available,
+        parts.db,
+        parts.settings,
+        answering.embedder,
+        wiring,
     );
 
     let data = crate::services::demo::demo_data();

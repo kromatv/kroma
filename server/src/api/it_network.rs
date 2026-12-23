@@ -1,18 +1,21 @@
+use std::sync::Arc;
+
 use axum::http::StatusCode;
 use kroma_tunnel::Standing;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{get, raw, seed_session, send, test_app};
+use crate::api::test_support::{get, module_answering, raw, seed_session, send, test_app};
 use crate::model::Permission;
 use crate::services::relay::Signed;
 
-const READS: [&str; 8] = [
+const READS: [&str; 9] = [
     "/api/admin/network/flows",
     "/api/admin/network/summary",
     "/api/admin/network/inbound",
     "/api/admin/network/rules",
     "/api/admin/network/listeners",
     "/api/admin/network/middleware",
+    "/api/admin/network/networks",
     "/api/admin/network/public-route",
     "/api/admin/network/relay",
 ];
@@ -413,4 +416,37 @@ async fn an_admin_reads_where_the_server_stands_with_its_relay() {
     assert_eq!(off, told(json!({ "state": "off" })));
     assert_eq!(unsigned, told(json!({ "state": "unsigned", "address": address, "why": null })));
     assert_eq!(connected, told(json!({ "state": "connected", "address": address })));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_network_a_module_offers_is_listed_without_its_credentials() {
+    let t = test_app();
+    module_answering(
+        &t,
+        ("tv.kroma.stub", "network"),
+        Arc::new(|method, _| {
+            (method == "network/list").then(|| {
+                json!([{
+                    "name": "tunnel",
+                    "label": "Tunnel",
+                    "endpoint": { "address": "127.0.0.1:1080", "username": "u", "password": "p" },
+                    "health": { "up": true, "exit": "203.0.113.7" }
+                }])
+            })
+        }),
+    );
+
+    let (status, body) = get(&t.app, "/api/admin/network/networks", Some(&t.token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!({ "networks": [{
+            "name": "tunnel",
+            "label": "Tunnel",
+            "carries": { "tcp": true, "udp": false, "dns": false },
+            "up": true,
+            "exit": "203.0.113.7"
+        }] })
+    );
 }

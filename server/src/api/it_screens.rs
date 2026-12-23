@@ -62,7 +62,7 @@ async fn roster(t: &TestApp, token: &str) -> Vec<String> {
         .collect()
 }
 
-async fn roster_becomes(t: &TestApp, token: &str, want: &[&str]) {
+pub(in crate::api) async fn roster_becomes(t: &TestApp, token: &str, want: &[&str]) {
     for _ in 0..200 {
         let mut ids = roster(t, token).await;
         ids.sort();

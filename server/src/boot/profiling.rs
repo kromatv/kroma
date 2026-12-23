@@ -98,8 +98,10 @@ fn keep_private(_path: &Path) {}
 
 #[cfg(test)]
 mod tests {
-    use super::{allowed, database_name, open_store};
-    use std::path::Path;
+    use serde_json::json;
+
+    use super::*;
+    use crate::api::test_support::test_app;
 
     #[test]
     fn the_core_database_and_a_module_database_get_their_names() {
@@ -115,6 +117,10 @@ mod tests {
             Some("tv.kroma.acquisition")
         );
         assert_eq!(database_name(Path::new("")).as_deref(), Some("memory"));
+        assert_eq!(
+            database_name(Path::new("/data/perf.db")).as_deref(),
+            Some("perf")
+        );
     }
 
     #[test]
@@ -123,6 +129,20 @@ mod tests {
         assert!(allowed(Some("on")));
         assert!(!allowed(Some(" OFF ")));
         assert!(!allowed(Some("0")));
+    }
+
+    #[test]
+    fn profiling_is_on_until_the_owner_switches_it_off() {
+        let t = test_app();
+        let before = wanted(&t.state.settings);
+
+        t.state
+            .settings
+            .set_internal(&t.state.db, PROFILING_KEY, json!(false))
+            .unwrap();
+
+        assert!(before);
+        assert!(!wanted(&t.state.settings));
     }
 
     #[cfg(unix)]

@@ -1,8 +1,7 @@
 use axum::extract::ws::{Message, WebSocket};
 use tokio::sync::broadcast::error::RecvError;
 
-use super::cast::release_controller;
-use super::message::handle_client;
+use super::cast_ends::CastEnds;
 use super::seat::Seat;
 use super::viewer::Reading;
 use super::Viewer;
@@ -27,13 +26,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
     keepalive.reset(); // skip the immediate first tick
     let mut answered = true;
 
-    // Set once this socket attaches a TV; the roster entry lives as long as this
-    // does.
-    let mut receiver: Option<String> = None;
-    // Minted here, not taken from the client, so the name a television shows
-    // cannot be forged.
-    let controller_id = crate::services::auth::random_token();
-    let mut controlling = false;
+    let mut ends = CastEnds::open();
 
     loop {
         tokio::select! {
@@ -52,15 +45,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
                     // Unrecognized frames are ignored, not fatal: an older server
                     // must not drop the socket of a newer client.
                     if let Some(message) = seat.read(&who, &text) {
-                        handle_client(
-                            &state,
-                            &who,
-                            &mut receiver,
-                            &controller_id,
-                            &mut controlling,
-                            message,
-                        )
-                        .await;
+                        ends.hear((&state, &who), message).await;
                     }
                 }
                 Some(Ok(Message::Pong(_))) => answered = true,
@@ -70,11 +55,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
                 if !answered || !who.still_signed_in(&state).await {
                     break;
                 }
-                // Doubles as the receiver's liveness: a paused film sends nothing
-                // for minutes and must not age out of the roster.
-                if let Some(id) = receiver.as_deref() {
-                    state.cast.touch(id);
-                }
+                ends.keep_alive(&state);
                 answered = false;
                 if socket.send(Message::Ping(Default::default())).await.is_err() {
                     break;
@@ -83,22 +64,7 @@ pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Vie
         }
     }
 
-    // The socket is the presence: dropping it takes the TV out of every picker
-    // immediately, rather than leaving a dead set offerable until its TTL expires.
-    if let Some(id) = receiver {
-        withdraw_receiver(&state, &who, id);
-    }
-    if controlling {
-        release_controller(&state, &controller_id);
-    }
-}
-
-fn withdraw_receiver(state: &SharedState, who: &Viewer, id: String) {
-    if state.cast.remove_owned(&id, who.id()) {
-        state
-            .events
-            .publish_to(who.id(), ServerEvent::CastReceiverGone { receiver_id: id });
-    }
+    ends.close((&state, &who));
 }
 
 async fn forward(socket: &mut WebSocket, reading: Reading<'_>, env: &Envelope) -> bool {

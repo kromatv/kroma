@@ -1,12 +1,28 @@
+use std::sync::Arc;
+
 use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    get, media_ticket_for, raw, send, test_app, test_app_with_tmdb, ticketed, TestApp,
+    get, media_ticket_for, module_answering, raw, send, test_app, test_app_with_tmdb, ticketed,
+    HeardCalls, TestApp,
 };
 
 const STREAM: &str = "/api/trailers/movie/1061474/qu5n7RALVpE/stream";
+const PREPARE: &str = "/api/trailers/movie/1061474/qu5n7RALVpE/prepare";
+
+fn module_refusing_to_fetch(t: &TestApp) -> HeardCalls {
+    module_answering(
+        t,
+        ("tv.kroma.stub", "trailer"),
+        Arc::new(|_, _| Some(json!({ "Err": "the source refused" }))),
+    )
+}
+
+async fn standing(t: &TestApp, uri: &str) -> (StatusCode, serde_json::Value) {
+    send(&t.app, "POST", uri, Some(&t.token), None).await
+}
 
 fn prepared(t: &TestApp) {
     let dir = t.state.config.data_dir.join("trailers");
@@ -114,4 +130,58 @@ async fn a_list_asked_again_is_answered_the_same_without_asking_tmdb() {
     assert_eq!(again, first);
     assert_eq!(again["trailers"][0]["video"], "qu5n7RALVpE");
     assert_eq!(tmdb.requests().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_listed_trailer_is_fetched_by_the_module_until_it_says_how_it_went() {
+    let t = test_app_with_tmdb();
+    let heard = module_refusing_to_fetch(&t);
+    let trailer = json!({ "key": "qu5n7RALVpE", "site": "YouTube", "type": "Trailer", "iso_639_1": "en", "name": "Official Trailer", "official": true });
+    let _tmdb = FakeTmdb::start_shared(move |_| {
+        (200, json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }))
+    });
+    let (_, listed) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+
+    let (status, mut standing_now) = standing(&t, PREPARE).await;
+    let first = standing_now.clone();
+    while standing_now == json!({ "status": "preparing" }) {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        standing_now = standing(&t, PREPARE).await.1;
+    }
+
+    assert_eq!(listed["playable"], true);
+    assert_eq!((status, first), (StatusCode::OK, json!({ "status": "preparing" })));
+    assert_eq!(standing_now, json!({ "status": "failed" }));
+    let heard = heard.lock().unwrap();
+    assert_eq!(heard[0].path, "trailer/fetch");
+    assert_eq!(heard[0].body["video"], "qu5n7RALVpE");
+}
+
+#[tokio::test]
+async fn a_video_the_title_does_not_list_is_never_fetched() {
+    let t = test_app();
+    let heard = module_refusing_to_fetch(&t);
+
+    let (film, _) = standing(&t, PREPARE).await;
+    let (show, _) = standing(&t, "/api/trailers/tv/1396/qu5n7RALVpE/prepare").await;
+
+    assert_eq!(film, StatusCode::NOT_FOUND);
+    assert_eq!(show, StatusCode::NOT_FOUND);
+    assert!(heard.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_shows_trailer_streams_and_a_kind_nobody_knows_does_not() {
+    let t = test_app();
+    prepared(&t);
+    let ticket = media_ticket_for(&t.state, &t.token);
+    let stream_of = |kind: &str| {
+        ticketed(&format!("/api/trailers/{kind}/1396/qu5n7RALVpE/stream"), &ticket)
+    };
+
+    let (show, _, _) = raw(&t.app, "GET", &stream_of("tv"), None, None, &[]).await;
+    let (album, _, _) = raw(&t.app, "GET", &stream_of("album"), None, None, &[]).await;
+
+    assert_eq!(show, StatusCode::OK);
+    assert_eq!(album, StatusCode::NOT_FOUND);
 }

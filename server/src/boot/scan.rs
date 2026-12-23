@@ -4,6 +4,7 @@
 
 use anyhow::Context;
 use kroma_db as db;
+use kroma_engine::infra::events::ServerEvent;
 use kroma_engine::{infra, services, state};
 use tracing::{info, warn};
 
@@ -123,9 +124,14 @@ fn index_ready(data: Box<services::scan::ScanData>) -> services::scan::Scanned {
     services::scan::Scanned::Applied(data)
 }
 
-// The wiring a fresh scan feeds: what the console reports, what enrichment has
-// left to do, and the baseline the file watcher stays quiet against.
 fn apply_startup_scan(state: &state::SharedState, data: &services::scan::ScanData) {
+    settled(state, data);
+    services::enrich::maybe_spawn(state, &data.changed_shows);
+}
+
+// What the console reports, and the baseline the file watcher stays quiet
+// against.
+fn settled(state: &state::SharedState, data: &services::scan::ScanData) {
     services::activity::scan_completed(
         &state.activity,
         data.libraries.len(),
@@ -133,72 +139,68 @@ fn apply_startup_scan(state: &state::SharedState, data: &services::scan::ScanDat
         data.items.len(),
         services::scan::now_iso8601(),
     );
-    services::enrich::maybe_spawn(state, &data.changed_shows);
-    infra::watch::spawn(
-        state.clone(),
-        infra::watch::signature(data),
-    );
+    infra::watch::spawn(state.clone(), infra::watch::signature(data));
 }
 
 // The same walk, behind the open port. Blocking (it stats every file), so it
-// owns a thread rather than a runtime worker. A failure prunes no title: what
-// the walk wrote before it failed stays.
+// owns a thread rather than a runtime worker.
 fn spawn_startup_scan(state: state::SharedState) {
-    use infra::events::ServerEvent;
     state.events.publish(ServerEvent::ScanStarted);
     services::activity::scan_started(&state.activity);
-    tokio::task::spawn_blocking(move || {
-        let turn = services::scan::WalkTurn::wait();
-        let mut announcer = services::scan::BatchAnnouncer::new(&state.events);
-        let scanned = services::settings::library_defs(&state.settings, &state.config)
-            .map_err(|_| services::settings::unreadable_list_failure(&state.db))
-            .and_then(|library_defs| {
-                startup_scan(&turn, &state.db, &library_defs, &mut |rows| {
-                    announcer.wrote(rows);
-                    std::ops::ControlFlow::Continue(())
-                })
-            });
-        if let Err(e) = &scanned {
-            warn!(error = %format!("{e:#}"), "startup rescan failed; what it wrote stays and no title was pruned");
+    tokio::task::spawn_blocking(move || rescan(&state));
+}
+
+// The watcher starts against no baseline where nothing was applied, so a mount
+// coming back is a change.
+fn rescan(state: &state::SharedState) {
+    let turn = services::scan::WalkTurn::wait();
+    let mut announcer = services::scan::BatchAnnouncer::new(&state.events);
+    match rescanned(state, &turn, &mut announcer) {
+        Some(data) => announce_rescan(state, &data),
+        None => {
+            services::scan::publish_stored(state, &mut announcer);
+            infra::watch::spawn(state.clone(), 0);
         }
-        let data = match scanned {
-            Ok(services::scan::Scanned::Applied(data)) => data,
-            // The watcher starts against no baseline, so the mount coming back
-            // is a change.
-            Ok(
-                services::scan::Scanned::MountOffline { .. }
-                | services::scan::Scanned::Cancelled { .. },
-            )
-            | Err(_) => {
-                services::scan::publish_stored(&state, &mut announcer);
-                infra::watch::spawn(state.clone(), 0);
-                return;
-            }
-        };
-        let (libraries, shows, items) = (data.libraries.len(), data.shows.len(), data.items.len());
-        services::activity::scan_completed(
-            &state.activity,
-            libraries,
-            shows,
-            items,
-            services::scan::now_iso8601(),
-        );
-        infra::watch::spawn(
-            state.clone(),
-            infra::watch::signature(&data),
-        );
-        // The probe pass and the reindex `boot::background` started ran against
-        // the index as it was BEFORE this walk, so the files it just added need
-        // both again. Enrichment is in there too, which is why this path does
-        // not go through `apply_startup_scan`.
-        services::scan::spawn_follow_ups(&state, &data);
-        state.events.publish(ServerEvent::ScanCompleted {
-            items,
-            shows,
-            libraries,
+    }
+}
+
+// A failure prunes no title: what the walk wrote before it failed stays.
+fn rescanned(
+    state: &state::SharedState,
+    turn: &services::scan::WalkTurn,
+    announcer: &mut services::scan::BatchAnnouncer<'_>,
+) -> Option<Box<services::scan::ScanData>> {
+    let scanned = services::settings::library_defs(&state.settings, &state.config)
+        .map_err(|_| services::settings::unreadable_list_failure(&state.db))
+        .and_then(|library_defs| {
+            startup_scan(turn, &state.db, &library_defs, &mut |rows| {
+                announcer.wrote(rows);
+                std::ops::ControlFlow::Continue(())
+            })
         });
-        state.events.publish(ServerEvent::LibraryUpdated);
+    match scanned {
+        Ok(services::scan::Scanned::Applied(data)) => Some(data),
+        Ok(_) => None,
+        Err(e) => {
+            warn!(error = %format!("{e:#}"), "startup rescan failed; what it wrote stays and no title was pruned");
+            None
+        }
+    }
+}
+
+// The probe pass and the reindex `boot::background` started ran against the
+// index as it was BEFORE this walk, so the files it just added need both again.
+// Enrichment is in there too, which is why this path does not go through
+// `apply_startup_scan`.
+fn announce_rescan(state: &state::SharedState, data: &services::scan::ScanData) {
+    settled(state, data);
+    services::scan::spawn_follow_ups(state, data);
+    state.events.publish(ServerEvent::ScanCompleted {
+        items: data.items.len(),
+        shows: data.shows.len(),
+        libraries: data.libraries.len(),
     });
+    state.events.publish(ServerEvent::LibraryUpdated);
 }
 
 #[cfg(test)]
