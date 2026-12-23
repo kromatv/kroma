@@ -49,11 +49,11 @@ impl ResolvesServerCert for ByName {
 }
 
 fn is_for(shown: &CertifiedKey, name: &str) -> bool {
-    let (Ok(certificate), Ok(name)) = (shown.end_entity_cert(), ServerName::try_from(name)) else {
-        return false;
+    let checked = || {
+        let certificate = ParsedCertificate::try_from(shown.end_entity_cert().ok()?).ok()?;
+        verify_server_name(&certificate, &ServerName::try_from(name).ok()?).ok()
     };
-    ParsedCertificate::try_from(certificate)
-        .is_ok_and(|certificate| verify_server_name(&certificate, &name).is_ok())
+    checked().is_some()
 }
 
 #[cfg(test)]
