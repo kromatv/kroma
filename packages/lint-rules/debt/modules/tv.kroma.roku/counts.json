@@ -1,8 +1,1 @@
-{
-  "eslint/complexity": {
-    "modules/tv.kroma.roku/ui/src/roku-page.component.tsx": 2
-  },
-  "eslint/max-lines-per-function": {
-    "modules/tv.kroma.roku/ui/src/roku-page.component.tsx": 2
-  }
-}
+{}

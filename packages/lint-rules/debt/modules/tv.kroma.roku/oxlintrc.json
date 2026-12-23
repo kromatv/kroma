@@ -1,16 +1,3 @@
 {
-  "overrides": [
-    {
-      "files": ["modules/tv.kroma.roku/ui/src/roku-page.component.tsx"],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": ["modules/tv.kroma.roku/ui/src/roku-page.component.tsx"],
-      "rules": {
-        "eslint/max-lines-per-function": "off"
-      }
-    }
-  ]
+  "overrides": []
 }
