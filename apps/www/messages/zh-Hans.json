@@ -254,6 +254,7 @@
   "home_one_container_title": "一个容器，代替七个",
   "home_one_container_lead": "想在家看电影，通常要装七个程序，各有各的设置、文件夹和更新。KROMA 一个就能完成它们的工作：找到作品，通过你的 VPN 下载，按正确的名称存放，然后播放。",
   "home_one_container_note": "安装到这里就完成了，其余的在浏览器里设置。",
+  "home_one_container_running": "KROMA 正在 {address} 上运行",
   "home_one_container_scene": "七个应用图标，分别是 Jellyfin、Sonarr、Radarr、Prowlarr、qBittorrent、Gluetun 和 Jellyseerr，合到一起，变成 KROMA 的图标。",
   "home_modules_cta": "每个模块能做什么",
   "home_modules_intro": "装好之后，KROMA 就会播放并整理你的文件。其他功能都是模块，可以在设置中添加，也可以同样轻松地移除。",
