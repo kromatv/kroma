@@ -254,6 +254,7 @@
   "home_one_container_title": "Um contêiner em vez de sete",
   "home_one_container_lead": "O caminho de sempre para ter filmes em casa são sete programas, cada um com suas configurações, suas pastas e suas atualizações. O KROMA faz o trabalho de todos: encontra um título, baixa pela sua VPN, guarda com o nome certo e reproduz.",
   "home_one_container_note": "Essa é a instalação inteira. O resto se configura no navegador.",
+  "home_one_container_running": "O KROMA está rodando em {address}",
   "home_one_container_scene": "Sete ícones de aplicativos, com os nomes Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Gluetun e Jellyseerr, se juntam e viram o ícone do KROMA.",
   "home_modules_cta": "O que cada módulo faz",
   "home_modules_intro": "Assim que é instalado, o KROMA reproduz seus arquivos e organiza tudo. O resto são módulos, que você adiciona nas configurações e remove com a mesma facilidade.",

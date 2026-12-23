@@ -1,23 +1,22 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
 use anyhow::Context;
 use rusqlite::{params, Connection};
+use serde::de::DeserializeOwned;
 
 use crate::hook::ignore_database;
-use crate::recent::{floor, Bucket, HOUR_MS};
+use crate::memory::MemoryReading;
+use crate::recent::{Bucket, HOUR_MS};
 use crate::scope::now_ms;
 use crate::segment::Descriptor;
 use crate::slow::SlowRequest;
 
+mod retention;
+
+use retention::tidy;
+
 const SCHEMA_VERSION: i64 = 1;
-const DAY_MS: i64 = 24 * HOUR_MS;
-const HOURS_KEPT_MS: i64 = 2 * DAY_MS;
-const HISTORY_KEPT_MS: i64 = 31 * DAY_MS;
-const SLOW_KEPT_MS: i64 = 7 * DAY_MS;
-const SLOW_KEPT_ROWS: i64 = 5_000;
-const ALL_BOOTS: &str = "*";
 
 const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS history (
@@ -36,6 +35,10 @@ const SCHEMA: &str = "
         body TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS slow_at ON slow (at_ms);
+    CREATE TABLE IF NOT EXISTS memory (
+        at_ms INTEGER PRIMARY KEY,
+        body TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS catalog (
         key INTEGER PRIMARY KEY,
         kind TEXT NOT NULL,
@@ -44,17 +47,22 @@ const SCHEMA: &str = "
     );";
 
 /// What the profiler has measured since its last save: the hours whose content
-/// changed, the slow requests and the segment names it has not written yet.
+/// changed, and the slow requests, segment names and memory readings it has not
+/// written yet.
 #[derive(Default)]
 pub(crate) struct Unsaved {
     pub hours: Vec<Bucket>,
     pub slow: Vec<SlowRequest>,
     pub names: Vec<(u64, Descriptor)>,
+    pub memory: Vec<MemoryReading>,
 }
 
 impl Unsaved {
     fn is_empty(&self) -> bool {
-        self.hours.is_empty() && self.slow.is_empty() && self.names.is_empty()
+        self.hours.is_empty()
+            && self.slow.is_empty()
+            && self.names.is_empty()
+            && self.memory.is_empty()
     }
 }
 
@@ -64,8 +72,8 @@ struct Tag {
 }
 
 /// The measured history on disk: hours for two days, then days for a month,
-/// and the slow requests of the last week. Measurements only: a file of
-/// another schema version is emptied rather than migrated.
+/// and the slow requests and memory readings of the last week. Measurements
+/// only: a file of another schema version is emptied rather than migrated.
 pub struct Store {
     connection: Mutex<Connection>,
     tag: Tag,
@@ -122,9 +130,23 @@ impl Store {
     }
 
     pub(crate) fn slow_since(&self, since_ms: i64) -> anyhow::Result<Vec<SlowRequest>> {
+        self.bodies_since(
+            "SELECT body FROM slow WHERE at_ms >= ?1 ORDER BY at_ms",
+            since_ms,
+        )
+    }
+
+    pub(crate) fn memory_since(&self, since_ms: i64) -> anyhow::Result<Vec<MemoryReading>> {
+        self.bodies_since("SELECT body FROM memory WHERE at_ms >= ?1", since_ms)
+    }
+
+    fn bodies_since<T: DeserializeOwned>(
+        &self,
+        select: &str,
+        since_ms: i64,
+    ) -> anyhow::Result<Vec<T>> {
         let connection = self.connection.lock().unwrap();
-        let mut statement =
-            connection.prepare("SELECT body FROM slow WHERE at_ms >= ?1 ORDER BY at_ms")?;
+        let mut statement = connection.prepare(select)?;
         let rows = statement.query_map([since_ms], |row| row.get::<_, String>(0))?;
         rows.map(|body| Ok(serde_json::from_str(&body?)?)).collect()
     }
@@ -148,7 +170,8 @@ fn ensure_schema(connection: &Connection) -> anyhow::Result<()> {
     let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     if version != SCHEMA_VERSION {
         connection.execute_batch(
-            "DROP TABLE IF EXISTS history; DROP TABLE IF EXISTS slow; DROP TABLE IF EXISTS catalog;",
+            "DROP TABLE IF EXISTS history; DROP TABLE IF EXISTS slow;
+             DROP TABLE IF EXISTS catalog; DROP TABLE IF EXISTS memory;",
         )?;
     }
     connection.execute_batch(SCHEMA)?;
@@ -157,12 +180,10 @@ fn ensure_schema(connection: &Connection) -> anyhow::Result<()> {
 }
 
 fn write_unsaved(connection: &Connection, unsaved: &Unsaved, tag: &Tag) -> anyhow::Result<()> {
-    for hour in &unsaved.hours {
-        write_hour(connection, hour, tag)?;
-    }
-    for request in &unsaved.slow {
-        write_slow(connection, request)?;
-    }
+    let (mut hours, mut slow) = (unsaved.hours.iter(), unsaved.slow.iter());
+    hours.try_for_each(|hour| write_hour(connection, hour, tag))?;
+    slow.try_for_each(|request| write_slow(connection, request))?;
+    write_memory(connection, &unsaved.memory)?;
     write_names(connection, &unsaved.names)?;
     if !unsaved.hours.is_empty() {
         tidy(connection, now_ms())?;
@@ -192,6 +213,15 @@ fn write_slow(connection: &Connection, request: &SlowRequest) -> anyhow::Result<
     Ok(())
 }
 
+fn write_memory(connection: &Connection, readings: &[MemoryReading]) -> anyhow::Result<()> {
+    let mut insert =
+        connection.prepare_cached("INSERT OR REPLACE INTO memory (at_ms, body) VALUES (?1, ?2)")?;
+    for reading in readings {
+        insert.execute(params![reading.at_ms, serde_json::to_string(reading)?])?;
+    }
+    Ok(())
+}
+
 fn write_names(connection: &Connection, names: &[(u64, Descriptor)]) -> anyhow::Result<()> {
     let mut insert = connection.prepare_cached(
         "INSERT OR IGNORE INTO catalog (key, kind, label, origin) VALUES (?1, ?2, ?3, ?4)",
@@ -205,70 +235,6 @@ fn write_names(connection: &Connection, names: &[(u64, Descriptor)]) -> anyhow::
         ])?;
     }
     Ok(())
-}
-
-fn tidy(connection: &Connection, now: i64) -> anyhow::Result<()> {
-    fold_old_hours_into_days(connection, now)?;
-    connection.execute(
-        "DELETE FROM history WHERE start_ms < ?1",
-        [now - HISTORY_KEPT_MS],
-    )?;
-    connection.execute("DELETE FROM slow WHERE at_ms < ?1", [now - SLOW_KEPT_MS])?;
-    connection.execute(
-        "DELETE FROM slow WHERE id NOT IN (SELECT id FROM slow ORDER BY at_ms DESC LIMIT ?1)",
-        [SLOW_KEPT_ROWS],
-    )?;
-    Ok(())
-}
-
-fn fold_old_hours_into_days(connection: &Connection, now: i64) -> anyhow::Result<()> {
-    let before = floor(now - HOURS_KEPT_MS, DAY_MS);
-    for ((day_ms, build), mut day) in old_hours_by_day(connection, before)? {
-        day.start_ms = day_ms;
-        if let Some(text) = day_bucket(connection, day_ms, &build)? {
-            day.merge(&serde_json::from_str(&text)?);
-        }
-        connection.execute(
-            "INSERT OR REPLACE INTO history (start_ms, span_ms, boot, build, bucket) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![day_ms, DAY_MS, ALL_BOOTS, build, serde_json::to_string(&day)?],
-        )?;
-    }
-    connection.execute(
-        "DELETE FROM history WHERE span_ms = ?1 AND start_ms < ?2",
-        params![HOUR_MS, before],
-    )?;
-    Ok(())
-}
-
-fn old_hours_by_day(
-    connection: &Connection,
-    before: i64,
-) -> anyhow::Result<BTreeMap<(i64, String), Bucket>> {
-    let mut old = connection.prepare(
-        "SELECT start_ms, build, bucket FROM history WHERE span_ms = ?1 AND start_ms < ?2",
-    )?;
-    let rows = old.query_map(params![HOUR_MS, before], |row| {
-        Ok((
-            row.get::<_, i64>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-        ))
-    })?;
-    let mut days: BTreeMap<(i64, String), Bucket> = BTreeMap::new();
-    for row in rows {
-        let (start_ms, build, text) = row?;
-        let day = days.entry((floor(start_ms, DAY_MS), build)).or_default();
-        day.merge(&serde_json::from_str(&text)?);
-    }
-    Ok(days)
-}
-
-fn day_bucket(connection: &Connection, day_ms: i64, build: &str) -> anyhow::Result<Option<String>> {
-    let mut statement = connection.prepare(
-        "SELECT bucket FROM history WHERE start_ms = ?1 AND span_ms = ?2 AND boot = ?3 AND build = ?4",
-    )?;
-    let mut rows = statement.query(params![day_ms, DAY_MS, ALL_BOOTS, build])?;
-    Ok(rows.next()?.map(|row| row.get(0)).transpose()?)
 }
 
 #[cfg(test)]

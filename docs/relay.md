@@ -76,7 +76,10 @@ purpose `relay`, and the journal shows them.
 | `connected` | visitors are answered at `address` |
 
 `takesNames` says that the server goes by a name its owner chose. A server that does
-not say it only knows the one its key gives it.
+not say it only knows the one its key gives it. `domain` is the
+[domain its owner attached](kroma-plus.md#a-domain-of-their-own), `null` for none:
+its `address`, whether its certificate is `signed`, and `why` not after a try that
+failed. A server that does not say it takes none.
 
 ## The certificate of a server's name
 
@@ -97,6 +100,11 @@ A certificate is renewed after 30 days and lives for 90. A failure is tried agai
 after 15 minutes, then twice as long each time, up to 6 hours. The account and
 the certificate are in the data folder, in `tls/relay`, readable by the server
 alone.
+
+A domain its owner attached has a certificate of its own, in `tls/relay/domain`, asked
+for from the same account: the domain leads to the server's name in the DNS, so an
+authority reads the record of that name for it. A visitor is shown the certificate of
+the name they ask for, and the server's name goes on answering when the domain fails.
 
 ## What the relay learns
 
@@ -128,7 +136,8 @@ What a dishonest relay, or anyone on the way, could try:
   number.
 - **By address.** One address holds 512 connections at most, and the relay 20,000
   in all. An IPv6 home counts as one address.
-- **By server.** 32 connections wait at most.
+- **By server.** 32 connections wait at most, and 2,000 visitors are there at once,
+  so no server takes the places of the others.
 - **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
   seconds for a server that has no connection ready.
 
@@ -209,6 +218,7 @@ server on that machine wants the port too, the two
 | `KROMA_RELAY_KEY_FILE` | `/var/lib/kroma-relay/key` | its own key, made on the first start |
 | `KROMA_RELAY_MOST` | `20000` | connections at once |
 | `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
+| `KROMA_RELAY_MOST_VISITORS` | `2000` | visitors one server has at once |
 
 The unit gives the program no right but to listen on port 443. It sees no home
 folder and no device, writes in its own folder alone, and may make no system

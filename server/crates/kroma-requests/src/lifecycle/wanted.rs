@@ -4,10 +4,18 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::tmdb::discover;
 use crate::model::{EpisodeRef, MediaRequest, RequestKind};
+use crate::tmdb::discover;
 
-use crate::monitoring::{fetch_detail, tmdb_key};
+use crate::monitoring::{fetch_detail, roster, Units};
+use crate::title_rows::TitleRows;
+
+pub(super) fn normalize_seasons(seasons: Option<Vec<u32>>) -> Option<Vec<u32>> {
+    let mut list = seasons.filter(|s| !s.is_empty())?;
+    list.sort_unstable();
+    list.dedup();
+    Some(list)
+}
 
 pub(super) fn normalize_episodes(episodes: Option<Vec<EpisodeRef>>) -> Option<Vec<EpisodeRef>> {
     let mut list = episodes.filter(|e| !e.is_empty())?;
@@ -32,24 +40,16 @@ pub(super) fn merge_target(
     if is_whole_show(&ex_seasons, &ex_episodes) || is_whole_show(&add_seasons, &add_episodes) {
         return (None, None);
     }
-    let mut seasons: Vec<u32> = ex_seasons
-        .unwrap_or_default()
-        .into_iter()
-        .chain(add_seasons.unwrap_or_default())
-        .collect();
-    let seasons = if seasons.is_empty() {
-        None
-    } else {
-        seasons.sort_unstable();
-        seasons.dedup();
-        Some(seasons)
-    };
-    let episodes: Vec<EpisodeRef> = ex_episodes
-        .unwrap_or_default()
-        .into_iter()
-        .chain(add_episodes.unwrap_or_default())
-        .collect();
-    (seasons, normalize_episodes(Some(episodes)))
+    let seasons = joined(ex_seasons, add_seasons);
+    let episodes = joined(ex_episodes, add_episodes);
+    (
+        normalize_seasons(Some(seasons)),
+        normalize_episodes(Some(episodes)),
+    )
+}
+
+fn joined<T>(held: Option<Vec<T>>, asked: Option<Vec<T>>) -> Vec<T> {
+    held.into_iter().chain(asked).flatten().collect()
 }
 
 /// Puts an approved request's rows in the ledger and monitors its title.
@@ -86,82 +86,34 @@ pub(super) fn build_wanted_rows_from<S: HostStorage>(
     req: &MediaRequest,
     detail: &discover::DiscoverRawDetail,
 ) -> Result<Vec<db::WantedRow>> {
-    let key = tmdb_key(state)?;
-    let lang = state.metadata_language();
-
-    let mut rows: Vec<db::WantedRow> = Vec::new();
-    match req.kind {
-        RequestKind::Movie => rows.push(db::WantedRow {
-            id: db::unit_id("movie", req.tmdb_id, None, None),
-            request_id: Some(req.id.clone()),
-            kind: "movie".into(),
-            tmdb_id: req.tmdb_id,
-            imdb_id: detail.imdb_id.clone(),
-            title: req.title.clone(),
-            year: req.year,
-            season: None,
-            episode: None,
-            // The soonest availability date (digital > theatrical > release) gates an
-            // unreleased movie out of search (wanted_searchable: air_date NULL or <= today).
-            air_date: detail.available_date.clone(),
-            status: "wanted".into(),
-            last_search_at: None,
-        }),
-        RequestKind::Show => {
-            use std::collections::{BTreeSet, HashSet};
-            let full_seasons: HashSet<u32> = match (&req.seasons, &req.episodes) {
-                (Some(list), _) => list.iter().copied().collect(),
-                (None, None) => detail.seasons.iter().map(|s| s.season).collect(),
-                (None, Some(_)) => HashSet::new(),
-            };
-            let individual: HashSet<(u32, u32)> = req
-                .episodes
-                .as_ref()
-                .map(|eps| eps.iter().map(|e| (e.season, e.episode)).collect())
-                .unwrap_or_default();
-            let needed: BTreeSet<u32> = full_seasons
-                .iter()
-                .copied()
-                .chain(individual.iter().map(|(s, _)| *s))
-                .collect();
-            for season in needed {
-                let want_whole = full_seasons.contains(&season);
-                let data =
-                    crate::tmdb::season_episodes(&key, &lang, req.tmdb_id, season);
-                for ep in data.episodes {
-                    if !want_whole && !individual.contains(&(season, ep.episode)) {
-                        continue;
-                    }
-                    rows.push(db::WantedRow {
-                        id: db::unit_id("episode", req.tmdb_id, Some(season), Some(ep.episode)),
-                        request_id: Some(req.id.clone()),
-                        kind: "episode".into(),
-                        tmdb_id: req.tmdb_id,
-                        imdb_id: detail.imdb_id.clone(),
-                        title: req.title.clone(),
-                        year: req.year,
-                        season: Some(season),
-                        episode: Some(ep.episode),
-                        air_date: ep.air_date.clone(),
-                        status: "wanted".into(),
-                        last_search_at: None,
-                    });
-                }
-            }
-            if rows.is_empty() {
-                bail!("TMDB lists no episodes for the requested seasons");
-            }
-        }
+    let rows = TitleRows {
+        request_id: Some(&req.id),
+        tmdb_id: req.tmdb_id,
+        imdb_id: detail.imdb_id.as_deref(),
+        title: &req.title,
+        year: req.year,
+    };
+    if req.kind == RequestKind::Movie {
+        return Ok(vec![rows.movie(detail.available_date.clone())]);
     }
-    Ok(rows)
+    let asked = Units::asked_by(req, detail);
+    let wanted: Vec<db::WantedRow> = roster(state, req.tmdb_id, asked.seasons_touched())?
+        .iter()
+        .filter(|e| asked.hold(e.season, e.episode))
+        .map(|e| rows.episode(e))
+        .collect();
+    if wanted.is_empty() {
+        bail!("TMDB lists no episodes for the requested seasons");
+    }
+    Ok(wanted)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::RequestStatus;
     use crate::lifecycle::test_fixtures::{ep, movie_detail, raw_detail, req, wanted};
     use crate::lifecycle::test_support::{insert_req, test_host};
+    use crate::model::RequestStatus;
     use crate::testing::FakeTmdb;
 
     #[test]

@@ -65,12 +65,12 @@ impl Plan {
 // is a source gone dark as often as a show deleted, so it is not `known` and
 // none of its episodes count as missing.
 #[derive(Default)]
-struct OnDisk {
-    units: HashSet<(u32, u32)>,
+pub(super) struct OnDisk {
+    pub(super) units: HashSet<(u32, u32)>,
     known: bool,
 }
 
-fn on_disk(conn: &PooledConn, kind: RequestKind, tmdb_id: u64) -> Result<OnDisk> {
+pub(super) fn on_disk(conn: &PooledConn, kind: RequestKind, tmdb_id: u64) -> Result<OnDisk> {
     let units = match kind {
         RequestKind::Movie => movie_present(conn, tmdb_id)?
             .then_some((0, 0))

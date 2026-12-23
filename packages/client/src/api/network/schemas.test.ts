@@ -230,6 +230,9 @@ describe('the relay', () => {
       { state: 'unsigned', address, why: 'the authority refused the order' },
       { state: 'connected', address },
       { state: 'connected', address, takesNames: true },
+      { state: 'connected', address, takesNames: true, domain: null },
+      { state: 'connected', address, domain: { address, signed: true, why: null } },
+      { state: 'connected', address, domain: { address, signed: false, why: 'too late' } },
     ]) {
       expect(RelayRoute.parse(route)).toEqual(route);
     }

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markImageReady, resetImageReady } from '#ui/lib/image/image-ready';
+import { declared } from '#ui/testing';
 import { Img, type ImgProps } from './img.component';
 
 const el = (props: ImgProps) => createElement(Img, props);
@@ -31,6 +32,11 @@ const reveal = (img: Element | null) => img?.getAttribute('data-kroma-reveal');
 
 const box = (root: HTMLElement) => (root.firstElementChild as HTMLElement).className;
 
+const cornerOf = (props: ImgProps) => {
+  const { container } = render(el(props));
+  return declared(container.firstElementChild ?? container, 'borderTopLeftRadius');
+};
+
 const inUnit = (props: ImgProps) =>
   createElement(
     'div',
@@ -47,6 +53,22 @@ const parts = (root: HTMLElement) => ({
 
 describe('Img', () => {
   beforeEach(() => resetImageReady());
+
+  it('clips its art to the corner it is given, and to none by default', () => {
+    expect(cornerOf({ src: null })).toBeNull();
+    expect(cornerOf({ src: null, radius: 8 })).toBe('8px');
+  });
+
+  it('takes a layer of its own on the graphics card only when asked', () => {
+    const plain = render(el({ src: '/a.jpg' })).container;
+    const layered = render(el({ src: '/b.jpg', layered: true })).container;
+    const promised = [plain, layered].map((root) => {
+      const image = main(root);
+      return image && declared(image, 'willChange');
+    });
+
+    expect(promised).toEqual([null, 'opacity']);
+  });
 
   it('waits transparent for its own load, then fades in', () => {
     const { container } = render(el({ src: 'a.jpg' }));

@@ -8,7 +8,8 @@ use kroma_primitives::now_ms;
 use crate::db;
 use crate::model::{EpisodeMonitoringBody, MonitoredTitle, RequestKind, SeasonSwitch};
 
-use super::title::{episode_row, note_known, roster};
+use super::title::{note_known, roster, rows_of};
+use super::units::Units;
 use super::{reconcile, rows_of_open_requests};
 
 pub fn set_episodes<S: HostStorage>(
@@ -18,12 +19,13 @@ pub fn set_episodes<S: HostStorage>(
 ) -> Result<MonitoredTitle> {
     let mut show = monitored_show(state, tmdb_id)?;
     let (on, off) = switched(body);
-    let listed = roster(state, tmdb_id, &seasons_to_read(&on, &off))?;
-    let imdb = show.rows.iter().find_map(|r| r.imdb_id.clone());
+    let listed = roster(state, tmdb_id, seasons_to_read(&on, &off))?;
+    let imdb = show.rows.iter().find_map(|r| r.imdb_id.as_deref());
+    let rows = rows_of(&show.title, imdb);
     let added: Vec<db::WantedRow> = listed
         .iter()
         .filter(|e| on.hold(e.season, e.episode))
-        .map(|e| episode_row(&show.title, imdb.as_deref(), e))
+        .map(|e| rows.episode(e))
         .collect();
     db::delete_wanted(state.db(), &show.rows_to_drop(&off))?;
     db::insert_wanted(state.db(), &added, now_ms())?;
@@ -66,24 +68,6 @@ fn monitored_show<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<Show> {
     })
 }
 
-#[derive(Default)]
-struct Units {
-    seasons: BTreeSet<u32>,
-    episodes: HashSet<(u32, u32)>,
-}
-
-impl Units {
-    fn hold(&self, season: u32, episode: u32) -> bool {
-        self.seasons.contains(&season) || self.episodes.contains(&(season, episode))
-    }
-
-    fn hold_row(&self, row: &db::WantedRow) -> bool {
-        row.season
-            .zip(row.episode)
-            .is_some_and(|(season, episode)| self.hold(season, episode))
-    }
-}
-
 fn switched(body: &EpisodeMonitoringBody) -> (Units, Units) {
     let (mut on, mut off) = (Units::default(), Units::default());
     for switch in &body.seasons {
@@ -98,10 +82,12 @@ fn switched(body: &EpisodeMonitoringBody) -> (Units, Units) {
     (on, off)
 }
 
-fn seasons_to_read(on: &Units, off: &Units) -> Vec<u32> {
-    let mut seasons = on.seasons.clone();
-    seasons.extend(on.episodes.iter().chain(&off.episodes).map(|(s, _)| *s));
-    seasons.into_iter().collect()
+fn seasons_to_read(on: &Units, off: &Units) -> BTreeSet<u32> {
+    let switched_off = off.episodes.iter().map(|(season, _)| *season);
+    on.seasons_touched()
+        .into_iter()
+        .chain(switched_off)
+        .collect()
 }
 
 fn seasons_after(monitored: &[u32], switches: &[SeasonSwitch]) -> Vec<u32> {

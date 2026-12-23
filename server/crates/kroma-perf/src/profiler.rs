@@ -180,6 +180,7 @@ impl Profiler {
             hours: self.recent.lock().unwrap().rotate(now_ms()),
             slow: self.slow.lock().unwrap().take_unsaved(),
             names: self.catalog.take_unsaved(),
+            memory: self.memory.lock().unwrap().take_unsaved(),
         };
         let saved = self.store.get().map(|store| store.save(&unsaved));
         if let Some(Err(error)) = saved {
@@ -244,7 +245,7 @@ impl Profiler {
 
     /// Adds one minute to the memory timeline while measuring is on: what the
     /// kernel counts, and what the application says holds part of it, by name
-    /// in bytes. The last day is kept, in memory only.
+    /// in bytes. The last day is kept, and a week once a store is attached.
     pub fn note_memory(&self, counted: &Counted, held: Vec<(String, u64)>) {
         if self.enabled() {
             self.memory.lock().unwrap().push(now_ms(), counted, held);
@@ -252,7 +253,16 @@ impl Profiler {
     }
 
     pub(crate) fn memory_since(&self, since_ms: i64) -> Vec<MemoryReading> {
-        self.memory.lock().unwrap().since(since_ms)
+        let stored = self
+            .store
+            .get()
+            .and_then(|store| store.memory_since(since_ms).ok())
+            .unwrap_or_default();
+        let readings = stored
+            .into_iter()
+            .chain(self.memory.lock().unwrap().since(since_ms));
+        let by_minute: BTreeMap<i64, MemoryReading> = readings.map(|r| (r.at_ms, r)).collect();
+        by_minute.into_values().collect()
     }
 }
 

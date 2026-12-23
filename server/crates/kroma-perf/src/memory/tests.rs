@@ -6,6 +6,8 @@ const STAT: &str =
 const MEMINFO: &str =
     "MemTotal:        1876544 kB\nMemFree:           61200 kB\nMemAvailable:     402112 kB\n";
 const VMSTAT: &str = "pgpgin 120\npswpin 5120\npswpout 9000\n";
+const IO: &str = "rchar: 9\nwchar: 9\nsyscr: 1\nsyscw: 1\nread_bytes: 8192\nwrite_bytes: 4096\ncancelled_write_bytes: 7\n";
+const DISKSTATS: &str = "   8       0 sda 100 7 2048 300 50 9 4096 700 1 900 1000\n";
 
 fn files() -> ProcFiles {
     ProcFiles {
@@ -13,6 +15,9 @@ fn files() -> ProcFiles {
         stat: STAT.into(),
         meminfo: MEMINFO.into(),
         vmstat: VMSTAT.into(),
+        io: IO.into(),
+        diskstats: DISKSTATS.into(),
+        whole_disks: ["sda".to_string()].into(),
     }
 }
 
@@ -63,6 +68,8 @@ fn the_kernel_counts_the_major_faults_of_a_process_whose_name_holds_a_space() {
     assert_eq!(counted.available_bytes, 402_112 * 1024);
     assert_eq!(counted.swap_ins, 5_120);
     assert_eq!(counted.process.resident_bytes, 770_940 * 1024);
+    assert_eq!((counted.read_bytes, counted.written_bytes), (8_192, 4_096));
+    assert_eq!(counted.disks["sda"].requests, 150);
 }
 
 #[test]
@@ -73,6 +80,20 @@ fn a_stat_cut_short_reads_as_unknown() {
     };
 
     assert_eq!(Counted::of(&short), None);
+}
+
+#[test]
+fn a_kernel_that_hides_the_disks_reads_nothing_moved() {
+    let hidden = ProcFiles {
+        io: String::new(),
+        diskstats: String::new(),
+        ..files()
+    };
+
+    let counted = Counted::of(&hidden).unwrap();
+
+    assert_eq!((counted.read_bytes, counted.written_bytes), (0, 0));
+    assert!(counted.disks.is_empty());
 }
 
 #[test]
@@ -103,7 +124,51 @@ fn a_reading_counts_the_faults_and_swap_ins_since_the_one_before() {
     );
     assert_eq!(readings[1].machine_swap_ins, 120);
     assert_eq!(readings[1].machine_available_bytes, 402_112 * 1024);
-    assert_eq!(readings[1].held, vec![("modules".to_string(), 7)]);
+    assert_eq!(readings[1].held, [("modules".to_string(), 7)].into());
+}
+
+#[test]
+fn a_reading_counts_what_the_process_and_the_disks_moved_since_the_one_before() {
+    let mut timeline = Timeline::default();
+    let first = Counted::of(&files()).unwrap();
+    let mut second = Counted {
+        read_bytes: first.read_bytes + 100,
+        written_bytes: first.written_bytes + 200,
+        ..first.clone()
+    };
+    second.disks.get_mut("sda").unwrap().waited_ms += 11_000;
+
+    timeline.push(1_000, &first, Vec::new());
+    timeline.push(61_000, &second, Vec::new());
+
+    let readings = timeline.since(0);
+    assert_eq!((readings[0].read_bytes, readings[0].written_bytes), (0, 0));
+    assert!(readings[0].machine_disks.is_empty());
+    assert_eq!(
+        (readings[1].read_bytes, readings[1].written_bytes),
+        (100, 200)
+    );
+    let waited = DiskUse {
+        waited_ms: 11_000,
+        ..DiskUse::default()
+    };
+    assert_eq!(
+        readings[1].machine_disks,
+        [("sda".to_string(), waited)].into()
+    );
+}
+
+#[test]
+fn a_store_takes_each_reading_once() {
+    let mut timeline = Timeline::default();
+    timeline.push(1_000, &counted(0, 0), Vec::new());
+    timeline.take_unsaved();
+    timeline.push(61_000, &counted(0, 0), Vec::new());
+
+    let taken: Vec<i64> = timeline.take_unsaved().iter().map(|r| r.at_ms).collect();
+
+    assert_eq!(taken, vec![61_000]);
+    assert!(timeline.take_unsaved().is_empty());
 }
 
 #[test]
@@ -118,10 +183,11 @@ fn the_timeline_keeps_the_last_day_and_answers_from_a_moment_on() {
     assert_eq!(timeline.since(0).len(), READINGS_KEPT);
     assert_eq!(timeline.since(0)[0].at_ms, 60_000);
     assert_eq!(timeline.since(30 * 60_000).len(), READINGS_KEPT - 29);
+    assert_eq!(timeline.take_unsaved().len(), READINGS_KEPT);
 }
 
 #[test]
-fn what_holds_the_memory_is_written_as_one_object() {
+fn a_reading_reads_back_as_it_was_written() {
     let reading = MemoryReading {
         at_ms: 1,
         resident_bytes: 2,
@@ -129,7 +195,10 @@ fn what_holds_the_memory_is_written_as_one_object() {
         major_faults: 4,
         machine_available_bytes: 5,
         machine_swap_ins: 6,
-        held: vec![("sqlite".into(), 7), ("modules".into(), 8)],
+        read_bytes: 9,
+        written_bytes: 10,
+        machine_disks: [("sda".into(), DiskUse::default())].into(),
+        held: [("sqlite".into(), 7), ("modules".into(), 8)].into(),
     };
 
     let json = serde_json::to_value(&reading).unwrap();
@@ -140,4 +209,9 @@ fn what_holds_the_memory_is_written_as_one_object() {
     );
     assert_eq!(json["machineSwapIns"], 6);
     assert_eq!(json["majorFaults"], 4);
+    assert_eq!(json["machineDisks"]["sda"]["waitedMs"], 0);
+    assert_eq!(
+        serde_json::from_value::<MemoryReading>(json).unwrap(),
+        reading
+    );
 }

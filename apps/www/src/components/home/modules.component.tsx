@@ -1,7 +1,7 @@
 import { catalog } from 'virtual:kroma-modules';
 import { Container } from '#site/components/container.component';
 import { Import } from '#site/components/home/import.component';
-import { ModuleWall } from '#site/components/home/module-wall.component';
+import { ModuleJuggler } from '#site/components/juggler/module-juggler.component';
 import { Mood } from '#site/components/home/mood.component';
 import { Subtitles } from '#site/components/home/subtitles.component';
 import { L } from '#site/components/localized-link';
@@ -26,7 +26,7 @@ export function Modules() {
           </L>
         </div>
       </Container>
-      <ModuleWall modules={modules} />
+      <ModuleJuggler modules={modules} />
       <Container>
         <div className="mt-10 grid gap-4 sm:gap-5 lg:grid-cols-12">
           <Mood />

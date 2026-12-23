@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 
 import type { CornerValue } from '#ui/core/tokens';
+import type { Radius } from '#ui/core/tokens/layout';
 import { useArtLayers } from '#ui/lib/image/art-layers.hook';
 import { gradient } from '#ui/lib/style/css';
 import { safeImageUrl } from '#ui/lib/image/safe-image-url';
@@ -60,93 +61,83 @@ export const IMG_FADE_MS = 400;
 
 const sDefinition = styles({ clip: { overflow: 'hidden' }, fill: { fill: true } });
 
-/** The artwork surface, with a built-in fade-in and a cross-fade on `src` change.
- *  `background` shows instantly as the fallback, so the surface is never blank. */
-function Img({
-  src: requested,
+const shownAs = ({
   alt = '',
-  duration = IMG_FADE_MS,
   fit = 'cover',
   position = '50% 50%',
-  background,
-  radius: corner,
-  fill = false,
-  placeholder,
-  fallback,
-  style,
   priority = false,
-  noCrossFade = false,
   layered = false,
-  opaque = false,
-  onLoad,
-  onError,
-}: Readonly<ImgProps>) {
-  const scope = useStyleScope();
+}: Readonly<ImgProps>) => ({ alt, fit, position, priority, layered });
 
-  const s = useStyles(sDefinition);
+const layer = (key: string, style: StyleProp<ViewStyle>, content: ReactNode) =>
+  content == null ? null : (
+    <View key={key} style={style}>
+      {content}
+    </View>
+  );
 
-  const src = safeImageUrl(requested);
-  const { loaded, errored, under, markLoaded, markErrored } = useCrossFade(src, duration, {
+function useCorner(corner: CornerValue | undefined) {
+  const { theme } = useStyleScope();
+  return corner === undefined ? undefined : radiusValue(corner, undefined, activeTheme(theme));
+}
+
+function useFade(
+  { duration = IMG_FADE_MS, placeholder, noCrossFade }: Readonly<ImgProps>,
+  src: string | null,
+) {
+  const fade = useCrossFade(src, duration, {
     crossFade: !noCrossFade,
     watched: placeholder != null,
   });
+  const failed = src === null || fade.errored;
+  return { ...fade, duration, failed, waiting: !failed && !fade.loaded };
+}
+
+function useCovered({ background, noCrossFade, opaque }: Readonly<ImgProps>, src: string | null) {
   const [covered, setCovered] = useState<string | null>(null);
-  const shownOver = src != null && !errored && covered != null && (covered === src || !noCrossFade);
-  const onCovered = opaque && background !== undefined ? setCovered : undefined;
-  const radius =
-    corner === undefined ? undefined : radiusValue(corner, undefined, activeTheme(scope.theme));
-
-  const handleError = () => {
-    markErrored();
-    onError?.();
+  return {
+    covers: covered !== null && (covered === src || !noCrossFade),
+    onCovered: opaque && background !== undefined ? setCovered : undefined,
   };
+}
 
-  const container = [
+function useSurface({ fill, style }: Readonly<ImgProps>, radius?: Radius, background?: string) {
+  const scope = useStyleScope();
+  const s = useStyles(sDefinition);
+  return [
     fill ? s.fill : null,
     s.clip,
     radius === undefined ? null : sharedStyle(`img:radius:${radius}`, { radius }, scope),
-    background === undefined || shownOver
+    background === undefined
       ? null
       : sharedStyle(`img:bg:${background}`, gradient(background), scope),
     style,
   ];
+}
 
-  const art = useArtLayers({
-    src,
-    under,
-    alt,
-    fit,
-    position,
-    radius,
-    priority,
-    duration,
-    errored,
-    layered,
-    markLoaded,
-    onCovered,
-    onLoad,
-    onError: handleError,
-  });
-
-  const showPlaceholder = placeholder != null && src != null && !loaded && !errored;
-  const showFallback = fallback != null && (src == null || errored);
-  const placeholderLayer = showPlaceholder ? (
-    <View key="placeholder" style={s.fill}>
-      {placeholder}
-    </View>
-  ) : null;
-  const fallbackLayer = showFallback ? (
-    <View key="fallback" style={s.fill}>
-      {fallback}
-    </View>
-  ) : null;
+/** The artwork surface, with a built-in fade-in and a cross-fade on `src` change.
+ *  `background` shows instantly as the fallback, so the surface is never blank. */
+function Img(props: Readonly<ImgProps>) {
+  const { placeholder, fallback, background, onLoad, onError } = props;
+  const s = useStyles(sDefinition);
+  const src = safeImageUrl(props.src);
+  const { failed, waiting, markErrored, ...fade } = useFade(props, src);
+  const { covers, onCovered } = useCovered(props, src);
+  const radius = useCorner(props.radius);
+  const surface = useSurface(props, radius, covers && !failed ? undefined : background);
+  const handleError = () => {
+    markErrored();
+    onError?.();
+  };
+  const input = { ...shownAs(props), ...fade, src, radius, onCovered, onLoad };
+  const art = useArtLayers({ ...input, onError: handleError });
 
   return art.surface(
-    container,
+    surface,
     <>
-      {placeholderLayer}
+      {layer('placeholder', s.fill, waiting ? placeholder : null)}
       {art.layers}
-      {fallbackLayer}
+      {layer('fallback', s.fill, failed ? fallback : null)}
     </>,
   );
 }

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, params_from_iter};
 
 use crate::Pool;
 use kroma_domain::{PipelineTaskView, StageStat};
@@ -20,25 +20,19 @@ pub use file_sigs::recorded_file_sigs;
 
 /// Per-stage status tally `(pending, running, done, failed, blocked)`.
 pub fn counts(pool: &Pool, stage: &str) -> Result<(i64, i64, i64, i64, i64)> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT status, COUNT(*) FROM pipeline_tasks WHERE stage=?1 GROUP BY status")?;
-    let rows = stmt.query_map(params![stage], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
-    })?;
-    let mut c = [0i64; 5]; // pending, running, done, failed, blocked
-    for row in rows {
-        let (st, n) = row?;
-        match st.as_str() {
-            "pending" => c[0] = n,
-            "running" => c[1] = n,
-            "done" => c[2] = n,
-            "failed" => c[3] = n,
-            "blocked" => c[4] = n,
-            _ => {}
-        }
-    }
-    Ok((c[0], c[1], c[2], c[3], c[4]))
+    let tally: HashMap<String, i64> = pool.query_map(
+        "SELECT status, COUNT(*) FROM pipeline_tasks WHERE stage=?1 GROUP BY status",
+        params![stage],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let of = |status: &str| tally.get(status).copied().unwrap_or(0);
+    Ok((
+        of("pending"),
+        of("running"),
+        of("done"),
+        of("failed"),
+        of("blocked"),
+    ))
 }
 
 /// The `StageStat` for one stage (counts + identity), for the API + WS event.
@@ -79,6 +73,8 @@ pub fn task_status(pool: &Pool, stage: &str, subject_id: &str) -> Result<Option<
     )
 }
 
+const WORST_FIRST: [&str; 4] = ["failed", "running", "pending", "done"];
+
 /// The "worst" ledger status across several subjects of one stage, by severity
 /// (`failed` > `running` > `pending` > `done`), or `None` if none has a task.
 /// Used to roll a show's per-episode/per-file tasks up to one treatment state.
@@ -88,32 +84,17 @@ pub fn worst_status(pool: &Pool, stage: &str, subject_ids: &[String]) -> Result<
     if subject_ids.is_empty() {
         return Ok(None);
     }
-    let rank = |s: &str| match s {
-        "failed" => 4,
-        "running" => 3,
-        "pending" => 2,
-        "done" => 1,
-        _ => 0,
-    };
-    let conn = pool.get()?;
     let placeholders = crate::placeholders(subject_ids.len());
     let sql = format!(
         "SELECT subject_id, status FROM pipeline_tasks \
          WHERE stage=? AND subject_id IN ({placeholders})"
     );
-    let mut stmt = conn.prepare(&sql)?;
-    let mut binds: Vec<&str> = Vec::with_capacity(subject_ids.len() + 1);
-    binds.push(stage);
-    binds.extend(subject_ids.iter().map(String::as_str));
-    let rows = stmt.query_map(rusqlite::params_from_iter(binds), |r| r.get::<_, String>(1))?;
-    let mut worst: Option<String> = None;
-    for st in rows {
-        let st = st?;
-        if worst.as_deref().is_none_or(|w| rank(&st) > rank(w)) {
-            worst = Some(st);
-        }
-    }
-    Ok(worst)
+    let binds = std::iter::once(stage).chain(subject_ids.iter().map(String::as_str));
+    let statuses: Vec<String> = pool.query_map(&sql, params_from_iter(binds), |r| r.get(1))?;
+    let rank = |status: &String| WORST_FIRST.iter().position(|worse| worse == status);
+    Ok(statuses
+        .into_iter()
+        .min_by_key(|status| rank(status).unwrap_or(WORST_FIRST.len())))
 }
 
 /// Failed tasks for a stage's drill-down (newest failure first). `title` is left
@@ -244,5 +225,23 @@ mod tests {
         assert_eq!(failed[0].title, "new"); // title defaults to the raw id
         assert_eq!(failed[0].error.as_deref(), Some("e2"));
         assert_eq!(failed[1].subject_id, "old");
+    }
+
+    #[test]
+    fn a_running_task_outranks_a_pending_one_and_a_pending_one_a_done_one() {
+        let p = pool();
+        {
+            let conn = p.get().unwrap();
+            task(&conn, "st", "f1", "done", None, Some(1));
+            task(&conn, "st", "f2", "pending", None, None);
+            task(&conn, "st", "f3", "running", None, None);
+        }
+        let worst_of = |ids: &[&str]| {
+            let ids: Vec<String> = ids.iter().map(ToString::to_string).collect();
+            worst_status(&p, "st", &ids).unwrap()
+        };
+
+        assert_eq!(worst_of(&["f1", "f2"]).as_deref(), Some("pending"));
+        assert_eq!(worst_of(&["f1", "f2", "f3"]).as_deref(), Some("running"));
     }
 }

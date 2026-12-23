@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Container } from '#site/components/container.component';
-import { CopyButton } from '#site/components/download/copy-button.component';
+import { Rich } from '#site/components/rich.component';
+import { TypedCommand } from '#site/components/terminal/typed-command.component';
 import { Lead, Title } from '#site/components/title.component';
 import { picture } from '#site/lib/pictures';
 import { useSeen } from '#site/lib/use-seen.hook';
@@ -53,14 +54,12 @@ function SevenIntoOne() {
 
 function Command() {
   return (
-    <div className="mx-auto max-w-[50rem] overflow-hidden rounded-[1.25rem] bg-[#121215] ring-1 ring-white/10">
-      <div className="flex items-center justify-between border-b border-border px-5 py-3 text-sm text-muted">
-        <p>{m.download_docker_terminal()}</p>
-        <CopyButton value={COMMAND} />
-      </div>
-      <pre className="overflow-x-auto p-5 text-[0.9rem] leading-[1.75] sm:p-7 sm:text-base">
-        <code className="font-mono">{COMMAND}</code>
-      </pre>
+    <div className="mx-auto max-w-[46rem]">
+      <TypedCommand
+        title={m.download_docker_terminal()}
+        code={COMMAND}
+        outcome={<Rich>{m.home_one_container_running({ address: '`localhost:4040`' })}</Rich>}
+      />
     </div>
   );
 }
@@ -78,7 +77,7 @@ export function OneContainer() {
       <SevenIntoOne />
       <Container>
         <Command />
-        <p className="mt-5 text-center text-muted">{m.home_one_container_note()}</p>
+        <p className="relative mt-8 text-center text-muted">{m.home_one_container_note()}</p>
       </Container>
     </section>
   );

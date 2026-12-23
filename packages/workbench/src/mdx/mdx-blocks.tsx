@@ -274,7 +274,7 @@ function Pre({ children }: Readonly<{ children?: ReactNode }>) {
     <DocFigure>
       <CodeBlock.Root>
         <CodeBlock.Actions>
-          <CopyButton value={code} iconOnly label="Copier le code" />
+          <CopyButton value={code} iconOnly label="Copy the code" />
         </CodeBlock.Actions>
         <CodeBlock.Panel language="tsx" lineNumbers={code.includes('\n')} maxHeight={320}>
           {code}

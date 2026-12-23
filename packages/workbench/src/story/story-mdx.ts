@@ -62,35 +62,37 @@ function checkSceneArgs(name: string, compiled: Story, scenes: readonly LiftedSc
   }
 }
 
-/** The story a `.story.mdx` module declares, in the same compiled shape a
- * `story()` call produces: the document is its docs, the lifted scenes its
- * scenes, each still carrying the source it was written as. The name falls
- * back to what the file at `path` implies. */
-function storyFromMdx(module: StoryMdxModule, path?: string): Story {
-  const declared = module.story;
-  const name = declared?.name ?? (path ? nameFromPath(path, STORY_MDX) : undefined);
+function declarationOf({ story: declared }: StoryMdxModule, path: string | undefined) {
+  const name = declared?.name ?? (path && nameFromPath(path, STORY_MDX));
   if (!name || !declared?.group) {
     throw new Error(
       'A .story.mdx declares itself with `export const story = defineStory({ group, ... })`.',
     );
   }
-  const { matrix, ...def } = declared;
-  const lifted = module.__scenes ?? [];
+  return { ...declared, name };
+}
+
+function withCode<Item extends object>(item: Item, code: string | undefined) {
+  return code ? { ...item, code } : item;
+}
+
+/** The story a `.story.mdx` module declares, in the same compiled shape a
+ * `story()` call produces: the document is its docs, the lifted scenes its
+ * scenes, each still carrying the source it was written as. The name falls
+ * back to what the file at `path` implies. */
+function storyFromMdx(module: StoryMdxModule, path?: string): Story {
+  const { matrix, ...def } = declarationOf(module, path);
+  const { __scenes: lifted = [], __code: code } = module;
   const compiled = story({
     ...def,
-    name,
     matrix: matrix === true ? undefined : false,
     scenes: lifted.map(({ code: _code, ...scene }) => scene as SceneDef<Args>),
   } as StoryDef<Args>);
-  checkSceneArgs(name, compiled, lifted);
+  checkSceneArgs(def.name, compiled, lifted);
   return {
-    ...compiled,
+    ...withCode(compiled, code),
     docs: module.default,
-    ...(module.__code ? { code: module.__code } : null),
-    scenes: compiled.scenes.map((scene, at) => {
-      const code = lifted[at]?.code ?? module.__code;
-      return code ? { ...scene, code } : scene;
-    }),
+    scenes: compiled.scenes.map((scene, at) => withCode(scene, lifted[at]?.code ?? code)),
   };
 }
 
