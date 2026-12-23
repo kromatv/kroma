@@ -219,6 +219,20 @@ async fn a_traversal_segment_is_refused_before_the_filesystem_is_touched() {
 }
 
 #[tokio::test]
+async fn a_folder_whose_name_only_holds_dots_can_be_opened() {
+    let t = Tree::new("handler-dots");
+    t.dir("Films/Once Upon a Time... in Hollywood");
+    let user = user_with(vec![Permission::LibraryManage]);
+    let path = format!("{}/Films/Once Upon a Time... in Hollywood", t.path());
+
+    let res = browse_libraries(AuthUser(user), Query(BrowseQuery { path: Some(path) }))
+        .await
+        .unwrap();
+
+    assert_eq!(res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
 async fn a_real_folder_comes_back_as_a_listing() {
     let t = Tree::new("handler-ok");
     t.dir("Films");
