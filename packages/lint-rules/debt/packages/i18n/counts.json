@@ -1,12 +1,8 @@
 {
-  "eslint/complexity": {
-    "packages/i18n/src/namespaces.ts": 1
-  },
   "eslint/max-lines-per-function": {
     "packages/i18n/src/define.ts": 1,
     "packages/i18n/src/i18n.ts": 1,
     "packages/i18n/src/locales.ts": 1,
-    "packages/i18n/src/namespaces.ts": 2,
     "packages/i18n/src/react/provider.component.tsx": 1
   },
   "eslint/max-params": {

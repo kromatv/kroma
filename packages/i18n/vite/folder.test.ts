@@ -150,3 +150,11 @@ describe('completeLocales', () => {
     expect(completeLocales(dir, 'cart', scanCatalogs(dir), 'fr').sort()).toEqual(['en', 'fr']);
   });
 });
+
+describe('a file only some languages have', () => {
+  it('is complete in none when the source language does not have it', () => {
+    const dir = folder({ ...TWO, 'en/extra.json': { 'extra.a': 'A' } });
+
+    expect(completeLocales(dir, 'extra', scanCatalogs(dir), 'fr')).toEqual([]);
+  });
+});

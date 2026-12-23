@@ -33,8 +33,7 @@
         "packages/client/src/api/accounts/client.ts",
         "packages/client/src/api/media/client.ts",
         "packages/client/src/api/modules/module-api.ts",
-        "packages/client/src/core/http/request-context.ts",
-        "packages/client/src/query/query.ts"
+        "packages/client/src/core/http/request-context.ts"
       ],
       "rules": {
         "eslint/max-params": "off"

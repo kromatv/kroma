@@ -11,15 +11,20 @@ const DAY_SECS = 24 * 60 * 60;
 
 const utf8 = new TextEncoder();
 
+/** What one key may take in a day. */
+export interface DailyBudget {
+  key: string;
+  limit: number;
+}
+
 /**
- * Take one unit from `key`'s budget for the current day, or say it is spent.
+ * Take one unit from a budget for the current day, or say it is spent.
  * Best-effort: KV is eventually consistent, so a burst may overshoot by a few.
  * The per-minute rate limiters are what stop a burst; this is what stops a slow drip.
  */
 export async function takeDaily(
   kv: Counters,
-  key: string,
-  limit: number,
+  { key, limit }: DailyBudget,
   nowSecs: number,
 ): Promise<boolean> {
   const bucket = `${key}:${Math.floor(nowSecs / DAY_SECS)}`;

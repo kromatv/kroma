@@ -1,28 +1,3 @@
 {
-  "overrides": [
-    {
-      "files": ["docs/spec/scripts/spec-index.ts"],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": ["docs/spec/scripts/spec-index.ts"],
-      "rules": {
-        "eslint/max-lines-per-function": "off"
-      }
-    },
-    {
-      "files": ["docs/spec/scripts/spec-index.ts"],
-      "rules": {
-        "typescript/consistent-type-assertions": "off"
-      }
-    },
-    {
-      "files": ["docs/spec/scripts/spec-index.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    }
-  ]
+  "overrides": []
 }

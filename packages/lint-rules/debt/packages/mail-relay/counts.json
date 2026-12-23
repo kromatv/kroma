@@ -1,24 +1,4 @@
 {
-  "eslint/complexity": {
-    "packages/mail-relay/worker/content.ts": 1,
-    "packages/mail-relay/worker/mail-relay-worker.ts": 1,
-    "packages/mail-relay/worker/schemas.ts": 1
-  },
-  "eslint/max-lines": {
-    "packages/mail-relay/worker/mail-relay-worker.ts": 1
-  },
-  "eslint/max-lines-per-function": {
-    "packages/mail-relay/worker/challenge.ts": 1,
-    "packages/mail-relay/worker/content.ts": 1,
-    "packages/mail-relay/worker/deliver.ts": 1,
-    "packages/mail-relay/worker/mail-relay-worker.ts": 2
-  },
-  "eslint/max-params": {
-    "packages/mail-relay/worker/activation.ts": 1,
-    "packages/mail-relay/worker/deliver.ts": 1,
-    "packages/mail-relay/worker/limits.ts": 1,
-    "packages/mail-relay/worker/mail-relay-worker.ts": 3
-  },
   "eslint/no-await-in-loop": {
     "packages/mail-relay/worker/asking.test.ts": 6,
     "packages/mail-relay/worker/challenge.ts": 2,
@@ -26,10 +6,6 @@
   },
   "eslint/no-console": {
     "packages/mail-relay/worker/deliver.ts": 1,
-    "packages/mail-relay/worker/mail-relay-worker.ts": 1
-  },
-  "kroma/no-boolean-flag-param": {
-    "packages/mail-relay/worker/block-page.ts": 1,
     "packages/mail-relay/worker/mail-relay-worker.ts": 1
   },
   "typescript/consistent-type-assertions": {

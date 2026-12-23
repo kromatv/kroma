@@ -6,8 +6,6 @@
         "packages/i18n-tools/src/claude-code.ts",
         "packages/i18n-tools/src/commands.ts",
         "packages/i18n-tools/src/edit.ts",
-        "packages/i18n-tools/src/report.ts",
-        "packages/i18n-tools/src/status.ts",
         "packages/i18n-tools/src/translate-command.ts",
         "packages/i18n-tools/src/translate.ts"
       ],
@@ -51,8 +49,7 @@
       "files": [
         "packages/i18n-tools/src/edit.ts",
         "packages/i18n-tools/src/fixture.ts",
-        "packages/i18n-tools/src/keys.ts",
-        "packages/i18n-tools/src/status.ts"
+        "packages/i18n-tools/src/keys.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -68,8 +65,7 @@
       "files": [
         "packages/i18n-tools/src/edit.ts",
         "packages/i18n-tools/src/fixture.ts",
-        "packages/i18n-tools/src/keys.ts",
-        "packages/i18n-tools/src/status.ts"
+        "packages/i18n-tools/src/keys.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

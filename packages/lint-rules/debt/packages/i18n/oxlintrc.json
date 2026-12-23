@@ -1,17 +1,10 @@
 {
   "overrides": [
     {
-      "files": ["packages/i18n/src/namespaces.ts"],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
       "files": [
         "packages/i18n/src/define.ts",
         "packages/i18n/src/i18n.ts",
         "packages/i18n/src/locales.ts",
-        "packages/i18n/src/namespaces.ts",
         "packages/i18n/src/react/provider.component.tsx"
       ],
       "rules": {

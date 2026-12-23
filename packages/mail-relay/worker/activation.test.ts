@@ -51,7 +51,7 @@ describe('activation links', () => {
 
 describe('opt-out links', () => {
   it('name a mailbox and a server to nobody but the relay, and last for years', async () => {
-    const blob = await sealBlock(SECRET, ADDRESS, ORIGIN, NOW);
+    const blob = await sealBlock(SECRET, { a: ADDRESS, o: ORIGIN }, NOW);
 
     expect(blockUrl(PUBLIC_URL, blob)).toBe(`${PUBLIC_URL}/block/${blob}`);
     expect(blob).not.toContain('reader');
@@ -83,6 +83,14 @@ describe('the marks the relay keeps', () => {
     expect(await marks.active('https://kroma.local')).toBe(false);
     await marks.activate('http://192.168.1.10', OWNER);
     expect(await marks.active('http://192.168.1.10')).toBe(false);
+  });
+
+  it('never treats what is not an origin as an active sender', async () => {
+    const marks = new Marks(memoryCounters(), LIMIT_SECRET);
+
+    await marks.activate('kroma.example', OWNER);
+
+    expect(await marks.active('kroma.example')).toBe(false);
   });
 
   it('take the activation away with the mailbox that gave it, and only that one', async () => {

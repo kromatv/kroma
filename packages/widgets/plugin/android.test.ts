@@ -36,6 +36,17 @@ function androidMods(config: ExportedConfig) {
   return { dangerous, withManifest };
 }
 
+function requestFor(root: string) {
+  return {
+    projectRoot: root,
+    platformProjectRoot: join(root, 'android'),
+    platform: 'android' as const,
+    modName: 'manifest',
+    introspect: false,
+    ignoreExistingNativeFiles: false,
+  };
+}
+
 async function prebuild(
   root: string,
   manifest = manifestWith(),
@@ -45,14 +56,7 @@ async function prebuild(
     { name: 'KROMA', slug: 'kroma', android: { package: 'tv.kroma.app' } },
     options,
   );
-  const modRequest = {
-    projectRoot: root,
-    platformProjectRoot: join(root, 'android'),
-    platform: 'android' as const,
-    modName: 'manifest',
-    introspect: false,
-    ignoreExistingNativeFiles: false,
-  };
+  const modRequest = requestFor(root);
   const { dangerous, withManifest } = androidMods(config);
   await dangerous({ ...config, modRawConfig: config, modRequest, modResults: null });
   const result = await withManifest({
@@ -164,6 +168,30 @@ describe('the Android widgets Expo plugin', () => {
       '<string name="kroma_widget_next_up_description">A suivre</string>',
     );
     expect(read(root, 'res', 'values-pt-rBR', 'kroma_widgets.xml')).toContain('>Proximo</string>');
+  });
+
+  it('names the folder of a language with a script, and falls back to the first text', async () => {
+    const root = app([widget('next-up', 'small', `{ fr: 'A suivre', 'zh-Hant-TW': 'Next' }`)]);
+
+    await prebuild(root);
+
+    expect(read(root, 'res', 'values', 'kroma_widgets.xml')).toContain('>A suivre</string>');
+    expect(read(root, 'res', 'values-b+zh+Hant+TW', 'kroma_widgets.xml')).toContain('>Next<');
+  });
+
+  it('refuses an app that names no package to declare the receivers in', async () => {
+    const root = app([widget('next-up', 'small')]);
+    const config = withAndroidWidgets({ name: 'KROMA', slug: 'kroma' }, { entry: 'widgets.ts' });
+    const { withManifest } = androidMods(config);
+
+    const registered = withManifest({
+      ...config,
+      modRawConfig: config,
+      modRequest: requestFor(root),
+      modResults: manifestWith(),
+    });
+
+    await expect(registered).rejects.toThrow('no android.package');
   });
 
   it('skips a widget that offers no Android family', async () => {

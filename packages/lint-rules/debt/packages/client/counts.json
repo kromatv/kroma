@@ -21,8 +21,7 @@
     "packages/client/src/api/accounts/client.ts": 1,
     "packages/client/src/api/media/client.ts": 1,
     "packages/client/src/api/modules/module-api.ts": 1,
-    "packages/client/src/core/http/request-context.ts": 1,
-    "packages/client/src/query/query.ts": 1
+    "packages/client/src/core/http/request-context.ts": 1
   },
   "eslint/no-await-in-loop": {
     "packages/client/src/core/http/body.ts": 1
@@ -62,7 +61,7 @@
     "packages/client/src/kroma-client.fixture.ts": 6,
     "packages/client/src/kroma-client.ts": 1,
     "packages/client/src/query/index.test.ts": 2,
-    "packages/client/src/query/query.ts": 4
+    "packages/client/src/query/query.ts": 3
   },
   "typescript/no-extraneous-class": {
     "packages/client/src/api/events/socket.test.ts": 1
@@ -102,7 +101,7 @@
     "packages/client/src/kroma-client.fixture.ts": 2,
     "packages/client/src/kroma-client.ts": 1,
     "packages/client/src/query/index.test.ts": 1,
-    "packages/client/src/query/query.ts": 4
+    "packages/client/src/query/query.ts": 3
   },
   "unicorn/prefer-add-event-listener": {
     "packages/client/src/api/events/socket.ts": 4

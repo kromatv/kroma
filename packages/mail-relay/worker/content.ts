@@ -38,6 +38,29 @@ function attributeValue(html: string, from: number): string {
   return html.slice(from, end);
 }
 
+const LEADS_AWAY = 'a link leads where this message may not';
+
+const named = (found: RegExpExecArray) => (found[1] ?? '').toLowerCase();
+
+function refuseMarkup(html: string): string | null {
+  const tag = FORBIDDEN_TAG.exec(html);
+  if (tag) {
+    return `html: <${named(tag)}> is not allowed`;
+  }
+  if (CSS_ESCAPE.test(html)) {
+    return 'html: css that loads or runs is not allowed';
+  }
+  const attr = FORBIDDEN_ATTR.exec(html);
+  return attr ? `html: ${named(attr)} is not allowed` : null;
+}
+
+const linkAttributes = (html: string) =>
+  [...html.matchAll(URL_ATTR)]
+    .map((found) => attributeValue(html, found.index + found[0].length).trim())
+    .filter((url) => !url.toLowerCase().startsWith('cid:'));
+
+const spelledLinks = (body: string) => [...body.matchAll(URL_LIKE)].map(([url]) => url);
+
 /**
  * Why a message may not leave, or `null` when it may. Every link, in the html
  * and in the text, must be one `allowed` says; nothing in the html may run,
@@ -50,35 +73,12 @@ function attributeValue(html: string, from: number): string {
  * is refused too, and the server falls back to hand delivery.
  */
 export function refuseContent(allowed: Allowed, text: string, html: string): string | null {
-  const tag = FORBIDDEN_TAG.exec(html);
-  if (tag) {
-    return `html: <${(tag[1] ?? '').toLowerCase()}> is not allowed`;
+  const markup = refuseMarkup(html);
+  if (markup) {
+    return markup;
   }
-  if (CSS_ESCAPE.test(html)) {
-    return 'html: css that loads or runs is not allowed';
+  if (![...linkAttributes(html), ...spelledLinks(html)].every(allowed)) {
+    return `html: ${LEADS_AWAY}`;
   }
-  const attr = FORBIDDEN_ATTR.exec(html);
-  if (attr) {
-    return `html: ${(attr[1] ?? '').toLowerCase()} is not allowed`;
-  }
-  for (const m of html.matchAll(URL_ATTR)) {
-    const url = attributeValue(html, m.index + m[0].length).trim();
-    if (url.toLowerCase().startsWith('cid:')) {
-      continue;
-    }
-    if (!allowed(url)) {
-      return 'html: a link leads where this message may not';
-    }
-  }
-  for (const [url] of html.matchAll(URL_LIKE)) {
-    if (!allowed(url)) {
-      return 'html: a link leads where this message may not';
-    }
-  }
-  for (const [url] of text.matchAll(URL_LIKE)) {
-    if (!allowed(url)) {
-      return 'text: a link leads where this message may not';
-    }
-  }
-  return null;
+  return spelledLinks(text).every(allowed) ? null : `text: ${LEADS_AWAY}`;
 }

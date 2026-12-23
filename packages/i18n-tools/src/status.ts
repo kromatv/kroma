@@ -152,6 +152,35 @@ function standingOf(message: Message, measured: Measured): Standing {
   return entry.recorded.machine ? 'unreviewed' : 'translated';
 }
 
+const COUNTED_AS: Record<Standing, readonly (keyof Tally)[]> = {
+  missing: ['total', 'missing'],
+  inherited: ['total', 'inherited'],
+  translated: ['total', 'translated'],
+  outdated: ['total', 'outdated'],
+  unreviewed: ['total', 'translated', 'unreviewed'],
+};
+
+function counter(homeOf: (key: string) => string) {
+  const tally = emptyTally();
+  const files = new Map<string, Tally>();
+  const count = (key: string, standing: Standing) => {
+    const at = homeOf(key);
+    const file = files.get(at) ?? emptyTally();
+    files.set(at, file);
+    for (const state of COUNTED_AS[standing]) {
+      tally[state] += 1;
+      file[state] += 1;
+    }
+  };
+  return { tally, files, count };
+}
+
+function writtenIn(set: CatalogSet, source: Source, locale: string) {
+  return locale === source.locale
+    ? { own: source.catalog, lock: new Map() }
+    : { own: merged(readFiles(set, locale)), lock: readLock(lockPath(set, locale)) };
+}
+
 /**
  * Measure `locale` against the source. A message the locale does not write is
  * `inherited` when the language its tag belongs to has it, and `missing`
@@ -162,50 +191,28 @@ function standingOf(message: Message, measured: Measured): Standing {
  * person edits it or accepts it.
  */
 export function inspectLocale(set: CatalogSet, source: Source, locale: string): LocaleStatus {
-  const stage = stageOf(set.project, locale);
-  const tally = emptyTally();
-  const files = new Map<string, Tally>();
-  const missing: string[] = [];
-  const outdated: string[] = [];
-  const unreviewed: string[] = [];
-  const lock = locale === source.locale ? new Map() : readLock(lockPath(set, locale));
-  const nextLock: Lock = new Map();
-  const own = locale === source.locale ? source.catalog : merged(readFiles(set, locale));
+  const { own, lock } = writtenIn(set, source, locale);
   const { messages, strays } = groupMessages(own, source.bases);
   const inherited = inheritedBy(set, source, locale);
-
-  const count = (key: string, state: keyof Tally) => {
-    const at = fileOf(set, source, key);
-    const file = files.get(at) ?? emptyTally();
-    files.set(at, file);
-    tally[state] += 1;
-    file[state] += 1;
+  const nextLock: Lock = new Map();
+  const { tally, files, count } = counter((key) => fileOf(set, source, key));
+  const listed: Record<Standing, string[]> = {
+    missing: [],
+    inherited: [],
+    translated: [],
+    outdated: [],
+    unreviewed: [],
   };
-  const listed: Partial<Record<Standing, string[]>> = { missing, outdated, unreviewed };
   for (const message of source.messages.values()) {
-    const state = standingOf(message, { source, locale, messages, inherited, lock, nextLock });
-    count(message.key, 'total');
-    count(message.key, state === 'unreviewed' ? 'translated' : state);
-    if (state === 'unreviewed') {
-      count(message.key, 'unreviewed');
-    }
-    listed[state]?.push(message.key);
+    const standing = standingOf(message, { source, locale, messages, inherited, lock, nextLock });
+    count(message.key, standing);
+    listed[standing].push(message.key);
   }
 
-  return {
-    set: set.name,
-    locale,
-    stage,
-    tally,
-    files,
-    missing,
-    outdated,
-    unreviewed,
-    strays,
-    messages,
-    lock,
-    nextLock,
-  };
+  const { missing, outdated, unreviewed } = listed;
+  const stage = stageOf(set.project, locale);
+  const found = { tally, files, missing, outdated, unreviewed };
+  return { set: set.name, locale, stage, ...found, strays, messages, lock, nextLock };
 }
 
 /** Every language the workspace knows: the folders of its first set, which is
@@ -237,9 +244,9 @@ export function inspectWorkspace(sets: readonly CatalogSet[]): LanguageStatus[] 
   if (!primary) {
     return [];
   }
-  const sources = new Map(sets.map((set) => [set.name, readSource(set)]));
+  const sourced = sets.map((set) => ({ set, source: readSource(set) }));
   return workspaceLocales(sets).map((locale) => {
-    const statuses = sets.map((set) => inspectLocale(set, sources.get(set.name) as Source, locale));
+    const statuses = sourced.map(({ set, source }) => inspectLocale(set, source, locale));
     const tally = statuses.reduce((sum, status) => addTally(sum, status.tally), emptyTally());
     return {
       locale,

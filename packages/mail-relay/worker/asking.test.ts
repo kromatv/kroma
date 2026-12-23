@@ -131,7 +131,7 @@ const now = () => Math.floor(Date.now() / 1000);
 
 describe('the opt-out link', () => {
   it('shows the server’s host and a button, and blocks nothing until it is pressed', async () => {
-    const blob = await sealBlock(SECRET, ADDRESS, ORIGIN, now());
+    const blob = await sealBlock(SECRET, { a: ADDRESS, o: ORIGIN }, now());
 
     const res = await worker.fetch(get(`/block/${blob}`), env);
     expect(res.status).toBe(200);
@@ -143,7 +143,7 @@ describe('the opt-out link', () => {
 
   it('blocks the mailbox for that server on the post, and no other', async () => {
     await marks(env).activate(ORIGIN, OWNER);
-    const blob = await sealBlock(SECRET, ADDRESS, ORIGIN, now());
+    const blob = await sealBlock(SECRET, { a: ADDRESS, o: ORIGIN }, now());
 
     const res = await worker.fetch(postTo(`/block/${blob}`), env);
     expect(res.status).toBe(200);
@@ -155,7 +155,7 @@ describe('the opt-out link', () => {
 
   it('takes the activation away when the mailbox is the one that gave it', async () => {
     await marks(env).activate(ORIGIN, OWNER);
-    const blob = await sealBlock(SECRET, OWNER, ORIGIN, now());
+    const blob = await sealBlock(SECRET, { a: OWNER, o: ORIGIN }, now());
 
     await worker.fetch(postTo(`/block/${blob}`), env);
     expect(await marks(env).active(ORIGIN)).toBe(false);

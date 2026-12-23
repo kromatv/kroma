@@ -1,12 +1,7 @@
 {
-  "eslint/complexity": {
-    "packages/lint-rules/src/rules/no-raw-design-values.mjs": 1,
-    "packages/lint-rules/src/rules/no-unknown-record-assertions.mjs": 1
-  },
   "eslint/max-lines-per-function": {
     "packages/lint-rules/src/rules/index-reexports-only.mjs": 2,
     "packages/lint-rules/src/rules/no-platform-branch.mjs": 1,
-    "packages/lint-rules/src/rules/no-raw-design-values.mjs": 1,
     "packages/lint-rules/src/rules/no-react-forward-ref.mjs": 1,
     "packages/lint-rules/src/rules/no-relative-workspace-imports.mjs": 1
   },

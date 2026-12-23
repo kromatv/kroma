@@ -1,41 +1,11 @@
 {
-  "eslint/complexity": {
-    "packages/stats-relay/worker/access.ts": 2,
-    "packages/stats-relay/worker/integrity.ts": 1,
-    "packages/stats-relay/worker/store.ts": 2
-  },
-  "eslint/max-lines-per-function": {
-    "packages/stats-relay/worker/access.ts": 1,
-    "packages/stats-relay/worker/aggregate.ts": 1,
-    "packages/stats-relay/worker/stats-relay-worker.ts": 1,
-    "packages/stats-relay/worker/store.ts": 1,
-    "packages/stats-relay/worker/test-support.ts": 1
-  },
-  "eslint/max-params": {
-    "packages/stats-relay/worker/access.ts": 1
-  },
   "eslint/no-await-in-loop": {
-    "packages/stats-relay/worker/access.test.ts": 1,
-    "packages/stats-relay/worker/index.test.ts": 1,
-    "packages/stats-relay/worker/stats-relay-worker.ts": 1
+    "packages/stats-relay/worker/index.test.ts": 1
   },
   "eslint/no-console": {
-    "packages/stats-relay/worker/stats-relay-worker.ts": 3
-  },
-  "kroma/no-boolean-flag-param": {
-    "packages/stats-relay/worker/access.test.ts": 1
+    "packages/stats-relay/worker/stats-relay-worker.ts": 1
   },
   "oxc/no-map-spread": {
     "packages/stats-relay/worker/integrity.test.ts": 1
-  },
-  "typescript/consistent-type-assertions": {
-    "packages/stats-relay/worker/access.test.ts": 3,
-    "packages/stats-relay/worker/index.test.ts": 10,
-    "packages/stats-relay/worker/stats-relay-worker.ts": 1
-  },
-  "typescript/no-unsafe-type-assertion": {
-    "packages/stats-relay/worker/access.test.ts": 2,
-    "packages/stats-relay/worker/index.test.ts": 8,
-    "packages/stats-relay/worker/stats-relay-worker.ts": 1
   }
 }

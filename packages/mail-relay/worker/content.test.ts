@@ -110,3 +110,47 @@ describe('what may leave as the question', () => {
     expect(refuseContent(only, `Open ${link} or ${ORIGIN}`, html('<p>x</p>'))).toMatch(/^text: /);
   });
 });
+
+describe('the reason a message may not leave', () => {
+  const LINK = 'a link leads where this message may not';
+
+  it.each([
+    ['<p>x</p><SCRIPT>', 'html: <script> is not allowed'],
+    ['</ form>', 'html: <form> is not allowed'],
+    ['<p style="behavior : url">', 'html: css that loads or runs is not allowed'],
+    ['<p style="-moz-binding">', 'html: css that loads or runs is not allowed'],
+    ['<a PING="x">', 'html: ping is not allowed'],
+    ['<a onClick = "x">', 'html: onclick is not allowed'],
+    ['<script onclick="url(x)">', 'html: <script> is not allowed'],
+    ['<p onclick="url(x)">', 'html: css that loads or runs is not allowed'],
+    ['<p onclick="1" href="//evil.example">', 'html: onclick is not allowed'],
+    ['<a href="//evil.example">', `html: ${LINK}`],
+    ["<a href='//evil.example'>", `html: ${LINK}`],
+    ['<a href=//evil.example>', `html: ${LINK}`],
+    ['<a href="//evil.example', `html: ${LINK}`],
+    ['<a href="">', `html: ${LINK}`],
+    ['<a href=', `html: ${LINK}`],
+    ['<td background="x">', `html: ${LINK}`],
+    ['www.evil.example', `html: ${LINK}`],
+  ])('is said of %s', (page, reason) => {
+    expect(refuseContent(allowed, 'https://evil.example', page)).toBe(reason);
+  });
+
+  it('is said of the text once the html is sound', () => {
+    expect(refuseContent(allowed, 'www.evil.example', '<p>x</p>')).toBe(`text: ${LINK}`);
+  });
+
+  it.each([
+    `<a href="${ORIGIN}">`,
+    `<a href=" ${ORIGIN}?x=1 ">`,
+    `<a href='${ORIGIN}#top'>`,
+    `<a href=${ORIGIN}/x>`,
+    `<a href=${ORIGIN}/x title="y">`,
+    `<a href="${ORIGIN}/x`,
+    '<img src="cid:logo">',
+    "<img src='CID:logo'>",
+    '<img src=cid:logo>',
+  ])('is none for %s', (page) => {
+    expect(refuseContent(allowed, 'ok', page)).toBeNull();
+  });
+});

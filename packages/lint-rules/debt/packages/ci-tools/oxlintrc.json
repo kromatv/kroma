@@ -4,8 +4,7 @@
       "files": [
         "packages/ci-tools/src/npm/registry.ts",
         "packages/ci-tools/src/release/commits.ts",
-        "packages/ci-tools/src/release/history.ts",
-        "packages/ci-tools/src/sdk/vendor-rust.ts"
+        "packages/ci-tools/src/release/history.ts"
       ],
       "rules": {
         "eslint/complexity": "off"
@@ -31,8 +30,7 @@
         "packages/ci-tools/src/channels/macos-staple.test.ts",
         "packages/ci-tools/src/notes/notes-model.ts",
         "packages/ci-tools/src/npm/tar.test.ts",
-        "packages/ci-tools/src/sdk/manifest.ts",
-        "packages/ci-tools/src/sdk/vendor-rust.ts"
+        "packages/ci-tools/src/sdk/manifest.ts"
       ],
       "rules": {
         "eslint/max-params": "off"
@@ -65,8 +63,7 @@
         "packages/ci-tools/src/npm/publish.test.ts",
         "packages/ci-tools/src/npm/registry.test.ts",
         "packages/ci-tools/src/npm/registry.ts",
-        "packages/ci-tools/src/sdk/manifest.ts",
-        "packages/ci-tools/src/sdk/vendor-rust.ts"
+        "packages/ci-tools/src/sdk/manifest.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -79,8 +76,7 @@
         "packages/ci-tools/src/npm/content-hash.ts",
         "packages/ci-tools/src/npm/publish.test.ts",
         "packages/ci-tools/src/npm/registry.test.ts",
-        "packages/ci-tools/src/sdk/manifest.ts",
-        "packages/ci-tools/src/sdk/vendor-rust.ts"
+        "packages/ci-tools/src/sdk/manifest.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"
