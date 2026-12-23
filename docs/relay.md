@@ -221,9 +221,9 @@ server on that machine wants the port too, the two
 | `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
 | `KROMA_RELAY_MOST_VISITORS` | `2000` | visitors one server has at once |
 
-The unit gives the program no right but to listen on port 443. It sees no home
-folder and no device, writes in its own folder alone, and may make no system
-call it does not need.
+The unit gives the program no right but to listen on port 443, and at most 40% of
+the machine's memory. It sees no home folder and no device, writes in its own
+folder alone, and may make no system call it does not need.
 
 ### Share the port with a web server
 
