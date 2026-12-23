@@ -57,6 +57,29 @@ describe('buying a licence', () => {
     expect(stripe.asked).toEqual([]);
   });
 
+  it('is refused while nothing is on sale', async () => {
+    const plus = await service();
+
+    const response = await plus.ask(await party(), { act: 'buy', plan: 'plus-home' });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'not-on-sale' });
+  });
+
+  it('is refused for a plan there is no room left for', async () => {
+    const plus = await service();
+    const stripe = selling(plus);
+    plus.env.ROOM_TB = 1;
+
+    const wide = await plus.ask(await party(), { act: 'buy', plan: 'plus-family' });
+    const narrow = await plus.ask(await party(), { act: 'buy', plan: 'plus-home' });
+
+    expect(wide.status).toBe(409);
+    expect(await wide.json()).toEqual({ error: 'not-on-sale' });
+    expect(narrow.status).toBe(200);
+    expect(stripe.asked).toHaveLength(1);
+  });
+
   it('is refused for a plan that is only ever given', async () => {
     const plus = await service();
     const stripe = selling(plus);

@@ -131,7 +131,7 @@ Avec une licence, trois acteurs détiennent chacun une partie, et aucun ne déti
 | Qui | Ce qu’il détient | Pendant combien de temps |
 |---|---|---|
 | **Le relais**, sur un serveur loué à Hostinger, en Allemagne | L’adresse de chaque connexion, la clé publique de votre serveur, le numéro de licence et le nombre d’octets transmis | En mémoire, tant que la connexion est ouverte. Aucune adresse n’est enregistrée. |
-| **Le service des licences**, chez Cloudflare en Europe de l’Ouest | Le numéro de licence, la clé publique de votre serveur, le volume transmis chaque jour, l’offre et sa date de fin, et les numéros sous lesquels Stripe connaît le client et l’abonnement | Les volumes par jour, deux mois. Le reste, tant que la licence court et un an après sa fin. |
+| **Le service des licences**, chez Cloudflare en Europe de l’Ouest | Le numéro de licence, la clé publique de votre serveur, le nom choisi pour son adresse, le volume transmis chaque jour, l’offre et sa date de fin, et les numéros sous lesquels Stripe connaît le client et l’abonnement | Les volumes par jour, deux mois. Le reste, tant que la licence court et un an après sa fin. |
 | **Stripe**, dont le service Link vend la licence pour notre compte et encaisse le paiement | Votre carte, votre nom, votre adresse e-mail, votre adresse de facturation, votre paiement et vos factures. Nous pouvons tout y consulter, sauf le numéro de carte complet | Selon sa [propre politique](https://stripe.com/fr/privacy), et aussi longtemps que le droit comptable l’exige. |
 
 **Ce que le relais transporte est chiffré entre vos appareils et votre serveur**, et le
@@ -154,13 +154,27 @@ s’il est arrivé.
 
 **Pourquoi, et sur quelle base.** Pour fournir ce que vous avez acheté (exécution du
 contrat), et pour repérer et arrêter un usage qui nuirait au relais ou à d’autres
-personnes (notre intérêt légitime). Nous ne regardons pour cela que des volumes et des
-vitesses. Un ralentissement dû aux limites de votre offre est automatique ; tout autre
-est décidé par une personne.
+personnes (notre intérêt légitime). Nous ne regardons pour cela que des volumes, des
+vitesses et ce qui répond à l’adresse de votre serveur, comme décrit plus bas. Un
+ralentissement dû aux limites de votre offre est automatique, tout comme l’arrêt quand autre
+chose que KROMA y répond. Une personne décide de tout le reste, et réexamine la décision si
+vous le demandez.
+
+**L’adresse de votre serveur est publique.** Les registres qui recensent tous les certificats
+d’Internet l’affichent, avec le nom que vous avez éventuellement choisi. Elle ne dit rien de
+vous, sauf si ce nom le fait.
+
+**Une vérification de l’extérieur.** Pour s’assurer que le relais ne transporte que KROMA, le
+service des licences peut ouvrir l’adresse de votre serveur une fois par jour, comme
+n’importe quel visiteur et sans se connecter à un compte. Il garde le résultat, et rien de la
+page.
 
 **Les personnes qui regardent sur votre serveur** sans avoir rien acheté passent par le
 même relais quand elles ne sont pas chez vous. Tout ce qui les concerne est l’adresse de
 leur connexion, gardée en mémoire tant qu’elle est ouverte.
+
+**Qui répond de ces données.** La personne qui fournit KROMA+, nommée à l’article 1 des
+[conditions de vente](/plus/terms).
 
 **Si une autorité nous interroge**, nous ne pouvons donner que ce que ce tableau énumère.
 Pour arrêter, résiliez la licence : voir les [conditions de vente](/plus/terms). Pour

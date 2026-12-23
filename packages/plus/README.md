@@ -146,8 +146,20 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand, Turkey | a representative there, which their law asks for or may |
 | Canada, Indonesia, Japan, Singapore, Vietnam | a look at their register of network services, and an entry in it if a relay belongs there |
 | Egypt, Kazakhstan, Kyrgyzstan, Laos, Qatar, Saudi Arabia, Tajikistan, Uganda | a sure answer on what they allow a VPN, which a relay looks like |
+| Ghana, Malaysia, Mexico, the Philippines, South Africa | a phone number for KROMA+, which their law asks a seller to show |
+| Ukraine | nothing: it asks a seller who is a person to show where they live |
+| Armenia, Azerbaijan, Barbados, Bermuda, the British Virgin Islands, Brunei, Cameroon, the Cayman Islands, Israel, Kenya, Kuwait, Macau, Nepal, Nigeria, South Korea, Zambia, Zimbabwe | a look at what their law asks a seller to show |
 | India | nothing: it asks whoever carries traffic to keep logs this service does not make |
 | Belarus | nothing: the sanctions against it |
+
+`ROOM_TB` is how many terabytes a month the licences that run may add up to, the
+free ones included. A plan that no longer fits leaves the price list by itself and
+comes back when a licence ends, or when the number goes up. A renewal and a change
+of plan are never refused. The first relay carries about 4 TB of films a month,
+because its host allows 8 TB and a film counts on its way in and on its way out.
+Ten sells more than that, since few people use up what they pay for: look at the
+traffic on the operator's page, and rent a wider line before it passes 3 TB in a
+month.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
