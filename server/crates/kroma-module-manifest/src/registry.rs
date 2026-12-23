@@ -166,46 +166,31 @@ impl Registry {
         m: &ModuleManifest,
         index: &HashMap<&str, &ModuleManifest>,
     ) -> Result<Vec<String>, ResolveError> {
-        let mut deps: Vec<String> = Vec::new();
-        for dep in &m.dependencies {
-            match index.get(dep.id.as_str()) {
-                None => {
-                    return Err(ResolveError::MissingDependency {
-                        module: m.id.clone(),
-                        needs: dep.id.clone(),
-                    })
-                }
-                Some(target) => {
-                    check_version(m, dep, target)?;
-                    deps.push(dep.id.clone());
-                }
-            }
-        }
-        for dep in &m.optional_dependencies {
-            if let Some(target) = index.get(dep.id.as_str()) {
-                check_version(m, dep, target)?;
-                deps.push(dep.id.clone());
-            }
-        }
+        let mut deps = declared_deps(m, index)?;
         for req in &m.consumes {
-            match self.contributor_for(req) {
-                // An optional need going unmet is not an error: the module runs
-                // without it, which is the whole reason it said so.
-                None if req.optional => {}
-                None => {
-                    return Err(ResolveError::UnmetPoint {
-                        module: m.id.clone(),
-                        point: req.point.clone(),
-                        id: req.id.clone(),
-                    })
-                }
-                Some(provider) if provider != m.id => deps.push(provider),
-                _ => {} // answered by itself: no edge
-            }
+            deps.extend(self.provider_of(m, req)?);
         }
         deps.sort();
         deps.dedup();
         Ok(deps)
+    }
+
+    // `None` when the need makes no edge: the module answers it itself, or it is
+    // optional and unmet, which is no error since the module runs without it.
+    fn provider_of(
+        &self,
+        m: &ModuleManifest,
+        req: &PointReq,
+    ) -> Result<Option<String>, ResolveError> {
+        match self.contributor_for(req) {
+            Some(provider) => Ok((provider != m.id).then_some(provider)),
+            None if req.optional => Ok(None),
+            None => Err(ResolveError::UnmetPoint {
+                module: m.id.clone(),
+                point: req.point.clone(),
+                id: req.id.clone(),
+            }),
+        }
     }
 
     fn contributor_for(&self, req: &PointReq) -> Option<String> {
@@ -268,6 +253,31 @@ impl Registry {
         }
         Ok(order)
     }
+}
+
+// The modules `m` names itself: the ones it cannot run without, then the optional
+// ones that are here.
+fn declared_deps(
+    m: &ModuleManifest,
+    index: &HashMap<&str, &ModuleManifest>,
+) -> Result<Vec<String>, ResolveError> {
+    let mut deps = Vec::new();
+    for dep in &m.dependencies {
+        let target = index.get(dep.id.as_str());
+        let target = target.ok_or_else(|| ResolveError::MissingDependency {
+            module: m.id.clone(),
+            needs: dep.id.clone(),
+        })?;
+        check_version(m, dep, target)?;
+        deps.push(dep.id.clone());
+    }
+    for dep in &m.optional_dependencies {
+        if let Some(target) = index.get(dep.id.as_str()) {
+            check_version(m, dep, target)?;
+            deps.push(dep.id.clone());
+        }
+    }
+    Ok(deps)
 }
 
 // Ranges use dtolnay `semver` syntax, NOT npm wildcard forms like `1.x`. Permissive

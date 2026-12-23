@@ -28,19 +28,7 @@ impl Supervisor {
         let manifest: ModuleManifest =
             serde_json::from_str(&std::fs::read_to_string(staging.join("module.json"))?)?;
         let id = manifest.id.clone();
-        validate_id(&id)?;
-        if let Some(expected) = expected_id {
-            if expected != id {
-                anyhow::bail!(
-                    "bundle declares id '{id}' but it was offered as '{expected}'; refusing to install"
-                );
-            }
-        }
-        if self.cfg.reserved_ids.iter().any(|r| r == &id) {
-            anyhow::bail!(
-                "'{id}' is built into this server and can't be installed as a module (this build compiles it in)"
-            );
-        }
+        self.check_id(&id, expected_id)?;
         // After the id checks, which are the security ones: a bundle shipped
         // under someone else's id must be reported as that, whatever contract it
         // was built against.
@@ -54,6 +42,21 @@ impl Supervisor {
             check_interface(&id, &std::fs::read(&component)?)?;
         }
         Ok((id, manifest))
+    }
+
+    fn check_id(&self, id: &str, expected_id: Option<&str>) -> anyhow::Result<()> {
+        validate_id(id)?;
+        if let Some(expected) = expected_id {
+            anyhow::ensure!(
+                expected == id,
+                "bundle declares id '{id}' but it was offered as '{expected}'; refusing to install"
+            );
+        }
+        anyhow::ensure!(
+            !self.cfg.reserved_ids.iter().any(|reserved| reserved == id),
+            "'{id}' is built into this server and can't be installed as a module (this build compiles it in)"
+        );
+        Ok(())
     }
 
     /// Unpack a `.kmod` bundle under `<data>/installed/<id>/` and spawn it unless

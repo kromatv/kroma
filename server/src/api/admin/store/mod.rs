@@ -11,7 +11,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
-use kroma_module_store::{catalog, install, plan, registries};
+use kroma_module_store::{catalog, install, plan, registries, update};
 use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
@@ -131,7 +131,7 @@ async fn update(
     Json(body): Json<UpdateBody>,
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
-    let outcome = install::update_all(&state, &sup, body.ids.as_deref())
+    let outcome = update::update_all(&state, &sup, body.ids.as_deref())
         .await
         .map_err(|e| bad(&format!("update failed: {e:#}")))?;
     Ok(Json(outcome).into_response())

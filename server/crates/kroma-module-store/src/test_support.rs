@@ -9,6 +9,8 @@ use kroma_module_supervisor::{Supervisor, SupervisorConfig};
 use kroma_testing::TempDir;
 use serde_json::Value;
 
+use crate::catalog::{self, Artifact, CatalogModule};
+
 pub struct TestApp {
     pub state: SharedState,
     pub supervisor: Arc<Supervisor>,
@@ -23,6 +25,20 @@ pub fn test_app() -> TestApp {
         state,
         supervisor,
         _data_dir: data_dir,
+    }
+}
+
+/// The torrents module as a catalog offers it, at `version`.
+pub fn offered(version: &str) -> CatalogModule {
+    CatalogModule {
+        artifacts: vec![Artifact {
+            target: None,
+            url: "https://x/m.kmod".into(),
+            size: Some(10),
+            sha256: Some("00".into()),
+            signature: None,
+        }],
+        ..catalog::test_module("tv.kroma.torrents", version)
     }
 }
 
