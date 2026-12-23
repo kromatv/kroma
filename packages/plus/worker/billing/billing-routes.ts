@@ -6,7 +6,7 @@ import type { D1Database } from '../database';
 import { boughtLetter } from '../mail/letter';
 import { type EmailSender, type Postman, postmanOf } from '../mail/postman';
 import { marketOf, Purchased, turnAway } from './market';
-import { offersOf, priceList } from './offers';
+import { offersOf, priceList, unheld } from './offers';
 import { type Books, writeDown } from './paid-licences';
 import { endWhatPaid } from './refunds';
 import { withRoom } from './room';
@@ -33,7 +33,7 @@ export interface BillingEnv {
 }
 
 const MAX_EVENT_BYTES = 256 * 1024;
-const PRICES_MAX_AGE = 3600;
+const PRICES_MAX_AGE = 60;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
@@ -72,7 +72,7 @@ export function tillOf(env: BillingEnv): Till | null {
   if (!key || offers.size === 0 || (isTestKey(key) && !isLocal)) {
     return null;
   }
-  const buyable = (now: number) => withRoom(offers, env.PLUS_DB, now);
+  const buyable = (now: number) => withRoom(unheld(offers), env.PLUS_DB, now);
   return { stripe: stripeWith(key), offers, buyable, market: marketOf(env), site, orders, portal };
 }
 
@@ -121,7 +121,7 @@ export function billingRoutes() {
     c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
     c.header('access-control-allow-origin', '*');
     return c.json({
-      plans: till ? priceList(await till.buyable(nowSecs())) : [],
+      plans: till ? priceList(till.offers, await till.buyable(nowSecs())) : [],
       soldIn: till ? till.market.countries : [],
     });
   });

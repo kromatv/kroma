@@ -15,6 +15,7 @@ const PlusPlan = z.object({
   monthlyBytes: z.number(),
   bps: z.number(),
   yearly: z.object({ amount: z.number(), currencies: z.tuple([z.string()], z.string()) }),
+  isAvailable: z.boolean().default(true),
 });
 export type PlusPlan = z.infer<typeof PlusPlan>;
 
