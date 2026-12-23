@@ -54,12 +54,12 @@ vec3 lantern() {
 }
 
 void main() {
-  vec3 lamps = texture2D(uLamps, vAt).rgb;
+  float lamps = texture2D(uLamps, vAt).r;
   vec3 ways = texture2D(uWays, vAt).rgb;
   vec3 screens = texture2D(uScreens, vAt).rgb;
   ways *= ways * 4.2;
   screens *= screens * 2.4;
-  vec3 light = vec3(0.86, 0.9, 1.0) * dot(lamps * lamps, vec3(0.3, 0.5, 0.2)) * 0.46;
+  vec3 light = vec3(0.86, 0.9, 1.0) * lamps * lamps * 0.46;
   light += from(0, ways.r) + from(1, ways.g) + from(2, ways.b) + from(3, screens.r);
   light += screens.g * uFilm * (1.1 + 0.5 * uWelcome.x);
   light += screens.b * vec3(0.72, 0.84, 1.0) * (1.0 + 0.6 * max(uWelcome.y, uWelcome.z));

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { shineBeams } from './beams.ts';
 import { fakeGl } from './shader.fixture.ts';
 import { ARRIVED, voyageAt } from './voyage.ts';
@@ -38,6 +39,7 @@ function nextFrame(now: number) {
 beforeEach(() => {
   frames.clear();
   forget.mockClear();
+  deviceByHand();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('devicePixelRatio', 1);
   vi.stubGlobal('performance', { now: () => 0 });
@@ -154,6 +156,30 @@ describe('shineBeams', () => {
     see(true);
 
     expect(frames.size).toBe(0);
+  });
+
+  it('gives its pixels back while nobody sees it, and draws again before it is seen', () => {
+    const { context, uniforms } = fakeGl();
+    const seen = stage(context);
+    shineBeams(seen);
+
+    see(false);
+    reshape();
+    expect([seen.canvas.width, seen.canvas.height]).toEqual([1, 1]);
+    see(true);
+
+    expect([seen.canvas.width, seen.canvas.height]).toEqual([1000, 600]);
+    expect(uniforms.uResolution).toEqual([1000, 600]);
+  });
+
+  it('shows the beams already out on a device with no graphics card', () => {
+    deviceByHand({ hasCard: false });
+    const { context, uniforms } = fakeGl();
+    shineBeams(stage(context));
+
+    reshape();
+
+    expect(uniforms.uTravel).toEqual([ARRIVED.travel]);
   });
 
   it('waits to be asked, even in sight', () => {

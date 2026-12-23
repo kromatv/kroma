@@ -14,7 +14,11 @@
 }
 
 .scene-picture-gone {
+  visibility: hidden;
   opacity: 0;
+  transition:
+    opacity 600ms,
+    visibility 0s 600ms;
 }
 
 .scene-picture img {

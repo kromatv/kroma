@@ -1,22 +1,17 @@
-import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { type RefObject, useMemo, useRef } from 'react';
-import { TextureLoader } from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { type RefObject, useRef } from 'react';
 import { AppTile } from '#site/components/merge/app-tile.component';
 import { TheOne } from '#site/components/merge/the-one.component';
 import { MirrorFloor } from '#site/components/scene/mirror-floor.component';
 import { onStage } from '#site/components/scene/on-stage';
+import { usePicture } from '#site/components/scene/use-picture.hook';
 import { FRAMINGS, LARGER, OPENS_AT, PLACES } from '#site/lib/merge/merge';
 import { picture } from '#site/lib/pictures';
-import { inItsColors } from '#site/lib/scene/in-its-colors';
 import { shapeOf } from '#site/lib/scene/stage-view';
 
 function Seven({ clock }: Readonly<{ clock: RefObject<number> }>) {
-  const loaded = useLoader(TextureLoader, picture('seven-apps'));
+  const sheet = usePicture(picture('seven-apps'));
   const shape = useThree(({ size }) => shapeOf(size.width / size.height));
-  const sheet = useMemo(() => {
-    inItsColors(loaded);
-    return loaded;
-  }, [loaded]);
   return PLACES[shape].map((at, app) => (
     <AppTile key={at.join()} app={app} at={at} larger={LARGER[shape]} sheet={sheet} clock={clock} />
   ));
