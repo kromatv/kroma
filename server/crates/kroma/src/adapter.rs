@@ -50,13 +50,19 @@ impl<M: Module, S: ModuleHost + Clone> ServerModule<S> for Adapter<M> {
         self.id
     }
 
+    #[cfg(feature = "storage")]
+    fn migrations(&self) -> &'static str {
+        self.module.schema().baseline
+    }
+
+    #[cfg(not(feature = "storage"))]
     fn migrations(&self) -> &'static str {
         self.module.migrations()
     }
 
     #[cfg(feature = "storage")]
     fn steps(&self) -> &'static [Step] {
-        self.module.steps()
+        self.module.schema().steps
     }
 
     fn admin_routes(&self, host: &S) -> Option<axum::Router<S>> {

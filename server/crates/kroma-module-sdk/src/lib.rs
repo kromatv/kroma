@@ -52,10 +52,8 @@ pub use kroma_module_macros::migrations as __migrations;
 /// `migrations/` folder beside its `module.json`: `0001_<name>.sql` creates the
 /// database and every later file is a step, applied once. A file
 /// `migrations.lock` names can no longer change: an edited one fails the
-/// compile (`kroma check --fix` locks a new one). Write
-/// `const SCHEMA: db::Migrations = kroma_module_sdk::migrations!();`, then
-/// answer `migrations()` with `SCHEMA.baseline` and `steps()` with
-/// `SCHEMA.steps`.
+/// compile (`kroma check --fix` locks a new one). A module answers `schema()`
+/// with it: `fn schema(&self) -> db::Migrations { kroma::migrations!() }`.
 #[cfg(feature = "storage")]
 #[macro_export]
 macro_rules! migrations {

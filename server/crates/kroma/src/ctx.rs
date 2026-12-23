@@ -5,10 +5,12 @@ use std::sync::Arc;
 
 use axum::extract::{FromRef, FromRequestParts};
 use axum::http::request::Parts;
+use kroma_module_host::config::ConfigError;
 #[cfg(not(feature = "storage"))]
 use kroma_module_host::HostCtx;
 #[cfg(feature = "storage")]
 use kroma_module_host::HostStorage;
+use serde::de::DeserializeOwned;
 
 #[cfg(feature = "storage")]
 use crate::Database;
@@ -58,6 +60,17 @@ impl Ctx {
         kroma_module_host::service::<T>(&self.0).ok_or_else(|| {
             anyhow::anyhow!("this module's state is not a {}", type_name::<T>()).into()
         })
+    }
+
+    /// This module's own settings, shaped into `T`: each setting `module.json`
+    /// declares under `config`, by key, holding what the admin saved, else its
+    /// default. Secrets are included. A setting with neither is absent, so its
+    /// field is an `Option` or `#[serde(default)]`. Read on every call, so the
+    /// call after a save holds the new value.
+    pub async fn settings<T: DeserializeOwned>(&self) -> Result<T> {
+        let host = self.0.clone();
+        let values = crate::blocking(move || Ok(host.module_settings()?)).await?;
+        Ok(serde_json::from_value(values).map_err(ConfigError::Mismatch)?)
     }
 
     /// This module's own database, where its migrations are applied.

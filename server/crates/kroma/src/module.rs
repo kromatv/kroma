@@ -2,7 +2,7 @@ use std::any::Any;
 use std::future::Future;
 
 #[cfg(feature = "storage")]
-use kroma_module_sdk::db::Step;
+use kroma_module_sdk::db::{Migrations, Step};
 
 use crate::{Ctx, Events, Jobs, Router, Routes};
 
@@ -38,6 +38,17 @@ pub trait Module: Send + Sync + 'static {
     /// every [`Ctx`] with [`Ctx::state`]. It is what only the running host
     /// knows, such as its data directory, or what outlives a request.
     fn state(&self, _ctx: &Ctx) -> impl Any + Send + Sync {}
+
+    /// This module's own database, as its `migrations/` folder holds it:
+    /// `kroma::migrations!()`. A module that writes its schema in Rust answers
+    /// [`migrations`](Self::migrations) and [`steps`](Self::steps) instead.
+    #[cfg(feature = "storage")]
+    fn schema(&self) -> Migrations {
+        Migrations {
+            baseline: self.migrations(),
+            steps: self.steps(),
+        }
+    }
 
     /// The baseline of this module's own database: the `IF NOT EXISTS` DDL a
     /// new file is created with.
