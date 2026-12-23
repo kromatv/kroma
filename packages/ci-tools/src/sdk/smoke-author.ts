@@ -77,8 +77,19 @@ export async function createModule(
  *  toolchain. */
 export async function checkModule({ dir, rust }: Author, project: string): Promise<void> {
   const env = { ...process.env, KMOD_TARGET_DIR: join(dir, 'target') };
-  await $`bun x kroma check ${rust ? [] : ['--no-rust']}`.cwd(project).env(env);
-  if (rust) {
-    await $`bun x kroma test`.cwd(project).env(env);
+  if (!rust) {
+    await $`bun x kroma check --no-rust`.cwd(project).env(env);
+    return;
+  }
+  await $`bun x kroma check`.cwd(project).env(env);
+  await $`bun x kroma test`.cwd(project).env(env);
+}
+
+/** Builds a project's bundle, as `kroma build` leaves it. */
+export async function buildModule(project: string, id: string): Promise<void> {
+  await $`bun x kroma build`.cwd(project);
+  const bundle = join(project, 'dist', 'modules', `${id}.kmod`);
+  if (!existsSync(bundle)) {
+    throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
   }
 }

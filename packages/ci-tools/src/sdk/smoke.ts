@@ -1,9 +1,16 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import { oneByOne } from '../one-by-one';
-import { type Author, checkModule, createModule, installRunner, tarballIn } from './smoke-author';
+import {
+  type Author,
+  buildModule,
+  checkModule,
+  createModule,
+  installRunner,
+  tarballIn,
+} from './smoke-author';
 import { MESSAGES_PROBE, TYPES_PROBE } from './smoke-probes';
 
 /** Every other project `kroma create` writes, by the flags that ask for it. */
@@ -29,14 +36,10 @@ async function smokeDefault(author: Author): Promise<void> {
   await $`bun x kroma i18n sync`.cwd(project);
   await $`bun x kroma i18n check`.cwd(project);
   if (author.rust) {
-    await $`bun x kroma build`.cwd(project);
-    const bundle = join(project, 'dist', 'modules', `${id}.kmod`);
-    if (!existsSync(bundle)) {
-      throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
-    }
+    await buildModule(project, id);
   }
   const installed = await $`du -sm ${join(project, 'node_modules')}`.text();
-  const size = installed.trim().split('\t')[0] ?? '?';
+  const [size] = installed.trim().split('\t');
   console.log(`sdk smoke: ${id} scaffolded, installed (${size} MB) and checked`);
 }
 

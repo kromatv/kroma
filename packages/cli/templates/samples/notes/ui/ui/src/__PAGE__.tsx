@@ -1,12 +1,11 @@
 import { useT } from '__SDK__';
 import { Button, EmptyState, Field, InputGroup, ListRow, PageHeader } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { useAdd, useList, useRemove } from './api.gen';
+import { type Note, useAdd, useList, useRemove } from './api.gen';
 
 export default function __PAGE__() {
   const t = useT();
   const notes = useList();
-  const remove = useRemove();
 
   return (
     <>
@@ -21,21 +20,31 @@ export default function __PAGE__() {
       ) : (
         <ListRow.Group>
           {notes.map((note) => (
-            <ListRow.Root key={note.id} chevron={false}>
-              <ListRow.Label>{note.body}</ListRow.Label>
-              <ListRow.Hint>{t('page.by', { name: note.author })}</ListRow.Hint>
-              <ListRow.Trailing>
-                <Button
-                  label={t('page.remove')}
-                  variant="ghost"
-                  onPress={() => void remove.run({ id: note.id })}
-                />
-              </ListRow.Trailing>
-            </ListRow.Root>
+            <NoteRow key={note.id} note={note} />
           ))}
         </ListRow.Group>
       )}
     </>
+  );
+}
+
+function NoteRow({ note }: { note: Note }) {
+  const t = useT();
+  const remove = useRemove();
+
+  return (
+    <ListRow.Root chevron={false}>
+      <ListRow.Label>{note.body}</ListRow.Label>
+      <ListRow.Hint>{t('page.by', { name: note.author })}</ListRow.Hint>
+      <ListRow.Trailing>
+        <Button
+          label={t('page.remove')}
+          variant="ghost"
+          onPress={() => void remove.run({ id: note.id })}
+          disabled={remove.busy}
+        />
+      </ListRow.Trailing>
+    </ListRow.Root>
   );
 }
 
