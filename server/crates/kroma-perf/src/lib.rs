@@ -10,11 +10,13 @@
 //! - History is kept in five-minute buckets for the last hour and, once a
 //!   [`Store`] is attached, by hour then by day for a month, along with the
 //!   waterfall of every slow request.
-//! - A memory timeline keeps one reading a minute for the last day, from
-//!   [`Profiler::note_memory`].
+//! - A memory timeline keeps one reading a minute, with what the disks did,
+//!   from [`Profiler::note_memory`]: for the last day, or for a week once a
+//!   [`Store`] is attached.
 //!
 //! Nothing here names the application it measures.
 
+mod disks;
 mod export;
 mod flags;
 mod histogram;
@@ -32,6 +34,7 @@ mod stats;
 mod store;
 mod views;
 
+pub use disks::DiskUse;
 pub use hook::{install, name_databases, DatabaseNamer};
 pub use memory::{sqlite_held, Counted, MemoryReading, ProcessMemory};
 pub use profiler::{profiler, Finished, Profiler, Window};

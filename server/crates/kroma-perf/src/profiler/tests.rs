@@ -56,6 +56,29 @@ fn a_request_looping_over_one_query_keeps_its_waterfall() {
 }
 
 #[test]
+fn the_memory_timeline_outlives_a_restart_and_names_each_minute_once() {
+    let dir = kroma_testing::temp_dir("perf-memory");
+    let path = dir.path().join("perf.db");
+    let before = Profiler::new();
+    before.attach(Store::open(&path, "1").unwrap());
+    before.note_memory(&Counted::default(), vec![("sqlite".into(), 1)]);
+    before.tick();
+    assert_eq!(before.memory_since(0).len(), 1);
+
+    let after = Profiler::new();
+    after.attach(Store::open(&path, "1").unwrap());
+    std::thread::sleep(Duration::from_millis(2));
+    after.note_memory(&Counted::default(), vec![("sqlite".into(), 2)]);
+
+    let held: Vec<u64> = after
+        .memory_since(0)
+        .iter()
+        .map(|r| r.held["sqlite"])
+        .collect();
+    assert_eq!(held, vec![1, 2]);
+}
+
+#[test]
 fn a_store_attached_after_a_restart_knows_the_names_saved_before() {
     let dir = kroma_testing::temp_dir("perf-attach");
     let path = dir.path().join("perf.db");
