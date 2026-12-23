@@ -1,5 +1,5 @@
 import type { Till } from './billing/till';
-import type { Relays } from './schemas';
+import type { Relay } from './fleet/relay-store';
 import type { Store } from './store';
 import type { View } from './view';
 
@@ -8,7 +8,7 @@ import type { View } from './view';
 export interface Network {
   zone: string;
   names: string;
-  relays: Relays;
+  relays: Relay[];
 }
 
 /** What answering a server takes: the licences, the key passes are signed with, the relays, the
@@ -30,7 +30,7 @@ export interface Way {
   host?: string;
   domain?: string;
   names: string;
-  relays: { name: string; address: string; key: string }[];
+  relays: Relay[];
 }
 
 export interface Admission {

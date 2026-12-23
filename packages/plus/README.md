@@ -14,7 +14,7 @@ the contract; this one is how to run the thing.
 |---|---|---|
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
-| `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `POST /v1/relay/usage` | a relay listed in the table `relays`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year and a month of each cost |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
 | `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
@@ -84,8 +84,22 @@ The letters leave from `no-reply@kroma.tv`, which `kroma-mail` already set up. T
 **Email preview** off for kroma.tv, under Email Sending in the Cloudflare dashboard: it
 keeps a copy of every letter for a week, and a letter to a buyer holds a link to a key.
 
-A relay is heard, and servers are sent to it, once its name, address, public key
-and the IP addresses visitors reach it at are in `RELAYS`.
+The relays are in the table `relays` of the database. One set up by hand
+([how](../../docs/relay.md#run-one)) is added with its name, the address servers
+connect to, the IP address visitors reach it at, its public key, and how many
+terabytes a month the plans sold for it may add up to:
+
+```bash
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --command \
+  "INSERT INTO relays (name, address, ip, key, room_tb) VALUES ('eu1', '192.0.2.1:443', '192.0.2.1', '...', 17)"
+```
+
+It opens with its first report, within a minute. From then on every server is told of
+it when it asks for a pass, and its name leads there too. A relay that has not reported
+for ten minutes is left out of the names until it does again, unless none of them has.
+`leaving_at` is when one stops being used. Set it once another one has opened, and leave
+the relay running for a day after it, until every server has heard and every film has
+ended.
 
 ## The servers' names
 
@@ -116,13 +130,12 @@ dig +short CAA <domain>
 dig +short CAA <server>.<domain>
 ```
 
-A server takes one address record for each address of each relay, and one CAA
-record. A zone on Cloudflare's free plan holds 200 records, which is 100 servers
-behind one relay with one address. A paid plan holds 3,500.
+A server takes one address record for each relay, and one CAA record. A zone on
+Cloudflare's free plan holds 200 records, which is 100 servers behind one relay and 66
+behind two. A paid plan holds 3,500.
 
-When a relay moves, change its `ips` and deploy. Every server's records follow
-when it next asks for a pass, within twelve hours, and twenty more of them each
-night.
+When a relay opens, falls silent or leaves, every server's records follow when it next
+asks for a pass, within twelve hours, and twenty more of them each night.
 
 ## Selling
 
@@ -153,15 +166,15 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | India | nothing: it asks whoever carries traffic to keep logs this service does not make |
 | Belarus | nothing: the sanctions against it |
 
-`ROOM_TB` is how many terabytes a month the licences that run may add up to, the
-free ones included. A plan that no longer fits stays on the price list, where the
-site shows it as not available, and opens again when a licence ends, or when the
-number goes up. `"isHeld": true` in a plan of `OFFERS` does the same by hand. A
-renewal and a change of plan are never refused. The first relay carries about 4 TB
-of films a month, because its host allows 8 TB and a film counts on its way in and on
-its way out. Ten sells more than that, since few people use up what they pay for:
-look at the traffic on the operator's page, and rent a wider line before it passes
-3 TB in a month.
+`room_tb` of a relay is how many terabytes a month the licences that run may add up to
+on it, the free ones included. The relays that are there count together. A plan that no
+longer fits stays on the price list, where the site shows it as not available, and opens
+again when a licence ends, or when there is more room. `"isHeld": true` in a plan of
+`OFFERS` does the same by hand. A renewal and a change of plan are never refused. The
+first relay carries about 4 TB of films a month, because its host allows 8 TB and a film
+counts on its way in and on its way out. Ten sells more than that, since few people use
+up what they pay for: look at the traffic on the operator's page, and rent a wider line
+before it passes 3 TB in a month.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
