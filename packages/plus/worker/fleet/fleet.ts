@@ -104,7 +104,7 @@ async function scriptFor({ PUBLIC_URL, PASS_SEED, RELAY_ZONE }: FleetEnv, relay:
     issuer: await publicKeyOf(PASS_SEED),
     reports: new URL('/v1/relay/usage', PUBLIC_URL).href,
     programs: new URL('/v1/relay/program', PUBLIC_URL).href,
-    seed: btoa(String.fromCharCode(...fromB64url(relay.seed))),
+    seed: btoa(String.fromCodePoint(...fromB64url(relay.seed))),
   });
 }
 
