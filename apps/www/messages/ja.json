@@ -504,7 +504,7 @@
   "plus_plan_for_circle": "大人数で使うなら",
   "plus_plan_yearly": "1年間（月あたり{monthly}）",
   "plus_plan_monthly": "1か月（1年で{yearly}）",
-  "plus_pay_name": "支払い方法",
+  "plus_pay_name": "支払いの間隔",
   "plus_pay_yearly": "年払い",
   "plus_pay_monthly": "月払い",
   "plus_pay_saving": "年払いなら最大{share}お得",
