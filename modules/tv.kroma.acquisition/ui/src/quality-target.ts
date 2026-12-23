@@ -73,35 +73,43 @@ function rungOf(tier: Pick<QualityTier, 'name' | 'qualities'>): QualityRung {
     : { kind: 'qualities', qualities: tier.qualities };
 }
 
-function goalFormats(profile: QualityProfile, formats: readonly GoalFormat[]): GoalFormats {
-  const need = profile.upgradeUntilScore;
-  if (need <= 0) {
-    return { kind: 'none' };
-  }
-  const scored = formats
+interface ScoredFormat {
+  format: GoalFormat;
+  score: number;
+}
+
+function scoredFormats(profile: QualityProfile, formats: readonly GoalFormat[]): ScoredFormat[] {
+  return formats
     .map(({ id, name }) => ({ format: { id, name }, score: profile.formatScores[id] ?? 0 }))
     .filter((one) => one.score > 0);
-  const [first, second, ...more] = scored
-    .filter((one) => one.score >= need)
-    .map((one) => one.format);
-  if (first && !second) {
-    return { kind: 'one', format: first };
+}
+
+function reachingAlone([first, second, ...more]: readonly GoalFormat[]): GoalFormats | null {
+  if (!first || more.length > 0) {
+    return null;
   }
-  if (first && second && more.length === 0) {
-    return { kind: 'either', formats: [first, second] };
-  }
-  if (first) {
-    return { kind: 'score', score: need };
-  }
+  return second ? { kind: 'either', formats: [first, second] } : { kind: 'one', format: first };
+}
+
+function reachingTogether(scored: readonly ScoredFormat[], need: number): GoalFormats | null {
   const [pair, ...others] = scored.flatMap((one, at) =>
     scored
       .slice(at + 1)
       .filter((other) => one.score + other.score >= need)
       .map((other) => [one.format, other.format] as const),
   );
-  return pair && others.length === 0
-    ? { kind: 'both', formats: pair }
-    : { kind: 'score', score: need };
+  return pair && others.length === 0 ? { kind: 'both', formats: pair } : null;
+}
+
+function goalFormats(profile: QualityProfile, formats: readonly GoalFormat[]): GoalFormats {
+  const need = profile.upgradeUntilScore;
+  if (need <= 0) {
+    return { kind: 'none' };
+  }
+  const scored = scoredFormats(profile, formats);
+  const alone = scored.filter((one) => one.score >= need).map((one) => one.format);
+  const reached = alone.length > 0 ? reachingAlone(alone) : reachingTogether(scored, need);
+  return reached ?? { kind: 'score', score: need };
 }
 
 /** One reason a file falls short of its goal, in the terms the goal is said

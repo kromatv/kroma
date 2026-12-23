@@ -6,19 +6,22 @@ export interface WireGuardFile {
 }
 
 const PROTON_SERVER = /^[A-Z-]+#\d+$/;
+const REQUIRED = ['[Interface]', '[Peer]', 'PrivateKey', 'PublicKey', 'Endpoint'];
+
+const isPortForwarding = (comment: string): boolean => comment.startsWith('NAT-PMP');
+
+function protonIn(comments: readonly string[]): WireGuardFile['proton'] {
+  const server = comments.find((comment) => PROTON_SERVER.test(comment)) ?? null;
+  const marks = comments.filter(isPortForwarding);
+  if (!server && marks.length === 0 && !comments.some((one) => one.startsWith('Key for'))) {
+    return null;
+  }
+  return { server, portForwarding: marks.some((mark) => mark.endsWith('= on')) };
+}
 
 export function readWireGuard(text: string): WireGuardFile {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
-  const has = (prefix: string) => lines.some((line) => line.startsWith(prefix));
-  const valid =
-    has('[Interface]') && has('[Peer]') && has('PrivateKey') && has('PublicKey') && has('Endpoint');
+  const valid = REQUIRED.every((prefix) => lines.some((line) => line.startsWith(prefix)));
   const comments = lines.filter((line) => line.startsWith('#')).map((line) => line.slice(1).trim());
-  const server = comments.find((comment) => PROTON_SERVER.test(comment)) ?? null;
-  const marked = comments.some(
-    (comment) => comment.startsWith('Key for') || comment.startsWith('NAT-PMP'),
-  );
-  const portForwarding = comments.some(
-    (comment) => comment.startsWith('NAT-PMP') && comment.endsWith('= on'),
-  );
-  return { valid, proton: server || marked ? { server, portForwarding } : null };
+  return { valid, proton: protonIn(comments) };
 }

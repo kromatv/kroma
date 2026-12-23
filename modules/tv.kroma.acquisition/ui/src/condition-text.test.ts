@@ -15,6 +15,9 @@ function read(condition: Record<string, unknown>) {
   return result.current({ negate: false, required: true, ...condition } as Condition);
 }
 
+const size = (minGb: number | null, maxGb: number | null) =>
+  read({ type: 'size', minGb, maxGb }).replaceAll('\\"', '"');
+
 describe('a condition text', () => {
   it('shows a pattern, or any when it is empty', () => {
     expect(read({ type: 'releaseGroup', pattern: 'GRP' })).toBe('acq.condition.releaseGroup = GRP');
@@ -52,15 +55,17 @@ describe('a condition text', () => {
     );
   });
 
-  it('writes a size range with whichever ends are set', () => {
-    expect(read({ type: 'size', minGb: 1, maxGb: 5 })).toContain(
-      'acq.rangeBetween {"from":"1 Go","to":"5 Go"}',
+  it('writes a size range with whichever ends are set, in the unit of the language', () => {
+    expect(size(1, 5)).toBe(
+      'acq.condition.size = acq.rangeBetween {"from":"format.size.gigabytes {"size":1}","to":"format.size.gigabytes {"size":5}"}',
     );
-    expect(read({ type: 'size', minGb: 1, maxGb: null })).toContain(
-      'acq.rangeFrom {"from":"1 Go"}',
+    expect(size(1, null)).toBe(
+      'acq.condition.size = acq.rangeFrom {"from":"format.size.gigabytes {"size":1}"}',
     );
-    expect(read({ type: 'size', minGb: null, maxGb: 5 })).toContain('acq.rangeTo {"to":"5 Go"}');
-    expect(read({ type: 'size', minGb: null, maxGb: null })).toContain('acq.anyValue');
+    expect(size(null, 5)).toBe(
+      'acq.condition.size = acq.rangeTo {"to":"format.size.gigabytes {"size":5}"}',
+    );
+    expect(size(null, null)).toBe('acq.condition.size = acq.anyValue');
   });
 
   it('writes a year range', () => {
