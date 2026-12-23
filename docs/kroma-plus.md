@@ -37,9 +37,9 @@ This page is the contract between the three programs involved:
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
   the server.
-- A buyer's email address passes through the service twice, when it writes to them
-  after a purchase and when they ask for a new key. It stores neither the address nor
-  the letter. Cloudflare carries the letter, and lists for a month who was written to.
+- A buyer's email address passes through the service when it writes to them: after a
+  purchase, when they ask for a new key, and when their licence goes to another
+  server. It stores neither the address nor the letter. Cloudflare carries the letter, and lists for a month who was written to.
 
 The service forgets by itself: a day's traffic after two months, a relay's
 report after eight days, a change of server or of name after a month, a server's
@@ -215,7 +215,13 @@ What the link holds is after its `#`, 256 random bits of which the service store
 hash. It works once, for an hour, and a licence gets three a day at most. The page makes
 the key when the reader presses a button, with `POST /v1/recovery/key`, `{token}`,
 because mail services open the links they carry. The new key replaces the old one and
-ends the other links. The server that holds the licence keeps it.
+ends the other links. The server that holds the licence keeps it, and cannot replace the
+new key for a quarter of an hour, and the moves made before no longer count. So a buyer
+whose key somebody else used can always take the licence back.
+
+They hear of it: when a paid licence goes from one server to another, the service writes
+to the address the provider holds, in the language the provider says they read, with
+the way to a new key.
 
 A licence that was given has no address to write to. The operator makes its new key.
 

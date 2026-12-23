@@ -2,7 +2,7 @@ import { intlLocale } from '@kromatv/i18n/locales';
 import { colors, fonts } from '@kromatv/ui/tokens';
 import { html, raw } from 'hono/html';
 import { TERABYTE } from '../plans';
-import { type Lang, wordsIn } from './words';
+import { type Lang, type Words, wordsIn } from './words';
 
 /** One button of a letter, and the line above it when there are several to tell apart. */
 export interface Way {
@@ -58,18 +58,39 @@ export function lostKeyLetter(lang: Lang, licences: readonly LostLicence[]): Let
   };
 }
 
-/** The letter that takes somebody who bought a licence on the site back to it. */
-export function boughtLetter(lang: Lang, href: string): Letter {
+type Said = Readonly<Record<'subject' | 'body' | 'action' | 'closing', keyof Words>>;
+
+const BOUGHT: Said = {
+  subject: 'bought.subject',
+  body: 'bought.body',
+  action: 'bought.action',
+  closing: 'bought.keep',
+};
+
+const MOVED: Said = {
+  subject: 'moved.subject',
+  body: 'moved.body',
+  action: 'lost.action',
+  closing: 'moved.expected',
+};
+
+function toOnePage(lang: Lang, href: string, said: Said): Letter {
   const words = wordsIn(lang);
   return {
     lang,
-    subject: words['bought.subject'],
-    body: words['bought.body'],
-    action: words['bought.action'],
+    subject: words[said.subject],
+    body: words[said.body],
+    action: words[said.action],
     ways: [{ href }],
-    closing: [words['bought.keep'], words.help],
+    closing: [words[said.closing], words.help],
   };
 }
+
+/** The letter that takes somebody who bought a licence on the site back to it. */
+export const boughtLetter = (lang: Lang, href: string): Letter => toOnePage(lang, href, BOUGHT);
+
+/** The letter that tells a buyer their licence went to another server, and leads to a new key. */
+export const movedLetter = (lang: Lang, href: string): Letter => toOnePage(lang, href, MOVED);
 
 const FONT = `font-family:'${fonts.ui}',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
 const PAGE = `margin:0;padding:0;background-color:${colors.bg}`;
