@@ -50,4 +50,16 @@ mod tests {
 
         assert!(why.contains("does not exist"), "{why}");
     }
+
+    #[test]
+    fn a_node_this_user_can_read_and_write_is_usable() {
+        assert_eq!(openable_at("/dev/null"), Ok(()));
+    }
+
+    #[test]
+    fn a_node_that_opens_as_something_else_says_why() {
+        let why = openable_at("/dev").unwrap_err();
+
+        assert!(why.starts_with("/dev could not be opened: "), "{why}");
+    }
 }

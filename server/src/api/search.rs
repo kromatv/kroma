@@ -105,6 +105,10 @@ impl Ask {
     fn sees(&self, viewer: &Viewer, library: &str) -> bool {
         self.library.as_deref().is_none_or(|want| library == want) && viewer.sees_library(library)
     }
+
+    fn has_a_meaning(&self) -> bool {
+        self.q.split_whitespace().count() >= MIN_WORDS_FOR_MEANING
+    }
 }
 
 struct Asked {
@@ -128,19 +132,19 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
     };
     let found = engine.search.answer(&ask.q, ask.limit, &asker);
     let mut results = one_per_title(hydrate(pool, found.hits, ask.locale)?);
-    if results.len() < THIN && ask.q.split_whitespace().count() >= MIN_WORDS_FOR_MEANING {
-        let kept = |entry: &SectionItem| visible(library_of(entry)) && viewer.sees_entry(entry);
-        by_meaning(engine, pool, (&ask.q, ask.locale), &kept, &mut results);
+    if results.len() < THIN && ask.has_a_meaning() {
+        let mut near = by_meaning(engine, (pool, &ask), &results).unwrap_or_default();
+        near.retain(|entry| visible(library_of(entry)) && viewer.sees_entry(entry));
+        results.extend(near.into_iter().map(SearchHit::from));
     }
     relabel(&viewer, &mut results);
     if ask.card {
         results = results.into_iter().map(SearchHit::into_card).collect();
     }
-    let people = found.people.into_iter().map(PersonHit::from).collect();
     Ok(SearchResponse {
         query: ask.q,
         results,
-        people,
+        people: found.people.into_iter().map(PersonHit::from).collect(),
     })
 }
 
@@ -195,40 +199,22 @@ fn library_of(entry: &SectionItem) -> &str {
 
 fn by_meaning(
     state: &SharedState,
-    pool: &db::Pool,
-    (q, locale): (&str, &str),
-    kept: &dyn Fn(&SectionItem) -> bool,
-    results: &mut Vec<SearchHit>,
-) {
+    (pool, ask): (&db::Pool, &Ask),
+    found: &[SearchHit],
+) -> Option<Vec<SectionItem>> {
     let floor = embeddings::relevance_floor(&state.embedder);
     if floor >= 1.0 {
-        return;
+        return None;
     }
-    let vector = embeddings::embed(&state.embedder, q);
-    if vector.is_empty() || state.vectors.refresh_if_stale(pool).is_err() {
-        return;
+    let vector = embeddings::embed(&state.embedder, &ask.q);
+    if vector.is_empty() {
+        return None;
     }
-    let have: HashSet<String> = results.iter().map(|hit| hit.id().to_string()).collect();
-    let near: Vec<String> = state
-        .vectors
-        .nearest(&vector, BY_MEANING, &HashSet::new())
-        .into_iter()
-        .filter(|(id, score)| *score >= floor && !have.contains(id))
-        .map(|(id, _)| id)
-        .collect();
-    let ids: Vec<&str> = near.iter().map(String::as_str).collect();
-    let Ok(mut entries) = db::entities_by_ids(pool, &ids) else {
-        return;
-    };
-    let _ = db::localize::overlay_section_items(pool, &mut entries, locale);
-    for entry in entries.into_iter().filter(|entry| kept(entry)) {
-        match entry {
-            SectionItem::Movie { item } => {
-                results.push(SearchHit::Movie { item: *item });
-            }
-            SectionItem::Show { show } => {
-                results.push(SearchHit::Show { show: *show });
-            }
-        }
-    }
+    state.vectors.refresh_if_stale(pool).ok()?;
+    let mut near = state.vectors.nearest(&vector, BY_MEANING, &HashSet::new());
+    near.retain(|(id, score)| *score >= floor && !found.iter().any(|hit| hit.id() == id));
+    let ids: Vec<&str> = near.iter().map(|(id, _)| id.as_str()).collect();
+    let mut entries = db::entities_by_ids(pool, &ids).ok()?;
+    let _ = db::localize::overlay_section_items(pool, &mut entries, ask.locale);
+    Some(entries)
 }

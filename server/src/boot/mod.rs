@@ -16,6 +16,7 @@ pub mod relay;
 pub mod scan;
 pub mod seam;
 pub mod serve;
+pub mod shutdown;
 #[cfg(unix)]
 pub mod sockets;
 pub mod startup;
@@ -23,3 +24,4 @@ pub mod state;
 pub mod tracing;
 pub mod transcriber;
 pub mod warm_database;
+pub mod wiring;

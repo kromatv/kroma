@@ -71,7 +71,7 @@ fn the_copy_a_migration_keeps_is_readable_by_its_owner_only() {
 
     migrate(&mut pool.get().unwrap(), &schema, Some(&path)).unwrap();
 
-    let copies = crate::migrate::snapshots_of(&path);
+    let copies = crate::migrate::snapshots::snapshots_of(&path);
     assert!(!copies.is_empty(), "the upgrade kept a copy");
     assert!(copies.iter().all(|copy| mode(copy) == 0o600));
 }

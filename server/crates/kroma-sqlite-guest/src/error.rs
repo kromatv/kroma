@@ -28,30 +28,35 @@ pub enum ErrorCode {
     Unknown,
 }
 
+const NAMED_CODES: [(i32, ErrorCode); 19] = [
+    (2, ErrorCode::InternalMalfunction),
+    (3, ErrorCode::PermissionDenied),
+    (4, ErrorCode::OperationAborted),
+    (5, ErrorCode::DatabaseBusy),
+    (6, ErrorCode::DatabaseLocked),
+    (7, ErrorCode::OutOfMemory),
+    (8, ErrorCode::ReadOnly),
+    (9, ErrorCode::OperationInterrupted),
+    (10, ErrorCode::SystemIoFailure),
+    (11, ErrorCode::DatabaseCorrupt),
+    (12, ErrorCode::NotFound),
+    (13, ErrorCode::DiskFull),
+    (14, ErrorCode::CannotOpen),
+    (17, ErrorCode::SchemaChanged),
+    (18, ErrorCode::TooBig),
+    (19, ErrorCode::ConstraintViolation),
+    (20, ErrorCode::TypeMismatch),
+    (21, ErrorCode::ApiMisuse),
+    (23, ErrorCode::AuthorizationForStatementDenied),
+];
+
 impl ErrorCode {
     fn of(extended: i32) -> Self {
-        match extended & 0xff {
-            2 => Self::InternalMalfunction,
-            3 => Self::PermissionDenied,
-            4 => Self::OperationAborted,
-            5 => Self::DatabaseBusy,
-            6 => Self::DatabaseLocked,
-            7 => Self::OutOfMemory,
-            8 => Self::ReadOnly,
-            9 => Self::OperationInterrupted,
-            10 => Self::SystemIoFailure,
-            11 => Self::DatabaseCorrupt,
-            12 => Self::NotFound,
-            13 => Self::DiskFull,
-            14 => Self::CannotOpen,
-            17 => Self::SchemaChanged,
-            18 => Self::TooBig,
-            19 => Self::ConstraintViolation,
-            20 => Self::TypeMismatch,
-            21 => Self::ApiMisuse,
-            23 => Self::AuthorizationForStatementDenied,
-            _ => Self::Unknown,
-        }
+        let primary = extended & 0xff;
+        NAMED_CODES
+            .iter()
+            .find(|(code, _)| *code == primary)
+            .map_or(Self::Unknown, |(_, name)| *name)
     }
 }
 
@@ -172,3 +177,6 @@ impl<T> OptionalExtension<T> for Result<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

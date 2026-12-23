@@ -2,10 +2,13 @@
 //! a baseline, every later change is a numbered step, and an up-to-date database
 //! costs one read of its header.
 
-use std::path::{Path, PathBuf};
+use std::cmp::Ordering;
+use std::path::Path;
 
 use anyhow::{bail, Context, Result};
 use rusqlite::Connection;
+
+pub(crate) mod snapshots;
 
 /// What a [`Step`] runs, inside the transaction that also records its version.
 pub enum Run {
@@ -120,65 +123,78 @@ pub enum Migrated {
 /// A database already there is left untouched. One written by a newer build is
 /// refused rather than read with the wrong shape. Before upgrading an existing
 /// file, `path` (when given) is copied beside it with `VACUUM INTO`, keeping the
-/// last [`KEPT_SNAPSHOTS`]; a copy that cannot be made is logged and the upgrade
+/// last [`crate::KEPT_SNAPSHOTS`]; a copy that cannot be made is logged and the upgrade
 /// goes on, so a full disk does not stop the server from starting.
 pub fn migrate<C: Change>(
     conn: &mut Connection,
     schema: &Schema<'_, C>,
     path: Option<&Path>,
 ) -> Result<Migrated> {
-    let latest = schema.latest();
     let found = user_version(conn)?;
-    if found == latest {
-        return Ok(Migrated::Current);
-    }
-    if found > latest {
-        bail!(
+    match found.cmp(&schema.latest()) {
+        Ordering::Equal => Ok(Migrated::Current),
+        Ordering::Greater => bail!(
             "{} is at schema version {found}, written by a newer KROMA than this one \
-             (which knows up to {latest}); update KROMA, or restore a backup this version made",
-            schema.name
-        );
+             (which knows up to {}); update KROMA, or restore a backup this version made",
+            schema.name,
+            schema.latest()
+        ),
+        Ordering::Less if is_new(conn, found)? => start(conn, schema),
+        Ordering::Less => {
+            if let Some(path) = path {
+                snapshots::snapshot(conn, path, found);
+            }
+            upgrade(conn, schema, found)
+        }
     }
-    if found == 0 && !has_tables(conn)? {
-        create(conn, schema)?;
-        apply_steps(conn, schema, schema.baseline_version)?;
-        return Ok(Migrated::Created);
-    }
-    if let Some(path) = path {
-        snapshot(conn, path, found);
-    }
-    let from = if found == 0 {
-        let adopted = match &schema.legacy {
-            None => bail!("{} has tables but no schema version", schema.name),
-            Some(Legacy::Sql(sql)) => conn.execute_batch(sql).map_err(Into::into),
-            Some(Legacy::Code(code)) => code(conn),
-        };
-        adopted.with_context(|| format!("{} could not adopt its legacy schema", schema.name))?;
-        conn.pragma_update(None, "user_version", schema.baseline_version)?;
-        schema.baseline_version
-    } else if found < schema.baseline_version {
-        bail!(
+}
+
+fn start<C: Change>(conn: &mut Connection, schema: &Schema<'_, C>) -> Result<Migrated> {
+    create(conn, schema)?;
+    apply_steps(conn, schema, schema.baseline_version)?;
+    Ok(Migrated::Created)
+}
+
+fn upgrade<C: Change>(
+    conn: &mut Connection,
+    schema: &Schema<'_, C>,
+    found: u32,
+) -> Result<Migrated> {
+    let from = match found {
+        0 => adopt(conn, schema)?,
+        version if version < schema.baseline_version => bail!(
             "{} is at schema version {found}, older than this KROMA can upgrade from \
              ({}); open it with an earlier release first",
             schema.name,
             schema.baseline_version
-        );
-    } else {
-        found
+        ),
+        version => version,
     };
     apply_steps(conn, schema, from)?;
     Ok(Migrated::Upgraded {
         from: found,
-        to: latest,
+        to: schema.latest(),
     })
 }
 
-/// How many pre-upgrade copies [`migrate`] keeps beside a database.
-pub const KEPT_SNAPSHOTS: usize = 2;
+fn adopt<C>(conn: &Connection, schema: &Schema<'_, C>) -> Result<u32> {
+    let adopted = match &schema.legacy {
+        None => bail!("{} has tables but no schema version", schema.name),
+        Some(Legacy::Sql(sql)) => conn.execute_batch(sql).map_err(Into::into),
+        Some(Legacy::Code(code)) => code(conn),
+    };
+    adopted.with_context(|| format!("{} could not adopt its legacy schema", schema.name))?;
+    conn.pragma_update(None, "user_version", schema.baseline_version)?;
+    Ok(schema.baseline_version)
+}
 
 /// The database's `PRAGMA user_version`, the schema version [`migrate`] keeps.
 pub fn user_version(conn: &Connection) -> Result<u32> {
     Ok(conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
+}
+
+fn is_new(conn: &Connection, found: u32) -> Result<bool> {
+    Ok(found == 0 && !has_tables(conn)?)
 }
 
 fn has_tables(conn: &Connection) -> Result<bool> {
@@ -237,69 +253,6 @@ fn dangling_rows(conn: &Connection, step: &impl Change) -> rusqlite::Result<i64>
         return Ok(0);
     }
     conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))
-}
-
-#[cfg(target_family = "wasm")]
-fn write_snapshot(conn: &Connection, _source: &Path, target: &Path) -> rusqlite::Result<()> {
-    conn.snapshot_to(target)
-}
-
-#[cfg(not(target_family = "wasm"))]
-fn write_snapshot(_conn: &Connection, source: &Path, target: &Path) -> rusqlite::Result<()> {
-    Connection::open(source)?
-        .execute("VACUUM INTO ?1", [target.to_string_lossy()])
-        .map(|_| ())
-}
-
-fn snapshot(conn: &Connection, path: &Path, version: u32) {
-    let target = snapshot_path(path, version);
-    let _ = std::fs::remove_file(&target);
-    match write_snapshot(conn, path, &target) {
-        Ok(()) => {
-            #[cfg(not(target_family = "wasm"))]
-            crate::private::restrict(&target);
-            prune_snapshots(path);
-        }
-        Err(e) => tracing::warn!(
-            "no copy of {} was kept before upgrading it: {e}",
-            path.display()
-        ),
-    }
-}
-
-fn snapshot_path(path: &Path, version: u32) -> PathBuf {
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".pre-v{version}"));
-    path.with_file_name(name)
-}
-
-pub(crate) fn snapshots_of(path: &Path) -> Vec<PathBuf> {
-    let Some(dir) = path.parent() else {
-        return Vec::new();
-    };
-    let prefix = format!(
-        "{}.pre-v",
-        path.file_name().unwrap_or_default().to_string_lossy()
-    );
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
-        .map(|e| e.path())
-        .collect()
-}
-
-pub fn prune_snapshots(path: &Path) {
-    let mut copies: Vec<(std::time::SystemTime, PathBuf)> = snapshots_of(path)
-        .into_iter()
-        .filter_map(|copy| Some((std::fs::metadata(&copy).ok()?.modified().ok()?, copy)))
-        .collect();
-    copies.sort_by_key(|copy| std::cmp::Reverse(copy.0));
-    for (_, stale) in copies.into_iter().skip(KEPT_SNAPSHOTS) {
-        let _ = std::fs::remove_file(stale);
-    }
 }
 
 #[cfg(test)]
