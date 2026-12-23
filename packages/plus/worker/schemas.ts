@@ -31,13 +31,15 @@ export type ServerEnvelope = z.infer<typeof ServerEnvelope>;
 const asked = { to: z.string().max(255), ts: seconds };
 
 /** What a server asks of the service named in `to`: a pass, the licence a key stands for,
- *  a new key for its licence, to stop using it, which answers a new key as well, or the page
- *  where its administrator buys a licence or manages the one they pay for. */
+ *  a new key for its licence, to stop using it, which answers a new key as well, to go by a
+ *  name its administrator chose or by its own for `null`, or the page where they buy a licence
+ *  or manage the one they pay for. */
 export const ServerRequest = z.discriminatedUnion('act', [
   z.object({ act: z.literal('pass'), ...asked }),
   z.object({ act: z.literal('activate'), ...asked, key: LicenceKey }),
   z.object({ act: z.literal('key'), ...asked }),
   z.object({ act: z.literal('release'), ...asked }),
+  z.object({ act: z.literal('name'), ...asked, name: z.string().max(63).nullable() }),
   z.object({ act: z.literal('buy'), ...asked, plan: SoldPlanId }),
   z.object({ act: z.literal('manage'), ...asked }),
 ]);
@@ -45,10 +47,12 @@ export type ServerRequest = z.infer<typeof ServerRequest>;
 
 const LETS_ENCRYPT_ACCOUNT = /^https:\/\/acme-v02\.api\.letsencrypt\.org\/acme\/acct\/\d{1,20}$/;
 
-/** `POST /v1/name`, in the same envelope: the account the server asks its certificate from. */
+/** `POST /v1/name`, in the same envelope: the account the server asks its certificate from, and
+ *  the host it asks one for, the one its key gives it when it does not say. */
 export const NameRequest = z.object({
   ...asked,
   account: z.string().max(255).regex(LETS_ENCRYPT_ACCOUNT),
+  host: z.string().max(253).optional(),
 });
 
 /** `POST /v1/relay/usage`: the same envelope, from a relay known by its name. */
