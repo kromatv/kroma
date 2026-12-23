@@ -6,13 +6,21 @@ interface Entry {
 
 type Answer = (entries: Entry[]) => void;
 
-/** The IntersectionObservers of a page, that a test drives by hand all at once. */
+interface Watcher {
+  answer: Answer;
+  margin?: string;
+}
+
+/** The IntersectionObservers of a page, that a test drives by hand: all at once, or only those
+ *  that look this far around the screen. */
 export function watchByHand() {
-  const answers: Answer[] = [];
+  const watchers: Watcher[] = [];
   const forget = vi.fn();
-  const tell = (entry: Entry) => {
-    for (const answer of answers) {
-      answer([entry]);
+  const tell = (entry: Entry, around?: string) => {
+    for (const { answer, margin } of watchers) {
+      if (!around || margin === around) {
+        answer([entry]);
+      }
     }
   };
   vi.stubGlobal(
@@ -20,14 +28,14 @@ export function watchByHand() {
     class {
       observe = vi.fn();
       disconnect = forget;
-      constructor(answer: Answer) {
-        answers.push(answer);
+      constructor(answer: Answer, { rootMargin: margin }: IntersectionObserverInit = {}) {
+        watchers.push({ answer, margin });
       }
     },
   );
   return {
     forget,
-    enter: () => tell({ isIntersecting: true }),
-    leave: () => tell({ isIntersecting: false }),
+    enter: (around?: string) => tell({ isIntersecting: true }, around),
+    leave: (around?: string) => tell({ isIntersecting: false }, around),
   };
 }

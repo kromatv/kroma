@@ -133,3 +133,20 @@ fn reap(exit: Exit, permit: OwnedSemaphorePermit, item_id: String) {
         drop(permit);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_quotes_ffmpeg_only_when_it_said_something() {
+        let silent = unconvertible("");
+        let spoken = unconvertible("Invalid data found");
+
+        assert_eq!(silent, "this title could not be converted for download");
+        assert_eq!(
+            spoken,
+            "this title could not be converted for download: Invalid data found"
+        );
+    }
+}

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Catalog, DEFAULT_REPO, loadCatalog } from './catalog';
 import type { SpkInfo } from './catalog-entry';
+import { entry } from './entry.fixture';
+import { answerRelease } from './github-releases.fixture';
 import { requestUrl } from './request-url.fixture';
 
 const info: SpkInfo = {
@@ -38,7 +40,7 @@ const release = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function ghServing(releases: unknown[], sidecars: Record<string, unknown> = {}) {
+function ghServing(releases: { tag_name: string }[], sidecars: Record<string, unknown> = {}) {
   const calls: { url: string; init?: RequestInit }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -46,7 +48,7 @@ function ghServing(releases: unknown[], sidecars: Record<string, unknown> = {}) 
       const url = requestUrl(input);
       calls.push({ url, init });
       if (new URL(url).hostname === 'api.github.com') {
-        return new Response(JSON.stringify(releases), { status: 200 });
+        return answerRelease(releases, url);
       }
       const body = sidecars[url];
       if (body === undefined) {
@@ -89,47 +91,57 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const STALE = 'https://kroma-packages.cache/2/catalog-stale';
+
+const copyFrom = (fetchedAt: string): Catalog => ({ fetchedAt, repo: 'o/r', entries: [entry()] });
+
+const carrying = (catalog: Catalog) => ({ ASSETS: { fetch: async () => Response.json(catalog) } });
+
+const refusing = () =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('rate limited', { status: 403 })),
+  );
+
 const headersOf = (calls: { init?: RequestInit }[]) =>
   (calls[0]?.init?.headers ?? {}) as Record<string, string>;
 
 describe('loadCatalog', () => {
   it('authenticates the GitHub call only when a token is configured', async () => {
-    const anonymous = ghServing([]);
+    const anonymous = ghServing([release()]);
     await loadCatalog({}, () => undefined);
     expect(headersOf(anonymous).authorization).toBeUndefined();
 
     vi.unstubAllGlobals();
-    const authenticated = ghServing([]);
+    const authenticated = ghServing([release()]);
     await loadCatalog({ GITHUB_TOKEN: 'ghp_x' }, () => undefined);
     expect(headersOf(authenticated).authorization).toBe('Bearer ghp_x');
   });
 
   it('asks the configured repo, falling back to the default one', async () => {
-    const calls = ghServing([]);
+    const calls = ghServing([release()]);
     await loadCatalog({ GITHUB_REPO: 'someone/fork' }, () => undefined);
-    expect(calls[0]?.url).toBe('https://api.github.com/repos/someone/fork/releases?per_page=100');
+    expect(calls[0]?.url).toBe('https://api.github.com/repos/someone/fork/releases/latest');
     expect((await loadCatalog({}, () => undefined)).repo).toBe(DEFAULT_REPO);
   });
 
-  it('reads past a first page that module releases fill', async () => {
-    const modules = Array.from({ length: 100 }, (_, i) =>
-      release({ tag_name: `tv.kroma.vpn@0.4.${i}`, prerelease: true, assets: [] }),
-    );
-    const pages: Record<string, unknown[]> = { '1': modules, '2': [release()] };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = new URL(requestUrl(input));
-        if (url.hostname !== 'api.github.com') {
-          return new Response('', { status: 404 });
-        }
-        return new Response(JSON.stringify(pages[url.searchParams.get('page') ?? '1'] ?? []));
-      }),
-    );
+  it('asks for the latest release and the canary by name, never for the list', async () => {
+    const calls = ghServing([release()]);
 
-    const catalog = await loadCatalog({ GITHUB_REPO: 'paged/repo' }, () => undefined);
+    await loadCatalog({ GITHUB_REPO: 'o/r' }, () => undefined);
 
-    expect(catalog.entries.map((e) => e.tag)).toEqual(['v1.0.0']);
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://api.github.com/repos/o/r/releases/latest',
+      'https://api.github.com/repos/o/r/releases/tags/canary',
+    ]);
+  });
+
+  it('offers the canary of a repo with no release yet', async () => {
+    ghServing([release({ tag_name: 'canary', prerelease: true })]);
+
+    const { entries } = await loadCatalog({}, () => undefined);
+
+    expect(entries.map((e) => e.channel)).toEqual(['canary']);
   });
 
   it('throws when the releases API refuses, rather than publishing an empty catalog', async () => {
@@ -140,57 +152,39 @@ describe('loadCatalog', () => {
     await expect(loadCatalog({}, () => undefined)).rejects.toThrow('GitHub releases API 403');
   });
 
-  it('skips a draft, a release with no .spk, and a prerelease that is not the canary', async () => {
-    ghServing([
-      release({ tag_name: 'v9.9.9', draft: true }),
-      release({ tag_name: 'desktop-latest', assets: [asset('KROMA.dmg')] }),
-      release({ tag_name: 'v2.0.0-rc1', prerelease: true }),
-      release(),
-    ]);
-    const catalog = await loadCatalog({}, () => undefined);
-    expect(catalog.entries.map((e) => e.tag)).toEqual(['v1.0.0']);
+  it.each([
+    ['a draft', { draft: true }],
+    ['a prerelease that is not the canary', { tag_name: 'v2.0.0-rc1', prerelease: true }],
+    ['a release with no .spk', { assets: [asset('KROMA.dmg')] }],
+  ])('finds no package in %s', async (_, over) => {
+    ghServing([release(over)]);
+
+    const loading = loadCatalog({}, () => undefined);
+
+    await expect(loading).rejects.toThrow('kromatv/kroma has no release with a package');
   });
 
-  it('treats the moving `canary` tag as the canary channel', async () => {
-    ghServing([
-      release({ tag_name: 'v1.0.0', published_at: '2026-07-01T00:00:00Z' }),
-      release({ tag_name: 'v1.1.0', published_at: '2026-07-05T00:00:00Z' }),
-      release({
-        tag_name: 'canary',
-        prerelease: true,
-        published_at: '2026-06-01T00:00:00Z',
-        assets: [asset('kroma-1.2.0-2-x86_64.spk')],
-      }),
-    ]);
-    const catalog = await loadCatalog({}, () => undefined);
-    expect(catalog.entries.map((e) => [e.channel, e.tag])).toEqual([
-      ['canary', 'canary'],
-      ['stable', 'v1.1.0'],
-      ['stable', 'v1.0.0'],
-    ]);
-  });
-
-  it('orders by version, not by publish date', async () => {
+  it('puts the newer version first, the canary here, whatever the dates say', async () => {
     ghServing([
       release({
         tag_name: 'v1.9.0',
-        published_at: '2026-07-01T00:00:00Z',
+        published_at: '2026-07-30T00:00:00Z',
         assets: [asset('kroma-1.9.0-10-x86_64.spk')],
       }),
       release({
-        tag_name: 'v1.10.0',
-        published_at: '2026-07-05T00:00:00Z',
+        tag_name: 'canary',
+        prerelease: true,
+        published_at: '2026-07-01T00:00:00Z',
         assets: [asset('kroma-1.10.0-11-x86_64.spk')],
       }),
-      // Republished later than both, but an older version: date must not win.
-      release({
-        tag_name: 'v1.2.0',
-        published_at: '2026-07-30T00:00:00Z',
-        assets: [asset('kroma-1.2.0-3-x86_64.spk')],
-      }),
     ]);
+
     const catalog = await loadCatalog({}, () => undefined);
-    expect(catalog.entries.map((e) => e.tag)).toEqual(['v1.10.0', 'v1.9.0', 'v1.2.0']);
+
+    expect(catalog.entries.map((e) => [e.channel, e.tag])).toEqual([
+      ['canary', 'canary'],
+      ['stable', 'v1.9.0'],
+    ]);
   });
 
   it('sorts a canary below a stable it is behind, channel notwithstanding', async () => {
@@ -327,7 +321,7 @@ describe('loadCatalog', () => {
 
   it('answers from the fresh edge copy without calling GitHub at all', async () => {
     const cached: Catalog = { fetchedAt: 'then', repo: 'cached/repo', entries: [] };
-    stubEdgeCache({ 'https://kroma-packages.cache/catalog-fresh': JSON.stringify(cached) });
+    stubEdgeCache({ 'https://kroma-packages.cache/2/catalog-fresh': JSON.stringify(cached) });
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     expect(await loadCatalog({}, () => undefined)).toEqual(cached);
@@ -342,8 +336,8 @@ describe('loadCatalog', () => {
     await ctx.settled();
     const written = cache.put.mock.calls.map(([key]) => key);
     expect(written).toEqual([
-      'https://kroma-packages.cache/catalog-fresh',
-      'https://kroma-packages.cache/catalog-stale',
+      'https://kroma-packages.cache/2/catalog-fresh',
+      'https://kroma-packages.cache/2/catalog-stale',
     ]);
     expect(cache.put.mock.calls[1]?.[1].headers.get('cache-control')).toBe(
       'public, max-age=604800',
@@ -356,7 +350,7 @@ describe('loadCatalog', () => {
     const first = await loadCatalog(env, () => undefined);
     const second = await loadCatalog(env, () => undefined);
     expect(second).toBe(first);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   it('keys that hold on the env, so a changed binding never answers stale', async () => {
@@ -364,8 +358,10 @@ describe('loadCatalog', () => {
     await loadCatalog({ GITHUB_REPO: 'someone/fork' }, () => undefined);
     await loadCatalog({ GITHUB_REPO: 'another/fork' }, () => undefined);
     expect(calls.map((c) => c.url)).toEqual([
-      'https://api.github.com/repos/someone/fork/releases?per_page=100',
-      'https://api.github.com/repos/another/fork/releases?per_page=100',
+      'https://api.github.com/repos/someone/fork/releases/latest',
+      'https://api.github.com/repos/someone/fork/releases/tags/canary',
+      'https://api.github.com/repos/another/fork/releases/latest',
+      'https://api.github.com/repos/another/fork/releases/tags/canary',
     ]);
   });
 
@@ -387,25 +383,49 @@ describe('loadCatalog', () => {
     expect(await loadCatalog(env, () => undefined)).toBe(first);
   });
 
-  it('serves the week-old copy when GitHub is down, and rethrows when there is none', async () => {
-    const stale: Catalog = { fetchedAt: 'then', repo: 'stale/repo', entries: [] };
-    stubEdgeCache({ 'https://kroma-packages.cache/catalog-stale': JSON.stringify(stale) });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('offline');
-      }),
-    );
-    expect(await loadCatalog({}, () => undefined)).toEqual(stale);
+  it('answers with the copy it has when GitHub lists no package, and keeps no empty one', async () => {
+    const stale = copyFrom('2026-12-20T18:04:22.015Z');
+    const { cache } = stubEdgeCache({ [STALE]: JSON.stringify(stale) });
+    ghServing([]);
 
-    vi.unstubAllGlobals();
+    const catalog = await loadCatalog({}, () => undefined);
+
+    expect(catalog).toEqual(stale);
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its own copy where that is newer', '2026-12-24T10:00:00Z', '2026-12-24T08:00:00Z'],
+    [
+      'the copy of the last deploy where that is newer',
+      '2026-12-20T18:04:22Z',
+      '2026-12-24T08:00:00Z',
+    ],
+  ])('serves %s when GitHub refuses', async (_, kept, deployed) => {
+    stubEdgeCache({ [STALE]: JSON.stringify(copyFrom(kept)) });
+    refusing();
+
+    const catalog = await loadCatalog(carrying(copyFrom(deployed)), () => undefined);
+
+    expect(catalog.fetchedAt).toBe(kept > deployed ? kept : deployed);
+  });
+
+  it('serves the copy of the last deploy where it has none of its own', async () => {
     stubEdgeCache();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('offline');
-      }),
-    );
-    await expect(loadCatalog({}, () => undefined)).rejects.toThrow('offline');
+    refusing();
+
+    const catalog = await loadCatalog(carrying(copyFrom('2026-12-24T08:00:00Z')), () => undefined);
+
+    expect(catalog.fetchedAt).toBe('2026-12-24T08:00:00Z');
+  });
+
+  it('says why GitHub gave nothing when there is no copy at all', async () => {
+    stubEdgeCache();
+    refusing();
+    const bare = { ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
+
+    const loading = loadCatalog(bare, () => undefined);
+
+    await expect(loading).rejects.toThrow('GitHub releases API 403');
   });
 });

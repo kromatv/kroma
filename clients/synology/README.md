@@ -48,10 +48,12 @@ shared folders and updates it is in
 guide relies on, which the package below has to keep true:
 
 - The package source is a Cloudflare Worker (`apps/packages`, served at
-  `https://packages.kroma.tv`) that lists every release of both channels live
-  from the GitHub Releases API. Nothing is rebuilt or redeployed when a release
-  ships, and the `.spk` itself stays on the GitHub Release. Opening the URL in a
-  browser shows a landing page with every version. With *Settings > General >
+  `https://packages.kroma.tv`) that offers the latest release and the newest
+  canary, read live from the GitHub Releases API. GitHub refuses many requests
+  without a token, so the Worker also carries the stable package of its last
+  deploy: run `repo-worker.yml` after a release, and every NAS is offered it at
+  once. The `.spk` itself stays on the GitHub Release. Opening the URL in a
+  browser shows a landing page with what is offered. With *Settings > General >
   beta packages* on, DSM rides whichever channel is newest: a canary uses a 4th
   feature segment, so it outranks its stable base until the next tag.
 - DSM 7 has no trust level setting: Package Center warns about any package

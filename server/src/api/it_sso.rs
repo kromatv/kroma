@@ -385,6 +385,45 @@ async fn a_flow_begins_only_from_an_origin_and_only_at_a_live_provider() {
     assert_eq!(body["code"], json!("sso.providerUnknown"));
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_provider_that_does_not_answer_begins_no_flow_and_says_why() {
+    let round = at_provider(|p| p.issuer = "http://127.0.0.1:1".into());
+
+    let (status, body) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    assert_eq!(body["code"], "sso.providerUnreachable");
+    assert_eq!(body["reason"], "discovery.unreachable");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_provider_the_owner_turned_off_begins_no_sign_in() {
+    let round = at_provider(|p| p.enabled = false);
+
+    let (status, body) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["code"], "sso.providerUnknown");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_address_cannot_open_flows_without_end() {
+    let round = creates_accounts();
+    let start = || round.begin("/api/auth/sso/start", None, json!({ "provider": "p0" }));
+
+    for _ in 0..32 {
+        assert_eq!(start().await.0, StatusCode::OK);
+    }
+    let (status, body) = start().await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(body["code"], "sso.tooManyFlows");
+}
+
 #[tokio::test]
 async fn a_server_with_a_public_address_begins_flows_from_that_origin_alone() {
     let t = test_app_served_at(Some("https://kroma.example"), None);

@@ -23,6 +23,8 @@ use crate::roll::Roll;
 
 /// How long somebody has to say who they are, or to take what they are told.
 pub(crate) const MANNERS: Duration = Duration::from_secs(10);
+/// How long a visitor has to say something of their own before their place goes back.
+pub(crate) const FIRST_EXCHANGE: Duration = Duration::from_secs(10);
 const TIDY_EVERY: Duration = Duration::from_secs(60);
 const LAST_GREETINGS: Duration = Duration::from_millis(250);
 const OUT_OF_SOCKETS: Duration = Duration::from_millis(100);
@@ -50,7 +52,7 @@ impl Relay {
             beside: config.beside.clone(),
             key,
             licences: Licences::default(),
-            roll: Roll::new(config.most_visitors),
+            roll: Roll::new(config.most_visitors, config.most_each_visitor),
             leaving: CancellationToken::new(),
             opened: Instant::now(),
             crowd: Crowd::new(config.most, config.most_each),

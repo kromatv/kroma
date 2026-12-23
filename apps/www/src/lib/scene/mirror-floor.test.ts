@@ -31,6 +31,22 @@ describe('MirrorFloor', () => {
     expect(floor.visible).toBe(true);
   });
 
+  it('draws it for every second picture, and at once when the size of the picture changes', () => {
+    const floor = new MirrorFloor({ wide: 8, deep: 6 });
+    const { drawn, asked } = rendererByHand({ wide: 800, tall: 400 });
+    const larger = rendererByHand({ wide: 900, tall: 400 });
+    const look = (by: typeof asked) =>
+      by((gl) => Reflect.apply(floor.onBeforeRender, floor, [gl, new Scene(), eyeAt(1)]));
+
+    look(asked);
+    look(asked);
+    look(asked);
+    look(larger.asked);
+
+    expect(drawn).toHaveLength(2);
+    expect(larger.drawn).toHaveLength(1);
+  });
+
   it('needs half the pixels of the picture', () => {
     const { floor } = drawnUnder(eyeAt(1));
 

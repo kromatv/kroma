@@ -1,0 +1,85 @@
+use std::cell::Cell;
+
+use tokio::time::Instant;
+
+use super::*;
+
+fn never_drains() -> std::future::Pending<std::io::Result<()>> {
+    std::future::pending()
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_open_connection_holds_a_stop_for_ten_seconds_at_most() {
+    let stopping = Notify::new();
+    stopping.notify_one();
+    let started = Instant::now();
+
+    let stopped = until_drained(never_drains(), &stopping).await;
+
+    assert!(stopped.is_ok());
+    assert_eq!(started.elapsed(), Duration::from_secs(10));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_server_that_drains_in_time_stops_without_waiting() {
+    let stopping = Notify::new();
+    stopping.notify_one();
+    let started = Instant::now();
+
+    let stopped = until_drained(std::future::ready(Ok(())), &stopping).await;
+
+    assert!(stopped.is_ok());
+    assert_eq!(started.elapsed(), Duration::ZERO);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_window_opens_only_once_the_stop_is_signalled() {
+    let stopping = Notify::new();
+    let serving = until_drained(never_drains(), &stopping);
+
+    let waited = tokio::time::timeout(Duration::from_secs(3600), serving).await;
+
+    assert!(waited.is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_that_never_ends_holds_a_stop_for_fifteen_seconds_at_most() {
+    let started = Instant::now();
+
+    until_idle(|| 1).await;
+
+    assert_eq!(started.elapsed(), Duration::from_secs(15));
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_modules_stop_as_soon_as_the_last_job_ends() {
+    let left = Cell::new(3_usize);
+    let started = Instant::now();
+
+    until_idle(|| left.replace(left.get().saturating_sub(1))).await;
+
+    assert_eq!(started.elapsed(), LOOK_EVERY * 3);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_termination_signal_asks_the_server_to_stop() {
+    use tokio::signal::unix::{SignalKind, signal};
+    let _survives = signal(SignalKind::terminate()).unwrap();
+    let mut asked = std::pin::pin!(terminated());
+    tokio::select! {
+        biased;
+        () = &mut asked => panic!("nobody asked yet"),
+        () = std::future::ready(()) => {}
+    }
+
+    let sent = tokio::process::Command::new("kill")
+        .args(["-TERM", &std::process::id().to_string()])
+        .status()
+        .await
+        .unwrap();
+
+    assert!(sent.success());
+    let stopped = tokio::time::timeout(Duration::from_secs(10), asked).await;
+    assert!(stopped.is_ok());
+}

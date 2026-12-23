@@ -12,8 +12,9 @@
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::str::FromStr;
 
-/// Where `spawn_stream` points `-progress`, relative to the session directory.
+/// Where a remux points `-progress`, relative to the session directory.
 pub(crate) const FILE: &str = "progress";
 
 // Comfortably more than one block, which runs to about 150 bytes.
@@ -52,29 +53,35 @@ fn parse(tail: &[u8]) -> Option<Progress> {
         ended: text[end..].starts_with("progress=end"),
         ..Progress::default()
     };
-    for line in text[..end].lines() {
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        let value = value.trim();
-        match key.trim() {
-            "frame" => out.frames = value.parse().unwrap_or(out.frames),
-            "fps" => out.fps = value.parse().unwrap_or(out.fps),
-            "speed" => {
-                out.speed = value.trim_end_matches('x').parse().unwrap_or(out.speed);
-            }
+    for (key, value) in text[..end].lines().filter_map(|line| line.split_once('=')) {
+        out.note(key.trim(), value.trim());
+    }
+    Some(out)
+}
+
+impl Progress {
+    fn note(&mut self, key: &str, value: &str) {
+        match key {
+            "frame" => keep(&mut self.frames, value),
+            "fps" => keep(&mut self.fps, value),
+            "speed" => keep(&mut self.speed, value.trim_end_matches('x')),
             // Under `-copyts` this starts at the anchor, and ffmpeg spells an
             // unset clock as a large negative rather than as `N/A`.
             "out_time_us" => {
                 if let Ok(us) = value.parse::<i64>() {
-                    out.out_time_ms = (us.max(0) / 1000) as u64;
+                    self.out_time_ms = (us.max(0) / 1000) as u64;
                 }
             }
-            "drop_frames" => out.dropped = value.parse().unwrap_or(out.dropped),
+            "drop_frames" => keep(&mut self.dropped, value),
             _ => {}
         }
     }
-    Some(out)
+}
+
+fn keep<T: FromStr>(field: &mut T, value: &str) {
+    if let Ok(read) = value.parse() {
+        *field = read;
+    }
 }
 
 #[cfg(test)]

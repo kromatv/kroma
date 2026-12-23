@@ -1,4 +1,7 @@
-//! What the box is re-encoding right now.
+//! What the box is re-encoding right now. A session whose title left the catalog
+//! is still listed, with no name, because it still costs what it costs.
+
+use std::collections::{HashMap, HashSet};
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
@@ -9,6 +12,7 @@ use serde::Serialize;
 use crate::api::extract::AuthUser;
 use crate::api::util::query;
 use crate::db;
+use crate::model::MediaItem;
 use crate::state::SharedState;
 use kroma_media::hls::{HlsEngine, Transcode};
 
@@ -56,51 +60,50 @@ async fn transcodes(
 ) -> Result<Response, Response> {
     super::require_any_admin(&user)?;
     let live = state.hls.live().await;
-    let ids: Vec<String> = live.iter().map(|t| t.item_id.clone()).collect();
-    let titles = query(&state.db, move |pool| Ok(lookup(&pool, &ids))).await?;
-
-    let encoding = live.iter().filter(|t| t.transcodes_video).count();
-    let sessions = live
-        .into_iter()
-        .map(|session| {
-            let named = titles.iter().find(|(id, _)| *id == session.item_id);
-            let cpu = session.pid.and_then(|pid| state.metrics.process_cpu(pid));
-            let item = named.and_then(|(_, item)| item.as_ref());
-            LiveTranscode {
-                title: item.map(|i| i.title.clone()),
-                show_title: item.and_then(|i| i.show_title.clone()),
-                season: item.and_then(|i| i.season),
-                episode: item.and_then(|i| i.episode),
-                cpu,
-                session,
-            }
-        })
-        .collect();
-
-    let detected = HlsEngine::hardware();
+    let ids: HashSet<String> = live.iter().map(|t| t.item_id.clone()).collect();
+    let items = query(&state.db, move |pool| Ok(items_of(&pool, ids))).await?;
     Ok(Json(Transcodes {
-        hardware: Hardware {
-            accel: detected.accel.label().to_owned(),
-            reason: detected.reason.clone(),
-            accelerated: detected.accel.is_device(),
-        },
-        sessions,
-        encoding,
+        hardware: hardware(),
+        encoding: live.iter().filter(|t| t.transcodes_video).count(),
+        sessions: live
+            .into_iter()
+            .map(|session| LiveTranscode {
+                cpu: session.pid.and_then(|pid| state.metrics.process_cpu(pid)),
+                ..LiveTranscode::of(items.get(&session.item_id), session)
+            })
+            .collect(),
         cache_bytes: state.hls.cache_bytes(),
     })
     .into_response())
 }
 
-// One row per distinct id: two anchors of the same film are two sessions and one
-// title. A miss is kept as `None` rather than dropped, so a session whose item
-// left the catalog still reports its cost.
-fn lookup(pool: &db::Pool, ids: &[String]) -> Vec<(String, Option<crate::model::MediaItem>)> {
-    let mut seen: Vec<(String, Option<crate::model::MediaItem>)> = Vec::new();
-    for id in ids {
-        if seen.iter().any(|(known, _)| known == id) {
-            continue;
-        }
-        seen.push((id.clone(), db::get_item(pool, id).ok().flatten()));
+fn hardware() -> Hardware {
+    let detected = HlsEngine::hardware();
+    Hardware {
+        accel: detected.accel.label().to_owned(),
+        reason: detected.reason.clone(),
+        accelerated: detected.accel.is_device(),
     }
-    seen
+}
+
+impl LiveTranscode {
+    fn of(item: Option<&MediaItem>, session: Transcode) -> Self {
+        Self {
+            title: item.map(|i| i.title.clone()),
+            show_title: item.and_then(|i| i.show_title.clone()),
+            season: item.and_then(|i| i.season),
+            episode: item.and_then(|i| i.episode),
+            cpu: None,
+            session,
+        }
+    }
+}
+
+fn items_of(pool: &db::Pool, ids: HashSet<String>) -> HashMap<String, MediaItem> {
+    ids.into_iter()
+        .filter_map(|id| {
+            let item = db::get_item(pool, &id).ok().flatten()?;
+            Some((id, item))
+        })
+        .collect()
 }

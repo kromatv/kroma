@@ -9,7 +9,7 @@ pub fn keep_private(path: &Path) {
         .map(|suffix| crate::journal_of(path, suffix));
     let files = std::iter::once(path.to_path_buf())
         .chain(journals)
-        .chain(crate::migrate::snapshots_of(path));
+        .chain(crate::migrate::snapshots::snapshots_of(path));
     for file in files {
         restrict(&file);
     }

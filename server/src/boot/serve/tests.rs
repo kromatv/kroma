@@ -1,0 +1,144 @@
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use serde_json::json;
+use tokio::sync::oneshot;
+use tower::ServiceExt;
+
+use super::*;
+use crate::api::test_support::{TestApp, store_settings, test_app};
+
+fn quiet_app() -> TestApp {
+    let t = test_app();
+    store_settings(&t, &[("moduleAutoUpdate", json!(false))]);
+    t
+}
+
+fn serving(t: &TestApp) -> Serving {
+    Serving::ready(t.state.clone(), t.supervisor.clone())
+}
+
+async fn status_of(url: String) -> anyhow::Result<u16> {
+    let asked = move || {
+        kroma_http::Loopback::new()
+            .get(&url)
+            .map(|answer| answer.status)
+    };
+    tokio::task::spawn_blocking(asked).await?
+}
+
+async fn page_on_plain_http(serving: &Serving) -> StatusCode {
+    let app = serving.redirecting().unwrap_or(serving.app.clone());
+    let page = Request::get("/films")
+        .header(header::HOST, "nas.local:4040")
+        .body(Body::empty())
+        .unwrap();
+    app.oneshot(page).await.unwrap().status()
+}
+
+#[tokio::test]
+async fn a_port_another_program_holds_is_named_in_the_refusal() {
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let taken = holding.local_addr().unwrap();
+
+    let refused = listen(taken).await.unwrap_err();
+
+    assert_eq!(refused.to_string(), format!("failed to bind {taken}"));
+}
+
+#[tokio::test]
+async fn a_server_that_cannot_take_its_port_starts_no_module() {
+    let t = quiet_app();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+
+    let ran = run(
+        t.state.clone(),
+        t.supervisor.clone(),
+        holding.local_addr().unwrap(),
+    )
+    .await;
+
+    assert!(ran.is_err());
+    assert!(!t.supervisor.host_socket().exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
+    let t = quiet_app();
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let health = format!("http://{}/api/health", listener.local_addr().unwrap());
+    let (stop, asked) = oneshot::channel::<()>();
+    let served = tokio::spawn(serving(&t).until(listener, async move {
+        let _ = asked.await;
+    }));
+
+    let answered = status_of(health.clone()).await;
+    let called_back = t.supervisor.host_socket().exists();
+    stop.send(()).unwrap();
+    let ended = served.await.unwrap();
+
+    assert_eq!(answered.unwrap(), 200);
+    assert!(
+        called_back,
+        "the modules can call back while the server runs"
+    );
+    assert!(ended.is_ok());
+    assert!(status_of(health).await.is_err());
+    assert!(!t.supervisor.host_socket().exists());
+}
+
+#[tokio::test]
+async fn plain_http_serves_the_app_unless_the_admin_sends_it_on_to_https() {
+    let t = quiet_app();
+    store_settings(&t, &[("httpsEnabled", json!(true))]);
+    let beside = page_on_plain_http(&serving(&t)).await;
+    store_settings(&t, &[("httpsRedirect", json!(true))]);
+
+    let sent_on = page_on_plain_http(&serving(&t)).await;
+
+    assert_ne!(beside, StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(sent_on, StatusCode::TEMPORARY_REDIRECT);
+}
+
+#[tokio::test]
+async fn the_certificate_is_offered_only_where_https_is_on() {
+    let t = quiet_app();
+    let asked = || Request::get(CERT_ROUTE).body(Body::empty()).unwrap();
+    let off = serving(&t).app.oneshot(asked()).await.unwrap();
+    store_settings(&t, &[("httpsEnabled", json!(true))]);
+
+    let on = serving(&t).app.oneshot(asked()).await.unwrap();
+
+    assert_ne!(
+        off.headers().get(header::CONTENT_TYPE),
+        Some(&"application/x-pem-file".parse().unwrap())
+    );
+    assert_eq!(on.headers()[header::CONTENT_TYPE], "application/x-pem-file");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_module_reaches_the_host_callbacks_on_the_cores_socket_and_no_route_a_client_reaches() {
+    let t = test_app();
+    let socket = t.supervisor.host_socket();
+    let base = kroma_http::loopback::unix_url(&socket);
+    let seam = open_seam(&t.state, &t.supervisor, Arc::default());
+
+    let (callback, client_route) = tokio::task::spawn_blocking(move || {
+        let callback = kroma_http::Loopback::new()
+            .header("authorization", "Bearer test-host-token")
+            .get(&format!("{base}/api/_host/enabled?id=tv.kroma.vpn"))
+            .map(|resp| resp.status);
+        let client_route = kroma_http::Loopback::new()
+            .get(&format!("{base}/api/auth/config"))
+            .map(|resp| resp.status);
+        (callback.unwrap(), client_route.unwrap())
+    })
+    .await
+    .unwrap();
+    drop(seam);
+
+    assert_eq!(callback, 200);
+    assert_eq!(client_route, 404);
+    assert!(!socket.exists(), "the socket goes when the server stops");
+    let _ = std::fs::remove_dir(socket.parent().unwrap());
+}

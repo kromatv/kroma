@@ -10,8 +10,7 @@
   },
   "eslint/no-await-in-loop": {
     "apps/packages/src/lib/api.test.ts": 2,
-    "apps/packages/src/lib/catalog.test.ts": 1,
-    "apps/packages/src/lib/catalog.ts": 2
+    "apps/packages/src/lib/catalog.test.ts": 1
   },
   "eslint/no-console": {
     "apps/packages/src/lib/api.ts": 1,

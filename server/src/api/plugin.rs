@@ -97,3 +97,38 @@ fn content_type_for(path: &std::path::Path) -> &'static str {
         _ => "application/octet-stream",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    #[test]
+    fn every_file_a_frontend_ships_is_served_as_what_it_is() {
+        let served = [
+            ("remoteEntry.js", "text/javascript; charset=utf-8"),
+            ("chunk.mjs", "text/javascript; charset=utf-8"),
+            ("page.css", "text/css; charset=utf-8"),
+            ("stats.json", "application/json"),
+            ("chunk.js.map", "application/json"),
+            ("codec.wasm", "application/wasm"),
+            ("logo.svg", "image/svg+xml"),
+            ("cover.png", "image/png"),
+            ("frame.html", "text/html; charset=utf-8"),
+            ("LICENSE", "application/octet-stream"),
+        ];
+
+        for (file, kind) in served {
+            assert_eq!(content_type_for(Path::new(file)), kind, "{file}");
+        }
+    }
+
+    #[test]
+    fn a_module_id_can_name_no_folder_but_its_own() {
+        let refused = ["", ".", "..", "a/b", "a\\b"].map(safe_segment);
+
+        assert_eq!(refused, [None; 5]);
+        assert_eq!(safe_segment("tv.kroma.notes"), Some("tv.kroma.notes"));
+    }
+}

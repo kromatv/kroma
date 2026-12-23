@@ -12,7 +12,15 @@ const BACKOFF_MS = 500;
 // 401 and 404 included, is the same answer however often it is asked.
 const TRANSIENT_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
-class Permanent extends Error {}
+/** An answer that stays the same however often it is asked for, with its status when it has one. */
+export class Permanent extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.status = status;
+  }
+}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -37,7 +45,7 @@ async function once(url: string, options: Options): Promise<string> {
     if (TRANSIENT_STATUS.has(res.status)) {
       throw new Error(answered);
     }
-    throw new Permanent(answered);
+    throw new Permanent(answered, res.status);
   }
 
   const body = await res.text();

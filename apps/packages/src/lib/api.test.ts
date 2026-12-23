@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ExecCtx, machineResponse } from './api';
 import type { Env } from './catalog';
+import { answerRelease } from './github-releases.fixture';
 import { requestUrl } from './request-url.fixture';
 
 const ICON_SRC =
@@ -63,7 +64,7 @@ const CANARY = release({
   assets: [asset('kroma-1.3.0-9000001-x86_64.spk')],
 });
 
-function ghServing(releases: unknown[]) {
+function ghServing(releases: { tag_name: string }[]) {
   const calls: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -71,7 +72,7 @@ function ghServing(releases: unknown[]) {
       const url = requestUrl(input);
       calls.push(url);
       if (new URL(url).hostname === 'api.github.com') {
-        return new Response(JSON.stringify(releases), { status: 200 });
+        return answerRelease(releases, url);
       }
       return new Response('', { status: 404 });
     }),
@@ -164,13 +165,13 @@ describe('machineResponse', () => {
     expect((await packagesOf(first))[0]?.version).toBe('1.2.3-3439372');
 
     await deferred.settled();
-    const written = store.get('https://kroma-packages.cache/catalog-fresh');
+    const written = store.get('https://kroma-packages.cache/2/catalog-fresh');
     const cached = JSON.parse(written ?? '{}') as { entries?: { spkName: string }[] };
     expect(cached.entries?.[0]?.spkName).toBe('kroma-1.2.3-3439372-x86_64.spk');
 
     const second = await machine('/catalog.json');
     expect((await packagesOf(second))[0]?.version).toBe('1.2.3-3439372');
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   it('lists every channel with its release detail on /all.json', async () => {
@@ -355,10 +356,12 @@ describe('the DSM feed at the root', () => {
     expect((await packagesOf(res))[0]?.version).toBe('1.2.3-3439372');
   });
 
-  it('offers nothing at all when no release carries a package', async () => {
+  it('says that the catalog is unavailable when no release carries a package', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     ghServing([release({ tag_name: 'desktop-latest', assets: [asset('KROMA.dmg')] })]);
     const res = await machine('/', { method: 'POST', body: 'arch=x86_64&major=7' });
-    expect(await res.json()).toEqual({ packages: [] });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ packages: [], error: 'catalog unavailable' });
   });
 
   it('answers an unreadable POST body as if it were empty rather than failing', async () => {

@@ -44,6 +44,17 @@ impl Pipeline {
         }
     }
 
+    /// [`Self::choose`] off the reactor: the first call makes every candidate
+    /// device encode a test frame, and a session starts inside a request.
+    pub(super) async fn choose_off_the_reactor(
+        source: Option<(u32, u32)>,
+        target: Option<(u32, u32)>,
+    ) -> Self {
+        tokio::task::spawn_blocking(move || Self::choose(source, target))
+            .await
+            .unwrap_or_else(|_| Self::choose(source, target))
+    }
+
     /// Whether the frames are rebuilt by the CPU, which is the only case where
     /// the box has to be taken away from background work.
     pub fn on_the_cpu(self) -> bool {

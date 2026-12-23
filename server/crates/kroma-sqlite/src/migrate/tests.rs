@@ -1,5 +1,6 @@
 use rusqlite::Connection;
 
+use super::snapshots::{snapshot_path, snapshots_of};
 use super::*;
 
 const BASELINE: &str = "CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT NOT NULL)";
@@ -38,6 +39,16 @@ fn columns(conn: &Connection, table: &str) -> Vec<String> {
 
 fn count(conn: &Connection, sql: &str) -> i64 {
     conn.query_row(sql, [], |r| r.get(0)).unwrap()
+}
+
+fn read_at_run_time<'a>(steps: &'a [SqlStep<'a>]) -> Schema<'a, SqlStep<'a>> {
+    Schema {
+        name: "tv.kroma.notes",
+        baseline: BASELINE,
+        baseline_version: 1,
+        steps,
+        legacy: None,
+    }
 }
 
 #[test]
@@ -242,4 +253,48 @@ fn an_upgrade_keeps_a_copy_of_the_file_and_only_the_last_two() {
     assert!(!snapshot_path(&path, 1).exists());
     assert!(snapshot_path(&path, 2).exists());
     assert!(snapshot_path(&path, 3).exists());
+}
+
+#[test]
+fn a_step_read_at_run_time_applies_like_one_compiled_in() {
+    let steps = [SqlStep {
+        name: "0002_notes_pinned",
+        sql: "ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0",
+        rebuilds: false,
+    }];
+    let mut conn = Connection::open_in_memory().unwrap();
+
+    let migrated = migrate(&mut conn, &read_at_run_time(&steps), None).unwrap();
+
+    assert_eq!(migrated, Migrated::Created);
+    assert_eq!(columns(&conn, "notes"), ["id", "body", "pinned"]);
+}
+
+#[test]
+fn a_step_that_fails_names_the_file_it_was_read_from() {
+    let steps = [SqlStep {
+        name: "0002_broken",
+        sql: "SELECT * FROM missing",
+        rebuilds: false,
+    }];
+    let mut conn = Connection::open_in_memory().unwrap();
+
+    let err = migrate(&mut conn, &read_at_run_time(&steps), None).unwrap_err();
+
+    let message = format!("{err:#}");
+    assert!(message.contains("tv.kroma.notes step 2 (0002_broken) failed"));
+}
+
+#[test]
+fn an_upgrade_goes_on_when_no_copy_of_the_file_can_be_kept() {
+    let dir = kroma_testing::temp_dir("migrate-no-copy");
+    let nowhere = dir.path().join("missing").join("notes.db");
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(BASELINE).unwrap();
+    conn.pragma_update(None, "user_version", 1).unwrap();
+
+    let migrated = migrate(&mut conn, &SCHEMA, Some(&nowhere)).unwrap();
+
+    assert_eq!(migrated, Migrated::Upgraded { from: 1, to: 2 });
+    assert!(snapshots_of(&nowhere).is_empty());
 }

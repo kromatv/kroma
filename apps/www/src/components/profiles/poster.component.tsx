@@ -1,12 +1,12 @@
-import { useFrame, useLoader } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { type Group, TextureLoader } from 'three';
+import type { Group } from 'three';
 import { Screen } from '#site/components/devices/screen.component';
 import { Slab } from '#site/components/devices/slab.component';
+import { usePicture } from '#site/components/scene/use-picture.hook';
 import { ScreenPicture } from '#site/lib/devices/screen-picture';
 import { picture } from '#site/lib/pictures';
 import { POSTER } from '#site/lib/profiles/plan';
-import { inItsColors } from '#site/lib/scene/in-its-colors';
 import { TIME } from '#site/lib/scene/time';
 
 export interface PosterProps {
@@ -19,10 +19,9 @@ export interface PosterProps {
 /** A film behind glass, which hangs in the air. */
 export function Poster({ of, phase }: Readonly<PosterProps>) {
   const hung = useRef<Group>(null);
-  const image = useLoader(TextureLoader, picture(`poster-${of}`));
+  const image = usePicture(picture(`poster-${of}`));
   const screen = useMemo(() => {
     const drawn = new ScreenPicture(POSTER);
-    inItsColors(image);
     drawn.show(image, 1);
     return drawn;
   }, [image]);

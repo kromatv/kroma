@@ -18,11 +18,7 @@
       }
     },
     {
-      "files": [
-        "apps/packages/src/lib/api.test.ts",
-        "apps/packages/src/lib/catalog.test.ts",
-        "apps/packages/src/lib/catalog.ts"
-      ],
+      "files": ["apps/packages/src/lib/api.test.ts", "apps/packages/src/lib/catalog.test.ts"],
       "rules": {
         "eslint/no-await-in-loop": "off"
       }

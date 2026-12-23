@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filmsByHand } from '#site/components/cinema/films.fixture';
 import { useReel } from '#site/components/cinema/use-reel.hook';
 import { NowPlaying } from '#site/components/home/now-playing.component';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 import { DevicesScene } from './devices-scene.component';
@@ -42,6 +43,7 @@ async function open() {
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  deviceByHand();
   films = filmsByHand();
 });
 

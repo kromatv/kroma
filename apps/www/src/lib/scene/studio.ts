@@ -6,8 +6,8 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Scene,
-  type Texture,
   type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three';
 
 /** Soft boxes around what is polished: how large, where, their colour and how strong. */
@@ -31,12 +31,12 @@ function boxOf({ wide, tall, at, color, strength }: (typeof BOXES)[number]) {
 }
 
 /** What glass and metal reflect: the lamps of a photographer, and nothing else. */
-export function studio(renderer: WebGLRenderer): Texture {
+export function studio(renderer: WebGLRenderer): WebGLRenderTarget {
   const room = new Scene();
   room.background = new Color('#020203');
   room.add(...BOXES.map(boxOf));
   const generator = new PMREMGenerator(renderer);
-  const { texture } = generator.fromScene(room, 0.02);
+  const seen = generator.fromScene(room, 0.02);
   generator.dispose();
-  return texture;
+  return seen;
 }

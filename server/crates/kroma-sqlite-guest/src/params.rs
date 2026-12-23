@@ -103,3 +103,6 @@ where
         self.0.into_iter().map(|param| value_of(&param)).collect()
     }
 }
+
+#[cfg(test)]
+mod tests;

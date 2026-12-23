@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { FallbackBoundary } from '#site/components/fallback-boundary';
 import type { KromiePart } from '#site/lib/kromie-parts';
 import { liveKromie } from '#site/lib/pictures';
-import { wantsMotion } from '#site/lib/wants-motion';
+import { drawsMotion } from '#site/lib/device';
 
 const LiveKromie = lazy(() =>
   import('#site/components/kromies/live-kromie.component').then((mod) => ({
@@ -18,9 +18,9 @@ export interface TopKromieProps {
 }
 
 /** The Kromie at the top of a page. It is a picture first, and stays one for a reader who asked
- *  for less motion: three.js and the live one are fetched once the page has hydrated. */
+ *  for less motion and on a device with no graphics card: three.js and the live one are fetched once the page has hydrated. */
 export function TopKromie({ plays }: Readonly<TopKromieProps>) {
-  const live = useHydrated() && wantsMotion();
+  const live = useHydrated() && drawsMotion();
   const picture = (
     <img src={liveKromie(plays)} alt="" width={SIDE} height={SIDE} className="w-full" />
   );

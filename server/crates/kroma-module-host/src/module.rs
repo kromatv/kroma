@@ -135,6 +135,7 @@ mod tests {
         assert!(Bare
             .admin_routes(&Arc::new(testing::StubHost::new()))
             .is_none());
+        assert!(Bare.api().is_none());
         assert!(Bare.jobs().is_empty());
         assert!(Bare.events().is_empty());
 
@@ -144,6 +145,8 @@ mod tests {
         rt.block_on(async {
             let host = Arc::new(testing::StubHost::new());
             Bare.on_enable(host.clone()).await;
+            Bare.on_event(host.clone(), "library.scan".into(), serde_json::json!({}))
+                .await;
             Bare.on_disable(host).await;
         });
     }

@@ -157,3 +157,70 @@ fn a_host_that_publishes_no_memory_figures_is_held_to_the_count_alone() {
 
     assert_eq!(verdict, Ok(()));
 }
+
+#[test]
+fn a_gate_with_every_slot_taken_admits_nobody() {
+    let mut gate = inner(1, 0);
+    gate.in_use = 1;
+
+    let admitted = gate.try_admit(Footprint::LIGHT, Instant::now());
+
+    assert!(!admitted);
+    assert_eq!((gate.in_use, gate.committed), (1, 0));
+}
+
+#[test]
+fn a_box_short_of_memory_is_reported_once_and_then_every_five_minutes() {
+    let now = Instant::now();
+    let mut gate = inner(3, 0);
+    let short = Hold::Short { need: MIB, room: 0 };
+
+    gate.report(short, now);
+    let first = gate.warned;
+    gate.report(Hold::Swapping(1000), now + Duration::from_secs(299));
+    let held_back = gate.warned;
+    gate.report(Hold::Swapping(1000), now + Duration::from_secs(300));
+    let again = gate.warned;
+
+    assert_eq!(first, Some(now));
+    assert_eq!(held_back, Some(now));
+    assert_eq!(again, Some(now + Duration::from_secs(300)));
+}
+
+#[test]
+fn a_pass_waiting_its_turn_is_not_worth_a_warning() {
+    let mut gate = inner(3, 0);
+
+    gate.report(Hold::Busy, Instant::now());
+    gate.report(Hold::Unmeasured, Instant::now());
+
+    assert_eq!(gate.warned, None);
+}
+
+#[test]
+fn a_viewer_waiting_on_the_box_holds_the_whole_process_to_one_pass() {
+    let held = reserve();
+    let reserved = gate().inner.lock().unwrap().effective(Instant::now());
+    drop(held);
+
+    lease(Duration::from_millis(200));
+    let leased = gate().inner.lock().unwrap().effective(Instant::now());
+
+    assert_eq!((reserved, leased), (1, 1));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_job_nobody_watches_runs_behind_playback() {
+    let mut niceness = std::process::Command::new("nice");
+
+    behind_playback(&mut niceness);
+    let printed = niceness.output().unwrap().stdout;
+
+    assert_eq!(printed, b"10\n");
+}
+
+#[test]
+fn a_light_pass_is_never_too_much_for_the_host() {
+    assert!(could_hold(Footprint::LIGHT));
+}

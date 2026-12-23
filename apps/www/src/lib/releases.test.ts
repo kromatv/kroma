@@ -221,6 +221,17 @@ describe('missingTargets', () => {
     expect(missingTargets(releases)).toEqual(['linux-deb']);
   });
 
+  it('does not miss the Intel Mac app, which stops at 0.1.39', () => {
+    const releases = toSiteReleases(
+      Feed.parse([
+        release('v0.1.39', 'KROMA_0.1.39_aarch64.dmg', 'KROMA_0.1.39_x64.dmg'),
+        release('v0.1.40', 'KROMA_0.1.40_aarch64.dmg'),
+      ]),
+    );
+
+    expect(missingTargets(releases)).toEqual([]);
+  });
+
   it('waits for the first release of a platform before asking every one for it', () => {
     const releases = toSiteReleases(Feed.parse([release('v0.1.39', 'KROMA_0.1.39_aarch64.dmg')]));
 

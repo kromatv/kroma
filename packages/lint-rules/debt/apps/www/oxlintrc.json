@@ -84,7 +84,7 @@
       }
     },
     {
-      "files": ["apps/www/src/server/downloads.ts", "apps/www/vite/releases.ts"],
+      "files": ["apps/www/src/server/downloads.ts"],
       "rules": {
         "eslint/no-await-in-loop": "off"
       }

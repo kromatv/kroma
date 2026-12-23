@@ -4,11 +4,8 @@ mod row;
 mod settings;
 mod webhook;
 
-use kroma::db::{Migrations, Step};
 use kroma::points::home_row;
 use kroma::prelude::*;
-
-const SCHEMA: Migrations = kroma::migrations!();
 
 pub struct Tonight;
 
@@ -34,12 +31,8 @@ impl Module for Tonight {
         home_row::provide(row::FitsYourEvening)
     }
 
-    fn migrations(&self) -> &'static str {
-        SCHEMA.baseline
-    }
-
-    fn steps(&self) -> &'static [Step] {
-        SCHEMA.steps
+    fn schema(&self) -> Migrations {
+        kroma::migrations!()
     }
 }
 

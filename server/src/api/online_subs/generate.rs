@@ -9,20 +9,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
 use crate::api::permission::require;
-use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title, Viewer};
-use crate::db;
 use crate::model::Permission;
-use crate::services::subtitles::{self, Admission, GenMode, GenRequest, GenSpec, Quality};
+use crate::services::subtitles::{Admission, GenMode, GenRequest};
 use crate::state::SharedState;
 
-use crate::boot::transcriber::TranscriberClient;
-
 mod admission;
+mod running;
+mod source;
 
 use admission::{
     busy, media_path, refuse_kids, refuse_replacing, refuse_unavailable, spoken_label, track_label,
 };
+use running::Running;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,162 +109,13 @@ fn start(state: &SharedState, starter: &str, admitted: Admitted) -> Result<Strin
         Admission::Started(handle) => handle,
     };
     let gen_id = handle.id().to_string();
-    tokio::spawn(run_generation(GenTask::new(state, admitted, handle)));
-    Ok(gen_id)
-}
-
-struct GenTask {
-    state: SharedState,
-    item_id: String,
-    abs: String,
-    req: GenerateReq,
-    mode: GenMode,
-    mode_label: &'static str,
-    target_lang: String,
-    spoken_lang: Option<String>,
-    quality: Quality,
-    audio_track: u32,
-    handle: subtitles::Handle,
-}
-
-impl GenTask {
-    // Everything the task carries runs OFF the request path: resolving Translate's
-    // source WebVTT (a cached track or an embedded text track via ffmpeg) alone can
-    // take up to `subtitles::TIMEOUT` (150s), and awaiting it in the handler would
-    // break fire-and-poll (nothing to poll, and a proxy/browser could time out).
-    fn new(state: &SharedState, admitted: Admitted, handle: subtitles::Handle) -> GenTask {
-        let Admitted {
-            item_id,
-            abs,
-            req,
-            mode,
-            target_lang,
-        } = admitted;
-        GenTask {
-            state: state.clone(),
-            item_id,
-            abs,
-            spoken_lang: req.spoken_lang.clone().filter(|s| !s.trim().is_empty()),
-            quality: Quality::parse(req.quality.as_deref().unwrap_or("balanced")),
-            audio_track: req.audio_track.unwrap_or(0),
-            req,
-            mode,
-            mode_label: mode.name(),
-            target_lang,
-            handle,
-        }
-    }
-}
-
-// Marks the registry entry done/failed with the real reason once the model
-// work (or, for Translate, source resolution first) completes.
-async fn run_generation(t: GenTask) {
-    let GenTask {
-        state,
-        item_id,
-        abs,
-        req,
-        mode,
-        mode_label,
-        target_lang,
-        spoken_lang,
-        quality,
-        audio_track,
+    let running = Running {
+        state: state.clone(),
+        admitted,
         handle,
-    } = t;
-    let source_vtt = if mode == GenMode::Translate {
-        match resolve_source(&state, &item_id, &abs, &req).await {
-            Ok(vtt) => Some(vtt),
-            Err(reason) => {
-                handle.fail(&reason);
-                return;
-            }
-        }
-    } else {
-        None
     };
-    let spec = GenSpec {
-        mode,
-        target_lang,
-        spoken_lang,
-        quality,
-        audio_track,
-        source_vtt,
-    };
-    let settings = state.settings.clone();
-    let data_dir = state.config.data_dir.clone();
-    let pool = state.db.clone();
-    // The transcriber is the module proxy (registered as a
-    // service in the composition root); translate-only generations don't need
-    // it, so a missing one only fails a transcribe.
-    let transcriber = kroma_module_host::service::<TranscriberClient>(&state);
-    // The model (ffmpeg + Whisper / LLM) is blocking: run it on the blocking pool
-    // and finalize the registry entry with its result.
-    let _ = tokio::task::spawn_blocking(move || {
-        let result = match transcriber.as_ref() {
-            Some(transcriber) => subtitles::generate(
-                &settings,
-                &data_dir,
-                &pool,
-                &item_id,
-                std::path::Path::new(&abs),
-                &spec,
-                &handle,
-                &transcriber.step(),
-            ),
-            None => Err("no transcription module is installed".to_string()),
-        };
-        match result {
-            Ok(sub) => handle.done(&sub.id),
-            Err(_) if handle.cancelled() => handle.fail("cancelled"),
-            Err(reason) => {
-                // Surface the *real* reason (LLM/Whisper error, bad config, …) both
-                // in the server log and on the polled generation, instead of a blank
-                // "generation failed" the client can't act on.
-                tracing::warn!(item = %item_id, mode = mode_label, "subtitle generation failed: {reason}");
-                handle.fail(&reason);
-            }
-        }
-    })
-    .await;
-}
-
-// Runs in the background task, so the `Err` becomes a human message recorded
-// via `handle.fail`, not an HTTP response.
-async fn resolve_source(
-    state: &SharedState,
-    item_id: &str,
-    abs: &str,
-    req: &GenerateReq,
-) -> Result<String, String> {
-    if let Some(sub_id) = req
-        .source_sub_id
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        let sub_id = sub_id.to_string();
-        let item = item_id.to_string();
-        let sub = query(&state.db, move |pool| {
-            let conn = pool.get()?;
-            Ok(db::downloaded_sub(&conn, &item, &sub_id)?)
-        })
-        .await
-        .map_err(|_| "could not read the source subtitle from the database".to_string())?;
-        let Some(sub) = sub else {
-            return Err("source subtitle not found".to_string());
-        };
-        return match tokio::fs::read_to_string(&sub.path).await {
-            Ok(text) => Ok(subtitles::to_vtt(&text)),
-            Err(_) => Err("source subtitle file missing".to_string()),
-        };
-    }
-    if let Some(track) = req.source_track {
-        return match crate::api::stream::extract_webvtt(abs, track).await {
-            Some(bytes) => Ok(subtitles::to_vtt(&String::from_utf8_lossy(&bytes))),
-            None => Err("could not read the source subtitle track".to_string()),
-        };
-    }
-    Err("translate needs a source subtitle (sourceTrack or sourceSubId)".to_string())
+    tokio::spawn(running.finish());
+    Ok(gen_id)
 }
 
 /// `GET /api/items/:id/subtitles/generations` → live + recently-finished generations.

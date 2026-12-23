@@ -65,8 +65,7 @@
     "apps/www/worker.ts": 1
   },
   "eslint/no-await-in-loop": {
-    "apps/www/src/server/downloads.ts": 1,
-    "apps/www/vite/releases.ts": 1
+    "apps/www/src/server/downloads.ts": 1
   },
   "eslint/no-console": {
     "apps/www/worker.ts": 2

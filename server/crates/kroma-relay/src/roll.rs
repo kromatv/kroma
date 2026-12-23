@@ -8,10 +8,10 @@ use std::time::Duration;
 use bytes::Bytes;
 use kroma_tunnel::Refusal;
 use tokio::net::TcpStream;
-use tokio::sync::{oneshot, Notify, OwnedSemaphorePermit, Semaphore};
+use tokio::sync::{oneshot, Notify};
 use tokio::time::{sleep_until, Instant};
 
-use crate::crowd::Place;
+use crate::crowd::{Crowd, Place};
 
 const MOST_WAITING: usize = 32;
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -23,23 +23,23 @@ pub(crate) struct Visitor {
     pub(crate) from: SocketAddr,
     pub(crate) first: Bytes,
     pub(crate) _place: Place,
-    pub(crate) room: Option<OwnedSemaphorePermit>,
+    pub(crate) room: Option<Place>,
 }
 
 /// One server, for as long as it has a connection here.
 pub(crate) struct Server {
     waiting: Mutex<Vec<oneshot::Sender<Box<Visitor>>>>,
     arrived: Notify,
-    room: Arc<Semaphore>,
+    room: Arc<Crowd>,
 }
 
 impl Server {
-    /// A server that `most` visitors may be with at once.
-    fn with_room_for(most: usize) -> Self {
+    /// A server that `most` visitors may be with at once, `most_each` of them from one address.
+    fn with_room_for(most: usize, most_each: usize) -> Self {
         Self {
             waiting: Mutex::default(),
             arrived: Notify::new(),
-            room: Arc::new(Semaphore::new(most)),
+            room: Crowd::new(most, most_each),
         }
     }
 
@@ -63,7 +63,7 @@ impl Server {
     pub(crate) async fn hand(&self, mut visitor: Box<Visitor>) -> Result<(), Box<Visitor>> {
         let too_late = Instant::now() + PATIENCE;
         if visitor.room.is_none() {
-            visitor.room = self.room.clone().try_acquire_owned().ok();
+            visitor.room = self.room.admit(visitor.from.ip());
         }
         if visitor.room.is_none() {
             return Err(visitor);
@@ -112,14 +112,16 @@ pub(crate) struct Roll {
     servers: Mutex<HashMap<String, Known>>,
     arrived: Notify,
     most_visitors: usize,
+    most_each_visitor: usize,
 }
 
 impl Roll {
-    pub(crate) fn new(most_visitors: usize) -> Self {
+    pub(crate) fn new(most_visitors: usize, most_each_visitor: usize) -> Self {
         Self {
             servers: Mutex::default(),
             arrived: Notify::new(),
             most_visitors,
+            most_each_visitor,
         }
     }
 
@@ -129,7 +131,8 @@ impl Roll {
     pub(crate) fn enter(&self, own: String, (others, since): (&[String], u64)) -> Arc<Server> {
         let mut servers = held(&self.servers);
         let known = servers.get(&own).and_then(|known| known.server.upgrade());
-        let server = known.unwrap_or_else(|| Arc::new(Server::with_room_for(self.most_visitors)));
+        let make = || Server::with_room_for(self.most_visitors, self.most_each_visitor);
+        let server = known.unwrap_or_else(|| Arc::new(make()));
         let answers = || Known {
             server: Arc::downgrade(&server),
             since,

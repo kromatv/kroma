@@ -44,39 +44,43 @@ impl Iterator for Children<'_> {
     type Item = Child;
 
     fn next(&mut self) -> Option<Child> {
-        let at = self.at;
-        let kind: [u8; 4] = self
-            .buf
-            .get(at.checked_add(4)?..at.checked_add(8)?)?
-            .try_into()
-            .ok()?;
-        let (body, size) = match read_u32(self.buf, at)? {
-            0 => (at + 8, self.end.checked_sub(at)?),
-            1 => (at + 16, usize::try_from(read_u64(self.buf, at + 8)?).ok()?),
-            declared => (at + 8, usize::try_from(declared).ok()?),
-        };
-        let end = at.checked_add(size)?;
-        if end > self.end || body > end {
-            return None;
-        }
-        self.at = end;
-        Some(Child {
-            kind,
-            start: at,
-            body,
-            end,
-        })
+        let child = child_at(self.buf, self.at, self.end)?;
+        self.at = child.end;
+        Some(child)
     }
 }
 
+fn child_at(buf: &[u8], start: usize, limit: usize) -> Option<Child> {
+    let kind = read(buf, start.checked_add(4)?)?;
+    let (body, size) = extent(buf, start, limit)?;
+    let end = start.checked_add(size)?;
+    (body <= end && end <= limit).then_some(Child {
+        kind,
+        start,
+        body,
+        end,
+    })
+}
+
+fn extent(buf: &[u8], start: usize, limit: usize) -> Option<(usize, usize)> {
+    let (header, size) = match read_u32(buf, start)? {
+        0 => return Some((start + 8, limit.checked_sub(start)?)),
+        1 => (16, read_u64(buf, start + 8)?),
+        declared => (8, u64::from(declared)),
+    };
+    Some((start + header, usize::try_from(size).ok()?))
+}
+
+fn read<const N: usize>(buf: &[u8], at: usize) -> Option<[u8; N]> {
+    buf.get(at..)?.first_chunk().copied()
+}
+
 pub(super) fn read_u32(buf: &[u8], at: usize) -> Option<u32> {
-    let bytes = buf.get(at..at.checked_add(4)?)?;
-    Some(u32::from_be_bytes(bytes.try_into().ok()?))
+    read(buf, at).map(u32::from_be_bytes)
 }
 
 pub(super) fn read_u64(buf: &[u8], at: usize) -> Option<u64> {
-    let bytes = buf.get(at..at.checked_add(8)?)?;
-    Some(u64::from_be_bytes(bytes.try_into().ok()?))
+    read(buf, at).map(u64::from_be_bytes)
 }
 
 pub(super) fn write_u32(buf: &mut [u8], at: usize, value: u32) {
@@ -118,3 +122,6 @@ fn adjust(buf: &mut [u8], (at, version): (usize, u8), change: impl FnOnce(u64) -
         write_time(buf, at, version, change(value));
     }
 }
+
+#[cfg(test)]
+mod tests;
