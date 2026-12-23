@@ -11,8 +11,8 @@ use rustls::sign::CertifiedKey;
 use crate::shown::{Shown, Side, config_with, is_a_check};
 
 /// What a server shows whoever a relay brings: the certificate of `domain`, the
-/// one its owner attached, to those who ask for it by that name, and that of
-/// `host` to everybody else.
+/// one its owner attached, or that of `host`, to those who ask for it by that
+/// name. Nobody else gets a session, whoever comes by a name it gave up included.
 #[derive(Debug, Clone)]
 pub struct ByName {
     pub host: Arc<Shown>,
@@ -41,10 +41,8 @@ impl ResolvesServerCert for ByName {
         let fits = |shown: &Arc<CertifiedKey>| {
             is_a_check(&hello) || hello.server_name().is_some_and(|name| is_for(shown, name))
         };
-        self.domain
-            .answer_to(&hello, Side::Internet)
-            .filter(fits)
-            .or_else(|| self.host.answer_to(&hello, Side::Internet))
+        let named = |shown: &Shown| shown.answer_to(&hello, Side::Internet).filter(fits);
+        named(&self.domain).or_else(|| named(&self.host))
     }
 }
 
