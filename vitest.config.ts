@@ -84,12 +84,12 @@ const setupFiles = [dir('./vitest.setup.ts')];
 
 // Every workspace, at the four places a test is allowed to live: the package
 // root (`@kromatv/lan-beacon`, whose entry point IS its root), its source tree,
-// and the build-time trees beside it (`worker/`, `bundler/`, `vite/`, `audit/`,
+// and the trees beside it (`worker/`, `host/`, `bundler/`, `vite/`, `audit/`,
 // `scripts/`, `plugin/`, `plugins/`).
 // A client's native module is tested in its own folder, beside its sources.
 const include = [
   '{apps,packages,clients}/*/*.test.ts',
-  '{apps,packages,clients}/*/{src,worker,bundler,vite,audit,scripts,plugin,plugins}/**/*.test.{ts,tsx}',
+  '{apps,packages,clients}/*/{src,worker,host,bundler,vite,audit,scripts,plugin,plugins}/**/*.test.{ts,tsx}',
   'clients/*/modules/*/*.test.ts',
   'modules/*/ui/src/**/*.test.{ts,tsx}',
 ];

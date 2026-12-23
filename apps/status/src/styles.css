@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+@import '@kromatv/ui/css/fonts';
+@import '@kromatv/ui/css/tokens';
+@import '@kromatv/ui/css/motion';
+@import '@kromatv/ui/css/page';
+@import '@kromatv/ui/css/theme';
+@import '@kromatv/ui/css/language';
+
+[data-theme='dark'] {
+  --color-bg: #0b0b0d;
+}
+
+:focus-visible {
+  outline: var(--ring-outline);
+  outline-offset: var(--ring-gap);
+}
+
+.big-title {
+  font-size: clamp(2.5rem, 1.2rem + 6.4vw, 6.25rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.band-title {
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+:is(.big-title, .band-title):is(:lang(vi), :lang(ja), :lang(ko), :lang(zh)) {
+  line-height: 1.12;
+}
+
+:is(.big-title, .band-title):lang(ja) {
+  letter-spacing: -0.02em;
+  word-break: auto-phrase;
+}
+
+:is(.big-title, .band-title):lang(ar) {
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.lit {
+  overflow: hidden;
+}
+
+.lit::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 72%, var(--color-bg));
+  content: '';
+}
+
+.beams {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 110rem;
+  max-width: none;
+  translate: -50% -50%;
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .beams {
+    animation: lit 1.4s var(--ease-out) backwards;
+  }
+}
+
+@keyframes lit {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
