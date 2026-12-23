@@ -174,7 +174,8 @@ that stand for letters are read as letters. The lists are in
 
 A name its owner gave up, or whose licence ended, stays closed to everybody else for a
 year. The people of the old server still have its address, and whoever got the name
-would be sent their passwords.
+would be sent their passwords. One the operator took back is closed to the licence that
+had it as well.
 
 ### A domain of their own
 

@@ -8,14 +8,16 @@ import { giveBack } from '../billing/give-back';
 import { type DoorEnv, signedIn } from '../door/session';
 import { newGrant } from '../grant';
 import { hashOf, newLicenceKey } from '../licence-key';
+import { chosenStore } from '../names/chosen-store';
+import { follow, type NamesEnv } from '../names/names';
 import { moneyText } from './figures';
-import { GiveBackForm, GrantForm, HoldForm } from './forms';
+import { GiveBackForm, GrantForm, HoldForm, TakeBackForm } from './forms';
 import { d1Ledger } from './ledger';
 import { overviewOf } from './overview';
 import { type Notice, operatorPage } from './page';
 
 interface Operator {
-  Bindings: DoorEnv & BillingEnv;
+  Bindings: DoorEnv & BillingEnv & NamesEnv;
   Variables: SecureHeadersVariables;
 }
 
@@ -75,6 +77,22 @@ function licenceForms(routes: Hono<Operator>) {
   });
 }
 
+function nameForm(routes: Hono<Operator>) {
+  routes.post('/licences/:id/name', async (c) => {
+    const { data, refused } = await filled(c, TakeBackForm);
+    if (!data) {
+      return refuse(c, 400, refused);
+    }
+    const now = nowSecs();
+    const chosen = chosenStore(c.env.PLUS_DB);
+    if (!(await chosen.takeBack(c.req.param('id'), data.name, now))) {
+      return refuse(c, 409, 'The licence no longer has this name.');
+    }
+    await follow(c.env, null, now);
+    return c.redirect('/operator', 303);
+  });
+}
+
 function refundForm(routes: Hono<Operator>) {
   routes.post('/licences/:id/refund', async (c) => {
     const { data, refused } = await filled(c, GiveBackForm);
@@ -99,6 +117,7 @@ export function operatorRoutes() {
   routes.use('*', signedIn, csrf(), onlyItself, bounded(MAX_FORM_BYTES));
   routes.get('/', (c) => show(c));
   licenceForms(routes);
+  nameForm(routes);
   refundForm(routes);
   return routes;
 }
