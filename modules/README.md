@@ -39,7 +39,9 @@ installs the module, and installs it again on every save. Its page is under
 with `bunx kroma login` and its address.
 
 [Write your first module](../docs/modules/first-module.md) walks through it
-step by step: the page, the component, the generated client, and the bundle.
+step by step: the page, the component, the generated client, the tests, and
+the bundle. To start from a complete module instead, with settings, a daily
+task, notifications and a row on the home page, add `--example tonight`.
 
 Inside this repository, every command is `bun run kroma`, run from the root.
 `bun run kroma create tv.kroma.notes` puts the module under `modules/`, and

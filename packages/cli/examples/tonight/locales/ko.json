@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "오늘 밤",
+  "page.title": "오늘 밤",
+  "page.lead": "오늘 밤 보려고 담아 둔 영화입니다. 18:00에 한 편을 고릅니다.",
+  "page.empty": "아직 담은 영화가 없습니다. 영화 메뉴를 열고 오늘 밤에 담기를 선택하세요.",
+  "page.keptBy": "{name} 님이 담음",
+  "page.remove": "빼기",
+  "page.pick": "지금 고르기",
+  "settings.minutes": "영화 길이 상한(분)",
+  "settings.minutesHelp": "홈에서 이 시간 안에 볼 수 있는 영화를 추천합니다.",
+  "settings.webhook": "웹훅",
+  "settings.webhookHelp": "오늘 밤의 영화를 JSON으로 받습니다.",
+  "actions.keep": "오늘 밤에 담기",
+  "actions.kept": "{title}을(를) 오늘 밤에 담았습니다",
+  "row.title": "오늘 밤에 딱 맞는 영화",
+  "row.reason": "{minutes}분 이내 영화",
+  "picked.title": "오늘 밤: {title}",
+  "picked.body": "담아 둔 영화 {count}편 중에서 골랐습니다."
+}

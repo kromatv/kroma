@@ -21,6 +21,11 @@ export const create = defineCommand({
       valueHint: 'full|server|ui',
       description: 'A page and a component, a component, or a page',
     },
+    example: {
+      type: 'string',
+      valueHint: 'tonight',
+      description: 'Start from a complete example instead of the questions',
+    },
     storage: { type: 'boolean', description: 'The component keeps its own database' },
     'in-repo': {
       type: 'boolean',
@@ -43,6 +48,7 @@ export const create = defineCommand({
           name: text(args.name),
           description: text(args.description),
           kind: text(args.kind),
+          example: text(args.example),
           storage: typeof args.storage === 'boolean' ? args.storage : undefined,
           inRepo: typeof args['in-repo'] === 'boolean' ? args['in-repo'] : undefined,
           install: args.install !== false,

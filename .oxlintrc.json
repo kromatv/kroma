@@ -232,7 +232,8 @@
     "clients/synology",
     "/server",
     "modules/*/server",
-    "packages/cli/templates/server",
+    "packages/cli/templates",
+    "packages/cli/examples",
     "apps/www/src/styles.css",
     "clients/mobile/google-services.json"
   ],
@@ -717,7 +718,7 @@
       }
     },
     {
-      "files": ["clients/mobile/src/app/**", "packages/cli/templates/**", "**/src/routes/**"],
+      "files": ["clients/mobile/src/app/**", "**/src/routes/**"],
       "rules": {
         "unicorn/filename-case": "off",
         "kroma/file-role": "off"

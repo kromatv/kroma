@@ -240,6 +240,7 @@
     "server/updater/test_*.py",
     "clients/*/modules/*/tizen/test/**",
     "packages/cli/templates/**",
+    "packages/cli/examples/**",
     "**/node_modules/**",
     "**/__pycache__/**",
     "**/dist/**",

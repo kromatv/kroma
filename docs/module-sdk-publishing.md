@@ -13,6 +13,7 @@ it is too.
 | `tsconfig.module.json` | `packages/cli/tsconfig.module.json` plus `paths` mapping every `@kromatv/*` specifier and `react-native` onto `types/` |
 | `rust/` | the thirteen crates a module links and the four `kroma audit` runs it on, out of `server/crates` (the SDK's own, not the server's) |
 | `templates/` | what `kroma create` renders |
+| `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
 | `table_versions.json` | the core schema's history per table, out of `server/crates/kroma-db`, which `kroma build` reads a module's `engines.core` from |
 | `points/` | each first-party definer's point contract, `modules/<id>/points/<id>.json`, and the core's, `server/crates/kroma/points/core.json`: what `kroma point add` copies outside this repository |
 

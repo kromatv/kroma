@@ -25,8 +25,8 @@ database.
    ```
 
    Inside the KROMA repository the path leads to `../../../server/crates/kroma`
-   instead. `kroma create --storage` writes both, and a first migration that
-   is already locked.
+   instead. `kroma create --storage` writes both, in a module that keeps
+   notes: its table, three routes, a page and their tests.
 
 The module now has two databases, and they are not interchangeable:
 

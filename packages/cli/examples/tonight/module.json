@@ -1,0 +1,79 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.tonight",
+  "name": "Tonight",
+  "version": "0.1.0",
+  "tagline": "Helps your home agree on a film.",
+  "description": "Picks one film for the evening",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "feRemote": {
+    "module": "./remoteEntry.js"
+  },
+  "ui": {
+    "title.actions": [
+      {
+        "id": "keep",
+        "label": "actions.keep",
+        "icon": "moon",
+        "when": {
+          "kind": ["movie"]
+        },
+        "call": "/keep"
+      }
+    ]
+  },
+  "contributes": [
+    {
+      "point": "home-row"
+    }
+  ],
+  "config": [
+    {
+      "key": "minutes",
+      "label": "settings.minutes",
+      "help": "settings.minutesHelp",
+      "type": "number",
+      "default": "110",
+      "min": 5,
+      "max": 240
+    },
+    {
+      "key": "webhook",
+      "label": "settings.webhook",
+      "help": "settings.webhookHelp",
+      "type": "string",
+      "secret": true
+    }
+  ],
+  "notifications": [
+    {
+      "type": "tv.acme.tonight/picked",
+      "category": "media",
+      "titleKey": "picked.title",
+      "bodyKey": "picked.body"
+    }
+  ],
+  "storage": {
+    "core": {
+      "read": [
+        "items.id",
+        "items.title",
+        "items.kind",
+        "items.duration_ms"
+      ]
+    }
+  },
+  "permissions": {
+    "net": {
+      "connect": [
+        {
+          "purpose": "webhook",
+          "to": ["setting:webhook"]
+        }
+      ]
+    }
+  }
+}
