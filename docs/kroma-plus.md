@@ -30,8 +30,9 @@ This page is the contract between the three programs involved:
   anybody connects from, because a relay's report has no field for any of it. It
   limits how often one address may call it, and stores no address.
   Of a server's name it keeps the account at Let's Encrypt the server made for
-  itself, which says nothing about the person, and the name its owner chose, which
-  anybody can read in the DNS.
+  itself, which says nothing about the person, and the name its owner chose and the domain
+  they attached, which anybody can read in the DNS. It looks a domain up at
+  Cloudflare's resolver.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
@@ -140,21 +141,24 @@ unix seconds, at most five minutes from the service's clock):
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
 | `name` | `name` | the same as `pass`, once the server goes by that name, or by its own again for `null` |
+| `domain` | `domain` | the same, once the server answers at that domain too, or no longer for `null` |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
-`relay` is `{pass, zone, host, names, relays: [{name, address, key}]}`: where the
-relays are, the public key each one proves itself with, the domain the server's
-own name is under, the host its owner chose when they chose one, and where the
-server asks for the records of its host. It is `null` while a licence is blocked
+`relay` is `{pass, zone, host, domain, names, relays: [{name, address, key}]}`:
+where the relays are, the public key each one proves itself with, the domain the
+server's own name is under, the host its owner chose when they chose one, the
+domain of theirs they attached when they did, and where the server asks for the
+records of its host. It is `null` while a licence is blocked
 or has ended, because a relay lets in whoever shows a pass newer than the block.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
 servers in thirty days), `no-licence-or-already-asked`, `not-on-sale`,
 `not-paid-here` (a licence that was given has nothing to manage),
-`too-many-requests`, and for a name `name-invalid`, `name-refused`, `name-taken`
-and `renamed-too-often`.
+`too-many-requests`, for a name `name-invalid`, `name-refused`, `name-taken`
+and `renamed-too-often`, and for a domain `domain-invalid`, `domain-elsewhere` and
+`dns-silent`.
 
 ### A name somebody chooses
 
@@ -171,6 +175,28 @@ that stand for letters are read as letters. The lists are in
 A name its owner gave up, or whose licence ended, stays closed to everybody else for a
 year. The people of the old server still have its address, and whoever got the name
 would be sent their passwords.
+
+### A domain of their own
+
+Somebody who has a domain points a name under it at their server with one `CNAME`
+record, `films.example.ch` to `max.<zone>`, then attaches it. The server answers at
+both, and nobody has to sign in again. The service looks the record up over HTTPS
+before it takes the domain, so nobody attaches the domain of somebody else, and one
+that two licences claim is the one's it leads to now.
+
+A certificate authority that looks for the `CAA` record of the domain follows the
+`CNAME` to the one of the server's own host. So the account that may have a
+certificate for the host is the only one that may for the domain, and neither the
+owner nor the service writes anything more. That is also why only a `CNAME` will do:
+with the relay's address there instead, whoever runs the relay could have a
+certificate signed for the domain. DNS allows none on the bare domain, so it is always
+a name under it.
+
+The record leads to one host. When that host changes, by another name or by a move to
+another server that has no chosen name, the domain is taken away until its owner
+points it at the new one and attaches it again.
+
+### The licence key
 
 A licence key is 125 random bits, and the service stores only its hash. Nobody
 can look a key up again, so showing one makes a new one. The one exception is the
@@ -245,7 +271,9 @@ counted in steps of 1024, as KROMA writes every size.
 
 A relay cannot read what it carries, so it cannot tell a film from anything else. The
 service opens every server's address once a day instead, as a visitor who is signed in to
-nothing: `/api/health` and the first page.
+nothing: `/api/health` and the first page. It opens an attached domain too, and takes it
+from the licence when it no longer leads to the server. Something else at one of the two
+is something else.
 
 | What it finds | What it counts as |
 | --- | --- |

@@ -13,6 +13,7 @@ describe('signatures', () => {
       licence: pass.lic,
       server: server.public,
       bps: pass.bps,
+      hosts: [],
       now: pass.iat,
     });
 

@@ -32,14 +32,16 @@ const asked = { to: z.string().max(255), ts: seconds };
 
 /** What a server asks of the service named in `to`: a pass, the licence a key stands for,
  *  a new key for its licence, to stop using it, which answers a new key as well, to go by a
- *  name its administrator chose or by its own for `null`, or the page where they buy a licence
- *  or manage the one they pay for. */
+ *  name its administrator chose or by its own for `null`, to be reached by a domain of theirs
+ *  too or no longer for `null`, or the page where they buy a licence or manage the one they pay
+ *  for. */
 export const ServerRequest = z.discriminatedUnion('act', [
   z.object({ act: z.literal('pass'), ...asked }),
   z.object({ act: z.literal('activate'), ...asked, key: LicenceKey }),
   z.object({ act: z.literal('key'), ...asked }),
   z.object({ act: z.literal('release'), ...asked }),
   z.object({ act: z.literal('name'), ...asked, name: z.string().max(63).nullable() }),
+  z.object({ act: z.literal('domain'), ...asked, domain: z.string().max(300).nullable() }),
   z.object({ act: z.literal('buy'), ...asked, plan: SoldPlanId }),
   z.object({ act: z.literal('manage'), ...asked }),
 ]);
