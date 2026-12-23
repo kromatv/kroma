@@ -22,7 +22,11 @@ function aimsToward(from: Stance['aims'], to: Stance['aims'], share: number): St
 }
 
 function stepToward(from: Step, to: Step, share: number): Step {
-  return { lift: toward(from.lift, to.lift, share), toes: toward(from.toes, to.toes, share) };
+  return {
+    lift: toward(from.lift, to.lift, share),
+    toes: toward(from.toes, to.toes, share),
+    ahead: toward(from.ahead ?? 0, to.ahead ?? 0, share),
+  };
 }
 
 /** The body `share` of the way from one stance to another. */
@@ -36,6 +40,7 @@ export function blendStances(from: Stance, to: Stance, share: number): Stance {
     rise: toward(from.rise, to.rise, share),
     stretch: toward(from.stretch, to.stretch, share),
     eyes: toward(from.eyes, to.eyes, share),
+    look: [toward(from.look[0], to.look[0], share), toward(from.look[1], to.look[1], share)],
     feet: {
       footL: stepToward(from.feet.footL, to.feet.footL, share),
       footR: stepToward(from.feet.footR, to.feet.footR, share),

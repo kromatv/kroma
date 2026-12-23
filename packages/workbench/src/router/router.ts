@@ -3,18 +3,9 @@
 
 import { webWindow } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { parseView, type View, viewPath } from './view';
-
-interface WorkbenchLocation {
-  story?: string;
-  view?: View;
-  /** An article, addressed on its own. A page and a story are never both open. */
-  page?: string;
-  /** A section of the open article, by its slug. Written as the fragment, so a
-   *  link to one is a link anyone can paste. */
-  section?: string;
-  shot?: boolean;
-}
+import { merge, type WorkbenchLocation } from './location';
+import { locationInPath, pathAt } from './path';
+import { locationInQuery, queryAt } from './query';
 
 // `replace` defaults to true: a tab change is not a page to press Back out of.
 type Navigate = (next: WorkbenchLocation, options?: { replace?: boolean }) => void;
@@ -22,21 +13,6 @@ type Navigate = (next: WorkbenchLocation, options?: { replace?: boolean }) => vo
 // A hook rather than a function, so a host that navigates from outside can re-render the
 // workbench.
 type WorkbenchRouter = () => readonly [WorkbenchLocation, Navigate];
-
-// An article and a story are two addresses, not two fields of one: opening
-// either drops the other, so no caller has to remember to clear it.
-function merge(prev: WorkbenchLocation, next: WorkbenchLocation): WorkbenchLocation {
-  const at = { ...prev, ...next };
-  if (next.story !== undefined) {
-    return { ...at, page: undefined, section: undefined };
-  }
-  // A section belongs to the article it is in, so moving to another page drops
-  // it unless the caller named one in the same breath.
-  if (next.page !== undefined && next.page !== prev.page) {
-    return { ...at, story: undefined, view: undefined, section: next.section };
-  }
-  return at;
-}
 
 // Routing that stays in memory, never reading or writing an address bar: the adapter for a
 // mount nested in a host router, for native, and for tests.
@@ -55,10 +31,10 @@ function searchParamsRouter(): WorkbenchRouter {
   return function useSearchParamsRoute() {
     // Read once: the workbench is the only writer of these params and writes with
     // `replaceState`, which fires no event, so there is nothing to subscribe to.
-    const [at, setAt] = useState(read);
+    const [at, setAt] = useState(readQuery);
     const go = useCallback<Navigate>((next) => {
       setAt((prev) => merge(prev, next));
-      write(next);
+      writeQuery(next);
     }, []);
     return [at, go] as const;
   };
@@ -90,7 +66,7 @@ function pathRouter({ base = '/' }: { base?: string } = {}): WorkbenchRouter {
       // re-selecting the story already open.
       const sameStory = next.story === undefined || next.story === atRef.current.story;
       const replace = options?.replace ?? sameStory;
-      writePath(prefix, merged, replace);
+      writePath(prefix, merged, { replace });
       setAt(merged);
     }, []);
     return [at, go] as const;
@@ -99,92 +75,40 @@ function pathRouter({ base = '/' }: { base?: string } = {}): WorkbenchRouter {
 
 function readPath(prefix: string): WorkbenchLocation {
   const win = webWindow();
-  if (!win) {
-    return {};
-  }
-  const { pathname, search } = win.location;
-  const params = new URLSearchParams(search);
-  const shot = params.has('shot');
-  const section = decodeURIComponent(win.location.hash.replace(/^#/, '')) || undefined;
-  const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : '';
-  const segments = rest.split('/').filter(Boolean);
-  const [head, name, view] = segments;
-  if (head === 'story' && name) {
-    return { story: decodeURIComponent(name), view: parseView(view), shot };
-  }
-  // An article sits at the root - `/icons`, not `/page/icons` - so it is the
-  // ONE segment that is not `story`. Two segments were written by something
-  // else, and a `?story=` means the query is the address, not the path;
-  // reading either as a page id would swallow the fallback below.
-  if (segments.length === 1 && head && head !== 'story' && !params.has('story')) {
-    return { page: decodeURIComponent(head), section, shot };
-  }
-  // Not a path we wrote: the screenshot runner and older links address a story
-  // through `?story=`, so fall back to the query string.
-  return read();
+  return win ? locationInPath(prefix, win.location) : {};
 }
 
-function writePath(prefix: string, at: WorkbenchLocation, replace: boolean): void {
+function writePath(prefix: string, at: WorkbenchLocation, how: { replace: boolean }): void {
   const win = webWindow();
   if (!win?.history) {
     return;
   }
-  if (at.page) {
-    const fragment = at.section ? `#${encodeURIComponent(at.section)}` : '';
-    const url = `${prefix}${encodeURIComponent(at.page)}${win.location.search}${fragment}`;
-    if (replace) {
-      win.history.replaceState(null, '', url);
-    } else {
-      win.history.pushState(null, '', url);
-    }
+  const url = pathAt(prefix, at, win.location.search);
+  if (url === null) {
     return;
   }
-  if (!at.story) {
-    return;
-  }
-  const view = viewPath(at.view);
-  const suffix = view ? `/${view}` : '';
-  const path = `${prefix}story/${encodeURIComponent(at.story)}${suffix}`;
-  const url = `${path}${win.location.search}`;
-  if (replace) {
+  if (how.replace) {
     win.history.replaceState(null, '', url);
   } else {
     win.history.pushState(null, '', url);
   }
 }
 
-function read(): WorkbenchLocation {
+function readQuery(): WorkbenchLocation {
   const win = webWindow();
-  if (!win) {
-    return {};
-  }
-  const params = new URLSearchParams(win.location.search);
-  return {
-    story: params.get('story') ?? undefined,
-    view: parseView(params.get('view')),
-    shot: params.has('shot'),
-  };
+  return win ? locationInQuery(win.location.search) : {};
 }
 
-// Params that are not ours are kept, `?workbench` above all: it is how the TV
-// shells decide to show the workbench at all.
-function write(next: WorkbenchLocation): void {
+function writeQuery(next: WorkbenchLocation): void {
   const win = webWindow();
   if (!win?.history) {
     return;
   }
-  const params = new URLSearchParams(win.location.search);
-  params.set('workbench', '');
-  if (next.story) {
-    params.set('story', next.story);
-  }
-  if (next.view === 'preview') {
-    params.delete('view');
-  } else if (next.view) {
-    params.set('view', String(next.view));
-  }
-  win.history.replaceState(null, '', `${win.location.pathname}?${params}`);
+  const { pathname, search } = win.location;
+  win.history.replaceState(null, '', `${pathname}${queryAt(next, search)}`);
 }
 
-export type { Navigate, View, WorkbenchLocation, WorkbenchRouter };
+export type { WorkbenchLocation } from './location';
+export type { View } from './view';
+export type { Navigate, WorkbenchRouter };
 export { memoryRouter, pathRouter, searchParamsRouter };

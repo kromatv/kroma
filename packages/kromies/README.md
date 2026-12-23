@@ -19,7 +19,7 @@ and its head follow the pointer, wherever it is on the page.
 |---|---|
 | `who` | `coco` `pop` `kiwi` `azu` `indi` `vio`: the ring colour of its arms and feet |
 | `mood` | `calm` `happy` `joy` `laugh` `love` `star` `wow` `wink` `cheeky` `think` `sad` `sleepy` |
-| `move` | `breathe` `wave` `cheer` `dance` `think` |
+| `move` | `breathe` `wave` `cheer` `dance` `think` `sit` `juggle` |
 | `label` | what a screen reader is told. Without it the picture is decoration |
 | `fallback` | drawn until it is there, and where there is no WebGL 2: a picture of the same thing |
 
@@ -39,6 +39,24 @@ Each thing is a part, written as a child:
 A Kromie that holds something keeps that arm around it in every move. Give it
 one thing to hold.
 
+## What it juggles
+
+With the move `juggle`, it throws whatever is written in `Kromie.Juggled` from hand
+to hand:
+
+```tsx
+<Kromie.Root move="juggle">
+  <Kromie.Juggled waits={placeOnTheRing} onTurn={setJuggled}>
+    {icons.map((icon) => <Tile key={icon} icon={icon} />)}
+  </Kromie.Juggled>
+</Kromie.Root>
+```
+
+Each child is a three.js object about 20 cm wide, round its own middle. Three are in
+the air at the same time. With more than three, each one comes in from where it
+`waits`, is thrown three times and goes back, so all of them get their turn. `onTurn`
+says which ones are juggled now.
+
 ## Several together
 
 One canvas for all of them. A `Kromie.Root` inside a `Kromie.Stage` draws there
@@ -54,6 +72,25 @@ instead of opening a canvas of its own:
 
 They stand side by side in the order they are written, and the camera steps back
 until all of them fit.
+
+## In a scene of your own
+
+`Kromie.Set` lets Kromies stand in a React Three Fiber canvas that you own, each in
+the group that puts it in its place. It brings no camera and no light: `Kromie.Lights`
+are the ones of the stage. A small Kromie needs fewer `layers` of fur than the 20 of a
+large one.
+
+```tsx
+<Canvas flat>
+  <Kromie.Lights />
+  <Sofa />
+  <Kromie.Set layers={8}>
+    <group position={[0, 0.4, 0]}>
+      <Kromie.Root who="coco" move="sit" />
+    </group>
+  </Kromie.Set>
+</Canvas>
+```
 
 ## What it costs
 

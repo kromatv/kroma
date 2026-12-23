@@ -9,6 +9,8 @@ export interface Step {
   lift: number;
   /** Degrees: above 0 the toes are up and the heel stays down, below 0 the other way round. */
   toes: number;
+  /** Metres in front of where it stands, on a body that sits. */
+  ahead?: number;
 }
 
 /** One instant of a move. */
@@ -29,6 +31,8 @@ export interface Pose {
   stretch?: number;
   /** How open the eyes are: 1, but for a blink. */
   eyes?: number;
+  /** Where the eyes go besides the pointer, from -1 to 1: right, then up. */
+  look?: readonly [number, number];
   feet?: Partial<Record<FootName, Step>>;
 }
 
@@ -47,7 +51,16 @@ const RELAXED = { arm: [0.7, -0.7, 0.12], fore: [0.4, -0.88, 0.24] } as const;
 
 const FLAT: Step = { lift: 0, toes: 0 };
 
-const REST = { nod: 0, turn: 0, tilt: 0, shift: 0, rise: 0, stretch: 1, eyes: 1 };
+const REST = {
+  nod: 0,
+  turn: 0,
+  tilt: 0,
+  shift: 0,
+  rise: 0,
+  stretch: 1,
+  eyes: 1,
+  look: [0, 0],
+} as const;
 
 /** A pose where what it leaves out is at rest. */
 export function stanceOf(pose: Pose): Stance {

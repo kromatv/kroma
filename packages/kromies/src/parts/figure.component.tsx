@@ -9,6 +9,7 @@ import { drift, lookAt, type Point } from '../move/gaze';
 import type { MoveName } from '../move/moves';
 import { CARRYING } from '../move/pose';
 import { Body } from '../rig/body';
+import { ThicknessContext } from '../skin/thickness.context';
 import { PlaceContext } from '../stage/place.context';
 import { useRefit } from '../stage/refit.context';
 import { usePointer } from '../stage/use-pointer.hook';
@@ -25,7 +26,8 @@ interface FigureProps {
 
 function useBody(who: KromieName): Body {
   const { scene } = useLoader(GLTFLoader, model);
-  const body = useMemo(() => new Body(scene, who), [scene, who]);
+  const layers = use(ThicknessContext);
+  const body = useMemo(() => new Body(scene, who, layers), [scene, who, layers]);
   useEffect(() => () => body.dispose(), [body]);
   return body;
 }
@@ -41,6 +43,15 @@ function useHeld() {
   return { held, hold };
 }
 
+function useCarrier(body: Body, actor: Actor) {
+  const { held, hold } = useHeld();
+  const carrier = useMemo(
+    () => ({ hold, ground: body.figure, seconds: () => actor.seconds }),
+    [hold, body, actor],
+  );
+  return { held, carrier };
+}
+
 export function Figure({
   who = 'coco',
   mood = 'joy',
@@ -52,8 +63,7 @@ export function Figure({
   const [actor] = useState(() => new Actor(mood, move));
   const pointer = usePointer();
   const gaze = useRef<Point>([0, 0]);
-  const { held, hold } = useHeld();
-  const carrier = useMemo(() => ({ hold, ground: body.figure }), [hold, body]);
+  const { held, carrier } = useCarrier(body, actor);
   useRefit();
 
   useEffect(() => actor.play(mood, move), [actor, mood, move]);

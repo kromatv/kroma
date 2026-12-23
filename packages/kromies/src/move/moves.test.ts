@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { MOVES, type MoveName } from './moves';
 import type { Move, Pose } from './pose';
 
-const NAMES: MoveName[] = ['breathe', 'cheer', 'dance', 'think', 'wave'];
+const NAMES: MoveName[] = ['breathe', 'cheer', 'dance', 'juggle', 'sit', 'think', 'wave'];
 
 function numbersOf(pose: Pose): number[] {
-  const { aims, feet = {}, ...body } = pose;
+  const { aims, feet = {}, look = [], ...body } = pose;
   const steps = Object.values(feet).flatMap(({ lift, toes }) => [lift, toes]);
-  return [...Object.values(body), ...steps, ...Object.values(aims).flat()];
+  return [...Object.values(body), ...look, ...steps, ...Object.values(aims).flat()];
 }
 
 function instantsOf({ seconds, pose }: Move): Pose[] {
@@ -76,6 +76,40 @@ describe('cheer', () => {
     expect(low.rise).toBeLessThan(0);
     expect(high.rise).toBeGreaterThan(0);
     expect(high.feet?.footL?.toes).toBeLessThan(-20);
+  });
+});
+
+describe('sit', () => {
+  it('comes down onto what it sits on, with its legs in front of it and its toes up', () => {
+    const { rise, feet } = MOVES.sit.pose(0);
+
+    expect(rise).toBeLessThan(-0.05);
+    expect(feet?.footL).toEqual({ lift: 0, toes: 62, ahead: 0.085 });
+  });
+
+  it('swings one foot, then the other', () => {
+    const [first, then] = [MOVES.sit.pose(1).feet, MOVES.sit.pose(3).feet];
+
+    expect(first).toHaveProperty('footL.toes', 71);
+    expect(first).toHaveProperty('footR.toes', 53);
+    expect(then).toHaveProperty('footL.toes', 53);
+  });
+});
+
+describe('juggle', () => {
+  it('looks up at what it throws, first to one side, then to the other', () => {
+    const [one, other] = [MOVES.juggle.pose(0.32).look, MOVES.juggle.pose(0.82).look];
+
+    expect(one?.[0]).toBeCloseTo(0.9, 2);
+    expect(other?.[0]).toBeCloseTo(-0.9, 2);
+    expect(one?.[1]).toBeGreaterThan(0.5);
+  });
+
+  it('moves one hand like the other, half a round later', () => {
+    const [left, right] = [MOVES.juggle.pose(0.2).aims, MOVES.juggle.pose(0.7).aims];
+
+    expect(right.armR[0]).toBeCloseTo(-left.armL[0], 5);
+    expect(right.armR[1]).toBeCloseTo(left.armL[1], 5);
   });
 });
 

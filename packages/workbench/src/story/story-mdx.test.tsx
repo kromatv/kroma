@@ -31,6 +31,25 @@ describe('a story compiled from its .story.mdx', () => {
     expect(story.matrix).toEqual([]);
   });
 
+  it('crosses the variants of a story that asks for its matrix, and of no other', () => {
+    const variants = { options: { tone: ['calm', 'loud'] } };
+    const rows = (asked: { matrix?: boolean }) =>
+      storyFromMdx({ ...sample, story: { ...sample.story, variants, ...asked } }).matrix;
+
+    expect(rows({ matrix: true }).map((row) => row.group)).toEqual(['tone']);
+    expect(rows({ matrix: false })).toEqual([]);
+    expect(rows({})).toEqual([]);
+  });
+
+  it('lets a story with nothing to control set what it likes in a scene', () => {
+    const { args: _args, ...bare } = sample.story;
+    const scenes = [{ name: 'Free', args: { anything: 1 } }];
+
+    const compiled = storyFromMdx({ ...sample, story: bare, __scenes: scenes });
+
+    expect(compiled.scenes.map((scene) => scene.name)).toEqual(['Free']);
+  });
+
   it('lists the lifted scenes in document order, each knowing its liveness', () => {
     expect(story.scenes.map((scene) => scene.name)).toEqual(['Loud', 'Fixed', 'Merged']);
     expect(story.scenes.map((scene) => scene.live)).toEqual([true, false, true]);
@@ -60,6 +79,23 @@ describe('a story compiled from its .story.mdx', () => {
     expect(() => storyFromMdx({ ...sample, story: { name: '', group: '' } })).toThrow(
       /defineStory/,
     );
+  });
+
+  it('takes its name from its file when it declares none', () => {
+    const { name: _name, ...declared } = sample.story;
+
+    expect(storyFromMdx({ ...sample, story: declared }, 'atoms/otp-field.story.mdx').name).toBe(
+      'OtpField',
+    );
+    expect(() => storyFromMdx({ ...sample, story: declared })).toThrow(/defineStory/);
+  });
+
+  it('carries no source where the build lifted none', () => {
+    const { __code: _code, ...unread } = sample;
+    const compiled = storyFromMdx({ ...unread, __scenes: [{ name: 'Merged' }] });
+
+    expect(compiled).not.toHaveProperty('code');
+    expect(compiled.scenes[0]).not.toHaveProperty('code');
   });
 
   // MDX is not typechecked, so this is the check `story()`'s types would have

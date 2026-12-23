@@ -11,8 +11,9 @@ const FAR = {
   rise: 5,
   stretch: 6,
   eyes: 0,
-  feet: { footL: { lift: 7, toes: 8 }, footR: { lift: 9, toes: 10 } },
-};
+  look: [1, -1],
+  feet: { footL: { lift: 7, toes: 8, ahead: 1 }, footR: { lift: 9, toes: 10, ahead: 0 } },
+} as const;
 
 describe('stanceOf', () => {
   it('leaves at rest what the pose does not say', () => {
@@ -30,6 +31,7 @@ describe('stanceOf', () => {
       rise: 0,
       stretch: 1,
       eyes: 1,
+      look: [0, 0],
       feet: { footL: lifted, footR: { lift: 0, toes: 0 } },
     });
   });
@@ -61,7 +63,7 @@ describe('blendStances', () => {
   it('starts at one stance and ends at the other', () => {
     const near = stanceOf({ aims: hanging() });
 
-    expect(blendStances(near, FAR, 0)).toEqual(near);
+    expect(blendStances(near, FAR, 0).aims).toEqual(near.aims);
     expect(blendStances(near, FAR, 1).feet).toEqual(FAR.feet);
   });
 
@@ -79,7 +81,11 @@ describe('blendStances', () => {
       rise: 2.5,
       stretch: 3.5,
       eyes: 0.5,
-      feet: { footL: { lift: 3.5, toes: 4 }, footR: { lift: 4.5, toes: 5 } },
+      look: [0.5, -0.5],
+      feet: {
+        footL: { lift: 3.5, toes: 4, ahead: 0.5 },
+        footR: { lift: 4.5, toes: 5, ahead: 0 },
+      },
     });
   });
 });

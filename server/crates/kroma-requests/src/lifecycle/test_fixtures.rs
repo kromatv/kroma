@@ -3,19 +3,19 @@ use serde_json::json;
 use kroma_domain::ParamValue;
 
 use crate::db;
-use crate::tmdb::discover;
 use crate::model::{
     CreateRequestBody, EpisodeRef, MediaRequest, Permission, RequestKind, RequestStatus, User,
 };
 use crate::testing::FakeTmdb;
+use crate::tmdb::discover;
 
 use super::test_support::raw_title;
 
-pub(super) fn ep(season: u32, episode: u32) -> EpisodeRef {
+pub(crate) fn ep(season: u32, episode: u32) -> EpisodeRef {
     EpisodeRef { season, episode }
 }
 
-pub(super) fn req(kind: RequestKind, status: RequestStatus) -> MediaRequest {
+pub(crate) fn req(kind: RequestKind, status: RequestStatus) -> MediaRequest {
     MediaRequest {
         id: "r1".into(),
         kind,
@@ -39,7 +39,7 @@ pub(super) fn req(kind: RequestKind, status: RequestStatus) -> MediaRequest {
     }
 }
 
-pub(super) fn wr(season: u32, episode: u32, air: Option<&str>, status: &str) -> db::WantedRow {
+pub(crate) fn wr(season: u32, episode: u32, air: Option<&str>, status: &str) -> db::WantedRow {
     db::WantedRow {
         id: format!("s{season}e{episode}"),
         request_id: Some("r1".into()),
@@ -91,7 +91,7 @@ pub(super) fn wanted(
     }
 }
 
-pub(super) fn raw_detail(imdb: Option<&str>, avail: Option<&str>) -> discover::DiscoverRawDetail {
+pub(crate) fn raw_detail(imdb: Option<&str>, avail: Option<&str>) -> discover::DiscoverRawDetail {
     raw_title(RequestKind::Movie, 42, imdb, avail)
 }
 

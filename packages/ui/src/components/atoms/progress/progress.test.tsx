@@ -48,6 +48,32 @@ describe('<Progress>', () => {
     expect(rest).toHaveLength(0);
   });
 
+  it('is an empty bar with round ends until it is told otherwise', () => {
+    const corner = 'borderTopLeftRadius';
+    const round = bar(<Progress />);
+    const square = bar(<Progress rounded={false} />);
+
+    expect(round.getAttribute('aria-valuenow')).toBe('0');
+    expect(declared(round, corner)).toBe('var(--radius-pill)');
+    expect(declared(square, corner)).toBe('0px');
+  });
+
+  it('fills the track from its top to its foot', () => {
+    const [played] = layers(<Progress value={0.25} />);
+    const box = ['position', 'top', 'bottom', 'left'].map(
+      (edge) => played && declared(played, edge),
+    );
+
+    expect(box).toEqual(['absolute', '0px', '0px', '0px']);
+  });
+
+  it('announces its place between nothing and a hundred', () => {
+    const track = bar(<Progress value={0.4} />);
+    const said = ['min', 'max', 'now'].map((key) => track.getAttribute(`aria-value${key}`));
+
+    expect(said).toEqual(['0', '100', '40']);
+  });
+
   it('keeps announcing where the viewer is while it waits on data', () => {
     const track = bar(<Progress value={0.25} waiting />);
 

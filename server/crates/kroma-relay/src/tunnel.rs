@@ -69,7 +69,8 @@ impl Relay {
         if licence.is_blocked() {
             return Err(Refusal::Blocked.into());
         }
-        let server = self.roll.enter(ServerName::of(&pass.srv));
+        let own = ServerName::of(&pass.srv).host(&self.zone);
+        let server = self.roll.enter(own, (&pass.hosts, pass.iat));
         let visitor = server.wait()?;
         Knock::welcome(stream).await?;
         Ok(Line {

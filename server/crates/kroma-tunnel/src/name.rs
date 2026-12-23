@@ -18,14 +18,6 @@ impl ServerName {
         Self((0..LETTERS).map(|at| letter(&digest, at)).collect())
     }
 
-    /// The server `host` names under `zone`, `None` when it names none.
-    pub fn in_host(host: &str, zone: &str) -> Option<Self> {
-        let host = host.trim_end_matches('.').to_ascii_lowercase();
-        let label = host.strip_suffix(zone)?.strip_suffix('.')?;
-        let spelled = |byte: u8| ALPHABET.contains(&byte);
-        (label.len() == LETTERS && label.bytes().all(spelled)).then(|| Self(label.to_owned()))
-    }
-
     /// The host name under `zone`.
     pub fn host(&self, zone: &str) -> String {
         format!("{}.{zone}", self.0)
@@ -49,8 +41,6 @@ fn letter(digest: &[u8], at: usize) -> char {
 mod tests {
     use super::*;
     use kroma_pass::Identity;
-
-    const ZONE: &str = "example.net";
 
     fn name(seed: u8) -> ServerName {
         ServerName::of(&Identity::from_seed(&[seed; 32]).unwrap().public())
@@ -78,34 +68,5 @@ mod tests {
         let key: PublicKey = shared["server"]["public"].as_str().unwrap().parse().unwrap();
 
         assert_eq!(ServerName::of(&key).host("relay.test"), shared["name"]["host"]);
-    }
-
-    #[test]
-    fn a_host_under_the_zone_names_a_server_whatever_its_case() {
-        let host = name(1).host(ZONE);
-
-        assert_eq!(ServerName::in_host(&host, ZONE), Some(name(1)));
-        assert_eq!(
-            ServerName::in_host(&format!("{}.", host.to_uppercase()), ZONE),
-            Some(name(1))
-        );
-    }
-
-    #[test]
-    fn a_host_that_is_no_servers_name_names_none() {
-        let label = name(1).to_string();
-
-        for host in [
-            ZONE.to_owned(),
-            format!("www.{ZONE}"),
-            format!("{label}{ZONE}"),
-            format!("{label}.example.org"),
-            format!("a.{label}.{ZONE}"),
-            format!("{label}a.{ZONE}"),
-            format!("{}1.{ZONE}", &label[1..]),
-            String::new(),
-        ] {
-            assert_eq!(ServerName::in_host(&host, ZONE), None, "{host}");
-        }
     }
 }

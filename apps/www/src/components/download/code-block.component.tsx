@@ -1,35 +1,24 @@
-import { CopyButton } from '#site/components/download/copy-button.component';
+import { CodeLine } from '#site/components/terminal/code-line.component';
+import { CodeWindow } from '#site/components/terminal/code-window.component';
+import { type CodeLanguage, codeWords, promptedLines } from '#site/lib/code-words';
 
 export interface CodeBlockProps {
   code: string;
-  label?: string;
+  label: string;
+  /** Defaults to a command. */
+  language?: CodeLanguage;
 }
 
-/** Comment lines (`# …`) are dimmed at render time only; `code` is untouched. */
-export function CodeBlock({ code, label = 'bash' }: Readonly<CodeBlockProps>) {
-  const lines = code.split('\n');
+/** A command or a file to copy. */
+export function CodeBlock({ code, label, language = 'shell' }: Readonly<CodeBlockProps>) {
+  const isCommand = language === 'shell';
+  const prompted = isCommand ? promptedLines(code) : [];
   return (
-    <div className="overflow-hidden rounded-xl bg-bg ring-1 ring-border">
-      <div className="flex items-center justify-between gap-3 px-4 pt-2.5">
-        <span className="text-sm text-muted">{label}</span>
-        <CopyButton value={code} />
-      </div>
-      <div className="overflow-x-auto">
-        <pre className="px-4 pb-4 pt-2 text-[0.85rem] leading-relaxed">
-          <code className="font-mono">
-            {lines.map((line, i) => {
-              const isComment = line.trimStart().startsWith('#');
-              return (
-                // oxlint-disable-next-line react/no-array-index-key -- static, order-stable code lines
-                <span key={i} className={isComment ? 'text-dim' : 'text-text'}>
-                  {line}
-                  {i < lines.length - 1 ? '\n' : ''}
-                </span>
-              );
-            })}
-          </code>
-        </pre>
-      </div>
-    </div>
+    <CodeWindow title={label} code={code} prompts={isCommand}>
+      {codeWords(code, language).map((words, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- lines of code keep their order
+        <CodeLine key={index} words={words} prompted={prompted[index]} />
+      ))}
+    </CodeWindow>
   );
 }

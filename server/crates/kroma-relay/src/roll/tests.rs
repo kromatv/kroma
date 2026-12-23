@@ -3,7 +3,6 @@
     reason = "connects to a listener of its own"
 )]
 
-use kroma_pass::Identity;
 use tokio::net::TcpListener;
 
 use super::*;
@@ -20,10 +19,6 @@ async fn visitor() -> Box<Visitor> {
         _place: Crowd::new(1, 1).admit(at.ip()).unwrap(),
         room: None,
     })
-}
-
-fn name(seed: u8) -> ServerName {
-    ServerName::of(&Identity::from_seed(&[seed; 32]).unwrap().public())
 }
 
 #[tokio::test]
@@ -76,21 +71,70 @@ fn a_server_keeps_so_many_waiting_and_those_that_left_do_not_count() {
     assert!(server.wait().is_ok());
 }
 
-#[test]
-fn a_server_is_found_for_as_long_as_it_is_here() {
-    let roll = Roll::new(1);
-    let server = roll.enter(name(1));
+const OWN: &str = "one.example.net";
+const CHOSEN: &str = "max.example.net";
 
-    assert!(Arc::ptr_eq(&server, &roll.enter(name(1))));
-    assert!(Arc::ptr_eq(&server, &roll.find(&name(1)).unwrap()));
-    assert!(roll.find(&name(2)).is_none());
+fn entered(roll: &Roll, own: &str, since: u64) -> Arc<Server> {
+    roll.enter(own.to_owned(), (&[CHOSEN.to_owned()], since))
+}
+
+#[test]
+fn a_server_is_found_by_each_of_its_names_for_as_long_as_it_is_here() {
+    let roll = Roll::new(1);
+    let server = entered(&roll, OWN, 5);
+
+    for host in [OWN, CHOSEN] {
+        assert!(Arc::ptr_eq(&server, &roll.find(host).unwrap()));
+    }
+    assert!(Arc::ptr_eq(&server, &entered(&roll, OWN, 6)));
+    assert!(roll.find("two.example.net").is_none());
 
     roll.forget_the_gone();
-    assert_eq!(held(&roll.servers).len(), 1);
+    assert_eq!(held(&roll.servers).len(), 2);
     drop(server);
-    assert!(roll.find(&name(1)).is_none());
+    assert!(roll.find(OWN).is_none());
     roll.forget_the_gone();
     assert!(held(&roll.servers).is_empty());
+}
+
+#[test]
+fn a_name_goes_with_the_newest_pass_that_gives_it() {
+    let roll = Roll::new(1);
+    let last = entered(&roll, OWN, 5);
+
+    let next = entered(&roll, "two.example.net", 6);
+    entered(&roll, OWN, 5);
+
+    assert!(Arc::ptr_eq(&next, &roll.find(CHOSEN).unwrap()));
+    assert!(Arc::ptr_eq(&last, &roll.find(OWN).unwrap()));
+    drop(next);
+    entered(&roll, OWN, 5);
+    assert!(Arc::ptr_eq(&last, &roll.find(CHOSEN).unwrap()));
+}
+
+#[test]
+fn a_name_two_passes_of_one_moment_give_goes_with_the_last_to_come() {
+    let roll = Roll::new(1);
+    let _first = entered(&roll, OWN, 5);
+
+    let last = entered(&roll, "two.example.net", 5);
+
+    assert!(Arc::ptr_eq(&last, &roll.find(CHOSEN).unwrap()));
+}
+
+#[tokio::test]
+async fn a_server_that_is_on_its_way_is_awaited_by_name() {
+    let roll = Arc::new(Roll::new(1));
+    let looking = tokio::spawn({
+        let roll = roll.clone();
+        async move { roll.awaited(CHOSEN).await.is_some() }
+    });
+    tokio::task::yield_now().await;
+
+    let _elsewhere = roll.enter("two.example.net".to_owned(), (&[], 5));
+    let _server = entered(&roll, OWN, 5);
+
+    assert!(looking.await.unwrap());
 }
 
 #[tokio::test]

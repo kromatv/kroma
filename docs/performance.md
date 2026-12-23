@@ -44,6 +44,8 @@ A scope is named by its method and its route. A method other than `GET`,
   measurements only: a schema change empties it.
 - Every request slower than 250 ms, or running one segment 20 times or more,
   with its whole timeline (the first 400 segments), for a week.
+- One reading a minute of the memory and the disks, for a week (see
+  [Memory](#memory) and [Disks](#disks)).
 
 ## Signals
 
@@ -106,15 +108,34 @@ that touches it a read from the swap device, which is how a route that runs no
 slow statement still takes a second on a NAS short of memory.
 
 The export carries the same over time: one `memory` record a minute, for the
-last day since the server started, kept in memory only. Each holds the
-process's resident and swapped bytes, the major faults it took since the minute
-before, what the machine had available and the pages it swapped in over that
-minute, and `held`: what SQLite holds, what all the modules hold, and each
-module holding 16 MiB or more by its id. A slow request in a minute with major
+last week, across restarts. Each holds the process's resident and swapped bytes,
+the major faults it took since the minute before, what the machine had available
+and the pages it swapped in over that minute, and `held`: what SQLite holds,
+what all the modules hold, and each module holding 16 MiB or more by its id. A slow request in a minute with major
 faults waited on the swap; the minutes before it say what grew.
 
 ```bash
 jq -c 'select(.type == "memory" and .majorFaults > 0) | {atMs, residentBytes, swappedBytes, majorFaults, held}' perf.jsonl
+```
+
+## Disks
+
+A request can wait on a disk another program keeps busy, and nothing the server
+runs shows it. So each `memory` record also says what the disks did over that
+minute, from the kernel's own counts (Linux only):
+
+- `readBytes` and `writtenBytes`: what the server itself moved.
+- `machineDisks`: for each disk of the machine, whatever program used it, the
+  bytes and `requests` it finished, `waitedMs` (how long those requests waited
+  in all) and `busyMs` (how long it had any to serve).
+
+`waitedMs / requests` is what one request to that disk cost. When a freeze shows
+one disk far above the others, look at that disk. When they all rose together,
+compare `writtenBytes` with what the disks wrote: close to it, the server was
+writing; far below it, another program was.
+
+```bash
+jq -c 'select(.type == "memory") | {at: (.atMs / 1000 | todate), writtenBytes, disks: (.machineDisks | map_values({writtenBytes, requests, waitedMs, busyMs}))}' perf.jsonl
 ```
 
 ## Putting your code in the reports

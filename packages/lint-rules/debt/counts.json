@@ -202,12 +202,9 @@
     "packages/ui/scripts/audit-target.ts": 1,
     "packages/ui/src/assets/fonts.test.ts": 1,
     "packages/ui/src/components/atoms/avatar/avatar.component.tsx": 1,
-    "packages/ui/src/components/atoms/expandable-text/expandable-text.component.tsx": 1,
     "packages/ui/src/components/atoms/focusable/focusable-forms.component.tsx": 1,
     "packages/ui/src/components/atoms/focusable/focusable.component.tsx": 1,
     "packages/ui/src/components/atoms/grid/grid.component.tsx": 1,
-    "packages/ui/src/components/atoms/img/img.component.tsx": 1,
-    "packages/ui/src/components/atoms/progress/progress.component.tsx": 1,
     "packages/ui/src/components/atoms/text/text.component.tsx": 1,
     "packages/ui/src/components/molecules/back-button/back-button.component.tsx": 1,
     "packages/ui/src/components/molecules/button-group/button-group.component.tsx": 1,
@@ -287,23 +284,6 @@
     "packages/ui/vite/atomic/recipe-shape.ts": 2,
     "packages/ui/vite/atomic/transform.test.ts": 1,
     "packages/ui/vite/atomic/transform.ts": 3,
-    "packages/workbench/src/canvas/canvas.component.tsx": 2,
-    "packages/workbench/src/canvas/story-code-inline/conditional.ts": 1,
-    "packages/workbench/src/canvas/story-code-inline/matching.ts": 1,
-    "packages/workbench/src/canvas/story-code-inline/substitute.ts": 2,
-    "packages/workbench/src/canvas/story-view.tsx": 1,
-    "packages/workbench/src/discovery/demos.ts": 1,
-    "packages/workbench/src/history/history.ts": 1,
-    "packages/workbench/src/history/page-history.tsx": 1,
-    "packages/workbench/src/link.ts": 1,
-    "packages/workbench/src/mdx/docs.tsx": 1,
-    "packages/workbench/src/page/page.ts": 1,
-    "packages/workbench/src/panel/panel.component.tsx": 1,
-    "packages/workbench/src/router/router.ts": 2,
-    "packages/workbench/src/story/story-mdx.ts": 1,
-    "packages/workbench/src/story/viewport.ts": 1,
-    "packages/workbench/src/toolbar/toolbar.component.tsx": 1,
-    "packages/workbench/src/workbench.component.tsx": 1,
     "packages/workspace-tools/src/core/verify.ts": 1
   },
   "eslint/max-depth": {
@@ -788,12 +768,10 @@
     "packages/ui/src/components/atoms/focusable/focusable.component.tsx": 1,
     "packages/ui/src/components/atoms/focusable/touch-pressable.component.tsx": 2,
     "packages/ui/src/components/atoms/icon-button/icon-button.component.tsx": 1,
-    "packages/ui/src/components/atoms/img/img.component.tsx": 1,
     "packages/ui/src/components/atoms/img/use-cross-fade.hook.ts": 1,
     "packages/ui/src/components/atoms/number-field/number-field.component.tsx": 1,
     "packages/ui/src/components/atoms/number-field/number-field.fixtures.tsx": 1,
     "packages/ui/src/components/atoms/progress-ring/progress-ring.component.tsx": 1,
-    "packages/ui/src/components/atoms/progress/progress.component.tsx": 1,
     "packages/ui/src/components/atoms/skeleton/skeleton.component.tsx": 1,
     "packages/ui/src/components/atoms/text-area/text-area.component.tsx": 1,
     "packages/ui/src/components/atoms/text-field/text-field.component.tsx": 1,
@@ -1002,20 +980,15 @@
     "packages/ui/vite/atomic/transform.ts": 2,
     "packages/ui/vite/stylesheet.ts": 1,
     "packages/workbench/src/canvas/canvas-tabs.component.tsx": 1,
-    "packages/workbench/src/canvas/canvas.component.tsx": 3,
-    "packages/workbench/src/canvas/story-code-inline/substitute.ts": 1,
     "packages/workbench/src/canvas/story-docs.component.tsx": 1,
-    "packages/workbench/src/canvas/story-view.tsx": 3,
     "packages/workbench/src/command/command.tsx": 1,
     "packages/workbench/src/define.tsx": 2,
     "packages/workbench/src/discovery/lazy.ts": 1,
     "packages/workbench/src/history/history-view.tsx": 1,
-    "packages/workbench/src/history/page-history.tsx": 1,
     "packages/workbench/src/history/recent-changes.component.tsx": 1,
     "packages/workbench/src/mdx/markdown.ts": 2,
     "packages/workbench/src/mdx/outline.ts": 1,
     "packages/workbench/src/page/page-view.component.tsx": 1,
-    "packages/workbench/src/page/page.ts": 1,
     "packages/workbench/src/panel/controls.component.tsx": 2,
     "packages/workbench/src/panel/interactions.component.tsx": 1,
     "packages/workbench/src/panel/panel.component.tsx": 2,
@@ -1026,8 +999,6 @@
     "packages/workbench/src/sidebar/sidebar.component.tsx": 1,
     "packages/workbench/src/story/story.ts": 1,
     "packages/workbench/src/toolbar/toolbar-menu.component.tsx": 2,
-    "packages/workbench/src/toolbar/toolbar.component.tsx": 1,
-    "packages/workbench/src/workbench.component.tsx": 1,
     "packages/workspace-tools/src/core/verify.ts": 1
   },
   "eslint/max-params": {
@@ -1221,10 +1192,7 @@
     "packages/ui/vite/alpha-scan.ts": 1,
     "packages/ui/vite/atomic/box-props.ts": 1,
     "packages/ui/vite/atomic/steps.ts": 1,
-    "packages/workbench/src/canvas/story-code-inline/substitute.ts": 2,
     "packages/workbench/src/discovery/discover.ts": 1,
-    "packages/workbench/src/history/history.ts": 1,
-    "packages/workbench/src/link.ts": 1,
     "packages/workbench/src/mdx/outline.ts": 1
   },
   "eslint/no-await-in-loop": {
@@ -1412,7 +1380,6 @@
     "packages/ui/src/lib/player/sheet-slide.native.test.ts": 1,
     "packages/ui/src/testing.tsx": 2,
     "packages/workbench/src/mdx/mdx-module.d.ts": 2,
-    "packages/workbench/src/story/story-mdx.ts": 4,
     "vitest.setup.ts": 1
   },
   "import/no-named-as-default": {
@@ -1682,9 +1649,7 @@
     "packages/workbench/src/canvas/canvas-tabs.component.tsx": 2,
     "packages/workbench/src/mdx/outline.ts": 1,
     "packages/workbench/src/mdx/section-anchor.component.tsx": 1,
-    "packages/workbench/src/panel/panel.component.tsx": 1,
     "packages/workbench/src/play/play-context.ts": 1,
-    "packages/workbench/src/router/router.ts": 1,
     "packages/workbench/src/story/story.ts": 1,
     "packages/workbench/src/story/viewport.ts": 1,
     "packages/workbench/src/toolbar/history-menu.test.tsx": 1
@@ -1722,8 +1687,6 @@
     "packages/ui/src/components/organisms/player/lib/chapters.ts": 2,
     "packages/ui/src/core/theme-restated.ts": 1,
     "packages/ui/vite/tokens.ts": 1,
-    "packages/workbench/src/canvas/story-view.test.ts": 1,
-    "packages/workbench/src/story/story-mdx.ts": 1,
     "packages/workspace-tools/src/io/load.ts": 1
   },
   "react-compiler/set-state-in-effect": {
@@ -1812,9 +1775,6 @@
   "react/set-state-in-effect": {
     "packages/i18n-devtools/src/server/editors.ts": 1,
     "packages/i18n-devtools/src/server/message.ts": 1
-  },
-  "sonarjs/cognitive-complexity": {
-    "packages/workbench/src/workbench.component.tsx": 1
   },
   "typescript/consistent-return": {
     "modules/tv.kroma.acquisition/ui/src/condition-text.hook.ts": 1,
@@ -2642,7 +2602,6 @@
     "packages/ui/vite/icon-catalog.test.ts": 2,
     "packages/ui/vite/tokens.ts": 4,
     "packages/workbench/src/canvas/canvas-tabs.component.tsx": 8,
-    "packages/workbench/src/canvas/story-code-inline/conditional.ts": 1,
     "packages/workbench/src/command/command.test.tsx": 5,
     "packages/workbench/src/define.tsx": 2,
     "packages/workbench/src/discovery/discover.test.ts": 5,
@@ -2655,7 +2614,7 @@
     "packages/workbench/src/mdx/outline.test.ts": 1,
     "packages/workbench/src/mdx/outline.ts": 1,
     "packages/workbench/src/page/page.test.ts": 2,
-    "packages/workbench/src/page/page.ts": 3,
+    "packages/workbench/src/page/page.ts": 2,
     "packages/workbench/src/panel/controls.component.tsx": 1,
     "packages/workbench/src/play/play-context.ts": 2,
     "packages/workbench/src/play/play-tree.test.tsx": 5,
@@ -2670,7 +2629,7 @@
     "packages/workbench/src/story/story-mdx.ts": 2,
     "packages/workbench/src/story/story.test.ts": 10,
     "packages/workbench/src/story/story.ts": 5,
-    "packages/workbench/src/toolbar/toolbar.component.tsx": 2,
+    "packages/workbench/src/toolbar/toolbar.component.tsx": 1,
     "vitest.setup.ts": 1
   },
   "typescript/no-deprecated": {
@@ -2804,7 +2763,6 @@
     "packages/ui/src/components/molecules/input-group/input-group-parts.component.tsx": 1,
     "packages/ui/src/components/molecules/list-row/list-group.component.tsx": 1,
     "packages/ui/src/components/organisms/player/parts/settings-panel/settings-panel.component.tsx": 1,
-    "packages/workbench/src/router/router.ts": 1,
     "vitest.setup.ts": 1
   },
   "typescript/no-unnecessary-type-parameters": {
@@ -3533,7 +3491,6 @@
     "packages/ui/vite/atomic/transform.ts": 8,
     "packages/ui/vite/icon-catalog.test.ts": 1,
     "packages/ui/vite/tokens.ts": 4,
-    "packages/workbench/src/canvas/story-code-inline/conditional.ts": 1,
     "packages/workbench/src/command/command.test.tsx": 4,
     "packages/workbench/src/define.tsx": 2,
     "packages/workbench/src/discovery/discover.test.ts": 5,
@@ -3546,7 +3503,7 @@
     "packages/workbench/src/mdx/outline.test.ts": 1,
     "packages/workbench/src/mdx/outline.ts": 1,
     "packages/workbench/src/page/page.test.ts": 2,
-    "packages/workbench/src/page/page.ts": 3,
+    "packages/workbench/src/page/page.ts": 2,
     "packages/workbench/src/panel/controls.component.tsx": 1,
     "packages/workbench/src/play/play-context.ts": 2,
     "packages/workbench/src/play/play-tree.test.tsx": 4,
@@ -3561,7 +3518,7 @@
     "packages/workbench/src/story/story-mdx.ts": 2,
     "packages/workbench/src/story/story.test.ts": 6,
     "packages/workbench/src/story/story.ts": 3,
-    "packages/workbench/src/toolbar/toolbar.component.tsx": 2,
+    "packages/workbench/src/toolbar/toolbar.component.tsx": 1,
     "vitest.setup.ts": 1
   },
   "typescript/no-useless-default-assignment": {

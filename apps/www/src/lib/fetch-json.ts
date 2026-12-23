@@ -5,7 +5,7 @@ const MAX_BYTES = 512 * 1024;
 
 export interface FetchJsonOptions<T> {
   schema: z.ZodType<T>;
-  signal?: AbortSignal | undefined;
+  signal?: AbortSignal;
   /** What to send with a POST. Left out, the answer is read with a GET. */
   body?: unknown;
 }

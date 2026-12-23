@@ -61,18 +61,21 @@ function historyOf(
 /** The permalink to one commit. Null unless the build names a remote, so a
  * workbench built outside a checkout lists its commits without linking them. */
 function commitUrl(repository: string | null, sha: string): string | null {
-  return permalink(repository, 'commit', sha);
+  return permalink(repository, { target: 'commit', rev: sha });
+}
+
+interface Checkout {
+  repository: string | null;
+  commit: string | null;
+  root: string;
 }
 
 /** The permalink to a single FILE, pinned to the revision this build was made
  * from - what an article is, where a component is a folder. */
-function fileUrl(
-  repository: string | null,
-  commit: string | null,
-  root: string,
-  path: string | undefined,
-): string | null {
-  return path ? permalink(repository, 'blob', commit, repoPath(root, path)) : null;
+function fileUrl({ repository, commit, root }: Checkout, path: string | undefined): string | null {
+  return path
+    ? permalink(repository, { target: 'blob', rev: commit, path: repoPath(root, path) })
+    : null;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -95,6 +98,14 @@ const DAY = 86_400_000;
 const daysSince = (iso: string, now: number): number =>
   Math.floor((now - new Date(iso).getTime()) / DAY);
 
+const SPANS: readonly { under: number; say: (days: number) => string }[] = [
+  { under: 1, say: () => 'today' },
+  { under: 2, say: () => 'yesterday' },
+  { under: 7, say: (days) => `${days} days ago` },
+  { under: 14, say: () => 'last week' },
+  { under: 31, say: (days) => `${Math.floor(days / 7)} weeks ago` },
+];
+
 /** How long ago, in the words a reader actually uses. Falls back to the date
  * itself past a month, where "six weeks ago" stops meaning anything. */
 function agoLabel(iso: string | undefined, now: number = Date.now()): string {
@@ -102,25 +113,8 @@ function agoLabel(iso: string | undefined, now: number = Date.now()): string {
     return '';
   }
   const days = daysSince(iso, now);
-  if (Number.isNaN(days)) {
-    return '';
-  }
-  if (days <= 0) {
-    return 'today';
-  }
-  if (days === 1) {
-    return 'yesterday';
-  }
-  if (days < 7) {
-    return `${days} days ago`;
-  }
-  if (days < 14) {
-    return 'last week';
-  }
-  if (days < 31) {
-    return `${Math.floor(days / 7)} weeks ago`;
-  }
-  return dayLabel(iso);
+  const span = SPANS.find(({ under }) => days < under);
+  return span ? span.say(days) : dayLabel(iso);
 }
 
 type Bucket = 'Uncommitted' | 'Today' | 'This week' | 'This month' | 'Earlier';
@@ -164,7 +158,9 @@ function recentChanges(
       rows.push({ ...subject, entry });
     }
   }
-  return rows.sort((a, b) => changedAt(b.entry) - changedAt(a.entry) || (a.name < b.name ? -1 : 1));
+  return [...rows].sort(
+    (a, b) => changedAt(b.entry) - changedAt(a.entry) || (a.name < b.name ? -1 : 1),
+  );
 }
 
 export type { HistoryCommit, HistoryEntry, HistoryRow, HistorySubject, KitHistory };

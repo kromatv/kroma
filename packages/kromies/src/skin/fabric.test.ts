@@ -5,9 +5,9 @@ import { FurMaterial } from './fur.material';
 
 const REFLECTIONS = '#include <lights_fragment_maps>';
 
-function hatOf(settings: ConstructorParameters<typeof MeshStandardMaterial>[0]) {
+function hatOf(settings: ConstructorParameters<typeof MeshStandardMaterial>[0], layers = 20) {
   const part = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial(settings));
-  finished(new Group().add(part));
+  finished(new Group().add(part), layers);
   return part;
 }
 
@@ -26,6 +26,12 @@ describe('finished', () => {
     expect(pompom.material).toBeInstanceOf(FurMaterial);
     expect(pompom.geometry).toHaveProperty('instanceCount', 16);
     expect(uniforms).toHaveProperty('uDye.value', new Color('#ff6a4d'));
+  });
+
+  it('grows no more layers than the body it is on', () => {
+    const pompom = hatOf({ name: 'fluff' }, 8);
+
+    expect(pompom.geometry).toHaveProperty('instanceCount', 8);
   });
 
   it.each([

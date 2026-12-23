@@ -10,13 +10,18 @@ import {
   Leaf,
   Shades,
 } from './parts/clothes.component';
+import { Juggled } from './parts/juggled.component';
 import { Clapper, Laptop, Phone, Popcorn, Remote, Tablet } from './parts/held.component';
 import { Root } from './parts/root.component';
+import { Lights } from './stage/lights.component';
+import { KromieSet } from './stage/set.component';
 import { Stage } from './stage/stage.component';
 
 /** A mascot of KROMA, drawn live. */
 export const Kromie = {
   Stage,
+  Set: KromieSet,
+  Lights,
   Root,
   Beanie,
   Bow,
@@ -27,6 +32,7 @@ export const Kromie = {
   Crown,
   Glasses,
   Headphones,
+  Juggled,
   Laptop,
   Leaf,
   Phone,

@@ -63,7 +63,11 @@ export function NasFamily() {
                       m.download_family_nas_synology_step_3(),
                     ]}
                   />
-                  <CodeBlock code={site.packagesUrl} label={m.download_family_nas_source_label()} />
+                  <CodeBlock
+                    code={site.packagesUrl}
+                    label={m.download_family_nas_source_label()}
+                    language="text"
+                  />
                 </div>
               </details>
             </div>

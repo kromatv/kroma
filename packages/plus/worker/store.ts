@@ -88,7 +88,10 @@ function moveQueries(db: D1Database) {
       return results.length > 0;
     },
     async assign(licence: string, server: string) {
-      await db.prepare('UPDATE licences SET server = ?2 WHERE id = ?1').bind(licence, server).run();
+      await db
+        .prepare('UPDATE licences SET server = ?2, strange = 0 WHERE id = ?1')
+        .bind(licence, server)
+        .run();
     },
   };
 }
