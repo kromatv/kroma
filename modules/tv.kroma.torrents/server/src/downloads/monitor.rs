@@ -2,6 +2,7 @@
 //! the engines, mirrors progress into the ledger, publishes `download.progress`
 //! frames, and flips finished torrents to `completed`.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -9,8 +10,9 @@ use crate::db;
 use kroma::host::{run_blocking, Event, HostCtx};
 use serde_json::json;
 
-use super::{utp, DownloadManager};
+use super::{utp, DownloadManager, LiveStat};
 
+pub(super) mod missing;
 mod notice;
 mod poll;
 mod status;
@@ -96,7 +98,7 @@ impl DownloadManager {
             }
         };
         let polled = self.poll_rows(host, &rows);
-        self.observed.lock().unwrap().live = polled.live;
+        self.observe(polled.live, &rows);
         if rows.is_empty() {
             return false;
         }
@@ -109,6 +111,12 @@ impl DownloadManager {
             host.trigger_job("acquisition.import", "download-complete");
         }
         true
+    }
+
+    fn observe(&self, live: HashMap<String, LiveStat>, rows: &[db::DownloadRow]) {
+        let mut observed = self.observed.lock().unwrap();
+        observed.live = live;
+        observed.missing.keep_only(rows);
     }
 
     // One row per tick: a provider lookup is a network call, and a queue that

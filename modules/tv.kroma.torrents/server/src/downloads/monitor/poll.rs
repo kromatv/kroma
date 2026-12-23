@@ -63,7 +63,7 @@ impl DownloadManager {
         let status = match lookup.status(row) {
             Ok(Some(status)) => status,
             Ok(None) => {
-                self.forget(row);
+                self.miss(row);
                 return None;
             }
             Err(e) => {
@@ -71,6 +71,7 @@ impl DownloadManager {
                 return None;
             }
         };
+        self.observed.lock().unwrap().missing.found(row);
         let live = LiveStat::from(&status);
         let completed = lookup
             .with_files(row, status)
@@ -102,6 +103,14 @@ impl DownloadManager {
         self.engine_for(&client)
             .map_err(|e| tracing::debug!(client = %client_id, error = %format!("{e:#}"), "engine unavailable"))
             .ok()
+    }
+
+    fn miss(&self, row: &DownloadRow) {
+        if self.observed.lock().unwrap().missing.is_gone(row) {
+            self.forget(row);
+        } else {
+            tracing::debug!(id = %row.id, "the download client does not list this download right now");
+        }
     }
 
     fn forget(&self, row: &DownloadRow) {
