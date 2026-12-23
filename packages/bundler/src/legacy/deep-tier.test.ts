@@ -28,10 +28,12 @@ describe('syntaxAboveDeepFloor', () => {
     ['let x = 1;', 'let declaration'],
     ['const x = 1;', 'const declaration'],
     ['var C = class {};', 'class'],
+    ['class D {}', 'class'],
     ['var { a } = b;', 'destructuring'],
+    ['var [a] = b;', 'destructuring'],
     ['function f(a = 1) {}', 'default parameter'],
   ])('flags %j', (code, expected) => {
-    expect(syntaxAboveDeepFloor(code)).toContain(expected);
+    expect(syntaxAboveDeepFloor(code)).toEqual([expected]);
   });
 
   it('does not flag generated code sitting in a string literal', () => {

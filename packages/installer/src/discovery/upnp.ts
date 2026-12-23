@@ -7,6 +7,14 @@ export interface UpnpDevice {
   modelNumber: string;
 }
 
+/** What a set that publishes no description says about itself. */
+export const UNDESCRIBED: UpnpDevice = {
+  friendlyName: '',
+  manufacturer: '',
+  modelName: '',
+  modelNumber: '',
+};
+
 const MAX_DESCRIPTION_BYTES = 32 * 1024;
 
 export function parseDeviceDescription(xml: string): UpnpDevice {

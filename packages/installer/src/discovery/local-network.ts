@@ -53,21 +53,26 @@ export async function responsibleApp(): Promise<string | null> {
 
   let pid = process.pid;
   for (let depth = 0; depth < MAX_DEPTH && pid > 1; depth++) {
-    const { code, output } = await run(['ps', '-o', 'ppid=,comm=', '-p', String(pid)], {
-      timeoutMs: 2000,
-    });
-    const [, parent, command] = PROCESS_LINE.exec(output.trim()) ?? [];
-    if (code !== 0 || !parent || !command) {
+    const running = await processAt(pid);
+    if (!running) {
       return null;
     }
 
-    const app = APP_BUNDLE.exec(command)?.[1];
+    const app = APP_BUNDLE.exec(running.command)?.[1];
     if (app) {
       return app;
     }
-    pid = Number(parent);
+    pid = running.parent;
   }
   return null;
+}
+
+async function processAt(pid: number): Promise<{ parent: number; command: string } | null> {
+  const { code, output } = await run(['ps', '-o', 'ppid=,comm=', '-p', String(pid)], {
+    timeoutMs: 2000,
+  });
+  const [, parent, command] = PROCESS_LINE.exec(output.trim()) ?? [];
+  return code === 0 && parent && command ? { parent: Number(parent), command } : null;
 }
 
 export async function openPrivacySettings(): Promise<boolean> {

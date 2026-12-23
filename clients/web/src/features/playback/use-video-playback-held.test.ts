@@ -51,7 +51,7 @@ const { bindMediaEvents } = await import('#web/features/playback/media-events');
 installHarness();
 
 const attachedFrom = () => vi.mocked(attachMediaSource).mock.lastCall?.[0].startSec;
-const boundAutoplay = () => vi.mocked(bindMediaEvents).mock.lastCall?.[5];
+const boundAutoplay = () => vi.mocked(bindMediaEvents).mock.lastCall?.[1].autoplay;
 
 async function opened(held?: HeldStart) {
   const view = renderHook(() => useVideoPlayback(movie(), held));

@@ -2,7 +2,8 @@ import type { AudioTrack } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MovieView } from '../../shared/lib/connection/api';
-import { buildWebStats, type WebStatsInput } from './web-stats';
+import type { WebStatsInput } from './stats-input';
+import { buildWebStats } from './web-stats';
 
 // Echoes the key + vars, so an assertion names the catalog string a field used
 // without depending on the real catalog.
@@ -235,6 +236,39 @@ const videoEl = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as unknown as HTMLVideoElement;
 
+describe('buildWebStats without an element', () => {
+  it('describes a player nothing was ever opened in', () => {
+    const s = buildWebStats(input({ engine: {} }));
+
+    expect(s.extra).toEqual([
+      { group: 'stats.groupMedia', label: 'stats.title2', value: 'Blade Runner 2049' },
+      { group: 'stats.groupMedia', label: 'stats.container', value: 'MKV' },
+      { group: 'stats.groupMedia', label: 'stats.position', value: '0:40 · rel 0s' },
+      {
+        group: 'stats.groupMedia',
+        label: 'stats.size',
+        value: 'format.size.megabytes({"size":"954"})',
+      },
+      { group: 'stats.groupMedia', label: 'stats.anchor', value: '0:12 (10s)' },
+      { group: 'stats.groupTransport', label: 'stats.state', value: 'HAVE_NOTHING · NET_EMPTY' },
+      { group: 'stats.groupClient', label: 'stats.display', value: '-' },
+      { group: 'stats.groupClient', label: 'stats.volume', value: '100%' },
+      { group: 'stats.groupClient', label: 'stats.connection', value: '-' },
+    ]);
+  });
+
+  it('writes the seconds in reserve to a tenth, and a rate of a few frames', () => {
+    const s = buildWebStats(input({ bufEnd: 42.25, fps: 5 }));
+
+    expect(s.fps).toBe('5.00 fps');
+    expect(s.meters?.[0]?.display).toBe('stats.bufferAhead({"seconds":"2.3"})');
+  });
+
+  it('has no average rate for a title whose length is unknown', () => {
+    expect(buildWebStats(input({ dur: 0 })).bitrate).toBeUndefined();
+  });
+});
+
 describe('buildWebStats against a live element', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -259,6 +293,10 @@ describe('buildWebStats against a live element', () => {
     expect(rowValue(s, 'stats.speed')).toBeUndefined();
     expect(rowValue(s, 'stats.volume')).toBe('50%');
     expect(rowValue(s, 'stats.connection')).toBe('3.5 Mb/s · ');
+  });
+
+  it('counts one pixel for one where there is no window to ask', () => {
+    expect(rowValue(buildWebStats(input({ v: videoEl() })), 'stats.display')).toBe('800×450 @1x');
   });
 
   it('reports no connection where the browser exposes none', () => {

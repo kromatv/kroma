@@ -1,20 +1,11 @@
-import {
-  add,
-  type Context,
-  check,
-  confirmCommand,
-  fillCommand,
-  moveCommand,
-  pruneCommand,
-  status,
-  sync,
-  todoCommand,
-  types,
-} from './commands.ts';
+import { add, check, moveCommand, pruneCommand, status, types } from './commands.ts';
+import type { Context } from './context.ts';
 import { gitBase } from './git-base.ts';
 import { newCommand, removeCommand, renameCommand, unusedCommand } from './key-commands.ts';
+import { sync } from './sync-command.ts';
 import { noteCommand, translateCommand } from './translate-command.ts';
 import { bumpVersions, shippedCatalogs } from './version-bump.ts';
+import { confirmCommand, fillCommand, todoCommand } from './work-commands.ts';
 
 type Command = (context: Context, args: string[]) => number | Promise<number>;
 

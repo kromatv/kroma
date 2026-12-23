@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { addLocale, fill, move, prune, syncSet } from './edit.ts';
+import { addLocale } from './add-locale.ts';
+import { fill, move, prune, syncSet } from './edit.ts';
 import { has, moduleOf, read, removeSets, setOf } from './fixture.ts';
 import { readLock } from './lock.ts';
 import { localesOf, lockPath } from './set.ts';
@@ -107,6 +108,20 @@ describe('move', () => {
     expect(read(set, 'fr/admin/backup.json')).toEqual({ 'admin.backupNow': 'Sauvegarder' });
     expect(read(set, 'de/admin/backup.json')).toEqual({ 'admin.backupNow': 'Sichern' });
     expect(read(set, 'de/admin.json')).toEqual({ 'admin.title': 'Konsole' });
+  });
+
+  it('moves nothing twice, and refuses a set that keeps one file per language', () => {
+    const set = setOf({ 'fr/admin/backup.json': { 'admin.backupNow': 'Sauvegarder' } });
+    const flat = moduleOf({ 'locales/en.json': { 'note.new': 'New' } });
+
+    expect(move(set, 'admin.backup', 'admin/backup')).toEqual([]);
+    expect(() => move(flat, 'note', 'note/new')).toThrow('keeps one file per language');
+  });
+
+  it('has nothing to bring in line where the source language has no catalog', () => {
+    const set = setOf({ 'de/nav.json': { 'nav.home': 'Start' } });
+
+    expect(syncSet(set)).toEqual({ mirrored: [], locked: [] });
   });
 
   it('refuses to put a message in a file of another namespace', () => {

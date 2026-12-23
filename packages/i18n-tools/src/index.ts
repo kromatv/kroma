@@ -1,15 +1,7 @@
-export { checkSet, checkWorkspace, type Problem, policyProblems } from './check.ts';
-export {
-  type Added,
-  addLocale,
-  type Filled,
-  fill,
-  mirror,
-  move,
-  prune,
-  type Synced,
-  syncSet,
-} from './edit.ts';
+export { checkSet, checkWorkspace, policyProblems } from './check.ts';
+export type { Problem } from './message-problems.ts';
+export { type Added, addLocale } from './add-locale.ts';
+export { type Filled, fill, mirror, move, prune, type Synced, syncSet } from './edit.ts';
 export { digest, type Lock, type LockEntry, parseLock, readLock, renderLock } from './lock.ts';
 export { asJson, detail, type Names, overview, overviewMarkdown, percent } from './report.ts';
 export {
@@ -38,7 +30,7 @@ export {
 export type { Source } from './source.ts';
 export { type TodoEntry, type TodoOptions, todo } from './todo.ts';
 export { REPO, workspace } from './workspace.ts';
-export { type Context, type Print } from './commands.ts';
+export { type Context, type Print } from './context.ts';
 export { writeTypes } from './types.ts';
 export { run, usage } from './run.ts';
 export { moduleSet } from './workspace.ts';
