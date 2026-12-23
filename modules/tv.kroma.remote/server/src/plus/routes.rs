@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use kroma::prelude::*;
-use kroma::serde_json::json;
+use kroma::serde_json::{json, Value};
 
 use super::licence::PriceList;
 use super::service::{NewKey, Page, Problem};
@@ -53,6 +53,12 @@ fn outcome(ctx: &Ctx, plus: &Plus, problem: Option<Problem>) -> PlusOutcome {
     }
 }
 
+async fn admitted(ctx: &Ctx, act: Value) -> Result<PlusOutcome> {
+    let plus = held(ctx)?;
+    let problem = plus.admit(ctx, act).await?;
+    Ok(outcome(ctx, &plus, problem))
+}
+
 #[kroma::get("/plus", requires = "settings.manage")]
 async fn plus(ctx: Ctx) -> Result<PlusView> {
     let plus = held(&ctx)?;
@@ -67,10 +73,7 @@ async fn plans(ctx: Ctx) -> Result<PriceList> {
 
 #[kroma::put("/plus/key", requires = "settings.manage")]
 async fn activate(ctx: Ctx, asked: Activation) -> Result<PlusOutcome> {
-    let plus = held(&ctx)?;
-    let act = json!({ "act": "activate", "key": asked.key.trim() });
-    let problem = plus.admit(&ctx, act).await?;
-    Ok(outcome(&ctx, &plus, problem))
+    admitted(&ctx, json!({ "act": "activate", "key": asked.key.trim() })).await
 }
 
 #[kroma::post("/plus/key", requires = "settings.manage")]
@@ -109,10 +112,7 @@ async fn release(ctx: Ctx) -> Result<PlusOutcome> {
 
 #[kroma::put("/plus/name", requires = "settings.manage")]
 async fn rename(ctx: Ctx, asked: Naming) -> Result<PlusOutcome> {
-    let plus = held(&ctx)?;
-    let act = json!({ "act": "name", "name": asked.name });
-    let problem = plus.admit(&ctx, act).await?;
-    Ok(outcome(&ctx, &plus, problem))
+    admitted(&ctx, json!({ "act": "name", "name": asked.name })).await
 }
 
 #[kroma::post("/plus/purchase", requires = "settings.manage")]
