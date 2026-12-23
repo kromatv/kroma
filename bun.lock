@@ -154,6 +154,29 @@
         "wrangler": "^4.175.0",
       },
     },
+    "apps/status": {
+      "name": "@kromatv/status",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/i18n": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
+        "@kromatv/status-watch": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "@tabler/icons-react": "^3.49.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
+      },
+    },
     "apps/www": {
       "name": "@kromatv/site",
       "version": "0.0.0",
@@ -2097,6 +2120,8 @@
     "@kromatv/spatial-nav": ["@kromatv/spatial-nav@workspace:packages/spatial-nav"],
 
     "@kromatv/stats-relay": ["@kromatv/stats-relay@workspace:packages/stats-relay"],
+
+    "@kromatv/status": ["@kromatv/status@workspace:apps/status"],
 
     "@kromatv/status-watch": ["@kromatv/status-watch@workspace:packages/status-watch"],
 

@@ -524,6 +524,15 @@ the page offers **stable only**. The data is there (`canary` from
 needs a channel switch the way the archive already has one, and a "last
 canary, built N hours ago" line under each platform.
 
+### The status page
+
+status.kroma.tv is the one site that does not run on Cloudflare, so that it
+opens while Cloudflare is down. `status.yml` builds `apps/status` and publishes
+it on GitHub Pages, through the `github-pages` environment, and deploys the
+`kroma-status` Worker, the watcher that stands on Cloudflare. The second
+watcher and the Worker's migrations go out by hand: see
+[`packages/status-watch`](../packages/status-watch/README.md).
+
 ### The desktop update feeds
 
 The installed desktop apps poll one of two feeds, by the channel of the server
@@ -612,7 +621,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `sdk`, `kit` and `tv-installer` jobs of `release.yml` |
