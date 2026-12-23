@@ -45,7 +45,8 @@ function recordsOf(entry: Entry) {
   return [...addressesOf(entry), { type: 'CAA', name: entry.host, data: caa, ttl: TTL_SECS }];
 }
 
-const inOrder = (contents: readonly (string | undefined)[]) => contents.toSorted().join(' ');
+const areSame = (shown: readonly (string | undefined)[], wanted: readonly string[]): boolean =>
+  shown.length === wanted.length && wanted.every((each) => shown.includes(each));
 
 function callerWith(token: string, zoneId: string) {
   return async (path: string, body?: unknown): Promise<unknown> => {
@@ -80,7 +81,7 @@ export function zoneWith(token: string, zoneId: string): Zone {
     hide: (host) => replace(host, []),
     async lead(host, ips) {
       const shown = (await held(host)).map(({ content }) => content);
-      if (inOrder(shown) !== inOrder(ips)) {
+      if (!areSame(shown, ips)) {
         await replace(host, addressesOf({ host, ips }));
       }
     },

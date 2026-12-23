@@ -17,12 +17,12 @@ async function watched() {
   return { plus, zone, run };
 }
 
-const opensAt = ({ db }: Service, name: string, ip: string, opened: number | null) =>
+const opens = ({ db }: Service, relay: { name: string; ip: string; opened: number | null }) =>
   db
     .prepare(
-      'INSERT INTO relays (name, address, ip, key, room_tb, opened_at) VALUES (?, ?, ?, ?, ?, ?)',
+      "INSERT INTO relays (name, address, ip, key, room_tb, opened_at) VALUES (?1, ?2 || ':443', ?2, 'a-key', 17, ?3)",
     )
-    .bind(name, `${ip}:443`, ip, 'a-key', 17, opened)
+    .bind(relay.name, relay.ip, relay.opened)
     .run();
 
 const address = (ip: string, type = 'A') => ({
@@ -36,8 +36,8 @@ const address = (ip: string, type = 'A') => ({
 describe('the name that leads to the relays', () => {
   it('has the address of every relay in use, and nobody may certify it', async () => {
     const { plus, zone, run } = await watched();
-    await opensAt(plus, 'eu1', '2001:db8::1', NOW - 60);
-    await opensAt(plus, 'eu2', '203.0.113.9', null);
+    await opens(plus, { name: 'eu1', ip: '2001:db8::1', opened: NOW - 60 });
+    await opens(plus, { name: 'eu2', ip: '203.0.113.9', opened: null });
 
     await run();
 
@@ -55,7 +55,7 @@ describe('the name that leads to the relays', () => {
     await run();
     const unchanged = [...zone.calls];
     await plus.db.prepare('UPDATE relays SET leaving_at = ?').bind(NOW).run();
-    await opensAt(plus, 'eu1', '203.0.113.9', NOW);
+    await opens(plus, { name: 'eu1', ip: '203.0.113.9', opened: NOW });
     await run();
 
     expect(unchanged).toEqual([expect.stringMatching(/^GET /)]);
@@ -70,7 +70,7 @@ describe('the name that leads to the relays', () => {
 
     await plus.db.prepare('UPDATE relays SET leaving_at = ?').bind(NOW).run();
     await run();
-    await opensAt(plus, 'eu1', '203.0.113.9', NOW);
+    await opens(plus, { name: 'eu1', ip: '203.0.113.9', opened: NOW });
     zone.status = 500;
     await run();
 
