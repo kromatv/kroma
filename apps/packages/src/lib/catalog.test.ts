@@ -229,23 +229,35 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const STALE = 'https://kroma-packages.cache/2/catalog-stale';
+
+const copyFrom = (fetchedAt: string): Catalog => ({ fetchedAt, repo: 'o/r', entries: [entry()] });
+
+const carrying = (catalog: Catalog) => ({ ASSETS: { fetch: async () => Response.json(catalog) } });
+
+const refusing = () =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('rate limited', { status: 403 })),
+  );
+
 const headersOf = (calls: { init?: RequestInit }[]) =>
   (calls[0]?.init?.headers ?? {}) as Record<string, string>;
 
 describe('loadCatalog', () => {
   it('authenticates the GitHub call only when a token is configured', async () => {
-    const anonymous = ghServing([]);
+    const anonymous = ghServing([release()]);
     await loadCatalog({}, () => undefined);
     expect(headersOf(anonymous).authorization).toBeUndefined();
 
     vi.unstubAllGlobals();
-    const authenticated = ghServing([]);
+    const authenticated = ghServing([release()]);
     await loadCatalog({ GITHUB_TOKEN: 'ghp_x' }, () => undefined);
     expect(headersOf(authenticated).authorization).toBe('Bearer ghp_x');
   });
 
   it('asks the configured repo, falling back to the default one', async () => {
-    const calls = ghServing([]);
+    const calls = ghServing([release()]);
     await loadCatalog({ GITHUB_REPO: 'someone/fork' }, () => undefined);
     expect(calls[0]?.url).toBe('https://api.github.com/repos/someone/fork/releases/latest');
     expect((await loadCatalog({}, () => undefined)).repo).toBe(DEFAULT_REPO);
@@ -262,14 +274,12 @@ describe('loadCatalog', () => {
     ]);
   });
 
-  it('offers the canary of a repo with no release yet, and nothing where there is neither', async () => {
+  it('offers the canary of a repo with no release yet', async () => {
     ghServing([release({ tag_name: 'canary', prerelease: true })]);
-    const early = await loadCatalog({}, () => undefined);
-    ghServing([]);
-    const bare = await loadCatalog({}, () => undefined);
 
-    expect(early.entries.map((e) => e.channel)).toEqual(['canary']);
-    expect(bare.entries).toEqual([]);
+    const { entries } = await loadCatalog({}, () => undefined);
+
+    expect(entries.map((e) => e.channel)).toEqual(['canary']);
   });
 
   it('throws when the releases API refuses, rather than publishing an empty catalog', async () => {
@@ -284,12 +294,12 @@ describe('loadCatalog', () => {
     ['a draft', { draft: true }],
     ['a prerelease that is not the canary', { tag_name: 'v2.0.0-rc1', prerelease: true }],
     ['a release with no .spk', { assets: [asset('KROMA.dmg')] }],
-  ])('offers nothing from %s', async (_, over) => {
+  ])('finds no package in %s', async (_, over) => {
     ghServing([release(over)]);
 
-    const catalog = await loadCatalog({}, () => undefined);
+    const loading = loadCatalog({}, () => undefined);
 
-    expect(catalog.entries).toEqual([]);
+    await expect(loading).rejects.toThrow('kromatv/kroma has no release with a package');
   });
 
   it('puts the newer version first, the canary here, whatever the dates say', async () => {
@@ -449,7 +459,7 @@ describe('loadCatalog', () => {
 
   it('answers from the fresh edge copy without calling GitHub at all', async () => {
     const cached: Catalog = { fetchedAt: 'then', repo: 'cached/repo', entries: [] };
-    stubEdgeCache({ 'https://kroma-packages.cache/catalog-fresh': JSON.stringify(cached) });
+    stubEdgeCache({ 'https://kroma-packages.cache/2/catalog-fresh': JSON.stringify(cached) });
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     expect(await loadCatalog({}, () => undefined)).toEqual(cached);
@@ -464,8 +474,8 @@ describe('loadCatalog', () => {
     await ctx.settled();
     const written = cache.put.mock.calls.map(([key]) => key);
     expect(written).toEqual([
-      'https://kroma-packages.cache/catalog-fresh',
-      'https://kroma-packages.cache/catalog-stale',
+      'https://kroma-packages.cache/2/catalog-fresh',
+      'https://kroma-packages.cache/2/catalog-stale',
     ]);
     expect(cache.put.mock.calls[1]?.[1].headers.get('cache-control')).toBe(
       'public, max-age=604800',
@@ -511,25 +521,49 @@ describe('loadCatalog', () => {
     expect(await loadCatalog(env, () => undefined)).toBe(first);
   });
 
-  it('serves the week-old copy when GitHub is down, and rethrows when there is none', async () => {
-    const stale: Catalog = { fetchedAt: 'then', repo: 'stale/repo', entries: [] };
-    stubEdgeCache({ 'https://kroma-packages.cache/catalog-stale': JSON.stringify(stale) });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('offline');
-      }),
-    );
-    expect(await loadCatalog({}, () => undefined)).toEqual(stale);
+  it('answers with the copy it has when GitHub lists no package, and keeps no empty one', async () => {
+    const stale = copyFrom('2026-12-20T18:04:22.015Z');
+    const { cache } = stubEdgeCache({ [STALE]: JSON.stringify(stale) });
+    ghServing([]);
 
-    vi.unstubAllGlobals();
+    const catalog = await loadCatalog({}, () => undefined);
+
+    expect(catalog).toEqual(stale);
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its own copy where that is newer', '2026-12-24T10:00:00Z', '2026-12-24T08:00:00Z'],
+    [
+      'the copy of the last deploy where that is newer',
+      '2026-12-20T18:04:22Z',
+      '2026-12-24T08:00:00Z',
+    ],
+  ])('serves %s when GitHub refuses', async (_, kept, deployed) => {
+    stubEdgeCache({ [STALE]: JSON.stringify(copyFrom(kept)) });
+    refusing();
+
+    const catalog = await loadCatalog(carrying(copyFrom(deployed)), () => undefined);
+
+    expect(catalog.fetchedAt).toBe(kept > deployed ? kept : deployed);
+  });
+
+  it('serves the copy of the last deploy where it has none of its own', async () => {
     stubEdgeCache();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('offline');
-      }),
-    );
-    await expect(loadCatalog({}, () => undefined)).rejects.toThrow('offline');
+    refusing();
+
+    const catalog = await loadCatalog(carrying(copyFrom('2026-12-24T08:00:00Z')), () => undefined);
+
+    expect(catalog.fetchedAt).toBe('2026-12-24T08:00:00Z');
+  });
+
+  it('says why GitHub gave nothing when there is no copy at all', async () => {
+    stubEdgeCache();
+    refusing();
+    const bare = { ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
+
+    const loading = loadCatalog(bare, () => undefined);
+
+    await expect(loading).rejects.toThrow('GitHub releases API 403');
   });
 });

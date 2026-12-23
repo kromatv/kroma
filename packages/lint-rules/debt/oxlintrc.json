@@ -213,7 +213,6 @@
         "apps/packages/src/components/release-row.component.tsx",
         "apps/packages/src/components/release-search.component.tsx",
         "apps/packages/src/lib/api.ts",
-        "apps/packages/src/lib/catalog.ts",
         "apps/packages/src/routes/browse.tsx",
         "apps/www/src/components/archive/build-row.component.tsx",
         "apps/www/src/components/archive/canary-runs.component.tsx",
