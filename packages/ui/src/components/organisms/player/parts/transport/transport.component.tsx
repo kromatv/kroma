@@ -83,7 +83,7 @@ function TransportSeek(props: Readonly<TransportProps>) {
       chapterLabel={chapter?.title || undefined}
       onChapters={onChapters}
       total={formatTimecode(c.dur)}
-      endsAt={endsAt && t('content.endsAtShort', { time: endsAt })}
+      endsAt={endsAt ? t('content.endsAtShort', { time: endsAt }) : ''}
       scale={props.metrics.scale}
       onScrub={c.scrubPreview}
       onScrubCommit={c.scrubCommit}

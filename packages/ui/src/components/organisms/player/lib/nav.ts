@@ -83,7 +83,7 @@ export const controlSlot = (id: ControlId): number => EVERY_CONTROL.indexOf(id);
 interface ChromePress {
   direction: Direction;
   spot: Spot | null;
-  controls: readonly ControlId[];
+  controls: readonly Spot[];
 }
 
 /** What a press past the edge of the shown chrome asks for: Up from the back button
@@ -93,7 +93,7 @@ export function chromeEdge({ direction, spot, controls }: ChromePress): 'hide' |
   if (spot === 'back') {
     return direction === 'up' ? 'hide' : null;
   }
-  const onRow = controls.some((id) => id === spot);
+  const onRow = spot !== null && controls.includes(spot);
   return onRow && direction === 'down' ? 'sheet' : null;
 }
 
