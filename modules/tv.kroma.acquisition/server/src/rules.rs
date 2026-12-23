@@ -69,28 +69,32 @@ pub fn load<S: HostStorage>(state: &S) -> Result<RuleBook> {
     if store::setting(state.store(), store::SEEDED)?.is_none() {
         seed(state)?;
     }
-    let mut profiles = store::profiles(state.store())?;
-    if profiles.is_empty() {
-        profiles.push(QualityProfile::from_legacy(
-            DEFAULT_PROFILE_ID,
-            DEFAULT_PROFILE_NAME,
-            &legacy(state),
-        ));
-    }
     let formats = store::formats(state.store())?;
-    let sizes = match store::sizes(state.store())? {
-        Some(sizes) => sizes,
-        None => default_sizes(&legacy(state)),
-    };
-    let default_profile = store::setting(state.store(), store::DEFAULT_PROFILE)?
-        .unwrap_or_else(|| DEFAULT_PROFILE_ID.to_string());
     Ok(RuleBook {
         compiled: FormatSet::compile_lenient(&formats),
-        profiles,
-        default_profile,
+        profiles: stored_profiles(state)?,
+        default_profile: store::setting(state.store(), store::DEFAULT_PROFILE)?
+            .unwrap_or_else(|| DEFAULT_PROFILE_ID.to_string()),
         formats,
-        sizes,
+        sizes: stored_sizes(state)?,
     })
+}
+
+fn stored_profiles<S: HostStorage>(state: &S) -> Result<Vec<QualityProfile>> {
+    let mut profiles = store::profiles(state.store())?;
+    if profiles.is_empty() {
+        profiles.push(legacy_profile(&legacy(state)));
+    }
+    Ok(profiles)
+}
+
+fn stored_sizes<S: HostStorage>(state: &S) -> Result<Sizes> {
+    let stored = store::sizes(state.store())?;
+    Ok(stored.unwrap_or_else(|| default_sizes(&legacy(state))))
+}
+
+fn legacy_profile(legacy: &LegacySettings) -> QualityProfile {
+    QualityProfile::from_legacy(DEFAULT_PROFILE_ID, DEFAULT_PROFILE_NAME, legacy)
 }
 
 /// The original language a monitored title recorded, for the `Original` rule.
@@ -116,8 +120,7 @@ fn seed<S: HostStorage>(state: &S) -> Result<()> {
     for format in default_formats() {
         store::save_format(state.store(), &format, now)?;
     }
-    let profile = QualityProfile::from_legacy(DEFAULT_PROFILE_ID, DEFAULT_PROFILE_NAME, &legacy);
-    store::save_profile(state.store(), &profile, now)?;
+    store::save_profile(state.store(), &legacy_profile(&legacy), now)?;
     store::save_sizes(state.store(), &default_sizes(&legacy))?;
     store::set_setting(state.store(), store::DEFAULT_PROFILE, DEFAULT_PROFILE_ID)?;
     store::set_setting(state.store(), store::SEEDED, "1")
