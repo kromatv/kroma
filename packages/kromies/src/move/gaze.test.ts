@@ -26,7 +26,7 @@ describe('lookAt', () => {
   it('raises the head to look up', () => {
     const { pose, feeling } = lookAt({ pose: { aims: {} }, feeling: MOODS.calm }, [0, 1]);
 
-    expect(pose.nod).toBe(-4);
+    expect(pose.nod).toBe(-9);
     expect(feeling.look[1]).toBeCloseTo(0.008, 5);
   });
 });

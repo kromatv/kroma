@@ -1,24 +1,35 @@
-import type { LimbName } from '../anatomy/anatomy';
+import type { ArmName, FootName } from '../anatomy/anatomy';
 
 /** Right, up, and towards the reader. Its length does not matter. */
 export type Direction = readonly [number, number, number];
 
+/** Where a foot is, from where it stands. A foot left out is flat on the ground. */
+export interface Step {
+  /** Metres off the ground. */
+  lift: number;
+  /** Degrees: above 0 the toes are up and the heel stays down, below 0 the other way round. */
+  toes: number;
+}
+
 /** One instant of a move. */
 export interface Pose {
-  /** Where each limb points in the room, however the body leans. A limb left out rests. */
-  aims: Partial<Record<LimbName, Direction>>;
+  /** Where each part of an arm points in the room, however the body leans. */
+  aims: Partial<Record<ArmName, Direction>>;
   /** Degrees: above 0 looks down. */
   nod?: number;
   /** Degrees: above 0 turns to its left. */
   turn?: number;
-  /** Degrees: above 0 leans to its right. */
+  /** Degrees: above 0 leans to its right, over that foot. */
   tilt?: number;
-  /** 1 at rest. Above, the body is taller and thinner; below, squashed. */
+  /** Metres: how far its weight goes to its left. */
+  shift?: number;
+  /** Metres: above 0 the legs stretch, below 0 the knees bend. */
+  rise?: number;
+  /** 1 at rest. Above, the body is taller and thinner; below, squashed onto its feet. */
   stretch?: number;
-  /** Metres off the ground. */
-  hop?: number;
   /** How open the eyes are: 1, but for a blink. */
   eyes?: number;
+  feet?: Partial<Record<FootName, Step>>;
 }
 
 export interface Move {
@@ -27,7 +38,9 @@ export interface Move {
   pose: (time: number) => Pose;
 }
 
-const RELAXED = { arm: [0.84, -0.52, 0.12], fore: [0.58, -0.78, 0.22] } as const;
+const RELAXED = { arm: [0.7, -0.7, 0.12], fore: [0.4, -0.88, 0.24] } as const;
+
+export const FLAT: Step = { lift: 0, toes: 0 };
 
 /** The same direction on the other side of the body. */
 export function mirrored([x, y, z]: Direction): Direction {
@@ -39,7 +52,17 @@ export function arms(arm: Direction, fore: Direction): Pose['aims'] {
   return { armL: arm, foreL: fore, armR: mirrored(arm), foreR: mirrored(fore) };
 }
 
-export const AT_REST = arms(RELAXED.arm, RELAXED.fore);
+/** Arms that hang, and swing as much as `swing` to its left. */
+export function hanging(swing = 0): Pose['aims'] {
+  const [out, down, ahead] = RELAXED.arm;
+  const [foreOut, foreDown, foreAhead] = RELAXED.fore;
+  return {
+    armL: [out + swing, down, ahead],
+    foreL: [foreOut + 1.4 * swing, foreDown, foreAhead],
+    armR: [-out + swing, down, ahead],
+    foreR: [-foreOut + 1.4 * swing, foreDown, foreAhead],
+  };
+}
 
 /** The left arm round something it carries. */
 export const CARRYING = {

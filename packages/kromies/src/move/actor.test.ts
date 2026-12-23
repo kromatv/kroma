@@ -33,7 +33,7 @@ describe('Actor', () => {
     actor.play('joy', 'wave');
     const first = actor.step(0).pose;
 
-    expect(first.hop).toBeCloseTo(last.hop ?? Number.NaN, 5);
+    expect(first.rise).toBeCloseTo(last.rise ?? Number.NaN, 5);
     expect(first.aims.armR).toEqual(last.aims.armR);
   });
 

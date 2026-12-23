@@ -1,3 +1,4 @@
+import { Shadow } from '../skin/shadow';
 import { Box3, Mesh, type Object3D, SkinnedMesh, Vector3 } from 'three';
 
 /** A resting Kromie on its own. The box of its mesh follows its bones a frame late. */
@@ -11,7 +12,7 @@ export function measure(cast: Object3D): Box3 {
   cast.traverse((part) => {
     if (part instanceof SkinnedMesh) {
       box.union(one.copy(KROMIE).applyMatrix4(part.matrixWorld));
-    } else if (part instanceof Mesh) {
+    } else if (part instanceof Mesh && !(part instanceof Shadow)) {
       box.expandByObject(part);
     }
   });

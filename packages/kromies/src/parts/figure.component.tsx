@@ -11,7 +11,7 @@ import { CARRYING } from '../move/pose';
 import { Body } from '../rig/body';
 import { PlaceContext } from '../stage/place.context';
 import { useRefit } from '../stage/refit.context';
-import { HoldContext } from './hold.context';
+import { BodyContext } from './body.context';
 
 const LONGEST_FRAME = 0.1;
 
@@ -51,6 +51,7 @@ export function Figure({
   const [actor] = useState(() => new Actor(mood, move));
   const gaze = useRef<Point>([0, 0]);
   const { held, hold } = useHeld();
+  const carrier = useMemo(() => ({ hold, ground: body.figure }), [hold, body]);
   useRefit();
 
   useEffect(() => actor.play(mood, move), [actor, mood, move]);
@@ -65,7 +66,7 @@ export function Figure({
   return (
     <group position-x={place}>
       <primitive object={body.figure} />
-      <HoldContext value={hold}>{createPortal(children, body.head)}</HoldContext>
+      <BodyContext value={carrier}>{createPortal(children, body.head)}</BodyContext>
     </group>
   );
 }

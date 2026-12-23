@@ -20,7 +20,9 @@ export function Framed({ children }: Readonly<{ children: ReactNode }>) {
       seen.current = measure(cast.current);
     }
     if (seen.current && !seen.current.isEmpty()) {
-      camera.position.set(...viewOf(seen.current, size.width / size.height));
+      const { from, at } = viewOf(seen.current, size.width / size.height);
+      camera.position.copy(from);
+      camera.lookAt(at);
     }
   });
 

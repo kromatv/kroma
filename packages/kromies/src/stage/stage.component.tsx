@@ -21,6 +21,8 @@ const CAMERA = { fov: FIELD_OF_VIEW, near: 0.1, far: 60 };
 
 const GL = { alpha: true, antialias: true };
 
+const SCENE = { environmentIntensity: 0.38 };
+
 /** The one canvas that several Kromies share. It stops drawing while it is off the screen, and
  *  holds still for a reader who asked for less motion. */
 export function Stage({ label, fallback = null, className, children }: Readonly<StageProps>) {
@@ -36,7 +38,7 @@ export function Stage({ label, fallback = null, className, children }: Readonly<
         aria-label={label}
         aria-hidden={label ? undefined : true}
       >
-        <Canvas flat dpr={[1, 2]} frameloop={frameloop} camera={CAMERA} gl={GL}>
+        <Canvas flat dpr={[1, 2]} frameloop={frameloop} camera={CAMERA} gl={GL} scene={SCENE}>
           <Lights />
           <Framed>
             <Row>{children}</Row>

@@ -33,7 +33,8 @@ Each thing is a part, written as a child:
 - on its head: `Cap` `Beanie` `NightCap` `Crown` `Bow` `Leaf` `Headphones`
 - on its face: `Glasses` `CinemaGlasses` `Shades`
 - under its face: `BowTie`
-- in its hand: `Popcorn` `Clapper` `Remote` `Phone` `Tablet` `Laptop`
+- in its hand: `Popcorn` `Clapper` `Remote` `Phone` `Tablet`
+- on the ground beside it: `Laptop`
 
 A Kromie that holds something keeps that arm around it in every move. Give it
 one thing to hold.
@@ -76,13 +77,18 @@ A page that shows one Kromie doing one thing does not need any of this:
 |---|---|
 | `anatomy/` | sizes and colours |
 | `feeling/` | a mood as numbers, and the way from one to the next |
-| `move/` | a move as directions of the limbs over time |
-| `rig/` | those directions as turns of the skeleton's bones |
+| `move/` | a move as directions of the limbs, weight and steps over time |
+| `rig/` | those as turns of the skeleton's bones, with the feet kept on the ground |
 | `skin/` | the plush: 20 shells of fur in one draw call, and the face, drawn by the shader |
 | `stage/` | the canvas, its lights, and where the camera stands |
 | `parts/` | the components |
 
 To add a mood, add a line to `feeling/moods.ts`. To add a move, write one file
-beside `move/wave.ts` and name it in `move/moves.ts`. To add an accessory, model
-it on the resting body, export it as a `.glb` in `assets/`, and give it a part in
-`parts/clothes.component.tsx` or `parts/held.component.tsx`.
+beside `move/wave.ts` and name it in `move/moves.ts`: it says where the weight
+is and which foot is lifted, and the rig bends the legs. At least one foot stays
+on the ground, and the tests check it.
+
+To add an accessory, model it on the resting body, export it as a `.glb` in
+`assets/`, and give it a part in `parts/clothes.component.tsx` or
+`parts/held.component.tsx`. A material called `fluff` becomes fur, for a pompom
+or a cuff.

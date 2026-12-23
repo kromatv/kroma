@@ -1,18 +1,29 @@
-import { AT_REST, type Move } from './pose';
-import { blink, sway } from './time';
+import { hanging, type Move } from './pose';
+import { blink, smooth, sway } from './time';
 
-/** A hand at its chin. */
+const LOOK = 6;
+
+/** Its toes go up and down three times, then wait. */
+function tapAt(time: number): number {
+  const tapping = smooth(time - 1) * (1 - smooth(time - 4.2));
+  return tapping * Math.max(0, sway(time, 0.7));
+}
+
+/** A hand at its chin, and a foot that taps the ground. */
 export const think: Move = {
-  seconds: 6,
+  seconds: LOOK,
   pose: (time) => ({
     aims: {
-      ...AT_REST,
-      armR: [-0.62, -0.1, 0.72],
-      foreR: [0.52, 0.26 + 0.08 * sway(time, 1), 0.8],
+      ...hanging(),
+      armR: [0.1, 0.05, 0.95],
+      foreR: [0.72, 0.2 + 0.05 * sway(time, 1.5), 0.55],
     },
-    tilt: 5 + sway(time, 6),
+    shift: -0.012,
+    tilt: 4 + sway(time, LOOK),
     turn: 5,
+    rise: 0.003 * sway(time, 3) - 0.003,
     stretch: 1 + 0.012 * sway(time, 3),
-    eyes: blink(time, 6),
+    eyes: blink(time, LOOK),
+    feet: { footL: { lift: 0, toes: 20 * tapAt(time) } },
   }),
 };

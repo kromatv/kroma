@@ -2,16 +2,24 @@
  *  +z. One unit is one metre. */
 export const MIDDLE = [0, 0.336, 0.03] as const;
 
-/** From the middle of the ring to the middle of its tube. */
-export const RING_RADIUS = 0.219;
+/** From the pivot of the body down to the lowest point of its ring. */
+export const PIVOT_TO_BOTTOM = 0.279;
 
-/** How thick the tube of the ring is, from its own middle. */
-export const TUBE_RADIUS = 0.07;
+/** From the pivot of the body down to the ground, on straight legs. */
+export const PIVOT_TO_GROUND = 0.326;
 
-/** The round of the face, inside the ring. */
-export const FACE_RADIUS = 0.172;
+/** From an ankle back to the heel, and forward to the ball of the foot. */
+export const HEEL = 0.05;
+export const TOE = 0.085;
 
-/** The bones that a move can point somewhere, each after the one that carries it. */
-export const LIMBS = ['armL', 'foreL', 'legL', 'footL', 'armR', 'foreR', 'legR', 'footR'] as const;
+/** The bones of the arms, each after the one that carries it. */
+export const ARMS = ['armL', 'foreL', 'armR', 'foreR'] as const;
 
-export type LimbName = (typeof LIMBS)[number];
+export type ArmName = (typeof ARMS)[number];
+
+/** The feet, and the leg that each hangs from. */
+export const FEET = { footL: 'legL', footR: 'legR' } as const;
+
+export type FootName = keyof typeof FEET;
+
+export const FOOT_NAMES = ['footL', 'footR'] as const satisfies readonly FootName[];

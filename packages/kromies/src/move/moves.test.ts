@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { MOVES, type MoveName } from './moves';
-import type { Pose } from './pose';
+import type { Move, Pose } from './pose';
 
 const NAMES: MoveName[] = ['breathe', 'cheer', 'dance', 'think', 'wave'];
 
 function numbersOf(pose: Pose): number[] {
-  const { nod = 0, turn = 0, tilt = 0, stretch = 1, hop = 0, eyes = 1 } = pose;
-  return [nod, turn, tilt, stretch, hop, eyes, ...Object.values(pose.aims).flat()];
+  const { aims, feet = {}, ...body } = pose;
+  const steps = Object.values(feet).flatMap(({ lift, toes }) => [lift, toes]);
+  return [...Object.values(body), ...steps, ...Object.values(aims).flat()];
+}
+
+function instantsOf({ seconds, pose }: Move): Pose[] {
+  return Array.from({ length: 120 }, (_, index) => pose((index / 120) * seconds));
+}
+
+function footOffTheGround({ feet = {} }: Pose): number {
+  return Math.min(feet.footL?.lift ?? 0, feet.footR?.lift ?? 0);
 }
 
 describe('every move', () => {
@@ -22,13 +31,42 @@ describe('every move', () => {
     }
   });
 
-  it.each(NAMES)('%s never goes through the floor', (name) => {
-    const move = MOVES[name];
-    const instants = Array.from({ length: 60 }, (_, index) => (index / 60) * move.seconds);
+  it.each(NAMES)('%s keeps a foot on the ground at every instant', (name) => {
+    const instants = instantsOf(MOVES[name]);
 
-    const lowest = Math.min(...instants.map((time) => move.pose(time).hop ?? 0));
+    const highest = Math.max(...instants.map(footOffTheGround));
 
-    expect(lowest).toBeGreaterThanOrEqual(0);
+    expect(highest).toBe(0);
+  });
+});
+
+describe('dance', () => {
+  it('lifts a foot only when its weight is over the other one', () => {
+    const lifted = instantsOf(MOVES.dance).filter(({ feet }) => (feet?.footR?.lift ?? 0) > 0);
+
+    const lightest = Math.min(...lifted.map(({ shift = 0 }) => shift));
+
+    expect(lifted.length).toBeGreaterThan(20);
+    expect(lightest).toBeGreaterThan(0.02);
+  });
+});
+
+describe('cheer', () => {
+  it('goes up on its toes at the top, and bends its knees at the bottom', () => {
+    const [low, high] = [MOVES.cheer.pose(0), MOVES.cheer.pose(0.3)];
+
+    expect(low.rise).toBeLessThan(0);
+    expect(high.rise).toBeGreaterThan(0);
+    expect(high.feet?.footL?.toes).toBeLessThan(-20);
+  });
+});
+
+describe('think', () => {
+  it('taps its toes with the heel on the ground, then waits', () => {
+    const toes = [2.275, 5.6].map((time) => MOVES.think.pose(time).feet?.footL?.toes);
+
+    expect(toes[0]).toBeGreaterThan(5);
+    expect(toes[1]).toBe(0);
   });
 });
 
@@ -41,8 +79,8 @@ describe('wave', () => {
   });
 
   it('swings the hand from one side to the other', () => {
-    const out = MOVES.wave.pose(0.5625).aims.foreR;
-    const back = MOVES.wave.pose(0.1875).aims.foreR;
+    const out = MOVES.wave.pose(0.6325).aims.foreR;
+    const back = MOVES.wave.pose(0.2575).aims.foreR;
 
     expect(out?.[0]).toBeLessThan(back?.[0] ?? Number.NaN);
   });

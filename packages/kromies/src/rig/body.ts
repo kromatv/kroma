@@ -1,64 +1,62 @@
-import { Mesh, type Object3D, Vector3 } from 'three';
+import { type Material, Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { LIMBS, type LimbName } from '../anatomy/anatomy';
 import type { KromieName } from '../anatomy/who';
 import type { Shown } from '../move/actor';
+import { FaceMaterial } from '../skin/face.material';
 import { layered } from '../skin/layers';
 import { PlushMaterial } from '../skin/plush.material';
-import { type Limb, poseBones, type Skeleton } from './pose-bones';
+import { FootShadows } from './foot-shadows';
+import { poseBones } from './pose-bones';
+import { partOf, type Skeleton, skeletonOf } from './skeleton';
 
 const LAYERS = 20;
 
-function boneOf(model: Object3D, name: string): Object3D {
-  const bone = model.getObjectByName(name);
-  if (!bone) {
-    throw new Error(`The body has no ${name}.`);
+function dress(part: Object3D, material: Material): Mesh | null {
+  if (!(part instanceof Mesh)) {
+    return null;
   }
-  return bone;
+  part.material = material;
+  return part;
 }
 
-function limbOf(model: Object3D, name: LimbName): Limb {
-  const bone = boneOf(model, name);
-  const [x = 0, y = -1, z = 0]: number[] = bone.userData.tip ?? [];
-  return { bone, rest: new Vector3(x, y, z).normalize() };
+function grow(fur: Mesh | null): void {
+  if (fur) {
+    fur.geometry = layered(fur.geometry, LAYERS);
+    fur.frustumCulled = false;
+  }
 }
 
-/** One Kromie's own copy of the model: its bones, its plush and its face. */
+/** One Kromie's own copy of the model: its bones, its plush, its face and its shadow. */
 export class Body {
+  /** Stands on the ground and never moves. What it puts down goes here. */
   readonly figure: Object3D;
+  /** Carries what it wears and what it holds. */
   readonly head: Object3D;
   readonly #skeleton: Skeleton;
   readonly #plush: PlushMaterial;
+  readonly #face: FaceMaterial;
+  readonly #shadows = new FootShadows();
 
   constructor(model: Object3D, who: KromieName) {
     this.figure = clone(model);
-    this.head = boneOf(this.figure, 'head');
     this.#plush = new PlushMaterial(who);
-    this.#skeleton = {
-      head: this.head,
-      limbs: new Map(LIMBS.map((name) => [name, limbOf(this.figure, name)])),
-    };
-    this.#dress(boneOf(this.figure, 'body'));
-  }
-
-  #dress(skin: Object3D): void {
-    if (skin instanceof Mesh) {
-      skin.geometry = layered(skin.geometry, LAYERS);
-      skin.material = this.#plush;
-      skin.frustumCulled = false;
-    }
+    this.#face = new FaceMaterial(who);
+    this.#skeleton = skeletonOf(this.figure);
+    this.head = this.#skeleton.head;
+    dress(partOf(this.figure, 'face'), this.#face);
+    grow(dress(partOf(this.figure, 'fur'), this.#plush));
+    this.figure.add(this.#shadows.ground);
   }
 
   show({ pose, feeling }: Shown): void {
-    const tall = pose.stretch ?? 1;
-    const wide = 1 / Math.sqrt(tall);
-    this.figure.scale.set(wide, tall, wide);
-    this.figure.position.y = pose.hop ?? 0;
     poseBones(this.#skeleton, pose);
-    this.#plush.feel(feeling);
+    this.#shadows.follow(pose);
+    this.#face.feel(feeling);
   }
 
   dispose(): void {
     this.#plush.dispose();
+    this.#face.dispose();
+    this.#shadows.dispose();
   }
 }

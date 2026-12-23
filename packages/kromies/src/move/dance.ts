@@ -1,23 +1,38 @@
-import { type Move, mirrored } from './pose';
-import { sway } from './time';
+import { type Move, mirrored, type Step } from './pose';
+import { smooth, sway } from './time';
 
-/** Side to side, one arm up and then the other. */
+const BEAT = 1.6;
+
+/** From -1, all on its right foot, to 1, all on its left. It stays there longer than between. */
+function weightAt(time: number): number {
+  return 2 * smooth(0.5 + 0.72 * sway(time, BEAT)) - 1;
+}
+
+/** A foot leaves the ground only once the other one carries everything. */
+function stepOf(weight: number): Step {
+  const free = smooth((weight - 0.5) / 0.5);
+  return { lift: 0.034 * free, toes: 13 * free };
+}
+
+/** From one foot to the other, with the knees bent on the way. */
 export const dance: Move = {
-  seconds: 1.6,
+  seconds: BEAT,
   pose: (time) => {
-    const side = sway(time, 1.6);
-    const left = { arm: [0.88, 0.35 * side, 0.2], fore: [0.55, 0.85 * side, 0.3] } as const;
-    const right = { arm: [0.88, -0.35 * side, 0.2], fore: [0.55, -0.85 * side, 0.3] } as const;
+    const weight = weightAt(time);
+    const swing = sway(time - 0.1, BEAT);
     return {
       aims: {
-        armL: left.arm,
-        foreL: left.fore,
-        armR: mirrored(right.arm),
-        foreR: mirrored(right.fore),
+        armL: [0.86, 0.45 * swing - 0.12, 0.2],
+        foreL: [0.5, 0.85 * swing, 0.34],
+        armR: mirrored([0.86, -0.45 * swing - 0.12, 0.2]),
+        foreR: mirrored([0.5, -0.85 * swing, 0.34]),
       },
-      tilt: -11 * side,
-      turn: 8 * sway(time + 0.4, 1.6),
-      stretch: 1 + 0.035 * sway(time, 0.8),
+      shift: 0.042 * weight,
+      tilt: -8.5 * weight,
+      turn: 7 * sway(time + 0.3, BEAT),
+      rise: 0.008 - 0.03 * (1 - weight * weight),
+      stretch: 1.02 - 0.06 * (1 - weight * weight),
+      feet: { footL: stepOf(-weight), footR: stepOf(weight) },
     };
   },
 };

@@ -1,0 +1,50 @@
+import { createRoot, extend, type RootState } from '@react-three/fiber';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, type ReactNode } from 'react';
+import { BoxGeometry, Group, Mesh } from 'three';
+import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { expect, vi } from 'vitest';
+
+const BODY = join(import.meta.dirname, '../assets/body.glb');
+
+const BLIND = { render: () => undefined, setSize: () => undefined, setPixelRatio: () => undefined };
+
+/** Answers the body with the real model, and every other one with a box of its name. */
+export function modelsFromDisk(): void {
+  const file = readFileSync(BODY);
+  const bytes = new ArrayBuffer(file.byteLength);
+  new Uint8Array(bytes).set(file);
+  const loader = new GLTFLoader();
+  vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation(function load(src, onLoad) {
+    const answer = (body: GLTF) => {
+      if (!src.includes('body')) {
+        body.scene = new Group().add(new Mesh(new BoxGeometry(0.1, 0.1, 0.1)));
+        body.scene.name = src;
+      }
+      onLoad(body);
+    };
+    loader.parse(bytes, '', answer, () => expect.unreachable('the model does not load'));
+  });
+}
+
+/** Puts parts on a stage that draws nothing, and lets a test move its clock. */
+export async function perform(parts: ReactNode) {
+  extend({ Group });
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const root = createRoot(document.createElement('canvas'));
+  await root.configure({
+    frameloop: 'never',
+    gl: BLIND,
+    size: { width: 400, height: 400, top: 0, left: 0 },
+  });
+  const show = async (next: ReactNode): Promise<RootState> => {
+    const store = await act(async () => root.render(next));
+    return store.getState();
+  };
+  const state = await show(parts);
+  const settled = () =>
+    act(async () => vi.waitFor(() => expect(state.scene.children).not.toEqual([])));
+  await settled();
+  return { state, show, wait: (seconds: number) => act(async () => state.advance(seconds)) };
+}

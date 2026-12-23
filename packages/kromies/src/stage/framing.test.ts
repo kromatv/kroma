@@ -17,15 +17,20 @@ describe('placeOf', () => {
 
 describe('viewOf', () => {
   it('looks at the middle of what is on the stage, from left to right', () => {
-    expect(viewOf(WITH_A_LAPTOP, 1)[0]).toBeCloseTo(0.15, 5);
+    const { at, from } = viewOf(WITH_A_LAPTOP, 1);
+
+    expect(at.x).toBeCloseTo(0.15, 5);
+    expect(from.x).toBeCloseTo(0.15, 5);
   });
 
-  it('looks above the middle, to leave room for a hop', () => {
-    expect(viewOf(BODY, 1)[1]).toBeCloseTo(0.335, 5);
+  it('looks down a little, so that the ground can be seen', () => {
+    const { at, from } = viewOf(BODY, 1);
+
+    expect(from.y).toBeGreaterThan(at.y);
   });
 
   it('steps back for what is wide', () => {
-    expect(viewOf(WITH_A_LAPTOP, 1)[2]).toBeGreaterThan(viewOf(BODY, 1)[2]);
+    expect(viewOf(WITH_A_LAPTOP, 1).from.z).toBeGreaterThan(viewOf(BODY, 1).from.z);
   });
 
   it('does not come closer in a wider picture once the height fills it', () => {
