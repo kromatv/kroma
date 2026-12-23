@@ -16,6 +16,10 @@ const layout = (width: number, height: number) =>
 
 const EMPTY_DATA = { nextEpisodes: [], recommendations: [] };
 
+const NEXT: UpNextItem = { id: 'e2', title: 'Two' };
+
+const ONE_MORE = { nextEpisodes: [NEXT], recommendations: [] };
+
 const onScreenWrapper = ({ children }: { children: ReactNode }) =>
   onScreen(createElement(Fragment, null, children));
 
@@ -88,8 +92,7 @@ describe('usePlayerRoot', () => {
   });
 
   it('clears the up-next peek with the cue while the peek is shown', () => {
-    const data = { nextEpisodes: [{ id: 'e2' } as unknown as UpNextItem], recommendations: [] };
-    const { result } = root({}, createElement(UpNext, { data }));
+    const { result } = root({}, createElement(UpNext, { data: ONE_MORE }));
 
     act(() => result.current.onTransportLayout(layout(800, 140)));
 
@@ -101,8 +104,7 @@ describe('usePlayerRoot', () => {
     [844, 390, true],
     [390, 219, false],
   ])('on a stage of %i by %i, shows the up-next peek: %s', (width, height, shown) => {
-    const data = { nextEpisodes: [{ id: 'e2' } as unknown as UpNextItem], recommendations: [] };
-    const { result } = root({}, createElement(UpNext, { data }));
+    const { result } = root({}, createElement(UpNext, { data: ONE_MORE }));
 
     act(() => result.current.onStageLayout(layout(width, height)));
     act(() => result.current.onTransportLayout(layout(width, 150)));
@@ -169,11 +171,10 @@ describe('usePlayerRoot', () => {
 
   it('plays a sheet item through the up-next slot', () => {
     const onPlay = vi.fn();
-    const item = { id: 'e2' } as unknown as UpNextItem;
     const { result } = root({}, createElement(UpNext, { data: EMPTY_DATA, onPlay }));
 
-    act(() => result.current.playUpNextItem(item));
+    act(() => result.current.playUpNextItem(NEXT));
 
-    expect(onPlay).toHaveBeenCalledWith(item);
+    expect(onPlay).toHaveBeenCalledWith(NEXT);
   });
 });
