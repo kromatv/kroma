@@ -6,12 +6,10 @@ const vec2 MIDDLE = vec2(${MIDDLE[0].toFixed(3)}, ${MIDDLE[1].toFixed(3)});
 
 uniform vec3 uCream;
 uniform vec3 uBlush;
-uniform sampler2D uStrands;
 
 vec3 cushion(vec2 at, float light) {
   vec2 cheek = (vec2(abs(at.x), at.y) - vec2(0.120, -0.070)) / vec2(0.031, 0.022);
   vec3 color = mix(uCream, uBlush, 0.72 * exp(-pow(dot(cheek, cheek), 1.1)));
-  color *= 0.95 + 0.07 * texture2D(uStrands, at * 14.0).r;
   return color * mix(vec3(0.52, 0.30, 0.25), vec3(1.0), smoothstep(0.15, 0.95, light));
 }
 `;

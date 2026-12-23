@@ -1,4 +1,5 @@
 import { Kromie, type Mood } from '@kromatv/kromies';
+import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { useThree } from '@react-three/fiber';
 import { useCallback } from 'react';
 import { MathUtils, Vector3 } from 'three';
@@ -48,9 +49,10 @@ function Scene({ icons, onTurn, mood = 'joy', lamps = false }: Readonly<LiveJugg
     <>
       <Kromie.Lights />
       {lamps ? <Shafts /> : null}
-      <Podium radius={0.55} tall={0.26} />
+      <Podium radius={0.55} tall={0.26} color={WHEEL_COLORS[1]} />
       <Kromie.Set>
         <Kromie.Root who="pop" mood={mood} move="juggle">
+          <Kromie.Halo />
           <Kromie.Juggled waits={waits} onTurn={onTurn}>
             {icons.map((icon) => (
               <ModuleTile key={icon} icon={icon} />

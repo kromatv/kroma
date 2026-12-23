@@ -62,6 +62,7 @@ pub struct StubHost {
     libraries: Vec<LibraryFolders>,
     settings: Arc<Mutex<BTreeMap<String, serde_json::Value>>>,
     string_settings: Option<StringSettings>,
+    module_settings: Arc<Mutex<serde_json::Map<String, serde_json::Value>>>,
     services: Arc<Mutex<Vec<Service>>>,
     points: Arc<Mutex<Vec<crate::Contribution>>>,
     core_topics: Vec<String>,
@@ -116,6 +117,7 @@ impl StubHost {
             libraries: Vec::new(),
             settings: Arc::new(Mutex::new(BTreeMap::new())),
             string_settings: None,
+            module_settings: Arc::new(Mutex::new(serde_json::Map::new())),
             services: Arc::new(Mutex::new(Vec::new())),
             points: Arc::new(Mutex::new(Vec::new())),
             core_topics: Vec::new(),
@@ -232,6 +234,13 @@ impl StubHost {
     /// which is what makes the un-configured host neutral.
     pub fn with_setting(self, key: &str, value: serde_json::Value) -> Self {
         self.settings.lock().unwrap().insert(key.into(), value);
+        self
+    }
+
+    /// Seed values of the module's own settings, over the ones already there.
+    /// [`HostCtx::module_settings`] answers them, by key.
+    pub fn with_module_settings(self, values: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.module_settings.lock().unwrap().extend(values);
         self
     }
 

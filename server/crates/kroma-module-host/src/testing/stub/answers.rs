@@ -16,6 +16,7 @@ use kroma_module_wire::{
 
 use super::super::log::records_into_log;
 use super::StubHost;
+use crate::config::ConfigError;
 use crate::{Event, HostCtx, HostStorage, LibraryFolders};
 
 impl HostStorage for StubHost {
@@ -46,6 +47,10 @@ impl HostCtx for StubHost {
     }
     fn lerr(&self, _user: &User, status: StatusCode, key: &str) -> Response {
         crate::json_error(status, key)
+    }
+    fn module_settings(&self) -> Result<serde_json::Value, ConfigError> {
+        let values = self.module_settings.lock().unwrap().clone();
+        Ok(serde_json::Value::Object(values))
     }
     fn setting_str(&self, key: &str, default: &str) -> String {
         if let Some(f) = &self.string_settings {
