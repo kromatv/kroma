@@ -161,6 +161,30 @@ describe('publishing a theme', () => {
     expect(themeVersion()).toBe(before);
   });
 
+  it('paints a page that comes after a colour-only theme was applied', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const runtime = createThemeRuntime();
+    const dark = createTheme({ colors: { accent: '#00FF00' } });
+    const light = createTheme({ colors: { accent: '#008800' } });
+    runtime.applyTheme(dark, light);
+
+    const detach = runtime.attach(host, 'late');
+
+    const rules = document.getElementById('kroma-theme-late')?.textContent;
+    expect(rules).toContain('[data-kroma-theme="late"]{--kroma-accent:#00FF00}');
+    expect(rules).toContain('[data-theme="light"]{--kroma-accent:#008800}');
+    detach();
+    host.remove();
+  });
+
+  it('gives the first theme back after a colour-only one', () => {
+    applyTheme(createTheme({ colors: { accent: '#00FF00' } }));
+
+    setTheme(KROMA);
+
+    expect(sheet()).toBe('');
+  });
+
   it('carries a radius through the cascade without bumping the version', () => {
     const before = themeVersion();
 

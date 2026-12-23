@@ -1,4 +1,4 @@
-import type { Skip } from './transform.ts';
+import type { Skip } from './rewrite.ts';
 
 /** What one environment's build compiled ahead of time, and what it left to
  *  the runtime. */

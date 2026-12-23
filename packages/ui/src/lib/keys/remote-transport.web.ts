@@ -56,66 +56,79 @@ function dropStrayFocus(document: Document, isMirrored: (element: unknown) => bo
   held.blur?.();
 }
 
+// Only where `key` is absent. This file is shared with the web client and the
+// modern tiers, where a button reporting `Unidentified` alongside a legacy
+// keyCode would otherwise steer the navigator instead of being ignored.
+const directionOf = (event: KeyboardEvent): Direction | undefined =>
+  event.key ? KEYS[event.key] : CODES[legacyCode(event)];
+
+const isTab = (event: KeyboardEvent) =>
+  event.key === 'Tab' || (!event.key && legacyCode(event) === TAB_CODE);
+
+type Handle = (direction: Direction) => void;
+
+function listen(
+  document: Document,
+  handle: Handle,
+  { probe, mirror }: Pick<RemoteTransportOptions, 'probe' | 'mirror'>,
+): () => void {
+  // No text-entry guard, deliberately: react-native-web's TextInput calls
+  // stopPropagation() on every keydown (its issue #612), so a key pressed
+  // while a field holds the caret never reaches this listener.
+  // Without preventDefault a television's browser scrolls the page on an
+  // arrow key and the focused control walks out of the viewport.
+  const steer = (event: KeyboardEvent) => {
+    const direction = directionOf(event);
+    if (!direction) {
+      return;
+    }
+    event.preventDefault();
+    if (direction === Directions.ENTER && event.repeat) {
+      return;
+    }
+    dropStrayFocus(document, mirror.isMirrored);
+    handle(direction);
+  };
+  // Tab is the browser's OWN focus walk, and it moves DOM focus - a second
+  // focus, landing on a different control from the navigator's. Two owners
+  // means two rings and a remote that resumes from somewhere the eye is not.
+  // So Tab drives the navigator and never the browser - as reading order, which
+  // is Tab's own meaning and not the right arrow's (see `focus-tab`).
+  const onKey = (event: KeyboardEvent) => {
+    if (!isTab(event)) {
+      steer(event);
+      return;
+    }
+    event.preventDefault();
+    dropStrayFocus(document, mirror.isMirrored);
+    walkTab(handle, probe, event.shiftKey);
+  };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (directionOf(event) === Directions.ENTER) {
+      handle(Directions.RELEASE);
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKeyUp);
+  return () => {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKeyUp);
+  };
+}
+
 export function createRemoteTransport({ enabled, probe, mirror }: RemoteTransportOptions) {
-  const handlers = new Set<(direction: Direction) => void>();
+  const handlers = new Set<Handle>();
   return {
-    subscribe(handle: (direction: Direction) => void) {
+    subscribe(handle: Handle) {
       if (!enabled) {
         return () => {};
       }
       handlers.add(handle);
       const document = webDocument();
-      if (!document) {
-        return () => {
-          handlers.delete(handle);
-        };
-      }
-      const onKey = (event: KeyboardEvent) => {
-        // Tab is the browser's OWN focus walk, and it moves DOM focus - a
-        // second focus, landing on a different control from the navigator's.
-        // Two owners means two rings and a remote that resumes from somewhere
-        // the eye is not. So Tab drives the navigator and never the browser -
-        // as reading order, which is Tab's own meaning and not the right arrow's
-        // (see `focus-tab`).
-        if (event.key === 'Tab' || (!event.key && legacyCode(event) === TAB_CODE)) {
-          event.preventDefault();
-          dropStrayFocus(document, mirror.isMirrored);
-          walkTab(handle, probe, event.shiftKey);
-          return;
-        }
-        // Only where `key` is absent, matching the Tab branch above. This file
-        // is shared with the web client and the modern tiers, where a button
-        // reporting `Unidentified` alongside a legacy keyCode would otherwise
-        // steer the navigator instead of being ignored.
-        const direction = event.key ? KEYS[event.key] : CODES[legacyCode(event)];
-        if (!direction) {
-          return;
-        }
-        if (direction === Directions.ENTER && event.repeat) {
-          event.preventDefault();
-          return;
-        }
-        // No text-entry guard, deliberately: react-native-web's TextInput calls
-        // stopPropagation() on every keydown (its issue #612), so a key pressed
-        // while a field holds the caret never reaches this listener.
-        // Without preventDefault a television's browser scrolls the page on an
-        // arrow key and the focused control walks out of the viewport.
-        event.preventDefault();
-        dropStrayFocus(document, mirror.isMirrored);
-        handle(direction);
-      };
-      const onKeyUp = (event: KeyboardEvent) => {
-        const direction = event.key ? KEYS[event.key] : CODES[legacyCode(event)];
-        if (direction === Directions.ENTER) {
-          handle(Directions.RELEASE);
-        }
-      };
-      document.addEventListener('keydown', onKey);
-      document.addEventListener('keyup', onKeyUp);
+      const unlisten = document && listen(document, handle, { probe, mirror });
       return () => {
         handlers.delete(handle);
-        document.removeEventListener('keydown', onKey);
-        document.removeEventListener('keyup', onKeyUp);
+        unlisten?.();
       };
     },
     postRemoteDirection(direction: Direction) {
