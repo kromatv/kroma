@@ -72,7 +72,7 @@ In a test, the settings start at the defaults `module.json` gives them, and
 
 `kroma::host::config::read` reads the same for code with no `Ctx`. It blocks,
 so an async caller wraps it in `kroma::blocking`. It is also the only way with
-an SDK before 0.1.41.
+an SDK before 0.1.40.
 
 A module reaches its own values and no other module's: the core knows the
 module by the token the host puts on the call, and refuses a
