@@ -93,6 +93,18 @@ impl Fixture {
         self.led_by("a pass", vec![self.relay_at(&self.relay, "eu1")]);
     }
 
+    fn led_as(&self, host: &str, pass: &str) {
+        let relays = [self.relay_at(&self.relay, "eu1")];
+        let way = json!({ "pass": pass, "zone": ZONE, "host": host, "relays": relays });
+        store_settings(&self.app, &[(RELAY_SETTING, way)]);
+    }
+
+    async fn answers_at(&self, host: &str) {
+        let address = format!("https://{host}");
+        self.becomes(|route| *route == RelayRoute::Connected { address: address.clone() })
+            .await;
+    }
+
     async fn welcomed(&self) -> (TcpStream, Knock) {
         let (mut stream, knock) = knocks(&self.relay).await;
         Knock::challenge(&mut stream).await.unwrap();
@@ -249,15 +261,24 @@ async fn a_server_given_another_name_comes_back_to_the_relay_under_it() {
     f.led();
     let (waiting, _) = f.welcomed().await;
 
-    let relays = [f.relay_at(&f.relay, "eu1")];
-    let way = json!({ "pass": "with a name", "zone": ZONE, "host": CHOSEN, "relays": relays });
-    store_settings(&f.app, &[(RELAY_SETTING, way)]);
+    f.led_as(CHOSEN, "with a name");
 
     assert!(closes(waiting).await);
     let _back = f.welcomed_with("with a name").await;
-    let address = format!("https://{CHOSEN}");
-    f.becomes(|route| *route == RelayRoute::Connected { address: address.clone() })
-        .await;
+    f.answers_at(CHOSEN).await;
+}
+
+#[tokio::test]
+async fn a_server_whose_name_was_taken_back_goes_by_its_own_again() {
+    let f = Fixture::new().await;
+    f.led_as(CHOSEN, "with a name");
+    let (waiting, _) = f.welcomed().await;
+
+    f.led();
+
+    assert!(closes(waiting).await);
+    let _back = f.welcomed_with("a pass").await;
+    f.answers_at(&f.host).await;
 }
 
 #[tokio::test]
