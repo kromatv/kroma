@@ -1,236 +1,42 @@
-// Admin "Remote access" page: configure the public URL used for share / Quick
-// Connect links, and (optionally) let KROMA run + supervise a Cloudflare Tunnel
-// `cloudflared` connector so a box with no existing tunnel gets a public HTTPS
-// endpoint without port-forwarding. Backed by this module's `/remote` admin route.
-//
-// One control drives the connector: the enable toggle (auto-saved). The server
-// reconciles the running connector to match it, so disabling always stops it.
 import { useT } from '@kromatv/module-sdk';
-import {
-  Badge,
-  Box,
-  Button,
-  Field,
-  Icon,
-  PageHeader,
-  Row,
-  Section,
-  Surface,
-  Switch,
-  Text,
-} from '@kromatv/ui/kit';
-import { type CSSProperties, useState } from 'react';
-import { type RemoteStatus, useSave, useStatus } from './api.gen';
+import { PageHeader } from '@kromatv/ui/kit';
+import { useState } from 'react';
+import { AddressSection } from './address-section.component';
+import { useSave, useStatus } from './api.gen';
 import { DirectSection } from './direct-section.component';
 import { PlusPlace } from './plus-place.component';
+import { TunnelSection } from './tunnel-section.component';
+import { TunnelBadge, TunnelStatus } from './tunnel-status.component';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
-// Deep link to the Zero Trust "Tunnels" page (`:account` auto-resolves to the
-// signed-in account) where a tunnel's connector token is created and shown in the
-// `cloudflared … run --token <TOKEN>` command.
-const CF_TUNNELS_URL = 'https://one.dash.cloudflare.com/?to=/:account/networks/tunnels';
-
 const POLL_MS = 4000;
-
-const TOKEN_LINK: CSSProperties = {
-  display: 'inline-flex',
-  alignSelf: 'flex-start',
-  alignItems: 'center',
-  gap: 6,
-  marginBottom: 16,
-  textDecoration: 'none',
-};
-
-const LOG_PANE: CSSProperties = {
-  margin: 0,
-  marginTop: 12,
-  maxHeight: 288,
-  overflow: 'auto',
-  padding: 12,
-  borderRadius: 'var(--radius-sm)',
-  border: '1px solid var(--kroma-border)',
-  background: 'var(--kroma-bg)',
-  font: 'var(--type-meta)',
-  fontFamily: 'var(--font-mono)',
-  color: 'var(--kroma-text-muted)',
-};
 
 export default function RemotePage() {
   const t = useT();
   const view = useStatus();
   const save = useSave();
   useRefetchEvery('/remote', POLL_MS);
-  const [url, setUrl] = useState(view.url);
-  const [enabled, setEnabled] = useState(view.enabled);
-  const [token, setToken] = useState('');
   const [direct, setDirect] = useState(view.direct);
-  const [saved, setSaved] = useState(false);
-  const st = view.status;
-
-  const persist = async (en: boolean) => {
-    setSaved(false);
-    if (await save.run({ enabled: en, url, token })) {
-      setToken('');
-      setSaved(true);
-    }
+  const hasTunnel = view.hasToken || view.enabled;
+  const toggleDirect = (isOn: boolean) => {
+    setDirect(isOn);
+    void save.run({ enabled: view.enabled, url: view.url, direct: isOn });
   };
-  // The toggle is the single connector control it auto-saves so enabling /
-  // disabling takes effect immediately (and survives a restart).
-  const toggle = (v: boolean) => {
-    setEnabled(v);
-    void persist(v);
-  };
-  const toggleDirect = (v: boolean) => {
-    setDirect(v);
-    void save.run({ enabled, url, direct: v });
-  };
-
   return (
     <>
       <PageHeader.Root>
         <PageHeader.Title>{t('admin.remoteAccess')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('admin.remoteAccessDesc')}</PageHeader.Subtitle>
         <PageHeader.Actions>
-          <StatusChip status={st} />
+          {hasTunnel ? <TunnelBadge status={view.status} /> : null}
         </PageHeader.Actions>
       </PageHeader.Root>
-
       <PlusPlace at="top" />
-
-      {/* Public URL (used for share / Quick Connect links; always applicable). */}
-      <Surface elevated border="border" pad="none" px={22} py={20} mt={24}>
-        <Field.Root label={t('admin.customUrl')} value={url} onValueChange={setUrl}>
-          <Field.Input placeholder="https://kroma.example.com" />
-          <Field.Hint>{t('admin.customUrlHint')}</Field.Hint>
-        </Field.Root>
-      </Surface>
-
+      <AddressSection view={view} />
       <DirectSection enabled={direct} status={view.directStatus} onEnabledChange={toggleDirect} />
-
       <PlusPlace at="middle" />
-
-      {/* Managed connector (optional). */}
-      <Section.Root mt={28}>
-        <Section.Header>
-          <Section.Title>{t('admin.remoteManaged')}</Section.Title>
-        </Section.Header>
-        <Text variant="meta" color="textDim" mt={-8} mb={16}>
-          {t('admin.remoteManagedHint')}
-        </Text>
-        <Surface elevated border="border" pad="none" px={22} py={20}>
-          <Row between gap={16} mb={16}>
-            <Row shrink={1} minW={0} gap={14}>
-              <Row center w={40} h={40} shrink={0} radius="md" bg="info/16">
-                <Icon name="cloud" size={20} thickness={1.8} color="info" />
-              </Row>
-              <Box shrink={1} minW={0}>
-                <Text variant="cardTitle">{t('admin.enableRemoteAccess')}</Text>
-                <Text variant="meta" color="textDim" mt={2}>
-                  {t('admin.remoteAccessDesc')}
-                </Text>
-              </Box>
-            </Row>
-            <Switch
-              checked={enabled}
-              onCheckedChange={toggle}
-              label={t('admin.enableRemoteAccess')}
-            />
-          </Row>
-
-          <Field.Root label={t('admin.remoteToken')} value={token} onValueChange={setToken} mb={12}>
-            <Field.Input
-              type="password"
-              placeholder={view.hasToken ? t('admin.remoteTokenKeep') : 'eyJhIjoi…'}
-            />
-            <Field.Hint>{t('admin.remoteTokenHint')}</Field.Hint>
-          </Field.Root>
-
-          <a href={CF_TUNNELS_URL} target="_blank" rel="noopener noreferrer" style={TOKEN_LINK}>
-            <Icon name="external-link" size={13} thickness={2} color="accent" />
-            <Text variant="meta" color="accent">
-              {t('admin.remoteGetToken')}
-            </Text>
-          </a>
-
-          <Row wrap gap={12} mt={4}>
-            <Button
-              label={save.busy ? t('admin.aiSaving') : t('common.save')}
-              icon="device-floppy"
-              variant="primary"
-              size="sm"
-              onPress={() => void persist(enabled)}
-              disabled={save.busy}
-            />
-            {saved ? (
-              <Text variant="meta" color="success">
-                {t('admin.remoteSaved')}
-              </Text>
-            ) : null}
-          </Row>
-        </Surface>
-      </Section.Root>
-
-      {/* Live connector status + logs. */}
-      <Section.Root mt={28}>
-        <Section.Header>
-          <Section.Title>{t('admin.remoteLogs')}</Section.Title>
-        </Section.Header>
-        <Surface elevated border="border" pad="none" px={22} py={20}>
-          <Row wrap gapX={24} gapY={6}>
-            <StatusChip status={st} />
-            {st.since ? (
-              <Text variant="meta" color="textDim">
-                {t('admin.remoteSince')} {new Date(st.since).toLocaleString()}
-              </Text>
-            ) : null}
-            {st.binaryFound ? (
-              <Text variant="meta" color="textDim">
-                {st.binaryVersion ?? 'cloudflared'}
-              </Text>
-            ) : (
-              <Text variant="meta" color="danger">
-                {t('admin.remoteBinaryMissing')}
-              </Text>
-            )}
-          </Row>
-          <ConnectorProblems status={st} />
-          <pre style={LOG_PANE}>
-            {st.logs.length ? st.logs.join('\n') : t('admin.remoteNoLogs')}
-          </pre>
-        </Surface>
-      </Section.Root>
+      {hasTunnel ? <TunnelSection view={view} /> : null}
+      {hasTunnel ? <TunnelStatus status={view.status} /> : null}
     </>
   );
-}
-
-function ConnectorProblems({ status }: Readonly<{ status: RemoteStatus }>) {
-  const t = useT();
-  return (
-    <>
-      {status.refusal ? (
-        <Text variant="meta" color="danger" mt={8}>
-          {t('admin.remoteRefusedHint', { reason: status.refusal })}
-        </Text>
-      ) : null}
-      {status.lastError ? (
-        <Text variant="meta" color="danger" mt={8}>
-          {status.lastError}
-        </Text>
-      ) : null}
-    </>
-  );
-}
-
-function StatusChip({ status }: Readonly<{ status: RemoteStatus }>) {
-  const t = useT();
-  if (status.connections > 0) {
-    return <Badge tone="success">{t('admin.remoteConnected')}</Badge>;
-  }
-  if (status.refusal) {
-    return <Badge tone="danger">{t('admin.remoteRefused')}</Badge>;
-  }
-  if (status.running || status.connecting) {
-    return <Badge tone="warning">{t('admin.remoteConnecting')}</Badge>;
-  }
-  return <Badge tone="neutral">{t('admin.remoteDisconnected')}</Badge>;
 }

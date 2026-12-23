@@ -102,6 +102,22 @@ fn a_year_in_a_film_name_is_not_an_air_date() {
 }
 
 #[test]
+fn a_film_whose_name_ends_in_a_year_keeps_it_in_its_title() {
+    let r = p("Wonder Woman 1984 (2020) MULTi 1080p WEB-DL x264");
+
+    assert_eq!(r.title, "Wonder Woman 1984");
+    assert_eq!(r.year, Some(2020));
+}
+
+#[test]
+fn a_year_before_an_air_date_ends_the_title() {
+    let r = p("The.Daily.Show.1996.2024.05.01.1080p.WEB");
+
+    assert_eq!(r.title, "The Daily Show");
+    assert_eq!(r.air_date, Some(AirDate::new(2024, 5, 1)));
+}
+
+#[test]
 fn an_air_date_travels_as_the_day_it_names() {
     let json = serde_json::to_string(&AirDate::new(2024, 5, 1)).unwrap();
 
