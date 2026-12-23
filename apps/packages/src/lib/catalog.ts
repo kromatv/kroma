@@ -1,6 +1,6 @@
-// Live catalog assembly for the dynamic Synology package source: the GitHub Releases list plus
-// the `<spk>.info.json` sidecars CI attaches to every .spk, turned into channel-aware catalog
-// entries. Publishing a release IS the deploy.
+// Live catalog assembly for the dynamic Synology package source: the latest GitHub release and the
+// rolling canary, plus the `<spk>.info.json` sidecars CI attaches to every .spk, turned into
+// channel-aware catalog entries. Publishing a release IS the deploy.
 
 import { SPK_ARCHES, type SpkArch, spkArch } from '#site/lib/arch';
 
@@ -61,9 +61,6 @@ type GhRelease = {
 export const DEFAULT_REPO = 'kromatv/kroma';
 const CACHE_FRESH = 'https://kroma-packages.cache/catalog-fresh';
 const CACHE_STALE = 'https://kroma-packages.cache/catalog-stale';
-const MAX_SIDECARS = 60;
-const PER_PAGE = 100;
-const MAX_PAGES = 5;
 
 const edgeCache = (): Cache | undefined =>
   (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
@@ -93,7 +90,7 @@ async function fetchCatalogFromGitHub(env: Env): Promise<Catalog> {
   const entries = releases.flatMap(releaseEntries);
 
   await Promise.all(
-    entries.slice(0, MAX_SIDECARS).map(async (e) => {
+    entries.map(async (e) => {
       const rel = releases.find((r) => r.tag_name === e.tag);
       const sidecar = rel?.assets.find((a) => a.name === `${e.spkName}.info.json`);
       if (!sidecar) {
@@ -147,24 +144,26 @@ function releaseEntries(r: GhRelease): Entry[] {
   }));
 }
 
-async function fetchReleases(repo: string, env: Env): Promise<GhRelease[]> {
-  const releases: GhRelease[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const paged = page === 1 ? '' : `&page=${page}`;
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/releases?per_page=${PER_PAGE}${paged}`,
-      { headers: ghHeaders(env) },
-    );
-    if (!res.ok) {
-      throw new Error(`GitHub releases API ${res.status}`);
-    }
-    const batch = (await res.json()) as GhRelease[];
-    releases.push(...batch);
-    if (batch.length < PER_PAGE) {
-      break;
-    }
+async function fetchRelease(url: string, env: Env): Promise<GhRelease | null> {
+  const res = await fetch(url, { headers: ghHeaders(env) });
+  if (res.status === 404) {
+    return null;
   }
-  return releases;
+  if (!res.ok) {
+    throw new Error(`GitHub releases API ${res.status}`);
+  }
+  return (await res.json()) as GhRelease;
+}
+
+// Asked for by name: every module version is a release too, and hundreds of them come before a
+// server release in GitHub's list.
+async function fetchReleases(repo: string, env: Env): Promise<GhRelease[]> {
+  const releases = `https://api.github.com/repos/${repo}/releases`;
+  const found = await Promise.all([
+    fetchRelease(`${releases}/latest`, env),
+    fetchRelease(`${releases}/tags/canary`, env),
+  ]);
+  return found.filter((release) => release !== null);
 }
 
 /** 5-minute edge cache, refreshed inline on miss; a week-long stale copy answers
