@@ -19,7 +19,7 @@ const Offer = z.object({
   year: Price,
   month: Price.optional(),
   currencies: z.tuple([Currency], Currency),
-  past: z.array(PriceId).optional(),
+  past: z.array(PriceId).default([]),
   isHeld: z.boolean().optional(),
 });
 
@@ -54,7 +54,7 @@ export const pricesOf = ({ year, month }: Offer): string[] =>
 
 /** The plan `price` pays for, now or in the past, `undefined` for one that is in no offer. */
 export const planOf = (offers: Offers, price: string): SoldPlanId | undefined =>
-  [...offers].find(([, offer]) => [...pricesOf(offer), ...(offer.past ?? [])].includes(price))?.[0];
+  [...offers].find(([, offer]) => [...pricesOf(offer), ...offer.past].includes(price))?.[0];
 
 /** The plans on sale as anyone may read them, those of `buyable` available. */
 export function priceList(offers: Offers, buyable: Offers) {

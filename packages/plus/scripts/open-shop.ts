@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { amountsOf } from '../worker/billing/shelf';
 import { openShop } from '../worker/billing/shop';
 import { stripeWith } from '../worker/billing/stripe';
 
@@ -14,22 +15,15 @@ const { values } = parseArgs({
   },
 });
 
-const Whole = z.coerce.number().int().positive();
 const Currencies = z.tuple([z.string().length(3)], z.string().length(3));
-const Costs = z.tuple([Whole], Whole);
-
-function cents(costs: string) {
-  const [year, month] = Costs.parse(costs.split(',')).map((amount) => amount * 100);
-  return { year: Whole.parse(year), ...(month && { month }) };
-}
 
 const { offers, portal, orders, secret } = await openShop(
   stripeWith(z.string().nonempty().parse(process.env.STRIPE_KEY)),
   {
     prices: new Map([
-      ['plus-home', cents(values.home)],
-      ['plus-family', cents(values.family)],
-      ['plus-circle', cents(values.circle)],
+      ['plus-home', amountsOf(values.home)],
+      ['plus-family', amountsOf(values.family)],
+      ['plus-circle', amountsOf(values.circle)],
     ]),
     currencies: Currencies.parse(values.currencies.split(',')),
     service: values.service,

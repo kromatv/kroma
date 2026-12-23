@@ -21,6 +21,19 @@ type Price = z.infer<typeof Price>;
 /** What a plan costs for a year and, where it is sold that way, for a month. */
 export type Amounts = Readonly<Record<'year', number> & Partial<Record<'month', number>>>;
 
+const Whole = z.coerce
+  .number()
+  .int()
+  .positive()
+  .transform((amount) => amount * 100);
+const Costs = z.union([z.tuple([Whole]), z.tuple([Whole, Whole])]);
+
+/** Reads `29,3` as 29 a year and 3 a month, in cents, and `29` as a year alone. */
+export function amountsOf(costs: string): Amounts {
+  const [year, month] = Costs.parse(costs.split(','));
+  return { year, ...(month !== undefined && { month }) };
+}
+
 /** A plan on sale. */
 export type Shelved = readonly [SoldPlanId, Offer];
 
@@ -133,6 +146,7 @@ export async function priced(
       year: await at('year', year),
       ...(month && { month: await at('month', month) }),
       currencies,
+      past: [],
     },
   ];
 }

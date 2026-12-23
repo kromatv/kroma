@@ -85,11 +85,13 @@ describe('a shop opened in an empty account', () => {
         year: { price: expect.stringMatching(/^prices_/), amount: 2900 },
         month: { price: expect.stringMatching(/^prices_/), amount: 300 },
         currencies: SHELF.currencies,
+        past: [],
       },
       'plus-family': {
         product: 'kroma-plus-family',
         year: { price: expect.stringMatching(/^prices_/), amount: 5900 },
         currencies: SHELF.currencies,
+        past: [],
       },
     });
     expect(shop).toMatchObject({
