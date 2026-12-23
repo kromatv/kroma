@@ -15,11 +15,7 @@ export interface Cycle<V> {
 
 function useCycle<V>(options: readonly V[], keys: readonly string[], first = keys[0]): Cycle<V> {
   const [picked, setPicked] = useState(first);
-  const placeOf = (key?: string) =>
-    Math.max(
-      0,
-      keys.findIndex((one) => one === key),
-    );
+  const placeOf = (key = '') => Math.max(0, keys.indexOf(key));
 
   return {
     value: options[placeOf(picked)],
