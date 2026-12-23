@@ -1,16 +1,3 @@
 {
-  "overrides": [
-    {
-      "files": ["modules/tv.kroma.remote/ui/src/remote-page.component.tsx"],
-      "rules": {
-        "eslint/max-lines-per-function": "off"
-      }
-    },
-    {
-      "files": ["modules/tv.kroma.remote/ui/src/remote-page.component.tsx"],
-      "rules": {
-        "kroma/no-boolean-flag-param": "off"
-      }
-    }
-  ]
+  "overrides": []
 }

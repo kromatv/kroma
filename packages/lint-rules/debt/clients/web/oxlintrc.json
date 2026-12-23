@@ -1,10 +1,7 @@
 {
   "overrides": [
     {
-      "files": [
-        "clients/web/src/shared/lib/commands/recent-commands.ts",
-        "clients/web/src/shared/lib/device/push.test.ts"
-      ],
+      "files": ["clients/web/src/shared/lib/device/push.test.ts"],
       "rules": {
         "eslint/complexity": "off"
       }
@@ -19,7 +16,6 @@
         "clients/web/src/features/accounts/account/session-row.component.tsx",
         "clients/web/src/features/accounts/auth-gate.component.tsx",
         "clients/web/src/features/accounts/profile-tile.component.tsx",
-        "clients/web/src/features/admin/use-admin-commands.hook.ts",
         "clients/web/src/features/catalog/browse/browse-bar.component.tsx",
         "clients/web/src/features/catalog/browse/genre-tile.component.tsx",
         "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts",
@@ -210,7 +206,6 @@
         "clients/web/src/shared/lib/catalog/title-view.test.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/commands/recent-commands.test.ts",
-        "clients/web/src/shared/lib/commands/recent-commands.ts",
         "clients/web/src/shared/lib/commands/resolve-commands.test.ts",
         "clients/web/src/shared/lib/commands/resolve-commands.ts",
         "clients/web/src/shared/lib/connection/api.test.ts",
@@ -268,7 +263,6 @@
       "files": [
         "clients/web/src/features/playback/engine/video-engine.test.ts",
         "clients/web/src/modules/host.fixture.ts",
-        "clients/web/src/shared/lib/commands/recent-commands.ts",
         "clients/web/src/shared/lib/device/push.test.ts",
         "clients/web/src/shared/lib/style/use-crossfade.test.ts"
       ],
@@ -328,7 +322,6 @@
         "clients/web/src/shared/lib/catalog/title-view.test.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/commands/recent-commands.test.ts",
-        "clients/web/src/shared/lib/commands/recent-commands.ts",
         "clients/web/src/shared/lib/commands/resolve-commands.test.ts",
         "clients/web/src/shared/lib/commands/resolve-commands.ts",
         "clients/web/src/shared/lib/connection/api.test.ts",

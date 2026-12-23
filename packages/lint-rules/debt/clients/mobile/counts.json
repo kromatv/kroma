@@ -28,7 +28,6 @@
     "clients/mobile/src/components/sign-in-providers.hook.ts": 1,
     "clients/mobile/src/lib/downloads/downloads.tsx": 1,
     "clients/mobile/src/lib/notifications/push.ts": 2,
-    "clients/mobile/src/lib/progress/progress.tsx": 3,
     "clients/mobile/src/lib/session/stores.ts": 1,
     "clients/mobile/src/lib/use-server-probes.hook.ts": 2,
     "clients/mobile/src/player/chrome/chrome-surface.component.tsx": 1,
