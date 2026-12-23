@@ -8,12 +8,13 @@ import { managementPage, purchasePage } from './sessions';
 import type { Stripe } from './stripe';
 import { readSubscription } from './subscriptions';
 
-/** What selling takes: Stripe, what is on sale, who sells it and where, the site a buyer comes
- *  back to, the page where anyone who paid finds their own orders, and what a buyer may change
- *  there, the account's default when left out. */
+/** What selling takes: Stripe, what is sold and which of it there is still room for, who sells it
+ *  and where, the site a buyer comes back to, the page where anyone who paid finds their own
+ *  orders, and what a buyer may change there, the account's default when left out. */
 export interface Till {
   stripe: Stripe;
   offers: Offers;
+  buyable: (now: number) => Promise<Offers>;
   market: Market;
   site: string;
   orders: string;
@@ -27,7 +28,7 @@ export async function buy(
   server: string,
   plan: SoldPlanId,
 ): Promise<Answer> {
-  const offer = till?.offers.get(plan);
+  const offer = (await till?.buyable(now))?.get(plan);
   if (!till || !offer) {
     return { status: 409, body: { error: 'not-on-sale' } };
   }

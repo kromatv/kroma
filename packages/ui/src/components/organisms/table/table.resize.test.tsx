@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ResizableStorage } from '#ui/components/organisms/resizable';
 import { onScreen } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
+import { sizedBy } from '#ui/testing-sizes';
 import { Table, type TableColumn, type TableRootProps } from './table.component';
 
 const { clearPressGuard, render } = createInputTestHost();
@@ -13,30 +14,11 @@ const CELL = 300;
 
 const LETTER = 8;
 
-function widthOf(node: HTMLElement): number {
+function widthOf(node: Element): number {
   return node.closest('[aria-hidden="true"]') ? (node.textContent ?? '').length * LETTER : CELL;
 }
 
-beforeAll(() => {
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-    configurable: true,
-    get(this: HTMLElement) {
-      return widthOf(this);
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-    configurable: true,
-    get: () => CELL,
-  });
-  window.ResizeObserver = class {
-    constructor(private readonly report: ResizeObserverCallback) {}
-    observe(node: Element) {
-      this.report([{ target: node } as ResizeObserverEntry], this as unknown as ResizeObserver);
-    }
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(() => sizedBy((node) => ({ width: widthOf(node), height: CELL })));
 
 afterEach(() => {
   cleanup();
