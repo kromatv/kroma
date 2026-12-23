@@ -64,8 +64,8 @@ export class HouseModel extends Group {
     for (const stream of this.#streams) {
       stream.step(seconds);
     }
-    this.#films.step(seconds, this.#streams[0]?.welcome ?? 0);
-    this.#room.step(this.#streams, this.#films.light);
+    this.#films.step(seconds);
+    this.#room.step(this.#films.light);
     this.#cables.step(tall);
   }
 }

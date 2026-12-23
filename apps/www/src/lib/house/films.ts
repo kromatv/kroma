@@ -13,7 +13,6 @@ uniform sampler2D uFilms;
 uniform float uBefore;
 uniform float uFilm;
 uniform float uNew;
-uniform float uWelcome;
 varying vec2 vAt;
 vec3 film(float index) {
   vec2 at = mix(vec2(0.004), vec2(0.996), vAt);
@@ -21,7 +20,7 @@ vec3 film(float index) {
 }
 void main() {
   vec3 seen = mix(film(uBefore), film(uFilm), uNew);
-  gl_FragColor = vec4(seen * (1.15 + 0.35 * uWelcome), 1.0);
+  gl_FragColor = vec4(1.28 * seen, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -38,7 +37,6 @@ export class Films extends ShaderMaterial {
     uBefore: new Uniform(0),
     uFilm: new Uniform(0),
     uNew: new Uniform(1),
-    uWelcome: new Uniform(0),
   };
 
   constructor(films: Texture) {
@@ -46,10 +44,10 @@ export class Films extends ShaderMaterial {
     this.uniforms = { uFilms: new Uniform(films), ...this.#shown };
   }
 
-  /** Goes on with the film, on a television that is `welcome` brighter than usual. */
-  step(seconds: number, welcome: number): void {
+  /** Goes on with the film. */
+  step(seconds: number): void {
     this.#seconds += seconds;
-    const { uBefore, uFilm, uNew, uWelcome } = this.#shown;
+    const { uBefore, uFilm, uNew } = this.#shown;
     const film = Math.floor(this.#seconds / SECONDS) % SCENES.length;
     if (film !== uFilm.value) {
       uBefore.value = uFilm.value;
@@ -57,7 +55,6 @@ export class Films extends ShaderMaterial {
       uNew.value = 0;
     }
     uNew.value = MathUtils.damp(uNew.value, 1, PACE, seconds);
-    uWelcome.value = welcome;
     this.light.lerp(this.#next.set(SCENES[film]?.light ?? '#fff'), 1 - Math.exp(-PACE * seconds));
   }
 }

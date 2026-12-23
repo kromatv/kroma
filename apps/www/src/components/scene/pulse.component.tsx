@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SceneRoomContext } from '#site/components/scene/scene-room.context';
 import { everyFrame } from '#site/lib/every-frame';
 import { Pace } from '#site/lib/pace';
@@ -13,7 +13,8 @@ const BEFORE_ALL = -3;
 
 export interface PulseProps {
   isRunning: boolean;
-  isAsleep: boolean;
+  /** Whether the reader sees it. */
+  isOpen: boolean;
   /** Told how many pixels to draw for one of the page. */
   onSharpness: (sharpness: number) => void;
 }
@@ -26,20 +27,21 @@ function useOwnTime(): void {
   }, BEFORE_ALL);
 }
 
-/** Draws a scene that falls asleep once more, so that what it draws into becomes small as well. */
-function useLastFrame({ isAsleep }: Pick<PulseProps, 'isAsleep'>): void {
+/** A canvas that gets another size is empty until it is drawn, so it is drawn at once. */
+function useNewSize({ isOpen }: Pick<PulseProps, 'isOpen'>): void {
   const sharpness = useThree((state) => state.viewport.dpr);
+  const size = useThree((state) => state.size);
   const clock = useThree((state) => state.clock);
   const advance = useThree((state) => state.advance);
-  useEffect(() => {
-    if (isAsleep && sharpness < 0.1) {
+  useLayoutEffect(() => {
+    if (isOpen && size.width > 0 && sharpness > 0) {
       advance(clock.elapsedTime);
     }
-  }, [isAsleep, sharpness, clock, advance]);
+  }, [isOpen, sharpness, size, clock, advance]);
 }
 
 /** Draws the scene again and again while it runs, as sharply as the device can. */
-export function Pulse({ isRunning, isAsleep, onSharpness }: Readonly<PulseProps>) {
+export function Pulse({ isRunning, isOpen, onSharpness }: Readonly<PulseProps>) {
   const { giveUp } = use(SceneRoomContext);
   const size = useThree((state) => state.size);
   const clock = useThree((state) => state.clock);
@@ -47,7 +49,7 @@ export function Pulse({ isRunning, isAsleep, onSharpness }: Readonly<PulseProps>
   const [pace] = useState(() => new Pace(1));
   const [scale, setScale] = useState(1);
   useOwnTime();
-  useLastFrame({ isAsleep });
+  useNewSize({ isOpen });
   useEffect(() => onSharpness(sharpnessOf(size, scale)), [size, scale, onSharpness]);
   useEffect(() => {
     if (!isRunning) {
