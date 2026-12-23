@@ -10,12 +10,12 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
 use kroma_relay::{Config, Relay};
-use kroma_tunnel::{Connector, Dial, ServerName, Standing, Visit};
+use kroma_tunnel::{Connector, Dial, ServerName, Standing};
 use rustls::crypto::{aws_lc_rs, CryptoProvider};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig};
 use serde_json::json;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
@@ -98,6 +98,7 @@ pub async fn relay(change: impl FnOnce(&mut Config)) -> Running {
         issuers: vec![issuer().public()],
         key_file: "unused".into(),
         reports: None,
+        beside: Vec::new(),
         most: 1000,
         most_each: 1000,
     };
@@ -127,9 +128,9 @@ pub fn identity(seed: u8) -> Arc<Identity> {
     Arc::new(Identity::from_seed(&[seed; 32]).unwrap())
 }
 
-pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) -> Server {
-    let host = ServerName::of(&identity.public()).host(ZONE);
-    let signed = rcgen::generate_simple_self_signed([host.clone()]).unwrap();
+/// What a server called `host` ends TLS with, and the certificate to trust it by.
+pub fn certified(host: &str) -> (CertificateDer<'static>, TlsAcceptor) {
+    let signed = rcgen::generate_simple_self_signed([host.to_owned()]).unwrap();
     let certificate = signed.cert.der().clone();
     let key = PrivateKeyDer::try_from(signed.signing_key.serialize_der()).unwrap();
     let config = ServerConfig::builder_with_provider(provider())
@@ -138,6 +139,12 @@ pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) ->
         .with_no_client_auth()
         .with_single_cert(vec![certificate.clone()], key)
         .unwrap();
+    (certificate, TlsAcceptor::from(Arc::new(config)))
+}
+
+pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) -> Server {
+    let host = ServerName::of(&identity.public()).host(ZONE);
+    let (certificate, acceptor) = certified(&host);
     let (visits, mut visitors) = mpsc::channel(16);
     let (pass, shown) = watch::channel(pass);
     let (stands, mut standing) = watch::channel(Standing::Off);
@@ -155,7 +162,6 @@ pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) ->
         standing: stands,
     };
     tokio::spawn(connector.run());
-    let acceptor = TlsAcceptor::from(Arc::new(config));
     tokio::spawn(async move {
         while let Some(visit) = visitors.recv().await {
             let _ = tell.send(visit.from());
@@ -176,7 +182,8 @@ pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) ->
     }
 }
 
-async fn answer(acceptor: TlsAcceptor, visit: Visit) {
+/// Ends TLS on `visit` and sends back what it reads.
+pub async fn answer<V: AsyncRead + AsyncWrite + Unpin>(acceptor: TlsAcceptor, visit: V) {
     let Ok(mut session) = acceptor.accept(visit).await else {
         return;
     };
@@ -199,13 +206,22 @@ impl Server {
     }
 
     pub async fn visited_over(&self, stream: TcpStream) -> std::io::Result<TlsStream<TcpStream>> {
-        let mut trusted = RootCertStore::empty();
-        trusted.add(self.certificate.clone()).unwrap();
-        let host = self.host.clone().try_into().unwrap();
-        TlsConnector::from(client(trusted))
-            .connect(host, stream)
-            .await
+        opened(stream, &self.host, &self.certificate).await
     }
+}
+
+/// A TLS session on `stream` with the server that holds `certificate`.
+pub async fn opened(
+    stream: TcpStream,
+    host: &str,
+    certificate: &CertificateDer<'static>,
+) -> std::io::Result<TlsStream<TcpStream>> {
+    let mut trusted = RootCertStore::empty();
+    trusted.add(certificate.clone()).unwrap();
+    let host = host.to_owned().try_into().unwrap();
+    TlsConnector::from(client(trusted))
+        .connect(host, stream)
+        .await
 }
 
 pub async fn echoed(session: &mut TlsStream<TcpStream>, said: &[u8]) -> Vec<u8> {

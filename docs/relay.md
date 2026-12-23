@@ -156,7 +156,9 @@ The bill is the bandwidth: every byte comes in once and goes out once.
 
 ## Run one
 
-It needs a Linux machine with a public address, port 443 free, and nothing else.
+It needs a Linux machine with a public address and port 443 free. When a web
+server on that machine wants the port too, the two
+[share it](#share-the-port-with-a-web-server).
 
 1. Build it, on the machine or on one with the same system:
 
@@ -199,6 +201,7 @@ It needs a Linux machine with a public address, port 443 free, and nothing else.
 | `KROMA_RELAY_ZONE` | none, required | the domain of the servers' names |
 | `KROMA_RELAY_ISSUERS` | none, required | the keys passes are accepted from, separated by commas |
 | `KROMA_RELAY_REPORTS` | nowhere | where the traffic of each licence is reported |
+| `KROMA_RELAY_BESIDE` | none | the web servers that share the port, see below |
 | `KROMA_RELAY_LISTEN` | `0.0.0.0:443` | the address and port |
 | `KROMA_RELAY_KEY_FILE` | `/var/lib/kroma-relay/key` | its own key, made on the first start |
 | `KROMA_RELAY_MOST` | `20000` | connections at once |
@@ -207,6 +210,26 @@ It needs a Linux machine with a public address, port 443 free, and nothing else.
 The unit gives the program no right but to listen on port 443. It sees no home
 folder and no device, writes in its own folder alone, and may make no system
 call it does not need.
+
+### Share the port with a web server
+
+The relay knows which host a visitor asks for, so a web server on the same
+machine can have some of them. Name each host and where its server listens,
+separated by commas:
+
+```bash
+KROMA_RELAY_BESIDE=demo.example.org=127.0.0.1:8443
+```
+
+The relay passes these visitors on as they are. It has no key for the session,
+which the web server ends itself, with a certificate it can get by `tls-alpn-01`
+through the same port. Their traffic is on no licence's account and has no speed
+limit.
+
+Every connection starts with one line of the
+[PROXY protocol](https://www.haproxy.org/download/3.0/doc/proxy-protocol.txt),
+version 1, which gives the visitor's address. The web server has to expect that
+line, and to believe it from the relay's address alone.
 
 ### Update it without cutting a film
 
