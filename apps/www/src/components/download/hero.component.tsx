@@ -4,6 +4,8 @@ import { ArchiveLink } from '#site/components/download/archive-link.component';
 import { ChannelToggle } from '#site/components/download/channel';
 import { ReleaseSummary } from '#site/components/download/release-summary.component';
 import { LitTop } from '#site/components/cinema/lit-top.component';
+import { TopKromie } from '#site/components/kromies/top-kromie.component';
+import { COLOR_OF } from '#site/lib/kromie-parts';
 import { m } from '#site/paraglide/messages';
 
 export interface DownloadHeroProps {
@@ -26,7 +28,8 @@ export function DownloadHero({ serverId }: Readonly<DownloadHeroProps>) {
     <>
       <LitTop
         title={m.download_hero_h1()}
-        kromie="wave"
+        color={COLOR_OF.welcome}
+        kromie={<TopKromie plays="welcome" />}
         lead={<Introduction serverId={serverId} />}
       />
       <Container className="pb-16 sm:pb-24">

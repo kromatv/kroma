@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { lettersOf } from '#site/lib/letters';
 
 export interface TitleProps {
   children: ReactNode;
@@ -14,13 +15,30 @@ function set(Tag: 'h1' | 'h2' | 'h3' | 'p', look: string) {
 /** The name of a page, once, at its top. */
 export const PageTitle = set(
   'h1',
-  'max-w-[14em] text-[clamp(2.75rem,6.7vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.045em]',
+  'big-title max-w-[14em] text-[clamp(2.75rem,6.7vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.045em]',
 );
+
+export interface HeroTitleProps {
+  children: string;
+  className?: string;
+}
+
+/** The name of a page where light falls on it. It is as large as its longest word allows. */
+export function HeroTitle({ children, className = '' }: Readonly<HeroTitleProps>) {
+  const letters: CSSProperties & Record<'--letters', number> = { '--letters': lettersOf(children) };
+  return (
+    <div className="hero-room">
+      <h1 className={`big-title hero-title ${className}`.trimEnd()} style={letters}>
+        {children}
+      </h1>
+    </div>
+  );
+}
 
 /** The heading of a band, at the size every band of the site uses. */
 export const Title = set(
   'h2',
-  'text-[clamp(2.125rem,4.6vw,4rem)] font-extrabold leading-none tracking-[-0.035em]',
+  'big-title text-[clamp(2.375rem,1.35rem+4.3vw,4.75rem)] font-extrabold leading-[0.96] tracking-[-0.045em]',
 );
 
 /** The heading of one panel or one column inside a band. */

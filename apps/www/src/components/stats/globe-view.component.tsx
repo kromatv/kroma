@@ -1,7 +1,7 @@
 import { ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import type { GlobeProps } from '#site/components/stats/globe/globe.component';
-import { GlobeBoundary } from '#site/components/stats/globe-boundary';
+import { FallbackBoundary } from '#site/components/fallback-boundary';
 import { GlobeFrame } from '#site/components/stats/globe-frame.component';
 
 const Globe = lazy(() =>
@@ -15,11 +15,11 @@ const Globe = lazy(() =>
 export function GlobeView(props: Readonly<GlobeProps>) {
   return (
     <ClientOnly fallback={<GlobeFrame />}>
-      <GlobeBoundary fallback={<GlobeFrame />}>
+      <FallbackBoundary fallback={<GlobeFrame />}>
         <Suspense fallback={<GlobeFrame />}>
           <Globe {...props} />
         </Suspense>
-      </GlobeBoundary>
+      </FallbackBoundary>
     </ClientOnly>
   );
 }

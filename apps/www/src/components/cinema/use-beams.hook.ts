@@ -3,8 +3,9 @@ import { type Beams, shineBeams } from '#site/lib/beams/beams';
 import { wantsMotion } from '#site/lib/wants-motion';
 
 /** The beams of the KROMA intro on a canvas, coming out of the `lamp`, dimmer
- *  behind the `words`. They stand still for a reader who asked for less motion. */
-export function useBeams() {
+ *  behind the `words`, in every colour of the ring or mostly in one. They stand still for a
+ *  reader who asked for less motion. */
+export function useBeams(color?: number) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lamp = useRef<HTMLSpanElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -17,12 +18,13 @@ export function useBeams() {
       canvas: canvas.current,
       lamp: lamp.current,
       words: words.current,
+      color,
     });
     beams.current = light;
     if (wantsMotion()) {
       light?.play();
     }
     return light?.stop;
-  }, []);
+  }, [color]);
   return { canvas, lamp, words, beams };
 }

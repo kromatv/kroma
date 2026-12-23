@@ -1,6 +1,5 @@
-import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import FRAGMENT from '#site/lib/beams/beams.frag.glsl?raw';
-import { lightOf } from '#site/lib/beams/light';
+import { lightOf, wheelLedBy } from '#site/lib/beams/light';
 import { createPace } from '#site/lib/beams/pace';
 import { openShader, type Shader } from '#site/lib/beams/shader';
 import { ARRIVED, type Voyage, voyageAt } from '#site/lib/beams/voyage';
@@ -12,6 +11,8 @@ export interface Stage {
   canvas: HTMLCanvasElement;
   lamp: Element;
   words: Element;
+  /** The colour of the ring that leads, counted from the top. Left out, all six are equal. */
+  color?: number;
 }
 
 export interface Beams {
@@ -123,7 +124,7 @@ export function shineBeams(stage: Stage): Beams | null {
   if (!shader) {
     return null;
   }
-  shader.gl.uniform3fv(shader.uniform('uWheel'), WHEEL_COLORS.flatMap(lightOf));
+  shader.gl.uniform3fv(shader.uniform('uWheel'), wheelLedBy(stage.color).flatMap(lightOf));
   const { loop, redraw } = animated(shader, stage);
   const change = whileWatched(loop);
   const sight = new IntersectionObserver((entries) =>

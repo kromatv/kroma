@@ -113,7 +113,7 @@ vec3 beams(vec2 at) {
 float besideWords(vec2 p) {
   vec2 edge = abs(p - uWords.xy) - uWords.zw;
   float distance = length(max(edge, 0.0)) + min(max(edge.x, edge.y), 0.0);
-  return mix(0.26, 1.0, smoothstep(-20.0, 0.28 * uUnit, distance));
+  return mix(0.06, 1.0, smoothstep(-20.0, 0.42 * uUnit, distance));
 }
 
 vec3 onScreen(vec3 light) {
