@@ -5,14 +5,14 @@ import { Dimensions, type LayoutChangeEvent } from 'react-native';
 import { usePlayerKeys } from '#ui/lib/player/use-player-keys.hook';
 import { usePlayerAmbient } from '../lib/ambient-light';
 import { volumeStep } from '../lib/fmt';
-import { chromeMetrics, panelGeometry, scaler, TRANSPORT_HEIGHT } from '../lib/metrics';
+import { chromeMetrics, panelGeometry } from '../lib/metrics';
 import { type ControlId, controlOrder, type PanelHandle } from '../lib/nav';
 import { usePanelSlide } from '../lib/panel-slide.hook';
 import { DEFAULT_SUB_APPEARANCE } from '../lib/subtitle-appearance';
-import { PEEK_HEIGHT, type UpNextData, type UpNextItem } from '../parts/up-next-sheet';
+import type { UpNextData, UpNextItem } from '../parts/up-next-sheet';
 import type { SubtitleGenBundle } from '../parts/settings-panel/settings/gen';
 import type { StageFlash } from '../parts/stage-flash';
-import { deriveChrome, hasUpNext, initialSettingsView } from '../player-chrome-state';
+import { controlEdges, deriveChrome, hasUpNext, initialSettingsView } from '../player-chrome-state';
 import { playerInputHandlers } from '../player-input';
 import { sortSlots } from '../player-parts';
 import type { PlayerCreditsProps } from '../player-settings.component';
@@ -52,9 +52,6 @@ const NO_SUBTITLE_GEN: SubtitleGenBundle = {
   onDelete: () => undefined,
   onStart: () => undefined,
 };
-
-const SKIP_GAP = 24;
-const SKIP_REST = 56;
 
 function usePlayerRoot({
   controller,
@@ -119,8 +116,10 @@ function usePlayerRoot({
   // Measured BEFORE the nav machine, which is then given the row that is drawn:
   // a shed control must not keep a focus stop.
   const row = useMemo(() => controlOrder(flags, Boolean(onPlayNext)), [flags, onPlayNext]);
-  const metrics = useMemo(() => chromeMetrics(row, stageSize.width), [row, stageSize.width]);
-  const px = scaler(metrics.scale);
+  const metrics = useMemo(
+    () => chromeMetrics(row, stageSize.width, stageSize.height),
+    [row, stageSize],
+  );
 
   const seek = useSeekNudge(c);
   const chapterTrack = useChapterTrack(slots.transport?.chapters, markers, c.dur);
@@ -181,7 +180,7 @@ function usePlayerRoot({
 
   const panel = useMemo(() => panelGeometry(stageSize.width), [stageSize.width]);
 
-  const { settingsOpen, sheetOpen, settingsShrink, peekVisible, chromeShown } = deriveChrome(
+  const { settingsOpen, sheetOpen, settingsShrink, peekWanted, chromeShown } = deriveChrome(
     nav,
     upNext,
     panel.covers,
@@ -196,11 +195,13 @@ function usePlayerRoot({
     const height = Math.round(e.nativeEvent.layout.height);
     setTransportHeight((prev) => (prev === height || height <= 0 ? prev : height));
   };
-  const transport = transportHeight || px(TRANSPORT_HEIGHT);
-  const bottomInset = peekVisible ? PEEK_HEIGHT : px(28);
-  const clearance = bottomInset + transport + px(SKIP_GAP);
-  const introLift = chromeShown ? clearance : px(SKIP_REST);
-  const cueClearance = chromeShown ? clearance : 0;
+  const { peekVisible, bottomInset, introLift, cueClearance } = controlEdges({
+    peekWanted,
+    chromeShown,
+    transportHeight,
+    stageHeight: stageSize.height,
+    scale: metrics.scale,
+  });
   const input = playerInputHandlers(nav, c, flags, locked);
 
   const { openOverlay } = nav;

@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+
+import type { RoomSession } from '@kromatv/core';
+import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
+import { windowWidth } from '@kromatv/ui/testing';
+import { act, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RoomBar } from '#app/features/together/room/room-bar.component';
+import { drawn, member, press, VIEWER } from '#app/features/together/room/room-chrome.fixture';
+import { RoomStage } from '#app/features/together/room/room-stage.component';
+
+const PEOPLE = '1 person watching';
+
+const running: RoomSession[] = [];
+
+const NoFace = () => null;
+
+function watching(width: number) {
+  windowWidth(width);
+  const { session } = startedSession(heldRoom({ members: [member('u-max', 'Max')] }));
+  running.push(session);
+  const call = new FakeCall();
+  drawn(
+    <RoomStage session={session} call={call} viewer={VIEWER} kids={false} title="Dune">
+      <div data-testid="bar">
+        <RoomBar session={session} kids={false} headphones />
+      </div>
+    </RoomStage>,
+    { FacePicture: NoFace },
+  );
+  return call;
+}
+
+const labels = (root: Element) =>
+  [...root.querySelectorAll('[role="button"], button')].map((one) =>
+    one.getAttribute('aria-label'),
+  );
+
+const inBar = () => labels(screen.getByTestId('bar'));
+
+const tap = (name: string) =>
+  act(async () => {
+    press(screen.getByRole('button', { name }));
+    await Promise.resolve();
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+  for (const session of running.splice(0)) {
+    session.stop();
+  }
+});
+
+describe('the room buttons in the bar of a wide picture', () => {
+  it('are the microphone, the camera, the reactions and the people', () => {
+    watching(1024);
+
+    expect(inBar()).toEqual(['Microphone', 'Camera', 'React', PEOPLE]);
+  });
+
+  it('stay while the panel is open, which then has neither device', async () => {
+    watching(1024);
+
+    await tap(PEOPLE);
+
+    expect(inBar()).toEqual(['Microphone', 'Camera', 'React', PEOPLE]);
+    expect(screen.getAllByRole('button', { name: 'Microphone' })).toHaveLength(1);
+  });
+
+  it('suggest headphones the first time the microphone turns on', async () => {
+    watching(1024);
+
+    await tap('Microphone');
+
+    expect(screen.getByText(/headphones on/)).toBeTruthy();
+  });
+});
+
+describe('the room buttons in the bar of a phone held upright', () => {
+  it('are the reactions and the people', () => {
+    watching(390);
+
+    expect(inBar()).toEqual(['React', PEOPLE]);
+  });
+
+  it('go while the panel is open, which has the microphone and the camera', async () => {
+    watching(390);
+
+    await tap(PEOPLE);
+
+    expect(inBar()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Microphone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Camera' })).toBeTruthy();
+  });
+
+  it('come back once the panel is closed', async () => {
+    watching(390);
+    await tap(PEOPLE);
+
+    await tap('Close');
+
+    expect(inBar()).toEqual(['React', PEOPLE]);
+  });
+
+  it('gain the microphone once the person talked, and keep it once muted', async () => {
+    const call = watching(390);
+    await tap(PEOPLE);
+    await tap('Microphone');
+    await tap('Close');
+    const talking = inBar();
+
+    await tap('Microphone');
+
+    expect(call.mute).toHaveBeenCalledOnce();
+    expect([talking, inBar()]).toEqual([
+      ['Microphone', 'React', PEOPLE],
+      ['Microphone', 'React', PEOPLE],
+    ]);
+  });
+});

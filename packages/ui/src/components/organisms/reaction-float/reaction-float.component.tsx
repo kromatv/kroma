@@ -20,6 +20,7 @@ const LARGE_FROM = 80;
 const RISE = 240;
 const WIDTH = 260;
 const FOOT = 28;
+const HEIGHT = RISE + DRAWN_AT + FOOT;
 const SPARK = 24;
 const POPPED_FROM = 0.3;
 const SPARK_FROM = 0.4;
@@ -65,6 +66,9 @@ export interface ReactionFloatProps {
   /** The width of a face in px. The climb and the lanes keep its proportions.
    *  Defaults to 56. */
   size?: number;
+  /** The most px it may take from foot to top: the faces get smaller to climb
+   *  inside it. Defaults to no limit. */
+  maxHeight?: number;
 }
 
 function usePhase(): Phase {
@@ -90,12 +94,16 @@ function usePhase(): Phase {
  * <ReactionFloat reactions={[{ id: 1, kind: 'heart', name: 'Ana', label: 'Ana reacted: Love' }]} />
  * ```
  */
-export function ReactionFloat({ reactions, size = DRAWN_AT }: Readonly<ReactionFloatProps>) {
-  const scale = size / DRAWN_AT;
+export function ReactionFloat({
+  reactions,
+  size = DRAWN_AT,
+  maxHeight = Number.POSITIVE_INFINITY,
+}: Readonly<ReactionFloatProps>) {
+  const scale = Math.min(size / DRAWN_AT, maxHeight / HEIGHT);
   return (
     <Box
       w={WIDTH * scale}
-      h={(RISE + DRAWN_AT + FOOT) * scale}
+      h={HEIGHT * scale}
       style={{ pointerEvents: 'none' }}
       accessibilityLiveRegion="polite"
     >

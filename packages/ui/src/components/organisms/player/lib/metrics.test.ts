@@ -163,6 +163,23 @@ describe('chromeMetrics', () => {
     // flash a shed row.
     expect(chromeMetrics(WEB, 0)).toMatchObject({ scale: 1, controls: WEB, rail: true });
   });
+
+  it('shrinks the controls of a stage too short for them under the top bar', () => {
+    const tall = chromeMetrics(WEB, 375, 553);
+
+    const short = chromeMetrics(WEB, 375, 224);
+
+    expect([tall.scale, short.scale]).toEqual([1, 0.84]);
+    expect(short.controls).toEqual(tall.controls);
+  });
+
+  it('never shrinks them past the touch target, however short the stage', () => {
+    expect(chromeMetrics(WEB, 375, 100).scale).toBe(MIN_SCALE);
+  });
+
+  it('keeps the scale of the width where the height asks for less', () => {
+    expect(chromeMetrics(WEB, 390, 250).scale).toBe(chromeMetrics(WEB, 390).scale);
+  });
 });
 
 describe('panelGeometry', () => {

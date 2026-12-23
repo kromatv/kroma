@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { dockStyles, panelPlacement, SHUT_DOCK } from '#app/features/together/room/panel-placement';
+import {
+  dockStyles,
+  panelPlacement,
+  pictureWidth,
+  SHUT_DOCK,
+} from '#app/features/together/room/panel-placement';
 
 describe('where the room panel goes', () => {
   it('docks beside the picture at 360 px in a wide window', () => {
@@ -23,6 +28,23 @@ describe('where the room panel goes', () => {
 
   it('goes under the picture in a square window', () => {
     expect(panelPlacement({ width: 600, height: 600 }).beside).toBe(false);
+  });
+});
+
+describe('how wide the picture is', () => {
+  const upright = { width: 390, height: 844 };
+  const sideways = { width: 844, height: 390 };
+
+  it('is the whole window while the panel is shut', () => {
+    expect(pictureWidth(sideways, { open: false })).toBe(844);
+  });
+
+  it('is what the panel beside it leaves', () => {
+    expect(pictureWidth(sideways, { open: true })).toBe(544);
+  });
+
+  it('is the whole window over a panel under it', () => {
+    expect(pictureWidth(upright, { open: true })).toBe(390);
   });
 });
 

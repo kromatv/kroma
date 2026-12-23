@@ -58,6 +58,19 @@ describe('<ReactionFloat>', () => {
     expect(lane('Ana reacted: Love')?.transform).toBe('translateX(-24px) translateY(-480px)');
   });
 
+  it('climbs no higher than it may, on smaller faces', () => {
+    const box = floating({ maxHeight: 162 });
+
+    expect(box && getComputedStyle(box).height).toBe('162px');
+    expect(lane('Ana reacted: Love')?.transform).toBe('translateX(-6px) translateY(-120px)');
+  });
+
+  it('keeps the size of its faces where it has the room', () => {
+    floating({ maxHeight: 900 });
+
+    expect(lane('Ana reacted: Love')?.transform).toBe('translateX(-12px) translateY(-240px)');
+  });
+
   it('gives reactions sent one after the other a lane each', () => {
     const next = { ...ANA, id: 5, label: 'Ben reacted: Love' };
 

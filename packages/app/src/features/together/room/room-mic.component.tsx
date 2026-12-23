@@ -6,10 +6,16 @@ import { micNotice, suggestsHeadphones } from '#app/features/together/room/call-
 
 const ICONS = { on: 'microphone', off: 'microphone-off' } as const;
 
+interface RoomMicProps {
+  headphones?: boolean;
+  diameter?: number;
+}
+
 interface MicProps {
   call: HeardCall;
   mic: DeviceState;
   headphones: boolean;
+  diameter?: number;
 }
 
 /** The microphone button of a player in a room's call (PLAY-142): it turns
@@ -18,15 +24,15 @@ interface MicProps {
  *  and with `headphones`, the first time the microphone turns on, that
  *  headphones keep the film from reaching the others twice (PLAY-147). Nothing
  *  until the server takes calls in the room. */
-export function RoomMic({ headphones = false }: Readonly<{ headphones?: boolean }>) {
+export function RoomMic({ headphones = false, diameter }: Readonly<RoomMicProps>) {
   const { call, state } = useCallNow();
   if (!call || !state.open) {
     return null;
   }
-  return <Mic call={call} mic={state.mic} headphones={headphones} />;
+  return <Mic call={call} mic={state.mic} headphones={headphones} diameter={diameter} />;
 }
 
-function Mic({ call, mic, headphones }: Readonly<MicProps>) {
+function Mic({ call, mic, headphones, diameter }: Readonly<MicProps>) {
   const suggested = useRef(false);
   const talk = async () => {
     await call.talk();
@@ -38,6 +44,7 @@ function Mic({ call, mic, headphones }: Readonly<MicProps>) {
     <CallButton
       label="together.mic.label"
       icons={ICONS}
+      diameter={diameter}
       state={mic}
       turnOn={talk}
       turnOff={() => call.mute()}

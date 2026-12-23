@@ -2,7 +2,10 @@ import type { Room } from '@kromatv/client/together';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, Icon, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { RoomFaceStack } from '#app/features/together/room/room-face.component';
+import { RoomCamera } from '#app/features/together/room/room-camera.component';
+import { RoomMic } from '#app/features/together/room/room-mic.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
+import { useTightBar } from '#app/features/together/room/use-tight-bar.hook';
 
 const FACE = 30;
 const BUTTON = 40;
@@ -19,13 +22,15 @@ interface RoomPanelHeaderProps {
 }
 
 /** The head of a room's panel: the ringed faces of who is here, which open
- *  the list of people and its Leave, then Invite and Close. */
+ *  the list of people and its Leave, then the microphone and the camera where
+ *  the player's bar has no room for them, Invite and Close. */
 export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanelHeaderProps>) {
   const t = useT();
   const s = useStyles(sDefinition);
   return (
     <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
       <Faces room={room} onPress={onPeople} />
+      <Devices />
       <IconButton
         icon="user-plus"
         diameter={BUTTON}
@@ -35,6 +40,15 @@ export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanel
       <CloseButton />
     </Box>
   );
+}
+
+function Devices() {
+  return useTightBar() ? (
+    <>
+      <RoomMic diameter={BUTTON} />
+      <RoomCamera diameter={BUTTON} />
+    </>
+  ) : null;
 }
 
 function Faces({ room, onPress }: Readonly<{ room: Room; onPress: () => void }>) {

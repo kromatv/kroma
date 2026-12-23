@@ -96,6 +96,21 @@ describe('usePlayerRoot', () => {
     expect(result.current.cueClearance).toBeGreaterThan(PEEK_HEIGHT + 140);
   });
 
+  it.each([
+    [390, 844, true],
+    [844, 390, true],
+    [390, 219, false],
+  ])('on a stage of %i by %i, shows the up-next peek: %s', (width, height, shown) => {
+    const data = { nextEpisodes: [{ id: 'e2' } as unknown as UpNextItem], recommendations: [] };
+    const { result } = root({}, createElement(UpNext, { data }));
+
+    act(() => result.current.onStageLayout(layout(width, height)));
+    act(() => result.current.onTransportLayout(layout(width, 150)));
+
+    expect(result.current.peekVisible).toBe(shown);
+    expect(result.current.bottomInset < PEEK_HEIGHT).toBe(!shown);
+  });
+
   it('lets the cue rest at the foot of the picture while the controls are hidden', () => {
     const { result } = root();
 

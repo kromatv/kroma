@@ -1,13 +1,10 @@
 import {
   OwnFace,
   RemoteRoomProvider,
-  RoomCamera,
-  RoomMic,
+  RoomBar,
   RoomPanel,
   RoomPanelProvider,
-  RoomPill,
   RoomReactionFloat,
-  RoomReactions,
   useRemoteRoom,
   useRoomPanel,
 } from '@kromatv/app';
@@ -65,14 +62,7 @@ export function RemoteRoom({ children }: Readonly<{ children: ReactNode }>) {
  *  of a remote. Nothing while the television plays alone. */
 export function RemoteRoomActions() {
   const { session, kids } = useRemoteViewer();
-  return (
-    <>
-      <RoomMic />
-      <RoomCamera />
-      <RoomReactions session={session} />
-      <RoomPill session={session} kids={kids} />
-    </>
-  );
+  return <RoomBar session={session} kids={kids} />;
 }
 
 interface RemoteBodyProps {
