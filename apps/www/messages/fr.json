@@ -666,6 +666,7 @@
   "plus_buy": "Acheter KROMA+",
   "plus_buy_opening": "Ouverture de la page de paiement…",
   "plus_buy_failed": "La page de paiement ne s’est pas ouverte. Réessayez.",
+  "plus_buy_unavailable": "Indisponible pour le moment",
   "plus_plans_soon": "KROMA+ n’est pas en vente pour l’instant.",
   "plus_plans_failed": "Impossible de charger les prix. Rechargez la page pour réessayer.",
   "plus_plans_loading": "Chargement des prix",

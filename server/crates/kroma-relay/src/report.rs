@@ -42,11 +42,12 @@ impl Reporter {
         })
     }
 
-    /// Runs for as long as the relay does, with a report `every` so often.
+    /// Runs for as long as the relay does, with a report at once and then
+    /// `every` so often, also when nothing was carried: the service knows by it
+    /// that this relay is there.
     pub async fn run(mut self, every: Duration) {
         let mut turn = interval(every);
         turn.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        turn.tick().await;
         loop {
             turn.tick().await;
             if let Err(why) = self.tell().await {
@@ -58,15 +59,13 @@ impl Reporter {
     /// Sends what was carried since the last report. One that gets no answer
     /// goes again unchanged, because it may have been counted.
     async fn tell(&mut self) -> Result<()> {
-        if self.unanswered.is_none() {
-            self.unanswered = self.relay.report()?;
-        }
-        let Some(report) = &self.unanswered else {
-            return Ok(());
+        let report = match self.unanswered.take() {
+            Some(unanswered) => unanswered,
+            None => self.relay.report()?,
         };
-        let answer = self.send(report).await;
-        if !answer.as_ref().is_err_and(may_have_been_counted) {
-            self.unanswered = None;
+        let answer = self.send(&report).await;
+        if answer.as_ref().is_err_and(may_have_been_counted) {
+            self.unanswered = Some(report);
         }
         self.relay.licences.apply(&answer?.limits, now());
         Ok(())
@@ -90,18 +89,14 @@ impl Reporter {
 }
 
 impl Relay {
-    fn report(&self) -> Result<Option<SignedReport>> {
-        let usage = self.licences.used();
-        if usage.is_empty() {
-            return Ok(None);
-        }
+    fn report(&self) -> Result<SignedReport> {
         let batch: [u8; 16] = rand::generate(&SystemRandom::new())?.expose();
         let report = Report {
             batch: hex::encode(batch),
             ts: now(),
-            usage,
+            usage: self.licences.used(),
         };
-        report.signed(&self.name, &self.key).map(Some)
+        report.signed(&self.name, &self.key)
     }
 }
 
