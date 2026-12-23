@@ -995,7 +995,6 @@
         "apps/packages/src/lib/catalog.test.ts",
         "apps/packages/src/lib/catalog.ts",
         "apps/www/src/server/downloads.ts",
-        "apps/www/vite/releases.ts",
         "clients/mobile/src/lib/downloads/sidecars.ts",
         "clients/mobile/src/lib/notifications/use-push.test.ts",
         "clients/mobile/src/lib/session/boot.test.ts",
