@@ -41,19 +41,38 @@ export interface StageCard {
 
 const FULL: StageRect = { x: 0, y: 0, width: 1, height: 1 };
 
-function pictureRect(width: number, height: number, aspect: number | undefined): StageRect | null {
-  if (!aspect || !Number.isFinite(aspect) || aspect <= 0 || width <= 0 || height <= 0) {
+const UNMEASURED_SCALE = 0.5;
+
+function pictureRect(width: number, height: number, aspect?: number): StageRect | null {
+  if (aspect == null || !Number.isFinite(aspect) || Math.min(aspect, width, height) <= 0) {
     return null;
   }
-  const letterboxed = width / aspect <= height;
-  const w = letterboxed ? 1 : (height * aspect) / width;
-  const h = letterboxed ? width / aspect / height : 1;
+  const w = Math.min(1, (height * aspect) / width);
+  const h = Math.min(1, width / aspect / height);
   return { x: (1 - w) / 2, y: (1 - h) / 2, width: w, height: h };
 }
+
+const freeBesidePanel = (width: number) =>
+  width > 0 ? (width - panelGeometry(width).width) / width : 0;
+
+const marginOf = (side: number) => (side > 0 ? (CARD_MARGIN * 2) / side : 0);
 
 // Never past the fraction panelGeometry already calls too small to shrink to:
 // a stage barely deeper than its own margins would otherwise scale to nothing.
 const fit = (slot: number, side: number) => Math.max(slot / side, MIN_CARD_SCALE);
+
+// The picture's middle is the stage's, so scaling about O puts it at
+// O + (0.5 - O) * scale: solved for the O that lands it on the card's middle.
+// `scale` never reaches 1, since the card always keeps its margins.
+function landing(box: StageRect, scale: number, cardMiddle: number) {
+  const w = box.width * scale;
+  const h = box.height * scale;
+  return {
+    origin: (cardMiddle - scale / 2) / (1 - scale),
+    shift: cardMiddle - 0.5,
+    rect: { x: cardMiddle - w / 2, y: (1 - h) / 2, w, h },
+  };
+}
 
 /** The picture on a `width` x `height` stage, and the card it shrinks into
  * beside the settings panel. `aspect` is the picture's display ratio (w/h); with
@@ -62,38 +81,10 @@ const fit = (slot: number, side: number) => Math.max(slot / side, MIN_CARD_SCALE
 export function stageCard(width: number, height: number, aspect?: number): StageCard {
   const picture = pictureRect(width, height, aspect);
   const box = picture ?? FULL;
-  const free = width > 0 ? Math.max(0, width - panelGeometry(width).width) / width : 0;
-  const margin = {
-    x: width > 0 ? CARD_MARGIN / width : 0,
-    y: height > 0 ? CARD_MARGIN / height : 0,
-  };
+  const free = freeBesidePanel(width);
   const scale =
     free > 0
-      ? Math.min(
-          fit(Math.max(0, free - margin.x * 2), box.width),
-          fit(Math.max(0, 1 - margin.y * 2), box.height),
-          1,
-        )
-      : 0.5;
-  const card = { width: box.width * scale, height: box.height * scale };
-  // Scaling about O maps a point P to O + (P - O) * scale. Solved for the O that
-  // lands the picture's middle on the card's; at scale 1 there is nothing to map.
-  const middle = { picture: box.x + box.width / 2, card: free / 2 };
-  const origin =
-    1 - scale > 1e-6 ? (middle.card - scale * middle.picture) / (1 - scale) : middle.picture;
-  // Scaling about the middle leaves the picture's centre at 0.5 + (p - 0.5) * s;
-  // this is the rest of the way to the card's.
-  const shift = middle.card - (0.5 + (middle.picture - 0.5) * scale);
-  return {
-    picture,
-    scale,
-    origin,
-    shift,
-    rect: {
-      x: origin + (box.x - origin) * scale,
-      y: (1 - card.height) / 2,
-      w: card.width,
-      h: card.height,
-    },
-  };
+      ? Math.min(fit(free - marginOf(width), box.width), fit(1 - marginOf(height), box.height))
+      : UNMEASURED_SCALE;
+  return { picture, scale, ...landing(box, scale, free / 2) };
 }

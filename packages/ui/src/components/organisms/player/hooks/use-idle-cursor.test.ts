@@ -8,7 +8,7 @@ const rule = () => document.getElementById('kroma-player-idle-cursor')?.textCont
 
 describe('useIdleCursor', () => {
   it('takes the pointer away while the chrome is away and gives it back with it', () => {
-    const view = renderHook(({ hidden }) => useIdleCursor(hidden), {
+    const view = renderHook(useIdleCursor, {
       initialProps: { hidden: false },
     });
 
@@ -22,13 +22,13 @@ describe('useIdleCursor', () => {
   });
 
   it('claims the player root and everything under it, so a control keeps no hand', () => {
-    renderHook(() => useIdleCursor(true));
+    renderHook(() => useIdleCursor({ hidden: true }));
 
     expect(rule()).toContain('#kroma-player, #kroma-player *');
   });
 
   it('leaves no rule behind when the player unmounts hidden', () => {
-    const view = renderHook(() => useIdleCursor(true));
+    const view = renderHook(() => useIdleCursor({ hidden: true }));
 
     view.unmount();
 

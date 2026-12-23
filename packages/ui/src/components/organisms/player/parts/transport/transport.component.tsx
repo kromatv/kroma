@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { style, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
-import { formatTimecode as fmtTime } from '#ui/lib/language/intl';
+import { formatTimecode } from '#ui/lib/language/intl';
 import { useLocale, useT } from '#ui/services/i18n';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerNav } from '../../hooks/use-player-nav.hook';
@@ -33,29 +33,11 @@ interface TransportProps {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-function Transport({
-  controller: c,
-  chapters,
-  onChapters,
-  tileAt,
-  metrics,
-  nav,
-  onSeekNudge,
-  onVolumeNudge,
-  chromeShown,
-  bottomInset,
-  onLayout,
-}: Readonly<TransportProps>) {
+/** The seek bar over the control row, on the dark foot of the picture. */
+function Transport(props: Readonly<TransportProps>) {
+  const { metrics, chromeShown, bottomInset, onLayout } = props;
   const s = useStyles(sDefinition);
-
-  const t = useT();
-  const locale = useLocale();
   const px = scaler(metrics.scale);
-
-  const shown = c.seekPreview ?? c.cur;
-  const curChapter = currentChapter(chapters, shown * 1000);
-  const endsAt = c.dur ? endsAtClock(Math.max(0, c.dur - c.cur) * 1000, locale) : '';
-
   return (
     /* The gradient stays anchored to the screen bottom and the controls are
       lifted above the up-next peek with padding instead, so the peek overlays
@@ -68,7 +50,6 @@ function Transport({
       z={15}
       px={px(GUTTER)}
       pt={px(80)}
-      // Not scaled: it is the peek's own height, from the sheet that draws it.
       pb={bottomInset}
       opacity={chromeShown ? 1 : 0}
       style={[chromeShown ? s.chromeLive : s.inert, BOTTOM_SCRIM]}
@@ -76,42 +57,61 @@ function Transport({
       {/* Measured so the skip-intro pill can sit clear of it; the layout is
         kept while the chrome fades (opacity, not display). */}
       <Box onLayout={onLayout}>
-        <SeekBar
-          cur={c.cur}
-          dur={c.dur}
-          bufEnd={c.bufEnd}
-          seekPreview={c.seekPreview}
-          chapters={chapters}
-          tileAt={tileAt}
-          elapsed={fmtTime(shown)}
-          chapterLabel={curChapter?.title || undefined}
-          onChapters={onChapters}
-          total={fmtTime(c.dur)}
-          endsAt={endsAt ? t('content.endsAtShort', { time: endsAt }) : ''}
-          scale={metrics.scale}
-          onScrub={c.scrubPreview}
-          onScrubCommit={c.scrubCommit}
-          onActivate={c.togglePlay}
-          onNudge={onSeekNudge}
-          onFocus={() => nav.focus('progress')}
-          onBlur={() => nav.blur('progress')}
-        />
-        <ControlCluster
-          playing={c.playing}
-          muted={c.muted}
-          volume={c.volume}
-          volumeMax={c.volumeMax}
-          pipActive={c.pipActive}
-          fullscreen={c.fullscreen}
-          metrics={metrics}
-          onActivate={nav.activate}
-          onFocus={nav.focus}
-          onBlur={nav.blur}
-          onVolume={c.setVolume}
-          onVolumeNudge={onVolumeNudge}
-        />
+        <TransportSeek {...props} />
+        <TransportControls {...props} />
       </Box>
     </Box>
+  );
+}
+
+function TransportSeek(props: Readonly<TransportProps>) {
+  const { controller: c, chapters, onChapters, nav } = props;
+  const t = useT();
+  const locale = useLocale();
+  const shown = c.seekPreview ?? c.cur;
+  const chapter = currentChapter(chapters, shown * 1000);
+  const endsAt = endsAtClock(c.dur ? (c.dur - c.cur) * 1000 : 0, locale);
+  return (
+    <SeekBar
+      cur={c.cur}
+      dur={c.dur}
+      bufEnd={c.bufEnd}
+      seekPreview={c.seekPreview}
+      chapters={chapters}
+      tileAt={props.tileAt}
+      elapsed={formatTimecode(shown)}
+      chapterLabel={chapter?.title || undefined}
+      onChapters={onChapters}
+      total={formatTimecode(c.dur)}
+      endsAt={endsAt && t('content.endsAtShort', { time: endsAt })}
+      scale={props.metrics.scale}
+      onScrub={c.scrubPreview}
+      onScrubCommit={c.scrubCommit}
+      onActivate={c.togglePlay}
+      onNudge={props.onSeekNudge}
+      onFocus={() => nav.focus('progress')}
+      onBlur={() => nav.blur('progress')}
+    />
+  );
+}
+
+function TransportControls(props: Readonly<TransportProps>) {
+  const { controller: c, metrics, nav, onVolumeNudge } = props;
+  return (
+    <ControlCluster
+      playing={c.playing}
+      muted={c.muted}
+      volume={c.volume}
+      volumeMax={c.volumeMax}
+      pipActive={c.pipActive}
+      fullscreen={c.fullscreen}
+      metrics={metrics}
+      onActivate={nav.activate}
+      onFocus={nav.focus}
+      onBlur={nav.blur}
+      onVolume={c.setVolume}
+      onVolumeNudge={onVolumeNudge}
+    />
   );
 }
 

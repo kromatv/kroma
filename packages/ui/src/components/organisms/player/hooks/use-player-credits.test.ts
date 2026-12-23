@@ -145,6 +145,17 @@ describe('usePlayerCredits', () => {
     expect(onAdvance).toHaveBeenCalledTimes(1);
   });
 
+  it('advances once for an end the host draws again', () => {
+    const onAdvance = vi.fn();
+    const { rerender } = renderHook((opts: Opts) => usePlayerCredits(opts), {
+      initialProps: base({ endedNonce: 1, onAdvance: () => onAdvance() }),
+    });
+
+    rerender(base({ endedNonce: 1, onAdvance: () => onAdvance() }));
+
+    expect(onAdvance).toHaveBeenCalledOnce();
+  });
+
   it('does not advance on the real end once cancelled', () => {
     const onAdvance = vi.fn();
     const { result, rerender } = renderHook((opts: Opts) => usePlayerCredits(opts), {

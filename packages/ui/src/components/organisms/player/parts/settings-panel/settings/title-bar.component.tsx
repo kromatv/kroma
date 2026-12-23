@@ -1,39 +1,31 @@
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-
-// The panel's top line: where it is, the way back, and the way out.
-//
-// The Back button appears in a sub-view only, above its list, where Up from the
-// first row reaches it like any control. The close X appears only when the panel COVERS the
-// stage, since then there is no scrim left to tap and a finger has no Back key.
-
 import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
-
-import { useStyles } from '#ui/core/styles';
+import { type StyleScope, sharedStyle, style, useStyleScope } from '#ui/core';
 import { useT } from '#ui/services/i18n';
+
+const AT_THE_END = style({ marginStart: 'auto' });
 
 const titleOf = (fontSize: number, scope: StyleScope) =>
   sharedStyle(`title-bar:size:${fontSize}`, { fontSize, flexShrink: 1 }, scope);
-export function TitleBar({
-  title,
-  back,
-  onClose,
-  px,
-}: Readonly<{
+
+interface TitleBarProps {
   title: string;
-  /** Absent in the menu, which has nothing above it. */
+  /** Absent in the menu, which has nothing above it. Up from the first row of a
+   *  sub-view reaches it like any control. */
   back?: () => void;
-  /** Absent unless the panel covers the stage. */
+  /** Absent unless the panel covers the stage: there is no scrim left to tap
+   *  then, and a finger has no Back key. */
   onClose?: () => void;
   px: (n: number) => number;
-}>) {
+}
+
+/** The panel's top line: where it is, the way back, and the way out. */
+export function TitleBar({ title, back, onClose, px }: Readonly<TitleBarProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
-
   const t = useT();
+
   return (
     <Box row align="center" gap={px(18)} mb={px(30)}>
       {back ? (
@@ -51,7 +43,7 @@ export function TitleBar({
           glyph={px(20)}
           focused={false}
           hitSlop={6}
-          style={s.close}
+          style={AT_THE_END}
           onPress={onClose}
           label={t('common.close')}
         />
@@ -59,7 +51,3 @@ export function TitleBar({
     </Box>
   );
 }
-
-const sDefinition = styles({
-  close: { ms: 'auto' },
-});

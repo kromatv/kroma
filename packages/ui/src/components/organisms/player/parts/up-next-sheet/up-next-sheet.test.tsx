@@ -27,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function sheet(open: boolean) {
+function sheet({ open }: { open: boolean }) {
   return render(
     onScreen(
       <UpNextSheet
@@ -57,7 +57,7 @@ describe('the sheet rising and parking', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { rerender } = sheet(false);
+    const { rerender } = sheet({ open: false });
     rerender(
       onScreen(
         <UpNextSheet
@@ -78,7 +78,7 @@ describe('the sheet rising and parking', () => {
   it('travels on a CSS transition rather than a per-frame JS timing', () => {
     const timing = vi.spyOn(Animated, 'timing');
 
-    const { container } = sheet(false);
+    const { container } = sheet({ open: false });
 
     expect(timing).not.toHaveBeenCalled();
     expect(container.querySelector('[style*="transition-property: transform"]')).toBeTruthy();
@@ -87,25 +87,25 @@ describe('the sheet rising and parking', () => {
 
 describe('the ring an open sheet wears', () => {
   it('rings the card the sheet opens on', () => {
-    sheet(true);
+    sheet({ open: true });
 
     expect(wearsRing(control('The Kingsroad'))).toBe(true);
   });
 
   it('leaves no browser outline on a card the focus has not reached', () => {
-    sheet(true);
+    sheet({ open: true });
 
     expect(declared(control('Lord Snow'), 'outlineStyle')).toBe('none');
   });
 
   it('leaves no browser outline on the header the focus has not reached', () => {
-    sheet(true);
+    sheet({ open: true });
 
     expect(declared(control('Up next'), 'outlineStyle')).toBe('none');
   });
 
   it('wears no ring on the header the remote climbs to, since the sheet would cut it', () => {
-    sheet(true);
+    sheet({ open: true });
 
     press('ArrowUp');
 

@@ -28,5 +28,3 @@ export interface SubtitleGenBundle {
   onDelete: (subId: string) => void;
   onStart: (req: SubtitleGenRequest) => void;
 }
-
-export type { PlayerSub } from '#ui/components/organisms/player/types';

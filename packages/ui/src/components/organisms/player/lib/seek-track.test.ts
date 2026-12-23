@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths } from './seek-track';
+import { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths, shareBefore } from './seek-track';
 
 /** A film with chapters of wildly different lengths, which is the case that
  * broke: equal-width segments put the playhead nowhere near its own fill. */
@@ -23,14 +23,36 @@ describe('segmentWidths', () => {
     expect(widths[2]).toBeCloseTo((content * 3180) / 9840, 4);
   });
 
+  it('leaves the chapters no width on a track the gaps ate', () => {
+    expect(segmentWidths(CHAPTERS, SEGMENT_GAP * 2)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('has nothing to lay out for a film with no chapters', () => {
     expect(segmentWidths([], WIDTH)).toEqual([]);
+  });
+});
+
+describe('shareBefore', () => {
+  it('fills a chapter as the film goes through it, and no further than its ends', () => {
+    const chapter = { startMs: 10_000, endMs: 20_000 };
+
+    expect(shareBefore(5_000, chapter)).toBe(0);
+    expect(shareBefore(12_500, chapter)).toBe(0.25);
+    expect(shareBefore(30_000, chapter)).toBe(1);
+  });
+
+  it('is empty before a chapter with no length, and full past it', () => {
+    const empty = { startMs: 10_000, endMs: 10_000 };
+
+    expect(shareBefore(10_000, empty)).toBe(0);
+    expect(shareBefore(10_001, empty)).toBe(1);
   });
 });
 
 describe('offsetAt', () => {
   it('is the full width past the last chapter, so the playhead never falls off', () => {
     expect(offsetAt(9_999_000, CHAPTERS, WIDTH)).toBe(WIDTH);
+    expect(offsetAt(9_999_000, [{ startMs: 0, endMs: 9_840_000 }], WIDTH)).toBe(WIDTH);
   });
 
   it('has nothing to place with no chapters at all', () => {
@@ -56,6 +78,12 @@ describe('offsetAt', () => {
   it('degrades to a plain proportion for a single segment', () => {
     const one = [{ startMs: 0, endMs: 10_000 }];
     expect(offsetAt(2_500, one, WIDTH)).toBeCloseTo(250, 6);
+  });
+
+  it('stands on the end of a chapter, not past the gap, as the next one begins', () => {
+    const [coldOpen] = segmentWidths(CHAPTERS, WIDTH);
+
+    expect(offsetAt(96_000, CHAPTERS, WIDTH)).toBe(coldOpen);
   });
 
   it('has nothing to say before the track is measured', () => {
@@ -86,6 +114,7 @@ describe('msAtOffset', () => {
       { startMs: 10_000, endMs: 20_000 },
     ];
     expect(msAtOffset(0, pair, SEGMENT_GAP)).toBe(0);
+    expect(msAtOffset(SEGMENT_GAP * 3, pair, SEGMENT_GAP)).toBe(10_000);
   });
 
   it('resolves a press in a gap to the chapter boundary it sits on', () => {

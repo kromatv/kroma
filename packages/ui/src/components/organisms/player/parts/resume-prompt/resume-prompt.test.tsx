@@ -113,6 +113,6 @@ describe('ResumePrompt', () => {
     const card = container.querySelector('[aria-live="polite"]');
     const anchor = card?.parentElement?.parentElement;
 
-    expect(declared(anchor as Element, 'bottom')).toBe('240px');
+    expect(anchor && declared(anchor, 'bottom')).toBe('240px');
   });
 });

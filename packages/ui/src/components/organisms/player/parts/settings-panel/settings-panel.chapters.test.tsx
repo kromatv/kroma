@@ -89,6 +89,12 @@ describe('the chapter list in the player settings', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('gives the time alone for a chapter with no name', () => {
+    panel({ chapters: [{ startMs: 65_000, endMs: 90_000, title: null }], initialView: 'chapters' });
+
+    expect(screen.getByText('1:05')).toBeTruthy();
+  });
+
   it('shows each chapter its opening frame once the storyboard is ready', () => {
     panel({ chapters: CHAPTERS, initialView: 'chapters', tile: TILE });
 
