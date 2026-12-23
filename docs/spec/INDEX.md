@@ -796,6 +796,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-109** (AGREED) - Before an importer installs, the owner sees what it will be able to do, <sub>[README.md](modules/README.md)</sub>
 - **MOD-110** (AGREED) - A module opens a socket of its own only for a transport (TCP or UDP) <sub>[README.md](modules/README.md)</sub>
 - **MOD-111** (AGREED) - A socket a module opens obeys the operator's network rules: one they <sub>[README.md](modules/README.md)</sub>
+- **MOD-112** (AGREED) - A download client may know its download folder by another path than the <sub>[acquisition.md](modules/acquisition.md)</sub>
 
 ## PLAY - [playback](playback/)
 
