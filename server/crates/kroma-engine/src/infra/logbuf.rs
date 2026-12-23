@@ -134,9 +134,10 @@ fn level_rank(level: &str) -> u8 {
 }
 
 fn without_timestamp(line: &str) -> &str {
-    let first = line.split_whitespace().next().unwrap_or_default();
+    let told = line.trim_start();
+    let (first, rest) = told.split_once(char::is_whitespace).unwrap_or((told, ""));
     if first.contains('T') && (first.ends_with('Z') || first.contains('+')) {
-        line[first.len()..].trim_start()
+        rest.trim_start()
     } else {
         line
     }
@@ -254,6 +255,13 @@ mod tests {
         assert_eq!(offset, told("error", "gone"));
         assert_eq!(word, told("warn", ""));
         assert_eq!(bare, told("info", "2026-07-16 ERROR gone"));
+    }
+
+    #[test]
+    fn a_line_written_further_in_loses_its_timestamp_whole_and_keeps_its_place_without_one() {
+        assert_eq!(read("   2026-07-16T07:39:03Z  WARN slow"), told("warn", "slow"));
+        assert_eq!(read("   Té€Z"), told("info", ""));
+        assert_eq!(read("   at frame 3"), told("info", "   at frame 3"));
     }
 
     #[test]
