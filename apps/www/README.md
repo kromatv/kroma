@@ -325,7 +325,8 @@ apps/www/
 ├─ content/legal/      the privacy policy, as MDX per locale
 ├─ messages/           the Paraglide catalogs, one .json per locale
 ├─ vite/               the build's own plugins: og (Takumi, JSX -> PNG), mdx,
-│                      modules, releases, fetch-body, reading-time, llms
+│                      modules, releases, published, fetch-body,
+│                      reading-time, llms
 ├─ public/             static assets served as-is (favicon, reel, og image, robots)
 ├─ src/
 │  ├─ components/      site chrome + per-page section components (Tailwind v4)

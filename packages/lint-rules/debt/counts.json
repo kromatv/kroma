@@ -967,7 +967,6 @@
     "apps/packages/src/lib/api.test.ts": 2,
     "apps/packages/src/lib/catalog.test.ts": 1,
     "apps/www/src/server/downloads.ts": 1,
-    "apps/www/vite/releases.ts": 1,
     "clients/mobile/src/lib/downloads/sidecars.ts": 2,
     "clients/mobile/src/lib/notifications/use-push.test.ts": 1,
     "clients/mobile/src/lib/session/boot.test.ts": 1,

@@ -46,6 +46,9 @@ export const TARGET_IDS = [
 
 export type TargetId = (typeof TARGET_IDS)[number];
 
+/** The platforms the archive lists and no new release ships. */
+export const RETIRED_TARGET_IDS: ReadonlySet<TargetId> = new Set(['macos-intel']);
+
 interface Target {
   label: string;
   ext: string;
