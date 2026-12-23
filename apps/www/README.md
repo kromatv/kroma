@@ -107,6 +107,14 @@ ground, and `picture(name)` gives the address of one.
 | `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
 | `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
 
+A Kromie also welcomes the reader at the top of the other pages, each with something
+to do there: it waves on Install, juggles module icons on Modules, thinks on Get help,
+sends hearts on Sponsor, looks lost when there is no page, and eats popcorn on the
+television of KROMA+. The legal pages stay without them. `<Kromie does="wave" />` draws
+one: an animated AVIF of three seconds from [`src/assets/kromies/`](./src/assets/kromies),
+and the WebP of its first frame for a reader who asked for less motion. `LitTop` takes the
+move as its `kromie` prop.
+
 A scene rendered again keeps its camera, or what is drawn over it no longer
 lands: the television in `home.css`, the lines of the house, the labels.
 

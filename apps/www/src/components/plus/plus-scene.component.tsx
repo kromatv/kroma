@@ -3,6 +3,7 @@ import phoneEn from '#site/assets/plus/phone-en.webp?url';
 import phoneFr from '#site/assets/plus/phone-fr.webp?url';
 import televisionEn from '#site/assets/plus/television-en.webp?url';
 import televisionFr from '#site/assets/plus/television-fr.webp?url';
+import { Kromie } from '#site/components/kromie.component';
 import { getLocale } from '#site/lib/i18n';
 import { m } from '#site/paraglide/messages';
 
@@ -40,6 +41,10 @@ function Television({ src }: Readonly<{ src: string }>) {
           className="w-full rounded-xl sm:rounded-2xl"
         />
       </div>
+      <Kromie
+        does="perch"
+        className="absolute bottom-full start-[25%] w-28 translate-y-[24.2%] sm:start-[52%] sm:w-44 lg:w-56"
+      />
       <Place className="-top-4 start-5 sm:start-8">{m.plus_scene_home()}</Place>
     </div>
   );

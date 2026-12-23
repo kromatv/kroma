@@ -47,7 +47,7 @@ export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
     <section className="stage-top relative isolate overflow-hidden">
       <BeamCanvas canvas={canvas} />
       <Container>
-        <div className="flex flex-col items-center pb-24 pt-16 text-center sm:pt-24 lg:pb-32">
+        <div className="flex flex-col items-center pb-28 pt-16 text-center sm:pb-40 sm:pt-24 lg:pb-52">
           <div ref={words} className="flex flex-col items-center">
             <PlusLockup className="h-8 sm:h-10" />
             <PageTitle className="mt-8 max-w-[11em]">{m.plus_title()}</PageTitle>

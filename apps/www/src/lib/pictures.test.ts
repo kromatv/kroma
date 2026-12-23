@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { picture } from './pictures.ts';
+import { kromie, picture } from './pictures.ts';
 import { SCENES } from './reel.ts';
 
 describe('picture', () => {
@@ -13,5 +13,14 @@ describe('picture', () => {
 
   it('refuses a name it does not have', () => {
     expect(() => picture('stage-none')).toThrow('No picture is called stage-none');
+  });
+});
+
+describe('kromie', () => {
+  it('has a picture that moves and one that stands still', () => {
+    const { moving, still } = kromie('think');
+
+    expect(moving).toContain('think.avif');
+    expect(still).toContain('think.webp');
   });
 });

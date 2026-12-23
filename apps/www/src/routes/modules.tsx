@@ -22,7 +22,7 @@ export const Route = createFileRoute('/modules')({
 function Modules() {
   return (
     <>
-      <LitTop title={m.modules_hero_title()} lead={m.modules_hero_lead()} />
+      <LitTop title={m.modules_hero_title()} lead={m.modules_hero_lead()} kromie="juggle" />
       <CatalogList catalog={catalog} />
       <HowItWorks />
     </>
