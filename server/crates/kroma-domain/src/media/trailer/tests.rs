@@ -162,3 +162,39 @@ fn vost_is_found_inside_vostfr_but_not_inside_another_word() {
     assert!(subtitled);
     assert!(!unrelated);
 }
+
+#[test]
+fn a_promotion_word_inside_a_longer_one_is_no_promotion() {
+    for name in ["Climax | Official Trailer", "Aslan | Official Trailer"] {
+        let videos = [
+            video(
+                "tickets",
+                "en",
+                "Trailer",
+                "Tickets on Sale Now",
+                "2025-06-11",
+            ),
+            video("main", "en", "Trailer", name, "2025-05-14"),
+        ];
+
+        let ranked = rank_trailers(&videos, "en", Some("en"));
+
+        assert_eq!(keys(&ranked), ["main", "tickets"], "{name}");
+    }
+}
+
+#[test]
+fn an_official_trailer_beats_a_newer_one_a_fan_made() {
+    let fan_made = TmdbVideo {
+        official: false,
+        ..video("fan", "en", "Trailer", "Trailer", "2025-06-11")
+    };
+    let videos = [
+        fan_made,
+        video("official", "en", "Trailer", "Trailer", "2025-05-14"),
+    ];
+
+    let ranked = rank_trailers(&videos, "en", Some("en"));
+
+    assert_eq!(keys(&ranked), ["official", "fan"]);
+}
