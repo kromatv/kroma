@@ -9,7 +9,7 @@ const ROUND_MS = 60_000;
 const keeper = fileKeeper(process.env.KROMA_STATUS_FEED ?? 'feed.json');
 
 Bun.serve({
-  hostname: '127.0.0.1',
+  hostname: process.env.KROMA_STATUS_HOST ?? '127.0.0.1',
   port: Number(process.env.KROMA_STATUS_PORT ?? 14_051),
   fetch: (request) => serveFeed(request, keeper),
 });

@@ -7,7 +7,7 @@ export const Healthy = z.object({ ok: z.literal(true) });
 export const AllReady = z.record(z.string(), z.literal(true)).refine((parts) => parts.ok);
 
 /** The module catalog, with something in it. */
-export const Catalog = z.object({ modules: z.array(z.string()).min(1) });
+export const Catalog = z.object({ modules: z.array(z.object({ id: z.string() })).min(1) });
 
 /** The Synology package source, with something in it. */
 export const Sources = z.object({ packages: z.array(z.object({ link: z.url() })).min(1) });

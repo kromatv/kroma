@@ -26,7 +26,7 @@ describe('the right answers', () => {
   it.each([
     ['a service that is well', Healthy, { ok: true }],
     ['a push relay with both of its ways out', AllReady, { ok: true, apns: true, fcm: true }],
-    ['a catalog of modules', Catalog, { modules: ['modules/tv.kroma.torrents.json'] }],
+    ['a catalog of modules', Catalog, { modules: [{ id: 'tv.kroma.torrents' }] }],
     ['a package source', Sources, { packages: [{ link: 'https://github.com/kroma.spk' }] }],
     ['a release', Release, { version: '0.1.39', platforms: {} }],
   ])('takes %s', (_, shape, answer) => {

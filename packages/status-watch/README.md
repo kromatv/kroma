@@ -66,7 +66,9 @@ bun run --filter '@kromatv/status-watch' compile    # dist/kroma-status-watch
 Copy it to `/usr/local/bin/`, and
 [`host/kroma-status-watch.service`](host/kroma-status-watch.service) to
 `/etc/systemd/system/`, then `systemctl enable --now kroma-status-watch`. It
-listens on `127.0.0.1:14051`; the web server in front of it answers for
-`status-host.kroma.tv`. It keeps its ninety days in
+listens on `127.0.0.1:14051`, or where `KROMA_STATUS_HOST` and
+`KROMA_STATUS_PORT` say: a web server in a container reaches the machine by the
+address of its Docker network. That web server answers for
+`status-host.kroma.tv`. The program keeps its ninety days in
 `/var/lib/private/kroma-status-watch/feed.json`: take that file along when the
 server changes.

@@ -50,7 +50,7 @@ export const SERVICES: readonly Service[] = [
     id: 'modules',
     plan: 'free',
     outside: 'host',
-    probe: { kind: 'json', url: 'https://modules.kroma.tv/registry.json', expect: Catalog },
+    probe: { kind: 'json', url: 'https://modules.kroma.tv/modules.json', expect: Catalog },
   },
   {
     id: 'push',
