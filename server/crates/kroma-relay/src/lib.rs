@@ -10,6 +10,7 @@
 //! `docs/relay.md` describes the whole.
 #![cfg(target_os = "linux")]
 
+mod beside;
 mod carry;
 mod config;
 mod crowd;
@@ -24,6 +25,7 @@ mod sni;
 mod tunnel;
 mod visitor;
 
+pub use beside::Beside;
 pub use config::Config;
 pub use door::Relay;
 pub use report::Reporter;

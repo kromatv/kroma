@@ -14,6 +14,7 @@ use tokio::time::{sleep, timeout};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use crate::beside::Beside;
 use crate::config::Config;
 use crate::crowd::{Crowd, Place};
 use crate::licence::Licences;
@@ -30,6 +31,7 @@ pub struct Relay {
     pub(crate) name: String,
     pub(crate) zone: String,
     pub(crate) issuers: Vec<PublicKey>,
+    pub(crate) beside: Vec<Beside>,
     pub(crate) key: Identity,
     pub(crate) licences: Licences,
     pub(crate) roll: Roll,
@@ -43,6 +45,7 @@ impl Relay {
             name: config.name.clone(),
             zone: config.zone.clone(),
             issuers: config.issuers.clone(),
+            beside: config.beside.clone(),
             key,
             licences: Licences::default(),
             roll: Roll::default(),

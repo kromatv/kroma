@@ -22,16 +22,20 @@ impl Relay {
         let Opening { host, first } = timeout(MANNERS, Opening::read(&mut stream))
             .await
             .map_err(late)??;
-        let name = host.and_then(|host| ServerName::in_host(&host, &self.zone));
-        let Some(server) = name.and_then(|name| self.roll.find(&name)) else {
-            return turn_away(stream).await;
-        };
+        let host = host.unwrap_or_default();
         let visitor = Box::new(Visitor {
             stream,
             from,
             first,
             _place: place,
         });
+        if let Some(beside) = self.beside.iter().find(|beside| beside.is_called(&host)) {
+            return beside.receive(&visitor).await;
+        }
+        let name = ServerName::in_host(&host, &self.zone);
+        let Some(server) = name.and_then(|name| self.roll.find(&name)) else {
+            return turn_away(visitor.stream).await;
+        };
         match server.hand(visitor).await {
             Ok(()) => Ok(()),
             Err(visitor) => turn_away(visitor.stream).await,
