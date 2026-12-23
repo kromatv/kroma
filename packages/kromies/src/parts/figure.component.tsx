@@ -72,7 +72,7 @@ export function Figure({
     gaze.current = drift(gaze.current, pointer.current, seconds);
     const { pose, feeling } = lookAt(actor.step(seconds), gaze.current);
     const aims = held.current > 0 ? { ...pose.aims, ...CARRYING } : pose.aims;
-    body.show({ pose: { ...pose, aims }, feeling });
+    body.show({ pose: { ...pose, aims }, feeling }, seconds);
   });
 
   return (

@@ -619,6 +619,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-116** (DRAFT) - The collector drops the sender's network address on arrival, as the <sub>[shared-facts.md](library/shared-facts.md)</sub>
 - **LIB-117** (DRAFT) - A server can use the cast members other servers found on screen in a <sub>[shared-facts.md](library/shared-facts.md)</sub>
 - **LIB-118** (DRAFT) - A contribution carries no recording and no picture. The fingerprint it <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-119** (SHIPPED) - A name with no year in parentheses takes the last year written before <sub>[README.md](library/README.md)</sub>
+- **LIB-120** (SHIPPED) - A season folder may use the word for a season in another language: <sub>[README.md](library/README.md)</sub>
+- **LIB-121** (SHIPPED) - When a new version of KROMA reads another title in the name of a file <sub>[README.md](library/README.md)</sub>
+- **LIB-122** (SHIPPED) - A title is compared over all of its letters, whatever script it is <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 

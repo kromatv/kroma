@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filmsByHand } from '#site/components/cinema/films.fixture';
 import type { LiveMoodProps } from '#site/components/mood/live-mood.component';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 import { Mood } from './mood.component';
@@ -18,6 +19,7 @@ vi.mock('#site/components/mood/live-mood.component', () => ({
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  deviceByHand();
   filmsByHand();
 });
 

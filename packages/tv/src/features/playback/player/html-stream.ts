@@ -1,4 +1,5 @@
 import { type BufferPlan, type FailureRoute, recoverMse, resolveMasterStart } from '@kromatv/core';
+import { joinsHlsNearItsEnd } from '#tv/features/playback/player/detect-tv-env';
 import {
   onceCanPlay,
   seekOnceOnMetadata,
@@ -116,8 +117,12 @@ export class HtmlStream {
   }
 
   private playsHlsItself(): boolean {
+    if (this.opts.forceNativeHls) {
+      return true;
+    }
     return (
-      this.opts.forceNativeHls || this.video.canPlayType('application/vnd.apple.mpegurl') !== ''
+      this.video.canPlayType('application/vnd.apple.mpegurl') !== '' &&
+      !joinsHlsNearItsEnd(navigator.userAgent)
     );
   }
 

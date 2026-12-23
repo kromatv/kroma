@@ -28,6 +28,7 @@ function watch(film: HTMLVideoElement, { onTime, onPlaying }: Watcher) {
   };
   film.addEventListener('playing', play, { signal: off.signal });
   film.addEventListener('pause', pause, { signal: off.signal });
+  film.addEventListener('emptied', pause, { signal: off.signal });
   return () => {
     off.abort();
     cancelAnimationFrame(frame);

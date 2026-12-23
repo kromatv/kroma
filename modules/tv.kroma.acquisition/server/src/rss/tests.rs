@@ -68,6 +68,19 @@ fn library() -> Vec<MonitoredTitle> {
 }
 
 #[test]
+fn a_film_whose_name_ends_in_a_year_is_found_and_not_taken_for_the_first_one() {
+    let titles = vec![
+        title(RequestKind::Movie, 4, "Wonder Woman", None, &[]),
+        title(RequestKind::Movie, 5, "Wonder Woman 1984", Some(2020), &[]),
+    ];
+    let by_name = index_titles(&titles);
+
+    let found = match_title(&by_name, "Wonder.Woman.1984.2020.1080p.WEB-DL.x264-GRP");
+
+    assert_eq!(found.map(|t| t.tmdb_id), Some(5));
+}
+
+#[test]
 fn a_release_under_the_alias_finds_its_show() {
     let titles = library();
     let by_name = index_titles(&titles);

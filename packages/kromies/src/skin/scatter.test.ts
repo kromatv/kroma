@@ -1,7 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { describe, expect, it } from 'vitest';
 import { numbers } from './numbers';
-import { scatter } from './scatter';
+import { type Spots, scatter } from './scatter';
 
 const EVERYWHERE = () => 1;
 
@@ -13,27 +13,42 @@ function twoFaces() {
   return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(corners, 3));
 }
 
+const facesOf = ({ corners }: Spots) => corners.filter((_, at) => at % 3 === 0);
+
 describe('scatter', () => {
   it('puts nine times as many points on a face nine times as large', () => {
     const spots = scatter(twoFaces(), 1000, { next: numbers(7), wantedAt: EVERYWHERE });
 
-    const onTheSmall = spots.filter(({ corners }) => corners[0] === 0);
+    const onTheSmall = facesOf(spots).filter((corner) => corner === 0);
 
-    expect(onTheSmall).toHaveLength(100);
+    expect(Math.abs(onTheSmall.length - 100)).toBeLessThanOrEqual(1);
+  });
+
+  it('spreads the first few as evenly as all of them', () => {
+    const spots = scatter(twoFaces(), 1000, { next: numbers(7), wantedAt: EVERYWHERE });
+
+    const few = facesOf(spots).subarray(0, 100);
+
+    expect(Math.abs(few.filter((corner) => corner === 0).length - 10)).toBeLessThanOrEqual(1);
   });
 
   it('puts none where they are not wanted', () => {
     const spots = scatter(twoFaces(), 50, { next: numbers(7), wantedAt: ON_THE_LARGE });
 
-    expect(new Set(spots.map(({ corners }) => corners[0]))).toEqual(new Set([3]));
+    expect(new Set(facesOf(spots))).toEqual(new Set([3]));
   });
 
   it('keeps every point inside its face', () => {
-    const spots = scatter(twoFaces(), 200, { next: numbers(7), wantedAt: EVERYWHERE });
+    const { count, shares } = scatter(twoFaces(), 200, {
+      next: numbers(7),
+      wantedAt: EVERYWHERE,
+    });
 
-    const sums = spots.map(({ shares }) => shares.reduce((sum, share) => sum + share, 0));
+    const sums = Array.from({ length: count }, (_, at) =>
+      shares.subarray(3 * at, 3 * at + 3).reduce((sum, share) => sum + share, 0),
+    );
 
-    expect(Math.min(...spots.flatMap(({ shares }) => shares))).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...shares)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...sums)).toBeCloseTo(1);
     expect(Math.min(...sums)).toBeCloseTo(1);
   });
@@ -41,14 +56,17 @@ describe('scatter', () => {
   it('follows the index of a body whose faces share corners', () => {
     const body = twoFaces().setIndex([3, 4, 5]);
 
-    const [spot] = scatter(body, 1, { next: numbers(7), wantedAt: EVERYWHERE });
+    const { corners } = scatter(body, 1, { next: numbers(7), wantedAt: EVERYWHERE });
 
-    expect(spot?.corners).toEqual([3, 4, 5]);
+    expect(Array.from(corners)).toEqual([3, 4, 5]);
   });
 
   it('answers the first corner for a body without a face', () => {
-    const [spot] = scatter(new BufferGeometry(), 1, { next: numbers(7), wantedAt: EVERYWHERE });
+    const { corners } = scatter(new BufferGeometry(), 1, {
+      next: numbers(7),
+      wantedAt: EVERYWHERE,
+    });
 
-    expect(spot?.corners).toEqual([0, 0, 0]);
+    expect(Array.from(corners)).toEqual([0, 0, 0]);
   });
 });

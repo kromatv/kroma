@@ -39,8 +39,7 @@ export function StageCanvas({
     [framings, pointing],
   );
   return (
-    <SceneCanvas fieldOfView={FIELD_OF_VIEW} view={view} isHeld={isHeld}>
-      {lights}
+    <SceneCanvas fieldOfView={FIELD_OF_VIEW} view={view} lights={lights} isHeld={isHeld}>
       {children}
     </SceneCanvas>
   );

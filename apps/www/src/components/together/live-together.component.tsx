@@ -1,11 +1,12 @@
 import { Kromie, type Mood } from '@kromatv/kromies';
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { useFrame, useThree } from '@react-three/fiber';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import type { ShaderMaterial } from 'three';
 import type { SceneFilm } from '#site/components/scene/film-scene.component';
 import { MirrorFloor } from '#site/components/scene/mirror-floor.component';
 import { onStage } from '#site/components/scene/on-stage';
+import { useStart } from '#site/components/scene/use-start.hook';
 import { Air } from '#site/components/things/air.component';
 import { Arc } from '#site/components/things/arc.component';
 import { Television } from '#site/components/things/television.component';
@@ -56,9 +57,7 @@ function Home({ home: { side, color }, shape, picture, children }: Readonly<Home
         <Television picture={picture} />
       </group>
       <group position={[side * SITS[shape], 0, 0.72]} rotation-y={-0.34 * side}>
-        <Kromie.Set hairs={30_000} lamps={0.6}>
-          {children}
-        </Kromie.Set>
+        <Kromie.Set lamps={0.6}>{children}</Kromie.Set>
       </group>
     </group>
   );
@@ -69,7 +68,7 @@ function Homes({ film, scene, begin }: Readonly<Pick<SceneFilm, 'film' | 'scene'
   const picture = usePlayer(useShot(film), TV);
   const apart = APART[shape];
   const high = 1.6 * TELEVISION[shape];
-  useEffect(() => begin(), [begin]);
+  useStart(begin);
   useFrame(() => {
     picture.play({ done: 0.25 + ((film.currentTime / 60) % 0.6) });
   });

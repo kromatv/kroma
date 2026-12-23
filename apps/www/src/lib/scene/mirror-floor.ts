@@ -30,7 +30,8 @@ export interface MirrorFloorSize {
 }
 
 /** A black polished floor at the height 0, in which all that stands on it is seen again: sharp
- *  where it touches the floor, and softer the further from it. */
+ *  where it touches the floor, and softer the further from it. The scene is drawn once more for
+ *  it, at every second picture: nobody sees that in something this soft. */
 export class MirrorFloor extends Mesh<PlaneGeometry, ShaderMaterial> {
   readonly #seen = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
@@ -42,6 +43,7 @@ export class MirrorFloor extends Mesh<PlaneGeometry, ShaderMaterial> {
   readonly #through = new Matrix4();
   readonly #lens = new Vector3();
   readonly #size = new Vector2();
+  #isDue = false;
 
   constructor({ wide, deep }: MirrorFloorSize) {
     super(new PlaneGeometry(wide, deep));
@@ -67,8 +69,11 @@ export class MirrorFloor extends Mesh<PlaneGeometry, ShaderMaterial> {
     if (!(camera instanceof PerspectiveCamera)) {
       return;
     }
-    this.#lookUp(camera);
-    this.#draw(renderer, scene);
+    this.#isDue = this.#fit(renderer) || !this.#isDue;
+    if (this.#isDue) {
+      this.#lookUp(camera);
+      this.#draw(renderer, scene);
+    }
   };
 
   dispose(): void {
@@ -91,10 +96,16 @@ export class MirrorFloor extends Mesh<PlaneGeometry, ShaderMaterial> {
     this.#lens.set(camera.near, camera.far, camera.projectionMatrix.elements[5] ?? 1);
   }
 
+  /** Whether the size of the picture is another than before. */
+  #fit(renderer: WebGLRenderer): boolean {
+    renderer.getDrawingBufferSize(this.#size).multiplyScalar(SHARPNESS).ceil();
+    const isNew = this.#seen.width !== this.#size.x || this.#seen.height !== this.#size.y;
+    this.#seen.setSize(this.#size.x, this.#size.y);
+    return isNew;
+  }
+
   #draw(renderer: WebGLRenderer, scene: Scene): void {
     const before = renderer.getRenderTarget();
-    renderer.getDrawingBufferSize(this.#size).multiplyScalar(SHARPNESS).ceil();
-    this.#seen.setSize(this.#size.x, this.#size.y);
     this.visible = false;
     renderer.setRenderTarget(this.#seen);
     renderer.clear();

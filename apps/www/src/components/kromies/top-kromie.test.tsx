@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { TopKromie } from './top-kromie.component';
 
 vi.mock('#site/components/kromies/live-kromie.component', () => ({
@@ -22,10 +23,20 @@ describe('TopKromie', () => {
 
   it('comes alive once the page has hydrated', async () => {
     asksFor('motion');
+    deviceByHand();
 
     render(<TopKromie plays="think" />);
 
     expect(await screen.findByText('live think')).toBeTruthy();
+  });
+
+  it('stays a picture on a device with no graphics card', () => {
+    asksFor('motion');
+    deviceByHand({ hasCard: false });
+
+    render(<TopKromie plays="think" />);
+
+    expect(screen.queryByText('live think')).toBeNull();
   });
 
   it('stays a picture for a reader who asked for less motion', () => {

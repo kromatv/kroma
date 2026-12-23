@@ -23,7 +23,7 @@ function Seated({ seat, mood, children }: Readonly<SeatedProps>) {
 /** Six Kromies, each before a screen of the house or the one outside. */
 export function Family({ shape }: Readonly<{ shape: Shape }>) {
   return (
-    <Kromie.Set hairs={12_000} lamps={0.4}>
+    <Kromie.Set lamps={0.4}>
       <Seated seat={SEATS.sofaLeft} mood="happy">
         <Kromie.CinemaGlasses />
       </Seated>

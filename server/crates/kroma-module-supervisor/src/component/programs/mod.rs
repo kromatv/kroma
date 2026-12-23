@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use kroma_http::egress::Gateway;
+use kroma_media::ffmpeg_gate::behind_the_disk;
 use kroma_module_manifest::Helper;
 use kroma_wasm_host::{Command as Asked, Output, Processes};
 
@@ -66,6 +67,19 @@ fn signal(pid: u32, signal: libc::c_int) {
     };
     // SAFETY: kill takes no pointers, and a pid that has gone is reported, not undefined.
     let _ = unsafe { libc::kill(pid, signal) };
+}
+
+fn start(command: &mut Command) -> std::io::Result<Child> {
+    let mut busy = 0;
+    loop {
+        match command.spawn() {
+            Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy && busy < MAX_BUSY => {
+                busy += 1;
+                std::thread::sleep(POLL);
+            }
+            spawned => return spawned,
+        }
+    }
 }
 
 impl Programs {
@@ -134,6 +148,25 @@ impl Programs {
         format!("{}{url}{}", &text[..at], &rest[end + 1..])
     }
 
+    fn command(&self, binary: &Path, asked: &Asked) -> Command {
+        let mut command = Command::new(binary);
+        command
+            .env_clear()
+            .envs(crate::program_env::inherited(std::env::vars_os()))
+            .args(asked.args.iter().map(|arg| self.with_gateway(arg)))
+            .current_dir(asked.cwd.as_deref().map_or(self.module_dir.as_path(), Path::new))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        for (name, value) in &asked.env {
+            if !name.starts_with("LD_") && !name.starts_with("DYLD_") {
+                command.env(name, self.with_gateway(value));
+            }
+        }
+        behind_the_disk(&mut command);
+        command
+    }
+
     fn note_ended(&self, child: u64) {
         let mut ended = self.ended.lock().unwrap_or_else(PoisonError::into_inner);
         ended.push_back(child);
@@ -166,30 +199,8 @@ impl Processes for Programs {
             .helpers
             .contains_key(&asked.program)
             .then(|| self.reap_stale(&asked.program));
-        let mut command = Command::new(&binary);
-        command
-            .env_clear()
-            .envs(crate::program_env::inherited(std::env::vars_os()))
-            .args(asked.args.iter().map(|arg| self.with_gateway(arg)))
-            .current_dir(asked.cwd.as_deref().map_or(self.module_dir.as_path(), Path::new))
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        for (name, value) in &asked.env {
-            if !name.starts_with("LD_") && !name.starts_with("DYLD_") {
-                command.env(name, self.with_gateway(value));
-            }
-        }
-        let mut busy = 0;
-        let mut child = loop {
-            match command.spawn() {
-                Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy && busy < MAX_BUSY => {
-                    busy += 1;
-                    std::thread::sleep(POLL);
-                }
-                spawned => break spawned.map_err(|error| format!("start {}: {error}", asked.program))?,
-            }
-        };
+        let mut child = start(&mut self.command(&binary, &asked))
+            .map_err(|error| format!("start {}: {error}", asked.program))?;
         let pid = child.id();
         if let Some(mut pids) = kept {
             pids.push(pid);

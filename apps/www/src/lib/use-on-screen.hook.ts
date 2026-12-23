@@ -1,6 +1,8 @@
 import { type RefObject, useEffect, useState } from 'react';
 
-/** Whether any of the element is on screen now. */
+const ALMOST = { rootMargin: '10% 0px' };
+
+/** Whether any of the element is on screen now, or about to be. */
 export function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
   const [isOnScreen, setIsOnScreen] = useState(false);
   useEffect(() => {
@@ -9,7 +11,7 @@ export function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
     }
     const watcher = new IntersectionObserver((entries) => {
       setIsOnScreen(entries.at(-1)?.isIntersecting ?? false);
-    });
+    }, ALMOST);
     watcher.observe(target.current);
     return () => watcher.disconnect();
   }, [target]);

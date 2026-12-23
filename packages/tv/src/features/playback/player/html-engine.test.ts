@@ -263,6 +263,33 @@ describe('HtmlEngine Shaka master', () => {
     expect(fv.get('src')).toBe('');
   });
 
+  it('leaves the master to Shaka in a Chrome that would join it near its end', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/142.0.0.0' });
+    const fv = fakeVideo({ canPlayType: () => 'maybe' });
+
+    makeEngine({ fv, direct: false, masterShaka: true, forceNativeHls: false });
+    await tick();
+    await tick();
+    await tick();
+
+    expect(shakaMock.load).toHaveBeenCalledWith('master:vid1:false:0:0', 0);
+    expect(fv.get('src')).toBe('');
+  });
+
+  it.each([
+    ['Safari', 'Mozilla/5.0 (Macintosh) Version/26.0 Safari/605.1.15'],
+    ['a television on an older Chromium', 'Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/120.0.0.0'],
+  ])('leaves the master to the element in %s', async (_where, userAgent) => {
+    vi.stubGlobal('navigator', { userAgent });
+    const fv = fakeVideo({ canPlayType: () => 'maybe' });
+
+    makeEngine({ fv, direct: false, masterShaka: true, forceNativeHls: false });
+    await tick();
+
+    expect(fv.get('src')).toBe('master:vid1:false:0:0');
+    expect(shakaMock.attach).not.toHaveBeenCalled();
+  });
+
   it('falls back to hls.js when Shaka rejects the engine', async () => {
     shakaMock.supported = false;
     const fv = fakeVideo();

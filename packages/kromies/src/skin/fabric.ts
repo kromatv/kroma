@@ -1,9 +1,10 @@
 import { Box3, type Color, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { BEHIND, lampsOnThings } from './behind';
 import { FurMaterial } from './fur.material';
-import { FULL, groomed } from './groom';
+import { groomed } from './groom';
 import type { Look } from './look.context';
 import { SkinMaterial } from './skin.material';
+import { thin } from './thin';
 
 /** Hairs on a part this wide or wider, in metres, and on a smaller one. */
 const WIDE = 0.15;
@@ -62,13 +63,13 @@ function isTinted({ name, color }: MeshStandardMaterial): boolean {
   return name === 'lens' && Math.max(color.r, color.g, color.b) > 0.5;
 }
 
-function plush(part: Mesh, color: Color, { hairs, lamps }: Look): void {
+function plush(part: Mesh, color: Color, { lamps }: Look): void {
   const { fur, skin } = fluffOf(color, lamps);
-  const count = Math.round((hairs / FULL) * hairsOn(part));
-  const grown = new Mesh(groomed(part.geometry, count), fur);
+  const grown = new Mesh(groomed(part.geometry, hairsOn(part)), fur);
   grown.frustumCulled = false;
   part.material = skin;
   part.add(grown);
+  thin(grown);
 }
 
 function finish(part: Mesh, material: MeshStandardMaterial, look: Look): void {

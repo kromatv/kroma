@@ -121,7 +121,8 @@ fn season_number(token: &str) -> Option<u32> {
 }
 
 // The last year-looking token wins ("2001 A Space Odyssey 1968" is from 1968),
-// and the first token never is one.
+// the first token never is one, and a year right before the last one belongs
+// to the title ("Wonder Woman 1984 2020").
 fn read_date(out: &mut ParsedRelease, token: &Token) -> bool {
     if token.before.is_none() {
         return false;
@@ -133,12 +134,17 @@ fn read_date(out: &mut ParsedRelease, token: &Token) -> bool {
     }
     let year = parse_year(&token.word);
     out.year = year.or(out.year);
-    year.is_some()
+    year.is_some() && !token.is_followed_by_the_year()
 }
 
 impl Token<'_> {
     fn follows(&self, word: &str) -> bool {
         self.before
             .is_some_and(|before| before.eq_ignore_ascii_case(word))
+    }
+
+    fn is_followed_by_the_year(&self) -> bool {
+        let next = self.after.first();
+        next.is_some_and(|word| parse_year(word).is_some()) && parse_air_date(self.after).is_none()
     }
 }
