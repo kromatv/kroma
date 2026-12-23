@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KromaApiError } from '@kromatv/client';
 import type { PushBlocker } from '@kromatv/client/notifications';
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -109,6 +110,19 @@ describe('the test push', () => {
 
     expect(screen.getByText(said)).toBeTruthy();
     expect(screen.queryByText('Check that a push reaches this device.')).toBeNull();
+  });
+
+  it.each([
+    ['in its own words', new KromaApiError(500, 'broken', { error: 'No key yet' }), 'No key yet'],
+    ['or that nothing went out', new TypeError('offline'), 'Nothing was delivered.'],
+  ])('says why the server refused it, %s', async (_case, refusal, said) => {
+    test.mockRejectedValue(refusal);
+    await show({ subscribed: true });
+
+    await press('Send a test');
+
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.getByRole('button').getAttribute('aria-busy')).not.toBe('true');
   });
 
   it('forgets the last result when the switch is pressed', async () => {

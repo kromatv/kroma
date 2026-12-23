@@ -20,6 +20,7 @@ import { PlaybackSection } from '#admin/features/dashboard/dashboard-playback.co
 import { TopViewersSection } from '#admin/features/dashboard/dashboard-top-viewers.component';
 import { TranscodingSection } from '#admin/features/dashboard/dashboard-transcoding.component';
 import { UpdateCallout } from '#admin/features/dashboard/dashboard-update.component';
+import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { useAdmin } from '#admin/shared/platform/shell-context';
 
@@ -32,7 +33,7 @@ export function DashboardScreen({ notice }: Readonly<{ notice?: ReactNode }>) {
   const { client } = useAdminHost();
   const canManageLibrary = useCap('library.manage');
   const canManageSettings = useCap('settings.manage');
-  const { data: transcodes } = usePoll(
+  const transcodes = usePoll(
     ['admin', 'transcodes'],
     () => client.admin.transcodes(),
     TRANSCODES_POLL_MS,
@@ -49,7 +50,7 @@ export function DashboardScreen({ notice }: Readonly<{ notice?: ReactNode }>) {
         </Box>
       ) : null}
       <NowPlayingSection />
-      <TranscodingSection data={transcodes} />
+      <TranscodingSection poll={transcodes} />
       <BandwidthSection />
       <CpuSection />
       <RamSection />
@@ -89,38 +90,51 @@ function useStopStream(reload: () => Promise<unknown>) {
 function NowPlayingSection() {
   const t = useT();
   const { client } = useAdminHost();
-  const canStopStreams = useCap('users.manage');
-  const { data, reload } = usePoll(
+  const { reload, ...poll } = usePoll(
     ['admin', 'sessions'],
     () => client.admin.sessions(),
     SESSIONS_POLL_MS,
   );
-  const roster = useAccountRoster();
-  const avatars = useMemo(() => avatarsOf(roster), [roster]);
-  const sessions = data?.sessions ?? [];
-  const askStop = useStopStream(reload);
-
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('admin.nowPlaying')}</Section.Title>
       </Section.Header>
-      {sessions.length === 0 ? (
-        <EmptyState.Root size="sm" icon="player-play">
-          <EmptyState.Title>{t('admin.noPlayback')}</EmptyState.Title>
-        </EmptyState.Root>
-      ) : (
-        <Box gap={14}>
-          {sessions.map((session) => (
-            <NowPlayingCard
-              key={session.id}
-              s={session}
-              avatarUrl={avatars.get(session.userId ?? '')}
-              onStop={canStopStreams ? () => void askStop(session) : null}
-            />
-          ))}
-        </Box>
-      )}
+      <Polled poll={firstRead(poll)} rows={2}>
+        {({ sessions }) => <NowPlaying sessions={sessions} reload={reload} />}
+      </Polled>
     </Section.Root>
+  );
+}
+
+interface NowPlayingProps {
+  sessions: readonly PlaybackSession[];
+  reload: () => Promise<unknown>;
+}
+
+function NowPlaying({ sessions, reload }: Readonly<NowPlayingProps>) {
+  const t = useT();
+  const canStopStreams = useCap('users.manage');
+  const roster = useAccountRoster();
+  const avatars = useMemo(() => avatarsOf(roster), [roster]);
+  const askStop = useStopStream(reload);
+  if (sessions.length === 0) {
+    return (
+      <EmptyState.Root size="sm" icon="player-play">
+        <EmptyState.Title>{t('admin.noPlayback')}</EmptyState.Title>
+      </EmptyState.Root>
+    );
+  }
+  return (
+    <Box gap={14}>
+      {sessions.map((session) => (
+        <NowPlayingCard
+          key={session.id}
+          s={session}
+          avatarUrl={avatars.get(session.userId ?? '')}
+          onStop={canStopStreams ? () => void askStop(session) : null}
+        />
+      ))}
+    </Box>
   );
 }

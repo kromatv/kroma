@@ -18,15 +18,26 @@ import {
   WATCH_RANGES,
 } from '#admin/features/dashboard/dashboard-filters';
 import { kindTotals } from '#admin/features/dashboard/dashboard-kind-totals';
+import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 60000;
 
-const totalsOf = (stats: HistoryStats | null) =>
-  kindTotals(stats?.totals, stats?.totalFilmsMs ?? 0, stats?.totalTvMs ?? 0);
+function History({ stats }: Readonly<{ stats: HistoryStats }>) {
+  const t = useT();
+  const fmt = useFormat();
+  const hours = kindTotals(stats.totals, stats.totalFilmsMs, stats.totalTvMs);
+  const totals = WATCH_KINDS.map((kind) => `${t(kindLabelKey(kind))} ${fmt.hours(hours[kind])}`);
+  return (
+    <HistoryBars
+      buckets={stats.buckets}
+      label={t('admin.playHistory')}
+      footer={t('admin.historyTotals', { totals: totals.join(' · ') })}
+    />
+  );
+}
 
 export function PlaybackSection() {
   const t = useT();
-  const fmt = useFormat();
   const { client } = useAdminHost();
 
   const range = useChoice(useRangeOptions(WATCH_RANGES), '30d');
@@ -36,18 +47,11 @@ export function PlaybackSection() {
   const days = daysOf(range.value);
   const who = account.value === EVERYONE ? undefined : account.value;
   const what = kind.value === ANY_KIND ? undefined : kind.value;
-  const { data } = usePoll(
+  const poll = usePoll(
     ['admin', 'playHistory', days, kind.value, account.value],
     () => client.admin.history({ days, kind: what, user: who }),
     POLL_MS,
   );
-
-  const totals = totalsOf(data);
-  const footer = t('admin.historyTotals', {
-    totals: WATCH_KINDS.map((one) => `${t(kindLabelKey(one))} ${fmt.hours(totals[one])}`).join(
-      ' · ',
-    ),
-  });
 
   return (
     <Section.Root mt={28}>
@@ -59,9 +63,9 @@ export function PlaybackSection() {
           <FilterSelect label={t('admin.playHistory')} choice={range} />
         </Section.Actions>
       </Section.Header>
-      {data ? (
-        <HistoryBars buckets={data.buckets} label={t('admin.playHistory')} footer={footer} />
-      ) : null}
+      <Polled poll={firstRead(poll)} rows={4}>
+        {(stats) => <History stats={stats} />}
+      </Polled>
       <Row justify="flex-end" mt={14}>
         <AdminLink to="/admin/history" search={{ range: range.value, user: who }}>
           <Button variant="ghost" icon="arrow-right" label={t('admin.viewFullHistory')} />

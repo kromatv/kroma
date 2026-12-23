@@ -23,20 +23,30 @@ function useCreatedLinks() {
   return { keep, linkOf };
 }
 
-/** The invitations the server holds, and what the owner does with them. An
- * invitation cannot change once it exists, so new rights make a new link and
- * the old one stops working. `error` says why the server refused the last one. */
-export function useInvitations() {
+function useInvites() {
   const { client } = useWebRuntime();
   const queryClient = useQueryClient();
+  const { data, error } = useQuery({
+    queryKey: INVITES,
+    queryFn: () => client.accounts.invites(),
+  });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: INVITES });
+  return { open: openInvitations(data ?? []), unread: error, refresh };
+}
+
+/** The invitations the server holds, and what the owner does with them. An
+ * invitation cannot change once it exists, so new rights make a new link and
+ * the old one stops working. `error` says why the server refused the last one,
+ * and `unread` why it did not list them. */
+export function useInvitations() {
+  const { client } = useWebRuntime();
+  const { open, unread, refresh } = useInvites();
   const { keep, linkOf } = useCreatedLinks();
   const t = useT();
   const { busy, error, run } = useAsyncAction();
-  const { data } = useQuery({ queryKey: INVITES, queryFn: () => client.accounts.invites() });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: INVITES });
   const ask = (work: () => Promise<void>) =>
     run(
-      () => work().finally(() => void refresh()),
+      () => work().finally(refresh),
       (reason) => apiErrorText(reason, t('error.serverBody')),
     );
   const make = (permissions?: Permission[]) =>
@@ -45,5 +55,5 @@ export function useInvitations() {
   const revoke = (token: InviteToken) => ask(() => client.accounts.revokeInvite(token));
   const change = (token: InviteToken, permissions: Permission[]) =>
     ask(() => client.accounts.revokeInvite(token).then(() => make(permissions)));
-  return { open: openInvitations(data ?? []), busy, error, create, revoke, change, linkOf };
+  return { open, unread, busy, error, create, revoke, change, linkOf };
 }

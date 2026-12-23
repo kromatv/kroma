@@ -1,3 +1,4 @@
+import { apiErrorText } from '@kromatv/client';
 import { blockerOf, PUSH_BLOCKER_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
@@ -12,8 +13,7 @@ export function usePushSettings() {
   const t = useT();
   const { client } = useWebRuntime();
   const { blocker, subscribed, setSubscribed } = useDevicePush();
-  const { busy: turning, error, run } = useAttempt();
-  const [testing, setTesting] = useState(false);
+  const { busy, error, run } = useAttempt();
   const [delivered, setDelivered] = useState<number | null>(null);
 
   const toggle = () => {
@@ -26,15 +26,13 @@ export function usePushSettings() {
       },
     );
   };
-  const sendTest = async () => {
-    setTesting(true);
-    try {
-      const sent = await client.notifications.push.test();
-      setDelivered(sent.delivered);
-    } finally {
-      setTesting(false);
-    }
+  const sendTest = () => {
+    setDelivered(null);
+    return run(
+      () => client.notifications.push.test().then((sent) => setDelivered(sent.delivered)),
+      (reason) => apiErrorText(reason, t('push.testFailed')),
+    );
   };
 
-  return { blocker, subscribed, busy: turning || testing, error, delivered, toggle, sendTest };
+  return { blocker, subscribed, busy, error, delivered, toggle, sendTest };
 }

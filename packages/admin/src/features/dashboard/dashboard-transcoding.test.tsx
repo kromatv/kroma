@@ -52,7 +52,7 @@ function stageOn(hardware: Transcodes['hardware'], sessions: LiveTranscode[]) {
   };
   render(
     <I18nProvider locale="en">
-      <TranscodingSection data={data} />
+      <TranscodingSection poll={{ data, failed: false, error: null }} />
     </I18nProvider>,
   );
 }

@@ -17,6 +17,7 @@ bun run ci canary publish [--rename] ...  files onto the rolling `canary` prerel
 bun run ci testflight changed | feed | crashes  whether an Apple app changed since its last upload; a TestFlight group fed; the crashes testers shared
 bun run ci cache prune --prefix X         retire older Actions cache entries under a key prefix
 bun run ci tools ffmpeg | tauri-deps      apt installs with retries
+bun run ci unstarted                      starts again the jobs of an ended run that never got a runner
 bun run ci sonar prepare                  the tree as the scanner wants it
 bun run ci advisories                     bun audit of bun.lock, as SARIF for code scanning
 bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds the Snyk dashboard
@@ -336,6 +337,14 @@ Apple and phone jobs take 15 to 25 minutes, main took a push every 5 to 20, and
 in the 24 hours to 2026-11-24 00:30 UTC 19 of 23 runs were cancelled and 3
 succeeded. A cancelled run also never saved its compiler caches, so the next
 one started as cold as the last.
+
+A run can still lose a job. GitHub gives up on a job no hosted runner took after
+about 25 minutes: the job ends cancelled, with no steps and the note "The job was
+not acquired by Runner of type hosted even after multiple attempts". On
+2026-12-22 one Mac job in four ended that way, and no run built the iPhone app
+between 14:00 and 17:00 UTC. A push that waits behind the run builds what is
+missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
+the run's lost jobs again, three times at most.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
 `server/build.rs`. A local build cannot ask GitHub which tags are prereleases,

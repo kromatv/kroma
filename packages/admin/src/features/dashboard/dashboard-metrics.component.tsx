@@ -1,4 +1,3 @@
-import type { MetricsSnapshot } from '@kromatv/client/admin';
 import { useFormat, useT } from '@kromatv/ui';
 import { CHART_SERIES } from '#admin/features/dashboard/chart-palette';
 import { MetricsChart, type MetricsSeries } from '#admin/features/dashboard/charts.component';
@@ -25,16 +24,15 @@ function drawn<S extends string>(series: readonly Scoped<S>[], scope: S | 'all')
 
 const pct = (value: number) => `${Math.round(value)} %`;
 
-const isComplete = (metrics: MetricsSnapshot | null) => metrics?.complete !== false;
-
 export function BandwidthSection() {
   const t = useT();
   const fmt = useFormat();
   const scope = useScopeChoice(BANDWIDTH_SCOPES);
-  const { range, metrics } = useMetricsWindow();
+  const shown = useMetricsWindow();
+  const { metrics } = shown;
   const local = seriesOf(metrics, 'bwLocal');
   const remote = seriesOf(metrics, 'bwRemote');
-  const shown = drawn(
+  const lines = drawn(
     [
       {
         field: 'remote',
@@ -55,19 +53,14 @@ export function BandwidthSection() {
     scope.value,
   );
   return (
-    <ResourceSection
-      title={t('admin.bandwidth')}
-      scope={scope}
-      range={range}
-      complete={isComplete(metrics)}
-    >
+    <ResourceSection title={t('admin.bandwidth')} scope={scope} shown={shown}>
       <MetricsChart
-        max={Math.max(1, ...shown.flatMap((one) => one.data))}
+        max={Math.max(1, ...lines.flatMap((one) => one.data))}
         label={t('admin.bandwidth')}
         startedAtSec={startedAtOf(metrics)}
         stepSec={stepSecOf(metrics)}
         formatValue={fmt.mbps}
-        series={shown}
+        series={lines}
         footer={t('admin.bwAverages', {
           remote: fmt.mbps(averageOf(metrics, 'bwRemote')),
           local: fmt.mbps(averageOf(metrics, 'bwLocal')),
@@ -81,17 +74,13 @@ export function CpuSection() {
   const t = useT();
   const fmt = useFormat();
   const scope = useScopeChoice(HOST_SCOPES);
-  const { range, metrics } = useMetricsWindow();
+  const shown = useMetricsWindow();
+  const { metrics } = shown;
   const kroma = seriesOf(metrics, 'cpuKroma');
   const system = seriesOf(metrics, 'cpuSystem');
   const media = seriesOf(metrics, 'cpuMedia');
   return (
-    <ResourceSection
-      title={t('admin.cpu')}
-      scope={scope}
-      range={range}
-      complete={isComplete(metrics)}
-    >
+    <ResourceSection title={t('admin.cpu')} scope={scope} shown={shown}>
       <MetricsChart
         max={HOST_MAX}
         label={t('admin.cpu')}
@@ -139,16 +128,12 @@ export function RamSection() {
   const t = useT();
   const fmt = useFormat();
   const scope = useScopeChoice(HOST_SCOPES);
-  const { range, metrics } = useMetricsWindow();
+  const shown = useMetricsWindow();
+  const { metrics } = shown;
   const kroma = seriesOf(metrics, 'ramKroma');
   const system = seriesOf(metrics, 'ramSystem');
   return (
-    <ResourceSection
-      title={t('admin.ram')}
-      scope={scope}
-      range={range}
-      complete={isComplete(metrics)}
-    >
+    <ResourceSection title={t('admin.ram')} scope={scope} shown={shown}>
       <MetricsChart
         max={HOST_MAX}
         label={t('admin.ram')}

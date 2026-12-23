@@ -16,6 +16,7 @@ import { ConsoleHeader } from '#admin/shared/console/console-header.component';
 import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component';
 import { type PageAction, PageActions } from '#admin/shared/console/page-actions.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import {
   useElementActions,
   usePipelinePause,
@@ -60,8 +61,8 @@ export function PipelineScreen() {
   usePipelineReloadEvents(useThrottledReload(list.reload));
   const pause = usePipelinePause();
   const actions = useElementActions({ allowed: canManage, reload: () => void list.reload() });
-  const open = useElementSheet(list.data, actions);
-  const tally = tallyOf(list.data?.counts);
+  const open = useElementSheet(list.poll.data, actions);
+  const tally = tallyOf(list.poll.data?.counts);
   const search = <PipelineSearch typed={list.typed} onFind={list.find} />;
   return (
     <>
@@ -74,7 +75,11 @@ export function PipelineScreen() {
         facets={list.facets}
         onNarrow={list.narrow}
       />
-      <ElementsTable list={list} onOpen={open} onReprocess={actions.reprocess} />
+      <Polled poll={list.poll}>
+        {(data) => (
+          <ElementsTable data={data} list={list} onOpen={open} onReprocess={actions.reprocess} />
+        )}
+      </Polled>
     </>
   );
 }
@@ -89,7 +94,7 @@ function usePipelineElements() {
   const search = useSearchText();
   const [facets, setFacets] = useState<PipelineFacets>(FIRST_FACETS);
   const [page, setPage] = useState(0);
-  const { data, reload } = usePoll(
+  const { reload, ...poll } = usePoll(
     ['admin', 'pipeline', 'elements', facets.status, facets.kind, search.q, page],
     () => client.pipeline.elements({ ...facets, q: search.q, page, limit: PER_PAGE }),
     POLL_MS,
@@ -102,7 +107,7 @@ function usePipelineElements() {
     search.setTyped(text);
     setPage(0);
   };
-  return { data, reload, facets, narrow, typed: search.typed, find, page, setPage };
+  return { poll, reload, facets, narrow, typed: search.typed, find, page, setPage };
 }
 
 function useElementSheet(data: PipelineElements | null, actions: ElementActions) {
@@ -224,17 +229,16 @@ function PausedBanner() {
   );
 }
 
-type ElementList = ReturnType<typeof usePipelineElements>;
-
 interface TableProps {
-  list: ElementList;
+  data: PipelineElements;
+  list: Pick<ReturnType<typeof usePipelineElements>, 'page' | 'setPage'>;
   onOpen: (el: ElementRow) => void;
   onReprocess: (el: ElementRow) => void;
 }
 
-function ElementsTable({ list, onOpen, onReprocess }: Readonly<TableProps>) {
+function ElementsTable({ data, list, onOpen, onReprocess }: Readonly<TableProps>) {
   const t = useT();
-  if (list.data?.elements.length === 0) {
+  if (data.elements.length === 0) {
     return <NoMatch />;
   }
   return (
@@ -245,7 +249,7 @@ function ElementsTable({ list, onOpen, onReprocess }: Readonly<TableProps>) {
         <Table.Column>{t('pipeline.colStatus')}</Table.Column>
         <Table.Cell />
       </Table.Header>
-      {(list.data?.elements ?? []).map((el) => (
+      {data.elements.map((el) => (
         <ElementRowView
           key={`${el.kind}-${el.id}`}
           el={el}
@@ -253,24 +257,20 @@ function ElementsTable({ list, onOpen, onReprocess }: Readonly<TableProps>) {
           onReprocess={() => onReprocess(el)}
         />
       ))}
-      <TableEnd list={list} />
+      <TableEnd data={data} list={list} />
     </Table.Root>
   );
 }
 
-function TableEnd({ list }: Readonly<{ list: ElementList }>) {
-  const { data, page, setPage } = list;
-  if (!data) {
-    return null;
-  }
+function TableEnd({ data, list }: Readonly<Pick<TableProps, 'data' | 'list'>>) {
   return (
     <PipelineFooter
-      start={page * PER_PAGE}
+      start={list.page * PER_PAGE}
       perPage={PER_PAGE}
       total={data.total}
-      page={page}
+      page={list.page}
       pages={data.pages}
-      onPage={setPage}
+      onPage={list.setPage}
     />
   );
 }
