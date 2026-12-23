@@ -52,7 +52,7 @@ export function useResumeAndPersist(client: KromaClient, item: MediaItem, port: 
 
   useEffect(() => {
     if (port.endedNonce > 0 && client.hasAuth) {
-      void client.playback.markWatched(item.id);
+      void client.playback.markWatched(item.id).catch(() => undefined);
     }
   }, [port.endedNonce, client, item]);
 }
