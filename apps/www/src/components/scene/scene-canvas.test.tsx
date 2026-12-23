@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pace } from '#site/lib/pace';
 import { TIME } from '#site/lib/scene/time';
@@ -64,7 +64,7 @@ vi.mock('#site/lib/pace', () => ({
   },
 }));
 
-const camera = { layers: { enable: vi.fn() }, position: new Vector3(), lookAt: vi.fn() };
+const camera = new PerspectiveCamera(20, 1.5);
 const clock = { elapsedTime: 0 };
 const domElement = document.createElement('canvas');
 const viewport = { dpr: 1 };
@@ -187,16 +187,43 @@ describe('SceneCanvas', () => {
     expect(advance).toHaveBeenCalledTimes(1);
   });
 
-  it('is drawn sharply again before the reader is back', () => {
-    const { enter, leave, rerender } = opened();
-    act(() => leave());
+  it('is never empty after it got another size, even while the reader holds it', () => {
+    const { rerender } = opened();
+    rerender(scene({ isHeld: true }));
     advance.mockClear();
 
-    viewport.dpr = 0.02;
-    act(() => enter());
-    rerender(scene());
+    hall.state = { ...hall.state, size: { width: 600, height: 460 } };
+    rerender(scene({ isHeld: true }));
+
+    expect(advance).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not drawn for its size before it is ready', () => {
+    watchByHand();
+    render(scene());
 
     expect(advance).not.toHaveBeenCalled();
+  });
+
+  it('tells apart what is a millimetre behind a screen, from however far it looks', () => {
+    opened();
+
+    expect(camera.near).toBeCloseTo(0.5);
+    expect(camera.projectionMatrix.elements[14]).toBeCloseTo((-2 * 2000 * 0.5) / (2000 - 0.5), 4);
+  });
+
+  it('is drawn sharply again as soon as the reader is back', () => {
+    const { enter, leave, rerender } = opened();
+    act(() => leave());
+    viewport.dpr = 0.02;
+    rerender(scene());
+    advance.mockClear();
+
+    act(() => enter());
+    viewport.dpr = 2;
+    rerender(scene());
+
+    expect(advance).toHaveBeenCalledTimes(1);
     expect(screen.getByText('draws never at 2')).toBeDefined();
   });
 
@@ -217,7 +244,7 @@ describe('SceneCanvas', () => {
 
     expect(TIME.value).toBeCloseTo(0.148);
     expect(camera.position).toEqual(from);
-    expect(camera.lookAt).toHaveBeenCalledWith(at);
+    expect(camera.getWorldDirection(new Vector3()).z).toBeCloseTo(-1);
   });
 
   it('draws less sharply on a slow device', () => {

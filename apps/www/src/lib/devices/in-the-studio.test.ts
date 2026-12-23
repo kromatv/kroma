@@ -1,4 +1,12 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import {
+  BoxGeometry,
+  DoubleSide,
+  FrontSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { inTheStudio } from './in-the-studio';
 
@@ -16,5 +24,13 @@ describe('inTheStudio', () => {
     expect(lit).toBe(model);
     expect(metal?.envMapIntensity).toBeCloseTo(2.4, 5);
     expect(plastic?.envMapIntensity).toBeCloseTo(1.1, 5);
+  });
+
+  it('draws a solid from the outside only', () => {
+    const steel = new MeshStandardMaterial({ side: DoubleSide });
+
+    inTheStudio(new Mesh(new BoxGeometry(), steel));
+
+    expect(steel.side).toBe(FrontSide);
   });
 });

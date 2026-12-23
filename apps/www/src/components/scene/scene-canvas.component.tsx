@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { type ReactNode, Suspense, use, useEffect, useReducer, useRef, useState } from 'react';
-import type { Vector3 } from 'three';
+import { PerspectiveCamera, type Vector3 } from 'three';
 import { Opening } from '#site/components/scene/opening.component';
 import { Pulse } from '#site/components/scene/pulse.component';
 import { SceneRoomContext } from '#site/components/scene/scene-room.context';
@@ -36,12 +36,20 @@ const ASLEEP = 0.02;
 
 const RESIZE = { scroll: false, debounce: 0 };
 
+/** Nothing stands closer to the camera than this share of the way to what it looks at. The closer
+ *  it could be, the less a camera can tell a screen from the glass a millimetre behind it. */
+const CLOSEST = 0.1;
+
 function Camera({ view }: Readonly<Pick<SceneCanvasProps, 'view'>>) {
   useFrame(({ camera, size }, seconds) => {
     const { from, at } = view(size.width / size.height, seconds);
     camera.layers.enable(ABOVE_THE_FLOOR);
     camera.position.copy(from);
     camera.lookAt(at);
+    if (camera instanceof PerspectiveCamera) {
+      camera.near = CLOSEST * from.distanceTo(at);
+      camera.updateProjectionMatrix();
+    }
   });
   return null;
 }
@@ -71,9 +79,8 @@ function useOpening({ isOnScreen, isHeld }: Watched) {
       room.open();
     }
   }, [isOpen, room]);
-  const isAsleep = isOpen && !isOnScreen;
-  const isRunning = isReady && !(isAsleep || (isOpen && isHeld));
-  return { isOpen, opening: { onReady, onOpen }, pulse: { isAsleep, isRunning } };
+  const isRunning = isReady && (!isOpen || (isOnScreen && !isHeld));
+  return { isOpen, opening: { onReady, onOpen }, pulse: { isOpen, isRunning } };
 }
 
 type SeenProps = Pick<SceneCanvasProps, 'view' | 'lights' | 'children'> &
@@ -100,7 +107,7 @@ export function SceneCanvas({ fieldOfView, isHeld = false, ...seen }: Readonly<S
   const isOnScreen = useOnScreen(box);
   const { isOpen, opening, pulse } = useOpening({ isOnScreen, isHeld });
   const [sharpness, setSharpness] = useState(1);
-  const [camera] = useState({ fov: fieldOfView, near: 0.1, far: 100 });
+  const [camera] = useState({ fov: fieldOfView, far: 100 });
   return (
     <div ref={box} className={isOpen ? 'scene-live scene-live-open' : 'scene-live'}>
       <Canvas

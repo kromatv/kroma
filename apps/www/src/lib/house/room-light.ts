@@ -1,4 +1,4 @@
-import { Color, ShaderMaterial, type Texture, Uniform, Vector3, Vector4 } from 'three';
+import { Color, ShaderMaterial, type Texture, Uniform, Vector3 } from 'three';
 import type { Spot } from '#site/lib/house/plan';
 import { MOST_PARCELS, type Stream } from '#site/lib/house/stream';
 
@@ -24,7 +24,6 @@ uniform sampler2D uWays;
 uniform sampler2D uScreens;
 uniform vec3 uColors[4];
 uniform vec4 uParcels[${4 * MOST_PARCELS}];
-uniform vec4 uWelcome;
 uniform vec3 uFilm;
 uniform vec3 uLantern;
 varying vec3 vPaint;
@@ -61,8 +60,8 @@ void main() {
   screens *= screens * 2.4;
   vec3 light = vec3(0.86, 0.9, 1.0) * lamps * lamps * 0.46;
   light += from(0, ways.r) + from(1, ways.g) + from(2, ways.b) + from(3, screens.r);
-  light += screens.g * uFilm * (1.1 + 0.5 * uWelcome.x);
-  light += screens.b * vec3(0.72, 0.84, 1.0) * (1.0 + 0.6 * max(uWelcome.y, uWelcome.z));
+  light += screens.g * uFilm * 1.3;
+  light += screens.b * vec3(0.94, 1.09, 1.3);
   light += lantern();
   float grey = dot(vPaint, vec3(0.3, 0.55, 0.15));
   vec3 paint = mix(vec3(0.05 + 0.3 * grey), vPaint, 0.12);
@@ -80,7 +79,6 @@ export interface Sheets {
 /** The rooms, under the light that was computed for them: the lamps, and what every cable and
  *  every screen throws, as bright as it is now. */
 export class RoomLight extends ShaderMaterial {
-  private readonly welcome = new Uniform(new Vector4());
   private readonly film = new Uniform(new Color('#ffffff'));
 
   constructor({ lamps, ways, screens }: Sheets, streams: readonly Stream[], lantern: Spot) {
@@ -91,15 +89,13 @@ export class RoomLight extends ShaderMaterial {
       uScreens: new Uniform(screens),
       uColors: new Uniform(streams.map(({ color }) => color)),
       uParcels: new Uniform(streams.flatMap(({ parcels }) => parcels)),
-      uWelcome: this.welcome,
       uFilm: this.film,
       uLantern: new Uniform(new Vector3(...lantern)),
     };
   }
 
-  /** Takes the light of the film that is on, and of what has just arrived. */
-  step(streams: readonly Stream[], film: Color): void {
-    this.welcome.value.fromArray(streams.map(({ welcome }) => welcome));
+  /** Takes the light of the film that is on. */
+  step(film: Color): void {
     this.film.value.copy(film);
   }
 }
