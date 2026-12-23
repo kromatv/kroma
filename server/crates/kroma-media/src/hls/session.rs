@@ -22,7 +22,7 @@ use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
 use super::carried::Carried;
 use super::covered::{Answer, Serving};
-use super::ffmpeg::{detect_burst, spawn_stream};
+use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
 use super::naming::{contains, content_type, is_safe_name, seg_index, session_dir};
@@ -201,12 +201,7 @@ impl Sessions {
         }
         // Both shell out on their first call: must not run under the lock.
         let entry = entry_before(input, start_secs).await;
-        // Off the reactor: the first call makes every candidate device encode a
-        // test frame, and this one runs inside the request that starts a session.
-        let target = mode.video.box_size();
-        let pipeline = tokio::task::spawn_blocking(move || Pipeline::choose(source, target))
-            .await
-            .unwrap_or_else(|_| Pipeline::choose(source, target));
+        let pipeline = Pipeline::choose_off_the_reactor(source, mode.video.box_size()).await;
         // The one case worth taking the box away from background work: no device,
         // and a picture that has to be rebuilt frame by frame while someone waits.
         let on_the_cpu = pipeline.on_the_cpu() && !matches!(mode.video, VideoMode::Copy);
@@ -217,18 +212,16 @@ impl Sessions {
             return Ok(s.clone());
         }
         self.admit(key, mode, &mut map).await?;
-        let dir = self.root.join(session_dir(key));
-        super::reclaim::discard_dir(&dir);
-        let child = match self
-            .spawn_into(&dir, input, audio, mode, entry.seek, pipeline)
-            .await
-        {
-            Ok(child) => child,
-            Err(e) => {
-                warn!(error = %e, session = %key, "failed to start HLS remux");
-                return Err(Refusal::Unavailable);
-            }
+        let remux = Remux {
+            input,
+            audio,
+            mode,
+            start_secs: entry.seek,
+            burst: self.burst,
+            pipeline,
         };
+        let dir = self.root.join(session_dir(key));
+        let child = launch(key, &remux, &dir).await?;
         info!(session = %key, audio, mode = ?mode, anchor = start_secs, start = entry.start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
         let session = Arc::new(Session {
             plan: Plan::new(key, audio, mode, pipeline, source, child.id(), start_secs),
@@ -263,19 +256,6 @@ impl Sessions {
         Ok(())
     }
 
-    async fn spawn_into(
-        &self,
-        dir: &Path,
-        input: &Path,
-        audio: u32,
-        mode: StreamMode,
-        start_secs: f64,
-        pipeline: Pipeline,
-    ) -> std::io::Result<Child> {
-        tokio::fs::create_dir_all(dir).await?;
-        spawn_stream(input, dir, audio, mode, start_secs, self.burst, pipeline)
-    }
-
     async fn retire_superseded(&self, key: &str, opener: Option<&str>) -> bool {
         let mut map = self.inner.lock().await;
         self.reap_superseded(&mut map, key, opener).await
@@ -289,6 +269,14 @@ impl Sessions {
         let session = self.inner.lock().await.get(&answer.key).cloned()?;
         Some((session, Some(answer)))
     }
+}
+
+async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refusal> {
+    super::reclaim::discard_dir(dir);
+    remux.spawn_into(dir).await.map_err(|e| {
+        warn!(error = %e, session = %key, "failed to start HLS remux");
+        Refusal::Unavailable
+    })
 }
 
 // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT

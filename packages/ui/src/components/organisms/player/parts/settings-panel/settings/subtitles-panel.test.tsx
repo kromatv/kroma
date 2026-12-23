@@ -144,7 +144,7 @@ describe('SubtitlesPanel', () => {
     );
     // An AI track carries its own label rather than a language name.
     expect(screen.getByText('Whisper (fr)')).toBeTruthy();
-    expect(screen.getAllByText('IA').length).toBeGreaterThan(0);
+    expect(screen.getByText('AI')).toBeTruthy();
   });
 
   it('deletes a generated track by its subtitle id', () => {

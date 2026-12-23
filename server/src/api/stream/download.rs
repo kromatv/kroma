@@ -8,12 +8,14 @@ use axum::body::Body;
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
+use kroma_media::offline::Recipe;
 use kroma_media::stream::{stream_file, CountingReader};
 use serde::Deserialize;
 use tokio_util::io::ReaderStream;
 
 use crate::api::error::json_error;
 use crate::api::visibility::AuthViewer;
+use crate::infra::metrics::ByteSink;
 use crate::state::SharedState;
 
 mod audio_args;
@@ -66,25 +68,39 @@ pub async fn download_item(
 ) -> Result<Response, Response> {
     let source = downloadable(&state, &viewer, id).await?;
     let recipe = recipe_of(&state, &source, &q).await?;
-    let item = source.item;
     let sink = byte_sink(&state, &headers, &addr);
+    let item = source.item;
+    let sent = sent(&state, (&item.id, recipe), (&headers, sink)).await?;
+    Ok(named(sent, &item.title))
+}
+
+async fn sent(
+    state: &SharedState,
+    (item_id, recipe): (&str, Recipe),
+    (headers, sink): (&HeaderMap, ByteSink),
+) -> Result<Response, Response> {
     let prepared = &state.downloads.prepared;
-    let mut response = if let Some(path) = prepared.ready(recipe.clone()).await {
-        stream_file(&path, &headers, sink).await
-    } else if let Some(follow) = prepared.follow(recipe.clone()).await {
-        chunked(follow.into_body(sink))?
-    } else {
-        let remux = streamed::remux(&state, &item.id, recipe).await?;
-        chunked(Body::from_stream(ReaderStream::new(CountingReader::new(remux, sink))))?
-    };
-    if response.status().is_success() {
-        if let Ok(named) = HeaderValue::from_str(&content_disposition(&item.title)) {
-            response
-                .headers_mut()
-                .insert(header::CONTENT_DISPOSITION, named);
-        }
+    if let Some(path) = prepared.ready(recipe.clone()).await {
+        return Ok(stream_file(&path, headers, sink).await);
     }
-    Ok(response)
+    if let Some(follow) = prepared.follow(recipe.clone()).await {
+        return chunked(follow.into_body(sink));
+    }
+    let remux = streamed::remux(state, item_id, recipe).await?;
+    let counted = CountingReader::new(remux, sink);
+    chunked(Body::from_stream(ReaderStream::new(counted)))
+}
+
+fn named(mut response: Response, title: &str) -> Response {
+    if !response.status().is_success() {
+        return response;
+    }
+    if let Ok(name) = HeaderValue::from_str(&content_disposition(title)) {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_DISPOSITION, name);
+    }
+    response
 }
 
 fn chunked(body: Body) -> Result<Response, Response> {

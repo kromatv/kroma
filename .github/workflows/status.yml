@@ -1,0 +1,110 @@
+name: Status page
+
+# status.kroma.tv, in two halves that must not stand on the same ground:
+#   apps/status            -> GitHub Pages, so it opens while Cloudflare is down
+#   packages/status-watch  -> the `kroma-status` Worker, one of the two watchers
+# The other watcher is a program on a server of KROMA's, installed by hand: see
+# packages/status-watch/README.md. The D1 migrations are applied by hand too.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/status/**'
+      - 'packages/status-watch/**'
+      - 'packages/i18n/**'
+      - 'packages/site-meta/**'
+      - 'packages/ui/src/core/tokens/**'
+      - '.bun-version'
+      - '.github/workflows/status.yml'
+  pull_request:
+    paths:
+      - 'apps/status/**'
+      - 'packages/status-watch/**'
+      - '.github/workflows/status.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: status-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (status.kroma.tv)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the page
+        run: bun run build:status
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: apps/status/dist
+
+  page:
+    name: Publish the page
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: https://status.kroma.tv
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  watcher:
+    name: Deploy the watcher on Cloudflare
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: sites
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Soft gate: no token -> skip with a notice rather than a red run.
+      - name: Check for the Cloudflare token
+        id: guard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN not set; skipping the watcher (deploy by hand with 'bun run deploy:status-watch')."
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.guard.outputs.has_token == 'true'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.guard.outputs.has_token == 'true'
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+        if: steps.guard.outputs.has_token == 'true'
+
+      - name: Deploy the watcher (status-edge.kroma.tv)
+        if: steps.guard.outputs.has_token == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun run deploy:status-watch

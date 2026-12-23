@@ -35,7 +35,7 @@ export type { EventBus, EventKey } from './bus';
 export { createEventBus } from './bus';
 export type { KromaEvents, ModuleApiRegistry } from './contracts';
 export type { DefinedSlots, DefineModuleOptions, ModuleManifestInput, ModulePage } from './define';
-export { defineModule, pageHref } from './define';
+export { defineModule } from './define';
 export type { ModuleFailure } from './module-frame.component';
 export { ModuleFrame } from './module-frame.component';
 export type { ModuleListing, ModuleRouteMatch } from './module-gating';
@@ -72,6 +72,7 @@ export type {
   SlotProps,
   SlotsFilling,
 } from './module';
+export { pageHref } from './page-href';
 export type {
   ModuleNav,
   ModulePanel,

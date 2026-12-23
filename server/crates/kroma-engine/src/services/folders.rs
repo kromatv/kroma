@@ -2,7 +2,7 @@
 //! offers, under the machine's volumes when it has any.
 
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Why a folder the owner named is not one the picker would offer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,10 +36,14 @@ pub fn within_roots(path: &Path, roots: &[PathBuf]) -> bool {
     roots.is_empty() || roots.iter().any(|root| path.starts_with(root))
 }
 
+fn climbs(path: &Path) -> bool {
+    path.components().any(|part| part == Component::ParentDir)
+}
+
 /// The folder `raw` names, resolved, when the folder picker would offer it.
 pub fn picked_folder(raw: &str) -> Result<PathBuf, FolderRefusal> {
     let raw = raw.trim();
-    if raw.contains("..") {
+    if climbs(Path::new(raw)) {
         return Err(FolderRefusal::Outside);
     }
     let folder = std::fs::canonicalize(raw).map_err(|_| FolderRefusal::Missing)?;
@@ -97,6 +101,17 @@ mod tests {
         let picked = picked_folder(&raw);
 
         assert_eq!(picked, Err(FolderRefusal::Outside));
+    }
+
+    #[test]
+    fn a_folder_whose_name_only_holds_dots_is_picked() {
+        let parent = kroma_testing::temp_dir("picked");
+        let films = parent.path().join("Once Upon a Time... in Hollywood");
+        std::fs::create_dir(&films).unwrap();
+
+        let picked = picked_folder(&films.to_string_lossy());
+
+        assert_eq!(picked, Ok(std::fs::canonicalize(&films).unwrap()));
     }
 
     #[test]

@@ -1,12 +1,13 @@
-// Live catalog assembly for the dynamic Synology package source: the GitHub Releases list plus
-// the `<spk>.info.json` sidecars CI attaches to every .spk, turned into channel-aware catalog
-// entries. Publishing a release IS the deploy.
+// Live catalog assembly for the dynamic Synology package source: the latest GitHub release and the
+// rolling canary, plus the `<spk>.info.json` sidecars CI attaches to every .spk, turned into
+// channel-aware catalog entries. Publishing a release IS the deploy.
 
 import { SPK_ARCHES, type SpkArch, spkArch } from '#site/lib/arch';
 
 export type Env = {
   GITHUB_REPO?: string;
   GITHUB_TOKEN?: string;
+  ASSETS?: { fetch(url: string): Promise<Response> };
 };
 
 export type SpkInfo = {
@@ -59,11 +60,9 @@ type GhRelease = {
 };
 
 export const DEFAULT_REPO = 'kromatv/kroma';
-const CACHE_FRESH = 'https://kroma-packages.cache/catalog-fresh';
-const CACHE_STALE = 'https://kroma-packages.cache/catalog-stale';
-const MAX_SIDECARS = 60;
-const PER_PAGE = 100;
-const MAX_PAGES = 5;
+const CACHE_FRESH = 'https://kroma-packages.cache/2/catalog-fresh';
+const CACHE_STALE = 'https://kroma-packages.cache/2/catalog-stale';
+const DEPLOYED = 'https://packages.kroma.tv/catalog-at-deploy.json';
 
 const edgeCache = (): Cache | undefined =>
   (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
@@ -86,14 +85,18 @@ function ghHeaders(env: Env): HeadersInit {
   return h;
 }
 
-async function fetchCatalogFromGitHub(env: Env): Promise<Catalog> {
+/** The catalog as GitHub lists it now. Throws rather than answer with one that offers nothing. */
+export async function fetchCatalog(env: Env): Promise<Catalog> {
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
   const releases = await fetchReleases(repo, env);
 
   const entries = releases.flatMap(releaseEntries);
+  if (entries.length === 0) {
+    throw new Error(`${repo} has no release with a package`);
+  }
 
   await Promise.all(
-    entries.slice(0, MAX_SIDECARS).map(async (e) => {
+    entries.map(async (e) => {
       const rel = releases.find((r) => r.tag_name === e.tag);
       const sidecar = rel?.assets.find((a) => a.name === `${e.spkName}.info.json`);
       if (!sidecar) {
@@ -147,43 +150,59 @@ function releaseEntries(r: GhRelease): Entry[] {
   }));
 }
 
-async function fetchReleases(repo: string, env: Env): Promise<GhRelease[]> {
-  const releases: GhRelease[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const paged = page === 1 ? '' : `&page=${page}`;
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/releases?per_page=${PER_PAGE}${paged}`,
-      { headers: ghHeaders(env) },
-    );
-    if (!res.ok) {
-      throw new Error(`GitHub releases API ${res.status}`);
-    }
-    const batch = (await res.json()) as GhRelease[];
-    releases.push(...batch);
-    if (batch.length < PER_PAGE) {
-      break;
-    }
+async function fetchRelease(url: string, env: Env): Promise<GhRelease | null> {
+  const res = await fetch(url, { headers: ghHeaders(env) });
+  if (res.status === 404) {
+    return null;
   }
-  return releases;
+  if (!res.ok) {
+    throw new Error(`GitHub releases API ${res.status}`);
+  }
+  return (await res.json()) as GhRelease;
 }
 
-/** 5-minute edge cache, refreshed inline on miss; a week-long stale copy answers
- * if GitHub is down or rate-limits the anonymous fetch. */
+// Asked for by name: every module version is a release too, and hundreds of them come before a
+// server release in GitHub's list.
+async function fetchReleases(repo: string, env: Env): Promise<GhRelease[]> {
+  const releases = `https://api.github.com/repos/${repo}/releases`;
+  const found = await Promise.all([
+    fetchRelease(`${releases}/latest`, env),
+    fetchRelease(`${releases}/tags/canary`, env),
+  ]);
+  return found.filter((release) => release !== null);
+}
+
+const readCatalog = async (res: Response | undefined): Promise<Catalog | null> =>
+  res?.ok ? ((await res.json()) as Catalog) : null;
+
+async function newestCopy(env: Env): Promise<Catalog | undefined> {
+  const copies = await Promise.all([
+    edgeCache()?.match(CACHE_STALE).then(readCatalog),
+    env.ASSETS?.fetch(DEPLOYED).then(readCatalog),
+  ]);
+  return [...copies, memory.get(env)?.catalog]
+    .flatMap((copy) => copy ?? [])
+    .sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt))[0];
+}
+
+/** 5-minute edge cache, refreshed inline on miss. When GitHub is down or refuses, which it does to
+ * most tokenless requests from Cloudflare, the newest copy answers: this location's own, kept a
+ * week, or the one the last deploy built in. */
 export async function loadCatalog(
   env: Env,
   waitUntil: (p: Promise<unknown>) => void,
 ): Promise<Catalog> {
   const cache = edgeCache();
-  const hit = await cache?.match(CACHE_FRESH);
+  const hit = await readCatalog(await cache?.match(CACHE_FRESH));
   if (hit) {
-    return (await hit.json()) as Catalog;
+    return hit;
   }
   const held = memory.get(env);
   if (!cache && held && Date.now() - held.at < MEMORY_TTL) {
     return held.catalog;
   }
   try {
-    const catalog = await fetchCatalogFromGitHub(env);
+    const catalog = await fetchCatalog(env);
     const body = JSON.stringify(catalog);
     memory.set(env, { at: Date.now(), catalog });
     if (cache) {
@@ -192,12 +211,9 @@ export async function loadCatalog(
     }
     return catalog;
   } catch (err) {
-    const stale = await cache?.match(CACHE_STALE);
-    if (stale) {
-      return (await stale.json()) as Catalog;
-    }
-    if (held) {
-      return held.catalog;
+    const copy = await newestCopy(env);
+    if (copy) {
+      return copy;
     }
     throw err;
   }

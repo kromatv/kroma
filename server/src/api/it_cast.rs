@@ -3,6 +3,7 @@
 //! the feature honest (no capability, no such receiver, someone else's TV, an
 //! item that doesn't exist).
 
+mod socket;
 mod wake;
 
 use axum::http::StatusCode;

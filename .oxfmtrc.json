@@ -36,6 +36,12 @@
     "**/*.yaml",
     "**/*.html"
   ],
+  "overrides": [
+    {
+      "files": ["packages/cli/examples/**"],
+      "options": { "printWidth": 72 }
+    }
+  ],
   "sortPackageJson": false,
   "sortImports": false
 }

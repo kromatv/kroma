@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 const Config = z.object({
   defaultServer: z.string().optional(),
+  devPassword: z.string().optional(),
   servers: z
     .record(z.string(), z.object({ token: z.string(), user: z.string().optional() }))
     .default({}),

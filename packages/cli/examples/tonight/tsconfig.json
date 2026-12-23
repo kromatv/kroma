@@ -1,0 +1,4 @@
+{
+  "extends": "@kromatv/sdk/tsconfig",
+  "include": ["ui/src"]
+}

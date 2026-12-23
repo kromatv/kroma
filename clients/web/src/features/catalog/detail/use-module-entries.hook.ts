@@ -1,6 +1,6 @@
 import type { ActionOutcome, ActionTitle } from '@kromatv/client/ui';
 import { actionEntries, actionTitleOf } from '@kromatv/core';
-import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
+import { type IconName, toast, useHasGlyph } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
@@ -47,13 +47,14 @@ export function useModuleEntries(
   const { client, queries } = useWebRuntime();
   const { data } = useQuery(queries.userQueries.moduleActions());
   const shown = useOutcome();
+  const known = useHasGlyph();
   if (!localId || !data) {
     return [];
   }
   const title = actionTitleOf(kind, localId);
   return actionEntries(data.actions, title, {
     client,
-    known: hasGlyph,
+    known,
     fallback: 'puzzle',
     shown: shown(title),
     failed: refused,

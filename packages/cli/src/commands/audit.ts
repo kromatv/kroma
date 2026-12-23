@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { buildComponent, targetDir } from '../cargo';
 import { exec } from '../exec';
 import { findProjects, type Project } from '../project';
-import { CLI_ROOT, repoRoot } from '../scaffold/plan';
+import { CLI_ROOT, repoRoot } from '../scaffold/versions';
 import { style } from '../style';
 
 export interface AuditOptions {

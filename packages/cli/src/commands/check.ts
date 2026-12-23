@@ -19,7 +19,7 @@ import { catalogsOf, writeMessageTypes } from './i18n';
 import { lockMigrations, migrationProblems } from './migrations';
 import { contractsOf, filesOf } from '../point-files';
 import { pointProblems } from './points-check';
-import { versions } from '../scaffold/plan';
+import { versions } from '../scaffold/versions';
 import { floorBeyondRelease } from '../server-floor';
 import { writeSlotTypes } from '../slot-types';
 import { style } from '../style';

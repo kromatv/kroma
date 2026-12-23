@@ -1,5 +1,11 @@
 import type { Asset, Release } from '#site/lib/release-feed';
-import { classify, TARGET_IDS, TARGETS, type TargetId } from '#site/lib/release-targets';
+import {
+  classify,
+  RETIRED_TARGET_IDS,
+  TARGET_IDS,
+  TARGETS,
+  type TargetId,
+} from '#site/lib/release-targets';
 
 export interface SiteDownload {
   target: TargetId;
@@ -79,7 +85,8 @@ export function toSiteReleases(feed: readonly Release[]): SiteRelease[] {
 /**
  * The platforms the newest release has no file for, among those any release
  * has shipped. One that no release carries yet is new rather than missing, so
- * the page can name a platform before the release that first ships it.
+ * the page can name a platform before the release that first ships it, and a
+ * retired one is not missed.
  */
 export function missingTargets(releases: readonly SiteRelease[]): TargetId[] {
   const [newest] = releases;
@@ -88,7 +95,7 @@ export function missingTargets(releases: readonly SiteRelease[]): TargetId[] {
   }
   const shipped = new Set(releases.flatMap((r) => r.downloads.map((d) => d.target)));
   const has = new Set(newest.downloads.map((d) => d.target));
-  return TARGET_IDS.filter((id) => shipped.has(id) && !has.has(id));
+  return TARGET_IDS.filter((id) => shipped.has(id) && !has.has(id) && !RETIRED_TARGET_IDS.has(id));
 }
 
 /** `0.1.9` before `0.1.38`, which a string comparison gets backwards. */

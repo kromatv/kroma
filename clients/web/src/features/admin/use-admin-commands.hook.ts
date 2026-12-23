@@ -1,7 +1,7 @@
 import { hasPermission } from '@kromatv/client/accounts';
 import { type ModuleNav, moduleIconUrl } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { toast } from '@kromatv/ui/kit';
+import { toast, useHasGlyph } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ADMIN_HOME, type AdminModule, adminNavSections } from '@kromatv/admin';
 import { isAnyAdmin } from '#web/features/admin/hooks';
@@ -54,6 +54,7 @@ export function useAdminCommands(): void {
   const moduleNav = useModuleNavAll();
   const typing = useCommandQuery().trim().length > 0;
   const { modules, actionsOf } = useModuleActions();
+  const drawn = useHasGlyph();
   const { data: updates } = useQuery({
     queryKey: ['admin', 'updates'],
     queryFn: () => client.admin.updates(),
@@ -68,7 +69,7 @@ export function useAdminCommands(): void {
   const pageRow = (page: ModuleNav, group: string): CommandDef => {
     const { moduleId, label } = page;
     const module = modules.find((candidate) => candidate.id === moduleId);
-    const row = { ...modulePageCommand(page), group };
+    const row = { ...modulePageCommand(page, drawn), group };
     if (!module) {
       return { ...row, actions: [] };
     }

@@ -145,6 +145,7 @@ export function sdkManifest(
       'types',
       'rust',
       'templates',
+      'examples',
       'tsconfig.module.json',
       'table_versions.json',
       'points',

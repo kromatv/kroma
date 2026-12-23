@@ -281,6 +281,7 @@ mod tests {
     use kroma_module_wire::NotificationEvent;
 
     use crate::testing;
+    use crate::testing::fixtures::user;
 
     #[test]
     fn the_arc_blanket_impl_forwards_the_addressed_methods() {
@@ -458,23 +459,38 @@ mod tests {
     }
 
     #[test]
+    fn a_host_that_reserves_no_topic_and_has_no_tunnel_says_so() {
+        let host: Arc<Recorder> = Arc::new(Recorder::default());
+
+        assert!(!host.reserves_topic("library.scan"));
+        assert_eq!(host.network_seal(), kroma_module_wire::NetworkSeal::None);
+    }
+
+    #[test]
+    fn what_a_host_answers_of_its_own_is_the_same_through_an_arc() {
+        let settings = json!({ "quality": "1080p" });
+        let host: Arc<dyn HostCtx> = Arc::new(
+            testing::StubHost::new()
+                .with_core_topics(&["library.scan"])
+                .with_network_seal(kroma_module_wire::NetworkSeal::Down)
+                .with_module_settings(settings.as_object().unwrap().clone()),
+        );
+
+        let refused = host.lerr(&user(), StatusCode::FORBIDDEN, "errors.forbidden");
+
+        assert!(host.reserves_topic("library.scan"));
+        assert!(!host.reserves_topic("notes.saved"));
+        assert_eq!(host.network_seal(), kroma_module_wire::NetworkSeal::Down);
+        assert_eq!(host.module_settings().unwrap(), settings);
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[test]
     fn every_call_through_an_arc_reaches_the_host_inside_it() {
         let inner = Arc::new(Recorder::default());
         let host: Arc<Recorder> = inner.clone();
 
-        let user = User {
-            id: "u1".into(),
-            email: "u1@t.dev".into(),
-            username: "u1".into(),
-            avatar_url: None,
-            language: None,
-            audio_language: None,
-            subtitle_language: None,
-            permissions: Vec::new(),
-            libraries: kroma_module_wire::LibraryScope::All,
-            created_at: "now".into(),
-            has_pin: false,
-        };
+        let user = user();
 
         assert_eq!(host.data_dir(), Path::new("/recorder"));
         assert!(host.session_user("tok").is_none());

@@ -3,9 +3,12 @@ name: Package-source worker
 # Deploys the Cloudflare Workers that back the KROMA package + module sources:
 #   apps/packages  -> packages.kroma.tv  (kroma-packages)
 #   apps/modules  -> modules.kroma.tv  (kroma-modules)
-# Only when the worker code changes; releases never touch these (they read the
-# GitHub Releases API live). Each worker is gated SEPARATELY: a push that
-# touches one does not redeploy the others (a dispatch still ships all three).
+# When the worker code changes. Both read the GitHub Releases API live, but
+# GitHub refuses many requests without a token, so packages.kroma.tv also
+# carries the stable package as it was at its last deploy: dispatch this after a
+# server release, and every NAS is offered it at once. Each worker is gated
+# SEPARATELY: a push that touches one does not redeploy the other (a dispatch
+# ships both).
 #
 # Needs the CLOUDFLARE_API_TOKEN repo secret (Workers Scripts: Edit). WITHOUT it
 # the job SKIPS the deploys with a notice instead of failing red - the workers
@@ -83,6 +86,7 @@ jobs:
         if: steps.guard.outputs.has_token == 'true' && steps.f.outputs.packages_worker != 'false'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun run deploy:packages
 
       - name: Deploy the module registry (modules.kroma.tv)

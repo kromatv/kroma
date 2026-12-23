@@ -1,9 +1,13 @@
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::it_online_subs::{generation_by, member, track_on};
 use crate::api::test_support::{
-    TestApp, demo_item_id, seed_playable_item, send, store_settings, test_app,
+    HeardCalls, TestApp, demo_item_id, get, module_answering, seed_playable_item, send,
+    store_settings, test_app,
 };
 use crate::services::subtitles::GenMode;
 
@@ -19,6 +23,33 @@ fn with_a_language_model() -> (TestApp, String) {
     );
     let clip = seed_playable_item(&t.state, "Clip", b"not really a film");
     (t, clip)
+}
+
+fn with_a_transcriber(text: Value) -> (TestApp, String, HeardCalls) {
+    let t = test_app();
+    let clip = seed_playable_item(&t.state, "Clip", b"not really a film");
+    let answer = Arc::new(move |_: &str, _: &Value| Some(text.clone()));
+    let heard = module_answering(&t, ("tv.kroma.stub", "transcriber"), answer);
+    (t, clip, heard)
+}
+
+async fn how_it_ended(t: &TestApp, item: &str, body: Value) -> Value {
+    let (status, started) = ask(t, (item, &t.token), body).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{started}");
+    let uri = format!("/api/items/{item}/subtitles/generations");
+    loop {
+        let (_, generations) = get(&t.app, &uri, Some(&t.token)).await;
+        let asked = generations
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|generation| generation["id"] == started["genId"])
+            .unwrap();
+        if asked["status"] != "running" {
+            return asked.clone();
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 }
 
 async fn ask(t: &TestApp, (item, session): (&str, &str), body: Value) -> (StatusCode, Value) {
@@ -121,4 +152,59 @@ async fn asking_for_a_generation_already_running_joins_it() {
 
     assert_eq!(status, StatusCode::ACCEPTED);
     assert_eq!(answer["genId"], json!(running.id()));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_transcription_ends_as_a_track_the_item_lists() {
+    let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000\nBonjour\n";
+    let (t, clip, heard) = with_a_transcriber(json!(vtt));
+    let body = json!({ "lang": "Français", "spokenLang": "French", "audioTrack": 1 });
+
+    let ended = how_it_ended(&t, &clip, body).await;
+    let uri = format!("/api/items/{clip}/subtitles/downloaded");
+    let (_, tracks) = get(&t.app, &uri, Some(&t.token)).await;
+
+    assert_eq!(ended["status"], "done", "{ended}");
+    assert_eq!(tracks[0]["label"], "Français");
+    assert_eq!(tracks[0]["provider"], "whisper");
+    let heard = heard.lock().unwrap();
+    assert_eq!(heard[0].path, "transcriber/transcribe");
+    assert_eq!(heard[0].body["track"], 1);
+    assert_eq!(heard[0].body["lang"], "fr");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_transcription_that_heard_nothing_fails_with_the_reason() {
+    let (t, clip, _heard) = with_a_transcriber(Value::Null);
+
+    let ended = how_it_ended(&t, &clip, json!({ "lang": "Français" })).await;
+
+    assert_eq!(ended["status"], "error", "{ended}");
+    assert!(ended["error"]
+        .as_str()
+        .unwrap()
+        .starts_with("transcription produced no text"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_translation_with_nothing_to_translate_fails_with_the_reason() {
+    let (t, clip) = with_a_language_model();
+    track_on(&t, &clip, "emptied");
+    std::fs::remove_file(t.state.config.data_dir.join("emptied.vtt")).unwrap();
+    let sources = [
+        (json!({}), "translate needs a source subtitle (sourceTrack or sourceSubId)"),
+        (json!({ "sourceSubId": "nobody" }), "source subtitle not found"),
+        (json!({ "sourceSubId": "emptied" }), "source subtitle file missing"),
+        (json!({ "sourceTrack": 0 }), "could not read the source subtitle track"),
+    ];
+
+    for (n, (source, reason)) in sources.into_iter().enumerate() {
+        let mut body = source;
+        body["mode"] = json!("translate");
+        body["lang"] = json!(format!("Language {n}"));
+
+        let ended = how_it_ended(&t, &clip, body).await;
+
+        assert_eq!(ended["error"], reason);
+    }
 }

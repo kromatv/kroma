@@ -1,5 +1,5 @@
 import { resumeSeconds } from '@kromatv/core';
-import { useCallback, useEffect, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { addMediaListeners } from '#web/features/playback/media-listeners';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -39,16 +39,22 @@ function lengthSec(v: HTMLVideoElement, durationMs: number | null | undefined): 
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-function useSaveProgress(
-  videoRef: React.RefObject<HTMLVideoElement | null>,
-  item: MovieView,
-  getPosition: () => number,
-): () => void {
-  const { client } = useAuth();
+interface Progress {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  /** Names the `<video>` on screen: a new value is a new element to listen to. */
+  mounted: string;
+  item: MovieView;
+  /** Absolute: the element's own clock starts at the anchor. */
+  getPosition: () => number;
+}
+
+function useSaveProgress({ videoRef, item, getPosition }: Progress): () => void {
+  const { client, user } = useAuth();
   const { noteWatched } = useWatched();
+  const viewer = user?.id;
   return useCallback(() => {
     const v = videoRef.current;
-    const length = v && lengthSec(v, item.durationMs);
+    const length = viewer && v && lengthSec(v, item.durationMs);
     const position = getPosition();
     if (!length || position < NOT_YET_WATCHING_SEC) {
       return;
@@ -57,45 +63,42 @@ function useSaveProgress(
       .save(item.id, position * 1000, length * 1000)
       .then((receipt) => receipt.watched && noteWatched(item.id))
       .catch(() => undefined);
-  }, [videoRef, client, item.id, item.durationMs, getPosition, noteWatched]);
+  }, [videoRef, client, viewer, item.id, item.durationMs, getPosition, noteWatched]);
 }
 
 /**
  * Per-user resume + progress persistence for the player. Answers the second the
  * film opened on, and writes progress every 10 s / on pause / on close. The server
  * decides when a position counts as watched and says so in its answer.
- * `getPosition` is absolute: the element's own clock starts at the anchor.
  */
-export function useResumeProgress(
-  videoRef: React.RefObject<HTMLVideoElement | null>,
-  item: MovieView,
-  getPosition: () => number,
-): number | null {
+export function useResumeProgress(progress: Progress): number | null {
+  const { videoRef, mounted, item } = progress;
   const viewer = useAuth().user?.id;
   const { setWatched } = useWatched();
-  const saveProgress = useSaveProgress(videoRef, item, getPosition);
-  const resumeAt = useResumeAt(item);
+  const saveProgress = useSaveProgress(progress);
 
   useEffect(() => {
-    if (!viewer) {
-      return undefined;
-    }
-    const v = videoRef.current;
-    const stopListening =
-      v &&
-      addMediaListeners(v, [
-        ['pause', saveProgress],
-        ['ended', () => setWatched(item.id, true)],
-      ]);
     const interval = setInterval(saveProgress, SAVE_EVERY_MS);
     window.addEventListener('beforeunload', saveProgress);
     return () => {
       clearInterval(interval);
       window.removeEventListener('beforeunload', saveProgress);
-      stopListening?.();
-      saveProgress();
     };
-  }, [videoRef, viewer, saveProgress, setWatched, item.id]);
+  }, [saveProgress]);
 
-  return resumeAt;
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `mounted` is the trigger; the <video> is keyed by it.
+  useEffect(() => {
+    const v = videoRef.current;
+    return viewer && v
+      ? addMediaListeners(v, [
+          ['pause', saveProgress],
+          ['ended', () => setWatched(item.id, true)],
+        ])
+      : undefined;
+  }, [videoRef, mounted, viewer, saveProgress, setWatched, item.id]);
+
+  // The element is still there for a layout effect's cleanup, and gone for an effect's.
+  useLayoutEffect(() => saveProgress, [saveProgress]);
+
+  return useResumeAt(item);
 }

@@ -54,6 +54,7 @@ const columns = (): Column[] => [
       { label: m.footer_link_blog(), to: '/blog' },
       { label: m.footer_link_stats(), to: '/stats' },
       { label: m.footer_link_support(), to: '/support' },
+      { label: m.footer_link_status(), href: site.statusUrl },
     ],
   },
   {

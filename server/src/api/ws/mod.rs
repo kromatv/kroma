@@ -5,6 +5,7 @@
 //! a request on its own network and answering with what the device said.
 
 mod cast;
+mod cast_ends;
 mod connection;
 mod lan;
 mod message;

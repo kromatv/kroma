@@ -25,8 +25,8 @@ database.
    ```
 
    Inside the KROMA repository the path leads to `../../../server/crates/kroma`
-   instead. `kroma create --storage` writes both, and a first migration that
-   is already locked.
+   instead. `kroma create --storage` writes both, in a module that keeps
+   notes: its table, three routes, a page and their tests.
 
 The module now has two databases, and they are not interchangeable:
 
@@ -78,7 +78,7 @@ The module now has two databases, and they are not interchangeable:
 `kroma::migrations!()` reads the folder when the crate compiles, so the bundle
 reads nothing at run time and runs on any server that runs modules with
 storage. The host applies the schema before the module starts, once, however
-many instances it runs. An SDK before 0.1.41 has no `schema`: answer `migrations()`
+many instances it runs. An SDK before 0.1.40 has no `schema`: answer `migrations()`
 with the `baseline` of that value, and `steps()` with its `steps`.
 
 ## Change the schema

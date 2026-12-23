@@ -15,5 +15,7 @@ export async function bundleCli(from: string, to: string): Promise<void> {
   if (built.exitCode !== 0) {
     throw new Error(`${from}: bundling the CLI failed:\n${built.stderr.toString()}`);
   }
-  cpSync(join(from, 'templates'), join(to, 'templates'), { recursive: true });
+  for (const tree of ['templates', 'examples']) {
+    cpSync(join(from, tree), join(to, tree), { recursive: true });
+  }
 }

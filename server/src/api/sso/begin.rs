@@ -13,7 +13,9 @@ use crate::api::error::lerr;
 use crate::api::accounts::AuthMember;
 use crate::api::util::{blocking, client_ip};
 use crate::i18n::{self, ReqLocale};
-use crate::services::sso::flows::{Intent, NewFlow, ReturnTo, FLOW_TTL_SECS};
+use crate::services::settings::Provider;
+use crate::services::sso::discovery::{DiscoveryError, Metadata};
+use crate::services::sso::flows::{Intent, NewFlow, ReturnTo, Started, FLOW_TTL_SECS};
 use crate::services::sso::identify::authorize_url;
 use crate::state::SharedState;
 
@@ -60,7 +62,13 @@ pub async fn start(
 ) -> Response {
     let invite = body.invite.filter(|token| !token.trim().is_empty());
     let intent = Intent::SignIn { invite };
-    begin(&state, loc, &headers, &addr, &body.provider, intent, &body.client).await
+    let starter = Starter {
+        loc,
+        headers: &headers,
+        addr: &addr,
+        client: &body.client,
+    };
+    begin(&state, starter, (&body.provider, intent)).await
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,7 +89,21 @@ pub async fn link(
     Json(body): Json<LinkBody>,
 ) -> Response {
     let intent = Intent::Link { user_id: user.id };
-    begin(&state, loc, &headers, &addr, &body.provider, intent, &body.client).await
+    let starter = Starter {
+        loc,
+        headers: &headers,
+        addr: &addr,
+        client: &body.client,
+    };
+    begin(&state, starter, (&body.provider, intent)).await
+}
+
+/// Who starts a flow: the request they made, and what their client says of itself.
+pub(crate) struct Starter<'a> {
+    pub loc: &'a str,
+    pub headers: &'a HeaderMap,
+    pub addr: &'a SocketAddr,
+    pub client: &'a FlowClient,
 }
 
 /// Opens a flow for `intent` at `provider_id`. A test may run against a
@@ -89,80 +111,99 @@ pub async fn link(
 /// live one.
 pub(crate) async fn begin(
     state: &SharedState,
-    loc: &str,
-    headers: &HeaderMap,
-    addr: &SocketAddr,
-    provider_id: &str,
-    intent: Intent,
-    client: &FlowClient,
+    starter: Starter<'_>,
+    (provider_id, intent): (&str, Intent),
 ) -> Response {
-    let origin = request_origin(state, headers).or_else(|| {
-        client
-            .origin
-            .as_deref()
-            .and_then(|named| accepted_origin(state, named))
-    });
-    let Some(origin) = origin else {
-        return lerr(loc, StatusCode::BAD_REQUEST, "sso.originInvalid");
-    };
-    let testing = matches!(intent, Intent::Test { .. });
-    let provider = sign_in_config(state)
-        .provider(provider_id)
-        .filter(|p| if testing { p.is_configured() } else { p.is_live() })
-        .cloned();
-    let Some(provider) = provider else {
-        return lerr(loc, StatusCode::NOT_FOUND, "sso.providerUnknown");
-    };
+    match begun(state, starter, (provider_id, intent)).await {
+        Ok(flow) => Json(flow).into_response(),
+        Err(refused) => refused,
+    }
+}
 
-    let (reader, issuer) = (state.clone(), provider.issuer.clone());
-    let read = blocking(move || {
-        let directory = &reader.sso.directory;
-        Ok(if testing {
-            directory.read(&issuer, now())
-        } else {
-            directory.lookup(&issuer, now())
-        })
-    })
-    .await;
-    let metadata = match read {
-        Ok(Ok((metadata, _))) => metadata,
-        Ok(Err(e)) => {
-            tracing::warn!(provider = %provider.id, error = ?e, "sign-in provider unreadable");
-            return (
-                StatusCode::BAD_GATEWAY,
-                Json(json!({
-                    "error": i18n::t(loc, "sso.providerUnreachable", &[]),
-                    "code": "sso.providerUnreachable",
-                    "reason": e.code(),
-                })),
-            )
-                .into_response();
-        }
-        Err(resp) => return resp,
-    };
-
+async fn begun(
+    state: &SharedState,
+    starter: Starter<'_>,
+    (provider_id, intent): (&str, Intent),
+) -> Result<FlowStarted, Response> {
+    let origin = starter.origin(state)?;
+    let provider = provider_for(state, provider_id, &intent)
+        .ok_or_else(|| starter.refused(StatusCode::NOT_FOUND, "sso.providerUnknown"))?;
+    let metadata = read_provider(state, &provider, &intent)
+        .await?
+        .map_err(|error| starter.unreachable(&provider, &error))?;
     let redirect_uri = format!("{origin}{CALLBACK_PATH}");
-    let address = client_ip(headers, addr, &state.config.trusted_proxies);
-    let started = state.sso.flows.start(
-        NewFlow {
-            provider_id: provider.id.clone(),
-            fingerprint: provider.fingerprint(),
-            intent,
-            origin,
-            return_to: client.return_to(),
-            redirect_uri: redirect_uri.clone(),
-        },
-        &address,
-        now(),
-    );
-    let Some(started) = started else {
-        return lerr(loc, StatusCode::TOO_MANY_REQUESTS, "sso.tooManyFlows");
+    let new = NewFlow {
+        provider_id: provider.id.clone(),
+        fingerprint: provider.fingerprint(),
+        intent,
+        origin,
+        return_to: starter.client.return_to(),
+        redirect_uri: redirect_uri.clone(),
     };
-    Json(FlowStarted {
+    let started = starter.open(state, new)?;
+    Ok(FlowStarted {
         authorize_url: authorize_url(&metadata, &provider, &started, &redirect_uri),
         flow_id: started.id,
         secret: started.secret,
         expires_in_sec: FLOW_TTL_SECS,
     })
-    .into_response()
+}
+
+impl Starter<'_> {
+    fn origin(&self, state: &SharedState) -> Result<String, Response> {
+        request_origin(state, self.headers)
+            .or_else(|| accepted_origin(state, self.client.origin.as_deref()?))
+            .ok_or_else(|| self.refused(StatusCode::BAD_REQUEST, "sso.originInvalid"))
+    }
+
+    fn open(&self, state: &SharedState, new: NewFlow) -> Result<Started, Response> {
+        let address = client_ip(self.headers, self.addr, &state.config.trusted_proxies);
+        let opened = state.sso.flows.start(new, &address, now());
+        opened.ok_or_else(|| self.refused(StatusCode::TOO_MANY_REQUESTS, "sso.tooManyFlows"))
+    }
+
+    fn refused(&self, status: StatusCode, key: &str) -> Response {
+        lerr(self.loc, status, key)
+    }
+
+    fn unreachable(&self, provider: &Provider, error: &DiscoveryError) -> Response {
+        tracing::warn!(provider = %provider.id, error = ?error, "sign-in provider unreadable");
+        (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({
+                "error": i18n::t(self.loc, "sso.providerUnreachable", &[]),
+                "code": "sso.providerUnreachable",
+                "reason": error.code(),
+            })),
+        )
+            .into_response()
+    }
+}
+
+fn is_test(intent: &Intent) -> bool {
+    matches!(intent, Intent::Test { .. })
+}
+
+fn provider_for(state: &SharedState, id: &str, intent: &Intent) -> Option<Provider> {
+    let config = sign_in_config(state);
+    let provider = config.provider(id)?;
+    let usable = provider.is_live() || (is_test(intent) && provider.is_configured());
+    usable.then(|| provider.clone())
+}
+
+async fn read_provider(
+    state: &SharedState,
+    provider: &Provider,
+    intent: &Intent,
+) -> Result<Result<Metadata, DiscoveryError>, Response> {
+    let (state, issuer, afresh) = (state.clone(), provider.issuer.clone(), is_test(intent));
+    blocking(move || {
+        let read = if afresh {
+            state.sso.directory.read(&issuer, now())
+        } else {
+            state.sso.directory.lookup(&issuer, now())
+        };
+        Ok(read.map(|(metadata, _)| metadata))
+    })
+    .await
 }

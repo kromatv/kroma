@@ -14,6 +14,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./page-href": "./src/page-href.ts",
     "./vite": "./vite.ts",
     "./shared": "./src/shared.ts",
     "./testing": "./src/testing.tsx"

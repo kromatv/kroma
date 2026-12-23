@@ -45,7 +45,7 @@ export function GenerateWizard({ caps, sources, onStart, onClose }: Readonly<Gen
       style={gradient('linear-gradient(180deg, rgba(124,92,255,0.1), rgba(124,92,255,0.02))')}
     >
       <WizardHead form={form} caps={caps} onClose={onClose} />
-      <WizardFields form={form} sources={sources} />
+      <WizardFields form={form} />
       <WizardFoot disabled={form.mode === 'translate' && sources.length === 0} onStart={start} />
     </Box>
   );
@@ -82,17 +82,12 @@ function WizardHead({ form, caps, onClose }: Readonly<WizardHeadProps>) {
   );
 }
 
-interface WizardFieldsProps {
-  form: GenerationForm;
-  sources: PlayerSub[];
-}
-
-const WizardFields = ({ form, sources }: Readonly<WizardFieldsProps>) => (
+const WizardFields = ({ form }: Readonly<{ form: GenerationForm }>) => (
   <Box gap={12}>
     {form.mode === 'transcribe' ? (
       <TranscribeFields lang={form.lang} quality={form.quality} />
     ) : (
-      <TranslateFields source={form.source} sources={sources} />
+      <TranslateFields source={form.source} />
     )}
   </Box>
 );

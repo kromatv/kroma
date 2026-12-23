@@ -1,138 +1,18 @@
-import { existsSync, watch } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { packForDev } from '../bundle/pack';
-import { writeApiClient } from '../api/api-client';
-import { buildComponent, targetDir } from '../cargo';
-import { buildFrontend } from '../fe/build';
+import { relative, resolve } from 'node:path';
+import { targetDir } from '../cargo';
+import { builtPages } from '../fe/pages';
 import { openProject, type Project } from '../project';
-import { type Server, uploadBundle } from '../server';
-import { writeSlotTypes } from '../slot-types';
 import { style } from '../style';
 import { type DevServer, type DevServerOptions, serverForDev } from '../throwaway/server-for-dev';
 import { untilSignal } from '../until-signal';
 import { feOutDir } from './build';
 import { HotUi } from './dev-hot';
-import { writeMessageTypes } from './i18n';
+import { Loop } from './dev-loop';
+import { type Part, watchProject } from './dev-watch';
 
 export interface DevOptions extends DevServerOptions {
   dir?: string;
   cwd?: string;
-}
-
-const DEBOUNCE_MS = 120;
-
-type Part = 'server' | 'ui' | 'bundle';
-
-const PARTS: readonly [RegExp, Part | null][] = [
-  [/^(?:\.\.|dist|\.bundle)/, null],
-  [/^server\/.*(?:\.rs|Cargo\.toml)$/s, 'server'],
-  [/^ui\/(?:.*\/)?dist\/|^ui\/.*node_modules/s, null],
-  [/^(?:ui|locales)\//, 'ui'],
-  [/^module\.json$/, 'ui'],
-  [/^icon\./, 'bundle'],
-];
-
-export function partOf(project: Project, file: string): Part | null {
-  const rel = relative(project.dir, file);
-  return PARTS.find(([files]) => files.test(rel))?.[1] ?? null;
-}
-
-class Loop {
-  private binPath: string | null = null;
-  private hasFe = false;
-  private running: Promise<void> | null = null;
-  private readonly pending = new Set<Part>();
-
-  constructor(
-    private readonly project: Project,
-    private readonly server: Server,
-    private readonly dir: string,
-  ) {}
-
-  idle(): Promise<void> {
-    return this.running ? this.running.then(() => this.idle()) : Promise.resolve();
-  }
-
-  request(parts: Iterable<Part>): void {
-    for (const p of parts) {
-      this.pending.add(p);
-    }
-    if (this.running) {
-      return;
-    }
-    this.running = this.drain().finally(() => {
-      this.running = null;
-      if (this.pending.size > 0) {
-        this.request([]);
-      }
-    });
-  }
-
-  private async drain(): Promise<void> {
-    const parts = new Set(this.pending);
-    this.pending.clear();
-    const started = Date.now();
-    try {
-      if (parts.has('server')) {
-        this.binPath = await buildComponent(this.project, this.dir, 'dev-kmod');
-        await writeApiClient(this.project, this.dir);
-      }
-      if (parts.has('ui')) {
-        writeMessageTypes([this.project]);
-        writeSlotTypes(this.project);
-        this.hasFe = await buildFrontend(this.project, feOutDir(this.project), 'development');
-      }
-      const packed = packForDev({
-        project: this.project,
-        binPath: this.binPath,
-        feDir: this.hasFe ? feOutDir(this.project) : null,
-        outDir: join(this.project.dir, 'dist', 'dev'),
-      });
-      await uploadBundle(this.server, packed.path, 'dev');
-      console.log(`  ${style.green('installed')} ${packed.file} in ${Date.now() - started}ms`);
-    } catch (error) {
-      console.error(
-        `  ${style.red('failed')}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      console.error('  the running module is left as it was');
-    }
-  }
-}
-
-const WATCHED = [
-  'server/src',
-  'server/Cargo.toml',
-  'ui/src',
-  'locales',
-  'module.json',
-  'icon.svg',
-  'icon.png',
-];
-
-/** Watches the module's sources and calls `onSave` once per part after a
- *  burst of saves settles. Resolves the folders it watches; `signal` stops it. */
-export function watchProject(
-  project: Project,
-  onSave: (part: Part, file: string) => void,
-  signal?: AbortSignal,
-): string[] {
-  const timers = new Map<Part, ReturnType<typeof setTimeout>>();
-  const roots = WATCHED.map((r) => join(project.dir, r)).filter((r) => existsSync(r));
-  for (const root of roots) {
-    watch(root, { recursive: true, signal }, (_event, name) => {
-      const file = join(root, name ?? '');
-      const part = partOf(project, file);
-      if (!part) {
-        return;
-      }
-      clearTimeout(timers.get(part));
-      timers.set(
-        part,
-        setTimeout(() => onSave(part, file), DEBOUNCE_MS),
-      );
-    });
-  }
-  return roots;
 }
 
 /** The part of the dev loop `finishDev` drives. */
@@ -157,6 +37,16 @@ export async function finishDev(
   await loop.idle();
 }
 
+/** Prints where to look at the module once it is installed: its pages with a
+ *  link in the app, else its own page in the admin. */
+async function sayWhereToLook(project: Project, web: string): Promise<void> {
+  const pages = await builtPages(feOutDir(project));
+  const paths = pages.length > 0 ? pages : [`/admin/modules/${project.manifest.id}`];
+  for (const path of paths) {
+    console.log(`  ${style.green('open')} ${web}${path}`);
+  }
+}
+
 /** `kroma dev`: build the module once and install it on the server, then
  *  rebuild and reinstall the half that changed on every save. Upload rather
  *  than copy, so the server can be this machine or the NAS. The frontend is
@@ -165,9 +55,14 @@ export async function finishDev(
 export async function devCommand(options: DevOptions): Promise<number> {
   const cwd = options.cwd ?? process.cwd();
   const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
-  const server = await serverForDev(options, project.dir);
-  const dir = targetDir(cwd, [project]);
-  const loop = new Loop(project, server, dir);
+  const server = await serverForDev(options, project);
+  const { web } = server;
+  const loop = new Loop({
+    project,
+    server,
+    targetDir: targetDir(cwd, [project]),
+    onInstalled: () => (web ? sayWhereToLook(project, web) : Promise.resolve()),
+  });
   const hot = await HotUi.start(project, server);
   console.log(`${style.bold(project.manifest.id)} -> ${server.url}`);
   loop.request(['server', 'ui']);

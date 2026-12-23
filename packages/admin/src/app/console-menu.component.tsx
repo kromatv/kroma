@@ -14,6 +14,7 @@ import {
   IconWell,
   ListRow,
   Section,
+  useHasGlyph,
   useShownWhileCurrent,
 } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavItem, adminNavSections } from '#admin/app/admin-nav';
@@ -67,7 +68,11 @@ interface MenuGroupProps {
   chevron: boolean;
 }
 
-function menuRows({ items, modules, chevron }: MenuGroupProps, t: Translate): ReactElement[] {
+interface MenuRows extends MenuGroupProps {
+  drawn: (name: string) => name is IconName;
+}
+
+function menuRows({ items, modules, chevron, drawn }: MenuRows, t: Translate): ReactElement[] {
   return [
     ...items.map((item) => (
       <MenuRow
@@ -83,7 +88,7 @@ function menuRows({ items, modules, chevron }: MenuGroupProps, t: Translate): Re
       <MenuRow
         key={`${page.moduleId}:${page.to}`}
         target={modulePageTarget(page)}
-        icon={resolveModuleIcon(page.icon)}
+        icon={resolveModuleIcon(page.icon, drawn)}
         label={page.label}
         chevron={chevron}
       />
@@ -93,17 +98,17 @@ function menuRows({ items, modules, chevron }: MenuGroupProps, t: Translate): Re
 
 function MenuGroup(group: Readonly<MenuGroupProps>) {
   const t = useT();
-  return <ListRow.Group>{menuRows(group, t)}</ListRow.Group>;
+  const drawn = useHasGlyph();
+  return <ListRow.Group>{menuRows({ ...group, drawn }, t)}</ListRow.Group>;
 }
 
 function MenuSection({ title, ...group }: Readonly<MenuGroupProps & { title: string }>) {
-  const t = useT();
   return (
     <Section.Root>
       <Section.Header>
         <Section.Title>{title}</Section.Title>
       </Section.Header>
-      <ListRow.Group>{menuRows(group, t)}</ListRow.Group>
+      <MenuGroup {...group} />
     </Section.Root>
   );
 }

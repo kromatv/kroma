@@ -1,6 +1,5 @@
 import { RequestStatusChip } from '@kromatv/admin';
-import { activeTheme, Box, color, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { IconPlus } from '@tabler/icons-react';
+import { Box, Icon } from '@kromatv/ui/kit';
 import type { SeasonCardTone } from '#web/features/catalog/detail/seasons/season-card';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
@@ -12,16 +11,10 @@ const FACE = {
 } as const;
 
 function AskFace({ tone, hovered }: Readonly<{ tone: AskTone; hovered: boolean }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
   const { idle, ink } = FACE[tone];
   return (
     <Box w={28} h={28} shrink={0} center radius="circle" bg={hovered ? 'accent' : idle}>
-      <IconPlus
-        size={16}
-        stroke={2.6}
-        color={color(hovered ? ink : 'accent', activeTheme(scope.theme))}
-      />
+      <Icon name="plus" size={16} thickness={2.6} color={hovered ? ink : 'accent'} />
     </Box>
   );
 }

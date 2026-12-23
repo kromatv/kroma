@@ -2,24 +2,26 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_IMAGE } from './find-server';
 import { fakeIo, SERVER_BINARY } from './io.fixture';
 import { serverForDev } from './server-for-dev';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-throwaway-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 
-const outside = join(work, 'tv.acme.notes');
-mkdirSync(outside);
+const IMAGE = 'ghcr.io/kromatv/kroma:stable';
+const manifest = { id: 'tv.acme.notes', name: 'Notes', version: '0.1.0' };
 
-function checkout(): string {
+const outside = { dir: join(work, 'tv.acme.notes'), manifest };
+mkdirSync(outside.dir);
+
+function checkout() {
   const repo = mkdtempSync(join(work, 'repo-'));
   mkdirSync(join(repo, 'server'));
   writeFileSync(join(repo, 'package.json'), '{}');
   writeFileSync(join(repo, 'server', 'Cargo.toml'), '[package]\nname = "kroma-server"\n');
   const module = join(repo, 'modules', 'tv.acme.notes');
   mkdirSync(module, { recursive: true });
-  return module;
+  return { dir: module, manifest };
 }
 
 const page = () => new Response('<html></html>');
@@ -45,6 +47,7 @@ describe('serverForDev', () => {
       url: 'http://localhost:4040',
       token: 'login-token',
       throwaway: false,
+      web: 'http://localhost:3000',
     });
     expect(spawned).toEqual([]);
   });
@@ -63,7 +66,11 @@ describe('serverForDev', () => {
 
     const server = await serverForDev({}, checkout(), io);
 
-    expect(server).toEqual({ url: 'http://127.0.0.1:4040', token: 'owner-token', throwaway: true });
+    expect(server).toMatchObject({
+      url: 'http://127.0.0.1:4040',
+      token: 'owner-token',
+      throwaway: true,
+    });
     expect(spawned.map((s) => s.command)).toEqual(['cargo', SERVER_BINARY]);
     expect(spawned[1]?.options.env).toMatchObject({
       KROMA_HOST: '127.0.0.1',
@@ -87,8 +94,8 @@ describe('serverForDev', () => {
     await serverForDev({}, outside, io);
 
     const run = spawned.find((s) => s.args[0] === 'run')?.args;
-    expect(spawned[0]?.args).toEqual(['pull', DEFAULT_IMAGE]);
-    expect(run).toEqual(expect.arrayContaining(['--rm', '127.0.0.1:4040:4040', DEFAULT_IMAGE]));
+    expect(spawned[0]?.args).toEqual(['pull', IMAGE]);
+    expect(run).toEqual(expect.arrayContaining(['--rm', '127.0.0.1:4040:4040', IMAGE]));
   });
 
   it('names every way to a server when this machine has none', async () => {
@@ -100,6 +107,24 @@ describe('serverForDev', () => {
       /--server-bin.*\n.*repository.*\n.*Docker.*\n.*--server <url>/,
     );
     expect(spawned).toEqual([]);
+  });
+
+  it('shows only what the server logs of the module, or all of it when asked', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const quiet = fakeIo();
+    const loud = fakeIo();
+    const serverBin = '/opt/kroma-server';
+    await serverForDev({ serverBin }, outside, quiet.io);
+    await serverForDev({ serverBin, serverLogs: true }, outside, loud.io);
+
+    quiet.spawned[0]?.child.stdout.write('[tv.acme.notes] INFO ready\n INFO scan: done\n');
+    loud.spawned[0]?.child.stdout.write(' INFO scan: done\n');
+    await new Promise(setImmediate);
+
+    expect(write.mock.calls.map(([line]) => line)).toEqual([
+      '[tv.acme.notes] INFO ready\n',
+      ' INFO scan: done\n',
+    ]);
   });
 
   it('points at the web client the server serves, and names the owner to sign in as', async () => {

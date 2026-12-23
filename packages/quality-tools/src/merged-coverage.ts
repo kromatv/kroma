@@ -48,6 +48,6 @@ export function mergeCoverage(at: Layout, extra: readonly string[]): MergedCover
   writeFileSync(at.mergedLcov, merged);
   return {
     reports: reports.map((path) => shown(at, path)),
-    measured: measuredBy(lcovFiles(merged)),
+    measured: measuredBy(lcovFiles(merged), (file) => existsSync(join(at.root, file))),
   };
 }

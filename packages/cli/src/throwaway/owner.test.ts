@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readConfig, writeConfig } from '../config';
 import { fakeIo } from './io.fixture';
 import { createOwner } from './owner';
 
@@ -7,6 +11,15 @@ const SERVER = 'http://127.0.0.1:4040';
 const notFound = () => new Response('', { status: 404 });
 const refused = () => new Response('auth.firstRunLocalOnly\n', { status: 403 });
 const broken = () => new Response('internal error', { status: 500 });
+
+let dir = '';
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'kroma-owner-'));
+  vi.stubEnv('KROMA_CLI_CONFIG', join(dir, 'cli.json'));
+});
+
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('createOwner', () => {
   it('registers the first account, then ends its setup with the token it was given', async () => {
@@ -26,13 +39,28 @@ describe('createOwner', () => {
     });
   });
 
-  it('makes a new password of at least eight characters every time', async () => {
+  it('makes a password once, and gives every later server the same one', async () => {
     const { io } = fakeIo();
 
-    const [first, second] = await Promise.all([createOwner(SERVER, io), createOwner(SERVER, io)]);
+    const first = await createOwner(SERVER, io);
+    const second = await createOwner(SERVER, io);
 
-    expect(first.password.length).toBeGreaterThanOrEqual(8);
-    expect(first.password).not.toBe(second.password);
+    expect(first.password).toMatch(/^\S{16}$/);
+    expect(second.password).toBe(first.password);
+  });
+
+  it('keeps the password beside the logins, which stay', async () => {
+    const { io } = fakeIo();
+    const servers = { 'http://nas.local:4040': { token: 'session' } };
+    writeConfig({ servers, defaultServer: 'http://nas.local:4040' });
+
+    const { password } = await createOwner(SERVER, io);
+
+    expect(readConfig()).toEqual({
+      servers,
+      defaultServer: 'http://nas.local:4040',
+      devPassword: password,
+    });
   });
 
   it('signs in on a server too old to have a setup to end', async () => {

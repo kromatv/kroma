@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 pub use crate::outside::{LanReply, LanService};
-use crate::outside::outside;
+use crate::outside::{Outside, outside};
 
 /// Publish `service` until [`withdraw`] or until the module stops.
 pub fn announce(service: LanService) -> Result<u64, String> {
@@ -50,7 +50,7 @@ pub fn heard(target: &str) -> Result<Vec<LanReply>, String> {
 
 /// This machine's LAN addresses, the primary one first.
 pub fn addresses() -> Vec<String> {
-    outside().map(|outside| outside.addresses()).unwrap_or_default()
+    outside().map(Outside::addresses).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -76,5 +76,16 @@ mod tests {
             after[0].headers,
             [("nt".to_string(), "upnp:rootdevice".to_string())]
         );
+    }
+
+    #[test]
+    fn a_test_has_no_local_network_to_publish_on_or_to_search() {
+        let announced = announce(LanService::default());
+        let searched = search("upnp:rootdevice", Duration::from_secs(1));
+        withdraw(1);
+
+        assert!(announced.is_err());
+        assert!(searched.is_err());
+        assert!(addresses().is_empty());
     }
 }

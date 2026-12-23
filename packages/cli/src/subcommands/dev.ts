@@ -24,6 +24,10 @@ export const dev = defineCommand({
       valueHint: 'image',
       description: 'With no server running: the Docker image to start instead',
     },
+    'server-logs': {
+      type: 'boolean',
+      description: "Show the started server's whole log, not only what is about the module",
+    },
   },
   run: ({ args }) =>
     exitAfter(
@@ -34,6 +38,7 @@ export const dev = defineCommand({
           token: text(args.token),
           serverBin: text(args['server-bin']),
           serverImage: text(args['server-image']),
+          serverLogs: args['server-logs'],
         }),
       ),
     ),

@@ -13,6 +13,8 @@ mod statement;
 pub mod types;
 
 #[cfg(test)]
+mod testing;
+#[cfg(test)]
 mod tests;
 
 pub use backend::{set_backend, Backend, Failure, Outcome};

@@ -22,13 +22,18 @@ function recordedBelow(path: string, recorded: ReadonlySet<string>): boolean {
  * Whether a report holds a record for a source file, however the report
  * spells it: from the repository root, from a directory inside it, or as an
  * absolute path in another checkout, which is what a report downloaded from
- * CI carries.
+ * CI carries. `fromRoot` says which records name a file from the root: such a
+ * record stands for that file alone, never for a longer path that ends in it.
  */
-export function measuredBy(recorded: ReadonlySet<string>): Measured {
+export function measuredBy(
+  recorded: ReadonlySet<string>,
+  fromRoot: Measured = () => false,
+): Measured {
+  const fromInside = new Set([...recorded].filter((file) => !fromRoot(file)));
   const elsewhere = [...recorded].filter((file) => file.startsWith('/'));
   return (path) =>
     recorded.has(path) ||
-    recordedBelow(path, recorded) ||
+    recordedBelow(path, fromInside) ||
     elsewhere.some((file) => file.endsWith(`/${path}`));
 }
 

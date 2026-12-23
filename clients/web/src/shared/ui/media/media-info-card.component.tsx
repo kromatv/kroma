@@ -1,20 +1,6 @@
 import type { MediaFile } from '@kromatv/client/media';
 import { useFormat, useT } from '@kromatv/ui';
-import {
-  activeTheme,
-  Box,
-  classes,
-  color,
-  DataField,
-  Grid,
-  Row,
-  styles,
-  Text,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
-import { IconFileInfo } from '@tabler/icons-react';
+import { Box, classes, DataField, Grid, Icon, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { Chip } from '#web/shared/ui/media/chip.component';
 import { FileTracks } from '#web/shared/ui/media/file-tracks.component';
 
@@ -44,16 +30,11 @@ export function FileCard({ file, number }: Readonly<FileCardProps>) {
 }
 
 function FileGlyph() {
-  const scope = useStyleScope();
-  useThemeVersion();
   const s = useStyles(sDefinition);
   return (
-    <IconFileInfo
-      size={18}
-      stroke={1.9}
-      color={color('white/40', activeTheme(scope.theme))}
-      className={classes(s.glyph)}
-    />
+    <Box style={s.glyph}>
+      <Icon name="file-info" size={18} thickness={1.9} color="white/40" />
+    </Box>
   );
 }
 

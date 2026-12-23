@@ -80,7 +80,7 @@ export interface PlayerSub {
   codec: string;
   /** Resolved WebVTT url the renderer fetches (absent for picture subs). */
   url?: string | null;
-  /** AI-generated (Whisper / translate) track → violet "IA" treatment. */
+  /** AI-generated (Whisper / translate) track, drawn with the violet badge. */
   ai?: boolean;
   /** false = a picture sub (PGS/VobSub) we cannot render as text → disabled. */
   selectable: boolean;

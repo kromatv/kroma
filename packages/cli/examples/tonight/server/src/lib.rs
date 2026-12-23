@@ -1,0 +1,40 @@
+mod evening;
+mod kept;
+mod row;
+mod settings;
+mod webhook;
+
+use kroma::points::home_row;
+use kroma::prelude::*;
+
+pub struct Tonight;
+
+impl Module for Tonight {
+    fn routes(&self) -> Routes {
+        routes![
+            kept::list,
+            kept::keep,
+            kept::remove,
+            evening::pick_now
+        ]
+    }
+
+    fn jobs(&self) -> Jobs {
+        Jobs::new().cron("tonight.pick", "0 18 * * *", evening::pick)
+    }
+
+    fn events(&self) -> Events {
+        Events::new().on("viewing.ended", evening::watched)
+    }
+
+    fn points(&self) -> Router {
+        home_row::provide(row::FitsYourEvening)
+    }
+
+    fn schema(&self) -> Migrations {
+        kroma::migrations!()
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,6 +1,7 @@
 use super::*;
 
 mod no_folder;
+mod plan_applied;
 mod stored_list;
 
 fn cfg() -> kroma_config::Config {

@@ -13,6 +13,8 @@ modules/*/ui/src/slots.d.ts
 
 # Builds
 dist/
+# Written by apps/packages/scripts/keep-catalog.ts when the package source is deployed.
+apps/packages/public/catalog-at-deploy.json
 # Per-tier slices of a built TV package (clients/tizen/scripts/slice.ts).
 dist-*/
 build/

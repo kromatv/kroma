@@ -59,96 +59,123 @@ pub fn detect_burst() -> bool {
     )
 }
 
-// The selected audio track is MUXED into one media playlist rather than exposed as
-// an alternate rendition: hls.js keeps playing rendition 0 regardless of selection.
-// A language switch is therefore a reload with a different `audio` (a new session).
-pub fn spawn_stream(
-    input: &Path,
-    dir: &Path,
-    audio: u32,
-    mode: StreamMode,
-    start_secs: f64,
-    burst: bool,
-    pipeline: Pipeline,
-) -> std::io::Result<Child> {
-    let seeking = seeks(start_secs);
-    let copying_video = matches!(mode.video, VideoMode::Copy);
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-v", "error", "-nostdin"]);
+/// One remux of `input`: the stream wanted out of it, from `start_secs`, and
+/// what the picture is re-encoded on where it is.
+pub struct Remux<'a> {
+    pub input: &'a Path,
+    pub audio: u32,
+    pub mode: StreamMode,
+    pub start_secs: f64,
+    pub burst: bool,
+    pub pipeline: Pipeline,
+}
+
+impl Remux<'_> {
+    /// Starts ffmpeg writing this remux into `dir`.
+    pub async fn spawn_into(&self, dir: &Path) -> std::io::Result<Child> {
+        tokio::fs::create_dir_all(dir).await?;
+        let log = match tokio::fs::File::create(dir.join("ffmpeg.log")).await {
+            Ok(file) => Stdio::from(file.into_std().await),
+            Err(_) => Stdio::null(),
+        };
+        self.command(dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(log)
+            .kill_on_drop(true)
+            .spawn()
+    }
+
+    fn command(&self, dir: &Path) -> Command {
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-v", "error", "-nostdin"]);
+        self.decoder(&mut cmd);
+        self.source(&mut cmd);
+        self.picture(&mut cmd);
+        self.sound(&mut cmd);
+        // A second is fine-grained enough for a dashboard and cheap enough that a
+        // two-hour session's log is about a megabyte, inside the directory the
+        // reclaim sweep takes away with the rest of it.
+        cmd.arg("-progress")
+            .arg(dir.join(super::progress::FILE))
+            .args(["-stats_period", "1"]);
+        hls_output(&mut cmd, dir);
+        cmd
+    }
+
+    fn copies_the_picture(&self) -> bool {
+        matches!(self.mode.video, VideoMode::Copy)
+    }
+
     // `-threads` lands on the DECODER here (before `-i`): a remux never decodes
     // video, so a pool is pure overhead - but a transcode does, and one thread
     // cannot keep a 4K source ahead of the player.
-    if copying_video {
-        cmd.args(["-threads", "1"]);
-    } else {
-        // Puts the decode on the device too where there is one, so a 4K source
-        // never touches the CPU on its way to a 1080p screen.
-        cmd.args(pipeline.accel.input_args(pipeline.effort));
+    fn decoder(&self, cmd: &mut Command) {
+        if self.copies_the_picture() {
+            cmd.args(["-threads", "1"]);
+        } else {
+            // Puts the decode on the device too where there is one, so a 4K source
+            // never touches the CPU on its way to a 1080p screen.
+            cmd.args(self.pipeline.accel.input_args(self.pipeline.effort));
+        }
     }
-    if seeking {
-        // Required for A/V sync: an accurate seek backs the video to a keyframe but
-        // decodes-and-discards audio to the exact `-ss`, starting it a GOP late.
-        cmd.arg("-noaccurate_seek")
-            .arg("-ss")
-            .arg(format!("{start_secs:.3}"));
+
+    // The selected audio track is MUXED into one media playlist rather than exposed as
+    // an alternate rendition: hls.js keeps playing rendition 0 regardless of selection.
+    // A language switch is therefore a reload with a different `audio` (a new session).
+    fn source(&self, cmd: &mut Command) {
+        let seeking = seeks(self.start_secs);
+        if seeking {
+            // Required for A/V sync: an accurate seek backs the video to a keyframe but
+            // decodes-and-discards audio to the exact `-ss`, starting it a GOP late.
+            cmd.arg("-noaccurate_seek")
+                .arg("-ss")
+                .arg(format!("{:.3}", self.start_secs));
+        }
+        // Input option: must come before `-i`.
+        cmd.args(["-readrate", READRATE]);
+        if self.burst {
+            cmd.args(["-readrate_initial_burst", READRATE_BURST]);
+        }
+        cmd.args(input::file(self.input));
+        if seeking {
+            cmd.args(["-copyts", "-start_at_zero"]); // keep source timestamps so video + audio stay on one timeline
+        }
+        cmd.args(["-map", "0:v:0"])
+            .arg("-map")
+            .arg(format!("0:a:{}", self.audio));
     }
-    // Input option: must come before `-i`.
-    cmd.args(["-readrate", READRATE]);
-    if burst {
-        cmd.args(["-readrate_initial_burst", READRATE_BURST]);
-    }
-    cmd.args(input::file(input));
-    if seeking {
-        cmd.args(["-copyts", "-start_at_zero"]); // keep source timestamps so video + audio stay on one timeline
-    }
-    cmd.args(["-map", "0:v:0"])
-        .arg("-map")
-        .arg(format!("0:a:{audio}"));
-    if copying_video {
-        cmd.args(["-c:v", "copy"]);
-    } else {
+
+    fn picture(&self, cmd: &mut Command) {
+        if self.copies_the_picture() {
+            cmd.args(["-c:v", "copy"]);
+            return;
+        }
+        let Pipeline { accel, effort } = self.pipeline;
         // The picture only shrinks when the client said its decoder needs it to;
         // the filter runs in whatever memory the device decoded into.
-        if let Some(filter) = pipeline
-            .accel
-            .video_filter(mode.video.box_size(), pipeline.effort)
-        {
+        if let Some(filter) = accel.video_filter(self.mode.video.box_size(), effort) {
             cmd.arg("-vf").arg(filter);
         }
         // 8-bit H.264 whatever the device, because the re-encode exists for
         // decoders the source defeats and must land on the one profile every
         // target reads. HDR sources are not tone-mapped (no zimg) and come out
         // washed-out.
-        cmd.args(pipeline.accel.encoder_args(pipeline.effort));
-        cmd.arg("-force_key_frames").arg(keyframe_cadence());
+        cmd.args(accel.encoder_args(effort))
+            .arg("-force_key_frames")
+            .arg(keyframe_cadence());
     }
-    if mode.audio.transcode() {
-        if let Some(af) = mode.audio.filter_chain() {
-            cmd.args(["-af", af]);
+
+    fn sound(&self, cmd: &mut Command) {
+        if !self.mode.audio.transcode() {
+            cmd.args(["-c:a", "copy"]);
+            return;
+        }
+        if let Some(filter) = self.mode.audio.filter_chain() {
+            cmd.args(["-af", filter]);
         }
         cmd.args(crate::aac::stereo(":a"));
-    } else {
-        cmd.args(["-c:a", "copy"]);
     }
-    // A second is fine-grained enough for a dashboard and cheap enough that a
-    // two-hour session's log is about a megabyte, inside the directory the
-    // reclaim sweep takes away with the rest of it.
-    cmd.arg("-progress")
-        .arg(dir.join(super::progress::FILE))
-        .args(["-stats_period", "1"]);
-    hls_output(&mut cmd, dir);
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .kill_on_drop(true);
-    match std::fs::File::create(dir.join("ffmpeg.log")) {
-        Ok(f) => {
-            cmd.stderr(Stdio::from(f));
-        }
-        Err(_) => {
-            cmd.stderr(Stdio::null());
-        }
-    }
-    cmd.spawn()
 }
 
 fn hls_output(cmd: &mut Command, dir: &Path) {
@@ -165,40 +192,4 @@ fn hls_output(cmd: &mut Command, dir: &Path) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_keyframe_cadence_is_measured_from_the_first_frame_out() {
-        let expr = keyframe_cadence();
-
-        assert!(expr.contains("prev_forced_t"), "{expr}");
-        assert!(expr.contains("isnan"), "{expr}");
-        // Never `n_forced * 6`: under `-copyts` a seek starts the output at the
-        // anchor, and an expression in absolute time forces a keyframe on every
-        // frame until the count has caught up with it.
-        assert!(!expr.contains("n_forced"), "{expr}");
-    }
-
-    #[test]
-    fn segments_carry_no_index_so_each_one_opens_on_its_keyframe_s_own_time() {
-        let mut cmd = Command::new("ffmpeg");
-
-        hls_output(&mut cmd, Path::new("session"));
-
-        let args: Vec<String> = cmd
-            .as_std()
-            .get_args()
-            .map(|arg| arg.to_string_lossy().into_owned())
-            .collect();
-        assert!(
-            args.windows(2)
-                .any(|pair| pair == ["-hls_segment_options", "movflags=+skip_sidx"])
-        );
-    }
-
-    #[test]
-    fn a_keyframe_lands_on_every_segment_boundary() {
-        assert!(keyframe_cadence().contains(&format!("+{SEGMENT_SECONDS})")));
-    }
-}
+mod tests;
