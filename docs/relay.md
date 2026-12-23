@@ -64,6 +64,12 @@ public one is refused, because one from inside the house opens more, and a relay
 could make it up. The [direct route](direct-connection.md) never answers its
 proof through a relay, so a client cannot mistake the long way for the short one.
 
+While there are relays in more than one place, the setting has one relay of each
+under `measure`. The server then connects to each of them five times, when that
+list changes and every six hours after that, and tells the licence service the
+middle time of each. The licence service has it go through the relays of the
+fastest place, by [its own rules](kroma-plus.md#what-a-server-asks).
+
 The connections to a relay pass the [network rules](setup/network.md) under the
 purpose `relay`, and the journal shows them.
 
