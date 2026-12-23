@@ -58,7 +58,7 @@ describe('a surface over the whole app', () => {
   it('stays while its exit plays', () => {
     render(<Screen open={false} mounted />);
 
-    expect(screen.queryByText('panel')).not.toBeNull();
+    expect(screen.getByText('panel')).toBeTruthy();
     expect(pageIsHeld()).toBe(true);
   });
 
