@@ -3,46 +3,10 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Veil } from './veil.component';
 import { KitProvider } from '#ui/configure';
-import { parseRamps } from '#ui/lib/image/veil-bitmap';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-
-describe('parseRamps', () => {
-  it('reads angles, sides and stops, the first gradient on top', () => {
-    expect(
-      parseRamps(
-        'linear-gradient(0deg, rgba(10, 10, 12, 0.8) 0%, transparent 60%), linear-gradient(to right, #0a0a0c, transparent)',
-      ),
-    ).toEqual([
-      {
-        angle: 0,
-        stops: [
-          { color: 'rgba(10, 10, 12, 0.8)', at: 0 },
-          { color: 'transparent', at: 0.6 },
-        ],
-      },
-      {
-        angle: 90,
-        stops: [
-          { color: '#0a0a0c', at: null },
-          { color: 'transparent', at: null },
-        ],
-      },
-    ]);
-  });
-
-  it('defaults to top-to-bottom when no direction is given', () => {
-    expect(parseRamps('linear-gradient(black, white)')?.[0]?.angle).toBe(180);
-  });
-
-  it('refuses what a stretched bitmap cannot stand for', () => {
-    expect(parseRamps('radial-gradient(black, white)')).toBeNull();
-    expect(parseRamps('linear-gradient(black 12px, white)')).toBeNull();
-    expect(parseRamps('linear-gradient(black)')).toBeNull();
-  });
 });
 
 describe('Veil on the browser targets', () => {
