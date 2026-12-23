@@ -23,8 +23,8 @@ export function lookAt({ pose, feeling }: Shown, [right, up]: Point): Shown {
   return {
     pose: {
       ...pose,
-      turn: (pose.turn ?? 0) + TURN * right,
-      nod: (pose.nod ?? 0) - UP_AT_THE_READER - NOD * up,
+      turn: pose.turn + TURN * right,
+      nod: pose.nod - UP_AT_THE_READER - NOD * up,
     },
     feeling: { ...feeling, look: [x + EYES[0] * right, y + EYES[1] * up] },
   };

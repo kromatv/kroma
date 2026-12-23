@@ -14,7 +14,7 @@ export interface Step {
 /** One instant of a move. */
 export interface Pose {
   /** Where each part of an arm points in the room, however the body leans. */
-  aims: Partial<Record<ArmName, Direction>>;
+  aims: Record<ArmName, Direction>;
   /** Degrees: above 0 looks down. */
   nod?: number;
   /** Degrees: above 0 turns to its left. */
@@ -32,6 +32,11 @@ export interface Pose {
   feet?: Partial<Record<FootName, Step>>;
 }
 
+/** A pose with nothing left out. */
+export interface Stance extends Required<Omit<Pose, 'feet'>> {
+  feet: Record<FootName, Step>;
+}
+
 export interface Move {
   /** How long it takes before it starts again. */
   seconds: number;
@@ -40,7 +45,14 @@ export interface Move {
 
 const RELAXED = { arm: [0.7, -0.7, 0.12], fore: [0.4, -0.88, 0.24] } as const;
 
-export const FLAT: Step = { lift: 0, toes: 0 };
+const FLAT: Step = { lift: 0, toes: 0 };
+
+const REST = { nod: 0, turn: 0, tilt: 0, shift: 0, rise: 0, stretch: 1, eyes: 1 };
+
+/** A pose where what it leaves out is at rest. */
+export function stanceOf(pose: Pose): Stance {
+  return { ...REST, ...pose, feet: { footL: FLAT, footR: FLAT, ...pose.feet } };
+}
 
 /** The same direction on the other side of the body. */
 export function mirrored([x, y, z]: Direction): Direction {
@@ -68,4 +80,4 @@ export function hanging(swing = 0): Pose['aims'] {
 export const CARRYING = {
   armL: [0.9, -0.02, 0.42],
   foreL: [0.55, 0.22, 0.8],
-} as const satisfies Pose['aims'];
+} as const satisfies Partial<Pose['aims']>;

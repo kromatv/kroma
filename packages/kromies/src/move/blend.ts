@@ -1,7 +1,4 @@
-import { ARMS, FOOT_NAMES } from '../anatomy/anatomy';
-import { type Direction, FLAT, type Pose, type Step } from './pose';
-
-const STANDING = { nod: 0, turn: 0, tilt: 0, shift: 0, rise: 0, stretch: 1, eyes: 1 };
+import type { Direction, Stance, Step } from './pose';
 
 function toward(from: number, to: number, share: number): number {
   return from + (to - from) * share;
@@ -15,40 +12,33 @@ function turnToward(from: Direction, to: Direction, share: number): Direction {
   ];
 }
 
-function aimsToward(from: Pose, to: Pose, share: number): Pose['aims'] {
-  const aims: Pose['aims'] = {};
-  for (const arm of ARMS) {
-    const [start, end] = [from.aims[arm], to.aims[arm]];
-    aims[arm] = start && end ? turnToward(start, end, share) : (start ?? end);
-  }
-  return aims;
+function aimsToward(from: Stance['aims'], to: Stance['aims'], share: number): Stance['aims'] {
+  return {
+    armL: turnToward(from.armL, to.armL, share),
+    foreL: turnToward(from.foreL, to.foreL, share),
+    armR: turnToward(from.armR, to.armR, share),
+    foreR: turnToward(from.foreR, to.foreR, share),
+  };
 }
 
 function stepToward(from: Step, to: Step, share: number): Step {
   return { lift: toward(from.lift, to.lift, share), toes: toward(from.toes, to.toes, share) };
 }
 
-function feetToward(from: Pose, to: Pose, share: number): Pose['feet'] {
-  const feet: NonNullable<Pose['feet']> = {};
-  for (const foot of FOOT_NAMES) {
-    feet[foot] = stepToward(from.feet?.[foot] ?? FLAT, to.feet?.[foot] ?? FLAT, share);
-  }
-  return feet;
-}
-
-/** The body `share` of the way from one pose to another. */
-export function blendPoses(from: Pose, to: Pose, share: number): Pose {
-  const start = { ...STANDING, ...from };
-  const end = { ...STANDING, ...to };
+/** The body `share` of the way from one stance to another. */
+export function blendStances(from: Stance, to: Stance, share: number): Stance {
   return {
-    aims: aimsToward(from, to, share),
-    nod: toward(start.nod, end.nod, share),
-    turn: toward(start.turn, end.turn, share),
-    tilt: toward(start.tilt, end.tilt, share),
-    shift: toward(start.shift, end.shift, share),
-    rise: toward(start.rise, end.rise, share),
-    stretch: toward(start.stretch, end.stretch, share),
-    eyes: toward(start.eyes, end.eyes, share),
-    feet: feetToward(from, to, share),
+    aims: aimsToward(from.aims, to.aims, share),
+    nod: toward(from.nod, to.nod, share),
+    turn: toward(from.turn, to.turn, share),
+    tilt: toward(from.tilt, to.tilt, share),
+    shift: toward(from.shift, to.shift, share),
+    rise: toward(from.rise, to.rise, share),
+    stretch: toward(from.stretch, to.stretch, share),
+    eyes: toward(from.eyes, to.eyes, share),
+    feet: {
+      footL: stepToward(from.feet.footL, to.feet.footL, share),
+      footR: stepToward(from.feet.footR, to.feet.footR, share),
+    },
   };
 }

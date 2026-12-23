@@ -1,6 +1,6 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 import { ARMS, PIVOT_TO_BOTTOM, PIVOT_TO_GROUND } from '../anatomy/anatomy';
-import type { Pose } from '../move/pose';
+import type { Stance } from '../move/pose';
 import type { Limb, Skeleton } from './skeleton';
 import { stand } from './stand';
 
@@ -12,15 +12,14 @@ const step = new Quaternion();
 const parent = new Quaternion();
 const direction = new Vector3();
 
-function lean(head: Object3D, pose: Pose): void {
-  head.quaternion.setFromAxisAngle(NOD, MathUtils.degToRad(pose.nod ?? 0));
-  head.quaternion.premultiply(step.setFromAxisAngle(TURN, MathUtils.degToRad(pose.turn ?? 0)));
-  head.quaternion.premultiply(step.setFromAxisAngle(TILT, MathUtils.degToRad(pose.tilt ?? 0)));
+function lean(head: Object3D, pose: Stance): void {
+  head.quaternion.setFromAxisAngle(NOD, MathUtils.degToRad(pose.nod));
+  head.quaternion.premultiply(step.setFromAxisAngle(TURN, MathUtils.degToRad(pose.turn)));
+  head.quaternion.premultiply(step.setFromAxisAngle(TILT, MathUtils.degToRad(pose.tilt)));
 }
 
 /** A body leans from the ground up, and is squashed onto its feet, not into the air. */
-function carry(head: Object3D, pose: Pose): void {
-  const { tilt = 0, shift = 0, rise = 0, stretch = 1 } = pose;
+function carry(head: Object3D, { tilt, shift, rise, stretch }: Stance): void {
   const angle = MathUtils.degToRad(tilt);
   const wide = 1 / Math.sqrt(stretch);
   head.scale.set(wide, stretch, wide);
@@ -43,16 +42,12 @@ function point({ bone, rest }: Limb, head: Object3D, aim: Vector3): void {
 }
 
 /** Puts every bone where the pose wants it. */
-export function poseBones(skeleton: Skeleton, pose: Pose): void {
+export function poseBones(skeleton: Skeleton, pose: Stance): void {
   const { head, arms } = skeleton;
   lean(head, pose);
   carry(head, pose);
   for (const name of ARMS) {
-    const limb = arms.get(name);
-    const aim = pose.aims[name];
-    if (limb && aim) {
-      point(limb, head, direction.set(...aim));
-    }
+    point(arms[name], head, direction.set(...pose.aims[name]));
   }
   stand(skeleton, pose.feet);
 }

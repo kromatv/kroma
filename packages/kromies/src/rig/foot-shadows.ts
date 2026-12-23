@@ -1,6 +1,6 @@
 import { Group } from 'three';
-import { FOOT_NAMES, type FootName } from '../anatomy/anatomy';
-import type { Pose } from '../move/pose';
+import { FOOT_NAMES } from '../anatomy/anatomy';
+import type { Stance } from '../move/pose';
 import { Shadow } from '../skin/shadow';
 
 const APART = 0.099;
@@ -9,11 +9,9 @@ const FOOT_DEPTH = 0.04;
 /** A shadow is gone when what casts it is this far from the ground. */
 const FADES = 0.09;
 
-const SIDES: Record<FootName, number> = { footL: 1, footR: -1 };
-
-function footShadow(name: FootName): Shadow {
+function footShadow(x: number): Shadow {
   const shadow = new Shadow(0.115, 0.135);
-  shadow.position.x = SIDES[name] * APART;
+  shadow.position.x = x;
   shadow.position.z = FOOT_DEPTH;
   return shadow;
 }
@@ -23,26 +21,24 @@ function footShadow(name: FootName): Shadow {
 export class FootShadows {
   readonly ground = new Group();
   readonly #body = new Shadow(0.42, 0.25);
-  readonly #feet = new Map(FOOT_NAMES.map((name) => [name, footShadow(name)]));
+  readonly #feet = { footL: footShadow(APART), footR: footShadow(-APART) };
 
   constructor() {
     this.ground.name = 'shadows';
-    this.ground.add(this.#body, ...this.#feet.values());
+    this.ground.add(this.#body, this.#feet.footL, this.#feet.footR);
   }
 
-  follow({ shift = 0, rise = 0, tilt = 0, feet }: Pose): void {
+  follow({ shift, rise, tilt, feet }: Stance): void {
     this.#body.position.x = shift - 0.004 * tilt;
     this.#body.material.opacity = 0.5 - 2 * rise;
-    for (const [name, shadow] of this.#feet) {
-      const lift = feet?.[name]?.lift ?? 0;
-      shadow.material.opacity = 0.85 * Math.max(0, 1 - lift / FADES);
+    for (const name of FOOT_NAMES) {
+      this.#feet[name].material.opacity = 0.85 * Math.max(0, 1 - feet[name].lift / FADES);
     }
   }
 
   dispose(): void {
     this.#body.material.dispose();
-    for (const shadow of this.#feet.values()) {
-      shadow.material.dispose();
-    }
+    this.#feet.footL.material.dispose();
+    this.#feet.footR.material.dispose();
   }
 }

@@ -1,5 +1,5 @@
 import { type Object3D, Vector3 } from 'three';
-import { ARMS, type ArmName, FEET, FOOT_NAMES, type FootName } from '../anatomy/anatomy';
+import { type ArmName, FEET, type FootName } from '../anatomy/anatomy';
 
 /** A bone, where it hangs from the one that carries it, and which way it points at rest. */
 export interface Limb {
@@ -17,8 +17,8 @@ export interface Leg {
 
 export interface Skeleton {
   head: Object3D;
-  arms: ReadonlyMap<ArmName, Limb>;
-  legs: ReadonlyMap<FootName, Leg>;
+  arms: Record<ArmName, Limb>;
+  legs: Record<FootName, Leg>;
 }
 
 /** The part of the model with this name. A model without it is not a Kromie. */
@@ -32,8 +32,8 @@ export function partOf(model: Object3D, name: string): Object3D {
 
 function limbOf(model: Object3D, name: string): Limb {
   const bone = partOf(model, name);
-  const [x = 0, y = -1, z = 0]: number[] = bone.userData.tip ?? [];
-  return { bone, joint: bone.position.clone(), rest: new Vector3(x, y, z).normalize() };
+  const rest = new Vector3().fromArray(bone.userData.tip).normalize();
+  return { bone, joint: bone.position.clone(), rest };
 }
 
 function legOf(model: Object3D, head: Object3D, name: FootName): Leg {
@@ -48,7 +48,12 @@ export function skeletonOf(model: Object3D): Skeleton {
   const head = partOf(model, 'head');
   return {
     head,
-    arms: new Map(ARMS.map((name) => [name, limbOf(model, name)])),
-    legs: new Map(FOOT_NAMES.map((name) => [name, legOf(model, head, name)])),
+    arms: {
+      armL: limbOf(model, 'armL'),
+      foreL: limbOf(model, 'foreL'),
+      armR: limbOf(model, 'armR'),
+      foreR: limbOf(model, 'foreR'),
+    },
+    legs: { footL: legOf(model, head, 'footL'), footR: legOf(model, head, 'footR') },
   };
 }

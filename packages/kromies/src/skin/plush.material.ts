@@ -27,14 +27,10 @@ function dyed(color: string): Color {
   return new Color(color).offsetHSL(0, 0.12, -0.02);
 }
 
-function soleOf(segment: number): number {
-  return [1, 0, 3, 4, 3, 0][segment] ?? segment;
-}
-
 /** The fur of a Kromie: the ring in its six colours, and the limbs in one of them. */
 export class PlushMaterial extends FurMaterial {
   constructor(who: KromieName) {
-    const { segment } = KROMIES[who];
+    const { segment, sole } = KROMIES[who];
     const ring = WHEEL_COLORS.map(dyed);
     super({
       name: 'plush',
@@ -43,7 +39,7 @@ export class PlushMaterial extends FurMaterial {
       uniforms: {
         uRing: { value: ring },
         uLimb: { value: ring[segment] },
-        uSole: { value: ring[soleOf(segment)] },
+        uSole: { value: ring[sole] },
       },
     });
   }

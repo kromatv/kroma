@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
 import { FOOT_NAMES, HEEL, TOE } from '../anatomy/anatomy';
-import { FLAT, type Pose, type Step } from '../move/pose';
+import type { Stance, Step } from '../move/pose';
 import type { Leg, Skeleton } from './skeleton';
 
 const ACROSS = new Vector3(1, 0, 0);
@@ -32,13 +32,10 @@ function plant({ leg, foot, ankle: rest }: Leg, head: Object3D, step: Step): voi
 }
 
 /** Keeps the feet where they stand, whatever the body above them does: the legs reach for them. */
-export function stand({ head, legs }: Skeleton, feet: Pose['feet']): void {
+export function stand({ head, legs }: Skeleton, feet: Stance['feet']): void {
   head.updateMatrix();
   inside.copy(head.matrix).invert();
   for (const name of FOOT_NAMES) {
-    const leg = legs.get(name);
-    if (leg) {
-      plant(leg, head, feet?.[name] ?? FLAT);
-    }
+    plant(legs[name], head, feet[name]);
   }
 }
