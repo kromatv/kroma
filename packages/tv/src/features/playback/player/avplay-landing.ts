@@ -1,3 +1,5 @@
+import type { AvplayApi } from '#tv/shared/playback/engine';
+
 const AT_TOP_MS = 1000;
 const TRIES = 3;
 
@@ -41,5 +43,17 @@ export class AvplayLanding {
 
   refused(): void {
     this.seeking = false;
+  }
+}
+
+export function seekToAnchor(api: AvplayApi, landing: AvplayLanding): void {
+  try {
+    api.seekTo(
+      0,
+      () => landing.landed(),
+      () => landing.refused(),
+    );
+  } catch {
+    landing.refused();
   }
 }
