@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import server from './server';
+import { answerRelease } from './lib/github-releases.fixture';
 import { requestUrl } from './lib/request-url.fixture';
 
 const rendered = vi.hoisted(() => [] as string[]);
@@ -41,8 +42,9 @@ function ghServing() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
-      calls.push(requestUrl(input));
-      return new Response(JSON.stringify([release]), { status: 200 });
+      const url = requestUrl(input);
+      calls.push(url);
+      return answerRelease([release], url);
     }),
   );
   return calls;
@@ -70,7 +72,7 @@ describe('the worker entry', () => {
     const res = await server.fetch(req('/catalog.json'), { GITHUB_REPO: 'someone/fork' }, ctx());
     const body = (await res.json()) as { packages: { version: string }[] };
     expect(body.packages[0]?.version).toBe('1.2.3-3439372');
-    expect(calls[0]).toBe('https://api.github.com/repos/someone/fork/releases?per_page=100');
+    expect(calls[0]).toBe('https://api.github.com/repos/someone/fork/releases/latest');
   });
 
   it('sends a browser at the root on to the browsable list', async () => {

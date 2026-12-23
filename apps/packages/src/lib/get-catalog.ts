@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { DEFAULT_REPO, loadCatalog } from '#site/lib/catalog';
 import { type Release, toRelease } from '#site/lib/release';
 
-/** What the browse page renders: every published release, newest first, with
+/** What the browse page renders: the packages on offer, newest first, with
  *  `source` the URL DSM's Package Center would be pointed at. */
 export async function catalogPayload(source: string): Promise<{
   source: string;
