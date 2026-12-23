@@ -98,6 +98,7 @@ impl Supervisor {
         }
         check_manifest_schema(id, &manifest)?;
         self.engines_satisfied(id, &manifest)?;
+        self.refusals.forget(id);
         if !self.has_component(id) {
             return Ok(());
         }

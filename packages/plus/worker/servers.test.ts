@@ -62,6 +62,7 @@ describe('a server with a key', () => {
       },
       licence: {
         plan: 'plus-home',
+        name: null,
         standing: { state: 'active', bps: 100_000_000 },
         traffic: { used: 0, included: 1024 ** 4, resetsAt: nextMonth(NOW) },
         paidUntil: YEAR_END,

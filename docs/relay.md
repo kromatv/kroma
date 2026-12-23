@@ -79,6 +79,9 @@ purpose `relay`, and the journal shows them.
 | `unsigned` | connected, with no certificate to show yet |
 | `connected` | visitors are answered at `address` |
 
+`takesNames` says that the server goes by a name its owner chose. A server that does
+not say it only knows the one its key gives it.
+
 ## The certificate of a server's name
 
 A visitor has to be able to check who they reached, so the server gets a

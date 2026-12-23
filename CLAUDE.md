@@ -155,10 +155,11 @@ worker (`isolate: false`), which is what makes the suite fast; a file that calls
 `vi.mock` or `vi.doMock`, or imports a `*.fixture` that does, would leak its
 mock into the next file, so `vitest.config.ts` moves it to `web-isolated` or `native-isolated` on its own.
 `vitest.setup.ts` resets what a file can leave behind (timers, spies, stubbed
-globals and env, the DOM, web storage, a pending touch, the window's size), so a test still cleans
-up after itself but a slip cannot fail a stranger. It cannot reset `document.head`, where
-react-native-web keeps its rules for the whole worker, so a test removes only
-the elements it added there. `--project 'web*'` selects both halves.
+globals and env, the DOM, web storage, a pending touch, the window's size, the
+`<link>`s of the head), so a test still cleans up after itself but a slip cannot
+fail a stranger. It cannot empty `document.head`, where react-native-web keeps
+its rules for the whole worker, so a test removes only the elements it added
+there. `--project 'web*'` selects both halves.
 
 ## Architecture
 

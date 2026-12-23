@@ -23,9 +23,14 @@ pub fn on_room<T>(
     Ok(Some(answer))
 }
 
-/// [`on_room`] on every room, in one write.
+/// [`on_room`] on every room. `turn` first runs on what a read finds, and that
+/// is the answer when it changed no room, so nothing waits for the writes under
+/// way. When it changed one, it runs again on them all, in one write.
 pub fn on_every_room<T>(pool: &Pool, mut turn: impl FnMut(&mut KeptRoom) -> T) -> Result<Vec<T>> {
     let mut conn = pool.get()?;
+    if let Some(answers) = left_alone(all(&conn)?, &mut turn) {
+        return Ok(answers);
+    }
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let answers = all(&tx)?
         .into_iter()
@@ -41,17 +46,38 @@ pub fn open(pool: &Pool, room: &KeptRoom) -> Result<()> {
     keep(&conn, room)
 }
 
+fn left_alone<T>(
+    rooms: Vec<KeptRoom>,
+    turn: &mut impl FnMut(&mut KeptRoom) -> T,
+) -> Option<Vec<T>> {
+    rooms
+        .into_iter()
+        .map(|room| match taken(room, &mut *turn) {
+            (answer, None) => Some(answer),
+            (_, Some(_)) => None,
+        })
+        .collect()
+}
+
 fn kept_after<T>(
     conn: &Connection,
-    mut room: KeptRoom,
+    room: KeptRoom,
     turn: impl FnOnce(&mut KeptRoom) -> T,
 ) -> Result<T> {
-    let before = room.clone();
-    let answer = turn(&mut room);
-    if room != before {
+    let (answer, changed) = taken(room, turn);
+    if let Some(room) = changed {
         keep(conn, &room)?;
     }
     Ok(answer)
+}
+
+fn taken<T>(
+    mut room: KeptRoom,
+    turn: impl FnOnce(&mut KeptRoom) -> T,
+) -> (T, Option<KeptRoom>) {
+    let before = room.clone();
+    let answer = turn(&mut room);
+    (answer, (room != before).then_some(room))
 }
 
 fn load(conn: &Connection, room_id: &RoomId) -> Result<Option<KeptRoom>> {

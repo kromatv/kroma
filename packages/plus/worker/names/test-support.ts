@@ -1,7 +1,9 @@
 import { onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { type Party, type Service, HOST } from '../test-support';
+import { HOST, type Party, party, RELAY_IP, type Service, service } from '../test-support';
+import { hostOf } from './host';
 
+export const ZONE = 'relay.test';
 export const ZONE_ID = 'a-zone-id';
 export const ZONE_TOKEN = 'a-zone-token';
 export const ACCOUNT = 'https://acme-v02.api.letsencrypt.org/acme/acct/1234567890';
@@ -77,4 +79,33 @@ export async function askName(
   const payload = JSON.stringify({ to: HOST, ts, account: ACCOUNT, ...said });
   const signature = await server.sign('name', payload);
   return plus.post('/v1/name', { server: server.publicKey, payload, signature });
+}
+
+/** A server with a licence, and the zone its name goes in. */
+export interface Holder {
+  plus: Service;
+  zone: Cloudflare;
+  server: Party;
+  host: string;
+  key: string;
+  id: string;
+}
+
+/** Gives a new server a licence, over a zone that is empty. */
+export async function holder(paidUntil?: number): Promise<Holder> {
+  const plus = await service();
+  const zone = cloudflare(plus);
+  const server = await party();
+  const { key, id } = await plus.grant('plus-home', paidUntil);
+  await plus.ask(server, { act: 'activate', key });
+  return { plus, zone, server, host: await hostOf(server.publicKey, ZONE), key, id };
+}
+
+/** What the zone says of `host` once `account` may have it certified. */
+export function recordsFor(host: string, account: string, ip = RELAY_IP) {
+  const value = `letsencrypt.org; accounturi=${account}; validationmethods=tls-alpn-01`;
+  return [
+    { type: 'A', name: host, content: ip, ttl: 300, proxied: false },
+    { type: 'CAA', name: host, data: { flags: 0, tag: 'issue', value }, ttl: 300 },
+  ];
 }
