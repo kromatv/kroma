@@ -4,37 +4,12 @@
       "files": [
         "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
-        "clients/mobile/src/lib/downloads/queue.hook.ts",
-        "clients/mobile/src/lib/downloads/reconcile.ts",
         "clients/mobile/src/lib/session/boot.hook.ts",
-        "clients/mobile/src/player/caps.ts",
-        "clients/mobile/src/player/chrome/chrome-surface.component.tsx",
-        "clients/mobile/src/player/chrome/controls-layer.component.tsx",
-        "clients/mobile/src/player/chrome/transport-controls.component.tsx",
-        "clients/mobile/src/player/engine/controls.hook.ts",
-        "clients/mobile/src/player/engine/engine.hook.ts",
-        "clients/mobile/src/player/heartbeat.ts",
-        "clients/mobile/src/player/playback-failure.ts",
-        "clients/mobile/src/player/player-body.component.tsx",
-        "clients/mobile/src/player/player-chrome.component.tsx",
-        "clients/mobile/src/player/player-details.component.tsx",
-        "clients/mobile/src/player/player-panel.component.tsx",
         "clients/mobile/src/player/player-status-screen.component.tsx",
-        "clients/mobile/src/player/scrub-bar.component.tsx",
-        "clients/mobile/src/player/track-options.ts",
-        "clients/mobile/src/player/track-sheet.component.tsx"
+        "clients/mobile/src/player/scrub-bar.component.tsx"
       ],
       "rules": {
         "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": [
-        "clients/mobile/src/lib/downloads/queue.hook.ts",
-        "clients/mobile/src/player/engine/engine.hook.ts"
-      ],
-      "rules": {
-        "eslint/max-lines": "off"
       }
     },
     {
@@ -59,51 +34,29 @@
         "clients/mobile/src/components/server-picker.component.tsx",
         "clients/mobile/src/components/sign-in-providers.hook.ts",
         "clients/mobile/src/lib/downloads/downloads.tsx",
-        "clients/mobile/src/lib/downloads/queue.hook.ts",
-        "clients/mobile/src/lib/downloads/reconcile.ts",
-        "clients/mobile/src/lib/downloads/transfer.ts",
         "clients/mobile/src/lib/notifications/push.ts",
-        "clients/mobile/src/lib/notifications/use-push.hook.ts",
         "clients/mobile/src/lib/progress/progress.tsx",
-        "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/lib/session/stores.ts",
         "clients/mobile/src/lib/use-server-probes.hook.ts",
         "clients/mobile/src/player/chrome/chrome-surface.component.tsx",
         "clients/mobile/src/player/chrome/controls-frame.component.tsx",
-        "clients/mobile/src/player/chrome/controls-layer.component.tsx",
         "clients/mobile/src/player/chrome/scrub-row.component.tsx",
         "clients/mobile/src/player/chrome/transport-controls.component.tsx",
         "clients/mobile/src/player/clip/clip-chrome.component.tsx",
-        "clients/mobile/src/player/clip/use-clip-engine.hook.ts",
-        "clients/mobile/src/player/engine/controls.hook.ts",
         "clients/mobile/src/player/engine/engine.fixture.ts",
-        "clients/mobile/src/player/engine/engine.hook.ts",
-        "clients/mobile/src/player/engine/failure.hook.ts",
-        "clients/mobile/src/player/heartbeat.ts",
-        "clients/mobile/src/player/playback-failure.ts",
-        "clients/mobile/src/player/player-body.component.tsx",
         "clients/mobile/src/player/player-chrome.component.tsx",
-        "clients/mobile/src/player/player-details.component.tsx",
         "clients/mobile/src/player/player-layout.component.tsx",
         "clients/mobile/src/player/player-panel.component.tsx",
-        "clients/mobile/src/player/player-related.component.tsx",
         "clients/mobile/src/player/player-status-screen.component.tsx",
         "clients/mobile/src/player/portrait-header.component.tsx",
         "clients/mobile/src/player/portrait-playback-strip.component.tsx",
         "clients/mobile/src/player/scrub-bar.component.tsx",
         "clients/mobile/src/player/sheet-menu.component.tsx",
         "clients/mobile/src/player/sub-appearance-view.component.tsx",
-        "clients/mobile/src/player/track-options.ts",
         "clients/mobile/src/player/track-sheet-rows.component.tsx",
-        "clients/mobile/src/player/track-sheet.component.tsx",
         "clients/mobile/src/player/trailer-player.component.tsx",
         "clients/mobile/src/player/use-chrome-reveal.hook.ts",
-        "clients/mobile/src/player/use-phone-stats.hook.ts",
-        "clients/mobile/src/player/use-physical-orientation.hook.ts",
-        "clients/mobile/src/player/use-player-presentation.hook.ts",
-        "clients/mobile/src/player/use-storyboard.hook.ts",
         "clients/mobile/src/player/use-sub-appearance.hook.ts",
-        "clients/mobile/src/player/use-subtitles.hook.ts",
         "clients/mobile/src/player/video-surface.component.tsx",
         "clients/mobile/src/screens/home-screen.component.tsx",
         "clients/mobile/src/screens/settings-screen.component.tsx"
@@ -114,15 +67,8 @@
     },
     {
       "files": [
-        "clients/mobile/src/lib/downloads/index.test.tsx",
-        "clients/mobile/src/lib/downloads/transfer.ts",
         "clients/mobile/src/lib/progress/progress.tsx",
-        "clients/mobile/src/lib/session/boot.hook.ts",
-        "clients/mobile/src/player/engine/engine.hook.ts",
-        "clients/mobile/src/player/heartbeat.ts",
-        "clients/mobile/src/player/use-physical-orientation.test.ts",
-        "clients/mobile/src/player/use-storyboard.hook.ts",
-        "clients/mobile/src/player/use-subtitles.hook.ts"
+        "clients/mobile/src/player/use-physical-orientation.test.ts"
       ],
       "rules": {
         "eslint/max-params": "off"
@@ -141,7 +87,6 @@
     {
       "files": [
         "clients/mobile/src/lib/device-store.ts",
-        "clients/mobile/src/lib/downloads/queue.hook.ts",
         "clients/mobile/src/lib/notifications/use-download-prompt.hook.ts"
       ],
       "rules": {
@@ -157,14 +102,12 @@
     {
       "files": [
         "clients/mobile/src/components/sign-in-hooks.ts",
-        "clients/mobile/src/lib/downloads/transfer.ts",
         "clients/mobile/src/lib/notifications/notifications.hook.tsx",
         "clients/mobile/src/lib/notifications/use-download-prompt.test.ts",
         "clients/mobile/src/lib/orientation.ts",
         "clients/mobile/src/player/player-layout.test.tsx",
         "clients/mobile/src/player/use-physical-orientation.hook.ts",
         "clients/mobile/src/player/use-pip-subtitles.hook.ts",
-        "clients/mobile/src/player/use-storyboard.hook.ts",
         "clients/mobile/src/player/use-visible-playback.hook.ts"
       ],
       "rules": {
@@ -183,17 +126,10 @@
     {
       "files": [
         "clients/mobile/src/lib/session/boot.hook.ts",
-        "clients/mobile/src/player/engine/engine.hook.ts",
-        "clients/mobile/src/player/heartbeat.ts"
+        "clients/mobile/src/player/engine/engine.hook.ts"
       ],
       "rules": {
         "react-hooks/exhaustive-deps": "off"
-      }
-    },
-    {
-      "files": ["clients/mobile/src/lib/downloads/queue.hook.ts"],
-      "rules": {
-        "react/memo-dependencies": "off"
       }
     },
     {
@@ -207,7 +143,6 @@
         "clients/mobile/src/lib/device-store.test.ts",
         "clients/mobile/src/lib/device.test.ts",
         "clients/mobile/src/lib/discover.test.ts",
-        "clients/mobile/src/lib/downloads/index.test.tsx",
         "clients/mobile/src/lib/downloads/sidecars.test.ts",
         "clients/mobile/src/lib/downloads/store.test.ts",
         "clients/mobile/src/lib/downloads/store.ts",
@@ -232,9 +167,7 @@
         "clients/mobile/src/player/engine/engine.fixture.ts",
         "clients/mobile/src/player/engine/lifecycle.test.ts",
         "clients/mobile/src/player/playback-failure.test.ts",
-        "clients/mobile/src/player/player-body.component.tsx",
         "clients/mobile/src/player/track-options.test.ts",
-        "clients/mobile/src/player/track-sheet.component.tsx",
         "clients/mobile/src/player/trailer-player.test.tsx",
         "clients/mobile/src/player/use-phone-stats.test.ts",
         "clients/mobile/src/player/use-physical-orientation.test.ts",
@@ -278,7 +211,6 @@
         "clients/mobile/src/lib/biometric-gate.test.ts",
         "clients/mobile/src/lib/build-info.ts",
         "clients/mobile/src/lib/discover.test.ts",
-        "clients/mobile/src/lib/downloads/index.test.tsx",
         "clients/mobile/src/lib/downloads/sidecars.test.ts",
         "clients/mobile/src/lib/downloads/store.test.ts",
         "clients/mobile/src/lib/downloads/store.ts",
@@ -299,9 +231,7 @@
         "clients/mobile/src/player/engine/engine.fixture.ts",
         "clients/mobile/src/player/engine/lifecycle.test.ts",
         "clients/mobile/src/player/playback-failure.test.ts",
-        "clients/mobile/src/player/player-body.component.tsx",
         "clients/mobile/src/player/track-options.test.ts",
-        "clients/mobile/src/player/track-sheet.component.tsx",
         "clients/mobile/src/player/use-phone-stats.test.ts",
         "clients/mobile/src/player/use-pip-subtitles.test.ts",
         "clients/mobile/src/player/use-storyboard.test.ts",
@@ -311,12 +241,6 @@
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    {
-      "files": ["clients/mobile/src/player/heartbeat.ts"],
-      "rules": {
-        "typescript/unbound-method": "off"
       }
     }
   ]

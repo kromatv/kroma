@@ -46,8 +46,9 @@ vi.mock('#mobile/player/caps', () => ({
   mobileVideoCodecs: () => ['h264'],
 }));
 
-import { prepareAhead, runTransfer, transferMetaOf } from './transfer';
+import { runTransfer } from './transfer';
 import { TransferInterrupted } from './transfer-hooks';
+import { prepareAhead, transferMetaOf } from './transfer-order';
 
 function fakeTask(config: Created) {
   downloader.created.push(config);

@@ -1,4 +1,5 @@
 import type { ComponentProps, Ref } from 'react';
+import type { Engine } from './engine';
 import type { NativeSubtitle } from './native-subtitle';
 import { PlayerChrome } from './player-chrome.component';
 import { RoomBeside, RoomSight } from './room/room-chrome.component';
@@ -6,8 +7,9 @@ import { type PlayerVideoHandle, VideoSurface } from './video-surface.component'
 
 type PlayerVideoProps = Omit<
   ComponentProps<typeof PlayerChrome>,
-  'onPip' | 'compact' | 'external'
+  'engine' | 'onPip' | 'compact' | 'external'
 > & {
+  engine: Engine;
   nativeSubtitle: NativeSubtitle | null;
   fullscreen: boolean;
   ref?: Ref<PlayerVideoHandle>;

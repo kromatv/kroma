@@ -1,56 +1,52 @@
-import { Accelerometer, type AccelerometerMeasurement } from 'expo-sensors';
+import { Accelerometer } from 'expo-sensors';
 import { useEffect, useState } from 'react';
-import { physicalOrientation, type PhysicalOrientation } from './physical-orientation';
+import { type PhysicalOrientation, steadyPosture } from './physical-orientation';
 
 const SAMPLE_INTERVAL_MS = 100;
-const STABLE_SAMPLES = 3;
 
-export function usePhysicalOrientation(enabled = true) {
-  const [available, setAvailable] = useState<boolean | null>(enabled ? null : false);
-  const [orientation, setOrientation] = useState<PhysicalOrientation | null>(null);
-  useEffect(() => {
-    if (!enabled) {
-      return undefined;
+interface PostureWatch {
+  onAvailable: (available: boolean) => void;
+  onPosture: (posture: PhysicalOrientation) => void;
+}
+
+function watchPosture({ onAvailable, onPosture }: PostureWatch): () => void {
+  const read = steadyPosture();
+  let active = true;
+  let subscription: { remove: () => void } | undefined;
+  const settle = (available: boolean) => {
+    if (!active) {
+      return;
     }
-    let active = true;
-    let subscription: { remove(): void } | undefined;
-    let candidate: PhysicalOrientation | null = null;
-    let consecutive = 0;
-    let last: PhysicalOrientation | null = null;
-    const sample = (measurement: AccelerometerMeasurement) => {
-      if (!active) {
-        return;
+    onAvailable(available);
+    if (!available) {
+      return;
+    }
+    Accelerometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
+    subscription = Accelerometer.addListener((sample) => {
+      const posture = active ? read(sample) : null;
+      if (posture) {
+        onPosture(posture);
       }
-      const next = physicalOrientation(measurement);
-      consecutive = next !== null && next === candidate ? consecutive + 1 : 1;
-      candidate = next;
-      if (next === null || next === last || consecutive < STABLE_SAMPLES) {
-        return;
-      }
-      last = next;
-      setOrientation(next);
-    };
-    void Accelerometer.isAvailableAsync()
-      .then((supported) => {
-        if (!active) {
-          return;
-        }
-        setAvailable(supported);
-        if (!supported) {
-          return;
-        }
-        Accelerometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
-        subscription = Accelerometer.addListener(sample);
-      })
-      .catch(() => {
-        if (active) {
-          setAvailable(false);
-        }
-      });
-    return () => {
-      active = false;
-      subscription?.remove();
-    };
-  }, [enabled]);
+    });
+  };
+  Accelerometer.isAvailableAsync()
+    .then(settle)
+    .catch(() => settle(false));
+  return () => {
+    active = false;
+    subscription?.remove();
+  };
+}
+
+/** How the phone is held, whatever way its screen is locked. `available` is null
+ * until the phone says whether it can tell. */
+export function usePhysicalOrientation({ enabled = true }: { enabled?: boolean } = {}) {
+  const [available, setAvailable] = useState(enabled ? null : false);
+  const [orientation, setOrientation] = useState<PhysicalOrientation | null>(null);
+  useEffect(
+    () =>
+      enabled ? watchPosture({ onAvailable: setAvailable, onPosture: setOrientation }) : undefined,
+    [enabled],
+  );
   return { available, orientation };
 }
