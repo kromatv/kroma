@@ -11,9 +11,9 @@ export const THEME_COOKIE = 'kroma-theme';
 
 const THEME_KEY = 'kroma:theme';
 
-const MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+const MODES: readonly unknown[] = ['system', 'light', 'dark'] satisfies ThemeMode[];
 
-export const isThemeMode = (v: unknown): v is ThemeMode => MODES.some((mode) => mode === v);
+export const isThemeMode = (v: unknown): v is ThemeMode => MODES.includes(v);
 
 // A cookie on the web because the SERVER has to read it and stamp the ground
 // before the page is sent; device storage where there is no server.
