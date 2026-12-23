@@ -1,4 +1,3 @@
-import { useInputGate } from '../input/input-gate';
 // The browser targets' half of the remote (Tizen / webOS / desktop).
 //
 // Directional movement is NOT here any more: the spatial navigator owns it, on
@@ -11,8 +10,8 @@ import { useInputGate } from '../input/input-gate';
 import { useEffect, useRef } from 'react';
 import { dispatchRemoteKey, registerTvMediaKeys } from '#ui/lib/keys/remote-keys';
 import { type BackSlot, holdBackSlot, isNewestBackSlot, offerBack } from './back-order';
-import { useFocusEntry } from './focus-entry';
 import type { FocusNavHandlers } from './focus-types';
+import { useNewScreen } from './new-screen.hook';
 
 function inTextField(): boolean {
   const active = document.activeElement;
@@ -30,11 +29,9 @@ function backFrom(slot: BackSlot, ev: KeyboardEvent): false | undefined {
 }
 
 export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void {
-  const { armPressGuard } = useInputGate();
-  const { resetFocusEntry } = useFocusEntry();
+  useNewScreen(resetKey);
   const slot = useRef<BackSlot>({ onBack: undefined });
   useEffect(() => holdBackSlot(slot.current), []);
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- resetKey is an intentional re-run trigger (a view switch re-focuses the first element); it is not read inside the effect.
   useEffect(() => {
     slot.current.onBack = onBack;
     registerTvMediaKeys();
@@ -44,11 +41,6 @@ export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers)
       onPlayPause?.();
       return false as const;
     };
-    // Arm the guard before the listener attaches, so the press that navigated
-    // here cannot beat it and activate the control we auto-focus below.
-    armPressGuard();
-    // A new screen gets to decide where focus opens again: see lib/focus-entry.
-    resetFocusEntry();
 
     const onKey = (e: KeyboardEvent) => {
       dispatchRemoteKey(
@@ -82,5 +74,5 @@ export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers)
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [onBack, onPlayPause, resetKey, resetFocusEntry, armPressGuard]);
+  }, [onBack, onPlayPause]);
 }
