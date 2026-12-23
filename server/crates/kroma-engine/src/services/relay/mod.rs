@@ -5,7 +5,7 @@
 mod route;
 mod way;
 
-pub use route::{Relay, RelayRoute, Signed};
+pub use route::{Domain, Relay, RelayRoute, Signed};
 pub use way::Way;
 
 /// Why the core connects to a relay, and calls the licence service about the

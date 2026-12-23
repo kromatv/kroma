@@ -50,7 +50,7 @@ impl Relay {
             beside: config.beside.clone(),
             key,
             licences: Licences::default(),
-            roll: Roll::default(),
+            roll: Roll::new(config.most_visitors),
             leaving: CancellationToken::new(),
             opened: Instant::now(),
             crowd: Crowd::new(config.most, config.most_each),

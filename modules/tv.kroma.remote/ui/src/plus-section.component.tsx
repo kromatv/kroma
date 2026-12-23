@@ -3,6 +3,7 @@ import { Section, Surface, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { type PlusView, usePlus } from './api.gen';
 import { dropHandedKey, handedKey } from './handed-key';
+import { PlusAddress } from './plus-address.component';
 import { PlusLicenceActions } from './plus-licence-actions.component';
 import { PlusLicence } from './plus-licence.component';
 import { PlusOffer } from './plus-offer.component';
@@ -32,17 +33,20 @@ export function PlusSection() {
         {t('admin.plusHint')}
       </Text>
       <Surface elevated border="border" pad="none" px={22} py={20} gap={20}>
-        {view.licence ? (
-          <PlusLicence
-            licence={view.licence}
-            isStale={Boolean(view.problem)}
-            isUnpaid={view.isUnpaid}
-          />
-        ) : null}
+        <PlusHeld view={view} />
         {openShop ? <PlusDesk view={view} /> : null}
       </Surface>
     </Section.Root>
   );
+}
+
+function PlusHeld({ view: { licence, problem, isUnpaid } }: Readonly<{ view: PlusView }>) {
+  return licence ? (
+    <>
+      <PlusLicence licence={licence} isStale={Boolean(problem)} isUnpaid={isUnpaid} />
+      <PlusAddress />
+    </>
+  ) : null;
 }
 
 function PlusDesk({ view: { licence, isBuying } }: Readonly<{ view: PlusView }>) {

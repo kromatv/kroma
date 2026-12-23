@@ -14,10 +14,19 @@ use crate::shown::{Shown, Side};
 
 /// The certificate a client offering `protocols` is shown on `side`.
 pub(crate) fn shown_to(shown: &Arc<Shown>, side: Side, protocols: &[&[u8]]) -> Option<Vec<u8>> {
+    let anywhere = IpAddr::from(Ipv4Addr::new(192, 0, 2, 1)).into();
+    shown_by(shown.config(side).ok()?, anywhere, protocols)
+}
+
+/// The certificate a client that asks `server` for `name` is shown.
+pub(crate) fn shown_by(
+    server: Arc<ServerConfig>,
+    name: ServerName<'static>,
+    protocols: &[&[u8]],
+) -> Option<Vec<u8>> {
     let mut client = believing();
     client.alpn_protocols = protocols.iter().map(|protocol| protocol.to_vec()).collect();
-    let anywhere = IpAddr::from(Ipv4Addr::new(192, 0, 2, 1)).into();
-    let client = handshake(shown.config(side).ok()?, client, anywhere)?;
+    let client = handshake(server, client, name)?;
     Some(client.peer_certificates()?.first()?.to_vec())
 }
 

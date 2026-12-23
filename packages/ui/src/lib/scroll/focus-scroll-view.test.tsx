@@ -3,10 +3,11 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useContext, useEffect, useRef } from 'react';
 import type { View } from 'react-native';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { RING_ROOM } from '#ui/core/tokens';
+import { type NodeBox, reportSizes, sizedBy } from '#ui/testing-sizes';
 import { FocusColumn, FocusRegion, FocusScope } from '../focus/focus-scope.component';
 import { FocusScrollView } from './focus-scroll-view.component';
 import { PageScrollContext, RailScrollContext } from './reveal-contexts';
@@ -15,77 +16,12 @@ const ROW = 100;
 const ROWS = 10;
 const VIEWPORT = 450;
 
-const geometry = new WeakMap<
-  Element,
-  { top: number; height: number; left?: number; width?: number }
->();
-const observed = new Set<Element>();
-type Notify = (entries: readonly { target: Element }[]) => void;
+const geometry = new WeakMap<Element, NodeBox>();
 
-let notify: Notify = () => {};
-
-class LayoutObserver {
-  constructor(callback: Notify) {
-    notify = callback;
-  }
-  observe(node: Element) {
-    observed.add(node);
-  }
-  unobserve(node: Element) {
-    observed.delete(node);
-  }
-  disconnect() {
-    observed.clear();
-  }
-}
-
-const descriptors = {
-  offsetTop: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop'),
-  offsetHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'),
-  offsetLeft: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft'),
-  offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),
-};
-
-beforeAll(() => {
-  vi.stubGlobal('ResizeObserver', LayoutObserver);
-  Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
-    configurable: true,
-    get() {
-      return geometry.get(this)?.top ?? 0;
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-    configurable: true,
-    get() {
-      return geometry.get(this)?.height ?? 0;
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
-    configurable: true,
-    get() {
-      return geometry.get(this)?.left ?? 0;
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-    configurable: true,
-    get() {
-      return geometry.get(this)?.width ?? 0;
-    },
-  });
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-  for (const [name, descriptor] of Object.entries(descriptors)) {
-    if (descriptor) {
-      Object.defineProperty(HTMLElement.prototype, name, descriptor);
-    }
-  }
-});
+beforeAll(() => sizedBy((node) => geometry.get(node)));
 
 afterEach(() => {
   cleanup();
-  observed.clear();
 });
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -128,7 +64,7 @@ async function laidOut() {
   }
   const scroll = vi.fn();
   Object.assign(scroller, { scroll });
-  notify([...observed].map((target) => ({ target })));
+  reportSizes();
   await settle();
   return scroll;
 }
@@ -169,7 +105,7 @@ async function stripLaidOut() {
   }
   const scroll = vi.fn();
   Object.assign(scroller, { scroll });
-  notify([...observed].map((target) => ({ target })));
+  reportSizes();
   await settle();
   return scroll;
 }

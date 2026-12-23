@@ -31,6 +31,7 @@ impl Relay {
             from,
             first,
             _place: place,
+            room: None,
         });
         if let Some(beside) = self.beside.iter().find(|beside| beside.is_called(&host)) {
             return beside.receive(&visitor).await;

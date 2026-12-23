@@ -12,6 +12,7 @@ function licence(overrides: Partial<Licence> = {}): Licence {
     plan: 'plus-home',
     paidUntil: NOW + 1,
     server: 'server',
+    name: null,
     hold: null,
     note: null,
     customer: null,

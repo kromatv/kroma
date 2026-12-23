@@ -145,6 +145,24 @@ async fn one_address_takes_so_many_places_and_the_servers_connections_none() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn one_server_takes_so_many_visitors_and_leaves_room_for_the_others() {
+    let relay = relay(|config| config.most_visitors = 2).await;
+    let (key, other) = (identity(3), identity(4));
+    let crowded = server(relay.at, key.clone(), pass(&key, json!({}))).await;
+    let quiet = pass(&other, json!({ "lic": "two" }));
+    let quiet = server(relay.at, other.clone(), quiet).await;
+
+    let mut first = let_in(&crowded, relay.at).await;
+    let second = let_in(&crowded, relay.at).await;
+
+    assert!(crowded.visited(relay.at).await.is_err());
+    assert!(quiet.visited(relay.at).await.is_ok());
+    drop(second);
+    let_in(&crowded, relay.at).await;
+    assert_eq!(echoed(&mut first, b"hello").await, b"hello");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_pass_that_runs_out_sends_the_server_away_and_the_next_one_is_let_in() {
     let relay = relay(|_| {}).await;
     let key = identity(3);

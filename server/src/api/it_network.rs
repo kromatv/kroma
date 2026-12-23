@@ -405,7 +405,12 @@ async fn an_admin_reads_where_the_server_stands_with_its_relay() {
     let (_, connected) = get(&t.app, uri, Some(&t.token)).await;
 
     let address = format!("https://{host}");
-    assert_eq!(off, json!({ "state": "off" }));
-    assert_eq!(unsigned, json!({ "state": "unsigned", "address": address, "why": null }));
-    assert_eq!(connected, json!({ "state": "connected", "address": address }));
+    let told = |mut route: serde_json::Value| {
+        route["takesNames"] = json!(true);
+        route["domain"] = json!(null);
+        route
+    };
+    assert_eq!(off, told(json!({ "state": "off" })));
+    assert_eq!(unsigned, told(json!({ "state": "unsigned", "address": address, "why": null })));
+    assert_eq!(connected, told(json!({ "state": "connected", "address": address })));
 }

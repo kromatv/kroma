@@ -4,7 +4,9 @@ use serde_json::{json, Value};
 use super::super::super::tools::{ToolCall, ToolDef, Turn};
 use super::super::ask::{Ask, ToolChoice};
 use super::super::cut_short::CutShort;
-use super::{openai_tool, openrouter, text_at, Provider};
+use super::{openai_tool, openrouter, Provider};
+
+mod tool_calls;
 
 // The OpenAI chat-completions wire protocol also serves every compatible
 // server (Ollama, llama.cpp, LM Studio, vLLM) and OpenRouter, which is the
@@ -142,7 +144,7 @@ impl Provider for OpenAi {
             .and_then(Value::as_str)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_string);
-        let calls = tool_calls(msg)?;
+        let calls = tool_calls::asked_in(msg)?;
         if text.is_none() && calls.is_empty() {
             if let Some(cut) = CutShort::openai(v) {
                 return Err(cut.into());
@@ -151,7 +153,7 @@ impl Provider for OpenAi {
         Ok(Turn {
             text,
             tool_calls: calls,
-            assistant_msg: msg.clone(),
+            assistant_msg: tool_calls::echoed(msg),
         })
     }
     fn tool_result_messages(&self, results: &[(ToolCall, String)]) -> Vec<Value> {
@@ -159,32 +161,6 @@ impl Provider for OpenAi {
             .iter()
             .map(|(call, out)| json!({ "role": "tool", "tool_call_id": call.id, "content": out }))
             .collect()
-    }
-}
-
-fn tool_calls(message: &Value) -> Result<Vec<ToolCall>> {
-    let calls = message.get("tool_calls").and_then(Value::as_array);
-    calls.into_iter().flatten().map(tool_call).collect()
-}
-
-fn tool_call(call: &Value) -> Result<ToolCall> {
-    let function = call
-        .get("function")
-        .ok_or_else(|| anyhow!("OpenAI tool_call missing function"))?;
-    Ok(ToolCall {
-        id: text_at(call, "id"),
-        name: text_at(function, "name"),
-        args: arguments(function.get("arguments")),
-    })
-}
-
-// Spec says `arguments` is a JSON-encoded string, but several OpenAI-compatible
-// servers (Ollama, llama.cpp, LM Studio) hand back an object instead.
-fn arguments(given: Option<&Value>) -> Value {
-    match given {
-        Some(Value::String(encoded)) => serde_json::from_str(encoded).unwrap_or_else(|_| json!({})),
-        Some(object @ Value::Object(_)) => object.clone(),
-        _ => json!({}),
     }
 }
 
