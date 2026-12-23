@@ -26,6 +26,9 @@ export const DirectStatus = z.object({
 });
 export type DirectStatus = z.infer<typeof DirectStatus>;
 
+export const Every = z.enum(['year', 'month']);
+export type Every = z.infer<typeof Every>;
+
 export const Place = z.object({
   city: z.string().nullish(),
   country: z.string(),
@@ -88,6 +91,8 @@ export type Price = z.infer<typeof Price>;
 export const Plan = z.object({
   bps: z.number().int(),
   id: z.string(),
+  isAvailable: z.boolean(),
+  monthly: Price.nullish(),
   monthlyBytes: z.number().int(),
   yearly: Price,
 });
@@ -120,6 +125,7 @@ export const PriceList = z.object({
 export type PriceList = z.infer<typeof PriceList>;
 
 export const Purchase = z.object({
+  every: Every,
   plan: z.string(),
 });
 export type Purchase = z.infer<typeof Purchase>;

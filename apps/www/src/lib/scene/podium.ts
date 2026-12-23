@@ -1,6 +1,6 @@
 import { type BufferGeometry, LatheGeometry, PlaneGeometry, TorusGeometry, Vector2 } from 'three';
 
-const ROUNDED = 0.03;
+const ROUNDED = 0.012;
 const CORNER = 8;
 
 const AROUND = 128;
@@ -25,7 +25,7 @@ export function podiumOf(
   const side = 2 * (radius + REACH);
   return {
     body: new LatheGeometry(profileOf(radius, tall), AROUND),
-    rim: new TorusGeometry(radius + 0.012, 0.007, 12, AROUND).rotateX(Math.PI / 2),
+    rim: new TorusGeometry(radius - 0.004, 0.012, 12, AROUND).rotateX(Math.PI / 2),
     glow: new PlaneGeometry(side, side).rotateX(-Math.PI / 2),
   };
 }

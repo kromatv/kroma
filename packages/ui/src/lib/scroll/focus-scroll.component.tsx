@@ -134,7 +134,7 @@ function AxisScroll({
     [contentStyle, frost, horizontal, mode, offsetFromStart, reduced],
   );
 
-  const room = ringRoom(flat(style), flat(contentStyle), horizontal);
+  const room = ringRoom({ box: flat(style), content: flat(contentStyle), horizontal });
 
   const reportOffset = useCallback(
     (offset: number) => {

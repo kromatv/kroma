@@ -1,18 +1,18 @@
 import type { Direction } from '@kromatv/spatial-nav';
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useState } from 'react';
 import { CONTROL_ACTIONS } from '#ui/components/organisms/player/hooks/control-actions';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';
-import type { ControlId, Overlay, Spot } from '#ui/components/organisms/player/lib/nav';
 import {
-  handleMediaKey,
-  PLAY_KEYS,
-  QUIET_KEYS,
-} from '#ui/components/organisms/player/lib/nav-keys';
+  chromeEdge,
+  type ControlId,
+  type Overlay,
+  type Spot,
+} from '#ui/components/organisms/player/lib/nav';
+import { handleMediaKey } from '#ui/components/organisms/player/lib/nav-keys';
 import type { PlayerCloseReason } from '#ui/components/organisms/player/types';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
-
-const HIDE_MS = 3500;
+import { type ChromeReveal, useChromeReveal } from './use-chrome-reveal.hook';
 
 /** Actions the top-level machine invokes; the shell wires them to the controller. */
 export interface PlayerNavActions {
@@ -21,10 +21,7 @@ export interface PlayerNavActions {
    *  rewind/forward transport buttons. */
   seekNudge: (dir: -1 | 1, press: SeekPress) => void;
   onNext: () => void;
-  hasNext: boolean;
   sheetHasItems: boolean;
-  /** Volume ±5 % (§4b) when the volume control is focused. */
-  volumeNudge: (dir: -1 | 1) => void;
   toggleMute: () => void;
   togglePip: () => void;
   toggleFullscreen: () => void;
@@ -64,147 +61,86 @@ export interface PlayerNav {
   exit: (reason: PlayerCloseReason) => void;
 }
 
+interface PlayerNavOptions {
+  playing: boolean;
+  actions: PlayerNavActions;
+  /** Exactly the row as drawn (see ../lib/metrics `chromeMetrics`). */
+  controls: readonly ControlId[];
+}
+
+interface ChromeNow extends PlayerNavOptions {
+  chrome: ChromeReveal;
+  overlay: Overlay;
+  setOverlay: (overlay: Overlay) => void;
+  spot: Spot | null;
+}
+
+function useHandleKey({ chrome, overlay, setOverlay, actions }: ChromeNow) {
+  const stepBack = () => {
+    if (overlay) {
+      setOverlay(null);
+    } else if (chrome.revealed) {
+      chrome.hide();
+    } else {
+      actions.onExit('back');
+    }
+  };
+  return useStableCallback((key: RemoteKey) => {
+    if (handleMediaKey(key, actions)) {
+      chrome.echoKey(key);
+    } else if (key === 'Back') {
+      stepBack();
+    }
+  });
+}
+
+function useChromeKey({ chrome, setOverlay, spot, actions, controls }: ChromeNow) {
+  return useStableCallback((direction: Direction): boolean => {
+    if (!chrome.revealed && spot === 'skip') {
+      return false;
+    }
+    chrome.poke();
+    if (!chrome.revealed) {
+      return true;
+    }
+    const edge = chromeEdge({ direction, spot, controls });
+    if (edge === 'hide') {
+      chrome.hide();
+    }
+    if (edge === 'sheet' && actions.sheetHasItems) {
+      setOverlay('sheet');
+    }
+    return edge !== null;
+  });
+}
+
 /**
  * What the player decides about its chrome (§3): whether it is shown and for how
  * long, which panel is open, what each control does, and what Back and the media
  * keys mean. WHERE the focus is, and where a direction takes it, is the
  * navigator's, as on every other screen; the chrome's parts report it here.
- *
- * `controls` must be exactly the row as drawn (see ../lib/metrics `chromeMetrics`).
  */
-export function usePlayerNav(
-  playing: boolean,
-  actions: PlayerNavActions,
-  controls: readonly ControlId[],
-): PlayerNav {
-  const [revealed, setRevealed] = useState(true);
+export function usePlayerNav(options: PlayerNavOptions): PlayerNav {
+  const { playing, actions, controls } = options;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearHide = useCallback(() => {
-    if (hideTimer.current) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-  }, []);
-
-  const poke = () => {
-    setRevealed(true);
-    clearHide();
-    if (!playing || overlay) {
-      return;
-    }
-    hideTimer.current = setTimeout(() => setRevealed(false), HIDE_MS);
-  };
-
-  const rearmHide = useCallback(() => {
-    clearHide();
-    if (!playing || overlay) {
-      return;
-    }
-    hideTimer.current = setTimeout(() => setRevealed(false), HIDE_MS);
-  }, [clearHide, playing, overlay]);
-
-  const hide = () => {
-    clearHide();
-    setRevealed(false);
-  };
-
-  const [chromeKeyOf, setChromeKeyOf] = useState({ playing, overlay });
-  const [quietToggle, setQuietToggle] = useState(false);
-  if (chromeKeyOf.playing !== playing || chromeKeyOf.overlay !== overlay) {
-    const keptHidden = quietToggle && chromeKeyOf.overlay === overlay;
-    setChromeKeyOf({ playing, overlay });
-    if (keptHidden) {
-      setQuietToggle(false);
-    } else {
-      setRevealed(true);
-    }
-  }
-
-  useEffect(() => {
-    clearHide();
-    if (playing && !overlay) {
-      rearmHide();
-    }
-    return clearHide;
-  }, [playing, overlay, rearmHide, clearHide]);
-
-  const openOverlay = (o: Exclude<Overlay, null>) => {
-    setOverlay(o);
-    setRevealed(true);
-  };
-  const closeOverlay = () => setOverlay(null);
-
-  const focus = (at: Spot) => setSpot(at);
-  const blur = (at: Spot) => setSpot((was) => (was === at ? null : was));
-  const exit = useEffectEvent((reason: PlayerCloseReason) => actions.onExit(reason));
-
-  const activate = useStableCallback((id: ControlId) => CONTROL_ACTIONS[id](actions, setOverlay));
-
-  const handleKey = useEffectEvent((key: RemoteKey) => {
-    if (handleMediaKey(key, actions)) {
-      if (revealed || !QUIET_KEYS.has(key)) {
-        poke();
-        return;
-      }
-      if (PLAY_KEYS.has(key)) {
-        setQuietToggle(true);
-      }
-      rearmHide();
-      return;
-    }
-    if (key !== 'Back') {
-      return;
-    }
-    if (overlay) {
-      closeOverlay();
-      return;
-    }
-    if (revealed) {
-      hide();
-    } else {
-      actions.onExit('back');
-    }
-  });
-
-  const chromeKey = useEffectEvent((direction: Direction): boolean => {
-    if (!revealed) {
-      if (spot === 'skip') {
-        return false;
-      }
-      poke();
-      return true;
-    }
-    poke();
-    if (direction === 'up' && spot === 'back') {
-      hide();
-      return true;
-    }
-    if (direction === 'down' && spot !== null && controls.includes(spot as ControlId)) {
-      if (actions.sheetHasItems) {
-        openOverlay('sheet');
-      }
-      return true;
-    }
-    return false;
-  });
+  const chrome = useChromeReveal({ playing, overlay });
+  const now = { ...options, chrome, overlay, setOverlay, spot };
 
   return {
-    revealed,
+    revealed: chrome.revealed,
+    poke: chrome.poke,
+    rearmHide: chrome.rearmHide,
     overlay,
     controls,
     spot,
-    handleKey,
-    chromeKey,
-    poke,
-    rearmHide,
-    openOverlay,
-    closeOverlay,
-    activate,
-    focus,
-    blur,
-    exit,
+    handleKey: useHandleKey(now),
+    chromeKey: useChromeKey(now),
+    openOverlay: setOverlay,
+    closeOverlay: () => setOverlay(null),
+    activate: useStableCallback((id: ControlId) => CONTROL_ACTIONS[id](actions, setOverlay)),
+    focus: setSpot,
+    blur: (at: Spot) => setSpot((was) => (was === at ? null : was)),
+    exit: actions.onExit,
   };
 }

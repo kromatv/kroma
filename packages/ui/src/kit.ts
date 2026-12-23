@@ -90,8 +90,10 @@ export {
 } from './lib/popup/anchored-panel';
 export { classes } from './lib/style/classed';
 export { commandKeyLabel, useCommandKey } from './lib/keys/command-key';
-export type { TextMatch, TextMatchOptions, TextRun } from './lib/search/text-match';
-export { matchText, textRuns } from './lib/search/text-match';
+export type { TextMatch, TextMatchOptions } from './lib/search/text-match';
+export { matchText } from './lib/search/text-match';
+export type { TextRun } from './lib/search/text-runs';
+export { textRuns } from './lib/search/text-runs';
 export type { Rect } from './lib/image/cover-rect';
 export { coverRect, parsePosition } from './lib/image/cover-rect';
 export { backdropBlur, bgPosition, bgSize, gradient, promote } from './lib/style/css';

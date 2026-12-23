@@ -6,145 +6,52 @@
 // overshoots, so a metric resting at 0.0 between two samples dips BELOW zero and
 // the curve says something the data never did.
 
+import { knotsOf, pairsOf, type Point } from './chart-knots';
 import { baselineOf, type ChartBox, type ChartDomain, px, xAt, yAt } from './chart-scale';
 
 /** The line drawn between two samples. */
 export type ChartCurve = 'linear' | 'monotone' | 'step';
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface Segment {
-  from: number;
-  to: number;
-}
-
-// Fritsch-Carlson's limit on how steep a tangent may be before the cubic it
-// belongs to can leave the range of the two samples it joins.
-const OVERSHOOT = 9;
-
-function segmentsOf(column: readonly (number | null)[]): Segment[] {
-  const runs: Segment[] = [];
-  let from = -1;
-  for (let at = 0; at < column.length; at += 1) {
-    if (column[at] === null) {
-      if (from !== -1) {
-        runs.push({ from, to: at - 1 });
-      }
-      from = -1;
-    } else if (from === -1) {
-      from = at;
+function runsOf(column: readonly (number | null)[], domain: ChartDomain, box: ChartBox): Point[][] {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  column.forEach((value, at) => {
+    if (value === null) {
+      run = [];
+      return;
     }
-  }
-  if (from !== -1) {
-    runs.push({ from, to: column.length - 1 });
-  }
+    if (run.length === 0) {
+      runs.push(run);
+    }
+    run.push({ x: xAt(at, column.length, box.width), y: yAt(value, domain, box) });
+  });
   return runs;
 }
 
-function pointsOf(
-  column: readonly (number | null)[],
-  segment: Segment,
-  domain: ChartDomain,
-  box: ChartBox,
-): Point[] {
-  const points: Point[] = [];
-  for (let at = segment.from; at <= segment.to; at += 1) {
-    points.push({
-      x: xAt(at, column.length, box.width),
-      y: yAt(column[at] as number, domain, box),
-    });
-  }
-  return points;
-}
-
-/**
- * The Fritsch-Carlson tangent at each sample: the slope a monotone cubic leaves
- * and enters it with.
- *
- * Two properties earn it. A flat run gets zero tangents, so a series resting at
- * one value draws a straight line rather than rippling around it; and a run that
- * only rises has every tangent limited to three times the local secant, which is
- * exactly the condition under which the cubic stays inside the two samples it
- * joins.
- */
-export function tangentsOf(points: readonly Point[]): number[] {
-  const count = points.length;
-  if (count < 2) {
-    return Array.from<number>({ length: count }).fill(0);
-  }
-
-  const secants: number[] = [];
-  for (let at = 0; at < count - 1; at += 1) {
-    const here = points[at] as Point;
-    const next = points[at + 1] as Point;
-    const run = next.x - here.x;
-    secants.push(run === 0 ? 0 : (next.y - here.y) / run);
-  }
-
-  const tangents = Array.from<number>({ length: count });
-  tangents[0] = secants[0] as number;
-  tangents[count - 1] = secants[count - 2] as number;
-  for (let at = 1; at < count - 1; at += 1) {
-    const before = secants[at - 1] as number;
-    const after = secants[at] as number;
-    // A local peak or trough gets a flat tangent, or the curve rounds over the
-    // top of it and invents a value no sample reached.
-    tangents[at] = before * after <= 0 ? 0 : (before + after) / 2;
-  }
-
-  for (let at = 0; at < count - 1; at += 1) {
-    const secant = secants[at] as number;
-    if (secant === 0) {
-      tangents[at] = 0;
-      tangents[at + 1] = 0;
-      continue;
-    }
-    const enter = (tangents[at] as number) / secant;
-    const leave = (tangents[at + 1] as number) / secant;
-    const reach = enter * enter + leave * leave;
-    if (reach > OVERSHOOT) {
-      const scale = 3 / Math.sqrt(reach);
-      tangents[at] = scale * enter * secant;
-      tangents[at + 1] = scale * leave * secant;
-    }
-  }
-  return tangents;
-}
+const lineTo = (x: number, y: number) => `L${px(x)} ${px(y)}`;
 
 function monotoneOf(points: readonly Point[]): string {
-  const tangents = tangentsOf(points);
-  let d = '';
-  for (let at = 0; at < points.length - 1; at += 1) {
-    const here = points[at] as Point;
-    const next = points[at + 1] as Point;
-    const third = (next.x - here.x) / 3;
-    const enter = here.y + (tangents[at] as number) * third;
-    const leave = next.y - (tangents[at + 1] as number) * third;
-    d += `C${px(here.x + third)} ${px(enter)},${px(next.x - third)} ${px(leave)},${px(next.x)} ${px(next.y)}`;
-  }
-  return d;
+  return pairsOf(knotsOf(points))
+    .map(([from, to]) => {
+      const third = (to.x - from.x) / 3;
+      const leave = from.y + from.slope * third;
+      const enter = to.y - to.slope * third;
+      return `C${px(from.x + third)} ${px(leave)},${px(to.x - third)} ${px(enter)},${px(to.x)} ${px(to.y)}`;
+    })
+    .join('');
 }
 
 function stepOf(points: readonly Point[]): string {
-  let d = '';
-  for (let at = 1; at < points.length; at += 1) {
-    const here = points[at] as Point;
-    const before = points[at - 1] as Point;
-    d += `L${px(here.x)} ${px(before.y)}L${px(here.x)} ${px(here.y)}`;
-  }
-  return d;
+  return pairsOf(points)
+    .map(([from, to]) => lineTo(to.x, from.y) + lineTo(to.x, to.y))
+    .join('');
 }
 
 function linearOf(points: readonly Point[]): string {
-  let d = '';
-  for (let at = 1; at < points.length; at += 1) {
-    const here = points[at] as Point;
-    d += `L${px(here.x)} ${px(here.y)}`;
-  }
-  return d;
+  return points
+    .slice(1)
+    .map(({ x, y }) => lineTo(x, y))
+    .join('');
 }
 
 const DRAW: Record<ChartCurve, (points: readonly Point[]) => string> = {
@@ -156,15 +63,12 @@ const DRAW: Record<ChartCurve, (points: readonly Point[]) => string> = {
 /** One unbroken run as a path. A run of one closes onto itself, which a round
  *  linecap draws as the dot the sample is. */
 export function curveOf(points: readonly Point[], curve: ChartCurve): string {
-  const first = points[0];
+  const [first] = points;
   if (!first) {
     return '';
   }
-  const head = `M${px(first.x)} ${px(first.y)}`;
-  if (points.length === 1) {
-    return `${head}L${px(first.x)} ${px(first.y)}`;
-  }
-  return head + DRAW[curve](points);
+  const start = `M${px(first.x)} ${px(first.y)}`;
+  return start + (points.length === 1 ? lineTo(first.x, first.y) : DRAW[curve](points));
 }
 
 /** `d` for the open trace of one series. Empty where nothing is finite; a run
@@ -175,8 +79,8 @@ export function linePath(
   box: ChartBox,
   curve: ChartCurve = 'linear',
 ): string {
-  return segmentsOf(column)
-    .map((segment) => curveOf(pointsOf(column, segment, domain, box), curve))
+  return runsOf(column, domain, box)
+    .map((run) => curveOf(run, curve))
     .join('');
 }
 
@@ -188,16 +92,12 @@ export function areaPath(
   box: ChartBox,
   curve: ChartCurve = 'linear',
 ): string {
-  const floor = px(yAt(baselineOf(domain), domain, box));
-  return segmentsOf(column)
-    .map((segment) => {
-      // A segment always spans at least one index and `pointsOf` drops nothing,
-      // so the trace is never empty here and the points are never missing.
-      const points = pointsOf(column, segment, domain, box);
-      const trace = curveOf(points, curve);
-      const start = px((points[0] as Point).x);
-      const end = px((points.at(-1) as Point).x);
-      return `${trace}L${end} ${floor}L${start} ${floor}Z`;
+  const floor = yAt(baselineOf(domain), domain, box);
+  return runsOf(column, domain, box)
+    .map((run) => {
+      const xs = run.map(({ x }) => x);
+      const under = lineTo(Math.max(...xs), floor) + lineTo(Math.min(...xs), floor);
+      return `${curveOf(run, curve)}${under}Z`;
     })
     .join('');
 }

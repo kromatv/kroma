@@ -158,6 +158,14 @@ describe('Body', () => {
     expect(() => new Body(empty, 'coco')).toThrow('The body has no head.');
   });
 
+  it('casts none under a foot that hangs over an edge', () => {
+    const body = new Body(model, 'coco');
+
+    show(body, { feet: { footL: { lift: -0.05, toes: 20 } } });
+
+    expect(darknessOf(body)[1]).toBe(0);
+  });
+
   it('fades the shadow of a foot that leaves the ground', () => {
     const body = new Body(model, 'coco');
     show(body, {});

@@ -5,8 +5,8 @@
 
 import { useEffect } from 'react';
 import { BackHandler, type HWEvent, useTVEventHandler } from 'react-native';
-import { useFocusEntry } from './focus-entry';
 import type { FocusNavHandlers } from './focus-types';
+import { useNewScreen } from './new-screen.hook';
 import { useInputGate } from '../input/input-gate';
 import { backThroughBackHandler, isRemoteKeyUp } from '../keys/tv-remote';
 import { useMenuKeys } from '../keys/use-menu-keys.hook';
@@ -26,15 +26,8 @@ const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVEN
 
 function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void {
   const menuKeys = useMenuKeys();
-  const { inputHeld, armPressGuard } = useInputGate();
-  const { resetFocusEntry } = useFocusEntry();
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- resetKey is an intentional re-run trigger, mirroring the web engine; it is not read inside the effect.
-  useEffect(() => {
-    // A held Select that opened this screen must not also fire the control the
-    // OS auto-focuses here.
-    armPressGuard();
-    resetFocusEntry();
-  }, [resetKey, resetFocusEntry, armPressGuard]);
+  const { inputHeld } = useInputGate();
+  useNewScreen(resetKey);
 
   useEffect(() => {
     if (!onBack) {

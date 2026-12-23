@@ -1,4 +1,5 @@
 use super::*;
+use crate::{TORRENT, USENET};
 
 // Shape captured from a Jackett Torznab response: CDATA title, escaped
 // entities in URLs, enclosure + torznab:attr extensions.

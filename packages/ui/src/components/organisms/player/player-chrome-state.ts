@@ -1,4 +1,5 @@
-import type { usePlayerNav } from './hooks/use-player-nav.hook';
+import type { PlayerNav } from './hooks/use-player-nav.hook';
+import type { StageLayout } from './hooks/use-stage-layout.hook';
 import { CONTROLS_FOOT, scaler, TOP_ROW_FOOT, TRANSPORT_HEIGHT } from './lib/metrics';
 import { PEEK_HEIGHT, type UpNextData } from './parts/up-next-sheet';
 
@@ -7,65 +8,61 @@ const SKIP_REST = 56;
 
 const QUICK_VIEWS = ['audio', 'subtitles', 'chapters'] as const;
 
-function initialSettingsView(overlay: string | null): (typeof QUICK_VIEWS)[number] | 'menu' {
-  return QUICK_VIEWS.find((view) => view === overlay) ?? 'menu';
+interface ChromeNow {
+  nav: Pick<PlayerNav, 'revealed' | 'overlay'>;
+  upNext: UpNextData;
+  /** The film ended and the end screen has the stage. */
+  over: boolean;
+  layout: Pick<StageLayout, 'stageSize' | 'metrics' | 'panel' | 'transportHeight'>;
 }
 
 function hasUpNext(data: UpNextData): boolean {
   return data.nextEpisodes.length + data.recommendations.length > 0;
 }
 
-function deriveChrome(
-  nav: ReturnType<typeof usePlayerNav>,
-  upNext: UpNextData,
-  panelCovers: boolean,
-  over = false,
-) {
-  const settingsOpen = nav.overlay === 'settings' || initialSettingsView(nav.overlay) !== 'menu';
-  const sheetOpen = nav.overlay === 'sheet';
-  // Whether the picture is on the card, not HOW it got there: which hold the
-  // card takes is the surface's business (see lib/surface-shrink).
-  const settingsShrink = settingsOpen && !panelCovers;
-  const peekWanted = !over && nav.revealed && hasUpNext(upNext) && !settingsShrink && !nav.overlay;
-  const chromeShown = !over && nav.revealed && !nav.overlay;
-  return { settingsOpen, sheetOpen, settingsShrink, peekWanted, chromeShown };
-}
-
 function fitsHeight(needed: number, stageHeight: number): boolean {
   return stageHeight <= 0 || needed <= stageHeight;
 }
 
-interface ControlsNow {
-  peekWanted: boolean;
-  chromeShown: boolean;
-  transportHeight: number;
-  stageHeight: number;
-  scale: number;
-}
+const showsControls = ({ nav, over }: ChromeNow): boolean => !over && nav.revealed && !nav.overlay;
 
-/** Whether the up-next peek shows, and how far up from the foot of the stage
- *  the controls stand, the skip pill floats and the cues keep clear. The peek
- *  gives way on a stage too short to hold it under the transport and the top
- *  bar, as a phone's picture above a docked panel is. */
-function controlEdges({
-  peekWanted,
-  chromeShown,
-  transportHeight,
-  stageHeight,
-  scale,
-}: Readonly<ControlsNow>) {
-  const px = scaler(scale);
-  const transport = transportHeight || px(TRANSPORT_HEIGHT);
-  const peekVisible =
-    peekWanted && fitsHeight(PEEK_HEIGHT + transport + px(TOP_ROW_FOOT), stageHeight);
+/** Whether the controls and the up-next peek show, and how far up from the foot of the
+ *  stage the controls stand, the skip pill floats and the cues keep clear. The peek
+ *  gives way on a stage too short to hold it under the transport and the top bar, as a
+ *  phone's picture above a docked panel is. */
+function controlEdges(now: ChromeNow) {
+  const { upNext, layout } = now;
+  const px = scaler(layout.metrics.scale);
+  const shown = showsControls(now);
+  const transport = layout.transportHeight || px(TRANSPORT_HEIGHT);
+  const peekNeeds = PEEK_HEIGHT + transport + px(TOP_ROW_FOOT);
+  const peekVisible = shown && hasUpNext(upNext) && fitsHeight(peekNeeds, layout.stageSize.height);
   const bottomInset = peekVisible ? PEEK_HEIGHT : px(CONTROLS_FOOT);
   const clearance = bottomInset + transport + px(SKIP_GAP);
   return {
+    shown,
     peekVisible,
     bottomInset,
-    introLift: chromeShown ? clearance : px(SKIP_REST),
-    cueClearance: chromeShown ? clearance : 0,
+    introLift: shown ? clearance : px(SKIP_REST),
+    cueClearance: shown ? clearance : 0,
   };
 }
 
-export { controlEdges, deriveChrome, hasUpNext, initialSettingsView };
+/** Which panel is open, and whether the picture gives it room by shrinking to a card. */
+function openPanel({ nav, layout }: ChromeNow) {
+  const quickView = QUICK_VIEWS.find((view) => view === nav.overlay);
+  const settingsOpen = nav.overlay === 'settings' || quickView !== undefined;
+  return {
+    sheetOpen: nav.overlay === 'sheet',
+    settingsOpen,
+    settingsShrink: settingsOpen && !layout.panel.covers,
+    settingsView: quickView ?? ('menu' as const),
+  };
+}
+
+/** What the chrome draws right now, and where. */
+function chromeState(now: ChromeNow) {
+  return { ...controlEdges(now), ...openPanel(now) };
+}
+
+export { chromeState, hasUpNext };

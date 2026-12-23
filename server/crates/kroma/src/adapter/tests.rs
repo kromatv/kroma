@@ -5,6 +5,7 @@ use serde::Deserialize;
 use tower::ServiceExt;
 
 use super::{adapt, Adapter};
+use crate::db::{Migrations, Run, Step};
 use crate::prelude::*;
 use crate::testing::{ctx, with_state, StubHost};
 
@@ -287,4 +288,29 @@ async fn enabling_a_module_that_writes_no_hook_publishes_nothing() {
     served(&adapter).on_enable(host.clone()).await;
 
     assert!(host.topics().is_empty());
+}
+
+#[test]
+fn the_schema_a_module_answers_whole_is_the_one_its_database_gets() {
+    const STEPS: &[Step] = &[Step {
+        name: "0002_notes_pinned",
+        run: Run::Sql("ALTER TABLE notes ADD COLUMN pinned INTEGER"),
+        rebuilds: false,
+    }];
+
+    struct Whole;
+
+    impl Module for Whole {
+        fn schema(&self) -> Migrations {
+            Migrations {
+                baseline: "CREATE TABLE notes (id INTEGER)",
+                steps: STEPS,
+            }
+        }
+    }
+
+    let adapted: &dyn ServerModule<StubHost> = &Adapter::new(Whole, "tv.kroma.whole");
+
+    assert_eq!(adapted.migrations(), "CREATE TABLE notes (id INTEGER)");
+    assert_eq!(adapted.steps()[0].name, "0002_notes_pinned");
 }

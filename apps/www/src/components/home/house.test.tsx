@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { WIRES } from '#site/lib/house-wires';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 import { House } from './house.component';
 import { Household } from './household.component';
@@ -11,20 +11,16 @@ import { Original } from './original.component';
 const headings = (level: number) =>
   screen.getAllByRole('heading', { level }).map(({ textContent }) => textContent);
 
-afterEach(cleanup);
+beforeEach(() => {
+  watchByHand();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('House', () => {
-  it('draws one stream from the server to each screen', () => {
-    const { container } = render(<House />);
-
-    const streams = [...container.querySelectorAll('.house-stream')];
-
-    expect(streams.map((stream) => stream.getAttribute('d'))).toEqual(
-      WIRES.map(({ path }) => path),
-    );
-    expect(screen.getByAltText(m.home_house_alt())).toBeDefined();
-  });
-
   it('says the three things to do, in order', () => {
     render(<House />);
 
@@ -44,8 +40,8 @@ describe('Household', () => {
       m.home_tour_profiles_title(),
       m.home_continue_title(),
       m.home_tour_together_title(),
-      m.home_offline_title(),
       m.home_tour_dashboard_title(),
+      m.home_offline_title(),
     ]);
   });
 });

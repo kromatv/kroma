@@ -18,17 +18,9 @@ type Asked<Act extends ServerRequest['act']> = Extract<ServerRequest, { act: Act
 const NO_LICENCE: Answer = { status: 200, body: { relay: null, licence: null } };
 
 function wayOf(network: Network, { name, domain }: Licence): Omit<Way, 'pass'> {
-  const { zone, names } = network;
-  const relays = Array.from(network.relays, ([relay, { address, key }]) => ({
-    name: relay,
-    address,
-    key,
-  }));
   return {
-    zone,
-    names,
-    relays,
-    ...(name && { host: `${name}.${zone}` }),
+    ...network,
+    ...(name && { host: `${name}.${network.zone}` }),
     ...(domain && { domain }),
   };
 }
@@ -47,6 +39,7 @@ async function admit(desk: Desk, server: string): Promise<Answer> {
   const way = wayOf(desk.network, held.licence);
   const hosts = [way.host, way.domain].filter((host) => host !== undefined);
   const pass = await mintPass(issuer, { licence: held.licence.id, server, bps, hosts, now });
+  await store.told(held.licence.id, now);
   return { status: 200, body: { relay: { pass, ...way }, licence } };
 }
 
@@ -74,6 +67,9 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
       return refused;
     }
     await desk.store.assign(licence.id, server);
+    if (licence.server && licence.customer) {
+      desk.onMove(licence.customer);
+    }
   }
   return admit(desk, server);
 }

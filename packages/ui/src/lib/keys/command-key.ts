@@ -20,6 +20,11 @@ function commandKeyLabel(apple = onAppleHardware()): string {
   return apple ? '⌘K' : 'Ctrl+K';
 }
 
+const isPlain = (press: CommandKeyPress) => !(press.altKey || press.shiftKey || press.isComposing);
+
+const typesK = ({ key, code }: CommandKeyPress) =>
+  LATIN_LETTER.test(key) ? key.toLowerCase() === 'k' : code === 'KeyK';
+
 /**
  * Whether a press is the chord that opens a palette: Command+K on Apple hardware,
  * Ctrl+K on Windows and Linux. The letter is read by what the layout types, so a
@@ -27,14 +32,8 @@ function commandKeyLabel(apple = onAppleHardware()): string {
  * letters. AltGr reports as Ctrl+Alt, so it never counts.
  */
 function isCommandKey(press: CommandKeyPress, apple = onAppleHardware()): boolean {
-  if (press.altKey || press.shiftKey || press.isComposing) {
-    return false;
-  }
-  const modified = apple ? press.metaKey && !press.ctrlKey : press.ctrlKey && !press.metaKey;
-  if (!modified) {
-    return false;
-  }
-  return LATIN_LETTER.test(press.key) ? press.key.toLowerCase() === 'k' : press.code === 'KeyK';
+  const modified = press.metaKey === apple && press.ctrlKey !== apple;
+  return modified && isPlain(press) && typesK(press);
 }
 
 /**

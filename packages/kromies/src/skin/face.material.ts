@@ -1,15 +1,15 @@
 import { Color, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { KROMIES, type KromieName } from '../anatomy/who';
 import type { Feeling } from '../feeling/feeling';
+import { BEHIND, lampsBehind } from './behind';
 import { CUSHION, FEATURES } from './face.glsl';
-import { strands } from './strands';
 
-function uniformsFor(who: KromieName) {
+function uniformsFor(who: KromieName, lamps: number) {
   return {
-    uCream: { value: new Color(1, 0.86, 0.74) },
-    uBlush: { value: new Color(1, 0.33, 0.32) },
+    ...lampsBehind(who, lamps),
+    uCream: { value: new Color(1, 0.87, 0.8) },
+    uBlush: { value: new Color(1, 0.36, 0.34) },
     uIris: { value: new Color(KROMIES[who].iris) },
-    uStrands: { value: strands() },
     uOpen: { value: new Vector2(1, 1) },
     uLid: { value: 0 },
     uSize: { value: 1 },
@@ -54,8 +54,7 @@ const REFLECTED = /* glsl */ `
 `;
 
 const RIM = /* glsl */ `
-float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);
-outgoingLight += diffuseColor.rgb * edge * 0.35 * vShade * (1.0 - gloss);
+outgoingLight += 0.5 * diffuseColor.rgb * behind(normal, normalize(vViewPosition)) * vShade * (1.0 - gloss);
 #include <opaque_fragment>
 `;
 
@@ -63,9 +62,9 @@ outgoingLight += diffuseColor.rgb * edge * 0.35 * vShade * (1.0 - gloss);
 export class FaceMaterial extends MeshStandardMaterial {
   readonly #uniforms: ReturnType<typeof uniformsFor>;
 
-  constructor(who: KromieName) {
+  constructor(who: KromieName, lamps: number) {
     super({ roughness: 0.78 });
-    this.#uniforms = uniformsFor(who);
+    this.#uniforms = uniformsFor(who, lamps);
   }
 
   override onBeforeCompile: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
@@ -75,7 +74,7 @@ export class FaceMaterial extends MeshStandardMaterial {
         '#include <begin_vertex>',
         PLACE,
       );
-    shader.fragmentShader = `${VARYINGS}${CUSHION}${FEATURES}${shader.fragmentShader}`
+    shader.fragmentShader = `${VARYINGS}${BEHIND}${CUSHION}${FEATURES}${shader.fragmentShader}`
       .replace('#include <color_fragment>', PAINT)
       .replace(
         '#include <roughnessmap_fragment>',

@@ -26,7 +26,7 @@ pub(super) fn reachable_save_path(row: &DownloadRow) -> Result<&str> {
         .ok_or_else(|| anyhow!("download folder unknown (external client did not report it)"))?;
     if !is_held(Path::new(save_path)) {
         bail!(
-            "{save_path} is in no folder the download modules may open: add it to Download folders under Admin > Acquisition, or mount its drive if it is listed there already"
+            "{save_path} is in no folder the download modules may open: add it to Download folders under Admin > Acquisition, or mount its drive if it is listed there already. If this server knows it by another path, name both in its download client under Admin > Downloads"
         );
     }
     if is_gone(Path::new(save_path)) {

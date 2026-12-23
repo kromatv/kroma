@@ -4,8 +4,10 @@ use kroma_module_host::HostStorage;
 use serde::Serialize;
 use tower::ServiceExt;
 
-use super::{ctx, with_state, StubHost, TestResponse};
-use crate::{Ctx, Host, Module, User};
+use super::{ctx, with_state, Declared, StubHost, TestResponse};
+use crate::{Ctx, Error, Events, Host, Jobs, Module, Result, User};
+
+mod given;
 
 const SCHEMA_OWNER: &str = "tv.kroma.test";
 
@@ -30,6 +32,9 @@ const SCHEMA_OWNER: &str = "tv.kroma.test";
 pub struct TestApp {
     routes: axum::Router,
     host: StubHost,
+    jobs: Jobs,
+    events: Events,
+    declared: Option<Declared>,
     token: Option<String>,
 }
 
@@ -42,7 +47,17 @@ impl TestApp {
     /// setting, a metadata language, a peer's point. A module with a schema
     /// needs a host built with a database, as [`StubHost::with_db`] is.
     pub fn with_host(module: impl Module, host: StubHost) -> Self {
+        Self::declared(module, host, Declared::beside_this_crate())
+    }
+
+    pub(crate) fn declared(
+        module: impl Module,
+        host: StubHost,
+        declared: Option<Declared>,
+    ) -> Self {
         migrate(&module, &host);
+        let defaults = declared.as_ref().map(Declared::defaults);
+        let host = host.with_module_settings(defaults.unwrap_or_default());
         let host = with_state(&module, host);
         let routes = module
             .routes()
@@ -51,6 +66,9 @@ impl TestApp {
         Self {
             routes,
             host,
+            jobs: module.jobs(),
+            events: module.events(),
+            declared,
             token: None,
         }
     }
@@ -83,6 +101,26 @@ impl TestApp {
     /// database the routes wrote.
     pub fn ctx(&self) -> Ctx {
         ctx(self.host.clone())
+    }
+
+    /// Runs the job `key` names, as the scheduler does when its time comes.
+    pub async fn run_job(&self, key: &str) -> Result {
+        Ok(self.jobs.run(key, self.ctx()).await?)
+    }
+
+    /// Tells the module that `topic` happened, as the server's bus does, and
+    /// waits for its handlers: `event` holds the event's own fields, and its
+    /// `type` is added. Panics for a topic the module does not listen to.
+    pub async fn emit(&self, topic: &str, event: serde_json::Value) -> Result {
+        let heard = self.events.topics();
+        assert!(
+            heard.contains(&topic),
+            "this module does not listen to {topic}, only to {heard:?}"
+        );
+        let mut event = event;
+        event["type"] = topic.into();
+        let failures = self.events.failures(self.ctx(), topic, event).await;
+        failures.into_iter().next().map_or(Ok(()), Err::<(), Error>)
     }
 
     pub async fn get(&self, path: &str) -> TestResponse {
@@ -150,9 +188,10 @@ fn json_body(body: &impl Serialize) -> Body {
 }
 
 fn migrate(module: &impl Module, host: &StubHost) {
-    if module.migrations().is_empty() && module.steps().is_empty() {
+    let schema = module.schema();
+    if schema.baseline.is_empty() && schema.steps.is_empty() {
         return;
     }
-    crate::db::migrate_store(host.store(), SCHEMA_OWNER, module.migrations(), module.steps())
+    crate::db::migrate_store(host.store(), SCHEMA_OWNER, schema.baseline, schema.steps)
         .expect("apply the module's schema to its test database");
 }

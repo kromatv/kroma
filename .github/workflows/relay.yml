@@ -1,0 +1,103 @@
+name: Relay
+# Builds the relay as a machine installs it (docs/relay.md, "Run one"): the
+# program, its unit and install.sh in one archive. It is installed on the runner
+# first, then published. Which archive new relays are made of is a pin in
+# packages/plus, moved by a reviewed pull request, so a build never reaches a
+# relay on its own.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/crates/kroma-relay/**'
+      - 'server/crates/kroma-pass/**'
+      - 'server/crates/kroma-tunnel/**'
+      - '.github/workflows/relay.yml'
+  pull_request:
+    paths:
+      - 'server/crates/kroma-relay/**'
+      - 'server/crates/kroma-pass/**'
+      - 'server/crates/kroma-tunnel/**'
+      - '.github/workflows/relay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package the relay
+    # The system relays run on: the program is linked against its libraries.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        working-directory: server
+        run: cargo build --release --locked --package kroma-relay
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          mkdir -p out/kroma-relay
+          cp server/target/release/kroma-relay server/crates/kroma-relay/deploy/* LICENSE out/kroma-relay/
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
+            -cJf out/kroma-relay-linux-x86_64.tar.xz -C out kroma-relay
+
+      - name: Install it here, twice
+        run: |
+          set -euo pipefail
+          printf '%s\n' KROMA_RELAY_NAME=test KROMA_RELAY_ZONE=example.net \
+            KROMA_RELAY_ISSUERS=0rHja5Rv6_SYO6nCJDzCZDdL_QMwDIEFx7kko4WBu2s | sudo tee /etc/kroma-relay.env >/dev/null
+          mkdir installed && tar -xJf out/kroma-relay-linux-x86_64.tar.xz -C installed
+          sudo installed/kroma-relay/install.sh
+          systemctl is-active kroma-relay@blue
+          sudo installed/kroma-relay/install.sh
+          systemctl is-active kroma-relay@green
+          systemctl is-enabled kroma-relay@green
+          [ "$(systemctl is-enabled kroma-relay@blue || true)" = disabled ]
+          timeout 10 sh -c 'while systemctl --quiet is-active kroma-relay@blue; do sleep 0.2; done'
+          answer="$(openssl s_client -connect 127.0.0.1:443 -servername nobody.example.net </dev/null 2>&1 || true)"
+          grep -q 'unrecognized name' <<<"$answer"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kroma-relay
+          path: out/*.tar.xz
+          if-no-files-found: error
+
+  publish:
+    name: Publish the relay
+    needs: package
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kroma-relay
+          path: out
+
+      - name: Release, and print the pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="relay@${GITHUB_SHA:0:12}"
+          archive=out/kroma-relay-linux-x86_64.tar.xz
+          gh release create "$tag" "$archive" --prerelease --target "$GITHUB_SHA" --title "$tag" \
+            --notes "The KROMA+ relay for Ubuntu 24.04 on x86_64, built at $GITHUB_SHA. docs/relay.md says how to run one."
+          {
+            echo '### The pin of packages/plus'
+            echo '```'
+            echo "url    https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/${archive#out/}"
+            echo "sha256 $(sha256sum "$archive" | cut -d' ' -f1)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

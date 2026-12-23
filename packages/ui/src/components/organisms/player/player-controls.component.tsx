@@ -1,0 +1,98 @@
+import { Box } from '#ui/components/atoms/box';
+import { styles } from '#ui/core';
+import { useStyles } from '#ui/core/styles';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import type { PlayerView } from './hooks/use-player-root.hook';
+import { SkipIntroButton } from './parts/skip-intro-button';
+import { TopBar } from './parts/top-bar';
+import { Transport } from './parts/transport';
+
+interface PlayerControlsProps {
+  player: PlayerView;
+}
+
+function TopEdge({ player }: Readonly<PlayerControlsProps>) {
+  const s = useStyles(sDefinition);
+  const { slots, layout, nav, chrome, close } = player;
+  return (
+    <Box
+      absolute
+      start={0}
+      end={0}
+      top={0}
+      z={20}
+      opacity={chrome.shown ? 1 : 0}
+      style={chrome.shown ? s.live : s.inert}
+    >
+      <TopBar
+        title={slots.title}
+        subtitle={slots.subtitle}
+        warn={slots.warning}
+        actions={slots.actions}
+        scale={layout.metrics.scale}
+        onBackFocus={() => nav.focus('back')}
+        onBackBlur={() => nav.blur('back')}
+        onBack={() => close('close')}
+      />
+    </Box>
+  );
+}
+
+function SkipPill({ player }: Readonly<PlayerControlsProps>) {
+  const { intro, nav, ending, layout, chrome } = player;
+  if (!intro) {
+    return null;
+  }
+  return (
+    <SkipIntroButton
+      visible={intro.active && !nav.overlay && !ending.credits.show}
+      scale={layout.metrics.scale}
+      lift={chrome.introLift}
+      onSkip={intro.onSkip}
+      onFocus={() => nav.focus('skip')}
+      onBlur={() => nav.blur('skip')}
+    />
+  );
+}
+
+function BottomEdge({ player }: Readonly<PlayerControlsProps>) {
+  const { c, slots, chapterTrack, layout, nav, nudges, chrome } = player;
+  const openChapters = () => nav.openOverlay('chapters');
+  return (
+    <Transport
+      controller={c}
+      chapters={chapterTrack.chapters}
+      onChapters={chapterTrack.listed.length > 0 ? openChapters : undefined}
+      tileAt={slots.transport.tileAt}
+      metrics={layout.metrics}
+      nav={nav}
+      onSeekNudge={(dir) => nudges.seek(dir, 'hold')}
+      onVolumeNudge={nudges.stepVolume}
+      chromeShown={chrome.shown}
+      bottomInset={chrome.bottomInset}
+      onLayout={layout.onTransportLayout}
+    />
+  );
+}
+
+/** The column the remote walks: the top bar, the skip pill, the seek bar and the row
+ *  of controls. */
+export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
+  const s = useStyles(sDefinition);
+  return (
+    <Box style={s.layer}>
+      <FocusColumn style={s.column} onKey={player.nav.chromeKey}>
+        <TopEdge player={player} />
+        <SkipPill player={player} />
+        <BottomEdge player={player} />
+      </FocusColumn>
+    </Box>
+  );
+}
+
+const sDefinition = styles({
+  layer: { fill: true, z: 20, pointerEvents: 'box-none' },
+  column: { fill: true, pointerEvents: 'box-none' },
+  inert: { pointerEvents: 'none' },
+  live: { pointerEvents: 'box-none' },
+});

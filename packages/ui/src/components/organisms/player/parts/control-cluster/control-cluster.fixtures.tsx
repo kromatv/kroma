@@ -1,15 +1,9 @@
 import { useState } from 'react';
-
 import { Box } from '#ui/components/atoms/box';
-
 import { Ground } from '#ui/components/atoms/ground';
-
 import { volumeStep } from '#ui/components/organisms/player/lib/fmt';
-
 import { chromeMetrics, GUTTER } from '#ui/components/organisms/player/lib/metrics';
-
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
-
 import { ControlCluster } from './control-cluster.component';
 
 export const ALL: ControlId[] = [
@@ -33,27 +27,13 @@ export interface LiveProps {
   fullscreen: boolean;
 }
 
+type Sound = Pick<LiveProps, 'playing' | 'muted' | 'volume'>;
+
+const idle = () => {};
+
 export function Live({ playing, muted, volume, ...rest }: Readonly<LiveProps>) {
-  const [state, setState] = useState({ playing, muted, volume });
-  const [args, setArgs] = useState({ playing, muted, volume });
-  if (args.playing !== playing || args.muted !== muted || args.volume !== volume) {
-    const next = { playing, muted, volume };
-    setArgs(next);
-    setState(next);
-  }
-
-  const activate = (id: ControlId) => {
-    if (id === 'play') {
-      setState((prev) => ({ ...prev, playing: !prev.playing }));
-    }
-    if (id === 'volume') {
-      setState((prev) => ({ ...prev, muted: !prev.muted }));
-    }
-  };
-
+  const player = useFakePlayer({ playing, muted, volume });
   const [width, setWidth] = useState(0);
-  const metrics = chromeMetrics(ALL, width);
-
   return (
     <Ground tone="dark" flex>
       <Box
@@ -66,19 +46,37 @@ export function Live({ playing, muted, volume, ...rest }: Readonly<LiveProps>) {
       >
         <ControlCluster
           {...rest}
-          playing={state.playing}
-          muted={state.muted}
-          volume={state.volume}
-          metrics={metrics}
-          onActivate={activate}
-          onFocus={() => {}}
-          onBlur={() => {}}
-          onVolume={(next) => setState((prev) => ({ ...prev, muted: false, volume: next }))}
-          onVolumeNudge={(dir) =>
-            setState((prev) => ({ ...prev, muted: false, volume: volumeStep(prev.volume, dir, 2) }))
-          }
+          {...player}
+          metrics={chromeMetrics(ALL, width)}
+          onFocus={idle}
+          onBlur={idle}
         />
       </Box>
     </Ground>
   );
+}
+
+function useFakePlayer({ playing, muted, volume }: Sound) {
+  const [state, setState] = useState({ playing, muted, volume });
+  const [args, setArgs] = useState(state);
+  if (args.playing !== playing || args.muted !== muted || args.volume !== volume) {
+    const next = { playing, muted, volume };
+    setArgs(next);
+    setState(next);
+  }
+
+  return {
+    ...state,
+    onActivate: (id: ControlId) => setState((prev) => pressed(prev, id)),
+    onVolume: (next: number) => setState((prev) => ({ ...prev, muted: false, volume: next })),
+    onVolumeNudge: (dir: -1 | 1) =>
+      setState((prev) => ({ ...prev, muted: false, volume: volumeStep(prev.volume, dir, 2) })),
+  };
+}
+
+function pressed(state: Sound, id: ControlId): Sound {
+  if (id === 'play') {
+    return { ...state, playing: !state.playing };
+  }
+  return id === 'volume' ? { ...state, muted: !state.muted } : state;
 }

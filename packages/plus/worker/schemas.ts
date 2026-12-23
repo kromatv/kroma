@@ -71,17 +71,3 @@ export const Report = z.object({
   usage: z.array(z.object({ lic: z.string().max(64), bytes: seconds })).max(MAX_REPORT_LICENCES),
 });
 export type Report = z.infer<typeof Report>;
-
-/** Where a relay listens for servers, as `host:port`, the key it signs with, and the addresses
- *  visitors reach it at. */
-const Relay = z.object({
-  address: z.string().regex(/^[a-z0-9.-]+:\d+$/),
-  key: PublicKey,
-  ips: z.array(z.union([z.ipv4(), z.ipv6()])).min(1),
-});
-
-/** The relays this service answers and sends servers to, by name. */
-export const Relays = z
-  .record(RelayName, Relay)
-  .transform((relays) => new Map(Object.entries(relays)));
-export type Relays = z.infer<typeof Relays>;

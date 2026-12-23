@@ -14,7 +14,8 @@ the contract; this one is how to run the thing.
 |---|---|---|
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
-| `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `POST /v1/relay/usage` | a relay listed in the table `relays`, signed with its own key | how fast each licence it reported goes from now on |
+| `GET /v1/relay/program` | a relay this service set up | the program it should run, `RELAY_PROGRAM` |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
 | `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
@@ -38,6 +39,7 @@ than KROMA two days in a row.
 - `worker/servers.ts` answers a server, `worker/relays.ts` a relay.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
+- `worker/fleet/` keeps the relays, and rents servers for them.
 - `worker/names/` writes the servers' names in the relays' zone, through
   Cloudflare's API, and says which names their owners may choose and which domains
   they may attach.
@@ -84,8 +86,50 @@ The letters leave from `no-reply@kroma.tv`, which `kroma-mail` already set up. T
 **Email preview** off for kroma.tv, under Email Sending in the Cloudflare dashboard: it
 keeps a copy of every letter for a week, and a letter to a buyer holds a link to a key.
 
-A relay is heard, and servers are sent to it, once its name, address, public key
-and the IP addresses visitors reach it at are in `RELAYS`.
+The relays are in the table `relays` of the database. One set up by hand
+([how](../../docs/relay.md#run-one)) is added with its name, the address servers
+connect to, the IP address visitors reach it at, its public key, and how many
+terabytes a month the plans sold for it may add up to:
+
+```bash
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --command \
+  "INSERT INTO relays (name, address, ip, key, room_tb) VALUES ('eu1', '192.0.2.1:443', '192.0.2.1', '...', 17)"
+```
+
+It opens with its first report, within a minute. From then on every server is told of
+it when it asks for a pass, and its name leads there too. A relay that has not reported
+for ten minutes is left out of the names until it does again, unless none of them has.
+`leaving_at` is when one stops being used. Set it once another one has opened, and leave
+the relay running for a day after it, until every server has heard and every film has
+ended.
+
+### Relays on servers it rents
+
+With the secret `HETZNER_TOKEN` and a `RELAY_PROGRAM` the service sets relays up itself, at
+[Hetzner](https://www.hetzner.com/cloud), up to `MOST_MACHINES` at once and one a day.
+Every five minutes it looks whether the relays still have room for the biggest plan and
+carry less than 600 Mb/s each. If not, it rents a CPX02 in Germany, or in Finland when
+there is none, for 6.50 EUR a month before tax at most, and may sell 17 TB on it.
+
+Nobody signs in to such a server. It takes the system's security updates by itself, and
+asks every quarter of an hour which program to run: the url and the sha256 of a
+[`relay@` release](https://github.com/kromatv/kroma/releases?q=relay%40) in
+`RELAY_PROGRAM`. So a deploy with another one there updates all of them, and nobody's
+film is cut. Its first start is the script in `worker/fleet/first-start.ts`.
+
+A server whose relay has not reported after half an hour is given back, and so is one
+whose relay left a day ago. `support@kroma.tv` gets a letter when a server is rented, when
+none could be, and when any relay falls silent.
+
+In the same run it keeps `relay.` and the zone's name at the addresses of all relays in
+use, for a program that watches them from outside. No server is found by that name.
+
+The token comes from the Hetzner console, in a project that holds nothing else: Security,
+API tokens, **Read & Write**.
+
+```bash
+bunx wrangler secret put HETZNER_TOKEN --config worker/wrangler.jsonc
+```
 
 ## The servers' names
 
@@ -116,13 +160,12 @@ dig +short CAA <domain>
 dig +short CAA <server>.<domain>
 ```
 
-A server takes one address record for each address of each relay, and one CAA
-record. A zone on Cloudflare's free plan holds 200 records, which is 100 servers
-behind one relay with one address. A paid plan holds 3,500.
+A server takes one address record for each relay, and one CAA record. A zone on
+Cloudflare's free plan holds 200 records, which is 100 servers behind one relay and 66
+behind two. A paid plan holds 3,500.
 
-When a relay moves, change its `ips` and deploy. Every server's records follow
-when it next asks for a pass, within twelve hours, and twenty more of them each
-night.
+When a relay opens, falls silent or leaves, every server's records follow when it next
+asks for a pass, within twelve hours, and twenty more of them each night.
 
 ## Selling
 
@@ -153,15 +196,15 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | India | nothing: it asks whoever carries traffic to keep logs this service does not make |
 | Belarus | nothing: the sanctions against it |
 
-`ROOM_TB` is how many terabytes a month the licences that run may add up to, the
-free ones included. A plan that no longer fits stays on the price list, where the
-site shows it as not available, and opens again when a licence ends, or when the
-number goes up. `"isHeld": true` in a plan of `OFFERS` does the same by hand. A
-renewal and a change of plan are never refused. The first relay carries about 4 TB
-of films a month, because its host allows 8 TB and a film counts on its way in and on
-its way out. Ten sells more than that, since few people use up what they pay for:
-look at the traffic on the operator's page, and rent a wider line before it passes
-3 TB in a month.
+`room_tb` of a relay is how many terabytes a month the licences that run may add up to
+on it, the free ones included. The relays that are there count together. A plan that no
+longer fits stays on the price list, where the site shows it as not available, and opens
+again when a licence ends, or when there is more room. `"isHeld": true` in a plan of
+`OFFERS` does the same by hand. A renewal and a change of plan are never refused. The
+first relay carries about 4 TB of films a month, because its host allows 8 TB and a film
+counts on its way in and on its way out. Ten sells more than that, since few people use
+up what they pay for: look at the traffic on the operator's page, and rent a wider line
+before it passes 3 TB in a month.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
@@ -197,7 +240,7 @@ Once, for each Stripe account:
    as `plus-home`. Stripe shows the secret only when it makes the endpoint, so a
    second run has none to give.
 2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
-   portal sessions, Subscriptions and Refunds, and reads Customers and Invoices.
+   portal, Subscriptions and Refunds, and reads Customers and Invoices.
 
    ```bash
    bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
@@ -211,6 +254,11 @@ Once, for each Stripe account:
    addresses of the terms and of the privacy notice in its Checkout settings. The
    script gives each product a tax code Managed Payments accepts.
 
+On the page where they manage their subscription, a buyer changes plan whenever they
+like, up or down. The new plan starts a new year at once, and what is left of the old
+one is taken off its price or kept as a credit in Stripe. Each night the Worker puts
+the plans of `OFFERS` that are not held on that page, and no other.
+
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a
 price this Worker does not know is answered 500, and Stripe repeats it for three
@@ -218,8 +266,11 @@ days.
 
 ## Paying a buyer back
 
-The operator's page gives back the last payment, or the whole months that are
-left of its year, and stops the subscription. A refund made in Stripe's dashboard
+The operator's page gives back the latest payments, or the whole months that are left
+of the year, and stops the subscription. The latest payments are all those of the last
+fourteen days, since a buyer who changed plan made two, or the last one when it is
+older. The months count at the price of the plan the buyer has now, with the credit a
+smaller plan left them, and come out of the newest payment first. A refund made in Stripe's dashboard
 or by Link's support does the same when it is for the whole payment. One for a
 part of it changes nothing here, so stop the subscription there too when that is
 what was agreed. An error on that page means Stripe refused: nothing was paid

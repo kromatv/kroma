@@ -2,14 +2,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DAY, NOW, party, service } from '../test-support';
 import { giveBack } from './give-back';
 import { stripeWith } from './stripe';
-import { type FakeSubscription, INVOICED, selling, subscription, YEAR } from './test-support';
+import {
+  type FakeBill,
+  type FakeSubscription,
+  INVOICED,
+  period,
+  PRICES,
+  selling,
+  subscription,
+  YEAR,
+} from './test-support';
 
 afterEach(() => vi.useRealTimers());
 
-async function paid(changed: Partial<FakeSubscription> = {}) {
+async function paid(differing: Partial<FakeSubscription> = {}) {
   const fake = selling(await service());
   const { publicKey } = await party();
-  fake.subscriptions.set('sub_1', subscription(publicKey, changed));
+  fake.subscriptions.set('sub_1', subscription(publicKey, differing));
   fake.invoices.set('pi_1', 'sub_1');
   const refunds = () => fake.asked.filter(({ url }) => url.endsWith('/refunds'));
   return { fake, refunds };
@@ -77,6 +86,20 @@ describe('paying a buyer back', () => {
     expect(fake.subscriptions.get('sub_1')?.status).toBe('active');
   });
 
+  it('has nothing to return of a year that was paid outside Stripe', async () => {
+    const { fake, refunds } = await paid();
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (request: Request) =>
+      request.url.includes('/invoice_payments') ? Response.json({ data: [] }) : answer(request),
+    );
+
+    const given = await refund('everything');
+
+    expect(given).toBeNull();
+    expect(refunds()).toEqual([]);
+    expect(fake.subscriptions.get('sub_1')?.status).toBe('active');
+  });
+
   it('that Stripe refuses leaves the licence as it was', async () => {
     const { fake } = await paid();
     const answer = fetch;
@@ -88,5 +111,94 @@ describe('paying a buyer back', () => {
 
     await expect(refused).rejects.toThrow('stripe answered 400 to POST /refunds');
     expect(fake.subscriptions.get('sub_1')?.status).toBe('active');
+  });
+});
+
+async function replanned(bill: Partial<FakeBill>, days: number) {
+  const { fake, refunds } = await paid({
+    items: { data: [period(PRICES['plus-home'], NOW + days * DAY)] },
+  });
+  fake.invoices.set('pi_2', 'sub_1');
+  fake.bills.set('pi_2', { ...bill, created: NOW + days * DAY });
+  return { fake, refunds };
+}
+
+describe('paying back a buyer who changed plan', () => {
+  const UPGRADE = { amount_paid: 4450, lines: { data: [{ amount: -1450 }, { amount: 5900 }] } };
+  const DOWNGRADE = {
+    amount_paid: 0,
+    ending_balance: -2050,
+    lines: { data: [{ amount: -4950 }, { amount: 2900 }] },
+  };
+
+  it('returns both payments when they are less than fourteen days old', async () => {
+    const { fake, refunds } = await replanned(UPGRADE, 5);
+
+    const given = await refund('everything', NOW + 14 * DAY - 1);
+
+    expect(given).toEqual({ amount: 4450 + INVOICED, currency: 'eur' });
+    expect(refunds().map(({ form }) => form)).toEqual([
+      { payment_intent: 'pi_2' },
+      { payment_intent: 'pi_1' },
+    ]);
+    expect(fake.subscriptions.get('sub_1')?.status).toBe('canceled');
+  });
+
+  it('returns only the newer one once the first is fourteen days old', async () => {
+    const { refunds } = await replanned(UPGRADE, 5);
+
+    const given = await refund('everything', NOW + 14 * DAY);
+
+    expect(given?.amount).toBe(4450);
+    expect(refunds()).toHaveLength(1);
+  });
+
+  it('returns the payment that was made when the change itself cost nothing', async () => {
+    const { refunds } = await replanned(DOWNGRADE, 100);
+
+    const given = await refund('everything', NOW + 101 * DAY);
+
+    expect(given?.amount).toBe(INVOICED);
+    expect(refunds().map(({ form }) => form)).toEqual([{ payment_intent: 'pi_1' }]);
+  });
+
+  it('counts the months that are left at the price of the new plan', async () => {
+    const { refunds } = await replanned(UPGRADE, 100);
+
+    const given = await refund('unused', NOW + 100 * DAY + YEAR / 2);
+
+    expect(given?.amount).toBe(2950);
+    expect(refunds().map(({ form }) => form)).toEqual([{ payment_intent: 'pi_2', amount: '2950' }]);
+  });
+
+  it('takes from the payment before when the last one is not enough', async () => {
+    const { refunds } = await replanned(UPGRADE, 100);
+
+    const given = await refund('unused', NOW + 100 * DAY + 1);
+
+    expect(given?.amount).toBe(Math.floor((5900 * 11) / 12));
+    expect(refunds().map(({ form }) => form)).toEqual([
+      { payment_intent: 'pi_2', amount: '4450' },
+      { payment_intent: 'pi_1', amount: '958' },
+    ]);
+  });
+
+  it('adds what a smaller plan left on their account', async () => {
+    const { fake, refunds } = await replanned(DOWNGRADE, 182);
+    fake.bills.set('pi_1', { amount_paid: 9900 });
+
+    const given = await refund('unused', NOW + 182 * DAY + YEAR / 2);
+
+    expect(given?.amount).toBe(1450 + 2050);
+    expect(refunds().map(({ form }) => form)).toEqual([{ payment_intent: 'pi_1', amount: '3500' }]);
+  });
+
+  it('returns that credit in the last month too', async () => {
+    const { refunds } = await replanned(DOWNGRADE, 10);
+
+    const given = await refund('unused', NOW + 10 * DAY + YEAR - DAY);
+
+    expect(given?.amount).toBe(2050);
+    expect(refunds()).toHaveLength(1);
   });
 });

@@ -73,11 +73,8 @@ fn episode_shape(parsed: &ParsedRelease, season: u32, episode: u32) -> Result<()
             [("wanted", json!("episode")), ("found", json!("none"))],
         ));
     };
-    let span_ok = e == episode
-        || parsed
-            .episode_end
-            .is_some_and(|end| (e..=end).contains(&episode));
-    if s != season || !span_ok {
+    let last = parsed.episode_end.map_or(e, |end| end.max(e));
+    if s != season || !(e..=last).contains(&episode) {
         return Err(reject(
             "wrong-episode",
             format!("S{s:02}E{e:02} vs S{season:02}E{episode:02}"),

@@ -2,23 +2,19 @@
 // no /opacity (see ./tw).
 
 export { type ChapterTrackView, useChapterTrack } from './hooks/use-chapter-track.hook';
+export { useAudioFilter } from './hooks/use-audio-filter.hook';
 export { PLAYER_ROOT_ID } from './hooks/use-idle-cursor.hook';
 export { RESUME_WINDOW, type ResumeNotice, useResumeNotice } from './hooks/use-resume-notice.hook';
-export {
-  AUDIO_FILTER_KEY,
-  audioFilterLabels,
-  storedAudioFilter,
-  useAudioFilter,
-} from './lib/audio-filter';
+export { AUDIO_FILTER_KEY, audioFilterLabels, storedAudioFilter } from './lib/audio-filter';
 export { currentChapter, currentChapterIndex, normalizeChapters } from './lib/chapters';
 // NOT `clamp01`: the kit already exports it, and `@kromatv/ui` re-exports this
 // barrel, so listing it here puts the same name on both entry points.
 export { endsAtClock, pct } from './lib/fmt';
 export { buildLeanStats, type LeanStatsInput, type LeanStatsVideoHandle } from './lib/lean-stats';
 export { type SeekBarPaint, seekBar } from './lib/style';
+export { migrateAppearance } from './lib/stored-appearance';
 export {
   DEFAULT_SUB_APPEARANCE,
-  migrateAppearance,
   SUB_COLORS,
   SUB_EDGES,
   SUB_FONTS,
@@ -26,11 +22,9 @@ export {
   type SubFont,
   type SubSize,
   type SubtitleAppearance,
-  subtitleStyle,
-  subtitleWindowStyle,
-  useSubtitleAppearance,
-  withOpacity,
 } from './lib/subtitle-appearance';
+export { useSubtitleAppearance } from './lib/subtitle-appearance.hook';
+export { subtitleStyle, subtitleWindowStyle, withOpacity } from './lib/subtitle-style';
 export type {
   PlayerAudioTrack,
   PlayerMarker,
@@ -71,7 +65,7 @@ export type {
   PlayerElsewhereProps,
   PlayerMediaProps,
   PlayerPanelProps,
-} from './player-parts';
+} from './player-faces.component';
 export type {
   AudioFilterMode,
   Chapter,

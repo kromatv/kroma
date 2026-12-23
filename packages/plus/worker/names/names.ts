@@ -1,7 +1,6 @@
 import { logFailure } from '@kromatv/relay-grant';
 import { dayOf } from '../calendar';
 import type { D1Database } from '../database';
-import { Relays } from '../schemas';
 import { hostOf } from './host';
 import { type Ask, type NameStore, nameStore, type Stale } from './name-store';
 import { type Zone, zoneWith } from './zone';
@@ -10,18 +9,16 @@ const SETTLE_SECS = 30;
 const MOST_AT_ONCE = 20;
 const KEEP_UNSHOWN_SECS = 90 * 24 * 60 * 60;
 
-/** The names of the servers: the zone they are in, where the relays are, and who asked. */
+/** The names of the servers: the zone they are in, and who asked. */
 export interface Names {
   zone: Zone;
   domain: string;
-  ips: readonly string[];
   store: NameStore;
 }
 
 /** The settings names are made of. */
 export interface NamesEnv {
   PLUS_DB: D1Database;
-  RELAYS: unknown;
   RELAY_ZONE: string;
   /** Cloudflare's id of `RELAY_ZONE`, and a token that may edit its DNS and nothing else. */
   RELAY_ZONE_ID?: string;
@@ -31,15 +28,14 @@ export interface NamesEnv {
 /** What the Worker's settings make of it, or null when it has no zone to write in. */
 export function namesOf(env: NamesEnv): Names | null {
   const { RELAY_ZONE_ID: id, RELAY_ZONE_TOKEN: token, RELAY_ZONE: domain } = env;
-  const ips = Array.from(Relays.parse(env.RELAYS).values()).flatMap((relay) => relay.ips);
-  return id && token && domain && ips.length > 0
-    ? { zone: zoneWith(token, id), domain, ips, store: nameStore(env.PLUS_DB) }
+  return id && token && domain
+    ? { zone: zoneWith(token, id), domain, store: nameStore(env.PLUS_DB) }
     : null;
 }
 
-async function correct({ zone, ips, store }: Names, stale: Stale): Promise<void> {
-  const { host, account, wanted } = stale;
-  await (wanted === null ? zone.hide(host) : zone.show({ host, account, ips }));
+async function correct({ zone, store }: Names, { host, account, wanted }: Stale): Promise<void> {
+  const ips = wanted?.split(' ').slice(0, -1);
+  await (ips ? zone.show({ host, account, ips }) : zone.hide(host));
   await store.nowShown(host, wanted);
 }
 
@@ -51,12 +47,7 @@ export async function correctNames(
   now: number,
   server: string | null = null,
 ): Promise<number> {
-  const stale = await names.store.stale({
-    prefix: `${names.ips.join(' ')} `,
-    now,
-    server,
-    most: MOST_AT_ONCE,
-  });
+  const stale = await names.store.stale({ now, server, most: MOST_AT_ONCE });
   const corrected = await Promise.allSettled(stale.map((each) => correct(names, each)));
   const failed = corrected.find((each) => each.status === 'rejected');
   if (failed) {
@@ -88,15 +79,17 @@ export async function hostAsked(
 export type Claim = Omit<Ask, 'day'>;
 
 /** Publishes that the claim's account alone may have a certificate signed for its host. Answers
- *  the host and how long the zone's servers take to say so, or null when the server asked too
- *  often today. */
+ *  the host and how long the zone's servers take to say so, or why it could not: the server asked
+ *  too often today, or there is no relay to lead to. */
 export async function claimName(names: Names, claim: Claim) {
-  const { server, host, now } = claim;
+  const { server, host, account, now } = claim;
   if (!(await names.store.ask({ ...claim, day: dayOf(now) }))) {
-    return null;
+    return 'asked-too-often';
   }
   const wrong = await correctNames(names, now, server);
-  return { host, wait: wrong > 0 ? SETTLE_SECS : 0 };
+  return (await names.store.isShown(host, account))
+    ? { host, wait: wrong > 0 ? SETTLE_SECS : 0 }
+    : 'no-names';
 }
 
 /** Has the zone follow what just changed about one server, or about any. A failure is logged

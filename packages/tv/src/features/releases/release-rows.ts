@@ -26,3 +26,12 @@ export function rowLabel(row: ReleaseRow, t: Translate): string {
   }
   return t(row.kind === 'fixed' ? 'releases.fixed' : 'releases.owner');
 }
+
+/** How much is new and how much is fixed, each only when there is some. */
+export function releaseSummary({ highlights, fixed }: Release, t: Translate): string {
+  const parts = [
+    highlights.length > 0 && t('releases.highlightCount', { count: highlights.length }),
+    fixed.length > 0 && t('releases.fixCount', { count: fixed.length }),
+  ];
+  return parts.filter(Boolean).join(' · ');
+}

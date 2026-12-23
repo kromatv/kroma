@@ -158,6 +158,26 @@ fn stereo_aac_is_two_channels() {
 }
 
 #[test]
+fn every_way_to_write_a_codec_names_it() {
+    let codec = |word: &str| p(&format!("Movie.2020.1080p.BluRay.{word}.x264-GRP")).audio_codec;
+
+    assert_eq!(codec("EAC3"), Some(AudioCodec::Eac3));
+    assert_eq!(codec("DTS-X"), Some(AudioCodec::DtsX));
+    assert_eq!(codec("DTS-HD"), Some(AudioCodec::DtsHd));
+    assert_eq!(codec("DTS-HDMA"), Some(AudioCodec::DtsHdMa));
+    assert_eq!(codec("DTS"), Some(AudioCodec::Dts));
+    assert_eq!(codec("FLAC"), Some(AudioCodec::Flac));
+    assert_eq!(codec("OPUS"), Some(AudioCodec::Opus));
+    assert_eq!(codec("LPCM"), Some(AudioCodec::Pcm));
+}
+
+#[test]
+fn a_channel_count_no_speaker_layout_has_is_not_read() {
+    assert_eq!(p("Movie.2020.1080p.WEB.AAC5.7.x264").audio_channels, None);
+    assert_eq!(p("Movie.2020.1080p.WEB.AAC9.1.x264").audio_channels, None);
+}
+
+#[test]
 fn a_bare_ac3_has_no_channel_count() {
     let r = p("Movie.2005.DVDRip.AC3.XviD");
 

@@ -4,6 +4,7 @@ use anyhow::Result;
 use rusqlite::{params, Connection, Row};
 
 use super::Pool;
+use crate::FolderMapping;
 
 /// A stored download-client row (full, including the secret; internal only).
 #[derive(Debug, Clone)]
@@ -16,13 +17,14 @@ pub struct DownloadClientRow {
     pub username: String,
     pub password: String,
     pub settings: BTreeMap<String, String>,
+    pub folders: FolderMapping,
     pub enabled: bool,
     pub priority: i32,
     pub created_at: i64,
 }
 
 const CLIENT_COLS: &str =
-    "id, kind, name, url, username, password, enabled, priority, created_at, settings";
+    "id, kind, name, url, username, password, enabled, priority, created_at, settings, remote_folder, local_folder";
 
 fn row_to_client(r: &Row) -> rusqlite::Result<DownloadClientRow> {
     Ok(DownloadClientRow {
@@ -36,6 +38,10 @@ fn row_to_client(r: &Row) -> rusqlite::Result<DownloadClientRow> {
         priority: r.get(7)?,
         created_at: r.get(8)?,
         settings: serde_json::from_str(&r.get::<_, String>(9)?).unwrap_or_default(),
+        folders: FolderMapping {
+            remote: r.get(10)?,
+            local: r.get(11)?,
+        },
     })
 }
 
@@ -68,8 +74,8 @@ pub fn enabled_download_clients(conn: &Connection) -> rusqlite::Result<Vec<Downl
     rows.collect()
 }
 
-const INSERT_CLIENT: &str = "INSERT OR IGNORE INTO download_clients (id, kind, name, url, username, password, enabled, priority, created_at, settings) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
+const INSERT_CLIENT: &str = "INSERT OR IGNORE INTO download_clients (id, kind, name, url, username, password, enabled, priority, created_at, settings, remote_folder, local_folder) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)";
 
 pub fn insert_download_client(pool: &Pool, row: &DownloadClientRow) -> Result<()> {
     pool.write(
@@ -84,7 +90,9 @@ pub fn insert_download_client(pool: &Pool, row: &DownloadClientRow) -> Result<()
             row.enabled as i64,
             row.priority,
             row.created_at,
-            serde_json::to_string(&row.settings)?
+            serde_json::to_string(&row.settings)?,
+            row.folders.remote,
+            row.folders.local
         ],
     )
 }
@@ -97,36 +105,33 @@ pub struct ClientChanges<'a> {
     pub username: Option<&'a str>,
     pub password: Option<&'a str>,
     pub settings: Option<&'a BTreeMap<String, String>>,
+    pub folders: Option<&'a FolderMapping>,
     pub enabled: Option<bool>,
     pub priority: Option<i32>,
 }
+
+const UPDATE_CLIENT: &str = "UPDATE download_clients SET \
+        name = COALESCE(?2, name), \
+        url = COALESCE(?3, url), \
+        username = COALESCE(?4, username), \
+        password = COALESCE(?5, password), \
+        enabled = COALESCE(?6, enabled), \
+        priority = COALESCE(?7, priority), \
+        settings = COALESCE(?8, settings), \
+        remote_folder = COALESCE(?9, remote_folder), \
+        local_folder = COALESCE(?10, local_folder) \
+     WHERE id = ?1";
 
 /// Applies `changes` to client `id`. A setting with an empty value keeps the
 /// stored one, the way an empty password does, so a secret field stays write-only.
 pub fn update_download_client(pool: &Pool, id: &str, changes: &ClientChanges) -> Result<bool> {
     let conn = pool.get()?;
-    let settings = match changes.settings {
-        Some(sent) => {
-            let mut kept = get_download_client(&conn, id)?
-                .map(|row| row.settings)
-                .unwrap_or_default();
-            for (key, value) in sent.iter().filter(|(_, v)| !v.is_empty()) {
-                kept.insert(key.clone(), value.clone());
-            }
-            Some(serde_json::to_string(&kept)?)
-        }
-        None => None,
-    };
+    let settings = changes
+        .settings
+        .map(|sent| settings_with(&conn, id, sent))
+        .transpose()?;
     let n = conn.execute(
-        "UPDATE download_clients SET \
-            name = COALESCE(?2, name), \
-            url = COALESCE(?3, url), \
-            username = COALESCE(?4, username), \
-            password = COALESCE(?5, password), \
-            enabled = COALESCE(?6, enabled), \
-            priority = COALESCE(?7, priority), \
-            settings = COALESCE(?8, settings) \
-         WHERE id = ?1",
+        UPDATE_CLIENT,
         params![
             id,
             changes.name,
@@ -135,10 +140,26 @@ pub fn update_download_client(pool: &Pool, id: &str, changes: &ClientChanges) ->
             changes.password,
             changes.enabled.map(|e| e as i64),
             changes.priority,
-            settings
+            settings,
+            changes.folders.map(|folders| &folders.remote),
+            changes.folders.map(|folders| &folders.local)
         ],
     )?;
     Ok(n > 0)
+}
+
+fn settings_with(
+    conn: &Connection,
+    id: &str,
+    sent: &BTreeMap<String, String>,
+) -> Result<String> {
+    let mut kept = get_download_client(conn, id)?
+        .map(|row| row.settings)
+        .unwrap_or_default();
+    for (key, value) in sent.iter().filter(|(_, v)| !v.is_empty()) {
+        kept.insert(key.clone(), value.clone());
+    }
+    Ok(serde_json::to_string(&kept)?)
 }
 
 pub fn delete_download_client(pool: &Pool, id: &str) -> Result<bool> {

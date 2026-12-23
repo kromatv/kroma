@@ -3,7 +3,7 @@
 
 import { pictureFormat } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
-import type { PlayerStats } from '#ui/components/organisms/player/types';
+import type { PlayerMeter, PlayerStats } from '#ui/components/organisms/player/types';
 import type { PlayerAudioTrack, PlayerStatsItem } from '../media-types';
 
 /** Typed structurally so React Native surfaces can satisfy it with no DOM lib. */
@@ -33,7 +33,10 @@ export interface LeanStatsInput {
   meters?: NonNullable<PlayerStats['meters']>;
 }
 
-function audioFormatLabel(track: PlayerAudioTrack | undefined): string | undefined {
+const LOW_BUFFER_SEC = 10;
+
+function audioFormat({ audioTracks, audioIndex }: LeanStatsInput): string | undefined {
+  const track = audioTracks.find((a) => a.index === audioIndex) ?? audioTracks[0];
   if (!track) {
     return undefined;
   }
@@ -42,53 +45,58 @@ function audioFormatLabel(track: PlayerAudioTrack | undefined): string | undefin
   return `${track.codec.toUpperCase()}${channels}${lang}`;
 }
 
-const LOW_BUFFER_SEC = 10;
+const liveOr = (live = 0, stored?: number | null) => (live > 0 ? live : stored);
 
-/** Dropped frames appear only when an in-page <video> is present; the buffer is
- * a live meter rather than a row, because its history is the diagnostic. */
-export function buildLeanStats(s: LeanStatsInput): PlayerStats {
-  const { item, cur, dur, bufEnd, audioTracks, audioIndex, video, mode, t } = s;
-  const target = s.bufferTarget ?? LOW_BUFFER_SEC;
-  const selAudio = audioTracks.find((a) => a.index === audioIndex) ?? audioTracks[0];
-  const liveWidth = video?.videoWidth ?? 0;
-  const liveHeight = video?.videoHeight ?? 0;
-  const vw = liveWidth > 0 ? liveWidth : (item.video?.width ?? 0);
-  const vh = liveHeight > 0 ? liveHeight : (item.video?.height ?? 0);
-  const q = video?.getVideoPlaybackQuality?.();
-  const bufferAhead = bufEnd == null ? null : Math.max(0, bufEnd - cur);
+function resolution({ item, video }: LeanStatsInput): string | undefined {
+  const width = liveOr(video?.videoWidth, item.video?.width);
+  const height = liveOr(video?.videoHeight, item.video?.height);
+  return width && height ? `${width}×${height}` : undefined;
+}
 
+function dropped({ video }: LeanStatsInput): string | undefined {
+  const frames = video?.getVideoPlaybackQuality?.();
+  return frames && `${frames.droppedVideoFrames} / ${frames.totalVideoFrames}`;
+}
+
+function bufferMeter({ cur, bufEnd, bufferTarget, t }: LeanStatsInput): PlayerMeter | null {
+  if (bufEnd == null) {
+    return null;
+  }
+  const ahead = (seconds: string) => t('stats.bufferAhead', { seconds });
+  const value = Math.max(0, bufEnd - cur);
+  const target = bufferTarget ?? LOW_BUFFER_SEC;
   return {
-    mode,
-    resolution: vw && vh ? `${vw}×${vh}` : undefined,
-    videoCodec: item.video ? pictureFormat(item.video) : undefined,
-    audioFormat: audioFormatLabel(selAudio),
-    buffer:
-      bufferAhead == null ? undefined : t('stats.bufferAhead', { seconds: bufferAhead.toFixed(1) }),
-    dropped: q ? `${q.droppedVideoFrames} / ${q.totalVideoFrames}` : undefined,
-    meters: [
-      // Dropped entirely rather than charted at zero: a backend with no buffered
-      // range to report is not a backend holding nothing.
-      ...(bufferAhead == null
-        ? []
-        : [
-            {
-              key: 'buffer',
-              label: t('stats.buffer'),
-              value: bufferAhead,
-              display: t('stats.bufferAhead', { seconds: bufferAhead.toFixed(1) }),
-              reference: {
-                value: target,
-                label: t('stats.bufferAhead', { seconds: String(target) }),
-              },
-            },
-          ]),
-      ...(s.meters ?? []),
-    ],
-    extra: [
-      { label: t('stats.title2'), value: item.title },
-      { label: t('stats.container'), value: (item.container ?? '').toUpperCase() },
-      { label: t('stats.position'), value: `${Math.floor(cur)}s / ${Math.floor(dur)}s` },
-      ...(s.extra ?? []),
-    ],
+    key: 'buffer',
+    label: t('stats.buffer'),
+    value,
+    display: ahead(value.toFixed(1)),
+    reference: { value: target, label: ahead(String(target)) },
+  };
+}
+
+function rows({ item, cur, dur, extra = [], t }: LeanStatsInput): PlayerStats['extra'] {
+  return [
+    { label: t('stats.title2'), value: item.title },
+    { label: t('stats.container'), value: (item.container ?? '').toUpperCase() },
+    { label: t('stats.position'), value: `${Math.floor(cur)}s / ${Math.floor(dur)}s` },
+    ...extra,
+  ];
+}
+
+/** Dropped frames appear only when an in-page <video> is present. The buffer is
+ * a live meter as well as a row, because its history is the diagnostic, and it
+ * is left out where the backend reports no buffered range. */
+export function buildLeanStats(s: LeanStatsInput): PlayerStats {
+  const buffer = bufferMeter(s);
+  const others = s.meters ?? [];
+  return {
+    mode: s.mode,
+    resolution: resolution(s),
+    videoCodec: s.item.video ? pictureFormat(s.item.video) : undefined,
+    audioFormat: audioFormat(s),
+    buffer: buffer?.display,
+    dropped: dropped(s),
+    meters: buffer ? [buffer, ...others] : [...others],
+    extra: rows(s),
   };
 }

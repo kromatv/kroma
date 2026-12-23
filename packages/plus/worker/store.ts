@@ -34,6 +34,8 @@ export interface Store extends ChosenStore {
   countMove: (licence: string, now: number, limit: MoveLimit) => Promise<boolean>;
   /** Gives the licence to `server`, without the domain that led to the one before. */
   assign: (licence: string, server: string) => Promise<void>;
+  /** Notes that the server of the licence was told where the relays are. */
+  told: (licence: string, now: number) => Promise<void>;
   /** False when `server` holds no licence, or already asked at that moment or later. */
   changeKey: (rekey: Rekey) => Promise<boolean>;
   /** `changeKey`, and `server` no longer holds the licence. */
@@ -95,6 +97,9 @@ function moveQueries(db: D1Database) {
     },
     async assign(licence: string, server: string) {
       await db.prepare(ASSIGN).bind(licence, server).run();
+    },
+    async told(licence: string, now: number) {
+      await db.prepare('UPDATE licences SET told_at = ?2 WHERE id = ?1').bind(licence, now).run();
     },
   };
 }
