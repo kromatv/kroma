@@ -26,10 +26,12 @@ export interface Address {
 export interface Throwaway extends Stoppable {
   url: string;
   repo: string | null;
+  echo: Watched['echo'];
 }
 
 /** Starts a server with an empty data directory on `address`, stopped and
- *  wiped when this process ends; resolves once it answers `/api/health`. */
+ *  wiped when this process ends; resolves once it answers `/api/health`. Its
+ *  log stays off the terminal until `echo`. */
 export async function startThrowaway(launch: Launch, address: Address, io: Io): Promise<Throwaway> {
   if (launch.kind === 'docker') {
     return startContainer(launch.image, address, io);
@@ -55,6 +57,7 @@ function startBinary(
   const server: Throwaway = {
     url: address.url,
     repo: binary.repo,
+    echo: (shows) => child.echo(shows),
     stop: async () => {
       await terminate(child, io);
       removeData();
@@ -91,6 +94,7 @@ async function startContainer(image: string, address: Address, io: Io): Promise<
   const server: Throwaway = {
     url: address.url,
     repo: null,
+    echo: (shows) => child.echo(shows),
     stop: async () => {
       await exitOf(io.spawn('docker', stop, { stdio: 'ignore' }));
     },
@@ -128,7 +132,6 @@ async function ready(server: Throwaway, child: Watched, io: Io): Promise<Throwaw
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`${reason}; its last lines:\n${child.tail()}`, { cause: error });
   }
-  child.echo();
   return server;
 }
 
