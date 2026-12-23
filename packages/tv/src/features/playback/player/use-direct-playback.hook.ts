@@ -1,18 +1,15 @@
 import type { KromaClient } from '@kromatv/client';
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
-import {
-  audioTrackLabel,
-  audioTracksOf,
-  type DirectPlayVerdict,
-  declaredAspect,
-} from '@kromatv/core';
-import { type AudioFilterMode, type PlaneRect, usePlaybackHeartbeat, useT } from '@kromatv/ui';
-import { useCallback, useRef, useState } from 'react';
+import { audioTracksOf, type DirectPlayVerdict, declaredAspect } from '@kromatv/core';
+import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
+import { useCallback, useRef } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import type { PlayerFailure, Surface, TvEngine } from '#tv/shared/playback/engine';
 import { useEngineLifecycle } from '#tv/features/playback/player/use-engine-lifecycle.hook';
+import { useReportedViewing } from '#tv/features/playback/player/use-reported-viewing.hook';
 import { useResumeAndPersist } from '#tv/features/playback/player/use-resume-and-persist.hook';
 import { useSeekGesture } from '#tv/features/playback/player/use-seek-gesture.hook';
+import { useTransport } from '#tv/features/playback/player/use-transport.hook';
 
 export type { Surface };
 
@@ -64,30 +61,20 @@ export function useDirectPlayback(
   item: MediaItem,
   audioLanguage?: string | null,
 ): Playback {
-  const t = useT();
   const objectRef = useRef<HTMLObjectElement>(null);
   const engine = useEngineLifecycle(client, item, audioLanguage);
-  const {
-    videoRef,
-    engineRef,
-    surface,
-    playbackMode,
-    deviceLabel,
-    durationSec,
-    audioIndex,
-    pickAudio,
-    setCur,
-    playing,
-    waiting,
+  const { videoRef, engineRef, playing, endedNonce } = engine;
+  const { getPosition, runtime, seekTo, togglePlay, seek, seekNonce } = useTransport(engine);
+
+  useResumeAndPersist(client, item, {
+    getPosition,
+    getDuration: runtime,
+    paused: !playing,
     endedNonce,
-  } = engine;
+  });
+  const terminated = useReportedViewing(client, item, { ...engine, getPosition });
+  const gesture = useSeekGesture({ duration: runtime, seekTo });
 
-  const [terminated, setTerminated] = useState<string | null>(null);
-  const [seekNonce, setSeekNonce] = useState(0);
-
-  const audioTracks = audioTracksOf(item);
-
-  const getPosition = useCallback(() => engineRef.current?.position() ?? 0, [engineRef]);
   const setPlaneRect = useCallback(
     (rect: PlaneRect | null) => {
       engineRef.current?.setRect?.(rect);
@@ -100,94 +87,12 @@ export function useDirectPlayback(
     },
     [engineRef],
   );
-  const runtime = useCallback(() => {
-    const live = engineRef.current?.duration();
-    return live !== undefined && live > 0 ? live : durationSec;
-  }, [engineRef, durationSec]);
-
-  useResumeAndPersist(client, item, {
-    getPosition,
-    getDuration: runtime,
-    paused: !playing,
-    endedNonce,
-  });
-
-  usePlaybackHeartbeat({
-    client,
-    enabled: client.hasAuth,
-    eventsToken: () => client.sessionToken,
-    itemId: item.id,
-    durationMs: item.durationMs ?? null,
-    getPosition,
-    getState: () => {
-      if (!playing) {
-        return 'paused';
-      }
-      return waiting ? 'buffering' : 'playing';
-    },
-    getAudio: () =>
-      audioTrackLabel(
-        t,
-        audioTracks.find((a) => a.index === audioIndex),
-      ),
-    pingSignal: `${playing}|${waiting}|${audioIndex}`,
-    mode: playbackMode,
-    player: 'KROMA TV',
-    device: deviceLabel,
-    eventsBaseUrl: client.baseUrl,
-    idPrefix: 'tv',
-    onTerminated: (message) => {
-      engineRef.current?.pause();
-      setTerminated(message.trim() || '');
-    },
-  });
-
-  const togglePlay = useCallback(() => {
-    const e = engineRef.current;
-    if (!e) {
-      return;
-    }
-    if (e.isPaused()) {
-      e.play();
-    } else {
-      e.pause();
-    }
-  }, [engineRef]);
-
-  const clamp = useCallback(
-    (target: number) => {
-      const total = runtime();
-      return Math.max(0, total > 0 ? Math.min(total - 0.5, target) : target);
-    },
-    [runtime],
-  );
-
-  const seekTo = useCallback(
-    (absSec: number) => {
-      const target = clamp(absSec);
-      // The gesture drops its preview on commit, so without this the bar snaps back to
-      // the old `cur` for a whole HLS re-anchor. Safe: a replaced player's timeUpdates
-      // are dropped.
-      setCur(target);
-      engineRef.current?.seekTo(target);
-      setSeekNonce((n) => n + 1);
-    },
-    [clamp, engineRef, setCur],
-  );
-
-  const seek = useCallback((delta: number) => seekTo(getPosition() + delta), [seekTo, getPosition]);
-
-  const {
-    preview: seekPreview,
-    scrub: seekScrub,
-    commit: seekScrubCommit,
-  } = useSeekGesture({ duration: runtime, seekTo });
 
   return {
     videoRef,
     objectRef,
     engineRef,
-    surface,
+    surface: engine.surface,
     enginePref: engine.enginePref,
     setEngine: engine.setEngine,
     setPlaneRect,
@@ -199,22 +104,22 @@ export function useDirectPlayback(
     terminated,
     ready: engine.ready,
     playing,
-    waiting,
+    waiting: engine.waiting,
     cur: engine.cur,
     dur: engine.dur,
     bufEnd: engine.bufEnd,
     resumedAt: engine.resumedAt,
     aspect: engine.decodedAspect ?? declaredAspect(item),
-    audioTracks,
-    audioIndex,
-    setAudio: pickAudio,
+    audioTracks: audioTracksOf(item),
+    audioIndex: engine.audioIndex,
+    setAudio: engine.pickAudio,
     togglePlay,
     seek,
     seekTo,
     getPosition,
-    seekScrub,
-    seekScrubCommit,
-    seekPreview,
+    seekScrub: gesture.scrub,
+    seekScrubCommit: gesture.commit,
+    seekPreview: gesture.preview,
     endedNonce,
     seekNonce,
     surfaceNonce: engine.surfaceNonce,
