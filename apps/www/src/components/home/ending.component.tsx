@@ -1,7 +1,7 @@
 import { site } from '@kromatv/site-meta';
 import { Button } from '#site/components/button.component';
 import { LitName } from '#site/components/cinema/lit-name.component';
-import { Lockup } from '#site/components/lockup.component';
+import { Lockup, RING_AT } from '#site/components/lockup.component';
 import { m } from '#site/paraglide/messages';
 
 const FILMS = [
@@ -60,7 +60,7 @@ export function Ending() {
   return (
     <LitName
       name={<Lockup className="h-[clamp(3.5rem,13vw,10.5rem)]" />}
-      ringAt="45.7%"
+      ringAt={RING_AT}
       title={m.home_ending_title()}
       action={
         <div className="mt-9 flex flex-wrap items-center justify-center gap-6">

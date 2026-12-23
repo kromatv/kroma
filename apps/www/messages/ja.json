@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "今の動きが見える",
   "home_tour_dashboard_body": "誰がどの画面で見ているか、ファイルをそのまま送っているか変換しているかがわかります。履歴、ストレージ、ログも同じ場所にあります。",
   "home_one_container_title": "7つのコンテナーを、1つに",
-  "home_one_container_lead": "自宅で映画を見られるようにするには、ふつう7つのプログラムを使います。設定もフォルダーもアップデートも、それぞれ別々です。KROMAはその仕事を1つでこなします。作品を探し、VPN経由でダウンロードし、正しい名前で保存して再生します。",
+  "home_one_container_lead": "自宅で映画を見るには、ふつう7つのプログラムを入れてつなぎ、それぞれをアップデートします。KROMAはその仕事を1つでこなします。",
   "home_one_container_note": "インストールはこれですべてです。残りはブラウザーで設定します。",
   "home_one_container_running": "KROMAが{address}で動いています",
   "home_one_container_scene": "Jellyfin、Sonarr、Radarr、Prowlarr、qBittorrent、Gluetun、Jellyseerrという7つのアプリのアイコンが集まって、1つのKROMAのアイコンになります。",

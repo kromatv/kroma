@@ -18,15 +18,17 @@ export interface Shown {
 export class Actor {
   #mood: Mood;
   #move: MoveName;
-  #time = 0;
+  #time: number;
   #changed = CHANGE_SECONDS;
   #from: Shown;
   #shown: Shown;
 
-  constructor(mood: Mood, move: MoveName) {
+  /** It has done its first move for `since` seconds, so that two of them do not blink as one. */
+  constructor(mood: Mood, move: MoveName, since = 0) {
     this.#mood = mood;
     this.#move = move;
-    this.#shown = { pose: stanceOf(MOVES[move].pose(0)), feeling: MOODS[mood] };
+    this.#time = since;
+    this.#shown = { pose: stanceOf(MOVES[move].pose(since)), feeling: MOODS[mood] };
     this.#from = this.#shown;
   }
 

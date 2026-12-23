@@ -1,10 +1,13 @@
 import type { KromiePart } from '#site/lib/kromie-parts';
 
-const files = import.meta.glob<string>(['../assets/home/*.webp', '../assets/kromies/live/*.webp'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const files = import.meta.glob<string>(
+  ['../assets/home/*.webp', '../assets/screens/*.webp', '../assets/kromies/live/*.webp'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 
 function address(name: string, file: string): string {
   const url = files[`../assets/${file}`];
@@ -22,4 +25,9 @@ export function picture(name: string): string {
 /** Where the first instant of a live Kromie is served, as a picture. */
 export function liveKromie(part: KromiePart): string {
   return address(part, `kromies/live/${part}.webp`);
+}
+
+/** Where the picture of KROMA on a screen of this kind is served, with this film. */
+export function screenshot(device: 'laptop' | 'tablet' | 'phone', film: string): string {
+  return address(film, `screens/${device}-${film}.webp`);
 }

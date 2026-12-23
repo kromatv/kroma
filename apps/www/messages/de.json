@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "Du siehst, was er gerade tut",
   "home_tour_dashboard_body": "Wer schaut, auf welchem Bildschirm, und ob die Datei unverändert gesendet oder umgewandelt wird. Der Verlauf, der Speicherplatz und die Protokolle sind auch da.",
   "home_one_container_title": "Ein Container statt sieben",
-  "home_one_container_lead": "Wer Filme zu Hause haben will, betreibt meist sieben Programme, jedes mit eigenen Einstellungen, eigenen Ordnern und eigenen Updates. KROMA übernimmt ihre Arbeit allein: Es findet einen Titel, lädt ihn über dein VPN herunter, legt ihn unter dem richtigen Namen ab und spielt ihn ab.",
+  "home_one_container_lead": "Für Filme zu Hause braucht man meist sieben Programme, die man installieren, verbinden und aktuell halten muss. KROMA übernimmt ihre Arbeit allein.",
   "home_one_container_note": "Das ist die ganze Installation. Den Rest stellst du im Browser ein.",
   "home_one_container_running": "KROMA läuft auf {address}",
   "home_one_container_scene": "Sieben App-Symbole mit den Namen Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Gluetun und Jellyseerr rücken zusammen und werden zum KROMA-Symbol.",

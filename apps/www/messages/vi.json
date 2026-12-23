@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "Bạn thấy được máy chủ đang làm gì",
   "home_tour_dashboard_body": "Ai đang xem, trên màn hình nào, và tệp được gửi nguyên vẹn hay chuyển đổi. Lịch sử, dung lượng lưu trữ và nhật ký cũng có ở đó.",
   "home_one_container_title": "Một container thay vì bảy",
-  "home_one_container_lead": "Muốn có phim ở nhà, người ta thường phải dùng bảy chương trình, mỗi cái có cài đặt, thư mục và bản cập nhật riêng. KROMA làm hết phần việc của chúng: tìm phim, tải xuống qua VPN, lưu đúng tên rồi phát.",
+  "home_one_container_lead": "Muốn có phim ở nhà, thường phải cài đặt, kết nối và cập nhật bảy chương trình. KROMA làm hết phần việc của chúng.",
   "home_one_container_note": "Toàn bộ phần cài đặt chỉ có vậy. Phần còn lại thiết lập trong trình duyệt.",
   "home_one_container_running": "KROMA đang chạy tại {address}",
   "home_one_container_scene": "Bảy biểu tượng ứng dụng mang tên Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Gluetun và Jellyseerr trượt lại gần nhau và trở thành biểu tượng KROMA.",

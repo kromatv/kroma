@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "ترى ما يفعله الخادم",
   "home_tour_dashboard_body": "من يشاهد، وعلى أي شاشة، وهل يُرسل الملف كما هو أم يُحوَّل. وتجد هناك أيضًا السجل ومساحة التخزين وسجلات الخادم.",
   "home_one_container_title": "حاوية واحدة بدلًا من سبع",
-  "home_one_container_lead": "الطريقة المعتادة لمشاهدة أفلامك في المنزل هي سبعة برامج، لكل منها إعداداته ومجلداته وتحديثاته. يقوم KROMA بعملها كلها: يعثر على الفيلم، وينزّله عبر شبكة VPN، ويحفظه بالاسم الصحيح، ثم يشغّله.",
+  "home_one_container_lead": "لمشاهدة أفلامك في المنزل تحتاج عادةً إلى سبعة برامج تثبّتها وتربطها وتحدّثها. يقوم KROMA بعملها كلها.",
   "home_one_container_note": "هذا هو التثبيت كله. والباقي يُضبط في المتصفح.",
   "home_one_container_running": "يعمل KROMA الآن على {address}",
   "home_one_container_scene": "سبع أيقونات تطبيقات تحمل أسماء Jellyfin وSonarr وRadarr وProwlarr وqBittorrent وGluetun وJellyseerr تقترب من بعضها وتصبح أيقونة KROMA.",

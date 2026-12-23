@@ -7,7 +7,7 @@ import { modelsFromDisk, perform } from '../stage/theatre.fixture';
 
 const LEFT = 1.5;
 
-const PLUSH_FACE_AND_THREE_SHADOWS = 5;
+const FUR_SKIN_FACE_AND_THREE_SHADOWS = 6;
 
 function armOf(scene: Object3D): Vector3 {
   scene.updateMatrixWorld(true);
@@ -131,7 +131,7 @@ describe('Kromie.Root', () => {
 
     await theatre.show(null);
 
-    expect(freed).toHaveBeenCalledTimes(PLUSH_FACE_AND_THREE_SHADOWS);
+    expect(freed).toHaveBeenCalledTimes(FUR_SKIN_FACE_AND_THREE_SHADOWS);
     expect(theatre.state.scene.children).toEqual([]);
   });
 
