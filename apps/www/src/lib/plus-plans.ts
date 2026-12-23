@@ -6,9 +6,14 @@ const TERABYTE = 1024 ** 4;
 const MEGABIT = 1_000_000;
 const MONTHS = 12;
 
-/** A film in HD: two hours at eight megabits a second. */
 const FILM_BPS = 8 * MEGABIT;
-const FILM_BYTES = (FILM_BPS / 8) * 2 * 60 * 60;
+
+/** What a film of two hours weighs in each quality: eight megabits a second in HD, three times
+ *  that in 4K. */
+export const FILM_BYTES = {
+  hd: (FILM_BPS / 8) * 2 * 60 * 60,
+  uhd: (FILM_BPS / 8) * 3 * 2 * 60 * 60,
+};
 
 const PlusPlan = z.object({
   id: z.string(),
@@ -28,8 +33,15 @@ export function fetchPlusPlans(signal?: AbortSignal): Promise<PriceList> {
   return fetchJson(`${site.plusUrl}/v1/plans`, { schema: PriceList, signal });
 }
 
-/** A plan's figures as `locale` writes them, its price in `currency`, and how many films in HD
- *  go through it in a month and at once. */
+/** The plan that costs least among those anybody can buy now. */
+export function cheapestPlan(plans: readonly PlusPlan[]): PlusPlan | undefined {
+  return plans
+    .filter(({ isAvailable }) => isAvailable)
+    .sort((one, other) => one.yearly.amount - other.yearly.amount)[0];
+}
+
+/** A plan's figures as `locale` writes them, its price in `currency`, how many films go through it
+ *  in a month in each quality, and how many in HD at once. */
 export function plusPlanFigures(
   { monthlyBytes, bps, yearly }: PlusPlan,
   { locale, currency }: Readonly<{ locale: string; currency: string }>,
@@ -42,10 +54,12 @@ export function plusPlanFigures(
       currency,
       minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     });
+  const films = (bytes: number) => written(Math.floor(monthlyBytes / bytes / 10) * 10, {});
   return {
     size: written(monthlyBytes / TERABYTE, { style: 'unit', unit: 'terabyte' }),
     speed: written(bps / MEGABIT, {}),
-    films: written(Math.floor(monthlyBytes / FILM_BYTES / 10) * 10, {}),
+    films: films(FILM_BYTES.hd),
+    films4k: films(FILM_BYTES.uhd),
     count: written(Math.floor(bps / FILM_BPS), {}),
     price: money(yearly.amount),
     monthly: money(Math.ceil(yearly.amount / MONTHS)),
