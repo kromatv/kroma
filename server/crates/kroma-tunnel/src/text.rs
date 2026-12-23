@@ -17,6 +17,13 @@ where
     if length > most {
         return Err(invalid("longer than it may be"));
     }
+    read_bytes(from, length).await
+}
+
+pub(crate) async fn read_bytes<R>(from: &mut R, length: usize) -> io::Result<Vec<u8>>
+where
+    R: AsyncRead + Unpin,
+{
     let mut bytes = BytesMut::zeroed(length);
     from.read_exact(&mut bytes).await?;
     Ok(bytes.into())

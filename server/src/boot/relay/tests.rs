@@ -87,7 +87,7 @@ impl Fixture {
 
     fn relay_at(&self, listener: &TcpListener, name: &str) -> Value {
         let address = listener.local_addr().unwrap().to_string();
-        json!({ "name": name, "address": address, "key": self.key.public() })
+        json!({ "name": name, "address": address, "key": self.key.public(), "sealed": true })
     }
 
     fn led_by(&self, pass: &str, relays: Vec<Value>) {
@@ -111,31 +111,39 @@ impl Fixture {
             .await;
     }
 
+    async fn knocks(&self, (relay, name): (&TcpListener, &str)) -> (TcpStream, Knock) {
+        let (mut stream, _) = timeout(SOON, relay.accept()).await.unwrap().unwrap();
+        let knock = Knock::read(&mut stream, (name, &self.key)).await.unwrap();
+        (stream, knock)
+    }
+
     async fn welcomed(&self) -> (TcpStream, Knock) {
-        let (mut stream, knock) = knocks(&self.relay).await;
-        Knock::challenge(&mut stream).await.unwrap();
-        Knock::welcome(&mut stream).await.unwrap();
+        let (mut stream, mut knock) = self.knocks((&self.relay, "eu1")).await;
+        knock.proof(&mut stream).await.unwrap();
+        knock.welcome(&mut stream).await.unwrap();
         (stream, knock)
     }
 
     async fn welcomed_with(&self, pass: &str) -> TcpStream {
         loop {
             let (mut stream, _) = timeout(SOON, self.relay.accept()).await.unwrap().unwrap();
-            if Knock::read(&mut stream).await.is_ok_and(|knock| knock.pass == pass) {
-                Knock::challenge(&mut stream).await.unwrap();
-                Knock::welcome(&mut stream).await.unwrap();
-                return stream;
-            }
+            let knock = Knock::read(&mut stream, ("eu1", &self.key)).await;
+            let Some(mut knock) = knock.ok().filter(|knock| knock.pass == pass) else {
+                continue;
+            };
+            knock.proof(&mut stream).await.unwrap();
+            knock.welcome(&mut stream).await.unwrap();
+            return stream;
         }
     }
 
     async fn brings(&self, from: &str) -> TcpStream {
-        let (mut stream, knock) = self.welcomed().await;
+        let (mut stream, mut knock) = self.welcomed().await;
         let visitor = Introduction {
             from: from.parse().unwrap(),
             first: Default::default(),
         };
-        visitor.send(&mut stream, &self.key, &knock.nonce).await.unwrap();
+        knock.introduce(&mut stream, (&visitor, &self.key)).await.unwrap();
         stream
     }
 
@@ -177,12 +185,6 @@ impl Fixture {
         };
         timeout(SOON, looking).await.expect("the route the test waits for")
     }
-}
-
-async fn knocks(relay: &TcpListener) -> (TcpStream, Knock) {
-    let (mut stream, _) = timeout(SOON, relay.accept()).await.unwrap().unwrap();
-    let knock = Knock::read(&mut stream).await.unwrap();
-    (stream, knock)
 }
 
 async fn closes(mut stream: TcpStream) -> bool {
@@ -240,14 +242,14 @@ async fn a_refusal_of_the_relay_is_told_and_the_next_pass_is_shown_at_once() {
     let f = Fixture::new().await;
     f.led();
     for _ in 0..8 {
-        let (mut stream, _) = knocks(&f.relay).await;
-        Knock::refuse(&mut stream, Refusal::Blocked).await.unwrap();
+        let (mut stream, mut knock) = f.knocks((&f.relay, "eu1")).await;
+        knock.refuse(&mut stream, Refusal::Blocked).await.unwrap();
     }
     f.becomes(|route| matches!(route, RelayRoute::Refused { why: Refusal::Blocked, .. }))
         .await;
 
     f.led_by("a new pass", vec![f.relay_at(&f.relay, "eu1")]);
-    let (_, knock) = knocks(&f.relay).await;
+    let (_, knock) = f.knocks((&f.relay, "eu1")).await;
 
     assert_eq!(knock.pass, "a new pass");
 }
@@ -261,7 +263,7 @@ async fn another_relay_is_added_and_the_first_keeps_its_connections() {
     let both = vec![f.relay_at(&f.relay, "eu1"), f.relay_at(&second, "eu2")];
 
     f.led_by("a pass", both);
-    let (_, knock) = knocks(&second).await;
+    let (_, knock) = f.knocks((&second, "eu2")).await;
 
     assert_eq!(knock.pass, "a pass");
     let still = timeout(Duration::from_millis(300), waiting.read(&mut [0; 1])).await;
@@ -300,7 +302,7 @@ async fn a_server_whose_name_was_taken_back_goes_by_its_own_again() {
 async fn a_relay_that_says_nothing_does_not_hide_the_one_that_answers() {
     let f = Fixture::new().await;
     let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let both = vec![f.relay_at(&silent, "eu1"), f.relay_at(&f.relay, "eu2")];
+    let both = vec![f.relay_at(&silent, "eu2"), f.relay_at(&f.relay, "eu1")];
 
     f.led_by("a pass", both);
     let _waiting = f.welcomed().await;

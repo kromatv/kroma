@@ -1,16 +1,6 @@
-use anyhow::{anyhow, Context, Result};
-use aws_lc_rs::agreement::{agree_ephemeral, EphemeralPrivateKey, UnparsedPublicKey, X25519};
-use aws_lc_rs::digest::{digest, SHA3_256};
-use aws_lc_rs::kem::{EncapsulationKey, ML_KEM_768};
-use aws_lc_rs::rand::SystemRandom;
+use anyhow::Result;
 
-use crate::{decode, encode, SealKey};
-
-const ML_KEM_PUBLIC_LEN: usize = 1184;
-const X25519_LEN: usize = 32;
-
-// draft-connolly-cfrg-xwing-kem §5.3.
-const XWING_LABEL: &[u8] = br"\.//^\";
+use crate::{decode, encode, xwing, SealKey};
 
 /// What a key is agreed for. A key agreed for one channel opens nothing on
 /// another.
@@ -36,45 +26,11 @@ pub struct Agreement {
 
 /// Answers a client's offer, its X-Wing public key in base64url.
 pub fn agree(offer: &str, channel: Channel) -> Result<Agreement> {
-    let offer = decode(offer)?;
-    let (ml_kem, x25519) = offer
-        .split_at_checked(ML_KEM_PUBLIC_LEN)
-        .filter(|(_, x25519)| x25519.len() == X25519_LEN)
-        .context("the offer is not an X-Wing public key")?;
-
-    let (ml_kem_ciphertext, ml_kem_secret) = EncapsulationKey::new(&ML_KEM_768, ml_kem)
-        .map_err(|_| anyhow!("the offer holds no ML-KEM-768 key"))?
-        .encapsulate()
-        .map_err(|_| anyhow!("ML-KEM encapsulation failed"))?;
-    let (x25519_ciphertext, x25519_secret) = x25519_exchange(x25519)?;
-
-    let secret = combine(&[
-        ml_kem_secret.as_ref(),
-        &x25519_secret,
-        &x25519_ciphertext,
-        x25519,
-    ]);
+    let (ciphertext, secret) = xwing::answer(&decode(offer)?)?;
     Ok(Agreement {
         key: SealKey::derive(&secret, channel)?,
-        ciphertext: encode([ml_kem_ciphertext.as_ref(), &x25519_ciphertext].concat()),
+        ciphertext: encode(ciphertext),
     })
-}
-
-fn x25519_exchange(peer: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
-    let ephemeral = EphemeralPrivateKey::generate(&X25519, &SystemRandom::new())
-        .map_err(|_| anyhow!("making an X25519 key failed"))?;
-    let public = ephemeral
-        .compute_public_key()
-        .map_err(|_| anyhow!("making an X25519 key failed"))?;
-    let peer = UnparsedPublicKey::new(&X25519, peer);
-    let refused = anyhow!("the offer holds no usable X25519 key");
-    let secret = agree_ephemeral(ephemeral, peer, refused, |secret| Ok(secret.to_vec()))?;
-    Ok((public.as_ref().to_vec(), secret))
-}
-
-pub(crate) fn combine(parts: &[&[u8]; 4]) -> Vec<u8> {
-    let transcript = [parts.concat().as_slice(), XWING_LABEL].concat();
-    digest(&SHA3_256, &transcript).as_ref().to_vec()
 }
 
 #[cfg(test)]
@@ -126,8 +82,8 @@ mod tests {
     #[test]
     fn an_offer_that_is_no_x_wing_key_is_refused() {
         let offer = Client::default().offer();
-        let low_order_point = [decode(&offer).unwrap()[..ML_KEM_PUBLIC_LEN].to_vec(), vec![0; 32]];
-        let not_ml_kem = [vec![0xff; ML_KEM_PUBLIC_LEN], vec![9; 32]];
+        let low_order_point = [decode(&offer).unwrap()[..1184].to_vec(), vec![0; 32]];
+        let not_ml_kem = [vec![0xff; 1184], vec![9; 32]];
 
         for refused in [
             String::new(),
