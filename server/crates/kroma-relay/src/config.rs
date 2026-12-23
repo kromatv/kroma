@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use kroma_pass::PublicKey;
 
+use crate::beside::Beside;
+
 const LISTEN: &str = "0.0.0.0:443";
 const KEY_FILE: &str = "/var/lib/kroma-relay/key";
 const MOST: usize = 20_000;
@@ -27,6 +29,9 @@ pub struct Config {
     /// `KROMA_RELAY_REPORTS`: where the traffic of each licence is reported,
     /// nowhere when it is not set.
     pub reports: Option<String>,
+    /// `KROMA_RELAY_BESIDE`: the web servers that share this port, separated by
+    /// commas, none when it is not set.
+    pub beside: Vec<Beside>,
     /// `KROMA_RELAY_MOST`: how many visitors at once.
     pub most: usize,
     /// `KROMA_RELAY_MOST_EACH`: how many of them from one address.
@@ -51,6 +56,7 @@ impl Config {
             issuers: issuers(&needed("KROMA_RELAY_ISSUERS")?)?,
             key_file: or("KROMA_RELAY_KEY_FILE", KEY_FILE).into(),
             reports: set("KROMA_RELAY_REPORTS"),
+            beside: beside(&or("KROMA_RELAY_BESIDE", ""))?,
             most: number("KROMA_RELAY_MOST", set("KROMA_RELAY_MOST"), MOST)?,
             most_each: number(
                 "KROMA_RELAY_MOST_EACH",
@@ -74,6 +80,15 @@ fn issuers(keys: &str) -> Result<Vec<PublicKey>> {
         .map(|key| key.trim().parse())
         .collect::<Result<_>>()
         .context("KROMA_RELAY_ISSUERS has a key that is not one")
+}
+
+fn beside(servers: &str) -> Result<Vec<Beside>> {
+    servers
+        .split(',')
+        .filter(|server| !server.trim().is_empty())
+        .map(str::parse)
+        .collect::<Result<_>>()
+        .context("KROMA_RELAY_BESIDE has a web server that is not one")
 }
 
 #[cfg(test)]
@@ -109,6 +124,7 @@ mod tests {
         assert_eq!(config.issuers, [key(1), key(2)]);
         assert_eq!(config.key_file, PathBuf::from(KEY_FILE));
         assert_eq!(config.reports, None);
+        assert_eq!(config.beside, []);
         assert_eq!((config.most, config.most_each), (MOST, MOST_EACH));
     }
 
@@ -117,6 +133,10 @@ mod tests {
         let config = read(&[
             ("KROMA_RELAY_LISTEN", "127.0.0.1:8443"),
             ("KROMA_RELAY_REPORTS", "https://plus.example.net/usage"),
+            (
+                "KROMA_RELAY_BESIDE",
+                "demo.example.org=127.0.0.1:8443, www.example.org=[::1]:8444,",
+            ),
             ("KROMA_RELAY_MOST", "50"),
             ("KROMA_RELAY_MOST_EACH", "5"),
         ])
@@ -126,6 +146,13 @@ mod tests {
         assert_eq!(
             config.reports.as_deref(),
             Some("https://plus.example.net/usage")
+        );
+        assert_eq!(
+            config.beside,
+            [
+                "demo.example.org=127.0.0.1:8443".parse().unwrap(),
+                "www.example.org=[::1]:8444".parse().unwrap(),
+            ]
         );
         assert_eq!((config.most, config.most_each), (50, 5));
     }
@@ -143,6 +170,7 @@ mod tests {
         for (name, value) in [
             ("KROMA_RELAY_LISTEN", "here"),
             ("KROMA_RELAY_ISSUERS", "abc"),
+            ("KROMA_RELAY_BESIDE", "demo.example.org"),
             ("KROMA_RELAY_MOST", "many"),
         ] {
             let told = read(&[(name, value)]).unwrap_err().to_string();

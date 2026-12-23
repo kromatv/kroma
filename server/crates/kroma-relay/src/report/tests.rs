@@ -60,6 +60,7 @@ async fn fixture(answers: Vec<(StatusCode, String)>) -> Fixture {
         issuers: vec![],
         key_file: "unused".into(),
         reports: None,
+        beside: Vec::new(),
         most: 1,
         most_each: 1,
     };
