@@ -84,12 +84,28 @@ describe('the editor of a download client', () => {
           username: null,
           password: 'p',
           settings: { category: '' },
+          folders: { remote: '', local: '' },
           enabled: null,
           priority: null,
         },
       },
     ]);
     expect(ended).toEqual([true]);
+  });
+
+  it('opens on the folder mapping the client has, and saves it cleared', async () => {
+    const folders = { remote: '/data/downloads', local: '/media/downloads' };
+    const { sent } = await modal(anExternalClient({ folders }));
+    expect(field('dlclients.remoteFolder').value).toBe('/data/downloads');
+    expect(field('dlclients.localFolder').value).toBe('/media/downloads');
+    fill('dlclients.remoteFolder', '');
+    fill('dlclients.localFolder', '');
+
+    await press('common.save');
+
+    expect(sent()).toEqual([
+      { route: SAVE, body: expect.objectContaining({ folders: { remote: '', local: '' } }) },
+    ]);
   });
 
   it('refuses a blank address', async () => {

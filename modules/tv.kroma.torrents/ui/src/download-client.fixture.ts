@@ -10,6 +10,7 @@ export function aClient(over: Partial<DownloadClientView> = {}): DownloadClientV
     username: '',
     hasPassword: false,
     configuredSettings: [],
+    folders: { remote: '', local: '' },
     protocols: ['torrent'],
     enabled: true,
     priority: 0,

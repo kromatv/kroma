@@ -1,7 +1,7 @@
 import { apiErrorText, useAsyncAction, useEnabledEngines, useT } from '@kromatv/module-sdk';
 import { useState } from 'react';
 import { useTorrentsApi } from './api.hook';
-import { clientBody, declaredValues, fieldsOf, UNCHANGED } from './client-fields';
+import { clientBody, declaredValues, fieldsOf, UNCHANGED, withFolders } from './client-fields';
 import type { DownloadClientView } from './schemas';
 
 /** An existing client under edit, over the fields its engine declares.
@@ -31,11 +31,15 @@ export function useClientEdit(client: DownloadClientView, onDone: () => void) {
 }
 
 function useClientForm({ kind, ...client }: DownloadClientView) {
-  const fields = fieldsOf(useEnabledEngines('tv.kroma.torrents/client'), kind);
+  const t = useT();
+  const engines = useEnabledEngines('tv.kroma.torrents/client');
+  const fields = withFolders(fieldsOf(engines, kind), t);
   const [name, setName] = useState(client.name);
   const [values, setValues] = useState<Record<string, string>>({
     url: client.url,
     username: client.username,
+    remoteFolder: client.folders.remote,
+    localFolder: client.folders.local,
   });
   return {
     fields,

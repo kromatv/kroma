@@ -96,6 +96,7 @@ describe('switching a download client off', () => {
           username: null,
           password: null,
           settings: null,
+          folders: null,
           enabled: false,
           priority: null,
         },
@@ -156,6 +157,8 @@ describe('adding a download client', () => {
     fill('field.name', ' NAS ');
     fill('field.url', ' https://nas:8080 ');
     fill('field.category', 'films');
+    fill('dlclients.remoteFolder', '/data');
+    fill('dlclients.localFolder', '/media');
 
     await press('common.save');
 
@@ -167,6 +170,7 @@ describe('adding a download client', () => {
         username: null,
         password: null,
         settings: { category: 'films' },
+        folders: { remote: '/data', local: '/media' },
         enabled: true,
         priority: null,
       },
