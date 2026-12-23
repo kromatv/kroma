@@ -1,0 +1,22 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/lan-beacon/index.test.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["packages/lan-beacon/lan-beacon.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/lan-beacon/index.test.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    }
+  ]
+}

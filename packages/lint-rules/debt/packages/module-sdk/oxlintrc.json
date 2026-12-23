@@ -1,0 +1,121 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/module-sdk/src/define.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/module-sdk/src/admin/action-control.component.tsx",
+        "packages/module-sdk/src/admin/control.component.tsx",
+        "packages/module-sdk/src/admin/secret-input.component.tsx",
+        "packages/module-sdk/src/define.ts",
+        "packages/module-sdk/src/use-sorted-table.hook.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/registry.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/registry.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/admin/settings.test.tsx"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/registry.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/scope.tsx"],
+      "rules": {
+        "react/jsx-no-constructed-context-values": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/module-sdk/src/admin/hooks.test.tsx",
+        "packages/module-sdk/src/admin/page-states.component.tsx",
+        "packages/module-sdk/src/admin/setting-actions.test.ts",
+        "packages/module-sdk/src/admin/settings.test.tsx",
+        "packages/module-sdk/src/bus.ts",
+        "packages/module-sdk/src/define.test.ts",
+        "packages/module-sdk/src/define.ts",
+        "packages/module-sdk/src/registry.test.ts",
+        "packages/module-sdk/src/registry.ts",
+        "packages/module-sdk/src/scope.tsx",
+        "packages/module-sdk/src/scope.types.test.ts",
+        "packages/module-sdk/src/shared.ts",
+        "packages/module-sdk/src/slot.test.tsx",
+        "packages/module-sdk/src/slot.tsx",
+        "packages/module-sdk/src/ui/table.test.tsx",
+        "packages/module-sdk/vite.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/module-sdk/src/module.ts",
+        "packages/module-sdk/src/scope.tsx",
+        "packages/module-sdk/src/scope.types.test.ts"
+      ],
+      "rules": {
+        "typescript/no-generated-empty-object-type": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/module-sdk/src/admin/setting-actions.test.ts",
+        "packages/module-sdk/src/scope.tsx"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/module-sdk/src/events.hook.tsx"],
+      "rules": {
+        "typescript/no-unnecessary-type-parameters": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/module-sdk/src/admin/hooks.test.tsx",
+        "packages/module-sdk/src/admin/page-states.component.tsx",
+        "packages/module-sdk/src/admin/setting-actions.test.ts",
+        "packages/module-sdk/src/admin/settings.test.tsx",
+        "packages/module-sdk/src/define.test.ts",
+        "packages/module-sdk/src/define.ts",
+        "packages/module-sdk/src/registry.test.ts",
+        "packages/module-sdk/src/registry.ts",
+        "packages/module-sdk/src/scope.tsx",
+        "packages/module-sdk/src/scope.types.test.ts",
+        "packages/module-sdk/src/slot.test.tsx",
+        "packages/module-sdk/src/slot.tsx",
+        "packages/module-sdk/src/ui/table.test.tsx",
+        "packages/module-sdk/vite.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

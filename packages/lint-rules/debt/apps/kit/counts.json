@@ -1,0 +1,30 @@
+{
+  "eslint/max-lines-per-function": {
+    "apps/kit/src/guides/icon-browser.component.tsx": 1
+  },
+  "eslint/no-underscore-dangle": {
+    "apps/kit/src/build-info.web.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "apps/kit/src/guides/install-check.component.tsx": 1
+  },
+  "react/jsx-no-constructed-context-values": {
+    "apps/kit/src/stories.smoke.test.tsx": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "apps/kit/src/build-info.native.test.ts": 3,
+    "apps/kit/src/build-info.ts": 1,
+    "apps/kit/src/guides/token-figures.component.tsx": 1,
+    "apps/kit/src/kit.test.tsx": 3,
+    "apps/kit/src/stories.smoke.test.tsx": 1
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "apps/kit/src/stories.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "apps/kit/src/build-info.ts": 1,
+    "apps/kit/src/guides/token-figures.component.tsx": 1,
+    "apps/kit/src/kit.test.tsx": 3,
+    "apps/kit/src/stories.smoke.test.tsx": 1
+  }
+}

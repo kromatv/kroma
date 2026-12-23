@@ -1,0 +1,111 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/workbench/src/canvas/canvas-tabs.component.tsx": 1,
+    "packages/workbench/src/canvas/story-docs.component.tsx": 1,
+    "packages/workbench/src/command/command.tsx": 1,
+    "packages/workbench/src/define.tsx": 2,
+    "packages/workbench/src/discovery/lazy.ts": 1,
+    "packages/workbench/src/history/history-view.tsx": 1,
+    "packages/workbench/src/history/recent-changes.component.tsx": 1,
+    "packages/workbench/src/mdx/markdown.ts": 2,
+    "packages/workbench/src/mdx/outline.ts": 1,
+    "packages/workbench/src/page/page-view.component.tsx": 1,
+    "packages/workbench/src/panel/controls.component.tsx": 2,
+    "packages/workbench/src/panel/interactions.component.tsx": 1,
+    "packages/workbench/src/panel/panel.component.tsx": 2,
+    "packages/workbench/src/panel/prop-table.component.tsx": 1,
+    "packages/workbench/src/play/play.ts": 2,
+    "packages/workbench/src/router/tanstack.ts": 1,
+    "packages/workbench/src/sidebar/sidebar-rows.component.tsx": 2,
+    "packages/workbench/src/sidebar/sidebar.component.tsx": 1,
+    "packages/workbench/src/story/story.ts": 1,
+    "packages/workbench/src/toolbar/toolbar-menu.component.tsx": 2
+  },
+  "eslint/max-params": {
+    "packages/workbench/src/discovery/discover.ts": 1,
+    "packages/workbench/src/mdx/outline.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/workbench/src/play/play-context.ts": 4
+  },
+  "eslint/no-underscore-dangle": {
+    "packages/workbench/src/mdx/mdx-module.d.ts": 2
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/workbench/src/canvas/canvas-tabs.component.tsx": 2,
+    "packages/workbench/src/mdx/outline.ts": 1,
+    "packages/workbench/src/mdx/section-anchor.component.tsx": 1,
+    "packages/workbench/src/play/play-context.ts": 1,
+    "packages/workbench/src/story/story.ts": 1,
+    "packages/workbench/src/story/viewport.ts": 1,
+    "packages/workbench/src/toolbar/history-menu.test.tsx": 1
+  },
+  "react/jsx-no-constructed-context-values": {
+    "packages/workbench/src/story/story-mdx.test.tsx": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/workbench/src/canvas/canvas-tabs.component.tsx": 8,
+    "packages/workbench/src/command/command.test.tsx": 5,
+    "packages/workbench/src/define.tsx": 2,
+    "packages/workbench/src/discovery/discover.test.ts": 5,
+    "packages/workbench/src/discovery/discover.ts": 1,
+    "packages/workbench/src/discovery/lazy.test.ts": 1,
+    "packages/workbench/src/discovery/lazy.ts": 1,
+    "packages/workbench/src/history/page-history.test.tsx": 1,
+    "packages/workbench/src/mdx/markdown.ts": 2,
+    "packages/workbench/src/mdx/mdx.test.tsx": 1,
+    "packages/workbench/src/mdx/outline.test.ts": 1,
+    "packages/workbench/src/mdx/outline.ts": 1,
+    "packages/workbench/src/page/page.test.ts": 2,
+    "packages/workbench/src/page/page.ts": 2,
+    "packages/workbench/src/panel/controls.component.tsx": 1,
+    "packages/workbench/src/play/play-context.ts": 2,
+    "packages/workbench/src/play/play-tree.test.tsx": 5,
+    "packages/workbench/src/play/play-tree.ts": 5,
+    "packages/workbench/src/play/play.test.tsx": 5,
+    "packages/workbench/src/router/tanstack.test.ts": 1,
+    "packages/workbench/src/router/view.ts": 1,
+    "packages/workbench/src/sidebar/sidebar.test.tsx": 3,
+    "packages/workbench/src/story/derive.ts": 1,
+    "packages/workbench/src/story/registry.test.ts": 3,
+    "packages/workbench/src/story/story-mdx.test.tsx": 1,
+    "packages/workbench/src/story/story-mdx.ts": 2,
+    "packages/workbench/src/story/story.test.ts": 10,
+    "packages/workbench/src/story/story.ts": 5,
+    "packages/workbench/src/toolbar/toolbar.component.tsx": 1
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "packages/workbench/src/discovery/discover.ts": 3,
+    "packages/workbench/src/page/page.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/workbench/src/command/command.test.tsx": 4,
+    "packages/workbench/src/define.tsx": 2,
+    "packages/workbench/src/discovery/discover.test.ts": 5,
+    "packages/workbench/src/discovery/discover.ts": 1,
+    "packages/workbench/src/discovery/lazy.test.ts": 1,
+    "packages/workbench/src/discovery/lazy.ts": 1,
+    "packages/workbench/src/history/page-history.test.tsx": 1,
+    "packages/workbench/src/mdx/markdown.ts": 2,
+    "packages/workbench/src/mdx/mdx.test.tsx": 1,
+    "packages/workbench/src/mdx/outline.test.ts": 1,
+    "packages/workbench/src/mdx/outline.ts": 1,
+    "packages/workbench/src/page/page.test.ts": 2,
+    "packages/workbench/src/page/page.ts": 2,
+    "packages/workbench/src/panel/controls.component.tsx": 1,
+    "packages/workbench/src/play/play-context.ts": 2,
+    "packages/workbench/src/play/play-tree.test.tsx": 4,
+    "packages/workbench/src/play/play-tree.ts": 5,
+    "packages/workbench/src/play/play.test.tsx": 5,
+    "packages/workbench/src/router/tanstack.test.ts": 1,
+    "packages/workbench/src/router/view.ts": 1,
+    "packages/workbench/src/sidebar/sidebar.test.tsx": 2,
+    "packages/workbench/src/story/derive.ts": 1,
+    "packages/workbench/src/story/registry.test.ts": 3,
+    "packages/workbench/src/story/story-mdx.test.tsx": 1,
+    "packages/workbench/src/story/story-mdx.ts": 2,
+    "packages/workbench/src/story/story.test.ts": 6,
+    "packages/workbench/src/story/story.ts": 3,
+    "packages/workbench/src/toolbar/toolbar.component.tsx": 1
+  }
+}

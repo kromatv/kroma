@@ -1,0 +1,65 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "apps/packages/src/components/release-list.component.tsx",
+        "apps/packages/src/components/release-row.component.tsx",
+        "apps/packages/src/components/release-search.component.tsx",
+        "apps/packages/src/routes/browse.tsx"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["apps/packages/src/lib/api.test.ts"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/packages/src/lib/api.test.ts",
+        "apps/packages/src/lib/catalog.test.ts",
+        "apps/packages/src/lib/catalog.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["apps/packages/src/lib/api.ts", "apps/packages/src/lib/get-catalog.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/packages/src/components/release-list.component.tsx"],
+      "rules": {
+        "react/no-object-type-as-default-prop": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/packages/src/lib/api.test.ts",
+        "apps/packages/src/lib/catalog.test.ts",
+        "apps/packages/src/lib/catalog.ts",
+        "apps/packages/src/server.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/packages/src/lib/api.test.ts",
+        "apps/packages/src/lib/catalog.test.ts",
+        "apps/packages/src/lib/catalog.ts",
+        "apps/packages/src/server.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

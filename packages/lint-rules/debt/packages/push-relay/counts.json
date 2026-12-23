@@ -1,0 +1,41 @@
+{
+  "eslint/complexity": {
+    "packages/push-relay/worker/push-relay-worker.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/push-relay/worker/apns.ts": 1,
+    "packages/push-relay/worker/fcm.ts": 1,
+    "packages/push-relay/worker/push-relay-worker.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/push-relay/worker/apns.ts": 1,
+    "packages/push-relay/worker/fcm.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/push-relay/worker/fcm.test.ts": 1,
+    "packages/push-relay/worker/index.test.ts": 8
+  },
+  "eslint/no-console": {
+    "packages/push-relay/worker/push-relay-worker.ts": 2
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/push-relay/worker/apns.ts": 1,
+    "packages/push-relay/worker/fcm.test.ts": 1,
+    "packages/push-relay/worker/fcm.ts": 1,
+    "packages/push-relay/worker/index.test.ts": 7,
+    "packages/push-relay/worker/jwt.test.ts": 2,
+    "packages/push-relay/worker/notification.test.ts": 6
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "packages/push-relay/worker/fcm.test.ts": 2,
+    "packages/push-relay/worker/index.test.ts": 4
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/push-relay/worker/apns.ts": 1,
+    "packages/push-relay/worker/fcm.test.ts": 1,
+    "packages/push-relay/worker/fcm.ts": 1,
+    "packages/push-relay/worker/index.test.ts": 7,
+    "packages/push-relay/worker/jwt.test.ts": 2,
+    "packages/push-relay/worker/notification.test.ts": 6
+  }
+}

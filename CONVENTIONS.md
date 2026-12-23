@@ -106,8 +106,8 @@ every file, tests included.
 
 The two sections above were switched on over code that predates them. What that
 code still owes is written down in
-[`packages/lint-rules/debt/counts.json`](packages/lint-rules/debt/counts.json),
-one count per rule and file, and `bun run lint:debt` (part of `bun run check`)
+[`packages/lint-rules/debt/`](packages/lint-rules/debt), a folder per package
+with one count per rule and file, and `bun run lint:debt` (part of `bun run check`)
 holds the line:
 
 - A file with no entry owes nothing, so **new code meets every rule**.

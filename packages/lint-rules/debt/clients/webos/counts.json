@@ -1,0 +1,14 @@
+{
+  "eslint/max-lines-per-function": {
+    "clients/webos/src/beacon-service.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/webos/src/beacon-service.test.ts": 2,
+    "clients/webos/src/device-name.ts": 2,
+    "clients/webos/src/lan.ts": 4
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/webos/src/device-name.ts": 1,
+    "clients/webos/src/lan.ts": 2
+  }
+}

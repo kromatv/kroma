@@ -1,0 +1,85 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/i18n-tools/src/check.ts",
+        "packages/i18n-tools/src/claude-code.ts",
+        "packages/i18n-tools/src/commands.ts",
+        "packages/i18n-tools/src/edit.ts",
+        "packages/i18n-tools/src/report.ts",
+        "packages/i18n-tools/src/status.ts",
+        "packages/i18n-tools/src/translate-command.ts",
+        "packages/i18n-tools/src/translate.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n-tools/src/keys.ts",
+        "packages/i18n-tools/src/set.ts",
+        "packages/i18n-tools/src/translate.ts",
+        "packages/i18n-tools/src/workspace.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n-tools/src/translate-command.ts",
+        "packages/i18n-tools/src/translate.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n-tools/src/cli.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n-tools/src/report.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n-tools/src/edit.ts",
+        "packages/i18n-tools/src/fixture.ts",
+        "packages/i18n-tools/src/keys.ts",
+        "packages/i18n-tools/src/status.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n-tools/src/status.test.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n-tools/src/edit.ts",
+        "packages/i18n-tools/src/fixture.ts",
+        "packages/i18n-tools/src/keys.ts",
+        "packages/i18n-tools/src/status.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n-tools/src/translate.test.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

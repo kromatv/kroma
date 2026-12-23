@@ -1,0 +1,38 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/react-audit/src/fiber.ts", "packages/react-audit/src/record.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["packages/react-audit/src/hook.ts", "packages/react-audit/src/record.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/react-audit/src/hook.ts"],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/react-audit/src/fiber.ts",
+        "packages/react-audit/src/hook.ts",
+        "packages/react-audit/src/report.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/react-audit/src/hook.ts", "packages/react-audit/src/report.test.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

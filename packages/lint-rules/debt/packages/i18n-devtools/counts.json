@@ -1,0 +1,122 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/i18n-devtools/src/engine/paraglide/paraglide.ts": 1,
+    "packages/i18n-devtools/src/mount.tsx": 1,
+    "packages/i18n-devtools/src/overlay/highlight.ts": 1,
+    "packages/i18n-devtools/src/overlay/probe-card.component.tsx": 1,
+    "packages/i18n-devtools/src/overlay/probe.ts": 1,
+    "packages/i18n-devtools/src/panel/devtools.component.tsx": 1,
+    "packages/i18n-devtools/src/panel/drag.ts": 2,
+    "packages/i18n-devtools/src/panel/editor-picker.component.tsx": 1,
+    "packages/i18n-devtools/src/panel/message-editor.component.tsx": 1,
+    "packages/i18n-devtools/src/panel/message-form.component.tsx": 1,
+    "packages/i18n-devtools/src/panel/panel.component.tsx": 1,
+    "packages/i18n-devtools/vite/status.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/i18n-devtools/src/panel/drag.ts": 1
+  },
+  "eslint/no-console": {
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/status.ts": 1
+  },
+  "eslint/no-shadow": {
+    "packages/i18n-devtools/src/engine/engine.ts": 1
+  },
+  "eslint/no-underscore-dangle": {
+    "packages/i18n-devtools/src/overlay/origin.ts": 1,
+    "packages/i18n-devtools/vite/editors.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/i18n-devtools/src/engine/inspector.test.ts": 1,
+    "packages/i18n-devtools/src/engine/inspector.ts": 3,
+    "packages/i18n-devtools/src/panel/devtools.test.tsx": 1,
+    "packages/i18n-devtools/src/panel/shortcut.ts": 1,
+    "packages/i18n-devtools/src/server/lingua.test.ts": 1,
+    "packages/i18n-devtools/src/server/lingua.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/i18n-devtools/vite/status.ts": 1
+  },
+  "react-compiler/set-state-in-effect": {
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/message.ts": 1
+  },
+  "react/exhaustive-effect-dependencies": {
+    "packages/i18n-devtools/src/server/editors.ts": 1
+  },
+  "react/set-state-in-effect": {
+    "packages/i18n-devtools/src/server/editors.ts": 1,
+    "packages/i18n-devtools/src/server/message.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/i18n-devtools/src/engine/paraglide/paraglide.ts": 2,
+    "packages/i18n-devtools/src/overlay/frame.test.ts": 1,
+    "packages/i18n-devtools/src/overlay/highlight.test.ts": 4,
+    "packages/i18n-devtools/src/overlay/highlight.ts": 4,
+    "packages/i18n-devtools/src/overlay/mark.test.ts": 1,
+    "packages/i18n-devtools/src/overlay/mark.ts": 1,
+    "packages/i18n-devtools/src/overlay/origin.test.ts": 33,
+    "packages/i18n-devtools/src/overlay/origin.ts": 1,
+    "packages/i18n-devtools/src/overlay/probe.test.ts": 8,
+    "packages/i18n-devtools/src/overlay/probe.ts": 1,
+    "packages/i18n-devtools/src/page.ts": 1,
+    "packages/i18n-devtools/src/panel/devtools.test.tsx": 2,
+    "packages/i18n-devtools/src/panel/drag.test.ts": 4,
+    "packages/i18n-devtools/src/panel/drag.ts": 1,
+    "packages/i18n-devtools/src/panel/message-editor.test.tsx": 2,
+    "packages/i18n-devtools/src/server/editors.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.ts": 2,
+    "packages/i18n-devtools/vite/editors.ts": 2,
+    "packages/i18n-devtools/vite/index.test.ts": 8,
+    "packages/i18n-devtools/vite/serve-catalogs.test.ts": 2,
+    "packages/i18n-devtools/vite/sets.fixture.ts": 1,
+    "packages/i18n-devtools/vite/where.test.ts": 3,
+    "packages/i18n-devtools/vite/where.ts": 2
+  },
+  "typescript/no-extraneous-class": {
+    "packages/i18n-devtools/src/overlay/highlight.test.ts": 1
+  },
+  "typescript/no-misused-spread": {
+    "packages/i18n-devtools/src/overlay/probe.test.ts": 4
+  },
+  "typescript/no-unnecessary-boolean-literal-compare": {
+    "packages/i18n-devtools/src/panel/shortcut.ts": 1
+  },
+  "typescript/no-unnecessary-type-assertion": {
+    "packages/i18n-devtools/src/overlay/highlight.test.ts": 3,
+    "packages/i18n-devtools/src/panel/message-editor.test.tsx": 2
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "packages/i18n-devtools/vite/index.test.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/i18n-devtools/src/engine/paraglide/paraglide.ts": 1,
+    "packages/i18n-devtools/src/overlay/highlight.ts": 4,
+    "packages/i18n-devtools/src/overlay/mark.test.ts": 1,
+    "packages/i18n-devtools/src/overlay/mark.ts": 1,
+    "packages/i18n-devtools/src/overlay/origin.test.ts": 21,
+    "packages/i18n-devtools/src/overlay/origin.ts": 1,
+    "packages/i18n-devtools/src/overlay/probe.test.ts": 7,
+    "packages/i18n-devtools/src/overlay/probe.ts": 1,
+    "packages/i18n-devtools/src/page.ts": 1,
+    "packages/i18n-devtools/src/panel/devtools.test.tsx": 2,
+    "packages/i18n-devtools/src/panel/drag.test.ts": 3,
+    "packages/i18n-devtools/src/panel/drag.ts": 1,
+    "packages/i18n-devtools/src/server/editors.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.test.ts": 1,
+    "packages/i18n-devtools/src/server/host.ts": 2,
+    "packages/i18n-devtools/vite/editors.ts": 2,
+    "packages/i18n-devtools/vite/index.test.ts": 8,
+    "packages/i18n-devtools/vite/serve-catalogs.test.ts": 2,
+    "packages/i18n-devtools/vite/sets.fixture.ts": 1,
+    "packages/i18n-devtools/vite/where.test.ts": 2,
+    "packages/i18n-devtools/vite/where.ts": 2
+  },
+  "unicorn/consistent-function-scoping": {
+    "packages/i18n-devtools/src/overlay/probe.test.ts": 1,
+    "packages/i18n-devtools/src/panel/devtools.test.tsx": 1,
+    "packages/i18n-devtools/vite/status.test.ts": 1
+  }
+}

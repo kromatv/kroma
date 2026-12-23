@@ -1,0 +1,129 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/cli/src/bundle/read.ts",
+        "packages/cli/src/commands/check.ts",
+        "packages/cli/src/commands/serve.ts",
+        "packages/cli/src/scaffold/plan.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/bundle/tar.ts",
+        "packages/cli/src/cargo.ts",
+        "packages/cli/src/commands/audit.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/commands/audit.ts",
+        "packages/cli/src/commands/build.ts",
+        "packages/cli/src/commands/cargo.ts",
+        "packages/cli/src/commands/check.ts",
+        "packages/cli/src/commands/serve.test.ts",
+        "packages/cli/src/fe/remote-plugin-shared.test.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/cli/templates/ui/ui/src/__PAGE__.tsx"],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/bundle/tar.ts",
+        "packages/cli/src/cargo.ts",
+        "packages/cli/src/commands/cargo.test.ts",
+        "packages/cli/src/scaffold/plan.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/cli/templates/ui/ui/src/__PAGE__.tsx"],
+      "rules": {
+        "react-hooks/rules-of-hooks": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/commands/build.test.ts",
+        "packages/cli/src/commands/cargo.ts",
+        "packages/cli/src/commands/check.test.ts",
+        "packages/cli/src/commands/login.test.ts",
+        "packages/cli/src/commands/registry.test.ts",
+        "packages/cli/src/commands/release-command.test.ts",
+        "packages/cli/src/commands/serve.test.ts",
+        "packages/cli/src/exit-after.test.ts",
+        "packages/cli/src/fe/remote-plugin-locales.test.ts",
+        "packages/cli/src/fe/remote-plugin-rewrite.test.ts",
+        "packages/cli/src/fe/remote-plugin-shared.test.ts",
+        "packages/cli/src/fe/remote-plugin.test.ts",
+        "packages/cli/src/project.ts",
+        "packages/cli/src/subcommands/subcommands.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/style.ts",
+        "packages/cli/src/subcommands/audit.ts",
+        "packages/cli/src/subcommands/check.ts",
+        "packages/cli/src/subcommands/create.ts",
+        "packages/cli/src/subcommands/release.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-boolean-literal-compare": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/commands/registry.test.ts",
+        "packages/cli/src/commands/release-command.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-parameters": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/cli/src/commands/build.test.ts",
+        "packages/cli/src/commands/check.test.ts",
+        "packages/cli/src/commands/login.test.ts",
+        "packages/cli/src/commands/registry.test.ts",
+        "packages/cli/src/commands/release-command.test.ts",
+        "packages/cli/src/commands/serve.test.ts",
+        "packages/cli/src/exit-after.test.ts",
+        "packages/cli/src/fe/remote-plugin-locales.test.ts",
+        "packages/cli/src/fe/remote-plugin-rewrite.test.ts",
+        "packages/cli/src/fe/remote-plugin-shared.test.ts",
+        "packages/cli/src/fe/remote-plugin.test.ts",
+        "packages/cli/src/project.ts",
+        "packages/cli/src/subcommands/subcommands.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/cli/src/commands/check.test.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

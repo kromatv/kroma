@@ -1,0 +1,78 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/bundler/src/cache/virtual-cache.ts": 1,
+    "packages/bundler/src/legacy/deep-tier.ts": 1,
+    "packages/bundler/src/props-docs/props-read.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/bundler/src/legacy/deep-tier.ts": 1,
+    "packages/bundler/src/notices/npm-notices.test.ts": 1,
+    "packages/bundler/src/props-docs/props-read.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/bundler/src/cache/virtual-cache.test.ts": 1,
+    "packages/bundler/src/prerender/finish-build.test.ts": 1,
+    "packages/bundler/src/props-docs/props-docs.ts": 1
+  },
+  "eslint/no-new-func": {
+    "packages/bundler/src/legacy/deep-tier.test.ts": 1
+  },
+  "eslint/no-underscore-dangle": {
+    "packages/bundler/src/kroma.test.ts": 1,
+    "packages/bundler/src/legacy/deep-tier.test.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/bundler/src/legacy/deep-tier.ts": 2,
+    "packages/bundler/src/prerender/finish-build.test.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/bundler/src/notices/notices.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/bundler/src/build-info.test.ts": 2,
+    "packages/bundler/src/cache/virtual-cache.test.ts": 2,
+    "packages/bundler/src/deps-without-maps.test.ts": 2,
+    "packages/bundler/src/git-history/git-history-group.test.ts": 2,
+    "packages/bundler/src/git-history/git-history.test.ts": 2,
+    "packages/bundler/src/kroma.test.ts": 3,
+    "packages/bundler/src/legacy/deep-tier.test.ts": 1,
+    "packages/bundler/src/mdx/mdx.test.ts": 1,
+    "packages/bundler/src/metro/mdx-transformer.test.ts": 2,
+    "packages/bundler/src/notices/third-party-notices.test.ts": 2,
+    "packages/bundler/src/prerender/exit-after-build.test.ts": 2,
+    "packages/bundler/src/prerender/finish-build.test.ts": 2,
+    "packages/bundler/src/props-docs/props-docs.test.ts": 2,
+    "packages/bundler/src/props-docs/props-read.ts": 5,
+    "packages/bundler/src/site/message-subset.test.ts": 6,
+    "packages/bundler/src/site/message-subset.ts": 1,
+    "packages/bundler/src/site/site.test.ts": 15,
+    "packages/bundler/src/standalone/standalone-script.test.ts": 4,
+    "packages/bundler/src/story-code/story-code-read.ts": 8,
+    "packages/bundler/src/story-code/story-code.test.ts": 6
+  },
+  "typescript/no-implied-eval": {
+    "packages/bundler/src/legacy/deep-tier.test.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/bundler/src/build-info.test.ts": 1,
+    "packages/bundler/src/cache/virtual-cache.test.ts": 1,
+    "packages/bundler/src/deps-without-maps.test.ts": 1,
+    "packages/bundler/src/git-history/git-history-group.test.ts": 2,
+    "packages/bundler/src/git-history/git-history.test.ts": 1,
+    "packages/bundler/src/kroma.test.ts": 3,
+    "packages/bundler/src/legacy/deep-tier.test.ts": 1,
+    "packages/bundler/src/mdx/mdx.test.ts": 1,
+    "packages/bundler/src/metro/mdx-transformer.test.ts": 2,
+    "packages/bundler/src/notices/third-party-notices.test.ts": 1,
+    "packages/bundler/src/prerender/exit-after-build.test.ts": 2,
+    "packages/bundler/src/prerender/finish-build.test.ts": 2,
+    "packages/bundler/src/props-docs/props-docs.test.ts": 1,
+    "packages/bundler/src/props-docs/props-read.ts": 3,
+    "packages/bundler/src/site/message-subset.test.ts": 6,
+    "packages/bundler/src/site/message-subset.ts": 1,
+    "packages/bundler/src/site/site.test.ts": 13,
+    "packages/bundler/src/standalone/standalone-script.test.ts": 3,
+    "packages/bundler/src/story-code/story-code-read.ts": 7,
+    "packages/bundler/src/story-code/story-code.test.ts": 3
+  }
+}

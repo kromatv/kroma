@@ -1,0 +1,14 @@
+{
+  "eslint/no-underscore-dangle": {
+    "vitest.setup.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "vitest.setup.ts": 1
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "vitest.setup.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "vitest.setup.ts": 1
+  }
+}

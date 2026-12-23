@@ -1,0 +1,8 @@
+{
+  "eslint/max-lines-per-function": {
+    "modules/tv.kroma.remote/ui/src/remote-page.component.tsx": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "modules/tv.kroma.remote/ui/src/remote-page.component.tsx": 2
+  }
+}

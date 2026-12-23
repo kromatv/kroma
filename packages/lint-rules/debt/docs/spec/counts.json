@@ -1,0 +1,14 @@
+{
+  "eslint/complexity": {
+    "docs/spec/scripts/spec-index.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "docs/spec/scripts/spec-index.ts": 3
+  },
+  "typescript/consistent-type-assertions": {
+    "docs/spec/scripts/spec-index.ts": 2
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "docs/spec/scripts/spec-index.ts": 2
+  }
+}

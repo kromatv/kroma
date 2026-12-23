@@ -1,0 +1,97 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/mail-relay/worker/content.ts",
+        "packages/mail-relay/worker/mail-relay-worker.ts",
+        "packages/mail-relay/worker/schemas.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["packages/mail-relay/worker/mail-relay-worker.ts"],
+      "rules": {
+        "eslint/max-lines": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/challenge.ts",
+        "packages/mail-relay/worker/content.ts",
+        "packages/mail-relay/worker/deliver.ts",
+        "packages/mail-relay/worker/mail-relay-worker.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/activation.ts",
+        "packages/mail-relay/worker/deliver.ts",
+        "packages/mail-relay/worker/limits.ts",
+        "packages/mail-relay/worker/mail-relay-worker.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/asking.test.ts",
+        "packages/mail-relay/worker/challenge.ts",
+        "packages/mail-relay/worker/send.test.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/deliver.ts",
+        "packages/mail-relay/worker/mail-relay-worker.ts"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/block-page.ts",
+        "packages/mail-relay/worker/mail-relay-worker.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/asking.test.ts",
+        "packages/mail-relay/worker/register.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/challenge.test.ts",
+        "packages/mail-relay/worker/register.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/mail-relay/worker/asking.test.ts",
+        "packages/mail-relay/worker/register.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

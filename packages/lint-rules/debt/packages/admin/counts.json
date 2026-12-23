@@ -1,0 +1,90 @@
+{
+  "eslint/complexity": {
+    "packages/admin/src/features/modules/module-install.component.tsx": 1,
+    "packages/admin/src/shared/monitoring/monitoring-index-model.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/admin/src/features/dashboard/dashboard-metrics.component.tsx": 3,
+    "packages/admin/src/features/dashboard/dashboard-most-watched.component.tsx": 2,
+    "packages/admin/src/features/dashboard/dashboard-now-playing.component.tsx": 2,
+    "packages/admin/src/features/dashboard/dashboard-playback.component.tsx": 1,
+    "packages/admin/src/features/dashboard/dashboard-top-viewers.component.tsx": 1,
+    "packages/admin/src/features/dashboard/dashboard-transcoding.component.tsx": 1,
+    "packages/admin/src/features/modules/module-config-form.component.tsx": 1,
+    "packages/admin/src/features/modules/module-detail-actions.component.tsx": 2,
+    "packages/admin/src/features/modules/module-install.component.tsx": 1,
+    "packages/admin/src/features/modules/module-network.component.tsx": 1,
+    "packages/admin/src/features/modules/module-permissions-card.component.tsx": 1,
+    "packages/admin/src/features/modules/module-registry-rows.component.tsx": 2,
+    "packages/admin/src/features/modules/module-updates.component.tsx": 2,
+    "packages/admin/src/features/network/network-connections.component.tsx": 1,
+    "packages/admin/src/features/network/network-flow-filters.component.tsx": 1,
+    "packages/admin/src/features/network/network-inbound-table.component.tsx": 1,
+    "packages/admin/src/features/network/network-middleware.component.tsx": 2,
+    "packages/admin/src/features/network/network-presets.ts": 1,
+    "packages/admin/src/features/network/network-rule-action.tsx": 1,
+    "packages/admin/src/features/network/network-rule-dialog.component.tsx": 1,
+    "packages/admin/src/features/network/network-rule-editor.component.tsx": 1,
+    "packages/admin/src/features/network/network-rule-table.component.tsx": 2,
+    "packages/admin/src/features/network/network.component.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-install-list.component.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-install-plan.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-consent.component.tsx": 2,
+    "packages/admin/src/shared/module-permissions/module-permissions-sheet.component.tsx": 2,
+    "packages/admin/src/shared/module-permissions/module-permissions-sources.ts": 1,
+    "packages/admin/src/shared/monitoring/use-monitoring.ts": 2,
+    "packages/admin/src/shared/network/network-destination-table.component.tsx": 1,
+    "packages/admin/src/shared/network/network-flow-table.component.tsx": 1,
+    "packages/admin/src/shared/network/network-host-rule.hook.ts": 1,
+    "packages/admin/src/shared/network/network-rules.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/admin/src/features/modules/module-install.component.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-install-plan.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-stores.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-words.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions.ts": 1,
+    "packages/admin/src/shared/network/network-flows.ts": 1,
+    "packages/admin/src/shared/network/network-rules.ts": 1
+  },
+  "jsx-a11y/role-has-required-aria-props": {
+    "packages/admin/src/shared/module-permissions/module-install-list.component.tsx": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/admin/src/features/modules/module-data.hook.ts": 1,
+    "packages/admin/src/features/modules/module-deps.component.tsx": 1,
+    "packages/admin/src/features/modules/module-install.component.tsx": 1,
+    "packages/admin/src/features/modules/module-registries.test.tsx": 1,
+    "packages/admin/src/shared/module-api/module-api.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-install-list.component.tsx": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-stores.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-words.ts": 2,
+    "packages/admin/src/shared/monitoring/use-monitoring.ts": 4
+  },
+  "typescript/consistent-return": {
+    "packages/admin/src/features/modules/module-refusal.ts": 2
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/admin/src/features/modules/module-data.test.ts": 4,
+    "packages/admin/src/features/modules/module-ops.test.ts": 1,
+    "packages/admin/src/features/modules/module-refusal.test.ts": 2,
+    "packages/admin/src/shared/module-api/module-api-endpoints.test.ts": 4,
+    "packages/admin/src/shared/module-api/module-api.fixture.ts": 3,
+    "packages/admin/src/shared/module-api/module-api.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-sources.test.tsx": 2,
+    "packages/admin/src/shared/monitoring/use-monitoring-writes.test.tsx": 1,
+    "packages/admin/src/shared/network/network-flow-table.test.tsx": 1
+  },
+  "typescript/no-misused-spread": {
+    "packages/admin/src/shared/module-api/module-api.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/admin/src/features/modules/module-refusal.test.ts": 1,
+    "packages/admin/src/shared/module-api/module-api-endpoints.test.ts": 4,
+    "packages/admin/src/shared/module-api/module-api.fixture.ts": 2,
+    "packages/admin/src/shared/module-api/module-api.ts": 1,
+    "packages/admin/src/shared/module-permissions/module-permissions-sources.test.tsx": 1,
+    "packages/admin/src/shared/monitoring/use-monitoring-writes.test.tsx": 1,
+    "packages/admin/src/shared/network/network-flow-table.test.tsx": 1
+  }
+}

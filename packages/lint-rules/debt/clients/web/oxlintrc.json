@@ -1,0 +1,375 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "clients/web/src/features/accounts/account/profile-section.component.tsx",
+        "clients/web/src/features/accounts/account/session-row.component.tsx",
+        "clients/web/src/modules/remotes.ts",
+        "clients/web/src/routes/_app.people.$person.tsx",
+        "clients/web/src/shared/lib/commands/recent-commands.ts",
+        "clients/web/src/shared/lib/connection/api.ts",
+        "clients/web/src/shared/lib/device/push.test.ts",
+        "clients/web/src/shared/lib/device/push.ts",
+        "clients/web/src/shared/ui/posters/poster.component.tsx"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/app/sidebar-version.component.tsx",
+        "clients/web/src/features/accounts/account/account-header.component.tsx",
+        "clients/web/src/features/accounts/account/avatar-dialog.component.tsx",
+        "clients/web/src/features/accounts/account/channel-toggles.component.tsx",
+        "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx",
+        "clients/web/src/features/accounts/account/notification-matrix.component.tsx",
+        "clients/web/src/features/accounts/account/pin-card.component.tsx",
+        "clients/web/src/features/accounts/account/pin-dialog.component.tsx",
+        "clients/web/src/features/accounts/account/profile-section.component.tsx",
+        "clients/web/src/features/accounts/account/push-card.component.tsx",
+        "clients/web/src/features/accounts/account/session-row.component.tsx",
+        "clients/web/src/features/accounts/account/sessions-card.component.tsx",
+        "clients/web/src/features/accounts/auth-gate.component.tsx",
+        "clients/web/src/features/accounts/pin-entry.component.tsx",
+        "clients/web/src/features/accounts/profile-tile.component.tsx",
+        "clients/web/src/features/admin/use-admin-commands.hook.ts",
+        "clients/web/src/features/admin/use-module-actions.hook.ts",
+        "clients/web/src/features/catalog/browse/browse-bar.component.tsx",
+        "clients/web/src/features/catalog/browse/genre-tile.component.tsx",
+        "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts",
+        "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts",
+        "clients/web/src/features/errors/error-page.component.tsx",
+        "clients/web/src/features/playback/cast/cast-bar.component.tsx",
+        "clients/web/src/features/playback/player.component.tsx",
+        "clients/web/src/features/playback/trailer-player.component.tsx",
+        "clients/web/src/features/playback/use-resume-anchor.hook.ts",
+        "clients/web/src/features/playback/use-stream-probe.hook.ts",
+        "clients/web/src/features/playback/use-video-playback.hook.ts",
+        "clients/web/src/features/playback/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/use-web-controller.hook.ts",
+        "clients/web/src/features/playback/use-web-subtitles.hook.ts",
+        "clients/web/src/modules/host.hook.ts",
+        "clients/web/src/modules/module-host-provider.component.tsx",
+        "clients/web/src/modules/remotes.ts",
+        "clients/web/src/routes/_app.genres.$id.tsx",
+        "clients/web/src/routes/_app.my-list.tsx",
+        "clients/web/src/routes/_app.people.$person.tsx",
+        "clients/web/src/shared/lib/catalog/queries.ts",
+        "clients/web/src/shared/lib/commands/command-menu.tsx",
+        "clients/web/src/shared/lib/commands/resolve-commands.ts",
+        "clients/web/src/shared/ui/accounts/press-buttons.component.tsx",
+        "clients/web/src/shared/ui/accounts/user-avatar.component.tsx",
+        "clients/web/src/shared/ui/commands/command-palette.component.tsx",
+        "clients/web/src/shared/ui/posters/poster-tile.component.tsx",
+        "clients/web/src/shared/ui/posters/poster.component.tsx",
+        "clients/web/src/shared/ui/posters/tile-caption.component.tsx",
+        "clients/web/src/shared/ui/requests/request-card.component.tsx",
+        "clients/web/src/sw.fixture.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
+        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/shared/lib/catalog/queries.test.ts",
+        "clients/web/src/shared/lib/commands/command-usage.ts",
+        "clients/web/src/shared/lib/commands/resolve-commands.ts",
+        "clients/web/src/shared/lib/providers/auth-context.ts",
+        "clients/web/src/shared/lib/providers/auth.tsx",
+        "clients/web/src/shared/lib/style/art-styles.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/features/playback/use-video-playback-wait.test.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/accounts/account/passkeys-card.component.tsx",
+        "clients/web/src/features/accounts/gate-body.component.tsx",
+        "clients/web/src/modules/host.hook.ts",
+        "clients/web/src/modules/module-host-provider.component.tsx",
+        "clients/web/src/modules/remotes.ts",
+        "clients/web/src/shared/lib/commands/command-menu.tsx"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/routes/_app.search.tsx"],
+      "rules": {
+        "eslint/no-shadow": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/playback/engine-pref.test.ts",
+        "clients/web/src/shared/lib/connection/api.ts",
+        "clients/web/src/shared/ui/image.test.tsx"
+      ],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/catalog/detail/episode-row.component.tsx",
+        "clients/web/src/features/catalog/detail/report-dialog.component.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/role-has-required-aria-props": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/app/server-update-notice.test.tsx",
+        "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
+        "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
+        "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
+        "clients/web/src/features/playback/use-video-playback.fixture.ts",
+        "clients/web/src/modules/host.fixture.ts",
+        "clients/web/src/modules/shared-scope.ts",
+        "clients/web/src/shared/lib/commands/command-menu.test.tsx",
+        "clients/web/src/shared/lib/connection/direct-offer.ts",
+        "clients/web/src/shared/lib/device/push.test.ts",
+        "clients/web/src/shared/lib/settings/blur-pref.ts",
+        "clients/web/src/shared/ui/posters/poster-tile.test.tsx"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/admin/use-admin-commands.hook.ts",
+        "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts"
+      ],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/playback/use-stream-probe.hook.ts",
+        "clients/web/src/modules/module-host-provider.component.tsx"
+      ],
+      "rules": {
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/routes/_app.search.tsx"],
+      "rules": {
+        "react-hooks/rules-of-hooks": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/shared/ui/posters/poster.component.tsx"],
+      "rules": {
+        "react/no-object-type-as-default-prop": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/shared/ui/posters/poster.component.tsx"],
+      "rules": {
+        "react/no-unstable-nested-components": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/command-menu.test.tsx",
+        "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
+        "clients/web/src/features/accounts/account/security-card.test.tsx",
+        "clients/web/src/features/accounts/account/sessions-card.test.tsx",
+        "clients/web/src/features/accounts/account/ui.tsx",
+        "clients/web/src/features/admin/use-admin-commands.test.ts",
+        "clients/web/src/features/admin/use-module-actions.test.ts",
+        "clients/web/src/features/catalog/commands/use-catalog-commands.test.ts",
+        "clients/web/src/features/catalog/commands/use-title-actions.test.ts",
+        "clients/web/src/features/catalog/commands/use-title-commands.test.ts",
+        "clients/web/src/features/catalog/rematch/modal-shell.test.ts",
+        "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
+        "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
+        "clients/web/src/features/playback/engine-stats.test.ts",
+        "clients/web/src/features/playback/use-stall-recovery.test.ts",
+        "clients/web/src/features/playback/use-video-playback-anchor.test.ts",
+        "clients/web/src/features/playback/use-video-playback-engine.test.ts",
+        "clients/web/src/features/playback/use-video-playback-wait.test.ts",
+        "clients/web/src/features/playback/use-video-playback.fixture.ts",
+        "clients/web/src/features/playback/use-video-playback.test.ts",
+        "clients/web/src/features/playback/use-web-controller-pip.test.ts",
+        "clients/web/src/features/playback/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/use-web-subtitles-generation.test.ts",
+        "clients/web/src/features/playback/use-web-subtitles.fixture.ts",
+        "clients/web/src/features/playback/use-web-subtitles.test.ts",
+        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/features/playback/web-stats.test.ts",
+        "clients/web/src/modules/host.fixture.ts",
+        "clients/web/src/modules/host.hook.ts",
+        "clients/web/src/modules/host.test.ts",
+        "clients/web/src/modules/module-page-command.ts",
+        "clients/web/src/modules/remotes-declaration.test.ts",
+        "clients/web/src/modules/remotes-shared.test.ts",
+        "clients/web/src/modules/remotes.test.ts",
+        "clients/web/src/modules/shared-scope.ts",
+        "clients/web/src/routes/-app-loader.test.ts",
+        "clients/web/src/routes/-home-loader.test.ts",
+        "clients/web/src/routes/-home-page.test.tsx",
+        "clients/web/src/routes/-movie-detail-loader.test.ts",
+        "clients/web/src/shared/lib/accounts/webauthn.test.ts",
+        "clients/web/src/shared/lib/accounts/webauthn.ts",
+        "clients/web/src/shared/lib/catalog/queries.fixture.ts",
+        "clients/web/src/shared/lib/catalog/title-view-discover.test.ts",
+        "clients/web/src/shared/lib/catalog/title-view-show.test.ts",
+        "clients/web/src/shared/lib/catalog/title-view.fixture.ts",
+        "clients/web/src/shared/lib/catalog/title-view.test.ts",
+        "clients/web/src/shared/lib/commands/command-menu.test.tsx",
+        "clients/web/src/shared/lib/commands/recent-commands.test.ts",
+        "clients/web/src/shared/lib/commands/recent-commands.ts",
+        "clients/web/src/shared/lib/commands/resolve-commands.test.ts",
+        "clients/web/src/shared/lib/commands/resolve-commands.ts",
+        "clients/web/src/shared/lib/connection/api.test.ts",
+        "clients/web/src/shared/lib/device/push.test.ts",
+        "clients/web/src/shared/lib/device/push.ts",
+        "clients/web/src/shared/lib/navigation/require-auth.test.ts",
+        "clients/web/src/shared/lib/providers/auth-context.test.tsx",
+        "clients/web/src/shared/lib/providers/web-runtime.fixture.ts",
+        "clients/web/src/shared/lib/style/use-crossfade.test.ts",
+        "clients/web/src/shared/ui/commands/command-palette.component.tsx",
+        "clients/web/src/shared/ui/commands/command-palette.test.tsx",
+        "clients/web/src/shared/ui/navigation/route-link-delegation.test.ts",
+        "clients/web/src/shared/ui/navigation/route-link.component.tsx",
+        "clients/web/src/sw.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/modules/module-host-provider.component.tsx",
+        "clients/web/src/modules/remotes.ts",
+        "clients/web/src/routes/_app._player.trailer.$kind.$tmdbId.tsx",
+        "clients/web/src/routes/_app._player.watch.$id.tsx",
+        "clients/web/src/routes/_app.genres.$id.tsx",
+        "clients/web/src/routes/_app.index.tsx",
+        "clients/web/src/routes/_app.movies.index.tsx",
+        "clients/web/src/routes/_app.my-list.tsx",
+        "clients/web/src/routes/_app.people.$person.tsx",
+        "clients/web/src/routes/_app.shows.index.tsx",
+        "clients/web/src/routes/_app.tsx",
+        "clients/web/src/shared/lib/device/copy-text.ts"
+      ],
+      "rules": {
+        "typescript/no-deprecated": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/shared/lib/accounts/webauthn.test.ts",
+        "clients/web/src/shared/lib/device/push.test.ts"
+      ],
+      "rules": {
+        "typescript/no-extraneous-class": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/sw.fixture.ts"],
+      "rules": {
+        "typescript/no-implied-eval": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/modules/host.fixture.ts",
+        "clients/web/src/shared/lib/commands/recent-commands.ts",
+        "clients/web/src/shared/lib/device/push.test.ts",
+        "clients/web/src/shared/lib/style/use-crossfade.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["clients/web/src/features/playback/use-video-playback.fixture.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
+        "clients/web/src/features/accounts/account/security-card.test.tsx",
+        "clients/web/src/features/accounts/account/sessions-card.test.tsx",
+        "clients/web/src/features/accounts/account/ui.tsx",
+        "clients/web/src/features/admin/use-module-actions.test.ts",
+        "clients/web/src/features/catalog/commands/use-title-actions.test.ts",
+        "clients/web/src/features/catalog/commands/use-title-commands.test.ts",
+        "clients/web/src/features/catalog/rematch/modal-shell.test.ts",
+        "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
+        "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
+        "clients/web/src/features/playback/engine-stats.test.ts",
+        "clients/web/src/features/playback/use-stall-recovery.test.ts",
+        "clients/web/src/features/playback/use-video-playback-anchor.test.ts",
+        "clients/web/src/features/playback/use-video-playback-engine.test.ts",
+        "clients/web/src/features/playback/use-video-playback-wait.test.ts",
+        "clients/web/src/features/playback/use-video-playback.fixture.ts",
+        "clients/web/src/features/playback/use-video-playback.test.ts",
+        "clients/web/src/features/playback/use-web-controller-pip.test.ts",
+        "clients/web/src/features/playback/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/use-web-subtitles-generation.test.ts",
+        "clients/web/src/features/playback/use-web-subtitles.fixture.ts",
+        "clients/web/src/features/playback/use-web-subtitles.test.ts",
+        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/features/playback/web-stats.test.ts",
+        "clients/web/src/modules/host.fixture.ts",
+        "clients/web/src/modules/host.hook.ts",
+        "clients/web/src/modules/host.test.ts",
+        "clients/web/src/modules/module-page-command.ts",
+        "clients/web/src/modules/remotes-declaration.test.ts",
+        "clients/web/src/modules/remotes-shared.test.ts",
+        "clients/web/src/modules/remotes.test.ts",
+        "clients/web/src/routes/-app-loader.test.ts",
+        "clients/web/src/routes/-home-loader.test.ts",
+        "clients/web/src/routes/-home-page.test.tsx",
+        "clients/web/src/routes/-movie-detail-loader.test.ts",
+        "clients/web/src/shared/lib/accounts/webauthn.test.ts",
+        "clients/web/src/shared/lib/accounts/webauthn.ts",
+        "clients/web/src/shared/lib/catalog/queries.fixture.ts",
+        "clients/web/src/shared/lib/catalog/title-view-discover.test.ts",
+        "clients/web/src/shared/lib/catalog/title-view-show.test.ts",
+        "clients/web/src/shared/lib/catalog/title-view.fixture.ts",
+        "clients/web/src/shared/lib/catalog/title-view.test.ts",
+        "clients/web/src/shared/lib/commands/command-menu.test.tsx",
+        "clients/web/src/shared/lib/commands/recent-commands.test.ts",
+        "clients/web/src/shared/lib/commands/recent-commands.ts",
+        "clients/web/src/shared/lib/commands/resolve-commands.test.ts",
+        "clients/web/src/shared/lib/commands/resolve-commands.ts",
+        "clients/web/src/shared/lib/connection/api.test.ts",
+        "clients/web/src/shared/lib/device/push.test.ts",
+        "clients/web/src/shared/lib/device/push.ts",
+        "clients/web/src/shared/lib/providers/auth-context.test.tsx",
+        "clients/web/src/shared/lib/providers/web-runtime.fixture.ts",
+        "clients/web/src/shared/ui/commands/command-palette.component.tsx",
+        "clients/web/src/shared/ui/commands/command-palette.test.tsx",
+        "clients/web/src/shared/ui/navigation/route-link-delegation.test.ts",
+        "clients/web/src/shared/ui/navigation/route-link.component.tsx",
+        "clients/web/src/sw.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

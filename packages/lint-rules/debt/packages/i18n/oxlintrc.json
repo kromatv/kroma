@@ -1,0 +1,149 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/i18n/src/namespaces.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.ts",
+        "packages/i18n/src/i18n.ts",
+        "packages/i18n/src/locales.ts",
+        "packages/i18n/src/namespaces.ts",
+        "packages/i18n/src/react/provider.component.tsx"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/chain.ts",
+        "packages/i18n/src/namespaces.ts",
+        "packages/i18n/src/nest.ts",
+        "packages/i18n/src/plural.ts",
+        "packages/i18n/src/store.ts",
+        "packages/i18n/vite/folder.ts",
+        "packages/i18n/vite/usage.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/src/namespaces.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.test.ts",
+        "packages/i18n/src/define.ts",
+        "packages/i18n/src/dev-overrides.ts",
+        "packages/i18n/src/i18n.test.ts",
+        "packages/i18n/src/i18n.ts",
+        "packages/i18n/src/interpolate.ts",
+        "packages/i18n/src/locales.ts",
+        "packages/i18n/src/messages.ts",
+        "packages/i18n/src/namespaces.test.ts",
+        "packages/i18n/src/nest.ts",
+        "packages/i18n/src/project.ts",
+        "packages/i18n/src/react/provider.component.tsx",
+        "packages/i18n/src/store.ts",
+        "packages/i18n/vite/catalogs.test.ts",
+        "packages/i18n/vite/folder.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/src/registry.ts"],
+      "rules": {
+        "typescript/no-duplicate-type-constituents": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/src/vars.test.ts", "packages/i18n/src/vars.ts"],
+      "rules": {
+        "typescript/no-generated-empty-object-type": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/src/messages.test.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/src/i18n.ts", "packages/i18n/src/store.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-arguments": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.test.ts",
+        "packages/i18n/src/define.ts",
+        "packages/i18n/src/i18n.ts",
+        "packages/i18n/src/locales.ts",
+        "packages/i18n/src/react/provider.component.tsx"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.test.ts",
+        "packages/i18n/src/define.ts",
+        "packages/i18n/src/dev-overrides.ts",
+        "packages/i18n/src/i18n.test.ts",
+        "packages/i18n/src/i18n.ts",
+        "packages/i18n/src/interpolate.ts",
+        "packages/i18n/src/messages.ts",
+        "packages/i18n/src/namespaces.test.ts",
+        "packages/i18n/src/nest.ts",
+        "packages/i18n/src/project.ts",
+        "packages/i18n/src/react/provider.component.tsx",
+        "packages/i18n/src/store.ts",
+        "packages/i18n/vite/catalogs.test.ts",
+        "packages/i18n/vite/folder.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/i18n/vite/folder.test.ts"],
+      "rules": {
+        "typescript/require-array-sort-compare": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.ts",
+        "packages/i18n/src/react/provider.component.tsx",
+        "packages/i18n/vite/usage.ts"
+      ],
+      "rules": {
+        "typescript/unbound-method": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/i18n/src/define.test.ts",
+        "packages/i18n/src/layout.test.ts",
+        "packages/i18n/src/namespaces.test.ts",
+        "packages/i18n/vite/usage.test.ts",
+        "packages/i18n/vite/usage.ts"
+      ],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

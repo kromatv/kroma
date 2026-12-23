@@ -1,0 +1,26 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/webos/src/beacon-service.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/webos/src/beacon-service.test.ts",
+        "clients/webos/src/device-name.ts",
+        "clients/webos/src/lan.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["clients/webos/src/device-name.ts", "clients/webos/src/lan.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

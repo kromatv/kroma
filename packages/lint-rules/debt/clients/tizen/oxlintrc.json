@@ -1,0 +1,96 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/tizen/scripts/simulator-page.ts", "clients/tizen/scripts/simulator.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/scripts/slice.ts"],
+      "rules": {
+        "eslint/max-depth": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/scripts/simulator.ts", "clients/tizen/src/preview-service.cts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tizen/scripts/simulator-check.ts",
+        "clients/tizen/scripts/simulator.ts",
+        "clients/tizen/src/preview-service.test.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/src/preview-service.cts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/src/preview-service.test.ts"],
+      "rules": {
+        "eslint/no-new-func": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/scripts/simulator-check.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tizen/scripts/simulator-check.ts",
+        "clients/tizen/scripts/simulator-page.ts",
+        "clients/tizen/scripts/slice.ts",
+        "clients/tizen/scripts/tiers.ts",
+        "clients/tizen/src/device-name.test.ts",
+        "clients/tizen/src/device-name.ts",
+        "clients/tizen/src/preview-service.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/src/preview-service.test.ts"],
+      "rules": {
+        "typescript/no-implied-eval": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/src/preview-service.test.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tizen/scripts/simulator-check.ts",
+        "clients/tizen/scripts/simulator-page.ts",
+        "clients/tizen/scripts/slice.ts",
+        "clients/tizen/scripts/tiers.ts",
+        "clients/tizen/src/device-name.test.ts",
+        "clients/tizen/src/device-name.ts",
+        "clients/tizen/src/preview-service.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["clients/tizen/scripts/simulator.ts"],
+      "rules": {
+        "unicorn/prefer-add-event-listener": "off"
+      }
+    }
+  ]
+}

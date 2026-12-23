@@ -1,0 +1,22 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/build-info/build-info.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["clients/build-info/build-info.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["clients/build-info/build-info.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}
