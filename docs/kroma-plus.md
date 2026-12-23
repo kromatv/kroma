@@ -146,7 +146,7 @@ unix seconds, at most five minutes from the service's clock):
 | `domain` | `domain` | the same, once the server answers at that domain too, or no longer for `null` |
 | `place` | `place` | the same, with relays in that place, or in the best again for `null` |
 | `times` | `times` | `{noted: true}`: how many milliseconds the server waits for each place, by its `id` |
-| `buy` | `plan` | the `url` of the page that sells a year of that plan |
+| `buy` | `plan`, `every` | the `url` of the page that sells that plan, by the `year` or by the `month` |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
 `relay` is `{pass, zone, host, domain, names, relays: [{name, address, key}], measure}`:
@@ -243,16 +243,18 @@ A licence that was given has no address to write to. The operator makes its new 
 ## Buying one
 
 `GET /v1/plans` is the price list. A plan whose `isAvailable` is false is shown and
-cannot be bought: the relays have no room for it. A licence is a subscription that
-renews every year, sold on a page of the payment provider's. There are two ways to it.
+cannot be bought: the relays have no room for it. `yearly` is its price for a year, and
+`monthly` its price for a month, left out where it is sold by the year alone. A licence is
+a subscription that renews by itself, sold on a page of the payment provider's. There are
+two ways to it, and both take `every`, `year` or `month`, and `year` when it is left out.
 
 A server asks with `buy`, and the subscription carries its public key. Nobody types
 a key: the licence belongs to that server the first time the subscription is
 announced, and follows its own key after that. A server whose licence still runs is
 refused another.
 
-The site asks with `POST /v1/orders`, `{plan, lang}`, for somebody who has picked a plan
-there. The provider sends them back with the name of their purchase, which only
+The site asks with `POST /v1/orders`, `{plan, every, lang}`, for somebody who has picked a
+plan there. The provider sends them back with the name of their purchase, which only
 their browser is given. `POST /v1/orders/state`, `{order}`, answers what became of
 it: `{state: "ready", key, plan}` while no server uses the licence, then `used`,
 `unpaid` before the payment is through, `ended` once it was given back. The page
@@ -267,10 +269,10 @@ order end in the same licence.
 
 | The subscription | The licence is paid until |
 | --- | --- |
-| is paid | the end of the year it is in |
+| is paid | the end of the year or the month it is in |
 | will not renew | the same, and says so |
-| could not be renewed | the end of the last year that was paid |
-| was stopped before its year ended | the day it stopped |
+| could not be renewed | the end of the last one that was paid |
+| was stopped before that | the day it stopped |
 | was never paid, its first payment having failed late | the day it was bought |
 
 A payment that is given back in full, or disputed, stops its subscription, and so

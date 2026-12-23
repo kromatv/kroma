@@ -6,6 +6,7 @@ import {
   type FakeBill,
   type FakeSubscription,
   INVOICED,
+  MONTHLY,
   period,
   PRICES,
   selling,
@@ -200,5 +201,32 @@ describe('paying back a buyer who changed plan', () => {
 
     expect(given?.amount).toBe(2050);
     expect(refunds()).toHaveLength(1);
+  });
+});
+
+async function monthly(days: number, credit = 0) {
+  const month = { ...period(MONTHLY), current_period_end: NOW + days * DAY };
+  const { fake, refunds } = await paid({ items: { data: [month] } });
+  const bill = { amount_paid: 300, ending_balance: -credit, lines: { data: [{ amount: 300 }] } };
+  fake.bills.set('pi_1', bill);
+  return { refunds };
+}
+
+describe('paying back a buyer who pays by the month', () => {
+  it.each([28, 31])('has no whole month left of one of %d days', async (days) => {
+    const { refunds } = await monthly(days);
+
+    const given = await refund('unused', NOW + DAY);
+
+    expect(given).toBeNull();
+    expect(refunds()).toEqual([]);
+  });
+
+  it('returns what they left on their account', async () => {
+    await monthly(30, 200);
+
+    const given = await refund('unused', NOW + DAY);
+
+    expect(given?.amount).toBe(200);
   });
 });
