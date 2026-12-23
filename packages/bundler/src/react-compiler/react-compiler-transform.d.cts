@@ -1,7 +1,12 @@
 import type { TransformResult } from 'oxc-transform-react';
+
+export interface CompileOptions {
+  sourcemap?: boolean;
+  reportDiagnostics?: boolean;
+}
+
 export declare function compileReactSource(
   source: string,
   id: string,
-  sourcemap?: boolean,
-  reportDiagnostics?: boolean,
+  options?: CompileOptions,
 ): TransformResult | null;

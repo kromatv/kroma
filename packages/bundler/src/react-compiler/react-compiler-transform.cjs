@@ -15,7 +15,7 @@ function sourceFileOf(id) {
   return SOURCE.test(filename) ? filename : null;
 }
 
-function compileReactSource(source, id, sourcemap = true, reportDiagnostics = false) {
+function compileReactSource(source, id, { sourcemap = true, reportDiagnostics = false } = {}) {
   const filename = sourceFileOf(id);
   if (filename === null) {
     return null;
