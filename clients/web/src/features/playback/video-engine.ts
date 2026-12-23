@@ -1,56 +1,19 @@
-import type { MovieView } from '#web/shared/lib/connection/api';
-import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
-// The source decision (direct-play vs the HLS remux master); `useVideoPlayback`
-// owns the React state/effects that drive these helpers.
-//
-// The HLS master is remuxed from an anchor; hls.js plays it from relative 0,
-// so the absolute position is `baseSec + currentTime`, where `baseSec` is the
-// keyframe start the server reports rather than the anchor that was asked for.
-
 import type { AudioTrack } from '@kromatv/client/media';
 import type { PlaybackMode } from '@kromatv/client/playback';
 import {
-  attachHlsRecovery,
   decodableVideoCodecs,
   type EngineDecision,
-  hlsBufferConfig,
+  type FailureRoute,
   itemBufferPlan,
-  type ShakaPlayable,
-  startShakaMaster,
   type WaitReason,
 } from '@kromatv/core';
 import type { WebEnginePref } from '#web/features/playback/engine-pref';
+import { attachHls, type HlsInstance } from '#web/features/playback/hls-engine';
+import { playUrl } from '#web/features/playback/media-source';
+import { attachShaka, type ShakaPlayerLike } from '#web/features/playback/shaka-engine';
 import type { StreamFailure } from '#web/features/playback/stream-failure';
-
-export type HlsInstance = import('hls.js').default;
-
-/** The subset of Shaka's live `getStats()` snapshot the stats panel reads; bandwidth
- * is bits/s, times are seconds. */
-export interface ShakaStatsLike {
-  streamBandwidth: number;
-  estimatedBandwidth: number;
-  stallsDetected: number;
-  bufferingTime: number;
-  bytesDownloaded: number;
-  currentCodecs: string;
-  droppedFrames: number;
-  decodedFrames: number;
-}
-
-/** The slice of the Shaka Player API this engine touches, typed structurally
- * rather than pulling Shaka's generated namespace types into the hook. */
-export interface ShakaPlayerLike {
-  attach(media: HTMLMediaElement): Promise<void>;
-  load(uri: string, startTime?: number | null): Promise<void>;
-  destroy(): Promise<void>;
-  getStats(): ShakaStatsLike;
-  configure(config: Record<string, unknown>): boolean;
-  retryStreaming(retryDelaySeconds?: number): boolean;
-}
-interface ShakaStatic {
-  Player: { new (): ShakaPlayerLike & ShakaPlayable; isBrowserSupported(): boolean };
-  polyfill: { installAll(): void };
-}
+import type { MovieView } from '#web/shared/lib/connection/api';
+import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 
 /** What a seek did: nothing without an element, moved the element there is
  * (`inPlace`), or opened the stream again at the target, which mounts a new
@@ -65,7 +28,6 @@ export interface HeldStart {
 
 export interface VideoPlayback {
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  barRef: React.RefObject<HTMLDivElement | null>;
   playing: boolean;
   waiting: boolean;
   waitReason: WaitReason | null;
@@ -87,17 +49,12 @@ export interface VideoPlayback {
   audioIndex: number;
   setAudio: (index: number) => void;
   anchor: number;
+  /** Where the element's clock starts on the title's: the keyframe the server
+   * cut at, which is at or before the `anchor` that was asked for. */
   baseSec: number;
   aac: boolean;
   hlsRef: { current: HlsInstance | null };
   shakaRef: { current: ShakaPlayerLike | null };
-  scrubbing: boolean;
-  setScrubbing: (v: boolean) => void;
-  scrubPreview: number | null;
-  scrubToClientX: (clientX: number) => void;
-  commitScrub: () => void;
-  hover: { x: number; t: number; w: number } | null;
-  setHover: (h: { x: number; t: number; w: number } | null) => void;
   togglePlay: () => void;
   play: () => void;
   pause: () => void;
@@ -108,11 +65,11 @@ export interface VideoPlayback {
   toggleMute: () => void;
   applyRate: (r: number) => void;
   toggleFullscreen: () => void;
-  seekToClientX: (clientX: number) => void;
-  onBarMove: (e: React.PointerEvent) => void;
 }
 
-export interface AttachSourceOptions {
+/** `onGiveUp` is called when an engine has failed past its own recovery, so the
+ * caller can re-anchor onto a fresh stream at wherever the picture froze. */
+export interface AttachSourceOptions extends FailureRoute {
   v: HTMLVideoElement;
   item: MovieView;
   decision: EngineDecision;
@@ -124,13 +81,7 @@ export interface AttachSourceOptions {
   shakaRef: { current: ShakaPlayerLike | null };
   setUseHls: (b: boolean) => void;
   setReady: (b: boolean) => void;
-  /** Called when an engine has failed past its own recovery, so the caller can
-   * re-anchor onto a fresh stream at wherever the picture froze. */
-  onGiveUp: () => void;
-  onRefused: (status: number) => void;
 }
-
-const MEDIA_ERR_ABORTED = 1;
 
 function seekToAnchor(v: HTMLVideoElement, startSec: number): void {
   if (startSec <= 0.5) {
@@ -162,127 +113,28 @@ export function attachMediaSource(
   opts: AttachSourceOptions,
   webRuntime: Pick<WebRuntime, 'client'>,
 ): () => void {
-  const {
-    v,
-    item,
-    decision,
-    useNativeHls,
-    useShaka,
-    startSec,
-    audioRel,
-    hlsRef,
-    shakaRef,
-    setUseHls,
-    setReady,
-    onGiveUp,
-    onRefused,
-  } = opts;
-  setReady(false);
+  const { v, item, decision, startSec } = opts;
+  const { media } = webRuntime.client;
+  const direct = decision.kind === 'direct';
+  opts.setReady(false);
+  opts.setUseHls(!direct);
 
-  if (decision.kind === 'direct') {
-    setUseHls(false);
-    v.src = webRuntime.client.media.streamUrl(item.id);
-    v.preload = 'auto';
+  if (direct) {
+    const detach = playUrl(v, media.streamUrl(item.id));
     seekToAnchor(v, startSec);
-    return () => {
-      v.removeAttribute('src');
-      v.load();
-    };
+    return detach;
   }
 
-  setUseHls(true);
   // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
   // asks a remux for gigabytes, and the browser answers by evicting all film.
   const plan = itemBufferPlan(item);
-  // Remuxed from `startSec`; hls.js plays it from relative 0 and the hook adds
-  // the server's reported start back to report the absolute position.
-  const url = webRuntime.client.media.hlsMasterUrl(
-    item.id,
-    decision.aacMaster,
-    startSec,
-    audioRel,
-    {
-      videoCodecs: decodableVideoCodecs(),
-    },
-  );
-  let destroyed = false;
-
+  const url = media.hlsMasterUrl(item.id, decision.aacMaster, startSec, opts.audioRel, {
+    videoCodecs: decodableVideoCodecs(),
+  });
   // Checked before `useNativeHls`: an explicit Shaka override wins, so the choice
   // is honoured even on Safari, where native HLS would otherwise take it.
-  if (useShaka) {
-    const onMediaError = () => {
-      if (!destroyed && v.error?.code !== MEDIA_ERR_ABORTED) {
-        onGiveUp();
-      }
-    };
-    // Shaka reports the same relative clock as hls.js, so `baseSec` applies here too.
-    void import('shaka-player/dist/shaka-player.compiled.js').then(async (mod) => {
-      if (destroyed) {
-        return;
-      }
-      const shaka = (mod as unknown as { default: ShakaStatic }).default;
-      shaka.polyfill.installAll();
-      if (!shaka.Player.isBrowserSupported()) {
-        v.src = url; // let the element's native HLS (if any) try
-        return;
-      }
-      const player = new shaka.Player();
-      shakaRef.current = player;
-      v.addEventListener('error', onMediaError);
-      await startShakaMaster(player, {
-        media: v,
-        url,
-        startSec: 0,
-        plan,
-        route: opts,
-        stale: () => destroyed,
-      });
-    });
-    return () => {
-      destroyed = true;
-      v.removeEventListener('error', onMediaError);
-      void shakaRef.current?.destroy();
-      shakaRef.current = null;
-      v.removeAttribute('src');
-      v.load();
-    };
+  if (opts.useShaka) {
+    return attachShaka({ ...opts, url, plan });
   }
-
-  if (useNativeHls) {
-    v.src = url; // Safari/iOS: native HLS plays the muxed program
-    v.preload = 'auto';
-    return () => {
-      v.removeAttribute('src');
-      v.load();
-    };
-  }
-
-  void import('hls.js').then(({ default: Hls }) => {
-    if (destroyed) {
-      return;
-    }
-    if (!Hls.isSupported()) {
-      v.src = url;
-      return;
-    }
-    // startPosition 0 is relative to the anchored stream, not absolute.
-    const hls = new Hls({
-      enableWorker: true,
-      lowLatencyMode: false,
-      startPosition: 0,
-      ...hlsBufferConfig(plan),
-    });
-    hlsRef.current = hls;
-    attachHlsRecovery(Hls, hls, onGiveUp, onRefused);
-    hls.loadSource(url);
-    hls.attachMedia(v);
-  });
-
-  return () => {
-    destroyed = true;
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
-    v.removeAttribute('src');
-    v.load();
-  };
+  return opts.useNativeHls ? playUrl(v, url) : attachHls({ ...opts, url, plan });
 }
