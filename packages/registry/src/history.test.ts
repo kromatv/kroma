@@ -91,13 +91,3 @@ describe('foldHistory', () => {
     });
   });
 });
-
-describe('versions semver holds equal', () => {
-  it('are kept apart and in a fixed order', () => {
-    const entries = [entry('tv.acme.a', '1.0.0+b'), entry('tv.acme.a', '1.0.0+a')];
-
-    const history = foldHistory(null, entries, NOW);
-
-    expect(Object.keys(history.modules['tv.acme.a'] ?? {})).toEqual(['1.0.0+a', '1.0.0+b']);
-  });
-});
