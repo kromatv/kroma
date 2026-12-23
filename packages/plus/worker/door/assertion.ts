@@ -99,7 +99,7 @@ export async function signedChallenge(
   const client = clientDataOf(clientDataJSON);
   const mark = rawSignature(signature);
   const isHere = await isAttended(authenticatorData, new URL(origin).hostname);
-  if (!client || client.origin !== origin || !mark || !isHere) {
+  if (client?.origin !== origin || !mark || !isHere) {
     return null;
   }
   const signed = joined(authenticatorData, await sha256(clientDataJSON));
