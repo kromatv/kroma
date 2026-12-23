@@ -20,6 +20,14 @@ export const lightShadow: Record<keyof typeof shadow, string> = {
   hero: '0 2px 6px rgba(22, 21, 26, 0.08), 0 24px 60px rgba(22, 21, 26, 0.12)',
 };
 
+/** What a frost does to the picture behind it on top of blurring it, as CSS
+ *  filter functions: richer colour, pulled towards the ground so ink reads over
+ *  a white picture on the dark one and over a black picture on paper. */
+export const frostTone = {
+  dark: 'saturate(1.7) brightness(0.5)',
+  light: 'saturate(1.7) contrast(0.34) brightness(1.5)',
+} as const;
+
 /** Shadows a theme adds. Augment it and the name is legal wherever an elevation
  *  is written: the `shadow:` shorthand, <Box shadow> (see `ColorRegistry`). */
 // oxlint-disable-next-line typescript/no-empty-interface -- an augmentation point is empty by design

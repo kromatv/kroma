@@ -1,12 +1,10 @@
 import { useSv } from '#ui/core/recipe';
-import { useStyleScope } from '#ui/core/style-context';
-import { useBreakpointStep } from '#ui/core/use-breakpoint.hook';
 import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
-import { type BoxStyleProps, splitShorthand, sv, type Variant } from '#ui/core';
+import { sv, type Variant } from '#ui/core';
 import type { CornerValue } from '#ui/core/tokens/layout';
-import { sharedBoxStyle } from '#ui/lib/style/box-style';
+import { useAskedStyle } from '#ui/lib/style/asked-style.hook';
 import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 
@@ -66,6 +64,8 @@ function Surface({
 }: Readonly<SurfaceProps>) {
   const recipe = useSv(surfaceVariants);
   const { root } = recipe({ tone, pad: members ? 'none' : pad, elevated });
+  // Asked for here, so the layers land in the order a reader expects: recipe,
+  // then the caller's shorthands, then the one-off `style`.
   const { rest, asked } = useAskedStyle(box);
   const panel = (
     <Box {...rest} style={[root, members ? MEMBERS : null, asked, style]}>
@@ -73,17 +73,6 @@ function Surface({
     </Box>
   );
   return <Frost on={tone === 'glass'}>{panel}</Frost>;
-}
-
-// Resolved here so the layers land in the order a reader expects: recipe,
-// then the caller's shorthands, then the one-off `style`.
-function useAskedStyle(box: Readonly<Omit<BoxProps, 'bg' | 'children' | 'style'>>) {
-  const scope = useStyleScope();
-  const split = splitShorthand(box);
-  const step = useBreakpointStep(split.breakpoints);
-  const key = split.breakpoints === 0 ? split.key : `${step}|${split.key}`;
-  const asked = split.key ? sharedBoxStyle(key, split.shorthand as BoxStyleProps, scope) : null;
-  return { rest: split.rest, asked };
 }
 
 function Members({

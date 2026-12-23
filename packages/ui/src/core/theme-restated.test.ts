@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { collectSteps, restated, rulesOf } from './theme-restated';
-import { createTheme, KROMA, type Theme } from './theme-create';
+import { createTheme, KROMA, KROMA_LIGHT, type Theme } from './theme-create';
+import { frostTone } from './tokens/effects';
 
 describe('collectSteps', () => {
   it('gathers each declared step under its token name once', () => {
@@ -70,6 +71,14 @@ describe('restated', () => {
     expect(out['--radius-md']).toBe('9px');
     expect(out['--shadow-card']).toBe('0 1px 2px #000');
     expect(out['--font-sans']).toBeDefined();
+  });
+
+  it('tones a frost for the ground it paints, and leaves it where it paints none', () => {
+    const paper = Object.fromEntries(restated(KROMA_LIGHT, new Map()));
+    const same = createTheme({ colors: { bg: 'var(--kroma-bg)' } });
+
+    expect(paper['--frost-tone']).toBe(frostTone.light);
+    expect(Object.fromEntries(restated(same, new Map()))['--frost-tone']).toBeUndefined();
   });
 
   it('derives opaque, alpha and numbered steps from a restated colour', () => {

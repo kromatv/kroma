@@ -3,14 +3,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KitProvider } from '#ui/configure';
 import { color } from '#ui/core';
 import { declared, layout } from '#ui/testing';
 import { NavPill, type NavPillRootProps } from './nav-pill.component';
-
-function PlatformGlass() {
-  return null;
-}
 
 afterEach(cleanup);
 
@@ -170,14 +165,12 @@ describe('NavPill items', () => {
     expect(capsuleFill(frosted)).not.toBe(capsuleFill(plain));
   });
 
-  it('drops the capsule fill and edge where it floats on the platform glass', () => {
+  it('leaves the capsule fill and edge to the backdrop it wears', () => {
     render(
-      <KitProvider config={{ glass: PlatformGlass }}>
-        <NavPill.Root size="sm">
-          <NavPill.Backdrop />
-          <NavPill.Item icon="home" label="Home" active onPress={vi.fn()} />
-        </NavPill.Root>
-      </KitProvider>,
+      <NavPill.Root size="sm">
+        <NavPill.Backdrop />
+        <NavPill.Item icon="home" label="Home" active onPress={vi.fn()} />
+      </NavPill.Root>,
     );
     const capsule = screen.getByRole('tablist');
 

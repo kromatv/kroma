@@ -29,6 +29,12 @@ export function backdropBlur(_px: number): ViewStyle {
   return {};
 }
 
+/** `backdropBlur` in the tone of a frost, and a NO-OP on native for the same
+ * reason: a frost draws the shell's own blur or glass there. */
+export function backdropFrost(_px: number): ViewStyle {
+  return {};
+}
+
 /** A CSS `field-sizing: content`, and a NO-OP on native: React Native has no
  * such property, so <TextArea> measures itself through `onContentSizeChange`. */
 export function fieldSizing(): ViewStyle {

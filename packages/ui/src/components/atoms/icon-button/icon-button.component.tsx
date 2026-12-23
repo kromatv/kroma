@@ -78,7 +78,7 @@ function IconButton({
       {({ slots }) =>
         delegate.wrap(
           <>
-            {coat.layer}
+            {coat.layerFor(slots.root)}
             {delegate.content ?? (icon ? <Icon name={icon} size={size} {...slots.icon} /> : null)}
           </>,
         )

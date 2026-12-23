@@ -26,6 +26,7 @@ import type { Radius } from '#ui/core/tokens/layout';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
+import { OnFrost } from '#ui/lib/surface/frost-ground.component';
 import { ListGroup, useListGroup, useMemberLead } from './list-group.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
@@ -195,14 +196,16 @@ function Root({
         focusScale={standalone ? 1.02 : 1}
         sv={listRowVariants}
         vars={vars}
-        style={[frost.style, member, style]}
+        style={[member, style, frost.style]}
       >
         {(state) =>
           delegate.wrap(
             <>
-              {frost.layer}
-              {leading}
-              <Middle content={at.content} trailing={at.trailing} gap={metrics.gap} />
+              {frost.layerFor([state.slots.root, style])}
+              <OnFrost coat={frost}>
+                {leading}
+                <Middle content={at.content} trailing={at.trailing} gap={metrics.gap} />
+              </OnFrost>
               {chevron ? <Icon name="chevron-right" {...state.slots.chevron} /> : null}
             </>,
           )

@@ -4,6 +4,7 @@ import { colors, lightColors, splitAlpha, withAlpha } from '../src/core/tokens/c
 import { typeProperty } from '../src/core/tokens/css-palette.ts';
 import { cssName, cssVar } from '../src/core/tokens/css-var.ts';
 import {
+  frostTone,
   glow,
   lightShadow,
   motion,
@@ -142,20 +143,28 @@ const stillDurations = () => Object.keys(motion.duration).map((k) => `--dur-${k}
 export function tokensCss(roots: readonly string[] = SOURCE_ROOTS): string {
   const alphas = new Set([...scanAlphas(roots, KNOWN_COLOR_NAMES), ...DERIVED]);
 
-  const ground = (p: Record<ColorToken, string>, elevation: Record<string, string>) => [
+  const ground = (
+    p: Record<ColorToken, string>,
+    elevation: Record<string, string>,
+    tone: string,
+  ) => [
     ...palette(p),
     ...alphaVars(alphas, p),
     ...fadedVars(p),
     ...Object.entries(elevation).map(([k, v]) => `--shadow-${k}: ${v};`),
+    `--frost-tone: ${tone};`,
   ];
 
-  const light = ground(lightColors, lightShadow);
+  const light = ground(lightColors, lightShadow, frostTone.light);
 
   return [
     rule(':root,\n[data-kroma-theme]', [...ALIASES, ...typography(), ...spacing(), ...effects()]),
     // Unrooted attribute selectors, so any subtree can pin its own ground; light
     // comes last so it wins at equal specificity.
-    rule(':root,\n[data-kroma-theme],\n[data-theme="dark"]', ground(colors, shadow)),
+    rule(
+      ':root,\n[data-kroma-theme],\n[data-theme="dark"]',
+      ground(colors, shadow, frostTone.dark),
+    ),
     rule('[data-theme="light"]', light),
     // `:not([data-theme])` only: the query must not repaint a root that already said dark.
     media(

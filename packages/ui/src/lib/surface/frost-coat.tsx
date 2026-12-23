@@ -9,128 +9,64 @@ import {
   styles,
 } from '#ui/core';
 import type { FrostBackdropProps } from '#ui/components/atoms/frost';
-import { BARE, type FrostCoat, type FrostReach } from './frost-coat-types';
+import { glassCoat } from '#ui/lib/glass/glass-coat';
+import { BARE, type FrostCoat, type FrostLook, layerCoat } from './frost-coat-types';
+import { cornerOf, edgeStyle, uniformEdge } from './frost-edge';
 
 const sDefinition = styles({
-  fill: { fill: true, pointerEvents: 'none', z: -1 },
+  fill: { fill: true, pointerEvents: 'none' },
   clip: { overflow: 'hidden' },
   edgeOff: { borderColor: 'transparent' },
 });
 
-const UNEVEN_KEYS = [
-  'borderTopLeftRadius',
-  'borderTopRightRadius',
-  'borderBottomLeftRadius',
-  'borderBottomRightRadius',
-  'borderTopStartRadius',
-  'borderTopEndRadius',
-  'borderBottomStartRadius',
-  'borderBottomEndRadius',
-  'borderTopWidth',
-  'borderBottomWidth',
-  'borderLeftWidth',
-  'borderRightWidth',
-  'borderStartWidth',
-  'borderEndWidth',
-  'borderTopColor',
-  'borderBottomColor',
-  'borderLeftColor',
-  'borderRightColor',
-  'borderStartColor',
-  'borderEndColor',
-] as const;
-
-interface Edge {
-  width: number;
-  color: string;
+function tintOf({ tint, scope }: FrostLook): string {
+  return tint ?? (onPaper(activeTheme(scope.theme)) ? 'light' : 'dark');
 }
 
-function uniformEdge(flat: ViewStyle | undefined): Edge | null {
-  if (!flat || UNEVEN_KEYS.some((key) => flat[key] != null)) {
-    return null;
-  }
-  const { borderWidth: width, borderColor: color } = flat;
-  if (typeof width !== 'number' || width <= 0 || typeof color !== 'string') {
-    return null;
-  }
-  return { width, color };
-}
-
-function edgeStyle(edge: Edge, corner: number, scope: StyleScope) {
-  const out = -edge.width;
-  return sharedStyle(
-    `frost:edge:${edge.width}:${edge.color}:${corner}`,
-    {
-      absolute: true,
-      top: out,
-      bottom: out,
-      start: out,
-      end: out,
-      borderWidth: edge.width,
-      borderColor: edge.color,
-      radius: corner,
-      pointerEvents: 'none',
-    },
-    scope,
-  );
-}
-
-function cornerOf(flat: ViewStyle | undefined): number | null {
-  return typeof flat?.borderRadius === 'number' ? flat.borderRadius : null;
-}
-
-interface BlurAt {
-  amount: number;
-  tint: string | undefined;
-  corner: number | null;
-}
-
-function blurLayer(Backdrop: ComponentType<FrostBackdropProps>, at: BlurAt, scope: StyleScope) {
-  const s = resolveStyles(sDefinition, scope);
-  return (
-    <Backdrop
-      intensity={Math.min(100, at.amount * 4)}
-      tint={at.tint ?? (onPaper(activeTheme(scope.theme)) ? 'light' : 'dark')}
-      style={[
-        s.fill,
-        s.clip,
-        at.corner === null
-          ? null
-          : sharedStyle(`frost:corner:${at.corner}`, { radius: at.corner }, scope),
-      ]}
-    />
-  );
+function clippedTo(corner: number | null, scope: StyleScope) {
+  return corner === null ? null : sharedStyle(`frost:corner:${corner}`, { radius: corner }, scope);
 }
 
 /** A registered platform blur drawn as the surface's first layer, clipped to the
  *  inside of its edge. A surface with a uniform border also gets that border
  *  back above the blur, and `style` takes the surface's own one off. */
-export function frostCoat(
+function blurCoat(
   surface: StyleProp<ViewStyle>,
-  amount: number,
-  tint: string | undefined,
-  Backdrop: ComponentType<FrostBackdropProps> | null,
-  scope: StyleScope,
-  reach: FrostReach,
+  Backdrop: ComponentType<FrostBackdropProps>,
+  look: FrostLook,
 ): FrostCoat {
-  if (!Backdrop || reach.layerOnly) {
-    return BARE;
-  }
+  const { scope, amount } = look;
+  const s = resolveStyles(sDefinition, scope);
   const flat = StyleSheet.flatten(surface);
   const corner = cornerOf(flat);
   const edge = uniformEdge(flat);
   const inner = corner === null || !edge ? corner : Math.max(0, corner - edge.width);
-  const backdrop = blurLayer(Backdrop, { amount, tint, corner: inner }, scope);
+  const backdrop = (
+    <Backdrop
+      intensity={Math.min(100, amount * 4)}
+      tint={tintOf(look)}
+      style={[s.fill, s.clip, clippedTo(inner, scope)]}
+    />
+  );
   if (!edge) {
-    return { style: null, layer: backdrop };
+    return layerCoat(backdrop);
   }
-  return {
-    style: resolveStyles(sDefinition, scope).edgeOff,
-    layer: (
-      <>
-        {backdrop}
-        <View style={edgeStyle(edge, corner ?? 0, scope)} />
-      </>
-    ),
-  };
+  return layerCoat(
+    <>
+      {backdrop}
+      <View style={edgeStyle(edge, corner ?? 0, scope)} />
+    </>,
+    s.edgeOff,
+  );
+}
+
+/** The platform's glass where the shell registered one, else its blur. */
+export function frostCoat(surface: StyleProp<ViewStyle>, look: FrostLook): FrostCoat {
+  if (look.layerOnly) {
+    return BARE;
+  }
+  if (look.glass) {
+    return glassCoat(surface, look.glass, look.scope);
+  }
+  return look.frost ? blurCoat(surface, look.frost, look) : BARE;
 }

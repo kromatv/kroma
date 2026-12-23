@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
+import { Frost } from '#ui/components/atoms/frost';
 import { ReactionFace, type ReactionFaceKind } from '#ui/components/atoms/reaction-face';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { ease } from '#ui/lib/motion/ease';
 import { GlideView } from '#ui/lib/motion/glide-view.component';
-import { backdropBlur } from '#ui/lib/style/css';
 
 /** How long one reaction takes from its pop to the end of its fade, in ms:
  *  drop it from `reactions` then. */
@@ -39,8 +39,6 @@ const SPARKS = [
 const sDefinition = styles({
   float: { position: 'absolute', bottom: 0 },
   spark: { position: 'absolute' },
-  glass: { bg: 'black/58', border: 'tint/12' },
-  frost: backdropBlur(12),
 });
 
 const NAMES = {
@@ -182,13 +180,14 @@ function Spark({ kind, to, scale, phase }: Readonly<FaceProps & { to: (typeof SP
 }
 
 function Name({ name, scale }: Readonly<{ name: string; scale: number }>) {
-  const s = useStyles(sDefinition);
   const { variant, h, px } = DRAWN_AT * scale < LARGE_FROM ? NAMES.small : NAMES.large;
   return (
-    <Box h={h} px={px} center radius="pill" style={[s.glass, s.frost]}>
-      <Text variant={variant} color="white">
-        {name}
-      </Text>
-    </Box>
+    <Frost>
+      <Box h={h} px={px} center radius="pill" bg="black/58" border="tint/12">
+        <Text variant={variant} color="white">
+          {name}
+        </Text>
+      </Box>
+    </Frost>
   );
 }

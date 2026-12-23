@@ -1,5 +1,5 @@
 import { type ComponentType, createContext, useContext } from 'react';
-import type { FrostBackdropProps } from '#ui/components/atoms/frost';
+import type { FrostBackdropProps, GlassBackdropProps } from '#ui/components/atoms/frost';
 import type { DeviceStore } from './device/device-store';
 import type { ControlSize } from './field/field-shell';
 import type { FrostHost } from './gl-frost/host';
@@ -19,7 +19,7 @@ interface KitSettings {
   surfaces: SurfacePresentation;
   image: ImageBackend | null;
   frost: ComponentType<FrostBackdropProps> | null;
-  glass: ComponentType<FrostBackdropProps> | null;
+  glass: ComponentType<GlassBackdropProps> | null;
   frostHost: FrostHost | null;
 }
 const DEFAULTS: KitSettings = Object.freeze({

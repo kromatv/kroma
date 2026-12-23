@@ -18,6 +18,7 @@ describe('the native half', () => {
     // Empty, not undefined: the result is spread into a style array.
     expect(native.maskImage('linear-gradient(to right, transparent, #000 32px)')).toEqual({});
     expect(native.backdropBlur(12)).toEqual({});
+    expect(native.backdropFrost(12)).toEqual({});
     expect(native.fieldSizing()).toEqual({});
   });
 
@@ -48,6 +49,12 @@ describe('the web half', () => {
       backdropFilter: 'blur(12px)',
       WebkitBackdropFilter: 'blur(12px)',
     });
+  });
+
+  it('tones a frost to the ground it is on, and to nothing where no sheet says how', () => {
+    const filter = 'blur(12px) var(--frost-tone, saturate(1))';
+
+    expect(web.backdropFrost(12)).toEqual({ backdropFilter: filter, WebkitBackdropFilter: filter });
   });
 
   it('promotes with translateZ(0) plus willChange', () => {

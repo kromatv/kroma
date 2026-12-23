@@ -12,7 +12,7 @@ import { fontSizes as textSizes } from '#ui/core/tokens';
 import { type ReactNode, useRef } from 'react';
 import { type StyleProp, useWindowDimensions, type View, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
+import { Frost, useWearsGlass } from '#ui/components/atoms/frost';
 import { partsOf } from '#ui/lib/parts/parts';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
@@ -32,19 +32,6 @@ type AlphabetRailSize = 'sm' | 'md';
 const HAND = { rowH: 21, fontSize: textSizes.caption } as const;
 
 const UNLIT = [-1, -1] as const;
-
-const CAPSULE = {
-  solid: { bg: 'surface1/78', border: 'borderStrong', glass: null },
-  glass: {
-    bg: 'transparent',
-    border: 'transparent',
-    glass: (
-      <Frost floats>
-        <Box absolute top={0} end={0} bottom={0} start={0} radius="pill" />
-      </Frost>
-    ),
-  },
-} as const;
 
 function slotsOf(children: ReactNode): Slot[] {
   return partsOf(children, Item).map(({ props }) => ({
@@ -110,8 +97,7 @@ function Root({
   // so every letter's `onPress` would move and the whole rail would rebuild
   // under a lens that only touched three of them.
   const jump = useStableCallback(onJump);
-  const onGlass = useFloatsOnGlass();
-  const face = onGlass ? CAPSULE.glass : CAPSULE.solid;
+  const onGlass = useWearsGlass();
   const [first, last] = rangeIndices(slots, range);
   const lit = litBetween(first, last);
   const context: AlphabetRailState = {
@@ -125,21 +111,22 @@ function Root({
 
   return (
     <AlphabetRailContext value={context}>
-      <Box
-        ref={rail}
-        {...panHandlers}
-        accessibilityLabel={label}
-        radius="pill"
-        border={face.border}
-        bg={face.bg}
-        p={PAD}
-        style={style}
-      >
-        {face.glass}
-        <Lens box={lit ? lensFor(lit, rowH) : null} chase={bubble !== null} />
-        {children}
-        {bubble ? <Bubble letter={bubble.letter} y={bubble.y} /> : null}
-      </Box>
+      <Frost on={onGlass}>
+        <Box
+          ref={rail}
+          {...panHandlers}
+          accessibilityLabel={label}
+          radius="pill"
+          border="borderStrong"
+          bg="surface1/78"
+          p={PAD}
+          style={style}
+        >
+          <Lens box={lit ? lensFor(lit, rowH) : null} chase={bubble !== null} />
+          {children}
+          {bubble ? <Bubble letter={bubble.letter} y={bubble.y} /> : null}
+        </Box>
+      </Frost>
     </AlphabetRailContext>
   );
 }

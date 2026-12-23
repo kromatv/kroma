@@ -356,18 +356,19 @@ the control's: `<ListRow.Root asChild>` puts its parts inside the link rather th
 around it, and the row's hover wash and semantics follow, because a delegated row
 goes somewhere just as a pressable one does.
 
-A coat that does NOT depend on state is the one thing that composes through the
-slot rather than staying put, and `<Frost>` is the case: the blur is the same
-whatever the surface is doing, so it merges like any other style. `<Frost>` renders
-no element, takes exactly one child, reads that child's corner off its style or its
-`<Box radius>` shorthand, and coats it. That is why it has no `radius` prop to keep
-in step with the surface's own.
+A coat is the one thing that composes through the slot rather than staying put,
+and `<Frost>` is the case: it merges like any other style. `<Frost>` renders no
+element, takes exactly one child, reads that child's corner, fill and edge off its
+style or its `<Box>` shorthands, and coats it. That is why it has no `radius` prop
+to keep in step with the surface's own.
 
 Where the child is a render function there is no element to clone, and the slot has
 nothing to merge into. `useFrostCoat(surfaceStyle, options)` is the form for that: it
-hands back `{ style, layer }`, exactly one of which is ever set, and the owning
-component spreads the style onto its surface and renders the layer as its first
-child. Prefer the component; reach for the function only when the ladder's step 2
+hands back a coat, whose `style` the owning component states last on its surface and
+whose `layerFor(slots.root)` it renders as the first child. A platform glass stands in
+for the surface's fill, so it has to be told the fill the control wears NOW, hovered
+or pressed; a surface that never repaints renders `layer` instead.
+Prefer the component; reach for the function only when the ladder's step 2
 has already taken the element away.
 
 ---

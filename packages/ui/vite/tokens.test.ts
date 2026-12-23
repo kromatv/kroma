@@ -82,6 +82,7 @@ describe('tokensCss', () => {
     const css = tokensCss();
     expect(css.split(':root,\n')[0]).not.toContain('--shadow-card:');
     expect(css.match(/--shadow-card: /g)).toHaveLength(3);
+    expect(css.match(/--frost-tone: /g)).toHaveLength(3);
   });
 
   it('spells the irregular names the stylesheets already consume', () => {

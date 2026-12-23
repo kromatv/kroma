@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
+import { Focusable } from '#ui/components/atoms/focusable';
 import { KitProvider } from '#ui/configure';
+import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
 import { contentRoot, declared } from '#ui/testing';
 import { Frost } from './frost.component';
+
+afterEach(cleanup);
 
 function Surface({ enabled }: { enabled: boolean }) {
   return (
@@ -43,5 +47,80 @@ describe('root frost preferences', () => {
     a.unmount();
     expect(declared(second, 'backdropFilter')).toContain('blur');
     b.unmount();
+  });
+});
+
+describe('a frost on a control', () => {
+  it('coats one whose child is a render function', () => {
+    render(
+      <Frost>
+        <Focusable label="Open">{() => null}</Focusable>
+      </Frost>,
+    );
+
+    expect(declared(screen.getByLabelText('Open'), 'backdropFilter')).toContain('blur');
+  });
+});
+
+describe('a frost on a frost', () => {
+  it('leaves the inner surface its plain fill', () => {
+    render(
+      <Frost>
+        <Box testID="card">
+          <Frost>
+            <Box testID="control" />
+          </Frost>
+        </Box>
+      </Frost>,
+    );
+
+    expect(declared(screen.getByTestId('card'), 'backdropFilter')).toContain('blur');
+    expect(declared(screen.getByTestId('control'), 'backdropFilter')).toBeNull();
+  });
+
+  it('is worn again by what a surface opens over the page', () => {
+    render(
+      <Frost>
+        <Box>
+          <ScopeCarrier>
+            <Frost>
+              <Box testID="panel" />
+            </Frost>
+          </ScopeCarrier>
+        </Box>
+      </Frost>,
+    );
+
+    expect(declared(screen.getByTestId('panel'), 'backdropFilter')).toContain('blur');
+  });
+
+  it('is worn on a surface whose own frost is off', () => {
+    render(
+      <Frost on={false}>
+        <Box>
+          <Frost>
+            <Box testID="control" />
+          </Frost>
+        </Box>
+      </Frost>,
+    );
+
+    expect(declared(screen.getByTestId('control'), 'backdropFilter')).toContain('blur');
+  });
+
+  it('keeps what is inside it mounted while the frost is turned off', () => {
+    const page = (
+      <Frost>
+        <Box>
+          <Box testID="control" />
+        </Box>
+      </Frost>
+    );
+    const { rerender } = render(<KitProvider config={{ frostEnabled: true }}>{page}</KitProvider>);
+    const control = screen.getByTestId('control');
+
+    rerender(<KitProvider config={{ frostEnabled: false }}>{page}</KitProvider>);
+
+    expect(screen.getByTestId('control')).toBe(control);
   });
 });

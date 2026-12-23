@@ -133,12 +133,6 @@ describe('AlphabetRail on the platform glass', () => {
     expect(capsule.borderTopColor).not.toMatch(clear);
   });
 
-  it('drops them where it floats on the glass, so the glass reads through', () => {
-    const capsule = getComputedStyle(railOnGlass());
-    expect(capsule.backgroundColor).toMatch(clear);
-    expect(capsule.borderTopColor).toMatch(clear);
-  });
-
   it('inks an idle letter in the full text colour so it reads over the glass', () => {
     railOnGlass();
     expect(ink('C')).toBe(color('text'));

@@ -2,6 +2,8 @@ import { splitAlpha, withAlpha } from '#ui/core/tokens/colors';
 import { typeProperty } from '#ui/core/tokens/css-palette';
 import { cssName, cssVar } from '#ui/core/tokens/css-var';
 import { fontStack, type RoleStyle } from '#ui/core/tokens/typography';
+import { frostTone } from '#ui/core/tokens/effects';
+import { channelsOf, isLight } from '#ui/core/channels';
 import type { Theme } from '#ui/core/theme-create';
 
 // What a theme RESTATES: `paint` leaves an untouched token as its own property,
@@ -28,7 +30,12 @@ export function restated(
   const roles = Object.entries(theme.type)
     .filter(([, style]) => typeof style.fontSize === 'number')
     .flatMap(([role, style]) => roleProperties(role, style));
-  return [...colors, ...shadows, ...radii, ...fonts, ...roles];
+  return [...colors, ...shadows, ...toneOf(theme), ...radii, ...fonts, ...roles];
+}
+
+function toneOf(theme: Theme): (readonly [string, string])[] {
+  const ground = channelsOf(theme.colors.bg);
+  return ground ? [['--frost-tone', frostTone[isLight(ground) ? 'light' : 'dark']]] : [];
 }
 
 // Consume each complete identifier once. Matching the prefix and suffix together

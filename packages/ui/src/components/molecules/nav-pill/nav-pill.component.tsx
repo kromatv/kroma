@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { Frost, useFloatsOnGlass } from '#ui/components/atoms/frost';
+import { Frost } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
 import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import { HAND } from '#ui/lib/pointer/cursor';
@@ -32,32 +32,36 @@ const PAD = { tv: RING_ROOM, sm: HAIRLINE } as const;
 
 const CAPSULE = {
   solid: { bg: 'surface1/78', border: 'borderStrong' },
-  backdrop: { bg: 'surface1/55', border: 'borderStrong' },
-  glass: { bg: 'transparent', border: 'transparent' },
+  frosted: { bg: 'transparent', border: 'transparent' },
 } as const;
 
-/** The blur or wash the capsule floats on: whatever `KitProvider` gave this
- *  shell, its glass first. Present, the capsule thins its own fill so the
- *  backdrop reads through it, and drops it on glass; absent, the capsule keeps
- *  its solid one. */
+/** The frost the capsule floats on: whatever `KitProvider` gave this shell, its
+ *  glass first. It carries the fill and the edge the capsule then drops, thin
+ *  enough for what is behind to read through; absent, the capsule keeps its own
+ *  solid ones. */
 function Backdrop({ amount = 16 }: Readonly<{ amount?: number }>) {
   useNavPill('Backdrop');
   // The clip belongs to the backdrop, which is the only thing that has to stop
   // at the capsule's corner. On the capsule it also cropped the rings of the
   // items inside it.
   return (
-    <Frost amount={amount} floats>
-      <Box absolute top={0} end={0} bottom={0} start={0} radius="pill" />
+    <Frost amount={amount}>
+      <Box
+        absolute
+        top={-1}
+        end={-1}
+        bottom={-1}
+        start={-1}
+        radius="pill"
+        bg="surface1/55"
+        border="borderStrong"
+      />
     </Frost>
   );
 }
 
-function useCapsule(backdrop: readonly ReactNode[]) {
-  const onGlass = useFloatsOnGlass();
-  if (backdrop.length === 0) {
-    return CAPSULE.solid;
-  }
-  return onGlass ? CAPSULE.glass : CAPSULE.backdrop;
+function capsuleOver(backdrop: readonly ReactNode[]) {
+  return backdrop.length === 0 ? CAPSULE.solid : CAPSULE.frosted;
 }
 
 interface NavPillRootProps {
@@ -100,7 +104,7 @@ function Root({
   // backdrop, so the Root sorts its direct children once and publishes the size
   // and the label policy the items honour through context.
   const [backdrop, items] = sortParts(children, Backdrop);
-  const face = useCapsule(backdrop);
+  const face = capsuleOver(backdrop);
   const [lens, setLens] = useState<{ id: string; rect: LensRect } | null>(null);
   const claim = (id: string, rect: LensRect) => {
     setLens((prev) => (prev?.id === id && sameRect(prev.rect, rect) ? prev : { id, rect }));

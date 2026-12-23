@@ -4,14 +4,23 @@ import { describe, expect, it } from 'vitest';
 import type { FrostBackdropProps } from '#ui/components/atoms/frost';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
 import { frostCoat } from './frost-coat';
+import { BARE } from './frost-coat-types';
 
 const Backdrop = (_props: FrostBackdropProps) => null;
-const REACH = { layer: null, layerOnly: false };
+const LOOK = {
+  amount: 12,
+  tint: undefined,
+  scope: DEFAULT_STYLE_SCOPE,
+  frost: Backdrop,
+  glass: null,
+  source: null,
+  layerOnly: false,
+};
 
 type Layer = ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>;
 
 function coatOf(surface: ViewStyle) {
-  return frostCoat(surface, 12, undefined, Backdrop, DEFAULT_STYLE_SCOPE, REACH);
+  return frostCoat(surface, LOOK);
 }
 
 function layersOf(layer: ReactNode): Layer[] {
@@ -40,6 +49,12 @@ describe('a native frost on a bordered surface', () => {
 
     expect(blur?.type).toBe(Backdrop);
     expect(flat(blur)).toMatchObject({ borderRadius: 9, overflow: 'hidden' });
+  });
+
+  it('is laid in the order it is written, which needs nothing of its surface', () => {
+    const [blur] = layersOf(coatOf(surface).layer);
+
+    expect(flat(blur).zIndex).toBeUndefined();
   });
 
   it('draws the border again above the blur, over the whole box', () => {
@@ -84,5 +99,15 @@ describe('a native frost the edge is not redrawn for', () => {
 
     expect(coat.style).toBeNull();
     expect(layersOf(coat.layer)).toHaveLength(1);
+  });
+});
+
+describe('a native frost with nothing to draw it', () => {
+  it('leaves the surface bare where the shell registered no blur', () => {
+    expect(frostCoat({ borderRadius: 12 }, { ...LOOK, frost: null })).toBe(BARE);
+  });
+
+  it('leaves the surface bare where only a drawn layer may frost', () => {
+    expect(frostCoat({ borderRadius: 12 }, { ...LOOK, layerOnly: true })).toBe(BARE);
   });
 });

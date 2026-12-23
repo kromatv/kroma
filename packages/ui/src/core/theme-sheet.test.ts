@@ -7,6 +7,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
 import { createTheme, createThemeRuntime, KROMA, KROMA_LIGHT } from './theme';
+import { frostTone } from './tokens/effects';
 
 const styleHost = createStyleTestHost();
 const { applyTheme, setTheme, themeVersion, applyMode } = styleHost;
@@ -78,8 +79,11 @@ describe('publishing a theme', () => {
     const light = createTheme({ colors: { bg: '#F2F5F3' } });
     setTheme(dark, light);
 
-    expect(sheet()).toContain('[data-kroma-theme="test"]{--kroma-bg:#050807}');
-    expect(sheet()).toContain('[data-kroma-theme="test"][data-theme="light"]{--kroma-bg:#F2F5F3}');
+    const ink = `{--kroma-bg:#050807;--frost-tone:${frostTone.dark}}`;
+    const paper = `{--kroma-bg:#F2F5F3;--frost-tone:${frostTone.light}}`;
+
+    expect(sheet()).toContain(`[data-kroma-theme="test"]${ink}`);
+    expect(sheet()).toContain(`[data-kroma-theme="test"][data-theme="light"]${paper}`);
     expect(sheet()).toContain(
       '@media(prefers-color-scheme:light){[data-kroma-theme="test"]:not([data-theme])',
     );
