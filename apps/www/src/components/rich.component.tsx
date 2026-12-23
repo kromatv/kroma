@@ -22,7 +22,11 @@ function Run({ token, to }: Readonly<{ token: RichToken; to?: string }>) {
     );
   }
   if (token.kind === 'link' && to) {
-    return <L to={to}>{token.value}</L>;
+    return (
+      <L to={to} className={textLink}>
+        {token.value}
+      </L>
+    );
   }
   if (token.kind === 'code') {
     return (
