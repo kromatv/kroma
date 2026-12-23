@@ -142,6 +142,11 @@ changes, the domain has to point to the new address and be attached again.
 The first address keeps working, so nobody has to sign in again. The button needs
 a KROMA that knows attached domains, so update KROMA if it is missing.
 
+Once KROMA+ has relays in more than one country, **Relay location** appears under
+the address. On **Automatic**, your server goes through the relay it reaches
+fastest. Choose another one if it works better for the people you share with. The
+address stays the same, and nobody who is watching is interrupted.
+
 The plans name the countries KROMA+ is sold in. An order with a billing address
 anywhere else is refunded in full, and no licence appears.
 
@@ -181,8 +186,8 @@ address you paid with. KROMA sends a link that makes a new key, once and within
 an hour. The old key stops working.
 
 > [!NOTE]
-> The licence service receives how much data went through the relay each day, never
-> who watches or what. [Privacy](https://kroma.tv/privacy) says what it keeps
+> The licence service receives how much data went through the relay each day and how
+> long your server waits for each relay, never who watches or what. [Privacy](https://kroma.tv/privacy) says what it keeps
 > and for how long.
 
 ### Behind your own reverse proxy
