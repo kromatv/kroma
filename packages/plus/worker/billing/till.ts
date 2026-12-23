@@ -3,7 +3,7 @@ import type { Answer, Desk } from '../desk';
 import type { SoldPlanId } from '../plans';
 import { viewOf } from '../view';
 import type { Market } from './market';
-import type { Offers } from './offers';
+import type { Every, Offers } from './offers';
 import { managementPage, purchasePage } from './sessions';
 import type { Stripe } from './stripe';
 import { readSubscription } from './subscriptions';
@@ -21,15 +21,30 @@ export interface Till {
   portal?: string;
 }
 
-/** Answers where `server`'s administrator buys a year of `plan`. A server whose licence still
- *  runs has nothing to buy. */
+/** What somebody wants to buy, and how often they want to pay for it. */
+export interface Wanted {
+  plan: SoldPlanId;
+  every: Every;
+}
+
+/** The price at Stripe of what is wanted, `undefined` while it is not for sale. */
+export async function priceOf(
+  { buyable }: Till,
+  { plan, every }: Wanted,
+  now: number,
+): Promise<string | undefined> {
+  return (await buyable(now)).get(plan)?.[every]?.price;
+}
+
+/** Answers where `server`'s administrator buys what they want. A server whose licence still runs
+ *  has nothing to buy. */
 export async function buy(
   { store, till, now }: Desk,
   server: string,
-  plan: SoldPlanId,
+  wanted: Wanted,
 ): Promise<Answer> {
-  const offer = (await till?.buyable(now))?.get(plan);
-  if (!till || !offer) {
+  const price = till && (await priceOf(till, wanted, now));
+  if (!till || !price) {
     return { status: 409, body: { error: 'not-on-sale' } };
   }
   const held = await store.heldBy(server, monthStart(now));
@@ -37,7 +52,7 @@ export async function buy(
     return { status: 409, body: { error: 'already-licensed' } };
   }
   const { stripe, site, market } = till;
-  const purchase = { counter: { server }, offer, seller: market.seller, site, now };
+  const purchase = { counter: { server }, price, seller: market.seller, site, now };
   return { status: 200, body: { url: await purchasePage(stripe, purchase) } };
 }
 

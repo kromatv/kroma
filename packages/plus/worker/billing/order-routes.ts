@@ -6,10 +6,16 @@ import { fromSite } from '../from-site';
 import { Lang } from '../mail/words';
 import { SoldPlanId } from '../plans';
 import { type BillingEnv, booksOf, tillOf } from './billing-routes';
+import { Every } from './offers';
 import { OrderId, readOrder } from './orders';
 import { purchasePage } from './sessions';
+import { priceOf } from './till';
 
-const Wanted = z.object({ plan: SoldPlanId, lang: Lang.default('en') });
+const Wanted = z.object({
+  plan: SoldPlanId,
+  every: Every.default('year'),
+  lang: Lang.default('en'),
+});
 const Known = z.object({ order: OrderId });
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
@@ -21,21 +27,15 @@ export function orderRoutes() {
   routes.use(fromSite);
 
   routes.post('/', jsonBody(Wanted), async (c) => {
-    const { plan, lang } = c.req.valid('json');
+    const { lang, ...wanted } = c.req.valid('json');
     const till = tillOf(c.env);
     const now = nowSecs();
-    const offer = (await till?.buyable(now))?.get(plan);
-    if (!till || !offer) {
+    const price = till && (await priceOf(till, wanted, now));
+    if (!till || !price) {
       return c.json({ error: 'not-on-sale' }, 409);
     }
     const { stripe, site, market } = till;
-    const purchase = {
-      counter: { lang },
-      offer,
-      seller: market.seller,
-      site,
-      now,
-    };
+    const purchase = { counter: { lang }, price, seller: market.seller, site, now };
     return c.json({ url: await purchasePage(stripe, purchase) });
   });
 

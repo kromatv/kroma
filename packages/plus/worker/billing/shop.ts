@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { SoldPlanId } from '../plans';
 import type { Offers } from './offers';
 import { portalForm } from './portal';
-import { type Currencies, priced } from './shelf';
+import { type Amounts, type Currencies, priced } from './shelf';
 import { SHOP } from './shop-mark';
 import { listOf, type Stripe, VERSION } from './stripe';
 
@@ -15,11 +15,10 @@ const EVENTS = [
   'charge.dispute.created',
 ];
 
-/** What a shop is opened with: what a year of each plan costs, in cents, the same in each of its
- *  currencies, and the addresses of this Worker and of the site. Whoever pays in another
+/** What a shop is opened with: what each plan costs, in cents, the same in each of its currencies, and the addresses of this Worker and of the site. Whoever pays in another
  *  currency pays the first one converted. */
 export interface Shelf {
-  prices: ReadonlyMap<SoldPlanId, number>;
+  prices: ReadonlyMap<SoldPlanId, Amounts>;
   currencies: Currencies;
   service: string;
   site: string;
@@ -50,7 +49,7 @@ async function openPortal(stripe: Stripe, offers: Offers, site: string) {
   const { id, login_page } = await stripe({
     method: 'POST',
     path: held ? `${path}/${held.id}` : path,
-    form: { 'metadata[shop]': SHOP, ...portalForm([...offers.values()], site) },
+    form: { 'metadata[shop]': SHOP, ...portalForm(offers, site) },
     schema: Portal,
   });
   return { portal: id, orders: login_page.url };

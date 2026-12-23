@@ -62,6 +62,7 @@ describe('the price list', () => {
           monthlyBytes: 1024 ** 4,
           bps: 100_000_000,
           yearly: { amount: 2900, currencies: ['usd', 'eur'] },
+          monthly: { amount: 300, currencies: ['usd', 'eur'] },
           isAvailable: true,
         },
         {
@@ -139,11 +140,14 @@ describe('the room there is', () => {
   it('leaves a plan that is held on the list, and sells it to nobody', async () => {
     const { plus } = await shop();
     plus.env.OFFERS = {
-      'plus-home': { product: 'prod_1', price: 'price_1', amount: 2900, currencies: ['usd'] },
+      'plus-home': {
+        product: 'prod_1',
+        year: { price: 'price_1', amount: 2900 },
+        currencies: ['usd'],
+      },
       'plus-circle': {
         product: 'prod_2',
-        price: 'price_2',
-        amount: 9900,
+        year: { price: 'price_2', amount: 9900 },
         currencies: ['usd'],
         isHeld: true,
       },

@@ -117,7 +117,7 @@ export async function answer(desk: Desk, server: string, asked: ServerRequest): 
     return choose(desk, server, asked);
   }
   if (asked.act === 'buy') {
-    return buy(desk, server, asked.plan);
+    return buy(desk, server, asked);
   }
   if (asked.act === 'manage') {
     return manage(desk, server);

@@ -15,7 +15,7 @@ the contract; this one is how to run the thing.
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
 | `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
-| `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
+| `GET /v1/plans` | anyone | the plans on sale and what a year and a month of each cost |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
 | `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
 | `POST /v1/recovery` | the site, for a buyer who lost their key | the same for every address, then a letter to the buyer |
@@ -174,7 +174,7 @@ stripe listen --forward-to localhost:8787/v1/stripe
 
 Once, for each Stripe account:
 
-1. Open the shop. The script makes the yearly price of every plan, the page where a
+1. Open the shop. The script makes the prices of every plan, the page where a
    buyer changes their card or plan, cancels and finds their invoices, and the
    endpoint that hears of payments. Its key writes Products, Prices, Customer portal
    and Webhook Endpoints, and is only for this. The settings to copy into
@@ -183,19 +183,20 @@ Once, for each Stripe account:
 
    ```bash
    read -rs STRIPE_KEY && export STRIPE_KEY
-   bun run --silent shop --home 29 --family 59 --circle 99 --currencies usd,eur,chf > secret
+   bun run --silent shop --home 29,3 --family 59,6 --circle 99,10 --currencies usd,eur,chf > secret
    [ -s secret ] && bunx wrangler secret put STRIPE_WEBHOOK_SECRET \
      --config worker/wrangler.jsonc < secret
    rm secret
    ```
 
-   A plan costs the same number in every currency listed. Whoever pays in another one
+   Each plan has the price of a year, then that of a month. Leave the second one out,
+   and the plan is sold by the year alone. A price is the same number in every currency listed. Whoever pays in another one
    pays the first of them converted, at Stripe's rate.
 
    Run again, it changes what differs and adds nothing. A plan made by hand in the
    dashboard is taken over when the lookup key of its price is the plan's name, such
-   as `plus-home`. Stripe shows the secret only when it makes the endpoint, so a
-   second run has none to give.
+   as `plus-home`, and `plus-home-monthly` for its month. Stripe shows the secret only
+   when it makes the endpoint, so a second run has none to give.
 2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
    portal, Subscriptions and Refunds, and reads Customers and Invoices.
 
@@ -212,9 +213,9 @@ Once, for each Stripe account:
    script gives each product a tax code Managed Payments accepts.
 
 On the page where they manage their subscription, a buyer changes plan whenever they
-like, up or down. The new plan starts a new year at once, and what is left of the old
-one is taken off its price or kept as a credit in Stripe. Each night the Worker puts
-the plans of `OFFERS` that are not held on that page, and no other.
+like, up or down, and goes from months to years or back. What they choose starts at
+once, and what is left of what they had is taken off its price or kept as a credit in
+Stripe. Each night the Worker puts the plans of `OFFERS` that are not held on that page, and no other.
 
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a
@@ -224,7 +225,7 @@ days.
 ## Paying a buyer back
 
 The operator's page gives back the latest payments, or the whole months that are left
-of the year, and stops the subscription. The latest payments are all those of the last
+of the year, and stops the subscription. Whoever pays by the month has none left. The latest payments are all those of the last
 fourteen days, since a buyer who changed plan made two, or the last one when it is
 older. The months count at the price of the plan the buyer has now, with the credit a
 smaller plan left them, and come out of the newest payment first. A refund made in Stripe's dashboard

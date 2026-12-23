@@ -3,7 +3,15 @@ import { DAY, NOW, party, service } from '../test-support';
 import { offersOf } from './offers';
 import { stripeWith } from './stripe';
 import { readPaid } from './subscriptions';
-import { type FakeSubscription, PRICES, period, selling, subscription, YEAR } from './test-support';
+import {
+  type FakeSubscription,
+  MONTHLY,
+  PRICES,
+  period,
+  selling,
+  subscription,
+  YEAR,
+} from './test-support';
 
 const FAILED = { reason: 'payment_failed' };
 const RENEWAL = { billing_reason: 'subscription_cycle' };
@@ -65,6 +73,14 @@ describe('a subscription', () => {
 
     expect(paid?.plan).toBe('plus-family');
     expect(paid?.paidUntil).toBe(NOW + DAY + YEAR);
+  });
+
+  it('that is paid by the month pays for the same plan, until its month ends', async () => {
+    const month = { ...period(MONTHLY), current_period_end: NOW + 31 * DAY };
+
+    const { paid } = await read({ items: { data: [month] } });
+
+    expect(paid).toMatchObject({ plan: 'plus-home', paidUntil: NOW + 31 * DAY, renews: true });
   });
 
   it('for a price nobody configured is an error, so that Stripe announces it again', async () => {
