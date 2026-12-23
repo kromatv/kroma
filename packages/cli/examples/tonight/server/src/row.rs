@@ -1,7 +1,7 @@
 use kroma::points::{home_row, HomeRow, HomeRowAsk, HomeRows, Words};
 use kroma::prelude::*;
 
-use crate::settings;
+use crate::settings::Settings;
 
 pub struct FitsYourEvening;
 
@@ -11,7 +11,7 @@ impl home_row::Provider for FitsYourEvening {
         ctx: Ctx,
         _ask: HomeRowAsk,
     ) -> Result<HomeRows> {
-        let minutes = settings::read().await?.minutes;
+        let Settings { minutes, .. } = ctx.settings().await?;
         let row = HomeRow {
             id: "fits-your-evening".into(),
             title: Words {

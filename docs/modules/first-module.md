@@ -17,7 +17,7 @@ If a KROMA server already runs on this computer at `http://localhost:4040`,
 `kroma dev` uses it instead. Sign in to it once, before you start the module,
 as [Iterate on a server](dev-loop.md#sign-in-to-a-server-you-keep) shows.
 
-This guide is for `@kromatv/sdk` 0.1.41 or later. An earlier `create` writes no
+This guide is for `@kromatv/sdk` 0.1.40 or later. An earlier `create` writes no
 tests, and fetches `/hello` by hand in the page.
 
 ## Create the module

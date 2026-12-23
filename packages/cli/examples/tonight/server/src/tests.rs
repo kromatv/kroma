@@ -1,23 +1,26 @@
+use kroma::points::{home_row::Provider, HomeRowAsk};
 use kroma::prelude::*;
 use kroma::serde_json::{json, Value};
 use kroma::testing::{FakeUpstream, Received, TestApp};
 
 use crate::kept::Kept;
-use crate::settings::Settings;
-use crate::{evening, row, Tonight};
+use crate::row::FitsYourEvening;
+use crate::Tonight;
 
-const FILMS: &str = "
-    CREATE TABLE items (id TEXT, title TEXT, kind TEXT, duration_ms INTEGER);
-    INSERT INTO items VALUES
-        ('sintel', 'Sintel', 'movie', 15 * 60000),
-        ('heat', 'Heat', 'movie', 170 * 60000);
-";
+const MINUTE: i64 = 60_000;
 
-async fn app() -> TestApp {
-    let app = TestApp::new(Tonight).signed_in(User::fixture());
-    let library = app.ctx().db();
-    library.run(|db| Ok(db.execute_batch(FILMS)?)).await.unwrap();
-    app
+fn app() -> TestApp {
+    TestApp::new(Tonight)
+        .signed_in(User::fixture())
+        .with_core_rows(
+            "items",
+            json!([
+                { "id": "sintel", "title": "Sintel",
+                  "kind": "movie", "duration_ms": 15 * MINUTE },
+                { "id": "nosferatu", "title": "Nosferatu",
+                  "kind": "movie", "duration_ms": 94 * MINUTE },
+            ]),
+        )
 }
 
 fn film(id: &str) -> Value {
@@ -26,7 +29,7 @@ fn film(id: &str) -> Value {
 
 #[kroma::test]
 async fn a_kept_film_is_listed_with_who_kept_it() {
-    let app = app().await;
+    let app = app();
 
     app.post("/keep", film("sintel")).await.expect(200);
     let kept: Vec<Kept> = app.get("/kept").await.json();
@@ -37,23 +40,20 @@ async fn a_kept_film_is_listed_with_who_kept_it() {
 
 #[kroma::test]
 async fn nobody_keeps_a_film_without_an_account() {
-    let visitor = app().await.anonymous();
+    let visitor = app().anonymous();
 
     visitor.post("/keep", film("sintel")).await.expect(401);
 }
 
 #[kroma::test]
 async fn the_webhook_hears_which_film_was_picked() {
-    let app = app().await;
-    app.post("/keep", film("sintel")).await.expect(200);
     let house =
         FakeUpstream::new().post("/film", |_: &Received| json!({}));
-    let settings = Settings {
-        webhook: Some(format!("{}/film", house.url())),
-        ..Settings::default()
-    };
+    let webhook = format!("{}/film", house.url());
+    let app = app().with_settings(json!({ "webhook": webhook }));
+    app.post("/keep", film("sintel")).await.expect(200);
 
-    evening::pick_with(app.ctx(), settings).await.unwrap();
+    app.run_job("tonight.pick").await.unwrap();
 
     let heard: Value = house.requests()[0].json();
     assert_eq!(heard, json!({ "film": "Sintel" }));
@@ -61,10 +61,23 @@ async fn the_webhook_hears_which_film_was_picked() {
 }
 
 #[kroma::test]
+async fn a_film_leaves_the_list_once_it_was_watched() {
+    let app = app();
+    app.post("/keep", film("sintel")).await.expect(200);
+
+    let film = json!({ "itemId": "sintel" });
+    app.emit("viewing.ended", film).await.unwrap();
+
+    let kept: Vec<Kept> = app.get("/kept").await.json();
+    assert!(kept.is_empty());
+}
+
+#[kroma::test]
 async fn the_home_row_holds_what_fits_the_evening() {
-    let app = app().await;
+    let app = app().with_settings(json!({ "minutes": 20 }));
 
-    let films = row::shorter_than(&app.ctx(), 110).await.unwrap();
+    let ask = HomeRowAsk::default();
+    let row = FitsYourEvening.rows(app.ctx(), ask).await.unwrap();
 
-    assert_eq!(films, ["sintel"]);
+    assert_eq!(row.rows[0].ids, ["sintel"]);
 }
