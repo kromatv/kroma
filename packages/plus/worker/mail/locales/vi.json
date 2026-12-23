@@ -8,5 +8,8 @@
   "lost.body": "Đây là liên kết bạn đã yêu cầu. Liên kết này tạo khóa mới cho giấy phép KROMA+ của bạn và khóa cũ sẽ không dùng được nữa. Máy chủ đã có giấy phép thì vẫn giữ giấy phép.",
   "lost.expiry": "Liên kết chỉ dùng được một lần, trong vòng một giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này: không có gì thay đổi.",
   "lost.size": "{size} mỗi tháng",
-  "lost.subject": "Khóa mới cho giấy phép KROMA+ của bạn"
+  "lost.subject": "Khóa mới cho giấy phép KROMA+ của bạn",
+  "moved.body": "Khóa giấy phép của bạn vừa được dùng trên một máy chủ khác. KROMA+ hiện hoạt động trên máy chủ đó, không còn trên máy chủ trước. Nếu không phải bạn, hãy tạo khóa mới rồi nhập khóa đó trên máy chủ của bạn: giấy phép sẽ trở lại và khóa cũ không dùng được nữa.",
+  "moved.expected": "Nếu chính bạn đã làm việc này, bạn không cần làm gì thêm.",
+  "moved.subject": "Giấy phép KROMA+ của bạn đã chuyển sang máy chủ khác"
 }

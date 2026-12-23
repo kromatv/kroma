@@ -8,5 +8,8 @@
   "lost.body": "Here is the link you asked for. It makes a new key for your KROMA+ licence, and the key you had stops working. A server that already has the licence keeps it.",
   "lost.expiry": "The link works once, for one hour. If you did not ask for it, ignore this email: nothing changes.",
   "lost.size": "{size} a month",
-  "lost.subject": "A new key for your KROMA+ licence"
+  "lost.subject": "A new key for your KROMA+ licence",
+  "moved.body": "Another server was just activated with your licence key. KROMA+ works there now, and no longer on the server before it. If this was not you, make a new key and activate it on your server: the licence comes back, and the key you had stops working.",
+  "moved.expected": "If this was you, there is nothing to do.",
+  "moved.subject": "Your KROMA+ licence moved to another server"
 }

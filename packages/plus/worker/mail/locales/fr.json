@@ -8,5 +8,8 @@
   "lost.body": "Voici le lien que vous avez demandé. Il crée une nouvelle clé pour votre licence KROMA+, et l'ancienne cesse de fonctionner. Si un serveur a déjà la licence, il la garde.",
   "lost.expiry": "Le lien ne sert qu'une fois, pendant une heure. Si vous n'avez rien demandé, ignorez cet e-mail : rien ne change.",
   "lost.size": "{size} par mois",
-  "lost.subject": "Une nouvelle clé pour votre licence KROMA+"
+  "lost.subject": "Une nouvelle clé pour votre licence KROMA+",
+  "moved.body": "Votre clé de licence vient d'être utilisée sur un autre serveur. KROMA+ fonctionne maintenant sur celui-ci, et plus sur le précédent. Si ce n'était pas vous, créez une nouvelle clé et activez-la sur votre serveur : la licence y revient, et l'ancienne clé cesse de fonctionner.",
+  "moved.expected": "Si c'était vous, vous n'avez rien à faire.",
+  "moved.subject": "Votre licence KROMA+ est passée sur un autre serveur"
 }

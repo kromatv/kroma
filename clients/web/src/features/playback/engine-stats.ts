@@ -1,7 +1,8 @@
 // Live transport metrics from whichever MSE engine is playing the HLS master
 // (Shaka Player or hls.js), plus a measured-FPS sampler.
 
-import type { HlsInstance, ShakaPlayerLike } from '#web/features/playback/video-engine';
+import type { HlsInstance } from '#web/features/playback/hls-engine';
+import type { ShakaPlayerLike } from '#web/features/playback/shaka-engine';
 
 /** Every field is optional: hls.js exposes fewer than Shaka, and both are absent
  * on direct-play. */
@@ -61,37 +62,48 @@ export function readEngineStats(
   return null;
 }
 
+const MIN_SAMPLE_MS = 250;
+
+interface FrameSample {
+  frames: number;
+  at: number;
+}
+
+function smoothedFps(
+  fps: number | undefined,
+  from: FrameSample,
+  to: FrameSample,
+): number | undefined {
+  const rendered = to.frames - from.frames;
+  if (rendered <= 0) {
+    return fps;
+  }
+  const measured = rendered / ((to.at - from.at) / 1000);
+  return fps === undefined ? measured : fps * 0.6 + measured * 0.4;
+}
+
 /**
  * A stateful frame-rate sampler: call it each poll tick with the `<video>`. It
  * returns undefined until two samples exist, is lightly smoothed, and holds its
  * last value while paused.
  */
 export function makeFpsSampler(now: () => number = () => performance.now()) {
-  let lastFrames = 0;
-  let lastT = 0;
+  let last: FrameSample | null = null;
   let fps: number | undefined;
   return (v: HTMLVideoElement | null): number | undefined => {
-    const q = v?.getVideoPlaybackQuality?.();
-    if (!q) {
+    const quality = v?.getVideoPlaybackQuality?.();
+    if (!quality) {
       return fps;
     }
-    const t = now();
-    const frames = q.totalVideoFrames;
-    if (!lastT) {
-      lastFrames = frames;
-      lastT = t;
-      return fps;
+    const sample = { frames: quality.totalVideoFrames, at: now() };
+    if (!last) {
+      last = sample;
+      return undefined;
     }
-    const dt = (t - lastT) / 1000;
-    if (dt >= 0.25) {
-      const df = frames - lastFrames;
-      if (df > 0) {
-        const inst = df / dt;
-        fps = fps ? fps * 0.6 + inst * 0.4 : inst;
-      }
-      lastFrames = frames;
-      lastT = t;
+    if (sample.at - last.at >= MIN_SAMPLE_MS) {
+      fps = smoothedFps(fps, last, sample);
+      last = sample;
     }
-    return fps && fps > 0 ? fps : undefined;
+    return fps;
   };
 }
