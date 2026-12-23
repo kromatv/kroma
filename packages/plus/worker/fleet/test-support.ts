@@ -52,6 +52,22 @@ function made(hetzner: FakeHetzner, asked: Asked): Response {
   return answer({ server: shown(machine), root_password: 'not kept' }, 201);
 }
 
+function answered(hetzner: FakeHetzner, { pathname, searchParams }: URL, init: Sent): Response {
+  hetzner.tokens.add(new Headers(init.headers).get('authorization'));
+  if (init.method === 'DELETE') {
+    hetzner.machines = hetzner.machines.filter(({ id }) => pathname !== `/v1/servers/${id}`);
+    return answer({ action: {} });
+  }
+  if (init.method === 'POST') {
+    return made(hetzner, JSON.parse(init.body));
+  }
+  if (pathname === '/v1/server_types') {
+    return answer(types(hetzner));
+  }
+  const isOurs = searchParams.get('label_selector') === 'made-by=kroma-plus';
+  return answer({ servers: isOurs ? hetzner.machines.map(shown) : [] });
+}
+
 /** Answers for Hetzner until the test ends. */
 export function hetznerAnswers(): FakeHetzner {
   const hetzner: FakeHetzner = {
@@ -61,24 +77,8 @@ export function hetznerAnswers(): FakeHetzner {
     refusals: {},
     tokens: new Set(),
   };
-  vi.stubGlobal('fetch', async (address: string, init: Sent) => {
-    const { pathname, searchParams } = new URL(address);
-    hetzner.tokens.add(new Headers(init.headers).get('authorization'));
-    if (init.method === 'DELETE') {
-      hetzner.machines = hetzner.machines.filter(({ id }) => pathname !== `/v1/servers/${id}`);
-      return answer({ action: {} });
-    }
-    if (init.method === 'POST') {
-      return made(hetzner, JSON.parse(init.body));
-    }
-    return pathname === '/v1/server_types'
-      ? answer(types(hetzner))
-      : answer({
-          servers:
-            searchParams.get('label_selector') === 'made-by=kroma-plus'
-              ? hetzner.machines.map(shown)
-              : [],
-        });
-  });
+  vi.stubGlobal('fetch', (address: string, init: Sent) =>
+    Promise.resolve(answered(hetzner, new URL(address), init)),
+  );
   return hetzner;
 }
