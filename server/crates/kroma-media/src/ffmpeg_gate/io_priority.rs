@@ -60,13 +60,25 @@ fn lower() -> Option<Priority> {
 const NICE: libc::c_int = 10;
 
 #[cfg(target_os = "linux")]
-pub(super) fn behind(cmd: &mut std::process::Command) {
+pub(super) fn last_at_the_disk(cmd: &mut std::process::Command) {
     use std::os::unix::process::CommandExt;
-    // SAFETY: the hook runs in the child between fork and exec, and makes two
-    // async-signal-safe system calls that read no memory of ours.
+    // SAFETY: the hook runs in the child between fork and exec, and makes one
+    // async-signal-safe system call that reads no memory of ours.
     unsafe {
         cmd.pre_exec(|| {
             set(LOWEST_BEST_EFFORT);
+            Ok(())
+        });
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn last_at_the_cpu(cmd: &mut std::process::Command) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: the hook runs in the child between fork and exec, and makes one
+    // async-signal-safe system call that reads no memory of ours.
+    unsafe {
+        cmd.pre_exec(|| {
             libc::setpriority(libc::PRIO_PROCESS, 0, NICE);
             Ok(())
         });
@@ -74,7 +86,10 @@ pub(super) fn behind(cmd: &mut std::process::Command) {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(super) fn behind(_cmd: &mut std::process::Command) {}
+pub(super) fn last_at_the_disk(_cmd: &mut std::process::Command) {}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn last_at_the_cpu(_cmd: &mut std::process::Command) {}
 
 #[cfg(not(target_os = "linux"))]
 fn set(_priority: Priority) -> bool {
@@ -127,7 +142,8 @@ mod tests {
     fn a_program_started_behind_playback_reads_last_and_yields_the_cpu() {
         let mut cmd = std::process::Command::new("sleep");
         cmd.arg("5");
-        behind(&mut cmd);
+        last_at_the_disk(&mut cmd);
+        last_at_the_cpu(&mut cmd);
 
         let mut child = cmd.spawn().unwrap();
         let pid = child.id();

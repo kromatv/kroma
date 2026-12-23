@@ -65,6 +65,22 @@ fn a_declared_program_runs_and_its_output_comes_back() {
     assert_eq!(output, b"hello\n");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_program_a_module_starts_waits_for_the_disk_behind_the_server() {
+    const LOWEST_BEST_EFFORT: libc::c_long = (2 << 13) | 7;
+    let dir = kroma_testing::temp_dir("programs-disk");
+    let programs = programs(dir.path(), &["sleep"], true);
+    let child = programs.spawn(asked("sleep", &["30"])).unwrap();
+    let pid = programs.children.lock().unwrap()[&child].pid;
+
+    // SAFETY: ioprio_get takes two integers and reads no memory of ours.
+    let priority = unsafe { libc::syscall(libc::SYS_ioprio_get, 1, pid) };
+
+    programs.kill(child, true).unwrap();
+    assert_eq!(priority, LOWEST_BEST_EFFORT);
+}
+
 #[test]
 fn a_placeholder_becomes_the_gateway_with_a_token_the_module_never_saw() {
     let dir = kroma_testing::temp_dir("programs-gateway");
