@@ -14,6 +14,7 @@ import { signingKey } from './identity';
 import { type NameEnv, nameRoutes } from './names/name-routes';
 import { follow, sweepNames } from './names/names';
 import { operatorRoutes } from './operator/operator-routes';
+import { lookFromOutside } from './outside/outside';
 import { d1Links } from './recovery/links';
 import { recoveryRoutes } from './recovery/recovery-routes';
 import { settle } from './relays';
@@ -144,5 +145,6 @@ export default {
     await sweepNames(env, now);
     await d1Keyring(env.PLUS_DB).prune(now);
     await d1Links(env.PLUS_DB).prune(now);
+    await lookFromOutside(env, now);
   },
 };

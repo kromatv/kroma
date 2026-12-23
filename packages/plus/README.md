@@ -26,7 +26,9 @@ the contract; this one is how to run the thing.
 
 A nightly cron deletes the traffic of the months before last, the reports and
 moves that no longer count, and the licences that ended a year ago. It also
-takes the names of the servers without a licence out of the zone.
+takes the names of the servers without a licence out of the zone, then opens the
+address of every server from outside and stops the ones that show something other
+than KROMA two days in a row.
 
 ## The files
 
@@ -38,6 +40,7 @@ takes the names of the servers without a licence out of the zone.
   migrations, on a real SQLite.
 - `worker/names/` writes the servers' names in the relays' zone, through
   Cloudflare's API, and says which names their owners may choose.
+- `worker/outside/` opens the servers' addresses once a day.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
 - `worker/mail/` is what the service writes to buyers, in the languages of the site.

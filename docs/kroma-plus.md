@@ -234,9 +234,26 @@ stops the subscription.
 | the last paid day is over, and a renewal is late | stops fourteen days after it |
 | the last paid day is over, and nothing renews it: cancelled, paid back, or given until then | stops |
 | the operator slowed or blocked it | what the operator chose, with a reason the server's administrator reads |
+| something other than KROMA answers at its address, two days in a row | stops until the operator lets it go again |
 
 The relay hears a speed or a stop, never which of these it was. A terabyte is
 counted in steps of 1024, as KROMA writes every size.
+
+### The look from outside
+
+A relay cannot read what it carries, so it cannot tell a film from anything else. The
+service opens every server's address once a day instead, as a visitor who is signed in to
+nothing: `/api/health` and the first page.
+
+| What it finds | What it counts as |
+| --- | --- |
+| the health of a KROMA server, and no page but KROMA's | KROMA: the count starts again |
+| a page that is not KROMA's, or anything else where the health should be | something else: one day |
+| no answer, a redirect, an error | nothing: the count stays |
+
+On the second day the licence is blocked, its server's administrator reads why, and
+support@kroma.tv gets a letter with the address. The database keeps the count and the
+time of the last look.
 
 ## What a licence cannot stop
 
@@ -247,6 +264,10 @@ homes can be behind one licence, and whoever holds a server's key can answer for
 it. None of that gets more out of a relay: they all share one volume and one
 speed, and a licence the operator blocks is dropped within a minute. A pass that was already signed is good for up to a day, which
 is why a licence moves at most five times in thirty days.
+
+The look from outside finds a server that serves another site. It does not find a changed
+server that answers like KROMA and carries something else for those who know how to ask.
+Its volume and its speed are the limit of what that is worth.
 
 What a relay lets in rests on two keys: the service's, which signs passes and
 never leaves it, and the server's, which answers the relay's challenge. Changing
