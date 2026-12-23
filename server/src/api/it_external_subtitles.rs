@@ -1,3 +1,5 @@
+mod embedded;
+
 use axum::http::StatusCode;
 
 use crate::api::test_support::{

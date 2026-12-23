@@ -2,6 +2,7 @@
 //! roots a library may be pointed at.
 
 use std::ffi::OsStr;
+use std::fs::DirEntry;
 use std::path::{Path, PathBuf};
 
 use axum::extract::Query;
@@ -14,7 +15,7 @@ use serde_json::{json, Value};
 use crate::api::admin::{require, user_locale};
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::model::{Permission, User};
 use crate::services::folders::{self, FolderRefusal, volume_roots};
 
 #[cfg(test)]
@@ -28,91 +29,86 @@ pub struct BrowseQuery {
 
 /// Browseable sub-directories of `path`, as `{ path, parent, entries: [{ name,
 /// path }] }`. With no `path`, the roots: Synology `volumeN` dirs, else `/`.
+/// Hidden and DSM system folders (`@eaDir`, `#recycle`) are left out.
 pub async fn browse_libraries(
     AuthUser(user): AuthUser,
     Query(q): Query<BrowseQuery>,
 ) -> Result<Response, Response> {
     require(&user, Permission::LibraryManage)?;
     let raw = q.path.unwrap_or_default();
-    // Never resolve a traversal segment, even before touching the filesystem.
-    if raw.contains("..") {
-        return Err(lerr(
-            user_locale(&user),
-            StatusCode::FORBIDDEN,
-            "error.forbidden",
-        ));
-    }
-    match tokio::task::spawn_blocking(move || browse_dirs(raw)).await {
-        Ok(Ok(body)) => Ok(Json(body).into_response()),
-        Ok(Err(BrowseErr::Forbidden)) => Err(lerr(
-            user_locale(&user),
-            StatusCode::FORBIDDEN,
-            "error.forbidden",
-        )),
-        Ok(Err(BrowseErr::NotFound)) => Err(lerr(
-            user_locale(&user),
-            StatusCode::NOT_FOUND,
-            "error.itemNotFound",
-        )),
-        Err(_) => Err(lerr(
-            user_locale(&user),
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "error.internal",
-        )),
+    let browsed = if raw.contains("..") {
+        Err(BrowseErr::Forbidden)
+    } else {
+        tokio::task::spawn_blocking(move || browse_dirs(&raw, volume_roots()))
+            .await
+            .unwrap_or(Err(BrowseErr::Failed))
+    };
+    match browsed {
+        Ok(body) => Ok(Json(body).into_response()),
+        Err(refused) => Err(refused.answer(&user)),
     }
 }
 
 enum BrowseErr {
     Forbidden,
     NotFound,
+    Failed,
 }
 
-fn browse_dirs(raw: String) -> Result<Value, BrowseErr> {
-    let roots = volume_roots();
-    let raw = raw.trim();
-
-    if raw.is_empty() {
-        if !roots.is_empty() {
-            return Ok(json!({ "path": "", "parent": Value::Null, "entries": to_entries(roots) }));
-        }
-        let entries = read_subdirs(Path::new("/"))?;
-        return Ok(json!({ "path": "/", "parent": Value::Null, "entries": entries }));
+impl BrowseErr {
+    fn answer(&self, user: &User) -> Response {
+        let (status, key) = match self {
+            Self::Forbidden => (StatusCode::FORBIDDEN, "error.forbidden"),
+            Self::NotFound => (StatusCode::NOT_FOUND, "error.itemNotFound"),
+            Self::Failed => (StatusCode::INTERNAL_SERVER_ERROR, "error.internal"),
+        };
+        lerr(user_locale(user), status, key)
     }
+}
 
-    let canon = folders::picked_folder(raw).map_err(|why| match why {
+fn browse_dirs(raw: &str, roots: Vec<PathBuf>) -> Result<Value, BrowseErr> {
+    let raw = raw.trim();
+    if !raw.is_empty() {
+        return browse_picked(raw, &roots);
+    }
+    let (path, entries) = if roots.is_empty() {
+        ("/", read_subdirs(Path::new("/"))?)
+    } else {
+        ("", to_entries(roots))
+    };
+    Ok(json!({ "path": path, "parent": Value::Null, "entries": entries }))
+}
+
+fn browse_picked(raw: &str, roots: &[PathBuf]) -> Result<Value, BrowseErr> {
+    let folder = folders::picked_folder(raw).map_err(|why| match why {
         FolderRefusal::Outside => BrowseErr::Forbidden,
         FolderRefusal::Missing => BrowseErr::NotFound,
     })?;
-
-    let entries = read_subdirs(&canon)?;
-    let is_root = canon == Path::new("/") || roots.contains(&canon);
-    let parent = if is_root {
-        Value::Null
-    } else {
-        canon
-            .parent()
-            .map(|p| Value::String(p.to_string_lossy().to_string()))
-            .unwrap_or(Value::Null)
-    };
-    Ok(json!({ "path": canon.to_string_lossy(), "parent": parent, "entries": entries }))
+    let entries = read_subdirs(&folder)?;
+    let above = folder.parent().filter(|_| !roots.contains(&folder));
+    Ok(json!({
+        "path": folder.to_string_lossy(),
+        "parent": above.map(Path::to_string_lossy),
+        "entries": entries,
+    }))
 }
 
-// Skips hidden and DSM system names (`@eaDir`, `#recycle`).
 fn read_subdirs(dir: &Path) -> Result<Vec<Value>, BrowseErr> {
-    let rd = std::fs::read_dir(dir).map_err(|_| BrowseErr::NotFound)?;
-    let mut dirs: Vec<PathBuf> = Vec::new();
-    for entry in rd.flatten() {
-        let name = entry.file_name();
-        if name.to_string_lossy().starts_with(['.', '@', '#']) {
-            continue;
-        }
-        let is_dir =
-            entry.file_type().map(|t| t.is_dir()).unwrap_or(false) || entry.path().is_dir();
-        if is_dir {
-            dirs.push(entry.path());
-        }
-    }
+    let dirs = std::fs::read_dir(dir)
+        .map_err(|_| BrowseErr::NotFound)?
+        .flatten()
+        .filter(|entry| !is_system(&entry.file_name()) && is_folder(entry))
+        .map(|entry| entry.path())
+        .collect();
     Ok(to_entries(dirs))
+}
+
+fn is_folder(entry: &DirEntry) -> bool {
+    entry.file_type().is_ok_and(|kind| kind.is_dir()) || entry.path().is_dir()
+}
+
+fn is_system(name: &OsStr) -> bool {
+    name.to_string_lossy().starts_with(['.', '@', '#'])
 }
 
 fn to_entries(mut paths: Vec<PathBuf>) -> Vec<Value> {

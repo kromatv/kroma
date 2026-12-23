@@ -6,6 +6,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context;
+use axum::http::{header, HeaderMap, StatusCode, Uri};
+use axum::response::{IntoResponse, Redirect};
 use axum_server::Handle;
 use kroma_engine::state;
 use kroma_module_host::HostCtx;
@@ -47,9 +49,9 @@ pub fn cert_download_route(cert_pem: Arc<String>) -> axum::routing::MethodRouter
         async move {
             (
                 [
-                    (axum::http::header::CONTENT_TYPE, "application/x-pem-file"),
+                    (header::CONTENT_TYPE, "application/x-pem-file"),
                     (
-                        axum::http::header::CONTENT_DISPOSITION,
+                        header::CONTENT_DISPOSITION,
                         "attachment; filename=\"kroma-cert.pem\"",
                     ),
                 ],
@@ -63,29 +65,25 @@ pub fn cert_download_route(cert_pem: Arc<String>) -> axum::routing::MethodRouter
 // cert first. 307 (not 303) so non-GET calls keep their method + body, and
 // temporary so browsers don't cache it past a later toggle-off.
 pub fn https_redirect_router(https: &Https) -> axum::Router {
-    use axum::http::{header, HeaderMap, StatusCode, Uri};
-    use axum::response::{IntoResponse, Redirect};
+    let port = https.socket.port();
+    axum::Router::new()
+        .route(CERT_ROUTE, cert_download_route(https.cert_pem.clone()))
+        .fallback(move |headers: HeaderMap, uri: Uri| async move {
+            match secure_address(&headers, &uri, port) {
+                Some(address) => Redirect::temporary(&address).into_response(),
+                None => StatusCode::BAD_REQUEST.into_response(),
+            }
+        })
+}
 
-    let https_port = https.socket.port();
-    let router =
-        axum::Router::new().route(CERT_ROUTE, cert_download_route(https.cert_pem.clone()));
-    router.fallback(move |headers: HeaderMap, uri: Uri| async move {
-        // The request's own Host header works whether the client reached us by IP or by name.
-        let host = headers
-            .get(header::HOST)
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("");
-        let hostname = host.split(':').next().unwrap_or("").trim();
-        if hostname.is_empty() {
-            return StatusCode::BAD_REQUEST.into_response();
-        }
-        let path = uri.path_and_query().map(|p| p.as_str()).unwrap_or("/");
-        let target = if https_port == 443 {
-            format!("https://{hostname}{path}")
-        } else {
-            format!("https://{hostname}:{https_port}{path}")
-        };
-        Redirect::temporary(&target).into_response()
+// The request's own Host header works whether the client reached us by IP or by name.
+fn secure_address(headers: &HeaderMap, uri: &Uri, port: u16) -> Option<String> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    let name = host.split(':').next().map(str::trim).filter(|name| !name.is_empty())?;
+    let path = uri.path_and_query().map_or("/", |path| path.as_str());
+    Some(match port {
+        443 => format!("https://{name}{path}"),
+        port => format!("https://{name}:{port}{path}"),
     })
 }
 
@@ -142,11 +140,16 @@ pub fn https_port(state: &state::SharedState) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use axum::http::{header, StatusCode};
     use serde_json::json;
 
     use super::*;
     use crate::api::test_support::{store_settings, test_app, TestApp};
+
+    async fn listening(https: &Https) -> Option<SocketAddr> {
+        let handle = Handle::new();
+        spawn_https_listener(https, &axum::Router::new(), handle.clone());
+        handle.listening().await
+    }
 
     fn over_https(port: u16) -> (TestApp, Https) {
         let t = test_app();
@@ -196,5 +199,44 @@ mod tests {
             page.headers()[header::LOCATION],
             "https://nas.local:4443/films?page=2"
         );
+    }
+
+    #[tokio::test]
+    async fn a_page_asked_for_with_no_host_is_sent_nowhere() {
+        let (_t, https) = over_https(4443);
+        let asked = axum::http::Request::get("/films")
+            .body(axum::body::Body::empty())
+            .unwrap();
+
+        let answer = tower::ServiceExt::oneshot(https_redirect_router(&https), asked).await;
+
+        assert_eq!(answer.unwrap().status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn the_standard_https_port_is_left_out_of_where_a_page_is_sent() {
+        let (_t, https) = over_https(443);
+        let asked = axum::http::Request::get("/films")
+            .header(header::HOST, "nas.local:4040")
+            .body(axum::body::Body::empty())
+            .unwrap();
+
+        let answer = tower::ServiceExt::oneshot(https_redirect_router(&https), asked).await;
+
+        assert_eq!(answer.unwrap().headers()[header::LOCATION], "https://nas.local/films");
+    }
+
+    #[tokio::test]
+    async fn a_port_another_program_holds_leaves_https_off() {
+        let (_t, mut https) = over_https(4443);
+        let holding = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        https.socket = "127.0.0.1:0".parse().unwrap();
+        let free = listening(&https).await;
+        https.socket = holding.local_addr().unwrap();
+
+        let taken = listening(&https).await;
+
+        assert!(free.is_some());
+        assert_eq!(taken, None);
     }
 }

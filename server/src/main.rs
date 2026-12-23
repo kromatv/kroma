@@ -47,19 +47,15 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env();
     // Held for the whole process so buffered log lines flush to disk.
     let log_guard = boot::tracing::init_tracing(&config.logs_dir());
-    let ffprobe_available = boot::startup::announce(&config);
-
-    boot::profiling::install();
-    let db = boot::startup::open_db(&config)?;
-    let settings = services::settings::Settings::load(&db);
+    let parts = boot::state::Parts::open(config)?;
 
     // The startup walk stats every file in every library, which on a network
     // mount is seconds to minutes and all of it latency. A server that already
     // has an index serves it and rescans behind the open port.
-    let plan = boot::scan::plan(&db, &config, &settings)?;
-    let addr = config.socket_addr();
+    let plan = boot::scan::plan(&parts.db, &parts.config, &parts.settings)?;
+    let addr = parts.config.socket_addr();
 
-    let (state, supervisor) = boot::state::build(config, ffprobe_available, db, settings);
+    let (state, supervisor) = boot::state::build(parts);
     boot::profiling::start(&state, &supervisor);
     services::updates::recover(&state)?;
     plan.applied(&state);

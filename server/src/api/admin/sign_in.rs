@@ -198,5 +198,11 @@ pub async fn test_provider(
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
     let intent = Intent::Test { user_id: user.id };
-    Ok(sso::begin(&state, loc, &headers, &addr, &body.provider, intent, &body.client).await)
+    let starter = sso::Starter {
+        loc,
+        headers: &headers,
+        addr: &addr,
+        client: &body.client,
+    };
+    Ok(sso::begin(&state, starter, (&body.provider, intent)).await)
 }

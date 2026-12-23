@@ -53,7 +53,7 @@ fn names(body: &Value) -> Vec<String> {
 }
 
 fn browse(path: &str) -> Value {
-    browse_dirs(path.to_string()).unwrap_or_else(|_| panic!("{path} did not browse"))
+    browse_dirs(path, volume_roots()).unwrap_or_else(|_| panic!("{path} did not browse"))
 }
 
 #[test]
@@ -141,10 +141,35 @@ fn browsing_with_no_path_lands_on_a_root_with_nowhere_above_it() {
 }
 
 #[test]
+fn a_nas_opens_on_its_volumes() {
+    let volumes = ["/volume2", "/volume1", "/volumeUSB1"].map(PathBuf::from);
+
+    let body = browse_dirs("  ", volumes.to_vec()).unwrap_or_else(|_| panic!("no listing"));
+
+    assert_eq!(body["path"], "");
+    assert!(body["parent"].is_null());
+    assert_eq!(names(&body), ["volume1", "volume2", "volumeUSB1"]);
+}
+
+#[test]
+fn a_volume_has_nothing_above_it() {
+    let t = Tree::new("volume");
+    let films = t.dir("Films").canonicalize().unwrap();
+    let volume = t.0.canonicalize().unwrap();
+
+    let root = browse_dirs(&t.path(), vec![volume.clone()]).unwrap_or_else(|_| panic!("no volume"));
+    let below = browse_dirs(&films.to_string_lossy(), vec![volume.clone()])
+        .unwrap_or_else(|_| panic!("no folder"));
+
+    assert!(root["parent"].is_null());
+    assert_eq!(below["parent"], volume.to_string_lossy().as_ref());
+}
+
+#[test]
 fn a_directory_that_is_not_there_is_a_miss_not_an_empty_folder() {
     let t = Tree::new("missing");
     assert!(matches!(
-        browse_dirs(format!("{}/nope", t.path())),
+        browse_dirs(&format!("{}/nope", t.path()), volume_roots()),
         Err(BrowseErr::NotFound)
     ));
 }
@@ -154,7 +179,7 @@ fn a_file_is_a_miss_too() {
     let t = Tree::new("file");
     let f = t.file("movie.mkv");
     assert!(matches!(
-        browse_dirs(f.to_string_lossy().to_string()),
+        browse_dirs(&f.to_string_lossy(), volume_roots()),
         Err(BrowseErr::NotFound)
     ));
 }

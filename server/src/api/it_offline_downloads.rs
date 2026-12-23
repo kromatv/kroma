@@ -15,7 +15,7 @@ fn clip(audio_tracks: usize) -> Vec<u8> {
     clip_with(audio_tracks, 0)
 }
 
-fn clip_with(audio_tracks: usize, subtitles: usize) -> Vec<u8> {
+pub(in crate::api) fn clip_with(audio_tracks: usize, subtitles: usize) -> Vec<u8> {
     let dir = kroma_testing::temp_dir("offline-download-clip");
     let path = dir.path().join("clip.mkv");
     let srt = dir.path().join("own.srt");

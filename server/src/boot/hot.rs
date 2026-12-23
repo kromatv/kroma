@@ -84,7 +84,7 @@ async fn serve_once(s: Serving) {
 // orphans them.
 fn spawn_teardown(s: Serving) {
     tokio::spawn(async move {
-        super::serve::shutdown_signal().await;
+        super::shutdown::signalled().await;
         info!("shutting down: cancelling running jobs + stopping module processes");
         s.state.jobs.interrupt_all();
         let _ = tokio::task::spawn_blocking(move || s.supervisor.stop_all()).await;

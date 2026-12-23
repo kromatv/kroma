@@ -1,0 +1,122 @@
+//! Stopping: what asks for it, the time the open connections and the running
+//! jobs are given to end, and what is written before the process goes.
+
+use std::future::{Future, IntoFuture};
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use anyhow::Context;
+use axum::Router;
+use kroma_engine::state::SharedState;
+use kroma_module_supervisor::Supervisor;
+use tokio::net::TcpListener;
+use tokio::sync::Notify;
+use tracing::{info, warn};
+
+const CONNECTIONS_DRAIN: Duration = Duration::from_secs(10);
+const JOBS_DRAIN: Duration = Duration::from_secs(15);
+const LOOK_EVERY: Duration = Duration::from_millis(200);
+
+/// Resolves once a signal, or an update that needs a restart, asks this process
+/// to stop.
+pub async fn signalled() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminated() => {}
+        () = kroma_engine::services::updates::wait_for_restart() => {}
+    }
+    info!("shutdown signal received");
+}
+
+#[cfg(unix)]
+async fn terminated() {
+    use tokio::signal::unix::{SignalKind, signal};
+    match signal(SignalKind::terminate()) {
+        Ok(mut terminate) => {
+            terminate.recv().await;
+        }
+        Err(_) => std::future::pending().await,
+    }
+}
+
+#[cfg(not(unix))]
+async fn terminated() {
+    std::future::pending().await
+}
+
+/// Serves `app` on `listener` until `stop` resolves, then lets the requests in
+/// flight end, for ten seconds at most.
+pub async fn serve_until(
+    listener: TcpListener,
+    app: Router,
+    stop: impl Future<Output = ()> + Send + 'static,
+) -> anyhow::Result<()> {
+    let stopping = Arc::new(Notify::new());
+    let asked = stopping.clone();
+    let service = app.into_make_service_with_connect_info::<SocketAddr>();
+    let server = axum::serve(listener, service).with_graceful_shutdown(async move {
+        stop.await;
+        asked.notify_one();
+    });
+    until_drained(server, &stopping)
+        .await
+        .context("server error")
+}
+
+async fn until_drained(
+    server: impl IntoFuture<Output = std::io::Result<()>>,
+    stopping: &Notify,
+) -> std::io::Result<()> {
+    let window = async {
+        stopping.notified().await;
+        tokio::time::sleep(CONNECTIONS_DRAIN).await;
+    };
+    tokio::select! {
+        served = server => served,
+        () = window => {
+            info!("connections still open after the drain window; stopping anyway");
+            Ok(())
+        }
+    }
+}
+
+/// Cancels the running jobs, gives them time to end, then stops every module,
+/// each running its own shutdown hooks.
+pub async fn stop_work(state: &SharedState, supervisor: Arc<Supervisor>) {
+    info!("shutting down: cancelling running jobs + stopping modules");
+    state.jobs.interrupt_all();
+    until_idle(|| state.jobs.running_count()).await;
+    let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;
+}
+
+async fn until_idle(running: impl Fn() -> usize) {
+    let ended = async {
+        while running() > 0 {
+            tokio::time::sleep(LOOK_EVERY).await;
+        }
+    };
+    let _ = tokio::time::timeout(JOBS_DRAIN, ended).await;
+}
+
+/// Writes the network tallies and the resume positions still held in memory.
+pub async fn write_what_is_pending(state: &SharedState) {
+    let (network, progress) = (state.network.clone(), state.progress.clone());
+    let written = tokio::task::spawn_blocking(move || (network.flush(), progress.flush())).await;
+    if let Ok((tallies, positions)) = written {
+        warn_unwritten(tallies, "the last network tallies");
+        warn_unwritten(positions, "the last resume positions");
+    }
+}
+
+fn warn_unwritten(written: anyhow::Result<()>, what: &str) {
+    if let Err(error) = written {
+        warn!("{what} could not be written: {error:#}");
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -19,7 +19,7 @@ mod finish;
 mod identities;
 mod image;
 
-pub(crate) use begin::{begin, FlowClient};
+pub(crate) use begin::{begin, FlowClient, Starter};
 pub(crate) use image::{method_brand, method_image, preset_views};
 pub(crate) use identities::has_a_way_in;
 
