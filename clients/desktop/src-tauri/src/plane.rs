@@ -11,7 +11,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::cairo::Region;
 use gtk::gdk;
-use gtk::glib::Cast;
 use gtk::prelude::*;
 use tauri::WebviewWindow;
 use x11::xlib;

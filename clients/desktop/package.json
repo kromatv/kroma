@@ -29,7 +29,7 @@
     "@kromatv/client": "workspace:*",
     "@kromatv/tv": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-process": "^2.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@kromatv/bundler": "workspace:*",
-    "@tauri-apps/cli": "^2.12.4",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
