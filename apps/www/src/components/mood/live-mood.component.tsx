@@ -33,7 +33,7 @@ function Warmth({ lamps }: Readonly<{ lamps: Lamps }>) {
 
 function Watching({ side }: Readonly<{ side: number }>) {
   return (
-    <Kromie.Set hairs={30_000} lamps={0.45}>
+    <Kromie.Set lamps={0.45}>
       <group position={[-side + 0.32, 0, 0.75]} rotation-y={0.45}>
         <Kromie.Root who="pop" mood="joy" move="sit">
           <Kromie.Popcorn />

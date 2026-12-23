@@ -28,8 +28,17 @@ describe('plushOf', () => {
     const painted = shaderOf(skin, PIECES);
     const { uniforms } = shaderOf(fur, PIECES);
 
-    expect(painted.fragmentShader).toContain('diffuseColor.rgb = vDye;');
+    expect(painted.fragmentShader).toContain('mix(undercoat(vDye), vDye, vBare)');
     expect(uniforms).toHaveProperty('uLimb', Reflect.get(painted.uniforms, 'uLimb'));
+  });
+
+  it('lets the lamps behind it reach the skin between the hairs', () => {
+    const { skin } = plushOf('kiwi', 1);
+
+    const { fragmentShader, uniforms } = shaderOf(skin, PIECES);
+
+    expect(fragmentShader).toContain('(1.0 - vBare) * behind(');
+    expect(uniforms).toHaveProperty('uFromLeft');
   });
 
   it('shares one program between the Kromies, and one between their skins', () => {

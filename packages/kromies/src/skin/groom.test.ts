@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute } from 'three';
 import { describe, expect, it } from 'vitest';
-import { groomed } from './groom';
+import { BENT, groomed, PLAIN } from './groom';
 
 /** One face high above the ground. */
 function patch() {
@@ -32,11 +32,11 @@ describe('groomed', () => {
   });
 
   it('combs them down', () => {
-    const { array } = groomed(patch(), 400).getAttribute('lean');
+    const lean = groomed(patch(), 400).getAttribute('lean');
 
-    const down = Array.from(array).filter((_, index) => index % 3 === 1);
+    const down = Array.from({ length: lean.count }, (_, hair) => lean.getY(hair));
 
-    expect(down.reduce((sum, lean) => sum + lean, 0) / down.length).toBeLessThan(0);
+    expect(down.reduce((sum, one) => sum + one, 0) / down.length).toBeLessThan(0);
   });
 
   it('takes no more room than its body', () => {
@@ -56,11 +56,12 @@ describe('groomed', () => {
   it('lets a hair follow the bones that carry its root', () => {
     const hairs = groomed(carried(patch()), 3);
 
-    const weights = Array.from(hairs.getAttribute('skinWeight').array);
-
-    expect(Array.from(hairs.getAttribute('skinIndex').array).slice(0, 4)).toEqual([4, 5, 6, 7]);
-    expect(weights.slice(0, 4).reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1);
-    expect(weights[0]).toBeCloseTo(0.4);
+    const [bones, weights] = [hairs.getAttribute('skinIndex'), hairs.getAttribute('skinWeight')];
+    const slots = [0, 1, 2, 3];
+    expect(slots.map((slot) => bones.getComponent(0, slot))).toEqual([4, 5, 6, 7]);
+    expect(slots.map((slot) => weights.getComponent(0, slot))).toEqual(
+      [0.4, 0.3, 0.2, 0.1].map((weight) => expect.closeTo(weight, 1)),
+    );
   });
 
   it('gives a hair the zone of the skin under it', () => {
@@ -68,7 +69,16 @@ describe('groomed', () => {
 
     const hairs = groomed(patch().setAttribute('color', zones), 2);
 
-    const zone = Array.from(hairs.getAttribute('zone').array);
-    expect(zone.slice(0, 3).map((share) => Number(share.toFixed(4)))).toEqual([1, 0.5, 1]);
+    const zone = hairs.getAttribute('zone');
+    expect([zone.getX(0), zone.getY(0), zone.getZ(0)]).toEqual([1, expect.closeTo(0.5, 1), 1]);
+  });
+
+  it('has hairs that bend, and plain ones of a single face for a Kromie far away', () => {
+    const { index } = groomed(patch(), 2);
+
+    const corners = Array.from(index?.array ?? []);
+
+    expect(new Set(corners.slice(BENT.start, BENT.start + BENT.count)).size).toBe(4);
+    expect(corners.slice(PLAIN.start)).toEqual([4, 5, 6]);
   });
 });

@@ -1,25 +1,33 @@
+import { WILDEST } from './groom';
+
+/** From the middle of a hair to its side, in pixels. A thinner one would come and go. */
+const THINNEST = 0.45;
+
 /** Grows a hair from its root, before the bones move it. */
 export const GROW = {
   declare: /* glsl */ `
 attribute vec3 root;
-attribute vec3 zone;
-attribute vec3 lean;
-attribute vec2 chance;
+attribute vec4 zone;
+attribute vec4 lean;
 uniform float uFur;
 uniform float uWide;
 uniform float uHeight;
+uniform vec3 uSway;
 varying vec3 vDye;
 varying vec3 vAlong;
 varying float vTip;
 varying float vLight;
+varying float vDeep;
 `,
   main: /* glsl */ `
 float tip = position.y;
-float grown = uFur * mix(0.60, 1.15, chance.x) * mix(0.25, 1.0, zone.z) * mix(1.0, 0.82, zone.x);
-vec3 wild = lean - normal * dot(lean, normal);
+float grown = uFur * mix(0.60, 1.15, zone.w) * mix(0.25, 1.0, zone.z) * mix(1.0, 0.82, zone.x);
+vec3 wild = ${WILDEST.toFixed(1)} * (lean.xyz - normal * dot(lean.xyz, normal));
 vec3 transformed = root + grown * (normal * (tip - 0.2 * tip * tip) + wild * (0.30 * tip + 0.55 * tip * tip));
+transformed += uSway * (grown / uFur) * tip * tip;
+transformed.y = max(transformed.y, 0.001);
 vec3 along = normal * (1.0 - 0.4 * tip) + wild * (0.30 + 1.1 * tip);
-vDye = shaded(dye(root, zone.x), zone.y) * (0.95 + 0.10 * chance.y);
+vDye = shaded(dye(root, zone.x), zone.y) * mix(0.86, 1.16, lean.w);
 vTip = tip;
 vLight = zone.y;
 `,
@@ -30,7 +38,8 @@ vLight = zone.y;
 #endif
 vAlong = normalize(normalMatrix * along);
 float pixel = -mvPosition.z * 2.0 / (projectionMatrix[1][1] * uHeight);
-float wide = max(uWide * (1.0 - 0.65 * tip), 0.45 * pixel);
+vDeep = mix(mix(0.68, 1.14, smoothstep(0.0, 0.55, tip)), 1.0, 0.6 * smoothstep(1.0, 4.0, pixel / uWide));
+float wide = max(uWide * (1.0 - 0.65 * tip), ${THINNEST} * pixel);
 mvPosition.xyz += normalize(cross(vAlong, mvPosition.xyz)) * position.x * wide;
 gl_Position = projectionMatrix * mvPosition;
 `,
@@ -48,12 +57,13 @@ varying vec3 vDye;
 varying vec3 vAlong;
 varying float vTip;
 varying float vLight;
+varying float vDeep;
 `;
 
 /** Hairs shade each other down to their roots. */
 export const PAINT = /* glsl */ `
 #include <color_fragment>
-diffuseColor.rgb = mix(vDye, vec3(1.0), 0.07 + 0.05 * vTip) * mix(0.98, 1.14, smoothstep(0.0, 0.6, vTip));
+diffuseColor.rgb = mix(vDye, vec3(1.0), 0.07 + 0.05 * vTip) * vDeep;
 `;
 
 /** A hair takes its light from the way it leans and from the body it grows on. */
