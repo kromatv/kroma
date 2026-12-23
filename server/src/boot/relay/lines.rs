@@ -101,8 +101,12 @@ impl Lines {
     }
 
     fn lead(&mut self, way: Way) {
-        self.host = HostName(way.host(&self.key.public()));
+        let host = HostName(way.host(&self.key.public()));
         self.pass.send_replace(way.pass);
+        if self.host != host {
+            self.waiting.clear();
+            self.host = host;
+        }
         self.waiting.retain(|line| way.relays.contains(&line.relay));
         for relay in way.relays {
             if !self.waiting.iter().any(|line| line.relay == relay) {
