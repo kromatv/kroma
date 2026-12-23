@@ -41,6 +41,8 @@ export const OUTPUTS = {
     line('                "to":["setting:webhook"]}'),
     line('Connections attempted', 'quiet'),
     line('  none'),
+    line('Programs asked for', 'quiet'),
+    line('  none'),
     line('Files asked of the host', 'quiet'),
     line('  none'),
     line('Driven', 'quiet'),
