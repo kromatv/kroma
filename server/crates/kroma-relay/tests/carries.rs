@@ -9,7 +9,7 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
-use world::{echoed, identity, pass, relay, server, SOON};
+use world::{echoed, first_words, identity, pass, relay, server, SOON};
 
 fn film(bytes: usize) -> Vec<u8> {
     (0..bytes).map(|at| (at * 31 % 251) as u8).collect()
@@ -48,6 +48,21 @@ async fn each_name_leads_to_its_own_server() {
 
     assert!(second.came_from.recv().await.is_some());
     assert!(first.came_from.try_recv().is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_that_was_chosen_leads_to_the_server_whose_pass_has_it() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let chosen = "max.example.net";
+    let shown = pass(&key, json!({ "hosts": [chosen] }));
+    let mut server = server(relay.at, key.clone(), shown).await;
+
+    let mut visitor = TcpStream::connect(relay.at).await.unwrap();
+    visitor.write_all(&first_words(chosen)).await.unwrap();
+
+    let came_from = timeout(SOON, server.came_from.recv()).await.unwrap();
+    assert_eq!(came_from, Some(visitor.local_addr().unwrap()));
 }
 
 #[tokio::test(flavor = "multi_thread")]

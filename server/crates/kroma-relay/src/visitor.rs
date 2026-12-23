@@ -3,7 +3,6 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_tunnel::ServerName;
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::time::timeout;
@@ -25,7 +24,8 @@ impl Relay {
         let Opening { host, first } = timeout(MANNERS, Opening::read(&mut stream))
             .await
             .map_err(late)??;
-        let host = host.unwrap_or_default();
+        let host = host.unwrap_or_default().to_ascii_lowercase();
+        let host = host.trim_end_matches('.');
         let visitor = Box::new(Visitor {
             stream,
             from,
@@ -33,11 +33,10 @@ impl Relay {
             _place: place,
             room: None,
         });
-        if let Some(beside) = self.beside.iter().find(|beside| beside.is_called(&host)) {
+        if let Some(beside) = self.beside.iter().find(|beside| beside.is_called(host)) {
             return beside.receive(&visitor).await;
         }
-        let name = ServerName::in_host(&host, &self.zone);
-        let Some(server) = name.and_then(|name| self.called(name)) else {
+        let Some(server) = self.called(host).await else {
             return turn_away(visitor.stream).await;
         };
         match server.hand(visitor).await {
@@ -46,11 +45,11 @@ impl Relay {
         }
     }
 
-    fn called(&self, name: ServerName) -> Option<Arc<Server>> {
+    async fn called(&self, host: &str) -> Option<Arc<Server>> {
         if self.opened.elapsed() < SETTLING {
-            return Some(self.roll.enter(name));
+            return self.roll.awaited(host).await;
         }
-        self.roll.find(&name)
+        self.roll.find(host)
     }
 }
 
@@ -62,24 +61,26 @@ async fn turn_away(mut stream: TcpStream) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use kroma_pass::Identity;
+    use tokio::time::Instant;
 
     use super::*;
     use crate::Config;
 
-    fn key(seed: u8) -> Identity {
-        Identity::from_seed(&[seed; 32]).unwrap()
+    fn key() -> Identity {
+        Identity::from_seed(&[1; 32]).unwrap()
     }
 
     #[tokio::test(start_paused = true)]
     async fn a_server_that_is_not_here_is_waited_for_while_the_relay_is_new() {
-        let relay = Relay::new(&Config::of_a_test(), key(1));
-        let name = || ServerName::of(&key(2).public());
-        let awaited = |relay: &Relay| relay.called(name()).is_some();
+        let relay = Relay::new(&Config::of_a_test(), key());
+        let looked_for = || async {
+            let started = Instant::now();
+            assert!(relay.called("max.example.net").await.is_none());
+            started.elapsed()
+        };
 
         tokio::time::advance(SETTLING - Duration::from_millis(1)).await;
-        assert!(awaited(&relay));
-
-        tokio::time::advance(Duration::from_millis(1)).await;
-        assert!(!awaited(&relay));
+        assert!(looked_for().await > Duration::ZERO);
+        assert_eq!(looked_for().await, Duration::ZERO);
     }
 }

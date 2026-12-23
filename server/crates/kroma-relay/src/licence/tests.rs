@@ -12,6 +12,7 @@ fn pass(iat: u64, bps: Option<u64>) -> Pass {
         iat,
         exp: iat + A_DAY,
         bps,
+        hosts: vec![],
     }
 }
 

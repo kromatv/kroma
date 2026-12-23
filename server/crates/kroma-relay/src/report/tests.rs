@@ -69,6 +69,7 @@ impl Fixture {
             iat: now(),
             exp: now() + 60,
             bps: None,
+            hosts: vec![],
         });
         licence.carried(bytes);
     }
@@ -153,6 +154,7 @@ async fn an_answer_blocks_a_licence_and_one_that_makes_no_sense_changes_nothing(
         iat: 0,
         exp: 1,
         bps: None,
+        hosts: vec![],
     });
 
     assert!(f.reporter.tell().await.is_err());
