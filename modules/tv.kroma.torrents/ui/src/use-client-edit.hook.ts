@@ -2,6 +2,7 @@ import { apiErrorText, useAsyncAction, useEnabledEngines, useT } from '@kromatv/
 import { useState } from 'react';
 import { useTorrentsApi } from './api.hook';
 import { clientBody, declaredValues, fieldsOf, UNCHANGED, withFolders } from './client-fields';
+import { inWords } from './client-refusal';
 import type { DownloadClientView } from './schemas';
 
 /** An existing client under edit, over the fields its engine declares.
@@ -18,7 +19,7 @@ export function useClientEdit(client: DownloadClientView, onDone: () => void) {
         await send();
         onDone();
       },
-      (cause) => apiErrorText(cause, t('requests.actionFailed')),
+      (cause) => apiErrorText(inWords(cause, t), t('requests.actionFailed')),
     );
 
   return {

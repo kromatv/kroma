@@ -1,6 +1,7 @@
 import { useAddEngine, useEnabledEngines, useT } from '@kromatv/module-sdk';
 import { useTorrentsApi } from './api.hook';
 import { clientBody, UNCHANGED, withFolders } from './client-fields';
+import { inWords } from './client-refusal';
 
 /** Adds a client of any enabled engine, turned on. `add` answers whether one
  *  was added. */
@@ -17,7 +18,10 @@ export function useClientAdd() {
       })),
       title: t('dlclients.addTitle'),
       onSubmit: async (kind, values) => {
-        await torrents.createClient({ ...UNCHANGED, ...clientBody(values), kind, enabled: true });
+        const body = { ...UNCHANGED, ...clientBody(values), kind, enabled: true };
+        await torrents.createClient(body).catch((cause: unknown) => {
+          throw inWords(cause, t);
+        });
       },
     });
   return { canAdd: engines.length > 0, add };
