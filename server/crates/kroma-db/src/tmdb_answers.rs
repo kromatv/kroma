@@ -1,6 +1,6 @@
-//! The TMDB answers a title page asks for (`tmdb_answers`), kept between asks
-//! and across restarts, each under the key its reader builds and as the JSON
-//! that reader wrote.
+//! The TMDB answers a title or person page asks for (`tmdb_answers`), kept
+//! between asks and across restarts, each under the key its reader builds and as
+//! the JSON that reader wrote.
 
 use super::{params, Pool, Result};
 

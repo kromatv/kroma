@@ -178,7 +178,7 @@ pub struct CrewMember {
 }
 
 /// Not stored with a title's metadata: a person is not a library entity, so
-/// this is resolved on demand and cached in memory.
+/// this is resolved on demand and kept with the provider's other answers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PersonDetail {
     #[serde(rename = "tmdbId")]
