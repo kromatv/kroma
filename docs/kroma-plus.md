@@ -1,7 +1,7 @@
 # KROMA+
 
-KROMA+ is a yearly licence for KROMA's hosted relay, which reaches a server that
-cannot be reached directly from outside. Everything in the server, the direct
+KROMA+ is a licence for KROMA's hosted relay, paid by the year or by the month. The
+relay reaches a server that cannot be reached directly from outside. Everything in the server, the direct
 connection included, stays free and stays open source.
 
 The server is AGPL, so a check inside it could be removed by anyone. Nothing in

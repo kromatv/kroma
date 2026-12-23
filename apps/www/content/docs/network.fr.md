@@ -14,7 +14,7 @@ choisissez l'une de ces solutions :
 | --- | --- | --- |
 | [Module Accès distant](#avec-le-module-accès-distant) | un compte Cloudflare gratuit et un domaine sur Cloudflare | la plupart des gens : aucun port à ouvrir sur votre routeur |
 | [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique, HTTPS activé dans KROMA | la solution la plus rapide : rien entre votre appareil et le serveur |
-| [KROMA+](#avec-kroma) | une licence KROMA+, payée chaque année | les routeurs qui ne peuvent pas ouvrir de port, sans rien à configurer |
+| [KROMA+](#avec-kroma) | une licence KROMA+, payée à l'année ou au mois | les routeurs qui ne peuvent pas ouvrir de port, sans rien à configurer |
 | [Votre propre reverse proxy](#derrière-votre-propre-reverse-proxy) | un nom de domaine, un reverse proxy comme Caddy ou nginx, le port 443 ouvert sur votre routeur | ceux qui en utilisent déjà un |
 | Un VPN vers votre domicile, comme WireGuard ou Tailscale | l'app VPN sur chaque appareil | ceux qui ne veulent pas du tout de KROMA sur Internet |
 
@@ -100,17 +100,53 @@ plutôt le tunnel.
 
 ### Avec KROMA+
 
-KROMA+ est une licence annuelle qui donne accès au relais de KROMA. Votre serveur
-se connecte au relais, et vos apps le joignent par là : aucun port à ouvrir et
-aucun domaine à acheter. La connexion est chiffrée de l'app jusqu'à votre
-serveur : le relais la transporte sans pouvoir la lire. Tout le reste de KROMA
-est gratuit, y compris la connexion directe ci-dessus.
+KROMA+ est une licence qui donne accès au relais de KROMA, payée à l'année ou au
+mois. Votre serveur se connecte au relais, et vos apps le joignent par là : aucun
+port à ouvrir et aucun domaine à acheter. La connexion est chiffrée de l'app
+jusqu'à votre serveur : le relais la transporte sans pouvoir la lire. Tout le
+reste de KROMA est gratuit, y compris la connexion directe ci-dessus.
+
+KROMA+ demande KROMA 0.1.40 ou une version plus récente sur le serveur.
 
 1. Ouvrez **Serveur** > **Modules** et installez **Accès distant**.
 2. Ouvrez **Serveur** > **Accès distant**. Sous **KROMA+**, sélectionnez **Voir
-   les offres**, puis choisissez-en une. La page de paiement s'ouvre dans votre
-   navigateur.
+   les offres**, choisissez **À l'année** ou **Au mois**, puis sélectionnez le prix
+   d'une offre. La page de paiement s'ouvre dans votre navigateur.
 3. Payez, puis revenez dans KROMA. La licence s'affiche toute seule.
+4. Sous **Adresse de ce serveur**, attendez l'état **Joignable**, en général moins
+   d'une minute. Copiez l'adresse, ouvrez-la dans un navigateur ou saisissez-la dans
+   les apps, et donnez-la aux personnes avec qui vous partagez votre serveur.
+5. L'adresse commence par une suite de lettres impossible à retenir. Pour la
+   remplacer, sélectionnez **Choisir un nom**, saisissez-en un, par exemple `max`,
+   puis sélectionnez **Enregistrer**.
+
+Choisissez le nom avant de donner l'adresse. L'ancienne cesse de fonctionner, et
+tout le monde doit se reconnecter à la nouvelle. Le nom est visible de tous, car les
+certificats figurent dans des registres publics. Vous pouvez le changer 3 fois en
+30 jours. Il suit la licence quand vous la passez sur un autre serveur, et un nom
+que vous abandonnez reste fermé aux autres pendant un an.
+
+Si vous avez un domaine, le serveur peut aussi répondre à l'une de ses adresses, par
+exemple `films.example.com`. Si vous voulez un nom pour le serveur, choisissez-le
+d'abord : quand il change, il faut faire pointer le domaine vers la nouvelle adresse
+et l'associer de nouveau.
+
+1. Sélectionnez **Associer un domaine** et saisissez le sous-domaine.
+2. Là où vous gérez votre domaine, créez un enregistrement CNAME avec le nom et la
+   cible affichés dans la fenêtre. Chez Cloudflare, désactivez le proxy pour cet
+   enregistrement, sinon KROMA ne voit pas où il mène.
+3. Revenez dans KROMA et sélectionnez **Enregistrer**. Un nouvel enregistrement peut
+   mettre jusqu'à une heure à être visible. Si KROMA indique que le domaine ne mène
+   pas encore à votre serveur, enregistrez de nouveau plus tard.
+4. Sous **Votre domaine**, attendez l'état **Joignable**.
+
+La première adresse continue de fonctionner : personne n'a besoin de se reconnecter.
+
+Dès que KROMA+ a des relais dans plusieurs pays, **Emplacement du relais** s'affiche
+sous l'adresse. En **Automatique**, votre serveur passe par le relais qu'il joint le
+plus vite. Choisissez-en un autre s'il convient mieux aux personnes avec qui vous
+partagez. L'adresse reste la même, et les lectures en cours ne sont pas
+interrompues.
 
 Les offres indiquent les pays où KROMA+ est en vente. Une commande dont l'adresse de
 facturation se trouve ailleurs est remboursée en totalité, et aucune licence
@@ -118,6 +154,11 @@ n'apparaît.
 
 Si vous avez déjà une licence, saisissez plutôt sa clé dans **Clé de licence** et
 sélectionnez **Utiliser cette licence**.
+
+Pour changer d'offre, passer de l'année au mois ou l'inverse, ou résilier,
+sélectionnez **Gérer l'abonnement**. Un changement prend effet tout de suite, et ce
+qui reste de votre dernier paiement est déduit du nouveau prix. Si vous résiliez, la
+licence reste valable jusqu'au dernier jour payé.
 
 Une offre comprend un volume de trafic par mois et une vitesse maximale, partagés
 entre tous ceux qui regardent par le relais. Le nombre de comptes de votre serveur
@@ -131,6 +172,16 @@ la maison, ou par une connexion directe, ne compte pas.
 | **Bloquée** | KROMA a coupé le relais pour ce serveur. La raison s'affiche sous l'état. |
 | **Expirée** | La licence a été résiliée, remboursée ou n'a pas été renouvelée. Si le paiement d'un renouvellement échoue, le relais continue d'abord pendant 14 jours. |
 
+L'adresse a son propre état :
+
+| KROMA affiche | Ce que cela signifie |
+| --- | --- |
+| **Joignable** | L'adresse fonctionne partout. |
+| **Obtention du certificat en cours…** | Let's Encrypt vérifie l'adresse, la première fois et après un changement de nom. |
+| **Pas de certificat** | Let's Encrypt n'en a pas délivré, et la raison s'affiche dessous. KROMA réessaie tout seul. |
+| **Relais injoignable** | Votre serveur ne peut pas se connecter au relais. Vérifiez sa connexion à Internet, et que son pare-feu laisse sortir les connexions. |
+| **Refusé par le relais** | Le relais n'accepte pas la licence pour le moment, ou n'a plus de place. KROMA réessaie tout seul. |
+
 Une licence ne sert qu'à un serveur à la fois. Pour la déplacer, sélectionnez
 **Ne plus l'utiliser ici**, gardez la clé que KROMA affiche et saisissez-la sur
 l'autre serveur. Pour pouvoir la déplacer même si ce serveur tombe en panne,
@@ -143,9 +194,9 @@ l'adresse e-mail utilisée pour le paiement. KROMA vous envoie un lien, valable 
 heure et une seule fois, qui crée une nouvelle clé. L'ancienne ne fonctionne plus.
 
 > [!NOTE]
-> Le service des licences reçoit le volume passé chaque jour par le relais, jamais
-> qui regarde ni quoi. La page
-> [Confidentialité](https://kroma.tv/fr/privacy) indique ce qu'il conserve et
+> Le service des licences reçoit le volume passé chaque jour par le relais et le
+> temps que met votre serveur à joindre chaque relais, jamais qui regarde ni quoi. La
+> page [Confidentialité](https://kroma.tv/fr/privacy) indique ce qu'il conserve et
 > pendant combien de temps.
 
 ### Derrière votre propre reverse proxy
