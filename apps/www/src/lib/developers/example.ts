@@ -20,7 +20,7 @@ export function exampleCode(path: ExamplePath, anchor: string): Excerpt {
 
 /** What the example module says in the reader's language, from its own catalog. */
 export function exampleWords(key: string, values: Record<string, string | number> = {}): string {
-  const message = words[getLocale()]?.[key] ?? words.en?.[key] ?? key;
+  const message = words[getLocale()][key] ?? key;
   return Object.entries(values).reduce(
     (text, [name, value]) => text.replace(`{${name}}`, String(value)),
     message,
@@ -29,5 +29,5 @@ export function exampleWords(key: string, values: Record<string, string | number
 
 /** What KROMA itself says in the reader's language, from the app's catalog. */
 export function appWords(word: AppWord): string {
-  return app[getLocale()]?.[word] ?? app.en?.[word] ?? word;
+  return app[getLocale()][word];
 }

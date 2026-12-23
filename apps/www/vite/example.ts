@@ -72,31 +72,35 @@ function readIcon(): string {
   return `data:image/svg+xml,${encodeURIComponent(icon)}`;
 }
 
+async function exampleSource(): Promise<string> {
+  const parts = {
+    files: await readFiles(),
+    words: readWords(),
+    app: readAppWords(),
+    icon: readIcon(),
+  };
+  return Object.entries(parts)
+    .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`)
+    .join('\n');
+}
+
 /** Serves `virtual:kroma-example`: the files of the module the developer page
  *  builds, highlighted at build time, and what it and the app
  *  say in every language. */
-export function examplePlugin(): Plugin {
+export function examplePlugin() {
   return {
     name: 'kroma-example',
-    resolveId(id) {
+    resolveId(id: string) {
       return id === VIRTUAL_ID ? RESOLVED_ID : null;
     },
-    async load(id) {
+    load(this: { addWatchFile: (path: string) => void }, id: string) {
       if (id !== RESOLVED_ID) {
         return null;
       }
       for (const path of EXAMPLE_FILES) {
         this.addWatchFile(join(ROOT, path));
       }
-      const parts = {
-        files: await readFiles(),
-        words: readWords(),
-        app: readAppWords(),
-        icon: readIcon(),
-      };
-      return Object.entries(parts)
-        .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`)
-        .join('\n');
+      return exampleSource();
     },
-  };
+  } satisfies Plugin;
 }

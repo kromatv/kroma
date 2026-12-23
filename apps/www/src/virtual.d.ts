@@ -28,15 +28,16 @@ declare module 'virtual:kroma-land' {
 declare module 'virtual:kroma-example' {
   import type { AppWord } from '#site/lib/developers/app-words';
   import type { SourceFile } from '#site/lib/developers/example-files';
+  import type { Lang } from '#site/lib/i18n';
 
   /** The files of the module the developer page builds, from `vite/example.ts`. */
   export const files: readonly SourceFile[];
 
   /** What that module says, by language and by key. */
-  export const words: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  export const words: Readonly<Record<Lang, Readonly<Record<string, string>>>>;
 
   /** What the page borrows from the app, by language. */
-  export const app: Readonly<Record<string, Readonly<Record<AppWord, string>>>>;
+  export const app: Readonly<Record<Lang, Readonly<Record<AppWord, string>>>>;
 
   /** Its icon, as an address. */
   export const icon: string;
