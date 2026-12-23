@@ -23,11 +23,12 @@ const books = (db: D1Database) => ({
       .all();
     return z.array(Made).parse(results);
   },
-  /** Writes a relay down before there is a machine for it. */
+  /** Writes a relay down before there is a machine for it. The program it will run seals. */
   async plan({ name, key, roomTb }: { name: string; key: string; roomTb: number }, now: number) {
     await db
       .prepare(
-        `INSERT INTO relays (name, address, ip, key, room_tb, made_at) VALUES (?1, '', '', ?2, ?3, ?4)`,
+        `INSERT INTO relays (name, address, ip, key, room_tb, made_at, sealed)
+          VALUES (?1, '', '', ?2, ?3, ?4, 1)`,
       )
       .bind(name, key, roomTb, now)
       .run();

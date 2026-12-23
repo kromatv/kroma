@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
 import {
+  addRelay,
   DAY,
   deny,
   HOST,
@@ -11,6 +12,7 @@ import {
   RELAY_ADDRESS,
   type Service,
   service,
+  VECTORS,
 } from './test-support';
 
 const YEAR_END = NOW + 365 * DAY;
@@ -73,6 +75,26 @@ describe('a server with a key', () => {
         place: { chosen: null, at: 'de', open: [{ id: 'de', country: 'DE', city: null }] },
       },
     });
+  });
+
+  it('is told which relays seal what they say, and nothing of those that do not', async () => {
+    const plus = await service();
+    const server = await party();
+    const { key } = await plus.grant('plus-home');
+    await addRelay(plus.db, { name: 'de1', key: VECTORS.relay.public, ip: '192.0.2.8' });
+    await plus.db.prepare("UPDATE relays SET sealed = 1 WHERE name = 'de1'").run();
+
+    const { relay } = await (await activate(plus, server, key)).json();
+
+    expect(relay.relays).toEqual([
+      {
+        name: 'de1',
+        address: 'de1.relay.test:443',
+        key: VECTORS.relay.public,
+        sealed: true,
+      },
+      { name: RELAY, address: RELAY_ADDRESS, key: plus.relay.publicKey },
+    ]);
   });
 
   it('is told when the key is not one', async () => {
