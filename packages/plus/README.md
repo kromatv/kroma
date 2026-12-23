@@ -14,7 +14,7 @@ the contract; this one is how to run the thing.
 |---|---|---|
 | `POST /v1/server` | a KROMA server, signed with its own key | a pass, its licence, a new licence key, or the page that sells or manages one |
 | `POST /v1/name` | the same server, which says what account its certificate is asked from | the host that is its own, and how long until the zone says so |
-| `POST /v1/relay/usage` | a relay listed in `RELAYS`, signed with its own key | how fast each licence it reported goes from now on |
+| `POST /v1/relay/usage` | a relay listed in the table `relays`, signed with its own key | how fast each licence it reported goes from now on |
 | `GET /v1/plans` | anyone | the plans on sale and what a year of each costs |
 | `POST /v1/orders` | the site, for somebody who picked a plan | the page that sells it |
 | `POST /v1/orders/state` | the site, for whoever is back from paying | the licence key while no server uses it |
@@ -84,8 +84,21 @@ The letters leave from `no-reply@kroma.tv`, which `kroma-mail` already set up. T
 **Email preview** off for kroma.tv, under Email Sending in the Cloudflare dashboard: it
 keeps a copy of every letter for a week, and a letter to a buyer holds a link to a key.
 
-A relay is heard, and servers are sent to it, once its name, address, public key
-and the IP addresses visitors reach it at are in `RELAYS`.
+The relays are in the table `relays` of the database. One set up by hand
+([how](../../docs/relay.md#run-one)) is added with its name, the address servers
+connect to, the IP address visitors reach it at, its public key, and how many
+terabytes a month the plans sold for it may add up to:
+
+```bash
+bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --command \
+  "INSERT INTO relays (name, address, ip, key, room_tb) VALUES ('eu1', '192.0.2.1:443', '192.0.2.1', '...', 17)"
+```
+
+It opens with its first report, within a minute. From then on every server is told of
+it when it asks for a pass, and its name leads there too. A relay that has not reported
+for ten minutes is left out of the names until it does again, unless none of them has.
+`UPDATE relays SET leaving_at = unixepoch() WHERE name = 'eu1'` stops using one: leave
+it running for a day, until every server has heard and every film has ended.
 
 ## The servers' names
 
@@ -116,13 +129,12 @@ dig +short CAA <domain>
 dig +short CAA <server>.<domain>
 ```
 
-A server takes one address record for each address of each relay, and one CAA
-record. A zone on Cloudflare's free plan holds 200 records, which is 100 servers
-behind one relay with one address. A paid plan holds 3,500.
+A server takes one address record for each relay, and one CAA record. A zone on
+Cloudflare's free plan holds 200 records, which is 100 servers behind one relay and 66
+behind two. A paid plan holds 3,500.
 
-When a relay moves, change its `ips` and deploy. Every server's records follow
-when it next asks for a pass, within twelve hours, and twenty more of them each
-night.
+When a relay opens, falls silent or leaves, every server's records follow when it next
+asks for a pass, within twelve hours, and twenty more of them each night.
 
 ## Selling
 

@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sweep } from './index';
-import { DAY, NOW, type Party, party, RELAY, type Service, service, VECTORS } from './test-support';
+import {
+  addRelay,
+  DAY,
+  NOW,
+  type Party,
+  party,
+  RELAY,
+  type Service,
+  service,
+  VECTORS,
+} from './test-support';
 
 const TERABYTE = 1024 ** 4;
 const MONTH_LATER = NOW + 31 * DAY;
@@ -105,9 +115,7 @@ describe('a traffic report', () => {
 
   it('is read as the Rust side signs it', async () => {
     const plus = await service();
-    plus.env.RELAYS = {
-      de1: { address: 'de1.relay.test:443', key: VECTORS.relay.public, ips: ['192.0.2.8'] },
-    };
+    await addRelay(plus.db, { name: 'de1', key: VECTORS.relay.public, ip: '192.0.2.8' });
 
     const response = await plus.post('/v1/relay/usage', {
       relay: 'de1',
