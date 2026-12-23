@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MergeScene } from './merge-scene.component';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 
@@ -9,6 +10,7 @@ vi.mock('#site/components/merge/live-merge.component', () => ({ LiveMerge: () =>
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  deviceByHand();
 });
 
 afterEach(() => {

@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Catalog } from '#site/lib/catalog';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { toSiteCatalog } from '#site/lib/modules';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import type { LiveJugglerProps } from './live-juggler.component';
@@ -30,6 +31,7 @@ const litNames = (container: HTMLElement) =>
 async function juggling() {
   const { enter } = watchByHand();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  deviceByHand();
   const { container } = render(<ModuleJuggler modules={modules} />);
   act(() => enter());
   return { container, juggler: await screen.findByRole('button', { hidden: true }) };

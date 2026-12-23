@@ -66,6 +66,75 @@ fn a_declared_program_runs_and_its_output_comes_back() {
 }
 
 #[test]
+fn a_program_gets_the_variables_the_module_sets_but_none_that_name_what_to_load() {
+    let dir = kroma_testing::temp_dir("programs-env");
+    let programs = programs(dir.path(), &["env"], true);
+    let env = [("LD_KROMA", "x"), ("DYLD_KROMA", "x"), ("TOLD", "yes")]
+        .map(|(name, value)| (name.to_string(), value.to_string()))
+        .to_vec();
+
+    let child = programs.spawn(Asked { env, ..asked("env", &[]) }).unwrap();
+    programs.wait(child, Duration::from_secs(5)).unwrap();
+    std::thread::sleep(POLL);
+    let output = programs.read(child, Output::Stdout, 1 << 16).unwrap();
+    let output = String::from_utf8(output).unwrap();
+
+    assert!(output.lines().any(|line| line == "TOLD=yes"));
+    assert!(!output.contains("LD_KROMA"));
+}
+
+#[cfg(target_os = "linux")]
+fn still_being_written(dir: &Path) -> (PathBuf, std::fs::File) {
+    let program = dir.join("true");
+    std::fs::copy(on_path("true").unwrap(), &program).unwrap();
+    let writer = std::fs::OpenOptions::new().append(true).open(&program).unwrap();
+    (program, writer)
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_program_still_being_written_starts_once_its_file_is_closed() {
+    let dir = kroma_testing::temp_dir("programs-busy");
+    let (program, writer) = still_being_written(dir.path());
+
+    let closing = std::thread::spawn(move || {
+        std::thread::sleep(POLL);
+        drop(writer);
+    });
+    let started = start(&mut Command::new(program));
+    closing.join().unwrap();
+
+    assert!(started.unwrap().wait().unwrap().success());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_program_whose_file_stays_open_for_writing_is_given_up_on() {
+    let dir = kroma_testing::temp_dir("programs-stays-busy");
+    let (program, _writer) = still_being_written(dir.path());
+
+    let started = start(&mut Command::new(program));
+
+    assert_eq!(started.unwrap_err().kind(), std::io::ErrorKind::ExecutableFileBusy);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_program_a_module_starts_waits_for_the_disk_behind_the_server() {
+    const LOWEST_BEST_EFFORT: libc::c_long = (2 << 13) | 7;
+    let dir = kroma_testing::temp_dir("programs-disk");
+    let programs = programs(dir.path(), &["sleep"], true);
+    let child = programs.spawn(asked("sleep", &["30"])).unwrap();
+    let pid = programs.children.lock().unwrap()[&child].pid;
+
+    // SAFETY: ioprio_get takes two integers and reads no memory of ours.
+    let priority = unsafe { libc::syscall(libc::SYS_ioprio_get, 1, pid) };
+
+    programs.kill(child, true).unwrap();
+    assert_eq!(priority, LOWEST_BEST_EFFORT);
+}
+
+#[test]
 fn a_placeholder_becomes_the_gateway_with_a_token_the_module_never_saw() {
     let dir = kroma_testing::temp_dir("programs-gateway");
     let programs = programs(dir.path(), &[], true);

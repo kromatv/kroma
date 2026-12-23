@@ -1,11 +1,14 @@
 import FRAGMENT from '#site/lib/beams/beams.frag.glsl?raw';
 import { lightOf, wheelLedBy } from '#site/lib/beams/light';
-import { createPace } from '#site/lib/beams/pace';
 import { openShader, type Shader } from '#site/lib/beams/shader';
 import { ARRIVED, type Voyage, voyageAt } from '#site/lib/beams/voyage';
+import { drawsMotion } from '#site/lib/device';
+import { everyFrame } from '#site/lib/every-frame';
+import { Pace } from '#site/lib/pace';
 
 const SHARPEST = 1.25;
 const LONGEST_FRAME = 0.1;
+const ALMOST_THERE = { rootMargin: '10% 0px' };
 
 export interface Stage {
   canvas: HTMLCanvasElement;
@@ -20,8 +23,6 @@ export interface Beams {
   pause: () => void;
   stop: () => void;
 }
-
-const wantsStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function measured({ canvas, lamp, words }: Stage) {
   const room = canvas.getBoundingClientRect();
@@ -66,39 +67,34 @@ interface Loop {
   halt: () => void;
 }
 
-function everyFrame(onFrame: (elapsed: number) => void): Loop {
-  let frame = 0;
-  let last = 0;
-  const tick = (now: number) => {
-    frame = requestAnimationFrame(tick);
-    onFrame(now - last);
-    last = now;
-  };
-  const halt = () => cancelAnimationFrame(frame);
+const nothing = () => {};
+
+function loopOf(onFrame: (elapsed: number) => void): Loop {
+  let halt = nothing;
   const start = () => {
     halt();
-    last = performance.now();
-    frame = requestAnimationFrame(tick);
+    halt = everyFrame(onFrame);
   };
-  return { start, halt };
+  return { start, halt: () => halt() };
 }
 
 function animated(shader: Shader, stage: Stage) {
-  let voyage = wantsStill() ? ARRIVED : voyageAt(0);
-  let seconds = wantsStill() ? ARRIVED.travel : 0;
+  const isStill = !drawsMotion();
+  let voyage = isStill ? ARRIVED : voyageAt(0);
+  let seconds = isStill ? ARRIVED.travel : 0;
   let scale = Math.min(SHARPEST, devicePixelRatio);
-  const pace = createPace(scale);
+  const pace = new Pace(scale);
   const redraw = () => {
     place(shader, stage, scale);
     draw(shader, voyage);
   };
-  const loop = everyFrame((elapsed) => {
-    const next = pace(elapsed);
-    if (next !== scale) {
-      scale = next;
+  const loop = loopOf((elapsed) => {
+    pace.tick(elapsed);
+    if (pace.scale !== scale) {
+      scale = pace.scale;
       place(shader, stage, scale);
     }
-    seconds += Math.min(LONGEST_FRAME, Math.max(0, elapsed / 1000));
+    seconds += Math.min(LONGEST_FRAME, elapsed / 1000);
     voyage = voyageAt(seconds);
     draw(shader, voyage);
   });
@@ -117,6 +113,12 @@ function whileWatched({ start, halt }: Loop) {
   };
 }
 
+/** Gives back the pixels of a canvas that nobody sees. */
+function empty(canvas: HTMLCanvasElement) {
+  canvas.width = 1;
+  canvas.height = 1;
+}
+
 /** Shines the beams of the KROMA intro out from behind an element, dimmer where
  *  they pass behind the words. They move from `play` to `pause`, while in sight. */
 export function shineBeams(stage: Stage): Beams | null {
@@ -127,10 +129,14 @@ export function shineBeams(stage: Stage): Beams | null {
   shader.gl.uniform3fv(shader.uniform('uWheel'), wheelLedBy(stage.color).flatMap(lightOf));
   const { loop, redraw } = animated(shader, stage);
   const change = whileWatched(loop);
-  const sight = new IntersectionObserver((entries) =>
-    change({ isSeen: entries.at(-1)?.isIntersecting === true }),
-  );
-  const shape = new ResizeObserver(redraw);
+  let isAway = false;
+  const refresh = () => (isAway ? empty(stage.canvas) : redraw());
+  const sight = new IntersectionObserver((entries) => {
+    isAway = entries.at(-1)?.isIntersecting !== true;
+    refresh();
+    change({ isSeen: !isAway });
+  }, ALMOST_THERE);
+  const shape = new ResizeObserver(refresh);
   sight.observe(stage.canvas);
   shape.observe(stage.canvas);
   return {

@@ -5,6 +5,7 @@ use super::RqbitConfig;
 
 const SOCKS_ENV: &str = "RQBIT_SOCKS_PROXY_URL";
 const PEER_CONNECT_TIMEOUT: &str = "10s";
+const TORRENTS_CHECKED_AT_ONCE: &str = "2";
 const UTP: &str = "--experimental-enable-utp-listen";
 const SEALED: [&str; 4] = [
     "--disable-dht",
@@ -23,6 +24,8 @@ pub(super) fn arguments(cfg: &RqbitConfig) -> Vec<String> {
         "--disable-lsd".into(),
         "--peer-connect-timeout".into(),
         PEER_CONNECT_TIMEOUT.into(),
+        "--concurrent-init-limit".into(),
+        TORRENTS_CHECKED_AT_ONCE.into(),
     ];
     args.extend(peer_sources(cfg));
     if let Some(bps) = cfg.download_bps.filter(|bps| *bps > 0) {
@@ -107,6 +110,17 @@ mod tests {
             environment(&cfg),
             [("RQBIT_SOCKS_PROXY_URL".to_string(), BRIDGE.to_string())]
         );
+    }
+
+    #[test]
+    fn a_start_checks_two_torrents_at_once_so_the_disks_still_answer_the_server() {
+        let args = arguments(&RqbitConfig::default());
+
+        let limit = args.iter().position(|arg| arg == "--concurrent-init-limit");
+        let server = args.iter().position(|arg| arg == "server");
+
+        assert_eq!(value_of(&args, "--concurrent-init-limit"), Some("2"));
+        assert!(limit < server);
     }
 
     #[test]

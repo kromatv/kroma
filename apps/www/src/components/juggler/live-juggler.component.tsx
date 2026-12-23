@@ -47,7 +47,6 @@ function Scene({ icons, onTurn, mood = 'joy', lamps = false }: Readonly<LiveJugg
   );
   return (
     <>
-      <Kromie.Lights />
       {lamps ? <Shafts /> : null}
       <Podium radius={0.55} tall={0.26} color={WHEEL_COLORS[1]} />
       <Kromie.Set>
@@ -68,7 +67,7 @@ function Scene({ icons, onTurn, mood = 'joy', lamps = false }: Readonly<LiveJugg
  *  few times, and goes back. */
 export function LiveJuggler(props: Readonly<LiveJugglerProps>) {
   return (
-    <SceneCanvas fieldOfView={FIELD_OF_VIEW} view={view}>
+    <SceneCanvas fieldOfView={FIELD_OF_VIEW} view={view} lights={<Kromie.Lights />}>
       <Scene {...props} />
     </SceneCanvas>
   );

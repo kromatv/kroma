@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { type Beams, shineBeams } from '#site/lib/beams/beams';
-import { wantsMotion } from '#site/lib/wants-motion';
+import { drawsMotion } from '#site/lib/device';
 
 /** The beams of the KROMA intro on a canvas, coming out of the `lamp`, dimmer
  *  behind the `words`, in every colour of the ring or mostly in one. They stand still for a
- *  reader who asked for less motion. */
+ *  reader who asked for less motion, and on a device with no graphics card. */
 export function useBeams(color?: number) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lamp = useRef<HTMLSpanElement>(null);
@@ -21,7 +21,7 @@ export function useBeams(color?: number) {
       color,
     });
     beams.current = light;
-    if (wantsMotion()) {
+    if (drawsMotion()) {
       light?.play();
     }
     return light?.stop;

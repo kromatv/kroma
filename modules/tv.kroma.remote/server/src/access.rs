@@ -26,6 +26,7 @@ pub(crate) struct Inner {
     pub(crate) last_error: Option<String>,
     pub(crate) registration: Registration,
     pub(crate) token: Option<String>,
+    pub(crate) binary_version: Option<String>,
 }
 
 impl Inner {
@@ -84,9 +85,8 @@ impl RemoteAccess {
     // Called from the background launch task, so a multi-MB download never blocks
     // a request.
     pub(crate) async fn ensure_binary(&self) -> Result<String, String> {
-        let bin = self.resolve_binary();
-        if binary_version(&bin).await.is_some() {
-            return Ok(bin);
+        if self.look_at_binary().await.is_some() {
+            return Ok(self.resolve_binary());
         }
         self.push_log("cloudflared not found, downloading…".to_string())
             .await;
@@ -95,6 +95,20 @@ impl RemoteAccess {
         self.push_log("cloudflared installed".to_string()).await;
         info!("remote access: cloudflared installed");
         Ok(self.resolve_binary())
+    }
+
+    async fn look_at_binary(&self) -> Option<String> {
+        let version = binary_version(&self.resolve_binary()).await;
+        self.inner.lock().await.binary_version.clone_from(&version);
+        version
+    }
+
+    async fn known_version(&self) -> Option<String> {
+        let known = self.inner.lock().await.binary_version.clone();
+        match known {
+            Some(version) => Some(version),
+            None => self.look_at_binary().await,
+        }
     }
 
     pub(crate) async fn push_log(&self, line: String) {
@@ -108,7 +122,7 @@ impl RemoteAccess {
         g.logs.push_back(line);
     }
 
-    /// Current status snapshot for the admin panel (binary probe included).
+    /// Current status snapshot for the admin panel.
     pub async fn status(&self) -> RemoteStatus {
         let (running, connecting) = {
             let mut g = self.inner.lock().await;
@@ -119,7 +133,7 @@ impl RemoteAccess {
             }
             (g.running, g.starting)
         };
-        let version = binary_version(&self.resolve_binary()).await;
+        let version = self.known_version().await;
         let g = self.inner.lock().await;
         RemoteStatus {
             running,
@@ -144,6 +158,8 @@ mod tests {
     use crate::test_support::{
         eventually, host, install_inert_file, install_script, remote_for, RUNNING,
     };
+
+    const VERSION: &str = "cloudflared version 2024.1.0";
 
     #[test]
     fn prefers_the_cached_copy_over_the_path_lookup() {
@@ -200,12 +216,51 @@ mod tests {
         let status = remote.status().await;
 
         assert!(status.binary_found);
-        assert_eq!(
-            status.binary_version.as_deref(),
-            Some("cloudflared version 2024.1.0")
-        );
+        assert_eq!(status.binary_version.as_deref(), Some(VERSION));
         assert!(!status.running && !status.connecting);
         assert!(status.since.is_none() && status.last_error.is_none());
+    }
+
+    #[tokio::test]
+    async fn asks_the_binary_its_version_once_however_often_the_status_is_read() {
+        let host = host();
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), RUNNING);
+        let first = remote.status().await;
+        install_inert_file(host.data_dir());
+
+        let second = remote.status().await;
+
+        assert_eq!(first.binary_version.as_deref(), Some(VERSION));
+        assert_eq!(second.binary_version, first.binary_version);
+    }
+
+    #[tokio::test]
+    async fn finds_a_binary_that_was_missing_a_moment_ago() {
+        let host = host();
+        let remote = remote_for(&host);
+        install_inert_file(host.data_dir());
+        let before = remote.status().await;
+        install_script(host.data_dir(), RUNNING);
+
+        let after = remote.status().await;
+
+        assert!(!before.binary_found);
+        assert_eq!(after.binary_version.as_deref(), Some(VERSION));
+    }
+
+    #[tokio::test]
+    async fn looks_at_the_binary_again_before_each_launch() {
+        let host = host();
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), RUNNING);
+        let before = remote.status().await;
+        install_inert_file(host.data_dir());
+
+        remote.ensure_binary().await.unwrap();
+
+        assert!(before.binary_found);
+        assert!(!remote.status().await.binary_found);
     }
 
     #[tokio::test]

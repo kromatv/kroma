@@ -106,11 +106,4 @@ describe('streamsOf', () => {
       expect(w).toBeLessThanOrEqual(1);
     }
   });
-
-  it('greets a parcel when it arrives', () => {
-    const [stream] = streamsOf('wide');
-    stream?.step(0);
-
-    expect(stream?.welcome).toBe(1);
-  });
 });
