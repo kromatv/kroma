@@ -9,13 +9,14 @@ uniform sampler2D uAfter;
 uniform float uNew;
 uniform vec4 uOutline;
 varying vec2 vAt;
+const float CRISP = -0.5;
 void main() {
   vec2 half2 = 0.5 * uOutline.xy;
   float round = vAt.y < 0.5 ? uOutline.w : uOutline.z;
   vec2 corner = abs((vAt - 0.5) * uOutline.xy) - half2 + round;
   float off = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - round;
   float there = 1.0 - smoothstep(-fwidth(off), 0.0, off);
-  vec3 color = mix(texture2D(uBefore, vAt).rgb, texture2D(uAfter, vAt).rgb, uNew);
+  vec3 color = mix(texture2D(uBefore, vAt, CRISP).rgb, texture2D(uAfter, vAt, CRISP).rgb, uNew);
   gl_FragColor = vec4(1.06 * color, there);
   #include <colorspace_fragment>
 }`;

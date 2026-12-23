@@ -1,5 +1,4 @@
 import { useThree } from '@react-three/fiber';
-import { type ReactNode, useEffect } from 'react';
 import { Device } from '#site/components/devices/device.component';
 import { Screen } from '#site/components/devices/screen.component';
 import { Standing } from '#site/components/devices/standing.component';
@@ -7,6 +6,7 @@ import { useFilm } from '#site/components/devices/use-film.hook';
 import { useScreen } from '#site/components/devices/use-screen.hook';
 import { MirrorFloor } from '#site/components/scene/mirror-floor.component';
 import { StageCanvas } from '#site/components/scene/stage-canvas.component';
+import { useStart } from '#site/components/scene/use-start.hook';
 import { Television } from '#site/components/things/television.component';
 import { FRAMINGS, LAPTOP, PHONE, type Stand, TABLET, TALL, WIDE } from '#site/lib/devices/plan';
 import { shapeOf } from '#site/lib/scene/stage-view';
@@ -22,41 +22,36 @@ export interface LiveDevicesProps {
 
 const STANDS = { wide: WIDE, tall: TALL };
 
-function At({ stand, children }: Readonly<{ stand: Stand | undefined; children: ReactNode }>) {
-  return stand ? <Standing stand={stand}>{children}</Standing> : null;
+const SCREENS = { laptop: LAPTOP, tablet: TABLET, phone: PHONE };
+
+interface InTheHandProps {
+  of: keyof typeof SCREENS;
+  stand: Stand;
+  on: number;
 }
 
-function InTheHand({ on }: Readonly<Pick<LiveDevicesProps, 'on'>>) {
-  const stands = STANDS[shapeOf(useThree(({ size }) => size.width / size.height))];
-  const laptop = useScreen('laptop', LAPTOP, on);
-  const tablet = useScreen('tablet', TABLET, on);
-  const phone = useScreen('phone', PHONE, on);
+function InTheHand({ of, stand, on }: Readonly<InTheHandProps>) {
+  const picture = useScreen(of, SCREENS[of], on);
   return (
-    <>
-      <At stand={stands.laptop}>
-        <Device of="laptop" />
-        <Screen outline={LAPTOP} picture={laptop} />
-      </At>
-      <At stand={stands.tablet}>
-        <Device of="tablet" />
-        <Screen outline={TABLET} picture={tablet} />
-      </At>
-      <At stand={stands.phone}>
-        <Device of="phone" />
-        <Screen outline={PHONE} picture={phone} />
-      </At>
-    </>
+    <Standing stand={stand}>
+      <Device of={of} />
+      <Screen outline={SCREENS[of]} picture={picture} />
+    </Standing>
   );
 }
 
 function Devices({ film, on, begin }: Readonly<Omit<LiveDevicesProps, 'isHeld'>>) {
   const picture = useFilm(film, on);
-  useEffect(() => begin(), [begin]);
+  const stands = STANDS[shapeOf(useThree(({ size }) => size.width / size.height))];
+  useStart(begin);
   return (
     <>
       <MirrorFloor wide={9} deep={7} />
       <Television picture={picture} />
-      <InTheHand on={on} />
+      {(['laptop', 'tablet', 'phone'] as const).map((of) => {
+        const stand = stands[of];
+        return stand && <InTheHand key={of} of={of} stand={stand} on={on} />;
+      })}
     </>
   );
 }

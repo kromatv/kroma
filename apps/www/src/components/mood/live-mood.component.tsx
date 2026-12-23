@@ -1,10 +1,11 @@
 import { Kromie } from '@kromatv/kromies';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { DirectionalLight } from 'three';
 import type { SceneFilm } from '#site/components/scene/film-scene.component';
 import { MirrorFloor } from '#site/components/scene/mirror-floor.component';
 import { onStage } from '#site/components/scene/on-stage';
+import { useStart } from '#site/components/scene/use-start.hook';
 import { FloorLamp } from '#site/components/things/floor-lamp.component';
 import { Television } from '#site/components/things/television.component';
 import { usePlayer, useShot } from '#site/components/things/use-player.hook';
@@ -18,19 +19,6 @@ const WARM = '#ffb56b';
 const FILM_STARTS_AFTER = 1800;
 
 export type LiveMoodProps = Pick<SceneFilm, 'film' | 'begin' | 'isPlaying'>;
-
-function useStart(begin: LiveMoodProps['begin']) {
-  useEffect(() => {
-    let stop = () => {};
-    const start = setTimeout(() => {
-      stop = begin();
-    }, FILM_STARTS_AFTER);
-    return () => {
-      clearTimeout(start);
-      stop();
-    };
-  }, [begin]);
-}
 
 /** What the lamps give to those who sit before them. */
 function Warmth({ lamps }: Readonly<{ lamps: Lamps }>) {
@@ -65,7 +53,7 @@ function Room({ film, isPlaying, begin }: Readonly<LiveMoodProps>) {
   const picture = usePlayer(useShot(film), TV);
   const lamps = useMemo(() => new Lamps(), []);
   const bar = useRef(1);
-  useStart(begin);
+  useStart(begin, FILM_STARTS_AFTER);
   useFrame((_, seconds) => {
     lamps.follow({ isPlaying, seconds });
     bar.current = isPlaying ? Math.max(0, bar.current - seconds) : 1;

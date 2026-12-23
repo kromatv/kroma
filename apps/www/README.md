@@ -82,15 +82,17 @@ are one fragment shader on a WebGL 2 canvas, in [`src/lib/beams/`](./src/lib/bea
 | --- | --- |
 | `beams.frag.glsl` | the light itself: six wide lobes, the streaks and what is behind the words |
 | `voyage.ts` | where the beams are after a number of seconds: a burst, then a drift |
-| `pace.ts` | lowers the resolution on a device that draws too slowly |
-| `beams.ts` | puts the canvas, the lamp and the words together, and draws only while in sight |
+| `beams.ts` | puts the canvas, the lamp and the words together, draws only while in sight, and gives the pixels back when it is not |
+
+[`pace.ts`](./src/lib/pace.ts) lowers the resolution on a device that draws too slowly, for the
+beams and for the scenes.
 
 `useBeams()` gives a component the refs to place: the `canvas`, the `lamp` the
 light comes from, and the `words` it stays dim behind. `useBeams(color)` lets one colour
 of the ring lead. `LitTop` is the top of a
 page with beams, `LitName` the end of one. A reader who asked for less motion sees
-the beams already out and still, and a browser without WebGL 2 sees the page
-without them.
+the beams already out and still, and so does one whose device has no graphics card. A
+browser without WebGL 2 sees the page without them.
 
 ### The scenes
 
@@ -102,9 +104,11 @@ screens show the real apps, photographed. KROMA is software, so it is an app ico
 something on a screen, and no device carries its logo or the one of its maker.
 
 A scene is drawn while the reader looks at it. `SceneView` is the room for one. It holds a
-still picture, fetches the live scene when the reader comes within a screen of it, and gives
-back its memory once they are far away. The picture stays for a reader who asked for less
-motion and where there is no WebGL 2. It is `<name>.webp` in
+still picture, fetches the live scene when the reader comes within half a screen of it, and
+gives back its memory once they are far away. The picture stays for a reader who asked for
+less motion and on a device that cannot draw the scene:
+[`device.ts`](./src/lib/device.ts) looks for a graphics card, and remembers a scene that was
+still too slow at half its sharpness. It is `<name>.webp` in
 [`src/assets/home/`](./src/assets/home), and `<name>-tall.webp` on a phone: take both again
 when the scene changes.
 
@@ -112,8 +116,10 @@ when the scene changes.
 | --- | --- |
 | `LiveScene`, `FilmScene` | the room for a scene that has a still of its own, and the same with a film to play in it. `live` is the scene, in a chunk of its own |
 | `onStage(framings, Things)` | makes a scene out of its things: the canvas, the lamps, and a camera that shows as many metres of the stage as `framings` says |
-| `SceneCanvas` | the canvas under it: it draws nothing off the screen or once the reader stopped it, and less sharply on a device that is too slow |
-| `MirrorFloor` | the polished floor. All that stands on it is seen again in it |
+| `SceneCanvas` | the canvas under it: it draws nothing off the screen or once the reader stopped it, and less sharply on a device that is too slow. `lights` is there before what the scene has to fetch, so that nothing is compiled twice |
+| `usePicture`, `usePictures`, `useSlides` | the pictures a scene is dressed in, on the graphics card and nowhere else. `useSlides` is for a screen that shows one after the other, and holds three at most |
+| `useStart` | plays a film for as long as the scene is seen |
+| `MirrorFloor` | the polished floor. All that stands on it is seen again in it, drawn for every second picture |
 | [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows |
 | [`components/things/`](./src/components/things) | what several scenes share: lamps, coloured air, a thread of light |
 
@@ -130,6 +136,12 @@ when the scene changes.
 | `TogetherScene` | the same film at the same second in two homes, and the thread between them |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page |
 | `MachinesScene` | the machines that KROMA runs on |
+
+A scene costs memory for each pixel of its canvas first, then for its pictures, and hardly
+anything for its shapes. So a canvas has two pixels for one of the page at most and 3.4
+million in all ([`sharpness.ts`](./src/lib/scene/sharpness.ts)), it shrinks to a few pixels off
+the screen, and a picture is no larger than it is ever seen. Look at the memory of the
+browser, in its task manager, before and after a change to a scene.
 
 The cabin of the plane is drawn in Blender from where the reader is, and
 [`cabin.ts`](./src/lib/offline/cabin.ts) lays that light on its real shapes, so it stays
@@ -164,6 +176,10 @@ under CC BY: `Spring`, `Sprite Fright`, `Cosmos Laundromat`, `WING IT!` and
 licence. The Worker sends the videos in the parts a browser asks for
 ([`src/server/parts.ts`](./src/server/parts.ts)): Safari plays no video without that,
 and Cloudflare sends a static asset whole.
+
+The same reel is there 960 and 1440 pixels wide. The top of the page takes the wide one, on a
+computer; a screen that is a part of a scene takes the small one. The AV1 file is for a
+browser without H.264. `preload` is `none`, so nothing is fetched before a scene plays it.
 
 ### The developer page
 

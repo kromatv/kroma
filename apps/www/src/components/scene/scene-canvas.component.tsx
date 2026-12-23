@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { type ReactNode, Suspense, use, useEffect, useReducer, useRef, useState } from 'react';
-import type { Vector3 } from 'three';
-import { OpenContext } from '#site/components/scene/open.context';
-import { useCanvasPace } from '#site/components/scene/use-canvas-pace.hook';
+import { PerspectiveCamera, type Vector3 } from 'three';
+import { Opening } from '#site/components/scene/opening.component';
+import { Pulse } from '#site/components/scene/pulse.component';
+import { SceneRoomContext } from '#site/components/scene/scene-room.context';
+import { SeenContext } from '#site/components/scene/seen.context';
 import { ABOVE_THE_FLOOR } from '#site/lib/scene/layers';
-import { TIME } from '#site/lib/scene/time';
 import { useOnScreen } from '#site/lib/use-on-screen.hook';
 
 /** Where the camera stands, and what it looks at. */
@@ -18,6 +19,8 @@ export interface SceneCanvasProps {
   fieldOfView: number;
   /** Asked at every frame, for a picture this wide for its height. */
   view: (aspect: number, seconds: number) => View;
+  /** What lights it. It is there before what the scene has to fetch. */
+  lights?: ReactNode;
   /** Whether the reader stopped it. */
   isHeld?: boolean;
   children: ReactNode;
@@ -28,8 +31,14 @@ const GL = { alpha: true, antialias: true, powerPreference: 'high-performance' }
 /** The light comes from the lamps, and the room only shines on what is polished. */
 const SCENE = { environmentIntensity: 0.38 };
 
-/** Frames drawn before the scene is shown: the first ones compile what it is made of. */
-const REHEARSALS = 3;
+/** Off the screen a canvas has next to no pixels, which gives back most of what a scene takes. */
+const ASLEEP = 0.02;
+
+const RESIZE = { scroll: false, debounce: 0 };
+
+/** Nothing stands closer to the camera than this share of the way to what it looks at. The closer
+ *  it could be, the less a camera can tell a screen from the glass a millimetre behind it. */
+const CLOSEST = 0.1;
 
 function Camera({ view }: Readonly<Pick<SceneCanvasProps, 'view'>>) {
   useFrame(({ camera, size }, seconds) => {
@@ -37,78 +46,83 @@ function Camera({ view }: Readonly<Pick<SceneCanvasProps, 'view'>>) {
     camera.layers.enable(ABOVE_THE_FLOOR);
     camera.position.copy(from);
     camera.lookAt(at);
-  });
-  return null;
-}
-
-function Clock() {
-  useCanvasPace();
-  useFrame((_, seconds) => {
-    TIME.value += seconds;
-  });
-  return null;
-}
-
-function Opening({ onOpen }: Readonly<{ onOpen: () => void }>) {
-  const drawn = useRef(0);
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => invalidate(), [invalidate]);
-  useFrame(() => {
-    drawn.current += 1;
-    if (drawn.current === REHEARSALS) {
-      onOpen();
+    if (camera instanceof PerspectiveCamera) {
+      camera.near = CLOSEST * from.distanceTo(at);
+      camera.updateProjectionMatrix();
     }
   });
   return null;
 }
 
-function useOpening() {
-  const tellIsOpen = use(OpenContext);
-  const opening = useReducer(() => true, false);
-  const [isOpen] = opening;
+/** A browser takes a canvas back when there are too many, or while the page is out of sight. */
+function Loss() {
+  const canvas = useThree(({ gl }) => gl.domElement);
+  const { lose } = use(SceneRoomContext);
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', lose);
+    return () => canvas.removeEventListener('webglcontextlost', lose);
+  }, [canvas, lose]);
+  return null;
+}
+
+interface Watched {
+  isOnScreen: boolean;
+  isHeld: boolean;
+}
+
+function useOpening({ isOnScreen, isHeld }: Watched) {
+  const room = use(SceneRoomContext);
+  const [isReady, onReady] = useReducer(() => true, false);
+  const [isOpen, onOpen] = useReducer(() => true, false);
   useEffect(() => {
     if (isOpen) {
-      tellIsOpen();
+      room.open();
     }
-  }, [isOpen, tellIsOpen]);
-  return opening;
+  }, [isOpen, room]);
+  const isRunning = isReady && (!isOpen || (isOnScreen && !isHeld));
+  return { isOpen, opening: { onReady, onOpen }, pulse: { isOpen, isRunning } };
 }
 
-function frameloopOf({ isOnScreen, isHeld }: { isOnScreen: boolean; isHeld: boolean }) {
-  if (!isOnScreen) {
-    return 'never';
-  }
-  return isHeld ? 'demand' : 'always';
+type SeenProps = Pick<SceneCanvasProps, 'view' | 'lights' | 'children'> &
+  Pick<ReturnType<typeof useOpening>, 'opening'>;
+
+function Seen({ view, lights, opening, children }: Readonly<SeenProps>) {
+  return (
+    <>
+      <Camera view={view} />
+      <Loss />
+      {lights}
+      <Suspense fallback={null}>
+        {children}
+        <Opening {...opening} />
+      </Suspense>
+    </>
+  );
 }
 
 /** The canvas of a live scene. It draws nothing off the screen, and less sharply on a device that
  *  is too slow for it. */
-export function SceneCanvas({
-  fieldOfView,
-  view,
-  isHeld = false,
-  children,
-}: Readonly<SceneCanvasProps>) {
+export function SceneCanvas({ fieldOfView, isHeld = false, ...seen }: Readonly<SceneCanvasProps>) {
   const box = useRef<HTMLDivElement>(null);
   const isOnScreen = useOnScreen(box);
-  const [isOpen, open] = useOpening();
-  const [camera] = useState({ fov: fieldOfView, near: 0.1, far: 100 });
+  const { isOpen, opening, pulse } = useOpening({ isOnScreen, isHeld });
+  const [sharpness, setSharpness] = useState(1);
+  const [camera] = useState({ fov: fieldOfView, far: 100 });
   return (
     <div ref={box} className={isOpen ? 'scene-live scene-live-open' : 'scene-live'}>
       <Canvas
         flat
-        dpr={[1, 2]}
-        frameloop={frameloopOf({ isOnScreen, isHeld })}
+        dpr={isOnScreen ? sharpness : ASLEEP}
+        frameloop={isOpen && isOnScreen && isHeld ? 'demand' : 'never'}
         camera={camera}
         gl={GL}
+        resize={RESIZE}
         scene={SCENE}
       >
-        <Camera view={view} />
-        <Clock />
-        <Suspense fallback={null}>
-          {children}
-          <Opening onOpen={open} />
-        </Suspense>
+        <SeenContext value={isOnScreen}>
+          <Pulse {...pulse} onSharpness={setSharpness} />
+          <Seen {...seen} opening={opening} />
+        </SeenContext>
       </Canvas>
     </div>
   );

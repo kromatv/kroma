@@ -1,6 +1,6 @@
 import { Color, type CurvePath, type Vector3, Vector4 } from 'three';
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
-import { parcelsOn, SPEED, welcomeAt } from '#site/lib/house/flow';
+import { parcelsOn, SPEED } from '#site/lib/house/flow';
 import { COLOR_OF, type ScreenName } from '#site/lib/house/plan';
 
 export const MOST_PARCELS = 7;
@@ -13,8 +13,6 @@ export class Stream {
   readonly parcels = Array.from({ length: MOST_PARCELS }, () => new Vector4());
   /** How far the first parcel has come, in metres. */
   travelled: number;
-  /** How bright the screen is from the last parcel that reached it. */
-  welcome = 0;
 
   constructor(
     readonly screen: ScreenName,
@@ -28,7 +26,6 @@ export class Stream {
 
   step(seconds: number): void {
     this.travelled += SPEED * seconds;
-    this.welcome = welcomeAt(this.long, this.travelled);
     const parcels = parcelsOn(this.long, this.travelled);
     for (const [index, parcel] of this.parcels.entries()) {
       const now = parcels[index];

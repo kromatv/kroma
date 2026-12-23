@@ -15,11 +15,10 @@ describe('studio', () => {
       return room;
     });
     vi.spyOn(PMREMGenerator.prototype, 'dispose').mockReturnValue(undefined);
-    const seen = vi.fn();
 
-    rendererByHand({ wide: 1, tall: 1 }).asked((gl) => seen(studio(gl)));
+    const seen = rendererByHand({ wide: 1, tall: 1 }).asked(studio);
 
-    expect(seen).toHaveBeenCalledWith(room.texture);
+    expect(seen).toBe(room);
     expect(lamps).toHaveLength(5);
     for (const lamp of lamps) {
       const ahead = lamp.getWorldDirection(lamp.position.clone());

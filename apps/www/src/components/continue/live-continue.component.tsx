@@ -1,11 +1,12 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Device } from '#site/components/devices/device.component';
 import { Screen } from '#site/components/devices/screen.component';
 import { Standing } from '#site/components/devices/standing.component';
 import type { SceneFilm } from '#site/components/scene/film-scene.component';
 import { MirrorFloor } from '#site/components/scene/mirror-floor.component';
 import { onStage } from '#site/components/scene/on-stage';
+import { useStart } from '#site/components/scene/use-start.hook';
 import { Television } from '#site/components/things/television.component';
 import { usePlayer, useShot } from '#site/components/things/use-player.hook';
 import { doneAt, FRAMINGS, handOverAt } from '#site/lib/continue/hand-over';
@@ -20,7 +21,7 @@ function Screens({ film, begin }: Readonly<Pick<SceneFilm, 'film' | 'begin'>>) {
   const television = usePlayer(shot, TV);
   const phone = usePlayer(shot, LYING);
   const clock = useRef(0);
-  useEffect(() => begin(), [begin]);
+  useStart(begin);
   useFrame((_, seconds) => {
     clock.current += seconds;
     const over = handOverAt(clock.current);

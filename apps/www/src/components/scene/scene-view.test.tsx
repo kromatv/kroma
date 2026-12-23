@@ -1,16 +1,27 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { use, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
-import { OpenContext } from './open.context';
+import { SceneRoomContext } from './scene-room.context';
 import { SceneView } from './scene-view.component';
 
 function Scene() {
-  const open = use(OpenContext);
+  const { open, lose, giveUp } = use(SceneRoomContext);
   useEffect(() => open(), [open]);
-  return <p>live</p>;
+  return (
+    <p>
+      live
+      <button type="button" onClick={lose}>
+        lose
+      </button>
+      <button type="button" onClick={giveUp}>
+        give up
+      </button>
+    </p>
+  );
 }
 
 const view = (
@@ -23,6 +34,16 @@ const asksFor = (what: 'stillness' | 'motion') =>
   vi.stubGlobal('matchMedia', () => ({ matches: what === 'stillness' }));
 
 const isPictureGone = () => screen.getByText('still').closest('.scene-picture-gone') !== null;
+
+const press = (name: string) => fireEvent.click(screen.getByText(name));
+
+function comeNear() {
+  asksFor('motion');
+  const watcher = watchByHand();
+  render(view);
+  act(() => watcher.enter());
+  return watcher;
+}
 
 afterEach(() => {
   cleanup();
@@ -39,6 +60,7 @@ describe('SceneView', () => {
 
   it('comes alive once the reader is near, and only then lets the picture go', () => {
     asksFor('motion');
+    deviceByHand();
     const { enter } = watchByHand();
     render(view);
     expect(screen.queryByText('live')).toBeNull();
@@ -51,10 +73,8 @@ describe('SceneView', () => {
   });
 
   it('gives back what the scene took once the reader is far away', () => {
-    asksFor('motion');
-    const { enter, leave } = watchByHand();
-    render(view);
-    act(() => enter());
+    deviceByHand();
+    const { leave } = comeNear();
 
     act(() => leave());
 
@@ -70,6 +90,39 @@ describe('SceneView', () => {
     act(() => enter());
 
     expect(screen.queryByText('live')).toBeNull();
+  });
+
+  it('stays a picture on a device with no graphics card', () => {
+    deviceByHand({ hasCard: false });
+
+    comeNear();
+
+    expect(screen.queryByText('live')).toBeNull();
+  });
+
+  it('tries again when the browser takes the canvas away, but not for ever', () => {
+    deviceByHand();
+    comeNear();
+
+    press('lose');
+    press('lose');
+    expect(screen.getByText('live')).toBeDefined();
+    expect(isPictureGone()).toBe(true);
+    press('lose');
+
+    expect(screen.queryByText('live')).toBeNull();
+    expect(isPictureGone()).toBe(false);
+  });
+
+  it('is a picture again on a device that is too slow, and remembers it', () => {
+    const device = deviceByHand();
+    comeNear();
+
+    press('give up');
+
+    expect(screen.queryByText('live')).toBeNull();
+    expect(isPictureGone()).toBe(false);
+    expect(device.tooSlowFor).toBe(1);
   });
 
   it('is named for a reader who hears the page, or left out', () => {
