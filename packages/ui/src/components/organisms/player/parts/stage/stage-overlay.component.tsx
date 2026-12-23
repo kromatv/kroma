@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
+import { Frost } from '#ui/components/atoms/frost';
 import { ProgressRing } from '#ui/components/atoms/progress-ring';
 import { EmptyState } from '#ui/components/molecules/empty-state';
-import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
-import { backdropBlur } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 
 interface StageOverlayProps {
@@ -39,8 +37,6 @@ function useSpinnerShown(waiting: boolean): boolean {
 /** What covers the picture while there is none: the failure across the stage,
  *  or the spinner. Nothing when the film is playing. */
 function StageOverlay({ error, hint, waiting = false, reason }: Readonly<StageOverlayProps>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const shown = useSpinnerShown(waiting && !error);
   if (error) {
@@ -58,21 +54,21 @@ function StageOverlay({ error, hint, waiting = false, reason }: Readonly<StageOv
   }
   return (
     <Box fill z={4} center>
-      <Box w={DISC} h={DISC} radius="circle" bg="black/50" center style={s.frost}>
-        <ProgressRing
-          indeterminate
-          size={48}
-          thickness={4}
-          track="rgba(255, 255, 255, 0.14)"
-          fill="accent"
-          label={t(reason === 'buffering' ? 'player.buffering' : 'player.loading')}
-        />
-      </Box>
+      <Frost amount={8}>
+        <Box w={DISC} h={DISC} radius="circle" bg="black/50" center>
+          <ProgressRing
+            indeterminate
+            size={48}
+            thickness={4}
+            track="rgba(255, 255, 255, 0.14)"
+            fill="accent"
+            label={t(reason === 'buffering' ? 'player.buffering' : 'player.loading')}
+          />
+        </Box>
+      </Frost>
     </Box>
   );
 }
-
-const sDefinition = styles({ frost: backdropBlur(8) });
 
 export type { StageOverlayProps };
 export { StageOverlay };

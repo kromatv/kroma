@@ -63,7 +63,7 @@ function TextField(props: Readonly<TextFieldProps>) {
       // taken by the list around it never releases here.
       onStartShouldSetResponder={() => typed}
       onResponderRelease={() => input.current?.focus()}
-      style={[...well.style, box.style]}
+      style={well.style}
     >
       {coat}
       {icon ? <Leading icon={icon} side={metrics.line} /> : null}

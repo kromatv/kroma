@@ -97,14 +97,14 @@ function Key({
       focusScale={1.08}
       sv={face}
       vars={{ size }}
-      style={[frost.style, style]}
+      style={[style, frost.style]}
     >
       {({ slots }) => (
         <>
           {/* Not on a television: there each Frost is its own native expo-blur
               surface, and a grid of them re-composited on every focus move
               drops rows and can take the box down. */}
-          {frost.layer}
+          {frost.layerFor([slots.root, style])}
           {icon ? (
             <Icon name={icon} size={iconSize ?? 24} {...slots.glyph} />
           ) : (

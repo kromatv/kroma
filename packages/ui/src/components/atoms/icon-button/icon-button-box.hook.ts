@@ -7,8 +7,7 @@ import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field
 import type { GroupMember } from '#ui/lib/parts/group-shape';
 import type { IconButtonVariant } from './icon-button-variants';
 
-const FLOATING: ReadonlySet<IconButtonVariant> = new Set(['glass', 'scrim']);
-const FROSTED: ReadonlySet<IconButtonVariant> = new Set([...FLOATING, 'danger']);
+const FROSTED: ReadonlySet<IconButtonVariant> = new Set(['glass', 'scrim', 'danger']);
 
 const boxes = new Map<string, ViewStyle>();
 
@@ -59,11 +58,14 @@ export function useCoat(
   const { pill } = useTheme().radius;
   const frost = useFrostCoat(boxOf(side, corner ?? pill), {
     on: active || FROSTED.has(variant),
-    floats: FLOATING.has(variant),
   });
   const box = useMemo(
-    () => [boxOf(side, corner), frost.style, grouped, asked],
-    [side, corner, frost.style, grouped, asked],
+    () => [boxOf(side, corner), grouped, asked, frost.style],
+    [side, corner, grouped, asked, frost.style],
   );
-  return { layer: frost.layer, box };
+  return {
+    layerFor: (painted: ViewStyle) =>
+      frost.layerFor([painted, boxOf(side, corner), grouped, asked]),
+    box,
+  };
 }

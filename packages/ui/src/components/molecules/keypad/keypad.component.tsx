@@ -211,7 +211,7 @@ function PadKey({
     >
       {(state) => (
         <>
-          {frost.layer}
+          {frost.layerFor(state.slots.root)}
           {kind === 'delete' ? (
             <Icon name="backspace" size={30} thickness={1.8} color="textMuted" />
           ) : (

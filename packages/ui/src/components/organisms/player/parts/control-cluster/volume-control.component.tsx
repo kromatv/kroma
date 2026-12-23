@@ -146,22 +146,22 @@ export function VolumeControl({
   const size = px(CONTROL_SIZE.volume);
   const thumb = px(13);
   return (
-    <Frost>
-      <Focusable
-        ring={false}
-        label={label}
-        onPress={onToggle}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onKey={(direction) => {
-          if (direction !== 'up' && direction !== 'down') {
-            return false;
-          }
-          onNudge(direction === 'up' ? 1 : -1);
-          return true;
-        }}
-      >
-        {({ focused }) => (
+    <Focusable
+      ring={false}
+      label={label}
+      onPress={onToggle}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onKey={(direction) => {
+        if (direction !== 'up' && direction !== 'down') {
+          return false;
+        }
+        onNudge(direction === 'up' ? 1 : -1);
+        return true;
+      }}
+    >
+      {({ focused }) => (
+        <Frost>
           <Box
             row
             align="center"
@@ -260,9 +260,9 @@ export function VolumeControl({
               </Box>
             </View>
           </Box>
-        )}
-      </Focusable>
-    </Frost>
+        </Frost>
+      )}
+    </Focusable>
   );
 }
 

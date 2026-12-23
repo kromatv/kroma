@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { KROMA_LIGHT } from '#ui/core';
+import { createStyleRuntime } from '#ui/core/style-runtime';
+import { glassWash, isPlainEdge } from './glass-wash';
+
+const DARK = createStyleRuntime({ ground: 'dark' });
+const LIGHT = createStyleRuntime({ theme: KROMA_LIGHT });
+
+describe('the wash of a glass', () => {
+  it('is the theme ground for a surface that paints no fill', () => {
+    expect(glassWash('transparent', DARK)).toEqual({
+      wash: 'rgba(18, 18, 22, 0.55)',
+      tint: 'dark',
+    });
+    expect(glassWash(undefined, DARK)).toEqual(glassWash('transparent', DARK));
+  });
+
+  it('is the light ground on paper, for dark ink', () => {
+    expect(glassWash('transparent', LIGHT)).toEqual({
+      wash: 'rgba(255, 254, 251, 0.55)',
+      tint: 'light',
+    });
+  });
+
+  it('tops a light fill up with the ground', () => {
+    expect(glassWash('rgba(242, 180, 66, 0.11)', DARK).wash).toBe('rgba(63, 50, 31, 0.55)');
+  });
+
+  it('thins a heavy fill, which keeps its own colour on any ground', () => {
+    const thinned = { wash: 'rgba(10, 10, 12, 0.55)', tint: 'dark' };
+
+    expect(glassWash('rgba(10, 10, 12, 0.7)', DARK)).toEqual(thinned);
+    expect(glassWash('rgba(10, 10, 12, 0.7)', LIGHT)).toEqual(thinned);
+  });
+
+  it('stays as solid as a fill that hides what is behind it', () => {
+    expect(glassWash('#F4B642', DARK)).toEqual({ wash: 'rgba(244, 182, 66, 1)', tint: 'light' });
+    expect(glassWash('rgba(255, 255, 255, 0.95)', DARK).wash).toBe('rgba(255, 255, 255, 0.95)');
+  });
+});
+
+describe('an edge drawn on a glass', () => {
+  it('is plain when it is a hairline of the ink', () => {
+    expect(isPlainEdge('rgba(255, 255, 255, 0.14)')).toBe(true);
+    expect(isPlainEdge('rgba(10, 10, 12, 0.2)')).toBe(true);
+    expect(isPlainEdge('transparent')).toBe(true);
+  });
+
+  it('is not when it says something in colour', () => {
+    expect(isPlainEdge('#E8536A')).toBe(false);
+    expect(isPlainEdge('rgba(242, 180, 66, 0.45)')).toBe(false);
+  });
+});

@@ -38,7 +38,13 @@ export type {
   HostElement,
 } from './focusable';
 export { delegateOf, Focusable, FocusRing } from './focusable';
-export type { FrostBackdropProps, FrostCoat, FrostOptions, FrostProps } from './frost';
+export type {
+  FrostBackdropProps,
+  FrostCoat,
+  FrostOptions,
+  FrostProps,
+  GlassBackdropProps,
+} from './frost';
 export { Frost, useFrostCoat } from './frost';
 export type { GridProps } from './grid';
 export { cellWidth, columnsFor, Grid } from './grid';

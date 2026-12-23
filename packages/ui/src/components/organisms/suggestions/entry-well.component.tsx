@@ -3,7 +3,8 @@ import type { View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import { useStyleScope } from '#ui/core';
-import { controlRadius, fieldShell } from '#ui/lib/field/field-shell';
+import { fieldShell } from '#ui/lib/field/field-shell';
+import { useAskedStyle } from '#ui/lib/style/asked-style.hook';
 import type { EntryMetrics } from './entry-metrics';
 
 interface WellLook {
@@ -24,7 +25,8 @@ function useWellCoat({ metrics, filled, single = false, focused, invalid }: Read
   const scope = useStyleScope();
   const { control, inset, gap } = metrics;
   const shell = fieldShell(control, { flat: false, focused, invalid }, scope);
-  const frost = useFrostCoat({ borderRadius: controlRadius(control, scope) });
+  const { asked } = useAskedStyle(shell.box);
+  const frost = useFrostCoat([asked, shell.edge]);
   return {
     pad: { gap, ps: filled ? inset : control.px, pe: single ? control.px : inset, py: inset },
     box: shell.box,

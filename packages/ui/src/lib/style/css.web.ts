@@ -71,8 +71,15 @@ export function backdropBlur(px: number): ViewStyle {
   // a device setting (`settings.blur`), and hard-wiring the tier to off left
   // that switch with nothing to switch. A 2019 TV WebKit ignores the property
   // outright and keeps the plain wash either way.
-  return {
-    backdropFilter: `blur(${px}px)`,
-    WebkitBackdropFilter: `blur(${px}px)`,
-  } as unknown as ViewStyle;
+  return backdropFilter(`blur(${px}px)`);
+}
+
+/** `backdropBlur` in the tone of the ground it is on (see `frostTone`): what a
+ *  <Frost> wears. */
+export function backdropFrost(px: number): ViewStyle {
+  return backdropFilter(`blur(${px}px) var(--frost-tone, saturate(1))`);
+}
+
+function backdropFilter(filter: string): ViewStyle {
+  return { backdropFilter: filter, WebkitBackdropFilter: filter } as unknown as ViewStyle;
 }

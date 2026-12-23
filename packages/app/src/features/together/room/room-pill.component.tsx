@@ -3,7 +3,6 @@ import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   Box,
-  backdropBlur,
   type ColorValue,
   Focusable,
   Icon,
@@ -11,7 +10,9 @@ import {
   sv,
   Text,
   useBreakpoint,
+  useFrostCoat,
   useStyles,
+  useSv,
 } from '@kromatv/ui/kit';
 import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { HeardRing } from '@kromatv/room-call';
@@ -53,7 +54,6 @@ const pill = sv({
 });
 
 const sDefinition = styles({
-  frost: backdropBlur(12),
   rule: { w: 1, h: 18, opacity: 0.22 },
   dot: {
     position: 'absolute',
@@ -83,41 +83,50 @@ export function RoomPill({ session, kids }: Readonly<RoomPillProps>) {
 
 function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const narrow = useBreakpoint() === 'base';
   const panel = useRoomPanel();
+  const vars = { narrow, open: panel.open };
+  const frost = useFrostCoat(useSv(pill)(vars).root);
   const unread = useRoomChat(session).unread > 0;
-  const count = room.members.length;
-  const ink: ColorValue = panel.open ? 'accentInk' : 'white';
   return (
     <Focusable
       sv={pill}
-      vars={{ narrow, open: panel.open }}
-      style={s.frost}
-      label={t(unread ? 'together.unread' : 'together.watching', { count })}
+      vars={vars}
+      style={frost.style}
+      label={t(unread ? 'together.unread' : 'together.watching', { count: room.members.length })}
       expanded={panel.open}
       onPress={panel.toggle}
     >
-      <PillFaces
-        people={room.members}
-        most={narrow ? FACES.narrow : FACES.wide}
-        open={panel.open}
-      />
-      <Text variant="label" color={ink}>
-        {String(count)}
-      </Text>
-      {kids ? null : <ChatGlyph ink={ink} unread={unread} />}
+      {({ slots }) => (
+        <>
+          {frost.layerFor(slots.root)}
+          <PillContents people={room.members} chat={{ kids, unread }} {...vars} />
+        </>
+      )}
     </Focusable>
   );
 }
 
-function PillFaces({
-  people,
-  most,
-  open,
-}: Readonly<{ people: readonly Watcher[]; most: number; open: boolean }>) {
+interface PillContentsProps {
+  people: readonly Watcher[];
+  chat: { kids: boolean; unread: boolean };
+  narrow: boolean;
+  open: boolean;
+}
+
+function PillContents({ people, chat, narrow, open }: Readonly<PillContentsProps>) {
+  const ink: ColorValue = open ? 'accentInk' : 'white';
   const ring: ColorValue = open ? 'white' : 'black/46';
-  return <RoomFaces people={people} size={FACE_SIZE} most={most} ring={ring} face={HeardFace} />;
+  const most = narrow ? FACES.narrow : FACES.wide;
+  return (
+    <>
+      <RoomFaces people={people} size={FACE_SIZE} most={most} ring={ring} face={HeardFace} />
+      <Text variant="label" color={ink}>
+        {String(people.length)}
+      </Text>
+      {chat.kids ? null : <ChatGlyph ink={ink} unread={chat.unread} />}
+    </>
+  );
 }
 
 function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {

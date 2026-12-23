@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FrostBackdropProps } from './components/atoms/frost';
+import type { FrostBackdropProps, GlassBackdropProps } from './components/atoms/frost';
 import type { Theme, ThemeMode } from './core';
 import { StyleRuntimeProvider, useStyleRuntimeParent } from './core/style-context';
 import {
@@ -99,10 +99,9 @@ export interface KitConfig<P extends FrostBackdropProps = FrostBackdropProps> {
   theme?: Theme;
   image?: ImageBackend;
   frost?: ComponentType<P>;
-  /** The platform's glass material, for a surface that floats over the
-   *  content rather than sitting in it (a tab bar, a button over artwork).
-   *  Absent, those surfaces wear `frost` like every other. */
-  glass?: ComponentType<FrostBackdropProps>;
+  /** The platform's glass material, which every frosted surface wears in place
+   *  of its fill. Absent, they wear `frost`. */
+  glass?: ComponentType<GlassBackdropProps>;
 }
 
 /** Prepare immutable root configuration. The mounted provider applies it.

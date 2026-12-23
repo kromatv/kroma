@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { type CornerValue, sharedStyle, type StyleScope, useStyleScope } from '#ui/core';
+import { type CornerValue, sharedStyle, type StyleScope, useStyleScope, useSv } from '#ui/core';
 import { delegateOf, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import type { IconName } from '#ui/components/atoms/icon';
@@ -69,13 +69,16 @@ interface Worn extends Pick<ButtonProps, 'radius' | 'style'> {
 
 function useCoat(look: ReturnType<typeof useLook>, { radius, style, disabled, group }: Worn) {
   const { variant } = look;
-  const { root } = buttonVariants(look, { disabled });
+  const { root } = useSv(buttonVariants)(look, { disabled });
   const corner = cornerOf(radius, useStyleScope());
-  const frost = useFrostCoat([root, corner, group.style, style], {
+  const asked = [corner, group.style, style];
+  const frost = useFrostCoat([root, asked], {
     on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
-    floats: variant === 'scrim',
   });
-  return { layer: frost.layer, box: [frost.style, corner, group.style, style] };
+  return {
+    layerFor: (painted: ViewStyle) => frost.layerFor([painted, asked]),
+    box: [asked, frost.style],
+  };
 }
 
 const pressOf = ({ loading, onPress }: Pick<ButtonProps, 'loading' | 'onPress'>) =>
@@ -125,7 +128,7 @@ function Button({
       {({ slots }) =>
         delegate.wrap(
           <>
-            {coat.layer}
+            {coat.layerFor(slots.root)}
             <Dimmable dim={disabled}>
               <ButtonContent {...{ slots, icon, iconRight, label, loading }}>
                 {delegate.content}
