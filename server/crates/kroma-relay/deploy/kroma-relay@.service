@@ -5,6 +5,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
+Type=notify
 ExecStart=/usr/local/bin/kroma-relay
 EnvironmentFile=/etc/kroma-relay.env
 User=kroma-relay
@@ -23,6 +24,7 @@ CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
+InaccessiblePaths=-/run/dbus
 ProtectClock=yes
 ProtectHostname=yes
 ProtectKernelLogs=yes
@@ -33,7 +35,7 @@ ProtectProc=invisible
 ProcSubset=pid
 PrivateDevices=yes
 PrivateTmp=yes
-RestrictAddressFamilies=AF_INET AF_INET6
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
