@@ -233,3 +233,11 @@ fn a_verdict_travels_with_its_reason() {
         r#"{"kind":"fill"}"#
     );
 }
+
+#[test]
+fn every_verdict_but_not_better_is_wanted() {
+    assert!(Verdict::Fill.is_wanted());
+    assert!(Verdict::Upgrade(Reason::Quality).is_wanted());
+    assert!(Verdict::Beside(Reason::Formats).is_wanted());
+    assert!(!Verdict::NotBetter(Reason::NotAllowed).is_wanted());
+}

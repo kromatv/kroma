@@ -1,26 +1,7 @@
-import type { ReactNode } from 'react';
-import phoneEn from '#site/assets/plus/phone-en.webp?url';
-import phoneFr from '#site/assets/plus/phone-fr.webp?url';
-import televisionEn from '#site/assets/plus/television-en.webp?url';
-import televisionFr from '#site/assets/plus/television-fr.webp?url';
 import { PopcornKromie } from '#site/components/kromies/popcorn-kromie.component';
-import { getLocale } from '#site/lib/i18n';
+import { Place } from '#site/components/plus/plus-place.component';
+import { plusScreens } from '#site/lib/plus-screens';
 import { m } from '#site/paraglide/messages';
-
-const SCREENS = {
-  en: { television: televisionEn, phone: phoneEn },
-  fr: { television: televisionFr, phone: phoneFr },
-};
-
-function Place({ children, className }: Readonly<{ children: ReactNode; className: string }>) {
-  return (
-    <p
-      className={`absolute whitespace-nowrap rounded-full border border-white/12 bg-black/70 px-3.5 py-2 text-xs font-semibold text-text shadow-pop backdrop-blur-md sm:text-sm ${className}`}
-    >
-      {children}
-    </p>
-  );
-}
 
 function Television({ src }: Readonly<{ src: string }>) {
   return (
@@ -68,7 +49,7 @@ function Phone({ src }: Readonly<{ src: string }>) {
 
 /** One library on two screens: the television at home, and a phone far from it. */
 export function PlusScene() {
-  const { television, phone } = SCREENS[getLocale() === 'fr' ? 'fr' : 'en'];
+  const { television, phone } = plusScreens();
   return (
     <div className="relative mx-auto w-full max-w-[68rem] pb-24 sm:pb-32">
       <div className="relative">

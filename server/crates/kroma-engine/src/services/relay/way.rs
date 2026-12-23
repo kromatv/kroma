@@ -22,6 +22,26 @@ pub struct Way {
     /// certificate for this server's name signed.
     #[serde(default)]
     pub names: Option<String>,
+    /// How far each place with relays is, for the licence service to choose by
+    /// while there is more than one.
+    #[serde(default)]
+    pub measure: Option<Measure>,
+}
+
+/// What this server measures, and where the licence service is told.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Measure {
+    pub to: String,
+    pub posts: Vec<Post>,
+}
+
+/// One relay of a place, which stands for all of them.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Post {
+    /// The place, by the name the licence service gives it.
+    pub id: String,
+    /// Where that relay listens, `host:port`.
+    pub address: String,
 }
 
 impl Way {
@@ -55,6 +75,10 @@ mod tests {
             "zone": "kroma.test",
             "relays": [relay],
             "names": "https://plus.kroma.test/v1/name",
+            "measure": {
+                "to": "https://plus.kroma.test/v1/server",
+                "posts": [{ "id": "de", "address": "203.0.113.7:443" }],
+            },
             "later": true,
         }))
         .unwrap()
@@ -65,6 +89,7 @@ mod tests {
         assert_eq!(way.names.as_deref(), Some("https://plus.kroma.test/v1/name"));
         assert_eq!(way.host(&key), ServerName::of(&key).host("kroma.test"));
         assert_eq!(way.domain, None);
+        assert_eq!(way.measure.unwrap().posts[0].id, "de");
     }
 
     #[test]

@@ -234,3 +234,35 @@ async fn a_completed_row_whose_engine_named_no_file_carries_an_empty_list() {
 
     assert_eq!(answer["Ok"][0]["content_rel_paths"], json!([]));
 }
+
+#[tokio::test]
+async fn a_completed_download_is_handed_over_at_the_folder_this_server_knows_its_own_by() {
+    let host = migrated_host();
+    let mapped = crate::db::DownloadClientRow {
+        folders: crate::FolderMapping {
+            remote: "/data/downloads".into(),
+            local: "/media/downloads".into(),
+        },
+        ..crate::db::test_support::client("sab", 0, true, 1)
+    };
+    crate::db::insert_download_client(host.store(), &mapped).unwrap();
+    for (id, client_id) in [("mapped", "sab"), ("unmapped", "gone")] {
+        let completed = DownloadRow {
+            client_id: client_id.into(),
+            status: "completed".into(),
+            save_path: Some("/data/downloads/Dark.S01E01".into()),
+            protocol: "usenet".into(),
+            ..row_with_id(id)
+        };
+        crate::db::insert_download(host.db(), &completed).unwrap();
+    }
+
+    let (_, answer) = post(host, "/_port/tv.kroma.torrents/db/completed", json!({})).await;
+
+    let saved = |id: &str| {
+        let rows = answer["Ok"].as_array().unwrap();
+        rows.iter().find(|row| row["id"] == id).unwrap()["save_path"].clone()
+    };
+    assert_eq!(saved("mapped"), json!("/media/downloads/Dark.S01E01"));
+    assert_eq!(saved("unmapped"), json!("/data/downloads/Dark.S01E01"));
+}

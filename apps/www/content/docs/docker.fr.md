@@ -281,6 +281,38 @@ Vos médias se trouvent alors aussi à `/srv/media` dans le conteneur. Avant de
 démarrer KROMA, créez `/srv/kroma-data`, avec pour propriétaire l'utilisateur
 indiqué dans `user:`.
 
+## Facultatif : un client de téléchargement dans un autre conteneur
+
+Si SABnzbd, qBittorrent ou un autre client de téléchargement tourne dans son
+propre conteneur, KROMA doit pouvoir ouvrir le dossier où il enregistre les
+téléchargements terminés. Dans cet exemple, c'est `/srv/downloads`.
+
+1. Dans `docker-compose.yml`, montez ce dossier dans le conteneur de KROMA :
+
+   ```yaml
+       volumes:
+         - ./data:/data
+         - /srv/media:/media
+         - /srv/downloads:/downloads
+   ```
+
+2. Redémarrez KROMA avec ce nouveau montage :
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Dans KROMA, ouvrez **Serveur** > **Acquisition** et ajoutez `/downloads` aux
+   **Dossiers de téléchargement**.
+4. Ouvrez **Serveur** > **Téléchargements** et modifiez le client.
+5. Si le client enregistre dans ce dossier sous un autre chemin, par exemple
+   `/data/downloads`, saisissez ce chemin dans **Dossier de téléchargement, tel
+   que le client le voit** et `/downloads` dans **Le même dossier, tel que ce
+   serveur le voit**. Si les deux conteneurs utilisent le même chemin, laissez
+   les deux champs vides.
+
+KROMA importe le prochain téléchargement terminé depuis `/downloads`.
+
 ## Facultatif : exécuter sans Compose
 
 La même installation, en une seule commande :
@@ -324,6 +356,14 @@ KROMA ne peut pas lire le dossier, ou le dossier n'est pas monté. Voir
 Les applications cherchent un serveur sur le port `4040` de votre réseau. Si
 vous avez changé le port, ou si le téléviseur est sur un autre réseau, comme un
 Wi-Fi invité, saisissez l'adresse dans l'application : `http://SERVER_IP:4040`.
+
+### Un téléchargement terminé `is in no folder the download modules may open`
+
+KROMA ne peut pas ouvrir le dossier où le client de téléchargement a enregistré
+le fichier. Suivez les étapes de la section
+[Un client de téléchargement dans un autre conteneur](#facultatif--un-client-de-téléchargement-dans-un-autre-conteneur),
+puis sélectionnez **Réessayer** sur le téléchargement, dans **Serveur** >
+**Téléchargements**.
 
 ### L'import ne trouve aucun serveur sur le réseau
 

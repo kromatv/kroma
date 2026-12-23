@@ -1,6 +1,14 @@
 import { useAdminHost, useT } from '@kromatv/module-sdk';
 import { useState } from 'react';
-import { type PlusOutcome, useActivate, useBuy, useManage, useNewKey, useRelease } from './api.gen';
+import {
+  type Every,
+  type PlusOutcome,
+  useActivate,
+  useBuy,
+  useManage,
+  useNewKey,
+  useRelease,
+} from './api.gen';
 import { PROBLEM } from './plus-problem';
 
 interface Told {
@@ -15,7 +23,7 @@ export interface PlusActs {
   activate: (key: string) => Promise<void>;
   newKey: () => Promise<void>;
   release: () => Promise<void>;
-  buy: (plan: string) => Promise<void>;
+  buy: (plan: string, every: Every) => Promise<void>;
   manage: () => Promise<void>;
 }
 
@@ -43,7 +51,7 @@ export function usePlusActs(): PlusActs {
     activate: (key) => tell(activate.run({ key })),
     newKey: () => tell(newKey.run()),
     release: () => tell(release.run()),
-    buy: (plan) => tell(buy.run({ plan })),
+    buy: (plan, every) => tell(buy.run({ plan, every })),
     manage: () => tell(manage.run()),
   };
 }

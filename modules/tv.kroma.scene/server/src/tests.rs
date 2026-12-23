@@ -1,5 +1,6 @@
 use crate::*;
 
+mod boundaries;
 mod conditions;
 mod episodes;
 mod formats;

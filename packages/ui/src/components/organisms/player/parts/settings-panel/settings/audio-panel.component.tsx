@@ -1,52 +1,36 @@
-import { channelLabel, langName } from '@kromatv/core';
+import { channelLabel } from '@kromatv/core';
 import { Text } from '#ui/components/atoms/text';
+import type { PlayerAudioTrack } from '#ui/components/organisms/player/media-types';
 import { useStyles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
-import type { PlayerAudioTrack } from '../../../media-types';
-import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { audioTrackName } from './audio-track-name';
 import { panel } from './panel-style';
-import { SelectRow } from './select-row.component';
+import { type Picking, PickList } from './pick-list.component';
 
-interface AudioPanelProps {
-  tracks: PlayerAudioTrack[];
-  current: number;
-  onSelect: (index: number) => void;
-  onBack: () => void;
+interface AudioPanelProps extends Picking<number> {
+  tracks: readonly PlayerAudioTrack[];
+}
+
+function formatOf(track: PlayerAudioTrack): string {
+  const codec = track.codec.toUpperCase();
+  const channels = channelLabel(track.channels);
+  return channels ? `${codec} · ${channels}` : codec;
 }
 
 /** Audio-track picker (§5). */
-export function AudioPanel({ tracks, current, onSelect, onBack }: Readonly<AudioPanelProps>) {
-  const panelScoped = useStyles(panel);
-
+export function AudioPanel({ tracks, ...picking }: Readonly<AudioPanelProps>) {
+  const s = useStyles(panel);
   const t = useT();
-  const pick = (i: number) => {
-    const track = tracks[i];
-    if (track) {
-      onSelect(track.index);
-      onBack();
-    }
-  };
 
   if (tracks.length === 0) {
-    return <Text style={panelScoped.panelEmpty}>{t('player.noAudioTracks')}</Text>;
+    return <Text style={s.panelEmpty}>{t('player.noAudioTracks')}</Text>;
   }
 
-  return (
-    <FocusColumn style={panelScoped.panelList}>
-      {tracks.map((a, i) => {
-        const ch = channelLabel(a.channels);
-        const codec = a.codec.toUpperCase();
-        return (
-          <SelectRow
-            key={a.index}
-            index={i}
-            label={a.title?.trim() || langName(t, a.language) || t('player.langUnknown')}
-            sub={ch ? `${codec} · ${ch}` : codec}
-            selected={a.index === current}
-            onActivate={pick}
-          />
-        );
-      })}
-    </FocusColumn>
-  );
+  const options = tracks.map((track) => ({
+    value: track.index,
+    label: audioTrackName(t, track),
+    sub: formatOf(track),
+  }));
+
+  return <PickList options={options} {...picking} />;
 }

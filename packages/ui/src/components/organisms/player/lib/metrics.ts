@@ -67,12 +67,22 @@ interface RowFit {
   rail: boolean;
 }
 
-function rowWidth(ids: readonly ControlId[], gap: number, rail: boolean): number {
+function rowWidth(
+  ids: readonly ControlId[],
+  { gap, rail }: { gap: number; rail: boolean },
+): number {
   const controls = ids.reduce(
     (sum, id) => sum + CONTROL_SIZE[id] + (id === 'volume' && rail ? VOLUME_RAIL : 0),
     0,
   );
   return controls + Math.max(0, ids.length - 1) * gap;
+}
+
+function clusterWidth({ controls, rail }: RowFit): number {
+  return rowWidth(
+    controls.filter((id) => !isTransport(id)),
+    { gap: CLUSTER_GAP, rail },
+  );
 }
 
 // Every way this row can be drawn, widest first: the design, the rail
@@ -97,14 +107,12 @@ function rowFits(row: readonly ControlId[]): [RowFit, ...RowFit[]] {
 
 // Two row gaps, not one: the gap falls on both sides of the transport
 // (spacer | transport | cluster), which is what keeps the transport centred.
-function designWidth({ controls, rail }: RowFit): number {
-  const transport = rowWidth(controls.filter(isTransport), TRANSPORT_GAP, rail);
-  const cluster = rowWidth(
-    controls.filter((id) => !isTransport(id)),
-    CLUSTER_GAP,
-    rail,
-  );
-  return GUTTER * 2 + transport + ROW_GAP * 2 + cluster;
+function designWidth(fit: RowFit): number {
+  const transport = rowWidth(fit.controls.filter(isTransport), {
+    gap: TRANSPORT_GAP,
+    rail: fit.rail,
+  });
+  return GUTTER * 2 + transport + ROW_GAP * 2 + clusterWidth(fit);
 }
 
 // An unmeasured stage (0) is treated as roomy, so the first frame draws the
@@ -130,17 +138,12 @@ function heightScale(stageHeight: number): number {
 }
 
 function measure(fit: RowFit, scale: number, row: readonly ControlId[]): ChromeMetrics {
-  const cluster = rowWidth(
-    fit.controls.filter((id) => !isTransport(id)),
-    CLUSTER_GAP,
-    fit.rail,
-  );
   return {
     scale,
     controls: fit.controls,
     rail: fit.rail,
     overflow: row.filter((id) => !fit.controls.includes(id)),
-    clusterWidth: Math.round(cluster * scale),
+    clusterWidth: Math.round(clusterWidth(fit) * scale),
   };
 }
 

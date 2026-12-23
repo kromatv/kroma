@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { buttonClass } from '#site/components/button.component';
 import { orderPage } from '#site/lib/plus-orders';
+import type { Every } from '#site/lib/plus-plans';
 import { m } from '#site/paraglide/messages';
 
 type Purchase = 'idle' | 'opening' | 'failed';
 
-function usePurchase(plan: string): [Purchase, () => void] {
+function usePurchase(plan: string, every: Every): [Purchase, () => void] {
   const [state, setState] = useState<Purchase>('idle');
   const buy = () => {
     setState('opening');
-    orderPage(plan).then(
+    orderPage(plan, every).then(
       (url) => globalThis.location.assign(url),
       () => setState('failed'),
     );
@@ -19,14 +20,15 @@ function usePurchase(plan: string): [Purchase, () => void] {
 
 export interface BuyButtonProps {
   plan: string;
+  every: Every;
   /** The element that names the plan. */
   describedBy: string;
   isFeatured: boolean;
 }
 
-/** Opens the page where a year of a plan is paid. */
-export function BuyButton({ plan, describedBy, isFeatured }: Readonly<BuyButtonProps>) {
-  const [state, buy] = usePurchase(plan);
+/** Opens the page where a plan is paid. */
+export function BuyButton({ plan, every, describedBy, isFeatured }: Readonly<BuyButtonProps>) {
+  const [state, buy] = usePurchase(plan, every);
   return (
     <div className="mt-7">
       <button

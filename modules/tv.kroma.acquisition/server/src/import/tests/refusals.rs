@@ -42,7 +42,7 @@ fn a_download_in_a_folder_the_module_cannot_open_says_where_to_add_it() {
 
     assert_eq!(
         refusal(&stage, &row),
-        "no-such-folder/The.Matrix is in no folder the download modules may open: add it to Download folders under Admin > Acquisition, or mount its drive if it is listed there already"
+        "no-such-folder/The.Matrix is in no folder the download modules may open: add it to Download folders under Admin > Acquisition, or mount its drive if it is listed there already. If this server knows it by another path, name both in its download client under Admin > Downloads"
     );
 }
 

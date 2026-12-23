@@ -47,6 +47,14 @@ describe('where the television is now', () => {
     expect(livePosition(salon(599_000), base, T0 + 60_000)).toBe(600_000);
   });
 
+  it('counts on for a title whose duration is not known', () => {
+    const base = { id: SALON, positionMs: 60_000, playing: true, at: T0 };
+    const unknown = { positionMs: 60_000, durationMs: 0, state: 'playing' as const };
+
+    expect(livePosition({ id: SALON, nowPlaying: unknown }, base, T0 + 9000)).toBe(69_000);
+    expect(livePosition({ id: SALON }, base, T0 + 9000)).toBe(69_000);
+  });
+
   it('is where the roster last had it before anything was heard for this television', () => {
     const other = { id: 'tv-chambre-02', positionMs: 5_000, playing: true, at: T0 };
 

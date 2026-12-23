@@ -79,6 +79,10 @@ export function px(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+function pointsOf(data: readonly number[], extent: Extent, box: ChartBox): string[] {
+  return data.map((v, i) => `${px(xAt(i, data.length, box))} ${px(yAt(v, extent, box))}`);
+}
+
 /**
  * `d` for one open trace. Empty when there is not yet enough to draw a line -
  * a single sample is a dot's worth of information and reads as a glitch.
@@ -87,12 +91,8 @@ export function seriesPath(data: readonly number[], extent: Extent, box: ChartBo
   if (data.length < 2) {
     return '';
   }
-  let d = '';
-  for (let i = 0; i < data.length; i += 1) {
-    const value = Number.isFinite(data[i]) ? (data[i] as number) : extent.min;
-    d += `${i === 0 ? 'M' : 'L'}${px(xAt(i, data.length, box))} ${px(yAt(value, extent, box))}`;
-  }
-  return d;
+  const drawable = data.map((v) => (Number.isFinite(v) ? v : extent.min));
+  return `M${pointsOf(drawable, extent, box).join('L')}`;
 }
 
 /**
@@ -110,15 +110,9 @@ export function bandPath(
   if (n < 2) {
     return '';
   }
-  let d = '';
-  for (let i = 0; i < n; i += 1) {
-    d += `${i === 0 ? 'M' : 'L'}${px(xAt(i, n, box))} ${px(yAt(upper[i] as number, extent, box))}`;
-  }
-  // Back along the lower trace, right to left, and close.
-  for (let i = n - 1; i >= 0; i -= 1) {
-    d += `L${px(xAt(i, n, box))} ${px(yAt(lower[i] as number, extent, box))}`;
-  }
-  return `${d}Z`;
+  const along = pointsOf(upper.slice(0, n), extent, box);
+  const back = pointsOf(lower.slice(0, n), extent, box).reverse();
+  return `M${[...along, ...back].join('L')}Z`;
 }
 
 /** Where the newest sample landed, for the "now" end dot. Null when there is
@@ -128,10 +122,10 @@ export function endPoint(
   extent: Extent,
   box: ChartBox,
 ): { x: number; y: number } | null {
-  if (data.length < 2) {
+  const last = data.at(-1);
+  if (data.length < 2 || last === undefined) {
     return null;
   }
-  const last = data.at(-1) as number;
   return {
     x: px(xAt(data.length - 1, data.length, box)),
     y: px(yAt(Number.isFinite(last) ? last : extent.min, extent, box)),

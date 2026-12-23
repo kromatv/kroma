@@ -13,8 +13,9 @@ SABnzbd files a job in its category's folder. The label goes as the category
 per job, so the module ignores the `download_dir` of an `add`.
 
 Its completed folder has to be one KROMA can read: add it under Admin >
-Acquisition > Download folders, at the same path SABnzbd reports. When SABnzbd
-runs in another container, mount the folder at the same path in both.
+Acquisition > Download folders, as KROMA sees it. When SABnzbd runs in another
+container and reports it by another path, name both paths in the client under
+Admin > Downloads.
 
 `tests/real_sabnzbd.rs` drives the engine against a running SABnzbd and is
 ignored by default. It needs `KROMA_TEST_SABNZBD_URL`, `KROMA_TEST_SABNZBD_KEY`,

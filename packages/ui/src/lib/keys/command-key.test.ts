@@ -75,6 +75,19 @@ describe('isCommandKey', () => {
     expect(isCommandKey(press({ key: 'л', code: 'KeyK', ctrlKey: true }), NOT_APPLE)).toBe(true);
   });
 
+  it('ignores the chord with both modifiers held', () => {
+    const both = press({ key: 'k', ctrlKey: true, metaKey: true });
+
+    expect(isCommandKey(both, APPLE)).toBe(false);
+    expect(isCommandKey(both, NOT_APPLE)).toBe(false);
+  });
+
+  it('ignores a letter still being composed', () => {
+    expect(isCommandKey(press({ key: 'k', ctrlKey: true, isComposing: true }), NOT_APPLE)).toBe(
+      false,
+    );
+  });
+
   it('ignores a press with no modifier', () => {
     expect(isCommandKey(press({ key: 'k' }), NOT_APPLE)).toBe(false);
   });
@@ -123,6 +136,18 @@ describe('useCommandKey', () => {
     const reachedTheBrowser = fireEvent.keyDown(document, CHORD);
 
     expect(reachedTheBrowser).toBe(false);
+  });
+
+  it('leaves every other key to the page', () => {
+    const onPress = vi.fn();
+
+    pretendToBe(LINUX);
+
+    renderHook(() => useCommandKey(onPress));
+    const reachedTheBrowser = fireEvent.keyDown(document, { key: 'k' });
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(reachedTheBrowser).toBe(true);
   });
 
   it('fires once while the chord is held, and still keeps it from the browser', () => {
