@@ -111,6 +111,7 @@ authorities can be sure to read the records.
 | `srv` | the public key of the one server it is for |
 | `iat`, `exp` | when it was made and when it ends, in unix seconds, a day apart |
 | `bps` | the most bits a second the relay carries for it, `null` for no limit |
+| `hosts` | the names the server is reached by besides the one its key gives it; left out when it has none |
 
 The server asks for a new one when half its life is gone. A relay checks a pass
 with the public keys it holds and asks nobody, so opening a connection costs no
