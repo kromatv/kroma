@@ -87,10 +87,11 @@ const BESIDE_THE_SITE = {
 
 // The letters of the licence service and the status page, in the languages the website offers.
 function siteSets(root: string, site: CatalogSet): CatalogSet[] {
+  const { layout, project } = site;
   const beside = Object.entries(BESIDE_THE_SITE)
-    .map(([name, path]) => ({ name, dir: join(root, path) }))
+    .map(([name, path]) => ({ name, dir: join(root, path), layout, project }))
     .filter(({ dir }) => existsSync(dir));
-  return [...beside.map((set) => Object.assign({}, site, set)), site];
+  return [...beside, site];
 }
 
 /** Every body of messages in this repository: the app's first, whose policy
