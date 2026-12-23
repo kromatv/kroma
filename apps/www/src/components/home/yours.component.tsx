@@ -1,28 +1,27 @@
 import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
+import { MachinesScene } from '#site/components/machines/machines-scene.component';
 import { Lead, Title } from '#site/components/title.component';
-import { picture } from '#site/lib/pictures';
+import { shareOf } from '#site/lib/machines/plan';
 import { m } from '#site/paraglide/messages';
 
 const MACHINES = [
-  { id: 'nas', left: '19.5%', label: m.home_yours_nas },
-  { id: 'laptop', left: '50.7%', label: m.home_yours_laptop },
-  { id: 'pc', left: '81.2%', label: m.home_yours_pc },
+  { id: 'disks', label: m.home_yours_nas },
+  { id: 'laptop', label: m.home_yours_laptop },
+  { id: 'small', label: m.home_yours_pc },
 ] as const;
 
 function Machines() {
   return (
     <div dir="ltr" className="yours-machines relative mx-auto max-w-[84rem]">
-      <img
-        src={picture('machines')}
-        alt=""
-        width={1800}
-        height={632}
-        loading="lazy"
-        className="yours-picture w-full"
-      />
-      {MACHINES.map(({ id, left, label }) => (
-        <p key={id} dir="auto" className="house-label" style={{ left, top: '88%' }}>
+      <MachinesScene />
+      {MACHINES.map(({ id, label }) => (
+        <p
+          key={id}
+          dir="auto"
+          className="house-label"
+          style={{ left: `${shareOf(id)}%`, top: '88%' }}
+        >
           {label()}
         </p>
       ))}

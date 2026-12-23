@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "Puedes ver lo que está haciendo",
   "home_tour_dashboard_body": "Quién está viendo algo, en qué pantalla y si el archivo se envía tal cual o convertido. El historial, el almacenamiento y los registros también están ahí.",
   "home_one_container_title": "Un contenedor en lugar de siete",
-  "home_one_container_lead": "Lo habitual para tener películas en casa son siete programas, cada uno con sus ajustes, sus carpetas y sus actualizaciones. KROMA hace el trabajo de todos: encuentra un título, lo descarga a través de tu VPN, lo guarda con el nombre correcto y lo reproduce.",
+  "home_one_container_lead": "Para tener películas en casa suelen hacer falta siete programas que hay que instalar, conectar y actualizar. KROMA hace el trabajo de todos.",
   "home_one_container_note": "Esa es toda la instalación. Lo demás se configura en el navegador.",
   "home_one_container_running": "KROMA funciona en {address}",
   "home_one_container_scene": "Siete iconos de aplicaciones, con los nombres Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Gluetun y Jellyseerr, se juntan y se convierten en el icono de KROMA.",

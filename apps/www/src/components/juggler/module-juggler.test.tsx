@@ -57,6 +57,6 @@ describe('ModuleJuggler', () => {
   it('throws the icon of KROMA for a module that has none', async () => {
     const { juggler } = await juggling();
 
-    expect(juggler.textContent).toMatch(/^joy data:image\/svg\+xml;base64,AAA .*one\.webp$/);
+    expect(juggler.textContent).toMatch(/^joy data:image\/svg\+xml;base64,AAA \/favicon\.svg$/);
   });
 });

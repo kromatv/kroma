@@ -9,6 +9,9 @@ const MA = {
   width: KROMA_LOCKUP.maWidth + KROMA_LOCKUP.gapRight,
 };
 
+/** Where the middle of the ring is in the name, from its left edge. */
+export const RING_AT = '45.7%';
+
 export interface LockupProps {
   className?: string;
 }

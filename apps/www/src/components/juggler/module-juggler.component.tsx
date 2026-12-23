@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { JugglerScene } from '#site/components/juggler/juggler-scene.component';
+import { Still } from '#site/components/scene/still.component';
 import type { SiteModule } from '#site/lib/modules';
-import { picture } from '#site/lib/pictures';
 
 /** Every module, thrown in the air by a Kromie, and named under it. */
 export function ModuleJuggler({ modules }: Readonly<{ modules: readonly SiteModule[] }>) {
@@ -13,12 +13,7 @@ export function ModuleJuggler({ modules }: Readonly<{ modules: readonly SiteModu
         onTurn={setJuggled}
         lamps
         className="juggler-scene"
-        picture={
-          <picture>
-            <source media="(max-width: 48rem)" srcSet={picture('juggler-tall')} />
-            <img src={picture('juggler')} alt="" loading="lazy" />
-          </picture>
-        }
+        picture={<Still of="juggler" />}
       />
       <ul className="juggler-names">
         {modules.map(({ id, name }, index) => (
