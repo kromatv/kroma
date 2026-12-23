@@ -8,7 +8,8 @@ import { PlusSection } from './plus-section.component';
 
 const ADDRESS = 'https://nmdsavnjfdzmkqwya3bx.example.org';
 
-const show = (route: RelayRoute) => mount(<PlusAddress />, { 'GET /admin/network/relay': route });
+const show = (route: RelayRoute) =>
+  mount(<PlusAddress name={null} />, { 'GET /admin/network/relay': route });
 
 const writeText = vi.fn(() => Promise.resolve());
 

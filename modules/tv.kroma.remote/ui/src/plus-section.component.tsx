@@ -44,7 +44,7 @@ function PlusHeld({ view: { licence, problem, isUnpaid } }: Readonly<{ view: Plu
   return licence ? (
     <>
       <PlusLicence licence={licence} isStale={Boolean(problem)} isUnpaid={isUnpaid} />
-      <PlusAddress />
+      <PlusAddress name={licence.name} />
     </>
   ) : null;
 }

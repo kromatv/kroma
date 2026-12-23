@@ -42,6 +42,9 @@ pub struct Traffic {
 #[serde(rename_all = "camelCase")]
 pub struct Licence {
     pub plan: String,
+    /// What the server is reached by under the relays' domain, once its owner chose it.
+    #[serde(default)]
+    pub name: Option<String>,
     pub standing: Standing,
     pub traffic: Traffic,
     pub paid_until: Option<i64>,
