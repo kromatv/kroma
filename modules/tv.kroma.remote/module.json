@@ -4,52 +4,52 @@
   "id": "tv.kroma.remote",
   "name": "Remote access",
   "version": "0.3.36",
-  "description": "Reach your server from outside your home over HTTPS: one public address to share and to use with Quick Connect, a port your router opens for it over UPnP, and if you want, a Cloudflare Tunnel that KROMA sets up and keeps running. Turn it off to hide its page.",
+  "description": "Reach your server from outside your home over HTTPS: one public address to share and to use with Quick Connect, a port your router opens for it over UPnP, or KROMA's own relay with a KROMA+ licence. Turn it off to hide its page.",
   "tagline": "Watch your films and series away from home.",
   "translations": {
     "fr": {
       "name": "Accès distant",
-      "description": "Accédez à votre serveur hors de chez vous, en HTTPS : une adresse publique à partager et pour la connexion rapide, un port que votre routeur lui ouvre en UPnP, et si vous le souhaitez, un Cloudflare Tunnel que KROMA met en place et maintient en marche. Désactivez-le pour masquer sa page.",
+      "description": "Accédez à votre serveur hors de chez vous, en HTTPS : une adresse publique à partager et pour la connexion rapide, un port que votre routeur lui ouvre en UPnP, ou le relais de KROMA avec une licence KROMA+. Désactivez-le pour masquer sa page.",
       "tagline": "Regardez vos films et vos séries loin de chez vous."
     },
     "de": {
       "name": "Fernzugriff",
-      "description": "Erreiche deinen Server auch unterwegs über HTTPS: eine öffentliche Adresse zum Teilen und für die Schnellverbindung, ein Port, den dein Router per UPnP dafür öffnet, und auf Wunsch ein Cloudflare Tunnel, den KROMA einrichtet und am Laufen hält. Schalte es aus, um seine Seite auszublenden.",
+      "description": "Erreiche deinen Server auch unterwegs über HTTPS: eine öffentliche Adresse zum Teilen und für die Schnellverbindung, ein Port, den dein Router per UPnP dafür öffnet, oder das Relay von KROMA mit einer Lizenz für KROMA+. Schalte es aus, um seine Seite auszublenden.",
       "tagline": "Schau deine Filme und Serien auch unterwegs."
     },
     "es": {
       "name": "Acceso remoto",
-      "description": "Accede a tu servidor fuera de casa por HTTPS: una dirección pública para compartir y para la conexión rápida, un puerto que tu router le abre por UPnP y, si quieres, un Cloudflare Tunnel que KROMA configura y mantiene en marcha. Desactívalo para ocultar su página.",
+      "description": "Accede a tu servidor fuera de casa por HTTPS: una dirección pública para compartir y para la conexión rápida, un puerto que tu router le abre por UPnP o el relay de KROMA con una licencia KROMA+. Desactívalo para ocultar su página.",
       "tagline": "Mira tus películas y series fuera de casa."
     },
     "pt": {
       "name": "Acesso remoto",
-      "description": "Acesse seu servidor fora de casa por HTTPS: um endereço público para compartilhar e usar com a conexão rápida, uma porta que seu roteador abre para ele via UPnP e, se quiser, um Cloudflare Tunnel que o KROMA configura e mantém funcionando. Desative para ocultar a página.",
+      "description": "Acesse seu servidor fora de casa por HTTPS: um endereço público para compartilhar e usar com a conexão rápida, uma porta que seu roteador abre para ele via UPnP ou o relay do KROMA com uma licença KROMA+. Desative para ocultar a página.",
       "tagline": "Assista aos seus filmes e séries longe de casa."
     },
     "ja": {
       "name": "リモートアクセス",
-      "description": "外出先からHTTPSでサーバーにアクセスできます。共有やクイック接続に使う公開アドレスを1つ用意し、ルーターのポートをUPnPで開けます。必要ならKROMAがCloudflare Tunnelを設定して動かし続けます。オフにするとページが非表示になります。",
+      "description": "外出先からHTTPSでサーバーにアクセスできます。共有やクイック接続に使う公開アドレスを1つ用意し、ルーターのポートをUPnPで開けます。KROMA+のライセンスがあれば、KROMAのリレーも使えます。オフにするとページが非表示になります。",
       "tagline": "外出先でも、映画やシリーズを楽しめます。"
     },
     "ko": {
       "name": "원격 접속",
-      "description": "집 밖에서도 HTTPS로 서버에 접속할 수 있습니다. 공유와 빠른 연결에 쓰는 공개 주소 하나를 제공하고, UPnP로 공유기 포트를 열며, 원하면 KROMA가 Cloudflare Tunnel을 설정해 계속 실행합니다. 끄면 페이지가 숨겨집니다.",
+      "description": "집 밖에서도 HTTPS로 서버에 접속할 수 있습니다. 공유와 빠른 연결에 쓰는 공개 주소 하나를 제공하고, UPnP로 공유기 포트를 엽니다. KROMA+ 라이선스가 있으면 KROMA 릴레이도 사용할 수 있습니다. 끄면 페이지가 숨겨집니다.",
       "tagline": "집 밖에서도 영화와 시리즈를 시청하세요."
     },
     "zh-Hans": {
       "name": "远程访问",
-      "description": "在外也能通过 HTTPS 访问你的服务器：提供一个用于分享和快速连接的公开地址，并可通过 UPnP 让路由器为它开放端口；如有需要，KROMA 还会配置并持续运行 Cloudflare Tunnel。停用后将隐藏其页面。",
+      "description": "在外也能通过 HTTPS 访问你的服务器：提供一个用于分享和快速连接的公开地址，并可通过 UPnP 让路由器为它开放端口；有 KROMA+ 许可证时，还可以使用 KROMA 的中继。停用后将隐藏其页面。",
       "tagline": "出门在外，也能看你的电影和剧集。"
     },
     "vi": {
       "name": "Truy cập từ xa",
-      "description": "Truy cập máy chủ khi ở xa nhà qua HTTPS: một địa chỉ công khai để chia sẻ và dùng với Kết nối nhanh, một cổng do bộ định tuyến mở cho nó qua UPnP, và nếu muốn, một Cloudflare Tunnel do KROMA thiết lập và duy trì. Tắt mô-đun để ẩn trang của nó.",
+      "description": "Truy cập máy chủ khi ở xa nhà qua HTTPS: một địa chỉ công khai để chia sẻ và dùng với Kết nối nhanh, một cổng do bộ định tuyến mở cho nó qua UPnP, hoặc dịch vụ chuyển tiếp của KROMA khi có giấy phép KROMA+. Tắt mô-đun để ẩn trang của nó.",
       "tagline": "Xem phim lẻ và phim bộ của bạn khi ở xa nhà."
     },
     "ar": {
       "name": "الوصول عن بُعد",
-      "description": "صِل إلى خادمك من خارج المنزل عبر HTTPS: عنوان عام واحد للمشاركة ولـ«الاتصال السريع»، ومنفذ يفتحه له الموجّه عبر UPnP، وإن شئت، Cloudflare Tunnel يضبطه KROMA ويُبقيه يعمل. عطّلها لإخفاء صفحتها.",
+      "description": "صِل إلى خادمك من خارج المنزل عبر HTTPS: عنوان عام واحد للمشاركة ولـ«الاتصال السريع»، ومنفذ يفتحه له الموجّه عبر UPnP، أو مرحّل KROMA مع ترخيص KROMA+. عطّلها لإخفاء صفحتها.",
       "tagline": "شاهد أفلامك ومسلسلاتك بعيدًا عن المنزل."
     }
   },

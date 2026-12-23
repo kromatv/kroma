@@ -336,7 +336,7 @@ current address, and restart the TV after you change it.
 The address of your server starts with `https://`, and the server accepts
 only TLS 1.3. These TVs run the web app, and their built-in browser cannot use
 TLS 1.3. Allow TLS 1.2 on the server: see
-[HTTPS, reverse proxies and remote access](network.md#with-the-remote-access-module).
+[HTTPS, reverse proxies and remote access](network.md#behind-your-own-reverse-proxy).
 
 ### KROMA disappeared from the TV
 

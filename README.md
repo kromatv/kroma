@@ -107,7 +107,7 @@ independently of the server.
 | VPN | a managed WireGuard bridge with a live seal test and a kill switch |
 | Embeddings | the rows picked for you, themed rows and search by meaning |
 | Whisper | on-device subtitle transcription |
-| Remote access | a public HTTPS share URL, optionally through a managed tunnel |
+| Remote access | a public HTTPS address, on a port of your router or through KROMA's relay |
 | mDNS | the server advertises itself on the LAN |
 
 A module runs inside the server as a WebAssembly component that reaches only what
