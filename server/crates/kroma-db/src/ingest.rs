@@ -11,6 +11,7 @@ mod metadata;
 mod probe;
 mod probe_result;
 mod prune;
+mod renamed;
 mod scanned_files;
 mod sync;
 mod unsettled;
