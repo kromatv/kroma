@@ -7,26 +7,26 @@ import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
  *  react-native-web forwards. A finger is never over anything. */
 export function usePointerHover(onHoverIn?: () => void, onHoverOut?: () => void) {
   const [hovered, setHovered] = useState(false);
-  const [pointerPressed, setPointerPressed] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return {
     hovered,
-    pointerPressed,
-    hoverIn: (event?: HoverEvent) => {
+    pressed,
+    onHoverIn: (event?: HoverEvent) => {
       if (!canHover(event)) {
         return;
       }
       setHovered(true);
       onHoverIn?.();
     },
-    hoverOut: (event?: HoverEvent) => {
-      setPointerPressed(false);
+    onHoverOut: (event?: HoverEvent) => {
+      setPressed(false);
       if (!canHover(event)) {
         return;
       }
       setHovered(false);
       onHoverOut?.();
     },
-    pointerDown: () => setPointerPressed(true),
-    pointerUp: () => setPointerPressed(false),
+    onPointerDown: () => setPressed(true),
+    onPointerUp: () => setPressed(false),
   };
 }

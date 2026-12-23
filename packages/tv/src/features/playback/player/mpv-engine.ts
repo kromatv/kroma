@@ -12,36 +12,61 @@
 // media element (surface: 'mpv').
 
 import {
+  AT_FILM_START_SEC,
   decodableAudioCodecs,
   decodableVideoCodecs,
   MPV_CAPS,
-  resolveMasterStart,
 } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
-import {
-  BaseTvEngine,
-  type EngineOptions,
-  NATIVE_SEEK_AHEAD,
-} from '#tv/features/playback/player/base-engine';
+import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
 import { isAudioTrack, MPV_AF } from '#tv/features/playback/player/mpv-audio';
-import { getTauri, shellOwnsPlaneGeometry, type TauriBridge } from '#tv/shared/playback/engine';
+import { planeMargins } from '#tv/features/playback/player/mpv-plane';
+import { MpvShell } from '#tv/features/playback/player/mpv-shell';
+import { getTauri, shellOwnsPlaneGeometry } from '#tv/shared/playback/engine';
 
-/** A single mpv IPC command: `{"command": args}` (fire-and-forget). */
-type MpvArg = string | number | boolean;
+const whenNumber = (on: (value: number) => void) => (data: unknown) => {
+  if (typeof data === 'number') {
+    on(data);
+  }
+};
 
-const FULL_VOLUME = 100;
+const whether = (yes: () => void, no: () => void) => (data: unknown) => {
+  if (data === true) {
+    yes();
+  } else {
+    no();
+  }
+};
 
 export class MpvEngine extends BaseTvEngine {
   readonly kind = 'mpv';
-  private readonly bridge: TauriBridge;
+  private readonly shell: MpvShell;
   private cacheSec = 0;
   // mpv's own track ids for the audio streams, in file order; the array index
   // is the audio-relative rendition. Ids aren't always a simple 1,2,3… since
   // embedded fonts/attachments/cover art take ids too.
   private audioIds: number[] = [];
   private pendingSeek: number | null = null;
-  private openSeq = 0;
-  private readonly unlisten: Array<() => void> = [];
+  private readonly properties = new Map<string, (data: unknown) => void>([
+    ['time-pos', whenNumber((sec) => this.timeReported(sec))],
+    ['duration', whenNumber((sec) => this.lengthReported(sec))],
+    ['demuxer-cache-time', whenNumber((sec) => this.cacheReported(sec))],
+    [
+      'pause',
+      whether(
+        () => this.nowPaused(),
+        () => this.nowPlaying(),
+      ),
+    ],
+    [
+      'paused-for-cache',
+      whether(
+        () => this.listeners.onWaiting(),
+        () => this.listeners.onPlaying(),
+      ),
+    ],
+    ['track-list', (data) => this.tracksReported(data)],
+  ]);
 
   constructor(opts: EngineOptions) {
     super(opts);
@@ -49,10 +74,8 @@ export class MpvEngine extends BaseTvEngine {
     if (!bridge) {
       throw new Error('mpv bridge unavailable');
     }
-    this.bridge = bridge;
-    if (this.mode === 'direct') {
-      this.pendingSeek = opts.startSec > 0.5 ? opts.startSec : null;
-    }
+    this.shell = new MpvShell(bridge);
+    this.wantsStart(opts.startSec);
   }
 
   protected override declaredAudioCodecs(): string[] {
@@ -65,120 +88,45 @@ export class MpvEngine extends BaseTvEngine {
 
   // Kept out of the constructor so it holds no async work; called once right after.
   start(): void {
-    void this.subscribe();
+    void this.shell.listen({
+      property: (name, data) => this.properties.get(name)?.(data),
+      loaded: () => this.onLoaded(),
+      ended: () => this.listeners.onEnded(),
+      broken: () => this.fail(),
+      gone: () => this.fatal(),
+    });
     this.open();
-  }
-
-  private cmd(...args: MpvArg[]): void {
-    void this.bridge.core.invoke('mpv_command', { args }).catch(() => undefined);
-  }
-
-  private setProp(name: string, value: MpvArg): void {
-    this.cmd('set_property', name, value);
-  }
-
-  // `start` lets mpv seek during the open (resume) instead of buffering at 0 first.
-  private load(url: string, start = 0): void {
-    void this.bridge.core.invoke('mpv_load', { url, start }).catch(() => this.fail());
-  }
-
-  private async subscribe(): Promise<void> {
-    const on = async (event: string, cb: (payload: unknown) => void) => {
-      const un = await this.bridge.event.listen(event, (e) => {
-        if (!this.destroyed) {
-          cb(e.payload);
-        }
-      });
-      if (this.destroyed) {
-        un();
-      } else {
-        this.unlisten.push(un);
-      }
-    };
-    await Promise.all([
-      on('mpv://property', (p) => this.onProperty(p as { name: string; data: unknown })),
-      on('mpv://file-loaded', () => this.onLoaded()),
-      on('mpv://end-file', (p) => this.onEndFile(p as { reason?: string })),
-      // The mpv process itself is gone (crashed, killed, never became reachable):
-      // no direct→master fallback can help, surface the error immediately.
-      on('mpv://error', () => this.fatal()),
-      on('mpv://exited', () => this.fatal()),
-    ]);
-    // mpv may have died (or never launched) before this engine subscribed, in
-    // which case no event ever arrives. Probe once so a dead process fails
-    // fast instead of leaving an endless spinner.
-    const status = await this.bridge.core.invoke('mpv_status').catch(() => null);
-    if (status === 'dead') {
-      this.fatal();
-    }
   }
 
   // Fails without the direct->master retry: the mpv process itself is unusable.
   private fatal(): void {
-    if (this.destroyed) {
-      return;
-    }
     this.fellBack = true;
     this.listeners.onError();
   }
 
-  private onProperty(p: { name: string; data: unknown }): void {
-    switch (p.name) {
-      case 'time-pos': {
-        if (typeof p.data === 'number') {
-          this.elSec = p.data;
-          this.listeners.onTime(this.position());
-        }
-        break;
-      }
-      case 'duration': {
-        this.onDurationProp(p.data);
-        break;
-      }
-      case 'demuxer-cache-time': {
-        if (typeof p.data === 'number') {
-          this.cacheSec = p.data;
-          this.listeners.onBuffered(this.baseSec + p.data);
-        }
-        break;
-      }
-      case 'pause': {
-        this.paused = p.data === true;
-        if (this.paused) {
-          this.listeners.onPause();
-        } else {
-          this.listeners.onPlay();
-        }
-        break;
-      }
-      case 'paused-for-cache': {
-        if (p.data === true) {
-          this.listeners.onWaiting();
-        } else {
-          this.listeners.onPlaying();
-        }
-        break;
-      }
-      case 'track-list': {
-        this.onTrackList(p.data);
-        break;
-      }
-    }
+  private timeReported(sec: number): void {
+    this.elSec = sec;
+    this.listeners.onTime(this.position());
   }
 
   /** Direct mode: mpv's duration is the real absolute runtime; prefer it over the
    * catalogue value. Master mode: the remux restarts at 0, so mpv's duration is the
    * REMAINING tail from the anchor - keep the catalogue total. */
-  private onDurationProp(data: unknown): void {
-    if (typeof data === 'number' && data > 0 && this.mode === 'direct') {
-      this.durSec = data;
-      this.listeners.onDuration(this.durSec);
+  private lengthReported(sec: number): void {
+    if (sec > 0 && this.mode === 'direct') {
+      this.durSec = sec;
+      this.listeners.onDuration(sec);
     }
+  }
+
+  private cacheReported(sec: number): void {
+    this.cacheSec = sec;
+    this.listeners.onBuffered(this.baseSec + sec);
   }
 
   /** The observed `track-list`: remember mpv's own audio track ids (in file order)
    * so a rendition maps to the right track, then re-assert the wanted one. */
-  private onTrackList(data: unknown): void {
+  private tracksReported(data: unknown): void {
     if (!Array.isArray(data)) {
       return;
     }
@@ -191,12 +139,7 @@ export class MpvEngine extends BaseTvEngine {
 
   private onLoaded(): void {
     if (this.mode === 'direct') {
-      const target = this.pendingSeek;
-      this.pendingSeek = null;
-      if (target != null) {
-        this.elSec = target;
-        this.cmd('seek', target, 'absolute');
-      }
+      this.land();
       this.selectAudio(this.rendition);
     } else {
       this.elSec = 0;
@@ -204,53 +147,33 @@ export class MpvEngine extends BaseTvEngine {
     // Unconditional: the mpv process outlives engines, so a leftover `af`
     // from the previous item must be cleared, not inherited.
     this.applyFilter();
-    this.listeners.onDuration(this.durSec);
-    this.listeners.onReady();
-    if (this.resumeOnLoad) {
-      this.resumeOnLoad = false;
-      this.play();
+    this.sourceReady();
+  }
+
+  private wantsStart(absSec: number): void {
+    const direct = this.mode === 'direct';
+    this.pendingSeek = direct && absSec > AT_FILM_START_SEC ? absSec : null;
+  }
+
+  private land(): void {
+    const target = this.pendingSeek;
+    this.pendingSeek = null;
+    if (target !== null) {
+      this.elSec = target;
+      this.shell.command('seek', target, 'absolute');
     }
   }
 
-  private onEndFile(p: { reason?: string }): void {
-    if (p.reason === 'eof') {
-      this.listeners.onEnded();
-      return;
-    }
-    if (p.reason === 'error') {
-      this.fail();
-    }
-  }
-
-  // An anchored master first resolves its real start (the keyframe the
-  // server actually seeked to) so `baseSec` stays honest; direct sources
-  // open at once, at the current position, so mpv seeks during load.
   private open(): void {
-    const url = this.sourceUrl();
-    const seq = ++this.openSeq;
-    if (this.mode === 'master' && this.baseSec > 0.5) {
-      void resolveMasterStart(url, this.baseSec).then((real) => {
-        if (this.destroyed || seq !== this.openSeq) {
-          return;
-        }
-        this.baseSec = real;
-        this.load(url);
-      });
-      return;
-    }
-    this.load(url, this.mode === 'direct' ? this.elSec : 0);
+    this.openSource((url) => {
+      this.shell.load(url, this.mode === 'direct' ? this.elSec : 0, () => this.fail());
+    });
   }
 
   protected reanchor(absSec: number): void {
     this.resumeOnLoad = !this.paused;
-    if (this.mode === 'direct') {
-      this.baseSec = 0;
-      this.elSec = absSec;
-      this.pendingSeek = absSec > 0.5 ? absSec : null;
-    } else {
-      this.baseSec = absSec;
-      this.elSec = 0;
-    }
+    this.placeAt(absSec);
+    this.wantsStart(absSec);
     this.open();
   }
 
@@ -258,18 +181,16 @@ export class MpvEngine extends BaseTvEngine {
   // track-list, falling back to R+1 (mpv's usual numbering) until it arrives.
   private selectAudio(rendition: number): void {
     const id = this.audioIds[rendition];
-    this.setProp('aid', id ?? rendition + 1);
+    this.shell.set('aid', id ?? rendition + 1);
   }
 
   play(): void {
-    this.setProp('pause', false);
-    this.paused = false;
-    this.listeners.onPlay();
+    this.shell.set('pause', false);
+    this.nowPlaying();
   }
   pause(): void {
-    this.setProp('pause', true);
-    this.paused = true;
-    this.listeners.onPause();
+    this.shell.set('pause', true);
+    this.nowPaused();
   }
   bufferedEnd(): number {
     return this.baseSec + Math.max(this.elSec, this.cacheSec);
@@ -280,11 +201,11 @@ export class MpvEngine extends BaseTvEngine {
   }
 
   setRate(rate: number): void {
-    this.setProp('speed', rate);
+    this.shell.set('speed', rate);
   }
 
   setGain(gain: number): void {
-    this.setProp('volume', gain * FULL_VOLUME);
+    this.shell.setGain(gain);
   }
 
   debugRows(): { label: string; value: string }[] {
@@ -295,19 +216,12 @@ export class MpvEngine extends BaseTvEngine {
   }
 
   seekTo(absSec: number): void {
-    if (this.mode === 'direct') {
-      // The original file is one fully-seekable VOD: every seek is native+absolute.
-      this.elSec = Math.max(0, absSec);
-      this.cmd('seek', Math.max(0, absSec), 'absolute');
+    if (this.mode === 'master' && !this.reachesInMaster(absSec)) {
+      this.reanchor(absSec);
       return;
     }
-    const here = this.position();
-    if (absSec >= this.baseSec && absSec <= here + NATIVE_SEEK_AHEAD) {
-      this.elSec = absSec - this.baseSec;
-      this.cmd('seek', Math.max(0, absSec - this.baseSec), 'absolute');
-      return;
-    }
-    this.reanchor(absSec);
+    this.elSec = Math.max(0, absSec - this.baseSec);
+    this.shell.command('seek', this.elSec, 'absolute');
   }
 
   setAudioRendition(rendition: number): void {
@@ -334,34 +248,20 @@ export class MpvEngine extends BaseTvEngine {
   }
 
   private applyFilter(): void {
-    this.setProp('af', this.filter === 'off' ? '' : MPV_AF[this.filter]);
+    this.shell.set('af', this.filter === 'off' ? '' : MPV_AF[this.filter]);
   }
 
-  // The mpv window fills the screen behind the page, so a fraction-rect maps
-  // straight to margin ratios; the video letterboxes inside the remainder.
   setRect(rect: PlaneRect | null): void {
     if (shellOwnsPlaneGeometry()) {
       return;
     }
-    const [l, t, r, b] = rect
-      ? [rect.x, rect.y, Math.max(0, 1 - (rect.x + rect.w)), Math.max(0, 1 - (rect.y + rect.h))]
-      : [0, 0, 0, 0];
-    this.setProp('video-margin-ratio-left', l);
-    this.setProp('video-margin-ratio-top', t);
-    this.setProp('video-margin-ratio-right', r);
-    this.setProp('video-margin-ratio-bottom', b);
+    for (const [property, ratio] of planeMargins(rect)) {
+      this.shell.set(property, ratio);
+    }
   }
 
   destroy(): void {
     this.destroyed = true;
-    for (const un of this.unlisten) {
-      un();
-    }
-    this.unlisten.length = 0;
-    this.setProp('speed', 1);
-    this.setProp('volume', FULL_VOLUME);
-    // Keep the mpv process alive for the next item; just stop the current file so
-    // it idles behind the UI (the shell kills the process on app exit).
-    this.cmd('stop');
+    this.shell.close();
   }
 }

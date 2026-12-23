@@ -41,43 +41,58 @@ function stepper(send: Send, probe: FocusProbe) {
   };
 }
 
-// The perpendicular move landed in the same COLUMN, not at the start of the
-// line, so walk back along the new line until it runs out of line to walk.
-function rewindToEdge(send: Send, probe: FocusProbe, back: boolean): void {
-  const step = stepper(send, probe);
-  const along = back ? Directions.LEFT : Directions.RIGHT;
-  const rewind = back ? Directions.RIGHT : Directions.LEFT;
-  for (let i = 0; i < MAX_STEPS; i += 1) {
-    const from = probe.box();
-    if (!step(rewind)) {
-      return;
-    }
-    const to = probe.box();
-    if (!from || !to) {
-      return;
-    }
-    if (sameLine(from, to)) {
-      if (back ? to.left > from.left : to.left < from.left) {
-        continue;
-      }
-      return;
-    }
-    // That step left the line - a sidebar, the row above - so the edge was the
-    // control before it. Take the step back and stop.
-    send(along);
-    return;
+interface Way {
+  along: Direction;
+  rewind: Direction;
+  next: Direction;
+  closer: (from: FocusBox, to: FocusBox) => boolean;
+}
+
+const FORWARD: Way = {
+  along: Directions.RIGHT,
+  rewind: Directions.LEFT,
+  next: Directions.DOWN,
+  closer: (from, to) => to.left < from.left,
+};
+
+const BACKWARD: Way = {
+  along: Directions.LEFT,
+  rewind: Directions.RIGHT,
+  next: Directions.UP,
+  closer: (from, to) => to.left > from.left,
+};
+
+// One control back along the line; whether there may be more of it to walk.
+function rewound(send: Send, probe: FocusProbe, way: Way): boolean {
+  const from = probe.box();
+  if (!stepper(send, probe)(way.rewind)) {
+    return false;
   }
+  const to = probe.box();
+  if (!from || !to) {
+    return false;
+  }
+  if (sameLine(from, to)) {
+    return way.closer(from, to);
+  }
+  // That step left the line - a sidebar, the row above - so the edge was the
+  // control before it. Take the step back and stop.
+  send(way.along);
+  return false;
 }
 
 /** Move the focus one control along reading order; `back` for Shift+Tab. */
 export function walkTab(send: Send, probe: FocusProbe, back = false): void {
+  const way = back ? BACKWARD : FORWARD;
   const step = stepper(send, probe);
-  if (step(back ? Directions.LEFT : Directions.RIGHT)) {
+  // Along the line, or, once it has ended, on to the next one.
+  if (step(way.along) || !step(way.next)) {
     return;
   }
-  // The line has ended, so drop to the next one and rewind it to its edge.
-  if (!step(back ? Directions.UP : Directions.DOWN)) {
-    return;
+  // The perpendicular move landed in the same COLUMN, not at the start of the
+  // line, so walk back along the new line until it runs out of line to walk.
+  let steps = MAX_STEPS;
+  while (steps > 0 && rewound(send, probe, way)) {
+    steps -= 1;
   }
-  rewindToEdge(send, probe, back);
 }

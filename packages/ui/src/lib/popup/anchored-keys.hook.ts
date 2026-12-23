@@ -8,17 +8,16 @@ import type {
   NativeSyntheticEvent,
   ScrollView,
 } from 'react-native';
-import { armEscapeGuard } from '#ui/lib/keys/escape-guard';
+import {
+  findTyped,
+  LIST_KEYS,
+  type ListKeysAt,
+  moveActive,
+  type Typed,
+  typedWith,
+} from './list-keys';
 
-export interface ListKeysAt {
-  count: number;
-  active: number;
-  setActive: (index: number) => void;
-  disabledAt?: (index: number) => boolean;
-  labelAt?: (index: number) => string;
-  onPick: (index: number) => void;
-  onClose: () => void;
-}
+export type { ListKeysAt };
 
 export interface PanelKeyEvent {
   nativeEvent: { key: string };
@@ -36,77 +35,34 @@ export function useListKeys(at: ListKeysAt): {
   move: (from: number, delta: -1 | 1) => void;
   onKeyDown: (event: PanelKeyEvent) => void;
 } {
-  const typed = useRef({ buffer: '', last: 0 });
+  const typed = useRef<Typed>({ buffer: '', last: 0 });
   const live = useRef(at);
   useLayoutEffect(() => {
     live.current = at;
   });
 
-  const move = useCallback((from: number, delta: -1 | 1) => {
-    const { count, disabledAt, setActive } = live.current;
-    for (let i = from + delta; i >= 0 && i < count; i += delta) {
-      if (!disabledAt?.(i)) {
-        setActive(i);
-        return;
-      }
-    }
-  }, []);
+  const move = useCallback(
+    (from: number, delta: -1 | 1) => moveActive(live.current, from, delta),
+    [],
+  );
 
-  const typeahead = useCallback((key: string) => {
-    const { count, disabledAt, labelAt, setActive } = live.current;
-    if (!labelAt) {
+  const onKeyDown = useCallback((event: PanelKeyEvent) => {
+    const { key } = event.nativeEvent;
+    const act = LIST_KEYS.get(key);
+    if (!act && key.length !== 1) {
       return;
     }
-    const now = Date.now();
-    const state = typed.current;
-    state.buffer = (now - state.last > 500 ? '' : state.buffer) + key.toLowerCase();
-    state.last = now;
-    for (let i = 0; i < count; i++) {
-      if (!disabledAt?.(i) && labelAt(i).toLowerCase().startsWith(state.buffer)) {
-        setActive(i);
-        return;
-      }
+    event.preventDefault();
+    event.stopPropagation?.();
+    if (act) {
+      act(live.current);
+      return;
+    }
+    if (live.current.labelAt) {
+      typed.current = typedWith(typed.current, key);
+      findTyped(live.current, typed.current.buffer);
     }
   }, []);
-
-  const onKeyDown = useCallback(
-    (event: PanelKeyEvent) => {
-      const key = event.nativeEvent.key;
-      const { count, active, disabledAt, onPick, onClose } = live.current;
-      const claim = () => {
-        event.preventDefault();
-        event.stopPropagation?.();
-      };
-      if (key === 'ArrowDown') {
-        claim();
-        move(active, 1);
-      } else if (key === 'ArrowUp') {
-        claim();
-        move(active, -1);
-      } else if (key === 'Home') {
-        claim();
-        move(-1, 1);
-      } else if (key === 'End') {
-        claim();
-        move(count, -1);
-      } else if (key === 'Enter' || key === ' ') {
-        claim();
-        if (!disabledAt?.(active)) {
-          onPick(active);
-        }
-      } else if (key === 'Escape' || key === 'Tab') {
-        claim();
-        if (key === 'Escape') {
-          armEscapeGuard();
-        }
-        onClose();
-      } else if (key.length === 1) {
-        claim();
-        typeahead(key);
-      }
-    },
-    [move, typeahead],
-  );
 
   return { move, onKeyDown };
 }
@@ -132,36 +88,10 @@ function scrollFor(row: RowBox, offset: number, viewHeight: number): number | nu
   return null;
 }
 
-/**
- * Keeps the active row in sight as the keyboard walks a scrolling panel. Rows
- * report their own box through `onRowLayout`; `scroll` goes on <AnchoredPopup>.
- */
-export function useRowInView(active: number): {
-  scroll: PanelScroll;
-  onRowLayout: (index: number, y: number, height: number) => void;
-} {
+function usePanelScroll() {
   const ref = useRef<ScrollView>(null);
-  const rows = useRef(new Map<number, RowBox>());
   const offset = useRef(0);
   const viewHeight = useRef(0);
-
-  const onRowLayout = useCallback((index: number, y: number, height: number) => {
-    rows.current.set(index, { y, height });
-  }, []);
-
-  useEffect(() => {
-    const row = rows.current.get(active);
-    if (!row || viewHeight.current === 0) {
-      return;
-    }
-    const y = scrollFor(row, offset.current, viewHeight.current);
-    if (y === null) {
-      return;
-    }
-    offset.current = y;
-    ref.current?.scrollTo({ y, animated: false });
-  }, [active]);
-
   const scroll = useMemo<PanelScroll>(
     () => ({
       ref,
@@ -174,6 +104,33 @@ export function useRowInView(active: number): {
     }),
     [],
   );
+  const show = useCallback((row: RowBox | undefined) => {
+    const y =
+      row && viewHeight.current > 0 ? scrollFor(row, offset.current, viewHeight.current) : null;
+    if (y !== null) {
+      offset.current = y;
+      ref.current?.scrollTo({ y, animated: false });
+    }
+  }, []);
+  return { scroll, show };
+}
+
+/**
+ * Keeps the active row in sight as the keyboard walks a scrolling panel. Rows
+ * report their own box through `onRowLayout`; `scroll` goes on <AnchoredPopup>.
+ */
+export function useRowInView(active: number): {
+  scroll: PanelScroll;
+  onRowLayout: (index: number, y: number, height: number) => void;
+} {
+  const { scroll, show } = usePanelScroll();
+  const rows = useRef(new Map<number, RowBox>());
+
+  const onRowLayout = useCallback((index: number, y: number, height: number) => {
+    rows.current.set(index, { y, height });
+  }, []);
+
+  useEffect(() => show(rows.current.get(active)), [active, show]);
 
   return { scroll, onRowLayout };
 }

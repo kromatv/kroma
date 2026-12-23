@@ -1,6 +1,7 @@
 import { currencyFor, deviceLanguageTags, intlLocale } from '@kromatv/i18n';
 import { IconCheck } from '@tabler/icons-react';
 import { useId } from 'react';
+import { buttonClass } from '#site/components/button.component';
 import { BuyButton } from '#site/components/plus/buy-button.component';
 import { getLocale } from '#site/lib/i18n';
 import { type PlusPlan, plusPlanFigures } from '#site/lib/plus-plans';
@@ -37,6 +38,19 @@ function Included({ films, speed, count }: Readonly<Pick<Figures, 'films' | 'spe
   );
 }
 
+function Unavailable({ describedBy }: Readonly<{ describedBy: string }>) {
+  return (
+    <button
+      type="button"
+      disabled
+      aria-describedby={describedBy}
+      className={buttonClass({ variant: 'outline', className: 'mt-7 w-full' })}
+    >
+      {m.plus_buy_unavailable()}
+    </button>
+  );
+}
+
 /** One plan with its price, the middle one ringed. */
 export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
   const id = useId();
@@ -53,7 +67,11 @@ export function PlanCard({ plan }: Readonly<{ plan: PlusPlan }>) {
       </h3>
       <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
       <p className="mt-2 text-muted">{m.plus_plan_yearly({ monthly })}</p>
-      <BuyButton plan={plan.id} describedBy={id} isFeatured={isFeatured} />
+      {plan.isAvailable ? (
+        <BuyButton plan={plan.id} describedBy={id} isFeatured={isFeatured} />
+      ) : (
+        <Unavailable describedBy={id} />
+      )}
       <Included {...included} />
     </article>
   );
