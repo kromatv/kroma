@@ -1,8 +1,11 @@
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
 use kroma::http::{Loopback, Response};
 use kroma::points::embedder;
 use kroma::testing::blocking;
+use tower::ServiceExt;
 
-use crate::support;
+use crate::support::{self, Embedder};
 
 async fn post(method: &'static str, content_type: &'static str, body: Vec<u8>) -> Response {
     let host = support::embedder().await;
@@ -46,12 +49,14 @@ async fn an_unreadable_ask_is_a_422() {
 async fn an_ask_over_the_methods_limit_is_a_413() {
     let text = "a".repeat(3 * 1024 * 1024);
 
-    let answered = post(
-        "embed",
-        "application/json",
-        format!(r#"{{"text":"{text}"}}"#).into_bytes(),
-    )
-    .await;
+    let ask = Request::post("/_port/embedder/embed")
+        .body(Body::from(format!(r#"{{"text":"{text}"}}"#)))
+        .unwrap();
 
-    assert_eq!(answered.status, 413);
+    let answered = support::stated(embedder::provide(Embedder))
+        .oneshot(ask)
+        .await
+        .unwrap();
+
+    assert_eq!(answered.status(), StatusCode::PAYLOAD_TOO_LARGE);
 }
