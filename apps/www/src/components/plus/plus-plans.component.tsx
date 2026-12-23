@@ -1,76 +1,79 @@
 import { intlLocale } from '@kromatv/i18n';
 import { site } from '@kromatv/site-meta';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
+import { useState } from 'react';
 import { Button } from '#site/components/button.component';
 import { Container } from '#site/components/container.component';
 import { L } from '#site/components/localized-link';
 import { PlanCard } from '#site/components/plus/plan-card.component';
 import { Band } from '#site/components/plus/plus-band.component';
+import { PlusEstimate } from '#site/components/plus/plus-estimate.component';
 import { WaitingLicence } from '#site/components/plus/waiting-licence.component';
+import { textLink } from '#site/components/text-link';
 import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
-import { fetchPlusPlans, type PriceList } from '#site/lib/plus-plans';
-import { type Fetched, useFetched } from '#site/lib/use-fetched.hook';
-import { textLink } from '#site/components/text-link';
+import { listed } from '#site/lib/listed';
+import { monthlyUse, planFor, type Watching } from '#site/lib/plus-estimate';
+import type { PlusPlan, PriceList } from '#site/lib/plus-plans';
+import type { Fetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
 const PLACEHOLDERS = ['one', 'two', 'three'];
 
-const GRID = 'mt-14 grid gap-4 md:grid-cols-3';
+const GRID = 'mt-4 grid gap-4 lg:grid-cols-3';
 
-function listed(names: readonly string[]) {
-  return new Intl.ListFormat(intlLocale(getLocale())).format(names);
-}
+const A_FEW: Watching = { filmsAWeek: 10, quality: 'hd' };
 
-function Currencies({ plans }: Readonly<Pick<PriceList, 'plans'>>) {
-  const codes = new Set(plans.flatMap(({ yearly }) => yearly.currencies));
-  const currencies = listed(Array.from(codes, (code) => code.toUpperCase()));
-  return <p>{m.plus_plans_currencies({ currencies })}</p>;
-}
+const EVERY_PLAN = [
+  m.plus_plan_people,
+  m.plus_plan_apps,
+  m.plus_road_sealed_title,
+  m.plus_plan_direct,
+];
 
-function SoldIn({ codes }: Readonly<{ codes: readonly string[] }>) {
-  const locale = intlLocale(getLocale());
-  const countries = codes
-    .map(displayName('region', locale))
-    .sort(new Intl.Collator(locale).compare);
+function EveryPlan() {
   return (
-    <details className="group">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-muted transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
-        {m.plus_plans_countries({ count: String(codes.length) })}
-        <IconChevronDown
-          size={16}
-          stroke={2.2}
-          aria-hidden
-          className="transition-transform duration-200 ease-out group-open:rotate-180"
-        />
-      </summary>
-      <p className="mt-3">{listed(countries)}</p>
-      <p className="mt-3">{m.plus_plans_elsewhere()}</p>
-    </details>
+    <ul className="mx-auto mt-10 flex w-fit flex-col gap-x-9 gap-y-3 font-medium sm:flex-row sm:flex-wrap sm:justify-center">
+      {EVERY_PLAN.map((line) => (
+        <li key={line()} className="flex items-center gap-2.5">
+          <IconCheck size={18} stroke={2.6} aria-hidden className="shrink-0" />
+          {line()}
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function OnSale({ plans, soldIn }: Readonly<PriceList>) {
+function SmallPrint({ soldIn }: Readonly<Pick<PriceList, 'soldIn'>>) {
+  const locale = intlLocale(getLocale());
+  const countries = soldIn
+    .map(displayName('region', locale))
+    .sort(new Intl.Collator(locale).compare);
+  return (
+    <p className="mx-auto mt-10 max-w-3xl text-pretty text-center text-sm leading-relaxed text-muted">
+      {m.plus_plans_taxes()}{' '}
+      {countries.length > 0 ? m.plus_plans_sold({ countries: listed(countries) }) : null}{' '}
+      <L to="/plus/terms" className={textLink}>
+        {m.plus_terms_link()}
+      </L>
+    </p>
+  );
+}
+
+function Choices({ plans }: Readonly<{ plans: readonly PlusPlan[] }>) {
+  const [watching, setWatching] = useState(A_FEW);
+  const use = monthlyUse(watching);
+  const enough = planFor(plans, use);
   return (
     <>
+      <PlusEstimate watching={watching} onChange={setWatching} />
       <ul className={GRID}>
         {plans.map((plan) => (
           <li key={plan.id}>
-            <PlanCard plan={plan} />
+            <PlanCard plan={plan} use={use} isEnough={plan === enough} />
           </li>
         ))}
       </ul>
-      <p className="mx-auto mt-10 max-w-2xl text-pretty text-center text-lg text-text">
-        {m.plus_plans_buy()}
-      </p>
-      <div className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-3 text-pretty text-center text-sm leading-relaxed text-dim">
-        <p>{m.plus_plans_note()}</p>
-        <Currencies plans={plans} />
-        {soldIn.length > 0 ? <SoldIn codes={soldIn} /> : null}
-        <L to="/plus/terms" className={textLink}>
-          {m.plus_terms_link()}
-        </L>
-      </div>
     </>
   );
 }
@@ -87,31 +90,48 @@ function NotYet({ text }: Readonly<{ text: string }>) {
   );
 }
 
-function Prices({ state }: Readonly<{ state: Fetched<PriceList> }>) {
-  if (state.kind === 'loading') {
-    return (
-      <output aria-label={m.plus_plans_loading()} className={GRID}>
+function Loading() {
+  return (
+    <output aria-label={m.plus_plans_loading()}>
+      <div className="plus-tile mt-14 h-56 motion-safe:animate-pulse" />
+      <div className={GRID}>
         {PLACEHOLDERS.map((id) => (
-          <div key={id} className="plus-tile h-[26rem] motion-safe:animate-pulse" />
+          <div key={id} className="plus-tile h-[28rem] motion-safe:animate-pulse" />
         ))}
-      </output>
+      </div>
+    </output>
+  );
+}
+
+function Prices({ prices }: Readonly<{ prices: Fetched<PriceList> }>) {
+  if (prices.kind === 'loading') {
+    return <Loading />;
+  }
+  if (prices.kind === 'ready' && prices.value.plans.length > 0) {
+    return (
+      <>
+        <Choices plans={prices.value.plans} />
+        <EveryPlan />
+        <SmallPrint soldIn={prices.value.soldIn} />
+      </>
     );
   }
-  if (state.kind === 'ready' && state.value.plans.length > 0) {
-    return <OnSale {...state.value} />;
-  }
-  return <NotYet text={state.kind === 'failed' ? m.plus_plans_failed() : m.plus_plans_soon()} />;
+  return <NotYet text={prices.kind === 'failed' ? m.plus_plans_failed() : m.plus_plans_soon()} />;
+}
+
+export interface PlusPlansProps {
+  id: string;
+  prices: Fetched<PriceList>;
 }
 
 /** The plans on sale with their prices, as the licence service gives them. */
-export function PlusPlans({ id }: Readonly<{ id: string }>) {
-  const state = useFetched(fetchPlusPlans);
+export function PlusPlans({ id, prices }: Readonly<PlusPlansProps>) {
   return (
     <section id={id} className="scroll-mt-16 py-16 sm:py-24">
       <Container>
         <Band heading={m.plus_plans_heading()} lead={m.plus_plans_lead()} />
         <WaitingLicence />
-        <Prices state={state} />
+        <Prices prices={prices} />
       </Container>
     </section>
   );

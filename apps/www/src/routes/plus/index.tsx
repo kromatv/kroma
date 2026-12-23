@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PlusCompare } from '#site/components/plus/plus-compare.component';
+import { PlusDoor } from '#site/components/plus/plus-door.component';
 import { PlusFinale } from '#site/components/plus/plus-finale.component';
 import { PlusHero } from '#site/components/plus/plus-hero.component';
 import { PlusKnowledge } from '#site/components/plus/plus-knowledge.component';
@@ -9,8 +9,11 @@ import { PlusPromises } from '#site/components/plus/plus-promises.component';
 import { PlusQuestions } from '#site/components/plus/plus-questions.component';
 import { PlusStage } from '#site/components/plus/plus-stage.component';
 import { PlusSteps } from '#site/components/plus/plus-steps.component';
+import { PlusWays } from '#site/components/plus/plus-ways.component';
 import { getLocale } from '#site/lib/i18n';
+import { fetchPlusPlans } from '#site/lib/plus-plans';
 import { unlistedSeo } from '#site/lib/seo';
+import { useFetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/')({
@@ -26,20 +29,22 @@ export const Route = createFileRoute('/plus/')({
 });
 
 const PLANS = 'plans';
-const STEPS = 'steps';
+const DOOR = 'door';
 
 function Plus() {
+  const prices = useFetched(fetchPlusPlans);
   return (
     <PlusStage>
-      <PlusHero plansId={PLANS} stepsId={STEPS} />
+      <PlusHero plansId={PLANS} doorId={DOOR} prices={prices} />
+      <PlusDoor id={DOOR} />
       <PlusMoments />
-      <PlusKnowledge />
-      <PlusSteps id={STEPS} />
-      <PlusPlans id={PLANS} />
+      <PlusPlans id={PLANS} prices={prices} />
       <PlusPromises />
-      <PlusCompare />
-      <PlusQuestions />
-      <PlusFinale plansId={PLANS} />
+      <PlusKnowledge />
+      <PlusSteps />
+      <PlusWays />
+      <PlusQuestions prices={prices} />
+      <PlusFinale plansId={PLANS} prices={prices} />
     </PlusStage>
   );
 }
