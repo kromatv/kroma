@@ -9,6 +9,7 @@ import { firstStart } from './first-start';
 import { fleetLetter, type News } from './fleet-letter';
 import { type Hetzner, hetznerWith, type Machine } from './hetzner';
 import { type Made, type MachineStore, machineStore } from './machine-store';
+import { programLine } from './program';
 
 const DAY_SECS = 24 * 60 * 60;
 /** How long a new relay may take until its first report. */
@@ -30,6 +31,8 @@ export interface FleetEnv {
   RELAY_ZONE: string;
   /** The machines there may be at once. None are made when it is left out. */
   MOST_MACHINES?: unknown;
+  /** What a relay runs. No machine is made while none is named. */
+  RELAY_PROGRAM?: unknown;
   HETZNER_TOKEN?: string;
 }
 
@@ -73,8 +76,11 @@ async function tendOne(
   }
 }
 
-/** Whether one more relay is needed, and one was not already asked for today. */
+/** Whether one more relay is needed and has a program to run, and none was asked for today. */
 async function isShort({ env, store, now }: Watch, relays: readonly Made[]): Promise<boolean> {
+  if (programLine(env.RELAY_PROGRAM) === null) {
+    return false;
+  }
   if (relays.some(({ made_at: made }) => made > now - DAY_SECS)) {
     return false;
   }
