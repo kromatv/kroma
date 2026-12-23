@@ -85,3 +85,35 @@ fn a_room_changed_on_every_turn_is_stored_as_it_stands() {
 
     assert!(on_every_room(&pool, |room| room.phase).unwrap().is_empty());
 }
+
+#[test]
+fn a_turn_that_changes_no_room_waits_for_no_write() {
+    let pool = pool_with_rooms(&["r-7"]);
+    let writer = pool.get().unwrap();
+    writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+
+    let phases = on_every_room(&pool, |room| room.phase).unwrap();
+
+    assert_eq!(phases, [RoomPhase::Playing]);
+}
+
+#[test]
+fn a_turn_that_changed_one_room_answers_for_every_room_and_leaves_the_others() {
+    let pool = pool_with_rooms(&["r-7", "r-8"]);
+    let empty_the_first = |room: &mut KeptRoom| {
+        if room.id.as_str() == "r-7" {
+            Turn::new(room, T0).leave("u-1", None).unwrap();
+        }
+        (room.id.as_str().to_owned(), room.phase)
+    };
+
+    let mut answered = on_every_room(&pool, empty_the_first).unwrap();
+
+    answered.sort_by(|a, b| a.0.cmp(&b.0));
+    let left = on_every_room(&pool, |room| room.id.as_str().to_owned()).unwrap();
+    assert_eq!(
+        answered,
+        [("r-7".to_owned(), RoomPhase::Ended), ("r-8".to_owned(), RoomPhase::Playing)]
+    );
+    assert_eq!(left, ["r-8"]);
+}
