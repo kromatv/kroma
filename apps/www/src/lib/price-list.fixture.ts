@@ -10,6 +10,12 @@ export const HOME_PLAN: PlusPlan = {
   isAvailable: true,
 };
 
+/** The smallest plan, sold by the month too. */
+export const HOME_PLAN_BY_MONTH: PlusPlan = {
+  ...HOME_PLAN,
+  monthly: { amount: 300, currencies: ['usd', 'eur'] },
+};
+
 /** The largest plan, which nobody can buy yet. */
 export const CIRCLE_PLAN: PlusPlan = {
   ...HOME_PLAN,

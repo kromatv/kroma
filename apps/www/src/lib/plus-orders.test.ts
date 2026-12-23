@@ -17,17 +17,20 @@ describe('a purchase', () => {
     );
     vi.stubGlobal('fetch', fetched);
 
-    expect(await orderPage('plus-family')).toBe('https://checkout.stripe.com/c/1');
+    expect(await orderPage('plus-family', 'month')).toBe('https://checkout.stripe.com/c/1');
     expect(fetched.mock.calls[0]).toEqual([
       'https://plus.kroma.tv/v1/orders',
-      expect.objectContaining({ method: 'POST', body: '{"plan":"plus-family","lang":"en"}' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: '{"plan":"plus-family","every":"month","lang":"en"}',
+      }),
     ]);
   });
 
   it('goes to no page that is not secure', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ url: 'javascript:alert(1)' }));
 
-    await expect(orderPage('plus-family')).rejects.toThrow();
+    await expect(orderPage('plus-family', 'year')).rejects.toThrow();
   });
 
   it('is taken out of the address and kept until it is forgotten', () => {

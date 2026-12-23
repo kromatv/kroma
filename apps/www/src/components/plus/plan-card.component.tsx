@@ -4,7 +4,7 @@ import { buttonClass } from '#site/components/button.component';
 import { BuyButton } from '#site/components/plus/buy-button.component';
 import { getLocale } from '#site/lib/i18n';
 import { planFiguresHere } from '#site/lib/plan-figures-here';
-import type { PlusPlan } from '#site/lib/plus-plans';
+import type { Every, PlusPlan } from '#site/lib/plus-plans';
 import { m } from '#site/paraglide/messages';
 
 const FOR: Readonly<Record<string, (() => string) | undefined>> = {
@@ -44,7 +44,7 @@ function Use({ share }: Readonly<{ share: number }>) {
   );
 }
 
-type Held = Omit<ReturnType<typeof planFiguresHere>, 'price' | 'monthly'>;
+type Held = Omit<ReturnType<typeof planFiguresHere>, 'price' | 'spread' | 'every'>;
 
 function Holds({ size, films, films4k, speed, count }: Readonly<Held>) {
   return (
@@ -56,8 +56,25 @@ function Holds({ size, films, films4k, speed, count }: Readonly<Held>) {
   );
 }
 
+type Paid = Pick<ReturnType<typeof planFiguresHere>, 'price' | 'spread' | 'every'>;
+
+function Price({ price, spread, every }: Readonly<Paid>) {
+  return (
+    <>
+      <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
+      <p className="mt-2 text-muted">
+        {every === 'month'
+          ? m.plus_plan_monthly({ yearly: spread })
+          : m.plus_plan_yearly({ monthly: spread })}
+      </p>
+    </>
+  );
+}
+
 export interface PlanCardProps {
   plan: PlusPlan;
+  /** How often the visitor would pay. */
+  every: Every;
   /** What the visitor would use in a month, in bytes. */
   use: number;
   /** Whether it is the smallest plan that holds that. */
@@ -65,9 +82,9 @@ export interface PlanCardProps {
 }
 
 /** One plan with its price and how much of it the visitor would use. */
-export function PlanCard({ plan, use, isEnough }: Readonly<PlanCardProps>) {
+export function PlanCard({ plan, every, use, isEnough }: Readonly<PlanCardProps>) {
   const id = useId();
-  const { price, monthly, ...held } = planFiguresHere(plan);
+  const { price, spread, every: paid, ...held } = planFiguresHere(plan, every);
   const { [plan.id]: name = () => held.size } = FOR;
   return (
     <article className={`plus-tile h-full p-7 sm:p-8 ${isEnough ? 'plus-ring' : ''}`}>
@@ -81,11 +98,10 @@ export function PlanCard({ plan, use, isEnough }: Readonly<PlanCardProps>) {
           </p>
         ) : null}
       </div>
-      <p className="mt-6 font-display text-5xl font-extrabold tracking-tight text-text">{price}</p>
-      <p className="mt-2 text-muted">{m.plus_plan_yearly({ monthly })}</p>
+      <Price price={price} spread={spread} every={paid} />
       <Use share={use / plan.monthlyBytes} />
       {plan.isAvailable ? (
-        <BuyButton plan={plan.id} describedBy={id} isFeatured={isEnough} />
+        <BuyButton plan={plan.id} every={paid} describedBy={id} isFeatured={isEnough} />
       ) : (
         <Unavailable describedBy={id} />
       )}
