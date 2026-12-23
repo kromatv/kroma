@@ -35,7 +35,7 @@ mod test_support;
 #[cfg(test)]
 mod waiting;
 
-use module_stores::{dump_store, module_stores, restore_modules};
+use module_stores::{dump_modules, restore_modules};
 use rows::{dump_query, restore_rows};
 
 // On-disk shape version; bump on an incompatible change.
@@ -118,49 +118,44 @@ pub struct BackupDoc {
     pub modules: BTreeMap<String, BTreeMap<String, Vec<Map<String, Value>>>>,
 }
 
+// A key a backup never carries is one this machine owns, so a restore must not
+// take it away either: wiping `statsId` would leave the row already written at
+// the collector with nobody able to name it, which is the erasure right gone.
+fn portable_rows(table: &str) -> String {
+    match table {
+        "settings" => format!("FROM settings WHERE key NOT IN ({})", not_portable_list()),
+        _ => format!("FROM {table}"),
+    }
+}
+
+// The portable tables this database has. A module present on one server and
+// absent on another leaves its tables out, and that is no error.
+fn present_tables(conn: &Connection) -> Result<Vec<&'static str>> {
+    let mut present = Vec::new();
+    for &table in TABLES {
+        if table_exists(conn, table)? {
+            present.push(table);
+        }
+    }
+    Ok(present)
+}
+
 /// Dump every portable table, plus every installed module's own database, to a
 /// [`BackupDoc`]. A table that is absent is skipped rather than erroring, which
 /// is the normal state of a database whose optional features were never used.
 pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<BackupDoc> {
     let conn = pool.get()?;
     let mut tables = BTreeMap::new();
-    for &t in TABLES {
-        if !table_exists(&conn, t)? {
-            continue;
-        }
-        let rows = if t == "settings" {
-            dump_query(
-                &conn,
-                &format!(
-                    "SELECT * FROM settings WHERE key NOT IN ({})",
-                    not_portable_list()
-                ),
-            )?
-        } else {
-            dump_query(&conn, &format!("SELECT * FROM {t}"))?
-        };
-        tables.insert(t.to_string(), rows);
-    }
-    let mut modules = BTreeMap::new();
-    for (id, path) in module_stores(data_dir) {
-        // One unreadable module store must not cost the operator the rest of the
-        // backup; it is reported and the export goes on.
-        match dump_store(&path) {
-            Ok(store) if !store.is_empty() => {
-                modules.insert(id, store);
-            }
-            Ok(_) => {}
-            Err(error) => {
-                tracing::warn!(module = %id, %error, "module database not backed up")
-            }
-        }
+    for table in present_tables(&conn)? {
+        let rows = dump_query(&conn, &format!("SELECT * {}", portable_rows(table)))?;
+        tables.insert(table.to_string(), rows);
     }
     Ok(BackupDoc {
         version: VERSION,
         exported_at: now_or_blank(),
         tables,
         assets: BTreeMap::new(),
-        modules,
+        modules: dump_modules(data_dir),
     })
 }
 
@@ -206,44 +201,31 @@ pub fn import_portable(
     Ok(summary)
 }
 
+fn clear(conn: &Connection, tables: &[&str]) -> Result<()> {
+    for table in tables {
+        conn.execute(&format!("DELETE {}", portable_rows(table)), [])?;
+    }
+    Ok(())
+}
+
 // The transactional body of [`import_portable`], split out so the caller can
 // restore `foreign_keys` whether it succeeds or fails.
 fn restore_all(
-    conn: &mut rusqlite::Connection,
+    conn: &mut Connection,
     doc: &BackupDoc,
     reset: bool,
 ) -> Result<Vec<(String, usize)>> {
     let tx = conn.transaction()?;
+    let present = present_tables(&tx)?;
     if reset {
-        for &t in TABLES {
-            if !table_exists(&tx, t)? {
-                continue;
-            }
-            // A key a backup never carries is one this machine owns, so a
-            // restore must not take it away either: wiping `statsId` would
-            // leave the row already written at the collector with nobody able
-            // to name it, which is the erasure right gone.
-            let sql = if t == "settings" {
-                format!(
-                    "DELETE FROM settings WHERE key NOT IN ({})",
-                    not_portable_list()
-                )
-            } else {
-                format!("DELETE FROM {t}")
-            };
-            tx.execute(&sql, [])?;
-        }
+        clear(&tx, &present)?;
     }
     let mut summary = Vec::new();
-    for &t in TABLES {
-        if let Some(rows) = doc.tables.get(t) {
-            // Skip a table the target lacks (a module present in the source but
-            // absent here); its config simply isn't restored.
-            if !table_exists(&tx, t)? {
-                continue;
-            }
-            let n = restore_rows(&tx, t, rows).with_context(|| format!("restoring {t}"))?;
-            summary.push((t.to_string(), n));
+    for table in present {
+        if let Some(rows) = doc.tables.get(table) {
+            let restored =
+                restore_rows(&tx, table, rows).with_context(|| format!("restoring {table}"))?;
+            summary.push((table.to_string(), restored));
         }
     }
     tx.commit()?;
@@ -368,6 +350,18 @@ mod tests {
         let summary = import_portable(&dst, &data_dir(&dst), &doc, true).unwrap();
         assert_eq!(summary, vec![("users".to_string(), 1)]);
         assert_eq!(count(&dst, "users"), 1);
+    }
+
+    #[test]
+    fn a_table_the_backup_leaves_out_is_emptied_by_a_reset_and_kept_without_one() {
+        for (reset, left) in [(false, 1), (true, 0)] {
+            let dst = fresh_pool("left-out");
+            seed_a_row_in(&dst, "invites");
+
+            import_portable(&dst, &data_dir(&dst), &empty_doc(), reset).unwrap();
+
+            assert_eq!(count(&dst, "invites"), left, "reset: {reset}");
+        }
     }
 }
 

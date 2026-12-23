@@ -1,13 +1,12 @@
 use super::*;
-use crate::model::{LibraryScope, RequestKind};
 use crate::lifecycle::test_fixtures::{wanted, wr};
 use crate::lifecycle::test_support::{
     insert_req, insert_req_by, seed_movie_item, seed_show, status_of_req, test_host,
 };
+use crate::model::{LibraryScope, RequestKind};
 
 #[test]
-fn tally_wanted_counts_aired_present_and_newly_available() {
-    use std::collections::HashSet;
+fn a_tally_counts_what_aired_and_what_is_newly_on_disk() {
     let today = "2026-07-18";
     let wanted = vec![
         wr(1, 1, None, "wanted"), // aired (null date), present -> newly available
@@ -16,21 +15,35 @@ fn tally_wanted_counts_aired_present_and_newly_available() {
         wr(1, 4, None, "wanted"), // aired but not present
     ];
     let present: HashSet<(u32, u32)> = [(1, 1), (1, 3)].into_iter().collect();
-    let (aired, have, newly) = tally_wanted(&wanted, &present, today);
-    assert_eq!(aired, 3);
-    assert_eq!(have, 2);
-    assert_eq!(newly, vec!["s1e1".to_string()]);
+
+    let tally = Tally::of(&wanted, &present, today);
+
+    assert_eq!((tally.aired, tally.held), (3, 2));
+    assert_eq!(tally.newly_available, ["s1e1"]);
 }
 
 #[test]
-fn tally_wanted_skips_rows_without_season_or_episode() {
-    use std::collections::HashSet;
+fn an_episode_airing_today_counts_as_aired() {
+    let today = "2026-07-18";
+    let wanted = [wr(1, 1, Some(today), "wanted")];
+
+    let tally = Tally::of(&wanted, &HashSet::from([(1, 1)]), today);
+
+    assert_eq!(tally.aired, 1);
+    assert_eq!(tally.newly_available, ["s1e1"]);
+}
+
+#[test]
+fn a_tally_skips_a_row_that_names_no_episode() {
     let mut movie_row = wr(1, 1, None, "wanted");
     movie_row.season = None;
     movie_row.episode = None;
     let present: HashSet<(u32, u32)> = HashSet::new();
-    let (aired, have, newly) = tally_wanted(&[movie_row], &present, "2026-07-18");
-    assert_eq!((aired, have, newly.len()), (0, 0, 0));
+
+    let tally = Tally::of(&[movie_row], &present, "2026-07-18");
+
+    assert_eq!((tally.aired, tally.held), (0, 0));
+    assert!(tally.newly_available.is_empty());
 }
 
 #[test]

@@ -3,10 +3,29 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
-use rusqlite::{params, TransactionBehavior};
+use rusqlite::{params, Connection, TransactionBehavior};
 
 use super::{Subject, MAX_ATTEMPTS, UNREADABLE_SIG};
-use crate::Pool;
+use crate::{Pool, Statements};
+
+const RECORDED: &str = "SELECT subject_id, input_sig, status, attempts, next_retry_at \
+     FROM pipeline_tasks WHERE stage=?1";
+
+const INSERT: &str = "INSERT INTO pipeline_tasks \
+       (stage,subject_kind,subject_id,status,input_sig,attempts,priority,enqueued_at,updated_at) \
+     VALUES (?1,?2,?3,'pending',?4,0,0,?5,?5)";
+
+const RESTART: &str = "UPDATE pipeline_tasks SET status='pending', input_sig=?4, attempts=0, \
+       error=NULL, next_retry_at=NULL, enqueued_at=?5, updated_at=?5 \
+     WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3";
+
+const SIGN: &str = "UPDATE pipeline_tasks SET input_sig=?4, updated_at=?5 \
+     WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3";
+
+const RETRY: &str = "UPDATE pipeline_tasks SET status='pending', updated_at=?4 \
+     WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3";
+
+const FORGET: &str = "DELETE FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2";
 
 /// Reconcile a stage's ledger against the freshly-enumerated `subjects` (one
 /// transaction). Insert missing subjects as `pending`; re-`pending` any whose
@@ -22,131 +41,92 @@ pub fn reconcile(
 ) -> Result<()> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let existing: HashMap<String, (Option<String>, String, i64, Option<i64>)> = {
-        let mut stmt = tx.prepare(
-            "SELECT subject_id, input_sig, status, attempts, next_retry_at \
-             FROM pipeline_tasks WHERE stage=?1",
-        )?;
-        let rows = stmt.query_map(params![stage], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                (
-                    r.get::<_, Option<String>>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, i64>(3)?,
-                    r.get::<_, Option<i64>>(4)?,
-                ),
-            ))
-        })?;
-        rows.collect::<rusqlite::Result<HashMap<_, _>>>()?
+    let ledger = Ledger {
+        conn: &tx,
+        stage,
+        subject_kind,
+        now,
     };
-    let present: HashSet<&str> = subjects.iter().map(|(id, _)| id.as_str()).collect();
+    let mut recorded = ledger.recorded()?;
     for (id, sig) in subjects {
-        reconcile_subject(&tx, stage, subject_kind, id, sig, existing.get(id), now)?;
+        ledger.settle(id, sig, recorded.get(id))?;
     }
-    for id in existing.keys() {
-        if !present.contains(id.as_str()) {
-            tx.execute(
-                "DELETE FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2",
-                params![stage, id],
-            )?;
-        }
+    let present: HashSet<&String> = subjects.iter().map(|(id, _)| id).collect();
+    recorded.retain(|id, _| !present.contains(id));
+    for gone in recorded.keys() {
+        tx.execute(FORGET, params![stage, gone])?;
     }
     tx.commit()?;
     Ok(())
 }
 
-type ExistingTask = (Option<String>, String, i64, Option<i64>);
-
-fn reconcile_subject(
-    tx: &rusqlite::Transaction,
-    stage: &str,
-    subject_kind: &str,
-    id: &str,
-    sig: &str,
-    existing: Option<&ExistingTask>,
-    now: i64,
-) -> Result<()> {
-    match existing {
-        None => {
-            // Unreadable inputs (mount blip): defer the first-ever processing to
-            // the next reconcile rather than creating a task from a bad signature.
-            if sig != UNREADABLE_SIG {
-                tx.execute(
-                    "INSERT INTO pipeline_tasks \
-                       (stage,subject_kind,subject_id,status,input_sig,attempts,priority,enqueued_at,updated_at) \
-                     VALUES (?1,?2,?3,'pending',?4,0,0,?5,?5)",
-                    params![stage, subject_kind, id, sig, now],
-                )?;
-            }
-        }
-        Some((old_sig, status, attempts, next_retry_at)) => {
-            reconcile_existing(
-                tx,
-                stage,
-                subject_kind,
-                id,
-                sig,
-                old_sig,
-                status,
-                *attempts,
-                *next_retry_at,
-                now,
-            )?;
-        }
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-fn reconcile_existing(
-    tx: &rusqlite::Transaction,
-    stage: &str,
-    subject_kind: &str,
-    id: &str,
-    sig: &str,
-    old_sig: &Option<String>,
-    status: &str,
+struct Task {
+    sig: Option<String>,
+    status: String,
     attempts: i64,
     next_retry_at: Option<i64>,
+}
+
+impl Task {
+    fn is_due_again(&self, now: i64) -> bool {
+        self.status == "failed"
+            && self.attempts < MAX_ATTEMPTS
+            && self.next_retry_at.is_none_or(|at| at <= now)
+    }
+}
+
+struct Ledger<'a> {
+    conn: &'a Connection,
+    stage: &'a str,
+    subject_kind: &'a str,
     now: i64,
-) -> Result<()> {
-    if status == "running" {
-        return Ok(());
+}
+
+impl Ledger<'_> {
+    fn recorded(&self) -> rusqlite::Result<HashMap<String, Task>> {
+        self.conn.query_map(RECORDED, params![self.stage], |r| {
+            let task = Task {
+                sig: r.get(1)?,
+                status: r.get(2)?,
+                attempts: r.get(3)?,
+                next_retry_at: r.get(4)?,
+            };
+            Ok((r.get(0)?, task))
+        })
     }
-    // Never a changed signature, or a flapping mount would re-queue the whole
-    // library on every blip.
-    if sig == UNREADABLE_SIG {
-        return Ok(());
+
+    // An unreadable input (a mount blip) changes nothing, or a flapping mount
+    // would re-queue the whole library on every blip.
+    fn settle(&self, id: &str, sig: &str, recorded: Option<&Task>) -> rusqlite::Result<()> {
+        if sig == UNREADABLE_SIG {
+            return Ok(());
+        }
+        match recorded {
+            None => self.write(INSERT, id, sig),
+            Some(task) if task.status == "running" => Ok(()),
+            Some(task) => self.update(id, sig, task),
+        }
     }
+
     // A NULL old sig (a task from `enqueue`, which omits input_sig) is not a
     // change, or a just-finished reprocess would be re-run once more here.
-    let sig_changed = old_sig.is_some() && old_sig.as_deref() != Some(sig);
-    if sig_changed {
-        tx.execute(
-            "UPDATE pipeline_tasks SET status='pending', input_sig=?4, attempts=0, \
-               error=NULL, next_retry_at=NULL, enqueued_at=?5, updated_at=?5 \
-             WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3",
-            params![stage, subject_kind, id, sig, now],
-        )?;
-        return Ok(());
+    fn update(&self, id: &str, sig: &str, task: &Task) -> rusqlite::Result<()> {
+        match task.sig.as_deref() {
+            Some(old) if old != sig => return self.write(RESTART, id, sig),
+            Some(_) => {}
+            None => self.write(SIGN, id, sig)?,
+        }
+        if task.is_due_again(self.now) {
+            let retried = params![self.stage, self.subject_kind, id, self.now];
+            self.conn.execute(RETRY, retried)?;
+        }
+        Ok(())
     }
-    if old_sig.is_none() {
-        tx.execute(
-            "UPDATE pipeline_tasks SET input_sig=?4, updated_at=?5 \
-             WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3",
-            params![stage, subject_kind, id, sig, now],
-        )?;
+
+    fn write(&self, sql: &str, id: &str, sig: &str) -> rusqlite::Result<()> {
+        let written = params![self.stage, self.subject_kind, id, sig, self.now];
+        self.conn.execute(sql, written).map(drop)
     }
-    let backoff_elapsed = next_retry_at.is_none_or(|t| t <= now);
-    if status == "failed" && attempts < MAX_ATTEMPTS && backoff_elapsed {
-        tx.execute(
-            "UPDATE pipeline_tasks SET status='pending', updated_at=?4 \
-             WHERE stage=?1 AND subject_kind=?2 AND subject_id=?3",
-            params![stage, subject_kind, id, now],
-        )?;
-    }
-    Ok(())
 }
 
 /// Force one subject to `pending` at (at least) `priority`, inserting the task if
@@ -172,7 +152,8 @@ pub fn enqueue(
     )
 }
 
-const REQUEUE_STAGE: &str = "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, input_sig=NULL, \
+const REQUEUE_STAGE: &str =
+    "UPDATE pipeline_tasks SET status='pending', attempts=0, error=NULL, input_sig=NULL, \
     next_retry_at=NULL, updated_at=?2 \
     WHERE stage=?1 AND status IN ('done','failed','blocked')";
 

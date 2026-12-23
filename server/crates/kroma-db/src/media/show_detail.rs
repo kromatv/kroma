@@ -1,7 +1,9 @@
 //! One show, with its seasons, its artwork and its stored metadata.
 
+use std::collections::BTreeMap;
+
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 
 use kroma_domain::{MediaItem, Metadata};
 
@@ -9,7 +11,8 @@ use super::shows::{representative_video, row_to_show_bare};
 use super::{OptionalExtension, Season, ShowDetail};
 use crate::art_beside::season_of;
 use crate::{
-    attach_files_batch, parse_metadata, row_to_item, season_casts, season_gaps, Pool, ITEM_COLS,
+    attach_files_batch, parse_metadata, row_to_item, season_casts, season_gaps, Pool, Statements,
+    ITEM_COLS,
 };
 
 pub fn show_title(pool: &Pool, id: &str) -> Result<Option<String>> {
@@ -54,50 +57,53 @@ pub fn get_show(pool: &Pool, id: &str) -> Result<Option<ShowDetail>> {
             row_to_show_bare,
         )
         .optional()?;
-
     let Some(mut show) = show else {
         return Ok(None);
     };
 
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {ITEM_COLS} FROM items WHERE show_id = ?1 AND absent_since IS NULL \
-         ORDER BY season, episode",
-    ))?;
-    let mut episodes: Vec<MediaItem> = stmt
-        .query_map(params![id], row_to_item)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    attach_files_batch(&conn, &mut episodes)?;
-
-    let mut seasons: Vec<Season> = Vec::new();
-    for ep in episodes.iter().cloned() {
-        let n = ep.season.unwrap_or(0);
-        match seasons.iter_mut().find(|s| s.number == n) {
-            Some(s) => s.episodes.push(ep),
-            None => seasons.push(Season {
-                number: n,
-                episodes: vec![ep],
-                ..Season::default()
-            }),
-        }
-    }
-    seasons.sort_by_key(|s| s.number);
-
-    let mut casts = season_casts(pool, id)?;
-    let mut gaps = season_gaps(pool, id)?;
-    for s in &mut seasons {
-        if let Some(cast) = casts.remove(&s.number) {
-            s.cast = cast;
-        }
-        if let Some(missing) = gaps.remove(&s.number) {
-            s.missing = missing;
-        }
-    }
-
+    let episodes = episodes_on_disk(&conn, id)?;
     show.episode_count = episodes.len() as u32;
+    let mut seasons = by_season(episodes);
+    fill_seasons(pool, id, &mut seasons)?;
     show.season_count = seasons.len() as u32;
     show.video = representative_video(&conn, id)?;
-
     Ok(Some(ShowDetail { show, seasons }))
+}
+
+fn episodes_on_disk(conn: &Connection, show_id: &str) -> Result<Vec<MediaItem>> {
+    let mut episodes: Vec<MediaItem> = conn.query_map(
+        &format!(
+            "SELECT {ITEM_COLS} FROM items WHERE show_id = ?1 AND absent_since IS NULL \
+             ORDER BY season, episode",
+        ),
+        params![show_id],
+        row_to_item,
+    )?;
+    attach_files_batch(conn, &mut episodes)?;
+    Ok(episodes)
+}
+
+fn by_season(episodes: Vec<MediaItem>) -> Vec<Season> {
+    let mut seasons: BTreeMap<u32, Season> = BTreeMap::new();
+    for episode in episodes {
+        let number = episode.season.unwrap_or(0);
+        let season = seasons.entry(number).or_insert_with(|| Season {
+            number,
+            ..Season::default()
+        });
+        season.episodes.push(episode);
+    }
+    seasons.into_values().collect()
+}
+
+fn fill_seasons(pool: &Pool, show_id: &str, seasons: &mut [Season]) -> Result<()> {
+    let mut casts = season_casts(pool, show_id)?;
+    let mut gaps = season_gaps(pool, show_id)?;
+    for season in seasons {
+        season.cast = casts.remove(&season.number).unwrap_or_default();
+        season.missing = gaps.remove(&season.number).unwrap_or_default();
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -214,5 +220,62 @@ mod tests {
         assert!(season_on_disk(&p, "s1:1").unwrap());
         assert!(!season_on_disk(&p, "s1:2").unwrap());
         assert!(!season_on_disk(&p, "s1").unwrap());
+    }
+
+    #[test]
+    fn an_episode_with_no_season_sits_first_beside_the_specials() {
+        let p = pool();
+        p.get()
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+                 INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+                 INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
+                   VALUES ('e1','episode','E','mkv','lib','t','s1',1,1),
+                          ('special','episode','E','mkv','lib','t','s1',0,1),
+                          ('loose','episode','E','mkv','lib','t','s1',NULL,NULL);",
+            )
+            .unwrap();
+
+        let seasons = get_show(&p, "s1").unwrap().unwrap().seasons;
+
+        let ids = |season: &Season| -> Vec<String> {
+            season.episodes.iter().map(|e| e.id.clone()).collect()
+        };
+        assert_eq!(
+            (seasons[0].number, ids(&seasons[0])),
+            (0, vec!["loose".into(), "special".into()])
+        );
+        assert_eq!(
+            (seasons[1].number, ids(&seasons[1])),
+            (1, vec!["e1".into()])
+        );
+    }
+
+    #[test]
+    fn a_season_lists_the_episodes_it_misses() {
+        let p = pool();
+        p.get()
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+                 INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+                 INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
+                   VALUES ('e1','episode','E','mkv','lib','t','s1',1,1);",
+            )
+            .unwrap();
+        let listed = [1, 2].map(|episode| kroma_domain::ListedEpisode {
+            episode,
+            title: None,
+            overview: None,
+            air_date: None,
+            still_url: None,
+        });
+        crate::replace_episode_guide(&p, "s1", 1, &listed).unwrap();
+
+        let seasons = get_show(&p, "s1").unwrap().unwrap().seasons;
+
+        let missing: Vec<u32> = seasons[0].missing.iter().map(|gap| gap.episode).collect();
+        assert_eq!(missing, [2]);
     }
 }

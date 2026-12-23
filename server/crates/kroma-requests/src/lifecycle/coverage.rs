@@ -8,7 +8,7 @@ use crate::model::{EpisodeRef, MediaRequest, RequestKind, RequestStatus};
 
 use super::availability::match_one;
 use super::notify::publish;
-use super::wanted::{build_wanted_rows, normalize_episodes};
+use super::wanted::{build_wanted_rows, normalize_episodes, normalize_seasons};
 
 /// Set exactly what a show request covers: the whole show (`None`/`None`), some
 /// seasons, some episodes, or a mix. Unlike the merge a second ask performs,
@@ -26,27 +26,15 @@ pub fn set_coverage<S: HostStorage>(
     seasons: Option<Vec<u32>>,
     episodes: Option<Vec<EpisodeRef>>,
 ) -> Result<MediaRequest> {
-    let conn = state.db().get()?;
-    let req = db::get_request(&conn, id)?.ok_or_else(|| anyhow!("request not found"))?;
-    drop(conn);
-    if req.kind != RequestKind::Show {
-        bail!("a movie request covers one film; there is nothing to scope");
-    }
-    if matches!(req.status, RequestStatus::Denied) {
-        bail!("request was denied; delete it and ask again");
-    }
-    let seasons = seasons.filter(|s| !s.is_empty()).map(|mut s| {
-        s.sort_unstable();
-        s.dedup();
-        s
-    });
+    let req = scopable(state, id)?;
+    let seasons = normalize_seasons(seasons);
     let episodes = normalize_episodes(episodes);
     db::set_request_seasons(state.db(), id, seasons.as_deref(), now_ms())?;
     db::set_request_episodes(state.db(), id, episodes.as_deref(), now_ms())?;
 
     // A pending request has no ledger yet; approving it builds one from the
     // coverage just set, so there is nothing to reconcile until then.
-    let status = if matches!(req.status, RequestStatus::Pending) {
+    let status = if req.status == RequestStatus::Pending {
         req.status
     } else {
         reconcile_wanted(state, id)?;
@@ -54,8 +42,23 @@ pub fn set_coverage<S: HostStorage>(
     };
     publish(state, id, status);
     state.trigger_job("acquisition.search", "request-coverage");
+    stored(state, id)?.ok_or_else(|| anyhow!("request vanished after coverage change"))
+}
+
+fn stored<S: HostStorage>(state: &S, id: &str) -> Result<Option<MediaRequest>> {
     let conn = state.db().get()?;
-    db::get_request(&conn, id)?.ok_or_else(|| anyhow!("request vanished after coverage change"))
+    Ok(db::get_request(&conn, id)?)
+}
+
+fn scopable<S: HostStorage>(state: &S, id: &str) -> Result<MediaRequest> {
+    let req = stored(state, id)?.ok_or_else(|| anyhow!("request not found"))?;
+    if req.kind != RequestKind::Show {
+        bail!("a movie request covers one film; there is nothing to scope");
+    }
+    if req.status == RequestStatus::Denied {
+        bail!("request was denied; delete it and ask again");
+    }
+    Ok(req)
 }
 
 /// Bring the ledger in line with what the request now covers, KEEPING the state
@@ -63,9 +66,7 @@ pub fn set_coverage<S: HostStorage>(
 /// `prune_wanted` drops the ones that fell out of scope; between them nothing
 /// that was grabbed or is on disk is forgotten.
 fn reconcile_wanted<S: HostStorage>(state: &S, id: &str) -> Result<()> {
-    let conn = state.db().get()?;
-    let req = db::get_request(&conn, id)?.ok_or_else(|| anyhow!("request not found"))?;
-    drop(conn);
+    let req = stored(state, id)?.ok_or_else(|| anyhow!("request not found"))?;
     let rows = build_wanted_rows(state, &req)?;
     db::claim_wanted(state.db(), id, &rows, now_ms())?;
     let conn = state.db().get()?;

@@ -1,11 +1,13 @@
-use anyhow::{Result, anyhow};
+use std::collections::BTreeSet;
+
+use anyhow::{anyhow, Result};
 
 use kroma_module_host::HostStorage;
 
-use crate::db;
-use crate::tmdb::{self, discover::DiscoverRawDetail};
-use crate::model::{MinAvailability, MonitoredTitle, RequestKind};
 use crate::lifecycle::shift_ymd;
+use crate::model::{MinAvailability, MonitoredTitle, RequestKind};
+use crate::title_rows::TitleRows;
+use crate::tmdb::{self, discover::DiscoverRawDetail};
 
 use super::preset::RosterEpisode;
 
@@ -30,23 +32,19 @@ pub(crate) fn fetch_detail<S: HostStorage>(
 pub(crate) fn roster<S: HostStorage>(
     state: &S,
     tmdb_id: u64,
-    seasons: &[u32],
+    seasons: impl IntoIterator<Item = u32>,
 ) -> Result<Vec<RosterEpisode>> {
     let key = tmdb_key(state)?;
     let lang = state.metadata_language();
-    Ok(seasons
-        .iter()
-        .flat_map(|&season| {
-            tmdb::season_episodes(&key, &lang, tmdb_id, season)
-                .episodes
-                .into_iter()
-                .map(move |e| RosterEpisode {
-                    season,
-                    episode: e.episode,
-                    air_date: e.air_date,
-                })
+    let listed = seasons.into_iter().flat_map(|season| {
+        let episodes = tmdb::season_episodes(&key, &lang, tmdb_id, season).episodes;
+        episodes.into_iter().map(move |e| RosterEpisode {
+            season,
+            episode: e.episode,
+            air_date: e.air_date,
         })
-        .collect())
+    });
+    Ok(listed.collect())
 }
 
 /// The original language as a tag, carrying the country of origin as its
@@ -93,6 +91,12 @@ pub(crate) fn note_known(title: &mut MonitoredTitle, listed: &[RosterEpisode]) {
     }
 }
 
+/// Adds `seasons` to the ones whose new episodes join `title`.
+pub(crate) fn follow_seasons(title: &mut MonitoredTitle, seasons: impl IntoIterator<Item = u32>) {
+    let followed: BTreeSet<u32> = title.seasons.iter().copied().chain(seasons).collect();
+    title.seasons = followed.into_iter().collect();
+}
+
 /// Brings what TMDB says about a title into the stored row.
 pub(crate) fn apply_detail(title: &mut MonitoredTitle, detail: &DiscoverRawDetail, now: i64) {
     title.title = detail.title.clone();
@@ -127,45 +131,50 @@ pub(crate) fn movie_air_date(min: MinAvailability, detail: &DiscoverRawDetail) -
     }
 }
 
-pub(crate) fn movie_row(title: &MonitoredTitle, detail: &DiscoverRawDetail) -> db::WantedRow {
-    db::WantedRow {
-        id: db::unit_id("movie", title.tmdb_id, None, None),
+/// The rows monitoring keeps for `title`, held by no request.
+pub(crate) fn rows_of<'a>(title: &'a MonitoredTitle, imdb_id: Option<&'a str>) -> TitleRows<'a> {
+    TitleRows {
         request_id: None,
-        kind: "movie".into(),
         tmdb_id: title.tmdb_id,
-        imdb_id: detail.imdb_id.clone(),
-        title: title.title.clone(),
+        imdb_id,
+        title: &title.title,
         year: title.year,
-        season: None,
-        episode: None,
-        air_date: movie_air_date(title.min_availability, detail),
-        status: "wanted".into(),
-        last_search_at: None,
     }
 }
 
-pub(crate) fn episode_row(
-    title: &MonitoredTitle,
-    imdb_id: Option<&str>,
-    episode: &RosterEpisode,
-) -> db::WantedRow {
-    db::WantedRow {
-        id: db::unit_id(
-            "episode",
-            title.tmdb_id,
-            Some(episode.season),
-            Some(episode.episode),
-        ),
-        request_id: None,
-        kind: "episode".into(),
-        tmdb_id: title.tmdb_id,
-        imdb_id: imdb_id.map(str::to_string),
-        title: title.title.clone(),
-        year: title.year,
-        season: Some(episode.season),
-        episode: Some(episode.episode),
-        air_date: episode.air_date.clone(),
-        status: "wanted".into(),
-        last_search_at: None,
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lifecycle::test_fixtures::raw_detail;
+
+    #[test]
+    fn a_title_learns_its_original_name_once() {
+        let mut title = new_title(&raw_detail(None, None), None, 0);
+        let mut detail = raw_detail(None, None);
+        detail.original_title = Some("Le Film".into());
+
+        apply_detail(&mut title, &detail, 1);
+        apply_detail(&mut title, &detail, 2);
+
+        assert_eq!(title.aliases, ["Le Film"]);
+    }
+
+    #[test]
+    fn a_film_with_no_cinema_date_is_searched_from_the_first_date_known() {
+        let detail = raw_detail(None, Some("2026-01-01"));
+
+        let date = movie_air_date(MinAvailability::InCinemas, &detail);
+
+        assert_eq!(date.as_deref(), Some("2026-01-01"));
+    }
+
+    #[test]
+    fn followed_seasons_stay_in_order_and_are_named_once() {
+        let mut title = new_title(&raw_detail(None, None), None, 0);
+        title.seasons = vec![2, 4];
+
+        follow_seasons(&mut title, [3, 2, 1]);
+
+        assert_eq!(title.seasons, [1, 2, 3, 4]);
     }
 }
