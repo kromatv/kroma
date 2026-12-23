@@ -3,7 +3,7 @@ import { dayOf } from '../calendar';
 import type { D1Database } from '../database';
 import { Relays } from '../schemas';
 import { hostOf } from './host';
-import { type NameStore, nameStore, type Stale } from './name-store';
+import { type Ask, type NameStore, nameStore, type Stale } from './name-store';
 import { type Zone, zoneWith } from './zone';
 
 const SETTLE_SECS = 30;
@@ -37,15 +37,14 @@ export function namesOf(env: NamesEnv): Names | null {
     : null;
 }
 
-async function correct({ zone, domain, ips, store }: Names, stale: Stale): Promise<void> {
-  const { server, account, wanted } = stale;
-  const host = await hostOf(server, domain);
+async function correct({ zone, ips, store }: Names, stale: Stale): Promise<void> {
+  const { host, account, wanted } = stale;
   await (wanted === null ? zone.hide(host) : zone.show({ host, account, ips }));
-  await store.nowShown(server, wanted);
+  await store.nowShown(host, wanted);
 }
 
-/** Has the zone show the name of every server that has a licence, at the relays there are now,
- *  and of no other: of one server, or of as many as one run may correct. Answers how many
+/** Has the zone show the last name each server with a licence asked for, at the relays there are
+ *  now, and no other: of one server, or of as many as one run may correct. Answers how many
  *  names were wrong. What fails stays wrong, and the next run finds it again. */
 export async function correctNames(
   names: Names,
@@ -66,21 +65,38 @@ export async function correctNames(
   return stale.length;
 }
 
-export interface Claim {
+/** Who asks for a host, and the name their licence chose, if it chose one. */
+export interface Caller {
   server: string;
-  account: string;
-  now: number;
+  chosen: string | null;
 }
 
-/** Publishes that `account` alone may have a certificate signed for the server's name. Answers
- *  its host and how long the zone's servers take to say so, or null when the server asked too
+/** The host `server` asks for, its own when it does not say which, and the chosen name it is
+ *  made of. Null for a host that is not this server's. */
+export async function hostAsked(
+  { domain }: Names,
+  { server, chosen }: Caller,
+  asked: string | undefined,
+): Promise<Pick<Claim, 'host' | 'name'> | null> {
+  const own = await hostOf(server, domain);
+  if (asked === undefined || asked === own) {
+    return { host: own, name: null };
+  }
+  return chosen !== null && asked === `${chosen}.${domain}` ? { host: asked, name: chosen } : null;
+}
+
+export type Claim = Omit<Ask, 'day'>;
+
+/** Publishes that the claim's account alone may have a certificate signed for its host. Answers
+ *  the host and how long the zone's servers take to say so, or null when the server asked too
  *  often today. */
-export async function claimName(names: Names, { server, account, now }: Claim) {
-  if (!(await names.store.ask({ server, account, now, day: dayOf(now) }))) {
+export async function claimName(names: Names, claim: Claim) {
+  const { server, host, now } = claim;
+  if (!(await names.store.ask({ ...claim, day: dayOf(now) }))) {
     return null;
   }
   const wrong = await correctNames(names, now, server);
-  return { host: await hostOf(server, names.domain), wait: wrong > 0 ? SETTLE_SECS : 0 };
+  return { host, wait: wrong > 0 ? SETTLE_SECS : 0 };
 }
 
 /** Has the zone follow what just changed about one server, or about any. A failure is logged

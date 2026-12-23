@@ -31,8 +31,9 @@ pub trait ToolBox: Send + Sync {
 }
 
 /// One assistant turn parsed from a provider response. `assistant_msg` keeps the
-/// vendor shape verbatim (Anthropic thinking blocks, OpenAI `tool_calls`) because
-/// it is echoed back into the next request.
+/// vendor shape (Anthropic thinking blocks, OpenAI `tool_calls`) because it is
+/// echoed back into the next request, where only the arguments a provider would
+/// refuse are replaced.
 pub struct Turn {
     pub text: Option<String>,
     pub tool_calls: Vec<ToolCall>,

@@ -55,6 +55,17 @@ describe('a purchase made on the site', () => {
     expect(stripe.asked).toEqual([]);
   });
 
+  it('is refused for a plan there is no room left for', async () => {
+    const { plus, stripe } = await counter();
+    plus.env.ROOM_TB = 1;
+
+    const wide = await plus.post('/v1/orders', { plan: 'plus-family' });
+    const narrow = await plus.post('/v1/orders', { plan: 'plus-home' });
+
+    expect([wide.status, narrow.status]).toEqual([409, 200]);
+    expect(stripe.asked).toHaveLength(1);
+  });
+
   it('is refused while nothing is on sale', async () => {
     const plus = await service();
 

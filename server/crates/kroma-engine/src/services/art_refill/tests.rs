@@ -31,6 +31,28 @@ async fn an_unknown_name_is_remembered_as_a_miss() {
     assert!(state.art_refills.missed_lately(UNKNOWN, Instant::now()));
 }
 
+#[tokio::test]
+async fn a_portrait_found_on_tmdb_is_put_back_without_searching_every_title() {
+    let state = test_state();
+    let source = "https://image.tmdb.org/t/p/w185/ana.jpg";
+    let name = format!("{}.webp", kroma_primitives::short_hash(source));
+    let kept = db::people_found::Found {
+        tmdb_id: Some(7),
+        profile_url: Some(format!("{}{name}", image::PUBLIC_PREFIX)),
+        profile_source: Some(source.into()),
+    };
+    db::people_found::keep(&state.db, "Ana", &kept).unwrap();
+    let images = image::images_dir(&state.config.data_dir);
+    std::fs::create_dir_all(&images).unwrap();
+    std::fs::write(images.join(&name), b"webp").unwrap();
+    let searches = Arc::clone(&state.art_refills.searches);
+    let _every_search = searches.acquire_many_owned(2).await.unwrap();
+
+    let found = tokio::time::timeout(Duration::from_secs(5), refill(&state, &name)).await;
+
+    assert_eq!(found, Ok(true));
+}
+
 #[test]
 fn a_miss_is_searched_for_again_after_a_minute() {
     let inflight = Inflight::default();

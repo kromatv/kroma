@@ -255,6 +255,36 @@ async fn a_refusal_is_written_on_the_modules_own_log() {
 }
 
 #[tokio::test]
+async fn a_module_that_keeps_asking_is_refused_each_time_and_logged_once() {
+    let modules = installed();
+    let token = modules.token(TUNNEL);
+
+    let (first, _) = read(&modules, StubHost::new(), &token, "neverHeardOf").await;
+    let (again, _) = read(&modules, StubHost::new(), &token, "neverHeardOf").await;
+    let (other, _) = read(&modules, StubHost::new(), &token, "smtpPassword").await;
+
+    assert_eq!([first, again, other], [StatusCode::FORBIDDEN; 3]);
+    let said = modules.said.lock().unwrap();
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].contains("neverHeardOf"));
+    assert!(said[1].contains("smtpPassword"));
+}
+
+#[tokio::test]
+async fn a_module_started_again_has_its_refusal_logged_again() {
+    let modules = installed();
+    let token = modules.token(TUNNEL);
+    read(&modules, StubHost::new(), &token, "neverHeardOf").await;
+
+    modules.supervisor.start_installed(TUNNEL).unwrap();
+    read(&modules, StubHost::new(), &token, "neverHeardOf").await;
+
+    let said = modules.said.lock().unwrap();
+    let refusals = said.iter().filter(|line| line.contains("neverHeardOf"));
+    assert_eq!(refusals.count(), 2, "{said:?}");
+}
+
+#[tokio::test]
 async fn a_caller_with_no_host_token_reads_nothing_at_all() {
     let modules = installed();
 

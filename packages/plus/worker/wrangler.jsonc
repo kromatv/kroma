@@ -33,6 +33,9 @@
     // The countries a buyer may live in, none listed for any of them. Which ones wait,
     // and for what, is in ../README.md.
     "SOLD_IN": ["US", "AU", "HK", "NZ", "TW", "CH"],
+    // The terabytes a month that every licence that runs may add up to, no limit when left
+    // out. A plan that no longer fits is not sold. Why ten is in ../README.md.
+    "ROOM_TB": 10,
     // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in
     // its own name (Managed Payments), which sees to the VAT of every country.
     "SELLER": "stripe",

@@ -62,8 +62,7 @@ fn refusal(reach: SettingReach, caller: &Caller, key: &str, how: Use) -> Option<
 }
 
 fn refused(caller: &Caller, refusal: &str) -> Response {
-    tracing::warn!(module = %caller.name(), refusal = %refusal, "a module reached for a setting");
-    caller.say(&format!("WARN {refusal}"));
+    caller.warn_once(refusal);
     json_error(StatusCode::FORBIDDEN, refusal)
 }
 

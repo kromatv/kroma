@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use anyhow::Result;
 
 use kroma_module_host::HostStorage;
@@ -54,7 +56,7 @@ pub fn match_one<S: HostStorage>(state: &S, id: &str) -> Result<Option<RequestSt
         return Ok(None);
     };
     match req.kind {
-        RequestKind::Movie => match_movie(state, &req),
+        RequestKind::Movie => match_movie(state, &req).map(Some),
         RequestKind::Show => match_show(state, &req, &title_id),
     }
 }
@@ -80,27 +82,13 @@ pub(super) fn title_for_requester<S: HostStorage>(
         .map(|(title_id, _)| title_id))
 }
 
-fn match_movie<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Option<RequestStatus>> {
+fn match_movie<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<RequestStatus> {
     let conn = state.db().get()?;
-    let wanted_ids: Vec<String> = db::wanted_for_request(&conn, &req.id)?
-        .into_iter()
-        .map(|w| w.id)
-        .collect();
+    let wanted = db::wanted_for_request(&conn, &req.id)?;
     drop(conn);
-    db::set_wanted_status(state.db(), &wanted_ids, "available", now_ms())?;
-    if req.status != RequestStatus::Available {
-        db::set_request_status(
-            state.db(),
-            &req.id,
-            RequestStatus::Available,
-            None,
-            None,
-            now_ms(),
-        )?;
-        let link = request_link(state, req);
-        notify_requester(state, req, RequestStatus::Available, &link);
-    }
-    Ok(Some(RequestStatus::Available))
+    let ids: Vec<String> = wanted.into_iter().map(|row| row.id).collect();
+    db::set_wanted_status(state.db(), &ids, "available", now_ms())?;
+    reach(state, req, RequestStatus::Available)
 }
 
 fn match_show<S: HostStorage>(
@@ -109,57 +97,66 @@ fn match_show<S: HostStorage>(
     show_id: &str,
 ) -> Result<Option<RequestStatus>> {
     let conn = state.db().get()?;
-    let present: std::collections::HashSet<(u32, u32)> =
-        db::episodes_present(&conn, show_id)?.into_iter().collect();
+    let present: HashSet<(u32, u32)> = db::episodes_present(&conn, show_id)?.into_iter().collect();
     let wanted = db::wanted_for_request(&conn, &req.id)?;
     drop(conn);
-    if wanted.is_empty() {
-        return Ok(None);
-    }
-    let today = today_ymd();
-    let (aired, have, newly_available) = tally_wanted(&wanted, &present, &today);
-    db::set_wanted_status(state.db(), &newly_available, "available", now_ms())?;
-    let new_status = if aired > 0 && have == aired {
-        RequestStatus::Available
-    } else if have > 0 {
-        RequestStatus::PartiallyAvailable
-    } else {
+    let tally = Tally::of(&wanted, &present, &today_ymd());
+    db::set_wanted_status(state.db(), &tally.newly_available, "available", now_ms())?;
+    let Some(status) = tally.status() else {
         return Ok(None);
     };
     // Never regress a fully-available request (e.g. a temporary unmount).
-    if req.status == RequestStatus::Available && new_status != RequestStatus::Available {
+    if req.status == RequestStatus::Available {
         return Ok(Some(RequestStatus::Available));
     }
-    if new_status != req.status {
-        db::set_request_status(state.db(), &req.id, new_status, None, None, now_ms())?;
-        let link = request_link(state, req);
-        notify_requester(state, req, new_status, &link);
-    }
-    Ok(Some(new_status))
+    reach(state, req, status).map(Some)
 }
 
-fn tally_wanted(
-    wanted: &[db::WantedRow],
-    present: &std::collections::HashSet<(u32, u32)>,
-    today: &str,
-) -> (usize, usize, Vec<String>) {
-    let mut newly_available: Vec<String> = Vec::new();
-    let (mut aired, mut have) = (0usize, 0usize);
-    for w in wanted {
-        let (Some(s), Some(e)) = (w.season, w.episode) else {
-            continue;
-        };
-        let is_aired = w.air_date.as_deref().is_none_or(|d| d <= today);
-        if !is_aired {
-            continue;
-        }
-        aired += 1;
-        if present.contains(&(s, e)) {
-            have += 1;
-            if w.status != "available" {
-                newly_available.push(w.id.clone());
-            }
+fn reach<S: HostStorage>(
+    state: &S,
+    req: &MediaRequest,
+    status: RequestStatus,
+) -> Result<RequestStatus> {
+    if status != req.status {
+        db::set_request_status(state.db(), &req.id, status, None, None, now_ms())?;
+        let link = request_link(state, req);
+        notify_requester(state, req, status, &link);
+    }
+    Ok(status)
+}
+
+struct Tally {
+    aired: usize,
+    held: usize,
+    newly_available: Vec<String>,
+}
+
+impl Tally {
+    fn of(wanted: &[db::WantedRow], present: &HashSet<(u32, u32)>, today: &str) -> Self {
+        let has_aired = |date: &Option<String>| date.as_deref().is_none_or(|date| date <= today);
+        let aired: Vec<((u32, u32), &db::WantedRow)> = wanted
+            .iter()
+            .filter(|row| has_aired(&row.air_date))
+            .filter_map(|row| Some((row.season.zip(row.episode)?, row)))
+            .collect();
+        let held: Vec<&db::WantedRow> = aired
+            .iter()
+            .filter(|(unit, _)| present.contains(unit))
+            .map(|(_, row)| *row)
+            .collect();
+        let newly_available = held.iter().filter(|row| row.status != "available");
+        Self {
+            aired: aired.len(),
+            held: held.len(),
+            newly_available: newly_available.map(|row| row.id.clone()).collect(),
         }
     }
-    (aired, have, newly_available)
+
+    fn status(&self) -> Option<RequestStatus> {
+        match self.held {
+            0 => None,
+            held if held == self.aired => Some(RequestStatus::Available),
+            _ => Some(RequestStatus::PartiallyAvailable),
+        }
+    }
 }

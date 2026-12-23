@@ -37,7 +37,7 @@ takes the names of the servers without a licence out of the zone.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
 - `worker/names/` writes the servers' names in the relays' zone, through
-  Cloudflare's API.
+  Cloudflare's API, and says which names their owners may choose.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
 - `worker/mail/` is what the service writes to buyers, in the languages of the site.
@@ -148,6 +148,15 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | Armenia, Azerbaijan, Barbados, Bermuda, the British Virgin Islands, Brunei, Cameroon, the Cayman Islands, Israel, Kenya, Kuwait, Macau, Nepal, Nigeria, South Korea, Zambia, Zimbabwe | a look at what their law asks a seller to show |
 | India | nothing: it asks whoever carries traffic to keep logs this service does not make |
 | Belarus | nothing: the sanctions against it |
+
+`ROOM_TB` is how many terabytes a month the licences that run may add up to, the
+free ones included. A plan that no longer fits leaves the price list by itself and
+comes back when a licence ends, or when the number goes up. A renewal and a change
+of plan are never refused. The first relay carries about 4 TB of films a month,
+because its host allows 8 TB and a film counts on its way in and on its way out.
+Ten sells more than that, since few people use up what they pay for: look at the
+traffic on the operator's page, and rent a wider line before it passes 3 TB in a
+month.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would

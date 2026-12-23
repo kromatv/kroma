@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Text, type TextProps } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { motion } from '#ui/core/tokens';
-import { a11yState } from '#ui/lib/a11y/a11y';
 import { HeightGlide } from '#ui/lib/motion/height-glide.component';
-
-const GROW_MS = motion.duration.base;
+import { GROW_MS, useExpansion } from './use-expansion.hook';
 
 interface ExpandableTextProps extends Pick<TextProps, 'variant' | 'color' | 'style'> {
   children: string;
@@ -39,68 +36,18 @@ function ExpandableText({
   animate = true,
 }: Readonly<ExpandableTextProps>) {
   const s = useStyles(sDefinition);
-
-  const [expanded, setExpanded] = useState(false);
-  // A clamped <Text> reports its clamped geometry, so overflow is measured
-  // against a hidden, unclamped ghost by height (`onLayout`), since
-  // react-native-web never fires `onTextLayout`. The two measurements are also
-  // the from and to of the expansion.
-  // Overflow = the ghost is taller than the clamped copy, with a pixel of
-  // slack for sub-pixel line metrics.
-  const [shown, setShown] = useState(0);
-  const [full, setFull] = useState(0);
   const [hovered, setHovered] = useState(false);
-  const clampable = full > shown + 1;
-
-  // The clamp and the expansion are separate: the text must be UNCLAMPED for
-  // the whole growth (there is nothing to reveal otherwise) and stays that way
-  // until a collapse has finished shrinking, or the last lines would vanish
-  // before the box reached them.
-  const [settled, setSettled] = useState(true);
-  const clamped = !expanded && (!animate || settled);
-  useEffect(() => {
-    if (expanded || !animate) {
-      return undefined;
-    }
-    const settle = setTimeout(() => setSettled(true), GROW_MS);
-    return () => clearTimeout(settle);
-  }, [expanded, animate]);
-
-  const measured = shown > 0 && full > 0;
-  const height = expanded ? full : shown;
-  // Before the first measurement the box has no height to hold: it sizes to
-  // its content, which is what produces the measurement.
-  const box = animate && measured && clampable ? height : undefined;
+  const { press, clamped, offered, height, onShown, onFull } = useExpansion({ animate });
 
   return (
-    <Pressable
-      onPress={() => {
-        if (!clampable) {
-          return;
-        }
-        if (!expanded) {
-          setSettled(false);
-        }
-        setExpanded(!expanded);
-      }}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      accessibilityRole={clampable ? 'button' : undefined}
-      {...(clampable ? a11yState({ expanded }) : null)}
-    >
-      <HeightGlide height={box} durationMs={GROW_MS}>
+    <Pressable onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} {...press}>
+      <HeightGlide height={height} durationMs={GROW_MS}>
         <Text
           variant={variant}
           color={color}
           style={style}
           lines={clamped ? lines : undefined}
-          onLayout={(event) => {
-            // Only the CLAMPED height is the comparison's left side; expanded,
-            // the visible copy is the ghost's own height and says nothing.
-            if (!expanded && clamped) {
-              setShown(event.nativeEvent.layout.height);
-            }
-          }}
+          onLayout={onShown}
         >
           {children}
         </Text>
@@ -113,7 +60,7 @@ function ExpandableText({
         aria-hidden
         variant={variant}
         style={[style, s.ghost]}
-        onLayout={(event) => setFull(event.nativeEvent.layout.height)}
+        onLayout={onFull}
       >
         {children}
       </Text>
@@ -121,7 +68,7 @@ function ExpandableText({
           of the paragraph that does anything, and on the web that has to read
           BEFORE the click. The hover callbacks fire on the browser targets
           alone, so the phone and the TV keep the plain label. */}
-      {clampable && !expanded ? (
+      {offered ? (
         <Text variant="meta" color={hovered ? 'accent' : 'text'} style={s.more}>
           {moreLabel}
         </Text>

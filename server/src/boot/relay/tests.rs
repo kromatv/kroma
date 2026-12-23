@@ -1,3 +1,5 @@
+mod domain;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,6 +25,7 @@ use tokio_rustls::TlsConnector;
 use crate::api::test_support::{store_settings, test_app, TestApp};
 
 const ZONE: &str = "kroma.test";
+const CHOSEN: &str = "max.kroma.test";
 const VISITOR: &str = "81.2.69.160:51000";
 const SOON: Duration = Duration::from_secs(8);
 
@@ -42,8 +45,12 @@ fn who() -> Router {
 }
 
 fn certified(app: &TestApp, host: &str) -> CertificateDer<'static> {
+    certified_in(app, "relay", host)
+}
+
+fn certified_in(app: &TestApp, folder: &str, host: &str) -> CertificateDer<'static> {
     let signed = rcgen::generate_simple_self_signed([host.to_owned()]).unwrap();
-    let folder = app.state.config.tls_dir().join("relay");
+    let folder = app.state.config.tls_dir().join(folder);
     std::fs::create_dir_all(&folder).unwrap();
     let kept = json!({
         "subject": host,
@@ -99,6 +106,17 @@ impl Fixture {
         (stream, knock)
     }
 
+    async fn welcomed_with(&self, pass: &str) -> TcpStream {
+        loop {
+            let (mut stream, _) = timeout(SOON, self.relay.accept()).await.unwrap().unwrap();
+            if Knock::read(&mut stream).await.is_ok_and(|knock| knock.pass == pass) {
+                Knock::challenge(&mut stream).await.unwrap();
+                Knock::welcome(&mut stream).await.unwrap();
+                return stream;
+            }
+        }
+    }
+
     async fn brings(&self, from: &str) -> TcpStream {
         let (mut stream, knock) = self.welcomed().await;
         let visitor = Introduction {
@@ -110,16 +128,25 @@ impl Fixture {
     }
 
     async fn asks(&self, stream: TcpStream) -> std::io::Result<String> {
+        self.asks_for(&self.host, &self.signed, stream).await
+    }
+
+    async fn asks_for(
+        &self,
+        name: &str,
+        signed: &CertificateDer<'static>,
+        stream: TcpStream,
+    ) -> std::io::Result<String> {
         let mut trusted = RootCertStore::empty();
-        trusted.add(self.signed.clone()).unwrap();
+        trusted.add(signed.clone()).unwrap();
         let client = ClientConfig::builder_with_provider(Arc::new(default_provider()))
             .with_safe_default_protocol_versions()
             .unwrap()
             .with_root_certificates(trusted)
             .with_no_client_auth();
-        let host = Host::try_from(self.host.clone()).unwrap();
+        let host = Host::try_from(name.to_owned()).unwrap();
         let mut session = TlsConnector::from(Arc::new(client)).connect(host, stream).await?;
-        let asked = format!("GET /who HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\r\n", self.host);
+        let asked = format!("GET /who HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\r\n", name);
         session.write_all(asked.as_bytes()).await?;
         let mut answer = String::new();
         session.read_to_string(&mut answer).await?;
@@ -227,6 +254,25 @@ async fn another_relay_is_added_and_the_first_keeps_its_connections() {
     assert_eq!(knock.pass, "a pass");
     let still = timeout(Duration::from_millis(300), waiting.read(&mut [0; 1])).await;
     assert!(still.is_err(), "the first relay's connection was closed");
+}
+
+#[tokio::test]
+async fn a_server_given_another_name_comes_back_to_the_relay_under_it() {
+    let app = test_app();
+    let signed = certified(&app, CHOSEN);
+    let f = Fixture::showing(app, signed).await;
+    f.led();
+    let (waiting, _) = f.welcomed().await;
+
+    let relays = [f.relay_at(&f.relay, "eu1")];
+    let way = json!({ "pass": "with a name", "zone": ZONE, "host": CHOSEN, "relays": relays });
+    store_settings(&f.app, &[(RELAY_SETTING, way)]);
+
+    assert!(closes(waiting).await);
+    let _back = f.welcomed_with("with a name").await;
+    let address = format!("https://{CHOSEN}");
+    f.becomes(|route| *route == RelayRoute::Connected { address: address.clone() })
+        .await;
 }
 
 #[tokio::test]

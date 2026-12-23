@@ -99,6 +99,9 @@ Object.assign(globalThis, {
 if (hasDom) {
   document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
   document.body.replaceChildren();
+  for (const link of document.head.querySelectorAll('link')) {
+    link.remove();
+  }
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
   Reflect.deleteProperty(document.documentElement, 'clientHeight');
   window.dispatchEvent(new Event('resize'));

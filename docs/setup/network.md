@@ -113,6 +113,9 @@ stays free, the direct connection above included.
 2. Open **Server** > **Remote access**. Under **KROMA+**, select **See the
    plans**, then choose one. The payment page opens in your browser.
 3. Pay, then come back to KROMA. The licence appears by itself.
+4. Under **Address of this server**, wait for **Reachable**, usually less than a
+   minute. Copy the address, open it in a browser or enter it in the apps, and
+   give it to the people you share your server with.
 
 The plans name the countries KROMA+ is sold in. An order with a billing address
 anywhere else is refunded in full, and no licence appears.
@@ -131,6 +134,16 @@ a direct connection, does not count.
 | **Slowed down** | This month's traffic is used up. The relay still works, at 4 Mb/s, until the first of the next month. |
 | **Blocked** | KROMA stopped the relay for this server. The reason is shown below the status. |
 | **Ended** | The licence was cancelled, paid back or not renewed. When a renewal cannot be paid, the relay goes on for 14 days first. |
+
+The address has a state of its own:
+
+| KROMA shows | What it means |
+| --- | --- |
+| **Reachable** | The address works from anywhere. |
+| **Getting the certificate…** | Let's Encrypt is checking the address, which happens once, the first time. |
+| **No certificate** | Let's Encrypt did not issue one, and the reason is shown below. KROMA keeps trying. |
+| **Relay out of reach** | Your server cannot connect to the relay. Check its internet connection, and that its firewall lets it connect out. |
+| **Refused by the relay** | The relay does not accept the licence right now, or has no room left. KROMA keeps trying. |
 
 A licence works on one server at a time. To move it, select **Stop using it
 here**, keep the key KROMA shows, and enter that key on the other server. Select

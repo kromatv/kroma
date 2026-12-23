@@ -2,10 +2,11 @@
 //! no title is hydrated (no files, tracks or art) to be scored.
 
 use anyhow::Result;
+use rusqlite::Row;
 use serde::Deserialize;
 
 use crate::media::present_show;
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// One movie or show as the recommender sees it.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -98,54 +99,34 @@ const SHOWS: &str = concat!(
 /// Every movie and loose video, then every show. Never an episode.
 pub fn title_facts(pool: &Pool) -> Result<Vec<TitleFacts>> {
     let conn = pool.get()?;
-    let mut out = Vec::new();
-    for (sql, show) in [(MOVIES, false), (SHOWS, true)] {
-        let mut stmt = conn.prepare(sql)?;
-        let rows = stmt.query_map([], |r| {
-            let blob: Option<String> = r.get(5)?;
-            let slim: Slim = blob
-                .as_deref()
-                .and_then(|json| serde_json::from_str(json).ok())
-                .unwrap_or_default();
-            Ok(facts(
-                Row {
-                    id: r.get(0)?,
-                    show,
-                    year: r.get(1)?,
-                    runtime_ms: r.get(2)?,
-                    added_at: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
-                    library: r.get(4)?,
-                    episodes: r.get(6)?,
-                },
-                slim,
-            ))
-        })?;
-        for row in rows {
-            out.push(row?);
-        }
-    }
-    Ok(out)
+    let mut titles: Vec<TitleFacts> = conn.query_map(MOVIES, [], title)?;
+    let shows: Vec<TitleFacts> = conn.query_map(SHOWS, [], title)?;
+    titles.extend(shows.into_iter().map(|facts| TitleFacts {
+        show: true,
+        ..facts
+    }));
+    Ok(titles)
 }
 
-struct Row {
-    id: String,
-    show: bool,
-    year: Option<u32>,
-    runtime_ms: Option<i64>,
-    added_at: i64,
-    library: String,
-    episodes: u32,
+fn title(r: &Row<'_>) -> rusqlite::Result<TitleFacts> {
+    let blob: Option<String> = r.get(5)?;
+    let slim: Slim = blob
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default();
+    Ok(TitleFacts {
+        id: r.get(0)?,
+        year: r.get(1)?,
+        runtime_ms: r.get(2)?,
+        added_at: r.get::<_, Option<i64>>(3)?.unwrap_or(0).max(0),
+        library: r.get(4)?,
+        episodes: r.get(6)?,
+        ..enriched(slim)
+    })
 }
 
-fn facts(row: Row, slim: Slim) -> TitleFacts {
+fn enriched(slim: Slim) -> TitleFacts {
     TitleFacts {
-        id: row.id,
-        show: row.show,
-        library: row.library,
         tmdb_id: (slim.tmdb_id != 0).then_some(slim.tmdb_id),
-        year: row.year,
-        runtime_ms: row.runtime_ms,
-        added_at: row.added_at.max(0),
         genre_ids: slim.tmdb_genre_ids,
         genre_names: slim.genres,
         cast: named(slim.cast.into_iter().map(|member| member.name), MAX_CAST),
@@ -153,12 +134,12 @@ fn facts(row: Row, slim: Slim) -> TitleFacts {
         rating: slim.rating.filter(|r| *r > 0.0),
         has_backdrop: slim.backdrop_url.is_some(),
         has_overview: slim.overview.is_some_and(|o| !o.trim().is_empty()),
-        episodes: row.episodes,
         keywords: named(slim.taste.keywords.into_iter(), usize::MAX),
         collection: slim.taste.collection,
         votes: slim.taste.votes,
         also_liked: slim.taste.also_liked,
         studios: named(slim.studios.into_iter(), MAX_STUDIOS),
+        ..TitleFacts::default()
     }
 }
 
@@ -169,7 +150,10 @@ fn directing(crew: Vec<Crew>) -> impl Iterator<Item = String> {
 }
 
 fn named(names: impl Iterator<Item = String>, most: usize) -> Vec<String> {
-    names.filter(|name| !name.trim().is_empty()).take(most).collect()
+    names
+        .filter(|name| !name.trim().is_empty())
+        .take(most)
+        .collect()
 }
 
 #[cfg(test)]
@@ -238,7 +222,10 @@ mod tests {
 
         assert_eq!(dune.keywords, ["desert", "spice"]);
         assert_eq!(dune.collection, Some(726871));
-        assert_eq!((dune.votes, dune.also_liked), (Some(12418), vec![693134, 841]));
+        assert_eq!(
+            (dune.votes, dune.also_liked),
+            (Some(12418), vec![693134, 841])
+        );
         assert_eq!(dune.studios, ["Legendary Pictures", "Warner Bros."]);
     }
 
@@ -267,5 +254,14 @@ mod tests {
         assert!(bare.votes.is_none() && bare.also_liked.is_empty());
         assert!(!bare.has_backdrop && !bare.has_overview);
         assert_eq!(bare.rating, None);
+    }
+
+    #[test]
+    fn a_title_whose_added_date_cannot_be_read_counts_as_the_oldest() {
+        let pool = seeded();
+
+        let show = by_id(&pool, "sh1");
+
+        assert_eq!(show.added_at, 0);
     }
 }

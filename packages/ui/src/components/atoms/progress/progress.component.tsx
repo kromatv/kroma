@@ -1,5 +1,5 @@
 import { type ColorValue, type StyleScope, sharedStyle, style, useStyleScope } from '#ui/core';
-import { Animated } from 'react-native';
+import { Animated, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 
 import { motion } from '#ui/core/tokens';
@@ -31,6 +31,8 @@ interface ProgressProps {
   label?: string;
 }
 
+type Corner = 'pill' | 0;
+
 const SWEEP_MS = motion.duration.slow * 3;
 const BREATH_MS = motion.duration.slow * 3;
 
@@ -46,29 +48,72 @@ function clamp01(n: number): number {
   return Math.min(Math.max(n, 0), 1);
 }
 
+interface FillsProps extends Pick<ProgressProps, 'buffered' | 'indeterminate' | 'waiting'> {
+  position: number;
+  color: ColorValue;
+  corner: Corner;
+}
+
+function spoken({ position, indeterminate, waiting }: Omit<FillsProps, 'color' | 'corner'>) {
+  if (indeterminate) {
+    return a11yState({ busy: true });
+  }
+  const where = a11yValue({ min: 0, max: 100, now: Math.round(position * 100) });
+  return waiting ? { ...where, ...a11yState({ busy: true }) } : where;
+}
+
+function Sweep({ bar }: Readonly<{ bar: ViewStyle }>) {
+  const sweep = useLoop('sweep', SWEEP_MS, true);
+  return <Animated.View style={[bar, sweep]} />;
+}
+
+function Breath({ bar }: Readonly<{ bar: ViewStyle }>) {
+  const breath = useLoop('pulse', BREATH_MS, true);
+  return (
+    <Box fill opacity={WAITING_OPACITY}>
+      <Animated.View style={[bar, FULL_WIDTH, breath]} />
+    </Box>
+  );
+}
+
+function Fills({
+  position,
+  buffered,
+  color,
+  corner,
+  indeterminate,
+  waiting,
+}: Readonly<FillsProps>) {
+  const scope = useStyleScope();
+  const bar = layerStyle(color, corner, scope);
+  return (
+    <>
+      {buffered === undefined ? null : (
+        <ProgressFill
+          value={Math.max(clamp01(buffered), position)}
+          style={layerStyle(color, corner, scope, BUFFERED_OPACITY)}
+        />
+      )}
+      {waiting && !indeterminate ? <Breath bar={bar} /> : null}
+      {indeterminate ? <Sweep bar={bar} /> : <ProgressFill value={position} style={bar} />}
+    </>
+  );
+}
+
 /** The determinate bar: a resume position on a tile, a download, an import. The
  *  fill eases to a new value; `indeterminate` sweeps a segment across the track
  *  instead and ignores `value`. */
 function Progress({
   value = 0,
-  buffered,
   thickness = 6,
   color = 'accent',
   trackColor = 'tint/25',
   rounded = true,
-  indeterminate = false,
-  waiting = false,
   label,
+  ...state
 }: Readonly<ProgressProps>) {
-  const scope = useStyleScope();
-
-  const breathing = waiting && !indeterminate;
-  const sweep = useLoop('sweep', SWEEP_MS, indeterminate);
-  const breath = useLoop('pulse', BREATH_MS, breathing);
   const corner = rounded ? 'pill' : 0;
   const position = clamp01(value);
-  const bar = layerStyle(color, corner, scope);
-
   return (
     <Box
       h={thickness}
@@ -78,25 +123,9 @@ function Progress({
       overflow="hidden"
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      {...(indeterminate ? {} : a11yValue({ min: 0, max: 100, now: Math.round(position * 100) }))}
-      {...(indeterminate || breathing ? a11yState({ busy: true }) : {})}
+      {...spoken({ ...state, position })}
     >
-      {buffered === undefined ? null : (
-        <ProgressFill
-          value={Math.max(clamp01(buffered), position)}
-          style={layerStyle(color, corner, scope, BUFFERED_OPACITY)}
-        />
-      )}
-      {breathing ? (
-        <Box fill opacity={WAITING_OPACITY}>
-          <Animated.View style={[bar, FULL_WIDTH, breath]} />
-        </Box>
-      ) : null}
-      {indeterminate ? (
-        <Animated.View style={[bar, sweep]} />
-      ) : (
-        <ProgressFill value={position} style={bar} />
-      )}
+      <Fills {...state} position={position} color={color} corner={corner} />
     </Box>
   );
 }
@@ -107,7 +136,7 @@ export { clamp01, Progress };
 // Shared by identity across every bar asking for the same paint: styleq keys its
 // compiled-style cache on the leaf object, so resolving one per render is a
 // guaranteed miss for every bar on a browse grid.
-function layerStyle(color: ColorValue, corner: 'pill' | 0, scope: StyleScope, opacity = 1) {
+function layerStyle(color: ColorValue, corner: Corner, scope: StyleScope, opacity = 1) {
   return sharedStyle(
     `bar:${color}:${corner}:${opacity}`,
     {

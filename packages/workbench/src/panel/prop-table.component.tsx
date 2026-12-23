@@ -4,7 +4,7 @@
 // as written, and the line of prose under it.
 
 import { Box, styles, Table, Text, useStyles } from '@kromatv/ui/kit';
-import { RichText } from '../mdx/docs';
+import { RichText } from '../mdx/docs.component';
 import type { PropDoc, PropSection } from '../story/props';
 
 interface PropTableProps {

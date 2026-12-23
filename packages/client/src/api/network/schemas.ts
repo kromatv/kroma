@@ -241,11 +241,7 @@ export type PublicRoute = z.infer<typeof PublicRoute>;
 
 const address = z.string();
 
-/** `GET /api/admin/network/relay`: whether a KROMA+ relay leads visitors to the
- * server at `address`. `refused` is the relay's own no, by its code; `unsigned`
- * is connected with no certificate for the address yet, and `why` is null until
- * a first try failed. */
-export const RelayRoute = z.discriminatedUnion('state', [
+const RelayStanding = z.discriminatedUnion('state', [
   z.object({ state: z.literal('off') }),
   z.object({ state: z.literal('connecting'), address }),
   z.object({
@@ -257,4 +253,17 @@ export const RelayRoute = z.discriminatedUnion('state', [
   z.object({ state: z.literal('unsigned'), address, why: z.string().nullable() }),
   z.object({ state: z.literal('connected'), address }),
 ]);
+
+/** `GET /api/admin/network/relay`: whether a KROMA+ relay leads visitors to the
+ * server at `address`. `refused` is the relay's own no, by its code; `unsigned`
+ * is connected with no certificate for the address yet, and `why` is null until
+ * a first try failed. A server with `takesNames` goes by a name its owner chose. `domain` is
+ * the one its owner attached, null for none, and is missing from a server that takes none:
+ * it is reached there too once `signed`. */
+export const RelayRoute = RelayStanding.and(
+  z.object({
+    takesNames: z.boolean().optional(),
+    domain: z.object({ address, signed: z.boolean(), why: z.string().nullable() }).nullish(),
+  }),
+);
 export type RelayRoute = z.infer<typeof RelayRoute>;

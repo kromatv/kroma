@@ -42,6 +42,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.3",
     "@inlang/paraglide-js": "^2.29.3",
+    "@inlang/plugin-message-format": "4.6.4",
     "@mdx-js/rollup": "^3.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-cli": "^1.168.2",

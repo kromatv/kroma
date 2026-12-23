@@ -140,6 +140,26 @@ mod tests {
     }
 
     #[test]
+    fn a_call_the_model_wrote_badly_goes_back_with_arguments_a_provider_takes() {
+        let mut badly_written = tool_call();
+        badly_written["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] =
+            json!("{\"genre\": \"Drama\"");
+        let llm = FakeLlm::routed(move |body| match body["messages"].as_array().unwrap().len() {
+            2 => (200, badly_written.clone()),
+            _ => (200, answer("done")),
+        });
+
+        let reply = run_tools(&llm, 3).unwrap();
+
+        let sent = llm.requests();
+        let echoed = &sent[1]["messages"][2]["tool_calls"][0];
+        assert_eq!(reply, "done");
+        assert_eq!(echoed["id"], "c1");
+        assert_eq!(echoed["function"]["arguments"], "{}");
+        assert_eq!(sent[1]["messages"][3]["tool_call_id"], "c1");
+    }
+
+    #[test]
     fn a_turn_cut_short_before_any_text_or_call_fails_the_run() {
         let llm = FakeLlm::routed(|_| {
             (

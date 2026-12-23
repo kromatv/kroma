@@ -5,9 +5,9 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use kroma_domain::playback::Reaction;
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection, Row};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 pub(super) const PLAYS: &str =
     "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
@@ -43,6 +43,12 @@ pub struct Engagement {
     pub reaction: Option<Reaction>,
 }
 
+impl Engagement {
+    fn stamp(&mut self, at: Option<i64>) {
+        self.last_at = self.last_at.max(at.unwrap_or(0));
+    }
+}
+
 /// Every title `user_id` has touched, keyed by movie or show id.
 pub fn engagements(
     pool: &Pool,
@@ -50,10 +56,19 @@ pub fn engagements(
     played_percent: i64,
 ) -> Result<HashMap<String, Engagement>> {
     let conn = pool.get()?;
-    let mut out: HashMap<String, Engagement> = HashMap::new();
+    let mut seen = touched(&conn, user_id, played_percent)?;
+    fold_plays(&conn, user_id, &mut seen)?;
+    fold_choices(&conn, user_id, &mut seen)?;
+    Ok(seen)
+}
 
+fn touched(
+    conn: &Connection,
+    user_id: &str,
+    played_percent: i64,
+) -> rusqlite::Result<HashMap<String, Engagement>> {
     let finished = crate::playback::finished_sql(played_percent);
-    let mut stmt = conn.prepare(&format!(
+    let sql = format!(
         "WITH touched(ent, item, done, ratio, at) AS ( \
            SELECT COALESCE(i.show_id, p.item_id), p.item_id, \
                   CASE WHEN {finished} THEN 1 ELSE 0 END, \
@@ -70,63 +85,52 @@ pub fn engagements(
                 COUNT(DISTINCT CASE WHEN done = 1 THEN item END), \
                 MAX(CASE WHEN done = 0 THEN ratio ELSE 0.0 END), MAX(at) \
            FROM touched GROUP BY ent"
-    ))?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            Engagement {
-                started: r.get(1)?,
-                finished: r.get(2)?,
-                furthest: r.get::<_, Option<f64>>(3)?.unwrap_or(0.0) as f32,
-                plays: 0,
-                last_at: r.get::<_, Option<i64>>(4)?.unwrap_or(0),
-                ..Engagement::default()
-            },
-        ))
-    })?;
-    for row in rows {
-        let (id, engagement) = row?;
-        out.insert(id, engagement);
-    }
-    drop(stmt);
+    );
+    conn.query_map(&sql, params![user_id], |r| Ok((r.get(0)?, engagement(r)?)))
+}
 
-    let mut stmt = conn.prepare(PLAYS)?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, u32>(1)?,
-            r.get::<_, Option<i64>>(2)?.unwrap_or(0),
-        ))
+fn engagement(r: &Row<'_>) -> rusqlite::Result<Engagement> {
+    Ok(Engagement {
+        started: r.get(1)?,
+        finished: r.get(2)?,
+        furthest: r.get::<_, Option<f64>>(3)?.unwrap_or(0.0) as f32,
+        last_at: r.get::<_, Option<i64>>(4)?.unwrap_or(0),
+        ..Engagement::default()
+    })
+}
+
+fn fold_plays(
+    conn: &Connection,
+    user_id: &str,
+    seen: &mut HashMap<String, Engagement>,
+) -> rusqlite::Result<()> {
+    let played: Vec<(String, u32, Option<i64>)> = conn.query_map(PLAYS, params![user_id], |r| {
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?))
     })?;
-    for row in rows {
-        let (id, plays, at) = row?;
-        let entry = out.entry(id).or_default();
+    for (title, plays, at) in played {
+        let entry = seen.entry(title).or_default();
         entry.plays = plays;
-        entry.last_at = entry.last_at.max(at);
+        entry.stamp(at);
     }
-    drop(stmt);
-
-    fold_choices(&conn, user_id, &mut out)?;
-    Ok(out)
+    Ok(())
 }
 
-fn chosen(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, i64, i64)> {
-    Ok((r.get(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get(2)?))
-}
-
-fn fold_choice(entry: &mut Engagement, at: i64, score: i64) {
-    match Reaction::from_score(score) {
-        Some(reaction) => entry.reaction = Some(reaction),
-        None => entry.listed = true,
-    }
-    entry.last_at = entry.last_at.max(at);
-}
-
-fn fold_choices(conn: &Connection, user_id: &str, out: &mut HashMap<String, Engagement>) -> Result<()> {
-    let mut stmt = conn.prepare(CHOSEN)?;
-    for row in stmt.query_map(params![user_id], chosen)? {
-        let (id, at, score) = row?;
-        fold_choice(out.entry(id).or_default(), at, score);
+fn fold_choices(
+    conn: &Connection,
+    user_id: &str,
+    seen: &mut HashMap<String, Engagement>,
+) -> rusqlite::Result<()> {
+    let chosen: Vec<(String, Option<i64>, i64)> =
+        conn.query_map(CHOSEN, params![user_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })?;
+    for (title, at, score) in chosen {
+        let entry = seen.entry(title).or_default();
+        match Reaction::from_score(score) {
+            Some(reaction) => entry.reaction = Some(reaction),
+            None => entry.listed = true,
+        }
+        entry.stamp(at);
     }
     Ok(())
 }
@@ -220,7 +224,11 @@ mod tests {
     fn the_household_s_plays_fold_episodes_and_drop_anonymous_ones() {
         let pool = seeded();
         let conn = pool.get().unwrap();
-        for (id, user, item) in [("p1", Some("u1"), "e1"), ("p2", Some("u1"), "e1"), ("p3", None, "c1")] {
+        for (id, user, item) in [
+            ("p1", Some("u1"), "e1"),
+            ("p2", Some("u1"), "e1"),
+            ("p3", None, "c1"),
+        ] {
             conn.execute(
                 "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                  VALUES (?1,?2,?3,'movie','T',0,1)",
@@ -233,5 +241,25 @@ mod tests {
         let plays = household_plays(&pool).unwrap();
 
         assert_eq!(plays, [("u1".to_string(), "sh1".to_string())]);
+    }
+
+    #[test]
+    fn an_older_play_leaves_the_latest_sign_of_life_alone() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        crate::upsert_progress(&pool, &user, "c1", 600_000, Some(7_200_000)).unwrap();
+        pool.get()
+            .unwrap()
+            .execute(
+                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+                 VALUES ('p1',?1,'c1','movie','T',0,500)",
+                params![user],
+            )
+            .unwrap();
+
+        let seen = engagements(&pool, &user, 90).unwrap();
+
+        assert_eq!(seen["c1"].plays, 1);
+        assert!(seen["c1"].last_at > 500);
     }
 }

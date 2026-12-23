@@ -7,11 +7,12 @@ mod reconcile;
 mod refresh;
 mod search_now;
 mod title;
+mod units;
 
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use anyhow::Result;
 
@@ -19,21 +20,22 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::tmdb::discover::DiscoverRawDetail;
+use crate::lifecycle::today_ymd;
 use crate::model::{
     BulkMonitorBody, MediaRequest, MonitorBody, MonitorPreset, MonitoredTitle, RequestKind,
     RequestStatus, TitleRef,
 };
-use crate::lifecycle::today_ymd;
+use crate::tmdb::discover::DiscoverRawDetail;
 
 pub use episodes::set_episodes;
-pub use reconcile::{ReconcileSummary, reconcile_pass};
+pub(crate) use preset::RosterEpisode;
+pub use reconcile::{reconcile_pass, ReconcileSummary};
 pub use refresh::refresh_pass;
 pub use search_now::search_now;
-pub(crate) use title::{fetch_detail, tmdb_key};
+pub(crate) use title::{fetch_detail, roster, tmdb_key};
+pub(crate) use units::Units;
 
-use preset::RosterEpisode;
-use title::{apply_detail, episode_row, movie_row, new_title, note_known, roster};
+use title::{apply_detail, follow_seasons, movie_air_date, new_title, note_known, rows_of};
 
 /// Monitors a title, or changes how it is monitored. A show monitored for the
 /// first time with no preset takes `All`.
@@ -45,35 +47,47 @@ pub fn monitor<S: HostStorage>(
     added_by: Option<&str>,
 ) -> Result<MonitoredTitle> {
     let detail = fetch_detail(state, kind, tmdb_id)?;
-    let conn = state.db().get()?;
-    let existing = db::get_monitored(&conn, kind, tmdb_id)?;
-    drop(conn);
-    let now = now_ms();
-    let first_time = existing.is_none();
-    let mut title = existing.unwrap_or_else(|| new_title(&detail, added_by, now));
-    apply_detail(&mut title, &detail, now);
-    if let Some(min) = body.min_availability {
-        title.min_availability = min;
+    let existing = stored(state, kind, tmdb_id)?;
+    let preset = body
+        .preset
+        .or(existing.is_none().then_some(MonitorPreset::All));
+    let choice = preset.map(|preset| preset::Choice {
+        preset,
+        specials: body.monitor_specials,
+    });
+    let mut title = described(existing, &detail, added_by);
+    title.min_availability = body.min_availability.unwrap_or(title.min_availability);
+    if kind == RequestKind::Movie {
+        monitor_movie(state, &title, &detail)?;
+    } else if let Some(choice) = choice {
+        apply_preset(state, &mut title, &detail, choice)?;
     }
-    match kind {
-        RequestKind::Movie => monitor_movie(state, &title, &detail)?,
-        RequestKind::Show => {
-            let preset = body.preset.or(first_time.then_some(MonitorPreset::All));
-            if let Some(preset) = preset {
-                let choice = preset::Choice {
-                    preset,
-                    specials: body.monitor_specials,
-                };
-                apply_preset(state, &mut title, &detail, choice)?;
-            }
-        }
-    }
-    if let Some(monitor_new) = body.monitor_new_seasons {
-        title.monitor_new_seasons = monitor_new;
-    }
+    title.monitor_new_seasons = body
+        .monitor_new_seasons
+        .unwrap_or(title.monitor_new_seasons);
     db::upsert_monitored(state.db(), &title)?;
     reconcile::reconcile_title(state, kind, tmdb_id)?;
     Ok(title)
+}
+
+fn stored<S: HostStorage>(
+    state: &S,
+    kind: RequestKind,
+    tmdb_id: u64,
+) -> Result<Option<MonitoredTitle>> {
+    let conn = state.db().get()?;
+    Ok(db::get_monitored(&conn, kind, tmdb_id)?)
+}
+
+fn described(
+    existing: Option<MonitoredTitle>,
+    detail: &DiscoverRawDetail,
+    added_by: Option<&str>,
+) -> MonitoredTitle {
+    let now = now_ms();
+    let mut title = existing.unwrap_or_else(|| new_title(detail, added_by, now));
+    apply_detail(&mut title, detail, now);
+    title
 }
 
 #[derive(Debug, Default)]
@@ -120,17 +134,17 @@ pub fn preview_rows<S: HostStorage>(
 ) -> Result<Vec<db::WantedRow>> {
     let detail = fetch_detail(state, kind, tmdb_id)?;
     let title = new_title(&detail, None, now_ms());
+    let rows = rows_of(&title, detail.imdb_id.as_deref());
     if kind == RequestKind::Movie {
-        return Ok(vec![movie_row(&title, &detail)]);
+        let air_date = movie_air_date(title.min_availability, &detail);
+        return Ok(vec![rows.movie(air_date)]);
     }
     let seasons: Vec<u32> = match season {
         Some(season) => vec![season],
         None => detail.seasons.iter().map(|s| s.season).collect(),
     };
-    Ok(roster(state, tmdb_id, &seasons)?
-        .iter()
-        .map(|e| episode_row(&title, detail.imdb_id.as_deref(), e))
-        .collect())
+    let listed = roster(state, tmdb_id, seasons)?;
+    Ok(listed.iter().map(|e| rows.episode(e)).collect())
 }
 
 /// Monitors what an approved request asked for: its seasons join the title's,
@@ -140,23 +154,11 @@ pub(crate) fn monitor_for_request<S: HostStorage>(
     req: &MediaRequest,
     detail: &DiscoverRawDetail,
 ) -> Result<()> {
-    let conn = state.db().get()?;
-    let existing = db::get_monitored(&conn, req.kind, req.tmdb_id)?;
-    drop(conn);
-    let now = now_ms();
-    let mut title = existing.unwrap_or_else(|| new_title(detail, req.requested_by.as_deref(), now));
-    apply_detail(&mut title, detail, now);
+    let existing = stored(state, req.kind, req.tmdb_id)?;
+    let mut title = described(existing, detail, req.requested_by.as_deref());
     if req.kind == RequestKind::Show {
-        let whole = req.seasons.is_none() && req.episodes.is_none();
-        let asked: Vec<u32> = if whole {
-            detail.seasons.iter().map(|s| s.season).collect()
-        } else {
-            req.seasons.clone().unwrap_or_default()
-        };
-        let mut seasons: BTreeSet<u32> = title.seasons.iter().copied().collect();
-        seasons.extend(asked);
-        title.seasons = seasons.into_iter().collect();
-        title.monitor_new_seasons |= whole;
+        follow_seasons(&mut title, Units::asked_by(req, detail).seasons);
+        title.monitor_new_seasons |= req.seasons.is_none() && req.episodes.is_none();
     }
     db::upsert_monitored(state.db(), &title)
 }
@@ -166,7 +168,8 @@ fn monitor_movie<S: HostStorage>(
     title: &MonitoredTitle,
     detail: &DiscoverRawDetail,
 ) -> Result<()> {
-    let row = movie_row(title, detail);
+    let air_date = movie_air_date(title.min_availability, detail);
+    let row = rows_of(title, detail.imdb_id.as_deref()).movie(air_date);
     db::insert_wanted(state.db(), std::slice::from_ref(&row), now_ms())?;
     db::set_movie_air_date(state.db(), title.tmdb_id, row.air_date.as_deref(), now_ms())
 }
@@ -177,42 +180,22 @@ fn apply_preset<S: HostStorage>(
     detail: &DiscoverRawDetail,
     choice: preset::Choice,
 ) -> Result<()> {
-    let conn = state.db().get()?;
-    let on_disk: HashSet<(u32, u32)> = match db::show_by_tmdb(&conn, title.tmdb_id)? {
-        Some(show_id) => db::episodes_present(&conn, &show_id)?.into_iter().collect(),
-        None => HashSet::new(),
-    };
-    let rows = db::wanted_for_title(&conn, RequestKind::Show, title.tmdb_id)?;
-    let held_open = rows_of_open_requests(&conn, &rows)?;
-    drop(conn);
-
-    let seasons: Vec<u32> = choice
-        .specials
-        .then_some(0)
-        .into_iter()
+    let on_disk = episodes_on_disk(state, title.tmdb_id)?;
+    let seasons: Vec<u32> = std::iter::once(0)
         .chain(detail.seasons.iter().map(|s| s.season))
         .collect();
-    let listed: Vec<RosterEpisode> = roster(
-        state,
-        title.tmdb_id,
-        &preset::seasons_to_read(choice, &seasons, &on_disk),
-    )?;
+    let read = preset::seasons_to_read(choice, &seasons, &on_disk);
+    let listed = roster(state, title.tmdb_id, read)?;
     let selection = preset::select(choice, &listed, &on_disk, &today_ymd());
-    let chosen: HashSet<(u32, u32)> = selection.episodes.iter().copied().collect();
+    let chosen: HashSet<(u32, u32)> = selection.episodes.into_iter().collect();
+
+    let rows = rows_of(title, detail.imdb_id.as_deref());
     let added: Vec<db::WantedRow> = listed
         .iter()
         .filter(|e| chosen.contains(&(e.season, e.episode)))
-        .map(|e| episode_row(title, detail.imdb_id.as_deref(), e))
+        .map(|e| rows.episode(e))
         .collect();
-    let doomed: Vec<String> = rows
-        .iter()
-        .filter(|r| {
-            let unit = (r.season.unwrap_or(0), r.episode.unwrap_or(0));
-            !chosen.contains(&unit) && !held_open.contains(&r.id)
-        })
-        .map(|r| r.id.clone())
-        .collect();
-    db::delete_wanted(state.db(), &doomed)?;
+    db::delete_wanted(state.db(), &rows_left_out(state, title.tmdb_id, &chosen)?)?;
     db::insert_wanted(state.db(), &added, now_ms())?;
     title.seasons = selection.seasons;
     title.monitor_new_seasons = selection.monitor_new_seasons;
@@ -220,29 +203,51 @@ fn apply_preset<S: HostStorage>(
     Ok(())
 }
 
+fn episodes_on_disk<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<HashSet<(u32, u32)>> {
+    let conn = state.db().get()?;
+    Ok(reconcile::on_disk(&conn, RequestKind::Show, tmdb_id)?.units)
+}
+
+fn rows_left_out<S: HostStorage>(
+    state: &S,
+    tmdb_id: u64,
+    chosen: &HashSet<(u32, u32)>,
+) -> Result<Vec<String>> {
+    let conn = state.db().get()?;
+    let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
+    let held_open = rows_of_open_requests(&conn, &rows)?;
+    let left_out = rows.into_iter().filter(|row| {
+        let unit = (row.season.unwrap_or(0), row.episode.unwrap_or(0));
+        !chosen.contains(&unit) && !held_open.contains(&row.id)
+    });
+    Ok(left_out.map(|row| row.id).collect())
+}
+
 fn rows_of_open_requests(conn: &db::PooledConn, rows: &[db::WantedRow]) -> Result<HashSet<String>> {
-    let mut open: std::collections::HashMap<&str, bool> = std::collections::HashMap::new();
-    let mut held = HashSet::new();
-    for row in rows {
-        let Some(request_id) = row.request_id.as_deref() else {
-            continue;
-        };
-        let is_open = match open.get(request_id) {
-            Some(known) => *known,
-            None => {
-                let live = db::get_request(conn, request_id)?.is_some_and(|r| {
-                    !matches!(
-                        r.status,
-                        RequestStatus::Available | RequestStatus::Denied | RequestStatus::Failed
-                    )
-                });
-                open.insert(request_id, live);
-                live
-            }
-        };
-        if is_open {
-            held.insert(row.id.clone());
+    let asked: HashSet<&str> = rows
+        .iter()
+        .filter_map(|r| r.request_id.as_deref())
+        .collect();
+    let mut open = HashSet::new();
+    for request_id in asked {
+        if db::get_request(conn, request_id)?.is_some_and(|request| is_open(request.status)) {
+            open.insert(request_id);
         }
     }
-    Ok(held)
+    let is_held = |row: &&db::WantedRow| {
+        let request_id = row.request_id.as_deref();
+        request_id.is_some_and(|id| open.contains(id))
+    };
+    Ok(rows
+        .iter()
+        .filter(is_held)
+        .map(|row| row.id.clone())
+        .collect())
+}
+
+fn is_open(status: RequestStatus) -> bool {
+    !matches!(
+        status,
+        RequestStatus::Available | RequestStatus::Denied | RequestStatus::Failed
+    )
 }

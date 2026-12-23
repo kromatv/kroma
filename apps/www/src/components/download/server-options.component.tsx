@@ -53,7 +53,7 @@ function Option({ title, body, more, children }: Readonly<OptionProps>) {
 function Docker() {
   return (
     <Option title="Docker" body={m.download_server_docker_body()} more={<ImageChannels />}>
-      <CodeBlock label="docker-compose.yml" code={COMPOSE} />
+      <CodeBlock label="docker-compose.yml" code={COMPOSE} language="yaml" />
       <CodeBlock label={m.download_docker_terminal()} code="docker compose up -d" />
       <p className="text-sm leading-relaxed text-muted">
         <Rich>{m.download_server_docker_media_body()}</Rich>

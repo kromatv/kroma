@@ -74,40 +74,29 @@ interface DemoMeta {
   name?: string;
 }
 
+const LINE_START = /^\s*\*/;
+
+function docLines(block: string): string[] {
+  return block.split('\n').map((line) => line.replace(LINE_START, '').trim());
+}
+
+// The value is sliced off rather than captured: `\s*(.*)` lets the gap and the
+// value both claim the same spaces, which backtracks on a long line.
+function nameIn(line: string): string {
+  const tag = TAG_LINE.exec(line);
+  return tag?.[1] === 'name' ? line.slice(tag[0].length).trim() : '';
+}
+
 // The prose and the overrides, out of the doc comment above the default export. The description
 // becomes the tab's paragraph (`**bold**` and `` `code` `` work, as everywhere else in the
 // workbench). `@name` renames the tab. Any other tag is ignored rather than rendered, so a demo
 // can carry `@see` or `@todo` for the next reader without it turning up in the UI.
 function metaFrom(source: string | undefined): DemoMeta {
   const block = source?.match(DOC_ABOVE_EXPORT)?.[1];
-  if (!block) {
-    return {};
-  }
-  // Each line of a block comment carries the leading ` * ` the formatter puts
-  // there; the prose starts after it.
-  const lines = block.split('\n').map((line) => line.replace(/^\s*\*/, '').trim());
-  const prose: string[] = [];
-  let name: string | undefined;
-  for (const line of lines) {
-    // The tag and its value are matched separately, and the value is taken by
-    // slicing rather than by a second capture: `\s*(.*)` lets the whitespace and
-    // the value both claim the same spaces, which is backtracking the scanner is
-    // right to flag on a line nobody bounds the length of.
-    const tag = TAG_LINE.exec(line);
-    if (!tag) {
-      prose.push(line);
-      continue;
-    }
-    if (tag[1] === 'name') {
-      const value = line.slice(tag[0].length).trim();
-      if (value) {
-        name = value;
-      }
-    }
-  }
-  // One paragraph: the panel renders a sentence or two under the tab, and a
-  // comment is wrapped at whatever column the formatter chose.
+  const lines = docLines(block ?? '');
+  const prose = lines.filter((line) => !TAG_LINE.test(line));
   const docs = prose.join(' ').replace(/\s+/g, ' ').trim();
+  const name = lines.reduce((last, line) => nameIn(line) || last, '');
   return { ...(docs ? { docs } : null), ...(name ? { name } : null) };
 }
 

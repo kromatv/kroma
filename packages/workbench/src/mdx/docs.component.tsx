@@ -1,5 +1,5 @@
 // The string-shaped prose the workbench still renders itself: a scene's
-// caption, a demo's paragraph, a prop's doc line, and the generated call site.
+// caption, a demo's paragraph, and a prop's doc line.
 // Parsed by `markdown.ts` and drawn through the same components as a compiled
 // document, so the two spellings cannot drift.
 
@@ -8,7 +8,6 @@ import type { ReactNode } from 'react';
 import { blocks, segments } from './markdown';
 import { MDX_COMPONENTS } from './mdx.component';
 import { Prose } from './mdx-marks';
-import type { Story } from '../story/story';
 
 const {
   a: A,
@@ -95,37 +94,4 @@ function Markdown({ children }: Readonly<{ children: string }>) {
   );
 }
 
-// The call site the current controls describe, as code. Booleans render as bare props when on
-// and disappear when off, strings quote, numbers brace: the way the line would actually be
-// written. Long calls break one prop per line, the way the formatter would break them.
-function snippet(story: Story, args: Record<string, unknown>): string {
-  const name = story.name.replace(/[^A-Za-z0-9]/g, '');
-  const props: string[] = [];
-  for (const control of story.controls) {
-    const value = args[control.key];
-    if (value === undefined || value === null || value === '') {
-      continue;
-    }
-    if (typeof value === 'boolean') {
-      if (value) {
-        props.push(control.key);
-      }
-    } else if (typeof value === 'number') {
-      props.push(`${control.key}={${value}}`);
-    } else {
-      // `&quot;`, not `\"`. A JSX attribute is not a JavaScript string literal:
-      // it does not process backslash escapes, so `label="Say \"hi\""` ends the
-      // attribute at the second quote and the paste is a syntax error. The whole
-      // promise of this drawer is a call site you can paste.
-      const text = typeof value === 'string' ? value : JSON.stringify(value);
-      props.push(`${control.key}="${text.replaceAll('"', '&quot;')}"`);
-    }
-  }
-  const flat = props.length > 0 ? `<${name} ${props.join(' ')} />` : `<${name} />`;
-  if (flat.length <= 72) {
-    return flat;
-  }
-  return `<${name}\n  ${props.join('\n  ')}\n/>`;
-}
-
-export { Markdown, RichText, snippet };
+export { Markdown, RichText };
