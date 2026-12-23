@@ -1,5 +1,5 @@
-import { advance, firstFeed } from './advance';
-import { type Ask, goRound } from './ask/go-round';
+import { advance, firstFeed, type Round } from './advance';
+import { goRound } from './ask/go-round';
 import type { Feed } from './feed';
 import type { Watcher } from './services';
 
@@ -12,8 +12,12 @@ export interface Keeper {
 export const nowSecs = () => Math.floor(Date.now() / 1000);
 
 /** One round: asks every service, and keeps what was learnt. */
-export async function watch(keeper: Keeper, watcher: Watcher, ask?: Ask): Promise<void> {
-  const round = await goRound(ask);
+export async function watch(
+  keeper: Keeper,
+  watcher: Watcher,
+  look: () => Promise<Round | null> = goRound,
+): Promise<void> {
+  const round = await look();
   if (!round) {
     return;
   }

@@ -77,7 +77,10 @@ export function advance(feed: Feed, round: Round, now: number): Feed {
     watcher: feed.watcher,
     checkedAt: now,
     services: Object.fromEntries(
-      tracks.map(({ service }) => [service, feed.services[service] ?? now]),
+      tracks.map(({ service }) => [
+        service,
+        Math.max(feed.services[service] ?? now, now - KEEP_SECS),
+      ]),
     ),
     doubts: Object.fromEntries(
       tracks.flatMap(({ service, doubt }) => (doubt ? [[service, doubt]] : [])),

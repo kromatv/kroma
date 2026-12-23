@@ -73,6 +73,6 @@ describe('feedReader', () => {
   it('goes by the reader’s own clock when no watcher ever answered', async () => {
     const picture = await feedReader(() => Promise.resolve(null))();
 
-    expect(picture).toMatchObject({ now: NOON, checkedAt: null });
+    expect(picture).toMatchObject({ now: NOON, checkedAt: 0 });
   });
 });

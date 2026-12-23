@@ -26,6 +26,18 @@ describe('outages', () => {
     ]);
   });
 
+  it('holds each one against the one before it, not against the first', () => {
+    const picture = pictureWith(
+      serviceSeen({ id: 'push', downs: [span(9000, 8900), span(5000, 4900)] }),
+      serviceSeen({ id: 'mail', downs: [span(4950, 4800)] }),
+    );
+
+    expect(outages(picture)).toEqual([
+      { services: ['push', 'mail'], from: NOON - 5000, to: NOON - 4800 },
+      { services: ['push'], from: NOON - 9000, to: NOON - 8900 },
+    ]);
+  });
+
   it('names a service once that went down twice in the same moment', () => {
     const picture = pictureWith(serviceSeen({ downs: [span(1000, 960), span(900, 800)] }));
 

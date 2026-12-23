@@ -39,7 +39,7 @@ export function askRelay(
       socket.destroy();
       resolve(why);
     };
-    signal.addEventListener('abort', () => settle('silent'), { once: true });
+    signal.addEventListener('abort', () => settle('silent'));
     socket.once('error', () => settle('silent'));
     socket.once('close', () => settle('silent'));
     socket.once('data', (bytes: Uint8Array) => settle(same(bytes) ? null : 'wrong'));

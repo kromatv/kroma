@@ -33,7 +33,7 @@ describe('pictureOf', () => {
   it('knows nothing when neither watcher answers', () => {
     const picture = pictureOf([], NOON);
 
-    expect(picture.checkedAt).toBeNull();
+    expect(picture.checkedAt).toBe(0);
     expect(seen(picture, 'site')).toMatchObject({ state: 'unknown', watched: [], downs: [] });
   });
 

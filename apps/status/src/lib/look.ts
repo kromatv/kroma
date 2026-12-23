@@ -11,12 +11,14 @@ interface Look {
   beams: string;
 }
 
+const UNKNOWN: Look = { kromie: kromieUnknown, beams: beamsUnknown };
 const DOWN: Look = { kromie: kromieDown, beams: beamsDown };
 
 /** Who stands at the top of the page, and in what light. */
-export const LOOKS: Readonly<Record<Overall, Look>> = {
+export const LOOKS: Readonly<Record<Overall | 'looking', Look>> = {
   well: { kromie: kromieWell, beams: beamsWell },
   some: DOWN,
   all: DOWN,
-  unknown: { kromie: kromieUnknown, beams: beamsUnknown },
+  unknown: UNKNOWN,
+  looking: UNKNOWN,
 };

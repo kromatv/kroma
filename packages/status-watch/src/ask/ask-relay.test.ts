@@ -1,5 +1,5 @@
 import { createServer, type Server, type Socket } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askRelay, clientHello } from './ask-relay';
 
 const ALERT = [21, 3, 3, 0, 2, 2, 112];
@@ -8,6 +8,7 @@ const LOCAL = '127.0.0.1';
 const open: Server[] = [];
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const server of open.splice(0)) {
     server.close();
   }
@@ -81,6 +82,29 @@ describe('the first message of a visit', () => {
     expect(view.getUint16(3)).toBe(hello.length - 5);
     expect(view.getUint8(5)).toBe(1);
     expect(view.getUint16(7)).toBe(hello.length - 9);
+  });
+
+  it('offers TLS 1.3 alone, to the name it is for', () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((bytes) => bytes);
+
+    const hello = Buffer.from(clientHello('kroma.tv')).toString('hex');
+
+    expect(hello).toBe(
+      [
+        '16030100830100007f0303',
+        '00'.repeat(32),
+        '00',
+        '00021301',
+        '0100',
+        '0054',
+        '0000000d000b0000086b726f6d612e7476',
+        '000a00040002001d',
+        '000d0006000404030804',
+        '002b0003020304',
+        '003300260024001d0020',
+        '00'.repeat(32),
+      ].join(''),
+    );
   });
 
   it('is never the same twice', () => {

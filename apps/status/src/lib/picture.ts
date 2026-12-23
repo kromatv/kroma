@@ -18,10 +18,10 @@ export interface ServicePicture extends Seen {
   plan: Service['plan'];
 }
 
-/** What the page draws: every service, and when it was last looked at. */
+/** What the page draws: every service, and when one was last looked at, 0 for never. */
 export interface Picture {
   now: number;
-  checkedAt: number | null;
+  checkedAt: number;
   services: ServicePicture[];
 }
 
@@ -76,7 +76,7 @@ export function pictureOf(feeds: readonly ServedFeed[], now: number): Picture {
   });
   return {
     now,
-    checkedAt: feeds.length ? Math.max(...feeds.map(({ checkedAt }) => checkedAt)) : null,
+    checkedAt: Math.max(0, ...feeds.map(({ checkedAt }) => checkedAt)),
     services,
   };
 }

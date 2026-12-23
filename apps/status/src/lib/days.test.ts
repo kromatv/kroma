@@ -31,14 +31,14 @@ describe('daysOf', () => {
 });
 
 describe('uptime', () => {
-  it('is the share of the watched time that the service was there', () => {
+  it('is the share of the watched time that the service was there, since the first of it', () => {
     const service = serviceSeen({
       watched: [{ from: NOON - 1000, to: NOON }],
       downs: [{ from: NOON - 250, to: NOON }],
     });
 
-    expect(uptime(service)).toBe(0.75);
-    expect(uptime(serviceSeen())).toBe(1);
+    expect(uptime(service)).toEqual({ since: NOON - 1000, share: 0.75 });
+    expect(uptime(serviceSeen())?.share).toBe(1);
   });
 
   it('is unknown for a service nobody watched', () => {

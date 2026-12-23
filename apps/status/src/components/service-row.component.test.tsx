@@ -21,6 +21,17 @@ describe('ServiceRow', () => {
     expect(screen.getByText(/^Up 99\.93% of the time/)).toBeTruthy();
   });
 
+  it('counts from the first moment it was watched, whatever gaps came after', () => {
+    const watched = [
+      { from: NOON - 9 * 86_400, to: NOON - 8 * 86_400 },
+      { from: NOON - 86_400, to: NOON },
+    ];
+
+    renderIn('en', <ServiceRow service={serviceSeen({ watched })} now={NOON} />);
+
+    expect(screen.getByText('Up 100% of the time since December 14, 2026')).toBeTruthy();
+  });
+
   it('claims nothing about a service nobody watched', () => {
     const service = serviceSeen({ state: 'unknown', watched: [] });
 

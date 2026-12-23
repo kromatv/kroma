@@ -4,10 +4,13 @@ import type { Why } from '../feed';
 const MOST_BYTES = 1024 * 1024;
 const HEADERS = { 'user-agent': 'KROMA-status', 'cache-control': 'no-cache' };
 
-async function textOf(response: Response): Promise<string> {
+async function textOf({ body }: Response): Promise<string> {
+  if (!body) {
+    return '';
+  }
   const decoder = new TextDecoder();
   let text = '';
-  for await (const part of response.body ?? []) {
+  for await (const part of body) {
     text += decoder.decode(part, { stream: true });
     if (text.length > MOST_BYTES) {
       return '';

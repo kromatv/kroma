@@ -64,6 +64,33 @@ describe('DayStrip', () => {
     expect(screen.getByText('Up all along')).toBeTruthy();
   });
 
+  it('can be reached with the keyboard and says how many days there are', () => {
+    const slider = strip();
+
+    expect(slider.tabIndex).toBe(0);
+    expect(slider.getAttribute('aria-valuemin')).toBe('0');
+    expect(slider.getAttribute('aria-valuemax')).toBe('89');
+  });
+
+  it('lifts the day the reader points at, keeps it on a press, and says it louder', () => {
+    const slider = strip();
+    const [first, second] = slider.children;
+    if (!first || !second) {
+      throw new Error('no days');
+    }
+
+    expect(screen.getByText('Up all along').className).not.toContain('font-semibold');
+
+    fireEvent.pointerEnter(first);
+    fireEvent.focus(slider);
+
+    expect(first.innerHTML).toContain('-translate-y-0.5');
+    expect(second.innerHTML).not.toContain('-translate-y-0.5');
+    expect(screen.getByText('September 25, 2026: not watched').className).toContain(
+      'font-semibold',
+    );
+  });
+
   it('goes back in time with the right arrow where the page reads from the right', () => {
     const slider = strip('ar');
 

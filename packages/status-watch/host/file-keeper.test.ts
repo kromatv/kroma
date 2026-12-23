@@ -31,6 +31,10 @@ describe('a feed kept in a file', () => {
     expect(await readdir(folder)).toEqual(['feed.json']);
   });
 
+  it('does not take a file it may not read for an absent one', async () => {
+    await expect(fileKeeper(folder).read()).rejects.toThrow('EISDIR');
+  });
+
   it('does not take a damaged file for an empty one', async () => {
     const path = join(folder, 'feed.json');
     await writeFile(path, '{"watcher":');

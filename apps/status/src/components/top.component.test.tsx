@@ -11,6 +11,7 @@ describe('Top', () => {
     const { container } = renderIn('en', <Top picture={null} />);
 
     expect(title()).toBe('Looking…');
+    expect(screen.getByText('Asking how every KROMA service is.')).toBeTruthy();
     expect(container.querySelector('img')).toBeNull();
   });
 
@@ -35,13 +36,11 @@ describe('Top', () => {
   });
 
   it('says that it cannot tell when no watcher answers', () => {
-    const picture = {
-      ...pictureWith(serviceSeen({ state: 'unknown', watched: [] })),
-      checkedAt: null,
-    };
+    const picture = pictureWith(serviceSeen({ state: 'unknown', watched: [] }));
 
     renderIn('en', <Top picture={picture} />);
 
     expect(title()).toMatch(/can.t tell/i);
+    expect(screen.getByText(/It tries again every minute/)).toBeTruthy();
   });
 });

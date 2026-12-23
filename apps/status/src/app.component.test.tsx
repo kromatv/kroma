@@ -32,6 +32,30 @@ describe('App', () => {
     );
   });
 
+  it('keeps what KROMA+ needs apart from what everyone uses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => well()),
+    );
+
+    await opened();
+    const names = screen.getAllByRole('heading').map((each) => each.textContent);
+
+    expect(names.slice(names.indexOf('KROMA'), names.indexOf('Outages'))).toEqual([
+      'KROMA',
+      'kroma.tv',
+      'Downloads and updates',
+      'Module catalog',
+      'Notifications',
+      'Emails',
+      'Synology packages',
+      'tv.kroma.tv',
+      'KROMA+',
+      'Licences',
+      'Relay',
+    ]);
+  });
+
   it('looks again every minute, but not while nobody sees the page', async () => {
     const fetched = vi.fn().mockImplementation(async () => well());
     vi.stubGlobal('fetch', fetched);

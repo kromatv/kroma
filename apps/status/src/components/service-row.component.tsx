@@ -5,11 +5,8 @@ import { type Language, useLanguage } from '#status/lib/language.context';
 import type { ServicePicture } from '#status/lib/picture';
 
 function summaryOf({ t, say }: Language, service: ServicePicture): string {
-  const share = uptime(service);
-  const since = service.watched[0]?.from;
-  return share === null || since === undefined
-    ? t('day_blank')
-    : t('there', { share: say.share(share), date: say.date(since) });
+  const up = uptime(service);
+  return up ? t('there', { share: say.share(up.share), date: say.date(up.since) }) : t('day_blank');
 }
 
 export interface ServiceRowProps {

@@ -10,6 +10,10 @@ describe('joined', () => {
     expect(whole).toEqual([span(0, 30), span(50, 60)]);
   });
 
+  it('joins a span to the one before it, not to the first', () => {
+    expect(joined([span(0, 5), span(20, 30), span(30, 40)])).toEqual([span(0, 5), span(20, 40)]);
+  });
+
   it('keeps the longer end when a span lies inside another', () => {
     expect(joined([span(0, 100), span(20, 30)])).toEqual([span(0, 100)]);
   });
@@ -48,6 +52,11 @@ describe('without', () => {
     const left = without([span(0, 10), span(20, 30), span(40, 50)], [span(5, 35)]);
 
     expect(left).toEqual([span(0, 5), span(40, 50)]);
+  });
+
+  it('leaves no empty span where a cut starts or ends with one', () => {
+    expect(without([span(0, 10)], [span(0, 4)])).toEqual([span(4, 10)]);
+    expect(without([span(0, 10)], [span(6, 10)])).toEqual([span(0, 6)]);
   });
 
   it('leaves a span nothing is taken from', () => {

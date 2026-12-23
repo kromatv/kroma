@@ -4,6 +4,7 @@ import type { Feed, Why } from './feed';
 
 const START = 1_800_000_000;
 const MINUTE = 60;
+const WELL_AGAIN = [null, null, null, null, null, null];
 
 const round = (relay: Why | null, site: Why | null = null) =>
   new Map([
@@ -21,6 +22,14 @@ describe('a round of a watcher', () => {
 
     expect(feed.checkedAt).toBe(START + 3 * MINUTE);
     expect(feed.services).toEqual({ site: START + MINUTE, relay: START + MINUTE });
+  });
+
+  it('claims no more time than it remembers the incidents of', () => {
+    const old = { ...after([null]), checkedAt: START + KEEP_SECS + 5 * MINUTE };
+
+    const feed = advance(old, round(null), START + KEEP_SECS + 6 * MINUTE);
+
+    expect(feed.services).toEqual({ site: START + 6 * MINUTE, relay: START + 6 * MINUTE });
   });
 
   it('forgets a service that nobody asks any more', () => {
@@ -65,6 +74,34 @@ describe('a round of a watcher', () => {
 
     expect(feed.incidents).toEqual([
       { service: 'relay', from: START + MINUTE, to: START + 3 * MINUTE, why: 'error' },
+    ]);
+  });
+
+  it('keeps the last incident open when there was one before it', () => {
+    const feed = after(['error', 'error', ...WELL_AGAIN, 'silent', 'silent', 'silent']);
+
+    expect(feed.doubts).toEqual({});
+    expect(feed.incidents).toEqual([
+      { service: 'relay', from: START + MINUTE, to: START + 3 * MINUTE, why: 'error' },
+      { service: 'relay', from: START + 9 * MINUTE, to: null, why: 'silent' },
+    ]);
+  });
+
+  it('reopens the last incident and leaves the ones before it', () => {
+    const feed = after([
+      'error',
+      'error',
+      ...WELL_AGAIN,
+      'wrong',
+      'wrong',
+      null,
+      'silent',
+      'silent',
+    ]);
+
+    expect(feed.incidents).toEqual([
+      { service: 'relay', from: START + MINUTE, to: START + 3 * MINUTE, why: 'error' },
+      { service: 'relay', from: START + 9 * MINUTE, to: null, why: 'wrong' },
     ]);
   });
 

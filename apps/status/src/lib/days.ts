@@ -27,8 +27,11 @@ export function daysOf({ watched, downs }: ServicePicture, now: number): Day[] {
   });
 }
 
-/** The share of the time it was watched that a service was there, from 0 to 1. */
-export function uptime({ watched, downs }: ServicePicture): number | null {
-  const seconds = secondsOf(watched);
-  return seconds ? 1 - secondsOf(downs) / seconds : null;
+/**
+ * Since when a service is watched, and the share of that time it was there, from 0 to 1. Null for
+ * one nobody watched.
+ */
+export function uptime({ watched, downs }: ServicePicture) {
+  const [first] = watched;
+  return first ? { since: first.from, share: 1 - secondsOf(downs) / secondsOf(watched) } : null;
 }

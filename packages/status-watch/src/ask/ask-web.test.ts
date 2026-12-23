@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { Healthy } from '../answers';
 import { askJson, askPage } from './ask-web';
 
@@ -49,6 +50,15 @@ describe('opening a page', () => {
     expect(await askPage(URL, signal)).toBe('silent');
   });
 
+  it.each([
+    [1024 * 1024, null],
+    [1024 * 1024 + 1, 'wrong'],
+  ])('answers a page of %i letters with %s', async (length, why) => {
+    answered('KROMA'.padEnd(length, '.'));
+
+    expect(await askPage(URL, signal)).toBe(why);
+  });
+
   it('stops reading a page that has no end', async () => {
     const part = new TextEncoder().encode('KROMA'.repeat(40_000));
     let parts = 0;
@@ -78,6 +88,22 @@ describe('reading a document', () => {
     answered('{"ok":true}');
 
     expect(await askJson(URL, { expect: Healthy, signal })).toBeNull();
+  });
+
+  it('reads a letter that comes in two parts', async () => {
+    const bytes = new TextEncoder().encode('{"name":"é"}');
+    const parts = new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, 10));
+        controller.enqueue(bytes.slice(10));
+        controller.close();
+      },
+    });
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(parts)));
+
+    const why = await askJson(URL, { expect: z.object({ name: z.literal('é') }), signal });
+
+    expect(why).toBeNull();
   });
 
   it('says that a document of another shape is the wrong one', async () => {

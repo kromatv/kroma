@@ -43,7 +43,7 @@ export function DayStrip({ name, days, summary }: Readonly<DayStripProps>) {
           />
         ))}
       </div>
-      <DayWords chosen={chosen === null ? null : words} summary={summary} />
+      <DayWords words={chosen === null ? summary : words} isChosen={chosen !== null} />
     </div>
   );
 }

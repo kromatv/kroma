@@ -21,7 +21,7 @@ export type Pause = z.infer<typeof Pause>;
 export const Feed = z.object({
   watcher: z.enum(['edge', 'host']),
   checkedAt: Secs,
-  /** Since when each service is watched. */
+  /** Since when each service is watched, as far back as the watcher remembers. */
   services: z.record(z.string(), Secs),
   /** What failed the last time, once: not an incident until it fails again. */
   doubts: z.record(z.string(), z.object({ from: Secs, why: Why })),
