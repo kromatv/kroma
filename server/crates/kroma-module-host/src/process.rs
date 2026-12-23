@@ -144,3 +144,6 @@ impl Child {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

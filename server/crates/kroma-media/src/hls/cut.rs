@@ -6,55 +6,71 @@ pub(super) struct Cut {
     pub(super) sequence: u64,
 }
 
+struct Segment<'a> {
+    extinf: &'a str,
+    name: &'a str,
+    ends_at: f64,
+}
+
 /// `#EXT-X-MEDIA-SEQUENCE` names the first segment kept, which RFC 8216
 /// §4.3.3.2 requires of a playlist that does not begin at sequence zero.
 pub(super) fn from_the_second(playlist: &str, second: f64) -> Option<Cut> {
-    let mut header = String::new();
-    let mut kept = String::new();
-    let mut cut: Option<(String, u64)> = None;
-    let mut spanned = 0.0;
-    let mut span = 0.0;
-    let mut pending = "";
-    for line in playlist.lines() {
-        if let Some(seconds) = line.strip_prefix("#EXTINF:") {
-            span = seconds.trim_end_matches(',').trim().parse().unwrap_or(0.0);
-            pending = line;
-            continue;
-        }
-        if line.starts_with("#EXT-X-ENDLIST") {
-            if cut.is_some() {
-                kept.push_str("#EXT-X-ENDLIST\n");
-            }
-            continue;
-        }
-        if line.is_empty() {
-            continue;
-        }
-        if line.starts_with('#') {
-            if cut.is_none() && !line.starts_with("#EXT-X-MEDIA-SEQUENCE") {
-                header.push_str(line);
-                header.push('\n');
-            }
-            continue;
-        }
-        let name = line.trim();
-        if cut.is_none() && second < spanned + span {
-            cut = Some((name.to_string(), seg_index(name)?));
-        }
-        if cut.is_some() {
-            kept.push_str(pending);
-            kept.push('\n');
-            kept.push_str(name);
-            kept.push('\n');
-        }
-        spanned += span;
-    }
-    let (first, sequence) = cut?;
+    let segments = segments_of(playlist);
+    let at = segments
+        .iter()
+        .position(|segment| second < segment.ends_at)?;
+    let first = segments[at].name;
+    let sequence = seg_index(first)?;
+    let header = header_before(playlist, first);
+    let kept: String = segments[at..]
+        .iter()
+        .map(|segment| format!("{}\n{}\n", segment.extinf, segment.name))
+        .collect();
+    let end = if playlist.contains("\n#EXT-X-ENDLIST") {
+        "#EXT-X-ENDLIST\n"
+    } else {
+        ""
+    };
     Some(Cut {
-        playlist: format!("{header}#EXT-X-MEDIA-SEQUENCE:{sequence}\n{kept}"),
-        first,
+        playlist: format!("{header}#EXT-X-MEDIA-SEQUENCE:{sequence}\n{kept}{end}"),
+        first: first.to_string(),
         sequence,
     })
+}
+
+fn segments_of(playlist: &str) -> Vec<Segment<'_>> {
+    let mut segments = Vec::new();
+    let mut extinf = "";
+    let mut ends_at = 0.0;
+    for line in playlist.lines().filter(|line| !line.is_empty()) {
+        if line.starts_with("#EXTINF:") {
+            extinf = line;
+        } else if !line.starts_with('#') {
+            ends_at += seconds_of(extinf);
+            segments.push(Segment {
+                extinf,
+                name: line.trim(),
+                ends_at,
+            });
+        }
+    }
+    segments
+}
+
+fn seconds_of(extinf: &str) -> f64 {
+    let seconds = extinf.trim_prefix("#EXTINF:");
+    seconds.trim_end_matches(',').trim().parse().unwrap_or(0.0)
+}
+
+fn header_before(playlist: &str, segment: &str) -> String {
+    const NOT_ITS_OWN: [&str; 3] = ["#EXTINF:", "#EXT-X-MEDIA-SEQUENCE", "#EXT-X-ENDLIST"];
+    playlist
+        .lines()
+        .take_while(|line| line.trim() != segment)
+        .filter(|line| line.starts_with('#'))
+        .filter(|line| !NOT_ITS_OWN.iter().any(|tag| line.starts_with(tag)))
+        .map(|line| format!("{line}\n"))
+        .collect()
 }
 
 const FROM_THE_FIRST_SEGMENT: &str = "#EXT-X-START:TIME-OFFSET=0";
@@ -167,5 +183,31 @@ mod tests {
         let started = from_its_first_segment("partial".to_string());
 
         assert_eq!(started, "partial");
+    }
+
+    #[test]
+    fn a_blank_line_is_no_segment() {
+        let spaced = PLAYLIST.replace("seg_00000.m4s\n", "seg_00000.m4s\n\n");
+
+        let cut = from_the_second(&spaced, 7.0).expect("inside the playlist");
+
+        assert_eq!(cut.first, "seg_00001.m4s");
+    }
+
+    #[test]
+    fn a_segment_that_carries_no_number_cuts_nothing() {
+        let unnumbered = PLAYLIST.replace("seg_00001.m4s", "intro.m4s");
+
+        assert!(from_the_second(&unnumbered, 7.0).is_none());
+        assert!(from_the_second(&unnumbered, 13.0).is_some());
+    }
+
+    #[test]
+    fn a_segment_whose_length_cannot_be_read_covers_no_second() {
+        let unread = PLAYLIST.replacen("#EXTINF:6.000000,", "#EXTINF:N/A,", 1);
+
+        let cut = from_the_second(&unread, 0.0).expect("inside the playlist");
+
+        assert_eq!(cut.first, "seg_00001.m4s");
     }
 }

@@ -192,3 +192,26 @@ async fn a_missing_file_carries_no_validators() {
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
     assert!(!response.headers().contains_key(header::ETAG));
 }
+
+#[test]
+fn a_file_is_named_after_its_extension_whatever_its_case() {
+    let named = [
+        ("film.mp4", "video/mp4"),
+        ("film.M4V", "video/mp4"),
+        ("film.mkv", "video/x-matroska"),
+        ("film.webm", "video/webm"),
+        ("film.MOV", "video/quicktime"),
+        ("film.avi", "video/x-msvideo"),
+        ("film.ts", "video/mp2t"),
+        ("song.mp3", "audio/mpeg"),
+        ("song.m4a", "audio/mp4"),
+        ("song.ogg", "audio/ogg"),
+        ("song.oga", "audio/ogg"),
+        ("song.flac", "application/octet-stream"),
+        ("mkv", "application/octet-stream"),
+    ];
+
+    for (name, content_type) in named {
+        assert_eq!(content_type_for(Path::new(name)), content_type, "{name}");
+    }
+}
