@@ -4,7 +4,9 @@ const API = 'https://api.cloudflare.com/client/v4';
 const TIMEOUT_MS = 15_000;
 const TTL_SECS = 300;
 
-const Listed = z.object({ result: z.array(z.object({ id: z.string() })) });
+const Listed = z.object({
+  result: z.array(z.object({ id: z.string(), content: z.string().optional() })),
+});
 
 /** Who may get a certificate for a host, and the addresses it is reached at. */
 export interface Entry {
@@ -18,23 +20,32 @@ export interface Zone {
   show: (entry: Entry) => Promise<void>;
   /** Has the zone say nothing of `host`. */
   hide: (host: string) => Promise<void>;
+  /** Has the zone lead `host` to `ips` alone, and writes nothing when it already does. Nobody may
+   *  have a certificate signed for it. */
+  lead: (host: string, ips: readonly string[]) => Promise<void>;
 }
 
-/** The records of one server. The addresses are the relays' own and never go through
- *  Cloudflare, which would then hold the traffic. The CAA record leaves one authority, one of
- *  its accounts and one way to prove the name, so a relay cannot have a certificate signed. */
-function recordsOf({ host, account, ips }: Entry) {
-  const authority = `letsencrypt.org; accounturi=${account}; validationmethods=tls-alpn-01`;
-  const addresses = ips.map((ip) => ({
+/** Where `host` is. The addresses are the relays' own and never go through Cloudflare, which
+ *  would then hold the traffic. */
+function addressesOf({ host, ips }: Pick<Entry, 'host' | 'ips'>) {
+  return ips.map((ip) => ({
     type: ip.includes(':') ? 'AAAA' : 'A',
     name: host,
     content: ip,
     ttl: TTL_SECS,
     proxied: false,
   }));
-  const caa = { flags: 0, tag: 'issue', value: authority };
-  return [...addresses, { type: 'CAA', name: host, data: caa, ttl: TTL_SECS }];
 }
+
+/** The records of one server. The CAA record leaves one authority, one of its accounts and one
+ *  way to prove the name, so a relay cannot have a certificate signed. */
+function recordsOf(entry: Entry) {
+  const authority = `letsencrypt.org; accounturi=${entry.account}; validationmethods=tls-alpn-01`;
+  const caa = { flags: 0, tag: 'issue', value: authority };
+  return [...addressesOf(entry), { type: 'CAA', name: entry.host, data: caa, ttl: TTL_SECS }];
+}
+
+const inOrder = (contents: readonly (string | undefined)[]) => contents.toSorted().join(' ');
 
 function callerWith(token: string, zoneId: string) {
   return async (path: string, body?: unknown): Promise<unknown> => {
@@ -56,8 +67,10 @@ function callerWith(token: string, zoneId: string) {
  *  nothing else. */
 export function zoneWith(token: string, zoneId: string): Zone {
   const call = callerWith(token, zoneId);
+  const held = async (host: string) =>
+    Listed.parse(await call(`?${new URLSearchParams({ 'name.exact': host })}`)).result;
   const replace = async (host: string, posts: readonly unknown[]) => {
-    const { result } = Listed.parse(await call(`?${new URLSearchParams({ 'name.exact': host })}`));
+    const result = await held(host);
     if (result.length + posts.length > 0) {
       await call('/batch', { deletes: result.map(({ id }) => ({ id })), posts });
     }
@@ -65,5 +78,11 @@ export function zoneWith(token: string, zoneId: string): Zone {
   return {
     show: (entry) => replace(entry.host, recordsOf(entry)),
     hide: (host) => replace(host, []),
+    async lead(host, ips) {
+      const shown = (await held(host)).map(({ content }) => content);
+      if (inOrder(shown) !== inOrder(ips)) {
+        await replace(host, addressesOf({ host, ips }));
+      }
+    },
   };
 }

@@ -8,6 +8,7 @@ const Relay = z.object({ name: z.string(), address: z.string(), key: z.string() 
 /** A relay as a server is told of it: where it connects, and the key the relay signs with. */
 export type Relay = z.infer<typeof Relay>;
 
+const Ips = z.array(z.object({ ip: z.string() }));
 const Rooms = z.tuple([z.object({ room: z.number() })]);
 
 /** The relays in use at `?1`, for a `WITH`. */
@@ -31,6 +32,8 @@ const HEARD = `UPDATE relays SET
 export interface RelayStore {
   /** The relays servers connect to, whether they are there just now or not. */
   inUse: (now: number) => Promise<Relay[]>;
+  /** The addresses of the relays in use, whether they are there just now or not. */
+  ips: (now: number) => Promise<string[]>;
   /** How many terabytes a month may be sold on the relays that are there. */
   roomTb: (now: number) => Promise<number>;
   /** The key the relay signs with, null for one that is not ours. */
@@ -50,6 +53,10 @@ export function relayStore(db: D1Database): RelayStore {
   return {
     inUse: (now) =>
       relaysOf(db, `WITH ${USED} SELECT name, address, key FROM used ORDER BY name`, now),
+    async ips(now) {
+      const { results } = await db.prepare(`WITH ${USED} SELECT ip FROM used`).bind(now).all();
+      return Ips.parse(results).map(({ ip }) => ip);
+    },
     async roomTb(now) {
       const { results } = await db
         .prepare(`WITH ${THERE} SELECT TOTAL(room_tb) AS room FROM there`)

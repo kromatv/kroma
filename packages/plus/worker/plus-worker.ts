@@ -16,6 +16,7 @@ import { heard } from './heard';
 import { signingKey } from './identity';
 import { type NameEnv, nameRoutes } from './names/name-routes';
 import { follow, sweepNames } from './names/names';
+import { leadToRelays } from './names/relay-name';
 import { operatorRoutes } from './operator/operator-routes';
 import { lookFromOutside } from './outside/outside';
 import { d1Links } from './recovery/links';
@@ -153,6 +154,7 @@ export default {
   async scheduled({ cron }: { cron?: string }, env: Env): Promise<void> {
     const now = nowSecs();
     if (cron === FLEET_CRON) {
+      await leadToRelays(env, now);
       await tendFleet(env, now);
       return;
     }

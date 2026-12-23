@@ -121,6 +121,9 @@ A server whose relay has not reported after half an hour is given back, and so i
 whose relay left a day ago. `support@kroma.tv` gets a letter when a server is rented, when
 none could be, and when any relay falls silent.
 
+In the same run it keeps `relay.` and the zone's name at the addresses of all relays in
+use, for a program that watches them from outside. No server is found by that name.
+
 The token comes from the Hetzner console, in a project that holds nothing else: Security,
 API tokens, **Read & Write**.
 
