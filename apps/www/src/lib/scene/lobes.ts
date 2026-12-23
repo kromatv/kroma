@@ -66,7 +66,7 @@ export function readLobes(): void {
     return;
   }
   isThere = true;
-  const numbers = Array.from(atob(LOBES), (letter) => letter.charCodeAt(0));
+  const numbers = Array.from(atob(LOBES), (letter) => letter.codePointAt(0) ?? 0);
   const [first, second] = [
     table(numbers.slice(0, numbers.length / 2)),
     table(numbers.slice(numbers.length / 2)),
