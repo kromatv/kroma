@@ -2,8 +2,8 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    HOUSEHOLD_PUBLIC_IP, NEIGHBOUR, TestApp, echo_answering, get, get_from, offer,
-    offer_through_the_tunnel, raw, send, test_app, test_app_served_at,
+    HOUSEHOLD_PUBLIC_IP, NEIGHBOUR, TestApp, echo_answering, get_from, offer,
+    offer_through_the_tunnel, raw, test_app, test_app_served_at,
 };
 
 async fn preflight(t: &TestApp, origin: &str) -> axum::http::HeaderMap {
@@ -57,14 +57,10 @@ async fn a_caller_leaving_through_the_households_address_is_on_the_same_network(
 async fn the_switch_off_offers_no_route() {
     let t = test_app();
 
-    let (saved, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(json!({ "directConnections": false })),
-    )
-    .await;
+    let (saved, _) = t
+        .owner()
+        .put("/api/admin/settings", json!({ "directConnections": false }))
+        .await;
     let body = offer(&t).await;
 
     assert_eq!(saved, StatusCode::OK);
@@ -75,7 +71,7 @@ async fn the_switch_off_offers_no_route() {
 async fn the_switch_is_listed_with_the_network_settings_and_starts_on() {
     let t = test_app();
 
-    let (_, view) = get(&t.app, "/api/admin/settings?view=network", Some(&t.token)).await;
+    let (_, view) = t.owner().get("/api/admin/settings?view=network").await;
 
     let row = view["groups"]
         .as_array()

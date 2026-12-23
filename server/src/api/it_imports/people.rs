@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    IMPORTER, TestApp, get, import_job_ended, importer_answering, seed_session, send,
+    IMPORTER, TestApp, import_job_ended, importer_answering, seed_session,
 };
 use crate::model::Permission;
 
@@ -28,14 +28,7 @@ fn the_review(users: Value) -> Value {
 }
 
 async fn start(t: &TestApp, users: Value) -> (StatusCode, Value) {
-    send(
-        &t.app,
-        "POST",
-        IMPORTS,
-        Some(&t.token),
-        Some(the_review(users)),
-    )
-    .await
+    t.owner().post(IMPORTS, the_review(users)).await
 }
 
 async fn imported(t: &TestApp, users: Value) -> Value {
@@ -48,11 +41,11 @@ async fn imported(t: &TestApp, users: Value) -> Value {
     );
     import_job_ended(&mut events).await;
     let uri = format!("{IMPORTS}/{}", started["id"].as_str().unwrap());
-    get(&t.app, &uri, Some(&t.token)).await.1
+    t.owner().get(&uri).await.1
 }
 
 async fn members(t: &TestApp) -> Vec<Value> {
-    let (_, body) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/users").await;
     body["users"].as_array().unwrap().clone()
 }
 
@@ -167,7 +160,7 @@ async fn an_administrator_who_cannot_manage_accounts_brings_no_user_over() {
     let limited = an_administrator_of_settings_alone(&t);
     let review = the_review(json!([{ "id": "43" }]));
 
-    let (status, _) = send(&t.app, "POST", IMPORTS, Some(&limited), Some(review)).await;
+    let (status, _) = t.signed_in(&limited).post(IMPORTS, review).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert!(asked.lock().unwrap().is_empty());
@@ -180,14 +173,10 @@ async fn an_administrator_who_cannot_manage_accounts_starts_an_import_that_keeps
     let limited = an_administrator_of_settings_alone(&t);
     let mut events = t.state.events.subscribe();
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        IMPORTS,
-        Some(&limited),
-        Some(the_review(json!([]))),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&limited)
+        .post(IMPORTS, the_review(json!([])))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     import_job_ended(&mut events).await;

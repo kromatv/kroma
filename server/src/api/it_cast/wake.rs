@@ -5,12 +5,11 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
-use axum::http::StatusCode;
 use axum::Router;
-use serde_json::{json, Value};
+use axum::http::StatusCode;
+use serde_json::{Value, json};
 
-use crate::api::test_support::{demo_item_id, get, seed_session, send, send_from, test_app};
-use crate::model::Permission;
+use crate::api::test_support::{demo_item_id, get, send, send_from, test_app};
 
 const ELSEWHERE: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9)), 51000);
 const TV: &str = "tv-salon-01";
@@ -158,7 +157,12 @@ async fn only_a_play_is_held_and_only_for_a_title_the_caller_can_see() {
 
     let unknown = json!({ "play": { "type": "play", "itemId": "no-such-title" } });
     let (status, _) = wake(&t.app, &t.token, Some(unknown)).await;
-    let (paused, _) = wake(&t.app, &t.token, Some(json!({ "play": { "type": "pause" } }))).await;
+    let (paused, _) = wake(
+        &t.app,
+        &t.token,
+        Some(json!({ "play": { "type": "pause" } })),
+    )
+    .await;
     let reply = announce(&t.app, &t.token, Some(hint())).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -169,19 +173,15 @@ async fn only_a_play_is_held_and_only_for_a_title_the_caller_can_see() {
 #[tokio::test]
 async fn another_account_neither_sees_wakes_nor_forgets_it() {
     let t = test_app();
-    let (_, bob) = seed_session(&t.state, "bob@test.dev", "bob", &[Permission::Playback]);
+    let (_, bob) = t.member("bob");
     asleep_television(&t.app, &t.token).await;
 
     let seen = roster(&t.app, &bob).await;
     let (status, _) = wake(&t.app, &bob, None).await;
-    let (forgot, _) = send(
-        &t.app,
-        "DELETE",
-        &format!("/api/cast/receivers/{TV}/wake"),
-        Some(&bob),
-        None,
-    )
-    .await;
+    let (forgot, _) = t
+        .signed_in(&bob)
+        .delete(&format!("/api/cast/receivers/{TV}/wake"))
+        .await;
 
     assert!(seen.is_empty());
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -194,21 +194,14 @@ async fn a_forgotten_television_is_no_longer_listed_or_woken() {
     let t = test_app();
     asleep_television(&t.app, &t.token).await;
 
-    let (status, _) = send(
-        &t.app,
-        "DELETE",
-        &format!("/api/cast/receivers/{TV}/wake"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .delete(&format!("/api/cast/receivers/{TV}/wake"))
+        .await;
 
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert!(roster(&t.app, &t.token).await.is_empty());
-    assert_eq!(
-        wake(&t.app, &t.token, None).await.0,
-        StatusCode::NOT_FOUND
-    );
+    assert_eq!(wake(&t.app, &t.token, None).await.0, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -230,17 +223,10 @@ async fn a_television_that_now_says_nothing_is_dropped_and_an_older_build_is_lef
 #[tokio::test]
 async fn waking_needs_the_playback_capability_and_a_well_formed_id() {
     let t = test_app();
-    let (_, guest) = seed_session(&t.state, "guest@test.dev", "guest", &[]);
+    let (_, guest) = t.account("guest", &[]);
 
     let (refused, _) = wake(&t.app, &guest, None).await;
-    let (malformed, _) = send(
-        &t.app,
-        "POST",
-        "/api/cast/receivers/short/wake",
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (malformed, _) = t.owner().post("/api/cast/receivers/short/wake", None).await;
 
     assert_eq!(refused, StatusCode::FORBIDDEN);
     assert_eq!(malformed, StatusCode::BAD_REQUEST);

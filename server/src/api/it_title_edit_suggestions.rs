@@ -2,8 +2,7 @@ use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, raw, seed_session, test_app, test_app_with_tmdb, TestApp};
-use crate::model::Permission;
+use crate::api::test_support::{raw, test_app, test_app_with_tmdb, TestApp};
 
 fn tmdb_offering_mann_and_forward_pass() -> FakeTmdb {
     FakeTmdb::start_shared(|path| match path {
@@ -72,8 +71,8 @@ async fn a_blank_name_offers_nobody_without_asking_tmdb() {
     let t = test_app_with_tmdb();
     let tmdb = tmdb_offering_mann_and_forward_pass();
 
-    let (_, people) = get(&t.app, "/api/edits/people?q=%20%20", Some(&t.token)).await;
-    let (_, studios) = get(&t.app, "/api/edits/studios", Some(&t.token)).await;
+    let (_, people) = t.owner().get("/api/edits/people?q=%20%20").await;
+    let (_, studios) = t.owner().get("/api/edits/studios").await;
 
     assert_eq!(people, json!({ "results": [] }));
     assert_eq!(studios, json!({ "results": [] }));
@@ -86,8 +85,8 @@ async fn a_name_longer_than_a_hundred_characters_is_refused() {
     let long = format!("/api/edits/people?q={}", "a".repeat(101));
     let longest = format!("/api/edits/studios?q={}", "a".repeat(101));
 
-    let (people, _) = get(&t.app, &long, Some(&t.token)).await;
-    let (studios, _) = get(&t.app, &longest, Some(&t.token)).await;
+    let (people, _) = t.owner().get(&long).await;
+    let (studios, _) = t.owner().get(&longest).await;
 
     assert_eq!(people, StatusCode::BAD_REQUEST);
     assert_eq!(studios, StatusCode::BAD_REQUEST);
@@ -96,15 +95,10 @@ async fn a_name_longer_than_a_hundred_characters_is_refused() {
 #[tokio::test]
 async fn names_are_offered_only_to_whoever_manages_the_library() {
     let t = test_app_with_tmdb();
-    let (_uid, viewer) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (_uid, viewer) = t.member("viewer");
 
-    let (people, _) = get(&t.app, "/api/edits/people?q=mann", Some(&viewer)).await;
-    let (studios, _) = get(&t.app, "/api/edits/studios?q=pass", Some(&viewer)).await;
+    let (people, _) = t.signed_in(&viewer).get("/api/edits/people?q=mann").await;
+    let (studios, _) = t.signed_in(&viewer).get("/api/edits/studios?q=pass").await;
 
     assert_eq!(people, StatusCode::FORBIDDEN);
     assert_eq!(studios, StatusCode::FORBIDDEN);
@@ -114,8 +108,8 @@ async fn names_are_offered_only_to_whoever_manages_the_library() {
 async fn a_server_without_a_tmdb_key_offers_nobody() {
     let t = test_app();
 
-    let (people, offered) = get(&t.app, "/api/edits/people?q=mann", Some(&t.token)).await;
-    let (studios, _) = get(&t.app, "/api/edits/studios?q=pass", Some(&t.token)).await;
+    let (people, offered) = t.owner().get("/api/edits/people?q=mann").await;
+    let (studios, _) = t.owner().get("/api/edits/studios?q=pass").await;
 
     assert_eq!(people, StatusCode::OK);
     assert_eq!(studios, StatusCode::OK);
@@ -127,8 +121,8 @@ async fn tmdb_out_of_reach_is_a_bad_gateway_rather_than_nobody() {
     let t = test_app_with_tmdb();
     let _tmdb = FakeTmdb::start_shared(|_| (500, json!({})));
 
-    let (people, _) = get(&t.app, "/api/edits/people?q=mann", Some(&t.token)).await;
-    let (studios, _) = get(&t.app, "/api/edits/studios?q=pass", Some(&t.token)).await;
+    let (people, _) = t.owner().get("/api/edits/people?q=mann").await;
+    let (studios, _) = t.owner().get("/api/edits/studios?q=pass").await;
 
     assert_eq!(people, StatusCode::BAD_GATEWAY);
     assert_eq!(studios, StatusCode::BAD_GATEWAY);

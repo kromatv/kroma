@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use crate::api::test_support::{
     byte_routes, demo_item_id, demo_library_ids, device_of, grant_libraries,
     household_where_the_viewer_only_sees_films, media_ticket_for, raw, seed_playable_item,
-    seed_session, test_app, ticketed, FILM,
+    test_app, ticketed, FILM,
 };
 use crate::services::media_ticket;
 
@@ -78,8 +78,8 @@ async fn a_ticket_does_not_reach_a_title_outside_its_accounts_grant() {
 #[tokio::test]
 async fn each_accounts_ticket_carries_that_accounts_grant_and_no_other() {
     let t = test_app();
-    let (films_id, films_viewer) = seed_session(&t.state, "films@test.dev", "films", &[]);
-    let (series_id, series_viewer) = seed_session(&t.state, "series@test.dev", "series", &[]);
+    let (films_id, films_viewer) = t.account("films", &[]);
+    let (series_id, series_viewer) = t.account("series", &[]);
     let (movies_lib, shows_lib) = demo_library_ids();
     grant_libraries(&t.state, &films_id, &[movies_lib]);
     grant_libraries(&t.state, &series_id, &[shows_lib]);

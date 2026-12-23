@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    EventSocket, TestApp, demo_item_id, get, household_where_the_viewer_is_held_at_ten,
-    household_where_the_viewer_only_sees_films, send, serve,
+    EventSocket, TestApp, demo_item_id, household_where_the_viewer_is_held_at_ten,
+    household_where_the_viewer_only_sees_films, serve,
 };
 
 const TV: &str = "tv-salon-01";
@@ -14,18 +14,11 @@ fn playback(item: &str) -> Value {
 async fn announce_playing(t: &TestApp, token: &str, item: &str) {
     let body =
         json!({ "receiverId": TV, "name": "Salon", "platform": "web", "playback": playback(item) });
-    send(
-        &t.app,
-        "POST",
-        "/api/cast/announce",
-        Some(token),
-        Some(body),
-    )
-    .await;
+    t.signed_in(token).post("/api/cast/announce", body).await;
 }
 
 async fn now_playing(t: &TestApp, token: &str) -> Value {
-    let (_, list) = get(&t.app, "/api/cast/receivers", Some(token)).await;
+    let (_, list) = t.signed_in(token).get("/api/cast/receivers").await;
     list[0]["nowPlaying"].clone()
 }
 

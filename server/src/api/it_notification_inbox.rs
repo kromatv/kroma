@@ -1,17 +1,8 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, seed_session, send, test_app, TestApp};
-use crate::model::{Audience, NotificationEvent, NotificationSpec, Permission};
-
-fn member(t: &TestApp, tag: &str) -> (String, String) {
-    seed_session(
-        &t.state,
-        &format!("{tag}@test.dev"),
-        tag,
-        &[Permission::Playback],
-    )
-}
+use crate::api::test_support::{test_app, TestApp};
+use crate::model::{Audience, NotificationEvent, NotificationSpec};
 
 fn notify_user(t: &TestApp, user_id: &str, title: &str) {
     let spec = NotificationSpec::new(
@@ -24,7 +15,7 @@ fn notify_user(t: &TestApp, user_id: &str, title: &str) {
 }
 
 async fn first_id(t: &TestApp, token: &str) -> String {
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(token)).await;
+    let (_, inbox) = t.signed_in(token).get("/api/notifications").await;
     inbox["notifications"][0]["id"]
         .as_str()
         .unwrap()
@@ -32,17 +23,17 @@ async fn first_id(t: &TestApp, token: &str) -> String {
 }
 
 async fn post(t: &TestApp, path: &str, token: &str, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "POST", path, Some(token), Some(body)).await
+    t.signed_in(token).post(path, body).await
 }
 
 #[tokio::test]
 async fn the_badge_counts_unseen_rows_and_opening_the_panel_clears_it() {
     let t = test_app();
-    let (ana_id, ana) = member(&t, "seen-ana");
+    let (ana_id, ana) = t.member("seen-ana");
     notify_user(&t, &ana_id, "Dune");
     notify_user(&t, &ana_id, "Arrival");
 
-    let (_, before) = get(&t.app, "/api/notifications", Some(&ana)).await;
+    let (_, before) = t.signed_in(&ana).get("/api/notifications").await;
     let (status, after) = post(&t, "/api/notifications/seen", &ana, json!({})).await;
 
     assert_eq!(before["unseen"], json!(2));
@@ -53,7 +44,7 @@ async fn the_badge_counts_unseen_rows_and_opening_the_panel_clears_it() {
 #[tokio::test]
 async fn an_archived_row_moves_from_the_inbox_to_the_archive_and_back() {
     let t = test_app();
-    let (ana_id, ana) = member(&t, "archive-ana");
+    let (ana_id, ana) = t.member("archive-ana");
     notify_user(&t, &ana_id, "Dune");
     let id = first_id(&t, &ana).await;
 
@@ -64,8 +55,11 @@ async fn an_archived_row_moves_from_the_inbox_to_the_archive_and_back() {
         json!({ "ids": [id] }),
     )
     .await;
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&ana)).await;
-    let (_, shelf) = get(&t.app, "/api/notifications?archived=true", Some(&ana)).await;
+    let (_, inbox) = t.signed_in(&ana).get("/api/notifications").await;
+    let (_, shelf) = t
+        .signed_in(&ana)
+        .get("/api/notifications?archived=true")
+        .await;
     let (_, restored) = post(
         &t,
         "/api/notifications/unarchive",
@@ -83,7 +77,7 @@ async fn an_archived_row_moves_from_the_inbox_to_the_archive_and_back() {
 #[tokio::test]
 async fn archiving_what_was_read_keeps_the_unread_rows_in_the_inbox() {
     let t = test_app();
-    let (ana_id, ana) = member(&t, "archive-read-ana");
+    let (ana_id, ana) = t.member("archive-read-ana");
     notify_user(&t, &ana_id, "Dune");
     let read = first_id(&t, &ana).await;
     post(
@@ -97,8 +91,11 @@ async fn archiving_what_was_read_keeps_the_unread_rows_in_the_inbox() {
 
     let (status, counts) = post(&t, "/api/notifications/archive/read", &ana, json!({})).await;
 
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&ana)).await;
-    let (_, shelf) = get(&t.app, "/api/notifications?archived=true", Some(&ana)).await;
+    let (_, inbox) = t.signed_in(&ana).get("/api/notifications").await;
+    let (_, shelf) = t
+        .signed_in(&ana)
+        .get("/api/notifications?archived=true")
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(counts["unread"], json!(1));
     assert_eq!(inbox["notifications"].as_array().unwrap().len(), 1);
@@ -108,8 +105,8 @@ async fn archiving_what_was_read_keeps_the_unread_rows_in_the_inbox() {
 #[tokio::test]
 async fn archiving_cannot_reach_another_readers_row() {
     let t = test_app();
-    let (ana_id, ana) = member(&t, "archive-own-ana");
-    let (_bo_id, bo) = member(&t, "archive-own-bo");
+    let (ana_id, ana) = t.member("archive-own-ana");
+    let (_bo_id, bo) = t.member("archive-own-bo");
     notify_user(&t, &ana_id, "Dune");
     let id = first_id(&t, &ana).await;
 
@@ -121,14 +118,14 @@ async fn archiving_cannot_reach_another_readers_row() {
     )
     .await;
 
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&ana)).await;
+    let (_, inbox) = t.signed_in(&ana).get("/api/notifications").await;
     assert_eq!(inbox["notifications"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]
 async fn pressing_an_action_is_recorded_without_touching_the_counts() {
     let t = test_app();
-    let (ana_id, ana) = member(&t, "acted-ana");
+    let (ana_id, ana) = t.member("acted-ana");
     notify_user(&t, &ana_id, "Dune");
     let id = first_id(&t, &ana).await;
 
@@ -140,7 +137,7 @@ async fn pressing_an_action_is_recorded_without_touching_the_counts() {
     )
     .await;
 
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&ana)).await;
+    let (_, inbox) = t.signed_in(&ana).get("/api/notifications").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(inbox["unread"], json!(1));
 }
@@ -149,22 +146,14 @@ async fn pressing_an_action_is_recorded_without_touching_the_counts() {
 async fn the_inbox_transitions_require_a_session() {
     let t = test_app();
 
-    let (seen, _) = send(
-        &t.app,
-        "POST",
-        "/api/notifications/seen",
-        None,
-        Some(json!({})),
-    )
-    .await;
-    let (archive, _) = send(
-        &t.app,
-        "POST",
-        "/api/notifications/archive",
-        None,
-        Some(json!({ "ids": [] })),
-    )
-    .await;
+    let (seen, _) = t
+        .signed_out()
+        .post("/api/notifications/seen", json!({}))
+        .await;
+    let (archive, _) = t
+        .signed_out()
+        .post("/api/notifications/archive", json!({ "ids": [] }))
+        .await;
 
     assert_eq!(seen, StatusCode::UNAUTHORIZED);
     assert_eq!(archive, StatusCode::UNAUTHORIZED);

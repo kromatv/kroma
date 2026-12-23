@@ -4,7 +4,7 @@
 
 use axum::http::{header, StatusCode};
 
-use crate::api::test_support::{get, raw, test_app, TestApp};
+use crate::api::test_support::{raw, test_app, TestApp};
 use crate::model::{Audience, NotificationEvent, NotificationSpec};
 use crate::services::remote_art;
 
@@ -28,7 +28,7 @@ async fn an_answer_names_a_provider_poster_by_this_servers_path_for_it() {
     .image(Some(POSTER.to_string()));
     crate::services::notify::emit(&t.state, &Audience::user(&t.user_id), &spec);
 
-    let (status, inbox) = get(&t.app, "/api/notifications", Some(&t.token)).await;
+    let (status, inbox) = t.owner().get("/api/notifications").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -63,18 +63,14 @@ async fn a_path_this_server_did_not_sign_is_refused_before_anything_is_fetched()
     let t = test_app();
     kept(&t, "w342-aBc123.jpg", b"the poster");
 
-    let (forged, _) = get(
-        &t.app,
-        "/api/images/tmdb/0000000000000000/w342/aBc123.jpg",
-        None,
-    )
-    .await;
-    let (misnamed, _) = get(
-        &t.app,
-        "/api/images/tmdb/0000000000000000/w342/aBc123.exe",
-        None,
-    )
-    .await;
+    let (forged, _) = t
+        .signed_out()
+        .get("/api/images/tmdb/0000000000000000/w342/aBc123.jpg")
+        .await;
+    let (misnamed, _) = t
+        .signed_out()
+        .get("/api/images/tmdb/0000000000000000/w342/aBc123.exe")
+        .await;
 
     assert_eq!(forged, StatusCode::FORBIDDEN);
     assert_eq!(misnamed, StatusCode::BAD_REQUEST);
@@ -85,12 +81,10 @@ async fn a_provider_address_asked_for_in_a_search_comes_back_as_text() {
     let t = test_app();
     let asked = "https://image.tmdb.org/t/p/original/aBc123.jpg";
 
-    let (status, body) = get(
-        &t.app,
-        "/api/search?q=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FaBc123.jpg",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .get("/api/search?q=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FaBc123.jpg")
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["query"], asked);
@@ -101,12 +95,10 @@ async fn a_provider_address_asked_for_in_a_search_comes_back_as_text() {
 async fn a_provider_address_asked_for_as_a_name_comes_back_as_text() {
     let t = test_app();
 
-    let (status, body) = get(
-        &t.app,
-        "/api/people/details?name=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw342%2FaBc123.jpg",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .get("/api/people/details?name=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw342%2FaBc123.jpg")
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], POSTER);

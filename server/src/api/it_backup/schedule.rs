@@ -1,17 +1,16 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{TestApp, get, seed_session, send, test_app};
-use crate::model::Permission;
+use crate::api::test_support::{TestApp, test_app};
 
 const SCHEDULE: &str = "/api/admin/backup/schedule";
 
 async fn change(t: &TestApp, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "PUT", SCHEDULE, Some(&t.token), Some(body)).await
+    t.owner().put(SCHEDULE, body).await
 }
 
 async fn schedule_of(t: &TestApp) -> Value {
-    get(&t.app, SCHEDULE, Some(&t.token)).await.1
+    t.owner().get(SCHEDULE).await.1
 }
 
 #[tokio::test]
@@ -92,14 +91,7 @@ async fn the_settings_route_cannot_point_the_backups_elsewhere() {
     let t = test_app();
     let patch = json!({ "backupFolder": "/etc", "backupAuto": true });
 
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(patch),
-    )
-    .await;
+    t.owner().put("/api/admin/settings", patch).await;
 
     let schedule = schedule_of(&t).await;
     assert_eq!(
@@ -111,14 +103,9 @@ async fn the_settings_route_cannot_point_the_backups_elsewhere() {
 #[tokio::test]
 async fn a_member_reads_no_schedule() {
     let t = test_app();
-    let (_, member) = seed_session(
-        &t.state,
-        "member@test.dev",
-        "member",
-        &[Permission::Playback],
-    );
+    let (_, member) = t.member("member");
 
-    let (status, _) = get(&t.app, SCHEDULE, Some(&member)).await;
+    let (status, _) = t.signed_in(&member).get(SCHEDULE).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
 }

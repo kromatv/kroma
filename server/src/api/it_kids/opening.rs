@@ -2,17 +2,17 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::creating::kids_profile;
-use crate::api::test_support::{TestApp, get, seed_access_token, seed_session, send, test_app};
+use crate::api::test_support::{TestApp, seed_access_token, seed_session, test_app};
 use crate::model::Permission;
 
 async fn listed(t: &TestApp, access: &str) -> (StatusCode, Value) {
     let body = Some(json!({ "accessToken": access }));
-    send(&t.app, "POST", "/api/kids/list", None, body).await
+    t.signed_out().post("/api/kids/list", body).await
 }
 
 pub(super) async fn open(t: &TestApp, (kid, access): (&str, &str)) -> (StatusCode, Value) {
     let body = Some(json!({ "accessToken": access, "profile": kid }));
-    send(&t.app, "POST", "/api/kids/open", None, body).await
+    t.signed_out().post("/api/kids/open", body).await
 }
 
 pub(super) fn member_device(t: &TestApp) -> String {
@@ -46,11 +46,11 @@ async fn opening_a_kids_profile_gives_the_device_a_session_of_it_held_to_its_lev
     assert_eq!(status, StatusCode::OK, "{opened}");
     assert_eq!(opened["user"]["id"], json!(kid));
     let session = opened["token"].as_str().expect("a session");
-    let (_, me) = get(&t.app, "/api/auth/me", Some(session)).await;
+    let (_, me) = t.signed_in(session).get("/api/auth/me").await;
     assert_eq!(me["user"]["id"], json!(kid));
-    let (_, devices) = get(&t.app, "/api/auth/me/sessions", Some(session)).await;
+    let (_, devices) = t.signed_in(session).get("/api/auth/me/sessions").await;
     assert_eq!(devices.as_array().map(Vec::len), Some(1), "{devices}");
-    let (_, movies) = get(&t.app, "/api/movies", Some(session)).await;
+    let (_, movies) = t.signed_in(session).get("/api/movies").await;
     assert_eq!(movies, json!([]), "every demo title is unrated");
 }
 
@@ -80,15 +80,8 @@ async fn an_admin_revokes_a_kids_session_like_any_other() {
     let (_, opened) = open(&t, (&kid, &access)).await;
     let session = opened["token"].as_str().expect("a session").to_string();
 
-    let (status, _) = send(
-        &t.app,
-        "DELETE",
-        &format!("/api/admin/users/{kid}"),
-        Some(&t.token),
-        None,
-    )
-    .await;
-    let (after, _) = get(&t.app, "/api/auth/me", Some(&session)).await;
+    let (status, _) = t.owner().delete(&format!("/api/admin/users/{kid}")).await;
+    let (after, _) = t.signed_in(&session).get("/api/auth/me").await;
 
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(after, StatusCode::UNAUTHORIZED);
@@ -104,12 +97,15 @@ async fn a_kids_session_vouches_for_no_other_device_and_takes_no_credential() {
 
     let mut refused = Vec::new();
     for (uri, body) in [
-        ("/api/auth/quickconnect/authorize", json!({ "code": "ABC123" })),
+        (
+            "/api/auth/quickconnect/authorize",
+            json!({ "code": "ABC123" }),
+        ),
         ("/api/auth/me/passkeys/register/start", json!({})),
         ("/api/handoff/grant", json!({ "code": "ABC123" })),
         ("/api/auth/me/identities", json!({ "provider": "google" })),
     ] {
-        refused.push(send(&t.app, "POST", uri, Some(&session), Some(body)).await.0);
+        refused.push(t.signed_in(&session).post(uri, body).await.0);
     }
 
     assert_eq!(refused, vec![StatusCode::FORBIDDEN; 4]);

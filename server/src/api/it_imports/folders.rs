@@ -2,10 +2,7 @@ use axum::http::StatusCode;
 use kroma_testing::TempDir;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    IMPORTER, TestApp, get, import_job_ended, importer_answering, seed_session, send,
-};
-use crate::model::Permission;
+use crate::api::test_support::{IMPORTER, TestApp, import_job_ended, importer_answering};
 
 const IMPORTS: &str = "/api/admin/imports";
 const FOLDERS: &str = "/api/admin/imports/folders";
@@ -37,15 +34,15 @@ fn the_review(folders: Value) -> Value {
 
 async fn imported(t: &TestApp, review: Value) -> Value {
     let mut events = t.state.events.subscribe();
-    let (_, started) = send(&t.app, "POST", IMPORTS, Some(&t.token), Some(review)).await;
+    let (_, started) = t.owner().post(IMPORTS, review).await;
     import_job_ended(&mut events).await;
     let uri = format!("{IMPORTS}/{}", started["id"].as_str().unwrap());
-    get(&t.app, &uri, Some(&t.token)).await.1
+    t.owner().get(&uri).await.1
 }
 
 async fn asked_about(t: &TestApp, token: &str, folders: Value) -> (StatusCode, Value) {
     let ask = json!({ "importer": IMPORTER, "server": "srv", "folders": folders });
-    send(&t.app, "POST", FOLDERS, Some(token), Some(ask)).await
+    t.signed_in(token).post(FOLDERS, ask).await
 }
 
 #[tokio::test]
@@ -56,7 +53,7 @@ async fn an_import_makes_a_source_over_the_folder_the_owner_confirmed_on_the_rev
 
     let import = imported(&t, the_review(confirmed.clone())).await;
 
-    let (_, listed) = get(&t.app, LIBRARIES, Some(&t.token)).await;
+    let (_, listed) = t.owner().get(LIBRARIES).await;
     let source = &listed["libraries"][0];
     assert_eq!(import["status"], "completed");
     assert_eq!(import["selection"]["libraries"][0]["folders"], confirmed);
@@ -97,7 +94,7 @@ async fn a_review_after_an_import_asks_for_no_folder_the_owner_answered_before()
     let (_, body) = asked_about(&t, &t.token, json!(["/data/movies"])).await;
     let again = imported(&t, the_review(json!([]))).await;
 
-    let (_, listed) = get(&t.app, LIBRARIES, Some(&t.token)).await;
+    let (_, listed) = t.owner().get(LIBRARIES).await;
     assert_eq!(
         body,
         json!({ "folders": [{ "folder": "/data/movies", "here": films }] })
@@ -111,14 +108,7 @@ async fn a_folder_answer_no_review_could_give_is_a_400_and_starts_no_import() {
     let (t, asked) = importer_answering(a_household());
     let nowhere = json!([{ "folder": "/data/movies", "here": "" }]);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        IMPORTS,
-        Some(&t.token),
-        Some(the_review(nowhere)),
-    )
-    .await;
+    let (status, body) = t.owner().post(IMPORTS, the_review(nowhere)).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body, json!({ "error": "an empty folder of this machine" }));
@@ -129,12 +119,7 @@ async fn a_folder_answer_no_review_could_give_is_a_400_and_starts_no_import() {
 async fn someone_who_cannot_manage_settings_reads_where_no_folder_is() {
     let (t, _) = importer_answering(a_household());
     let (_disk, films) = this_machine();
-    let (_, viewer) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (_, viewer) = t.member("viewer");
 
     let (status, _) = asked_about(&t, &viewer, json!([films])).await;
 

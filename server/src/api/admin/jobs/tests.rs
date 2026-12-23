@@ -1,16 +1,16 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, send, test_app, TestApp};
+use crate::api::test_support::{test_app, TestApp};
 
 const JOB: &str = "/api/admin/jobs/pipeline.metadata";
 
 async fn change(t: &TestApp, uri: &str, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "PATCH", uri, Some(&t.token), Some(body)).await
+    t.owner().patch(uri, body).await
 }
 
 async fn planned(t: &TestApp) -> (Value, Value) {
-    let (_, detail) = get(&t.app, JOB, Some(&t.token)).await;
+    let (_, detail) = t.owner().get(JOB).await;
     let info = &detail["info"];
     (info["schedule"].clone(), info["enabled"].clone())
 }

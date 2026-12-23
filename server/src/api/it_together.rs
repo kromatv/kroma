@@ -7,12 +7,11 @@ mod titles;
 
 use axum::http::StatusCode;
 use kroma_engine::infra::events::Envelope;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, grant_libraries, rate_item, seed_session, send, test_app,
-    TestApp,
+    TestApp, demo_item_id, demo_library_ids, grant_libraries, rate_item, seed_session, test_app,
 };
 use crate::db;
 use crate::model::{LibraryScope, MaturityLevel, NotificationEvent, Permission};
@@ -62,8 +61,13 @@ impl Household {
         }
     }
 
-    async fn call(&self, (method, uri): (&str, &str), by: &Member, body: Option<Value>) -> (StatusCode, Value) {
-        send(&self.t.app, method, uri, Some(&by.token), body).await
+    async fn call(
+        &self,
+        (method, uri): (&str, &str),
+        by: &Member,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        self.t.signed_in(&by.token).send(method, uri, body).await
     }
 
     async fn start(&self, item: &str, invite: &[&Member]) -> Value {
@@ -83,8 +87,16 @@ impl Household {
         self.on_room(&room, ("/join", member), None).await.1
     }
 
-    async fn on_room(&self, room: &Value, (route, by): (&str, &Member), body: Option<Value>) -> (StatusCode, Value) {
-        let uri = format!("/api/together/rooms/{}{route}", room["id"].as_str().unwrap_or_default());
+    async fn on_room(
+        &self,
+        room: &Value,
+        (route, by): (&str, &Member),
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        let uri = format!(
+            "/api/together/rooms/{}{route}",
+            room["id"].as_str().unwrap_or_default()
+        );
         self.call(("POST", &uri), by, body).await
     }
 

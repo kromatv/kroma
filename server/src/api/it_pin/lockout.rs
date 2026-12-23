@@ -2,9 +2,9 @@
 //! wrong guesses costs at both gates, and what a later process reads.
 
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::api::test_support::{seed_access_token, seed_session, send, test_app, TestApp};
+use crate::api::test_support::{TestApp, seed_access_token, seed_session, send, test_app};
 use crate::model::Permission;
 
 const PIN: &str = "1234";
@@ -17,46 +17,25 @@ async fn member(t: &TestApp, tag: &str) -> (String, String) {
         tag,
         &[Permission::Playback],
     );
-    send(
-        &t.app,
-        "PATCH",
-        "/api/auth/me/pin",
-        Some(&token),
-        Some(json!({ "pin": PIN })),
-    )
-    .await;
+    t.signed_in(&token)
+        .patch("/api/auth/me/pin", json!({ "pin": PIN }))
+        .await;
     (uid, token)
 }
 
 async fn verify(t: &TestApp, token: &str, pin: &str) -> (StatusCode, Value) {
-    send(
-        &t.app,
-        "POST",
-        "/api/auth/pin/verify",
-        Some(token),
-        Some(json!({ "pin": pin })),
-    )
-    .await
+    t.signed_in(token)
+        .post("/api/auth/pin/verify", json!({ "pin": pin }))
+        .await
 }
 
 async fn exchange(t: &TestApp, access: &str, pin: &str) -> (StatusCode, Value) {
-    send(
-        &t.app,
-        "POST",
-        "/api/auth/token",
-        None,
-        Some(json!({ "accessToken": access, "pin": pin })),
-    )
-    .await
-}
-
-fn sql(t: &TestApp, script: &str) {
-    t.state
-        .db
-        .get()
-        .expect("a connection")
-        .execute_batch(script)
-        .expect("reshape the schema");
+    t.signed_out()
+        .post(
+            "/api/auth/token",
+            json!({ "accessToken": access, "pin": pin }),
+        )
+        .await
 }
 
 // The record a process that has since exited would have left behind: this one
@@ -175,14 +154,10 @@ async fn a_silent_refresh_asks_for_the_pin_without_spending_a_guess() {
     let access = seed_access_token(&t.state, &uid, false);
 
     for _ in 0..6 {
-        let (status, body) = send(
-            &t.app,
-            "POST",
-            "/api/auth/token",
-            None,
-            Some(json!({ "accessToken": access })),
-        )
-        .await;
+        let (status, body) = t
+            .signed_out()
+            .post("/api/auth/token", json!({ "accessToken": access }))
+            .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
         assert_eq!(body["pinRequired"], json!(true));
     }
@@ -195,14 +170,10 @@ async fn a_silent_refresh_asks_for_the_pin_without_spending_a_guess() {
         crate::db::PinAttempts::default()
     );
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/auth/token",
-        None,
-        Some(json!({ "accessToken": access })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_out()
+        .post("/api/auth/token", json!({ "accessToken": access }))
+        .await;
     assert_eq!(
         status,
         StatusCode::OK,
@@ -214,15 +185,14 @@ async fn a_silent_refresh_asks_for_the_pin_without_spending_a_guess() {
 async fn a_gate_that_cannot_reach_the_record_refuses_rather_than_guessing() {
     let t = test_app();
     let (_uid, token) = member(&t, "pinsealed").await;
-    sql(
-        &t,
+    t.sql(
         "CREATE TRIGGER no_counts BEFORE INSERT ON pin_attempts \
          BEGIN SELECT RAISE(ABORT,'sealed'); END",
     );
 
     let (uncounted, _) = verify(&t, &token, WRONG).await;
 
-    sql(&t, "DROP TABLE pin_attempts");
+    t.sql("DROP TABLE pin_attempts");
     let (unread, _) = verify(&t, &token, PIN).await;
 
     assert_eq!(uncounted, StatusCode::INTERNAL_SERVER_ERROR);
@@ -271,23 +241,11 @@ async fn wrong_current_pins_when_changing_the_pin_count_towards_the_cooldown() {
     let change = json!({ "pin": "4321", "current": WRONG });
 
     for _ in 0..4 {
-        send(
-            &t.app,
-            "PATCH",
-            "/api/auth/me/pin",
-            Some(&token),
-            Some(change.clone()),
-        )
-        .await;
+        t.signed_in(&token)
+            .patch("/api/auth/me/pin", change.clone())
+            .await;
     }
-    let (fifth, _) = send(
-        &t.app,
-        "PATCH",
-        "/api/auth/me/pin",
-        Some(&token),
-        Some(change),
-    )
-    .await;
+    let (fifth, _) = t.signed_in(&token).patch("/api/auth/me/pin", change).await;
 
     assert_eq!(fifth, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(

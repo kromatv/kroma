@@ -2,14 +2,13 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    demo_library_ids, get, join, mint_invitation, raw, seed_session, seed_waiting, send, test_app,
-    upload, TestApp, PASSWORD,
+    demo_library_ids, join, mint_invitation, raw, seed_waiting, test_app, upload, TestApp, PASSWORD,
 };
 use crate::db;
 use crate::model::Permission;
 
 async fn member_row(t: &TestApp, user_id: &str) -> Value {
-    let (status, body) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/users").await;
     assert_eq!(status, StatusCode::OK);
     body["users"]
         .as_array()
@@ -22,7 +21,7 @@ async fn member_row(t: &TestApp, user_id: &str) -> Value {
 
 async fn mint_as(t: &TestApp, token: &str, user_id: &str) -> StatusCode {
     let uri = format!("/api/admin/users/{user_id}/invitation");
-    send(&t.app, "POST", &uri, Some(token), None).await.0
+    t.signed_in(token).post(&uri, None).await.0
 }
 
 #[tokio::test]
@@ -32,12 +31,12 @@ async fn the_join_page_learns_who_a_waiting_accounts_invitation_is_for() {
 
     let invite = mint_invitation(&t, &ana).await;
 
-    let (status, check) = get(&t.app, &format!("/api/invites/{invite}"), None).await;
+    let (status, check) = t.signed_out().get(&format!("/api/invites/{invite}")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(check["valid"], json!(true));
     assert_eq!(check["username"], json!("ana"));
     assert_eq!(check["email"], json!("ana@old.test"));
-    let (_, open) = get(&t.app, "/api/invites", Some(&t.token)).await;
+    let (_, open) = t.owner().get("/api/invites").await;
     assert_eq!(open, json!([]));
 }
 
@@ -45,8 +44,7 @@ async fn the_join_page_learns_who_a_waiting_accounts_invitation_is_for() {
 async fn minting_takes_the_right_to_manage_users_and_an_account_that_waits() {
     let t = test_app();
     let ana = seed_waiting(&t.state, "ana", None);
-    let (member, member_token) =
-        seed_session(&t.state, "bo@test.dev", "bo", &[Permission::Playback]);
+    let (member, member_token) = t.member("bo");
 
     let without_the_right = mint_as(&t, &member_token, &ana).await;
     let for_a_held_account = mint_as(&t, &t.token, &member).await;
@@ -72,7 +70,7 @@ async fn redeeming_the_invitation_signs_the_person_in_to_the_account_that_waited
     assert_eq!(joined["user"]["email"], json!("ana@new.test"));
     assert_eq!(joined["user"]["libraries"], json!([demo_library_ids().0]));
     let session = joined["token"].as_str().expect("a session");
-    let (status, me) = get(&t.app, "/api/auth/me", Some(session)).await;
+    let (status, me) = t.signed_in(session).get("/api/auth/me").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["user"]["id"], json!(ana));
     assert_eq!(member_row(&t, &ana).await["invitation"], Value::Null);
@@ -137,7 +135,7 @@ async fn a_new_invitation_voids_the_one_before_and_the_account_goes_on_waiting()
 
     let (voided, _) = join(&t.app, &first, "ana@test.dev", "ana").await;
     assert_eq!(voided, StatusCode::FORBIDDEN);
-    let (_, check) = get(&t.app, &format!("/api/invites/{first}"), None).await;
+    let (_, check) = t.signed_out().get(&format!("/api/invites/{first}")).await;
     assert_eq!(check, json!({ "valid": false }));
     assert_eq!(member_row(&t, &ana).await["invitation"], json!("pending"));
     let (status, joined) = join(&t.app, &second, "ana@test.dev", "ana").await;
@@ -167,7 +165,7 @@ async fn an_invitation_is_spent_once_and_a_lapsed_one_never() {
     assert_eq!(again, StatusCode::FORBIDDEN);
     assert_eq!(late, StatusCode::FORBIDDEN);
     assert_eq!(member_row(&t, &bo).await["invitation"], json!("expired"));
-    let (_, members) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (_, members) = t.owner().get("/api/admin/users").await;
     assert_eq!(members["users"].as_array().unwrap().len(), 3);
 }
 
@@ -192,20 +190,19 @@ async fn an_owner_cannot_hand_the_server_to_an_account_nobody_can_sign_in_to() {
     let ana = seed_waiting(&t.state, "ana", None);
     let promote = format!("/api/admin/users/{ana}");
     let every_right = json!({ "permissions": Permission::all() });
-    send(&t.app, "PATCH", &promote, Some(&t.token), Some(every_right)).await;
+    t.owner().patch(&promote, every_right).await;
 
-    let (status, _) = send(
-        &t.app,
-        "PATCH",
-        &format!("/api/admin/users/{}", t.user_id),
-        Some(&t.token),
-        Some(json!({ "permissions": ["playback"] })),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .patch(
+            &format!("/api/admin/users/{}", t.user_id),
+            json!({ "permissions": ["playback"] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let demote = json!({ "permissions": ["playback"] });
-    let (demoted, _) = send(&t.app, "PATCH", &promote, Some(&t.token), Some(demote)).await;
+    let (demoted, _) = t.owner().patch(&promote, demote).await;
     assert_eq!(demoted, StatusCode::NO_CONTENT);
 }
 
@@ -229,7 +226,10 @@ async fn a_backup_brings_a_waiting_account_back_waiting_with_its_invitation() {
 
     assert_eq!(status, StatusCode::OK);
     assert!(db::account_waits(&target.state.db, &ana).unwrap());
-    let (_, check) = get(&target.app, &format!("/api/invites/{invite}"), None).await;
+    let (_, check) = target
+        .signed_out()
+        .get(&format!("/api/invites/{invite}"))
+        .await;
     assert_eq!(check["username"], json!("ana"));
     let (status, joined) = join(&target.app, &invite, "ana@test.dev", "ana").await;
     assert_eq!(status, StatusCode::OK, "{joined}");

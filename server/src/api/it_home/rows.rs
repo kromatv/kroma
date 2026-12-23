@@ -5,10 +5,10 @@ use kroma_engine::services::home_rows::POINT;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    TestApp, demo_library_ids, grant_libraries, hold_at, installed_module, raw, seed_session,
+    TestApp, demo_library_ids, grant_libraries, hold_at, installed_module, raw,
     test_app_with_home_rows,
 };
-use crate::model::{Kind, MaturityLevel, Permission};
+use crate::model::{Kind, MaturityLevel};
 use crate::services::demo::demo_data;
 
 const PICKS: &str = "tv.x.picks";
@@ -86,7 +86,7 @@ async fn a_modules_row_reaches_the_home_in_the_viewers_language() {
 #[tokio::test]
 async fn a_modules_row_holds_no_title_of_a_library_the_viewer_may_not_see() {
     let t = picking_every_title();
-    let (viewer_id, viewer) = seed_session(&t.state, "v@test.dev", "v", &[Permission::Playback]);
+    let (viewer_id, viewer) = t.member("v");
     let (_movies_lib, shows_lib) = demo_library_ids();
     grant_libraries(&t.state, &viewer_id, &[shows_lib]);
 
@@ -100,8 +100,7 @@ async fn a_modules_row_holds_no_title_of_a_library_the_viewer_may_not_see() {
 #[tokio::test]
 async fn a_modules_row_holds_no_title_above_the_viewers_ceiling() {
     let t = picking_every_title();
-    let (viewer_id, viewer) =
-        seed_session(&t.state, "kid@test.dev", "kid", &[Permission::Playback]);
+    let (viewer_id, viewer) = t.member("kid");
     hold_at(&t.state.db, &viewer_id, MaturityLevel::Ten);
 
     let owners = home_of(&t, &t.token, "en").await;

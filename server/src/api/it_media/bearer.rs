@@ -4,7 +4,7 @@
 use axum::http::StatusCode;
 
 use crate::api::test_support::{
-    household_where_the_viewer_only_sees_films, raw, seed_access_token, seed_playable_item, send,
+    household_where_the_viewer_only_sees_films, raw, seed_access_token, seed_playable_item,
     test_app, ticketed, FILM,
 };
 use crate::services::media_ticket;
@@ -50,14 +50,13 @@ async fn every_signed_in_device_is_handed_a_ticket_with_its_session() {
     let t = test_app();
     let access = seed_access_token(&t.state, &t.user_id, true);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/auth/token",
-        None,
-        Some(serde_json::json!({ "accessToken": access })),
-    )
-    .await;
+    let (status, body) = t
+        .signed_out()
+        .post(
+            "/api/auth/token",
+            serde_json::json!({ "accessToken": access }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     let ticket = body["mediaTicket"].as_str().expect("a media ticket");

@@ -2,15 +2,15 @@
 //! and for what its switches do to the password and passkey endpoints.
 
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    at_provider, get, raw, seed_session, seed_session_pw, send, test_app,
-    test_app_with_sign_in_provider, ProviderRound, TestApp, ORIGIN, PASSWORD,
+    ORIGIN, PASSWORD, ProviderRound, TestApp, at_provider, get, raw, seed_session_pw, send,
+    test_app, test_app_with_sign_in_provider,
 };
 use crate::config::ProviderEnv;
 use crate::model::Permission;
-use crate::services::sso::testing::{FakeProvider, CLIENT_ID, CLIENT_SECRET};
+use crate::services::sso::testing::{CLIENT_ID, CLIENT_SECRET, FakeProvider};
 
 fn provider_input(idp: &FakeProvider) -> Value {
     json!({
@@ -52,7 +52,7 @@ fn enabled(config: &Value, kind: &str) -> Value {
 }
 
 async fn save(t: &TestApp, token: &str, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "PUT", "/api/admin/sign-in", Some(token), Some(body)).await
+    t.signed_in(token).put("/api/admin/sign-in", body).await
 }
 
 async fn read(t: &TestApp) -> Value {
@@ -70,14 +70,12 @@ async fn read(t: &TestApp) -> Value {
 }
 
 async fn password_login(t: &TestApp, username: &str) -> (StatusCode, Value) {
-    send(
-        &t.app,
-        "POST",
-        "/api/auth/login",
-        None,
-        Some(json!({ "email": username, "password": PASSWORD })),
-    )
-    .await
+    t.signed_out()
+        .post(
+            "/api/auth/login",
+            json!({ "email": username, "password": PASSWORD }),
+        )
+        .await
 }
 
 #[tokio::test]
@@ -98,7 +96,7 @@ async fn a_saved_provider_is_offline_until_tested_and_its_secret_never_comes_bac
     assert_eq!(provider["newPeople"], json!("invite"));
     assert!(!config.to_string().contains(CLIENT_SECRET));
     assert_eq!(config["redirectUris"], json!([]));
-    let (_, gate) = get(&t.app, "/api/auth/config", None).await;
+    let (_, gate) = t.signed_out().get("/api/auth/config").await;
     assert_eq!(gate["signIn"]["methods"].as_array().unwrap().len(), 2);
 }
 
@@ -132,7 +130,7 @@ async fn a_test_sign_in_takes_the_provider_live_and_shows_what_it_said() {
     assert_eq!(result["report"]["groups"], json!(["family"]));
     assert_eq!(result["report"]["admitted"], json!(false));
     assert_eq!(provider_of(&read(&round.t).await)["live"], json!(true));
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     assert_eq!(gate["signIn"]["methods"][2]["id"], json!("p0"));
     assert_eq!(crate::db::user_count(&round.t.state.db).unwrap(), 1);
 }
@@ -169,14 +167,14 @@ async fn an_app_runs_a_test_sign_in_and_comes_back_on_its_own_scheme() {
     let idp = FakeProvider::start();
     save(&t, &t.token, config_with(json!([provider_input(&idp)]))).await;
     let round = ProviderRound { t, idp };
-    let (status, started) = send(
-        &round.t.app,
-        "POST",
-        "/api/admin/sign-in/test",
-        Some(&round.t.token),
-        Some(json!({ "provider": "p0", "returnTo": "app", "origin": ORIGIN })),
-    )
-    .await;
+    let (status, started) = round
+        .t
+        .owner()
+        .post(
+            "/api/admin/sign-in/test",
+            json!({ "provider": "p0", "returnTo": "app", "origin": ORIGIN }),
+        )
+        .await;
     assert_eq!(status, StatusCode::OK, "{started}");
     let redirect = round.idp.approve(
         started["authorizeUrl"].as_str().unwrap(),
@@ -239,37 +237,33 @@ async fn with_passwords_off_a_member_is_refused_and_an_admin_still_gets_in() {
     let mut input = provider_input(&round.idp);
     input["id"] = json!("p0");
     let off = methods(false, true, json!([input]));
-    assert_eq!(save(&round.t, &round.t.token, off).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        save(&round.t, &round.t.token, off).await.0,
+        StatusCode::NO_CONTENT
+    );
 
     let (member, body) = password_login(&round.t, "member").await;
     let (admin, _) = password_login(&round.t, "admin").await;
-    let (_, invite) = send(
-        &round.t.app,
-        "POST",
-        "/api/invites",
-        Some(&round.t.token),
-        Some(json!({})),
-    )
-    .await;
-    let (register, _) = send(
-        &round.t.app,
-        "POST",
-        "/api/auth/register",
-        None,
-        Some(json!({
-            "email": "new@test.dev",
-            "username": "new",
-            "password": PASSWORD,
-            "inviteToken": invite["token"],
-        })),
-    )
-    .await;
+    let (_, invite) = round.t.owner().post("/api/invites", json!({})).await;
+    let (register, _) = round
+        .t
+        .signed_out()
+        .post(
+            "/api/auth/register",
+            json!({
+                "email": "new@test.dev",
+                "username": "new",
+                "password": PASSWORD,
+                "inviteToken": invite["token"],
+            }),
+        )
+        .await;
 
     assert_eq!(member, StatusCode::FORBIDDEN);
     assert_eq!(body["code"], json!("sso.passwordOff"));
     assert_eq!(admin, StatusCode::OK);
     assert_eq!(register, StatusCode::FORBIDDEN);
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     assert_eq!(
         gate["signIn"]["methods"][0],
         json!({ "id": "passkey", "kind": "passkey" })
@@ -346,9 +340,8 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
     let t = test_app();
     let idp = FakeProvider::start();
     let too_long = "x".repeat(513);
-    let many = |name: &str, count: usize| -> Value {
-        (0..count).map(|n| format!("{name}{n}")).collect()
-    };
+    let many =
+        |name: &str, count: usize| -> Value { (0..count).map(|n| format!("{name}{n}")).collect() };
     let broken = |field: &str, value: Value| {
         let mut input = provider_input(&idp);
         input[field] = value;
@@ -362,13 +355,13 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
             broken("issuer", json!("http://id.example.com")),
             "sso.issuerInvalid",
         ),
-        (broken("scopes", json!(["two words"])), "sso.providerInvalid"),
-        (broken("icon", json!("<svg>")), "sso.providerInvalid"),
-        (broken("preset", json!("<svg>")), "sso.providerInvalid"),
         (
-            broken("scopes", json!([too_long])),
+            broken("scopes", json!(["two words"])),
             "sso.providerInvalid",
         ),
+        (broken("icon", json!("<svg>")), "sso.providerInvalid"),
+        (broken("preset", json!("<svg>")), "sso.providerInvalid"),
+        (broken("scopes", json!([too_long])), "sso.providerInvalid"),
         (broken("scopes", many("scope", 33)), "sso.providerInvalid"),
         (
             broken("requiredGroups", many("group", 33)),
@@ -380,7 +373,10 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
         ),
         (broken("groupClaim", json!(too_long)), "sso.providerInvalid"),
         (broken("clientId", json!(too_long)), "sso.providerInvalid"),
-        (broken("clientSecret", json!(too_long)), "sso.providerInvalid"),
+        (
+            broken("clientSecret", json!(too_long)),
+            "sso.providerInvalid",
+        ),
         (
             broken("issuer", json!(format!("https://id.test/{too_long}"))),
             "sso.issuerInvalid",
@@ -432,13 +428,8 @@ async fn a_provider_is_saved_without_the_blanks_and_the_repeats_typed_around_it(
 #[tokio::test]
 async fn reading_takes_any_admin_and_saving_takes_whoever_manages_settings() {
     let t = test_app();
-    let (_, member) = seed_session(&t.state, "m@test.dev", "m", &[Permission::Playback]);
-    let (_, librarian) = seed_session(
-        &t.state,
-        "l@test.dev",
-        "l",
-        &[Permission::Playback, Permission::LibraryManage],
-    );
+    let (_, member) = t.member("m");
+    let (_, librarian) = t.account("l", &[Permission::Playback, Permission::LibraryManage]);
     let read_as = |token: String| {
         let app = t.app.clone();
         async move { get(&app, "/api/admin/sign-in", Some(&token)).await.0 }
@@ -452,7 +443,7 @@ async fn reading_takes_any_admin_and_saving_takes_whoever_manages_settings() {
     );
     for uri in ["/api/admin/sign-in/discover", "/api/admin/sign-in/test"] {
         let body = json!({ "issuer": "https://id.test", "provider": "p0" });
-        let (status, _) = send(&t.app, "POST", uri, Some(&librarian), Some(body)).await;
+        let (status, _) = t.signed_in(&librarian).post(uri, body).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
     }
 }
@@ -504,7 +495,7 @@ async fn the_sign_in_screen_offers_methods_in_the_order_an_admin_saved() {
     let (status, _) = save(&round.t, &round.t.token, reordered).await;
 
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     let order: Vec<&str> = gate["signIn"]["methods"]
         .as_array()
         .unwrap()
@@ -532,14 +523,7 @@ async fn the_settings_endpoint_cannot_write_the_sign_in_configuration() {
     let t = test_app();
     let forged = json!({ "signIn": { "methods": [{ "kind": "password", "enabled": false }] } });
 
-    let (status, written) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(forged),
-    )
-    .await;
+    let (status, written) = t.owner().put("/api/admin/settings", forged).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(written["updated"], json!([]));
@@ -591,7 +575,7 @@ fn preset_of<'a>(config: &'a Value, id: &str) -> &'a Value {
 async fn a_known_provider_wears_its_mark_and_an_unknown_one_has_none() {
     let round = at_provider(|p| p.preset = "keycloak".into());
 
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     let address = gate["signIn"]["methods"][2]["image"].as_str().unwrap();
     let (status, headers, bytes) = picture(&round.t, address).await;
     let (unknown, _, _) = picture(&round.t, "/api/auth/logos/keycloak/nope.svg").await;
@@ -602,10 +586,12 @@ async fn a_known_provider_wears_its_mark_and_an_unknown_one_has_none() {
     assert!(address.starts_with("/api/auth/logos/keycloak/mark.svg?v="));
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["content-type"], "image/svg+xml");
-    assert!(headers["content-security-policy"]
-        .to_str()
-        .unwrap()
-        .contains("default-src 'none'"));
+    assert!(
+        headers["content-security-policy"]
+            .to_str()
+            .unwrap()
+            .contains("default-src 'none'")
+    );
     assert!(String::from_utf8_lossy(&bytes).contains("<svg"));
     assert_eq!(unknown, StatusCode::NOT_FOUND);
     assert_eq!(bare, StatusCode::NOT_FOUND);
@@ -613,7 +599,7 @@ async fn a_known_provider_wears_its_mark_and_an_unknown_one_has_none() {
     assert_eq!(png["content-type"], "image/png");
     assert!(drawn.starts_with(b"\x89PNG"));
     let plain = at_provider(|_| {});
-    let (_, gate) = get(&plain.t.app, "/api/auth/config", None).await;
+    let (_, gate) = plain.t.signed_out().get("/api/auth/config").await;
     assert_eq!(gate["signIn"]["methods"][2].get("image"), None);
 }
 
@@ -621,25 +607,29 @@ async fn a_known_provider_wears_its_mark_and_an_unknown_one_has_none() {
 async fn a_button_is_painted_the_way_its_providers_owner_asks() {
     let round = at_provider(|p| p.preset = "google".into());
 
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     let config = read(&round.t).await;
 
     let brand = &gate["signIn"]["methods"][2]["brand"];
     assert_eq!(brand["dark"]["fill"], json!("#131314"));
     assert_eq!(brand["dark"]["stroke"], json!("#8e918f"));
     assert_eq!(brand["light"]["ink"], json!("#1f1f1f"));
-    assert!(brand["dark"]["logo"]
-        .as_str()
-        .unwrap()
-        .starts_with("/api/auth/logos/google/dark.png?v="));
-    assert!(brand["light"]["logo"]
-        .as_str()
-        .unwrap()
-        .starts_with("/api/auth/logos/google/light.png?v="));
+    assert!(
+        brand["dark"]["logo"]
+            .as_str()
+            .unwrap()
+            .starts_with("/api/auth/logos/google/dark.png?v=")
+    );
+    assert!(
+        brand["light"]["logo"]
+            .as_str()
+            .unwrap()
+            .starts_with("/api/auth/logos/google/light.png?v=")
+    );
     assert_eq!(preset_of(&config, "google")["brand"], *brand);
     assert_eq!(preset_of(&config, "pocket-id").get("brand"), None);
     let plain = at_provider(|_| {});
-    let (_, gate) = get(&plain.t.app, "/api/auth/config", None).await;
+    let (_, gate) = plain.t.signed_out().get("/api/auth/config").await;
     assert_eq!(gate["signIn"]["methods"][2].get("brand"), None);
 }
 
@@ -647,16 +637,18 @@ async fn a_button_is_painted_the_way_its_providers_owner_asks() {
 async fn a_brand_with_a_white_mark_wears_it_on_its_colour() {
     let round = at_provider(|p| p.preset = "authentik".into());
 
-    let (_, gate) = get(&round.t.app, "/api/auth/config", None).await;
+    let (_, gate) = round.t.signed_out().get("/api/auth/config").await;
     let look = &gate["signIn"]["methods"][2]["brand"]["dark"];
     let (status, _, _) = picture(&round.t, look["logo"].as_str().unwrap()).await;
 
     assert_eq!(look["fill"], json!("#fd4b2d"));
     assert_eq!(look.get("stroke"), None);
-    assert!(look["logo"]
-        .as_str()
-        .unwrap()
-        .starts_with("/api/auth/logos/authentik/white.svg?v="));
+    assert!(
+        look["logo"]
+            .as_str()
+            .unwrap()
+            .starts_with("/api/auth/logos/authentik/white.svg?v=")
+    );
     assert_eq!(status, StatusCode::OK);
 }
 
@@ -670,10 +662,23 @@ async fn a_preset_says_what_its_form_starts_with_and_where_to_set_it_up() {
     assert_eq!(google["name"], json!("Google"));
     assert_eq!(google["issuer"], json!("https://accounts.google.com"));
     assert_eq!(google["groupClaim"], json!("groups"));
-    assert!(google["console"].as_str().unwrap().starts_with("https://console.cloud.google.com/"));
-    assert!(google["docs"].as_str().unwrap().starts_with("https://developers.google.com/"));
+    assert!(
+        google["console"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://console.cloud.google.com/")
+    );
+    assert!(
+        google["docs"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://developers.google.com/")
+    );
     assert_eq!(preset_of(&config, "entra")["label"], json!("Microsoft"));
-    assert_eq!(preset_of(&config, "gitlab")["groupClaim"], json!("groups_direct"));
+    assert_eq!(
+        preset_of(&config, "gitlab")["groupClaim"],
+        json!("groups_direct")
+    );
     assert_eq!(preset_of(&config, "keycloak").get("console"), None);
 }
 

@@ -5,7 +5,7 @@ use axum::{Extension, Router};
 use serde_json::json;
 
 use crate::api::direct::OverHttps;
-use crate::api::test_support::{TestApp, get, get_from, offer, proof_of, send, test_app};
+use crate::api::test_support::{TestApp, get_from, offer, proof_of, test_app};
 use crate::services::direct::PublicRoute;
 
 const STRANGER: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(9, 9, 9, 9)), 51000);
@@ -39,14 +39,7 @@ async fn the_public_address_is_offered_with_the_routes_at_home_off() {
     let t = open_to_the_internet();
     let off = json!({ "directConnections": false });
 
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(off),
-    )
-    .await;
+    t.owner().put("/api/admin/settings", off).await;
     let body = offer(&t).await;
 
     assert_eq!(body["routes"], json!(["https://81.2.69.160"]));
@@ -100,14 +93,14 @@ async fn an_admin_reads_where_the_route_stands() {
     let t = open_to_the_internet();
     let uri = "/api/admin/network/public-route";
 
-    let (_, open) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, open) = t.owner().get(uri).await;
     t.state.direct.set_public_route(PublicRoute::Refused {
         why: "nothing answered on port 443".into(),
         retry_ms: UNTIL_MS,
     });
-    let (_, refused) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, refused) = t.owner().get(uri).await;
     t.state.direct.set_public_route(PublicRoute::Closed);
-    let (_, closed) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, closed) = t.owner().get(uri).await;
 
     assert_eq!(
         open,

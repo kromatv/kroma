@@ -4,10 +4,10 @@ use std::time::Duration;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use super::it_online_subs::{generation_by, member, track_on};
+use super::it_online_subs::{generation_by, track_on};
 use crate::api::test_support::{
-    HeardCalls, TestApp, demo_item_id, get, module_answering, seed_playable_item, send,
-    store_settings, test_app,
+    HeardCalls, TestApp, demo_item_id, module_answering, seed_playable_item, store_settings,
+    test_app,
 };
 use crate::services::subtitles::GenMode;
 
@@ -38,7 +38,7 @@ async fn how_it_ended(t: &TestApp, item: &str, body: Value) -> Value {
     assert_eq!(status, StatusCode::ACCEPTED, "{started}");
     let uri = format!("/api/items/{item}/subtitles/generations");
     loop {
-        let (_, generations) = get(&t.app, &uri, Some(&t.token)).await;
+        let (_, generations) = t.owner().get(&uri).await;
         let asked = generations
             .as_array()
             .unwrap()
@@ -54,7 +54,7 @@ async fn how_it_ended(t: &TestApp, item: &str, body: Value) -> Value {
 
 async fn ask(t: &TestApp, (item, session): (&str, &str), body: Value) -> (StatusCode, Value) {
     let uri = format!("/api/items/{item}/subtitles/generate");
-    send(&t.app, "POST", &uri, Some(session), Some(body)).await
+    t.signed_in(session).post(&uri, body).await
 }
 
 #[tokio::test]
@@ -114,7 +114,7 @@ async fn translating_without_a_language_model_says_so() {
 #[tokio::test]
 async fn a_member_cannot_replace_a_track_that_already_exists() {
     let (t, clip) = with_a_language_model();
-    let (_, viewer) = member(&t, "viewer");
+    let (_, viewer) = t.member("viewer");
     track_on(&t, &clip, &GenMode::Translate.track_id(&clip, "Français"));
     let body = json!({ "mode": "translate", "lang": "Français" });
 
@@ -128,7 +128,7 @@ async fn a_member_cannot_replace_a_track_that_already_exists() {
 #[tokio::test]
 async fn a_member_already_generating_is_told_to_wait() {
     let (t, clip) = with_a_language_model();
-    let (viewer_id, viewer) = member(&t, "viewer");
+    let (viewer_id, viewer) = t.member("viewer");
     let _running = generation_by(&t, &clip, &viewer_id);
     let body = json!({ "mode": "translate", "lang": "Deutsch" });
 
@@ -144,7 +144,7 @@ async fn a_member_already_generating_is_told_to_wait() {
 #[tokio::test]
 async fn asking_for_a_generation_already_running_joins_it() {
     let (t, clip) = with_a_language_model();
-    let (viewer_id, _) = member(&t, "viewer");
+    let (viewer_id, _) = t.member("viewer");
     let running = generation_by(&t, &clip, &viewer_id);
     let body = json!({ "mode": "translate", "lang": "Français" });
 
@@ -162,7 +162,7 @@ async fn a_transcription_ends_as_a_track_the_item_lists() {
 
     let ended = how_it_ended(&t, &clip, body).await;
     let uri = format!("/api/items/{clip}/subtitles/downloaded");
-    let (_, tracks) = get(&t.app, &uri, Some(&t.token)).await;
+    let (_, tracks) = t.owner().get(&uri).await;
 
     assert_eq!(ended["status"], "done", "{ended}");
     assert_eq!(tracks[0]["label"], "Français");
@@ -180,10 +180,12 @@ async fn a_transcription_that_heard_nothing_fails_with_the_reason() {
     let ended = how_it_ended(&t, &clip, json!({ "lang": "Français" })).await;
 
     assert_eq!(ended["status"], "error", "{ended}");
-    assert!(ended["error"]
-        .as_str()
-        .unwrap()
-        .starts_with("transcription produced no text"));
+    assert!(
+        ended["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("transcription produced no text")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -192,10 +194,22 @@ async fn a_translation_with_nothing_to_translate_fails_with_the_reason() {
     track_on(&t, &clip, "emptied");
     std::fs::remove_file(t.state.config.data_dir.join("emptied.vtt")).unwrap();
     let sources = [
-        (json!({}), "translate needs a source subtitle (sourceTrack or sourceSubId)"),
-        (json!({ "sourceSubId": "nobody" }), "source subtitle not found"),
-        (json!({ "sourceSubId": "emptied" }), "source subtitle file missing"),
-        (json!({ "sourceTrack": 0 }), "could not read the source subtitle track"),
+        (
+            json!({}),
+            "translate needs a source subtitle (sourceTrack or sourceSubId)",
+        ),
+        (
+            json!({ "sourceSubId": "nobody" }),
+            "source subtitle not found",
+        ),
+        (
+            json!({ "sourceSubId": "emptied" }),
+            "source subtitle file missing",
+        ),
+        (
+            json!({ "sourceTrack": 0 }),
+            "could not read the source subtitle track",
+        ),
     ];
 
     for (n, (source, reason)) in sources.into_iter().enumerate() {

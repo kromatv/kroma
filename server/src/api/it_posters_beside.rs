@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;
 
-use crate::api::test_support::{get, raw, seed_playable_item, test_app, TestApp};
+use crate::api::test_support::{raw, seed_playable_item, test_app, TestApp};
 use crate::db;
 use crate::db::art_beside::{Picture, POSTER};
 use crate::db::metadata_core::{ITEM, SHOW};
@@ -105,7 +105,7 @@ async fn a_picture_beside_a_matched_film_replaces_its_fetched_poster() {
     db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
     let url = keep_poster(&t, (ITEM, &film), &put(&t, "Blade Runner 2049.png", PNG));
 
-    let (status, item) = get(&t.app, &format!("/api/items/{film}"), Some(&t.token)).await;
+    let (status, item) = t.owner().get(&format!("/api/items/{film}")).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(item["metadata"]["posterUrl"], serde_json::json!(url));
