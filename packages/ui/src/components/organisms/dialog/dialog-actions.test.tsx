@@ -85,6 +85,12 @@ describe('Dialog.Actions', () => {
     expect(container.firstElementChild).toBeNull();
   });
 
+  it('draws no control that lacks its name or what it does', () => {
+    const { container } = render(<Dialog.Actions onCancel={vi.fn()} confirmLabel="Enregistrer" />);
+
+    expect(container.firstElementChild).toBeNull();
+  });
+
   it('is the row itself when it is given nothing but controls', () => {
     const onPress = vi.fn();
     render(
@@ -112,6 +118,18 @@ describe('Dialog.Actions', () => {
     expect(row.children).toHaveLength(2);
     expect(row.children[0]?.textContent).toBe('Supprimer le compte');
     expect(row.children[1]?.textContent).toBe('AnnulerEnregistrer');
+  });
+
+  it('keeps it there beside the way out alone', () => {
+    render(
+      <Dialog.Actions cancelLabel="Fermer" onCancel={vi.fn()}>
+        <Button label="Supprimer" onPress={vi.fn()} />
+      </Dialog.Actions>,
+    );
+
+    const row = control('Supprimer').parentElement?.parentElement ?? document.body;
+
+    expect(declared(row, 'justify-content')).toBe('space-between');
   });
 
   it('drops the pair under the extra action, still at the end, when the row runs out of room', () => {
