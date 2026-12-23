@@ -11,6 +11,9 @@ pub struct Way {
     pub pass: String,
     /// The domain every server's name is under.
     pub zone: String,
+    /// The host its owner chose for this server, when they chose one.
+    #[serde(default)]
+    pub host: Option<String>,
     pub relays: Vec<Relay>,
     /// Where the licence service is told which authority account may have a
     /// certificate for this server's name signed.
@@ -24,9 +27,11 @@ impl Way {
         Option::<Self>::deserialize(setting).context("the relays in the settings make no sense")
     }
 
-    /// The host name the server whose key is `key` is reached by.
+    /// The host name the server whose key is `key` is reached by: the one that
+    /// was chosen for it, or else the one its key gives it.
     pub fn host(&self, key: &PublicKey) -> String {
-        ServerName::of(key).host(&self.zone)
+        let chosen = self.host.clone();
+        chosen.unwrap_or_else(|| ServerName::of(key).host(&self.zone))
     }
 }
 
@@ -55,7 +60,22 @@ mod tests {
         assert_eq!(way.relays[0].key, key);
         assert_eq!(way.relays[0].name, "eu1");
         assert_eq!(way.names.as_deref(), Some("https://plus.kroma.test/v1/name"));
-        assert!(way.host(&key).ends_with(".kroma.test"));
+        assert_eq!(way.host(&key), ServerName::of(&key).host("kroma.test"));
+    }
+
+    #[test]
+    fn a_name_that_was_chosen_takes_the_place_of_the_one_the_key_gives() {
+        let key = Identity::from_seed(&[4; 32]).unwrap().public();
+        let setting = json!({
+            "pass": "v1.a.b",
+            "zone": "kroma.test",
+            "host": "max.kroma.test",
+            "relays": [],
+        });
+
+        let way = Way::read(&setting).unwrap().unwrap();
+
+        assert_eq!(way.host(&key), "max.kroma.test");
     }
 
     #[test]

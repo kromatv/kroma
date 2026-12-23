@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useLayoutEffect } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
+import { sizedBy } from '#ui/testing-sizes';
 import { Cropper, type CropperRootProps, type CropperState, useCropper } from './index';
 
 vi.mock('#ui/lib/image/image-size', () => ({
@@ -13,19 +14,7 @@ vi.mock('#ui/lib/image/image-size', () => ({
 const FRAME = 200;
 const PHOTO = 'https://kroma.test/photo.jpg';
 
-beforeAll(() => {
-  for (const side of ['offsetWidth', 'offsetHeight'] as const) {
-    Object.defineProperty(HTMLElement.prototype, side, { configurable: true, get: () => FRAME });
-  }
-  window.ResizeObserver = class {
-    constructor(private readonly report: ResizeObserverCallback) {}
-    observe(node: Element) {
-      this.report([{ target: node } as ResizeObserverEntry], this as unknown as ResizeObserver);
-    }
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(() => sizedBy(() => ({ width: FRAME, height: FRAME })));
 
 const held: { cropper: CropperState | null } = { cropper: null };
 
