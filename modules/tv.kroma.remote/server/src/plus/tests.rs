@@ -304,6 +304,31 @@ async fn a_domain_goes_to_the_service_as_typed_and_none_takes_it_away() {
 }
 
 #[kroma::test]
+async fn a_place_goes_to_the_service_and_the_page_is_told_where_the_relays_are_then() {
+    let open = json!([
+        { "id": "de", "country": "DE", "city": null },
+        { "id": "us-east", "country": "US", "city": "New York" },
+    ]);
+    for (place, at) in [(json!("us-east"), "us-east"), (json!(null), "de")] {
+        let whereabouts = json!({ "chosen": place, "at": at, "open": open });
+        let answered = whereabouts.clone();
+        let service = answering(move |_| {
+            let mut answer = admitted();
+            answer["licence"]["place"] = answered.clone();
+            answer
+        });
+        let app = app(&service, licensed(server(), "active"));
+
+        let answer = app.put("/plus/place", json!({ "place": place })).await;
+
+        let outcome: Value = answer.expect(200).json();
+        assert_eq!(asked(&service.requests()[0])["act"], "place");
+        assert_eq!(asked(&service.requests()[0])["place"], place);
+        assert_eq!(outcome["view"]["licence"]["place"], whereabouts);
+    }
+}
+
+#[kroma::test]
 async fn a_licence_given_back_closes_the_relay_and_is_forgotten() {
     let service = answering(|_| json!({ "key": KEY }));
     let host = licensed(server(), "active");

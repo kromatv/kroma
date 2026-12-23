@@ -9,7 +9,9 @@ use super::{Plus, PlusView};
 use crate::access::RemoteAccess;
 
 pub(crate) fn routes() -> Routes {
-    routes![plus, plans, activate, new_key, release, rename, attach, buy, manage]
+    routes![
+        plus, plans, activate, new_key, release, rename, attach, settle, buy, manage
+    ]
 }
 
 /// What an act on the licence did, with the licence as it stands after it.
@@ -39,6 +41,12 @@ pub struct Naming {
 pub struct Attaching {
     /// None to take the domain away.
     domain: Option<String>,
+}
+
+#[kroma::dto]
+pub struct Settling {
+    /// None for the place that serves this server best.
+    place: Option<String>,
 }
 
 #[kroma::dto]
@@ -124,6 +132,11 @@ async fn rename(ctx: Ctx, asked: Naming) -> Result<PlusOutcome> {
 #[kroma::put("/plus/domain", requires = "settings.manage")]
 async fn attach(ctx: Ctx, asked: Attaching) -> Result<PlusOutcome> {
     admitted(&ctx, json!({ "act": "domain", "domain": asked.domain })).await
+}
+
+#[kroma::put("/plus/place", requires = "settings.manage")]
+async fn settle(ctx: Ctx, asked: Settling) -> Result<PlusOutcome> {
+    admitted(&ctx, json!({ "act": "place", "place": asked.place })).await
 }
 
 #[kroma::post("/plus/purchase", requires = "settings.manage")]
