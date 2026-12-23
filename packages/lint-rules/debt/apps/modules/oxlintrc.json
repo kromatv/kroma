@@ -2,20 +2,9 @@
   "overrides": [
     {
       "files": [
-        "apps/modules/src/components/module-card.component.tsx",
-        "apps/modules/src/routes/module.$id.tsx"
-      ],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/modules/src/components/module-card.component.tsx",
         "apps/modules/src/components/module-history.component.tsx",
         "apps/modules/src/components/module-search.component.tsx",
-        "apps/modules/src/routes/index.tsx",
-        "apps/modules/src/routes/module.$id.tsx"
+        "apps/modules/src/routes/index.tsx"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"

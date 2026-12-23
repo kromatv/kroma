@@ -17,35 +17,56 @@ function startEmpty(shelf: Shelf, source: Source, locale: string): void {
   }
 }
 
-function nameEverywhere(shelf: Shelf, policy: Project, locale: string): void {
-  const source = readSource(shelf, policy);
-  const endonym = languageName(locale, locale) ?? locale;
+interface Naming {
+  shelf: Shelf;
+  policy: Project;
+  locale: string;
+  key: string;
+  file: string;
+  endonym: string;
+}
+
+function namingOf(shelf: Shelf, policy: Project, locale: string): Naming {
   const key = labelKey(locale);
-  const file = folderFileOf(source, key);
-  const spelled = (other: string) => localeFiles(shelf, other).get(file)?.[key] !== undefined;
-  if (!spelled(source.locale)) {
-    const named = inserted(
-      source.files.get(file) ?? {},
-      key,
-      languageName(locale, source.locale) ?? endonym,
-    );
+  const file = folderFileOf(readSource(shelf, policy), key);
+  return { shelf, policy, locale, key, file, endonym: languageName(locale, locale) ?? locale };
+}
+
+const names = ({ shelf, key, file }: Naming, other: string): boolean =>
+  localeFiles(shelf, other).get(file)?.[key] !== undefined;
+
+const nameIn = ({ locale, endonym }: Naming, other: string): string =>
+  languageName(locale, other) ?? endonym;
+
+function nameInSource(naming: Naming): void {
+  const { shelf, policy, key, file } = naming;
+  const source = readSource(shelf, policy);
+  if (!names(naming, source.locale)) {
+    const named = inserted(source.files.get(file) ?? {}, key, nameIn(naming, source.locale));
     writeCatalog(shelf, { locale: source.locale, file, source: source.locale }, named);
   }
-  writeCatalog(shelf, { locale, file, source: source.locale }, { [key]: endonym });
+}
+
+function nameInStable(naming: Naming): void {
+  const { shelf, policy, locale, key } = naming;
+  const source = readSource(shelf, policy);
   const stable = localesOn(shelf).filter(
     (other) =>
-      other !== locale &&
-      other !== source.locale &&
-      !spelled(other) &&
+      ![locale, source.locale].includes(other) &&
+      !names(naming, other) &&
       stageOf(policy, other) === 'stable',
   );
-  const updated = readSource(shelf, policy);
   for (const other of stable) {
-    fill(shelf, updated, {
-      locale: other,
-      entries: { [key]: languageName(locale, other) ?? endonym },
-    });
+    fill(shelf, source, { locale: other, entries: { [key]: nameIn(naming, other) } });
   }
+}
+
+function nameEverywhere(shelf: Shelf, policy: Project, locale: string): void {
+  const naming = namingOf(shelf, policy, locale);
+  const { file, key, endonym } = naming;
+  nameInSource(naming);
+  writeCatalog(shelf, { locale, file, source: policy.source }, { [key]: endonym });
+  nameInStable(naming);
 }
 
 /** Start `locale` as `i18n add` does and list it in `i18n.json` as a draft; false, writing nothing, when it exists. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleEntry } from '#site/catalog';
-import { depEntries, engineLabel } from './deps';
+import { depEntries, engineLabel, requirementsOf } from './deps';
 
 const entry = (over: Record<string, unknown>) =>
   ModuleEntry.parse({ id: 'tv.kroma.x', name: 'X', version: '1.0.0', ...over });
@@ -29,5 +29,24 @@ describe('engineLabel', () => {
     ['ffmpeg', '>=6', 'ffmpeg >=6'],
   ])('reads %s %s as %j', (engine, range, label) => {
     expect(engineLabel(engine, range)).toBe(label);
+  });
+});
+
+describe('requirementsOf', () => {
+  it('lists the server first, then the modules it stands on', () => {
+    const module = entry({
+      engines: { server: '^0.1.0' },
+      dependencies: { 'tv.kroma.vpn': '^0.2.0', 'tv.kroma.scene': '' },
+    });
+
+    expect(requirementsOf(module)).toEqual([
+      { id: 'server', icon: 'server', label: 'KROMA ^0.1.0' },
+      { id: 'tv.kroma.vpn', icon: 'packages', label: 'tv.kroma.vpn ^0.2.0' },
+      { id: 'tv.kroma.scene', icon: 'packages', label: 'tv.kroma.scene' },
+    ]);
+  });
+
+  it('is empty for a module that needs nothing', () => {
+    expect(requirementsOf(entry({}))).toEqual([]);
   });
 });

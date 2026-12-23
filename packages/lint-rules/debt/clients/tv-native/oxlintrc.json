@@ -6,7 +6,6 @@
         "clients/tv-native/src/app.component.tsx",
         "clients/tv-native/src/lib/native-launcher.tizen.ts",
         "clients/tv-native/src/lib/native-search.tsx",
-        "clients/tv-native/src/lib/smart-hub-tiles.ts",
         "clients/tv-native/src/lib/voice-search.hook.tizen.tsx",
         "clients/tv-native/src/lib/voice-search.hook.tsx"
       ],
@@ -31,10 +30,7 @@
       }
     },
     {
-      "files": [
-        "clients/tv-native/src/lib/native-launcher.test.ts",
-        "clients/tv-native/src/lib/smart-hub-tiles.ts"
-      ],
+      "files": ["clients/tv-native/src/lib/native-launcher.test.ts"],
       "rules": {
         "kroma/no-boolean-flag-param": "off"
       }

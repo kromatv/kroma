@@ -22,3 +22,25 @@ const ENGINE_NAMES: Readonly<Record<string, string>> = {
 export function engineLabel(engine: string, range: string): string {
   return `${ENGINE_NAMES[engine] ?? engine} ${range}`;
 }
+
+export interface Requirement {
+  id: string;
+  icon: 'server' | 'packages';
+  label: string;
+}
+
+/** What a module cannot run without: the server it was built for, then other modules. */
+export function requirementsOf(m: ModuleEntry): Requirement[] {
+  return [
+    ...Object.entries(m.engines ?? {}).map(([engine, range]) => ({
+      id: engine,
+      icon: 'server' as const,
+      label: engineLabel(engine, range),
+    })),
+    ...depEntries(m).map(({ id, range }) => ({
+      id,
+      icon: 'packages' as const,
+      label: range ? `${id} ${range}` : id,
+    })),
+  ];
+}

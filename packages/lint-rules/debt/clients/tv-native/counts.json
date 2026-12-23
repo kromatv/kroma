@@ -4,7 +4,6 @@
     "clients/tv-native/src/app.component.tsx": 1,
     "clients/tv-native/src/lib/native-launcher.tizen.ts": 1,
     "clients/tv-native/src/lib/native-search.tsx": 1,
-    "clients/tv-native/src/lib/smart-hub-tiles.ts": 1,
     "clients/tv-native/src/lib/voice-search.hook.tizen.tsx": 1,
     "clients/tv-native/src/lib/voice-search.hook.tsx": 2
   },
@@ -17,8 +16,7 @@
     "clients/tv-native/src/lib/storage.ts": 2
   },
   "kroma/no-boolean-flag-param": {
-    "clients/tv-native/src/lib/native-launcher.test.ts": 1,
-    "clients/tv-native/src/lib/smart-hub-tiles.ts": 1
+    "clients/tv-native/src/lib/native-launcher.test.ts": 1
   },
   "typescript/consistent-type-assertions": {
     "clients/tv-native/scripts/focus-probe.ts": 1,

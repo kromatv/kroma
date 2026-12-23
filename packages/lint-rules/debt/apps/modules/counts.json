@@ -1,14 +1,8 @@
 {
-  "eslint/complexity": {
-    "apps/modules/src/components/module-card.component.tsx": 1,
-    "apps/modules/src/routes/module.$id.tsx": 1
-  },
   "eslint/max-lines-per-function": {
-    "apps/modules/src/components/module-card.component.tsx": 1,
     "apps/modules/src/components/module-history.component.tsx": 1,
     "apps/modules/src/components/module-search.component.tsx": 1,
-    "apps/modules/src/routes/index.tsx": 1,
-    "apps/modules/src/routes/module.$id.tsx": 1
+    "apps/modules/src/routes/index.tsx": 1
   },
   "eslint/no-await-in-loop": {
     "apps/modules/src/lib/api.test.ts": 9,

@@ -64,7 +64,6 @@
         "clients/mobile/src/lib/downloads/transfer.ts",
         "clients/mobile/src/lib/notifications/push.ts",
         "clients/mobile/src/lib/notifications/use-push.hook.ts",
-        "clients/mobile/src/lib/progress/progress.tsx",
         "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/lib/session/stores.ts",
         "clients/mobile/src/lib/use-server-probes.hook.ts",

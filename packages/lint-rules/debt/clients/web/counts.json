@@ -4,7 +4,6 @@
     "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/routes/_app.people.$person.tsx": 1,
-    "clients/web/src/shared/lib/commands/recent-commands.ts": 1,
     "clients/web/src/shared/lib/connection/api.ts": 1,
     "clients/web/src/shared/lib/device/push.test.ts": 1,
     "clients/web/src/shared/lib/device/push.ts": 1,
@@ -26,7 +25,6 @@
     "clients/web/src/features/accounts/auth-gate.component.tsx": 1,
     "clients/web/src/features/accounts/pin-entry.component.tsx": 1,
     "clients/web/src/features/accounts/profile-tile.component.tsx": 1,
-    "clients/web/src/features/admin/use-admin-commands.hook.ts": 1,
     "clients/web/src/features/admin/use-module-actions.hook.ts": 2,
     "clients/web/src/features/catalog/browse/browse-bar.component.tsx": 1,
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,
@@ -108,7 +106,7 @@
     "clients/web/src/shared/ui/posters/poster-tile.test.tsx": 1
   },
   "oxc/no-map-spread": {
-    "clients/web/src/features/admin/use-admin-commands.hook.ts": 2,
+    "clients/web/src/features/admin/use-admin-commands.hook.ts": 1,
     "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1
   },
   "react-hooks/exhaustive-deps": {
@@ -173,7 +171,6 @@
     "clients/web/src/shared/lib/catalog/title-view.test.ts": 4,
     "clients/web/src/shared/lib/commands/command-menu.test.tsx": 2,
     "clients/web/src/shared/lib/commands/recent-commands.test.ts": 3,
-    "clients/web/src/shared/lib/commands/recent-commands.ts": 2,
     "clients/web/src/shared/lib/commands/resolve-commands.test.ts": 9,
     "clients/web/src/shared/lib/commands/resolve-commands.ts": 2,
     "clients/web/src/shared/lib/connection/api.test.ts": 3,
@@ -213,7 +210,6 @@
   "typescript/no-unnecessary-type-assertion": {
     "clients/web/src/features/playback/video-engine.test.ts": 3,
     "clients/web/src/modules/host.fixture.ts": 1,
-    "clients/web/src/shared/lib/commands/recent-commands.ts": 1,
     "clients/web/src/shared/lib/device/push.test.ts": 1,
     "clients/web/src/shared/lib/style/use-crossfade.test.ts": 6
   },
@@ -265,7 +261,6 @@
     "clients/web/src/shared/lib/catalog/title-view.test.ts": 4,
     "clients/web/src/shared/lib/commands/command-menu.test.tsx": 1,
     "clients/web/src/shared/lib/commands/recent-commands.test.ts": 1,
-    "clients/web/src/shared/lib/commands/recent-commands.ts": 1,
     "clients/web/src/shared/lib/commands/resolve-commands.test.ts": 6,
     "clients/web/src/shared/lib/commands/resolve-commands.ts": 2,
     "clients/web/src/shared/lib/connection/api.test.ts": 2,

@@ -2,52 +2,83 @@ import { Badge } from '@kromatv/ui/kit/atoms/badge';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Button } from '@kromatv/ui/kit/atoms/button';
 import { Divider } from '@kromatv/ui/kit/atoms/divider';
-import { Icon, type IconName } from '@kromatv/ui/kit/atoms/icon';
-import { Img } from '@kromatv/ui/kit/atoms/img';
+import { Icon } from '@kromatv/ui/kit/atoms/icon';
 import { Text } from '@kromatv/ui/kit/atoms/text';
-import type { ReactNode } from 'react';
 import type { ModuleEntry } from '#site/catalog';
 import { ModuleChecksum } from '#site/components/module-checksum.component';
 import { ModuleDownload } from '#site/components/module-download.component';
+import { ModuleIcon } from '#site/components/module-icon.component';
 import { download } from '#site/lib/artifacts';
-import { type Dependency, depEntries, engineLabel } from '#site/lib/deps';
+import { type Requirement, requirementsOf } from '#site/lib/deps';
 
-const ICON = 60;
-const ICON_RADIUS = 15;
+interface Props {
+  module: ModuleEntry;
+}
 
-function Requirement({ icon, children }: Readonly<{ icon: IconName; children: ReactNode }>) {
+function RequirementPill({ icon, label }: Readonly<Omit<Requirement, 'id'>>) {
   return (
     <Row gap={6} px={10} py={4} radius="pill" bg="surface2" border="border" shrink={1} minW={0}>
       <Icon name={icon} size={13} color="textDim" />
       <Box shrink={1} minW={0}>
         <Text color="textMuted" variant="meta" lines={1}>
-          {children}
+          {label}
         </Text>
       </Box>
     </Row>
   );
 }
 
-function Requirements({
-  engines,
-  deps,
-}: Readonly<{ engines: Record<string, string> | null | undefined; deps: Dependency[] }>) {
+function Requirements({ module }: Readonly<Props>) {
+  const requirements = requirementsOf(module);
+  if (requirements.length === 0) {
+    return null;
+  }
   return (
     <Row gap={8} wrap align="center">
       <Text color="textDim" variant="overline">
         Requires
       </Text>
-      {Object.entries(engines ?? {}).map(([engine, range]) => (
-        <Requirement key={engine} icon="server">
-          {engineLabel(engine, range)}
-        </Requirement>
-      ))}
-      {deps.map((dep) => (
-        <Requirement key={dep.id} icon="packages">
-          {dep.range ? `${dep.id} ${dep.range}` : dep.id}
-        </Requirement>
+      {requirements.map(({ id, icon, label }) => (
+        <RequirementPill key={id} icon={icon} label={label} />
       ))}
     </Row>
+  );
+}
+
+function Badges({ module: m }: Readonly<Props>) {
+  return (
+    <Row gap={6} shrink={1} minW={0} wrap>
+      <Badge tone="neutral">v{m.version}</Badge>
+      {m.library ? <Badge tone="info">Library</Badge> : null}
+      {m.contributes?.map(({ point, id }) => (
+        <Badge key={`${point}:${id ?? ''}`} tone="success">
+          {point.split('/').pop()}
+        </Badge>
+      ))}
+    </Row>
+  );
+}
+
+function Name({ module: m }: Readonly<Props>) {
+  return (
+    <Column gap={4} grow={1} shrink={1} basis={220} minW={0}>
+      <Row gap={8} align="baseline" wrap>
+        <Box grow={1} shrink={1} basis={180} minW={0}>
+          <Text variant="title" lines={2}>
+            {m.name}
+          </Text>
+        </Box>
+        <Badges module={m} />
+      </Row>
+      <Text color="textDim" variant="meta" font="mono" lines={1}>
+        {m.id}
+      </Text>
+      {m.description ? (
+        <Text color="textMuted" variant="meta" lines={2}>
+          {m.description}
+        </Text>
+      ) : null}
+    </Column>
   );
 }
 
@@ -69,11 +100,8 @@ function Footer({ id, sha256 }: Readonly<{ id: string; sha256: string | null }>)
   );
 }
 
-export function ModuleCard({ module: m }: Readonly<{ module: ModuleEntry }>) {
+export function ModuleCard({ module: m }: Readonly<Props>) {
   const file = download(m);
-  const deps = depEntries(m);
-  const requires = Object.keys(m.engines ?? {}).length > 0 || deps.length > 0;
-
   return (
     <Box
       bg="surface1"
@@ -88,40 +116,13 @@ export function ModuleCard({ module: m }: Readonly<{ module: ModuleEntry }>) {
       maxW={520}
     >
       <Row gap={16} align="center" wrap>
-        <Box bg="surface2" radius={ICON_RADIUS} w={ICON} h={ICON} shrink={0}>
-          <Img src={m.icon ?? null} fill fit="cover" radius={ICON_RADIUS} />
-        </Box>
-        <Column gap={4} grow={1} shrink={1} basis={220} minW={0}>
-          <Row gap={8} align="baseline" wrap>
-            <Box grow={1} shrink={1} basis={180} minW={0}>
-              <Text variant="title" lines={2}>
-                {m.name}
-              </Text>
-            </Box>
-            <Row gap={6} shrink={1} minW={0} wrap>
-              <Badge tone="neutral">v{m.version}</Badge>
-              {m.library ? <Badge tone="info">Library</Badge> : null}
-              {(m.contributes ?? []).map((c: { point: string; id?: string | null }) => (
-                <Badge key={`${c.point}:${c.id ?? ''}`} tone="success">
-                  {c.point.split('/').pop()}
-                </Badge>
-              ))}
-            </Row>
-          </Row>
-          <Text color="textDim" variant="meta" font="mono" lines={1}>
-            {m.id}
-          </Text>
-          {m.description ? (
-            <Text color="textMuted" variant="meta" lines={2}>
-              {m.description}
-            </Text>
-          ) : null}
-        </Column>
+        <ModuleIcon src={m.icon} size={60} />
+        <Name module={m} />
         {file ? <ModuleDownload file={file} /> : null}
       </Row>
 
       <Divider />
-      {requires ? <Requirements engines={m.engines} deps={deps} /> : null}
+      <Requirements module={m} />
       <Footer id={m.id} sha256={file?.sha256 ?? null} />
     </Box>
   );
