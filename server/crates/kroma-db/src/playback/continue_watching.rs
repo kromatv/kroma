@@ -1,15 +1,65 @@
 //! What a user can pick up again, newest first.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 
 use super::on_deck::on_deck;
+use super::show_artwork::borrow_show_artwork;
 use crate::hydrate::items_by_ids_ordered;
-use crate::rows::parse_metadata;
 use crate::{Pool, Statements};
-use kroma_domain::{ContinueItem, Kind, MediaItem, WatchThresholds};
+use kroma_domain::{ContinueItem, MediaItem, WatchThresholds};
 
 const LIMIT: usize = 30;
+
+struct LeftOn {
+    item_id: String,
+    position_ms: i64,
+    duration_ms: Option<i64>,
+    at: String,
+}
+
+fn mid_play(
+    conn: &Connection,
+    user_id: &str,
+    thresholds: WatchThresholds,
+) -> rusqlite::Result<Vec<LeftOn>> {
+    // The JOIN drops any orphan progress row whose item no longer exists.
+    conn.query_map(
+        &format!(
+            "SELECT p.item_id,p.position_ms,p.duration_ms,p.updated_at \
+             FROM progress p JOIN items i ON i.id = p.item_id \
+             WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
+             ORDER BY p.updated_at DESC LIMIT ?2",
+            super::resumable_sql(thresholds)
+        ),
+        params![user_id, LIMIT as i64],
+        |r| {
+            Ok(LeftOn {
+                item_id: r.get(0)?,
+                position_ms: r.get(1)?,
+                duration_ms: r.get(2)?,
+                at: r.get(3)?,
+            })
+        },
+    )
+}
+
+// A show whose last episode was finished holds no resume row, so it would fall
+// off the list entirely: the episode it is left on joins at position 0, dated by
+// when that show was last watched.
+fn left_on(conn: &Connection, user_id: &str, thresholds: WatchThresholds) -> Result<Vec<LeftOn>> {
+    let mut left = mid_play(conn, user_id, thresholds)?;
+    let next = on_deck(conn, user_id, LIMIT, thresholds)?;
+    left.extend(next.into_iter().map(|(item_id, at)| LeftOn {
+        item_id,
+        position_ms: 0,
+        duration_ms: None,
+        at,
+    }));
+    Ok(left)
+}
 
 /// "Continue watching": resumable items (past the resume threshold, not finished
 /// by the watched rule), plus the episode a show is left on when none of it is
@@ -21,77 +71,27 @@ pub fn continue_watching(
     thresholds: WatchThresholds,
 ) -> Result<Vec<ContinueItem>> {
     let conn = pool.get()?;
-    // The JOIN drops any orphan progress row whose item no longer exists.
-    let mut rows: Vec<(String, i64, Option<i64>, String)> = conn.query_map(
-        &format!(
-            "SELECT p.item_id,p.position_ms,p.duration_ms,p.updated_at \
-             FROM progress p JOIN items i ON i.id = p.item_id \
-             WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
-             ORDER BY p.updated_at DESC LIMIT ?2",
-            super::resumable_sql(thresholds)
-        ),
-        params![user_id, LIMIT as i64],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-    )?;
+    let mut left = left_on(&conn, user_id, thresholds)?;
+    left.sort_by(|a, b| b.at.cmp(&a.at));
+    left.truncate(LIMIT);
 
-    // A show whose last episode was finished holds no resume row, so it would fall
-    // off the list entirely: the episode it is left on joins at position 0, ordered
-    // among the rest by when that show was last watched.
-    rows.extend(
-        on_deck(&conn, user_id, LIMIT, thresholds)?
-            .into_iter()
-            .map(|(id, at)| (id, 0, None, at)),
-    );
-    rows.sort_by(|a, b| b.3.cmp(&a.3));
-    rows.truncate(LIMIT);
+    let ids: Vec<&str> = left.iter().map(|one| one.item_id.as_str()).collect();
+    let mut items = items_by_ids_ordered(&conn, &ids)?;
+    borrow_show_artwork(&conn, &mut items)?;
 
-    let ids: Vec<&str> = rows.iter().map(|(id, _, _, _)| id.as_str()).collect();
-    let items = items_by_ids_ordered(&conn, &ids)?;
-    let mut by_id: std::collections::HashMap<String, MediaItem> =
-        items.into_iter().map(|i| (i.id.clone(), i)).collect();
-
-    // Episodes carry no poster of their own, so a Continue tile would fall back
-    // to a placeholder. Borrow the parent show's artwork (keeping any
-    // episode-specific still as the backdrop) one query for all shows.
-    let show_ids: Vec<String> = by_id
-        .values()
-        .filter(|i| i.kind == Kind::Episode)
-        .filter_map(|i| i.show_id.clone())
-        .collect::<std::collections::HashSet<_>>()
+    let mut by_id: HashMap<String, MediaItem> = items
         .into_iter()
+        .map(|item| (item.id.clone(), item))
         .collect();
-    let show_meta_by_id: std::collections::HashMap<String, Option<String>> = conn.query_in(
-        &show_ids,
-        |ph| format!("SELECT id, metadata FROM shows WHERE id IN ({ph})"),
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-
-    let mut out = Vec::with_capacity(rows.len());
-    for (item_id, position_ms, duration_ms, updated_at) in rows {
-        let Some(mut item) = by_id.remove(&item_id) else {
-            continue;
-        };
-        if item.kind == Kind::Episode {
-            let json = item
-                .show_id
-                .as_ref()
-                .and_then(|sid| show_meta_by_id.get(sid).cloned())
-                .flatten();
-            if let Some(mut show_meta) = parse_metadata(json) {
-                if let Some(still) = item.metadata.as_ref().and_then(|m| m.backdrop_url.clone()) {
-                    show_meta.backdrop_url = Some(still);
-                }
-                item.metadata = Some(show_meta);
-            }
-        }
-        out.push(ContinueItem {
-            item,
-            position_ms,
-            duration_ms,
-            updated_at,
-        });
-    }
-    Ok(out)
+    let on_the_rail = left.into_iter().filter_map(|one| {
+        Some(ContinueItem {
+            item: by_id.remove(&one.item_id)?,
+            position_ms: one.position_ms,
+            duration_ms: one.duration_ms,
+            updated_at: one.at,
+        })
+    });
+    Ok(on_the_rail.collect())
 }
 
 /// The ids "Continue watching" occupies, plus the parent show of any episode
@@ -102,21 +102,8 @@ pub fn continue_watching_ids(
     thresholds: WatchThresholds,
 ) -> Result<Vec<String>> {
     let conn = pool.get()?;
-    let mut ids: Vec<String> = conn.query_map(
-        &format!(
-            "SELECT p.item_id FROM progress p JOIN items i ON i.id = p.item_id \
-             WHERE p.user_id = ?1 AND i.absent_since IS NULL AND {} \
-             ORDER BY p.updated_at DESC LIMIT ?2",
-            super::resumable_sql(thresholds)
-        ),
-        params![user_id, LIMIT as i64],
-        |r| r.get(0),
-    )?;
-    ids.extend(
-        on_deck(&conn, user_id, LIMIT, thresholds)?
-            .into_iter()
-            .map(|(id, _)| id),
-    );
+    let left = left_on(&conn, user_id, thresholds)?;
+    let mut ids: Vec<String> = left.into_iter().map(|one| one.item_id).collect();
     let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
     ids.extend(crate::show_ids_for(pool, &refs)?);
     Ok(ids)
