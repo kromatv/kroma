@@ -232,12 +232,12 @@ jobs:
           echo "::notice::Build & Release publishes the npm packages of $TAG: $GITHUB_SERVER_URL/$GH_REPO/actions/workflows/release.yml?query=branch%3A$TAG"
 
   site:
-    name: Rebuild kroma.tv
+    name: Rebuild kroma.tv and packages.kroma.tv
     needs: publish
     if: ${{ !inputs.prerelease }}
     runs-on: ubuntu-latest
     permissions:
-      actions: write # dispatch the site build on main
+      actions: write # dispatch both builds on main
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
@@ -245,6 +245,10 @@ jobs:
     steps:
       - name: Dispatch the site build
         run: gh workflow run site.yml --ref main
+
+      - name: Dispatch the Synology package source
+        if: ${{ !cancelled() }}
+        run: gh workflow run repo-worker.yml --ref main
 
   # Shipping to testers is a DEPLOY act, not a build one - which is the whole
   # reason candidates do not do it. But moving publishing out of release.yml
