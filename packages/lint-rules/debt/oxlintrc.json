@@ -289,23 +289,6 @@
         "packages/ui/vite/atomic/recipe-shape.ts",
         "packages/ui/vite/atomic/transform.test.ts",
         "packages/ui/vite/atomic/transform.ts",
-        "packages/workbench/src/canvas/canvas.component.tsx",
-        "packages/workbench/src/canvas/story-code-inline/conditional.ts",
-        "packages/workbench/src/canvas/story-code-inline/matching.ts",
-        "packages/workbench/src/canvas/story-code-inline/substitute.ts",
-        "packages/workbench/src/canvas/story-view.tsx",
-        "packages/workbench/src/discovery/demos.ts",
-        "packages/workbench/src/history/history.ts",
-        "packages/workbench/src/history/page-history.tsx",
-        "packages/workbench/src/link.ts",
-        "packages/workbench/src/mdx/docs.tsx",
-        "packages/workbench/src/page/page.ts",
-        "packages/workbench/src/panel/panel.component.tsx",
-        "packages/workbench/src/router/router.ts",
-        "packages/workbench/src/story/story-mdx.ts",
-        "packages/workbench/src/story/viewport.ts",
-        "packages/workbench/src/toolbar/toolbar.component.tsx",
-        "packages/workbench/src/workbench.component.tsx",
         "packages/workspace-tools/src/core/verify.ts"
       ],
       "rules": {
@@ -1019,20 +1002,15 @@
         "packages/ui/vite/atomic/transform.ts",
         "packages/ui/vite/stylesheet.ts",
         "packages/workbench/src/canvas/canvas-tabs.component.tsx",
-        "packages/workbench/src/canvas/canvas.component.tsx",
-        "packages/workbench/src/canvas/story-code-inline/substitute.ts",
         "packages/workbench/src/canvas/story-docs.component.tsx",
-        "packages/workbench/src/canvas/story-view.tsx",
         "packages/workbench/src/command/command.tsx",
         "packages/workbench/src/define.tsx",
         "packages/workbench/src/discovery/lazy.ts",
         "packages/workbench/src/history/history-view.tsx",
-        "packages/workbench/src/history/page-history.tsx",
         "packages/workbench/src/history/recent-changes.component.tsx",
         "packages/workbench/src/mdx/markdown.ts",
         "packages/workbench/src/mdx/outline.ts",
         "packages/workbench/src/page/page-view.component.tsx",
-        "packages/workbench/src/page/page.ts",
         "packages/workbench/src/panel/controls.component.tsx",
         "packages/workbench/src/panel/interactions.component.tsx",
         "packages/workbench/src/panel/panel.component.tsx",
@@ -1043,8 +1021,6 @@
         "packages/workbench/src/sidebar/sidebar.component.tsx",
         "packages/workbench/src/story/story.ts",
         "packages/workbench/src/toolbar/toolbar-menu.component.tsx",
-        "packages/workbench/src/toolbar/toolbar.component.tsx",
-        "packages/workbench/src/workbench.component.tsx",
         "packages/workspace-tools/src/core/verify.ts"
       ],
       "rules": {
@@ -1243,10 +1219,7 @@
         "packages/ui/vite/alpha-scan.ts",
         "packages/ui/vite/atomic/box-props.ts",
         "packages/ui/vite/atomic/steps.ts",
-        "packages/workbench/src/canvas/story-code-inline/substitute.ts",
         "packages/workbench/src/discovery/discover.ts",
-        "packages/workbench/src/history/history.ts",
-        "packages/workbench/src/link.ts",
         "packages/workbench/src/mdx/outline.ts"
       ],
       "rules": {
@@ -1464,7 +1437,6 @@
         "packages/ui/src/lib/player/sheet-slide.native.test.ts",
         "packages/ui/src/testing.tsx",
         "packages/workbench/src/mdx/mdx-module.d.ts",
-        "packages/workbench/src/story/story-mdx.ts",
         "vitest.setup.ts"
       ],
       "rules": {
@@ -1750,9 +1722,7 @@
         "packages/workbench/src/canvas/canvas-tabs.component.tsx",
         "packages/workbench/src/mdx/outline.ts",
         "packages/workbench/src/mdx/section-anchor.component.tsx",
-        "packages/workbench/src/panel/panel.component.tsx",
         "packages/workbench/src/play/play-context.ts",
-        "packages/workbench/src/router/router.ts",
         "packages/workbench/src/story/story.ts",
         "packages/workbench/src/story/viewport.ts",
         "packages/workbench/src/toolbar/history-menu.test.tsx"
@@ -1800,8 +1770,6 @@
         "packages/ui/src/components/organisms/player/lib/chapters.ts",
         "packages/ui/src/core/theme-restated.ts",
         "packages/ui/vite/tokens.ts",
-        "packages/workbench/src/canvas/story-view.test.ts",
-        "packages/workbench/src/story/story-mdx.ts",
         "packages/workspace-tools/src/io/load.ts"
       ],
       "rules": {
@@ -1951,12 +1919,6 @@
       ],
       "rules": {
         "react/set-state-in-effect": "off"
-      }
-    },
-    {
-      "files": ["packages/workbench/src/workbench.component.tsx"],
-      "rules": {
-        "sonarjs/cognitive-complexity": "off"
       }
     },
     {
@@ -2791,7 +2753,6 @@
         "packages/ui/vite/icon-catalog.test.ts",
         "packages/ui/vite/tokens.ts",
         "packages/workbench/src/canvas/canvas-tabs.component.tsx",
-        "packages/workbench/src/canvas/story-code-inline/conditional.ts",
         "packages/workbench/src/command/command.test.tsx",
         "packages/workbench/src/define.tsx",
         "packages/workbench/src/discovery/discover.test.ts",
@@ -3003,7 +2964,6 @@
         "packages/ui/src/components/molecules/input-group/input-group-parts.component.tsx",
         "packages/ui/src/components/molecules/list-row/list-group.component.tsx",
         "packages/ui/src/components/organisms/player/parts/settings-panel/settings-panel.component.tsx",
-        "packages/workbench/src/router/router.ts",
         "vitest.setup.ts"
       ],
       "rules": {
@@ -3742,7 +3702,6 @@
         "packages/ui/vite/atomic/transform.ts",
         "packages/ui/vite/icon-catalog.test.ts",
         "packages/ui/vite/tokens.ts",
-        "packages/workbench/src/canvas/story-code-inline/conditional.ts",
         "packages/workbench/src/command/command.test.tsx",
         "packages/workbench/src/define.tsx",
         "packages/workbench/src/discovery/discover.test.ts",

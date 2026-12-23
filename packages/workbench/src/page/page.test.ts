@@ -40,6 +40,17 @@ describe('pageAt', () => {
     });
   });
 
+  it('lets a document take the first place over its own number', () => {
+    expect(at('/src/guides/04-theme.page.mdx', { order: 0 }).order).toBe(0);
+  });
+
+  it('files a page under the folder right above it, however deep that is', () => {
+    expect(at('/src/app/docs/03-guides/theme.page.mdx')).toMatchObject({
+      group: 'Guides',
+      groupOrder: 3,
+    });
+  });
+
   it('files a page with no folder over it under one anyway', () => {
     expect(at('theming.page.mdx').group).toBe('Pages');
   });
@@ -76,6 +87,16 @@ describe('orderPages', () => {
       // Unnumbered, so it follows the pages that said where they go.
       'Guides/Writing a story',
     ]);
+  });
+
+  it('reads a section or a page numbered zero before every other', () => {
+    const pages = [
+      at('/src/01-guides/01-theme.page.mdx'),
+      at('/src/00-welcome/01-about.page.mdx'),
+      at('/src/00-welcome/00-start.page.mdx'),
+    ];
+
+    expect(listed(orderPages(pages))).toEqual(['Welcome/Start', 'Welcome/About', 'Guides/Theme']);
   });
 
   it('keeps a section in one piece when a page is filed under it by hand', () => {

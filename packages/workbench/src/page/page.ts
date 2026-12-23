@@ -69,19 +69,15 @@ function numbered(segment: string): { order?: number; name: string } {
 }
 
 // Sentence case, which is the voice the rest of the workbench is written in.
-// Null for a name with nothing in it, so a caller can fall back.
-function titleOf(name: string): string | null {
+function titleOf(name: string, untitled: string): string {
   const words = name.replace(/[-_]+/g, ' ').trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : untitled;
 }
 
 // Where a page with no folder over it goes.
 const UNFILED = 'Pages';
 
-/** One discovered page. Throws on a file this is not: a page that silently
- * appears nowhere is worse than a build that stops. */
-function pageAt(path: string, module: PageModule): Page {
-  const file = path.split('/').pop() as string;
+function baseOf(file: string): string {
   const base = file.endsWith(PAGE) ? file.slice(0, -PAGE.length) : '';
   if (!base) {
     throw new Error(
@@ -89,30 +85,45 @@ function pageAt(path: string, module: PageModule): Page {
         'for instance making-a-theme.page.mdx.',
     );
   }
+  return base;
+}
+
+function contentOf(file: string, module: PageModule): DocComponent {
   if (typeof module.default !== 'function') {
     throw new TypeError(`"${file}" compiled to no component. A page is an .mdx document.`);
   }
-  const own = numbered(base);
-  const section = numbered(path.split('/').at(-2) ?? '');
-  const id = module.id ?? slug(own.name);
-  // An article is addressed at the root, so `story` is the one id the router
-  // reads as something else and could never reach.
+  return module.default;
+}
+
+// An article is addressed at the root, so `story` is the one id the router
+// reads as something else and could never reach.
+function reachable(id: string, file: string): string {
   if (id === RESERVED_ID) {
     throw new Error(
       `"${file}" claims the id "${RESERVED_ID}", which addresses the component tree.`,
     );
   }
+  return id;
+}
+
+/** One discovered page. Throws on a file this is not: a page that silently
+ * appears nowhere is worse than a build that stops. */
+function pageAt(path: string, module: PageModule): Page {
+  const segments = path.split('/');
+  const file = segments.at(-1) ?? path;
+  const own = numbered(baseOf(file));
+  const section = numbered(segments.at(-2) ?? '');
+  const content = contentOf(file, module);
   return {
-    id,
-    title: module.title ?? titleOf(own.name) ?? own.name,
-    // A page with no folder over it still needs a section to sit in.
-    group: module.group ?? titleOf(section.name) ?? UNFILED,
+    id: reachable(module.id ?? slug(own.name), file),
+    title: module.title ?? titleOf(own.name, own.name),
+    group: module.group ?? titleOf(section.name, UNFILED),
     summary: module.summary,
     order: module.order ?? own.order,
     width: module.width,
     groupOrder: section.order,
     path,
-    content: module.default,
+    content,
   };
 }
 

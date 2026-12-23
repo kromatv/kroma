@@ -7,7 +7,7 @@ import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Markdown } from './docs';
+import { Markdown } from './docs.component';
 import KitchenSink from './kitchen-sink.fixture.mdx';
 import { MDX_COMPONENTS, MdxDoc } from './mdx.component';
 

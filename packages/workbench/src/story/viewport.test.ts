@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   canRotate,
+  frameScale,
   frameSize,
   hairline,
+  shrunkTo,
   stageWidth,
   VIEWPORTS,
   type ViewportName,
@@ -65,6 +67,44 @@ describe('frameSize', () => {
     for (const name of NAMES) {
       expect(frameSize(name, false)).toEqual(VIEWPORTS[name]?.size ?? null);
     }
+  });
+});
+
+const area = (width: number, height: number) => ({ width, height });
+
+describe('frameScale', () => {
+  const device = area(380, 780);
+
+  it('draws a device life size until the area is measured, and where it fits', () => {
+    expect(frameScale(area(0, 0), device)).toBe(1);
+    expect(frameScale(area(464, 864), device)).toBe(1);
+    expect(frameScale(area(4000, 4000), device)).toBe(1);
+  });
+
+  it('shrinks to the tighter side, counting the casing and the margin', () => {
+    expect(frameScale(area(264, 4000), device)).toBe(0.5);
+    expect(frameScale(area(4000, 264), device)).toBe(0.25);
+    expect(frameScale(area(264, 0), device)).toBe(0.5);
+  });
+});
+
+describe('shrunkTo', () => {
+  it('shrinks a component wider than its room, both ways alike', () => {
+    expect(shrunkTo({ width: 1001, height: 401 }, 500.5)).toEqual({
+      scale: 0.5,
+      width: 501,
+      height: 201,
+    });
+  });
+
+  it('leaves alone a component that fits, or a room still to be measured', () => {
+    expect(shrunkTo({ width: 500, height: 400 }, 500)).toBeNull();
+    expect(shrunkTo({ width: 500, height: 400 }, 0)).toBeNull();
+    expect(shrunkTo({ width: 500, height: 400 }, -20)).toBeNull();
+  });
+
+  it('pins no height on a component that has none yet', () => {
+    expect(shrunkTo({ width: 1000, height: 0 }, 500)).toEqual({ scale: 0.5, width: 500 });
   });
 });
 
