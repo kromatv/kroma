@@ -9,7 +9,7 @@ function choice(offer: Offer, at: number): string[][] {
 }
 
 const choices = (offers: Offers): Record<string, string> =>
-  Object.fromEntries([...offers.values()].flatMap(choice));
+  Object.fromEntries([...offers.values()].flatMap((offer, at) => choice(offer, at)));
 
 /** What a buyer may do on the page where they manage their subscription, as Stripe takes it. A
  *  change of plan, or from months to years, starts anew and is paid at once. */
