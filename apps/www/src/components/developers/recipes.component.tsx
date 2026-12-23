@@ -34,7 +34,7 @@ const RECIPES: readonly Recipe[] = [
     guide: 'jobs-and-events.md',
     sources: () => [
       sourceOf('server/src/lib.rs', 'fn jobs'),
-      sourceOf('server/src/evening.rs', 'pub async fn pick_with'),
+      sourceOf('server/src/evening.rs', 'pub async fn pick('),
     ],
   },
   {

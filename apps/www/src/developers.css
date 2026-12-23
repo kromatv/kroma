@@ -4,7 +4,7 @@
   align-items: center;
   gap: 0.75rem;
   min-height: 3.25rem;
-  padding-inline: 1.25rem;
+  padding: 0.75rem 1.25rem;
   border-radius: 1rem;
   font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9375rem;

@@ -33,7 +33,7 @@ const SOURCES: Record<View, (last?: Call) => Source[]> = {
   row: () => [sourceOf('server/src/row.rs', undefined, ['shorter_than(&ctx', 'all(sql'])],
   settings: () => [sourceOf('module.json', '"config"'), sourceOf('server/src/settings.rs')],
   notice: () => [
-    sourceOf('server/src/evening.rs', 'pub async fn pick_with', ['kept.first()', 'ctx.notify']),
+    sourceOf('server/src/evening.rs', 'pub async fn pick(', ['kept.first()', 'ctx.notify']),
     sourceOf('module.json', '"notifications"'),
   ],
 };

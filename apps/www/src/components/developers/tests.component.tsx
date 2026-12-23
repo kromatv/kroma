@@ -13,15 +13,22 @@ const TESTS = {
     says: m.dev_test_route_body,
     source: () =>
       sourceOf('server/src/tests.rs', 'async fn a_kept_film_is_listed_with_who_kept_it'),
-    command: 'cargo test',
+    command: 'bunx kroma test',
     prints: OUTPUTS.tests,
   },
   server: {
     label: m.dev_test_server,
     says: m.dev_test_server_body,
     source: () => sourceOf('server/src/tests.rs', 'async fn the_webhook_hears'),
-    command: 'cargo test webhook',
+    command: 'bunx kroma test webhook',
     prints: OUTPUTS.allowed,
+  },
+  event: {
+    label: m.dev_test_event,
+    says: m.dev_test_event_body,
+    source: () => sourceOf('server/src/tests.rs', 'async fn a_film_leaves_the_list'),
+    command: 'bunx kroma test watched',
+    prints: OUTPUTS.watched,
   },
   audit: {
     label: m.dev_test_audit,
@@ -34,7 +41,7 @@ const TESTS = {
 
 type TestId = keyof typeof TESTS;
 
-const IDS = ['route', 'server', 'audit'] as const satisfies readonly TestId[];
+const IDS = ['route', 'server', 'event', 'audit'] as const satisfies readonly TestId[];
 
 /** The tests of the example, and what they print. */
 export function Tests() {

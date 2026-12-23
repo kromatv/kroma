@@ -32,6 +32,16 @@ describe('CopyCommand', () => {
     expect(drawn()).toBe(before);
   });
 
+  it('copies another command when it is given one', () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<CopyCommand command="bunx kroma test" />);
+
+    fireEvent.click(screen.getByRole('button', { name: /bunx kroma test/ }));
+
+    expect(writeText).toHaveBeenCalledWith('bunx kroma test');
+  });
+
   it('stays as it is where the browser has no clipboard', () => {
     render(<CopyCommand />);
     const before = drawn();

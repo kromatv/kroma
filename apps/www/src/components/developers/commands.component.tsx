@@ -9,10 +9,12 @@ import { m } from '#site/paraglide/messages';
 const COMMANDS = [
   { name: 'create', does: m.dev_command_create },
   { name: 'dev', does: m.dev_command_dev },
+  { name: 'test', does: m.dev_command_test },
   { name: 'check', does: m.dev_command_check },
   { name: 'audit', does: m.dev_command_audit },
   { name: 'i18n', does: m.dev_command_i18n },
   { name: 'build', does: m.dev_command_build },
+  { name: 'login', does: m.dev_command_login },
   { name: 'install', does: m.dev_command_install },
   { name: 'publish', does: m.dev_command_publish },
 ] as const;

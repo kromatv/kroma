@@ -1,3 +1,4 @@
+import { CopyCommand } from '#site/components/developers/copy-command.component';
 import { type Pick, Picker } from '#site/components/developers/picker.component';
 import { Rich } from '#site/components/rich.component';
 import { Section } from '#site/components/section.component';
@@ -33,6 +34,9 @@ export function Files() {
       title={m.dev_files_title()}
       lead={<Rich to={EXAMPLE_SOURCE}>{m.dev_files_lead()}</Rich>}
     >
+      <div className="mb-12">
+        <CopyCommand command="bunx @kromatv/sdk create --example tonight" />
+      </div>
       <Picker label={m.dev_files()} picks={SAYS.map(pickOf)} isFiles />
     </Section>
   );

@@ -8,13 +8,14 @@ const line = (text: string, tone?: Printed['tone']): Printed => ({ text, tone })
 /** What each command prints for the example module, as it printed it. */
 export const OUTPUTS = {
   tests: [
-    line('running 4 tests', 'quiet'),
+    line('running 5 tests', 'quiet'),
+    line('a_film_leaves_the_list_once_it_was_watched ... ok', 'good'),
     line('a_kept_film_is_listed_with_who_kept_it ... ok', 'good'),
     line('nobody_keeps_a_film_without_an_account ... ok', 'good'),
     line('the_home_row_holds_what_fits_the_evening ... ok', 'good'),
     line('the_webhook_hears_which_film_was_picked ... ok', 'good'),
     line(''),
-    line('4 passed; 0 failed; finished in 0.01s'),
+    line('5 passed; 0 failed; finished in 0.01s'),
   ],
   refused: [
     line('the_webhook_hears_which_film_was_picked ... FAILED', 'bad'),
@@ -26,6 +27,11 @@ export const OUTPUTS = {
   ],
   allowed: [
     line('the_webhook_hears_which_film_was_picked ... ok', 'good'),
+    line(''),
+    line('1 passed; 0 failed; finished in 0.01s'),
+  ],
+  watched: [
+    line('a_film_leaves_the_list_once_it_was_watched ... ok', 'good'),
     line(''),
     line('1 passed; 0 failed; finished in 0.01s'),
   ],
