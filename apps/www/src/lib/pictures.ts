@@ -1,4 +1,6 @@
-const files = import.meta.glob<string>(['../assets/home/*.webp', '../assets/kromies/*'], {
+import type { KromiePart } from '#site/lib/kromie-parts';
+
+const files = import.meta.glob<string>(['../assets/home/*.webp', '../assets/kromies/live/*.webp'], {
   eager: true,
   query: '?url',
   import: 'default',
@@ -17,13 +19,7 @@ export function picture(name: string): string {
   return address(name, `home/${name}.webp`);
 }
 
-/** What a Kromie can be seen doing at the top of a page. */
-export type KromieMove = 'juggle' | 'lost' | 'love' | 'perch' | 'think' | 'wave';
-
-/** Where the two pictures of a move are served: the one that plays, and the one that stands still. */
-export function kromie(move: KromieMove): { moving: string; still: string } {
-  return {
-    moving: address(move, `kromies/${move}.avif`),
-    still: address(move, `kromies/${move}.webp`),
-  };
+/** Where the first instant of a live Kromie is served, as a picture. */
+export function liveKromie(part: KromiePart): string {
+  return address(part, `kromies/live/${part}.webp`);
 }

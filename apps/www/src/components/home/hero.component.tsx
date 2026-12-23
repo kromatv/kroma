@@ -6,7 +6,7 @@ import { Container } from '#site/components/container.component';
 import { NowPlaying } from '#site/components/home/now-playing.component';
 import { Platforms } from '#site/components/home/platforms.component';
 import { Stage } from '#site/components/home/stage.component';
-import { PageTitle } from '#site/components/title.component';
+import { HeroTitle } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 type Reel = ReturnType<typeof useReel>;
@@ -14,7 +14,7 @@ type Reel = ReturnType<typeof useReel>;
 function Words({ words }: Readonly<Pick<Reel, 'words'>>) {
   return (
     <div ref={words} className="flex flex-col items-center pt-10 text-center sm:pt-12">
-      <PageTitle>{m.home_hero_title()}</PageTitle>
+      <HeroTitle>{m.home_hero_title()}</HeroTitle>
       <p className="mt-6 max-w-[45rem] text-balance text-lg leading-snug sm:text-xl">
         {m.home_hero_intro()}
       </p>

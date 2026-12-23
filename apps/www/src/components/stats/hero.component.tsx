@@ -5,7 +5,7 @@ import { Container } from '#site/components/container.component';
 import type { GlobePin } from '#site/components/stats/globe/model';
 import { GlobeView } from '#site/components/stats/globe-view.component';
 import type { StatsState } from '#site/components/stats/use-stats.hook';
-import { Lead, PageTitle } from '#site/components/title.component';
+import { HeroTitle, Lead } from '#site/components/title.component';
 import { centroidOf } from '#site/lib/country-centroids';
 import { displayName } from '#site/lib/display-name';
 import { flagUrl } from '#site/lib/flags';
@@ -38,7 +38,7 @@ export function StatsHero({ state }: Readonly<{ state: StatsState }>) {
       <Container className="pb-14 pt-14 sm:pb-20 sm:pt-24">
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:gap-16">
           <div ref={words}>
-            <PageTitle className="text-[clamp(2.75rem,5.4vw,4.75rem)]">{m.stats_title()}</PageTitle>
+            <HeroTitle>{m.stats_title()}</HeroTitle>
             <Lead className="mt-6 text-text">{m.stats_intro()}</Lead>
             <Headline state={state} locale={locale} />
           </div>

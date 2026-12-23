@@ -2,6 +2,8 @@ import { site } from '@kromatv/site-meta';
 import { createFileRoute } from '@tanstack/react-router';
 import { Button } from '#site/components/button.component';
 import { LitTop } from '#site/components/cinema/lit-top.component';
+import { TopKromie } from '#site/components/kromies/top-kromie.component';
+import { COLOR_OF } from '#site/lib/kromie-parts';
 import { BugReport } from '#site/components/contact/bug-report.component';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { SupportQuestions } from '#site/components/contact/support-questions.component';
@@ -53,7 +55,12 @@ function Places() {
 function Support() {
   return (
     <>
-      <LitTop title={m.support_title()} lead={m.support_intro()} kromie="think" />
+      <LitTop
+        title={m.support_title()}
+        lead={m.support_intro()}
+        color={COLOR_OF.think}
+        kromie={<TopKromie plays="think" />}
+      />
       <Container className="space-y-12 pb-16 sm:pb-24">
         <Places />
         <ContactCard

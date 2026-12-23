@@ -55,8 +55,12 @@ Every page is built from the same few pieces, so a new one does not invent its
 own look.
 
 - **Titles** come from [`title.component.tsx`](./src/components/title.component.tsx):
-  `PageTitle` once at the top, `Title` for a band, `Lead` for the sentence that
-  goes with it. One colour, no gradient, no small label above.
+  `HeroTitle` once at the top of a stage page, `PageTitle` on the others, `Title` for a
+  band, `Lead` for the sentence that goes with it. No small label above. A `HeroTitle` is as
+  large as its longest word allows, in every language, so keep it under six words.
+- **The top of a page** is `LitTop`. It has one colour of the ring, the one its Kromie
+  wears: the beams are mostly that colour, and the title catches a little of it on the side
+  of the light. That is the only title with a colour in it, and it never has two.
 - **A band** is `Section`: its title on the left, its lead on the right, its
   content under both. Rows and columns are separated by a hairline, not boxed.
   The bands of the home page centre their words over a wide scene instead.
@@ -82,7 +86,8 @@ are one fragment shader on a WebGL 2 canvas, in [`src/lib/beams/`](./src/lib/bea
 | `beams.ts` | puts the canvas, the lamp and the words together, and draws only while in sight |
 
 `useBeams()` gives a component the refs to place: the `canvas`, the `lamp` the
-light comes from, and the `words` it stays dim behind. `LitTop` is the top of a
+light comes from, and the `words` it stays dim behind. `useBeams(color)` lets one colour
+of the ring lead. `LitTop` is the top of a
 page with beams, `LitName` the end of one. A reader who asked for less motion sees
 the beams already out and still, and a browser without WebGL 2 sees the page
 without them.
@@ -107,13 +112,20 @@ ground, and `picture(name)` gives the address of one.
 | `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
 | `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
 
-A Kromie also welcomes the reader at the top of the other pages, each with something
-to do there: it waves on Install, juggles module icons on Modules, thinks on Get help,
-sends hearts on Sponsor, looks lost when there is no page, and eats popcorn on the
-television of KROMA+. The legal pages stay without them. `<Kromie does="wave" />` draws
-one: an animated AVIF of three seconds from [`src/assets/kromies/`](./src/assets/kromies),
-and the WebP of its first frame for a reader who asked for less motion. `LitTop` takes the
-move as its `kromie` prop.
+A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`
+starts as a picture, then fetches [`@kromatv/kromies`](../../packages/kromies/README.md) once
+the page has hydrated. It looks at the pointer, and it is glad when someone comes to it. What
+each part wears and does is in
+[`live-kromie.component.tsx`](./src/components/kromies/live-kromie.component.tsx), and its
+colour, which is also the light of the page, in
+[`kromie-parts.ts`](./src/lib/kromie-parts.ts). The picture stays for a reader who asked for
+less motion and for a browser without WebGL 2: it is the first instant of the live one, in
+`src/assets/kromies/live/`, so take it again when the part changes. The legal pages stay
+without a Kromie.
+
+`PopcornKromie` is the one on the television of KROMA+, and it is drawn: an animated AVIF
+of three seconds, made from the same model as the scenes, and the WebP of its first frame
+for a reader who asked for less motion.
 
 A scene rendered again keeps its camera, or what is drawn over it no longer
 lands: the television in `home.css`, the lines of the house, the labels.

@@ -4,7 +4,7 @@ import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
 import { PlusScene } from '#site/components/plus/plus-scene.component';
-import { PageTitle } from '#site/components/title.component';
+import { HeroTitle } from '#site/components/title.component';
 import { m } from '#site/paraglide/messages';
 
 const TRUST = [
@@ -50,7 +50,7 @@ export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
         <div className="flex flex-col items-center pb-28 pt-16 text-center sm:pb-40 sm:pt-24 lg:pb-52">
           <div ref={words} className="flex flex-col items-center">
             <PlusLockup className="h-8 sm:h-10" />
-            <PageTitle className="mt-8 max-w-[11em]">{m.plus_title()}</PageTitle>
+            <HeroTitle className="mt-8 max-w-[11em]">{m.plus_title()}</HeroTitle>
             <p className="mt-7 max-w-2xl text-pretty text-lg leading-relaxed sm:text-xl">
               {m.plus_intro()}
             </p>
