@@ -8,7 +8,8 @@ const MAX_LEN: usize = 1024;
 const CLOCK_SKEW_SECS: u64 = 300;
 
 /// A server's right to use a relay for a day. `lic` is a random id and `bps`
-/// the most bits a second the relay carries for it, `None` for no limit.
+/// the most bits a second the relay carries for it, `None` for no limit. `hosts`
+/// are the names it is reached by besides the one its key gives it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Pass {
     pub lic: String,
@@ -16,6 +17,8 @@ pub struct Pass {
     pub iat: u64,
     pub exp: u64,
     pub bps: Option<u64>,
+    #[serde(default)]
+    pub hosts: Vec<String>,
 }
 
 impl Pass {
@@ -77,6 +80,7 @@ mod tests {
         assert_eq!(pass.srv, identity("server").public());
         assert_eq!(pass.exp, number("/pass/exp"));
         assert_eq!(pass.bps, Some(number("/pass/bps")));
+        assert!(pass.hosts.is_empty());
     }
 
     #[test]
@@ -107,6 +111,18 @@ mod tests {
         let pass = Pass::open(&signed(&payload), &issuers(), 15).unwrap();
 
         assert_eq!(pass.bps, None);
+    }
+
+    #[test]
+    fn the_names_a_server_was_given_are_in_its_pass() {
+        let server = text("/server/public");
+        let payload = format!(
+            r#"{{"lic":"lic_a","srv":"{server}","iat":10,"exp":20,"bps":null,"hosts":["max.relay.test"]}}"#
+        );
+
+        let pass = Pass::open(&signed(&payload), &issuers(), 15).unwrap();
+
+        assert_eq!(pass.hosts, ["max.relay.test"]);
     }
 
     #[test]

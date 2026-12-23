@@ -46,6 +46,10 @@ A server's name is the first 20 letters, in base32, of the SHA-256 of its public
 key. It is not chosen and cannot be taken: a server gets the name of the key it
 proves it holds.
 
+A server can have a name its owner chose besides that one. The licence service
+writes it in the server's pass, under `hosts`, so a relay takes no server's word
+for a name. When two passes give the same name, it goes with the one made last.
+
 ## On the server
 
 The server follows the setting [`remoteRelay`](kroma-plus.md#the-servers-key),
