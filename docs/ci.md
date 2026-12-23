@@ -320,6 +320,14 @@ have used your limit of private tests" until it resets. It is not a required
 check. Snyk Code is switched on per organization (Settings, Snyk Code); off,
 `snyk code test` answers 403 (`SNYK-CODE-0005`).
 
+## relay.yml: the relay as a machine installs it
+
+A push that touches the relay packs its program, its unit and `install.sh` in one
+archive, installs it on the runner, twice, and asks the running relay for a host it does
+not know. On main the archive becomes a prerelease, `relay@<commit>`, and the run's
+summary prints its address and SHA-256: the pin that says what new relays are made of.
+See [the relay](relay.md#run-one).
+
 ## release.yml: candidates and the canary channel
 
 Every push to `main` builds the whole fleet for the version its commits make, as

@@ -176,29 +176,7 @@ It needs a Linux machine with a public address and port 443 free. When a web
 server on that machine wants the port too, the two
 [share it](#share-the-port-with-a-web-server).
 
-1. Build it, on the machine or on one with the same system:
-
-   ```bash
-   cd server
-   cargo build --release --package kroma-relay
-   sudo install target/release/kroma-relay /usr/local/bin/
-   ```
-
-2. Create its user, and copy the two files from
-   [`server/crates/kroma-relay/deploy`](../server/crates/kroma-relay/deploy):
-
-   ```bash
-   sudo useradd --system --no-create-home --shell /usr/sbin/nologin kroma-relay
-   sudo cp crates/kroma-relay/deploy/kroma-relay@.service /etc/systemd/system/
-   sudo cp crates/kroma-relay/deploy/90-kroma-relay.conf /etc/sysctl.d/
-   sudo sysctl --system
-   ```
-
-   A network card that is already up keeps the queue it has. Restart the
-   machine, or give it the new one by hand with
-   `sudo tc qdisc replace dev eth0 root fq`.
-
-3. Write `/etc/kroma-relay.env`:
+1. Write `/etc/kroma-relay.env`:
 
    ```bash
    KROMA_RELAY_NAME=<the name servers know it by>
@@ -207,9 +185,28 @@ server on that machine wants the port too, the two
    KROMA_RELAY_REPORTS=<where it sends its traffic reports>
    ```
 
-4. Start it: `sudo systemctl enable --now kroma-relay@blue`. Its log gives its
-   public key, which the licence service needs to believe its reports and the
-   servers to believe its introductions.
+2. On Ubuntu 24.04, take the archive of a
+   [`relay@` release](https://github.com/kromatv/kroma/releases?q=relay%40) and
+   install it:
+
+   ```bash
+   tar -xJf kroma-relay-linux-x86_64.tar.xz
+   sudo kroma-relay/install.sh
+   ```
+
+   The script makes the relay's user, copies the program, its unit and the kernel's
+   settings, and starts it. On another system, build the program first and put it beside
+   the script:
+
+   ```bash
+   cd server
+   cargo build --release --package kroma-relay
+   cp target/release/kroma-relay crates/kroma-relay/deploy/
+   sudo crates/kroma-relay/deploy/install.sh
+   ```
+
+3. Read its public key in the log, `journalctl -u kroma-relay@blue`. The licence service
+   needs it to believe the relay's reports, and the servers to believe its introductions.
 
 | Variable | Default | What it sets |
 | --- | --- | --- |
@@ -250,7 +247,8 @@ line, and to believe it from the relay's address alone.
 
 ### Update it without cutting a film
 
-Two instances may listen on the same port. Install the new program, then:
+Two instances may listen on the same port. Install the new program the same way, which
+leaves the one that runs alone, then:
 
 ```bash
 sudo systemctl start kroma-relay@green
