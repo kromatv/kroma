@@ -93,8 +93,16 @@ describe('a relay of its own machine', () => {
     expect(before.map(({ name }) => name)).toEqual([RELAY]);
     expect(heard.status).toBe(200);
     expect(await relayStore(plus.db).inUse(NOW)).toEqual([
-      { name: 'eu1', address: '203.0.113.1:443', key, place: 'de', bps: 0, isThere: true },
-      expect.objectContaining({ name: RELAY }),
+      {
+        name: 'eu1',
+        address: '203.0.113.1:443',
+        key,
+        place: 'de',
+        bps: 0,
+        isThere: true,
+        isSealed: true,
+      },
+      expect.objectContaining({ name: RELAY, isSealed: false }),
     ]);
   });
 });

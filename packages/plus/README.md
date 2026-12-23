@@ -101,6 +101,10 @@ it when it asks for a pass, and its name leads there too. A relay that has not r
 for ten minutes is left out of the names until it does again, unless none of them has.
 `place` is where it is, one of `worker/fleet/places.ts`, Germany when it is left out: a
 server goes through the relays of one place.
+`sealed` says that the relay [seals](../../docs/relay.md#what-the-two-say-to-each-other)
+what it says to a server, 0 when it is left out. Set it to 1 once the relay runs a program
+that does, never before: a server that is told so does not connect in the open any more.
+A relay this service sets up has it from the start.
 `leaving_at` is when one stops being used. Set it once another one has opened, and leave
 the relay running for a day after it, until every server has heard and every film has
 ended.
