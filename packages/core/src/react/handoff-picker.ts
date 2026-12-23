@@ -43,10 +43,47 @@ export interface HandoffPicker {
   stopAsking: () => void;
 }
 
-export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
-  const { devices, connect, onSettled } = opts;
+interface PickerSetters {
+  setAttempt: (attempt: HandoffAttempt | null) => void;
+  setAsking: (device: DiscoveredTv | null) => void;
+}
+
+function showEnd(
+  device: DiscoveredTv,
+  result: 'granted' | GrantRefusal,
+  { setAttempt, setAsking }: PickerSetters,
+): void {
+  // A refusal the prompt can do something about is the prompt's to show, and
+  // the row is still a row: that beacon is standing and the next code may be
+  // the right one.
+  if (result !== 'granted' && checkRetryable(result)) {
+    setAttempt(null);
+    // A row this shell believed needed no code, and the server says
+    // otherwise: ask for it rather than leave a tap that did nothing.
+    if (result === 'checkRequired') {
+      setAsking(device);
+    }
+    return;
+  }
+  setAttempt({ device, outcome: result === 'granted' ? 'done' : result });
+  setAsking(null);
+}
+
+function rowsWith(
+  devices: readonly DiscoveredTv[],
+  attempt: HandoffAttempt | null,
+): DiscoveredTv[] {
+  if (attempt && !devices.some((d) => d.handle === attempt.device.handle)) {
+    return [attempt.device, ...devices];
+  }
+  return [...devices];
+}
+
+const outcomeOf = (attempt: HandoffAttempt | null, device: DiscoveredTv) =>
+  attempt?.device.handle === device.handle ? attempt.outcome : null;
+
+function useAttempt() {
   const [attempt, setAttempt] = useState<HandoffAttempt | null>(null);
-  const [asking, setAsking] = useState<DiscoveredTv | null>(null);
 
   useEffect(() => {
     if (!attempt?.outcome) {
@@ -55,6 +92,14 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
     const timer = setTimeout(() => setAttempt(null), HANDOFF_OUTCOME_MS);
     return () => clearTimeout(timer);
   }, [attempt]);
+
+  return [attempt, setAttempt] as const;
+}
+
+export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
+  const { devices, connect, onSettled } = opts;
+  const [attempt, setAttempt] = useAttempt();
+  const [asking, setAsking] = useState<DiscoveredTv | null>(null);
 
   const grant = useCallback(
     async (device: DiscoveredTv, check?: string): Promise<GrantResult> => {
@@ -65,30 +110,11 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
       if (result === 'dropped') {
         return result;
       }
-      if (result === 'granted') {
-        setAttempt({ device, outcome: 'done' });
-        setAsking(null);
-        onSettled?.('granted');
-        return result;
-      }
-      onSettled?.('refused');
-      // A refusal the prompt can do something about is the prompt's to show, and
-      // the row is still a row: that beacon is standing and the next code may be
-      // the right one.
-      if (checkRetryable(result)) {
-        setAttempt(null);
-        // A row this shell believed needed no code, and the server says
-        // otherwise: ask for it rather than leave a tap that did nothing.
-        if (result === 'checkRequired') {
-          setAsking(device);
-        }
-        return result;
-      }
-      setAttempt({ device, outcome: result });
-      setAsking(null);
+      showEnd(device, result, { setAttempt, setAsking });
+      onSettled?.(result === 'granted' ? 'granted' : 'refused');
       return result;
     },
-    [connect, onSettled],
+    [connect, onSettled, setAttempt],
   );
 
   const start = useCallback(
@@ -102,17 +128,8 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
     [grant],
   );
 
-  const rows = useMemo(() => {
-    if (attempt && !devices.some((d) => d.handle === attempt.device.handle)) {
-      return [attempt.device, ...devices];
-    }
-    return [...devices];
-  }, [attempt, devices]);
-
-  const outcomeFor = useCallback(
-    (device: DiscoveredTv) => (attempt?.device.handle === device.handle ? attempt.outcome : null),
-    [attempt],
-  );
+  const rows = useMemo(() => rowsWith(devices, attempt), [attempt, devices]);
+  const outcomeFor = useCallback((device: DiscoveredTv) => outcomeOf(attempt, device), [attempt]);
 
   const stopAsking = useCallback(() => setAsking(null), []);
 

@@ -1,6 +1,6 @@
 import type { NamespaceCatalogs } from './announce';
-import { resolveInChain, translateChain } from './chain';
-import { activeKeyInspector, onOverridesChange, overridesRevision } from './dev-overrides';
+import { boundTranslators } from './bound-translators';
+import { onOverridesChange } from './dev-overrides';
 import { Namespaces } from './namespaces';
 import { CatalogStore, type SCHEMA_KEY } from './store';
 import type { Catalog, Catalogs, PluralRule, TVars } from './types';
@@ -121,7 +121,6 @@ export function createI18n<
   const D extends keyof C & string,
 >(config: I18nConfig<C> & { defaultLocale: D }): I18n<keyof C & string, CatalogMessages<C[D]>> {
   type L = keyof C & string;
-  type K = keyof CatalogMessages<C[D]> & string;
 
   const { catalogs, defaultLocale, plural, lazy, chain, whole, deferred, locales } = config;
   const store = new CatalogStore<L>(
@@ -141,44 +140,11 @@ export function createI18n<
   for (const [file, sources] of Object.entries(lazy ?? {})) {
     namespaces.announce(file, sources, false);
   }
-  const missed = (locale: string, key: string): string => {
-    namespaces.missed(key, locale);
-    return key;
-  };
-
-  type Bound = (key: K | (string & {}), vars?: TVars) => string;
-
-  // One translator per locale and scope, until the version moves: a catalog
-  // lands, a scope comes or goes, or a dev switch moves. The closure reads the chain
-  // on every call rather than capturing it, so an added catalog still reaches
-  // it. Identity matters: a React hook hands this straight to callers who put
-  // it in a `useMemo` dependency list, and a fresh closure per render would
-  // quietly defeat all of them.
-  const bound = new Map<string, Bound>();
-  const version = () => store.version() + overridesRevision();
-  let revision = version();
-
-  const translator = (locale: L, scope?: string) => {
-    const current = version();
-    if (current !== revision) {
-      bound.clear();
-      revision = current;
-    }
-    const cacheKey = scope === undefined ? locale : `${locale} ${scope}`;
-    let fn = bound.get(cacheKey);
-    if (!fn) {
-      const inspector = activeKeyInspector();
-      fn = inspector
-        ? (key, vars) => {
-            const { from, text } = resolveInChain(store.chain(locale, scope), key, vars, plural);
-            return inspector({ key, from, locale, text: text ?? missed(locale, key), vars });
-          }
-        : (key, vars) =>
-            translateChain(store.chain(locale, scope), key, vars, plural) ?? missed(locale, key);
-      bound.set(cacheKey, fn);
-    }
-    return fn;
-  };
+  const { version, translator } = boundTranslators<L>({
+    store,
+    plural,
+    missed: (locale, key) => namespaces.missed(key, locale),
+  });
 
   const codes = [
     ...new Set([

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Bundle, readBundle } from '../bundle/read';
-import { tagFor } from '../commands/release';
+import { tagFor } from '../commands/release-decision';
 import type { GitHub, Release, ReleaseAsset } from './github';
 
 /** One bundle held up against the release of its version. `bundle` is the

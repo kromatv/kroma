@@ -10,20 +10,20 @@ const Device = z.object({
       pairingState: Short.optional(),
       transportType: Short.optional(),
       tunnelState: Short.optional(),
-      potentialHostnames: z.array(Short).max(16).optional(),
+      potentialHostnames: z.array(Short).max(16).default([]),
     })
-    .optional(),
+    .prefault({}),
   deviceProperties: z
-    .object({ name: Short.optional(), osVersionNumber: Short.optional() })
-    .optional(),
+    .object({ name: Short.default(''), osVersionNumber: Short.default('') })
+    .prefault({}),
   hardwareProperties: z
     .object({
       platform: Short.optional(),
       marketingName: Short.optional(),
-      productType: Short.optional(),
-      udid: Short.optional(),
+      productType: Short.default(''),
+      udid: Short.default(''),
     })
-    .optional(),
+    .prefault({}),
 });
 export type Device = z.infer<typeof Device>;
 

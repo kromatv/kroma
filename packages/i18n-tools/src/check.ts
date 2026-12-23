@@ -1,18 +1,13 @@
 import { readdirSync } from 'node:fs';
-import {
-  fallbackChain,
-  generalForm,
-  labelKey,
-  type Message,
-  namespaceOf,
-  namespaceOfFile,
-  parentTags,
-  pluralCategories,
-  tokensIn,
-  variablesOf,
-  variantOf,
-} from '@kromatv/i18n/model';
+import { fallbackChain, labelKey, parentTags } from '@kromatv/i18n/model';
 import { sameLock } from './lock.ts';
+import {
+  type Checked,
+  fileProblems,
+  pluralProblems,
+  type Problem,
+  translationProblems,
+} from './message-problems.ts';
 import { NOTES_FILE, readNotes, strayNotes } from './notes.ts';
 import {
   type CatalogSet,
@@ -25,141 +20,13 @@ import {
 import type { Source } from './source.ts';
 import { fileOf, inspectLocale, type LocaleStatus, readSource } from './status.ts';
 
-/** Something the check refuses, and where. */
-export interface Problem {
-  readonly set: string;
-  readonly where: string;
-  readonly message: string;
-}
-
 const DEFAULT_BIN = 'bun run i18n';
 
-// One set under check, and how the command that fixes a problem is spelled.
-interface Checked {
-  readonly set: CatalogSet;
-  readonly source: Source;
-  readonly bin: string;
-}
-
-const REF = /\$t\(\s*([\w.-]+)\s*\)/g;
 const LISTED = 12;
 
 function listed(keys: readonly string[]): string {
   const shown = keys.slice(0, LISTED).join(', ');
   return keys.length > LISTED ? `${shown} and ${keys.length - LISTED} more` : shown;
-}
-
-function misplaced({ set, source, bin }: Checked, file: string, key: string): string | null {
-  if (set.layout === 'flat') {
-    return null;
-  }
-  if (namespaceOf(key) !== namespaceOfFile(file)) {
-    return `${key} is not a message of ${namespaceOfFile(file)}`;
-  }
-  const home = fileOf(set, source, key);
-  if (home === file) {
-    return null;
-  }
-  return `${key} belongs in ${home}.json, where ${source.locale} has it: run \`${bin} sync\``;
-}
-
-function quoteProblems(set: CatalogSet, source: Source, key: string, template: string): string[] {
-  const problems: string[] = [];
-  for (const [, quoted = ''] of template.matchAll(REF)) {
-    if (source.catalog[quoted] === undefined) {
-      problems.push(`${key} quotes ${quoted}, which is no message`);
-    } else if (
-      set.layout === 'folder' &&
-      fileOf(set, source, quoted) !== fileOf(set, source, key)
-    ) {
-      problems.push(
-        `${key} quotes ${quoted}: a message only quotes its own file, the one it loads with`,
-      );
-    }
-  }
-  return problems;
-}
-
-function fileProblems(checked: Checked, locale: string): Problem[] {
-  const { set, source } = checked;
-  const problems: Problem[] = [];
-  const written = new Map<string, string>();
-  for (const [file, catalog] of readFiles(set, locale)) {
-    const where = catalogName(set, locale, file);
-    const report = (message: string | null) => {
-      if (message !== null) {
-        problems.push({ set: set.name, where, message });
-      }
-    };
-    for (const [key, template] of Object.entries(catalog)) {
-      const twin = written.get(key);
-      if (twin !== undefined) {
-        report(`${key} is also in ${twin}.json`);
-      }
-      written.set(key, file);
-      report(misplaced(checked, file, key));
-      if (template === '' && locale !== source.locale) {
-        report(`${key} is empty: leave an untranslated message out instead`);
-      }
-      for (const problem of quoteProblems(set, source, key, template)) {
-        report(problem);
-      }
-    }
-  }
-  return problems;
-}
-
-function translationProblems({ set, source, bin }: Checked, status: LocaleStatus): Problem[] {
-  const problems: Problem[] = [];
-  const report = (key: string, message: string) =>
-    problems.push({
-      set: set.name,
-      where: catalogName(set, status.locale, fileOf(set, source, key)),
-      message,
-    });
-  for (const key of status.strays) {
-    report(key, `${key} is no message of ${source.locale}: run \`${bin} prune\``);
-  }
-  for (const [key, translation] of status.messages) {
-    const original = source.messages.get(key);
-    if (!original) {
-      continue;
-    }
-    if (generalForm(translation) === undefined) {
-      report(key, `${Object.keys(translation.forms).join(', ')} has no ${key} beside it`);
-    }
-    const known = variablesOf(original);
-    for (const [form, template] of Object.entries(translation.forms)) {
-      const unknown = tokensIn(template).filter((name) => !known.has(name));
-      if (unknown.length > 0) {
-        report(key, `${form} names {${unknown.join('}, {')}}, which ${source.locale} never passes`);
-      }
-    }
-  }
-  return problems;
-}
-
-function pluralProblems(
-  { set, source }: Checked,
-  locale: string,
-  messages: ReadonlyMap<string, Message>,
-): Problem[] {
-  const categories = pluralCategories(locale);
-  if (categories === null) {
-    return [];
-  }
-  const allowed = new Set<string>(['zero', ...categories]);
-  return [...messages.values()]
-    .flatMap((message) => Object.keys(message.forms))
-    .flatMap((form) => {
-      const category = variantOf(form, source.bases)?.category;
-      return category === undefined || allowed.has(category) ? [] : [{ form, category }];
-    })
-    .map(({ form, category }) => ({
-      set: set.name,
-      where: catalogName(set, locale, fileOf(set, source, form)),
-      message: `${form}: ${category} is no plural category of ${locale} (${categories.join(', ')})`,
-    }));
 }
 
 function stageProblems({ set, bin }: Checked, status: LocaleStatus): Problem[] {

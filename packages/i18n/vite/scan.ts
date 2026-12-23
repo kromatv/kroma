@@ -7,8 +7,7 @@ const COMMENT_OPENERS = ['//', '/*', '*'];
  *  whether it also builds keys from a prefix, which reads the file whole. */
 export type Usage = Map<string, { keys: Set<string>; whole: boolean }>;
 
-/** The entry of `usage` for a catalog file, made on first use. */
-export function noted(usage: Usage, file: string): { keys: Set<string>; whole: boolean } {
+function noted(usage: Usage, file: string): { keys: Set<string>; whole: boolean } {
   let own = usage.get(file);
   if (!own) {
     own = { keys: new Set(), whole: false };

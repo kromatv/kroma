@@ -1,4 +1,5 @@
-import type { Decisions, ReleasePlan } from './release';
+import type { ReleasePlan } from './release';
+import type { Decisions } from './release-decision';
 
 type Reported = Pick<Decisions, 'stale' | 'errors'> & { plan: ReleasePlan };
 

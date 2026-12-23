@@ -29,21 +29,16 @@ function isRefusal(reason: string): reason is (typeof REFUSALS)[number] {
 /** The message for a flow that ended with nobody signed in. A reason this
  * client does not know reads as a failure, never as a blank screen. */
 export function flowMessage(result: FlowResult): FlowMessage {
-  if (result.status === 'refused' && isRefusal(result.reason)) {
-    return `refused.${result.reason}`;
+  switch (result.status) {
+    case 'refused':
+      return isRefusal(result.reason) ? `refused.${result.reason}` : 'failed';
+    case 'failed':
+      return result.reason === 'provider.access_denied' ? 'failedDenied' : 'failed';
+    case 'requested':
+    case 'emailTaken':
+    case 'invitationOnly':
+      return result.status;
+    default:
+      return 'expired';
   }
-  if (result.status === 'failed' && result.reason === 'provider.access_denied') {
-    return 'failedDenied';
-  }
-  if (result.status === 'failed' || result.status === 'refused') {
-    return 'failed';
-  }
-  if (
-    result.status === 'requested' ||
-    result.status === 'emailTaken' ||
-    result.status === 'invitationOnly'
-  ) {
-    return result.status;
-  }
-  return 'expired';
 }

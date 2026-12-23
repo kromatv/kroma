@@ -11,7 +11,7 @@
 // dependency tree is one more thing to package, sign and keep current on a
 // platform where updating is slow.
 
-import { createSocket, type Socket } from 'node:dgram';
+import { createSocket, type RemoteInfo, type Socket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 import {
   answerPacket,
@@ -55,10 +55,9 @@ export function localAddresses(): string[] {
   const out: string[] = [];
   for (const entries of Object.values(networkInterfaces())) {
     for (const entry of entries ?? []) {
-      if (entry.family !== 'IPv4' || entry.internal) {
-        continue;
+      if (entry.family === 'IPv4' && !entry.internal) {
+        out.push(entry.address);
       }
-      out.push(entry.address);
     }
   }
   return out;
@@ -75,12 +74,8 @@ function hostLabel(instance: string): string {
   return `${slug}.local`;
 }
 
-/**
- * Raise the beacon. Returns as soon as the socket is bound; the announcements
- * carry on until `stop()`.
- */
-export function publish(options: Readonly<BeaconOptions>): Beacon {
-  const service: ServiceRecord = {
+function serviceOf(options: Readonly<BeaconOptions>): ServiceRecord {
+  return {
     instance: options.instance,
     type: options.type ?? '_kroma-tv._tcp.local',
     host: options.host ?? hostLabel(options.instance),
@@ -89,28 +84,48 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
     addresses: localAddresses(),
     ttl: TTL,
   };
+}
 
-  const socket: Socket = createSocket({ type: 'udp4', reuseAddr: true });
-  let stopped = false;
+type Address = Pick<RemoteInfo, 'address' | 'port'>;
+
+const GROUP: Address = { address: MDNS_ADDRESS, port: MDNS_PORT };
+
+function joinGroup(socket: Socket): void {
+  try {
+    socket.setMulticastTTL(255);
+    socket.setMulticastLoopback(true);
+    socket.addMembership(MDNS_ADDRESS);
+  } catch {
+    // Some interfaces refuse the group; the others still carry it.
+  }
+}
+
+/**
+ * Raise the beacon. Returns as soon as the socket is bound; the announcements
+ * carry on until `stop()`.
+ */
+export function publish(options: Readonly<BeaconOptions>): Beacon {
+  const service = serviceOf(options);
+  const socket = createSocket({ type: 'udp4', reuseAddr: true });
   const timers: ReturnType<typeof setTimeout>[] = [];
+  let stopped = false;
 
-  const send = (packet: Buffer, to?: { address: string; port: number }) => {
-    if (stopped) {
-      return;
+  const send = (record: ServiceRecord, to: Address) => {
+    if (!stopped) {
+      socket.send(answerPacket(record), to.port, to.address, () => undefined);
     }
-    socket.send(packet, to?.port ?? MDNS_PORT, to?.address ?? MDNS_ADDRESS, () => undefined);
   };
+  const announce = () => send(service, GROUP);
 
-  socket.on('message', (message, remote) => {
-    const questions = readQuestions(message);
-    if (!questions.some((q) => asksAbout(q, service))) {
+  socket.on('message', (message, asker) => {
+    if (!readQuestions(message).some((question) => asksAbout(question, service))) {
       return;
     }
     // Answered to the group rather than to the asker: every other phone in the
     // room is looking for the same thing, and one packet serves them all.
-    send(answerPacket(service));
-    if (remote.port !== MDNS_PORT) {
-      send(answerPacket(service), remote);
+    announce();
+    if (asker.port !== MDNS_PORT) {
+      send(service, asker);
     }
   });
 
@@ -119,17 +134,9 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
   socket.on('error', () => undefined);
 
   socket.bind(MDNS_PORT, () => {
-    try {
-      socket.setMulticastTTL(255);
-      socket.setMulticastLoopback(true);
-      socket.addMembership(MDNS_ADDRESS);
-    } catch {
-      // Some interfaces refuse the group; the others still carry it.
-    }
-    for (const delay of ANNOUNCE_BURST) {
-      timers.push(setTimeout(() => send(answerPacket(service)), delay));
-    }
-    timers.push(setInterval(() => send(answerPacket(service)), REANNOUNCE_MS));
+    joinGroup(socket);
+    timers.push(...ANNOUNCE_BURST.map((delay) => setTimeout(announce, delay)));
+    timers.push(setInterval(announce, REANNOUNCE_MS));
   });
 
   return {
@@ -139,11 +146,9 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
       }
       // The goodbye goes out BEFORE the flag: a phone that keeps a departed
       // television on screen is worse than one that finds it a moment late.
-      send(answerPacket({ ...service, ttl: 0 }));
+      send({ ...service, ttl: 0 }, GROUP);
       stopped = true;
-      for (const timer of timers) {
-        clearTimeout(timer);
-      }
+      timers.forEach(clearTimeout);
       setTimeout(() => socket.close(), 50);
     },
   };

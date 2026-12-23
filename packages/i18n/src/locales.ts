@@ -128,14 +128,10 @@ export function createLocales<
   };
 
   const detectLocale = (preferred?: string | null): L => {
-    const explicit = normalizeLocale(preferred);
-    if (explicit) {
-      return explicit;
-    }
-    for (const t of deviceLanguageTags()) {
-      const loc = normalizeLocale(t);
-      if (loc) {
-        return loc;
+    for (const tag of [preferred, ...deviceLanguageTags()]) {
+      const locale = normalizeLocale(tag);
+      if (locale) {
+        return locale;
       }
     }
     return defaultLocale;

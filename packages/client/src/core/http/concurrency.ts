@@ -16,37 +16,54 @@ function linked(policy: AbortSignal, caller?: AbortSignal): AbortSignal {
   return controller.signal;
 }
 
+type Task<T> = (signal?: AbortSignal) => Promise<T>;
+
+function sharedCalls() {
+  const running = new Map<string, Promise<unknown>>();
+  return <T>(key: string, task: Task<T>): Promise<T> => {
+    const held = running.get(key);
+    if (held) {
+      return held as Promise<T>;
+    }
+    const fresh = task().finally(() => running.delete(key));
+    running.set(key, fresh);
+    return fresh;
+  };
+}
+
+function latestCalls() {
+  const newest = new Map<string, AbortController>();
+  return <T>(key: string, task: Task<T>, caller?: AbortSignal): Promise<T> => {
+    newest.get(key)?.abort();
+    const controller = new AbortController();
+    newest.set(key, controller);
+    return task(linked(controller.signal, caller)).finally(() => {
+      if (newest.get(key) === controller) {
+        newest.delete(key);
+      }
+    });
+  };
+}
+
 /** The policy each request runs under. `share` hands an in-flight promise to an
  * identical call; `latest` aborts the previous call under the same key. Both are
  * keyed per context, so two clients never share a request. */
 export function concurrencyGate() {
-  const shared = new Map<string, Promise<unknown>>();
-  const newest = new Map<string, AbortController>();
+  const share = sharedCalls();
+  const latest = latestCalls();
 
   return function underPolicy<T>(
     key: string,
-    options: { concurrency?: Concurrency; signal?: AbortSignal } | undefined,
-    task: (signal?: AbortSignal) => Promise<T>,
+    options: { concurrency?: Concurrency; signal?: AbortSignal } = {},
+    task: Task<T>,
   ): Promise<T> {
-    if (options?.concurrency === 'share') {
-      const running = shared.get(key);
-      if (running) {
-        return running as Promise<T>;
-      }
-      const fresh = task().finally(() => shared.delete(key));
-      shared.set(key, fresh);
-      return fresh;
+    switch (options.concurrency) {
+      case 'share':
+        return share(key, task);
+      case 'latest':
+        return latest(key, task, options.signal);
+      default:
+        return task(options.signal);
     }
-    if (options?.concurrency === 'latest') {
-      newest.get(key)?.abort();
-      const controller = new AbortController();
-      newest.set(key, controller);
-      return task(linked(controller.signal, options.signal)).finally(() => {
-        if (newest.get(key) === controller) {
-          newest.delete(key);
-        }
-      });
-    }
-    return task(options?.signal);
   };
 }

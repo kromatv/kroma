@@ -16,6 +16,7 @@ const network = vi.hoisted(() => ({
   sockets: [] as FakeSocket[],
   taken: [] as number[],
   refuseGroup: false,
+  refuseInterface: '',
 }));
 
 vi.mock('node:dgram', () => ({
@@ -41,7 +42,11 @@ vi.mock('node:dgram', () => ({
         network.sockets.push(fake);
         ready();
       },
-      setMulticastInterface: () => undefined,
+      setMulticastInterface: (address: string) => {
+        if (address === network.refuseInterface) {
+          throw new Error('EADDRNOTAVAIL');
+        }
+      },
       addMembership: () => {
         if (network.refuseGroup) {
           throw new Error('EADDRNOTAVAIL');
@@ -105,6 +110,7 @@ beforeEach(() => {
   network.sockets.length = 0;
   network.taken.length = 0;
   network.refuseGroup = false;
+  network.refuseInterface = '';
   vi.mocked(localSubnets).mockReturnValue([
     { iface: 'en0', address: '192.168.1.99', prefix: '192.168.1' },
   ]);
@@ -241,6 +247,20 @@ describe('mdnsBrowse', () => {
 
     expect(wifi?.sent.map(({ to }) => to)).toEqual(['224.0.0.251', '192.168.1.78', '172.16.0.3']);
     expect(wired?.sent.map(({ to }) => to)).toEqual(['224.0.0.251', '10.0.0.9', '172.16.0.3']);
+  });
+
+  it('does without a network it cannot speak on, and asks from the others', async () => {
+    network.refuseInterface = '192.168.1.99';
+    vi.mocked(localSubnets).mockReturnValue([
+      { iface: 'en0', address: '192.168.1.99', prefix: '192.168.1' },
+      { iface: 'en5', address: '10.0.0.4', prefix: '10.0.0' },
+    ]);
+
+    await mdnsBrowse([CONNECT], { durationMs: 10, hosts: ['fe80::1'] });
+    const [wifi, wired] = network.sockets.filter((socket) => socket.port === 0);
+
+    expect([wifi?.sent, wifi?.closed]).toEqual([[], true]);
+    expect(wired?.sent.map(({ to }) => to)).toEqual(['224.0.0.251', 'fe80::1']);
   });
 
   it('asks nothing when there is no type to ask about, or the scan was already stopped', async () => {

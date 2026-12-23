@@ -86,6 +86,13 @@ export function personInvolvement(
   return acc;
 }
 
+function spelledIn(
+  credits: ReadonlyArray<{ name: string }> | null | undefined,
+  name: string,
+): string | undefined {
+  return credits?.find((credit) => samePerson(credit.name, name))?.name;
+}
+
 /** The spelling titles' metadata holds for a person, recovered from the slug or
  * the differently-cased name a URL carried. Falls back to `name`. */
 export function personDisplayName(
@@ -93,18 +100,9 @@ export function personDisplayName(
   name: string,
 ): string {
   for (const meta of metas) {
-    if (!meta) {
-      continue;
-    }
-    for (const c of meta.cast ?? []) {
-      if (samePerson(c.name, name)) {
-        return c.name;
-      }
-    }
-    for (const c of meta.crew ?? []) {
-      if (samePerson(c.name, name)) {
-        return c.name;
-      }
+    const spelled = spelledIn(meta?.cast, name) ?? spelledIn(meta?.crew, name);
+    if (spelled !== undefined) {
+      return spelled;
     }
   }
   return name;

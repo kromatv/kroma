@@ -123,6 +123,14 @@ export async function lowerJs(
   }
 }
 
+const ABOVE_FLOOR: ReadonlyMap<string, string> = new Map([
+  ['ClassDeclaration', 'class'],
+  ['ClassExpression', 'class'],
+  ['ObjectPattern', 'destructuring'],
+  ['ArrayPattern', 'destructuring'],
+  ['AssignmentPattern', 'default parameter'],
+]);
+
 /** Names the syntax in `code` that Chromium 47 cannot parse, empty when there is
  * none. An AST walk rather than a scan: this bundle carries generated code as
  * string literals (zod writes `const ...` into one), and a regex reads those as
@@ -137,14 +145,10 @@ export function syntaxAboveDeepFloor(code: string): string[] {
     allowReturnOutsideFunction: true,
   });
   walkTree(ast, (node) => {
-    if (node.type === 'VariableDeclaration' && (node.kind === 'let' || node.kind === 'const')) {
-      found.add(`${node.kind} declaration`);
-    } else if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
-      found.add('class');
-    } else if (node.type === 'ObjectPattern' || node.type === 'ArrayPattern') {
-      found.add('destructuring');
-    } else if (node.type === 'AssignmentPattern') {
-      found.add('default parameter');
+    const blockScoped = node.type === 'VariableDeclaration' && node.kind !== 'var';
+    const named = blockScoped ? `${node.kind} declaration` : ABOVE_FLOOR.get(node.type);
+    if (named) {
+      found.add(named);
     }
   });
   return [...found];
