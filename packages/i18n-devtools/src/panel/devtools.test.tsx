@@ -82,6 +82,43 @@ describe('the dev tools', () => {
     expect(readSession()).toMatchObject({ open: true, x: 40, y: 60 });
   });
 
+  it('stands where a drag left it while open, and in its corner once escape closes it', () => {
+    const host = document.createElement('div');
+    render(<Devtools host={host} />);
+    writeSession({ x: 40, y: 60 });
+
+    press('KeyI');
+    const opened = host.style.left;
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    expect([opened, host.style.left, readSession().open]).toEqual(['40px', 'auto', false]);
+  });
+
+  it('leaves an escape to the app while nothing of it is open', () => {
+    const host = document.createElement('div');
+    render(<Devtools host={host} />);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    expect(screen.getByRole('button', { name: 'i18n devtools' })).toBeDefined();
+    expect(sessionStorage.getItem('kroma:i18n-devtools')).toBeNull();
+  });
+
+  it('goes through its three outlines on the chord and back to none', () => {
+    render(<Devtools host={document.createElement('div')} />);
+
+    const seen = [1, 2, 3].map(() => {
+      press('KeyO');
+      return liveState().outline;
+    });
+
+    expect(seen).toEqual(['problems', 'all', 'off']);
+  });
+
   it('throws a switch on the page rather than into what a reload restores', () => {
     render(<Devtools host={document.createElement('div')} />);
 

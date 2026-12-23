@@ -52,7 +52,10 @@ for (const file of sources(SRC)) {
   files += 1;
   const source = readFileSync(file, 'utf8');
   try {
-    const result = compileReactSource(source, file, false, true);
+    const result = compileReactSource(source, file, {
+      sourcemap: false,
+      reportDiagnostics: true,
+    });
     if (result?.code.includes('react/compiler-runtime')) {
       memoizedFiles += 1;
     }

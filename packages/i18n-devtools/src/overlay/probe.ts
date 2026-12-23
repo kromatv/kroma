@@ -39,33 +39,59 @@ function nodeAt(x: number, y: number): Text | null {
   return node?.nodeType === Node.TEXT_NODE ? (node as Text) : null;
 }
 
-function probeOf(node: Text, outline: Outline): Probe | null {
-  const text = node.nodeValue;
-  if (!text || !onThePage(node)) {
-    return null;
-  }
-  const marked = gradeOfNode(text);
-  if (!marked || !shows(outline, marked)) {
-    return null;
-  }
+const UNSIGHTED = {
+  key: null,
+  scope: null,
+  locale: null,
+  vars: undefined,
+  holes: [],
+  origin: null,
+} as const;
+
+type Answered = Pick<Probe, 'key' | 'scope' | 'locale' | 'vars' | 'holes' | 'origin' | 'grade'>;
+
+function answered(text: string, marked: Grade): Answered {
   const sighting = sightingIn(text);
+  return sighting ? { ...sighting, grade: shownGrade(sighting) } : { ...UNSIGHTED, grade: marked };
+}
+
+function boxOf(node: Text): Pick<Probe, 'left' | 'top' | 'bottom'> {
   const range = document.createRange();
   range.selectNodeContents(node);
-  const box = range.getBoundingClientRect();
+  const { left, top, bottom } = range.getBoundingClientRect();
+  return { left, top, bottom };
+}
+
+function probeOf(node: Text, outline: Outline): Probe | null {
+  const text = node.nodeValue;
+  const marked = text && onThePage(node) ? gradeOfNode(text) : null;
+  if (!text || !marked || !shows(outline, marked)) {
+    return null;
+  }
+  const said = answered(text, marked);
   return {
-    key: sighting?.key ?? null,
+    ...said,
+    ...boxOf(node),
     text: stripMarks(text).trim(),
-    scope: sighting?.scope ?? null,
-    locale: sighting?.locale ?? null,
-    grade: sighting ? shownGrade(sighting) : marked,
-    vars: sighting?.vars,
-    holes: sighting?.holes ?? [],
-    origin: sighting?.origin ?? originAt(node),
-    left: box.left,
-    top: box.top,
-    bottom: box.bottom,
+    origin: said.origin ?? originAt(node),
     copied: false,
   };
+}
+
+function openWritten({ origin }: Probe, editor: string | null): void {
+  if (origin) {
+    openInEditor(fileOfOrigin(sourceOrigin(origin)), editor);
+  }
+}
+
+function copyKey(found: Probe): void {
+  if (!found.key) {
+    return;
+  }
+  void navigator.clipboard?.writeText(found.key).then(
+    () => announce({ ...found, copied: true }),
+    () => announce(found),
+  );
 }
 
 /**
@@ -102,10 +128,7 @@ export function installProbe(outline: Outline, editor: string | null): () => voi
   };
 
   const click = (event: MouseEvent) => {
-    if (!event.altKey) {
-      return;
-    }
-    const node = nodeAt(event.clientX, event.clientY);
+    const node = event.altKey ? nodeAt(event.clientX, event.clientY) : null;
     const found = node && probeOf(node, outline);
     if (!found || (!found.key && !found.origin)) {
       return;
@@ -113,18 +136,10 @@ export function installProbe(outline: Outline, editor: string | null): () => voi
     event.preventDefault();
     event.stopPropagation();
     if (event.shiftKey) {
-      if (found.origin) {
-        openInEditor(fileOfOrigin(sourceOrigin(found.origin)), editor);
-      }
-      return;
+      openWritten(found, editor);
+    } else {
+      copyKey(found);
     }
-    if (!found.key) {
-      return;
-    }
-    void navigator.clipboard?.writeText(found.key).then(
-      () => announce({ ...found, copied: true }),
-      () => announce(found),
-    );
   };
 
   const stopStatus = onStatusChange(() => {

@@ -33,6 +33,19 @@ describe('checkSet', () => {
     expect(problemsOf(set).join('\n')).toContain('cart.pay is not a message of nav');
   });
 
+  it('refuses a key written in two files of one language, naming the other', () => {
+    const set = setOf({
+      ...FR,
+      ...DE_LANG,
+      'de/nav.json': { 'nav.home': 'Start' },
+      'de/nav/more.json': { 'nav.home': 'Anfang' },
+    });
+
+    const problems = checkSet(set).map(({ where, message }) => `${where}: ${message}`);
+
+    expect(problems).toContain('de/nav/more.json: nav.home is also in nav.json');
+  });
+
   it('refuses a key the source language does not have, and says how to drop it', () => {
     const set = setOf({ ...FR, ...DE_LANG, 'de/nav.json': { 'nav.gone': 'Weg' } });
 

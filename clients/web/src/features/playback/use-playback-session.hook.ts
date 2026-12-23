@@ -1,5 +1,6 @@
 import { usePlaybackHeartbeat } from '@kromatv/ui';
 import type { RefObject } from 'react';
+import { type BrowserName, browserName } from '#web/features/playback/browser-name';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { apiBase } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -36,39 +37,16 @@ function bufferedAhead(video: HTMLVideoElement | null, baseSec: number): number 
   return undefined;
 }
 
-function uaInfo(): { player: string; device: string } {
+function thisBrowser(): BrowserName {
   if (typeof navigator === 'undefined') {
     return { player: 'KROMA Web', device: 'Navigateur' };
   }
-  const ua = navigator.userAgent;
-  let player = 'Navigateur';
-  if (/Edg\//.test(ua)) {
-    player = 'Edge';
-  } else if (/Firefox\//.test(ua)) {
-    player = 'Firefox';
-  } else if (/Chrome\//.test(ua)) {
-    player = 'Chrome';
-  } else if (/Safari\//.test(ua)) {
-    player = 'Safari';
-  }
-  let device = 'Web';
-  if (/iPhone|iPad/.test(ua)) {
-    device = 'iOS';
-  } else if (/Android/.test(ua)) {
-    device = 'Android';
-  } else if (/Mac OS X/.test(ua)) {
-    device = 'macOS';
-  } else if (/Windows/.test(ua)) {
-    device = 'Windows';
-  } else if (/Linux/.test(ua)) {
-    device = 'Linux';
-  }
-  return { player, device };
+  return browserName(navigator.userAgent);
 }
 
 export function usePlaybackSession(params: Params): void {
   const { client, user } = useAuth();
-  const ua = uaInfo();
+  const { player, device } = thisBrowser();
   usePlaybackHeartbeat({
     client,
     enabled: !!user,
@@ -85,8 +63,8 @@ export function usePlaybackSession(params: Params): void {
     getAudio: () => params.audioLabel,
     getSubtitle: () => params.subtitleLabel,
     mode: params.mode,
-    player: ua.player,
-    device: ua.device,
+    player,
+    device,
     eventsBaseUrl: apiBase(),
     idPrefix: 'web',
     // Ping promptly on any of these (not just the 10s beat) so buffering + a

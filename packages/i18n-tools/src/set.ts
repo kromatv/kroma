@@ -161,6 +161,17 @@ export function renderCatalog(catalog: Readonly<Record<string, string>>, pointer
   return `${JSON.stringify(content, null, 2)}\n`;
 }
 
+function removeCatalog(path: string): boolean {
+  if (!existsSync(path)) {
+    return false;
+  }
+  rmSync(path);
+  if (readdirSync(dirname(path)).length === 0) {
+    rmSync(dirname(path), { recursive: true });
+  }
+  return true;
+}
+
 /** Write one catalog file, or remove it once it holds nothing. Left alone
  *  when its text would not move. */
 export function writeCatalog(
@@ -170,19 +181,12 @@ export function writeCatalog(
   catalog: Readonly<Record<string, string>>,
 ): boolean {
   const path = catalogPath(set, locale, file);
-  const present = existsSync(path);
   if (Object.keys(catalog).length === 0 && set.layout === 'folder') {
-    if (present) {
-      rmSync(path);
-    }
-    if (present && readdirSync(dirname(path)).length === 0) {
-      rmSync(dirname(path), { recursive: true });
-    }
-    return present;
+    return removeCatalog(path);
   }
   const pointer = pointerOf(path) ?? pointerOf(catalogPath(set, set.project.source, file));
   const next = renderCatalog(catalog, pointer);
-  if (present && readFileSync(path, 'utf8') === next) {
+  if (existsSync(path) && readFileSync(path, 'utf8') === next) {
     return false;
   }
   mkdirSync(dirname(path), { recursive: true });

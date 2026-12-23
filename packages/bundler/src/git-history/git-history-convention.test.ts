@@ -1,4 +1,4 @@
-// The grouping in git-history-parse.ts keys every component off its story file,
+// The grouping in git-history-group.ts keys every component off its story file,
 // so the suffix it looks for has to be the suffix the kit actually writes. The
 // other tests here all supply their own fixtures, which means they agree with
 // whatever the constant says and cannot notice when the two drift apart: the
@@ -10,7 +10,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { groupFiles } from './git-history-parse.ts';
+import { groupFiles } from './git-history-group.ts';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOT = 'packages/ui/src';

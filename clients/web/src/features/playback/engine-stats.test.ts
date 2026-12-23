@@ -90,6 +90,15 @@ describe('readEngineStats', () => {
     ).toEqual({ streamBitrateKbps: undefined, estBandwidthKbps: undefined });
   });
 
+  it('omits an hls.js estimate that makes no sense', () => {
+    const stats = readEngineStats(
+      hlsWith({ bandwidthEstimate: -9_000_000, currentLevel: 0 }),
+      null,
+    );
+
+    expect(stats?.estBandwidthKbps).toBeUndefined();
+  });
+
   it('prefers Shaka when both engines are somehow attached', () => {
     const stats = readEngineStats(
       hlsWith({ bandwidthEstimate: 1_000_000, currentLevel: 0, levels: [{ bitrate: 1_000_000 }] }),
@@ -133,6 +142,26 @@ describe('makeFpsSampler', () => {
     expect(sample(video(24))).toBe(24);
     t += 100; // under the 0.25s floor
     expect(sample(video(30))).toBe(24);
+  });
+
+  it('measures from a quarter of a second on, however few the frames', () => {
+    let t = 1000;
+    const sample = makeFpsSampler(() => t);
+    sample(video(0));
+
+    t += 250;
+
+    expect(sample(video(6))).toBe(24);
+  });
+
+  it('holds the last value once the element is gone', () => {
+    let t = 1000;
+    const sample = makeFpsSampler(() => t);
+    sample(video(0));
+    t += 1000;
+    sample(video(24));
+
+    expect(sample(null)).toBe(24);
   });
 
   it('holds the last value while no frames advance', () => {

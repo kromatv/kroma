@@ -29,13 +29,16 @@ export const ServerEnvelope = z.object({
 });
 export type ServerEnvelope = z.infer<typeof ServerEnvelope>;
 
+const Times = z.record(z.string().max(32), z.number().min(0).max(10_000));
+
 const asked = { to: z.string().max(255), ts: seconds };
 
 /** What a server asks of the service named in `to`: a pass, the licence a key stands for,
  *  a new key for its licence, to stop using it, which answers a new key as well, to go by a
  *  name its administrator chose or by its own for `null`, to be reached by a domain of theirs
- *  too or no longer for `null`, or the page where they buy a licence, by the year or by the month, or manage the one they pay
- *  for. */
+ *  too or no longer for `null`, relays in a place they chose or in the best for `null`, or
+ *  the page where they buy a licence, by the year or by the month, or manage the one they
+ *  pay for. With `times` it says how many milliseconds it waits for each place. */
 export const ServerRequest = z.discriminatedUnion('act', [
   z.object({ act: z.literal('pass'), ...asked }),
   z.object({ act: z.literal('activate'), ...asked, key: LicenceKey }),
@@ -43,6 +46,8 @@ export const ServerRequest = z.discriminatedUnion('act', [
   z.object({ act: z.literal('release'), ...asked }),
   z.object({ act: z.literal('name'), ...asked, name: z.string().max(63).nullable() }),
   z.object({ act: z.literal('domain'), ...asked, domain: z.string().max(300).nullable() }),
+  z.object({ act: z.literal('place'), ...asked, place: z.string().max(32).nullable() }),
+  z.object({ act: z.literal('times'), ...asked, times: Times }),
   z.object({
     act: z.literal('buy'),
     ...asked,

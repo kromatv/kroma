@@ -1,7 +1,9 @@
 import type { ItemId } from '@kromatv/client/media';
 import { decodableVideoCodecs, type EngineDecision, streamRefusal } from '@kromatv/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { type StreamClock, streamClock } from '#web/features/playback/stream-clock';
 import type { StreamFailure } from '#web/features/playback/stream-failure';
+import { useStreamRefusal } from '#web/features/playback/use-stream-refusal.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 interface ProbeInput {
@@ -22,18 +24,49 @@ export interface StreamProbe {
   fail: (failure: StreamFailure) => void;
 }
 
-interface ProbeKey {
-  booted: boolean;
-  itemId: ItemId;
-  decision: EngineDecision;
-  anchor: number;
-  audioIndex: number;
+interface Probe extends Omit<ProbeInput, 'restartAt'> {
   renewals: number;
 }
 
-function numberHeader(r: Response, name: string): number {
-  const raw = r.headers.get(name);
-  return raw === null ? Number.NaN : Number(raw);
+const PROBE_FIELDS = [
+  'booted',
+  'itemId',
+  'decision',
+  'anchor',
+  'audioIndex',
+  'renewals',
+] as const satisfies readonly (keyof Probe)[];
+
+function useMoved(probe: Probe): boolean {
+  const [seen, setSeen] = useState<Probe | null>(null);
+  if (seen !== null && PROBE_FIELDS.every((field) => seen[field] === probe[field])) {
+    return false;
+  }
+  setSeen(probe);
+  return true;
+}
+
+type AnsweredStream = Pick<StreamProbe, 'baseSec' | 'srcReady' | 'serverDurSec'> & {
+  start: (clock: StreamClock) => void;
+  startOver: () => void;
+};
+
+function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
+  const [baseSec, setBaseSec] = useState(0);
+  const [srcReady, setSrcReady] = useState(false);
+  const [serverDurSec, setServerDurSec] = useState(0);
+  const start = useCallback((clock: StreamClock) => {
+    setBaseSec(clock.baseSec);
+    setServerDurSec((known) => clock.durationSec ?? known);
+    setSrcReady(true);
+  }, []);
+  const startOver = () => {
+    setSrcReady(kind === 'direct');
+    if (kind === 'direct') {
+      setBaseSec(0);
+    }
+  };
+  return { baseSec, srcReady, serverDurSec, start, startOver };
 }
 
 /**
@@ -44,66 +77,15 @@ function numberHeader(r: Response, name: string): number {
  * forever. A 401 renews the session, and with it the media ticket, once, then
  * asks again from `resumeAt` when the refusal came mid-film.
  */
-export function useStreamProbe({
-  itemId,
-  decision,
-  anchor,
-  audioIndex,
-  booted,
-  restartAt,
-}: ProbeInput): StreamProbe {
-  const webRuntime = useWebRuntime();
+export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe {
+  const { itemId, decision, anchor, audioIndex, booted } = input;
+  const { media } = useWebRuntime().client;
+  const { failure, setFailure, renewals, refused, accepted } = useStreamRefusal(restartAt);
+  const { start, startOver, ...answered } = useAnsweredStream(decision);
 
-  const [baseSec, setBaseSec] = useState(0);
-  const [srcReady, setSrcReady] = useState(false);
-  const [serverDurSec, setServerDurSec] = useState(0);
-  const [failure, setFailure] = useState<StreamFailure | null>(null);
-  const [renewals, setRenewals] = useState(0);
-  const renewed = useRef(false);
-
-  const refused = useCallback(
-    (status: number, resumeAt?: number) => {
-      const refusal = streamRefusal(status);
-      if (!refusal) {
-        return;
-      }
-      if (refusal === 'denied' && !renewed.current) {
-        renewed.current = true;
-        void webRuntime.client.refreshSession().then((token) => {
-          if (!token) {
-            setFailure('denied');
-            return;
-          }
-          if (resumeAt !== undefined) {
-            restartAt(resumeAt);
-          }
-          setRenewals((n) => n + 1);
-        });
-        return;
-      }
-      setFailure(refusal);
-    },
-    [restartAt, webRuntime.client],
-  );
-
-  const [seen, setSeen] = useState<ProbeKey | null>(null);
-  if (
-    seen?.booted !== booted ||
-    seen.itemId !== itemId ||
-    seen.decision !== decision ||
-    seen.anchor !== anchor ||
-    seen.audioIndex !== audioIndex ||
-    seen.renewals !== renewals
-  ) {
-    setSeen({ booted, itemId, decision, anchor, audioIndex, renewals });
-    if (booted) {
-      const direct = decision.kind === 'direct';
-      setSrcReady(direct);
-      setFailure(null);
-      if (direct) {
-        setBaseSec(0);
-      }
-    }
+  if (useMoved({ ...input, renewals }) && booted) {
+    startOver();
+    setFailure(null);
   }
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `renewals` is the retry trigger.
@@ -112,44 +94,26 @@ export function useStreamProbe({
       return undefined;
     }
     let cancelled = false;
-    const url = webRuntime.client.media.hlsMasterUrl(
-      itemId,
-      decision.aacMaster,
-      anchor,
-      audioIndex,
-      {
-        videoCodecs: decodableVideoCodecs(),
-      },
-    );
+    const url = media.hlsMasterUrl(itemId, decision.aacMaster, anchor, audioIndex, {
+      videoCodecs: decodableVideoCodecs(),
+    });
     fetch(url)
-      .then((r) => {
+      .then((response) => {
         if (cancelled) {
           return;
         }
-        if (streamRefusal(r.status)) {
-          refused(r.status);
+        if (streamRefusal(response.status)) {
+          refused(response.status);
           return;
         }
-        renewed.current = false;
-        const start = numberHeader(r, 'X-Hls-Start');
-        const total = numberHeader(r, 'X-Media-Duration');
-        setBaseSec(Number.isFinite(start) ? start : anchor);
-        if (Number.isFinite(total) && total > 0) {
-          setServerDurSec(total);
-        }
-        setSrcReady(true);
+        accepted();
+        start(streamClock(response.headers, anchor));
       })
-      .catch(() => {
-        if (cancelled) {
-          return;
-        }
-        setBaseSec(anchor);
-        setSrcReady(true);
-      });
+      .catch(() => !cancelled && start({ baseSec: anchor, durationSec: null }));
     return () => {
       cancelled = true;
     };
-  }, [itemId, decision, anchor, audioIndex, booted, renewals, refused]);
+  }, [itemId, decision, anchor, audioIndex, booted, renewals, refused, accepted, start]);
 
-  return { baseSec, srcReady, serverDurSec, failure, refused, fail: setFailure };
+  return { ...answered, failure, refused, fail: setFailure };
 }

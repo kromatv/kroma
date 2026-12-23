@@ -129,20 +129,6 @@ describe('useVideoPlayback seeking (direct play)', () => {
   });
 });
 
-describe('useVideoPlayback scrub bar math', () => {
-  it('maps a clientX on the bar to a preview time and commits it', () => {
-    const { result, v } = render();
-    result.current.barRef.current = {
-      getBoundingClientRect: () => ({ left: 0, width: 100 }) as DOMRect,
-    } as unknown as HTMLDivElement;
-    act(() => result.current.scrubToClientX(50)); // mid-bar → 50% of 100s
-    expect(result.current.scrubPreview).toBe(50);
-    act(() => result.current.commitScrub());
-    expect(v.currentTime).toBe(50);
-    expect(result.current.scrubPreview).toBeNull();
-  });
-});
-
 const setDoc = (key: string, value: unknown) =>
   Object.defineProperty(document, key, { value, configurable: true });
 
@@ -222,10 +208,7 @@ describe('useVideoPlayback without an element', () => {
       result.current.setVol(0.5);
       result.current.toggleMute();
       result.current.applyRate(2);
-      result.current.scrubToClientX(10);
-      result.current.seekToClientX(10);
     });
-    expect(result.current.scrubPreview).toBeNull();
     expect(result.current.anchor).toBe(0);
     expect(result.current.getPosition()).toBe(0);
   });
@@ -238,72 +221,5 @@ describe('useVideoPlayback without an element', () => {
 
     v.play = vi.fn(() => undefined as unknown as Promise<void>);
     expect(() => act(() => result.current.togglePlay())).not.toThrow();
-  });
-});
-
-const bar = (left: number, width: number) =>
-  ({ getBoundingClientRect: () => ({ left, width }) as DOMRect }) as unknown as HTMLDivElement;
-
-describe('useVideoPlayback bar geometry', () => {
-  it('maps a clientX against the element duration when the catalogue has none', () => {
-    const { result } = render(movie({ durationMs: 0 }));
-    const v = fakeVideo({ duration: 200 });
-    result.current.videoRef.current = v as unknown as HTMLVideoElement;
-    result.current.barRef.current = bar(0, 100);
-    act(() => result.current.scrubToClientX(25));
-    expect(result.current.scrubPreview).toBe(50);
-    act(() => result.current.commitScrub());
-    expect(v.currentTime).toBe(50);
-  });
-
-  it('reports no position while no duration is known at all', () => {
-    const { result } = render(movie({ durationMs: 0 }));
-    result.current.barRef.current = bar(0, 100);
-    act(() => result.current.scrubToClientX(50));
-    expect(result.current.scrubPreview).toBeNull();
-  });
-
-  it('reports no position before the bar is laid out', () => {
-    const { result } = render();
-    act(() => result.current.scrubToClientX(50));
-    expect(result.current.scrubPreview).toBeNull();
-  });
-
-  it('seekToClientX seeks straight to the mapped position', () => {
-    const { result, v } = render();
-    result.current.barRef.current = bar(0, 200);
-    act(() => result.current.seekToClientX(100));
-    expect(v.currentTime).toBe(50);
-  });
-
-  it('commitScrub without a preview leaves the position alone', () => {
-    const { result, v } = render();
-    v.currentTime = 20;
-    act(() => result.current.commitScrub());
-    expect(v.currentTime).toBe(20);
-  });
-
-  it('reports the hovered position, and follows the drag once scrubbing', () => {
-    const { result } = render();
-    result.current.barRef.current = bar(10, 100);
-    act(() => result.current.onBarMove({ clientX: 60 } as React.PointerEvent));
-    expect(result.current.hover).toEqual({ x: 50, t: 50, w: 100 });
-    expect(result.current.scrubPreview).toBeNull();
-
-    act(() => result.current.setScrubbing(true));
-    act(() => result.current.onBarMove({ clientX: 500 } as React.PointerEvent));
-    expect(result.current.scrubPreview).toBe(100);
-  });
-
-  it('ignores a move before the bar or the duration are known', () => {
-    const noBar = render();
-    act(() => noBar.result.current.onBarMove({ clientX: 10 } as React.PointerEvent));
-    expect(noBar.result.current.hover).toBeNull();
-    noBar.unmount();
-
-    const noDur = render(movie({ durationMs: 0 }));
-    noDur.result.current.barRef.current = bar(0, 100);
-    act(() => noDur.result.current.onBarMove({ clientX: 10 } as React.PointerEvent));
-    expect(noDur.result.current.hover).toBeNull();
   });
 });

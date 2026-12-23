@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MdnsService } from '../../discovery/mdns';
+import type { MdnsService } from '../../discovery/mdns-instances';
 import type { AdbDevice } from './adb';
 import { ANDROID_SERVICES, identifyAndroidTv } from './identify';
 

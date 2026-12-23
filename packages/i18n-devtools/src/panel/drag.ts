@@ -37,8 +37,14 @@ function moveTo(host: HTMLElement, x: number, y: number, size?: Box): void {
   host.style.top = `${bounded(y, height, window.innerHeight)}px`;
 }
 
-export function place(host: HTMLElement, x: number, y: number): void {
-  moveTo(host, x, y);
+/** Put `host` back where a drag left it, or leave it where it is when none did. */
+export function placeAsLeft(
+  host: HTMLElement,
+  { x, y }: Readonly<{ x: number | null; y: number | null }>,
+): void {
+  if (x !== null && y !== null) {
+    moveTo(host, x, y);
+  }
 }
 
 /** Put `host` back in its corner, leaving where it was dragged to on file for

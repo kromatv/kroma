@@ -1,7 +1,7 @@
-import type { MdnsService } from '../../discovery/mdns';
-import type { UpnpDevice } from '../../discovery/upnp';
+import type { MdnsService } from '../../discovery/mdns-instances';
+import { UNDESCRIBED, type UpnpDevice } from '../../discovery/upnp';
 import type { Television } from '../../shared/television';
-import { adbDevice } from './adb';
+import { type AdbDevice, adbDevice } from './adb';
 import { ADB_CONNECT_SERVICE, ADB_PORT, type AdbEndpoint } from './endpoint';
 import { isAndroid, philipsSystem } from './philips';
 import { philipsAndroid } from './runtime';
@@ -10,6 +10,8 @@ import type { PhilipsSystem } from './schemas';
 const PHILIPS_API_PORT = 1925;
 const PHILIPS_TLS_PORT = 1926;
 const CAST_SERVICE = '_googlecast._tcp';
+const UNNAMED = 'Android TV';
+const SILENT_OVER_ADB = { vendor: '', model: '', runtime: null };
 
 export const ANDROID_PORTS = {
   sweep: [PHILIPS_API_PORT, ADB_PORT],
@@ -82,18 +84,7 @@ async function identifyAndroid(
   upnp?: UpnpDevice,
 ): Promise<Television> {
   const device = await adbDevice(host, adb.port);
-  const runtime = device?.runtime ?? null;
-  return {
-    host,
-    platform: 'androidtv',
-    vendor: device?.vendor || upnp?.manufacturer || 'Android TV',
-    name: upnp?.friendlyName || device?.model || 'Android TV',
-    model: device?.model || upnp?.modelName || '',
-    developerMode: 'on',
-    sideloadable: true,
-    note: 'network debugging open on 5555',
-    runtime,
-  };
+  return androidSet(host, 'network debugging open on 5555', { device, upnp });
 }
 
 async function identifyWireless(
@@ -106,18 +97,30 @@ async function identifyWireless(
   if (!device?.tv && !upnp && !cast) {
     return null;
   }
+  const note = device
+    ? 'Wireless debugging on, paired with this computer'
+    : 'Wireless debugging on, asks for a pairing code';
+  return androidSet(host, note, { device, upnp });
+}
+
+interface AndroidSays {
+  device: AdbDevice | null;
+  upnp?: UpnpDevice;
+}
+
+function androidSet(host: string, note: string, { device, upnp }: AndroidSays): Television {
+  const { vendor, model, runtime } = device ?? SILENT_OVER_ADB;
+  const { manufacturer, friendlyName, modelName } = upnp ?? UNDESCRIBED;
   return {
     host,
     platform: 'androidtv',
-    vendor: device?.vendor || upnp?.manufacturer || 'Android TV',
-    name: upnp?.friendlyName || device?.model || 'Android TV',
-    model: device?.model || upnp?.modelName || '',
+    vendor: vendor || manufacturer || UNNAMED,
+    name: friendlyName || model || UNNAMED,
+    model: model || modelName,
     developerMode: 'on',
     sideloadable: true,
-    note: device
-      ? 'Wireless debugging on, paired with this computer'
-      : 'Wireless debugging on, asks for a pairing code',
-    runtime: device?.runtime ?? null,
+    note,
+    runtime,
   };
 }
 
