@@ -18,6 +18,8 @@ export interface Licence {
   plan: PlanId;
   paidUntil: number | null;
   server: string | null;
+  /** What its owner chose for the server to be reached by, null for the server's own name. */
+  name: string | null;
   hold: Hold | null;
   note: string | null;
   /** Who pays for it at the payment provider, and with which subscription. Null when it was
