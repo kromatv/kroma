@@ -6,7 +6,7 @@ import type { D1Database } from '../database';
 import { boughtLetter } from '../mail/letter';
 import { type EmailSender, type Postman, postmanOf } from '../mail/postman';
 import { marketOf, Purchased, turnAway } from './market';
-import { offersOf, priceList } from './offers';
+import { offersOf, priceList, unheld } from './offers';
 import { type Books, writeDown } from './paid-licences';
 import { endWhatPaid } from './refunds';
 import { RoomTb, withRoom } from './room';
@@ -74,7 +74,7 @@ export function tillOf(env: BillingEnv): Till | null {
     return null;
   }
   const room = { db: env.PLUS_DB, roomTb: RoomTb.parse(env.ROOM_TB) };
-  const buyable = (now: number) => withRoom(offers, room, now);
+  const buyable = (now: number) => withRoom(unheld(offers), room, now);
   return { stripe: stripeWith(key), offers, buyable, market: marketOf(env), site, orders, portal };
 }
 
@@ -123,7 +123,7 @@ export function billingRoutes() {
     c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
     c.header('access-control-allow-origin', '*');
     return c.json({
-      plans: till ? priceList(await till.buyable(nowSecs())) : [],
+      plans: till ? priceList(till.offers, await till.buyable(nowSecs())) : [],
       soldIn: till ? till.market.countries : [],
     });
   });

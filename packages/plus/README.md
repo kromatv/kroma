@@ -154,13 +154,14 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | Belarus | nothing: the sanctions against it |
 
 `ROOM_TB` is how many terabytes a month the licences that run may add up to, the
-free ones included. A plan that no longer fits leaves the price list by itself and
-comes back when a licence ends, or when the number goes up. A renewal and a change
-of plan are never refused. The first relay carries about 4 TB of films a month,
-because its host allows 8 TB and a film counts on its way in and on its way out.
-Ten sells more than that, since few people use up what they pay for: look at the
-traffic on the operator's page, and rent a wider line before it passes 3 TB in a
-month.
+free ones included. A plan that no longer fits stays on the price list, where the
+site shows it as not available, and opens again when a licence ends, or when the
+number goes up. `"isHeld": true` in a plan of `OFFERS` does the same by hand. A
+renewal and a change of plan are never refused. The first relay carries about 4 TB
+of films a month, because its host allows 8 TB and a film counts on its way in and on
+its way out. Ten sells more than that, since few people use up what they pay for:
+look at the traffic on the operator's page, and rent a wider line before it passes
+3 TB in a month.
 
 A test key (`rk_test_`, `sk_test_`) sells only where `PUBLIC_URL` is on
 `localhost`: its cards are ones anyone can type, so on the live service it would
