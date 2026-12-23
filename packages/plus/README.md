@@ -105,7 +105,7 @@ ended.
 
 ### Relays on servers it rents
 
-With the secret `HETZNER_TOKEN` the service sets relays up itself, at
+With the secret `HETZNER_TOKEN` and a `RELAY_PROGRAM` the service sets relays up itself, at
 [Hetzner](https://www.hetzner.com/cloud), up to `MOST_MACHINES` at once and one a day.
 Every five minutes it looks whether the relays still have room for the biggest plan and
 carry less than 600 Mb/s each. If not, it rents a CPX02 in Germany, or in Finland when

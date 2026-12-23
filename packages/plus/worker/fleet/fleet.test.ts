@@ -18,6 +18,7 @@ async function rented() {
   const plus = await service();
   plus.env.HETZNER_TOKEN = 'a-token';
   plus.env.MOST_MACHINES = 1;
+  plus.env.RELAY_PROGRAM = ZIP;
   await haveRoom(plus.db, 4);
   const later = async (secs: number) => {
     vi.setSystemTime((NOW + secs) * 1000);
@@ -144,7 +145,7 @@ describe('the number of machines', () => {
     expect(hetzner.machines.map(({ name }) => name)).toEqual(['eu1', 'eu2']);
   });
 
-  it('is none without a token, and none without a limit', async () => {
+  it('is none without a token, a limit or a program', async () => {
     const { plus, hetzner, later } = await rented();
 
     plus.env.MOST_MACHINES = undefined;
@@ -152,6 +153,9 @@ describe('the number of machines', () => {
     plus.env.MOST_MACHINES = 1;
     plus.env.HETZNER_TOKEN = undefined;
     await later(5 * MINUTE);
+    plus.env.HETZNER_TOKEN = 'a-token';
+    plus.env.RELAY_PROGRAM = undefined;
+    await later(10 * MINUTE);
 
     expect(hetzner.asked).toEqual([]);
   });
