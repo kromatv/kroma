@@ -33,7 +33,7 @@ In the mobile app's settings, **Only my audio language** leaves the other dubs o
 - On Android TV and Apple TV, Back on the home screen leaves the app.
 - In Safari on iPhone, one tap opens a title in a row.
 - A Kids profile no longer gets a notification for a film it cannot see.
-- On a shared phone, each account sees and deletes only its own downloads.
+- A film named in Cyrillic, Greek, Japanese or Korean now finds its poster.
 - The home, **Movies** and **Series** open without waiting for the server to build them.
 
 ## For the server owner

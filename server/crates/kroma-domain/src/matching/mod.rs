@@ -4,9 +4,9 @@
 
 mod normalize;
 
-use normalize::{dice, normalize_core, strip_article};
+use normalize::{dice, normalize_core, normalize_every_letter, strip_article};
 
-pub use normalize::{normalize, normalize_all_scripts, similarity, strip_combining};
+pub use normalize::{beyond_latin, normalize, normalize_all_scripts, strip_combining};
 
 /// One TMDB search hit, reduced to what scoring needs.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -48,67 +48,80 @@ const ARTICLE_MATCH_CEIL: f32 = 0.97;
 
 /// Score one candidate in `0.0..=1.0`. See [`MIN_SCORE`] for the accept cutoff.
 pub fn score(query: &Query, candidate: &Candidate) -> f32 {
-    score_parts(query, candidate).0
+    score_of(query, candidate, title_match(query.title, candidate))
 }
 
-fn score_parts(query: &Query, candidate: &Candidate) -> (f32, bool) {
-    let (sim, exact) = title_match(query.title, candidate);
-    let year_adj = match (query.year, candidate.year) {
-        (Some(a), Some(b)) if a == b => YEAR_EXACT,
-        (Some(a), Some(b)) if a.abs_diff(b) <= 1 => YEAR_NEAR,
-        (Some(_), Some(_)) => YEAR_FAR,
+fn score_of(query: &Query, candidate: &Candidate, similarity: f32) -> f32 {
+    let years_apart = query
+        .year
+        .zip(candidate.year)
+        .map(|(asked, found)| asked.abs_diff(found));
+    let year = match years_apart {
+        Some(0) => YEAR_EXACT,
+        Some(1) => YEAR_NEAR,
+        Some(_) => YEAR_FAR,
         // One side has no year: no evidence either way.
-        _ => 0.0,
+        None => 0.0,
     };
     let votes = VOTES_WEIGHT * (candidate.votes.min(VOTES_CAP) as f32 / VOTES_CAP as f32);
-    ((SIM_WEIGHT * sim + year_adj + votes).clamp(0.0, 1.0), exact)
+    (SIM_WEIGHT * similarity + year + votes).clamp(0.0, 1.0)
 }
 
-// Best title similarity in `0.0..=1.0` across the candidate's localized and
-// original titles, plus whether that best was a *literal* match. A literal match
-// is reserved the perfect 1.0; a match that only holds once a leading article is
-// dropped is capped at [`ARTICLE_MATCH_CEIL`], so an exact title always outranks a
-// namesake that merely folds onto it.
-fn title_match(query: &str, candidate: &Candidate) -> (f32, bool) {
-    let (sim_t, exact_t) = title_similarity(query, &candidate.title);
-    let (sim_o, exact_o) = title_similarity(query, &candidate.original_title);
-    (sim_t.max(sim_o), exact_t || exact_o)
+// Best title similarity across the candidate's localized and original titles,
+// 1.0 only when one of them is the query letter for letter.
+fn title_match(query: &str, candidate: &Candidate) -> f32 {
+    title_similarity(query, &candidate.title)
+        .max(title_similarity(query, &candidate.original_title))
 }
 
-// Similarity of one title to the query, and whether it was literal. `strict`
-// keeps articles so an exact title scores a true 1.0; the article-tolerant
-// `loose` path only rescues an article difference ("Matrix" vs "The Matrix") and
-// is capped below 1.0 so it can never tie the literal form.
-fn title_similarity(query: &str, title: &str) -> (f32, bool) {
-    let q = normalize_core(query);
-    let t = normalize_core(title);
-    let strict = dice(&q, &t);
-    if strict >= 1.0 {
-        return (1.0, true);
+// Over the letters of every script, and over the Latin ones alone for a name
+// written twice ("千と千尋の神隠し Spirited Away").
+fn title_similarity(query: &str, title: &str) -> f32 {
+    let whole = likeness(
+        &normalize_every_letter(query),
+        &normalize_every_letter(title),
+    );
+    let (query, title) = (normalize_core(query), normalize_core(title));
+    if has_letters(&query) && has_letters(&title) {
+        return whole.max(likeness(&query, &title));
     }
-    let loose = dice(&strip_article(&q), &strip_article(&t));
-    (strict.max(ARTICLE_MATCH_CEIL * loose), false)
+    whole
+}
+
+fn has_letters(folded: &str) -> bool {
+    folded.contains(|c: char| c.is_ascii_alphabetic())
+}
+
+// An article-dropped match rescues an article difference ("Matrix" vs "The
+// Matrix") without ever tying the literal title.
+fn likeness(query: &str, title: &str) -> f32 {
+    let loose = dice(&strip_article(query), &strip_article(title));
+    dice(query, title).max(ARTICLE_MATCH_CEIL * loose)
 }
 
 /// The best candidate and its score, or `None` when nothing clears [`MIN_SCORE`].
 pub fn pick_best<'a>(query: &Query, candidates: &'a [Candidate]) -> Option<(&'a Candidate, f32)> {
     candidates
         .iter()
-        .map(|c| {
-            let (s, exact) = score_parts(query, c);
-            (c, s, exact)
+        .map(|candidate| {
+            let similarity = title_match(query.title, candidate);
+            (
+                candidate,
+                score_of(query, candidate, similarity),
+                similarity,
+            )
         })
-        .filter(|&(_, s, _)| s >= MIN_SCORE)
+        .filter(|&(_, score, _)| score >= MIN_SCORE)
         // Rank by score, then break ties deterministically so the pick never rides
-        // on TMDB's result ordering: a literal-exact title over an article-variant,
-        // then the better-known film (votes), then the lower id.
+        // on TMDB's result ordering: a literal title over an article-variant, then
+        // the better-known film (votes), then the lower id.
         .max_by(|a, b| {
             a.1.total_cmp(&b.1)
-                .then(a.2.cmp(&b.2))
+                .then(a.2.total_cmp(&b.2))
                 .then(a.0.votes.cmp(&b.0.votes))
                 .then(b.0.tmdb_id.cmp(&a.0.tmdb_id))
         })
-        .map(|(c, s, _)| (c, s))
+        .map(|(candidate, score, _)| (candidate, score))
 }
 
 #[cfg(test)]
@@ -206,6 +219,74 @@ mod tests {
     }
 
     #[test]
+    fn a_title_in_any_script_is_matched_on_its_own_letters() {
+        for title in [
+            "Сталкер",
+            "七人の侍",
+            "기생충",
+            "Ζορμπάς",
+            "عمر المختار",
+            "ואלס עם באשיר",
+        ] {
+            let q = Query { title, year: None };
+            let there = Candidate {
+                original_title: title.to_string(),
+                ..cand(1, "Something Else", None)
+            };
+            let found = [cand(2, "Другое кино", None), there];
+
+            let (best, score) = pick_best(&q, &found).expect(title);
+
+            assert_eq!((best.tmdb_id, score), (1, 0.75), "{title}");
+        }
+    }
+
+    #[test]
+    fn a_name_written_in_two_scripts_is_matched_by_either_of_them() {
+        let q = Query {
+            title: "千と千尋の神隠し Spirited Away",
+            year: Some(2001),
+        };
+
+        assert_eq!(score(&q, &cand(129, "Spirited Away", Some(2001))), 1.0);
+    }
+
+    #[test]
+    fn a_number_alone_does_not_match_two_titles_of_another_script() {
+        let q = Query {
+            title: "Брат 2",
+            year: None,
+        };
+
+        assert!(score(&q, &cand(1, "Ёлки 2", None)) < MIN_SCORE);
+        assert!(score(&q, &cand(2, "2", None)) < MIN_SCORE);
+    }
+
+    #[test]
+    fn a_latin_title_does_not_match_another_script_on_a_number_they_share() {
+        let (latin, cyrillic) = ("It 2017", "Остров сокровищ 2017");
+
+        for (title, found) in [(latin, cyrillic), (cyrillic, latin)] {
+            let q = Query { title, year: None };
+
+            assert!(score(&q, &cand(1, found, None)) < MIN_SCORE, "{title}");
+        }
+    }
+
+    #[test]
+    fn a_score_that_just_reaches_the_bar_is_a_match() {
+        let q = Query {
+            title: "abcdefgh12345678",
+            year: None,
+        };
+        let candidates = [cand(1, "abcdefghijklmnop", None)];
+
+        let (_, score) = pick_best(&q, &candidates).expect("a match");
+
+        assert_eq!(score, MIN_SCORE);
+    }
+
+    #[test]
     fn an_article_variant_scores_below_a_literal_title() {
         let q = Query {
             title: "Scary Movie",
@@ -273,6 +354,65 @@ mod tests {
         let candidates = [obscure, famous];
         let (best, _) = pick_best(&q, &candidates).expect("a match");
         assert_eq!(best.tmdb_id, 2);
+    }
+
+    #[test]
+    fn a_year_counts_when_it_agrees_or_almost_and_against_a_title_when_it_does_not() {
+        let q = Query {
+            title: "Titan",
+            year: Some(2000),
+        };
+
+        let scores = [2000, 1999, 2001, 1998, 2002]
+            .map(|year| score(&q, &cand(1, "Titan", Some(year))))
+            .map(|score| (score * 100.0).round() as u32);
+
+        assert_eq!(scores, [100, 85, 85, 40, 40]);
+    }
+
+    #[test]
+    fn votes_add_up_to_a_cap() {
+        let q = Query {
+            title: "Titan",
+            year: None,
+        };
+
+        let scores = [0, 1000, 2000, 5000]
+            .map(|votes| Candidate {
+                votes,
+                ..cand(1, "Titan", None)
+            })
+            .map(|found| (score(&q, &found) * 1000.0).round() as u32);
+
+        assert_eq!(scores, [750, 765, 780, 780]);
+    }
+
+    #[test]
+    fn a_literal_title_nobody_voted_for_beats_a_famous_article_variant() {
+        let q = Query {
+            title: "Scary Movie",
+            year: Some(2026),
+        };
+        let famous = Candidate {
+            votes: 5000,
+            ..cand(1, "A Scary Movie", Some(2026))
+        };
+        let by_its_title = Candidate {
+            original_title: "Una película de miedo".to_string(),
+            ..cand(2, "Scary Movie", Some(2026))
+        };
+        let by_its_original_title = Candidate {
+            title: "Una película de miedo".to_string(),
+            ..cand(3, "Scary Movie", Some(2026))
+        };
+
+        for literal in [by_its_title, by_its_original_title] {
+            let found = [literal.clone(), famous.clone()];
+
+            let (best, _) = pick_best(&q, &found).expect("a match");
+
+            assert_eq!(best.tmdb_id, literal.tmdb_id);
+        }
     }
 
     #[test]
