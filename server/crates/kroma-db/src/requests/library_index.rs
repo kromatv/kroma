@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use kroma_domain::{LibraryTitle, MonitoredSummary, MonitoredTitle, RequestKind};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Row, params};
 
 use super::monitored_summaries;
 use crate::media::present_show;
@@ -61,24 +61,28 @@ fn blank(kind: RequestKind, title: String) -> LibraryTitle {
     }
 }
 
+fn named(kind: RequestKind, r: &Row<'_>) -> rusqlite::Result<LibraryTitle> {
+    Ok(LibraryTitle {
+        local_id: r.get(0)?,
+        year: r.get(2)?,
+        tmdb_id: r.get::<_, Option<i64>>(3)?.map(|id| id as u64),
+        poster_url: r.get(4)?,
+        ..blank(kind, r.get(1)?)
+    })
+}
+
 fn held_titles(
     conn: &Connection,
     kind: RequestKind,
     sql: &str,
 ) -> rusqlite::Result<Vec<LibraryTitle>> {
     conn.query_map(sql, [], |r| {
-        let (local_id, title, year, tmdb_id, poster_url, added_at, size_bytes, on_disk, seasons) =
-            r.try_into()?;
         Ok(LibraryTitle {
-            local_id,
-            year,
-            tmdb_id: Option::map(tmdb_id, |id: i64| id as u64),
-            poster_url,
-            added_at,
-            size_bytes,
-            on_disk,
-            season_count: seasons,
-            ..blank(kind, title)
+            added_at: r.get(5)?,
+            size_bytes: r.get(6)?,
+            on_disk: r.get(7)?,
+            season_count: r.get(8)?,
+            ..named(kind, r)?
         })
     })
 }
