@@ -169,6 +169,10 @@ async fn a_refusal_says_what_to_do_and_changes_nothing() {
         (409, "not-on-sale", "notOnSale"),
         (409, "not-paid-here", "notPaidHere"),
         (429, "too-many-requests", "tooManyRequests"),
+        (409, "name-invalid", "nameInvalid"),
+        (409, "name-refused", "nameRefused"),
+        (409, "name-taken", "nameTaken"),
+        (429, "renamed-too-often", "renamedTooOften"),
         (401, "not-signed", "refused"),
         (500, "failed", "unreachable"),
     ];
@@ -254,6 +258,27 @@ async fn a_new_key_is_shown_and_the_licence_stays() {
     assert_eq!(asked(&service.requests()[0])["act"], "key");
     assert_eq!(outcome["key"], KEY);
     assert_eq!(outcome["view"]["licence"]["plan"], "plus-home");
+}
+
+#[kroma::test]
+async fn a_name_goes_to_the_service_and_the_relay_opens_with_its_answer() {
+    for name in [json!("max"), json!(null)] {
+        let service = answering(|asked| {
+            let mut answer = admitted();
+            answer["relay"]["host"] = asked["name"].clone();
+            answer["licence"]["name"] = asked["name"].clone();
+            answer
+        });
+        let app = app(&service, licensed(server(), "active"));
+
+        let answer = app.put("/plus/name", json!({ "name": name })).await;
+
+        let outcome: Value = answer.expect(200).json();
+        assert_eq!(asked(&service.requests()[0])["act"], "name");
+        assert_eq!(asked(&service.requests()[0])["name"], name);
+        assert_eq!(outcome["view"]["licence"]["name"], name);
+        assert_eq!(relays_written(app.host())[0]["host"], name);
+    }
 }
 
 #[kroma::test]

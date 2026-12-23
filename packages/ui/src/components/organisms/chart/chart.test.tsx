@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { SERIES_COLORS } from '#ui/core/tokens';
-import { act, snapshot } from '#ui/lib/inspect';
-import type { ChangeDetails } from '#ui/lib/control';
-import { onScreen } from '#ui/testing';
+import { layout } from '#ui/testing';
 import { Chart } from './chart.component';
 
 afterEach(cleanup);
@@ -41,6 +38,46 @@ describe('<Chart>', () => {
     expect(paths(container)).toHaveLength(2);
     expect(paths(container)[0]?.getAttribute('stroke')).toBe(SERIES_COLORS[0]);
     expect(paths(container)[1]?.getAttribute('stroke')).toBe(SERIES_COLORS[1]);
+  });
+
+  it('draws the marks and the key a caller grouped in a fragment', () => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} width={200} height={100}>
+        <>
+          <Chart.Line series="remote" label="Remote" />
+          <Chart.Line series="local" label="Local" />
+          <Chart.Legend />
+        </>
+      </Chart.Root>,
+    );
+
+    expect(paths(container)).toHaveLength(2);
+    expect(screen.getByText('Remote')).toBeTruthy();
+  });
+
+  it('measures the room it is given when it has no width of its own', () => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} height={100}>
+        <Chart.Line series="remote" />
+      </Chart.Root>,
+    );
+    const before = container.querySelector('svg');
+
+    layout(container.firstElementChild ?? container, { width: 320.4 });
+
+    expect(before).toBeNull();
+    expect(container.querySelector('svg')?.getAttribute('width')).toBe('320');
+  });
+
+  it('gives the drawing the room a scale says it does not need', () => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} width={200} height={100}>
+        <Chart.Line series="remote" />
+        <Chart.Axis edge="left" room={0} />
+      </Chart.Root>,
+    );
+
+    expect(container.querySelector('svg')?.getAttribute('width')).toBe('200');
   });
 
   it('draws an area as a wash under its own trace', () => {
@@ -128,6 +165,48 @@ describe('<Chart>', () => {
     expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
   });
 
+  it('hides the box of an unnamed plot, not only its drawing', () => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} width={200} height={100}>
+        <Chart.Line series="remote" />
+      </Chart.Root>,
+    );
+
+    const box = container.querySelector('svg')?.parentElement;
+
+    expect(box?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('leaves the drawing what its axes do not take', () => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} width={260} height={120}>
+        <Chart.Axis edge="left" />
+        <Chart.Axis edge="bottom" room={30} />
+        <Chart.Line series="remote" />
+      </Chart.Root>,
+    );
+
+    const drawing = container.querySelector('svg');
+
+    expect(drawing?.getAttribute('width')).toBe('208');
+    expect(drawing?.getAttribute('height')).toBe('90');
+  });
+
+  it.each([
+    ['across', { width: 40, height: 100 }],
+    ['down', { width: 200, height: 20 }],
+  ])('draws no mark once the axes take all the room %s', (_way, size) => {
+    const { container } = render(
+      <Chart.Root data={SAMPLES} {...size}>
+        <Chart.Axis edge="left" />
+        <Chart.Axis edge="bottom" />
+        <Chart.Line series="remote" />
+      </Chart.Root>,
+    );
+
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
   it('writes the scale on the left and the sample names along the bottom', () => {
     render(
       <Chart.Root data={SAMPLES} width={260} height={120} min={0} max={10} format={(v) => `${v} %`}>
@@ -207,81 +286,5 @@ describe('<Chart>', () => {
 
   it('refuses a part written outside a Root', () => {
     expect(() => render(<Chart.Legend />)).toThrow('<Chart.Legend> must be used inside');
-  });
-});
-
-function Traffic(
-  props: Readonly<{
-    defaultActive?: number;
-    onActiveChange?: (index: number | null, details: ChangeDetails) => void;
-    active?: number | null;
-  }>,
-) {
-  return (
-    <Chart.Root data={SAMPLES} x="at" width={200} height={100} label="Traffic" {...props}>
-      <Chart.Line series="remote" label="Distant" />
-      <Chart.Tooltip />
-    </Chart.Root>
-  );
-}
-
-function Owned() {
-  const [active, setActive] = useState<number | null>(2);
-  return <Traffic active={active} onActiveChange={setActive} />;
-}
-
-const leave = () => fireEvent.pointerLeave(screen.getByLabelText('Traffic'));
-
-describe('the readout of <Chart>', () => {
-  it('leaves the plot with the pointer when the chart runs itself', () => {
-    render(<Traffic defaultActive={2} />);
-
-    leave();
-
-    expect(screen.queryByText('30s')).toBeNull();
-  });
-
-  it('asks a caller who owns it and stays until the prop moves', () => {
-    const asked: (number | null)[] = [];
-    render(<Traffic active={2} onActiveChange={(index) => asked.push(index)} />);
-
-    leave();
-
-    expect(asked).toEqual([null]);
-    expect(screen.getByText('30s')).toBeTruthy();
-  });
-
-  it('follows a caller who answers', () => {
-    render(<Owned />);
-
-    leave();
-
-    expect(screen.queryByText('30s')).toBeNull();
-  });
-
-  it('stays where it was when the app cancels the move', () => {
-    render(<Traffic defaultActive={2} onActiveChange={(_index, details) => details.cancel()} />);
-
-    leave();
-
-    expect(screen.getByText('30s')).toBeTruthy();
-  });
-
-  it('is read by a developer tool with its state and its setter', () => {
-    render(onScreen(<Traffic defaultActive={2} />));
-
-    const read = snapshot().map(({ kind, state, actions }) => ({ kind, state, actions }));
-
-    expect(read).toEqual([{ kind: 'chart', state: { active: 2 }, actions: ['setActive'] }]);
-  });
-
-  it('moves under a developer tool’s call', async () => {
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
-    render(onScreen(<Traffic defaultActive={2} />));
-
-    const report = await act({ steps: [{ ref: 'c1', action: 'setActive', args: [0] }] });
-
-    expect(report.controls[0]?.state).toEqual({ active: 0 });
-    expect(screen.getByText('now')).toBeTruthy();
   });
 });

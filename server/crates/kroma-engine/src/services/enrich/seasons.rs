@@ -1,20 +1,20 @@
 use std::collections::HashMap;
-use std::path::Path;
 
 use tracing::warn;
 
 use kroma_domain::metadata::characters_aligned;
 
-use crate::db::art_beside::{SEASON, season_id};
+use crate::db;
+use crate::db::art_beside::{season_id, SEASON};
 use crate::db::translations::{self, TransData};
-use crate::db::{self, Pool};
-use crate::infra::events::Bus;
 use crate::infra::image;
 use crate::infra::metadata::SeasonData;
 use crate::model::{CastMember, ListedEpisode, MediaItem, Metadata, Season};
 
+use super::engine::Engine;
 use super::episodes::{
     art_gone, still_gone, store_episode_guide, store_episode_stills, store_episode_translations,
+    TvShow,
 };
 use super::lang::{primary_lang, season_by_locale, stale_langs};
 
@@ -24,19 +24,11 @@ const FACES_REV: u32 = translations::REV + 1;
 type PerLang = HashMap<String, SeasonData>;
 
 pub(super) struct Known<'a> {
-    pub pool: &'a Pool,
-    pub data_dir: &'a Path,
-    pub show_id: &'a str,
+    pub eng: &'a Engine,
+    pub show: &'a TvShow<'a>,
     pub langs: &'a [&'a str],
     pub casts: HashMap<u32, Vec<CastMember>>,
     pub gaps: HashMap<u32, Vec<ListedEpisode>>,
-}
-
-pub(super) struct Source<'a> {
-    pub api_key: &'a str,
-    pub language: &'a str,
-    pub tv_id: u64,
-    pub bus: &'a Bus,
 }
 
 pub(super) struct Needs<'s, 'a> {
@@ -48,33 +40,44 @@ pub(super) struct Needs<'s, 'a> {
 }
 
 impl<'a> Known<'a> {
-    pub(super) fn refresh(&self, source: &Source<'_>, season: &Season) {
+    pub(super) fn of(eng: &'a Engine, langs: &'a [&'a str], show: &'a TvShow<'a>) -> Self {
+        Self {
+            eng,
+            show,
+            langs,
+            casts: db::season_casts(&eng.pool, show.id).unwrap_or_default(),
+            gaps: db::season_gaps(&eng.pool, show.id).unwrap_or_default(),
+        }
+    }
+
+    pub(super) fn refresh(&self, season: &Season) {
         let needs = self.needs(season);
         if needs.asked.is_empty() {
             return;
         }
-        let per_lang = season_by_locale(source.api_key, &needs.asked, source.tv_id, season.number);
+        let (api_key, tmdb_id) = (&self.eng.api_key, self.show.tmdb_id);
+        let per_lang = season_by_locale(api_key, &needs.asked, tmdb_id, season.number);
         if per_lang.is_empty() {
             return;
         }
         let cast = if needs.primary {
-            self.store_primary(source, &needs, &per_lang)
+            self.store_primary(&needs, &per_lang)
         } else {
             self.stored_cast(season.number)
         };
         self.store_characters(season.number, &cast, &per_lang);
         self.store_guide_text(season.number, &per_lang);
-        store_episode_translations(self.pool, &per_lang, &season.episodes);
+        store_episode_translations(&self.eng.pool, &per_lang, &season.episodes);
         self.store_faces(season.number, &per_lang);
     }
 
     pub(super) fn needs<'s>(&self, season: &'s Season) -> Needs<'s, 'a> {
         let ep_ids: Vec<&str> = season.episodes.iter().map(|e| e.id.as_str()).collect();
-        let text = translations::load_all(self.pool, "episode", &ep_ids).unwrap_or_default();
+        let text = translations::load_all(&self.eng.pool, "episode", &ep_ids).unwrap_or_default();
         let missing: Vec<&MediaItem> = season
             .episodes
             .iter()
-            .filter(|e| still_gone(self.data_dir, e))
+            .filter(|e| still_gone(&self.eng.data_dir, e))
             .collect();
         let cast = self.needs_cast(season.number);
         let primary = cast
@@ -96,23 +99,30 @@ impl<'a> Known<'a> {
 
     fn needs_cast(&self, number: u32) -> bool {
         self.casts.get(&number).is_none_or(|cast| {
-            art_gone(self.data_dir, cast.iter().map(|m| m.profile_url.as_deref()))
+            art_gone(
+                &self.eng.data_dir,
+                cast.iter().map(|m| m.profile_url.as_deref()),
+            )
         })
     }
 
     fn needs_guide(&self, number: u32) -> bool {
-        db::episode_guide_stale(self.pool, self.show_id, number).unwrap_or(true)
+        db::episode_guide_stale(&self.eng.pool, self.show.id, number).unwrap_or(true)
             || self.gaps.get(&number).is_some_and(|listed| {
-                art_gone(self.data_dir, listed.iter().map(|e| e.still_url.as_deref()))
+                art_gone(
+                    &self.eng.data_dir,
+                    listed.iter().map(|e| e.still_url.as_deref()),
+                )
             })
     }
 
     fn stale_langs(&self, season: &Season, text: &Stored) -> Vec<&'a str> {
-        let id = season_id(self.show_id, season.number);
+        let id = season_id(self.show.id, season.number);
         let ep_ids: Vec<&str> = season.episodes.iter().map(|e| e.id.as_str()).collect();
-        let faces = translations::load_all(self.pool, SEASON, &[id.as_str()]).unwrap_or_default();
+        let faces =
+            translations::load_all(&self.eng.pool, SEASON, &[id.as_str()]).unwrap_or_default();
         let faces = written_with_names(faces);
-        let cast = stale_langs(self.pool, "season_cast", &id, self.langs);
+        let cast = stale_langs(&self.eng.pool, "season_cast", &id, self.langs);
         let stale = |lang: &&str| {
             cast.iter().any(|c| c == lang)
                 || lacks(text, &ep_ids, lang)
@@ -121,16 +131,11 @@ impl<'a> Known<'a> {
         self.langs.iter().copied().filter(stale).collect()
     }
 
-    fn store_primary(
-        &self,
-        source: &Source<'_>,
-        needs: &Needs,
-        per_lang: &PerLang,
-    ) -> Vec<CastMember> {
+    fn store_primary(&self, needs: &Needs, per_lang: &PerLang) -> Vec<CastMember> {
         let number = needs.season.number;
-        let data = &per_lang[&primary_lang(per_lang, source.language)];
-        store_episode_stills(self.pool, self.data_dir, source.bus, &needs.missing, data);
-        store_episode_guide(self.pool, self.data_dir, self.show_id, number, data);
+        let data = &per_lang[&primary_lang(per_lang, &self.eng.language)];
+        store_episode_stills(self.eng, &needs.missing, data);
+        store_episode_guide(self, number, data);
         if needs.cast {
             self.store_cast(number, data);
             return data.cast.clone();
@@ -140,14 +145,14 @@ impl<'a> Known<'a> {
 
     fn store_cast(&self, number: u32, data: &SeasonData) {
         let carrier = image::localize(
-            self.data_dir,
+            &self.eng.data_dir,
             Metadata {
                 cast: data.cast.clone(),
                 ..Metadata::blank()
             },
         );
-        if let Err(e) = db::set_season_cast(self.pool, self.show_id, number, &carrier.cast) {
-            warn!(show = %self.show_id, season = number, error = %e, "failed to store season cast");
+        if let Err(e) = db::set_season_cast(&self.eng.pool, self.show.id, number, &carrier.cast) {
+            warn!(show = %self.show.id, season = number, error = %e, "failed to store season cast");
         }
     }
 
@@ -156,14 +161,21 @@ impl<'a> Known<'a> {
     }
 
     fn store_characters(&self, number: u32, cast: &[CastMember], per_lang: &PerLang) {
-        let id = season_id(self.show_id, number);
+        let id = season_id(self.show.id, number);
         for (lang, data) in per_lang {
             let td = TransData {
                 characters: characters_aligned(cast, &data.cast),
                 rev: translations::REV,
                 ..Default::default()
             };
-            let _ = translations::put(self.pool, "season_cast", &id, lang, translations::TMDB, &td);
+            let _ = translations::put(
+                &self.eng.pool,
+                "season_cast",
+                &id,
+                lang,
+                translations::TMDB,
+                &td,
+            );
         }
     }
 
@@ -176,9 +188,9 @@ impl<'a> Known<'a> {
                     rev: translations::REV,
                     ..Default::default()
                 };
-                let id = format!("{}:{number}:{}", self.show_id, listed.episode);
+                let id = format!("{}:{number}:{}", self.show.id, listed.episode);
                 let _ = translations::put(
-                    self.pool,
+                    &self.eng.pool,
                     "episode_guide",
                     &id,
                     lang,
@@ -190,12 +202,12 @@ impl<'a> Known<'a> {
     }
 
     pub(super) fn store_faces(&self, number: u32, per_lang: &PerLang) {
-        let id = season_id(self.show_id, number);
+        let id = season_id(self.show.id, number);
         for (lang, data) in per_lang {
             let poster_url = data
                 .poster_url
                 .as_deref()
-                .and_then(|url| image::cache_remote(self.data_dir, url));
+                .and_then(|url| image::cache_remote(&self.eng.data_dir, url));
             let td = TransData {
                 title: data.name.clone(),
                 overview: data.overview.clone(),
@@ -203,7 +215,7 @@ impl<'a> Known<'a> {
                 rev: FACES_REV,
                 ..Default::default()
             };
-            let _ = translations::put(self.pool, SEASON, &id, lang, translations::TMDB, &td);
+            let _ = translations::put(&self.eng.pool, SEASON, &id, lang, translations::TMDB, &td);
         }
     }
 }

@@ -274,11 +274,7 @@ export function barPath(stack: Readonly<BarBox>, span: Readonly<BarSpan>, radius
  * the bars above it.
  */
 export function stackBase(below: readonly (readonly (number | null)[])[], count: number): number[] {
-  const base = Array.from<number>({ length: count }).fill(0);
-  for (const column of below) {
-    for (let at = 0; at < count; at += 1) {
-      base[at] = (base[at] as number) + (column[at] ?? 0);
-    }
-  }
-  return base;
+  return Array.from({ length: count }, (_, at) =>
+    below.reduce((sum, column) => sum + (column[at] ?? 0), 0),
+  );
 }

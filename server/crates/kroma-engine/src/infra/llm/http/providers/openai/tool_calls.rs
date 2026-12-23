@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 
+use super::super::text_at;
 use crate::infra::llm::tools::ToolCall;
 
 pub(super) fn asked_in(message: &Value) -> Result<Vec<ToolCall>> {
@@ -32,11 +33,6 @@ fn read(call: &Value) -> Result<ToolCall> {
         name: text_at(function, "name"),
         args: object_in(function.get("arguments")).unwrap_or_else(|| json!({})),
     })
-}
-
-fn text_at(value: &Value, key: &str) -> String {
-    let text = value.get(key).and_then(Value::as_str);
-    text.unwrap_or_default().to_string()
 }
 
 fn object_in(arguments: Option<&Value>) -> Option<Value> {

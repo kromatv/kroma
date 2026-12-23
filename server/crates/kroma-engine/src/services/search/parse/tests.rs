@@ -54,7 +54,10 @@ fn an_episode_is_located_however_it_is_written() {
     assert_eq!(read("breaking bad 2x05").locator, at(2, Some(5)));
     assert_eq!(read("breaking bad s2 e5").locator, at(2, Some(5)));
     assert_eq!(read("breaking bad s2").locator, at(2, None));
-    assert_eq!(read("breaking bad saison 2 episode 5").locator, at(2, Some(5)));
+    assert_eq!(
+        read("breaking bad saison 2 episode 5").locator,
+        at(2, Some(5))
+    );
     assert_eq!(read("breaking bad season 3").locator, at(3, None));
 }
 
@@ -101,4 +104,43 @@ fn a_literal_reading_keeps_every_word_as_text() {
 
     assert_eq!(parsed.text_words(), ["dune", "2021", "s2"]);
     assert_eq!(parsed.locator, None);
+}
+
+#[test]
+fn only_the_first_locator_is_taken_out_of_the_title() {
+    let season_then_season = read("dark s1 s2");
+    let whole_then_episode = read("dark 1x02 e3");
+    let episode_first = read("dark episode 4 season 2");
+
+    assert_eq!(texts(&season_then_season), ["dark", "s2"]);
+    assert_eq!(texts(&whole_then_episode), ["dark", "e3"]);
+    assert_eq!(texts(&episode_first), ["dark", "episode", "4"]);
+    assert_eq!(
+        episode_first.locator,
+        Some(Locator {
+            season: 2,
+            episode: None
+        })
+    );
+}
+
+#[test]
+fn a_word_for_an_episode_with_no_number_after_it_stays_a_word() {
+    let parsed = read("dark s2 episode finale");
+
+    assert_eq!(texts(&parsed), ["dark", "episode", "finale"]);
+    assert_eq!(
+        parsed.locator,
+        Some(Locator {
+            season: 2,
+            episode: None
+        })
+    );
+}
+
+#[test]
+fn the_word_before_an_episode_number_and_the_number_are_both_taken() {
+    let parsed = read("dark season 2 episode 5 finale");
+
+    assert_eq!(texts(&parsed), ["dark", "finale"]);
 }

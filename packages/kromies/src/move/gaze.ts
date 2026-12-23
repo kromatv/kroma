@@ -38,6 +38,9 @@ export function lookAt({ pose, feeling }: Shown, [right, up]: Point): Shown {
       turn: pose.turn + TURN * right,
       nod: pose.nod - UP_AT_THE_READER - NOD * up,
     },
-    feeling: { ...feeling, look: [x + EYES[0] * right, y + EYES[1] * up] },
+    feeling: {
+      ...feeling,
+      look: [x + EYES[0] * held(right + pose.look[0]), y + EYES[1] * held(up + pose.look[1])],
+    },
   };
 }

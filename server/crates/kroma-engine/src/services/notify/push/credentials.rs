@@ -102,52 +102,46 @@ pub(super) fn keys_for(credentials: &Credentials) -> Arc<Keys> {
 // Each transport is independent: an unusable Apple key must not take Web Push
 // down with it.
 fn parse(credentials: &Credentials) -> Keys {
-    let web = if credentials.vapid_private.is_empty() {
-        None
-    } else {
-        match VapidKey::from_base64url(&credentials.vapid_private) {
-            Ok(key) => Some(Arc::new(key)),
-            Err(e) => {
-                tracing::error!(error = %e, "stored VAPID key is unusable");
-                None
-            }
-        }
-    };
-
-    let apns = if credentials.apns_p8.is_empty() {
-        None
-    } else {
-        let key = kroma_push::apns::ApnsKey::new(
-            &credentials.apns_p8,
+    let apple = |p8: &str| {
+        kroma_push::apns::ApnsKey::new(
+            p8,
             credentials.apns_key_id.clone(),
             credentials.apns_team_id.clone(),
             credentials.apns_topic.clone(),
             // Where the FIRST attempt goes: a token's environment is a property
             // of the token, and production covers all but development installs.
             kroma_push::apns::Environment::Production,
-        );
-        match key {
-            Ok(key) => Some(Arc::new(key)),
-            Err(e) => {
-                tracing::error!(error = %e, "APNs credentials are unusable; iOS push disabled");
-                None
-            }
-        }
+        )
     };
+    Keys {
+        web: usable(
+            &credentials.vapid_private,
+            VapidKey::from_base64url,
+            "stored VAPID key is unusable",
+        ),
+        apns: usable(
+            &credentials.apns_p8,
+            apple,
+            "APNs credentials are unusable; iOS push disabled",
+        ),
+        fcm: usable(
+            &credentials.fcm_service_account,
+            kroma_push::fcm::FcmKey::new,
+            "FCM credentials are unusable; Android push disabled",
+        ),
+    }
+}
 
-    let fcm = if credentials.fcm_service_account.is_empty() {
-        None
-    } else {
-        match kroma_push::fcm::FcmKey::new(&credentials.fcm_service_account) {
-            Ok(key) => Some(Arc::new(key)),
-            Err(e) => {
-                tracing::error!(error = %e, "FCM credentials are unusable; Android push disabled");
-                None
-            }
-        }
-    };
-
-    Keys { web, apns, fcm }
+fn usable<K, E: std::fmt::Display>(
+    stored: &str,
+    read: impl FnOnce(&str) -> Result<K, E>,
+    refusal: &str,
+) -> Option<Arc<K>> {
+    if stored.is_empty() {
+        return None;
+    }
+    let key = read(stored).inspect_err(|e| tracing::error!(error = %e, "{refusal}"));
+    key.ok().map(Arc::new)
 }
 
 /// The server's push identity for this emission.
@@ -158,7 +152,10 @@ pub fn sender<S: HostStorage>(state: &S) -> Sender {
 pub(super) fn sender_for(credentials: &Credentials, subject: String) -> Sender {
     let keys = keys_for(credentials);
     transports::Senders {
-        web: keys.web.clone().map(|key| transports::WebPush { key, subject }),
+        web: keys
+            .web
+            .clone()
+            .map(|key| transports::WebPush { key, subject }),
         apns: keys.apns.clone().map(|key| transports::Apns { key }),
         // The token exchange is a network call: once per emission, not per device.
         fcm: keys

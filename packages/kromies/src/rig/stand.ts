@@ -20,6 +20,7 @@ function heightOf({ lift, toes }: Step): number {
 function plant({ leg, foot, ankle: rest }: Leg, head: Object3D, step: Step): void {
   ankle.copy(rest);
   ankle.y += heightOf(step);
+  ankle.z += step.ahead ?? 0;
   ankle.applyMatrix4(inside);
   aim.copy(ankle).sub(leg.joint);
   foot.position.copy(aim);

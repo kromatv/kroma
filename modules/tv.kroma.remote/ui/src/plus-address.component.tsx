@@ -1,7 +1,9 @@
 import type { RelayRoute } from '@kromatv/client/network';
 import { useAdminHost, usePoll, useT } from '@kromatv/module-sdk';
 import { Badge, Box, CopyButton, Row, Text } from '@kromatv/ui/kit';
+import { PlusName } from './plus-name.component';
 import { Note } from './progress-line.component';
+import type { ChosenName } from './use-name-draft.hook';
 
 const POLL_MS = 4000;
 
@@ -37,11 +39,20 @@ const SHOWN = {
 
 type Reached = Exclude<RelayRoute, { state: 'off' }>;
 
+interface PlusAddressProps {
+  name: ChosenName;
+}
+
 /** Where people reach this server through the relay, and what is missing while they cannot. */
-export function PlusAddress() {
+export function PlusAddress({ name }: Readonly<PlusAddressProps>) {
   const { client } = useAdminHost();
   const { data } = usePoll(['admin', 'network', 'relay'], () => client.network.relay(), POLL_MS);
-  return data && data.state !== 'off' ? <Address route={data} /> : null;
+  return data && data.state !== 'off' ? (
+    <Box gap={12}>
+      <Address route={data} />
+      {data.takesNames ? <PlusName name={name} address={data.address} /> : null}
+    </Box>
+  ) : null;
 }
 
 function Address({ route }: Readonly<{ route: Reached }>) {

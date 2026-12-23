@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
 use bytes::Bytes;
-use kroma_tunnel::{Refusal, ServerName};
+use kroma_tunnel::Refusal;
 use tokio::net::TcpStream;
 use tokio::sync::{oneshot, Notify, OwnedSemaphorePermit, Semaphore};
 use tokio::time::{sleep_until, Instant};
@@ -92,8 +92,25 @@ impl Server {
     }
 }
 
+/// Who answers to a host, by the pass that said so.
+struct Known {
+    server: Weak<Server>,
+    since: u64,
+}
+
+impl Known {
+    fn is_here(&self) -> bool {
+        self.server.strong_count() > 0
+    }
+
+    fn is_newer_than(&self, since: u64) -> bool {
+        self.is_here() && self.since > since
+    }
+}
+
 pub(crate) struct Roll {
-    servers: Mutex<HashMap<ServerName, Weak<Server>>>,
+    servers: Mutex<HashMap<String, Known>>,
+    arrived: Notify,
     most_visitors: usize,
 }
 
@@ -101,27 +118,57 @@ impl Roll {
     pub(crate) fn new(most_visitors: usize) -> Self {
         Self {
             servers: Mutex::default(),
+            arrived: Notify::new(),
             most_visitors,
         }
     }
 
-    /// The server called `name`, new here when none of its connections is open.
-    pub(crate) fn enter(&self, name: ServerName) -> Arc<Server> {
+    /// The server whose key gives it the host `own`, new here when none of its
+    /// connections is open. It answers to `others` too, unless a pass made after
+    /// `since` gave one of them to somebody else.
+    pub(crate) fn enter(&self, own: String, (others, since): (&[String], u64)) -> Arc<Server> {
         let mut servers = held(&self.servers);
-        let known = servers.get(&name).and_then(Weak::upgrade);
-        known.unwrap_or_else(|| {
-            let server = Arc::new(Server::with_room_for(self.most_visitors));
-            servers.insert(name, Arc::downgrade(&server));
-            server
-        })
+        let known = servers.get(&own).and_then(|known| known.server.upgrade());
+        let server = known.unwrap_or_else(|| Arc::new(Server::with_room_for(self.most_visitors)));
+        let answers = || Known {
+            server: Arc::downgrade(&server),
+            since,
+        };
+        servers.insert(own, answers());
+        for host in others {
+            if !servers
+                .get(host)
+                .is_some_and(|known| known.is_newer_than(since))
+            {
+                servers.insert(host.clone(), answers());
+            }
+        }
+        self.arrived.notify_waiters();
+        server
     }
 
-    pub(crate) fn find(&self, name: &ServerName) -> Option<Arc<Server>> {
-        held(&self.servers).get(name).and_then(Weak::upgrade)
+    pub(crate) fn find(&self, host: &str) -> Option<Arc<Server>> {
+        held(&self.servers).get(host)?.server.upgrade()
+    }
+
+    /// The server that answers to `host`, as soon as it is here, `None` when it
+    /// does not come in time.
+    pub(crate) async fn awaited(&self, host: &str) -> Option<Arc<Server>> {
+        let too_late = Instant::now() + PATIENCE;
+        loop {
+            let arrival = self.arrived.notified();
+            if let Some(server) = self.find(host) {
+                return Some(server);
+            }
+            tokio::select! {
+                () = arrival => {}
+                () = sleep_until(too_late) => return None,
+            }
+        }
     }
 
     pub(crate) fn forget_the_gone(&self) {
-        held(&self.servers).retain(|_, server| server.strong_count() > 0);
+        held(&self.servers).retain(|_, known| known.is_here());
     }
 }
 

@@ -3,8 +3,16 @@
 //! TMDB. The hourly `pipeline.embed` pass reconciles a dimension change too; this
 //! does it at once.
 
+use kroma_domain::build_doc;
+
 use super::prelude::*;
+use crate::db;
+use crate::infra::events::ServerEvent;
+use crate::model::{Kind, MediaItem, Metadata, Show};
 use crate::services::embeddings;
+
+// The embedder is out-of-process: one round trip per chunk, not one per title.
+const CHUNK: usize = 32;
 
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("recommendations.reembed"),
@@ -15,296 +23,96 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    use crate::infra::events::ServerEvent;
-    use crate::model::Kind;
-    use kroma_domain::build_doc;
-
     let state = &ctx.state;
-    let embedder = state.embedder.clone();
-    let target = embeddings::dim(&embedder);
-    let current = crate::db::vector_dims(&state.db)?;
-    let (items, shows) = crate::db::index_snapshot(&state.db)?;
-    // Movies/loose videos + shows carry metadata; episodes inherit (no vector).
-    let movies: Vec<&crate::model::MediaItem> = items
-        .iter()
-        .filter(|i| !matches!(i.kind, Kind::Episode))
-        .collect();
-    let total = movies.len() + shows.len();
+    let target = embeddings::dim(&state.embedder);
+    let current = db::vector_dims(&state.db)?;
+    let (items, shows) = db::index_snapshot(&state.db)?;
+    let titles = titles(&items, &shows);
+    let total = titles.len();
     ctx.info(format!(
         "re-embedding to dim {target} ({total} titles; skipping any already at {target})"
     ));
-
-    let mut embedded = 0usize;
-    let mut skipped = 0usize;
-    // Chunked because the embedder is out-of-process: one `embed_batch` per chunk
-    // is a single round-trip, versus one IPC per title for `embed`.
-    let mut pending: Vec<(String, String)> = Vec::new();
-    let mut consider =
-        |id: &str, title: &str, year: Option<u32>, meta: Option<&crate::model::Metadata>| {
-            if current.get(id).copied() == Some(target) {
-                skipped += 1;
-            } else if let Some(meta) = meta {
-                pending.push((id.to_string(), build_doc(title, year, meta)));
-            }
-        };
-    for m in movies {
-        consider(&m.id, &m.title, m.year, m.metadata.as_ref());
-    }
-    for s in &shows {
-        consider(&s.id, &s.title, s.year, s.metadata.as_ref());
-    }
-
-    const CHUNK: usize = 32;
-    let mut done = skipped;
-    for chunk in pending.chunks(CHUNK) {
+    let (kept, stale): (Vec<Title>, Vec<Title>) = titles
+        .into_iter()
+        .partition(|title| current.get(title.id) == Some(&target));
+    let docs: Vec<Doc> = stale.iter().filter_map(Title::doc).collect();
+    let (mut embedded, mut done) = (0, kept.len());
+    for chunk in docs.chunks(CHUNK) {
         if ctx.cancelled() {
             ctx.warn("cancellation requested stopping");
             return Ok(());
         }
-        let docs: Vec<String> = chunk.iter().map(|(_, doc)| doc.clone()).collect();
-        let vectors = embeddings::embed_batch(&embedder, &docs);
-        if vectors.len() < chunk.len() && target > 0 {
-            ctx.warn(format!(
-                "the embedder answered {} of {} titles",
-                vectors.len(),
-                chunk.len()
-            ));
-        }
-        for ((id, _), vec) in chunk.iter().zip(vectors) {
-            match crate::db::set_item_vector(&state.db, id, &vec) {
-                Ok(()) => embedded += 1,
-                Err(e) => ctx.error(format!("{id}: failed to store vector: {e}")),
-            }
-        }
+        embedded += embed_chunk(ctx, chunk, target);
         done += chunk.len();
         ctx.progress(done, total);
     }
-
     ctx.info(format!(
-        "re-embedded {embedded} titles, skipped {skipped} already at dim {target}"
+        "re-embedded {embedded} titles, skipped {} already at dim {target}",
+        kept.len()
     ));
     state.vectors.refresh_if_stale(&state.db)?;
     state.events.publish(ServerEvent::LibraryUpdated);
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::run;
-    use crate::services::jobs::JobContext;
-    use crate::state::SharedState;
-    use crate::test_support::{fixed_dim_embedder, seed_movie, test_state_with_embedder};
+struct Title<'a> {
+    id: &'a str,
+    name: &'a str,
+    year: Option<u32>,
+    metadata: Option<&'a Metadata>,
+}
 
-    fn state_with_dim(dim: usize) -> SharedState {
-        test_state_with_embedder(fixed_dim_embedder(dim))
-    }
+struct Doc<'a> {
+    id: &'a str,
+    text: String,
+}
 
-    fn vector_of(state: &SharedState, id: &str) -> Option<Vec<f32>> {
-        crate::db::load_vectors(&state.db)
-            .unwrap()
-            .into_iter()
-            .find(|(vid, _)| vid == id)
-            .map(|(_, v)| v)
-    }
-
-    fn seed_enriched_movie(state: &SharedState, id: &str) {
-        seed_movie(state, id);
-        let meta = serde_json::json!({
-            "tmdbId": 1234,
-            "title": format!("Title {id}"),
-            "overview": "A crew pulls off one last job.",
-            "genres": ["Thriller", "Crime"],
-            "tmdbUrl": "https://www.themoviedb.org/movie/1234",
+impl<'a> Title<'a> {
+    fn doc(&self) -> Option<Doc<'a>> {
+        let metadata = self.metadata?;
+        Some(Doc {
+            id: self.id,
+            text: build_doc(self.name, self.year, metadata),
         })
-        .to_string();
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute(
-                &format!("UPDATE items SET metadata = json('{meta}') WHERE id = '{id}'"),
-                [],
-            )
-            .unwrap();
-    }
-
-    fn stored_dims(state: &SharedState) -> Vec<usize> {
-        let mut dims: Vec<usize> = crate::db::vector_dims(&state.db)
-            .unwrap()
-            .into_values()
-            .collect();
-        dims.sort_unstable();
-        dims
-    }
-
-    #[test]
-    fn an_empty_library_is_a_no_op_not_an_error() {
-        let state = state_with_dim(8);
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert!(stored_dims(&state).is_empty());
-    }
-
-    #[test]
-    fn a_title_with_no_stored_metadata_is_skipped() {
-        // The job never re-hits TMDB, so a title that was never enriched has no
-        // document to embed and must not be embedded from its filename.
-        let state = state_with_dim(8);
-        seed_movie(&state, "itm-bare");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert!(stored_dims(&state).is_empty());
-    }
-
-    #[test]
-    fn every_enriched_title_gets_a_vector_at_the_active_dimension() {
-        let state = state_with_dim(8);
-        seed_enriched_movie(&state, "itm-1");
-        seed_enriched_movie(&state, "itm-2");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert_eq!(stored_dims(&state), vec![8, 8]);
-    }
-
-    #[test]
-    fn a_show_is_re_embedded_from_its_own_metadata_like_a_film() {
-        let state = state_with_dim(8);
-        let (show, _ep) = crate::test_support::seed_show_episode(&state, "shw-1", "ep-1");
-        let meta = serde_json::json!({
-            "tmdbId": 99,
-            "title": "A Show",
-            "overview": "Six seasons and a movie.",
-            "genres": ["Comedy"],
-            "tmdbUrl": "https://www.themoviedb.org/tv/99",
-        })
-        .to_string();
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute(
-                &format!("UPDATE shows SET metadata = json('{meta}') WHERE id = '{show}'"),
-                [],
-            )
-            .unwrap();
-
-        run(&JobContext::for_test(state.clone())).unwrap();
-
-        assert!(vector_of(&state, &show).is_some());
-        assert!(
-            vector_of(&state, "ep-1").is_none(),
-            "the episode inherits, it is not embedded"
-        );
-    }
-
-    #[test]
-    fn a_title_whose_vector_will_not_store_is_reported_and_the_pass_goes_on() {
-        let state = state_with_dim(8);
-        seed_enriched_movie(&state, "itm-1");
-        seed_enriched_movie(&state, "itm-2");
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute(
-                "CREATE TRIGGER no_writes BEFORE INSERT ON item_vectors                  BEGIN SELECT RAISE(ABORT, 'read-only'); END",
-                [],
-            )
-            .unwrap();
-
-        let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-            "run-ro".into(),
-            "recommendations.reembed".into(),
-        ));
-        run(&JobContext::from_handle(state.clone(), handle)).unwrap();
-
-        assert!(stored_dims(&state).is_empty());
-        let conn = state.db.get().unwrap();
-        let mut stmt = conn
-            .prepare("SELECT message FROM job_logs WHERE run_id = 'run-ro' AND level = 'error'")
-            .unwrap();
-        let errors: Vec<String> = stmt
-            .query_map([], |r| r.get::<_, String>(0))
-            .unwrap()
-            .map(|r| r.unwrap())
-            .collect();
-        assert_eq!(
-            errors.len(),
-            2,
-            "one line per title, not one for the pass: {errors:?}"
-        );
-        assert!(
-            errors.iter().all(|e| e.contains("failed to store vector")),
-            "{errors:?}"
-        );
-    }
-
-    #[test]
-    fn a_cancelled_pass_stops_before_the_next_chunk() {
-        let state = state_with_dim(8);
-        seed_enriched_movie(&state, "itm-1");
-        let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-            "r".into(),
-            "recommendations.reembed".into(),
-        ));
-        handle.request_cancel();
-
-        run(&JobContext::from_handle(state.clone(), handle)).unwrap();
-        assert!(stored_dims(&state).is_empty());
-    }
-
-    #[test]
-    fn a_second_pass_at_the_same_dimension_rewrites_nothing() {
-        let state = state_with_dim(8);
-        seed_enriched_movie(&state, "itm-1");
-        run(&JobContext::for_test(state.clone())).unwrap();
-
-        let before = vector_of(&state, "itm-1").expect("first pass stored a vector");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert_eq!(vector_of(&state, "itm-1"), Some(before));
-    }
-
-    #[test]
-    fn a_stale_vector_from_the_previous_embedder_is_replaced() {
-        let state = state_with_dim(4);
-        seed_enriched_movie(&state, "itm-1");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert_eq!(stored_dims(&state), vec![4]);
-
-        let bigger = state_with_dim(16);
-        seed_enriched_movie(&bigger, "itm-1");
-        crate::db::set_item_vector(&bigger.db, "itm-1", &[0.5f32; 4]).unwrap();
-        assert_eq!(stored_dims(&bigger), vec![4]);
-        run(&JobContext::for_test(bigger.clone())).unwrap();
-        assert_eq!(
-            stored_dims(&bigger),
-            vec![16],
-            "the 4-dim vector was left behind"
-        );
-    }
-
-    #[test]
-    fn a_module_that_answers_no_vectors_stores_nothing_instead_of_failing() {
-        // It reports a width but hands back an empty batch, which is what a
-        // module mid-restart does. A hard error here would be a red job.
-        let state =
-            test_state_with_embedder(crate::point::Point::stub(
-                "embedder",
-                |method, _| match method {
-                    "meta" => Some(serde_json::json!({ "dim": 384, "relevance_floor": 1.0 })),
-                    "embed_batch" => Some(serde_json::json!(Vec::<Vec<f32>>::new())),
-                    _ => None,
-                },
-            ));
-        seed_enriched_movie(&state, "itm-1");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert!(stored_dims(&state).is_empty());
-    }
-
-    #[test]
-    fn no_module_at_all_stores_nothing_and_the_job_still_passes() {
-        // The state of every install running without the vector module: nothing
-        // answers the point, so there is no vector to store and nothing to fail.
-        let state = crate::test_support::test_state();
-        seed_enriched_movie(&state, "itm-1");
-        run(&JobContext::for_test(state.clone())).unwrap();
-        assert!(stored_dims(&state).is_empty());
     }
 }
+
+fn titles<'a>(items: &'a [MediaItem], shows: &'a [Show]) -> Vec<Title<'a>> {
+    let movies = items
+        .iter()
+        .filter(|item| !matches!(item.kind, Kind::Episode))
+        .map(|movie| Title {
+            id: &movie.id,
+            name: &movie.title,
+            year: movie.year,
+            metadata: movie.metadata.as_ref(),
+        });
+    let shows = shows.iter().map(|show| Title {
+        id: &show.id,
+        name: &show.title,
+        year: show.year,
+        metadata: show.metadata.as_ref(),
+    });
+    movies.chain(shows).collect()
+}
+
+fn embed_chunk(ctx: &JobContext, chunk: &[Doc<'_>], target: usize) -> usize {
+    let texts: Vec<String> = chunk.iter().map(|doc| doc.text.clone()).collect();
+    let vectors = embeddings::embed_batch(&ctx.state.embedder, &texts);
+    if vectors.len() < chunk.len() && target > 0 {
+        ctx.warn(format!(
+            "the embedder answered {} of {} titles",
+            vectors.len(),
+            chunk.len()
+        ));
+    }
+    let stored = chunk.iter().zip(&vectors).filter(|(doc, vector)| {
+        db::set_item_vector(&ctx.state.db, doc.id, vector)
+            .inspect_err(|e| ctx.error(format!("{}: failed to store vector: {e}", doc.id)))
+            .is_ok()
+    });
+    stored.count()
+}
+
+#[cfg(test)]
+mod tests;

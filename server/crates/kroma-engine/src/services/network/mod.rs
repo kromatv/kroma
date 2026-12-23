@@ -25,8 +25,8 @@ mod rules;
 mod sockets;
 mod summary;
 
-pub use decide::{decide, CORE, GUARD_LINK_LOCAL, GUARD_LOOPBACK, GUARD_METADATA};
 use decide::is_this_machine;
+pub use decide::{decide, CORE, GUARD_LINK_LOCAL, GUARD_LOOPBACK, GUARD_METADATA};
 pub use flow::{Flow, FlowFilter, FlowPage, FlowReport, FlowRoute, Verdict};
 pub use history::{CallerPurpose, CORE_PURPOSES, FLUSH_EVERY};
 pub use inbound::{via_of, Arrival, InboundJournal, InboundSummary, Via};
@@ -40,7 +40,7 @@ pub use rules::{
 pub use sockets::{LocalNetwork, LocalNetworks, RawSocket, SocketRefusal};
 pub use summary::{Summary, SummaryRow, Totals, MAX_DAYS};
 
-use middleware::Middleware;
+use middleware::{Call, Middleware};
 use offers::OfferCache;
 
 pub const NETWORK_POINT: &str = "network";
@@ -184,7 +184,12 @@ impl Network {
             Vec::new()
         };
         let (action, rule) = decide(&self.rules(), caller, purpose, target, &own_ports);
-        let chosen = self.tightened(caller, purpose, target, action, rule);
+        let call = Call {
+            caller,
+            purpose,
+            target,
+        };
+        let chosen = self.tightened(&call, action, rule);
         let decision = match chosen.action {
             Action::Direct => Decision::Direct,
             Action::Block => Decision::Block(

@@ -118,3 +118,19 @@ fn the_public_key_is_minted_once_and_then_reused() {
         first
     );
 }
+
+#[test]
+fn an_unusable_web_push_key_disables_web_push_and_nothing_else() {
+    let keys = keys_for(&Credentials {
+        vapid_private: "not a key".into(),
+        apns_p8: crate::test_support::test_apns_key_p8(),
+        apns_key_id: "ABC1234567".into(),
+        apns_team_id: "TEAM123456".into(),
+        apns_topic: APNS_TOPIC.into(),
+        fcm_service_account: String::new(),
+    });
+
+    assert!(keys.web.is_none());
+    assert!(keys.apns.is_some());
+    assert!(keys.fcm.is_none());
+}

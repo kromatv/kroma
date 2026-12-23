@@ -24,6 +24,13 @@ function positionOf(text: string): number {
   return found;
 }
 
+function pulls(label: string): number[] {
+  const button = screen.getByLabelText(label);
+  return ['margin-left', 'margin-right'].map((side) =>
+    Number.parseInt(declared(button, side) ?? '', 10),
+  );
+}
+
 describe('<InputGroup>', () => {
   it('names the whole assembly, not the entry inside it', () => {
     render(
@@ -139,6 +146,77 @@ describe('<InputGroup>', () => {
     // By the shell's own padding minus the inset, so a ghost button's fill
     // stops exactly where the well does.
     expect(declared(screen.getByLabelText('Test'), 'margin-right')).toBe('-6px');
+  });
+
+  it.each([
+    ['inline-start', ['12px', '0px']],
+    ['inline-end', ['0px', '12px']],
+  ] as const)('keeps the %s addon off the edge it sits on alone', (align, room) => {
+    pinDesignWidth(breakpoint.md);
+    render(
+      <InputGroup.Root label="Amount">
+        <InputGroup.Input placeholder="0.00" physicalKeyboard />
+        <InputGroup.Addon align={align}>
+          <Text>USD</Text>
+        </InputGroup.Addon>
+      </InputGroup.Root>,
+    );
+    const addon = screen.getByText('USD').parentElement ?? document.body;
+
+    expect(['padding-left', 'padding-right'].map((side) => declared(addon, side))).toEqual(room);
+    expect(declared(addon, 'flex-direction')).toBe('row');
+  });
+
+  it('puts a block addon above or below the entry, ruled off where it is asked', () => {
+    render(
+      <InputGroup.Root label="Message">
+        <InputGroup.Addon align="block-end" divider>
+          <InputGroup.Text>120 left</InputGroup.Text>
+        </InputGroup.Addon>
+        <InputGroup.Textarea placeholder="Write" physicalKeyboard />
+        <InputGroup.Addon align="block-start">
+          <InputGroup.Text>To: all</InputGroup.Text>
+        </InputGroup.Addon>
+      </InputGroup.Root>,
+    );
+    const [above, below] = [screen.getByText('To: all'), screen.getByText('120 left')];
+
+    expect(positionOf('To: all')).toBeLessThan(positionOf('120 left'));
+    expect(declared(above.parentElement ?? above, 'border-bottom-width')).toBe('0px');
+    expect(declared(below.parentElement ?? below, 'border-top-width')).toBe('1px');
+  });
+
+  it('fits an icon button to the shell, less its inset', () => {
+    render(
+      <InputGroup.Root label="Password">
+        <InputGroup.Input placeholder="Password" physicalKeyboard />
+        <InputGroup.Addon align="inline-end">
+          <InputGroup.IconButton icon="eye" label="Show" onPress={() => {}} />
+        </InputGroup.Addon>
+      </InputGroup.Root>,
+    );
+    const button = screen.getByLabelText('Show');
+
+    expect(declared(button, 'width')).toBe(declared(button, 'height'));
+    expect(declared(button, 'margin-right')).toBe('-6px');
+  });
+
+  it.each([
+    ['inline-start', [-6, 0], [0, 0]],
+    ['inline-end', [0, 0], [0, -6]],
+    ['block-end', [0, 0], [0, 0]],
+  ] as const)('pulls only the button at the edge of an %s addon', (align, first, last) => {
+    render(
+      <InputGroup.Root label="Password">
+        <InputGroup.Input placeholder="Password" physicalKeyboard />
+        <InputGroup.Addon align={align}>
+          <InputGroup.IconButton icon="eye" label="Show" onPress={() => {}} />
+          <InputGroup.IconButton icon="x" label="Clear" onPress={() => {}} />
+        </InputGroup.Addon>
+      </InputGroup.Root>,
+    );
+
+    expect([pulls('Show'), pulls('Clear')]).toEqual([first, last]);
   });
 
   it('refuses a part used outside the Root, rather than rendering something wrong', () => {

@@ -10,6 +10,14 @@ use kroma_primitives::now_ms;
 
 const CAPACITY: usize = 5000;
 
+const LEVELS: [(&str, &str); 5] = [
+    ("TRACE", "trace"),
+    ("DEBUG", "debug"),
+    ("INFO", "info"),
+    ("WARN", "warn"),
+    ("ERROR", "error"),
+];
+
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogEntry {
@@ -64,26 +72,7 @@ impl LogBuffer {
     pub fn push_module_line(&self, module_id: &str, line: &str) {
         // Modules keep ANSI colour on (their fmt layer never checks where it writes).
         let line = strip_ansi(line);
-        let mut message = line.trim_end();
-        let mut level = "info";
-        if let Some(first) = message.split_whitespace().next() {
-            if first.contains('T') && (first.ends_with('Z') || first.contains('+')) {
-                message = message[first.len()..].trim_start();
-            }
-        }
-        for candidate in ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"] {
-            if let Some(rest) = message.strip_prefix(candidate) {
-                level = match candidate {
-                    "TRACE" => "trace",
-                    "DEBUG" => "debug",
-                    "WARN" => "warn",
-                    "ERROR" => "error",
-                    _ => "info",
-                };
-                message = rest.trim_start();
-                break;
-            }
-        }
+        let (level, message) = split_level(without_timestamp(line.trim_end()));
         self.push(LogEntry {
             seq: 0,
             ts: now_ms(),
@@ -144,21 +133,31 @@ fn level_rank(level: &str) -> u8 {
     }
 }
 
+fn without_timestamp(line: &str) -> &str {
+    let first = line.split_whitespace().next().unwrap_or_default();
+    if first.contains('T') && (first.ends_with('Z') || first.contains('+')) {
+        line[first.len()..].trim_start()
+    } else {
+        line
+    }
+}
+
+fn split_level(line: &str) -> (&'static str, &str) {
+    LEVELS
+        .into_iter()
+        .find_map(|(name, level)| Some((level, line.strip_prefix(name)?.trim_start())))
+        .unwrap_or(("info", line))
+}
+
 fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            if chars.peek() == Some(&'[') {
-                for esc in chars.by_ref() {
-                    if esc.is_ascii_alphabetic() {
-                        break;
-                    }
-                }
-            }
-            continue;
+        if c != '\x1b' {
+            out.push(c);
+        } else if chars.peek() == Some(&'[') {
+            chars.find(char::is_ascii_alphabetic);
         }
-        out.push(c);
     }
     out
 }
@@ -216,5 +215,50 @@ mod tests {
         let got = buf.snapshot(usize::MAX, None, None, None);
         assert_eq!(got.len(), CAPACITY);
         assert!(got[0].message.ends_with("line 10"));
+    }
+
+    fn read(line: &str) -> (String, String) {
+        let buf = LogBuffer::new();
+        buf.push_module_line("m", line);
+        let entry = buf.snapshot(1, None, None, None).remove(0);
+        (entry.level, entry.message)
+    }
+
+    fn told(level: &str, message: &str) -> (String, String) {
+        (level.to_string(), message.to_string())
+    }
+
+    #[test]
+    fn every_level_a_module_writes_is_read_and_taken_off_the_message() {
+        let lines = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
+
+        let read = lines.map(|level| read(&format!("{level} here")));
+
+        let levels = ["trace", "debug", "info", "warn", "error"];
+        assert_eq!(read, levels.map(|level| told(level, "here")));
+    }
+
+    #[test]
+    fn a_line_with_no_level_is_information_and_kept_whole() {
+        assert_eq!(read("The door is open"), told("info", "The door is open"));
+        assert_eq!(read(""), told("info", ""));
+        assert_eq!(read("panicked at ERROR"), told("info", "panicked at ERROR"));
+    }
+
+    #[test]
+    fn a_timestamp_with_an_offset_is_taken_off_and_a_word_that_only_looks_like_one_is_not() {
+        let offset = read("2026-07-16T07:39:03+02:00 ERROR gone");
+        let word = read("Two+Three WARN");
+        let bare = read("2026-07-16 ERROR gone");
+
+        assert_eq!(offset, told("error", "gone"));
+        assert_eq!(word, told("warn", ""));
+        assert_eq!(bare, told("info", "2026-07-16 ERROR gone"));
+    }
+
+    #[test]
+    fn an_escape_that_opens_no_sequence_is_dropped_and_its_text_kept() {
+        assert_eq!(read("INFO a\x1bb"), told("info", "ab"));
+        assert_eq!(read("INFO cut\x1b[31"), told("info", "cut"));
     }
 }

@@ -70,14 +70,14 @@ libmpv2 = { version = "6.0.0", optional = true }
 # to the mpv BINARY over IPC (mpv.rs, VO fallback ladder + process isolation).
 # Off with `--no-default-features`. Needs `libmpv-dev` at link time.
 libmpv2 = { version = "6.0.0", optional = true }
-# The plane (plane.rs): a native child GdkWindow, shaped to the picture. 0.18 is
+# The plane (plane.rs): a native child GdkWindow, shaped to the picture. 0.19 is
 # Tauri v2's own gtk, so `WebviewWindow::gtk_window()` hands back a matching type;
 # gdkx11 reads the plane's XID for mpv's `--wid`.
-gtk = "0.18"
-gdkx11 = "0.18"
+gtk = "0.19"
+gdkx11 = "0.19"
 # WebKit's own settings object (Tauri hands the WebView back through
-# `with_webview`), to pin its hardware-acceleration policy. 2.0 is wry's.
-webkit2gtk = "2.0"
+# `with_webview`), to pin its hardware-acceleration policy. 3 is wry's.
+webkit2gtk = "3"
 # The plane's black background pixel is one Xlib call; this links libX11.
 x11 = { version = "2", features = ["xlib"] }
 # Process-group kill of the mpv sidecar tree (the AppImage runtime execs the real

@@ -7,30 +7,22 @@ use super::cache::{cache, cache_verbatim};
 /// Rewrites a [`Metadata`]'s poster/backdrop URLs to locally-cached WebP.
 /// Leaves any image unchanged that can't be cached.
 pub fn localize(data_dir: &Path, mut meta: Metadata) -> Metadata {
-    if let Some(url) = meta.poster_url.as_deref() {
-        if let Some(local) = cache(data_dir, url) {
-            meta.poster_url = Some(local);
-        }
-    }
-    if let Some(url) = meta.backdrop_url.as_deref() {
-        if let Some(local) = cache(data_dir, url) {
-            meta.backdrop_url = Some(local);
-        }
-    }
+    keep_local(&mut meta.poster_url, |url| cache(data_dir, url));
+    keep_local(&mut meta.backdrop_url, |url| cache(data_dir, url));
     // Logo kept as PNG, not transcoded: transparency must survive.
-    if let Some(url) = meta.logo_url.as_deref() {
-        if let Some(local) = cache_verbatim(data_dir, url, "png") {
-            meta.logo_url = Some(local);
-        }
-    }
+    keep_local(&mut meta.logo_url, |url| {
+        cache_verbatim(data_dir, url, "png")
+    });
     for member in &mut meta.cast {
-        if let Some(url) = member.profile_url.as_deref() {
-            if let Some(local) = cache(data_dir, url) {
-                member.profile_url = Some(local);
-            }
-        }
+        keep_local(&mut member.profile_url, |url| cache(data_dir, url));
     }
     meta
+}
+
+fn keep_local(url: &mut Option<String>, cached: impl Fn(&str) -> Option<String>) {
+    if let Some(local) = url.as_deref().and_then(cached) {
+        *url = Some(local);
+    }
 }
 
 /// Caches only the artwork that carries the title as printed art for one

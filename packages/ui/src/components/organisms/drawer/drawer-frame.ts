@@ -119,5 +119,5 @@ function useSheetFrame(ask: Readonly<SheetAsk>, scope: StyleScope) {
   };
 }
 
-export type { SheetFrame };
+export type { SheetAsk, SheetFrame };
 export { edgeOf, safeEdgeOf, sheetFrame, useSheetFrame };

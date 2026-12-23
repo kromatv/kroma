@@ -45,6 +45,7 @@ export type Traffic = z.infer<typeof Traffic>;
 export const Licence = z.object({
   endsAt: z.number().int().nullish(),
   isManaged: z.boolean(),
+  name: z.string().nullish(),
   paidUntil: z.number().int().nullish(),
   plan: z.string(),
   renews: z.boolean(),
@@ -52,6 +53,11 @@ export const Licence = z.object({
   traffic: Traffic,
 });
 export type Licence = z.infer<typeof Licence>;
+
+export const Naming = z.object({
+  name: z.string().nullish(),
+});
+export type Naming = z.infer<typeof Naming>;
 
 export const Price = z.object({
   amount: z.number().int(),
@@ -67,7 +73,7 @@ export const Plan = z.object({
 });
 export type Plan = z.infer<typeof Plan>;
 
-export const Problem = z.enum(['unsupported', 'unreachable', 'unknownKey', 'alreadyLicensed', 'movedTooOften', 'noLicence', 'notOnSale', 'notPaidHere', 'tooManyRequests', 'refused']);
+export const Problem = z.enum(['unsupported', 'unreachable', 'unknownKey', 'alreadyLicensed', 'movedTooOften', 'noLicence', 'notOnSale', 'notPaidHere', 'tooManyRequests', 'nameInvalid', 'nameRefused', 'nameTaken', 'renamedTooOften', 'refused']);
 export type Problem = z.infer<typeof Problem>;
 
 export const PlusView = z.object({
@@ -180,6 +186,17 @@ export function useRelease() {
     path: '/plus/key',
     params: [],
     body: null,
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useRename() {
+  return useModuleMutation<Naming, PlusOutcome>({
+    method: 'PUT',
+    path: '/plus/name',
+    params: [],
+    body: 'fields',
     answer: PlusOutcome,
     touches: ['/plus'],
   });
