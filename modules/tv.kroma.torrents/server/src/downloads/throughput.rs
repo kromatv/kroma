@@ -9,6 +9,7 @@ use kroma::primitives::now_ms;
 use crate::db;
 use crate::SpeedSample;
 
+use super::monitor::missing::Missing;
 use super::{DownloadManager, LiveStat};
 
 pub const HISTORY_LEN: usize = 180;
@@ -21,6 +22,7 @@ pub const MAX_ACTIVE_KEY: &str = "torrentMaxActive";
 pub(super) struct Observed {
     history: Vec<SpeedSample>,
     pub(super) live: HashMap<String, LiveStat>,
+    pub(super) missing: Missing,
 }
 
 /// A kbps setting as bytes per second, with `<= 0` meaning unlimited.
