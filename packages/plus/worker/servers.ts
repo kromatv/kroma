@@ -69,7 +69,7 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
 async function choose(desk: Desk, server: string, asked: Asked<'name'>): Promise<Answer> {
   const held = await desk.store.heldBy(server, monthStart(desk.now));
   const refused = held && (await rename(desk, held.licence, asked.name));
-  return refused ? refused : admit(desk, server);
+  return refused ?? admit(desk, server);
 }
 
 async function newKey(
