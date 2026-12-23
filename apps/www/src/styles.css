@@ -12,6 +12,7 @@
 @import "@kromatv/ui/css/page";
 @import "@kromatv/ui/css/theme";
 @import "@kromatv/ui/css/language";
+@import "./scene.css";
 @import "./plus.css";
 @import "./stage.css";
 @import "./home.css";

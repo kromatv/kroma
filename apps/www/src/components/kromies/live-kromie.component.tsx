@@ -23,12 +23,6 @@ const ROLES: Record<KromiePart, Role> = {
     met: { mood: 'laugh', move: 'cheer' },
     wears: <Kromie.Cap />,
   },
-  build: {
-    who: 'pop',
-    alone: { mood: 'joy', move: 'dance' },
-    met: { mood: 'star', move: 'cheer' },
-    wears: <Kromie.Headphones />,
-  },
   think: {
     who: 'kiwi',
     alone: { mood: 'think', move: 'think' },

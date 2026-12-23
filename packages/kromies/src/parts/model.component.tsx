@@ -2,6 +2,7 @@ import { useLoader } from '@react-three/fiber';
 import { Suspense, use, useMemo } from 'react';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { finished } from '../skin/fabric';
+import { ThicknessContext } from '../skin/thickness.context';
 import { ArrivedContext } from '../stage/arrived.context';
 import { useRefit } from '../stage/refit.context';
 
@@ -20,7 +21,8 @@ export interface ModelProps {
 
 function Loaded({ src, at = ORIGIN, on = 'head' }: Readonly<ModelProps>) {
   const { scene } = useLoader(GLTFLoader, src);
-  const model = useMemo(() => finished(scene.clone()), [scene]);
+  const layers = use(ThicknessContext);
+  const model = useMemo(() => finished(scene.clone(), layers), [scene, layers]);
   const [x, y, z] = on === 'head' ? FROM_HEAD : ORIGIN;
   useRefit();
   return <primitive object={model} position={[x + at[0], y + at[1], z + at[2]]} />;

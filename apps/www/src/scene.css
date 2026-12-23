@@ -1,0 +1,62 @@
+.scene-view {
+  position: relative;
+  width: 100%;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 9%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+.scene-picture {
+  position: absolute;
+  inset: 0;
+  transition: opacity 600ms;
+}
+
+.scene-picture-gone {
+  opacity: 0;
+}
+
+.scene-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.scene-live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 600ms;
+}
+
+.scene-live-open {
+  opacity: 1;
+}
+
+.juggler-scene {
+  height: clamp(24rem, 46vw, 42rem);
+  margin-top: 1rem;
+}
+
+.juggler-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.75rem;
+  max-width: 64rem;
+  margin: 1.5rem auto 0;
+  padding-inline: 1.25rem;
+  font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.juggler-names > li {
+  color: rgb(255 255 255 / 0.42);
+  transition: color 500ms;
+}
+
+.juggler-names > .juggler-name-up {
+  color: #fff;
+}

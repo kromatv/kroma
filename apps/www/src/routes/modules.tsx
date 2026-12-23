@@ -1,14 +1,16 @@
 import { catalog } from 'virtual:kroma-modules';
 import { createFileRoute } from '@tanstack/react-router';
 import { CatalogList } from '#site/components/modules/catalog-list.component';
-import { ModuleOrbit } from '#site/components/modules/module-orbit.component';
 import { HowItWorks } from '#site/components/modules/how-it-works.component';
 import { LitTop } from '#site/components/cinema/lit-top.component';
-import { TopKromie } from '#site/components/kromies/top-kromie.component';
-import { COLOR_OF } from '#site/lib/kromie-parts';
+import { JugglerScene } from '#site/components/juggler/juggler-scene.component';
+import { picture } from '#site/lib/pictures';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
+
+/** The colour of the one that juggles, counted from the top of the ring. */
+const AMBER = 1;
 
 export const Route = createFileRoute('/modules')({
   staticData: { stage: true },
@@ -28,11 +30,13 @@ function Modules() {
       <LitTop
         title={m.modules_hero_title()}
         lead={m.modules_hero_lead()}
-        color={COLOR_OF.build}
+        color={AMBER}
         kromie={
-          <ModuleOrbit modules={catalog.modules.filter(({ library }) => !library)}>
-            <TopKromie plays="build" />
-          </ModuleOrbit>
+          <JugglerScene
+            modules={catalog.modules.filter(({ library }) => !library)}
+            className="aspect-square"
+            picture={<img src={picture('juggler-alone')} alt="" />}
+          />
         }
       />
       <CatalogList catalog={catalog} />
