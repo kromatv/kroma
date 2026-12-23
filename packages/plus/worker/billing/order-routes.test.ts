@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deny, NOW, type Party, party, service } from '../test-support';
+import { deny, haveRoom, NOW, type Party, party, service } from '../test-support';
 import { PRICES, selling, subscription, YEAR } from './test-support';
 
 afterEach(() => vi.useRealTimers());
@@ -57,7 +57,7 @@ describe('a purchase made on the site', () => {
 
   it('is refused for a plan there is no room left for', async () => {
     const { plus, stripe } = await counter();
-    plus.env.ROOM_TB = 1;
+    await haveRoom(plus.db, 1);
 
     const wide = await plus.post('/v1/orders', { plan: 'plus-family' });
     const narrow = await plus.post('/v1/orders', { plan: 'plus-home' });
