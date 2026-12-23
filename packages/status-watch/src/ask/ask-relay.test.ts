@@ -65,11 +65,11 @@ describe('asking a relay', () => {
     expect(await ask(port, 50)).toBe('silent');
   });
 
-  it('says that a machine with no relay on it is silent', async () => {
+  it('says that a machine with no relay on it cannot be reached', async () => {
     const port = await relay(() => undefined);
     await new Promise((resolve) => open.pop()?.close(resolve));
 
-    expect(await ask(port)).toBe('silent');
+    expect(await ask(port)).toBe('unreached');
   });
 });
 

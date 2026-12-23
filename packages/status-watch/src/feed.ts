@@ -2,8 +2,11 @@ import { z } from 'zod';
 
 const Secs = z.number().int().nonnegative();
 
-/** What went wrong: no answer at all, an error, or an answer that is not the right one. */
-export const Why = z.enum(['silent', 'error', 'wrong']);
+/**
+ * What went wrong: no way to a relay, no answer at all, an error, or an answer that is not the
+ * right one.
+ */
+export const Why = z.enum(['unreached', 'silent', 'error', 'wrong']);
 export type Why = z.infer<typeof Why>;
 
 export const Incident = z.object({

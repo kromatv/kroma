@@ -7,6 +7,7 @@ import { askJson, askPage } from './ask-web';
 
 const PATIENCE_MS = 10_000;
 const SECOND_TRY_MS = 3000;
+const UNHEARD = new Set<Why | null>(['unreached', 'silent']);
 
 /** Asks one service one time. Answers what is wrong with it, or null. */
 export type Ask = (probe: Probe) => Promise<Why | null>;
@@ -41,5 +42,5 @@ export async function goRound(
       return [id, await ask(probe)] as const;
     }),
   );
-  return found.every(([, why]) => why === 'silent') ? null : new Map(found);
+  return found.every(([, why]) => UNHEARD.has(why)) ? null : new Map(found);
 }

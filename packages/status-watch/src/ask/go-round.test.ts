@@ -19,6 +19,8 @@ function scripted(answers: Record<string, readonly (Why | null)[]>): Ask {
   };
 }
 
+const askCutOff: Ask = ({ kind }) => Promise.resolve(kind === 'relay' ? 'unreached' : 'silent');
+
 describe('going round the services', () => {
   it('asks each of them once when all is well', async () => {
     const ask = vi.fn<Ask>(() => Promise.resolve(null));
@@ -43,7 +45,7 @@ describe('going round the services', () => {
   });
 
   it('has seen nothing when not one service answers', async () => {
-    expect(await goRound(() => Promise.resolve('silent'), soon)).toBeNull();
+    expect(await goRound(askCutOff, soon)).toBeNull();
   });
 
   it('has seen something when every service answers with an error', async () => {
@@ -67,6 +69,6 @@ describe('asking one service', () => {
   });
 
   it('opens a connection to a relay', async () => {
-    expect(await askOnce({ kind: 'relay', host: 'relay.invalid' })).toBe('silent');
+    expect(await askOnce({ kind: 'relay', host: 'relay.invalid' })).toBe('unreached');
   });
 });

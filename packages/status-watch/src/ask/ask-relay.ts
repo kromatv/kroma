@@ -35,14 +35,18 @@ export function askRelay(
 ): Promise<Why | null> {
   return new Promise((resolve) => {
     const socket = connect({ host, port });
+    let failure: Why = 'unreached';
     const settle = (why: Why | null) => {
       socket.destroy();
       resolve(why);
     };
-    signal.addEventListener('abort', () => settle('silent'));
-    socket.once('error', () => settle('silent'));
-    socket.once('close', () => settle('silent'));
+    signal.addEventListener('abort', () => settle(failure));
+    socket.once('error', () => settle(failure));
+    socket.once('close', () => settle(failure));
     socket.once('data', (bytes: Uint8Array) => settle(same(bytes) ? null : 'wrong'));
-    socket.once('connect', () => socket.write(clientHello(`nobody.${host}`)));
+    socket.once('connect', () => {
+      failure = 'silent';
+      socket.write(clientHello(`nobody.${host}`));
+    });
   });
 }

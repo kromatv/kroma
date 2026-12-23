@@ -39,7 +39,9 @@ Cloudflare's DNS. If that goes, so does the way to the page.
 The relay is asked for a name nobody holds, `nobody.relay.kroma.direct`, and has
 to refuse it with one TLS alert. That needs no pass, reaches no server and shows
 nothing about who uses the relay. `relay.kroma.direct` has to point at every
-relay in service.
+relay in service. A relay that takes no connection is `unreached`, which points at
+the machine or the way there. One that takes it and says nothing is `silent`,
+which points at the relay.
 
 A feed holds service ids and times, and nothing else: no address, no error text,
 no customer.
