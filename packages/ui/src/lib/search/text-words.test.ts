@@ -4,19 +4,33 @@ import { queryTerms, readText } from './text-words';
 const words = (text: string) => readText(text).words.map((word) => word.text);
 
 describe('readText', () => {
-  it('lower-cases the text and takes its accents off, one entry per character', () => {
-    const read = readText('Été');
-
-    expect(read.chars).toEqual(['É', 't', 'é']);
-    expect(read.folded).toEqual(['e', 't', 'e']);
+  it('lower-cases the text and takes its accents off', () => {
+    expect(readText('Été').words).toEqual([{ text: 'ete', at: [0, 1, 2] }]);
   });
 
-  it('cuts the words at the separators and says where each one starts', () => {
-    expect(readText('Mises à jour').words).toEqual([
-      { text: 'mises', start: 0 },
-      { text: 'a', start: 6 },
-      { text: 'jour', start: 8 },
+  it('cuts the words at the separators and says where each letter comes from', () => {
+    expect(readText('Mises à jour')).toEqual({
+      size: 12,
+      words: [
+        { text: 'mises', at: [0, 1, 2, 3, 4] },
+        { text: 'a', at: [6] },
+        { text: 'jour', at: [8, 9, 10, 11] },
+      ],
+    });
+  });
+
+  it('says of every letter of one character that it comes from there', () => {
+    const { size, words: read } = readText('한 가🎬');
+
+    expect(size).toBe(3 + 1 + 2 + 2);
+    expect(read.map(({ at }) => at)).toEqual([
+      [0, 0, 0],
+      [2, 2, 3, 3],
     ]);
+  });
+
+  it('passes over an accent that stands on nothing', () => {
+    expect(readText('un \u0301 film').words.map(({ text }) => text)).toEqual(['un', 'film']);
   });
 
   it('cuts a name at a capital, but not a run of them', () => {
