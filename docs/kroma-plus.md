@@ -220,8 +220,9 @@ A licence that was given has no address to write to. The operator makes its new 
 
 ## Buying one
 
-`GET /v1/plans` is the price list. A licence is a subscription that renews every
-year, sold on a page of the payment provider's. There are two ways to it.
+`GET /v1/plans` is the price list. A plan whose `isAvailable` is false is shown and
+cannot be bought: the relays have no room for it. A licence is a subscription that
+renews every year, sold on a page of the payment provider's. There are two ways to it.
 
 A server asks with `buy`, and the subscription carries its public key. Nobody types
 a key: the licence belongs to that server the first time the subscription is

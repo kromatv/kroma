@@ -7,10 +7,12 @@ const Offer = z.object({
   price: z.string().startsWith('price_'),
   amount: z.number().int().positive(),
   currencies: z.tuple([Currency], Currency),
+  isHeld: z.boolean().optional(),
 });
 
 /** What a year of a plan costs: Stripe's price, and what to show of it, the same amount in cents
- *  in each of its currencies. Whoever pays in another pays the first one converted. */
+ *  in each of its currencies. Whoever pays in another pays the first one converted. One that is
+ *  held is shown, and nobody can buy it. */
 export type Offer = z.infer<typeof Offer>;
 
 const Offers = z.partialRecord(SoldPlanId, Offer);
@@ -28,10 +30,14 @@ export function offersOf(configured: unknown): Offers {
   );
 }
 
-/** The plans on sale as anyone may read them. */
-export function priceList(offers: Offers) {
+/** The offers that are not held. */
+export const unheld = (offers: Offers): Offers =>
+  new Map([...offers].filter(([, { isHeld }]) => !isHeld));
+
+/** The plans on sale as anyone may read them, those of `buyable` available. */
+export function priceList(offers: Offers, buyable: Offers) {
   return Array.from(offers, ([id, { amount, currencies }]) => {
     const { monthlyBytes, bps } = SOLD_PLANS[id];
-    return { id, monthlyBytes, bps, yearly: { amount, currencies } };
+    return { id, monthlyBytes, bps, yearly: { amount, currencies }, isAvailable: buyable.has(id) };
   });
 }
