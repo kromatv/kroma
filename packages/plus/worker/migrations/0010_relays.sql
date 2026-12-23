@@ -1,6 +1,6 @@
 -- The relays. Servers connect to `address` and visitors reach `ip`. `opened_at`
 -- is when a relay first reported and `heard_at` when it last did: one that never
--- has is not used yet. `leaving_at` is when it stopped being used. `room_tb` is
+-- has is not used yet. `leaving_at` is when it stops being used. `room_tb` is
 -- how many terabytes a month the plans sold for it may add up to.
 CREATE TABLE relays (
     name       TEXT PRIMARY KEY,

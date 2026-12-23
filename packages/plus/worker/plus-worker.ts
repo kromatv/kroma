@@ -43,10 +43,10 @@ const KEEP_ENDED_SECS = 365 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-const networkFrom = async ({ RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env) => ({
+const networkFrom = async ({ RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env, now: number) => ({
   zone: RELAY_ZONE,
   names: new URL('/v1/name', PUBLIC_URL).href,
-  relays: await relayStore(PLUS_DB).inUse(),
+  relays: await relayStore(PLUS_DB).inUse(now),
 });
 
 function serverRoutes(storeFor: (env: Env) => Store) {
@@ -59,7 +59,7 @@ function serverRoutes(storeFor: (env: Env) => Store) {
       return asked;
     }
     const issuer = await signingKey(c.env.PASS_SEED);
-    const network = await networkFrom(c.env);
+    const network = await networkFrom(c.env, now);
     const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
     const { status, body } = await answer(desk, envelope.server, asked);
     await follow(c.env, asked.act === 'activate' ? null : envelope.server, now);

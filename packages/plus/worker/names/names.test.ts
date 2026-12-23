@@ -2,7 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { GRACE_SECS } from '../standing';
 import { relayStore } from '../fleet/relay-store';
-import { addRelay, DAY, deny, NOW, party, RELAY_IP, service, VECTORS } from '../test-support';
+import {
+  addRelay,
+  DAY,
+  deny,
+  NOW,
+  party,
+  RELAY,
+  RELAY_IP,
+  service,
+  VECTORS,
+} from '../test-support';
 import { hostOf } from './host';
 import { MAX_ASKS } from './name-store';
 import {
@@ -87,6 +97,27 @@ describe('the name of a server', () => {
     expect(before).toEqual([RELAY_IP, SECOND.ip]);
     expect(without).toEqual([RELAY_IP]);
     expect(addressesOf(zone, host)).toEqual([RELAY_IP, SECOND.ip]);
+  });
+
+  it('leaves a relay at the time it stops being used, and its server is told of the others', async () => {
+    const { plus, zone, server, host } = await holder();
+    await addRelay(plus.db, SECOND);
+    const leaving = 'UPDATE relays SET leaving_at = ?1 WHERE name = ?2';
+    await plus.db
+      .prepare(leaving)
+      .bind(NOW + 60, SECOND.name)
+      .run();
+    await askName(plus, server);
+    const before = addressesOf(zone, host);
+    const told = (await (await plus.ask(server, pass)).json()).relay.relays;
+    vi.setSystemTime((NOW + 60) * 1000);
+
+    const { relay } = await (await plus.ask(server, pass)).json();
+
+    expect(before).toEqual([RELAY_IP, SECOND.ip]);
+    expect(told.map(({ name }: { name: string }) => name)).toEqual([RELAY, SECOND.name]);
+    expect(relay.relays.map(({ name }: { name: string }) => name)).toEqual([RELAY]);
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP]);
   });
 
   it('stays where it leads when no relay is heard', async () => {
