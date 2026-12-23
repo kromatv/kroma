@@ -4,13 +4,16 @@
 
 use anyhow::{anyhow, Result};
 use kroma::db;
+use kroma::domain::RequestStatus;
 use kroma::host::HostStorage;
 use kroma_scene::Verdict;
 
 use super::interactive_search;
-use crate::search::remembered::recall;
-use crate::search::subject::{resolve, Subject};
+use crate::points::torrents::{DownloadRow, GrabSpec};
+use crate::search::remembered::{recall, RememberedRelease};
+use crate::search::subject::{resolve, Resolved, Subject};
 use crate::search::targets::SearchScope;
+use crate::search::{grab_link, grab_spec_from_release, queue, wanted_ids_for};
 
 /// Grab one release from the last interactive search of this subject under the
 /// same scope. Returns the queued download row; the caller kicks off the (slow)
@@ -21,44 +24,59 @@ pub fn grab_cached<S: HostStorage>(
     scope: SearchScope,
     guid: &str,
     indexer_id: &str,
-) -> Result<crate::points::torrents::DownloadRow> {
-    let key = subject.cache_key(scope);
-    // A direct grab with no prior search misses; re-run the search and retry.
-    let cached = match recall(state.store(), &key, guid, indexer_id)? {
-        Some(c) => c,
-        None => {
-            interactive_search(state, subject, scope)?;
-            recall(state.store(), &key, guid, indexer_id)?.ok_or_else(|| {
-                anyhow!("release not found on the indexer anymore; run the search again")
-            })?
-        }
+) -> Result<DownloadRow> {
+    let choice = Choice {
+        subject,
+        scope,
+        guid,
+        indexer_id,
     };
-    let magnet_or_url = crate::search::grab_link(state, &cached.view, &cached.magnet_or_url)?;
-    if magnet_or_url.is_empty() {
+    let release = choice.release(state)?;
+    let link = grab_link(state, &release.view, &release.magnet_or_url)?;
+    if link.is_empty() {
         return Err(anyhow!("release has no magnet or download link"));
     }
-    // Grabbing implies approval: a still-pending request has no wanted ledger,
-    // so approve it first, or the request would stay stuck in "pending".
-    if let Subject::Request { request_id } = subject {
-        approve_if_needed(state, request_id)?;
-    }
-    let resolved = resolve(state, subject, scope)?;
-    let wanted_ids = crate::search::wanted_ids_for(&resolved.ledger, &cached.view);
-    let spec = crate::search::grab_spec_from_release(
-        &cached.view,
-        &magnet_or_url,
-        cached.tmdb_id,
+    approve_if_needed(state, subject)?;
+    let spec = spec_of(&release, &link, resolve(state, subject, scope)?);
+    queue(state, &spec, release.view.verdict)
+}
+
+fn spec_of(release: &RememberedRelease, link: &str, resolved: Resolved) -> GrabSpec {
+    grab_spec_from_release(
+        &release.view,
+        link,
+        release.tmdb_id,
         Some(resolved.title),
         resolved.year,
         resolved.request_id,
-        wanted_ids,
-        replaces(cached.view.verdict),
-    );
-    let row = crate::peers::downloads::grab(state, &spec)?;
-    if matches!(cached.view.verdict, Some(Verdict::Beside(_))) {
-        crate::rules::store::place_beside(state.store(), &row.id)?;
+        wanted_ids_for(&resolved.ledger, &release.view),
+        replaces(release.view.verdict),
+    )
+}
+
+struct Choice<'a> {
+    subject: &'a Subject,
+    scope: SearchScope,
+    guid: &'a str,
+    indexer_id: &'a str,
+}
+
+impl Choice<'_> {
+    // A direct grab with no prior search misses, so it searches and looks again.
+    fn release<S: HostStorage>(&self, state: &S) -> Result<RememberedRelease> {
+        if let Some(shown) = self.recalled(state)? {
+            return Ok(shown);
+        }
+        interactive_search(state, self.subject, self.scope)?;
+        self.recalled(state)?.ok_or_else(|| {
+            anyhow!("release not found on the indexer anymore; run the search again")
+        })
     }
-    Ok(row)
+
+    fn recalled<S: HostStorage>(&self, state: &S) -> Result<Option<RememberedRelease>> {
+        let key = self.subject.cache_key(self.scope);
+        recall(state.store(), &key, self.guid, self.indexer_id)
+    }
 }
 
 /// Whether a grab with this verdict lands on media already on disk, so the
@@ -69,8 +87,12 @@ pub fn replaces(verdict: Option<Verdict>) -> bool {
     !matches!(verdict, None | Some(Verdict::Fill))
 }
 
-fn approve_if_needed<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
-    use kroma::domain::RequestStatus;
+// Grabbing implies approval: a still-pending request has no wanted ledger, so
+// it would stay stuck in "pending" with its download running.
+fn approve_if_needed<S: HostStorage>(state: &S, subject: &Subject) -> Result<()> {
+    let Subject::Request { request_id } = subject else {
+        return Ok(());
+    };
     let conn = state.db().get()?;
     let req = db::get_request(&conn, request_id)?.ok_or_else(|| anyhow!("request not found"))?;
     drop(conn);
@@ -81,24 +103,4 @@ fn approve_if_needed<S: HostStorage>(state: &S, request_id: &str) -> Result<()> 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use kroma_scene::Reason;
-
-    #[test]
-    fn an_upgrade_or_a_copy_beside_lands_on_what_is_on_disk() {
-        assert!(replaces(Some(Verdict::Upgrade(Reason::Quality))));
-        assert!(replaces(Some(Verdict::Beside(Reason::Formats))));
-    }
-
-    #[test]
-    fn grabbing_a_release_the_rules_called_no_better_still_lands_on_what_is_on_disk() {
-        assert!(replaces(Some(Verdict::NotBetter(Reason::LowerQuality))));
-    }
-
-    #[test]
-    fn a_fill_or_an_unjudged_release_lands_in_an_empty_slot() {
-        assert!(!replaces(Some(Verdict::Fill)));
-        assert!(!replaces(None));
-    }
-}
+mod tests;

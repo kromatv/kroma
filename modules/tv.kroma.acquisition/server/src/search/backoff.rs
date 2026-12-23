@@ -21,20 +21,26 @@ fn days_since(air_date: Option<&str>, today: &str) -> Option<i64> {
 // Days since the epoch for a `YYYY-MM-DD` date, via Howard Hinnant's civil
 // algorithm. Only the difference of two of these is ever used.
 fn civil_days(ymd: &str) -> Option<i64> {
-    let mut parts = ymd.split('-');
-    let y: i64 = parts.next()?.parse().ok()?;
-    let m: i64 = parts.next()?.parse().ok()?;
-    let d: i64 = parts.next()?.parse().ok()?;
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+    let (year, month, day) = ymd_of(ymd)?;
+    let year = if month <= 2 { year - 1 } else { year };
+    let (era, year_of_era) = (year.div_euclid(400), year.rem_euclid(400));
+    let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let leap_days = year_of_era / 4 - year_of_era / 100;
+    let day_of_era = year_of_era * 365 + leap_days + day_of_year;
+    Some(era * 146_097 + day_of_era - 719_468)
+}
+
+fn ymd_of(text: &str) -> Option<(i64, i64, i64)> {
+    let parts: Option<Vec<i64>> = text
+        .split('-')
+        .take(3)
+        .map(|part| part.parse().ok())
+        .collect();
+    let [year, month, day] = parts?[..] else {
         return None;
-    }
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some(era * 146_097 + doe - 719_468)
+    };
+    let on_the_calendar = (1..=12).contains(&month) && (1..=31).contains(&day);
+    on_the_calendar.then_some((year, month, day))
 }
 
 /// The base gap between two searches of a row that aired on `air_date`. A row
@@ -52,62 +58,4 @@ pub fn base_delay_ms(air_date: Option<&str>, today: &str) -> i64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const TODAY: &str = "2026-07-16";
-    const MAX: i64 = kroma::db::MAX_SEARCH_DELAY_MS;
-
-    #[test]
-    fn a_just_aired_episode_is_retried_in_minutes() {
-        assert_eq!(base_delay_ms(Some("2026-07-16"), TODAY), 15 * MINUTE);
-        assert_eq!(base_delay_ms(Some("2026-07-15"), TODAY), 15 * MINUTE);
-    }
-
-    #[test]
-    fn the_delay_widens_with_the_age_of_the_air_date() {
-        assert_eq!(base_delay_ms(Some("2026-07-12"), TODAY), HOUR);
-        assert_eq!(base_delay_ms(Some("2026-07-01"), TODAY), 6 * HOUR);
-        assert_eq!(base_delay_ms(Some("2026-01-01"), TODAY), DAY);
-        assert_eq!(base_delay_ms(Some("2019-01-01"), TODAY), MAX);
-    }
-
-    #[test]
-    fn an_unaired_episode_sits_in_the_freshest_bucket() {
-        // The caller gates unaired rows out of the pass entirely; if one gets
-        // through it must not be treated as ancient.
-        assert_eq!(base_delay_ms(Some("2026-08-01"), TODAY), 15 * MINUTE);
-    }
-
-    #[test]
-    fn a_row_without_an_air_date_is_treated_as_old() {
-        assert_eq!(base_delay_ms(None, TODAY), MAX);
-    }
-
-    #[test]
-    fn a_malformed_date_does_not_panic() {
-        assert_eq!(base_delay_ms(Some("nope"), TODAY), MAX);
-        assert_eq!(base_delay_ms(Some("2026-13-01"), TODAY), MAX);
-        assert_eq!(base_delay_ms(Some("2026-07-16"), "nope"), MAX);
-    }
-
-    #[test]
-    fn days_since_counts_across_a_month_and_a_leap_year() {
-        assert_eq!(days_since(Some("2026-06-30"), "2026-07-16"), Some(16));
-        assert_eq!(days_since(Some("2024-02-28"), "2024-03-01"), Some(2));
-        assert_eq!(days_since(Some("2023-02-28"), "2023-03-01"), Some(1));
-    }
-
-    #[test]
-    fn the_buckets_are_ordered_and_never_exceed_the_cap() {
-        let delays = [
-            base_delay_ms(Some("2026-07-16"), TODAY),
-            base_delay_ms(Some("2026-07-12"), TODAY),
-            base_delay_ms(Some("2026-07-01"), TODAY),
-            base_delay_ms(Some("2026-01-01"), TODAY),
-            base_delay_ms(Some("2019-01-01"), TODAY),
-        ];
-        assert!(delays.windows(2).all(|w| w[0] < w[1]), "{delays:?}");
-        assert!(delays.iter().all(|d| *d <= MAX));
-    }
-}
+mod tests;

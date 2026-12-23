@@ -61,53 +61,46 @@ fn base_name(path: &str) -> &str {
 
 /// Classify a torrent from its `(path, size)` file list.
 pub fn classify(files: &[(String, u64)]) -> TorrentContent {
-    let mut content_files = Vec::with_capacity(files.len());
-    for (index, (path, size)) in files.iter().enumerate() {
-        let video = is_video(path);
-        let (mut season, mut episode) = (None, None);
-        if video {
-            let parsed = parse_release_name(base_name(path));
-            season = parsed.season;
-            episode = parsed.episode;
-        }
-        content_files.push(ContentFile {
-            index,
-            path: path.clone(),
-            size_bytes: *size,
-            is_video: video,
-            season,
-            episode,
-        });
-    }
-
-    let episode_files: Vec<&ContentFile> = content_files
+    let files: Vec<ContentFile> = files
         .iter()
-        .filter(|f| f.is_video && f.episode.is_some())
+        .enumerate()
+        .map(|(index, (path, size))| describe(index, path, *size))
         .collect();
-    let mut seasons: Vec<u32> = episode_files.iter().filter_map(|f| f.season).collect();
+    let mut seasons: Vec<u32> = files
+        .iter()
+        .filter(|f| f.episode.is_some())
+        .filter_map(|f| f.season)
+        .collect();
     seasons.sort_unstable();
     seasons.dedup();
-
-    let video_count = content_files.iter().filter(|f| f.is_video).count();
-
-    let kind = if episode_files.is_empty() {
-        if video_count >= 1 {
-            ContentKind::Movie
-        } else {
-            ContentKind::Unknown
-        }
-    } else if seasons.len() > 1 {
-        ContentKind::Series
-    } else if episode_files.len() > 1 {
-        ContentKind::Season
-    } else {
-        ContentKind::Episode
-    };
-
     TorrentContent {
-        kind,
+        kind: kind_of(&files, seasons.len()),
         seasons,
-        files: content_files,
+        files,
+    }
+}
+
+fn describe(index: usize, path: &str, size_bytes: u64) -> ContentFile {
+    let is_video = is_video(path);
+    let parsed = is_video.then(|| parse_release_name(base_name(path)));
+    ContentFile {
+        index,
+        path: path.to_string(),
+        size_bytes,
+        is_video,
+        season: parsed.as_ref().and_then(|p| p.season),
+        episode: parsed.as_ref().and_then(|p| p.episode),
+    }
+}
+
+fn kind_of(files: &[ContentFile], seasons: usize) -> ContentKind {
+    let episodes = files.iter().filter(|f| f.episode.is_some()).count();
+    match episodes {
+        0 if files.iter().any(|f| f.is_video) => ContentKind::Movie,
+        0 => ContentKind::Unknown,
+        _ if seasons > 1 => ContentKind::Series,
+        1 => ContentKind::Episode,
+        _ => ContentKind::Season,
     }
 }
 

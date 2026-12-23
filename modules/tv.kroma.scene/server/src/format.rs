@@ -1,4 +1,6 @@
-use std::collections::BTreeMap;
+use std::collections::HashMap;
+use std::fmt::Display;
+use std::mem::{discriminant, Discriminant};
 
 use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
@@ -41,7 +43,7 @@ struct Compiled {
 struct CompiledCondition {
     negate: bool,
     required: bool,
-    kind: &'static str,
+    kind: Discriminant<Spec>,
     test: Test,
 }
 
@@ -106,7 +108,7 @@ fn compile_format(format: &CustomFormat) -> Result<Compiled, FormatError> {
             Ok(CompiledCondition {
                 negate: condition.negate,
                 required: condition.required,
-                kind: condition.spec.kind(),
+                kind: discriminant(&condition.spec),
                 test: compile_test(&condition.spec).map_err(error)?,
             })
         })
@@ -118,36 +120,48 @@ fn compile_format(format: &CustomFormat) -> Result<Compiled, FormatError> {
 }
 
 fn compile_test(spec: &Spec) -> Result<Test, String> {
-    let pattern = |field: Field, pattern: &str| {
-        RegexBuilder::new(pattern)
-            .case_insensitive(true)
-            .size_limit(1 << 20)
-            .build()
-            .map(|regex| Test::Pattern(field, regex))
-            .map_err(|e| format!("invalid pattern {pattern:?}: {e}"))
-    };
     match spec {
-        Spec::ReleaseTitle { pattern: p } => pattern(Field::Name, p),
-        Spec::ReleaseGroup { pattern: p } => pattern(Field::Group, p),
-        Spec::Edition { pattern: p } => pattern(Field::Edition, p),
+        Spec::ReleaseTitle { pattern } => compile_pattern(Field::Name, pattern),
+        Spec::ReleaseGroup { pattern } => compile_pattern(Field::Group, pattern),
+        Spec::Edition { pattern } => compile_pattern(Field::Edition, pattern),
         Spec::Language { value } if value.eq_ignore_ascii_case(ORIGINAL) => {
             Ok(Test::Language(None))
         }
-        Spec::Language { value } => Language::parse(value)
-            .map(|lang| Test::Language(Some(lang)))
-            .ok_or_else(|| format!("not a language: {value:?}")),
-        Spec::Subtitle { value } => Language::parse(value)
-            .map(Test::Subtitle)
-            .ok_or_else(|| format!("not a language: {value:?}")),
-        Spec::Size {
-            min_gb: Some(min),
-            max_gb: Some(max),
-        } if min > max => Err(format!("size range {min} > {max}")),
-        Spec::Year {
-            min: Some(min),
-            max: Some(max),
-        } if min > max => Err(format!("year range {min} > {max}")),
-        other => Ok(Test::Spec(other.clone())),
+        Spec::Language { value } => parse_language(value).map(|lang| Test::Language(Some(lang))),
+        Spec::Subtitle { value } => parse_language(value).map(Test::Subtitle),
+        measured => check_range(measured).map(|()| Test::Spec(measured.clone())),
+    }
+}
+
+fn compile_pattern(field: Field, pattern: &str) -> Result<Test, String> {
+    RegexBuilder::new(pattern)
+        .case_insensitive(true)
+        .size_limit(1 << 20)
+        .build()
+        .map(|regex| Test::Pattern(field, regex))
+        .map_err(|e| format!("invalid pattern {pattern:?}: {e}"))
+}
+
+fn parse_language(value: &str) -> Result<Language, String> {
+    Language::parse(value).ok_or_else(|| format!("not a language: {value:?}"))
+}
+
+fn check_range(spec: &Spec) -> Result<(), String> {
+    match spec {
+        Spec::Size { min_gb, max_gb } => in_order("size", *min_gb, *max_gb),
+        Spec::Year { min, max } => in_order("year", *min, *max),
+        _ => Ok(()),
+    }
+}
+
+fn in_order<T: PartialOrd + Display>(
+    what: &str,
+    min: Option<T>,
+    max: Option<T>,
+) -> Result<(), String> {
+    match (min, max) {
+        (Some(min), Some(max)) if min > max => Err(format!("{what} range {min} > {max}")),
+        _ => Ok(()),
     }
 }
 
@@ -156,7 +170,7 @@ impl Compiled {
     // of condition that has optional ones, at least one of those holds: the
     // rule Sonarr and Radarr use, kept so their formats read the same here.
     fn matches(&self, facts: &Facts, original: Option<&Language>) -> bool {
-        let mut optional: BTreeMap<&'static str, bool> = BTreeMap::new();
+        let mut optional: HashMap<Discriminant<Spec>, bool> = HashMap::new();
         for condition in &self.conditions {
             let held = condition.test.holds(facts, original) != condition.negate;
             if condition.required {

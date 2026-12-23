@@ -8,22 +8,22 @@ use std::collections::{HashMap, HashSet};
 use anyhow::Result;
 use kroma::db::{self, WantedRow};
 use kroma::domain::{MonitoredTitle, RequestKind};
+use kroma::host::HostStorage;
 use kroma::primitives::now_ms;
 use kroma_module_sdk::requests::lifecycle::today_ymd;
-use kroma::host::HostStorage;
-use kroma_scene::ParsedRelease;
 
+mod offers;
 mod picks;
+mod targets;
 
-use picks::{Pick, Picks, grab_picks, keep_best};
+use offers::Offer;
+use picks::{grab_picks, keep_best, Pick, Picks};
+use targets::target_for;
+
 use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::rules::RuleBook;
-use crate::rules::files::judge_title_files;
-use crate::search::SearchTarget;
-use crate::search::hits::CachedRelease;
-use crate::search::judge::Judge;
 use crate::search::same_title::clean_title;
-use crate::search::verdict::{units_of, verdict_for};
+use crate::search::standing::{monitored_titles, TitleKey};
 
 const LAST_RUN: &str = "rss_last_at";
 
@@ -37,54 +37,118 @@ pub struct RssSummary {
 /// Reads every indexer's latest releases once `acqRssMinutes` has passed
 /// since the last read.
 pub fn rss_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<RssSummary> {
-    let minutes = state.setting_i64("acqRssMinutes", 15).max(0);
     let now = now_ms();
-    if minutes == 0 || !state.setting_bool("acqEnabled", false) || !due(state, now, minutes)? {
-        return Ok(RssSummary::default());
-    }
-    if !crate::peers::downloads::gate_open(state) {
+    if !can_read(state, now)? {
         return Ok(RssSummary::default());
     }
     crate::rules::store::set_setting(state.store(), LAST_RUN, &now.to_string())?;
     let held = crate::peers::downloads::held_protocols(state);
     let indexers = crate::peers::indexers::enabled(state)?;
-    let conn = state.db().get()?;
-    let titles = db::list_monitored(&conn)?;
-    drop(conn);
-    let by_name = index_titles(&titles);
-    let book = crate::rules::load(state)?;
-    let mut summary = RssSummary::default();
-    let mut picks = Picks::new();
-    for indexer in &indexers {
-        let latest = match crate::search_indexer(
-            state,
-            indexer,
-            &Query::Text {
-                query: String::new(),
-            },
-        ) {
-            Ok(releases) => releases,
-            Err(e) => {
-                log(format!("rss: {} did not answer: {e:#}", indexer.name));
-                continue;
-            }
-        };
-        summary.releases += latest.len();
-        for release in latest {
-            let Some(title) = match_title(&by_name, &release.title) else {
-                continue;
-            };
-            summary.matched += 1;
-            if held.contains(&release.protocol) {
-                continue;
-            }
-            if let Some((candidate, rows)) = judge_for(state, &book, title, &release, indexer)? {
-                keep_best(&mut picks, title, Pick { candidate, rows });
-            }
-        }
-    }
+    let titles = monitored_titles(state)?;
+    let feed = Feed {
+        state,
+        book: crate::rules::load(state)?,
+        by_name: index_titles(&titles),
+        held,
+    };
+    let (mut summary, picks) = feed.read_all(&indexers, log)?;
     summary.grabbed = grab_picks(state, picks, log);
     Ok(summary)
+}
+
+fn can_read<S: HostStorage>(state: &S, now: i64) -> Result<bool> {
+    let minutes = state.setting_i64("acqRssMinutes", 15).max(0);
+    Ok(minutes > 0
+        && state.setting_bool("acqEnabled", false)
+        && due(state, now, minutes)?
+        && crate::peers::downloads::gate_open(state))
+}
+
+struct Feed<'a, S: HostStorage> {
+    state: &'a S,
+    book: RuleBook,
+    by_name: HashMap<String, Vec<&'a MonitoredTitle>>,
+    held: Vec<String>,
+}
+
+impl<'a, S: HostStorage> Feed<'a, S> {
+    fn read_all(
+        &self,
+        indexers: &[IndexerRef],
+        log: &dyn Fn(String),
+    ) -> Result<(RssSummary, Picks<'a>)> {
+        let mut summary = RssSummary::default();
+        let mut picks = Picks::new();
+        let latest = Query::Text {
+            query: String::new(),
+        };
+        for indexer in indexers {
+            match crate::search_indexer(self.state, indexer, &latest) {
+                Ok(releases) => {
+                    summary.releases += releases.len();
+                    summary.matched += self.read(indexer, &releases, &mut picks)?;
+                }
+                Err(e) => log(format!("rss: {} did not answer: {e:#}", indexer.name)),
+            }
+        }
+        Ok((summary, picks))
+    }
+
+    fn read(
+        &self,
+        indexer: &IndexerRef,
+        releases: &[Release],
+        picks: &mut Picks<'a>,
+    ) -> Result<usize> {
+        let mut matched = 0;
+        for release in releases {
+            let Some(title) = match_title(&self.by_name, &release.title) else {
+                continue;
+            };
+            matched += 1;
+            if self.held.contains(&release.protocol) {
+                continue;
+            }
+            if let Some(pick) = self.pick(title, &Offer { release, indexer })? {
+                keep_best(picks, title, pick);
+            }
+        }
+        Ok(matched)
+    }
+
+    fn pick(&self, title: &MonitoredTitle, offer: &Offer) -> Result<Option<Pick>> {
+        let key = (title.kind, title.tmdb_id);
+        let rows = aired_rows(self.state, key)?;
+        let parsed = kroma_scene::parse_release_name(&offer.release.title);
+        let Some((target, covered)) = target_for(title, &parsed, &rows) else {
+            return Ok(None);
+        };
+        if offer.is_blocked(self.state, key)? {
+            return Ok(None);
+        }
+        let standing = self.book.standing(self.state, key)?;
+        if any_grabbed(&rows, &covered) {
+            return Ok(None);
+        }
+        Ok(offer.wanted_by(&standing, &target).map(|candidate| Pick {
+            candidate,
+            rows: covered,
+        }))
+    }
+}
+
+fn aired_rows<S: HostStorage>(state: &S, (kind, tmdb_id): TitleKey) -> Result<Vec<WantedRow>> {
+    let conn = state.db().get()?;
+    let today = today_ymd();
+    Ok(db::wanted_for_title(&conn, kind, tmdb_id)?
+        .into_iter()
+        .filter(|w| w.air_date.as_deref().is_none_or(|d| d <= today.as_str()))
+        .collect())
+}
+
+fn any_grabbed(rows: &[WantedRow], covered: &[String]) -> bool {
+    rows.iter()
+        .any(|w| w.status == "grabbed" && covered.contains(&w.id))
 }
 
 fn due<S: HostStorage>(state: &S, now: i64, minutes: i64) -> Result<bool> {
@@ -131,123 +195,6 @@ pub(crate) fn match_title<'a>(
                     }
             }
         })
-}
-
-/// What the release would fill or upgrade, as a target and the rows it covers.
-pub(crate) fn target_for(
-    title: &MonitoredTitle,
-    parsed: &ParsedRelease,
-    rows: &[WantedRow],
-) -> Option<(SearchTarget, Vec<String>)> {
-    let row = |season: Option<u32>, episode: Option<u32>| {
-        rows.iter()
-            .find(|w| w.season == season && w.episode == episode)
-    };
-    if title.kind == RequestKind::Movie {
-        let w = row(None, None)?;
-        let st = SearchTarget::movie(
-            title.tmdb_id,
-            w.imdb_id.clone(),
-            title.title.clone(),
-            title.year,
-        );
-        return Some((st, vec![w.id.clone()]));
-    }
-    let season = parsed.season?;
-    if parsed.full_season {
-        let held: Vec<&WantedRow> = rows.iter().filter(|w| w.season == Some(season)).collect();
-        if held.is_empty() {
-            return None;
-        }
-        let episodes: Vec<u32> = held.iter().filter_map(|w| w.episode).collect();
-        let st = SearchTarget::season(
-            title.tmdb_id,
-            title.title.clone(),
-            season,
-            held.len() as u32,
-            Some(episodes),
-        );
-        return Some((st, held.iter().map(|w| w.id.clone()).collect()));
-    }
-    let first = parsed.episode?;
-    let last = parsed.episode_end.unwrap_or(first).max(first);
-    let covered: Vec<&WantedRow> = (first..=last)
-        .filter_map(|episode| row(Some(season), Some(episode)))
-        .collect();
-    if covered.is_empty() {
-        return None;
-    }
-    let st = SearchTarget::episode(title.tmdb_id, title.title.clone(), season, first);
-    Some((st, covered.iter().map(|w| w.id.clone()).collect()))
-}
-
-fn judge_for<S: HostStorage>(
-    state: &S,
-    book: &RuleBook,
-    title: &MonitoredTitle,
-    release: &Release,
-    indexer: &IndexerRef,
-) -> Result<Option<(CachedRelease, Vec<String>)>> {
-    let (kind, tmdb_id) = (title.kind, title.tmdb_id);
-    let conn = state.db().get()?;
-    let today = today_ymd();
-    let rows: Vec<WantedRow> = db::wanted_for_title(&conn, kind, tmdb_id)?
-        .into_iter()
-        .filter(|w| w.air_date.as_deref().is_none_or(|d| d <= today.as_str()))
-        .collect();
-    drop(conn);
-    let parsed = kroma_scene::parse_release_name(&release.title);
-    let Some((st, covered)) = target_for(title, &parsed, &rows) else {
-        return Ok(None);
-    };
-    if crate::rules::blocklist::for_title(state.store(), kind, tmdb_id)?
-        .iter()
-        .any(|b| b.matches(&release.title, release.info_hash.as_deref()))
-    {
-        return Ok(None);
-    }
-    let profile = book.profile_for(state, kind, tmdb_id)?;
-    let original = crate::rules::original_language(state, kind, tmdb_id)?;
-    let rules = book.rules(profile);
-    let files = judge_title_files(state, kind, tmdb_id, &rules, original.as_ref())?;
-    let judge = Judge::for_title(rules, original.as_ref(), &files);
-    let (mut view, judged) = judge.release(release, indexer, &st);
-    let Some(judged) = judged else {
-        return Ok(None);
-    };
-    let verdict = verdict_for(
-        &judged.evaluation,
-        &units_of(&view, &files),
-        &files,
-        profile,
-    );
-    let grabbed = rows
-        .iter()
-        .filter(|w| covered.contains(&w.id))
-        .any(|w| w.status == "grabbed");
-    if !verdict.is_wanted() || grabbed {
-        return Ok(None);
-    }
-    view.verdict = Some(verdict);
-    view.upgrade = crate::search::interactive::replaces(Some(verdict));
-    let magnet_or_url = release
-        .magnet
-        .clone()
-        .or_else(|| release.link.clone())
-        .unwrap_or_default();
-    if magnet_or_url.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some((
-        CachedRelease {
-            view,
-            judged: Some(judged),
-            magnet_or_url,
-            info_hash: release.info_hash.clone(),
-            tmdb_id,
-        },
-        covered,
-    )))
 }
 
 #[cfg(test)]
