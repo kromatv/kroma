@@ -299,6 +299,41 @@ describe('the history of a job', () => {
     expect(await screen.findByText('Disk was not there')).toBeTruthy();
   });
 
+  it('says why a log cannot be read, the runs still listed', async () => {
+    tasks({
+      jobs: [SCAN],
+      answers: {
+        'GET /admin/jobs/library.scan': { info: SCAN, runs: [run('r1')] },
+        'GET /admin/job-runs/r1/logs': Response.json(
+          { error: 'The disk is full' },
+          { status: 500 },
+        ),
+      },
+    });
+    await screen.findByText('Library scan');
+
+    press('History');
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
+    expect(screen.getAllByText(/Succeeded · scheduled/)).not.toHaveLength(0);
+    expect(screen.queryByText('No logs.')).toBeNull();
+  });
+
+  it('says so when a run left no log', async () => {
+    tasks({
+      jobs: [SCAN],
+      answers: {
+        'GET /admin/jobs/library.scan': { info: SCAN, runs: [run('r1')] },
+        'GET /admin/job-runs/r1/logs': { logs: [] },
+      },
+    });
+    await screen.findByText('Library scan');
+
+    press('History');
+
+    expect(await screen.findByText('No logs.')).toBeTruthy();
+  });
+
   it('says so when it never ran', async () => {
     tasks({ jobs: [SCAN], answers: { 'GET /admin/jobs/library.scan': { info: SCAN, runs: [] } } });
     await screen.findByText('Library scan');

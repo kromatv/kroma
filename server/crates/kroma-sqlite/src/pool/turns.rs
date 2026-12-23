@@ -8,12 +8,13 @@ use anyhow::{Context, Result};
 use rusqlite::hooks::Wal;
 use rusqlite::Connection;
 
+use super::checkpoint;
+
 const PATIENCE: Duration = Duration::from_secs(30);
 const RETRY_EVERY: Duration = Duration::from_millis(4);
 const WAITER_GONE_AFTER: Duration = Duration::from_millis(10);
 const GIVE_WAY_AT_MOST: Duration = Duration::from_millis(30);
 const GIVE_WAY_STEP: Duration = Duration::from_millis(1);
-const CHECKPOINT_AT_PAGES: i32 = 10_000;
 
 static EPOCH: LazyLock<Instant> = LazyLock::new(Instant::now);
 static LAST_WAIT_NS: AtomicU64 = AtomicU64::new(0);
@@ -65,9 +66,7 @@ fn wait_for_commit(at_most: Duration) {
 fn after_commit(wal: &Wal, pages: i32) -> rusqlite::Result<()> {
     *COMMITS.lock().unwrap_or_else(PoisonError::into_inner) += 1;
     COMMITTED.notify_all();
-    if pages >= CHECKPOINT_AT_PAGES {
-        let _ = wal.checkpoint();
-    }
+    checkpoint::committed(wal, pages);
     give_way();
     Ok(())
 }

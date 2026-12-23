@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KromaApiError } from '@kromatv/client';
 import type { StoreRegistry } from '@kromatv/client/modules';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -62,6 +63,24 @@ async function openDrawer(): Promise<HTMLElement> {
   inputHost.clearPressGuard();
   return remove;
 }
+
+it('says why the registries cannot be read, with none to change', async () => {
+  store.fetchStoreCatalog.mockRejectedValue(
+    new KromaApiError(500, 'broken', { error: 'The disk is full' }),
+  );
+  inputHost.render(
+    <ConsoleStage>
+      <RegistriesDrawer />
+    </ConsoleStage>,
+  );
+
+  act(() => {
+    void RegistriesDrawer.call({});
+  });
+
+  expect(await screen.findByText('The disk is full')).toBeTruthy();
+  expect(screen.queryByLabelText('URL')).toBeNull();
+});
 
 it('saves the registry list without the one the admin removed', async () => {
   listing([registry('official', true), COMMUNITY, registry('mine', false)]);

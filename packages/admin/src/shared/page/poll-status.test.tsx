@@ -2,7 +2,7 @@
 import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Polled, type PolledState } from '#admin/shared/page/poll-status.component';
+import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 
 const show = (poll: PolledState<string>) =>
@@ -17,6 +17,7 @@ const show = (poll: PolledState<string>) =>
   );
 
 const REFUSED = { failed: true, error: new Error('offline') };
+const UNANSWERED: PolledState<string> = { data: null, ...REFUSED };
 
 afterEach(cleanup);
 
@@ -35,7 +36,7 @@ describe('Polled', () => {
   });
 
   it('says a first read failed instead of waiting for ever', () => {
-    const { container } = show({ data: null, ...REFUSED });
+    const { container } = show(UNANSWERED);
 
     expect(container.textContent).not.toMatch(/on its way|is here/);
     expect(container.textContent).not.toBe('');
@@ -45,5 +46,19 @@ describe('Polled', () => {
     const { container } = show({ data: 'Solaris', ...REFUSED });
 
     expect(container.textContent).toMatch(/.+Solaris is here$/);
+  });
+});
+
+describe('firstRead', () => {
+  it('says why there is no answer yet', () => {
+    const { container } = show(firstRead(UNANSWERED));
+
+    expect(container.textContent).not.toMatch(/on its way|is here/);
+  });
+
+  it('keeps the last answer and says nothing of what failed since', () => {
+    const { container } = show(firstRead({ data: 'Solaris', ...REFUSED }));
+
+    expect(container.textContent).toBe('Solaris is here');
   });
 });

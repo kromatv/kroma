@@ -4,55 +4,36 @@ import { parseArgs } from 'node:util';
 import { setOutput, summary } from '../github/actions';
 import { NOTES } from '../channels/canary-command';
 import { commitOf, commitsSince, heading } from '../release/history';
-import { draftCanary, draftRelease } from './notes-model';
-import {
-  fallbackCanary,
-  fallbackNote,
-  hasReleasable,
-  type Lang,
-  shapeProblem,
-} from './notes-draft';
+import type { Commit } from '../release/commits';
+import { fallbackCanary, fallbackNote, hasReleasable } from './notes-draft';
+import { type DraftedRelease, draftCanary, draftRelease } from './notes-model';
+import { reviewNote, usable } from './notes-review';
 import { isHandWritten } from '../release/release-folder';
 import { root } from '../root';
 
 /** The marker the canary body ends with, naming the commit it was written for. */
 export const CANARY_MARKER = 'kroma-canary-commit';
 
-function usable(note: string | undefined, lang: Lang): string | null {
-  if (!note) {
-    return null;
-  }
-  const problem = shapeProblem(note, lang);
-  if (problem) {
-    console.warn(`::warning::drafted ${lang}.md rejected: ${problem}`);
-  }
-  return problem ? null : `${note.trimEnd()}\n`;
+interface ReleaseRequest {
+  version?: string;
+  to: string;
+  force: boolean;
+  review?: string;
 }
 
-const list = (items: readonly string[]) => (items.length ? items.map((i) => `- ${i}`) : ['- none']);
-
-function reviewNote(drafted: { leftOut: string[]; blockers: string[] } | null): string {
-  if (!drafted) {
-    return 'Drafted from the commit subjects: no model answered.\n';
-  }
-  return [
-    '### Left out',
-    '',
-    ...list(drafted.leftOut),
-    '',
-    '### Checks a pull request asked for that nothing shows were done',
-    '',
-    ...list(drafted.blockers),
-    '',
-  ].join('\n');
+function writeNotes(target: string, commits: Commit[], drafted: DraftedRelease | null): string[] {
+  const folder = join(root, 'releases', target);
+  mkdirSync(folder, { recursive: true });
+  const sources = (['en', 'fr'] as const).map((lang) => {
+    const written = usable(drafted?.[lang], lang);
+    writeFileSync(join(folder, `${lang}.md`), written ?? fallbackNote(commits, lang));
+    return `${lang}.md ${written ? 'by the model' : 'from the subjects'}`;
+  });
+  writeFileSync(join(folder, 'release.json'), `${JSON.stringify({ draft: true }, null, 2)}\n`);
+  return sources;
 }
 
-async function release(
-  version: string | undefined,
-  to: string,
-  force: boolean,
-  review: string | undefined,
-): Promise<void> {
+async function release({ version, to, force, review }: ReleaseRequest): Promise<void> {
   const { last, commits, version: next } = heading(to, version);
   const target = version ?? (next !== last ? next : null);
   if (!target) {
@@ -62,15 +43,7 @@ async function release(
     throw new Error(`releases/${target} is hand-written; pass --force to replace it`);
   }
   const drafted = await draftRelease(target, commits);
-  const folder = join(root, 'releases', target);
-  mkdirSync(folder, { recursive: true });
-  const sources: string[] = [];
-  for (const lang of ['en', 'fr'] as const) {
-    const written = usable(drafted?.[lang], lang);
-    writeFileSync(join(folder, `${lang}.md`), written ?? fallbackNote(commits, lang));
-    sources.push(`${lang}.md ${written ? 'by the model' : 'from the subjects'}`);
-  }
-  writeFileSync(join(folder, 'release.json'), `${JSON.stringify({ draft: true }, null, 2)}\n`);
+  const sources = writeNotes(target, commits, drafted);
   if (review) {
     writeFileSync(review, reviewNote(drafted));
   }
@@ -78,7 +51,13 @@ async function release(
   summary(`Drafted releases/${target}: ${sources.join(', ')}.`);
 }
 
-async function canary(to: string, since: string | undefined, out: string): Promise<void> {
+interface CanaryRequest {
+  to: string;
+  since?: string;
+  out: string;
+}
+
+async function canary({ to, since, out }: CanaryRequest): Promise<void> {
   const commits = commitsSince(since ?? `${to}~1`, to);
   const drafted = hasReleasable(commits) ? await draftCanary(commits) : null;
   const notes = (drafted ?? fallbackCanary(commits)).trimEnd();
@@ -103,7 +82,8 @@ export async function main(argv: string[]): Promise<void> {
     },
   });
   if (values.canary) {
-    return canary(values.to, values.since, values.canary);
+    await canary({ to: values.to, since: values.since, out: values.canary });
+  } else {
+    await release(values);
   }
-  return release(values.version, values.to, values.force, values.review);
 }

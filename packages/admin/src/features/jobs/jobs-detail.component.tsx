@@ -4,9 +4,11 @@ import { useLocale, useT } from '@kromatv/ui';
 import { Box, type ColorValue, Divider, ListRow, Row, ScrollArea, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { clock, dur, rel } from '#admin/features/jobs/jobs-format';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const PANE = 320;
-const NO_LOGS: { logs: JobLog[] } = { logs: [] };
+const RUNS_POLL_MS = 4000;
+const LOGS_POLL_MS = 2500;
 
 const LOG_COLOR: Readonly<Record<string, ColorValue>> = { error: 'danger', warn: 'accent' };
 
@@ -15,25 +17,6 @@ const STATUS_COLOR: Readonly<Record<string, ColorValue>> = {
   failed: 'danger',
   running: 'accent',
 };
-
-function useRunLogs(runId: JobRunId | null): readonly JobLog[] {
-  const { client } = useAdminHost();
-  const { data } = usePoll(
-    ['admin', 'jobRunLogs', runId ?? 'none'],
-    () => (runId ? client.jobs.runLogs(runId) : Promise.resolve(NO_LOGS)),
-    2500,
-  );
-  return data?.logs ?? [];
-}
-
-function useRuns(jobKey: JobKey) {
-  const { client } = useAdminHost();
-  const { data } = usePoll(['admin', 'job', jobKey], () => client.jobs.detail(jobKey), 4000);
-  const runs = data?.runs ?? [];
-  const [selected, setSelected] = useState<JobRunId | null>(null);
-  const runId = selected ?? runs[0]?.id ?? null;
-  return { runs, runId, select: setSelected, logs: useRunLogs(runId) };
-}
 
 function RunRow({
   run,
@@ -105,9 +88,30 @@ function Logs({ logs }: Readonly<{ logs: readonly JobLog[] }>) {
   );
 }
 
+function RunLogs({ runId }: Readonly<{ runId: JobRunId }>) {
+  const { client } = useAdminHost();
+  const poll = usePoll(
+    ['admin', 'jobRunLogs', runId],
+    () => client.jobs.runLogs(runId),
+    LOGS_POLL_MS,
+  );
+  return (
+    <Polled poll={poll} rows={3}>
+      {({ logs }) => <Logs logs={logs} />}
+    </Polled>
+  );
+}
+
+function useRuns(jobKey: JobKey) {
+  const { client } = useAdminHost();
+  const poll = usePoll(['admin', 'job', jobKey], () => client.jobs.detail(jobKey), RUNS_POLL_MS);
+  const [selected, setSelected] = useState<JobRunId | null>(null);
+  return { poll, runId: selected ?? poll.data?.runs[0]?.id ?? null, select: setSelected };
+}
+
 /** A job's recent runs and the log of the one picked, the newest by default. */
 export function JobDetailPanel({ jobKey }: Readonly<{ jobKey: JobKey }>) {
-  const { runs, runId, select, logs } = useRuns(jobKey);
+  const { poll, runId, select } = useRuns(jobKey);
   return (
     <>
       <Divider />
@@ -115,14 +119,17 @@ export function JobDetailPanel({ jobKey }: Readonly<{ jobKey: JobKey }>) {
         <Box w={{ base: '100%', md: 270 }} shrink={0} bg="surface1">
           <ScrollArea maxH={PANE}>
             <Box p={10}>
-              <Runs runs={runs} runId={runId} select={select} />
+              <Polled poll={poll} rows={3}>
+                {({ runs }) => <Runs runs={runs} runId={runId} select={select} />}
+              </Polled>
             </Box>
           </ScrollArea>
         </Box>
         <Box flex minW={0} bg="bg">
           <ScrollArea maxH={PANE}>
             <Box p={14} gap={2}>
-              <Logs logs={logs} />
+              {runId ? <RunLogs runId={runId} /> : null}
+              {poll.data?.runs.length === 0 ? <Logs logs={[]} /> : null}
             </Box>
           </ScrollArea>
         </Box>

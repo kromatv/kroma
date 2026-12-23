@@ -30,6 +30,12 @@ interface PolledProps<T> extends Pick<PollStatusProps, 'rows'> {
   children: (data: T) => ReactNode;
 }
 
+/** A read that says why it failed only until its first answer: later failures
+ *  leave that answer as it stands. For a page of many small reads. */
+export function firstRead<T>(poll: PolledState<T>): PolledState<T> {
+  return { ...poll, failed: poll.failed && poll.data === null };
+}
+
 /** A read and what it draws: the read's status, `waiting` standing in for the
  *  skeleton, then `children` for the last answer it gave. */
 export function Polled<T>({ poll, rows, waiting, children }: Readonly<PolledProps<T>>) {

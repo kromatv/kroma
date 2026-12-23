@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { catalogs, TYPES_FILE } from './index.ts';
+import { type CatalogsOptions, catalogs, TYPES_FILE } from './index.ts';
 
 const dirs: string[] = [];
 
@@ -37,12 +37,17 @@ interface Watcher {
   on(event: string, listener: (file: string) => void): void;
 }
 
+interface Graph {
+  getModuleById(id: string): string | undefined;
+  invalidateModule(id: string): void;
+}
+
 type CacheKey = (module: { id: string; sourceCode: string }) => string | undefined;
 
 interface Hooks {
   configResolved: (this: unknown) => void;
   configureVitest: (context: { defineCacheKeyGenerator: (key: CacheKey) => void }) => void;
-  configureServer: (this: unknown, server: { watcher: Watcher }) => void;
+  configureServer: (this: unknown, server: { watcher: Watcher; moduleGraph?: Graph }) => void;
   resolveId: (this: unknown, id: string) => string | undefined;
   load: (this: unknown, id: string) => string | undefined;
   transform: (this: unknown, code: string, id: string) => { code: string } | undefined;
@@ -73,19 +78,28 @@ const ENTRY = {
   'entry.js': { type: 'chunk', isEntry: true, imports: [], moduleIds: ['/app/src/page.tsx'] },
 };
 
-function plugin(dir: string, eager = false): Hooks {
-  return catalogs({ dir, eager }) as unknown as Hooks;
+function plugin(dir: string, options: Partial<CatalogsOptions> = {}): Hooks {
+  return catalogs({ dir, ...options }) as unknown as Hooks;
 }
 
 // A watcher that hands back the listeners the plugin registered on it, so a
 // test can save a file the way the dev server would.
-function watched(hooks: Hooks): {
+function watched(
+  hooks: Hooks,
+  served: readonly string[] = [],
+): {
   watching: string[];
+  stale: string[];
   fire: (event: string, file: string) => void;
 } {
   const listeners = new Map<string, ((file: string) => void)[]>();
   const watching: string[] = [];
+  const stale: string[] = [];
   hooks.configureServer.call(null, {
+    moduleGraph: {
+      getModuleById: (id) => served.find((one) => one === id),
+      invalidateModule: (id) => stale.push(id),
+    },
     watcher: {
       add: (path) => watching.push(path),
       on: (event, listener) => {
@@ -95,6 +109,7 @@ function watched(hooks: Hooks): {
   });
   return {
     watching,
+    stale,
     fire: (event, file) => {
       for (const listener of listeners.get(event) ?? []) {
         listener(file);
@@ -131,7 +146,7 @@ describe('the plugin', () => {
 
   it('bundles every locale into the namespace module when eager', () => {
     const dir = folder(TWO);
-    const hooks = plugin(dir, true);
+    const hooks = plugin(dir, { eager: true });
     hooks.configResolved.call(null);
 
     const code = hooks.load.call(null, '\0kroma-catalog:admin');
@@ -191,7 +206,7 @@ describe('the plugin', () => {
   it('writes what each build fetches before its first screen when asked for a report', () => {
     const dir = folder(TWO);
     const report = join(dir, 'usage.json');
-    const hooks = catalogs({ dir, report }) as unknown as Hooks;
+    const hooks = plugin(dir, { report });
     hooks.configResolved.call(null);
     hooks.transform.call(null, "t('admin.title')", '/app/src/page.tsx');
 
@@ -206,7 +221,7 @@ describe('the plugin', () => {
 
   it('fails a client build that fetches more than it may before its first screen', () => {
     const dir = folder(TWO);
-    const hooks = catalogs({ dir, boot: 0 }) as unknown as Hooks;
+    const hooks = plugin(dir, { boot: 0 });
     hooks.configResolved.call(null);
     hooks.transform.call(null, "t('admin.title')", '/app/src/page.tsx');
 
@@ -277,7 +292,7 @@ describe('the plugin', () => {
   it('tells the project after a catalog is saved, and not for any other file', () => {
     const dir = folder(TWO);
     let saves = 0;
-    const hooks = catalogs({ dir, onSave: () => (saves += 1) }) as unknown as Hooks;
+    const hooks = plugin(dir, { onSave: () => (saves += 1) });
     hooks.configResolved.call(null);
     const { fire } = watched(hooks);
 
@@ -327,7 +342,7 @@ describe('the plugin', () => {
   it('listens for a saved catalog in the module it serves, and not when eager', () => {
     const dir = folder(TWO);
     const lazy = plugin(dir);
-    const eager = plugin(dir, true);
+    const eager = plugin(dir, { eager: true });
     lazy.configResolved.call(null);
     eager.configResolved.call(null);
 
@@ -376,5 +391,65 @@ describe('the plugin', () => {
     expect(known?.code).toContain('import "virtual:kroma-catalog/nav";');
     expect(hooks.transform.call(null, "t('nav.home')", '/app/src/page.tsx')).toBeUndefined();
     expect(readFileSync(join(dir, TYPES_FILE), 'utf8')).not.toContain('nav.home');
+  });
+
+  it('serves a module again after a catalog it carries is saved, the language names included', () => {
+    const dir = folder({ ...TWO, 'fr/lang.json': { 'lang.fr': 'Français' } });
+    const hooks = plugin(dir);
+    hooks.configResolved.call(null);
+    const names = '\0kroma-locale-names';
+    const { fire, stale } = watched(hooks, [
+      '\0kroma-catalog:admin',
+      '\0kroma-catalog:lang',
+      names,
+    ]);
+
+    fire('change', join(dir, 'fr/admin.json'));
+    fire('change', join(dir, 'fr/about.json'));
+    fire('unlink', join(dir, 'fr/lang.json'));
+
+    expect(stale).toEqual(['\0kroma-catalog:admin', '\0kroma-catalog:lang', names]);
+  });
+
+  it('reads the source language again when the project file is saved, and tells nobody', () => {
+    const dir = folder({ ...TWO, 'en/nav.json': { 'nav.home': 'Home' } });
+    let saves = 0;
+    const hooks = plugin(dir, { onSave: () => (saves += 1) });
+    hooks.configResolved.call(null);
+    const { fire } = watched(hooks);
+    const named = () => hooks.transform.call(null, "t('nav.home')", '/app/src/page.tsx');
+    const before = named();
+
+    writeFileSync(join(dir, 'i18n.json'), JSON.stringify({ source: 'en' }));
+    fire('change', join(dir, 'i18n.json'));
+
+    expect(before).toBeUndefined();
+    expect(named()?.code).toContain('import "virtual:kroma-catalog/nav";');
+    expect(saves).toBe(0);
+  });
+
+  it('tells the project after a catalog appears, and not for any other new file', () => {
+    const dir = folder(TWO);
+    let saves = 0;
+    const hooks = plugin(dir, { onSave: () => (saves += 1) });
+    hooks.configResolved.call(null);
+    const { fire } = watched(hooks);
+
+    fire('add', join(dir, 'fr/admin.json'));
+    fire('add', join(dir, 'fr/notes.md'));
+
+    expect(saves).toBe(1);
+  });
+
+  it('leaves an id that is not its own to the other plugins', () => {
+    const hooks = plugin(folder(TWO));
+    hooks.configResolved.call(null);
+
+    const claimed = [
+      hooks.resolveId.call(null, 'virtual:other'),
+      hooks.load.call(null, '/app/src/page.tsx'),
+    ];
+
+    expect(claimed).toEqual([undefined, undefined]);
   });
 });
