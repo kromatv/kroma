@@ -37,58 +37,45 @@ interface DialogActionsProps {
   children?: ReactNode;
 }
 
+function cancelOf({ onCancel, cancelLabel, busy }: Readonly<DialogActionsProps>) {
+  return onCancel && cancelLabel !== undefined ? (
+    <Button variant="ghost" size="sm" label={cancelLabel} onPress={onCancel} disabled={busy} />
+  ) : null;
+}
+
+function confirmOf(asked: Readonly<DialogActionsProps>) {
+  const { onConfirm, confirmLabel, destructive, busy, disabled } = asked;
+  return onConfirm && confirmLabel !== undefined ? (
+    <Button
+      variant={destructive ? 'danger' : 'primary'}
+      size="sm"
+      label={confirmLabel}
+      onPress={onConfirm}
+      loading={busy}
+      disabled={disabled}
+    />
+  ) : null;
+}
+
 /** The controls a panel offers, as one focus group. `<Dialog.Actions onCancel
  *  cancelLabel onConfirm confirmLabel />` is the standard footer, `destructive`
  *  turns the confirm red, and children are extra actions. Each control is
  *  drawn only where it was asked for, and a row holding none of them draws
  *  nothing: a panel whose only way out is to close grows no confirm. */
-function Actions({
-  onCancel,
-  cancelLabel,
-  onConfirm,
-  confirmLabel,
-  destructive = false,
-  busy = false,
-  disabled = false,
-  children,
-}: Readonly<DialogActionsProps>) {
+function Actions({ children, ...asked }: Readonly<DialogActionsProps>) {
   const s = useStyles(sDefinition);
-
-  const cancel =
-    onCancel && cancelLabel !== undefined ? (
-      <Button variant="ghost" size="sm" label={cancelLabel} onPress={onCancel} disabled={busy} />
-    ) : null;
-  const accept =
-    onConfirm && confirmLabel !== undefined ? (
-      <Button
-        variant={destructive ? 'danger' : 'primary'}
-        size="sm"
-        label={confirmLabel}
-        onPress={onConfirm}
-        loading={busy}
-        disabled={disabled}
-      />
-    ) : null;
-  const pair =
-    cancel || accept ? (
-      <>
-        {cancel}
-        {accept}
-      </>
-    ) : null;
+  const pair = Children.toArray([cancelOf(asked), confirmOf(asked)]);
   const extra = Children.toArray(children);
-  if (!pair) {
-    return extra.length === 0 ? null : <FocusRegion style={s.row}>{extra}</FocusRegion>;
+  if (pair.length > 0 && extra.length > 0) {
+    return (
+      <FocusRegion style={s.split}>
+        <Box style={s.end}>{extra}</Box>
+        <Box style={s.pair}>{pair}</Box>
+      </FocusRegion>
+    );
   }
-  if (extra.length === 0) {
-    return <FocusRegion style={s.row}>{pair}</FocusRegion>;
-  }
-  return (
-    <FocusRegion style={s.split}>
-      <Box style={s.end}>{extra}</Box>
-      <Box style={s.pair}>{pair}</Box>
-    </FocusRegion>
-  );
+  const row = [...extra, ...pair];
+  return row.length === 0 ? null : <FocusRegion style={s.row}>{row}</FocusRegion>;
 }
 
 export type { DialogActionsProps };

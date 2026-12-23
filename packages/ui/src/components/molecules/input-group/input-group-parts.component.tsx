@@ -1,24 +1,15 @@
-import { Children, isValidElement, type ReactNode, useEffect, useMemo, useRef } from 'react';
-import { Pressable, type StyleProp, type TextInput, type ViewStyle } from 'react-native';
-import { Box } from '#ui/components/atoms/box';
+import { type ReactNode, useEffect, useRef } from 'react';
+import type { TextInput, ViewStyle } from 'react-native';
 import { Button, type ButtonProps } from '#ui/components/atoms/button';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { TextArea, type TextAreaProps } from '#ui/components/atoms/text-area';
 import { TextField, type TextFieldProps } from '#ui/components/atoms/text-field';
-import { type BoxStyleProps, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { sharedStyle, useStyleScope } from '#ui/core';
 import { nestedRadius } from '#ui/core/tokens';
 import type { Radius } from '#ui/core/tokens/layout';
 import { controlRadius } from '#ui/lib/field/field-shell';
-import {
-  type AddonAlign,
-  AddonContext,
-  INSET,
-  type InputGroupContext,
-  useAddonSlot,
-  useInputGroup,
-} from './input-group-context';
+import { INSET, type InputGroupContext, useAddonSlot, useInputGroup } from './input-group-context';
 
 // The shell's metrics, as the defaults the entry draws itself with. Written
 // BEFORE the caller's props, so a call site can still override one.
@@ -74,105 +65,6 @@ function GroupInput(props: Readonly<Omit<TextFieldProps, 'size'>>) {
 function GroupTextarea(props: Readonly<Omit<TextAreaProps, 'size'>>) {
   const group = useInputGroup('Textarea');
   return <TextArea {...shellProps(group)} {...props} {...shellWiring(group, props)} />;
-}
-
-interface AddonProps {
-  /** Where it sits, not where it is written. */
-  align?: AddonAlign;
-  /** A hairline between a block addon and the entry. */
-  divider?: boolean;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}
-
-// One provider per slot, each memoising its own value: the slot is built inside
-// a map, so the value cannot be hoisted to a hook in Addon, and rebuilding it
-// every render would re-render every control in the addon for nothing.
-function AddonSlotProvider({
-  align,
-  edge,
-  children,
-}: Readonly<{ align: AddonAlign; edge: boolean; children: ReactNode }>) {
-  const value = useMemo(() => ({ align, edge }), [align, edge]);
-  return <AddonContext value={value}>{children}</AddonContext>;
-}
-
-function Addon({
-  align = 'inline-start',
-  divider = false,
-  onPress,
-  style,
-  children,
-}: Readonly<AddonProps>) {
-  const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
-
-  const { metrics, focusControl } = useInputGroup('Addon');
-  const block = align.startsWith('block');
-  const items = Children.toArray(children);
-  const edgeAt = edgeIndex(align, items.length);
-  const slotted = items.map((child, index) => (
-    <AddonSlotProvider key={slotKey(child, index)} align={align} edge={index === edgeAt}>
-      {child}
-    </AddonSlotProvider>
-  ));
-  // py, not px, against the shell's edge: an addon holds glyphs and chips, which
-  // sit as far from their edge as from the top and bottom, matching
-  // <TextField>'s own icon well.
-  const shape: BoxStyleProps = {
-    row: true,
-    align: 'center',
-    gap: 8,
-    ps: align === 'inline-end' ? 0 : metrics.py,
-    pe: align === 'inline-start' ? 0 : metrics.py,
-    py: block ? INSET : 0,
-    minH: block ? metrics.height : undefined,
-  };
-  const coats = [
-    block ? s.blockAddon : null,
-    divider && align === 'block-start' ? s.ruleBelow : null,
-    divider && align === 'block-end' ? s.ruleAbove : null,
-    style,
-  ];
-  if (block) {
-    return (
-      <Box {...shape} style={coats}>
-        {slotted}
-      </Box>
-    );
-  }
-  // The addon IS the pressable: a press anywhere on it puts the caret in the
-  // control, and a box inside it would only be the same rectangle again. Never a
-  // tab stop, though: it holds decoration, and the entry it defers to is the
-  // next stop anyway. Controls inside it keep their own focus.
-  return (
-    <Pressable
-      tabIndex={-1}
-      onPress={() => {
-        onPress?.();
-        focusControl();
-      }}
-      style={[sharedStyle(`input-group:addon:${JSON.stringify(shape)}`, shape, scope), ...coats]}
-    >
-      {slotted}
-    </Pressable>
-  );
-}
-
-function edgeIndex(align: AddonAlign, count: number): number {
-  if (align === 'inline-start') {
-    return 0;
-  }
-  if (align === 'inline-end') {
-    return count - 1;
-  }
-  return -1;
-}
-
-function slotKey(child: ReactNode, index: number): string {
-  return isValidElement(child) && child.key !== null ? String(child.key) : `slot-${index}`;
 }
 
 /** What a control inside the shell measures: the shell's height minus its
@@ -238,11 +130,4 @@ function GroupText({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const sDefinition = styles({
-  blockAddon: { w: '100%' },
-  ruleBelow: { border: 'border', borderWidth: 0, borderBottomWidth: 1 },
-  ruleAbove: { border: 'border', borderWidth: 0, borderTopWidth: 1 },
-});
-
-export type { AddonProps };
-export { Addon, GroupButton, GroupIconButton, GroupInput, GroupText, GroupTextarea };
+export { GroupButton, GroupIconButton, GroupInput, GroupText, GroupTextarea };

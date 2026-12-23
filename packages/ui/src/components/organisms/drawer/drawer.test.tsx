@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { declared } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Drawer } from './drawer.component';
@@ -161,22 +162,36 @@ describe('the parts', () => {
   });
 });
 
+function Notifications({ open }: Readonly<{ open: boolean }>) {
+  return (
+    <Drawer.Root open={open} title="Notifications">
+      <Text>Rien</Text>
+    </Drawer.Root>
+  );
+}
+
+function veil(): Element {
+  const page = screen.getByLabelText('Notifications').parentElement?.parentElement;
+  return page?.firstElementChild ?? document.body;
+}
+
 describe('the exit', () => {
+  it('clears the page behind while the sheet leaves', async () => {
+    const view = render(<Notifications open />);
+    await waitFor(() => expect(declared(veil(), 'opacity')).toBe('1'));
+
+    view.rerender(<Notifications open={false} />);
+
+    expect(declared(veil(), 'opacity')).toBe('0');
+  });
+
   it('keeps the sheet mounted while the slide plays, then takes it down', () => {
     vi.useFakeTimers();
     try {
-      const view = render(
-        <Drawer.Root open title="Notifications">
-          <Text>Rien</Text>
-        </Drawer.Root>,
-      );
+      const view = render(<Notifications open />);
       expect(screen.getByText('Rien')).toBeTruthy();
 
-      view.rerender(
-        <Drawer.Root open={false} title="Notifications">
-          <Text>Rien</Text>
-        </Drawer.Root>,
-      );
+      view.rerender(<Notifications open={false} />);
       expect(screen.getByText('Rien')).toBeTruthy();
 
       act(() => {

@@ -2,7 +2,7 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { layout, measuring } from '#ui/testing';
+import { declared, layout, measuring } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { SelectionBar } from './selection-bar.component';
 
@@ -51,6 +51,18 @@ describe('<SelectionBar>', () => {
     expect(live(container)?.textContent).toBe('');
   });
 
+  it('announces a status written in several pieces as one sentence', () => {
+    const { container } = render(
+      <SelectionBar.Root count={3} onClear={() => {}} label="Sélection">
+        <SelectionBar.Status>
+          {3} <b>titres</b> sélectionnés
+        </SelectionBar.Status>
+      </SelectionBar.Root>,
+    );
+
+    expect(live(container)?.textContent).toBe('3 titres sélectionnés');
+  });
+
   it('shows the count and the actions once a row is selected', () => {
     render(<Bar count={2} />);
     const bar = screen.getByRole('group', { name: 'Sélection' });
@@ -58,6 +70,27 @@ describe('<SelectionBar>', () => {
     expect(within(bar).getByText('2 titres sélectionnés')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Suivre' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ne plus suivre' })).toBeTruthy();
+  });
+
+  it.each([
+    [undefined, true],
+    ['floating', true],
+    ['inline', false],
+  ] as const)('placed %s, floats above the page: %s', (placement, floats) => {
+    render(
+      <SelectionBar.Root
+        count={2}
+        onClear={() => {}}
+        label="Sélection"
+        {...(placement && { placement })}
+      >
+        <SelectionBar.Status>2 titres</SelectionBar.Status>
+      </SelectionBar.Root>,
+    );
+
+    const shadow = declared(screen.getByRole('group', { name: 'Sélection' }), 'box-shadow');
+
+    expect(Boolean(shadow)).toBe(floats);
   });
 
   it('announces the status through a polite live region', () => {

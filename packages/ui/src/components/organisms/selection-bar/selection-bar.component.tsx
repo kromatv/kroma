@@ -9,7 +9,11 @@ import { partsOf, sortParts } from '#ui/lib/parts/parts';
 import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { Actions } from './selection-bar-actions.component';
 import { Announce } from './selection-bar-announce.component';
-import { SelectionBarContext, type SelectionBarState } from './selection-bar-context';
+import {
+  SelectionBarContext,
+  type SelectionBarState,
+  useSelectionBar,
+} from './selection-bar-context';
 import { useSelectionKeys } from './selection-bar-keys.hook';
 import { Clear, Item, SelectAll, Status } from './selection-bar-parts.component';
 
@@ -45,10 +49,7 @@ function spoken(node: ReactNode): string {
   if (Array.isArray(node)) {
     return node.map(spoken).join('');
   }
-  if (!isValidElement(node)) {
-    return '';
-  }
-  return spoken((node.props as { children?: ReactNode }).children);
+  return isValidElement<{ children?: ReactNode }>(node) ? spoken(node.props.children) : '';
 }
 
 function sort(children: ReactNode): Sorted {
@@ -56,47 +57,52 @@ function sort(children: ReactNode): Sorted {
   return { clear, middle, actions, status: spoken(partsOf(middle, Status).at(-1)) };
 }
 
-interface Held {
-  count: number;
-  children: ReactNode;
-}
+type Asked = Readonly<SelectionBarRootProps>;
 
-function Root({
-  count,
-  onClear,
-  label,
-  placement = 'floating',
-  size,
-  children,
-}: Readonly<SelectionBarRootProps>) {
-  const s = useStyles(sDefinition);
-  const defaults = useEntryDefaults();
-  const shell = size ?? defaults.size;
+function useDrawn({ count, children }: Pick<Asked, 'count' | 'children'>) {
+  const [held, setHeld] = useState({ count, children });
   const shown = count > 0;
-  const fade = useFadeRise(shown);
-  const bar = useRef<View>(null);
-  const [width, setWidth] = useState(0);
-  const [held, setHeld] = useState<Held>({ count, children });
   if (shown && held.count !== count) {
     setHeld({ count, children });
   }
-  const drawn = shown ? children : held.children;
+  return { shown, parts: sort(shown ? children : held.children) };
+}
 
-  useSelectionKeys(shown, bar, onClear);
-
+function useBarState({ size, onClear }: Pick<Asked, 'size' | 'onClear'>) {
+  const defaults = useEntryDefaults();
+  const [width, setWidth] = useState(0);
+  const shell = size ?? defaults.size;
   const compact = width > 0 && width < COMPACT_BELOW;
-  const context = useMemo<SelectionBarState>(
+  const state = useMemo<SelectionBarState>(
     () => ({ size: shell, compact, onClear }),
     [shell, compact, onClear],
   );
-  const at = sort(drawn);
-  const floating = placement === 'floating';
+  return { state, measure: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) };
+}
 
-  const measure = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
-
+function Arranged({ clear, middle, actions }: Readonly<Omit<Sorted, 'status'>>) {
+  const s = useStyles(sDefinition);
+  const { compact } = useSelectionBar('Root');
   return (
-    <SelectionBarContext value={context}>
-      <Announce text={shown ? at.status : ''} />
+    <>
+      {clear}
+      <Box style={compact ? s.stacked : s.middle}>{middle}</Box>
+      {actions}
+    </>
+  );
+}
+
+function Root({ label, placement = 'floating', ...asked }: Asked) {
+  const s = useStyles(sDefinition);
+  const { shown, parts } = useDrawn(asked);
+  const { state, measure } = useBarState(asked);
+  const fade = useFadeRise(shown);
+  const bar = useRef<View>(null);
+  const floating = placement === 'floating';
+  useSelectionKeys(shown, bar, asked.onClear);
+  return (
+    <SelectionBarContext value={state}>
+      <Announce text={shown ? parts.status : ''} />
       {fade.mounted ? (
         <Box
           onLayout={measure}
@@ -111,9 +117,7 @@ function Root({
                 accessibilityLabel={label}
                 style={[s.bar, floating ? s.raised : null]}
               >
-                {at.clear}
-                <Box style={compact ? s.stacked : s.middle}>{at.middle}</Box>
-                {at.actions}
+                <Arranged {...parts} />
               </Box>
             </FocusRegion>
           </Animated.View>

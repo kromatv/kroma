@@ -60,25 +60,22 @@ interface SortRules {
   required: boolean;
 }
 
+function placed(columns: readonly SortColumn[], next: SortColumn): readonly SortColumn[] {
+  return sortPlace(columns, next.column)
+    ? columns.map((entry) => (entry.column === next.column ? next : entry))
+    : [...columns, next];
+}
+
 function nextSort(
   columns: readonly SortColumn[],
   column: string,
   { multiple, required }: SortRules,
 ): readonly SortColumn[] {
-  const place = sortPlace(columns, column);
-  const alone = !multiple || (place !== null && columns.length === 1);
-  const direction =
-    NEXT_DIRECTION[place?.direction ?? 'none'] ?? (required && alone ? 'asc' : null);
-  if (!multiple) {
-    return direction ? [{ column, direction }] : [];
-  }
-  if (!direction) {
-    return columns.filter((entry) => entry.column !== column);
-  }
-  if (!place) {
-    return [...columns, { column, direction }];
-  }
-  return columns.map((entry) => (entry.column === column ? { column, direction } : entry));
+  const kept = multiple ? columns : [];
+  const others = kept.filter((entry) => entry.column !== column);
+  const before = sortPlace(columns, column)?.direction ?? 'none';
+  const direction = NEXT_DIRECTION[before] ?? (required && others.length === 0 ? 'asc' : null);
+  return direction ? placed(kept, { column, direction }) : others;
 }
 
 /** React Native has no sort claim and no screen reader on those platforms reads

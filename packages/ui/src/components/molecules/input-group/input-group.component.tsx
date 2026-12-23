@@ -22,8 +22,8 @@ import {
   useControlMetrics,
 } from '#ui/lib/field/field-shell';
 import { Context, type InputGroupContext } from './input-group-context';
+import { Addon } from './input-group-addon.component';
 import {
-  Addon,
   GroupButton,
   GroupIconButton,
   GroupInput,
