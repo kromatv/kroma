@@ -50,18 +50,18 @@ export function TranscribeFields({
   );
 }
 
-export function TranslateFields({
-  source,
-  sources,
-}: Readonly<{ source: Cycle<PlayerSub>; sources: readonly PlayerSub[] }>) {
+export function TranslateFields({ source }: Readonly<{ source: Cycle<PlayerSub> }>) {
   const s = useStyles(panel);
   const t = useT();
-  const shown = source.value ?? sources[0];
 
-  if (!shown) {
+  if (!source.value) {
     return <Text style={s.panelEmpty}>{t('player.subNoSource')}</Text>;
   }
   return (
-    <CycleField label={t('player.subSource')} value={sourceLabel(t, shown)} onStep={source.step} />
+    <CycleField
+      label={t('player.subSource')}
+      value={sourceLabel(t, source.value)}
+      onStep={source.step}
+    />
   );
 }

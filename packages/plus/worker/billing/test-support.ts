@@ -2,6 +2,8 @@ import { vi } from 'vitest';
 import { DAY, NOW, type Service } from '../test-support';
 
 export const PRICES = { 'plus-home': 'price_ten', 'plus-family': 'price_many' };
+export const MONTHLY = 'price_ten_a_month';
+export const PAST = 'price_many_before';
 export const WEBHOOK_SECRET = 'whsec_test';
 export const YEAR = 365 * DAY;
 
@@ -156,6 +158,22 @@ export async function askedOf(request: Request): Promise<Asked> {
   return { method: request.method, url: request.url, form, ...(once && { once }) };
 }
 
+const currencies = ['usd', 'eur'];
+const OFFERS = {
+  'plus-home': {
+    product: 'prod_1',
+    year: { price: PRICES['plus-home'], amount: 2900 },
+    month: { price: MONTHLY, amount: 300 },
+    currencies,
+  },
+  'plus-family': {
+    product: 'prod_2',
+    year: { price: PRICES['plus-family'], amount: 5900 },
+    past: [PAST],
+    currencies,
+  },
+};
+
 /** Puts a fake Stripe behind `fetch`, and `plus` in the business of selling. */
 export function selling(plus: Service): FakeStripe {
   const fake: FakeStripe = {
@@ -173,14 +191,10 @@ export function selling(plus: Service): FakeStripe {
     const answer = answerOf(fake, asked);
     return Response.json(answer ?? { error: {} }, { status: answer ? 200 : 404 });
   });
-  const currencies = ['usd', 'eur'];
   Object.assign(plus.env, {
     STRIPE_KEY: 'rk_live_1',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-    OFFERS: {
-      'plus-home': { product: 'prod_1', price: PRICES['plus-home'], amount: 2900, currencies },
-      'plus-family': { product: 'prod_2', price: PRICES['plus-family'], amount: 5900, currencies },
-    },
+    OFFERS,
   });
   return fake;
 }

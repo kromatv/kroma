@@ -14,9 +14,9 @@ async function shop() {
 }
 
 describe('the plans a buyer may change to', () => {
-  it('are every night the ones on sale, without those that are held', async () => {
+  it('are every night the ones on sale, by the year and by the month, without those that are held', async () => {
     const { plus, changes } = await shop();
-    const largest = { product: 'prod_3', price: 'price_3', amount: 9900, ...held };
+    const largest = { product: 'prod_3', year: { price: 'price_3', amount: 9900 }, ...held };
     Object.assign(plus.env.OFFERS ?? {}, { 'plus-circle': largest });
 
     await worker.scheduled({}, plus.env);
@@ -29,6 +29,7 @@ describe('the plans a buyer may change to', () => {
         form: {
           [`${products}[0][product]`]: 'prod_1',
           [`${products}[0][prices][0]`]: 'price_ten',
+          [`${products}[0][prices][1]`]: 'price_ten_a_month',
           [`${products}[1][product]`]: 'prod_2',
           [`${products}[1][prices][0]`]: 'price_many',
         },

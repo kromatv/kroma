@@ -7,7 +7,6 @@ interface EdgeSizes {
   end: number;
 }
 
-/** A style value in px, where one that is not a number counts as none. */
 const pxOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
 /** The padding or the margin a style states on each edge, in px: its own, then the one
@@ -23,4 +22,4 @@ function edgesOf(style: ViewStyle, side: 'padding' | 'margin'): EdgeSizes {
   };
 }
 
-export { edgesOf, pxOf };
+export { edgesOf };

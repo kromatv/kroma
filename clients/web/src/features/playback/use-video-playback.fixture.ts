@@ -35,6 +35,7 @@ export function fakeVideo(over: Partial<Record<string, unknown>> = {}) {
     volume: 1,
     muted: false,
     playbackRate: 1,
+    defaultPlaybackRate: 1,
     duration: Number.NaN,
     buffered: { length: 0, start: () => 0, end: () => 0 },
     play: vi.fn(() => Promise.resolve()),

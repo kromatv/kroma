@@ -303,7 +303,6 @@
     "clients/web/src/features/playback/player.component.tsx": 1,
     "clients/web/src/features/playback/trailer-player.component.tsx": 1,
     "clients/web/src/features/playback/use-resume-anchor.hook.ts": 1,
-    "clients/web/src/features/playback/use-resume-progress.hook.ts": 1,
     "clients/web/src/features/playback/use-stream-probe.hook.ts": 1,
     "clients/web/src/features/playback/use-video-playback.hook.ts": 1,
     "clients/web/src/features/playback/use-web-controller.fixture.ts": 1,

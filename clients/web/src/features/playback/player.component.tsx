@@ -55,7 +55,8 @@ export function Player(props: Readonly<PlayerProps>) {
   const upNext = useUpNext(client, t, item, following);
   const chapters = useChapters(client, item.id);
   const { airplay, flags, castHere } = usePlayerCast({ ...viewing, itemId: item.id, onClose });
-  const resumeAt = useResumeProgress(videoRef, item, pb.getPosition);
+  const { getPosition } = pb;
+  const resumeAt = useResumeProgress({ videoRef, mounted: surfaceKey, item, getPosition });
   const stopped = useAdminStop(item, viewing);
   const art = wideArt(artwork, item);
   const warning = soundWarning(t, item, viewing.playbackMode);

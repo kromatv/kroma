@@ -35,9 +35,14 @@
     // Who sells: "operator" is whoever holds the Stripe account, "stripe" is Stripe in
     // its own name (Managed Payments), which sees to the VAT of every country.
     "SELLER": "stripe",
-    // The plans on sale: Stripe's price id, and its amount in cents to show, the same in
-    // each currency.
-    //   "plus-home": { "price": "price_...", "amount": 2900, "currencies": ["usd", "eur", "chf"] }
+    // The plans on sale: Stripe's product, its price ids for a year and a month, and their
+    // amounts in cents to show, the same in each currency.
+    //   "plus-home": {
+    //     "product": "prod_...",
+    //     "year": { "price": "price_...", "amount": 2900 },
+    //     "month": { "price": "price_...", "amount": 300 },
+    //     "currencies": ["usd", "eur", "chf"],
+    //   }
     // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
     "OFFERS": {},
   },

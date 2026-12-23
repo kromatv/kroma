@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bindMediaEvents, type MediaEventSetters } from '#web/features/playback/media-events';
+import { useKeptLevels } from '#web/features/playback/use-kept-levels.hook';
 
 export interface ElementStateOptions {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -63,6 +64,7 @@ export function useElementState(options: ElementStateOptions): ElementState {
   const [playing, setPlaying] = useState(autoplay);
   const [ready, setReady] = useState(false);
   const wantPlay = useRef(autoplay);
+  useKeptLevels(videoRef, mounted);
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `mounted` is the trigger; the <video> is keyed by it.
   useEffect(() => {

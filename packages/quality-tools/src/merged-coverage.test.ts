@@ -57,6 +57,16 @@ describe('mergeCoverage', () => {
     expect(coverage.measured('server/src/main.rs')).toBe(true);
   });
 
+  it('does not lend the record of a file to a template that ends in the same path', () => {
+    write('server/src/main.rs', 'fn main() {}');
+    write('server/lcov.info', record(join(at.root, 'server/src/main.rs'), 5));
+
+    const { measured } = mergeCoverage(at, []);
+
+    expect(measured('server/src/main.rs')).toBe(true);
+    expect(measured('packages/cli/templates/server/server/src/main.rs')).toBe(false);
+  });
+
   it('reads a default report once when the caller names it too', () => {
     write('coverage/lcov.info', record('a.ts', 1));
 

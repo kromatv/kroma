@@ -1,0 +1,36 @@
+{
+  "name": "@kromatv/status-watch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "What status.kroma.tv shows: the KROMA services a watcher asks every minute, what it remembers of them, and the two watchers, a Cloudflare Worker and a program for a server elsewhere.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/status-watch"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./feed": "./src/feed.ts",
+    "./services": "./src/services.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "deploy": "wrangler deploy --config worker/wrangler.jsonc",
+    "migrate": "wrangler d1 migrations apply kroma-status --remote --config worker/wrangler.jsonc",
+    "migrate:local": "wrangler d1 migrations apply kroma-status --local --config worker/wrangler.jsonc",
+    "compile": "bun build --compile --minify --target=bun-linux-x64-baseline host/main.ts --outfile dist/kroma-status-watch"
+  },
+  "dependencies": {
+    "@kromatv/relay-grant": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "bun-types": "^1.4.3",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.175.0"
+  }
+}
