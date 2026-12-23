@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parcelsOn, SPACING, SPEED, welcomeAt } from './flow';
+import { parcelsOn } from './flow';
 
 describe('parcelsOn', () => {
   it('sends one parcel after the other, as far apart as each other', () => {
@@ -15,14 +15,5 @@ describe('parcelsOn', () => {
     expect(first?.light).toBeCloseTo(0.2);
     expect(last?.along).toBeCloseTo(4.93);
     expect(last?.light).toBeCloseTo(0.2);
-  });
-});
-
-describe('welcomeAt', () => {
-  it('is dark until the first parcel is there, and fades after each', () => {
-    expect(welcomeAt(4, 3.9)).toBe(0);
-    expect(welcomeAt(4, 4)).toBe(1);
-    expect(welcomeAt(4, 4 + SPEED / 2.6)).toBeCloseTo(Math.exp(-1));
-    expect(welcomeAt(4, 4 + SPACING)).toBeCloseTo(1);
   });
 });

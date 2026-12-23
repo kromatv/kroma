@@ -480,7 +480,9 @@ wasm holds none of them:
 | `tv.kroma.torrents` | `curl` | rqbit's own API on loopback, for an add that waits on metadata |
 
 Each is declared in `run`, pinned under `helpers` where it is downloaded, and
-shown at consent. Only a first-party module may start one. WireGuard inside the
+shown at consent. Only a first-party module may start one. The host starts each
+at the lowest best-effort disk priority on Linux, so rqbit reading its torrents
+again after a start waits for what the server reads. WireGuard inside the
 gateway (#512) and the torrent engine as a component at full speed (#514) would
 retire `wireproxy` and `rqbit`. Both were dropped, so the two helpers stay.
 

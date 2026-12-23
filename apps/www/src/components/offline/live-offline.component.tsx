@@ -1,6 +1,5 @@
 import { Kromie } from '@kromatv/kromies';
 import { useFrame } from '@react-three/fiber';
-import { useEffect } from 'react';
 import { Device } from '#site/components/devices/device.component';
 import { Screen } from '#site/components/devices/screen.component';
 import { Standing } from '#site/components/devices/standing.component';
@@ -9,6 +8,7 @@ import { Outside } from '#site/components/offline/outside.component';
 import { Passengers, Traveller } from '#site/components/offline/passengers.component';
 import type { SceneFilm } from '#site/components/scene/film-scene.component';
 import { onStage } from '#site/components/scene/on-stage';
+import { useStart } from '#site/components/scene/use-start.hook';
 import { usePlayer, useShot } from '#site/components/things/use-player.hook';
 import { TABLET } from '#site/lib/devices/plan';
 import { READER } from '#site/lib/offline/cabin';
@@ -32,7 +32,7 @@ type OnTheTabletProps = Pick<SceneFilm, 'film' | 'begin'>;
 
 function Tablet({ film, begin }: Readonly<OnTheTabletProps>) {
   const picture = usePlayer(useShot(film), TABLET);
-  useEffect(() => begin(), [begin]);
+  useStart(begin);
   useFrame(() => {
     picture.play({ done: 0.2 + ((film.currentTime / 60) % 0.7) });
   });

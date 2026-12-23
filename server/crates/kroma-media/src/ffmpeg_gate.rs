@@ -285,7 +285,14 @@ pub fn could_hold(need: Footprint) -> bool {
 /// a nice of 10, so a long job nobody watches yields the disk and the CPU to
 /// playback.
 pub fn behind_playback(cmd: &mut std::process::Command) {
-    io_priority::behind(cmd);
+    behind_the_disk(cmd);
+    io_priority::last_at_the_cpu(cmd);
+}
+
+/// Starts `cmd`'s program at the lowest best-effort disk priority, at the usual
+/// CPU priority: what it reads and writes waits for what the server reads.
+pub fn behind_the_disk(cmd: &mut std::process::Command) {
+    io_priority::last_at_the_disk(cmd);
 }
 
 /// Held for as long as something the viewer is waiting on owns the box: the
