@@ -229,3 +229,42 @@ fn a_better_quality_beats_the_preferred_protocol() {
 
     assert_eq!(order, Ordering::Less);
 }
+
+#[test]
+fn a_known_size_outranks_an_unknown_one_and_a_smaller_one_wins_with_no_preference() {
+    let f = fixture();
+    let sized = |bytes: Option<u64>| {
+        let judged = f
+            .judge_with("Movie.2020.1080p.WEB-DL.x265", cand(6, 30), movie())
+            .unwrap();
+        Judged {
+            size_bytes: bytes,
+            preferred_bytes: None,
+            ..judged
+        }
+    };
+
+    let known_first = rank(&sized(Some(9)), &sized(None));
+    let smaller_first = rank(&sized(Some(5)), &sized(Some(9)));
+
+    assert_eq!(known_first, Ordering::Greater);
+    assert_eq!(smaller_first, Ordering::Less);
+}
+
+#[test]
+fn a_release_nobody_seeds_ranks_below_one_with_a_seeder() {
+    let f = fixture();
+    let seeded = |seeders: u32| {
+        let judged = f
+            .judge_with("Movie.2020.1080p.WEB-DL.x265", cand(6, 30), movie())
+            .unwrap();
+        Judged {
+            seeders: Some(seeders),
+            ..judged
+        }
+    };
+
+    let order = rank(&seeded(0), &seeded(1));
+
+    assert_eq!(order, Ordering::Less);
+}

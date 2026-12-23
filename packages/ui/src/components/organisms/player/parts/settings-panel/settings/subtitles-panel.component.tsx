@@ -1,30 +1,22 @@
-import { subtitleEtaTime, subtitleStageKey } from '@kromatv/core';
-import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useImperativeHandle, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import { IconButton } from '#ui/components/atoms/icon-button';
-import { Progress } from '#ui/components/atoms/progress';
-import { Text } from '#ui/components/atoms/text';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
-import { subtitleName } from '#ui/components/organisms/player/lib/subtitle-name';
 import { IconAi } from '#ui/components/organisms/player/parts/icons.component';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
-import { style, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
-import type { RemoteKey } from '#ui/lib/keys/remote-keys';
+import { useStyles } from '#ui/core';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
-import type { PlayerSubtitleGeneration } from '../../../media-types';
 import type { SubtitleGenBundle } from './gen';
 import { GenerateWizard } from './generate-wizard.component';
-import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { GenerationRow } from './generation-row.component';
 import { panel } from './panel-style';
+import type { Picking } from './pick-list.component';
 import { SelectRow } from './select-row.component';
+import { SubtitleRow } from './subtitle-row.component';
 
-interface SubtitlesPanelProps {
+interface SubtitlesPanelProps extends Picking<number | null> {
   subs: PlayerSub[];
-  current: number | null;
-  onSelect: (index: number | null) => void;
   gen: SubtitleGenBundle;
-  onBack: () => void;
   ref?: Ref<PanelHandle>;
 }
 
@@ -32,213 +24,90 @@ interface SubtitlesPanelProps {
  * Subtitle picker (§5): an "Off" row, the embedded / downloaded tracks (AI tracks
  * carry a violet "IA" badge + a delete control), the live generation rows, and a
  * "create missing" row (leading sparkle) that opens the {@link GenerateWizard}
- * inline. Selecting a track returns to the menu; the wizard captures the D-pad.
+ * inline. Selecting a track returns to the menu; Back puts the wizard away first.
  */
-export function SubtitlesPanel({
-  subs,
-  current,
-  onSelect,
-  gen,
-  onBack,
-  ref,
-}: Readonly<SubtitlesPanelProps>) {
-  const panelScoped = useStyles(panel);
-
+export function SubtitlesPanel({ subs, gen, ref, ...picking }: Readonly<SubtitlesPanelProps>) {
+  const s = useStyles(panel);
   const t = useT();
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const wizardRef = useRef<PanelHandle>(null);
-  const sources = subs.filter((s) => s.url);
+  const wizard = useWizard(ref);
 
-  // Focus flow: [Off, ...subs, (create row?)]. Gen rows are informational.
-  const rowCount = 1 + subs.length + (gen.canCreate ? 1 : 0);
-  const createIndex = gen.canCreate ? rowCount - 1 : -1;
+  return (
+    <Box>
+      <FocusColumn style={s.panelList}>
+        <TrackRows subs={subs} gen={gen} {...picking} />
+        <GenerationRows gen={gen} />
+        {gen.canCreate && !wizard.open ? (
+          <SelectRow
+            leading={<IconAi size={22} />}
+            label={t('player.subCreateMissing')}
+            onActivate={wizard.show}
+          />
+        ) : null}
+      </FocusColumn>
+      {gen.canCreate && wizard.open ? (
+        <Box mt={12}>
+          <GenerateWizard
+            caps={gen.caps}
+            sources={subs.filter((track) => track.url)}
+            onStart={gen.onStart}
+            onClose={wizard.hide}
+          />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
 
-  const activate = (i: number) => {
-    if (i === 0) {
-      onSelect(null);
-      onBack();
-      return;
-    }
-    if (i === createIndex) {
-      setWizardOpen(true);
-      return;
-    }
-    const s = subs[i - 1];
-    if (s?.selectable) {
-      onSelect(s.index);
-      onBack();
-    }
-  };
+function useWizard(ref?: Ref<PanelHandle>) {
+  const [open, setOpen] = useState(false);
 
   useImperativeHandle(
     ref,
     () => ({
-      onKey: (k: RemoteKey) => {
-        if (!wizardOpen) {
+      onKey: (key) => {
+        if (!open || key !== 'Back') {
           return false;
         }
-        if (wizardRef.current?.onKey(k)) {
-          return true;
-        }
-        if (k !== 'Back') {
-          return false;
-        }
-        setWizardOpen(false);
+        setOpen(false);
         return true;
       },
     }),
-    [wizardOpen],
+    [open],
   );
 
-  return (
-    <Box>
-      <FocusColumn style={panelScoped.panelList}>
-        <SelectRow
-          index={0}
-          label={t('player.subtitlesOff')}
-          selected={current == null}
-          onActivate={activate}
-        />
-        {subs.map((s, i) => {
-          const codec = s.codec.toUpperCase();
-          const deletable = Boolean(s.ai && s.subId && gen.canDelete);
-          // A picture sub cannot be rendered as text, so its row is inert and
-          // reads as such rather than being hidden (the track does exist).
-          const row = (
-            <Box flex={deletable ? 1 : undefined} style={MIN_W} opacity={s.selectable ? 1 : 0.4}>
-              <SelectRow
-                index={i + 1}
-                label={subtitleName(t, s)}
-                sub={s.selectable ? codec : `${codec} · ${t('player.pictureSub')}`}
-                trailing={s.ai ? <AiBadge /> : null}
-                selected={current === s.index}
-                onActivate={activate}
-              />
-            </Box>
-          );
-          // A generated track pairs its row with a delete control; everything
-          // else is the row alone. The key belongs to whichever element this
-          // branch returns.
-          if (deletable) {
-            return (
-              <Box key={s.index} row align="center" gap={8}>
-                {row}
-                <TrashButton
-                  label={t('player.subGenDelete')}
-                  onPress={() => gen.onDelete(s.subId as string)}
-                />
-              </Box>
-            );
-          }
-          return <Box key={s.index}>{row}</Box>;
-        })}
-        {gen.pending.map((g) => (
-          <GenRow key={g.id} gen={g} onCancel={gen.onCancel} />
-        ))}
-        {gen.canCreate && !wizardOpen ? (
-          <SelectRow
-            index={createIndex}
-            leading={<IconAi size={22} />}
-            label={t('player.subCreateMissing')}
-            onActivate={activate}
-          />
-        ) : null}
-      </FocusColumn>
-
-      {gen.canCreate && wizardOpen ? (
-        <Box mt={12}>
-          <GenerateWizard
-            ref={wizardRef}
-            caps={gen.caps}
-            sources={sources}
-            onStart={gen.onStart}
-            onClose={() => setWizardOpen(false)}
-          />
-        </Box>
-      ) : null}
-    </Box>
-  );
+  return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 }
 
-const MIN_W = style({ minWidth: 0 });
-function AiBadge() {
-  const s = useStyles(sDefinition);
+type TrackRowsProps = Omit<SubtitlesPanelProps, 'ref'>;
 
-  return (
-    <Box row align="center" gap={4} shrink={0} radius="xs" px={6} py={2} bg="ai/18">
-      <IconAi size={11} color="aiLabel" />
-      <Text style={s.aiBadgeLabel}>IA</Text>
-    </Box>
-  );
-}
-
-// Pointer-only, controlled at `false`: never a platform focus target (see
-// ../../lib/virtual-focus.ts).
-function TrashButton({ label, onPress }: Readonly<{ label: string; onPress: () => void }>) {
-  return (
-    <IconButton
-      variant="ghost"
-      diameter={36}
-      icon="trash"
-      glyph={16}
-      radius="md"
-      focused={false}
-      onPress={onPress}
-      label={label}
-    />
-  );
-}
-
-function GenRow({
-  gen,
-  onCancel,
-}: Readonly<{ gen: PlayerSubtitleGeneration; onCancel: (id: string) => void }>) {
-  const s = useStyles(sDefinition);
-
+function TrackRows({ subs, gen, current, onSelect, onBack }: Readonly<TrackRowsProps>) {
   const t = useT();
-  const pct = Math.round(gen.progress * 100);
-  const err = gen.status === 'error';
-  const engine = gen.mode === 'translate' ? t('player.subAiBadge') : 'Whisper';
+  const pick = (index: number | null) => {
+    onSelect(index);
+    onBack();
+  };
+
   return (
-    <Box radius="xl" borderWidth={1} border="rgba(124, 92, 255, 0.4)" bg="ai/6" p={16}>
-      <Box row align="center" gap={14}>
-        <Text style={s.genLang}>{gen.lang ?? ''}</Text>
-        <AiBadge />
-        <TrashButton label={t('player.subGenCancel')} onPress={() => onCancel(gen.id)} />
-      </Box>
-      <Box row align="center" between mt={8}>
-        <Box row align="center" gap={8}>
-          {!err ? <Box w={6} h={6} radius="circle" bg="aiIndicator" /> : null}
-          <Text style={s.genStage} color={err ? '#E8536A' : '#9A8FF0'}>
-            {err
-              ? (gen.error ?? t(subtitleStageKey(gen.stage)))
-              : `${engine} · ${t(subtitleStageKey(gen.stage))}`}
-          </Text>
-        </Box>
-        <Text style={s.pct} color="aiText">
-          {err ? '' : `${pct} %`}
-        </Text>
-      </Box>
-      {!err ? (
-        <>
-          <Box mt={6}>
-            <Progress value={gen.progress} color="aiProgress" trackColor="white/10" rounded />
-          </Box>
-          {gen.etaSec != null ? (
-            <Text style={s.eta} color="white/40">
-              {t('player.subEta', { time: subtitleEtaTime(gen.etaSec) })}
-            </Text>
-          ) : null}
-        </>
-      ) : null}
-    </Box>
+    <>
+      <SelectRow
+        label={t('player.subtitlesOff')}
+        selected={current === null}
+        onActivate={() => pick(null)}
+      />
+      {subs.map((track) => (
+        <SubtitleRow
+          key={track.index}
+          track={track}
+          selected={current === track.index}
+          onPick={pick}
+          onDelete={gen.canDelete ? gen.onDelete : undefined}
+        />
+      ))}
+    </>
   );
 }
 
-const sDefinition = styles({
-  pct: { text: 'footnoteTv', fontVariant: ['tabular-nums'] },
-  eta: { text: 'footnoteTv', mt: 6 },
-  aiBadgeLabel: { text: 'overline', color: 'aiLabel' },
-  genLang: { flex: 1, text: 'labelTv' },
-  genStage: { text: 'footnoteTv' },
-});
+const GenerationRows = ({ gen }: Readonly<Pick<SubtitlesPanelProps, 'gen'>>) =>
+  gen.pending.map((generation) => (
+    <GenerationRow key={generation.id} generation={generation} onCancel={gen.onCancel} />
+  ));

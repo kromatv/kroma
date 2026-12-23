@@ -6,6 +6,7 @@
 import { brandedId, ItemId, RequestId } from '@kromatv/module-sdk';
 import { VpnStatusView } from '@kromatv/module-vpn/schemas';
 import { z } from 'zod';
+import { FolderMapping } from './api.gen';
 
 export const DownloadClientId = brandedId('DownloadClientId');
 export type DownloadClientId = z.infer<typeof DownloadClientId>;
@@ -20,6 +21,7 @@ export const DownloadClientView = z.object({
   username: z.string(),
   hasPassword: z.boolean(),
   configuredSettings: z.array(z.string()).catch([]),
+  folders: FolderMapping.catch({ remote: '', local: '' }),
   protocols: z.array(z.string()).catch([]),
   enabled: z.boolean(),
   priority: z.number(),

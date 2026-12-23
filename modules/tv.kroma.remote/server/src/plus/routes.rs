@@ -3,7 +3,7 @@ use std::sync::Arc;
 use kroma::prelude::*;
 use kroma::serde_json::{json, Value};
 
-use super::licence::PriceList;
+use super::licence::{Every, PriceList};
 use super::service::{NewKey, Page, Problem};
 use super::{Plus, PlusView};
 use crate::access::RemoteAccess;
@@ -44,6 +44,7 @@ pub struct Attaching {
 #[kroma::dto]
 pub struct Purchase {
     plan: String,
+    every: Every,
 }
 
 fn held(ctx: &Ctx) -> Result<Arc<Plus>> {
@@ -129,7 +130,7 @@ async fn attach(ctx: Ctx, asked: Attaching) -> Result<PlusOutcome> {
 #[kroma::post("/plus/purchase", requires = "settings.manage")]
 async fn buy(ctx: Ctx, asked: Purchase) -> Result<PlusOutcome> {
     let plus = held(&ctx)?;
-    let act = json!({ "act": "buy", "plan": asked.plan });
+    let act = json!({ "act": "buy", "plan": asked.plan, "every": asked.every });
     let answered = plus.ask::<Page>(&ctx, act).await?;
     if answered.is_ok() {
         plus.is_bought();

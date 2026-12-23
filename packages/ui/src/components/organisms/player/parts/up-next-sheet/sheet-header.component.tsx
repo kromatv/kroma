@@ -8,6 +8,7 @@ import { typeSpec as textRoles } from '#ui/core/tokens';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { usePointerDriving } from '#ui/lib/input/input-source';
+import { useT } from '#ui/services/i18n';
 
 const sDefinition = styles({
   sheetTitle: { font: 'display', fontSize: textRoles.h2.size, fontWeight: '700' },
@@ -17,54 +18,45 @@ const sDefinition = styles({
   chevronClosed: { transform: [{ rotate: '180deg' }] },
 });
 
-/** The sheet's title row: the way out of an open sheet, and a pointer's way in. */
-export function SheetHeader({
-  open,
-  title,
-  onToggle,
-}: Readonly<{ open: boolean; title: string; onToggle: () => void }>) {
+interface SheetHeaderProps {
+  open: boolean;
+  onToggle: () => void;
+}
+
+/** The sheet's title row: the way out of an open sheet, and a pointer's way in.
+ * Registered while parked so it keeps its place above the grid, since the
+ * navigator fixes a node's order when it mounts. */
+export function SheetHeader({ open, onToggle }: Readonly<SheetHeaderProps>) {
   const s = useStyles(sDefinition);
+  const t = useT();
+  const title = t('player.upNextTitle');
 
   // Arriving here on the remote closes the sheet, so ▲ off the top row is one
-  // press and not two - the header is the way out, not a stop on the way. Only
-  // on the remote: a cursor sweeping over it must not close anything, and the
-  // navigator focuses on mouse-enter (see lib/input-source).
+  // press and not two. Only on the remote: a cursor sweeping over it must not
+  // close anything, and the navigator focuses on mouse-enter.
   const pointerDriving = usePointerDriving();
   const leave = () => {
     if (!pointerDriving()) {
       onToggle();
     }
   };
-  const inside = (
-    <Box row align="center" gap={14}>
-      <Text style={s.sheetTitle}>{title}</Text>
-      <Box style={open ? s.chevronOpen : s.chevronClosed}>
-        <Chevron />
-      </Box>
-    </Box>
-  );
-  // Parked, the sheet is a picture and the chrome owns the remote, so the header
-  // is pointer-only. Open, it is where ▲ off the top row goes and how a remote
-  // closes the sheet without Back.
   return (
     <FocusRegion style={s.headerRow}>
       <Focusable
         label={title}
         onPress={onToggle}
         onFocus={open ? leave : undefined}
-        // Registered while parked so it keeps its place ABOVE the grid (the
-        // navigator fixes a node's order when it mounts). It spans the sheet, so
-        // a ring would be cut by the sheet's edges.
         ring={false}
         focusScale={1}
         style={[s.headerBox, NO_OUTLINE]}
       >
-        {inside}
+        <Box row align="center" gap={14}>
+          <Text style={s.sheetTitle}>{title}</Text>
+          <Box style={open ? s.chevronOpen : s.chevronClosed}>
+            <IconCollapse size={20} thickness={2.2} color="accentText" />
+          </Box>
+        </Box>
       </Focusable>
     </FocusRegion>
   );
-}
-
-function Chevron() {
-  return <IconCollapse size={20} thickness={2.2} color="accentText" />;
 }

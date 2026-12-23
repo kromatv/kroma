@@ -1,21 +1,23 @@
 import {
   Actions,
-  Credits as CreditsSlot,
   Elsewhere,
   Media,
   Panel,
-  PostPlay as PostPlaySlot,
-  Report,
-  Resume as ResumeSlot,
-  SkipIntro as SkipIntroSlot,
   Subtitle,
-  Subtitles,
   Title,
-  Transport as TransportSlot,
-  UpNext as UpNextSlot,
   Warning,
-} from './player-parts';
+} from './player-faces.component';
 import { Root } from './player-root.component';
+import {
+  Credits,
+  PostPlay,
+  Report,
+  Resume,
+  SkipIntro,
+  Subtitles,
+  Transport,
+  UpNext,
+} from './player-settings.component';
 
 const Player = {
   Root,
@@ -26,12 +28,12 @@ const Player = {
   Title,
   Subtitle,
   Warning,
-  Transport: TransportSlot,
-  UpNext: UpNextSlot,
-  Credits: CreditsSlot,
-  PostPlay: PostPlaySlot,
-  SkipIntro: SkipIntroSlot,
-  Resume: ResumeSlot,
+  Transport,
+  UpNext,
+  Credits,
+  PostPlay,
+  SkipIntro,
+  Resume,
   Subtitles,
   Report,
 };

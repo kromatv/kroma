@@ -1,74 +1,57 @@
-import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { SwitchFace } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
-import { style, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { style, useStyles } from '#ui/core';
+import type { Entry } from './entries';
 import { panel, ROW_FOCUS } from './panel-style';
 
-/**
- * A settings main-menu row: leading icon + label (+ current value), then a
- * chevron (navigates into a sub-view) or an on/off switch (Loop, Statistics).
- * The whole row is one control the remote walks like any other; OK or a click
- * activates it (§15).
- */
-
 const MIN_W = style({ minWidth: 0 });
-export function MenuRow({
-  icon,
-  label,
-  value,
-  toggle,
-  on,
-  autoFocus,
-  style: placement,
-  onActivate,
-}: Readonly<{
-  icon: ReactNode;
-  label: string;
-  value?: ReactNode;
-  toggle?: boolean;
-  on?: boolean;
-  autoFocus?: boolean;
+const NO_SHRINK = style({ flexShrink: 0 });
+
+interface MenuRowProps {
+  entry: Entry;
+  autoFocus: boolean;
   /** Placement only (the menu uses it to open a gap between two groups of
    *  rows). The row's own look stays here. */
   style?: ViewStyle;
-  onActivate: () => void;
-}>) {
-  const panelScoped = useStyles(panel);
+}
 
-  const s = useStyles(sDefinition);
+/**
+ * A settings main-menu row: leading icon + label (+ current value), then a
+ * chevron (navigates into a sub-view) or an on/off switch (Statistics).
+ * The whole row is one control the remote walks like any other; OK or a click
+ * activates it (§15).
+ */
+export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRowProps>) {
+  const s = useStyles(panel);
+  const { icon, label, value, on, activate } = entry;
 
   return (
     <Focusable
-      role={toggle ? 'switch' : 'button'}
+      role={on === undefined ? 'button' : 'switch'}
       label={label}
-      checked={toggle ? Boolean(on) : undefined}
+      checked={on}
       autoFocus={autoFocus}
-      onPress={onActivate}
+      onPress={activate}
       states={ROW_FOCUS}
-      style={[panelScoped.menuRow, placement]}
+      style={[s.menuRow, placement]}
     >
       {icon}
       <Box flex style={MIN_W}>
-        <Text style={panelScoped.menuLabel}>{label}</Text>
-        {!toggle && value != null ? <Text style={panelScoped.menuValue}>{value}</Text> : null}
+        <Text style={s.menuLabel}>{label}</Text>
+        {value === undefined ? null : <Text style={s.menuValue}>{value}</Text>}
       </Box>
       {/* The KIT's switch face, not a lookalike: the row is the control, so it
           renders the atom's visuals without its `Focusable`. `size="tv"`: this
           panel is read from a sofa. */}
-      {toggle ? (
-        <SwitchFace checked={Boolean(on)} size="tv" style={s.noShrink} />
-      ) : (
+      {on === undefined ? (
         <Icon name="chevron-right" size={23} thickness={2.2} />
+      ) : (
+        <SwitchFace checked={on} size="tv" style={NO_SHRINK} />
       )}
     </Focusable>
   );
 }
-
-const sDefinition = styles({
-  noShrink: { shrink: 0 },
-});

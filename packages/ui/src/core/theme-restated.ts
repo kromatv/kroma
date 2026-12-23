@@ -38,36 +38,35 @@ function toneOf(theme: Theme): (readonly [string, string])[] {
   return ground ? [['--frost-tone', frostTone[isLight(ground) ? 'light' : 'dark']]] : [];
 }
 
+const PREFIX = '--kroma-';
+const NAME = /^[a-z0-9-]+$/;
+const STEP = /^(?:opaque|alpha|\d+(?:_\d+)?)$/;
+
+function stepOf(property: string): { name: string; step: string } | null {
+  if (!property.startsWith(PREFIX)) {
+    return null;
+  }
+  const separator = property.lastIndexOf('-');
+  const name = property.slice(PREFIX.length, separator);
+  const step = property.slice(separator + 1);
+  return NAME.test(name) && STEP.test(step) ? { name, step } : null;
+}
+
+const isDeclaredAt = (css: string, end: number) => css.slice(end).trimStart().startsWith(':');
+
 // Consume each complete identifier once. Matching the prefix and suffix together
 // retries long hyphenated names at every nested `--kroma-` prefix.
 export function collectSteps(css: string, found: Map<string, string[]>): void {
-  for (const match of css.matchAll(/--[a-z0-9_-]+/g)) {
-    const property = match[0];
-    if (!property.startsWith('--kroma-')) {
+  for (const { 0: property, index } of css.matchAll(/--[a-z0-9_-]+/g)) {
+    const token = stepOf(property);
+    if (!token || !isDeclaredAt(css, index + property.length)) {
       continue;
     }
-    if (
-      !css
-        .slice(match.index + property.length)
-        .trimStart()
-        .startsWith(':')
-    ) {
-      continue;
+    const steps = found.get(token.name) ?? [];
+    if (!steps.includes(token.step)) {
+      steps.push(token.step);
     }
-    const separator = property.lastIndexOf('-');
-    const name = property.slice('--kroma-'.length, separator);
-    const step = property.slice(separator + 1);
-    if (!name || !/^[a-z0-9-]+$/.test(name)) {
-      continue;
-    }
-    if (step !== 'opaque' && step !== 'alpha' && !/^\d+(?:_\d+)?$/.test(step)) {
-      continue;
-    }
-    const steps = found.get(name) ?? [];
-    if (!steps.includes(step)) {
-      steps.push(step);
-    }
-    found.set(name, steps);
+    found.set(token.name, steps);
   }
 }
 

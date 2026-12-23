@@ -20,6 +20,17 @@ pub(super) fn aired(w: &WantedRow, today: &str) -> bool {
     w.air_date.as_deref().is_none_or(|d| d <= today)
 }
 
+pub(super) fn aired_episodes(rows: &[&WantedRow], today: &str) -> Vec<u32> {
+    rows.iter()
+        .filter(|w| aired(w, today))
+        .filter_map(|w| w.episode)
+        .collect()
+}
+
+pub(super) fn still_airing(rows: &[&WantedRow], today: &str) -> bool {
+    rows.iter().any(|w| !aired(w, today))
+}
+
 impl SearchTarget {
     pub fn movie(tmdb_id: u64, imdb_id: Option<String>, title: String, year: Option<u32>) -> Self {
         SearchTarget {
@@ -77,18 +88,18 @@ impl SearchTarget {
     }
 }
 
-pub(super) fn movie_target(w: &WantedRow) -> SearchTarget {
+pub(crate) fn movie_target(w: &WantedRow) -> SearchTarget {
     SearchTarget::movie(w.tmdb_id, w.imdb_id.clone(), w.title.clone(), w.year)
 }
 
-pub(super) fn episode_target(sample: &WantedRow, season: u32, episode: u32) -> SearchTarget {
+pub(crate) fn episode_target(sample: &WantedRow, season: u32, episode: u32) -> SearchTarget {
     SearchTarget::episode(sample.tmdb_id, sample.title.clone(), season, episode)
 }
 
 // A pack covers the season as the ledger knows it, so its size budget is the
 // season's FULL row count, not the still-open subset: a season with eight
 // episodes already on disk and two open still downloads a ten-episode pack.
-pub(super) fn season_target(sample: &WantedRow, season: u32, rows: &[&WantedRow]) -> SearchTarget {
+pub(crate) fn season_target(sample: &WantedRow, season: u32, rows: &[&WantedRow]) -> SearchTarget {
     let covered = rows.iter().filter_map(|w| w.episode).collect();
     let (tmdb_id, title) = (sample.tmdb_id, sample.title.clone());
     SearchTarget::season(tmdb_id, title, season, rows.len() as u32, Some(covered))
@@ -140,24 +151,15 @@ fn push_season_targets(
         .copied()
         .filter(|w| w.season == Some(season))
         .collect();
-    let aired_eps: Vec<u32> = open_rows
-        .iter()
-        .copied()
-        .filter(|w| aired(w, today))
-        .filter_map(|w| w.episode)
-        .collect();
-    if aired_eps.is_empty() {
+    let episodes = aired_episodes(&open_rows, today);
+    if episodes.is_empty() {
         return;
     }
-    let has_future = open_rows
-        .iter()
-        .any(|w| w.air_date.as_deref().is_some_and(|d| d > today));
-    let all_rows = season_rows(wanted, season);
     let sample = open_rows[0];
-    if !has_future {
-        out.push(season_target(sample, season, &all_rows));
+    if !still_airing(&open_rows, today) {
+        out.push(season_target(sample, season, &season_rows(wanted, season)));
     }
-    for ep in aired_eps {
+    for ep in episodes {
         out.push(episode_target(sample, season, ep));
     }
 }

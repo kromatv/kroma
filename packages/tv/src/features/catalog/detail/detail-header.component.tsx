@@ -1,22 +1,12 @@
+import { styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
 import {
-  AgeRating,
-  type AgeRatingValue,
-  Badge,
-  Box,
-  qualityTone,
-  styles,
-  Text,
-  typeSpec as textRoles,
-  useStyles,
-} from '@kromatv/ui/kit';
+  TitleFacts,
+  type TitleFactsProps,
+} from '#tv/features/catalog/detail/title-facts.component';
 
-export interface DetailHeaderProps {
+export interface DetailHeaderProps extends Omit<TitleFactsProps, 'gap' | 'mb'> {
   kind: string;
   title: string;
-  rating: number | null | undefined;
-  ageRating: AgeRatingValue | null | undefined;
-  meta: string;
-  badge: string | null;
   overview: string | null | undefined;
 }
 
@@ -32,37 +22,13 @@ export function DetailHeader({ kind, title, overview, ...facts }: Readonly<Detai
       <Text variant="hero" style={s.title}>
         {title}
       </Text>
-      <DetailFacts {...facts} />
+      <TitleFacts {...facts} gap={13} mb={18} />
       {overview ? (
         <Text lines={3} variant="bodyTv" maxW={680} mb={26} color="text/82">
           {overview}
         </Text>
       ) : null}
     </>
-  );
-}
-
-type DetailFactsProps = Pick<DetailHeaderProps, 'rating' | 'ageRating' | 'meta' | 'badge'>;
-
-function DetailFacts({ rating, ageRating, meta, badge }: Readonly<DetailFactsProps>) {
-  return (
-    <Box row wrap align="center" gap={13} mb={18}>
-      {rating ? (
-        <>
-          <Text variant="strongTv" color="accentText">
-            {`${rating.toFixed(1)}★`}
-          </Text>
-          <Text variant="labelTv" color="textDim">
-            ·
-          </Text>
-        </>
-      ) : null}
-      <AgeRating rating={ageRating} size="tv" />
-      <Text variant="labelTv" color="textMuted">
-        {meta}
-      </Text>
-      {badge ? <Badge tone={qualityTone(badge)}>{badge}</Badge> : null}
-    </Box>
   );
 }
 

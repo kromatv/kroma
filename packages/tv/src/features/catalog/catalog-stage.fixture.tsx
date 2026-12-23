@@ -41,7 +41,7 @@ export function catalogClient(api: FakeApi = {}): KromaClient {
       upNext: () => Promise.resolve(null),
       ...api.playback,
     },
-    trailers: { list: () => Promise.resolve({ playable: false, trailers: [] }) },
+    trailers: { list: () => Promise.resolve({ playable: false, trailers: [] }), ...api.trailers },
     ui: { actions: () => Promise.resolve({ actions: [] }) },
   });
 }

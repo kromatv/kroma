@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useChanged } from './use-changed.hook';
+import { useCountdown } from './use-countdown.hook';
 
 export const RESUME_WINDOW = 6;
 
@@ -15,71 +17,68 @@ export interface ResumeNotice {
 
 type Phase = 'waiting' | 'counting' | 'kept' | 'gone';
 
+interface Playhead {
+  at?: number;
+  cur: number;
+}
+
+function hasLanded({ at, cur }: Playhead): boolean {
+  return at != null && Math.abs(cur - at) <= SEEK_JUMP_SEC;
+}
+
+function useSeekAway({ at, cur, onSeek }: Playhead & { onSeek: () => void }): void {
+  const [last, setLast] = useState({ at, cur, landed: hasLanded({ at, cur }) });
+  if (last.at === at && last.cur === cur) {
+    return;
+  }
+  const landed = last.at === at && last.landed;
+  if (landed && Math.abs(cur - last.cur) > SEEK_JUMP_SEC) {
+    onSeek();
+  }
+  setLast({ at, cur, landed: landed || hasLanded({ at, cur }) });
+}
+
+function phaseDue(phase: Phase, now: { started: boolean; secondsLeft: number }): Phase {
+  if (phase === 'waiting' && now.started) {
+    return 'counting';
+  }
+  return phase === 'counting' && now.secondsLeft === 0 ? 'gone' : phase;
+}
+
 /**
  * `at` is the second playback opened on; pass none where nothing was resumed. The
  * window opens on the first moving picture rather than on the first frame asked
  * for, so a slow stream does not spend it behind a spinner.
  */
-export function useResumeNotice(opts: {
-  at?: number;
-  cur: number;
-  playing: boolean;
-  waiting: boolean;
-}): ResumeNotice {
+export function useResumeNotice(
+  opts: Playhead & { playing: boolean; waiting: boolean },
+): ResumeNotice {
   const { at, cur, playing, waiting } = opts;
   const [phase, setPhase] = useState<Phase>('waiting');
-  const [secondsLeft, setSecondsLeft] = useState(RESUME_WINDOW);
-  const [offered, setOffered] = useState(at);
-  const [track, setTrack] = useState({
-    cur,
-    shown: false,
+  const counting = phase === 'counting';
+  const shown = counting || phase === 'kept';
+  const secondsLeft = useCountdown({ from: RESUME_WINDOW, running: counting });
+
+  useChanged(at, () => setPhase('waiting'));
+  const due = phaseDue(phase, { started: at != null && playing && !waiting, secondsLeft });
+  if (due !== phase) {
+    setPhase(due);
+  }
+  useSeekAway({
     at,
-    landed: at != null && Math.abs(cur - at) <= SEEK_JUMP_SEC,
+    cur,
+    onSeek: () => {
+      if (shown) {
+        setPhase('gone');
+      }
+    },
   });
-  const shown = phase === 'counting' || phase === 'kept';
-
-  // Stated during the render that changes it rather than in an effect, which
-  // would leave one frame showing the last film's time.
-  if (offered !== at) {
-    setOffered(at);
-    setPhase('waiting');
-  }
-
-  if (phase === 'waiting' && at != null && playing && !waiting) {
-    setPhase('counting');
-    setSecondsLeft(RESUME_WINDOW);
-  }
-
-  if (phase === 'counting' && secondsLeft === 0) {
-    setPhase('gone');
-  }
-
-  useEffect(() => {
-    if (phase !== 'counting') {
-      return undefined;
-    }
-    const tick = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(tick);
-  }, [phase]);
-
-  if (track.cur !== cur || track.shown !== shown || track.at !== at) {
-    const landed = track.at === at && track.landed;
-    if (shown && landed && Math.abs(cur - track.cur) > SEEK_JUMP_SEC) {
-      setPhase('gone');
-    }
-    setTrack({
-      cur,
-      shown,
-      at,
-      landed: landed || (at != null && Math.abs(cur - at) <= SEEK_JUMP_SEC),
-    });
-  }
 
   return {
     shown,
-    secondsLeft: phase === 'counting' ? secondsLeft : null,
+    secondsLeft: counting ? secondsLeft : null,
     total: RESUME_WINDOW,
     dismiss: () => setPhase('gone'),
-    holdOpen: () => setPhase((p) => (p === 'counting' ? 'kept' : p)),
+    holdOpen: () => setPhase((now) => (now === 'counting' ? 'kept' : now)),
   };
 }

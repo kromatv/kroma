@@ -82,23 +82,27 @@ impl Download {
 pub fn failure_pass<S: HostStorage>(state: &S, log: &dyn Fn(String)) -> Result<FailureSummary> {
     let now = now_ms();
     let mut downloads = read_downloads(state)?;
-    let mut summary = FailureSummary {
-        stalled: give_up_stalled(state, &mut downloads, log)?,
-        ..FailureSummary::default()
-    };
-    for d in downloads.iter().filter(|d| d.failed()) {
-        if blocklist_once(state, d, now)? {
-            summary.blocklisted += 1;
-        }
-    }
+    let stalled = give_up_stalled(state, &mut downloads, log)?;
+    let blocklisted = blocklist_failed(state, &downloads, now)?;
     let conn = state.db().get()?;
     let grabbed = kroma::db::wanted_in_status(&conn, "grabbed")?;
     drop(conn);
     let lost = Lost::among(&grabbed, &downloads);
     lost.back_to_wanted(state, now, log)?;
-    summary.missing_again = lost.orphaned.len() + lost.held.len();
-    summary.held_back = lost.held.len();
-    Ok(summary)
+    Ok(FailureSummary {
+        stalled,
+        blocklisted,
+        missing_again: lost.orphaned.len() + lost.held.len(),
+        held_back: lost.held.len(),
+    })
+}
+
+fn blocklist_failed<S: HostStorage>(state: &S, downloads: &[Download], now: i64) -> Result<usize> {
+    let mut blocklisted = 0;
+    for d in downloads.iter().filter(|d| d.failed()) {
+        blocklisted += usize::from(blocklist_once(state, d, now)?);
+    }
+    Ok(blocklisted)
 }
 
 fn give_up_stalled<S: HostStorage>(

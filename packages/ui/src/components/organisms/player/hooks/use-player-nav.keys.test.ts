@@ -12,8 +12,8 @@ afterEach(() => vi.useRealTimers());
 
 describe('usePlayerNav global + overlay behaviour', () => {
   it('hardware media keys act regardless of zone/overlay', () => {
-    const actions = makeActions({ hasNext: true });
-    const { key } = nav(WEB_FLAGS, false, actions);
+    const actions = makeActions();
+    const { key } = nav({ actions });
     key('PlayPause');
     expect(actions.togglePlay).toHaveBeenCalled();
     key('Next');
@@ -28,7 +28,7 @@ describe('usePlayerNav global + overlay behaviour', () => {
 
   it('Play, Pause and Prev act like their aliases', () => {
     const actions = makeActions();
-    const { key } = nav(WEB_FLAGS, false, actions);
+    const { key } = nav({ actions });
     key('Play');
     key('Pause');
     expect(actions.togglePlay).toHaveBeenCalledTimes(2);
@@ -78,8 +78,8 @@ describe('usePlayerNav global + overlay behaviour', () => {
 
 describe('usePlayerNav activate() maps every control', () => {
   it('routes each control id to its action', () => {
-    const actions = makeActions({ hasNext: true });
-    const { result } = nav(WEB_FLAGS, false, actions);
+    const actions = makeActions();
+    const { result } = nav({ actions });
     act(() => result.current.activate('rewind'));
     expect(actions.seekNudge).toHaveBeenCalledWith(-1, 'tap');
     act(() => result.current.activate('forward'));
@@ -100,7 +100,7 @@ describe('usePlayerNav activate() maps every control', () => {
 
   it('offers the cast control only while a set is live, and hands the film over', () => {
     const actions = makeActions();
-    const { result } = nav({ ...WEB_FLAGS, cast: true }, false, actions);
+    const { result } = nav({ flags: { ...WEB_FLAGS, cast: true }, actions });
     expect(result.current.controls.indexOf('cast')).toBe(
       result.current.controls.indexOf('settings') + 1,
     );
@@ -108,14 +108,14 @@ describe('usePlayerNav activate() maps every control', () => {
     expect(actions.onCast).toHaveBeenCalled();
 
     // No receiver on the network: no button, no focus stop to walk into.
-    const { result: none } = nav(WEB_FLAGS, false);
+    const { result: none } = nav();
     expect(none.current.controls).not.toContain('cast');
   });
 });
 
 describe('usePlayerNav auto-hide timer', () => {
   it('hides after the idle window while playing, and a poke re-arms it', () => {
-    const { result } = nav(WEB_FLAGS, true);
+    const { result } = nav({ playing: true });
     expect(result.current.revealed).toBe(true);
     act(() => {
       vi.advanceTimersByTime(3499);
@@ -132,7 +132,7 @@ describe('usePlayerNav auto-hide timer', () => {
   it('leaves a hidden chrome hidden when a key pauses the film', () => {
     const actions = makeActions();
     const order = controlOrder(WEB_FLAGS, false);
-    const view = renderHook(({ playing }) => usePlayerNav(playing, actions, order), {
+    const view = renderHook(({ playing }) => usePlayerNav({ playing, actions, controls: order }), {
       initialProps: { playing: true },
     });
     act(() => {
@@ -146,7 +146,7 @@ describe('usePlayerNav auto-hide timer', () => {
   });
 
   it('leaves a hidden chrome hidden on a seek key', () => {
-    const { result, key } = nav(WEB_FLAGS, true);
+    const { result, key } = nav({ playing: true });
     act(() => {
       vi.advanceTimersByTime(3500);
     });
@@ -157,7 +157,7 @@ describe('usePlayerNav auto-hide timer', () => {
   });
 
   it('stays revealed while paused (no hide timer)', () => {
-    const { result } = nav(WEB_FLAGS, false);
+    const { result } = nav();
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
@@ -165,7 +165,7 @@ describe('usePlayerNav auto-hide timer', () => {
   });
 
   it('keeps the chrome up while paused after a key press', () => {
-    const { result, press } = nav(WEB_FLAGS, false);
+    const { result, press } = nav();
 
     press('right');
     act(() => {
@@ -176,7 +176,7 @@ describe('usePlayerNav auto-hide timer', () => {
   });
 
   it('does not arm the auto-hide while a panel is open', () => {
-    const { result, press } = nav(WEB_FLAGS, true);
+    const { result, press } = nav({ playing: true });
 
     act(() => result.current.openOverlay('settings'));
     press('right');
@@ -189,7 +189,7 @@ describe('usePlayerNav auto-hide timer', () => {
   });
 
   it('TV flags drop the volume/pip/fullscreen focus stops', () => {
-    const { result } = nav(TV_FLAGS, false);
+    const { result } = nav({ flags: TV_FLAGS });
     expect(result.current.controls).not.toContain('volume');
     expect(result.current.controls).not.toContain('fullscreen');
   });

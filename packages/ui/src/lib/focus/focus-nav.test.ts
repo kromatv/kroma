@@ -4,7 +4,10 @@
 // auto-repeat guard. Directional movement is covered in focusable.test.tsx.
 
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createInputTestHost } from '#ui/testing-input';
+import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { useFocusNav } from './focus-nav.hook.web';
 
 // jsdom returns a zero rect for every element and has no scrollIntoView, so both
@@ -199,5 +202,43 @@ describe('useFocusNav pointer environment', () => {
       b.dispatchEvent(new Event('pointerover', { bubbles: true }));
     });
     expect(document.activeElement?.id).toBe('a');
+  });
+});
+
+function homeScreen() {
+  const entry = createFocusEntry();
+  const host = createInputTestHost();
+  const view = host.renderHook((handlers) => useFocusNav(handlers), {
+    initialProps: { onBack: () => undefined, resetKey: 'home' },
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement(FocusEntryProvider, { value: entry }, children),
+  });
+  const settle = () => {
+    host.clearPressGuard();
+    entry.markFocusSettled();
+  };
+  return { view, settle, guarded: host.pressGuardActive, settled: entry.focusSettled };
+}
+
+describe('what a new screen resets', () => {
+  it('is the press guard and where focus opens, on a view switch too', () => {
+    const { view, settle, guarded, settled } = homeScreen();
+    expect(guarded()).toBe(true);
+    settle();
+
+    view.rerender({ onBack: () => undefined, resetKey: 'search' });
+
+    expect(guarded()).toBe(true);
+    expect(settled()).toBe(false);
+  });
+
+  it('is left alone when the same screen draws again with fresh handlers', () => {
+    const { view, settle, guarded, settled } = homeScreen();
+    settle();
+
+    view.rerender({ onBack: () => undefined, resetKey: 'home' });
+
+    expect(guarded()).toBe(false);
+    expect(settled()).toBe(true);
   });
 });

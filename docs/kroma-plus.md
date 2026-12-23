@@ -117,7 +117,8 @@ seconds to leave before the authorities can be sure to read the records.
 | `bps` | the most bits a second the relay carries for it, `null` for no limit |
 | `hosts` | the names the server is reached by besides the one its key gives it; left out when it has none |
 
-The server asks for a new one when half its life is gone. A relay checks a pass
+The server asks for a new one every six hours, and every quarter of an hour while its
+licence is blocked or over, so that it is back soon after. A relay checks a pass
 with the public keys it holds and asks nobody, so opening a connection costs no
 round trip, and the licence service can be down for half a day before anyone
 loses the relay.
@@ -311,7 +312,8 @@ Every minute, a relay sends `POST /v1/relay/usage` with
 `{relay, payload, signature}`. The payload is the JSON text
 `{batch, ts, usage: [{lic, bytes}]}`, where `bytes` is what the relay sent out
 for that licence, in both directions together, since the last report. A `batch`
-sent twice is counted once.
+sent twice is counted once. A relay that carried nothing sends an empty `usage`,
+and one that starts reports at once, so the service knows which relays are there.
 
 The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence

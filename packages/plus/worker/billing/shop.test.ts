@@ -81,11 +81,13 @@ describe('a shop opened in an empty account', () => {
 
     expect(Object.fromEntries(shop.offers)).toEqual({
       'plus-home': {
+        product: 'kroma-plus-home',
         price: expect.stringMatching(/^prices_/),
         amount: 2900,
         currencies: SHELF.currencies,
       },
       'plus-family': {
+        product: 'kroma-plus-family',
         price: expect.stringMatching(/^prices_/),
         amount: 5900,
         currencies: SHELF.currencies,

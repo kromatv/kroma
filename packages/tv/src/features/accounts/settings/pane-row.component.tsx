@@ -1,46 +1,29 @@
 import { useT } from '@kromatv/ui';
-import { type FocusHandle, ListRow } from '@kromatv/ui/kit';
-import type { Ref } from 'react';
+import { ListRow } from '@kromatv/ui/kit';
 import { GroupSummary } from './group-summary.component';
 import { type SettingsPane, paneId } from './panes';
+import type { PaneRowEvents } from './use-pane-focus.hook';
 
 interface PaneRowProps {
   pane: SettingsPane;
   active: boolean;
   entry: boolean;
-  handle: Ref<FocusHandle>;
-  onFocus: (id: string) => void;
-  onBlur: () => void;
-  onEnter: () => void;
+  events: PaneRowEvents;
+}
+
+function PaneHint({ pane }: Readonly<{ pane: SettingsPane }>) {
+  const t = useT();
+  const hint =
+    pane.kind === 'group' ? <GroupSummary items={pane.group.summary} /> : pane.hint && t(pane.hint);
+  return hint ? <ListRow.Hint lines={1}>{hint}</ListRow.Hint> : null;
 }
 
 /** A left-pane row: a group or a panel previews on the right as it takes focus
  * and is entered on OK, an action runs on OK. */
-export function PaneRow({
-  pane,
-  active,
-  entry,
-  handle,
-  onFocus,
-  onBlur,
-  onEnter,
-}: Readonly<PaneRowProps>) {
+export function PaneRow({ pane, active, entry, events }: Readonly<PaneRowProps>) {
   const t = useT();
   const id = paneId(pane);
-  const face =
-    pane.kind === 'group'
-      ? {
-          icon: pane.group.icon,
-          label: pane.group.label,
-          hint: <GroupSummary items={pane.group.summary} />,
-          run: onEnter,
-        }
-      : {
-          icon: pane.icon,
-          label: pane.label,
-          hint: pane.hint && t(pane.hint),
-          run: pane.kind === 'panel' ? onEnter : pane.run,
-        };
+  const face = pane.kind === 'group' ? pane.group : pane;
   return (
     <ListRow.Root
       ground="surface"
@@ -49,13 +32,13 @@ export function PaneRow({
       autoFocus={entry}
       selected={active}
       chevron={pane.kind !== 'action'}
-      focusHandle={handle}
-      onFocus={() => onFocus(id)}
-      onBlur={onBlur}
-      onPress={face.run}
+      focusHandle={(handle) => events.register(id, handle)}
+      onFocus={() => events.onFocus(id)}
+      onBlur={events.onBlur}
+      onPress={pane.kind === 'action' ? pane.run : events.onEnter}
     >
       <ListRow.Label>{t(face.label)}</ListRow.Label>
-      {face.hint ? <ListRow.Hint lines={1}>{face.hint}</ListRow.Hint> : null}
+      <PaneHint pane={pane} />
     </ListRow.Root>
   );
 }

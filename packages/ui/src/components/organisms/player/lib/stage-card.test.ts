@@ -87,11 +87,11 @@ describe('stageCard', () => {
   // A television shell scales its whole canvas, so `onLayout` measures something
   // other than the pixels a style is read in. Only the RATIO may reach the maths.
   it('answers the same fractions however the stage was measured', () => {
-    const full = stageCard(1920, 1080, 2.39);
-    const scaled = stageCard(1920 * 0.8148, 1080 * 0.8148, 2.39);
-    expect(scaled.picture?.x).toBeCloseTo(full.picture?.x ?? -1, 6);
-    expect(scaled.picture?.width).toBeCloseTo(full.picture?.width ?? -1, 6);
-    expect(scaled.picture?.height).toBeCloseTo(full.picture?.height ?? -1, 6);
+    const { picture } = stageCard(1920 * 0.8148, 1080 * 0.8148, 2.39);
+
+    expect(picture?.x).toBeCloseTo(0, 6);
+    expect(picture?.width).toBeCloseTo(1, 6);
+    expect(picture?.height).toBeCloseTo(1920 / 1080 / 2.39, 6);
   });
 
   it('places the transform origin so the scale alone lands the picture', () => {
@@ -120,9 +120,16 @@ describe('stageCard', () => {
     expect(stageCard(1920, 1080, Number.POSITIVE_INFINITY).picture).toBeNull();
     expect(stageCard(1920, 1080, Number.NaN).picture).toBeNull();
     expect(stageCard(1920, 1080, -2).picture).toBeNull();
+    expect(stageCard(1920, 1080, 0).picture).toBeNull();
   });
 
   it('falls back to half the stage before the first measurement', () => {
-    expect(stageCard(0, 0).scale).toBe(0.5);
+    expect(stageCard(0, 0, 2.39)).toEqual({
+      picture: null,
+      scale: 0.5,
+      origin: -0.5,
+      shift: -0.5,
+      rect: { x: -0.25, y: 0.25, w: 0.5, h: 0.5 },
+    });
   });
 });

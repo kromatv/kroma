@@ -82,7 +82,7 @@ describe('buildLeanStats', () => {
   });
 
   it('names an audio track that says nothing but its codec', () => {
-    const bare = [{ index: 0, codec: 'aac', default: true }] as unknown as PlayerAudioTrack[];
+    const bare = [{ index: 0, codec: 'aac', channels: null, language: null, default: true }];
     expect(buildLeanStats(input({ audioTracks: bare })).audioFormat).toBe('AAC');
   });
 
@@ -108,5 +108,49 @@ describe('buildLeanStats', () => {
       buildLeanStats(input({ extra: [{ label: 'stats.speed', value: '1.5×', group: 'Playback' }] }))
         .extra ?? [];
     expect(rows.at(-1)).toEqual({ label: 'stats.speed', value: '1.5×', group: 'Playback' });
+  });
+
+  it('charts the buffer against ten seconds, or against what this player aims for', () => {
+    const [byDefault] = buildLeanStats(input()).meters ?? [];
+    const [byTarget] = buildLeanStats(input({ bufferTarget: 1.5 })).meters ?? [];
+
+    expect(byDefault).toEqual({
+      key: 'buffer',
+      label: 'stats.buffer',
+      value: 15,
+      display: 'stats.bufferAhead({"seconds":"15.0"})',
+      reference: { value: 10, label: 'stats.bufferAhead({"seconds":"10"})' },
+    });
+    expect(byTarget?.reference).toEqual({
+      value: 1.5,
+      label: 'stats.bufferAhead({"seconds":"1.5"})',
+    });
+    const [byZero] = buildLeanStats(input({ bufferTarget: 0 })).meters ?? [];
+    expect(byZero?.reference?.value).toBe(0);
+  });
+
+  it('says nothing of a buffer the player does not report, and keeps its own meters', () => {
+    const speed = { key: 'speed', label: 'Speed', value: 3, display: '3 Mb/s' };
+
+    const unknown = buildLeanStats(input({ bufEnd: null, meters: [speed] }));
+
+    expect(unknown.buffer).toBeUndefined();
+    expect(unknown.meters).toEqual([speed]);
+    expect(buildLeanStats(input({ meters: [speed] })).meters).toHaveLength(2);
+  });
+
+  it('reads the size of the file until the picture reports one of its own', () => {
+    const video = { videoWidth: 0, videoHeight: 0 };
+
+    const s = buildLeanStats(input({ video }));
+
+    expect(s.resolution).toBe('3840×1600');
+    expect(s.dropped).toBeUndefined();
+  });
+
+  it('gives no resolution when one side of it is not known', () => {
+    const flat = { ...item, video: { ...item.video, height: null } };
+
+    expect(buildLeanStats(input({ item: flat })).resolution).toBeUndefined();
   });
 });

@@ -207,6 +207,77 @@ describe('SubtitlesPanel', () => {
     expect(screen.queryByText(/create missing/i)).toBeNull();
   });
 
+  it('puts the wizard away once it started a generation', () => {
+    const onStart = vi.fn();
+    show(
+      <SubtitlesPanel
+        subs={[]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle({ canCreate: true, caps: { transcribe: true, translate: false }, onStart })}
+        onBack={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText('Create a missing subtitle'));
+
+    fireEvent.click(screen.getByText('Start generation'));
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Start generation')).toBeNull();
+    expect(screen.getByText('Create a missing subtitle')).toBeTruthy();
+  });
+
+  it('hands the wizard the tracks that have a file, and no other', () => {
+    const onStart = vi.fn();
+    show(
+      <SubtitlesPanel
+        subs={[sub({ index: 1, url: null }), sub({ index: 6 })]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle({ canCreate: true, caps: { transcribe: false, translate: true }, onStart })}
+        onBack={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText('Create a missing subtitle'));
+
+    fireEvent.click(screen.getByText('Start generation'));
+
+    expect(onStart).toHaveBeenCalledWith({ mode: 'translate', sourceIndex: 6 });
+  });
+
+  it('says how long is left only once the server knows', () => {
+    const { container } = show(
+      <SubtitlesPanel
+        subs={[]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle({
+          pending: [
+            generation({ id: 'known', etaSec: 90 }),
+            generation({ id: 'unknown', etaSec: null, lang: null }),
+          ],
+        })}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(container.textContent.match(/About .* remaining/g)).toEqual(['About 2 min remaining']);
+  });
+
+  it('names the stage a generation failed at when the server gave no reason', () => {
+    show(
+      <SubtitlesPanel
+        subs={[]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle({ pending: [generation({ status: 'error', stage: 'extract' })] })}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Extracting audio')).toBeTruthy();
+  });
+
   it('reports a running generation with engine, stage and percent', () => {
     const { container } = show(
       <SubtitlesPanel

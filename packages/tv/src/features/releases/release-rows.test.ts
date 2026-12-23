@@ -1,6 +1,9 @@
 import type { Release } from '@kromatv/client/releases';
+import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
-import { releaseRows } from './release-rows';
+import { releaseRows, releaseSummary } from './release-rows';
+
+const t = createTranslator('en');
 
 const POSTPLAY = {
   title: 'When a film ends, another is ready',
@@ -61,5 +64,16 @@ describe('releaseRows', () => {
     const rows = releaseRows(notes);
 
     expect(rows.map((row) => row.kind)).toEqual(['fixed', 'owner']);
+  });
+});
+
+describe('releaseSummary', () => {
+  it.each([
+    ['2 new features · 1 fix', { highlights: [POSTPLAY, LANGUAGE], fixed: ['A'] }],
+    ['1 new feature', { highlights: [POSTPLAY] }],
+    ['2 fixes', { fixed: ['A', 'B'] }],
+    ['', {}],
+  ])('says "%s"', (said, notes) => {
+    expect(releaseSummary(release(notes), t)).toBe(said);
   });
 });

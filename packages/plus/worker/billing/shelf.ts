@@ -18,12 +18,8 @@ const Price = Id.extend({
 });
 type Price = z.infer<typeof Price>;
 
-/** A plan on sale, and the product it is in Stripe. */
-export interface Shelved {
-  plan: SoldPlanId;
-  offer: Offer;
-  product: string;
-}
+/** A plan on sale. */
+export type Shelved = readonly [SoldPlanId, Offer];
 
 async function shelve(stripe: Stripe, plan: SoldPlanId, id: string): Promise<void> {
   const { data } = await stripe({
@@ -106,5 +102,5 @@ export async function priced(
           form: { product, ...priceForm(plan, amount, currencies) },
           schema: Id,
         });
-  return { plan, product, offer: { price: id, amount, currencies } };
+  return [plan, { product, price: id, amount, currencies }];
 }
