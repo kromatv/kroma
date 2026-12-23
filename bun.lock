@@ -1207,6 +1207,20 @@
         "wrangler": "^4.175.0",
       },
     },
+    "packages/status-watch": {
+      "name": "@kromatv/status-watch",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/relay-grant": "workspace:*",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "bun-types": "^1.4.3",
+        "typescript": "^7.1.2",
+        "wrangler": "^4.175.0",
+      },
+    },
     "packages/synology-repo": {
       "name": "@kromatv/synology-repo",
       "version": "0.0.0",
@@ -2083,6 +2097,8 @@
     "@kromatv/spatial-nav": ["@kromatv/spatial-nav@workspace:packages/spatial-nav"],
 
     "@kromatv/stats-relay": ["@kromatv/stats-relay@workspace:packages/stats-relay"],
+
+    "@kromatv/status-watch": ["@kromatv/status-watch@workspace:packages/status-watch"],
 
     "@kromatv/synology-repo": ["@kromatv/synology-repo@workspace:packages/synology-repo"],
 
