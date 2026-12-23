@@ -26,14 +26,14 @@
         "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts",
         "clients/web/src/features/errors/error-page.component.tsx",
         "clients/web/src/features/playback/cast/cast-bar.component.tsx",
+        "clients/web/src/features/playback/clip/trailer-player.component.tsx",
+        "clients/web/src/features/playback/controller/use-video-playback.hook.ts",
+        "clients/web/src/features/playback/controller/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/controller/use-web-controller.hook.ts",
         "clients/web/src/features/playback/player.component.tsx",
-        "clients/web/src/features/playback/trailer-player.component.tsx",
-        "clients/web/src/features/playback/use-resume-anchor.hook.ts",
-        "clients/web/src/features/playback/use-stream-probe.hook.ts",
-        "clients/web/src/features/playback/use-video-playback.hook.ts",
-        "clients/web/src/features/playback/use-web-controller.fixture.ts",
-        "clients/web/src/features/playback/use-web-controller.hook.ts",
-        "clients/web/src/features/playback/use-web-subtitles.hook.ts",
+        "clients/web/src/features/playback/stream/use-resume-anchor.hook.ts",
+        "clients/web/src/features/playback/stream/use-stream-probe.hook.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/routes/_app.genres.$id.tsx",
@@ -57,7 +57,7 @@
     {
       "files": [
         "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
-        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/features/playback/engine/video-engine.test.ts",
         "clients/web/src/shared/lib/catalog/queries.test.ts",
         "clients/web/src/shared/lib/commands/command-usage.ts",
         "clients/web/src/shared/lib/commands/resolve-commands.ts",
@@ -70,7 +70,7 @@
       }
     },
     {
-      "files": ["clients/web/src/features/playback/use-video-playback-wait.test.ts"],
+      "files": ["clients/web/src/features/playback/controller/use-video-playback-wait.test.ts"],
       "rules": {
         "eslint/no-await-in-loop": "off"
       }
@@ -96,7 +96,7 @@
     },
     {
       "files": [
-        "clients/web/src/features/playback/engine-pref.test.ts",
+        "clients/web/src/features/playback/engine/engine-pref.test.ts",
         "clients/web/src/shared/lib/connection/api.ts",
         "clients/web/src/shared/ui/image.test.tsx"
       ],
@@ -119,7 +119,7 @@
         "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
         "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
-        "clients/web/src/features/playback/use-video-playback.fixture.ts",
+        "clients/web/src/features/playback/controller/use-video-playback.fixture.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/connection/direct-offer.ts",
@@ -142,7 +142,7 @@
     },
     {
       "files": [
-        "clients/web/src/features/playback/use-stream-probe.hook.ts",
+        "clients/web/src/features/playback/stream/use-stream-probe.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx"
       ],
       "rules": {
@@ -176,20 +176,20 @@
         "clients/web/src/features/catalog/rematch/modal-shell.test.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
         "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
-        "clients/web/src/features/playback/engine-stats.test.ts",
-        "clients/web/src/features/playback/use-stall-recovery.test.ts",
-        "clients/web/src/features/playback/use-video-playback-anchor.test.ts",
-        "clients/web/src/features/playback/use-video-playback-engine.test.ts",
-        "clients/web/src/features/playback/use-video-playback-wait.test.ts",
-        "clients/web/src/features/playback/use-video-playback.fixture.ts",
-        "clients/web/src/features/playback/use-video-playback.test.ts",
-        "clients/web/src/features/playback/use-web-controller-pip.test.ts",
-        "clients/web/src/features/playback/use-web-controller.fixture.ts",
-        "clients/web/src/features/playback/use-web-subtitles-generation.test.ts",
-        "clients/web/src/features/playback/use-web-subtitles.fixture.ts",
-        "clients/web/src/features/playback/use-web-subtitles.test.ts",
-        "clients/web/src/features/playback/video-engine.test.ts",
-        "clients/web/src/features/playback/web-stats.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-anchor.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-engine.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-wait.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback.fixture.ts",
+        "clients/web/src/features/playback/controller/use-video-playback.test.ts",
+        "clients/web/src/features/playback/controller/use-web-controller-pip.test.ts",
+        "clients/web/src/features/playback/controller/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/engine/use-stall-recovery.test.ts",
+        "clients/web/src/features/playback/engine/video-engine.test.ts",
+        "clients/web/src/features/playback/stats/engine-stats.test.ts",
+        "clients/web/src/features/playback/stats/web-stats.test.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles-generation.test.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles.fixture.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles.test.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/host.test.ts",
@@ -266,7 +266,7 @@
     },
     {
       "files": [
-        "clients/web/src/features/playback/video-engine.test.ts",
+        "clients/web/src/features/playback/engine/video-engine.test.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/shared/lib/commands/recent-commands.ts",
         "clients/web/src/shared/lib/device/push.test.ts",
@@ -277,7 +277,7 @@
       }
     },
     {
-      "files": ["clients/web/src/features/playback/use-video-playback.fixture.ts"],
+      "files": ["clients/web/src/features/playback/controller/use-video-playback.fixture.ts"],
       "rules": {
         "typescript/no-unnecessary-type-conversion": "off"
       }
@@ -294,20 +294,20 @@
         "clients/web/src/features/catalog/rematch/modal-shell.test.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
         "clients/web/src/features/catalog/virtual-tile-grid.component.tsx",
-        "clients/web/src/features/playback/engine-stats.test.ts",
-        "clients/web/src/features/playback/use-stall-recovery.test.ts",
-        "clients/web/src/features/playback/use-video-playback-anchor.test.ts",
-        "clients/web/src/features/playback/use-video-playback-engine.test.ts",
-        "clients/web/src/features/playback/use-video-playback-wait.test.ts",
-        "clients/web/src/features/playback/use-video-playback.fixture.ts",
-        "clients/web/src/features/playback/use-video-playback.test.ts",
-        "clients/web/src/features/playback/use-web-controller-pip.test.ts",
-        "clients/web/src/features/playback/use-web-controller.fixture.ts",
-        "clients/web/src/features/playback/use-web-subtitles-generation.test.ts",
-        "clients/web/src/features/playback/use-web-subtitles.fixture.ts",
-        "clients/web/src/features/playback/use-web-subtitles.test.ts",
-        "clients/web/src/features/playback/video-engine.test.ts",
-        "clients/web/src/features/playback/web-stats.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-anchor.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-engine.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback-wait.test.ts",
+        "clients/web/src/features/playback/controller/use-video-playback.fixture.ts",
+        "clients/web/src/features/playback/controller/use-video-playback.test.ts",
+        "clients/web/src/features/playback/controller/use-web-controller-pip.test.ts",
+        "clients/web/src/features/playback/controller/use-web-controller.fixture.ts",
+        "clients/web/src/features/playback/engine/use-stall-recovery.test.ts",
+        "clients/web/src/features/playback/engine/video-engine.test.ts",
+        "clients/web/src/features/playback/stats/engine-stats.test.ts",
+        "clients/web/src/features/playback/stats/web-stats.test.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles-generation.test.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles.fixture.ts",
+        "clients/web/src/features/playback/subtitles/use-web-subtitles.test.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/host.test.ts",
