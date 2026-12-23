@@ -74,7 +74,7 @@ describe('PlusPlans', () => {
 
     render(<PlusPlans id="plans" />);
 
-    expect(await screen.findByText('KROMA+ is not on sale yet.')).toBeTruthy();
+    expect(await screen.findByText('KROMA+ is not on sale right now.')).toBeTruthy();
   });
 
   it('says the prices did not load rather than that nothing is on sale', async () => {
