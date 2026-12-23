@@ -59,6 +59,14 @@ impl Caller {
         }
     }
 
+    pub(super) fn warn_once(&self, refusal: &str) {
+        if !self.supervisor.refusals.is_worth_saying(self.name(), refusal) {
+            return;
+        }
+        tracing::warn!(module = %self.name(), refusal = %refusal, "a module reached for a setting");
+        self.say(&format!("WARN {refusal}"));
+    }
+
     fn declaration(&self) -> Option<kroma_module_manifest::SettingsScope> {
         self.supervisor.settings_scope(self.module.as_deref()?)
     }
