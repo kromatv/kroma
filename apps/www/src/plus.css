@@ -25,3 +25,89 @@
     animation: none;
   }
 }
+
+.door {
+  container-type: inline-size;
+  aspect-ratio: 1;
+}
+
+.door-wire {
+  fill: none;
+  stroke-width: 4;
+  opacity: 0.6;
+}
+
+.door-shut .door-wire {
+  stroke-dasharray: 2 13;
+  stroke-linecap: round;
+}
+
+.door-flash {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 9 91;
+  stroke-dashoffset: 9;
+  filter: drop-shadow(0 0 9px currentColor);
+  animation: door-flash 2.4s linear infinite;
+}
+
+@keyframes door-flash {
+  to {
+    stroke-dashoffset: -91;
+  }
+}
+
+.door-shut,
+.door-open {
+  transition: opacity 0.7s var(--ease-out);
+}
+
+.door[data-door='open'] .door-shut,
+.door[data-door='shut'] .door-open {
+  opacity: 0;
+}
+
+.door-screen {
+  position: absolute;
+  background: #17171a;
+  box-shadow:
+    0 1.5rem 3rem rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+.door-screen img {
+  transition:
+    filter 0.9s var(--ease-out),
+    opacity 0.9s var(--ease-out);
+}
+
+.door[data-door='shut'] .door-screen img {
+  filter: grayscale(1) brightness(0.5);
+  opacity: 0.25;
+}
+
+.door-wall {
+  position: absolute;
+  inset-inline: 0;
+  top: 69.2%;
+  height: 1.2%;
+  background: linear-gradient(#5b5b66, #26262c);
+}
+
+.door-lamp {
+  position: absolute;
+  top: 52.4%;
+  left: 50%;
+  width: 46cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(rgb(99 102 241 / 0.5), rgb(168 85 247 / 0.16) 45%, transparent 68%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-flash {
+    animation: none;
+  }
+}

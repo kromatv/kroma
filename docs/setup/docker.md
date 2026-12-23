@@ -268,6 +268,37 @@ mount their common parent once:
 Your media is then at `/srv/media` inside the container too. Create
 `/srv/kroma-data` before you start KROMA, owned by the user in `user:`.
 
+## Optional: a download client in another container
+
+If SABnzbd, qBittorrent or another download client runs in its own container,
+KROMA has to open the folder where it saves finished downloads. This example
+uses `/srv/downloads` for that folder.
+
+1. In `docker-compose.yml`, mount the folder in the KROMA container:
+
+   ```yaml
+       volumes:
+         - ./data:/data
+         - /srv/media:/media
+         - /srv/downloads:/downloads
+   ```
+
+2. Restart KROMA with the new mount:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. In KROMA, open **Server** > **Acquisition** and add `/downloads` to
+   **Download folders**.
+4. Open **Server** > **Downloads** and edit the client.
+5. If the client saves to that folder by another path, for example
+   `/data/downloads`, type that path in **Download folder as the client sees
+   it** and `/downloads` in **The same folder as this server sees it**. If both
+   containers use the same path, leave both fields empty.
+
+KROMA imports the next finished download from `/downloads`.
+
 ## Optional: run without Compose
 
 The same setup as a single command:
@@ -311,6 +342,12 @@ KROMA cannot read the folder, or the folder is not mounted. See
 The apps search your network for a server on port `4040`. If you changed the
 port, or the TV is on another network such as a guest Wi-Fi, type the address
 in the app: `http://SERVER_IP:4040`.
+
+### A finished download `is in no folder the download modules may open`
+
+KROMA cannot open the folder where the download client saved the file. Follow
+[A download client in another container](#optional-a-download-client-in-another-container),
+then select **Retry** on the download under **Server** > **Downloads**.
 
 ### The import finds no server on the network
 

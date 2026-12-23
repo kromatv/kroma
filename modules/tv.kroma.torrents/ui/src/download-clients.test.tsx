@@ -96,6 +96,7 @@ describe('switching a download client off', () => {
           username: null,
           password: null,
           settings: null,
+          folders: null,
           enabled: false,
           priority: null,
         },
@@ -156,6 +157,8 @@ describe('adding a download client', () => {
     fill('field.name', ' NAS ');
     fill('field.url', ' https://nas:8080 ');
     fill('field.category', 'films');
+    fill('dlclients.remoteFolder', '/data');
+    fill('dlclients.localFolder', '/media');
 
     await press('common.save');
 
@@ -167,11 +170,25 @@ describe('adding a download client', () => {
         username: null,
         password: null,
         settings: { category: 'films' },
+        folders: { remote: '/data', local: '/media' },
         enabled: true,
         priority: null,
       },
     ]);
     expect(sent(host, LIST)).toHaveLength(2);
+  });
+
+  it('stays open and says why it was not added', async () => {
+    const host = await section({ [ADD]: new Error('cannot reach the client') });
+    await press('dlclients.add');
+    fill('field.name', 'NAS');
+    fill('field.url', 'https://nas:8080');
+
+    await press('common.save');
+
+    expect(screen.getByRole('dialog', { name: 'dlclients.addTitle' })).toBeTruthy();
+    expect(screen.getByText('cannot reach the client')).toBeTruthy();
+    expect(sent(host, LIST)).toHaveLength(1);
   });
 
   it('adds nothing on cancel', async () => {

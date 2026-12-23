@@ -177,7 +177,8 @@ impl Plus {
 
     fn is_due(&self) -> bool {
         let known = self.known();
-        known.clock.is_due(known.licence.is_some(), now())
+        let state = known.licence.as_ref().map(|held| held.standing.state);
+        known.clock.is_due(state, now())
     }
 
     /// Opens the relay with the pass of the last run, and keeps it fresh for as

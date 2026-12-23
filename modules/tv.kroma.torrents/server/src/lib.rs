@@ -16,6 +16,7 @@ pub(crate) mod bencode;
 pub mod db;
 pub mod downloads;
 pub mod dtos;
+mod folder_mapping;
 pub(crate) mod magnet;
 pub mod organize;
 pub mod points;
@@ -31,6 +32,7 @@ mod viewing;
 pub(crate) mod zero_as_none;
 
 pub use dtos::*;
+pub use folder_mapping::FolderMapping;
 pub use rqbit::{LookingAgain, RqbitConfig, RqbitEngine, StillAdding};
 pub use db::{requests_with_active_downloads, ActiveDownload};
 pub use downloads::{active_proxy_url, DownloadDb, DownloadManager, GrabSpec, LABEL};
