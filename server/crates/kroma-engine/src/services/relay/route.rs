@@ -3,7 +3,7 @@ use std::sync::{PoisonError, RwLock};
 use kroma_tunnel::{Refusal, Standing};
 use serde::Serialize;
 
-/// The certificate of the name this server is reached by.
+/// The certificate of a name this server is reached by.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Signed {
     /// None was asked for yet.
@@ -12,6 +12,15 @@ pub enum Signed {
     Yes,
     /// The last try failed, for this reason.
     No(String),
+}
+
+impl Signed {
+    fn why(self) -> Option<String> {
+        match self {
+            Self::No(why) => Some(why),
+            Self::NotYet | Self::Yes => None,
+        }
+    }
 }
 
 /// The road to this server through a relay, open once a visitor can check the
@@ -44,11 +53,32 @@ pub enum RelayRoute {
     },
 }
 
+/// The domain its owner attached to this server, which answers there once a
+/// visitor can check the certificate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Domain {
+    pub address: String,
+    pub signed: bool,
+    /// Why the last try for a certificate failed.
+    pub why: Option<String>,
+}
+
+impl Domain {
+    pub fn new(host: &str, signed: Signed) -> Self {
+        Self {
+            address: format!("https://{host}"),
+            signed: signed == Signed::Yes,
+            why: signed.why(),
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 struct Seen {
     host: Option<String>,
     standing: Standing,
     signed: Signed,
+    domain: Option<Domain>,
 }
 
 /// Where this server stands with its relays, as last heard.
@@ -59,14 +89,28 @@ impl Relay {
     /// This server is reached as `host`, and stands so with the relay that
     /// serves it best.
     pub fn stands(&self, host: Option<String>, standing: Standing) {
-        let mut seen = self.0.write().unwrap_or_else(PoisonError::into_inner);
-        seen.host = host;
-        seen.standing = standing;
+        self.note(|seen| {
+            seen.host = host;
+            seen.standing = standing;
+        });
     }
 
     pub fn signed(&self, signed: Signed) {
-        let mut seen = self.0.write().unwrap_or_else(PoisonError::into_inner);
-        seen.signed = signed;
+        self.note(|seen| seen.signed = signed);
+    }
+
+    /// This server answers at `domain` too, or at none.
+    pub fn attached(&self, domain: Option<Domain>) {
+        self.note(|seen| seen.domain = domain);
+    }
+
+    fn note(&self, change: impl FnOnce(&mut Seen)) {
+        change(&mut self.0.write().unwrap_or_else(PoisonError::into_inner));
+    }
+
+    pub fn domain(&self) -> Option<Domain> {
+        let seen = self.0.read().unwrap_or_else(PoisonError::into_inner);
+        seen.domain.clone()
     }
 
     pub fn route(&self) -> RelayRoute {
@@ -84,19 +128,12 @@ impl Relay {
                 address,
                 why: why.clone(),
             },
-            Standing::Open => open(address, &seen.signed),
+            Standing::Open if seen.signed == Signed::Yes => RelayRoute::Connected { address },
+            Standing::Open => RelayRoute::Unsigned {
+                address,
+                why: seen.signed.clone().why(),
+            },
         }
-    }
-}
-
-fn open(address: String, signed: &Signed) -> RelayRoute {
-    match signed {
-        Signed::Yes => RelayRoute::Connected { address },
-        Signed::NotYet => RelayRoute::Unsigned { address, why: None },
-        Signed::No(why) => RelayRoute::Unsigned {
-            address,
-            why: Some(why.clone()),
-        },
     }
 }
 
@@ -138,6 +175,25 @@ mod tests {
             expected["address"] = json!(address);
             assert_eq!(told(standing, signed), expected);
         }
+    }
+
+    #[test]
+    fn a_domain_is_told_with_its_certificate_and_forgotten_when_it_goes() {
+        let relay = Relay::default();
+        let attached = |signed| {
+            relay.attached(Some(Domain::new("films.example.ch", signed)));
+            serde_json::to_value(relay.domain()).unwrap()
+        };
+        let told = |signed: bool, why: Option<&str>| {
+            json!({ "address": "https://films.example.ch", "signed": signed, "why": why })
+        };
+
+        assert_eq!(relay.domain(), None);
+        assert_eq!(attached(Signed::NotYet), told(false, None));
+        assert_eq!(attached(Signed::No("later".into())), told(false, Some("later")));
+        assert_eq!(attached(Signed::Yes), told(true, None));
+        relay.attached(None);
+        assert_eq!(relay.domain(), None);
     }
 
     #[test]

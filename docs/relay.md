@@ -76,7 +76,10 @@ purpose `relay`, and the journal shows them.
 | `connected` | visitors are answered at `address` |
 
 `takesNames` says that the server goes by a name its owner chose. A server that does
-not say it only knows the one its key gives it.
+not say it only knows the one its key gives it. `domain` is the
+[domain its owner attached](kroma-plus.md#a-domain-of-their-own), `null` for none:
+its `address`, whether its certificate is `signed`, and `why` not after a try that
+failed. A server that does not say it takes none.
 
 ## The certificate of a server's name
 
@@ -97,6 +100,11 @@ A certificate is renewed after 30 days and lives for 90. A failure is tried agai
 after 15 minutes, then twice as long each time, up to 6 hours. The account and
 the certificate are in the data folder, in `tls/relay`, readable by the server
 alone.
+
+A domain its owner attached has a certificate of its own, in `tls/relay/domain`, asked
+for from the same account: the domain leads to the server's name in the DNS, so an
+authority reads the record of that name for it. A visitor is shown the certificate of
+the name they ask for, and the server's name goes on answering when the domain fails.
 
 ## What the relay learns
 

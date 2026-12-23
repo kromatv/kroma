@@ -1,11 +1,10 @@
 use std::io;
 use std::net::SocketAddr;
-use std::sync::Arc;
 
 use axum::extract::connect_info::Connected;
 use axum::Router;
 use axum_server::{Address, AddrListener, Handle, Server};
-use kroma_tls::Shown;
+use kroma_tls::ByName;
 use kroma_tunnel::Visit;
 use tokio::sync::{mpsc, Mutex};
 use tracing::warn;
@@ -56,11 +55,11 @@ impl AddrListener<Visit, SeenFrom> for Visitors {
 pub(super) fn answer(
     visits: mpsc::Receiver<Visit>,
     app: Router,
-    shown: &Arc<Shown>,
+    shown: &ByName,
 ) -> anyhow::Result<Handle<SeenFrom>> {
     let handle = Handle::new();
     let server = Server::<SeenFrom>::from_listener(Visitors(Mutex::new(visits)))
-        .acceptor(kroma_tls::for_the_internet(shown)?)
+        .acceptor(shown.acceptor()?)
         .handle(handle.clone())
         .serve(app.into_make_service_with_connect_info::<SocketAddr>());
     tokio::spawn(async move {

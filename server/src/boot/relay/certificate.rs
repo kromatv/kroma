@@ -1,10 +1,10 @@
-use std::sync::Arc;
+use std::path::Path;
 use std::time::Duration;
 
 use kroma_engine::services::jobs::now_ms;
-use kroma_engine::services::relay::Signed;
+use kroma_engine::services::relay::{Domain, Signed};
 use kroma_engine::state::SharedState;
-use kroma_tls::{HostName, Keeper, Shown, Standing as Certificate};
+use kroma_tls::{ByName, HostName, Keeper, Standing as Certificate};
 use kroma_tunnel::Standing;
 use tokio::sync::watch;
 use tokio::time::timeout;
@@ -15,42 +15,78 @@ use super::Reached;
 use crate::boot::public_certificate::authority;
 
 const FOLDER: &str = "relay";
+const DOMAIN_FOLDER: &str = "domain";
 const LOOK_EVERY: Duration = Duration::from_secs(30);
 
-/// Keeps a certificate for the name this server is reached by. The authority
-/// checks the name through the relay, so none is asked for while no relay
-/// leads here.
+struct Keepers {
+    host: Keeper<HostName>,
+    domain: Keeper<HostName>,
+}
+
+impl Keepers {
+    /// Keeps both certificates under `folder`. They are asked from one account,
+    /// the only one that may have either of them.
+    fn new(state: &SharedState, folder: &Path, shown: ByName) -> Self {
+        let account = || authority(state, folder).told_by(Names(state.clone()));
+        Self {
+            host: Keeper::new(folder.to_path_buf(), account(), shown.host),
+            domain: Keeper::new(folder.join(DOMAIN_FOLDER), account(), shown.domain),
+        }
+    }
+
+    /// Shows the certificates that are there, and says so at once: a new one
+    /// takes a minute.
+    fn recall(&mut self, state: &SharedState, reached: &Reached) {
+        let host = self.host.recall(reached.host.clone(), now_ms());
+        state.relay.signed(told(state, host));
+        let domain = self.domain.recall(reached.domain.clone(), now_ms());
+        let signed = told(state, domain);
+        let attached = reached.domain.as_ref();
+        state.relay.attached(attached.map(|name| Domain::new(&name.0, signed)));
+    }
+
+    /// Asks for the certificates that are missing or old.
+    async fn tend(&mut self, state: &SharedState, Reached { host, domain, .. }: Reached) {
+        let host = self.host.tend(host, now_ms()).await;
+        state.relay.signed(told(state, host));
+        if let Some(name) = domain {
+            let certificate = self.domain.tend(Some(name.clone()), now_ms()).await;
+            let signed = told(state, certificate);
+            state.relay.attached(Some(Domain::new(&name.0, signed)));
+        }
+    }
+}
+
+/// Keeps a certificate for the name this server is reached by, and one for the
+/// domain its owner attached. The authority checks both through the relay, so
+/// none is asked for while no relay leads here.
 pub(super) async fn keep(
     state: SharedState,
-    shown: Arc<Shown>,
+    shown: ByName,
     mut reached: watch::Receiver<Reached>,
 ) {
     let folder = state.config.tls_dir().join(FOLDER);
-    if let Err(why) = tokio::fs::create_dir_all(&folder).await {
-        warn!("no folder for the certificate of the relay's name: {why}");
+    if let Err(why) = tokio::fs::create_dir_all(folder.join(DOMAIN_FOLDER)).await {
+        warn!("no folder for the certificates of the relay's names: {why}");
     }
-    let authority = authority(&state, &folder).told_by(Names(state.clone()));
-    let mut keeper = Keeper::new(folder, authority, shown);
+    let mut keepers = Keepers::new(&state, &folder, shown);
     loop {
         let now = reached.borrow_and_update().clone();
-        let certificate = tend(&mut keeper, now).await;
-        if let Certificate::Signed { subject, .. } = &certificate {
-            state.direct.origins().learn(&subject.0);
+        keepers.recall(&state, &now);
+        if now.standing == Standing::Open {
+            keepers.tend(&state, now).await;
         }
-        state.relay.signed(signed(certificate));
         if let Ok(Err(_)) = timeout(LOOK_EVERY, reached.changed()).await {
             return;
         }
     }
 }
 
-async fn tend(keeper: &mut Keeper<HostName>, reached: Reached) -> Certificate<HostName> {
-    let Reached { host, standing } = reached;
-    if standing == Standing::Open {
-        keeper.tend(host, now_ms()).await
-    } else {
-        keeper.recall(host, now_ms())
+fn told(state: &SharedState, certificate: Certificate<HostName>) -> Signed {
+    if let Certificate::Signed { subject, .. } = &certificate {
+        state.direct.origins().learn(&subject.0);
     }
+    signed(certificate)
 }
 
 fn signed(certificate: Certificate<HostName>) -> Signed {
@@ -63,28 +99,51 @@ fn signed(certificate: Certificate<HostName>) -> Signed {
 
 #[cfg(test)]
 mod tests {
+    use kroma_engine::services::relay::RelayRoute;
     use kroma_tls::Authority;
 
     use super::*;
+    use crate::api::test_support::{test_app, TestApp};
 
     const NOBODY_THERE: &str = "http://127.0.0.1:1/directory";
+    const HOST: &str = "abc.kroma.test";
+    const DOMAIN: &str = "films.example.ch";
+
+    fn keepers(folder: &Path) -> Keepers {
+        kroma_tls::install_crypto_provider();
+        let shown = ByName::nothing_yet();
+        let account = || Authority::new(NOBODY_THERE.into(), folder.join("account.json"));
+        Keepers {
+            host: Keeper::new(folder.to_path_buf(), account(), shown.host),
+            domain: Keeper::new(folder.join(DOMAIN_FOLDER), account(), shown.domain),
+        }
+    }
+
+    fn reasons(t: &TestApp) -> [Option<String>; 2] {
+        let RelayRoute::Unsigned { why, .. } = t.state.relay.route() else {
+            panic!("{:?}", t.state.relay.route());
+        };
+        [why, t.state.relay.domain().expect("a domain").why]
+    }
 
     #[tokio::test]
-    async fn no_certificate_is_asked_for_until_a_relay_leads_here() {
-        kroma_tls::install_crypto_provider();
+    async fn no_certificate_is_asked_for_before_the_names_were_told_without_one() {
+        let t = test_app();
         let folder = kroma_testing::temp_dir("relay-certificate");
-        let authority = Authority::new(NOBODY_THERE.into(), folder.path().join("account.json"));
-        let shown = Arc::new(Shown::nothing_yet());
-        let mut keeper = Keeper::new(folder.path().to_path_buf(), authority, shown);
-        let reached = |standing| Reached {
-            host: Some(HostName("abc.kroma.test".into())),
-            standing,
+        let mut keepers = keepers(folder.path());
+        let reached = Reached {
+            host: Some(HostName(HOST.into())),
+            domain: Some(HostName(DOMAIN.into())),
+            standing: Standing::Open,
         };
+        t.state.relay.stands(Some(HOST.into()), Standing::Open);
+        t.state.relay.signed(Signed::Yes);
 
-        let before = tend(&mut keeper, reached(Standing::Dialling)).await;
-        let after = tend(&mut keeper, reached(Standing::Open)).await;
+        keepers.recall(&t.state, &reached);
+        let recalled = reasons(&t);
+        keepers.tend(&t.state, reached).await;
 
-        assert_eq!(signed(before), Signed::NotYet);
-        assert!(matches!(signed(after), Signed::No(_)));
+        assert_eq!(recalled, [None, None]);
+        assert!(reasons(&t).iter().all(Option::is_some));
     }
 }
