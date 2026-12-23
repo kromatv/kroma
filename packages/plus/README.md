@@ -21,7 +21,7 @@ the contract; this one is how to run the thing.
 | `POST /v1/recovery` | the site, for a buyer who lost their key | the same for every address, then a letter to the buyer |
 | `POST /v1/recovery/key` | the site, for whoever opened that letter's link | a new licence key, once |
 | `POST /v1/stripe` | Stripe, signed with the endpoint's secret | that it heard |
-| `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and the forms that give, slow, block, re-key or pay one back |
+| `GET /operator` | the person who runs the service, with a passkey | every licence with its traffic, and where its server is reached, and the forms that give, slow, block, re-key or pay one back, or take its name back |
 | `GET /health` | anyone | whether the database answers and a pass can be signed |
 
 A nightly cron deletes the traffic of the months before last, the reports and
@@ -240,6 +240,11 @@ cat link   # open it on the device, within a day (--days for longer)
 A passkey a phone syncs works on its owner's other devices. To shut one out,
 delete its row in `passkeys`: its sessions end with it. Changing `PASS_SEED` ends
 all of them.
+
+A licence whose server has an address shows it as a link, and the domain its owner attached, with the day the service last
+looked at it from outside. A name that misleads, or that belongs to somebody else, is
+taken back there. It stops answering within minutes, the server goes by its own address
+again, and the name stays closed for a year, to the licence that had it too.
 
 ## Giving a licence
 
