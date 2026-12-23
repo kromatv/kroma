@@ -12,6 +12,9 @@ const UNHEARD = new Set<Why | null>(['unreached', 'silent']);
 /** Asks one service one time. Answers what is wrong with it, or null. */
 export type Ask = (probe: Probe) => Promise<Why | null>;
 
+/** Another way to a relay that could not be reached. */
+export type Detour = (host: string, signal: AbortSignal) => Promise<Why | null>;
+
 export const askOnce: Ask = (probe) => {
   const signal = AbortSignal.timeout(PATIENCE_MS);
   if (probe.kind === 'relay') {
@@ -24,21 +27,27 @@ export const askOnce: Ask = (probe) => {
 
 /**
  * Asks every service at the same time, and once more the ones that failed. Answers null when not
- * one of them answered: then it is the watcher that is cut off, and it has seen nothing.
+ * one of them answered: then it is the watcher that is cut off, and it has seen nothing. The second
+ * try to a relay that could not be reached takes the `detour`, when there is one.
  */
 export async function goRound(
   ask: Ask = askOnce,
   {
     services = SERVICES,
     restMs = SECOND_TRY_MS,
-  }: { services?: readonly Service[]; restMs?: number } = {},
+    detour,
+  }: { services?: readonly Service[]; restMs?: number; detour?: Detour } = {},
 ): Promise<Round | null> {
   const found = await Promise.all(
     services.map(async ({ id, probe }) => {
-      if ((await ask(probe)) === null) {
+      const why = await ask(probe);
+      if (why === null) {
         return [id, null] as const;
       }
       await pause(restMs);
+      if (detour && why === 'unreached' && probe.kind === 'relay') {
+        return [id, await detour(probe.host, AbortSignal.timeout(PATIENCE_MS))] as const;
+      }
       return [id, await ask(probe)] as const;
     }),
   );

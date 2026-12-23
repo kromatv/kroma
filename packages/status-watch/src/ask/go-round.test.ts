@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Why } from '../feed';
 import { SERVICES } from '../services';
-import { type Ask, askOnce, goRound } from './go-round';
+import { type Ask, askOnce, type Detour, goRound } from './go-round';
 
 const soon = { restMs: 0 };
 
@@ -42,6 +42,26 @@ describe('going round the services', () => {
 
     expect(round?.get('relay')).toBe('wrong');
     expect(round?.get('site')).toBeNull();
+  });
+
+  it('takes the detour to a service it could not reach', async () => {
+    const detour = vi.fn<Detour>(() => Promise.resolve(null));
+    const ask = scripted({ 'relay.kroma.direct': ['unreached', 'unreached'] });
+
+    const round = await goRound(ask, { ...soon, detour });
+
+    expect(round?.get('relay')).toBeNull();
+    expect(detour).toHaveBeenCalledExactlyOnceWith('relay.kroma.direct', expect.any(AbortSignal));
+  });
+
+  it('takes no detour to a service that gave the wrong answer', async () => {
+    const detour = vi.fn<Detour>(() => Promise.resolve(null));
+    const ask = scripted({ 'relay.kroma.direct': ['wrong', 'wrong'] });
+
+    const round = await goRound(ask, { ...soon, detour });
+
+    expect(round?.get('relay')).toBe('wrong');
+    expect(detour).not.toHaveBeenCalled();
   });
 
   it('has seen nothing when not one service answers', async () => {

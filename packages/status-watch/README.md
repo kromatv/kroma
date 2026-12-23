@@ -43,6 +43,13 @@ relay in service. A relay that takes no connection is `unreached`, which points 
 the machine or the way there. One that takes it and says nothing is `silent`,
 which points at the relay.
 
+A Worker's sockets leave Cloudflare from addresses of their own, from wherever its
+clock runs that minute, and some of those have no way to the relay's machine: about
+one round in five never arrived there on 23 December 2026. So the second try to a
+relay that is `unreached` goes by `fetch`, over Cloudflare's usual way out. The relay
+refuses that name as well, which Cloudflare reports as error
+[525](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/).
+
 A feed holds service ids and times, and nothing else: no address, no error text,
 no customer.
 
