@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Kromie } from '../kromie';
 
@@ -32,6 +32,14 @@ describe('Kromie.Root on a page', () => {
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('shows its fallback until it is there', () => {
+    render(<Kromie.Root fallback={<p>A picture of it</p>} />);
+
+    const picture = screen.getByText('A picture of it');
+
+    expect(picture.parentElement?.style.opacity).toBe('1');
+  });
+
   it('gives way to its fallback where there is no WebGL', async () => {
     const rect = new DOMRect(0, 0, 400, 400);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect);
@@ -40,7 +48,7 @@ describe('Kromie.Root on a page', () => {
 
     render(<Kromie.Root label="A Kromie" fallback={<p>A picture of it</p>} />);
 
-    expect(await screen.findByText('A picture of it')).toBeTruthy();
-    expect(screen.queryByRole('img')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('img')).toBeNull());
+    expect(screen.getByText('A picture of it')).toBeTruthy();
   });
 });

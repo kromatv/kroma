@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { MOODS } from '../feeling/moods';
-import { drift, lookAt } from './gaze';
+import { drift, lookAt, seenFrom } from './gaze';
 import { hanging, stanceOf } from './pose';
 
+const STAGE = { left: 100, top: 50, width: 200, height: 100 };
+
 const LOOKING = { ...MOODS.calm, look: [0.002, 0.003] } as const;
+
+describe('seenFrom', () => {
+  it('looks straight ahead at a pointer on its own face', () => {
+    expect(seenFrom(STAGE, [200, 100])).toEqual([0, 0]);
+  });
+
+  it('looks up and to the right at a pointer up there', () => {
+    expect(seenFrom(STAGE, [300, 50])).toEqual([0.5, 0.5]);
+  });
+
+  it('turns no further for a pointer at the other end of the page', () => {
+    expect(seenFrom(STAGE, [-900, 900])).toEqual([-1, -1]);
+  });
+});
 
 describe('drift', () => {
   it('stays where it is while no time passes', () => {

@@ -11,6 +11,7 @@ import { CARRYING } from '../move/pose';
 import { Body } from '../rig/body';
 import { PlaceContext } from '../stage/place.context';
 import { useRefit } from '../stage/refit.context';
+import { usePointer } from '../stage/use-pointer.hook';
 import { BodyContext } from './body.context';
 
 const LONGEST_FRAME = 0.1;
@@ -49,15 +50,16 @@ export function Figure({
   const body = useBody(who);
   const place = use(PlaceContext) ?? 0;
   const [actor] = useState(() => new Actor(mood, move));
+  const pointer = usePointer();
   const gaze = useRef<Point>([0, 0]);
   const { held, hold } = useHeld();
   const carrier = useMemo(() => ({ hold, ground: body.figure }), [hold, body]);
   useRefit();
 
   useEffect(() => actor.play(mood, move), [actor, mood, move]);
-  useFrame(({ pointer }, elapsed) => {
+  useFrame((_, elapsed) => {
     const seconds = Math.min(elapsed, LONGEST_FRAME);
-    gaze.current = drift(gaze.current, [pointer.x, pointer.y], seconds);
+    gaze.current = drift(gaze.current, pointer.current, seconds);
     const { pose, feeling } = lookAt(actor.step(seconds), gaze.current);
     const aims = held.current > 0 ? { ...pose.aims, ...CARRYING } : pose.aims;
     body.show({ pose: { ...pose, aims }, feeling });

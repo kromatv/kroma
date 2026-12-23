@@ -13,7 +13,7 @@ import { Kromie } from '@kromatv/kromies';
 ```
 
 A Kromie fills the box it is given, so its size comes from `className`. Its eyes
-and its head follow the pointer.
+and its head follow the pointer, wherever it is on the page.
 
 | Prop | Values |
 |---|---|
@@ -21,7 +21,7 @@ and its head follow the pointer.
 | `mood` | `calm` `happy` `joy` `laugh` `love` `star` `wow` `wink` `cheeky` `think` `sad` `sleepy` |
 | `move` | `breathe` `wave` `cheer` `dance` `think` |
 | `label` | what a screen reader is told. Without it the picture is decoration |
-| `fallback` | drawn where there is no WebGL 2 |
+| `fallback` | drawn until it is there, and where there is no WebGL 2: a picture of the same thing |
 
 A new mood or a new move grows out of the one before it. Change the prop, and
 nothing else.
@@ -30,7 +30,7 @@ nothing else.
 
 Each thing is a part, written as a child:
 
-- on its head: `Cap` `Beanie` `NightCap` `Crown` `Bow` `Leaf` `Headphones`
+- on its head: `Cap` `Beanie` `Crown` `Bow` `Leaf` `Headphones`
 - on its face: `Glasses` `CinemaGlasses` `Shades`
 - under its face: `BowTie`
 - in its hand: `Popcorn` `Clapper` `Remote` `Phone` `Tablet`

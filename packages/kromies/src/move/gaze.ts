@@ -11,6 +11,18 @@ const NOD = 4;
 /** The camera stands above a Kromie, and it looks up at the reader. */
 const UP_AT_THE_READER = 5;
 
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+function held(value: number): number {
+  return Math.min(1, Math.max(-1, value));
+}
+
+/** A place on the page, seen from the stage drawn in `box`: 1 is as far from its middle as the
+ *  stage is wide, or farther. */
+export function seenFrom({ left, top, width, height }: Box, [x, y]: Point): Point {
+  return [held((x - left) / width - 0.5), held(0.5 - (y - top) / height)];
+}
+
 /** The gaze a moment later, on its way to the pointer. */
 export function drift(from: Point, to: Point, seconds: number): Point {
   const share = 1 - Math.exp(-PER_SECOND * seconds);

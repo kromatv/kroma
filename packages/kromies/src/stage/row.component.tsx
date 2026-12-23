@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode, Suspense } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { placeOf } from './framing';
 import { PlaceContext } from './place.context';
 
@@ -8,7 +8,7 @@ export function Row({ children }: Readonly<{ children: ReactNode }>) {
   const places = cast.map((_, index) => placeOf(index, cast.length));
   return cast.map((kromie, index) => (
     <PlaceContext key={kromie.key} value={places[index] ?? null}>
-      <Suspense fallback={null}>{kromie}</Suspense>
+      {kromie}
     </PlaceContext>
   ));
 }

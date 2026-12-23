@@ -2,6 +2,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } f
 
 const SIDE = 256;
 const ACROSS = 26;
+const SHORTEST = 0.45;
 
 interface Strand {
   x: number;
@@ -9,6 +10,9 @@ interface Strand {
   length: number;
   tint: number;
 }
+
+/** The cloth where no fibre is near enough to be seen. */
+const BARE = { away: 1, length: SHORTEST, tint: 0 };
 
 let texture: DataTexture | null = null;
 
@@ -26,7 +30,7 @@ function sow(): Strand[] {
   return Array.from({ length: ACROSS * ACROSS }, (_, index) => ({
     x: (index % ACROSS) + next(),
     y: Math.floor(index / ACROSS) + next(),
-    length: 0.45 + 0.55 * next(),
+    length: SHORTEST + (1 - SHORTEST) * next(),
     tint: next(),
   }));
 }
@@ -51,11 +55,14 @@ function around(sown: readonly Strand[], x: number, y: number): Strand[] {
 }
 
 function sample(sown: readonly Strand[], x: number, y: number): number[] {
-  const awayFrom = (strand: Strand) => Math.hypot(apart(strand.x, x), apart(strand.y, y));
-  const nearest = around(sown, x, y).reduce((one, other) =>
-    awayFrom(other) < awayFrom(one) ? other : one,
-  );
-  return [1 - Math.min(1, awayFrom(nearest)), nearest.length, nearest.tint, 1];
+  const { away, length, tint } = around(sown, x, y)
+    .map((strand) => ({
+      away: Math.hypot(apart(strand.x, x), apart(strand.y, y)),
+      length: strand.length,
+      tint: strand.tint,
+    }))
+    .reduce((one, other) => (other.away < one.away ? other : one), BARE);
+  return [1 - away, length, tint, 1];
 }
 
 function draw(): DataTexture {

@@ -1,7 +1,8 @@
 import { useLoader } from '@react-three/fiber';
-import { Suspense, useMemo } from 'react';
+import { Suspense, use, useMemo } from 'react';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { finished } from '../skin/fabric';
+import { ArrivedContext } from '../stage/arrived.context';
 import { useRefit } from '../stage/refit.context';
 
 /** The accessories are modelled on the resting body, and the head carries them. */
@@ -25,10 +26,11 @@ function Loaded({ src, at = ORIGIN, on = 'head' }: Readonly<ModelProps>) {
   return <primitive object={model} position={[x + at[0], y + at[1], z + at[2]]} />;
 }
 
-/** A model that the head carries. The body does not wait for it. */
+/** A model that the head carries. A body that is there already does not wait for it. */
 export function Model(props: Readonly<ModelProps>) {
+  const arrived = use(ArrivedContext);
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={arrived ? null : <Loaded {...props} />}>
       <Loaded {...props} />
     </Suspense>
   );

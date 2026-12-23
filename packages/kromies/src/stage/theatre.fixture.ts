@@ -6,9 +6,9 @@ import { BoxGeometry, Group, Mesh } from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, vi } from 'vitest';
 
-const BODY = join(import.meta.dirname, '../assets/body.glb');
+const NOTHING = () => undefined;
 
-const BLIND = { render: () => undefined, setSize: () => undefined, setPixelRatio: () => undefined };
+const BODY = join(import.meta.dirname, '../assets/body.glb');
 
 /** Answers the body with the real model, and every other one with a box of its name. */
 export function modelsFromDisk(): void {
@@ -32,19 +32,24 @@ export function modelsFromDisk(): void {
 export async function perform(parts: ReactNode) {
   extend({ Group });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const root = createRoot(document.createElement('canvas'));
+  const domElement = document.createElement('canvas');
+  const gl = { domElement, render: NOTHING, setSize: NOTHING, setPixelRatio: NOTHING };
+  const root = createRoot(domElement);
   await root.configure({
     frameloop: 'never',
-    gl: BLIND,
+    gl,
     size: { width: 400, height: 400, top: 0, left: 0 },
   });
   const show = async (next: ReactNode): Promise<RootState> => {
-    const store = await act(async () => root.render(next));
+    const store = await act(() => Promise.resolve(root.render(next)));
     return store.getState();
   };
   const state = await show(parts);
-  const settled = () =>
-    act(async () => vi.waitFor(() => expect(state.scene.children).not.toEqual([])));
+  const settled = () => act(() => vi.waitFor(() => expect(state.scene.children).not.toEqual([])));
   await settled();
-  return { state, show, wait: (seconds: number) => act(async () => state.advance(seconds)) };
+  return {
+    state,
+    show,
+    wait: (seconds: number) => act(() => Promise.resolve(state.advance(seconds))),
+  };
 }

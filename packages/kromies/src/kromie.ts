@@ -8,7 +8,6 @@ import {
   Glasses,
   Headphones,
   Leaf,
-  NightCap,
   Shades,
 } from './parts/clothes.component';
 import { Clapper, Laptop, Phone, Popcorn, Remote, Tablet } from './parts/held.component';
@@ -30,7 +29,6 @@ export const Kromie = {
   Headphones,
   Laptop,
   Leaf,
-  NightCap,
   Phone,
   Popcorn,
   Remote,

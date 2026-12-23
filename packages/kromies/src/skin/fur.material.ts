@@ -1,4 +1,11 @@
-import { type IUniform, MeshStandardMaterial } from 'three';
+import {
+  CustomBlending,
+  type IUniform,
+  MeshStandardMaterial,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  ZeroFactor,
+} from 'three';
 import { FIBRES, GROW, SHADED } from './plush.glsl';
 import { strands } from './strands';
 
@@ -32,12 +39,21 @@ outgoingLight += diffuseColor.rgb * edge * 0.55 * vZone.y;
 #include <opaque_fragment>
 `;
 
+/** A thin fibre covers part of a pixel. What it covers must not let the page through. */
+const OPAQUE_ON_THE_PAGE = {
+  blending: CustomBlending,
+  blendSrc: OneFactor,
+  blendDst: ZeroFactor,
+  blendSrcAlpha: OneFactor,
+  blendDstAlpha: OneMinusSrcAlphaFactor,
+} as const;
+
 /** Fur on a body that is drawn as many times as it has layers. */
 export class FurMaterial extends MeshStandardMaterial {
   readonly #fur: Fur;
 
   constructor(fur: Fur) {
-    super({ roughness: 0.82, alphaToCoverage: true });
+    super({ roughness: 0.82, alphaToCoverage: true, ...OPAQUE_ON_THE_PAGE });
     this.#fur = fur;
   }
 

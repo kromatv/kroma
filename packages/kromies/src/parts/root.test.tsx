@@ -40,7 +40,6 @@ describe('Kromie.Root', () => {
     ['glasses', Kromie.Glasses],
     ['headphones', Kromie.Headphones],
     ['leaf', Kromie.Leaf],
-    ['night-cap', Kromie.NightCap],
     ['phone', Kromie.Phone],
     ['popcorn', Kromie.Popcorn],
     ['remote', Kromie.Remote],
@@ -102,6 +101,24 @@ describe('Kromie.Root', () => {
     await theatre.wait(0.1);
 
     expect(armOf(theatre.state.scene).y).toBeLessThan(holding.y - 0.2);
+  });
+
+  it('looks at the pointer, wherever it is on the page', async () => {
+    const theatre = await perform(
+      <PlaceContext value={0}>
+        <Kromie.Root />
+      </PlaceContext>,
+    );
+    const head = theatre.state.scene.getObjectByName('head');
+    vi.spyOn(theatre.state.gl.domElement, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 100, 100),
+    );
+
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 900, clientY: 50 }));
+    await theatre.wait(1);
+    await theatre.wait(2);
+
+    expect(head?.rotation.y).toBeGreaterThan(0.05);
   });
 
   it('frees its plush, its face and its shadows once it leaves', async () => {
