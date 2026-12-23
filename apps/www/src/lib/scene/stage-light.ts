@@ -1,5 +1,7 @@
 import { Color, DoubleSide, ShaderMaterial } from 'three';
 import { AS_LIGHT_GLSL } from '#site/lib/scene/as-light';
+import { ONLY_LIGHT } from '#site/lib/scene/shaders';
+import { acrossAt, type Shaft, widthAt } from '#site/lib/scene/shafts';
 import { TIME } from '#site/lib/scene/time';
 
 const ON_THE_GROUND = /* glsl */ `
@@ -55,7 +57,24 @@ void main() {
   gl_FragColor = asLight(gl_FragColor.rgb);
 }`;
 
-const LIGHT = { transparent: true, premultipliedAlpha: true, depthWrite: false } as const;
+const POOLS = /* glsl */ `
+${AS_LIGHT_GLSL}
+uniform vec3 uColors[6];
+uniform float uAcross[6];
+uniform float uWide;
+uniform float uTime;
+varying vec2 vAt;
+void main() {
+  vec3 light = vec3(0.0);
+  for (int one = 0; one < 6; one++) {
+    vec2 away = (vAt - vec2(uAcross[one], 0.0)) / vec2(uWide, 1.5 * uWide);
+    float breath = 0.8 + 0.2 * sin(uTime * 0.7 + float(one) * 2.1);
+    light += 0.34 * breath * exp(-1.6 * dot(away, away)) * uColors[one];
+  }
+  gl_FragColor = vec4(light, 1.0);
+  #include <colorspace_fragment>
+  gl_FragColor = asLight(gl_FragColor.rgb);
+}`;
 
 /** The thread of light at the foot of a step. */
 export function rimMaterial(color: string): ShaderMaterial {
@@ -69,7 +88,7 @@ export function rimMaterial(color: string): ShaderMaterial {
 /** What the thread of light throws on the ground around it, `radius` metres from the middle. */
 export function glowMaterial(color: string, radius: number): ShaderMaterial {
   return new ShaderMaterial({
-    ...LIGHT,
+    ...ONLY_LIGHT,
     vertexShader: ON_THE_GROUND,
     fragmentShader: GLOW,
     uniforms: { uColor: { value: new Color(color) }, uRadius: { value: radius } },
@@ -79,7 +98,7 @@ export function glowMaterial(color: string, radius: number): ShaderMaterial {
 /** One lamp of a stage, seen from the side. Lamps with another `phase` breathe at another time. */
 export function shaftMaterial(color: string, phase: number): ShaderMaterial {
   return new ShaderMaterial({
-    ...LIGHT,
+    ...ONLY_LIGHT,
     side: DoubleSide,
     vertexShader: CONE,
     fragmentShader: SHAFT,
@@ -87,6 +106,21 @@ export function shaftMaterial(color: string, phase: number): ShaderMaterial {
       uColor: { value: new Color(color).multiplyScalar(0.3) },
       uTime: TIME,
       uPhase: { value: phase },
+    },
+  });
+}
+
+/** What six lamps of a stage leave on the ground, at this height. */
+export function poolMaterial(shafts: readonly Shaft[], high: number): ShaderMaterial {
+  return new ShaderMaterial({
+    ...ONLY_LIGHT,
+    vertexShader: ON_THE_GROUND,
+    fragmentShader: POOLS,
+    uniforms: {
+      uColors: { value: shafts.map(({ color }) => new Color(color)) },
+      uAcross: { value: shafts.map((shaft) => acrossAt(shaft, high)) },
+      uWide: { value: widthAt(high) },
+      uTime: TIME,
     },
   });
 }

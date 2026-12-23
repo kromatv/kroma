@@ -9,7 +9,9 @@ import { useStart } from '#site/components/scene/use-start.hook';
 import { FloorLamp } from '#site/components/things/floor-lamp.component';
 import { Television } from '#site/components/things/television.component';
 import { usePlayer, useShot } from '#site/components/things/use-player.hook';
+import { useReelLight } from '#site/components/things/use-reel-light.hook';
 import { TV } from '#site/lib/devices/plan';
+import { kromieBefore } from '#site/lib/devices/before';
 import { FRAMINGS, LAMP, Lamps } from '#site/lib/mood/room';
 import { shapeOf } from '#site/lib/scene/stage-view';
 
@@ -48,23 +50,42 @@ function Watching({ side }: Readonly<{ side: number }>) {
   );
 }
 
-function Room({ film, isPlaying, begin }: Readonly<LiveMoodProps>) {
-  const side = LAMP[shapeOf(useThree(({ size }) => size.width / size.height))];
+/** The television, whose bar goes away once the film plays. */
+function Film({
+  film,
+  isPlaying,
+  side,
+}: Readonly<Omit<LiveMoodProps, 'begin'> & { side: number }>) {
   const picture = usePlayer(useShot(film), TV);
-  const lamps = useMemo(() => new Lamps(), []);
+  const light = useReelLight(film);
+  const before = useMemo(
+    () => [
+      kromieBefore({ right: 0.32 - side, near: 1.05 }),
+      kromieBefore({ right: side - 0.36, near: 1 }),
+    ],
+    [side],
+  );
   const bar = useRef(1);
-  useStart(begin, FILM_STARTS_AFTER);
   useFrame((_, seconds) => {
-    lamps.follow({ isPlaying, seconds });
     bar.current = isPlaying ? Math.max(0, bar.current - seconds) : 1;
     picture.play({ done: 0.3 + ((film.currentTime / 60) % 0.6), bar: bar.current });
   });
   return (
+    <group position-z={-0.3}>
+      <Television picture={picture} light={light} before={before} />
+    </group>
+  );
+}
+
+function Room({ film, isPlaying, begin }: Readonly<LiveMoodProps>) {
+  const side = LAMP[shapeOf(useThree(({ size }) => size.width / size.height))];
+  const lamps = useMemo(() => new Lamps(), []);
+  useStart(begin, FILM_STARTS_AFTER);
+  useFrame((_, seconds) => lamps.follow({ isPlaying, seconds }));
+  return (
     <>
       <MirrorFloor wide={12} deep={8} />
-      <group position-z={-0.3}>
-        <Television picture={picture} />
-      </group>
+      <Film film={film} isPlaying={isPlaying} side={side} />
       <group position={[-side, 0, -0.2]}>
         <FloorLamp color={WARM} tall={1.42} light={lamps.light} />
       </group>

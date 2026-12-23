@@ -19,7 +19,7 @@ export function LiveMachines() {
         <DiskBox />
       </group>
       <group position-x={PLACES.laptop}>
-        <Laptop shows="spring" />
+        <Laptop shows="spring" light="#5f8fae" />
       </group>
       <group position-x={PLACES.small} rotation-y={-0.24}>
         <Device of="computer" />

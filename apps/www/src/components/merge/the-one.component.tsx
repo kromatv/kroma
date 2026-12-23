@@ -17,9 +17,14 @@ function Air({ clock }: Readonly<{ clock: RefObject<number> }>) {
     air.shine(lightAt(clock.current), (TURNS * TIME.value) / (2 * Math.PI));
   });
   return (
-    <mesh material={air} position={[0, HIGH, -0.3]} renderOrder={-2}>
-      <planeGeometry args={[6.4, 6.4]} />
-    </mesh>
+    <>
+      <mesh material={air} position={[0, HIGH, -0.3]} renderOrder={-2}>
+        <planeGeometry args={[8.4, 8.4]} />
+      </mesh>
+      <mesh material={air} position={[0, 0.002, 0.1]} rotation-x={-Math.PI / 2} renderOrder={-2}>
+        <planeGeometry args={[5.2, 3]} />
+      </mesh>
+    </>
   );
 }
 
