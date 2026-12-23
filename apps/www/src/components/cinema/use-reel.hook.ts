@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { sceneAt } from '#site/lib/reel';
 
 function start(film: HTMLVideoElement | null) {
@@ -48,14 +47,13 @@ function useFollowed(film: HTMLVideoElement | null) {
   return { isPlaying, scene };
 }
 
-/** The reel of the home page and the beams behind it. The film plays from when something shows it
+/** The reel of the home page. The film plays from when something shows it
  *  and calls `begin`, until that is gone, unless the reader stopped it. */
 export function useReel() {
   const [film, setFilm] = useState<HTMLVideoElement | null>(null);
   const [isShown, setIsShown] = useState(false);
   const [isHeld, setIsHeld] = useState(false);
   const { isPlaying, scene } = useFollowed(film);
-  const { beams, ...light } = useBeams();
 
   const begin = useCallback(() => {
     setIsShown(true);
@@ -68,12 +66,11 @@ export function useReel() {
   const toggle = () => {
     setIsHeld(isPlaying);
     if (isPlaying) {
-      beams.current?.pause();
+      film?.pause();
     } else {
       start(film);
-      beams.current?.play();
     }
   };
 
-  return { ...light, film, setFilm, begin, isShown, isHeld, isPlaying, scene, toggle };
+  return { film, setFilm, begin, isShown, isHeld, isPlaying, scene, toggle };
 }

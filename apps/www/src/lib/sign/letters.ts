@@ -4,32 +4,26 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Metres in one unit of the lockup, whose ring is 100 units wide. */
-const UNIT = 0.0063;
-
-const BASELINE = 90.2;
+const UNIT = 0.01;
 
 /** Where the middle of the ring is in the lockup. */
-const RING = KROMA_LOCKUP.krWidth + KROMA_LOCKUP.gapLeft + KROMA_LOCKUP.height / 2;
+const RING = {
+  x: KROMA_LOCKUP.krWidth + KROMA_LOCKUP.gapLeft + KROMA_LOCKUP.height / 2,
+  y: KROMA_LOCKUP.height / 2,
+};
 
-const BEVEL = 3.2;
-const DEEP = 34;
-
-const SMOOTH = Math.PI / 5;
+const BEVEL = 1.1;
 
 const CUT = {
-  depth: DEEP - 2 * BEVEL,
+  depth: 9,
   bevelThickness: BEVEL,
   bevelSize: BEVEL,
   bevelOffset: -BEVEL,
-  bevelSegments: 6,
-  curveSegments: 14,
+  bevelSegments: 5,
+  curveSegments: 28,
 };
 
-export interface Letter {
-  geometry: BufferGeometry;
-  /** Metres from the middle of the ring to the middle of the letter. */
-  across: number;
-}
+const SMOOTH = Math.PI / 6;
 
 function shapesOf(path: string): Shape[] {
   const { paths } = new SVGLoader().parse(`<svg><path d="${path}"/></svg>`);
@@ -38,9 +32,9 @@ function shapesOf(path: string): Shape[] {
 
 /** Round edges and flat faces. A face is cut into long triangles, on which a normal that leans
  *  shows as a streak. */
-function smoothed(cut: ExtrudeGeometry): BufferGeometry {
+function smoothed(cut: BufferGeometry): BufferGeometry {
   const letter = toCreasedNormals(cut, SMOOTH);
-  const [faces] = cut.groups;
+  const [faces] = letter.groups;
   const normal = letter.getAttribute('normal');
   for (let index = 0; index < (faces?.count ?? 0); index += 1) {
     normal.setXYZ(index, 0, 0, Math.sign(normal.getZ(index)));
@@ -48,20 +42,16 @@ function smoothed(cut: ExtrudeGeometry): BufferGeometry {
   return letter;
 }
 
-function solid(shape: Shape): Letter {
-  const cut = new ExtrudeGeometry(shape, CUT);
-  cut
-    .translate(0, -BASELINE, -DEEP / 2 + BEVEL)
+function solid(shape: Shape): BufferGeometry {
+  const cut = new ExtrudeGeometry(shape, CUT)
+    .translate(-RING.x, -RING.y, BEVEL)
     .rotateX(Math.PI)
     .scale(UNIT, UNIT, UNIT);
-  cut.computeBoundingBox();
-  const middle = cut.boundingBox ? (cut.boundingBox.min.x + cut.boundingBox.max.x) / 2 : 0;
-  cut.translate(-middle, 0, 0);
-  return { geometry: smoothed(cut), across: middle - RING * UNIT };
+  return smoothed(cut);
 }
 
-/** The K, the R, the M and the A of the logo, cut out of something thick. Each stands on the
- *  ground, round its own middle. */
-export function lettersOfTheLogo(): Letter[] {
+/** The K, the R, the M and the A of the logo, in their places around the middle of the ring. The
+ *  first material of each is for its face, and the second for its edge. */
+export function lettersOfTheLogo(): BufferGeometry[] {
   return [KROMA_KR_PATH, KROMA_MA_PATH].flatMap(shapesOf).map(solid);
 }

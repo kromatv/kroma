@@ -117,11 +117,13 @@ within a screen of it, and gives back its memory once they are far away. The pic
 stays for a reader who asked for less motion and where there is no WebGL 2.
 `SceneCanvas` is the canvas inside: it draws nothing off the screen or once the reader
 stopped it, and less sharply on a device that is too slow. `Podium` and `Shafts` are the stage and its lamps, and their
-light is in [`stage-light.ts`](./src/lib/scene/stage-light.ts).
+light is in [`stage-light.ts`](./src/lib/scene/stage-light.ts). `WallCanvas` is the dark wall, seen from
+the front, and [`ribs.ts`](./src/lib/wall/ribs.ts) is the light on it.
 
 | Live scene | What happens in it |
 | --- | --- |
-| `MarqueeScene` | the top of the home page. The name of KROMA in letters cut from the logo, with a Kromie as the O, before a television on which KROMA plays the reel. `menu-*` is what KROMA shows over each film, and the light on the stage changes with the film. `marquee*.webp` are its stills |
+| `SignScene` | the top of the home page. The name of KROMA is a lit sign on the ribbed wall of a cinema: its ring turns, and the colours of its light go around the wall with it. `sign.webp` and `sign-tall.webp` are its stills, and `sign-glow.webp` is what shines out from behind the letters, near them in red and further away in green |
+| `TelevisionScene` | under it, a television on the same wall. KROMA plays the reel on it, and the wall takes the colours of the film. `menu-*` is what KROMA shows over each film, and `television.webp` is its still |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page. `juggler*.webp` are its stills |
 
 A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`
