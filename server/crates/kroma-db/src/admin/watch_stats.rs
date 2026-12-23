@@ -163,23 +163,34 @@ pub fn history_since(
     user: Option<&str>,
     kind: Option<WatchKind>,
 ) -> Result<Vec<HistoryRow>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT h.ended_at,h.kind,{TIME_WATCHED} \
-         FROM play_history h LEFT JOIN items i ON i.id = h.item_id \
-         WHERE h.ended_at >= ?1 AND (?2 IS NULL OR h.user_id = ?2) ORDER BY h.ended_at"
-    ))?;
-    let rows = stmt.query_map(params![since, user], |r| {
-        Ok(HistoryRow {
-            ended_at: r.get(0)?,
-            kind: WatchKind::from_media_kind(&r.get::<_, String>(1)?),
-            watched_ms: r.get(2)?,
-        })
-    })?;
-    let rows = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(match kind {
-        Some(wanted) => rows.into_iter().filter(|r| r.kind == wanted).collect(),
-        None => rows,
+    let mut rows: Vec<HistoryRow> = pool.query_map(
+        &format!(
+            "SELECT h.ended_at,h.kind,{TIME_WATCHED} \
+             FROM play_history h LEFT JOIN items i ON i.id = h.item_id \
+             WHERE h.ended_at >= ?1 AND (?2 IS NULL OR h.user_id = ?2) ORDER BY h.ended_at"
+        ),
+        params![since, user],
+        |r| {
+            Ok(HistoryRow {
+                ended_at: r.get(0)?,
+                kind: WatchKind::from_media_kind(&r.get::<_, String>(1)?),
+                watched_ms: r.get(2)?,
+            })
+        },
+    )?;
+    rows.retain(|row| kind.is_none_or(|wanted| row.kind == wanted));
+    Ok(rows)
+}
+
+fn most_watched_entry(r: &Row<'_>) -> rusqlite::Result<MostWatchedEntry> {
+    Ok(MostWatchedEntry {
+        item_id: r.get(0)?,
+        title: r.get(1)?,
+        kind: WatchKind::from_media_kind(&r.get::<_, String>(2)?),
+        year: r.get(3)?,
+        poster_url: r.get(4)?,
+        plays: r.get(5)?,
+        viewers: r.get(6)?,
     })
 }
 
@@ -192,36 +203,21 @@ pub fn most_watched(
     user: Option<&str>,
     per_kind: usize,
 ) -> Result<Vec<MostWatchedColumn>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(MOST_WATCHED_SQL)?;
-    let rows = stmt.query_map(params![since, user, GROUP_SCAN_LIMIT], |r| {
-        Ok(MostWatchedEntry {
-            item_id: r.get(0)?,
-            title: r.get(1)?,
-            kind: WatchKind::from_media_kind(&r.get::<_, String>(2)?),
-            year: r.get(3)?,
-            poster_url: r.get(4)?,
-            plays: r.get(5)?,
-            viewers: r.get(6)?,
-        })
-    })?;
-
-    let mut columns: Vec<MostWatchedColumn> = WatchKind::ALL
-        .into_iter()
-        .map(|kind| MostWatchedColumn {
-            kind,
-            entries: Vec::new(),
-        })
-        .collect();
-    for row in rows {
-        let entry = row?;
-        if let Some(column) = columns.iter_mut().find(|c| c.kind == entry.kind) {
-            if column.entries.len() < per_kind {
-                column.entries.push(entry);
-            }
-        }
-    }
-    Ok(columns)
+    let entries: Vec<MostWatchedEntry> = pool.query_map(
+        MOST_WATCHED_SQL,
+        params![since, user, GROUP_SCAN_LIMIT],
+        most_watched_entry,
+    )?;
+    let column = |kind| MostWatchedColumn {
+        kind,
+        entries: entries
+            .iter()
+            .filter(|entry| entry.kind == kind)
+            .take(per_kind)
+            .cloned()
+            .collect(),
+    };
+    Ok(WatchKind::ALL.into_iter().map(column).collect())
 }
 
 #[cfg(test)]

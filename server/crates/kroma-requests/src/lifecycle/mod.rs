@@ -12,7 +12,7 @@ mod review;
 mod wanted;
 
 #[cfg(test)]
-mod test_fixtures;
+pub(crate) mod test_fixtures;
 #[cfg(test)]
 mod test_support;
 
@@ -21,6 +21,7 @@ pub use coverage::set_coverage;
 pub use create::create_request;
 pub use imported::{on_download_imported, Imported};
 pub use refresh::refresh_pass;
+pub(crate) use refresh::{backfill_air_date, AirDate};
 pub use review::{approve_request, deny_request};
 pub use wanted::preview_wanted;
 

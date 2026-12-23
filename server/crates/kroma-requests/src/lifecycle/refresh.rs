@@ -49,19 +49,17 @@ pub fn refresh_pass<S: HostStorage>(state: &S) -> Result<usize> {
     let now = now_ms();
     let mut refreshed = 0usize;
     let mut newly_aired: Vec<String> = Vec::new();
-    for req in all {
-        if !needs_refresh(&req, now) {
-            continue;
-        }
-        // A per-request failure must not abort the pass; the next cron retries.
-        match refresh_one(state, &req) {
-            Ok(aired) => newly_aired.extend(aired),
+    for req in all.iter().filter(|req| needs_refresh(req, now)) {
+        match refresh_one(state, req) {
+            Ok(aired) => {
+                newly_aired.extend(aired);
+                refreshed += 1;
+            }
+            // A per-request failure must not abort the pass; the next cron retries.
             Err(e) => {
                 tracing::warn!(target: "requests", request = %req.id, "refresh failed: {e:#}");
-                continue;
             }
         }
-        refreshed += 1;
     }
     if !newly_aired.is_empty() {
         db::reset_wanted_search(state.db(), &newly_aired, now)?;
@@ -97,14 +95,15 @@ fn refresh_one<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<Stri
     Ok(newly_aired)
 }
 
+/// A date TMDB gives, and whether that day has come.
 #[derive(Clone, Copy)]
-struct AirDate<'a> {
+pub(crate) struct AirDate<'a> {
     date: Option<&'a str>,
     has_aired: bool,
 }
 
 impl<'a> AirDate<'a> {
-    fn of(date: Option<&'a str>, today: &str) -> Self {
+    pub(crate) fn of(date: Option<&'a str>, today: &str) -> Self {
         Self {
             date,
             has_aired: date.is_some_and(|date| date <= today),
@@ -180,10 +179,10 @@ fn is_searchable(row: &db::WantedRow, today: &str) -> bool {
     row.air_date.as_deref().is_none_or(|aired| aired <= today)
 }
 
-// A row TMDB has since dated. Only ever fills a blank -- a date already known is
-// the one the ledger was built with -- and says whether the row just became
-// searchable, its date being in the past.
-fn backfill_air_date<S: HostStorage>(
+/// Dates a row TMDB has since dated. Only ever fills a blank -- a date already
+/// known is the one the ledger was built with -- and says whether the row just
+/// became searchable, its date being in the past.
+pub(crate) fn backfill_air_date<S: HostStorage>(
     state: &S,
     row: &db::WantedRow,
     aired: AirDate,

@@ -12,6 +12,7 @@ pub(crate) use kroma_domain as model;
 pub mod lifecycle;
 pub mod monitoring;
 pub mod request_ledger;
+mod title_rows;
 pub mod tmdb;
 
 #[cfg(any(test, feature = "testing"))]

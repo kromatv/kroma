@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::translations::{self, TransData};
-use super::{params, Pool, Result};
+use super::{params, Connection, Pool, Result, Row};
 
 /// One curated collection. `item_ids` are resolved member ids (movies or shows);
 /// `source` is `"director"` (deterministic) or `"llm"` (editorial). The localized
@@ -21,40 +21,32 @@ pub struct CuratedRow {
     pub reasons: HashMap<String, String>,
 }
 
+fn row_to_curated(r: &Row<'_>) -> rusqlite::Result<CuratedRow> {
+    let item_ids: String = r.get(3)?;
+    Ok(CuratedRow {
+        key: r.get(0)?,
+        rank: r.get(1)?,
+        source: r.get(2)?,
+        item_ids: serde_json::from_str(&item_ids).unwrap_or_default(),
+        ..CuratedRow::default()
+    })
+}
+
 /// All curated collections, lowest `rank` first, with every stored language's
 /// title/reason hydrated from the translation cache.
 pub fn get_curated(pool: &Pool) -> Result<Vec<CuratedRow>> {
-    let mut rows: Vec<CuratedRow> = {
-        let conn = pool.get()?;
-        let mut stmt = conn.prepare(
-            "SELECT key, rank, source, item_ids FROM curated_sections ORDER BY rank ASC",
-        )?;
-        let mapped = stmt.query_map([], |r| {
-            let ids_json: String = r.get(3)?;
-            Ok(CuratedRow {
-                key: r.get(0)?,
-                rank: r.get(1)?,
-                source: r.get(2)?,
-                item_ids: serde_json::from_str(&ids_json).unwrap_or_default(),
-                titles: HashMap::new(),
-                reasons: HashMap::new(),
-            })
-        })?;
-        mapped.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-    // Hydrate localized title/reason (all languages) from the translation cache.
+    let mut rows: Vec<CuratedRow> = pool.query_map(
+        "SELECT key, rank, source, item_ids FROM curated_sections ORDER BY rank ASC",
+        [],
+        row_to_curated,
+    )?;
     let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
     let mut by_key = translations::load_all(pool, "curated", &keys)?;
     for row in &mut rows {
-        if let Some(by_lang) = by_key.remove(&row.key) {
-            for (lang, data) in by_lang {
-                if let Some(t) = data.title {
-                    row.titles.insert(lang.clone(), t);
-                }
-                if let Some(rs) = data.reason {
-                    row.reasons.insert(lang, rs);
-                }
-            }
+        for (lang, text) in by_key.remove(&row.key).unwrap_or_default() {
+            row.titles
+                .extend(text.title.map(|title| (lang.clone(), title)));
+            row.reasons.extend(text.reason.map(|reason| (lang, reason)));
         }
     }
     Ok(rows)
@@ -77,32 +69,29 @@ pub fn set_curated(pool: &Pool, rows: &[CuratedRow]) -> Result<()> {
     // is the PRIMARY KEY, so a plain INSERT of a dup would abort the whole
     // transaction and wipe out every curated row keep the first, drop the rest.
     let mut seen = HashSet::new();
-    for row in rows {
-        if !seen.insert(row.key.as_str()) {
-            continue;
-        }
-        let ids = serde_json::to_string(&row.item_ids).unwrap_or_else(|_| "[]".into());
-        tx.execute(
-            "INSERT INTO curated_sections (key, rank, source, item_ids, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![row.key, row.rank, row.source, ids, now],
-        )?;
-        let langs: HashSet<&str> = row
-            .titles
-            .keys()
-            .chain(row.reasons.keys())
-            .map(String::as_str)
-            .collect();
-        for lang in langs {
-            let data = TransData {
-                title: row.titles.get(lang).cloned(),
-                reason: row.reasons.get(lang).cloned(),
-                ..Default::default()
-            };
-            translations::write(&tx, "curated", &row.key, lang, translations::LLM, &data)?;
-        }
+    for row in rows.iter().filter(|row| seen.insert(row.key.as_str())) {
+        insert_curated(&tx, row, now)?;
     }
     tx.commit()?;
+    Ok(())
+}
+
+fn insert_curated(tx: &Connection, row: &CuratedRow, now: i64) -> Result<()> {
+    let ids = serde_json::to_string(&row.item_ids).unwrap_or_else(|_| "[]".into());
+    tx.execute(
+        "INSERT INTO curated_sections (key, rank, source, item_ids, updated_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![row.key, row.rank, row.source, ids, now],
+    )?;
+    let langs: HashSet<&String> = row.titles.keys().chain(row.reasons.keys()).collect();
+    for lang in langs {
+        let text = TransData {
+            title: row.titles.get(lang).cloned(),
+            reason: row.reasons.get(lang).cloned(),
+            ..Default::default()
+        };
+        translations::write(tx, "curated", &row.key, lang, translations::LLM, &text)?;
+    }
     Ok(())
 }
 
@@ -188,5 +177,22 @@ mod tests {
         let got = get_curated(&p).unwrap();
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].key, "solo");
+    }
+
+    #[test]
+    fn a_language_that_only_gives_a_reason_keeps_it() {
+        let p = pool();
+        let row = CuratedRow {
+            key: "noir".into(),
+            titles: map(&[("en", "Noir")]),
+            reasons: map(&[("de", "Regen und Schatten")]),
+            ..Default::default()
+        };
+
+        set_curated(&p, &[row]).unwrap();
+
+        let stored = get_curated(&p).unwrap().remove(0);
+        assert_eq!(stored.titles, map(&[("en", "Noir")]));
+        assert_eq!(stored.reasons, map(&[("de", "Regen und Schatten")]));
     }
 }
