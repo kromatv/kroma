@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { type Problem, useRename } from './api.gen';
+import { useAsked } from './use-asked.hook';
 
 /** What the owner of a server chose for it to be reached by, if they chose. */
 export type ChosenName = string | null | undefined;
@@ -21,16 +22,9 @@ export interface NameDraft {
 /** The name an administrator is typing in place of `name`, and what sends it. */
 export function useNameDraft(name: ChosenName, onDone: () => void): NameDraft {
   const [typed, setTyped] = useState(name ?? '');
-  const [problem, setProblem] = useState<Problem | null>();
+  const { problem, tell } = useAsked(onDone);
   const { run, busy } = useRename();
-  const rename = async (next: string | null) => {
-    const answered = await run({ name: next });
-    const refusal = answered ? answered.problem : 'refused';
-    setProblem(refusal);
-    if (!refusal) {
-      onDone();
-    }
-  };
+  const rename = (next: string | null) => void tell(run({ name: next }));
   const wanted = typed.trim().toLowerCase();
   const isAnother = wanted !== '' && wanted !== name;
   return {
@@ -41,9 +35,9 @@ export function useNameDraft(name: ChosenName, onDone: () => void): NameDraft {
     isAnother,
     save: () => {
       if (isAnother) {
-        void rename(wanted);
+        rename(wanted);
       }
     },
-    reset: () => void rename(null),
+    reset: () => rename(null),
   };
 }

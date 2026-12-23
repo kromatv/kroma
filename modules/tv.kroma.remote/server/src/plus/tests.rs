@@ -173,6 +173,9 @@ async fn a_refusal_says_what_to_do_and_changes_nothing() {
         (409, "name-refused", "nameRefused"),
         (409, "name-taken", "nameTaken"),
         (429, "renamed-too-often", "renamedTooOften"),
+        (409, "domain-invalid", "domainInvalid"),
+        (409, "domain-elsewhere", "domainElsewhere"),
+        (503, "dns-silent", "unreachable"),
         (401, "not-signed", "refused"),
         (500, "failed", "unreachable"),
     ];
@@ -278,6 +281,25 @@ async fn a_name_goes_to_the_service_and_the_relay_opens_with_its_answer() {
         assert_eq!(asked(&service.requests()[0])["name"], name);
         assert_eq!(outcome["view"]["licence"]["name"], name);
         assert_eq!(relays_written(app.host())[0]["host"], name);
+    }
+}
+
+#[kroma::test]
+async fn a_domain_goes_to_the_service_as_typed_and_none_takes_it_away() {
+    for domain in [json!("films.example.ch"), json!(null)] {
+        let service = answering(|asked| {
+            let mut answer = admitted();
+            answer["relay"]["domain"] = asked["domain"].clone();
+            answer
+        });
+        let app = app(&service, licensed(server(), "active"));
+
+        let answer = app.put("/plus/domain", json!({ "domain": domain })).await;
+
+        answer.expect(200);
+        assert_eq!(asked(&service.requests()[0])["act"], "domain");
+        assert_eq!(asked(&service.requests()[0])["domain"], domain);
+        assert_eq!(relays_written(app.host())[0]["domain"], domain);
     }
 }
 

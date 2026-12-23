@@ -9,6 +9,11 @@ export const Activation = z.object({
 });
 export type Activation = z.infer<typeof Activation>;
 
+export const Attaching = z.object({
+  domain: z.string().nullish(),
+});
+export type Attaching = z.infer<typeof Attaching>;
+
 export const DirectState = z.enum(['off', 'httpsOff', 'searching', 'noRouter', 'open', 'taken', 'refused', 'unreachable']);
 export type DirectState = z.infer<typeof DirectState>;
 
@@ -73,7 +78,7 @@ export const Plan = z.object({
 });
 export type Plan = z.infer<typeof Plan>;
 
-export const Problem = z.enum(['unsupported', 'unreachable', 'unknownKey', 'alreadyLicensed', 'movedTooOften', 'noLicence', 'notOnSale', 'notPaidHere', 'tooManyRequests', 'nameInvalid', 'nameRefused', 'nameTaken', 'renamedTooOften', 'refused']);
+export const Problem = z.enum(['unsupported', 'unreachable', 'unknownKey', 'alreadyLicensed', 'movedTooOften', 'noLicence', 'notOnSale', 'notPaidHere', 'tooManyRequests', 'nameInvalid', 'nameRefused', 'nameTaken', 'renamedTooOften', 'domainInvalid', 'domainElsewhere', 'refused']);
 export type Problem = z.infer<typeof Problem>;
 
 export const PlusView = z.object({
@@ -195,6 +200,17 @@ export function useRename() {
   return useModuleMutation<Naming, PlusOutcome>({
     method: 'PUT',
     path: '/plus/name',
+    params: [],
+    body: 'fields',
+    answer: PlusOutcome,
+    touches: ['/plus'],
+  });
+}
+
+export function useAttach() {
+  return useModuleMutation<Attaching, PlusOutcome>({
+    method: 'PUT',
+    path: '/plus/domain',
     params: [],
     body: 'fields',
     answer: PlusOutcome,
