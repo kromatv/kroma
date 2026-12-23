@@ -34,6 +34,20 @@ describe('useNear', () => {
     expect(shown()).toBe('far');
   });
 
+  it('comes near sooner than it goes, so that it does not start again and again', () => {
+    const { enter, leave } = watchByHand();
+    render(<Section />);
+    act(() => enter('75% 0px'));
+    expect(shown()).toBe('far');
+
+    act(() => enter('50% 0px'));
+    act(() => leave('50% 0px'));
+    expect(shown()).toBe('near');
+    act(() => leave('75% 0px'));
+
+    expect(shown()).toBe('far');
+  });
+
   it('stays far while there is no element to follow', () => {
     watchByHand();
 

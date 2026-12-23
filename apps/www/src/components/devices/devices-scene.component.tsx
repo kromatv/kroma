@@ -21,7 +21,7 @@ export type DevicesSceneProps = Pick<
 export function DevicesScene({ film, setFilm, scene, ...reel }: Readonly<DevicesSceneProps>) {
   return (
     <div className="relative">
-      <Reel ref={setFilm} />
+      <Reel ref={setFilm} size="large" />
       <SceneView
         className="devices-scene"
         label={m.home_stage_alt()}

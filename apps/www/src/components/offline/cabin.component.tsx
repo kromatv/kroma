@@ -1,12 +1,12 @@
 import { useLoader } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { type Material, Mesh, type Object3D, type Texture, TextureLoader } from 'three';
+import { type Material, Mesh, type Object3D, type Texture } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import cabin from '#site/assets/plane/cabin.glb?url';
 import light from '#site/assets/plane/cabin.webp';
+import { usePicture } from '#site/components/scene/use-picture.hook';
 import { cabinMaterial, LAYERS } from '#site/lib/offline/cabin';
-import { inItsColors } from '#site/lib/scene/in-its-colors';
 
 function dress(part: Object3D, material: Material): void {
   part.traverse((shape) => {
@@ -32,13 +32,11 @@ export function Cabin() {
   const { scene } = useLoader(GLTFLoader, cabin, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
-  const drawn = useLoader(TextureLoader, light);
+  const picture = usePicture(light);
   const { model, layers } = useMemo(() => {
-    const picture = drawn.clone();
-    inItsColors(picture);
     const own = scene.clone();
     return { model: own, layers: litBy(picture, own) };
-  }, [drawn, scene]);
+  }, [picture, scene]);
   useEffect(() => () => layers.forEach((layer) => layer.dispose()), [layers]);
   return <primitive object={model} />;
 }

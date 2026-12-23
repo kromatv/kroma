@@ -1,21 +1,20 @@
 // @vitest-environment jsdom
-import { useFrame, useLoader } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { cleanup, render } from '@testing-library/react';
-import { Group, SRGBColorSpace, Texture } from 'three';
+import { Group, RedFormat, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { usePictures } from '#site/components/scene/use-picture.hook';
 import { HouseModel } from '#site/lib/house/house-model';
 import { Rooms } from './rooms.component';
 
-vi.mock('@react-three/fiber', () => ({ useLoader: vi.fn(), useFrame: vi.fn() }));
+vi.mock('@react-three/fiber', () => ({
+  useLoader: () => ({ scene: new Group() }),
+  useFrame: vi.fn(),
+}));
+vi.mock('#site/components/scene/use-picture.hook', () => ({ usePictures: vi.fn() }));
 
-const sheets = [new Texture(), new Texture(), new Texture()];
-const pictures = [new Texture(), new Texture()];
-
-function load(...loaded: unknown[]) {
-  for (const what of [{ scene: new Group() }, ...loaded]) {
-    vi.mocked(useLoader).mockReturnValueOnce(what);
-  }
-}
+const load = (count: number) =>
+  vi.mocked(usePictures).mockReturnValue(Array.from({ length: count }, () => new Texture()));
 
 afterEach(() => {
   cleanup();
@@ -25,7 +24,7 @@ afterEach(() => {
 
 describe('Rooms', () => {
   it('builds the house from what was loaded, and goes on with it at every frame', () => {
-    load(sheets, pictures);
+    load(5);
     const step = vi.spyOn(HouseModel.prototype, 'step').mockReturnValue(undefined);
 
     render(<Rooms shape="wide" />);
@@ -36,18 +35,38 @@ describe('Rooms', () => {
     ]);
 
     expect(step).toHaveBeenCalledWith(0.1, 600);
-    expect([...sheets, ...pictures].map(({ flipY }) => flipY)).toEqual([
-      false,
+  });
+
+  it('reads the lamps as one grey, and only the pictures in their colours', () => {
+    load(5);
+
+    render(<Rooms shape="wide" />);
+    const [files = []] = vi.mocked(usePictures).mock.lastCall ?? [];
+    const read = files.map(({ reading }) => {
+      const picture = new Texture();
+      reading.finish(picture);
+      return picture;
+    });
+
+    expect(read.map(({ format }) => format === RedFormat)).toEqual([
+      true,
       false,
       false,
       false,
       false,
     ]);
-    expect(pictures.map(({ colorSpace }) => colorSpace)).toEqual([SRGBColorSpace, SRGBColorSpace]);
+    expect(read.map(({ colorSpace }) => colorSpace === SRGBColorSpace)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(new Set(files.map(({ reading }) => reading.from))).toEqual(new Set(['from-image']));
   });
 
   it('draws nothing when a sheet of light is missing', () => {
-    load(sheets.slice(1), pictures);
+    load(4);
 
     const { container } = render(<Rooms shape="tall" />);
 

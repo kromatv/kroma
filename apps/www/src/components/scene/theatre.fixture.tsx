@@ -13,10 +13,10 @@ import {
   PointLight,
   SphereGeometry,
   Texture,
-  TextureLoader,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, vi } from 'vitest';
+import { Pictures } from '#site/lib/scene/pictures';
 import { rendererByHand } from '#site/lib/scene/renderer.fixture';
 
 const NOTHING = () => undefined;
@@ -34,6 +34,12 @@ const PARTS = {
   SphereGeometry,
 };
 
+function named(address: string): Texture {
+  const picture = new Texture();
+  picture.name = address;
+  return picture;
+}
+
 /** Answers every model with an empty group of its name, and every picture with a texture. */
 export function propsByHand(): void {
   vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation((src, onLoad) => {
@@ -41,10 +47,10 @@ export function propsByHand(): void {
     scene.name = src;
     Reflect.apply(onLoad, undefined, [{ scene }]);
   });
-  vi.spyOn(TextureLoader.prototype, 'load').mockImplementation((src, onLoad) => {
-    const picture = new Texture<HTMLImageElement>();
-    picture.name = src;
-    onLoad?.(picture);
+  const asked = new Map<string, Promise<Texture>>();
+  vi.spyOn(Pictures.prototype, 'ask').mockImplementation((address) => {
+    const picture = asked.get(address) ?? Promise.resolve(named(address));
+    asked.set(address, picture);
     return picture;
   });
 }
