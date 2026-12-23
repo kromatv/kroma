@@ -178,6 +178,19 @@ describe('adding a download client', () => {
     expect(sent(host, LIST)).toHaveLength(2);
   });
 
+  it('stays open and says why it was not added', async () => {
+    const host = await section({ [ADD]: new Error('cannot reach the client') });
+    await press('dlclients.add');
+    fill('field.name', 'NAS');
+    fill('field.url', 'https://nas:8080');
+
+    await press('common.save');
+
+    expect(screen.getByRole('dialog', { name: 'dlclients.addTitle' })).toBeTruthy();
+    expect(screen.getByText('cannot reach the client')).toBeTruthy();
+    expect(sent(host, LIST)).toHaveLength(1);
+  });
+
   it('adds nothing on cancel', async () => {
     const host = await section();
     await press('dlclients.add');
