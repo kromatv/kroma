@@ -18,6 +18,7 @@ KillMode=mixed
 TimeoutStopSec=3700
 LimitNOFILE=1048576
 LimitCORE=0
+MemoryMax=40%
 
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
