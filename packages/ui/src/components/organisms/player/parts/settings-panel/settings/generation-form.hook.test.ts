@@ -19,8 +19,14 @@ const TRANSLATE = { transcribe: false, translate: true };
 const TRANSCRIBE = { transcribe: true, translate: false };
 const BOTH = { transcribe: true, translate: true };
 
-const form = (...args: Parameters<typeof useGenerationForm>) =>
-  renderHook(() => useGenerationForm(...args)).result;
+type FormArgs = Parameters<typeof useGenerationForm>;
+
+const form = (...args: FormArgs) => renderHook(() => useGenerationForm(...args)).result;
+
+const openForm = (...first: FormArgs) =>
+  renderHook((args: FormArgs) => useGenerationForm(...args), { initialProps: first });
+
+const generated = (index: number, subId: string): PlayerSub => ({ ...source(index), subId });
 
 describe('useGenerationForm', () => {
   it('has no request while there is nothing to translate', () => {
@@ -58,5 +64,63 @@ describe('useGenerationForm', () => {
     act(() => result.current.turnMode());
 
     expect(result.current.mode).toBe(before);
+  });
+
+  it('stays on the source chosen when one before it goes away', () => {
+    const { result, rerender } = openForm(TRANSLATE, [source(3), source(8), source(9)]);
+    act(() => result.current.source.step(1));
+
+    rerender([TRANSLATE, [source(8), source(9)]]);
+
+    expect(result.current.source.value?.index).toBe(8);
+  });
+
+  it('follows a generated source that is numbered again', () => {
+    const { result, rerender } = openForm(TRANSLATE, [generated(1000, 'a'), generated(1001, 'b')]);
+    act(() => result.current.source.step(1));
+
+    rerender([TRANSLATE, [generated(1000, 'b')]]);
+
+    expect(result.current.request()).toEqual({ mode: 'translate', sourceIndex: 1000 });
+    expect(result.current.source.value?.subId).toBe('b');
+  });
+
+  it('asks for the first source once the one chosen is gone', () => {
+    const { result, rerender } = openForm(TRANSLATE, [source(3), source(8)]);
+    act(() => result.current.source.step(1));
+
+    rerender([TRANSLATE, [source(3)]]);
+
+    expect(result.current.request()).toEqual({ mode: 'translate', sourceIndex: 3 });
+  });
+
+  it('goes round the sources both ways', () => {
+    const { result } = openForm(TRANSLATE, [source(3), source(8)]);
+
+    act(() => result.current.source.step(-1));
+    const last = result.current.source.value?.index;
+    act(() => {
+      result.current.source.step(1);
+      result.current.source.step(1);
+    });
+
+    expect([last, result.current.source.value?.index]).toEqual([8, 8]);
+  });
+
+  it('opens on the transcription once the server says that it is all it does', () => {
+    const { result, rerender } = openForm(null, []);
+
+    rerender([TRANSCRIBE, []]);
+
+    expect(result.current.mode).toBe('transcribe');
+  });
+
+  it('leaves a mode the server no longer offers', () => {
+    const { result, rerender } = openForm(BOTH, []);
+    act(() => result.current.setMode('translate'));
+
+    rerender([TRANSCRIBE, []]);
+
+    expect(result.current.mode).toBe('transcribe');
   });
 });
