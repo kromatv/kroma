@@ -6,7 +6,7 @@ const DOMAIN = 'films.example.ch';
 const HOST = 'max.relay.test';
 
 const label = (length: number) => 'a'.repeat(length);
-const labels = (count: number) => Array(count).fill(label(60)).join('.');
+const longest = `${[label(61), label(60), label(60), label(58)].join('.')}.example.ch`;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,6 +25,7 @@ describe('the domain somebody typed', () => {
     ['a.b.c.example.co.uk', 'a.b.c.example.co.uk'],
     ['vidéos.exemple.ch', 'xn--vidos-dsa.exemple.ch'],
     [`${label(63)}.example.ch`, `${label(63)}.example.ch`],
+    [longest, longest],
   ])('is read out of %s', (typed, domain) => {
     expect(domainIn(typed)).toBe(domain);
   });
@@ -41,7 +42,7 @@ describe('the domain somebody typed', () => {
     'films-.example.ch',
     'films..example.ch',
     `${label(64)}.example.ch`,
-    `${labels(4)}.example.ch`,
+    `a${longest}`,
   ])('is none in "%s"', (typed) => {
     expect(domainIn(typed)).toBeNull();
   });

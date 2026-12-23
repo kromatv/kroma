@@ -189,13 +189,17 @@ describe('the daily look from outside', () => {
     expect((await licenceOf(held)).standing.state).toBe('active');
   });
 
-  it('counts a day once, however often its run starts', async () => {
+  it.each<[string, Site]>([
+    ['another site', BLOG],
+    ['nothing', OFF],
+  ])('looks once a day, however often its run starts, at %s', async (_, site) => {
     const held = await published();
-    internet({ [held.host]: BLOG });
+    const asked = internet({ [held.host]: site });
 
     await nights(held, 1);
     await worker.scheduled({}, held.plus.env);
 
+    expect(asked).toHaveLength(2);
     expect((await licenceOf(held)).standing.state).toBe('active');
   });
 
