@@ -53,20 +53,10 @@ type Look = 'on' | 'off' | 'disabled';
 
 const INK: Record<Look, ColorValue> = { on: 'accentInk', off: 'text/75', disabled: 'text/40' };
 
-interface ModeState {
+interface ModeTabProps {
+  mode: GenerationMode;
   on: boolean;
   offered: boolean;
-}
-
-function lookOf({ on, offered }: ModeState): Look {
-  if (!offered) {
-    return 'disabled';
-  }
-  return on ? 'on' : 'off';
-}
-
-interface ModeTabProps extends ModeState {
-  mode: GenerationMode;
   label: string;
   hint: string;
   onPick: (mode: GenerationMode) => void;
@@ -74,7 +64,8 @@ interface ModeTabProps extends ModeState {
 
 function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabProps>) {
   const s = useStyles(definition);
-  const look = lookOf({ on, offered });
+  const picked: Look = on ? 'on' : 'off';
+  const look = offered ? picked : 'disabled';
 
   return (
     <Pressable
