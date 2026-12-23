@@ -37,6 +37,12 @@ describe('demoKey', () => {
     expect(() => demoKey('./button.demo.tsx')).toThrow(/one file named/);
     expect(() => demoKey('./button.detail-actions.demos.tsx')).toThrow(/one file named/);
   });
+
+  it('rejects a name with an empty half, or another extension', () => {
+    expect(() => demoKey('./.detail-actions.demo.tsx')).toThrow(/one file named/);
+    expect(() => demoKey('./button..demo.tsx')).toThrow(/one file named/);
+    expect(() => demoKey('./button.detail-actions.demo.ts')).toThrow(/one file named/);
+  });
 });
 
 describe('titleFrom', () => {

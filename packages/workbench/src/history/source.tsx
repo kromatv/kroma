@@ -60,8 +60,11 @@ interface Provenance {
 /** The permalink to the folder a story's file sits in - component, stories,
  * demos and tests together - pinned to the commit this build was made from. */
 function sourceUrl(source: StorySource, path: string | undefined): string | null {
-  const { repository, commit, root } = source;
-  return path ? permalink(repository, 'tree', commit, folderOf(repoPath(root, path))) : null;
+  if (!path) {
+    return null;
+  }
+  const folder = folderOf(repoPath(source.root, path));
+  return permalink(source.repository, { target: 'tree', rev: source.commit, path: folder });
 }
 
 interface SourceBinding {
@@ -144,7 +147,7 @@ function usePathSource(path: string | undefined): Provenance | null {
     return null;
   }
   const { source } = binding;
-  const href = fileUrl(source.repository, source.commit, source.root, path);
+  const href = fileUrl(source, path);
   const entry = historyOf(source.history, source.root, path);
   if (!(href || entry)) {
     return null;

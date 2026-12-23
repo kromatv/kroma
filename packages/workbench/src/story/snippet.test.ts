@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { snippet } from './docs';
-import { type Story, story } from '../story/story';
+import { snippet } from './snippet';
+import { type Story, story } from './story';
 
 const make = (over: Partial<Story>): Story => ({
   ...story({ name: 'Button', group: 'Actions', render: () => null }),
@@ -38,6 +38,32 @@ describe('snippet', () => {
     });
     expect(long.startsWith('<Button\n  label=')).toBe(true);
     expect(long.endsWith('\n/>')).toBe(true);
+  });
+
+  it('keeps a call that just fits on one line', () => {
+    const s = make({ controls: [{ key: 'label', control: { kind: 'text' }, variant: false }] });
+    const fits = 'x'.repeat(72 - '<Button label="" />'.length);
+
+    expect(snippet(s, { label: fits })).toBe(`<Button label="${fits}" />`);
+    expect(snippet(s, { label: `${fits}x` })).toBe(`<Button\n  label="${fits}x"\n/>`);
+  });
+
+  it('writes a value with no literal as the text of its JSON', () => {
+    const s = make({ controls: [{ key: 'rows', control: { kind: 'text' }, variant: false }] });
+
+    expect(snippet(s, { rows: ['a', 1] })).toBe('<Button rows="[&quot;a&quot;,1]" />');
+  });
+
+  it('writes a zero, and leaves out what was never set', () => {
+    const s = make({
+      controls: [
+        { key: 'pad', control: { kind: 'number', min: 0, max: 9, step: 1 }, variant: false },
+        { key: 'label', control: { kind: 'text' }, variant: false },
+      ],
+    });
+
+    expect(snippet(s, { pad: 0, label: null })).toBe('<Button pad={0} />');
+    expect(snippet(s, { pad: undefined })).toBe('<Button />');
   });
 
   it('strips spaces from a story name to form the tag', () => {

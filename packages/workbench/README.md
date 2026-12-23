@@ -369,11 +369,13 @@ viewport started, and that edge lives inside the zoom transform (a 1pt hairline 
 
 ## The pieces
 
-- `workbench.tsx` is the shell: selection, url state, full screen, and where the
-  three regions go.
-- `story-view.tsx` is one story on the canvas, and the four things a `View` is read
-  for: what renders, its prose, its code sample and its play. `canvas-tabs.tsx` is
-  the row across the top of it.
+- `workbench.component.tsx` opens what the address names. `shell/` is around it: what
+  is open (`opened.ts`), everything the workbench holds about it (`bench.hook.ts`),
+  and where the three regions go (`regions.ts`, `regions.component.tsx`).
+- `story-canvas.component.tsx` is one story on the canvas. A `View` is read for four
+  things: what renders (`render-body.tsx`), its code sample (`view-code.ts`), its
+  prose and its play (`at-view.ts`). `canvas-tabs.component.tsx` is the row across
+  the top of it.
 - `layout.ts` is one pure function turning a window size into wide / medium /
   compact. It says the size each region OPENS at; what a reader has dragged is
   `<Resizable>`'s, which owns the floors and the wish surviving a smaller screen.
@@ -396,8 +398,9 @@ viewport started, and that edge lives inside the zoom transform (a 1pt hairline 
 - `viewport.ts` is the frame table (`VIEWPORTS`, the one place a frame's name, glyph,
   size and rotatability live) and the arithmetic under the stage: `stageWidth`, the
   rotation, and `hairline`.
-- `canvas.tsx` is the stage itself: the casing, the caption, and the adaptive zoom
-  that scales a component down when it is wider than the canvas.
+- `viewport-frame.component.tsx` is the stage itself: a device with its casing
+  (`device-frame.component.tsx`), or a card with the adaptive zoom that scales a
+  component down when it is wider than the canvas (`stage-card.component.tsx`).
 - `panel.tsx` is the inspector, tabbed: Controls, Docs, Props, each with its count.
 - `story.ts` is the SDK: `story()`, the two spellings of a story and of a scene, and
   `controlsRole`, which decides whether the panel drives the view on screen.

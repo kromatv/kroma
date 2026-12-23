@@ -6,11 +6,16 @@ import type { IconName } from '@kromatv/ui/kit';
 import { CANVAS, type ColorToken } from '@kromatv/ui/tokens';
 import type { StoryWidth } from './story';
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 interface Viewport {
   label: string;
   glyph: IconName;
   // `null` on `fit`: the component at its authored size.
-  size: { width: number; height: number } | null;
+  size: Size | null;
   rotatable: boolean;
 }
 
@@ -40,15 +45,12 @@ const VIEWPORTS: Record<string, Viewport> = {
 
 type ViewportName = 'fit' | 'tv' | 'phone' | 'tablet';
 
-const SURFACES: ColorToken[] = ['bg', 'surface1', 'surface2'];
+const SURFACES = ['bg', 'surface1', 'surface2'] as const satisfies readonly ColorToken[];
 
 // How much casing is drawn around a device frame.
 const BEZEL = 10;
 
-function frameSize(
-  viewport: ViewportName,
-  rotate: boolean,
-): { width: number; height: number } | null {
+function frameSize(viewport: ViewportName, rotate: boolean): Size | null {
   const size = VIEWPORTS[viewport]?.size;
   if (!size) {
     return null;
@@ -66,6 +68,43 @@ function hairline(scale: number): number {
   return Math.min(3, 1 / Math.max(scale, 0.2));
 }
 
+const FRAME_MARGIN = 64;
+
+function fitting(room: number, size: number): number {
+  return room ? (room - FRAME_MARGIN) / (size + BEZEL * 2) : 1;
+}
+
+/** How far a device and its casing shrink to fit the area. Never above 1, and 1
+ * while the area is still to be measured. */
+function frameScale(area: Size, device: Size): number {
+  return Math.min(1, fitting(area.width, device.width), fitting(area.height, device.height));
+}
+
+/** What a component wider than its room shrinks to, or null when it fits. */
+function shrunkTo(natural: Size, room: number): ({ scale: number } & Partial<Size>) | null {
+  if (room <= 0 || natural.width <= room) {
+    return null;
+  }
+  const scale = room / natural.width;
+  return {
+    scale,
+    width: Math.round(natural.width * scale),
+    height: natural.height ? Math.round(natural.height * scale) : undefined,
+  };
+}
+
+interface WidthBounds {
+  min?: number;
+  max?: number;
+}
+
+const UNMEASURED = Number.POSITIVE_INFINITY;
+
+// `min` wins over the room there is, and the overflow becomes a scroll.
+function widthWithin({ min, max }: WidthBounds, room: number): number | undefined {
+  return room === UNMEASURED ? min : Math.max(Math.min(room, max ?? room), min ?? 0);
+}
+
 // The width to give a story and whether the stage has to scroll to fit it. A story that
 // declares a width is never scaled: react-native-web implements `onLayout` with
 // `getBoundingClientRect`, which is post-transform, so a self-measuring component inside a
@@ -77,21 +116,21 @@ function stageWidth(
   if (spec === undefined) {
     return { scroll: false };
   }
-  // Not measured yet (jsdom, a first frame): using `available` would pin the
-  // story to zero. The next layout pass has the real number.
-  const room = available > 0 ? available : undefined;
-  if (typeof spec === 'number') {
-    return { width: spec, scroll: room !== undefined && spec > room };
-  }
-  const { min, max } = spec === 'fill' ? {} : spec;
-  if (room === undefined) {
-    return { width: min, scroll: false };
-  }
-  const capped = max === undefined ? room : Math.min(room, max);
-  // `min` wins over the room available, and the overflow becomes a scroll.
-  const width = min === undefined ? capped : Math.max(capped, min);
-  return { width, scroll: width > room };
+  const room = available > 0 ? available : UNMEASURED;
+  const bounds = spec === 'fill' ? {} : spec;
+  const width = typeof bounds === 'number' ? bounds : widthWithin(bounds, room);
+  return { width, scroll: width !== undefined && width > room };
 }
 
-export type { ViewportName };
-export { BEZEL, canRotate, frameSize, hairline, SURFACES, stageWidth, VIEWPORTS };
+export type { Size, ViewportName };
+export {
+  BEZEL,
+  canRotate,
+  frameScale,
+  frameSize,
+  hairline,
+  shrunkTo,
+  SURFACES,
+  stageWidth,
+  VIEWPORTS,
+};

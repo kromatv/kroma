@@ -1,7 +1,7 @@
 import { sv } from '@kromatv/ui/kit';
 import { describe, expect, it } from 'vitest';
-import { type Story, story } from '../story/story';
-import { viewCode } from './story-view';
+import { type Scene, type Story, story } from '../story/story';
+import { viewCode } from './view-code';
 
 const tones = sv({ base: {}, variants: { tone: { neutral: {}, danger: {} } } });
 
@@ -20,18 +20,19 @@ const chip = () =>
 const plain = () =>
   story({ name: 'Chip', group: 'Actions', render: () => null, scenes: [{ name: 'A row' }] });
 
+const withCode = (scene: Scene | undefined, code: string): Scene[] =>
+  scene ? [{ ...scene, code }] : [];
+
 // The shape a compiled `.story.mdx` arrives in: the compiler embedded the
 // story's own source and each scene's, an args-only scene carrying the story's.
 const written = (): Story => {
   const base = chip();
-  const sources = ['<Chip.Row />', '<Chip label="HDR" />'];
+  const [row, alone] = base.scenes;
+  const own = '<Chip label="HDR" />';
   return {
     ...base,
-    code: '<Chip label="HDR" />',
-    scenes: base.scenes.map((scene, at) => {
-      const code = sources[at];
-      return code ? { ...scene, code } : scene;
-    }),
+    code: own,
+    scenes: [...withCode(row, '<Chip.Row />'), ...withCode(alone, own)],
   };
 };
 
@@ -42,6 +43,34 @@ describe('viewCode', () => {
 
   it("carries the story's own source on a scene that declared only args", () => {
     expect(viewCode(written(), 'scene:1', {})).toBe('<Chip label="HDR" />');
+  });
+
+  it('shows the story’s source on a scene that carries none of its own', () => {
+    const base = written();
+    const scenes = base.scenes.map(({ code: _code, ...scene }) => scene);
+
+    expect(viewCode({ ...base, scenes }, 'scene:0', {})).toBe('<Chip label="HDR" />');
+  });
+
+  it('writes the call that drew it for a story that names its component and has no source', () => {
+    const named = { ...plain(), named: true };
+
+    expect(viewCode(named, 'preview', {})).toBe('<Chip />');
+    expect(viewCode(named, 'scene:0', {})).toBe('<Chip />');
+  });
+
+  it('shows the story’s source for a scene that is gone', () => {
+    expect(viewCode(written(), 'scene:9', {})).toBe('<Chip label="HDR" />');
+  });
+
+  it('writes no call over a source that drew nothing', () => {
+    const blank = { ...plain(), named: true, code: '() => (\n)' };
+
+    expect(viewCode(blank, 'scene:0', {})).toBe('');
+  });
+
+  it('shows nothing for a demo that is gone', () => {
+    expect(viewCode(written(), 'demo:4', {})).toBeNull();
   });
 
   it('shows nothing where the compiler embedded no source at all, rather than a guess', () => {

@@ -65,16 +65,19 @@ describe('commitUrl', () => {
 
 describe('fileUrl', () => {
   it('links the FILE, pinned to the revision the build came from', () => {
-    expect(fileUrl(REPO, SHA, ROOT, '../../packages/ui/src/guides/02-tokens.page.mdx')).toBe(
-      `${REPO}/blob/${SHA}/${PAGE}`,
-    );
+    expect(
+      fileUrl(
+        { repository: REPO, commit: SHA, root: ROOT },
+        '../../packages/ui/src/guides/02-tokens.page.mdx',
+      ),
+    ).toBe(`${REPO}/blob/${SHA}/${PAGE}`);
   });
 
   it('links nothing unpinned, rather than at whatever the branch drifted to', () => {
-    expect(fileUrl(REPO, null, ROOT, PAGE)).toBeNull();
-    expect(fileUrl(REPO, 'unknown', ROOT, PAGE)).toBeNull();
-    expect(fileUrl(null, SHA, ROOT, PAGE)).toBeNull();
-    expect(fileUrl(REPO, SHA, ROOT, undefined)).toBeNull();
+    expect(fileUrl({ repository: REPO, commit: null, root: ROOT }, PAGE)).toBeNull();
+    expect(fileUrl({ repository: REPO, commit: 'unknown', root: ROOT }, PAGE)).toBeNull();
+    expect(fileUrl({ repository: null, commit: SHA, root: ROOT }, PAGE)).toBeNull();
+    expect(fileUrl({ repository: REPO, commit: SHA, root: ROOT }, undefined)).toBeNull();
   });
 });
 
@@ -101,6 +104,19 @@ describe('agoLabel', () => {
     expect(ago(20)).toBe('2 weeks ago');
   });
 
+  it('changes its words on the day it should', () => {
+    expect([-1, 2, 6, 7, 13, 14, 30].map(ago)).toEqual([
+      'today',
+      '2 days ago',
+      '6 days ago',
+      'last week',
+      'last week',
+      '2 weeks ago',
+      '4 weeks ago',
+    ]);
+    expect(ago(31)).toBe(dayLabel(new Date(now - 31 * 86_400_000).toISOString()));
+  });
+
   it('falls back to the date itself where "weeks ago" stops meaning anything', () => {
     expect(ago(60)).toBe(dayLabel(new Date(now - 60 * 86_400_000).toISOString()));
   });
@@ -121,6 +137,17 @@ describe('bucketOf', () => {
     expect(at(3)).toBe('This week');
     expect(at(20)).toBe('This month');
     expect(at(90)).toBe('Earlier');
+  });
+
+  it('moves a change to the next heading on the day it should', () => {
+    expect([-1, 1, 6, 7, 30, 31].map(at)).toEqual([
+      'Today',
+      'This week',
+      'This week',
+      'This month',
+      'This month',
+      'Earlier',
+    ]);
   });
 
   it('files something never committed under its own heading', () => {
