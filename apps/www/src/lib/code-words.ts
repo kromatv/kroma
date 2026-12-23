@@ -8,7 +8,8 @@ export interface CodeWord {
   kind: WordKind;
 }
 
-const PIECES = /\s+|#.*|[A-Z_]+=|\S+/g;
+const PIECES = /\s+|#.*|\S+/g;
+const NAME = /^[A-Z_]+$/;
 
 const SHELL: readonly (readonly [RegExp, WordKind])[] = [
   [/^#/, 'comment'],
@@ -29,8 +30,17 @@ function kindOf(text: string, kinds: typeof SHELL): WordKind | undefined {
   return kinds.find(([shape]) => shape.test(text))?.[1];
 }
 
+function withItsName(piece: string): string[] {
+  const sign = piece.indexOf('=');
+  if (sign < 1 || !NAME.test(piece.slice(0, sign))) {
+    return [piece];
+  }
+  return [piece.slice(0, sign + 1), piece.slice(sign + 1)].filter(Boolean);
+}
+
 function wordsOf(line: string, kinds: typeof SHELL, otherwise: WordKind): CodeWord[] {
-  return [...line.matchAll(PIECES)].map(([text]) => ({
+  const pieces = [...line.matchAll(PIECES)].flatMap(([piece]) => withItsName(piece));
+  return pieces.map((text) => ({
     text,
     kind: text.trim() ? (kindOf(text, kinds) ?? otherwise) : 'plain',
   }));

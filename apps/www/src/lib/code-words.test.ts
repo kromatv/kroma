@@ -37,6 +37,14 @@ describe('codeWords', () => {
     ]);
   });
 
+  it('takes a word for a setting only when it is given something', () => {
+    expect(kindsOf('EMPTY= KROMA a=b', 'shell')).toEqual([
+      'EMPTY= name',
+      'KROMA program',
+      'a=b value',
+    ]);
+  });
+
   it('reads a compose file', () => {
     const kinds = kindsOf('services:\n  image: kroma # ours\n    - "4040:4040"', 'yaml');
 
