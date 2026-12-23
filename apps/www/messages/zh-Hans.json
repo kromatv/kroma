@@ -536,7 +536,7 @@
   "plus_buy": "购买 KROMA+",
   "plus_buy_opening": "正在打开付款页面…",
   "plus_buy_failed": "无法打开付款页面。请重试。",
-  "plus_plans_soon": "KROMA+ 尚未开售。",
+  "plus_plans_soon": "KROMA+ 目前暂不开放购买。",
   "plus_plans_failed": "无法加载价格。请刷新页面重试。",
   "plus_plans_loading": "正在加载价格",
   "plus_plan_size": "每月 {size}",
