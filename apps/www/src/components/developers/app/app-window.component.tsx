@@ -28,9 +28,7 @@ export function AppWindow({ isRinging, onBell, said, children }: Readonly<AppWin
         </button>
       </div>
       <div className="dev-app-page">{children}</div>
-      <p role="status" className={said ? 'dev-app-said dev-app-said-now' : 'dev-app-said'}>
-        {said}
-      </p>
+      <output className={said ? 'dev-app-said dev-app-said-now' : 'dev-app-said'}>{said}</output>
     </div>
   );
 }
