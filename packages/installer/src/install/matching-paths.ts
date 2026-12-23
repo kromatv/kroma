@@ -16,12 +16,14 @@ export function matchesWildcard(name: string, pattern: string): boolean {
   if (!name.startsWith(head) || !name.endsWith(tail)) {
     return false;
   }
+  return holdsInOrder(name.slice(head.length, name.length - tail.length), rest);
+}
 
-  const end = name.length - tail.length;
-  let from = head.length;
-  for (const part of rest) {
-    const at = name.indexOf(part, from);
-    if (at === -1 || at + part.length > end) {
+function holdsInOrder(text: string, parts: readonly string[]): boolean {
+  let from = 0;
+  for (const part of parts) {
+    const at = text.indexOf(part, from);
+    if (at === -1) {
       return false;
     }
     from = at + part.length;

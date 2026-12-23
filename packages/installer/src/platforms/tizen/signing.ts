@@ -45,15 +45,17 @@ export async function profileFor(host: string, log: LogLine): Promise<SigningPro
     return studio;
   }
 
-  if (duid && process.stdin.isTTY) {
-    log('this set has no certificate from Samsung yet');
-    await obtainCertificates({ duid, log });
-    const issued = readSamsungProfile();
-    if (issued) {
-      return issued;
-    }
+  const issued = await issuedOnTheSpot(duid, log);
+  return issued ?? kept ?? generatedProfile(log);
+}
+
+async function issuedOnTheSpot(duid: string | null, log: LogLine): Promise<SigningProfile | null> {
+  if (!duid || !process.stdin.isTTY) {
+    return null;
   }
-  return kept ?? generatedProfile(log);
+  log('this set has no certificate from Samsung yet');
+  await obtainCertificates({ duid, log });
+  return readSamsungProfile();
 }
 
 async function generatedProfile(log: LogLine): Promise<SigningProfile> {

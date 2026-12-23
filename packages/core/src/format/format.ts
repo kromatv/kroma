@@ -141,29 +141,24 @@ export function titleRuntime(t: Translate, title: TitleLength): string {
   return formatRuntime(t, titleLengthMs(title));
 }
 
+function pictureLabels(video: VideoTrack | null | undefined): string[] {
+  if (!video) {
+    return [];
+  }
+  return [
+    video.codec ? codecLabel(video.codec) : '',
+    (video.width ?? 0) >= 3840 ? '4K' : '',
+    video.hdr ? 'HDR' : '',
+  ];
+}
+
 /** Terse dot-separated metadata line, e.g. "2024 · 2h08 · H.265 · 4K". */
 export function metaLine(
   t: Translate,
   item: Pick<MediaItem, 'year' | 'durationMs' | 'metadata' | 'video'>,
 ): string {
-  const parts: string[] = [];
-  if (item.year) {
-    parts.push(String(item.year));
-  }
-  const rt = titleRuntime(t, item);
-  if (rt) {
-    parts.push(rt);
-  }
-  if (item.video?.codec) {
-    parts.push(codecLabel(item.video.codec));
-  }
-  if ((item.video?.width ?? 0) >= 3840) {
-    parts.push('4K');
-  }
-  if (item.video?.hdr) {
-    parts.push('HDR');
-  }
-  return parts.join(' · ');
+  const year = item.year ? String(item.year) : '';
+  return [year, titleRuntime(t, item), ...pictureLabels(item.video)].filter(Boolean).join(' · ');
 }
 
 /** Resolve a metadata image path (relative `/api/...` cached art, or an

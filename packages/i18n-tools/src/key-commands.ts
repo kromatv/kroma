@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type Context, primary } from './commands.ts';
+import { type Context, primary } from './context.ts';
 import { createMessage, removeMessage, renameMessage, rewriteLiterals } from './keys.ts';
 import type { CatalogSet } from './set.ts';
 import { readSource } from './status.ts';
@@ -21,6 +21,14 @@ function picked(sets: readonly CatalogSet[], name: string | undefined): CatalogS
   return set;
 }
 
+function textPair(pair: string): [locale: string, text: string] {
+  const [, locale, text] = TEXT_PAIR.exec(pair) ?? [];
+  if (locale === undefined || text === undefined) {
+    throw new Error(`"${pair}" is not <locale>=<text>`);
+  }
+  return [locale, text];
+}
+
 export function newCommand(context: Context, args: string[]): number {
   const { sets, print } = context;
   const { values, positionals } = parseArgs({
@@ -35,14 +43,7 @@ export function newCommand(context: Context, args: string[]): number {
     );
   }
   const set = picked(sets, values.set);
-  const texts: Record<string, string> = { [set.project.source]: text };
-  for (const pair of pairs) {
-    const [, locale, other] = TEXT_PAIR.exec(pair) ?? [];
-    if (locale === undefined || other === undefined) {
-      throw new Error(`"${pair}" is not <locale>=<text>`);
-    }
-    texts[locale] = other;
-  }
+  const texts = { [set.project.source]: text, ...Object.fromEntries(pairs.map(textPair)) };
   const created = createMessage(set, key, texts, values.file?.replace(/\.json$/, ''));
   writeTypes(sets);
   const where = set.layout === 'flat' ? set.name : `${created.file}.json`;

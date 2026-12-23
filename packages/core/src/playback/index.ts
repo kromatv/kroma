@@ -7,4 +7,5 @@ export * from './player-error-status';
 export * from './reported-state';
 export * from './resume';
 export * from './shaka-master';
+export * from './stall-watch';
 export * from './stream-rescue';

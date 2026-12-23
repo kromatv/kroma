@@ -128,6 +128,9 @@ export interface SubtitleCandidate {
   forced?: boolean;
 }
 
+const variantOf = (track: AudioCandidate): string | null =>
+  langRegion(track.language) ?? langRegion(refineTrackLang(track.language, track.title));
+
 /** Index of the audio track matching `pref`, or null (the caller then keeps the
  * file's default). A pref carrying a region ranks the language's tracks: exact
  * variant, then a track naming no variant, then the opposite one. */
@@ -138,25 +141,13 @@ export function preferredAudioIndex(
   if (!pref || pref === LANG_NO_PREF) {
     return null;
   }
-  const matches = tracks.filter((tr) => matchesLang(pref, tr.language));
-  if (matches.length === 0) {
-    return null;
-  }
-  const want = langRegion(pref);
-  if (!want) {
-    return matches[0]?.index ?? null;
-  }
-  const variantOf = (tr: AudioCandidate) =>
-    langRegion(tr.language) ?? langRegion(refineTrackLang(tr.language, tr.title));
-  const exact = matches.find((tr) => variantOf(tr) === want);
-  if (exact) {
-    return exact.index;
-  }
-  const neutral = matches.find((tr) => variantOf(tr) == null);
-  if (neutral) {
-    return neutral.index;
-  }
-  return matches[0]?.index ?? null;
+  const matches = tracks.filter((track) => matchesLang(pref, track.language));
+  const region = langRegion(pref);
+  const ranked = region
+    ? (matches.find((track) => variantOf(track) === region) ??
+      matches.find((track) => variantOf(track) === null))
+    : undefined;
+  return (ranked ?? matches[0])?.index ?? null;
 }
 
 /** Index of the subtitle track to auto-enable for `pref`, or null. Only

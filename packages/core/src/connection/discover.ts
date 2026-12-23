@@ -1,7 +1,14 @@
 // LAN auto-discovery for the KROMA server. Browsers and TV webviews cannot
 // browse mDNS from JavaScript, hence the named candidates and the /24 sweep.
 
-import { type HealthProbe, probeAll, raceForServer, stripTrailingSlash } from './health-probe';
+import {
+  type HealthProbe,
+  type LiveServer,
+  probeAll,
+  type ProbeOptions,
+  raceForServer,
+  stripTrailingSlash,
+} from './health-probe';
 import { getLocalIPv4 } from '../device/local-ip';
 import { resolveServerOrigin } from './server-origin';
 
@@ -22,44 +29,46 @@ export interface DiscoverOptions {
 
 export const DEFAULT_DISCOVERY_CANDIDATES = ['http://kroma.local:4040'];
 
+const fetchOf = (opts: DiscoverOptions) => opts.fetch ?? globalThis.fetch?.bind(globalThis);
+
+const namedOrigins = (opts: DiscoverOptions) =>
+  (opts.candidates ?? DEFAULT_DISCOVERY_CANDIDATES).map(stripTrailingSlash);
+
+type Fetch = ProbeOptions['fetch'];
+
+const knownHosts = ({ timeoutMs = 2000 }: DiscoverOptions, fetch: Fetch): ProbeOptions => ({
+  fetch,
+  timeoutMs,
+});
+
+const subnetSweep = (opts: DiscoverOptions, fetch: Fetch): ProbeOptions => ({
+  ...knownHosts({ timeoutMs: opts.timeoutMs ?? 1500 }, fetch),
+  concurrency: opts.concurrency ?? 48,
+});
+
+async function subnetOrigins(opts: DiscoverOptions): Promise<string[]> {
+  if (opts.scanSubnet === false) {
+    return [];
+  }
+  const ip = opts.localIp ?? (await getLocalIPv4());
+  return ip ? subnetCandidates(ip, opts.port) : [];
+}
+
 export async function discoverServer(opts: DiscoverOptions = {}): Promise<string | null> {
-  const fetchFn = opts.fetch ?? globalThis.fetch?.bind(globalThis);
+  const fetchFn = fetchOf(opts);
   if (!fetchFn) {
     return null;
   }
-  const port = opts.port ?? 4040;
-
   // Browse and named candidates run concurrently: wifi that blocks multicast
   // makes the browse cost its full timeout, so the worst case is the slower of
   // the two rather than their sum. A browse hit still wins when it answers.
-  const named = (opts.candidates ?? DEFAULT_DISCOVERY_CANDIDATES).map(stripTrailingSlash);
-  const [announced, namedHit] = await Promise.all([
+  const [announced, named] = await Promise.all([
     browsedOrigins(opts, fetchFn),
-    raceForServer(named, fetchFn, opts.timeoutMs ?? 2000),
+    raceForServer(namedOrigins(opts), knownHosts(opts, fetchFn)),
   ]);
-  if (announced.length > 0) {
-    return announced[0] ?? null;
-  }
-  if (namedHit) {
-    return namedHit;
-  }
-
-  if (opts.scanSubnet !== false) {
-    const ip = opts.localIp ?? (await getLocalIPv4());
-    if (ip) {
-      const hosts = subnetCandidates(ip, port);
-      const scanHit = await raceForServer(
-        hosts,
-        fetchFn,
-        opts.timeoutMs ?? 1500,
-        opts.concurrency ?? 48,
-      );
-      if (scanHit) {
-        return scanHit;
-      }
-    }
-  }
-  return null;
+  return (
+    announced[0] || named || raceForServer(await subnetOrigins(opts), subnetSweep(opts, fetchFn))
+  );
 }
 
 // A browse that throws is a browse that found nothing: it sits in front of two
@@ -107,58 +116,32 @@ function identityOf(body: HealthProbe): string {
 /** Every live KROMA server on the network. Duplicate answers for one server
  *  (its mDNS name and its IP) collapse on identity, keeping the first origin. */
 export async function discoverServers(opts: DiscoverOptions = {}): Promise<DiscoveredServer[]> {
-  const fetchFn = opts.fetch ?? globalThis.fetch?.bind(globalThis);
+  const fetchFn = fetchOf(opts);
   if (!fetchFn) {
     return [];
   }
-  const port = opts.port ?? 4040;
-
-  const named = (opts.candidates ?? DEFAULT_DISCOVERY_CANDIDATES).map(stripTrailingSlash);
-  const subnet = async () => {
-    if (opts.scanSubnet === false) {
-      return [];
-    }
-    const ip = opts.localIp ?? (await getLocalIPv4());
-    if (!ip) {
-      return [];
-    }
-    return probeAll(
-      subnetCandidates(ip, port),
-      fetchFn,
-      opts.timeoutMs ?? 1500,
-      opts.concurrency ?? 48,
-    );
-  };
-  // Announced servers come first: a published origin is the only one that can
-  // carry a non-default port or a TLS front door.
-  const announced = async () => {
-    const origins = await browsedOrigins(opts, fetchFn);
-    return probeAll(origins, fetchFn, opts.timeoutMs ?? 2000, Math.max(1, origins.length));
-  };
-  // Named candidates stay ahead of the sweep so a `.local` origin wins over the
-  // bare IP for the same server.
-  const [announcedHits, namedHits, subnetHits] = await Promise.all([
-    announced(),
-    probeAll(named, fetchFn, opts.timeoutMs ?? 2000, named.length),
-    subnet(),
+  const known = knownHosts(opts, fetchFn);
+  const [announced, named, swept] = await Promise.all([
+    browsedOrigins(opts, fetchFn).then((origins) => probeAll(origins, known)),
+    probeAll(namedOrigins(opts), known),
+    subnetOrigins(opts).then((origins) => probeAll(origins, subnetSweep(opts, fetchFn))),
   ]);
+  // Announced servers come first: a published origin is the only one that can
+  // carry a non-default port or a TLS front door. Named candidates stay ahead of
+  // the sweep so a `.local` origin wins over the bare IP for the same server.
+  return distinctServers([...announced, ...named, ...swept]);
+}
 
-  const seen = new Set<string>();
-  const found: DiscoveredServer[] = [];
-  for (const hit of [...announcedHits, ...namedHits, ...subnetHits]) {
-    const key = identityOf(hit.body);
-    if (seen.has(key)) {
-      continue;
+function distinctServers(answers: LiveServer[]): DiscoveredServer[] {
+  const found = new Map<string, DiscoveredServer>();
+  for (const { url, body } of answers) {
+    const key = identityOf(body);
+    if (!found.has(key)) {
+      const { name, version, instanceId } = body;
+      found.set(key, { url, name, version, instanceId });
     }
-    seen.add(key);
-    found.push({
-      url: hit.url,
-      name: hit.body.name,
-      version: hit.body.version,
-      instanceId: hit.body.instanceId,
-    });
   }
-  return found;
+  return [...found.values()];
 }
 
 /** Every `http://<prefix>.1..254:<port>` origin in the /24 containing `ip`,
@@ -171,9 +154,9 @@ export function subnetCandidates(ip: string, port = 4040): string[] {
   const prefix = m[1];
   const self = Number(m[2]);
   const hosts: string[] = [];
-  for (let i = 1; i <= 254; i++) {
-    if (i !== self) {
-      hosts.push(`http://${prefix}.${i}:${port}`);
+  for (let host = 1; host <= 254; host += 1) {
+    if (host !== self) {
+      hosts.push(`http://${prefix}.${host}:${port}`);
     }
   }
   return hosts;

@@ -10,26 +10,95 @@ import { z } from 'zod';
 export const HealthProbe = Health.partial().extend({ status: z.string() });
 export type HealthProbe = z.infer<typeof HealthProbe>;
 
-// The final URL decides, not the requested one: fetch follows an http-to-https
-// redirect, which would otherwise file a TLS server under `http://`.
+/** A server that answered, under the URL it was asked on. */
+export interface LiveServer {
+  url: string;
+  body: HealthProbe;
+}
+
+/** How a list of hosts is probed: every host at once unless `concurrency` bounds it. */
+export interface ProbeOptions {
+  fetch: typeof globalThis.fetch;
+  timeoutMs: number;
+  concurrency?: number;
+}
+
+/** The origin `base` answers from. The final URL decides, not the requested
+ * one: fetch follows an http-to-https redirect, which would otherwise file a
+ * TLS server under `http://`. */
 export async function probeFinalOrigin(
   fetchFn: typeof globalThis.fetch,
   base: string,
   timeoutMs: number,
 ): Promise<string | null> {
+  const answer = await askHealth(fetchFn, base, timeoutMs);
+  return answer && (originOf(answer.url) ?? base);
+}
+
+/** One bounded `/api/health` on `base`, validated, or null for a host that is
+ * not a KROMA server answering in time. Sends no credential. */
+export async function probeHealth(
+  fetchFn: typeof globalThis.fetch,
+  base: string,
+  timeoutMs: number,
+): Promise<HealthProbe | null> {
+  const answer = await askHealth(fetchFn, base, timeoutMs);
+  return answer?.body ?? null;
+}
+
+/** The first of `urls` to answer as a server, or null once all have failed to. */
+export function raceForServer(urls: string[], options: ProbeOptions): Promise<string | null> {
+  return new Promise((resolve) => {
+    let found = false;
+    const race = async (url: string) => {
+      if (!found && (await probeHealth(options.fetch, url, options.timeoutMs))) {
+        found = true;
+        resolve(url);
+      }
+    };
+    void visitAll(urls, race, options.concurrency).then(() => resolve(null));
+  });
+}
+
+/** Every one of `urls` that answers as a server, in the order they were given. */
+export async function probeAll(urls: string[], options: ProbeOptions): Promise<LiveServer[]> {
+  const slots: Array<LiveServer | null> = urls.map(() => null);
+  const probe = async (url: string, index: number) => {
+    const body = await probeHealth(options.fetch, url, options.timeoutMs);
+    slots[index] = body && { url, body };
+  };
+  await visitAll(urls, probe, options.concurrency);
+  return slots.filter((hit) => hit !== null);
+}
+
+async function visitAll(
+  urls: string[],
+  visit: (url: string, index: number) => Promise<void>,
+  concurrency = urls.length,
+): Promise<void> {
+  const queue = urls.map((url, index) => ({ url, index }));
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      await visit(next.url, next.index);
+    }
+  };
+  const workers = Math.max(1, Math.min(concurrency, urls.length));
+  await Promise.all(Array.from({ length: workers }, worker));
+}
+
+async function askHealth(
+  fetchFn: typeof globalThis.fetch,
+  base: string,
+  timeoutMs: number,
+): Promise<LiveServer | null> {
   const ctrl = new AbortController();
+  // Cleared in `finally`, or a /24 sweep leaves 253 timers armed on the throw
+  // path (abort, DNS failure, connection refused).
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchFn(`${base}/api/health`, { signal: ctrl.signal });
-    if (!res.ok) {
-      return null;
-    }
-    const body = HealthProbe.safeParse(await res.json());
-    if (!body.success || body.data.status !== 'ok') {
-      return null;
-    }
-    // `res.url` is empty on the odd fetch implementation that omits it.
-    return originOf(res.url) ?? base;
+    const body = res.ok ? HealthProbe.safeParse(await res.json()) : undefined;
+    return body?.data?.status === 'ok' ? { url: res.url, body: body.data } : null;
   } catch {
     return null;
   } finally {
@@ -46,112 +115,6 @@ function originOf(url: string | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-export function raceForServer(
-  urls: string[],
-  fetchFn: typeof globalThis.fetch,
-  timeoutMs: number,
-  concurrency = urls.length,
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    if (urls.length === 0) {
-      return resolve(null);
-    }
-    let next = 0;
-    let active = 0;
-    let done = 0;
-    let settled = false;
-    const total = urls.length;
-
-    const pump = () => {
-      if (settled) {
-        return;
-      }
-      while (active < concurrency && next < total) {
-        const url = urls[next++];
-        if (url === undefined) {
-          break;
-        }
-        active += 1;
-        void probe(fetchFn, url, timeoutMs).then((ok) => {
-          active -= 1;
-          done += 1;
-          if (ok && !settled) {
-            settled = true;
-            resolve(url);
-          } else if (done === total && !settled) {
-            resolve(null);
-          } else {
-            pump();
-          }
-        });
-      }
-    };
-    pump();
-  });
-}
-
-export async function probeAll(
-  urls: string[],
-  fetchFn: typeof globalThis.fetch,
-  timeoutMs: number,
-  concurrency: number,
-): Promise<Array<{ url: string; body: HealthProbe }>> {
-  // Results go into the slot they were claimed from, so probe order holds
-  // without a sort and without the urls having to be unique.
-  const slots: Array<{ url: string; body: HealthProbe } | null> = urls.map(() => null);
-  let next = 0;
-  const worker = async () => {
-    while (next < urls.length) {
-      const i = next++;
-      const url = urls[i];
-      if (url === undefined) {
-        break;
-      }
-      const body = await probeHealth(fetchFn, url, timeoutMs);
-      if (body) {
-        slots[i] = { url, body };
-      }
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.max(1, Math.min(concurrency, urls.length)) }, worker),
-  );
-  return slots.filter((hit): hit is { url: string; body: HealthProbe } => hit !== null);
-}
-
-/** One bounded `/api/health` on `base`, validated, or null for a host that is
- * not a KROMA server answering in time. Sends no credential. */
-export async function probeHealth(
-  fetchFn: typeof globalThis.fetch,
-  base: string,
-  timeoutMs: number,
-): Promise<HealthProbe | null> {
-  const ctrl = new AbortController();
-  // Cleared in `finally`, or a /24 sweep leaves 253 timers armed on the throw
-  // path (abort, DNS failure, connection refused).
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetchFn(`${base}/api/health`, { signal: ctrl.signal });
-    if (!res.ok) {
-      return null;
-    }
-    const body = HealthProbe.safeParse(await res.json());
-    return body.success && body.data.status === 'ok' ? body.data : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function probe(
-  fetchFn: typeof globalThis.fetch,
-  base: string,
-  timeoutMs: number,
-): Promise<boolean> {
-  return (await probeHealth(fetchFn, base, timeoutMs)) !== null;
 }
 
 export function stripTrailingSlash(url: string): string {

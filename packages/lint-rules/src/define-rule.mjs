@@ -1,33 +1,30 @@
 const requiredText = ['description', 'why', 'scope', 'repair', 'exceptions', 'verification'];
 
+const isText = (value) =>
+  typeof value === 'string' && value.trim() !== '' && !/^\s*TODO\s*:/.test(value);
+
+const areExamples = (value) => Array.isArray(value) && value.length > 0 && value.every(isText);
+
+function checkGuidance(name, guidance) {
+  const vague = requiredText.find((field) => !isText(guidance[field]));
+  if (vague) {
+    throw new Error(`${name}: guidance.${vague} must explain the rule.`);
+  }
+  const bare = ['valid', 'invalid'].find((kind) => !areExamples(guidance[kind]));
+  if (bare) {
+    throw new Error(`${name}: guidance.${bare} must contain code examples.`);
+  }
+}
+
+const isImplemented = ({ create, meta }) =>
+  typeof create === 'function' && Object.keys(meta?.messages ?? {}).length > 0;
+
 export function defineRule(name, guidance, implementation) {
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name)) {
     throw new Error(`Invalid rule name: ${name}`);
   }
-  for (const field of requiredText) {
-    if (
-      typeof guidance[field] !== 'string' ||
-      !guidance[field].trim() ||
-      /^\s*TODO\s*:/.test(guidance[field])
-    ) {
-      throw new Error(`${name}: guidance.${field} must explain the rule.`);
-    }
-  }
-  for (const kind of ['valid', 'invalid']) {
-    if (
-      !Array.isArray(guidance[kind]) ||
-      !guidance[kind].length ||
-      guidance[kind].some(
-        (example) => typeof example !== 'string' || !example.trim() || /^\s*TODO\s*:/.test(example),
-      )
-    ) {
-      throw new Error(`${name}: guidance.${kind} must contain code examples.`);
-    }
-  }
-  if (
-    typeof implementation.create !== 'function' ||
-    !Object.keys(implementation.meta?.messages ?? {}).length
-  ) {
+  checkGuidance(name, guidance);
+  if (!isImplemented(implementation)) {
     throw new Error(`${name}: provide create() and meta.messages.`);
   }
   return {

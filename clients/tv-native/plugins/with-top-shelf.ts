@@ -30,7 +30,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ConfigPlugin } from 'expo/config-plugins';
+import type { ConfigPlugin, XcodeProject } from 'expo/config-plugins';
 import {
   createRunOncePlugin,
   withDangerousMod,
@@ -144,49 +144,39 @@ const withExtensionFiles: ConfigPlugin = (config) =>
 type NativeTarget = { name?: string };
 type BuildConfiguration = { buildSettings?: Record<string, string> };
 
-const withExtensionTarget: ConfigPlugin = (config) =>
-  withXcodeProject(config, (cfg) => {
-    const proj = cfg.modResults;
-    const targets: Record<string, NativeTarget | undefined> =
-      proj.hash.project.objects.PBXNativeTarget ?? {};
+type Configurations = Record<string, BuildConfiguration | undefined>;
 
-    // Prebuild without --clean re-runs every mod on the existing project; a
-    // second addTarget would mint a duplicate, so presence is the guard.
-    const exists = Object.values(targets).some((t) => t?.name?.replaceAll('"', '') === TARGET);
-    if (exists) {
-      return cfg;
-    }
+function hasExtension(project: XcodeProject): boolean {
+  const targets: Record<string, NativeTarget | undefined> =
+    project.hash.project.objects.PBXNativeTarget ?? {};
+  return Object.values(targets).some((t) => t?.name?.replaceAll('"', '') === TARGET);
+}
 
-    const appBundleId = cfg.ios?.bundleIdentifier;
-    if (!appBundleId) {
-      throw new Error('with-top-shelf: no ios.bundleIdentifier in the Expo config.');
-    }
+// The app's own deployment target, so the extension never claims to run
+// somewhere its host does not.
+const appDeploymentTarget = (configurations: Configurations): string =>
+  Object.values(configurations)
+    .map((c) => c?.buildSettings?.TVOS_DEPLOYMENT_TARGET)
+    .find(Boolean) ?? FALLBACK_DEPLOYMENT_TARGET;
 
-    // The app's own deployment target, so the extension never claims to run
-    // somewhere its host does not.
-    const configurations: Record<string, BuildConfiguration | undefined> =
-      proj.pbxXCBuildConfigurationSection();
-    const deploymentTarget =
-      Object.values(configurations).find((c) => c?.buildSettings?.TVOS_DEPLOYMENT_TARGET)
-        ?.buildSettings?.TVOS_DEPLOYMENT_TARGET ?? FALLBACK_DEPLOYMENT_TARGET;
+function addExtension(project: XcodeProject, appBundleId: string): void {
+  const target = project.addTarget(TARGET, 'app_extension', TARGET, `${appBundleId}.TopShelf`);
+  project.addBuildPhase(
+    [`${TARGET}/ContentProvider.swift`],
+    'PBXSourcesBuildPhase',
+    'Sources',
+    target.uuid,
+  );
+  // TVServices itself arrives via Swift auto-linking; the phase just has to exist.
+  project.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', target.uuid);
+}
 
-    const target = proj.addTarget(TARGET, 'app_extension', TARGET, `${appBundleId}.TopShelf`);
-    proj.addBuildPhase(
-      [`${TARGET}/ContentProvider.swift`],
-      'PBXSourcesBuildPhase',
-      'Sources',
-      target.uuid,
-    );
-    // TVServices itself arrives via Swift auto-linking; the phase just has to exist.
-    proj.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', target.uuid);
-
-    // addTarget's generic Debug/Release configurations know nothing about
-    // tvOS or Swift; teach them. INFOPLIST_FILE already matches the
-    // `<target>/<target>-Info.plist` file the dangerous mod wrote.
-    for (const c of Object.values(configurations)) {
-      if (c?.buildSettings?.PRODUCT_NAME !== `"${TARGET}"`) {
-        continue;
-      }
+// addTarget's generic Debug/Release configurations know nothing about
+// tvOS or Swift; teach them. INFOPLIST_FILE already matches the
+// `<target>/<target>-Info.plist` file the dangerous mod wrote.
+function teachTvos(configurations: Configurations, deploymentTarget: string): void {
+  for (const c of Object.values(configurations)) {
+    if (c?.buildSettings?.PRODUCT_NAME === `"${TARGET}"`) {
       Object.assign(c.buildSettings, {
         SDKROOT: 'appletvos',
         TARGETED_DEVICE_FAMILY: '3',
@@ -200,6 +190,25 @@ const withExtensionTarget: ConfigPlugin = (config) =>
         GENERATE_INFOPLIST_FILE: 'NO',
       });
     }
+  }
+}
+
+const withExtensionTarget: ConfigPlugin = (config) =>
+  withXcodeProject(config, (cfg) => {
+    const project = cfg.modResults;
+    // Prebuild without --clean re-runs every mod on the existing project; a
+    // second addTarget would mint a duplicate, so presence is the guard.
+    if (hasExtension(project)) {
+      return cfg;
+    }
+    const appBundleId = cfg.ios?.bundleIdentifier;
+    if (!appBundleId) {
+      throw new Error('with-top-shelf: no ios.bundleIdentifier in the Expo config.');
+    }
+    const configurations: Configurations = project.pbxXCBuildConfigurationSection();
+    const deploymentTarget = appDeploymentTarget(configurations);
+    addExtension(project, appBundleId);
+    teachTvos(configurations, deploymentTarget);
     return cfg;
   });
 

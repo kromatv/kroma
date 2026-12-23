@@ -1,4 +1,4 @@
-import type { RemoteKey } from '@kromatv/ui/remote-keys';
+import type { EmitKey } from './gamepad-keys';
 
 // Pure gamepad decoding for the desktop bridge (see gamepad.ts for the loop).
 //
@@ -11,38 +11,6 @@ import type { RemoteKey } from '@kromatv/ui/remote-keys';
 // So: buttons/axes are only honored once seen at rest (kills anything stuck at -1),
 // triggers need a real >= 0.5 pull, non-standard pads get a conservative button
 // table plus hat-axis D-pad decoding.
-
-// Only the logical keys we emit. Each value is the `KeyboardEvent.key` string that
-// `resolveRemoteKey`'s KEY_NAMES table recognizes; that lookup wins, so we don't
-// need the legacy `keyCode` (which browsers ignore in the KeyboardEvent ctor anyway).
-export type EmitKey = Extract<
-  RemoteKey,
-  'Up' | 'Down' | 'Left' | 'Right' | 'Enter' | 'Back' | 'PlayPause' | 'Rewind' | 'FastForward'
->;
-
-export const KEY_NAME: Record<EmitKey, string> = {
-  Up: 'ArrowUp',
-  Down: 'ArrowDown',
-  Left: 'ArrowLeft',
-  Right: 'ArrowRight',
-  Enter: 'Enter',
-  Back: 'Escape',
-  PlayPause: 'MediaPlayPause',
-  Rewind: 'MediaRewind',
-  FastForward: 'MediaFastForward',
-};
-
-// Directions and seek auto-repeat while held (continuous scroll / accelerating
-// seek, like a held remote arrow). Discrete actions must NOT repeat: nav already
-// swallows a held Enter, but a repeated Back would pop several screens at once.
-export const REPEATABLE: ReadonlySet<EmitKey> = new Set([
-  'Up',
-  'Down',
-  'Left',
-  'Right',
-  'Rewind',
-  'FastForward',
-]);
 
 // Standard W3C layout, used when the pad declares `mapping === 'standard'`.
 const STANDARD_BUTTONS: Readonly<Record<number, EmitKey>> = {
@@ -100,16 +68,17 @@ export function freshPadState(id: string): PadState {
   return { id, axisReady: [], buttonReady: [], hat9Ready: false };
 }
 
-function dominantDirection(x: number, y: number, keys: Set<EmitKey>): void {
-  if (Math.abs(x) <= STICK_DEADZONE && Math.abs(y) <= STICK_DEADZONE) {
-    return;
+const inDeadzone = (axis: number): boolean => Math.abs(axis) <= STICK_DEADZONE;
+
+// One dominant direction: a diagonal push must not fire two keys.
+function dominantDirection(x: number, y: number): EmitKey[] {
+  if (inDeadzone(x) && inDeadzone(y)) {
+    return [];
   }
-  // One dominant direction - a diagonal push must not fire two keys.
   if (Math.abs(x) > Math.abs(y)) {
-    keys.add(x < 0 ? 'Left' : 'Right');
-  } else {
-    keys.add(y < 0 ? 'Up' : 'Down');
+    return [x < 0 ? 'Left' : 'Right'];
   }
+  return [y < 0 ? 'Up' : 'Down'];
 }
 
 // Classic single-axis hat encoding (axis 9 on 10-axis raw layouts): 8 positions
@@ -127,18 +96,15 @@ const HAT9_DIRS: ReadonlyArray<ReadonlyArray<EmitKey>> = [
   ['Up', 'Left'],
 ];
 
-function decodeHat9(v: number, keys: Set<EmitKey>): void {
-  if (Math.abs(v) > 1.001) {
-    return;
-  } // at rest
+const HAT9_MAX = 1.001;
+const HAT9_TOLERANCE = 0.05;
+
+function decodeHat9(v: number): readonly EmitKey[] {
   const step = Math.round(((v + 1) * 7) / 2);
-  const exact = (step * 2) / 7 - 1;
-  if (Math.abs(v - exact) > 0.05) {
-    return;
-  } // not on an 8-way notch
-  for (const k of HAT9_DIRS[step] ?? []) {
-    keys.add(k);
-  }
+  const notch = (step * 2) / 7 - 1;
+  const atRest = Math.abs(v) > HAT9_MAX;
+  const offNotch = Math.abs(v - notch) > HAT9_TOLERANCE;
+  return atRest || offNotch ? [] : (HAT9_DIRS[step] ?? []);
 }
 
 export function updateCalibration(pad: Gamepad, state: PadState): void {
@@ -152,46 +118,40 @@ export function updateCalibration(pad: Gamepad, state: PadState): void {
       state.buttonReady[i] = true;
     }
   });
-  if (Math.abs(pad.axes[9] ?? 0) > 1.001) {
+  if (Math.abs(pad.axes[9] ?? 0) > HAT9_MAX) {
     state.hat9Ready = true;
   }
 }
 
-/** The keys a pad is asserting this frame (buttons + left stick + hat D-pad). */
-export function activeKeys(pad: Gamepad, state: PadState): Set<EmitKey> {
-  const keys = new Set<EmitKey>();
+function pressedButtons(pad: Gamepad, state: PadState): EmitKey[] {
   const standard = pad.mapping === 'standard';
   const table = standard ? STANDARD_BUTTONS : FALLBACK_BUTTONS;
-
-  pad.buttons.forEach((b, i) => {
-    const k = table[i];
-    if (!k || !state.buttonReady[i]) {
-      return;
-    }
-    const pressed =
-      standard && STANDARD_TRIGGERS.has(i)
-        ? b.value >= TRIGGER_PULL
-        : b.pressed || b.value >= TRIGGER_PULL;
-    if (pressed) {
-      keys.add(k);
-    }
+  const isTrigger = (i: number) => standard && STANDARD_TRIGGERS.has(i);
+  return pad.buttons.flatMap((button, i) => {
+    const pressed = button.value >= TRIGGER_PULL || (button.pressed && !isTrigger(i));
+    return pressed && state.buttonReady[i] ? (table[i] ?? []) : [];
   });
+}
 
-  // Left stick as a D-pad.
-  const x = state.axisReady[0] ? (pad.axes[0] ?? 0) : 0;
-  const y = state.axisReady[1] ? (pad.axes[1] ?? 0) : 0;
-  dominantDirection(x, y, keys);
+const trustedAxis = (pad: Gamepad, state: PadState, i: number): number =>
+  state.axisReady[i] ? (pad.axes[i] ?? 0) : 0;
 
-  // Raw layouts expose the D-pad as a hat axis pair (6/7 after sticks+triggers).
-  // A true standard pad has exactly 4 axes, so length gates this, not `mapping`.
-  if (pad.axes.length >= 8) {
-    const hx = state.axisReady[6] ? (pad.axes[6] ?? 0) : 0;
-    const hy = state.axisReady[7] ? (pad.axes[7] ?? 0) : 0;
-    dominantDirection(hx, hy, keys);
-  }
-  if (pad.axes.length >= 10 && state.hat9Ready) {
-    decodeHat9(pad.axes[9] ?? 0, keys);
-  }
+// Raw layouts expose the D-pad as a hat axis pair (6/7 after sticks+triggers).
+// A true standard pad has exactly 4 axes, so length gates this, not `mapping`.
+function hatDirections(pad: Gamepad, state: PadState): EmitKey[] {
+  const pair =
+    pad.axes.length >= 8
+      ? dominantDirection(trustedAxis(pad, state, 6), trustedAxis(pad, state, 7))
+      : [];
+  const single = pad.axes.length >= 10 && state.hat9Ready ? decodeHat9(pad.axes[9] ?? 0) : [];
+  return [...pair, ...single];
+}
 
-  return keys;
+/** The keys a pad is asserting this frame (buttons + left stick + hat D-pad). */
+export function activeKeys(pad: Gamepad, state: PadState): Set<EmitKey> {
+  return new Set([
+    ...pressedButtons(pad, state),
+    ...dominantDirection(trustedAxis(pad, state, 0), trustedAxis(pad, state, 1)),
+    ...hatDirections(pad, state),
+  ]);
 }

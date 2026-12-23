@@ -1,5 +1,6 @@
 // The frontend module registry: the host-side mirror of the Rust `Registry`.
 
+import { dependencyOrder } from './dependency-order';
 import type { HostBase, KromaHost } from './host';
 import type {
   AnySlotContribution,
@@ -10,18 +11,7 @@ import type {
   SlotComponents,
   SlotName,
 } from './module';
-import type { Dependencies, ModuleManifest } from './types';
-
-/** A `{ id: range }` dependency map as a flat list; `"*"` means no constraint. */
-export function depEntries(deps?: Dependencies | null): { id: string; version?: string }[] {
-  if (!deps) {
-    return [];
-  }
-  return Object.entries(deps).map(([id, range]) => ({
-    id,
-    version: range && range !== '*' ? range : undefined,
-  }));
-}
+import type { ModuleManifest } from './types';
 
 export type ModuleRoute = RouteDef & { moduleId: string };
 
@@ -73,6 +63,7 @@ export type CatalogSink = (
 const KEEP_TO_ITSELF: CatalogSink = () => () => {};
 
 export class ModuleRegistry {
+  private readonly catalogs: CatalogSink;
   private readonly modules = new Map<string, KromaModule>();
   private readonly setupDone = new Set<string>();
   private readonly disposers = new Map<string, () => void>();
@@ -82,7 +73,9 @@ export class ModuleRegistry {
   /** The catalog sink is where a registering module's messages are published. The
    *  default drops them, so a registry is inert until a host wires one in and
    *  two registries in one process cannot tread on each other. */
-  constructor(private readonly catalogs: CatalogSink = KEEP_TO_ITSELF) {}
+  constructor(catalogs: CatalogSink = KEEP_TO_ITSELF) {
+    this.catalogs = catalogs;
+  }
 
   register(module: KromaModule): this {
     if (this.modules.has(module.id)) {
@@ -131,57 +124,7 @@ export class ModuleRegistry {
   /** Modules in initialization order (dependencies first). Throws on a missing
    *  hard dependency or a cycle; version ranges are the backend's business. */
   order(): KromaModule[] {
-    const mods = [...this.modules.values()];
-    const edgesOf = (m: KromaModule): string[] => {
-      const ids: string[] = [];
-      for (const { id } of depEntries(m.dependencies)) {
-        if (!this.modules.has(id)) {
-          throw new Error(`module "${m.id}" depends on "${id}", which is not registered`);
-        }
-        ids.push(id);
-      }
-      for (const { id } of depEntries(m.optionalDependencies)) {
-        if (this.modules.has(id)) {
-          ids.push(id);
-        }
-      }
-      return ids;
-    };
-
-    const indegree = new Map<string, number>();
-    const dependents = new Map<string, string[]>();
-    for (const m of mods) {
-      indegree.set(m.id, 0);
-    }
-    for (const m of mods) {
-      for (const dep of edgesOf(m)) {
-        indegree.set(m.id, (indegree.get(m.id) ?? 0) + 1);
-        const list = dependents.get(dep) ?? [];
-        list.push(m.id);
-        dependents.set(dep, list);
-      }
-    }
-
-    const queue = mods.filter((m) => (indegree.get(m.id) ?? 0) === 0).map((m) => m.id);
-    const orderedIds: string[] = [];
-    // The for-of iterator keeps up with `queue.push` below, so newly unblocked
-    // ids are visited in the same pass (Kahn's topological sort).
-    for (const id of queue) {
-      orderedIds.push(id);
-      for (const dependent of dependents.get(id) ?? []) {
-        const next = (indegree.get(dependent) ?? 0) - 1;
-        indegree.set(dependent, next);
-        if (next === 0) {
-          queue.push(dependent);
-        }
-      }
-    }
-
-    if (orderedIds.length !== mods.length) {
-      const stuck = mods.map((m) => m.id).filter((id) => !orderedIds.includes(id));
-      throw new Error(`module dependency cycle among [${stuck.join(', ')}]`);
-    }
-    return orderedIds.map((id) => this.modules.get(id)).filter((m): m is KromaModule => m != null);
+    return dependencyOrder(this.modules);
   }
 
   /** Resolve the graph, compute each module's exports and run its setup in

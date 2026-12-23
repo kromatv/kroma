@@ -98,6 +98,57 @@ describe('the lifted scenes', () => {
     ).rejects.toThrow(/arrow reading the args/);
   });
 
+  it.each([
+    ['a spread attribute', '<Scene {...all} />', /spread attribute/],
+    ['args in quotes', '<Scene name="A" args="loud" />', /object in braces/],
+    ['args with no value', '<Scene name="A" args />', /object in braces/],
+    ['markdown inside a fixed take', '<Scene name="A">\n  <b>\n    *a* {\n  </b>\n</Scene>', /./],
+    [
+      'a call that is not story.take',
+      '<Scene name="A">\n  {story.live((a) => a)}\n</Scene>',
+      /take/,
+    ],
+    ['a take handed two things', '<Scene name="A">\n  {story.take((a) => a, 1)}\n</Scene>', /take/],
+    ['an empty take', '<Scene name="A">\n  {/* later */}\n</Scene>', /arrow reading the args/],
+  ])('refuses %s', async (_what, scene, why) => {
+    await expect(compileStory(`${scene}\n`)).rejects.toThrow(why);
+  });
+
+  it('carries the args a live take starts from beside its render', async () => {
+    const scene =
+      '<Scene name="A" args={{ tone: \'loud\' }}>\n  {story.take((args) => <b />)}\n</Scene>\n';
+
+    const code = await compileStory(scene);
+
+    expect(code).toMatch(/args: \{\s*tone: 'loud'\s*\},\s*render: args =>/);
+  });
+
+  it.each([
+    ['the body of an arrow that takes nothing', 'render: () => <b>Hi</b>', '<b>Hi</b>'],
+    [
+      'the whole of one that takes the args',
+      'render: (args) => <b {...args} />',
+      '(args) => <b {...args} />',
+    ],
+    ['the whole of one with a block', 'render: () => { return 1; }', '() => { return 1; }'],
+    ['a render named elsewhere', 'render: draw', 'draw'],
+  ])('shows, for the story itself, %s', async (_what, render, shown) => {
+    const story = `export const story = defineStory({ ...base, 'name': 'Row', ${render} });\n`;
+
+    const code = await compileStory(story);
+
+    expect(code).toContain(`const __code = ${JSON.stringify(shown)}`);
+  });
+
+  it.each([
+    'export const story = { name: "Row" };',
+    'export const story = make;',
+    'export const other = 1;',
+    'export function helper() {}',
+  ])('shows no code for a document that declares only %s', async (declared) => {
+    expect(await compileStory(`${declared}\n`)).not.toContain('__code');
+  });
+
   it('pairs a do and the dont beside it into one guidance block', async () => {
     const code = await compileStory('<Do>\n- Keep it.\n</Do>\n\n<Dont>\n- Lose it.\n</Dont>\n');
 

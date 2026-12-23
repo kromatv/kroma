@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import type { Target } from './targets';
 
 /** One screen, as every target is asked for it. Each target uses the field its
  * own routing understands and ignores the rest. */
@@ -14,6 +15,16 @@ export interface Screen {
   keys: string[];
   /** Extra settle time before the shutter, for a screen that animates in. */
   settleMs: number;
+}
+
+/** One picture to take: the screen, on one target, into one file. */
+export interface Capture {
+  target: Target;
+  screen: Screen;
+  file: string;
+  seed: string | undefined;
+  port: number | undefined;
+  metroPort: number;
 }
 
 export interface Shot {

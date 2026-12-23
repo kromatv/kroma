@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { claimedByParts, ownDeclaration, type PropDocs, readPropDocs } from './props-read';
+import { claimedByParts } from './namespace';
+import { ownDeclaration, type PropDocs, readPropDocs } from './props-read';
 
 const UI = '/repo/packages/ui/src/components';
 

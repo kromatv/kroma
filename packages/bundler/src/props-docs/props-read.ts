@@ -22,15 +22,9 @@
 // to see; the checker is used only to enumerate WHICH props exist, which is the
 // part it is uniquely good at.
 
-import type { Identifier, ObjectLiteralElementLike, Statement } from 'typescript/ast';
-import {
-  isIdentifier,
-  isObjectLiteralExpression,
-  isPropertyAssignment,
-  isShorthandPropertyAssignment,
-  isVariableStatement,
-} from 'typescript/ast/is';
+import type { Statement } from 'typescript/ast';
 import { API, SignatureKind } from 'typescript/async';
+import { claimedByParts, type Namespace, namespaceOf, type Part } from './namespace.ts';
 
 /** One documented prop, as the workbench's panel shows it. Mirrors
  * `PropDoc` in @kromatv/workbench; kept structural rather than imported so this
@@ -95,13 +89,15 @@ type Type = Parameters<Checker['getPropertiesOfType']>[0];
 // interface lives in, so this is keyed by the DECLARATION's path rather than the component's.
 type FileOf = (path: string) => ReturnType<Project['program']['getSourceFile']>;
 
-// One property, as the panel shows it - or null when it is noise, or has no declaration to read
-// a written type and a doc comment out of.
-async function propDocOf(symbol: PropSymbol, fileOf: FileOf): Promise<PropDoc | null> {
-  if (NOISE.has(symbol.name)) {
-    return null;
-  }
-  // A re-declared prop carries both declarations; ours is the one to read.
+interface Member {
+  text: string;
+  type: string;
+}
+
+// A re-declared prop carries both declarations; ours is the one to read. `pos`
+// starts at the end of the previous token, so the span carries the member's
+// leading trivia, which is where its JSDoc is.
+async function memberOf(symbol: PropSymbol, fileOf: FileOf): Promise<Member | null> {
   const handle = symbol.declarations?.find((declaration) => ownDeclaration(declaration.path));
   const node = (await handle?.resolve()) as
     | { pos: number; end: number; type?: { pos: number; end: number } }
@@ -110,18 +106,27 @@ async function propDocOf(symbol: PropSymbol, fileOf: FileOf): Promise<PropDoc | 
   if (!node || !file) {
     return null;
   }
-  const source = file.text;
-  // `pos` starts at the end of the previous token, so this span carries the
-  // member's leading trivia - which is where its JSDoc is.
-  const member = source.slice(node.pos, node.end);
-  const written = node.type ? source.slice(node.type.pos, node.type.end).trim() : 'unknown';
-  const docs = docsFrom(member);
+  const { type } = node;
+  return {
+    text: file.text.slice(node.pos, node.end),
+    type: type ? file.text.slice(type.pos, type.end).trim() : 'unknown',
+  };
+}
+
+// One property, as the panel shows it - or null when it is noise, or has no declaration to read
+// a written type and a doc comment out of.
+async function propDocOf(symbol: PropSymbol, fileOf: FileOf): Promise<PropDoc | null> {
+  const member = NOISE.has(symbol.name) ? null : await memberOf(symbol, fileOf);
+  if (!member) {
+    return null;
+  }
+  const docs = docsFrom(member.text);
   return {
     name: symbol.name,
-    type: written,
+    type: member.type,
     // Read off the declaration text: TS 7's node proxies do not surface
     // `questionToken`, and `name?:` is unambiguous in a member.
-    optional: new RegExp(String.raw`\b${symbol.name}\s*\?\s*:`).test(member),
+    optional: new RegExp(String.raw`\b${symbol.name}\s*\?\s*:`).test(member.text),
     ...(docs ? { docs } : null),
   };
 }
@@ -134,6 +139,11 @@ async function propsOfType(type: Type, checker: Checker, fileOf: FileOf): Promis
   return docs.filter((doc): doc is PropDoc => doc !== null);
 }
 
+function componentOf(statement: Statement): string | undefined {
+  const declared = (statement as { name?: { text?: string } }).name?.text;
+  return declared?.endsWith('Props') ? declared.slice(0, -'Props'.length) : undefined;
+}
+
 // `interface FooProps { ... }` -> `Foo` and its documented props. Empty for any other statement,
 // for a `*Props` that turns out to document nothing, and for one a namespace already claims.
 async function componentEntries(
@@ -142,80 +152,13 @@ async function componentEntries(
   fileOf: FileOf,
   claimed: ReadonlySet<string>,
 ): Promise<Entry[]> {
-  const declared = (statement as { name?: { text?: string } }).name?.text;
-  if (!declared?.endsWith('Props')) {
-    return [];
-  }
-  const component = declared.slice(0, -'Props'.length);
+  const component = componentOf(statement);
   if (!component || claimed.has(component)) {
     return [];
   }
   const type = await checker.getTypeAtLocation((statement as { name?: unknown }).name as never);
   const props = type && (await propsOfType(type, checker, fileOf));
   return props?.length ? [[component, props]] : [];
-}
-
-interface Part {
-  name: string;
-  value: Identifier;
-}
-
-interface Namespace {
-  name: string;
-  parts: Part[];
-}
-
-/** A compound component's name and the names of its parts. `Namespace` is one;
- * the rule below takes the shape rather than the AST so it can be read - and
- * tested - without a checker. */
-interface NamespaceShape {
-  name: string;
-  parts: readonly { name: string }[];
-}
-
-const capitalised = (name: string): boolean => /^[A-Z]/.test(name);
-
-// `Root` and `Group: ListGroup` both name a part; anything else in the object
-// says this is not a namespace.
-function partOf(property: ObjectLiteralElementLike): Part | null {
-  const shorthand = isShorthandPropertyAssignment(property);
-  if (!shorthand && !isPropertyAssignment(property)) {
-    return null;
-  }
-  const name = property.name;
-  if (!isIdentifier(name) || !capitalised(name.text)) {
-    return null;
-  }
-  if (shorthand) {
-    return { name: name.text, value: name };
-  }
-  return isIdentifier(property.initializer)
-    ? { name: name.text, value: property.initializer }
-    : null;
-}
-
-// `const Dialog = { Root, Header, … }` - the parts of a compound component, in
-// the order the namespace declares them. Null for anything else, including the
-// object literals that are lookup tables rather than components.
-function namespaceOf(statement: Statement): Namespace | null {
-  if (!isVariableStatement(statement)) {
-    return null;
-  }
-  const { declarations } = statement.declarationList;
-  const declaration = declarations.length === 1 ? declarations[0] : undefined;
-  const name = declaration?.name;
-  if (!name || !isIdentifier(name) || !capitalised(name.text)) {
-    return null;
-  }
-  const initializer = declaration?.initializer;
-  if (!initializer || !isObjectLiteralExpression(initializer)) {
-    return null;
-  }
-  const parts = initializer.properties.map(partOf);
-  if (!parts.length || parts.includes(null)) {
-    return null;
-  }
-  return { name: name.text, parts: parts as Part[] };
 }
 
 // The parameter the part's component takes, whatever the interface behind it is
@@ -245,26 +188,6 @@ async function namespaceEntries(
     const documented = props[at];
     return documented?.length ? [[`${namespace.name}.${part.name}`, documented] as Entry] : [];
   });
-}
-
-/**
- * The flat names a compound component's parts already document.
- *
- * `Field = { Root }` renders a function whose props are `FieldRootProps`, so the
- * interface scan emits a `FieldRoot` entry beside the `Field.Root` one - the
- * same component twice, and the panel only ever reads the part. Named after this
- * kit's own convention, `<Namespace><Part>Props`, so a part whose component has
- * a name of its own (`ListRow.Group` is a `<ListGroup>`) keeps its flat entry
- * rather than risking a standalone component being dropped for sharing a name.
- */
-export function claimedByParts(namespaces: readonly NamespaceShape[]): Set<string> {
-  const names = new Set<string>();
-  for (const namespace of namespaces) {
-    for (const part of namespace.parts) {
-      names.add(`${namespace.name}${part.name}`);
-    }
-  }
-  return names;
 }
 
 /**

@@ -59,34 +59,65 @@ function stage(input: PackInput): { staging: string; entries: string[] } {
   const staging = join(project.dir, '.bundle');
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { recursive: true });
-  const entries = ['module.json'];
-  const host = binPath ? interfaceOf(readFileSync(binPath)) : null;
-  const core = coreSchemaOf(project.manifest.storage?.core);
-  const authored = readFileSync(join(project.dir, 'module.json'), 'utf8');
-  writeFileSync(
-    join(staging, 'module.json'),
-    bundledManifest(authored, { host, core: core === null ? null : String(core) }),
-  );
-  if (binPath) {
-    copyFileSync(binPath, join(staging, 'module.wasm'));
-    entries.push('module.wasm');
-  }
-  for (const icon of ['icon.svg', 'icon.png']) {
-    if (existsSync(join(project.dir, icon))) {
-      copyFileSync(join(project.dir, icon), join(staging, icon));
-      entries.push(icon);
-    }
-  }
-  if (feDir && existsSync(feDir)) {
-    cpSync(feDir, join(staging, 'fe'), { recursive: true });
-    entries.push('fe');
-  }
-  const catalogs = join(project.dir, 'locales');
-  if (existsSync(catalogs)) {
-    stageCatalogs(catalogs, join(staging, 'locales'));
-    entries.push('locales');
-  }
+  writeFileSync(join(staging, 'module.json'), manifestOf(project, binPath));
+  const entries = [
+    'module.json',
+    ...stageComponent(binPath, staging),
+    ...stageIcons(project, staging),
+    ...stageFrontend(feDir, staging),
+    ...stageLocales(project, staging),
+  ];
   return { staging, entries };
+}
+
+function manifestOf({ dir, manifest }: Project, binPath: string | null): string {
+  const core = coreSchemaOf(manifest.storage?.core);
+  return bundledManifest(readFileSync(join(dir, 'module.json'), 'utf8'), {
+    host: binPath ? interfaceOf(readFileSync(binPath)) : null,
+    core: core === null ? null : String(core),
+  });
+}
+
+function stageComponent(binPath: string | null, staging: string): string[] {
+  if (!binPath) {
+    return [];
+  }
+  copyFileSync(binPath, join(staging, 'module.wasm'));
+  return ['module.wasm'];
+}
+
+function stageIcons({ dir }: Project, staging: string): string[] {
+  const icons = ['icon.svg', 'icon.png'].filter((icon) => existsSync(join(dir, icon)));
+  for (const icon of icons) {
+    copyFileSync(join(dir, icon), join(staging, icon));
+  }
+  return icons;
+}
+
+function stageFrontend(feDir: string | null, staging: string): string[] {
+  if (!feDir || !existsSync(feDir)) {
+    return [];
+  }
+  cpSync(feDir, join(staging, 'fe'), { recursive: true });
+  return ['fe'];
+}
+
+function stageLocales({ dir }: Project, staging: string): string[] {
+  const catalogs = join(dir, 'locales');
+  if (!existsSync(catalogs)) {
+    return [];
+  }
+  stageCatalogs(catalogs, join(staging, 'locales'));
+  return ['locales'];
+}
+
+function tarOf(input: PackInput): { tar: Uint8Array; file: string; path: string } {
+  const { staging, entries } = stage(input);
+  mkdirSync(input.outDir, { recursive: true });
+  const tar = deterministicTar(staging, entries);
+  rmSync(staging, { recursive: true, force: true });
+  const file = bundleName(input.project.manifest.id);
+  return { tar, file, path: join(input.outDir, file) };
 }
 
 export interface Packed {
@@ -102,35 +133,23 @@ export interface Packed {
  * on disk already and skips the slow level-19 recompression.
  */
 export function packBundle(input: PackInput): Packed {
-  const { project, outDir } = input;
-  const { staging, entries } = stage(input);
-  mkdirSync(outDir, { recursive: true });
-  const file = bundleName(project.manifest.id);
-  const kmod = join(outDir, file);
-  const tar = deterministicTar(staging, entries);
-  rmSync(staging, { recursive: true, force: true });
-  const stamp = `${kmod}.tarsha`;
+  const { tar, file, path } = tarOf(input);
+  const stamp = `${path}.tarsha`;
   const tarSha = sha256(tar);
-  if (existsSync(kmod) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === tarSha) {
-    return { path: kmod, file, changed: false };
+  if (existsSync(path) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === tarSha) {
+    return { path, file, changed: false };
   }
   const bytes = zstd(tar, 19);
-  writeFileSync(kmod, bytes);
+  writeFileSync(path, bytes);
   writeFileSync(stamp, `${tarSha}\n`);
-  writeFileSync(`${kmod}.sha256`, `${sha256(bytes)}  ${file}\n`);
-  return { path: kmod, file, changed: true };
+  writeFileSync(`${path}.sha256`, `${sha256(bytes)}  ${file}\n`);
+  return { path, file, changed: true };
 }
 
 /** A quick, uncompressed-ish bundle for the dev loop: the same tar, zstd at a
  *  level that costs milliseconds rather than seconds. */
 export function packForDev(input: PackInput): Packed {
-  const { project, outDir } = input;
-  const { staging, entries } = stage(input);
-  mkdirSync(outDir, { recursive: true });
-  const file = bundleName(project.manifest.id);
-  const kmod = join(outDir, file);
-  const tar = deterministicTar(staging, entries);
-  rmSync(staging, { recursive: true, force: true });
-  writeFileSync(kmod, zstd(tar, 1));
-  return { path: kmod, file, changed: true };
+  const { tar, file, path } = tarOf(input);
+  writeFileSync(path, zstd(tar, 1));
+  return { path, file, changed: true };
 }

@@ -56,35 +56,22 @@ function targetOf(file: string, id: string): string | null {
 
 type History = Record<string, KnownVersions>;
 
+// No digest, no entry: an artifact nothing vouches for may not be offered.
+function artifactsOf({ assets }: z.infer<typeof Release>, id: string) {
+  return assets.flatMap(({ name, size, digest, browser_download_url: url }) => {
+    const integrity = name.endsWith('.kmod') ? integrityOf(digest) : null;
+    return integrity ? [{ target: targetOf(name, id), url, size, integrity }] : [];
+  });
+}
+
 function toHistory(releases: z.infer<typeof Releases>): History {
   const out: History = {};
-  for (const release of releases) {
-    const match = release.draft ? null : TAG.exec(release.tag_name);
-    if (!match?.[1] || !match[2]) {
-      continue;
+  for (const release of releases.filter(({ draft }) => !draft)) {
+    const [, id, version] = TAG.exec(release.tag_name) ?? [];
+    const artifacts = id ? artifactsOf(release, id) : [];
+    if (id && version && artifacts.length > 0) {
+      out[id] = { versions: { ...out[id]?.versions, [version]: { artifacts } } };
     }
-    const [, id, version] = match;
-    const artifacts = release.assets.flatMap((asset) => {
-      const integrity = asset.name.endsWith('.kmod') ? integrityOf(asset.digest) : null;
-      // No digest, no entry: an artifact nothing vouches for may not be offered.
-      if (!integrity) {
-        return [];
-      }
-      return [
-        {
-          target: targetOf(asset.name, id),
-          url: asset.browser_download_url,
-          size: asset.size,
-          integrity,
-        },
-      ];
-    });
-    if (artifacts.length === 0) {
-      continue;
-    }
-    const versions = out[id]?.versions ?? {};
-    versions[version] = { artifacts };
-    out[id] = { versions };
   }
   return out;
 }
@@ -126,8 +113,8 @@ export async function releaseHistory(
       waitUntil(cache.put(CACHE_HISTORY, jsonResponse(JSON.stringify(history), HISTORY_TTL)));
     }
     return history;
-  } catch (err) {
-    console.error('release history unavailable', err);
+  } catch (error) {
+    console.error('release history unavailable', error);
     return {};
   }
 }

@@ -13,17 +13,27 @@ export type Needs = z.infer<typeof Needs>;
 export const LaneOf = z.record(z.string(), z.string().nonempty());
 export type LaneOf = z.infer<typeof LaneOf>;
 
-function blocker(job: string, need: Needs[string], lane: string, on: boolean): string | null {
+interface Gate {
+  job: string;
+  lane: string;
+  need: Needs[string] | undefined;
+  flag: string | undefined;
+}
+
+function blocker({ job, lane, need, flag }: Gate): string | null {
+  if (!need) {
+    return `${job} is not in needs`;
+  }
+  if (flag === undefined) {
+    return `${job}'s lane '${lane}' is not a lanes output`;
+  }
   if (need.result === 'success') {
     return null;
   }
-  if (need.result === 'skipped' && !on) {
-    return null;
+  if (need.result !== 'skipped') {
+    return `${job} ended ${need.result}`;
   }
-  if (need.result === 'skipped') {
-    return `${job} was skipped with lane '${lane}' on`;
-  }
-  return `${job} ended ${need.result}`;
+  return flag === 'true' ? `${job} was skipped with lane '${lane}' on` : null;
 }
 
 /**
@@ -38,25 +48,11 @@ export function blockers(needs: Needs, laneOf: LaneOf): string[] {
     return [`lanes ended ${lanes?.result ?? 'missing'}`];
   }
 
-  const out: string[] = [];
-  for (const job of Object.keys(needs)) {
-    if (job !== 'lanes' && !(job in laneOf)) {
-      out.push(`${job} has no lane`);
-    }
-  }
-  for (const [job, lane] of Object.entries(laneOf)) {
-    const need = needs[job];
-    const flag = lanes.outputs[lane];
-    if (!need) {
-      out.push(`${job} is not in needs`);
-    } else if (flag === undefined) {
-      out.push(`${job}'s lane '${lane}' is not a lanes output`);
-    } else {
-      const reason = blocker(job, need, lane, flag === 'true');
-      if (reason) {
-        out.push(reason);
-      }
-    }
-  }
-  return out;
+  const unlisted = Object.keys(needs)
+    .filter((job) => job !== 'lanes' && !(job in laneOf))
+    .map((job) => `${job} has no lane`);
+  const blocked = Object.entries(laneOf).flatMap(
+    ([job, lane]) => blocker({ job, lane, need: needs[job], flag: lanes.outputs[lane] }) ?? [],
+  );
+  return [...unlisted, ...blocked];
 }

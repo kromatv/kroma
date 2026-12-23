@@ -192,3 +192,67 @@ describe('single-axis hat (axis 9)', () => {
     expect(frame(makePad({ mapping: '', buttons: zeros(11), axes }), state)).toEqual([]);
   });
 });
+
+const calibrated = (axes = 4) => {
+  const state = freshPadState('test-pad');
+  updateCalibration(makePad({ buttons: zeros(16), axes: zeros(axes) }), state);
+  return state;
+};
+
+const buttonOf = (at: number, spec: ButtonSpec): ButtonSpec[] =>
+  zeros(16).map((released, i) => (i === at ? spec : released));
+
+describe('the edges of what counts as pressed or at rest', () => {
+  it('reads a stick pushed to the edge of its deadzone as still', () => {
+    expect(frame(makePad({ axes: [0.5, -0.5, 0, 0] }), calibrated())).toEqual([]);
+  });
+
+  it('reads an even diagonal as vertical', () => {
+    expect(frame(makePad({ axes: [0.8, -0.8, 0, 0] }), calibrated())).toEqual(['Up']);
+  });
+
+  it('takes the word of a button that reports pressed with hardly any value', () => {
+    const buttons = buttonOf(0, { pressed: true, value: 0.2 });
+
+    expect(frame(makePad({ buttons }), calibrated())).toEqual(['Enter']);
+  });
+
+  it('takes a half pull as pressed, whatever the button says', () => {
+    const buttons = buttonOf(6, { pressed: false, value: 0.5 });
+
+    expect(frame(makePad({ buttons }), calibrated())).toEqual(['Rewind']);
+  });
+
+  it.each<[string, ButtonSpec]>([
+    ['pressed at no value', { pressed: true, value: 0 }],
+    ['resting a little too high', { pressed: false, value: 0.1 }],
+  ])('does not trust a button first seen %s', (_, spec) => {
+    const state = freshPadState('test-pad');
+    updateCalibration(makePad({ buttons: buttonOf(0, spec) }), state);
+
+    expect(frame(makePad({ buttons: buttonOf(0, 1) }), state)).toEqual([]);
+  });
+
+  it('does not trust an axis first seen a little off its rest', () => {
+    const state = freshPadState('test-pad');
+    updateCalibration(makePad({ axes: [0.15, 0, 0, 0] }), state);
+
+    expect(frame(makePad({ axes: [1, 0, 0, 0] }), state)).toEqual([]);
+  });
+
+  it('reads the hat pair only on a pad with eight axes', () => {
+    const pushed = [0, 0, 0, 0, 0, 0, 1];
+
+    expect(frame(makePad({ axes: pushed }), calibrated(8))).toEqual([]);
+    expect(frame(makePad({ axes: [...pushed, 0] }), calibrated(8))).toEqual(['Right']);
+  });
+
+  it('reads the last notch of a hat that overshoots a little, which is not its rest', () => {
+    const overshoot = [...zeros(9), 1.001];
+    const state = calibrated(10);
+
+    expect(frame(makePad({ axes: overshoot }), state)).toEqual([]);
+    updateCalibration(makePad({ axes: rest() }), state);
+    expect(frame(makePad({ axes: overshoot }), state)).toEqual(['Left', 'Up']);
+  });
+});

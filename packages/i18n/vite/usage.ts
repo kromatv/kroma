@@ -1,4 +1,4 @@
-import { noted, type Usage } from './scan.ts';
+import type { Usage } from './scan.ts';
 
 interface Chunk {
   readonly type: string;
@@ -78,34 +78,47 @@ export interface BuildUsage {
   readonly chunks: ChunkUsage;
 }
 
+const alphabetical = (a: string, b: string) => (a < b ? -1 : 1);
+
+interface Reading {
+  keys: Iterable<string>;
+  whole: boolean;
+  from: Record<string, number>;
+}
+
+/** What several modules, or several chunks, name of each file, added up. */
+class Readings extends Map<string, Reading & { keys: Set<string> }> {
+  note(file: string, { keys, whole, from }: Reading): void {
+    const held = this.get(file) ?? { keys: new Set(), whole: false, from: {} };
+    this.set(file, held);
+    for (const key of keys) {
+      held.keys.add(key);
+    }
+    held.whole ||= whole;
+    Object.assign(held.from, from);
+  }
+}
+
+type SizeOf = (file: string) => number;
+
 function chunkUsage(
   chunk: Chunk,
   byModule: ReadonlyMap<string, Usage>,
-  keys: ReadonlyMap<string, readonly string[]>,
+  sizeOf: SizeOf,
 ): Record<string, FileUsage> {
-  const merged: Usage = new Map();
-  const from = new Map<string, Record<string, number>>();
+  const readings = new Readings();
   for (const id of chunk.moduleIds ?? []) {
-    for (const [file, own] of byModule.get(id) ?? []) {
-      const into = noted(merged, file);
-      for (const key of own.keys) {
-        into.keys.add(key);
-      }
-      into.whole ||= own.whole;
-      from.set(file, { ...from.get(file), [id]: own.keys.size });
+    for (const [file, { keys, whole }] of byModule.get(id) ?? []) {
+      readings.note(file, { keys, whole, from: { [id]: keys.size } });
     }
   }
-  const files: Record<string, FileUsage> = {};
-  for (const [file, own] of [...merged].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    files[file] = {
-      named: own.keys.size,
-      of: keys.get(file)?.length ?? 0,
-      whole: own.whole,
-      keys: [...own.keys].sort((a, b) => (a < b ? -1 : 1)),
-      from: from.get(file) ?? {},
-    };
-  }
-  return files;
+  const files = [...readings].sort(([a], [b]) => alphabetical(a, b));
+  return Object.fromEntries(
+    files.map(([file, { keys, whole, from }]) => [
+      file,
+      { named: keys.size, of: sizeOf(file), whole, keys: [...keys].sort(alphabetical), from },
+    ]),
+  );
 }
 
 function bootChunks(bundle: Readonly<Record<string, Chunk>>): string[] {
@@ -118,43 +131,39 @@ function bootChunks(bundle: Readonly<Record<string, Chunk>>): string[] {
     seen.add(name);
     queue.push(...(bundle[name]?.imports ?? []));
   }
-  return [...seen].sort((a, b) => (a < b ? -1 : 1));
+  return [...seen].sort(alphabetical);
 }
 
-function bootUsage(chunks: ChunkUsage, loaded: readonly string[], graph?: ImportGraph): BootUsage {
-  const named = new Map<string, Set<string>>();
-  const from = new Map<string, Record<string, number>>();
-  const files: Record<string, BootFile> = {};
+function routeTo(from: Record<string, number>, graph: ImportGraph | undefined): string[] {
+  const [reader] = Object.entries(from).sort(([, a], [, b]) => b - a);
+  return graph && reader ? importChain(reader[0], graph) : [];
+}
+
+function bootReadings(chunks: ChunkUsage, loaded: readonly string[]): Readings {
+  const readings = new Readings();
   for (const name of loaded) {
     for (const [file, own] of Object.entries(chunks[name]?.files ?? {})) {
-      const keys = named.get(file) ?? new Set();
-      for (const key of own.keys) {
-        keys.add(key);
-      }
-      named.set(file, keys);
-      from.set(file, { ...from.get(file), ...own.from });
-      files[file] = {
-        named: keys.size,
-        of: own.of,
-        whole: own.whole || files[file]?.whole === true,
-        via: [],
-      };
+      readings.note(file, own);
     }
   }
-  for (const [file, own] of Object.entries(files)) {
-    const [reader] = Object.entries(from.get(file) ?? {}).sort(([, a], [, b]) => b - a);
-    if (graph && reader) {
-      files[file] = { ...own, via: importChain(reader[0], graph) };
-    }
-  }
-  const total = (pick: (file: BootFile) => number) =>
-    Object.values(files).reduce((sum, file) => sum + pick(file), 0);
-  return {
-    chunks: loaded.filter((name) => name in chunks),
-    messages: total((file) => file.of),
-    named: total((file) => file.named),
-    files,
-  };
+  return readings;
+}
+
+function bootFiles(
+  readings: Readings,
+  sizeOf: SizeOf,
+  graph: ImportGraph | undefined,
+): Record<string, BootFile> {
+  return Object.fromEntries(
+    [...readings].map(([file, { keys, whole, from }]) => [
+      file,
+      { named: keys.size, of: sizeOf(file), whole, via: routeTo(from, graph) },
+    ]),
+  );
+}
+
+function summed(files: readonly BootFile[], count: 'of' | 'named'): number {
+  return files.reduce((sum, file) => sum + file[count], 0);
 }
 
 function labelled({ boot, chunks }: BuildUsage, label: (id: string) => string): BuildUsage {
@@ -183,17 +192,27 @@ export function usageByChunk(
   keys: ReadonlyMap<string, readonly string[]>,
   graph?: ImportGraph,
 ): BuildUsage {
+  const sizeOf = (file: string) => keys.get(file)?.length ?? 0;
   const chunks: ChunkUsage = {};
   for (const [name, chunk] of Object.entries(bundle)) {
     if (chunk.type !== 'chunk') {
       continue;
     }
-    const files = chunkUsage(chunk, byModule, keys);
+    const files = chunkUsage(chunk, byModule, sizeOf);
     if (Object.keys(files).length > 0) {
       chunks[name] = { entry: chunk.isEntry === true, files };
     }
   }
-  const built = { boot: bootUsage(chunks, bootChunks(bundle), graph), chunks };
+  const loaded = bootChunks(bundle).filter((name) => name in chunks);
+  const files = bootFiles(bootReadings(chunks, loaded), sizeOf, graph);
+  const read = Object.values(files);
+  const boot = {
+    chunks: loaded,
+    messages: summed(read, 'of'),
+    named: summed(read, 'named'),
+    files,
+  };
+  const built = { boot, chunks };
   return graph?.label ? labelled(built, graph.label) : built;
 }
 

@@ -17,33 +17,54 @@ function paxPath(body: Uint8Array): string | undefined {
   return line?.slice(line.indexOf(' path=') + ' path='.length);
 }
 
-/** The regular files of an npm tarball, keyed by path with the leading
- *  `package/` directory removed. */
-export function readTarball(gzipped: Uint8Array): PackageFiles {
-  const tar = gunzipSync(gzipped);
-  const files = new Map<string, Uint8Array>();
-  let override: string | undefined;
+interface Entry {
+  type: string;
+  name: string;
+  body: Uint8Array;
+}
+
+function typeOf(header: Uint8Array): string {
+  const byte = header[156];
+  return byte ? String.fromCodePoint(byte) : '0';
+}
+
+function ustarName(header: Uint8Array): string {
+  const prefix = text(header, 345, 155);
+  const name = text(header, 0, 100);
+  return prefix ? `${prefix}/${name}` : name;
+}
+
+function* entriesOf(tar: Uint8Array): Generator<Entry> {
   let offset = 0;
   while (offset + BLOCK <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK);
     if (header.every((byte) => byte === 0)) {
-      break;
+      return;
     }
+    const start = offset + BLOCK;
     const size = Number.parseInt(text(header, 124, 12).trim() || '0', 8);
-    const typeByte = header[156] ?? 0;
-    const type = String.fromCodePoint(typeByte === 0 ? 48 : typeByte);
-    const body = tar.subarray(offset + BLOCK, offset + BLOCK + size);
-    offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
+    yield {
+      type: typeOf(header),
+      name: ustarName(header),
+      body: tar.subarray(start, start + size),
+    };
+    offset = start + Math.ceil(size / BLOCK) * BLOCK;
+  }
+}
+
+/** The regular files of an npm tarball, keyed by path with the leading
+ *  `package/` directory removed. */
+export function readTarball(gzipped: Uint8Array): PackageFiles {
+  const files = new Map<string, Uint8Array>();
+  let longName: string | undefined;
+  for (const { type, name, body } of entriesOf(gunzipSync(gzipped))) {
     if (type === 'x') {
-      override = paxPath(body);
+      longName = paxPath(body);
     } else if (type === 'L') {
-      override = text(body, 0, body.length);
+      longName = text(body, 0, body.length);
     } else if (type === '0') {
-      const prefix = text(header, 345, 155);
-      const name =
-        override ?? (prefix ? `${prefix}/${text(header, 0, 100)}` : text(header, 0, 100));
-      override = undefined;
-      files.set(name.split('/').slice(1).join('/'), body.slice());
+      files.set((longName ?? name).split('/').slice(1).join('/'), body.slice());
+      longName = undefined;
     }
   }
   return files;

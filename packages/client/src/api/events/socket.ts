@@ -21,6 +21,12 @@ function decodeFrame<E extends { type: string }>(data: string): E | null {
   return z.validate(Frame, parsed) ? (parsed as E) : null;
 }
 
+function closeQuietly(ws: WebSocket | null): void {
+  try {
+    ws?.close();
+  } catch {}
+}
+
 export interface KromaEventsOptions<E extends { type: string } = ServerEvent> {
   token?: () => string | undefined;
   refresh?: () => Promise<string | undefined>;
@@ -71,25 +77,23 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
   }
 
   connect(): void {
-    if (this.closed) {
-      return;
-    }
     const WS = this.opts.WebSocketImpl ?? globalThis.WebSocket;
-    if (!WS) {
+    if (this.closed || !WS) {
       return;
     }
-
-    let ws: WebSocket;
-    // A browser can't set headers on a WS handshake, so the bearer rides as a
-    // subprotocol the server validates and echoes back (see server ws.rs), read
-    // fresh from the owning client on each (re)connect. Every authenticated
-    // consumer supplies `token`; no process-wide credential fallback exists.
     const token = this.refreshedToken ?? this.opts.token?.();
     if (!token) {
       this.waitForToken();
       return;
     }
     this.tokenWaits = 0;
+    this.openSocket(WS, token);
+  }
+
+  // A browser can't set headers on a WS handshake, so the bearer rides as a
+  // subprotocol the server validates and echoes back (see server ws.rs).
+  private openSocket(WS: typeof WebSocket, token: string): void {
+    let ws: WebSocket;
     try {
       ws = new WS(this.url, `kroma.session.${token}`);
     } catch {
@@ -98,7 +102,10 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
     }
     this.refreshedToken = undefined;
     this.ws = ws;
+    this.listen(ws);
+  }
 
+  private listen(ws: WebSocket): void {
     let opened = false;
     ws.onopen = () => {
       opened = true;
@@ -106,32 +113,35 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
       this.refreshSpent = false;
       this.opts.onOpen?.();
     };
-    ws.onmessage = (ev: MessageEvent) => {
-      if (typeof ev.data !== 'string') {
-        return;
-      }
-      const frame = decodeFrame<E>(ev.data);
-      if (frame) {
-        this.opts.onEvent?.(frame);
-      }
-    };
+    ws.onmessage = (event: MessageEvent) => this.receive(event.data);
     ws.onclose = () => {
       this.opts.onClose?.();
-      // The server answers an expired bearer with a 401 on the upgrade (ws.rs),
-      // which a WebSocket surfaces as a plain close carrying no readable status:
-      // closing without ever opening is the only sign the bearer may be at fault.
-      const refresh = this.opts.refresh;
-      if (this.closed || opened || this.refreshSpent || !refresh) {
+      if (opened) {
         this.scheduleReconnect();
-        return;
+      } else {
+        this.retryUnopened();
       }
-      void this.refreshBearer(refresh);
     };
-    ws.onerror = () => {
-      try {
-        ws.close();
-      } catch {}
-    };
+    ws.onerror = () => closeQuietly(ws);
+  }
+
+  private receive(data: unknown): void {
+    const frame = typeof data === 'string' ? decodeFrame<E>(data) : null;
+    if (frame) {
+      this.opts.onEvent?.(frame);
+    }
+  }
+
+  // The server answers an expired bearer with a 401 on the upgrade (ws.rs),
+  // which a WebSocket surfaces as a plain close carrying no readable status:
+  // closing without ever opening is the only sign the bearer may be at fault.
+  private retryUnopened(): void {
+    const { refresh } = this.opts;
+    if (this.closed || this.refreshSpent || !refresh) {
+      this.scheduleReconnect();
+      return;
+    }
+    void this.refreshBearer(refresh);
   }
 
   private async refreshBearer(refresh: () => Promise<string | undefined>): Promise<void> {
@@ -179,8 +189,6 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
   close(): void {
     this.closed = true;
     clearTimeout(this.timer);
-    try {
-      this.ws?.close();
-    } catch {}
+    closeQuietly(this.ws);
   }
 }

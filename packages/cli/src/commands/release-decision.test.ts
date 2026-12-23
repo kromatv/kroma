@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Entry } from '../bundle/catalog';
 import type { Bundle } from '../bundle/read';
-import { decide, tagFor, verdictFor } from './release';
+import { decide, tagFor, verdictFor } from './release-decision';
 
 const REPO = 'kromatv/kroma';
-const NOW = '2026-08-14T00:00:00.000Z';
+const CONTEXT = { repo: REPO, now: '2026-08-14T00:00:00.000Z' };
 
 const download = (id: string, version: string, file: string) =>
   `https://github.com/${REPO}/releases/download/${tagFor(id, version)}/${file}`;
@@ -105,14 +105,29 @@ describe('verdictFor', () => {
   });
 
   it('accepts a published entry from before content hashes existed', () => {
-    const live = entry('a', '0.1.2', 'h1');
-    for (const a of live.artifacts) {
-      (a as { contentHash?: string }).contentHash = undefined;
-    }
+    const hashed = entry('a', '0.1.2', 'h1');
+    const artifacts = hashed.artifacts.map((a) => ({ ...a, contentHash: '' }));
+    const live = { ...hashed, artifacts };
 
     const v = verdictFor(entry('a', '0.1.2', 'whatever'), live);
 
     expect(v).toEqual({ kind: 'unchanged' });
+  });
+
+  it('says nothing changed when the published entry lists no bundle', () => {
+    const live = { ...entry('a', '0.1.2', 'h1'), artifacts: [] };
+
+    const v = verdictFor(entry('a', '0.1.2', 'h2'), live);
+
+    expect(v).toEqual({ kind: 'unchanged' });
+  });
+
+  it('calls a version stale when nothing was packed to match what is published', () => {
+    const local = { ...entry('a', '0.1.2', 'h1'), artifacts: [] };
+
+    const v = verdictFor(local, entry('a', '0.1.2', 'h1'));
+
+    expect(v).toEqual({ kind: 'stale', published: '0.1.2' });
   });
 });
 
@@ -121,8 +136,7 @@ describe('decide', () => {
     const { plan, catalog: out } = decide(
       [bundle('tv.kroma.indexer', '0.1.3', 'new')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old')),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.publish).toEqual([
@@ -146,8 +160,7 @@ describe('decide', () => {
     const { plan, catalog: out } = decide(
       [bundle('tv.kroma.mdns', '0.1.0', 'same')],
       catalog(live),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.publish).toEqual([]);
@@ -159,8 +172,7 @@ describe('decide', () => {
     const { errors, stale, plan } = decide(
       [bundle('tv.kroma.indexer', '0.1.2', 'FIXED')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old')),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.publish).toEqual([]);
@@ -174,8 +186,7 @@ describe('decide', () => {
     const { errors, stale, plan } = decide(
       [bundle('tv.kroma.indexer', '0.1.3', 'new'), bundle('tv.kroma.whisper', '0.1.1', 'FIXED')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old'), entry('tv.kroma.whisper', '0.1.1', 'w')),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.publish.map((r) => r.id)).toEqual(['tv.kroma.indexer']);
@@ -190,8 +201,7 @@ describe('decide', () => {
     const { catalog: out } = decide(
       [bundle('tv.kroma.indexer', '0.1.3', 'new'), bundle('tv.kroma.whisper', '0.1.1', 'FIXED')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old'), live),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     const whisper = out.modules.find((m) => m.id === 'tv.kroma.whisper');
@@ -202,8 +212,7 @@ describe('decide', () => {
     const { errors, stale, plan } = decide(
       [bundle('tv.kroma.indexer', '0.1.2', 'FIXED'), bundle('tv.kroma.whisper', '0.1.1', 'FIXED')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old'), entry('tv.kroma.whisper', '0.1.1', 'w')),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.publish).toEqual([]);
@@ -215,8 +224,7 @@ describe('decide', () => {
     const { plan, catalog: out } = decide(
       [bundle('tv.kroma.indexer', '0.1.3', 'new')],
       catalog(entry('tv.kroma.indexer', '0.1.2', 'old'), entry('tv.kroma.whisper', '0.1.1', 'w')),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.carried).toEqual(['tv.kroma.whisper']);
@@ -226,7 +234,7 @@ describe('decide', () => {
   it('carries a module published per platform forward with every platform it names', () => {
     const live = perPlatform('tv.kroma.whisper', '0.1.1', { musl: 'w', darwin: 'd' });
 
-    const { catalog: out } = decide([], catalog(live), REPO, NOW);
+    const { catalog: out } = decide([], catalog(live), CONTEXT);
 
     expect(out.modules[0]?.artifacts.map((a) => a.target)).toEqual(['musl', 'darwin']);
   });
@@ -235,7 +243,7 @@ describe('decide', () => {
     const ahead = bundle('tv.kroma.acquisition', '0.4.0', 'h');
     ahead.manifest.engines = { server: '>=0.1.40' };
 
-    const { errors, plan } = decide([ahead], catalog(), REPO, NOW, '0.1.39');
+    const { errors, plan } = decide([ahead], catalog(), { ...CONTEXT, server: '0.1.39' });
 
     expect(errors).toEqual([
       'tv.kroma.acquisition: needs server 0.1.40, past 0.1.39, the release being prepared, so no server could run it',
@@ -250,9 +258,7 @@ describe('decide', () => {
     const { catalog: out } = decide(
       [ahead],
       catalog(entry('tv.kroma.acquisition', '0.3.13', 'old')),
-      REPO,
-      NOW,
-      '0.1.39',
+      { ...CONTEXT, server: '0.1.39' },
     );
 
     expect(out.modules.map((m) => m.version)).toEqual(['0.3.13']);
@@ -262,23 +268,35 @@ describe('decide', () => {
     const current = bundle('tv.kroma.acquisition', '0.4.1', 'h');
     current.manifest.engines = { server: '>=0.1.39' };
 
-    const { errors, plan } = decide([current], catalog(), REPO, NOW, '0.1.39');
+    const { errors, plan } = decide([current], catalog(), { ...CONTEXT, server: '0.1.39' });
 
     expect(errors).toEqual([]);
     expect(plan.publish.map((r) => r.tag)).toEqual(['tv.kroma.acquisition@0.4.1']);
   });
 
   it('rejects a version it cannot order', () => {
-    const { errors } = decide([bundle('a', 'latest', 'h')], catalog(), REPO, NOW);
+    const { errors } = decide([bundle('a', 'latest', 'h')], catalog(), CONTEXT);
 
     expect(errors[0]).toContain('not semver');
+  });
+
+  it('refuses a version older than the published one, and keeps serving that one', () => {
+    const {
+      errors,
+      plan,
+      catalog: out,
+    } = decide([bundle('a', '0.1.1', 'h')], catalog(entry('a', '0.2.0', 'old')), CONTEXT);
+
+    expect(errors).toEqual([expect.stringContaining('OLDER than the published 0.2.0')]);
+    expect(plan.publish).toEqual([]);
+    expect(out.modules.map((m) => m.version)).toEqual(['0.2.0']);
   });
 
   it('is byte-identical for the same inputs', () => {
     const bundles = [bundle('b', '1.0.0', 'x'), bundle('a', '1.0.0', 'y')];
 
-    const one = decide(bundles, catalog(), REPO, NOW);
-    const two = decide([...bundles].reverse(), catalog(), REPO, NOW);
+    const one = decide(bundles, catalog(), CONTEXT);
+    const two = decide([...bundles].reverse(), catalog(), CONTEXT);
 
     expect(JSON.stringify(one.catalog)).toBe(JSON.stringify(two.catalog));
   });
@@ -286,7 +304,7 @@ describe('decide', () => {
   it('moves a carried entry onto the repository the catalog is published from', () => {
     const live = cutUnder(entry('tv.kroma.whisper', '0.2.0', 'w'), 'someone/kroma');
 
-    const { plan, catalog: out } = decide([], catalog(live), REPO, NOW);
+    const { plan, catalog: out } = decide([], catalog(live), CONTEXT);
 
     expect(plan.carried).toEqual(['tv.kroma.whisper']);
     expect(out.modules[0]?.url).toContain(`github.com/${REPO}/releases/download/`);
@@ -299,8 +317,7 @@ describe('decide', () => {
     const { plan, catalog: out } = decide(
       [bundle('tv.kroma.indexer', '0.1.0', 'a')],
       catalog(live),
-      REPO,
-      NOW,
+      CONTEXT,
     );
 
     expect(plan.unchanged).toEqual(['tv.kroma.indexer']);
@@ -315,7 +332,7 @@ describe('decide', () => {
       url: 'https://cdn.example.com/whisper.kmod',
     }));
 
-    const { catalog: out } = decide([], catalog(live), REPO, NOW);
+    const { catalog: out } = decide([], catalog(live), CONTEXT);
 
     expect(out.modules[0]?.url).toBe('https://cdn.example.com/whisper.kmod');
   });

@@ -54,68 +54,41 @@ function comparePart(a: string | number, b: string | number): number {
 function comparePrerelease(a: Version['prerelease'], b: Version['prerelease']): number {
   // A prerelease is LOWER than the release it leads to, so "has none" wins.
   if (a.length === 0 || b.length === 0) {
-    if (a.length === b.length) {
-      return 0;
-    }
-    return a.length === 0 ? 1 : -1;
+    return sign(b.length, a.length);
   }
-  const len = Math.max(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    const x = a[i];
-    const y = b[i];
-    // A shorter prerelease chain is the lower one: 1.0.0-a < 1.0.0-a.1.
-    if (x === undefined) {
-      return -1;
-    }
-    if (y === undefined) {
-      return 1;
-    }
-    const c = comparePart(x, y);
-    if (c !== 0) {
-      return c;
+  for (const [at, part] of a.entries()) {
+    const other = b[at];
+    const order = other === undefined ? 1 : comparePart(part, other);
+    if (order !== 0) {
+      return order;
     }
   }
-  return 0;
+  // A shorter prerelease chain is the lower one: 1.0.0-a < 1.0.0-a.1.
+  return sign(a.length, b.length);
 }
 
 /** Negative / zero / positive, the `Array.sort` contract. */
 function compare(a: Version, b: Version): number {
-  for (const k of ['major', 'minor', 'patch'] as const) {
-    if (a[k] !== b[k]) {
-      return a[k] < b[k] ? -1 : 1;
-    }
-  }
-  return comparePrerelease(a.prerelease, b.prerelease);
+  return (
+    sign(a.major, b.major) ||
+    sign(a.minor, b.minor) ||
+    sign(a.patch, b.patch) ||
+    comparePrerelease(a.prerelease, b.prerelease)
+  );
 }
 
 /** Compares two raw strings; unparseable ones sort below anything valid. */
 export function compareRaw(a: string, b: string): number {
   const [x, y] = [parse(a), parse(b)];
-  if (!x || !y) {
-    if (x) {
-      return 1;
-    }
-    if (y) {
-      return -1;
-    }
-    return 0;
-  }
-  return compare(x, y);
+  return x && y ? compare(x, y) : sign(Number(x !== null), Number(y !== null));
 }
 
-type Operator = '^' | '~' | '>=' | '=';
+const PREFIXES = ['^', '~', '>='] as const;
+
+type Operator = (typeof PREFIXES)[number] | '=';
 
 function operatorOf(range: string): Operator {
-  if (range.startsWith('^')) {
-    return '^';
-  }
-  if (range.startsWith('~')) {
-    return '~';
-  }
-  if (range.startsWith('>=')) {
-    return '>=';
-  }
-  return '=';
+  return PREFIXES.find((prefix) => range.startsWith(prefix)) ?? '=';
 }
 
 const stable = (major: number, minor: number, patch: number): Version => ({
@@ -142,6 +115,21 @@ function upperBound(operator: '^' | '~', base: Version): Version {
 const sameTuple = (a: Version, b: Version) =>
   a.major === b.major && a.minor === b.minor && a.patch === b.patch;
 
+const ANY_RELEASE: ReadonlySet<string> = new Set(['', '*', 'latest']);
+
+const isRelease = (version: Version) => version.prerelease.length === 0;
+
+function within(version: Version, operator: Operator, base: Version): boolean {
+  const order = compare(version, base);
+  if (operator === '=') {
+    return order === 0;
+  }
+  if (operator === '>=') {
+    return order >= 0;
+  }
+  return order >= 0 && compare(version, upperBound(operator, base)) < 0;
+}
+
 /**
  * Whether `version` is inside `range`, for the operators the manifests use
  * (exact, `^`, `~`, `>=`, `*`). Pre-releases stay opt-in exactly as npm has
@@ -150,30 +138,21 @@ const sameTuple = (a: Version, b: Version) =>
  * unparseable version or comparator satisfies nothing.
  */
 export function satisfies(version: string, range: string): boolean {
-  const v = parse(version);
-  if (!v) {
+  const parsed = parse(version);
+  if (!parsed) {
     return false;
   }
-  const r = range.trim();
-  if (r === '' || r === '*' || r === 'latest') {
-    return v.prerelease.length === 0;
+  const wanted = range.trim();
+  if (ANY_RELEASE.has(wanted)) {
+    return isRelease(parsed);
   }
-
-  const operator = operatorOf(r);
-  const base = parse(operator === '=' ? r : r.slice(operator.length));
+  const operator = operatorOf(wanted);
+  const base = parse(operator === '=' ? wanted : wanted.slice(operator.length));
   if (!base) {
     return false;
   }
-  if (v.prerelease.length > 0 && (base.prerelease.length === 0 || !sameTuple(v, base))) {
-    return false;
-  }
-  if (operator === '=') {
-    return compare(v, base) === 0;
-  }
-  if (operator === '>=') {
-    return compare(v, base) >= 0;
-  }
-  return compare(v, base) >= 0 && compare(v, upperBound(operator, base)) < 0;
+  const optedIn = isRelease(parsed) || (!isRelease(base) && sameTuple(parsed, base));
+  return optedIn && within(parsed, operator, base);
 }
 
 const LOWER_BOUND = /^(?:>=|\^|~|=)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/;

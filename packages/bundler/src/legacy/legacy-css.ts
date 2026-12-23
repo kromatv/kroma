@@ -64,27 +64,34 @@ function collectRatioVars(root: Root): Map<string, string> {
   return map;
 }
 
-// `aspect-ratio: W/H` -> `S::before { padding-bottom: H/W% }` strut.
-function shimAspect(root: Root, ratios: Map<string, string>): void {
+function declsOf(root: Root, prop: string | RegExp): Declaration[] {
   const decls: Declaration[] = [];
-  root.walkDecls('aspect-ratio', (d) => {
-    decls.push(d);
+  root.walkDecls(prop, (decl) => {
+    decls.push(decl);
   });
-  for (const decl of decls) {
+  return decls;
+}
+
+const VIA_VAR = /^var\((--[\w-]+)\)$/;
+const ONE_NUMBER = /^\d+(?:\.\d+)?$/;
+
+function strutPercent(value: string, ratios: ReadonlyMap<string, string>): number | null {
+  const raw = value.trim();
+  const written = ratios.get(VIA_VAR.exec(raw)?.[1] ?? '') ?? raw;
+  const [, width, height = '1'] =
+    RATIO.exec(written) ?? (ONE_NUMBER.test(written) ? [written, written] : []);
+  return width === undefined ? null : Math.round((Number(height) / Number(width)) * 10000) / 100;
+}
+
+// `aspect-ratio: W/H` -> `S::before { padding-bottom: H/W% }` strut. A ratio
+// nothing resolves is left as written, and the compat check flags it.
+function shimAspect(root: Root, ratios: ReadonlyMap<string, string>): void {
+  for (const decl of declsOf(root, 'aspect-ratio')) {
     const rule = decl.parent;
-    if (rule?.type !== 'rule') {
+    const percent = strutPercent(decl.value, ratios);
+    if (rule?.type !== 'rule' || percent === null) {
       continue;
     }
-    let raw = decl.value.trim();
-    const viaVar = /^var\((--[\w-]+)\)$/.exec(raw);
-    if (viaVar) {
-      raw = ratios.get(viaVar[1] ?? '') ?? raw;
-    }
-    const m = RATIO.exec(raw) ?? (/^\d+(?:\.\d+)?$/.test(raw) ? [raw, raw, '1'] : null);
-    if (!m) {
-      continue;
-    } // unresolvable ratio: leave it (the compat check will flag it)
-    const pct = Math.round((Number(m[2]) / Number(m[1])) * 10000) / 100;
     const strut = rule.cloneAfter({
       selectors: rule.selectors.map((s) => `${s}::before`),
     });
@@ -92,7 +99,7 @@ function shimAspect(root: Root, ratios: Map<string, string>): void {
     strut.append(
       { prop: 'content', value: '""' },
       { prop: 'display', value: 'block' },
-      { prop: 'padding-bottom', value: `${pct}%` },
+      { prop: 'padding-bottom', value: `${percent}%` },
     );
     decl.remove();
     if (rule.nodes.length === 0) {
@@ -103,66 +110,52 @@ function shimAspect(root: Root, ratios: Map<string, string>): void {
 
 const ONE_CLASS = /^\.[\w-]+$/;
 
+type Gaps = readonly [row: string | null, column: string | null];
+
+function gapsOf({ prop, value }: Declaration): Gaps {
+  const [first = value, second = first] = splitSpace(value);
+  const column = prop === 'gap' ? second : first;
+  return [prop === 'column-gap' ? null : first, prop === 'row-gap' ? null : column];
+}
+
 // The marker matches nothing, and its one declaration keeps a minifier from
 // dropping it.
-function markGap(rule: Rule, row: string, column: string): void {
+function markGap(rule: Rule, [row, column]: Gaps): void {
   const marker = rule.cloneAfter({
-    selectors: [`${rule.selector}[${GAP_MARKER}="${row}|${column}"]`],
+    selectors: [`${rule.selector}[${GAP_MARKER}="${row ?? ''}|${column ?? ''}"]`],
   });
   marker.removeAll();
   marker.append({ prop: 'order', value: '0' });
 }
 
-type Margins = Array<{ prop: string; value: string }>;
-
-function marginsFor(prop: string, rowV: string, colV: string): [Margins, Margins] {
-  const container: Margins = [];
-  const child: Margins = [];
-  const axes = [
-    { skip: 'column-gap', value: rowV, sides: ['top', 'bottom'] },
-    { skip: 'row-gap', value: colV, sides: ['left', 'right'] },
-  ];
-  for (const { skip, value, sides } of axes) {
-    if (prop === skip) {
-      continue;
-    }
-    for (const side of sides) {
-      container.push({ prop: `margin-${side}`, value: half(value, '-') });
-      child.push({ prop: `margin-${side}`, value: half(value, '') });
-    }
-  }
-  return [container, child];
+function marginsFor([row, column]: Gaps, sign: '' | '-'): Array<{ prop: string; value: string }> {
+  const sides = { top: row, bottom: row, left: column, right: column };
+  return Object.entries(sides).flatMap(([side, gap]) =>
+    gap === null ? [] : [{ prop: `margin-${side}`, value: half(gap, sign) }],
+  );
 }
 
 // flex `gap` on any other selector -> container -gap/2 margins + a `S > *`
 // child rule with +gap/2.
-function marginGap(rule: Rule, decl: Declaration, [rowV, colV]: [string, string]): void {
-  const [container, child] = marginsFor(decl.prop, rowV, colV);
+function marginGap(rule: Rule, decl: Declaration, gaps: Gaps): void {
   const childRule = rule.cloneAfter({
     selectors: rule.selectors.map((s) => `${s} > *`),
   });
   childRule.removeAll();
-  childRule.append(...child);
-  decl.replaceWith(...container);
+  childRule.append(...marginsFor(gaps, ''));
+  decl.replaceWith(...marginsFor(gaps, '-'));
 }
 
 function shimGap(root: Root): void {
-  const decls: Declaration[] = [];
-  root.walkDecls(/^(gap|column-gap|row-gap)$/, (d) => {
-    decls.push(d);
-  });
-  for (const decl of decls) {
+  for (const decl of declsOf(root, /^(gap|column-gap|row-gap)$/)) {
     const rule = decl.parent;
     if (rule?.type !== 'rule') {
       continue;
     }
-    const parts = splitSpace(decl.value);
-    const rowV = parts[0] ?? decl.value;
-    const colV = decl.prop === 'gap' ? (parts[1] ?? rowV) : rowV;
     if (ONE_CLASS.test(rule.selector)) {
-      markGap(rule, decl.prop === 'column-gap' ? '' : rowV, decl.prop === 'row-gap' ? '' : colV);
+      markGap(rule, gapsOf(decl));
     } else {
-      marginGap(rule, decl, [rowV, colV]);
+      marginGap(rule, decl, gapsOf(decl));
     }
   }
 }
@@ -172,15 +165,12 @@ function shimGap(root: Root): void {
 // engines behave identically. Real grid LAYOUTS (grid-template*, grid-column,
 // ...) are not silently fixed - the compat check fails the build.
 function stripGridDisplay(root: Root): void {
-  const decls: Declaration[] = [];
-  root.walkDecls('display', (d) => {
-    if (/^(inline-)?grid$/.test(d.value.trim())) {
-      decls.push(d);
-    }
-  });
-  for (const d of decls) {
-    const rule = d.parent;
-    d.remove();
+  const grids = declsOf(root, 'display').filter(({ value }) =>
+    /^(inline-)?grid$/.test(value.trim()),
+  );
+  for (const grid of grids) {
+    const rule = grid.parent;
+    grid.remove();
     if (rule?.nodes.length === 0) {
       rule.remove();
     }
@@ -190,49 +180,44 @@ function stripGridDisplay(root: Root): void {
 const ATOMIC = /^\.([\w-]+)$/;
 const ZERO = /^0(px|%)?$/;
 
+function pinOf({ prop, value }: Declaration): string | null {
+  const set = value.trim();
+  if (prop === 'position') {
+    return `position:${set}`;
+  }
+  return ZERO.test(set) ? `${prop}:0` : null;
+}
+
 function atomicClasses(root: Root): Map<string, string[]> {
   const byDecl = new Map<string, string[]>();
   root.walkRules((r: Rule) => {
-    const cls = ATOMIC.exec(r.selector);
-    const only = r.nodes.length === 1 ? r.nodes[0] : undefined;
-    if (!cls?.[1] || only?.type !== 'decl') {
-      return;
+    const name = ATOMIC.exec(r.selector)?.[1];
+    const [only, ...others] = r.nodes;
+    const pin = only?.type === 'decl' && others.length === 0 ? pinOf(only) : null;
+    if (name && pin) {
+      byDecl.set(pin, [...(byDecl.get(pin) ?? []), name]);
     }
-    const value = only.value.trim();
-    let key: string | null = null;
-    if (only.prop === 'position') {
-      key = `position:${value}`;
-    } else if (ZERO.test(value)) {
-      key = `${only.prop}:0`;
-    }
-    if (!key) {
-      return;
-    }
-    byDecl.set(key, [...(byDecl.get(key) ?? []), cls[1]]);
   });
   return byDecl;
 }
 
+const PINNED = [
+  { from: 'left:0', to: 'right:0', size: 'width' },
+  { from: 'top:0', to: 'bottom:0', size: 'height' },
+];
+
 function stretchPinnedButtons(root: Root): void {
   const byDecl = atomicClasses(root);
-  const absolute = byDecl.get('position:absolute') ?? [];
-  const axes = [
-    { from: 'left:0', to: 'right:0', size: 'width' },
-    { from: 'top:0', to: 'bottom:0', size: 'height' },
-  ];
-  for (const { from, to, size } of axes) {
-    const selectors: string[] = [];
-    for (const a of absolute) {
-      for (const start of byDecl.get(from) ?? []) {
-        for (const end of byDecl.get(to) ?? []) {
-          selectors.push(`button.${a}.${start}.${end}`);
-        }
-      }
+  const having = (pin: string) => byDecl.get(pin) ?? [];
+  for (const { from, to, size } of PINNED) {
+    const selectors = having('position:absolute').flatMap((absolute) =>
+      having(from).flatMap((start) =>
+        having(to).map((end) => `button.${absolute}.${start}.${end}`),
+      ),
+    );
+    if (selectors.length > 0) {
+      root.append(cssRule({ selectors }).append({ prop: size, value: '100%' }));
     }
-    if (selectors.length === 0) {
-      continue;
-    }
-    root.append(cssRule({ selectors }).append({ prop: size, value: '100%' }));
   }
 }
 

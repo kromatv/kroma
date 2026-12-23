@@ -1,9 +1,11 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { AdbConnection, AdbUnauthorized, AdbUnpaired, parseBanner } from './connection';
+import { AdbConnection, AdbUnpaired, parseBanner } from './connection';
 import { answers, type FakeAdbd, fakeAdbd } from './fake-adbd.fixture';
 import { type AdbKey, androidPublicKey } from './key';
+import { A_CNXN, A_OKAY, A_STLS, encodePacket } from './packet';
+import { AdbUnauthorized } from './token-answers';
 
 const makeKey = (): AdbKey => {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 65537 });
@@ -26,6 +28,36 @@ async function connectTo(
     ...handshake,
   });
   return connection;
+}
+
+const NOTHING = Buffer.alloc(0);
+const HANDSHAKE = { keys: [trustedKey], timeoutMs: 1000 };
+const WELCOME = encodePacket({
+  command: A_CNXN,
+  arg0: 0x01000001,
+  arg1: 4096,
+  payload: Buffer.from('device::ro.product.model=Living room;features=cmd\0'),
+});
+
+async function saying(
+  messages: readonly Buffer[],
+  check: (port: number) => Promise<void>,
+): Promise<void> {
+  const sockets: Socket[] = [];
+  const tv = createServer((socket) => {
+    sockets.push(socket);
+    socket.on('error', () => undefined);
+    const [first, ...later] = messages;
+    socket.write(first ?? NOTHING);
+    socket.on('data', () => later.splice(0).forEach((message) => socket.write(message)));
+  });
+  await new Promise<void>((resolve) => tv.listen(0, '127.0.0.1', resolve));
+  const address = tv.address();
+  await check(typeof address === 'object' && address ? address.port : 0);
+  for (const socket of sockets) {
+    socket.destroy();
+  }
+  await new Promise((resolve) => tv.close(resolve));
 }
 
 afterEach(async () => {
@@ -150,23 +182,38 @@ describe('AdbConnection.open', () => {
     ).rejects.toThrow('ECONNREFUSED');
   });
 
+  it('says a TV on Wireless debugging was never paired by a computer that has no key', async () => {
+    const refused = connectTo({ tls: true, trusted: [trustedKey.privateKey] }, { keys: [] });
+
+    await expect(refused).rejects.toBeInstanceOf(AdbUnpaired);
+  });
+
   it('fails when the TV sends something that is not adb', async () => {
-    const sockets: Socket[] = [];
-    const liar = createServer((socket) => {
-      sockets.push(socket);
-      socket.write(Buffer.alloc(24, 1));
+    await saying([Buffer.alloc(24, 1)], async (port) => {
+      const opening = AdbConnection.open('127.0.0.1', port, HANDSHAKE);
+
+      await expect(opening).rejects.toThrow('not an adb message');
     });
-    await new Promise<void>((resolve) => liar.listen(0, '127.0.0.1', resolve));
-    const address = liar.address();
-    const port = typeof address === 'object' && address ? address.port : 0;
+  });
 
-    const opening = AdbConnection.open('127.0.0.1', port, { keys: [trustedKey], timeoutMs: 1000 });
+  it('passes over a message it did not wait for, and reads the welcome that came with it', async () => {
+    const early = encodePacket({ command: A_OKAY, arg0: 9, arg1: 9, payload: NOTHING });
 
-    await expect(opening).rejects.toThrow('not an adb message');
-    for (const socket of sockets) {
-      socket.destroy();
-    }
-    await new Promise((resolve) => liar.close(resolve));
+    await saying([Buffer.concat([early, WELCOME, early])], async (port) => {
+      connection = await AdbConnection.open('127.0.0.1', port, HANDSHAKE);
+
+      expect(connection.banner.props['ro.product.model']).toBe('Living room');
+    });
+  });
+
+  it('takes a TV that asks for TLS and speaks none for one it was never paired with', async () => {
+    const secured = encodePacket({ command: A_STLS, arg0: 1, arg1: 0, payload: NOTHING });
+
+    await saying([secured, Buffer.from('not tls')], async (port) => {
+      const opening = AdbConnection.open('127.0.0.1', port, HANDSHAKE);
+
+      await expect(opening).rejects.toBeInstanceOf(AdbUnpaired);
+    });
   });
 });
 

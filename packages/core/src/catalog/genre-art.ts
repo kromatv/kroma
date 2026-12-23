@@ -25,6 +25,18 @@ function bestUnused<T extends Sortable>(list: readonly T[], used: ReadonlySet<T>
   return free ?? best;
 }
 
+function byGenre<T extends Sortable>(items: readonly T[]): Map<string, T[]> {
+  const lists = new Map<string, T[]>();
+  for (const item of items) {
+    for (const slug of genreSlugs(item.metadata)) {
+      const list = lists.get(slug) ?? [];
+      list.push(item);
+      lists.set(slug, list);
+    }
+  }
+  return lists;
+}
+
 /** Per-genre showcase pick, keyed by genre slug: a highly-rated title with
  * real backdrop art to front each genre card. Scarcest genres are assigned
  * first and every genre takes its best not-yet-used title, so two cards only
@@ -32,32 +44,18 @@ function bestUnused<T extends Sortable>(list: readonly T[], used: ReadonlySet<T>
  * across renders. Genres whose titles have no backdrop at all are simply
  * absent from the map. */
 export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<string, T> {
-  const byGenre = new Map<string, T[]>();
-  for (const it of items) {
-    if (!it.metadata?.backdropUrl) {
-      continue;
-    }
-    for (const slug of genreSlugs(it.metadata)) {
-      const list = byGenre.get(slug);
-      if (list) {
-        list.push(it);
-      } else {
-        byGenre.set(slug, [it]);
-      }
-    }
-  }
-  const order = [...byGenre.entries()].sort(
-    (a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0]),
+  const illustrated = items.filter((item) => item.metadata?.backdropUrl);
+  const scarcestFirst = [...byGenre(illustrated)].sort(
+    ([aSlug, a], [bSlug, b]) => a.length - b.length || aSlug.localeCompare(bSlug),
   );
   const used = new Set<T>();
   const picks = new Map<string, T>();
-  for (const [slug, list] of order) {
+  for (const [slug, list] of scarcestFirst) {
     const pick = bestUnused(list, used);
-    if (pick === undefined) {
-      continue;
-    } // unreachable: every list has at least one entry
-    picks.set(slug, pick);
-    used.add(pick);
+    if (pick) {
+      picks.set(slug, pick);
+      used.add(pick);
+    }
   }
   return picks;
 }
