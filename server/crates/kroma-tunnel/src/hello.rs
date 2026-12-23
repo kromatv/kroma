@@ -91,7 +91,7 @@ where
     let proof = [sized(pass.as_bytes())?, sized(answer.as_bytes())?].concat();
     seal.say(stream, &proof).await?;
     let verdict = seal.hear(stream, 1).await?;
-    accepted((&mut &verdict[..]).read_u8().await?)?;
+    accepted(&mut &verdict[..]).await?;
     Ok(Met {
         nonce,
         seal: Some(seal),
@@ -109,20 +109,27 @@ where
     let ours = nonce()?;
     let hello = [&GREETING[..], &ours, &sized(pass.as_bytes())?].concat();
     stream.write_all(&hello).await?;
-    accepted(stream.read_u8().await?)?;
-    let mut challenge = Nonce::default();
-    stream.read_exact(&mut challenge).await?;
-    let answer = identity.answer(relay, &challenge);
-    stream.write_all(&sized(answer.as_bytes())?).await?;
-    accepted(stream.read_u8().await?)?;
+    accepted(stream).await?;
+    prove(stream, relay, identity).await?;
+    accepted(stream).await?;
     Ok(Met {
         nonce: ours,
         seal: None,
     })
 }
 
-fn accepted(verdict: u8) -> Result<(), Unmet> {
-    match verdict {
+async fn prove<S>(stream: &mut S, relay: &str, identity: &Identity) -> io::Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut challenge = Nonce::default();
+    stream.read_exact(&mut challenge).await?;
+    let answer = identity.answer(relay, &challenge);
+    stream.write_all(&sized(answer.as_bytes())?).await
+}
+
+async fn accepted<S: AsyncRead + Unpin>(stream: &mut S) -> Result<(), Unmet> {
+    match stream.read_u8().await? {
         WELCOME => Ok(()),
         code => Err(Refusal::of(code).map_or_else(
             || invalid("an unknown answer from the relay").into(),

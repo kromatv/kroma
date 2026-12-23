@@ -40,11 +40,11 @@ struct Keys {
 }
 
 impl Seal {
-    /// The server's half, with the relay called `name` whose key is `key`. The
-    /// nonce is what each end signs for this connection.
+    /// The server's half, with the relay of this name and key. The nonce is
+    /// what each end signs for this connection.
     pub(crate) async fn offer<S>(
         stream: &mut S,
-        (name, key): (&str, &PublicKey),
+        relay: (&str, &PublicKey),
     ) -> io::Result<(Self, Nonce)>
     where
         S: AsyncRead + AsyncWrite + Unpin,
@@ -57,11 +57,23 @@ impl Seal {
         let secret = offer.open(&answer).map_err(unusable)?;
         let keys = Keys::of(&secret, &[offer.public(), &answer])?;
         let mut seal = Self::with(&keys.server, &keys.relay)?;
-        let signed = seal.hear(stream, LONGEST_SIGNATURE).await?;
-        let signature = read_text(&mut &signed[..], LONGEST_SIGNATURE).await?;
-        key.verify(Purpose::Seal, &[name.as_bytes(), &keys.nonce], &signature)
-            .map_err(|_| invalid("this is not the relay it should be"))?;
+        seal.recognise(stream, relay, &keys.nonce).await?;
         Ok((seal, keys.nonce))
+    }
+
+    async fn recognise<S>(
+        &mut self,
+        stream: &mut S,
+        (name, key): (&str, &PublicKey),
+        nonce: &Nonce,
+    ) -> io::Result<()>
+    where
+        S: AsyncRead + Unpin,
+    {
+        let signed = self.hear(stream, LONGEST_SIGNATURE).await?;
+        let signature = read_text(&mut &signed[..], LONGEST_SIGNATURE).await?;
+        key.verify(Purpose::Seal, &[name.as_bytes(), nonce], &signature)
+            .map_err(|_| invalid("this is not the relay it should be"))
     }
 
     /// The half of the relay called `name`, once it has read the greeting.
