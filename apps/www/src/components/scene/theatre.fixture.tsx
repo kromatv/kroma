@@ -20,6 +20,7 @@ import { expect, vi } from 'vitest';
 import { rendererByHand } from '#site/lib/scene/renderer.fixture';
 
 const NOTHING = () => undefined;
+const SQUARE = { width: 400, height: 400 };
 
 const PARTS = {
   CylinderGeometry,
@@ -49,7 +50,7 @@ export function propsByHand(): void {
 }
 
 /** Puts parts on a stage that draws nothing, and lets a test move its clock. */
-export async function perform(parts: ReactNode, size = { width: 400, height: 400 }) {
+export async function perform(parts: ReactNode, size = SQUARE) {
   extend(PARTS);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const domElement = document.createElement('canvas');

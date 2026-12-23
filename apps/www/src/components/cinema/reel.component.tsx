@@ -17,10 +17,12 @@ export interface ReelProps {
 export function Reel({ ref, from = 0 }: Readonly<ReelProps>) {
   const start = from ? `#t=${from}` : '';
   return (
-    <video ref={ref} muted loop playsInline preload="none" aria-hidden className="reel">
-      {FILES.map(({ name, ...file }) => (
-        <source key={name} src={`/reel/${name}${start}`} {...file} />
-      ))}
-    </video>
+    <div aria-hidden className="reel">
+      <video ref={ref} muted loop playsInline preload="none" className="size-full">
+        {FILES.map(({ name, ...file }) => (
+          <source key={name} src={`/reel/${name}${start}`} {...file} />
+        ))}
+      </video>
+    </div>
   );
 }
