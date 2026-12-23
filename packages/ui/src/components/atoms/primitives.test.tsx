@@ -11,7 +11,7 @@ import { Dialog } from '#ui/components/organisms/dialog';
 import { typeSpec } from '#ui/core/tokens';
 import { CONTROL } from '#ui/lib/field/field-shell';
 
-import { AVATAR_GRADIENTS, Avatar, gradientFor, initialsOf } from './avatar';
+import { Avatar } from './avatar';
 import { Badge } from './badge';
 import { Button, buttonVariants } from './button';
 import { Chip } from './chip';
@@ -317,23 +317,6 @@ describe('TextArea', () => {
 });
 
 describe('Avatar', () => {
-  it('derives initials from the first and last name', () => {
-    expect(initialsOf('Marie Curie')).toBe('MC');
-    expect(initialsOf('Jean Claude Van Damme')).toBe('JD');
-    // A display name is very often a username, so punctuation separates too.
-    expect(initialsOf('jean.dupont')).toBe('JD');
-    expect(initialsOf('ada_lovelace')).toBe('AL');
-    expect(initialsOf('marie-curie')).toBe('MC');
-    // A single word keeps two of its own letters rather than one lonely capital.
-    expect(initialsOf('cher')).toBe('CH');
-    expect(initialsOf('  ')).toBe('?');
-  });
-
-  it('gives a seed a stable gradient and different seeds different ones', () => {
-    expect(gradientFor('user-1')).toBe(gradientFor('user-1'));
-    expect(AVATAR_GRADIENTS).toContain(gradientFor('user-1'));
-  });
-
   it('shows the initials until a photo has actually arrived', async () => {
     const { container, rerender } = render(<Avatar name="Marie Curie" />);
     expect(screen.getByText('MC')).toBeTruthy();

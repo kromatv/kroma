@@ -13,20 +13,21 @@ const THEME_KEY = 'kroma:theme';
 
 const MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
-export const isThemeMode = (v: unknown): v is ThemeMode =>
-  typeof v === 'string' && (MODES as readonly string[]).includes(v);
+export const isThemeMode = (v: unknown): v is ThemeMode => MODES.some((mode) => mode === v);
 
 // A cookie on the web because the SERVER has to read it and stamp the ground
 // before the page is sent; device storage where there is no server.
 
 const COOKIE = new RegExp(String.raw`(?:^|;\s*)${THEME_COOKIE}=([^;]+)`);
 
-function stored(jar?: string, storage?: DeviceStore | null): string | null {
-  if (WEB) {
-    return COOKIE.exec(jar ?? webDocument()?.cookie ?? '')?.[1] ?? null;
-  }
+const inCookies = (jar = webDocument()?.cookie ?? '') => COOKIE.exec(jar)?.[1];
+
+const storeOr = (storage?: DeviceStore | null) =>
+  storage === undefined ? deviceStorage() : storage;
+
+function onDevice(storage?: DeviceStore | null): string | null | undefined {
   try {
-    return (storage === undefined ? deviceStorage() : storage)?.getItem(THEME_KEY) ?? null;
+    return storeOr(storage)?.getItem(THEME_KEY);
   } catch {
     return null; /* storage unavailable */
   }
@@ -41,7 +42,7 @@ function store(mode: ThemeMode, storage?: DeviceStore | null): void {
     return;
   }
   try {
-    (storage === undefined ? deviceStorage() : storage)?.setItem(THEME_KEY, mode);
+    storeOr(storage)?.setItem(THEME_KEY, mode);
   } catch {
     /* storage unavailable */
   }
@@ -57,7 +58,7 @@ export function resolveMode(mode: ThemeMode): 'light' | 'dark' {
 }
 
 export function readMode(cookie?: string, storage?: DeviceStore | null): ThemeMode {
-  const found = stored(cookie, storage);
+  const found = WEB ? inCookies(cookie) : onDevice(storage);
   return isThemeMode(found) ? found : 'system';
 }
 

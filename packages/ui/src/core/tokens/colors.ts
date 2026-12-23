@@ -209,33 +209,41 @@ function withHexAlpha(value: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(4))})`;
 }
 
+interface FadedColor {
+  color: string;
+  opacity: number;
+}
+
+const FUNCTIONAL = /^rgba?\((.+)\)$/i;
+const LONG_HEX = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i;
+const SHORT_HEX = /^(#[0-9a-f]{3})([0-9a-f])$/i;
+
+const opacityOf = (alpha: string) =>
+  alpha.endsWith('%') ? Number(alpha.slice(0, -1)) / 100 : Number(alpha);
+
+function splitChannels(value: string): FadedColor | null {
+  const body = FUNCTIONAL.exec(value)?.[1] ?? '';
+  const [r, g, b, alpha] = body.split(/[\s,/]+/).filter(Boolean);
+  if (alpha === undefined) {
+    return null;
+  }
+  const opacity = opacityOf(alpha);
+  return Number.isFinite(opacity) ? { color: `rgb(${r}, ${g}, ${b})`, opacity } : null;
+}
+
+function splitHex(value: string): FadedColor | null {
+  const [, color, alpha] = LONG_HEX.exec(value) ?? SHORT_HEX.exec(value) ?? [];
+  if (!color || !alpha) {
+    return null;
+  }
+  return { color, opacity: Number.parseInt(alpha, 16) / (16 ** alpha.length - 1) };
+}
+
 /**
  * The inverse of {@link withAlpha}: a colour split into an opaque paint and the
  * alpha it carried. Anything not recognisably translucent comes back untouched
  * at opacity 1.
  */
-export function splitAlpha(value: string): { color: string; opacity: number } {
-  const body = /^rgba?\((.+)\)$/i.exec(value)?.[1];
-  if (body) {
-    const parts = body.split(/[\s,/]+/).filter(Boolean);
-    if (parts.length < 4) {
-      return { color: value, opacity: 1 };
-    }
-    const raw = parts[3] as string;
-    const alpha = raw.endsWith('%') ? Number(raw.slice(0, -1)) / 100 : Number(raw);
-    if (!Number.isFinite(alpha)) {
-      return { color: value, opacity: 1 };
-    }
-    return { color: `rgb(${parts.slice(0, 3).join(', ')})`, opacity: alpha };
-  }
-  const hex = /^#(?:([0-9a-f]{3})([0-9a-f])|([0-9a-f]{6})([0-9a-f]{2}))$/i.exec(value);
-  if (hex) {
-    const short = hex[1] !== undefined;
-    const raw = (short ? hex[2] : hex[4]) as string;
-    return {
-      color: `#${short ? hex[1] : hex[3]}`,
-      opacity: Number.parseInt(raw, 16) / (short ? 15 : 255),
-    };
-  }
-  return { color: value, opacity: 1 };
+export function splitAlpha(value: string): FadedColor {
+  return splitChannels(value) ?? splitHex(value) ?? { color: value, opacity: 1 };
 }

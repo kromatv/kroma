@@ -1,5 +1,5 @@
 import { useStyleScope } from '#ui/core/style-context';
-import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
+import type { StyleScope } from '#ui/core/style-scope';
 // Typed text. In CSS, `body { color; font-family }` cascades into every
 // descendant; in React Native it does NOT, so a bare <Text> would render as
 // black 14px system font. Every string in the app goes through this component,
@@ -30,6 +30,7 @@ import {
 } from '#ui/core';
 import { languageProps } from '#ui/lib/language/language-props';
 import { isStaticText, StaticText } from '#ui/lib/host/static-text.component';
+import { sizeFix } from './text-size-fix';
 
 // Registered, not spread: a role read straight off the theme is a plain object,
 // which react-native-web re-serialises onto every string it paints.
@@ -63,37 +64,6 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps
   /** Set on artwork: a soft dark halo under the glyphs (`artHalo`) keeps the
    *  string legible when the picture behind it is light. */
   onArt?: boolean;
-}
-
-// A style that resizes the text carries two absolutes sized for the role's
-// original font size. `lineHeight` breaks visibly (React Native clips text
-// that overflows it, unlike the web) and `letterSpacing` breaks quietly,
-// drifting from the role's authored tracking. Both are re-derived from what
-// the role authors (a ratio and an em), only when the caller hasn't stated them.
-function sizeFix(
-  variant: TypeRole,
-  flat: TextStyle | undefined,
-  scope: StyleScope = DEFAULT_STYLE_SCOPE,
-): TextStyle | null {
-  const size = flat?.fontSize;
-  const spec = activeTheme(scope.theme).typeSpec[variant];
-  if (!flat || typeof size !== 'number' || size === spec.size) {
-    return null;
-  }
-  const em = 'em' in spec ? spec.em : undefined;
-  const fixLine = flat.lineHeight === undefined;
-  const fixTracking = flat.letterSpacing === undefined && em !== undefined;
-  if (!fixLine && !fixTracking) {
-    return null;
-  }
-  return sharedStyle(
-    `txt:fix:${variant}:${size}:${fixLine ? 'l' : ''}${fixTracking ? 's' : ''}`,
-    {
-      ...(fixLine ? { lineHeight: Math.round(size * spec.ratio) } : null),
-      ...(fixTracking ? { letterSpacing: Math.round(size * (em as number) * 100) / 100 } : null),
-    },
-    scope,
-  );
 }
 
 function Text({

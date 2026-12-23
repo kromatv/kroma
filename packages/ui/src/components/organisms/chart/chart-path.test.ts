@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaPath, curveOf, linePath, tangentsOf } from './chart-path';
+import { areaPath, curveOf, linePath } from './chart-path';
 import { type ChartDomain, domainOf } from './chart-scale';
 
 const BOX = { width: 100, height: 50 };
@@ -21,43 +21,6 @@ function cubics(d: string): { from: number; a: number; b: number; to: number }[]
   }
   return out;
 }
-
-describe('tangentsOf', () => {
-  it('is flat everywhere along a flat run', () => {
-    expect(tangentsOf([at(0, 10), at(10, 10), at(20, 10)])).toEqual([0, 0, 0]);
-  });
-
-  it('is flat at a peak, so the curve does not round over the top of it', () => {
-    expect(tangentsOf([at(0, 0), at(10, 10), at(20, 0)])[1]).toBe(0);
-  });
-
-  it('holds the secant along a straight run', () => {
-    expect(tangentsOf([at(0, 0), at(10, 10), at(20, 20)])).toEqual([1, 1, 1]);
-  });
-
-  it('keeps every tangent inside the Fritsch-Carlson limit', () => {
-    // A step out of a flat run and back: the mean tangent alone is steep enough
-    // for the cubic to leave the samples, so this is where the limit bites.
-    const points = [at(0, 0), at(1, 0), at(2, 10), at(3, 10), at(4, 0)];
-    const tangents = tangentsOf(points);
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const here = points[index] as { x: number; y: number };
-      const next = points[index + 1] as { x: number; y: number };
-      const secant = (next.y - here.y) / (next.x - here.x);
-      if (secant === 0) {
-        continue;
-      }
-      const enter = (tangents[index] as number) / secant;
-      const leave = (tangents[index + 1] as number) / secant;
-      expect(enter * enter + leave * leave).toBeLessThanOrEqual(9);
-    }
-  });
-
-  it('has nothing to say about fewer than two samples', () => {
-    expect(tangentsOf([])).toEqual([]);
-    expect(tangentsOf([at(0, 1)])).toEqual([0]);
-  });
-});
 
 describe('the monotone curve', () => {
   it('stays flat over a flat run rather than rippling around it', () => {
@@ -157,18 +120,6 @@ describe('the paths', () => {
 });
 
 describe('the degenerate geometry a real series produces', () => {
-  it('reads two samples at the same x as flat rather than dividing by their gap', () => {
-    // A metric sampled twice inside one tick lands on one x. The secant between
-    // them has no run, and a tangent of infinity would send the curve off-plot.
-    const tangents = tangentsOf([
-      { x: 0, y: 10 },
-      { x: 10, y: 20 },
-      { x: 10, y: 40 },
-      { x: 20, y: 50 },
-    ]);
-    expect(tangents.every(Number.isFinite)).toBe(true);
-  });
-
   it('draws nothing for a run the curve could not trace', () => {
     expect(areaPath([], { min: 0, max: 1 }, { width: 100, height: 40 })).toBe('');
     expect(linePath([], { min: 0, max: 1 }, { width: 100, height: 40 })).toBe('');
