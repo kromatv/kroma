@@ -5,27 +5,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
+import { sizedBy } from '#ui/testing-sizes';
 import { Resizable, type ResizableLayoutDetails } from './index';
 import type { ResizableStorage } from './resizable-store';
 
-// react-native-web's `onLayout` is a ResizeObserver plus a measurement, and
-// jsdom has neither: without both, a group is zero points long and no seam can
-// be dragged. One handle takes 16, so the panels share exactly 1000.
+// One handle takes 16, so the panels share exactly 1000.
 const GROUP = 1016;
 
-beforeAll(() => {
-  for (const side of ['offsetWidth', 'offsetHeight'] as const) {
-    Object.defineProperty(HTMLElement.prototype, side, { configurable: true, get: () => GROUP });
-  }
-  window.ResizeObserver = class {
-    constructor(private readonly report: ResizeObserverCallback) {}
-    observe(node: Element) {
-      this.report([{ target: node } as ResizeObserverEntry], this as unknown as ResizeObserver);
-    }
-    unobserve() {}
-    disconnect() {}
-  };
-});
+beforeAll(() => sizedBy(() => ({ width: GROUP, height: GROUP })));
 
 interface Sizes {
   min?: number | `${number}px`;

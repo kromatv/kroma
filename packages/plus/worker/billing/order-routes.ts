@@ -23,7 +23,8 @@ export function orderRoutes() {
   routes.post('/', jsonBody(Wanted), async (c) => {
     const { plan, lang } = c.req.valid('json');
     const till = tillOf(c.env);
-    const offer = till?.offers.get(plan);
+    const now = nowSecs();
+    const offer = (await till?.buyable(now))?.get(plan);
     if (!till || !offer) {
       return c.json({ error: 'not-on-sale' }, 409);
     }
@@ -33,7 +34,7 @@ export function orderRoutes() {
       offer,
       seller: market.seller,
       site,
-      now: nowSecs(),
+      now,
     };
     return c.json({ url: await purchasePage(stripe, purchase) });
   });
