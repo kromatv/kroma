@@ -31,7 +31,3 @@
   pointer-events: none;
   mask-image: linear-gradient(#000 78%, transparent);
 }
-
-.stage-screen {
-  width: min(100%, max(75rem - 2 * var(--gutter-web), min((100svh - 26rem) * 2.388, 100rem)));
-}

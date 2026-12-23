@@ -21,8 +21,3 @@ export const SCENES: readonly Scene[] = [
 export function sceneAt(seconds: number): Scene {
   return SCENES.find(({ from, span }) => seconds < from + span) ?? LAST;
 }
-
-/** How much of a scene has played, from 0 to 1. */
-export function played({ from, span }: Pick<Scene, 'from' | 'span'>, seconds: number): number {
-  return Math.min(1, Math.max(0, (seconds - from) / span));
-}

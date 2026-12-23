@@ -10,22 +10,24 @@ export interface DownloadHeroProps {
   serverId: string;
 }
 
+function Introduction({ serverId }: Readonly<DownloadHeroProps>) {
+  return (
+    <>
+      {m.download_hero_lede()}{' '}
+      <a href={`#${serverId}`} className="font-semibold text-text underline underline-offset-4">
+        {m.download_server_prompt()}
+      </a>
+    </>
+  );
+}
+
 export function DownloadHero({ serverId }: Readonly<DownloadHeroProps>) {
   return (
     <>
       <LitTop
         title={m.download_hero_h1()}
-        lead={
-          <>
-            {m.download_hero_lede()}{' '}
-            <a
-              href={`#${serverId}`}
-              className="font-semibold text-text underline underline-offset-4"
-            >
-              {m.download_server_prompt()}
-            </a>
-          </>
-        }
+        kromie="wave"
+        lead={<Introduction serverId={serverId} />}
       />
       <Container className="pb-16 sm:pb-24">
         <AppPlatforms />

@@ -5,7 +5,7 @@ export interface TitleProps {
   className?: string;
 }
 
-function set(Tag: 'h1' | 'h2' | 'p', look: string) {
+function set(Tag: 'h1' | 'h2' | 'h3' | 'p', look: string) {
   return ({ children, className = '' }: Readonly<TitleProps>) => (
     <Tag className={`${look} ${className}`.trimEnd()}>{children}</Tag>
   );
@@ -21,6 +21,12 @@ export const PageTitle = set(
 export const Title = set(
   'h2',
   'text-[clamp(2.125rem,4.6vw,4rem)] font-extrabold leading-none tracking-[-0.035em]',
+);
+
+/** The heading of one panel or one column inside a band. */
+export const PanelTitle = set(
+  'h3',
+  'text-[clamp(1.5rem,2.4vw,2.125rem)] font-extrabold leading-[1.08] tracking-[-0.03em]',
 );
 
 /** What a band says under its title. */

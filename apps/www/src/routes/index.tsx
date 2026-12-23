@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { BlogTeaser } from '#site/components/home/blog-teaser.component';
 import { Ending } from '#site/components/home/ending.component';
-import { EveryScreen } from '#site/components/home/every-screen.component';
 import { Hero } from '#site/components/home/hero.component';
+import { House } from '#site/components/home/house.component';
+import { Household } from '#site/components/home/household.component';
+import { Library } from '#site/components/home/library.component';
 import { Modules } from '#site/components/home/modules.component';
 import { OneContainer } from '#site/components/home/one-container.component';
-import { Tour } from '#site/components/home/tour.component';
+import { Original } from '#site/components/home/original.component';
 import { Yours } from '#site/components/home/yours.component';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
@@ -23,12 +24,13 @@ function Home() {
   return (
     <>
       <Hero />
-      <EveryScreen />
+      <House />
+      <Library />
+      <Original />
+      <Household />
       <OneContainer />
-      <Tour />
       <Modules />
       <Yours />
-      <BlogTeaser />
       <Ending />
     </>
   );
