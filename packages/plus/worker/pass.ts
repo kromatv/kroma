@@ -11,7 +11,7 @@ export interface Admission {
   server: string;
   bps: number | null;
   /** The host that was chosen for the server, if one was. */
-  host?: string | undefined;
+  host?: string;
   now: number;
 }
 
