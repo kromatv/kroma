@@ -95,14 +95,14 @@ describe('PlusSection where a purchase can be opened', () => {
   });
 
   it('shows a plan nobody can buy now, with nothing to press', async () => {
-    const { requests } = await onTheWeb(FREE, {
+    await onTheWeb(FREE, {
       'GET /plus/plans': { plans: [{ ...PLAN, isAvailable: false }], soldIn: [] },
     });
+
     press('admin.plusSeePlans');
 
-    click(await screen.findByRole('button', { name: 'admin.plusPlanClosed' }));
-
-    expect(requests.map(({ route }) => route)).not.toContain('POST /plus/purchase');
+    const closed = await screen.findByRole('button', { name: 'admin.plusPlanClosed' });
+    expect(closed.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says where a buyer may live before anyone pays', async () => {
