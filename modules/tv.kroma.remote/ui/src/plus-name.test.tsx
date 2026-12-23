@@ -15,6 +15,7 @@ async function open(name: string | null, answer: PlusOutcome | Error = outcome()
   const { requests } = await mount(<PlusName name={name} address={name ? CHOSEN : FIRST} />, {
     'PUT /plus/name': answer,
   });
+  isClosed();
   press(name ? 'admin.plusNameChange' : 'admin.plusNameChoose');
   await screen.findByRole('dialog');
   return requests;
@@ -41,6 +42,7 @@ describe('PlusName', () => {
 
     expect(screen.getByText('.example.org')).toBeTruthy();
     expect(screen.getByText('admin.plusNameRule')).toBeTruthy();
+    expect(entry().getAttribute('aria-invalid')).not.toBe('true');
     expect(screen.getByText('admin.plusNameMoves')).toBeTruthy();
     expect(screen.getByText('admin.plusNameMovesHint')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'admin.plusNameReset' })).toBeNull();
@@ -90,6 +92,7 @@ describe('PlusName', () => {
 
     expect(await screen.findByText(said)).toBeTruthy();
     expect(screen.queryByText('admin.plusNameRule')).toBeNull();
+    expect(entry().getAttribute('aria-invalid')).toBe('true');
     expect(entry().value).toBe('max');
   });
 

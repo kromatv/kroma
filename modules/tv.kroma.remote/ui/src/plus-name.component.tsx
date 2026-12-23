@@ -2,11 +2,10 @@ import { useT } from '@kromatv/module-sdk';
 import { Box, Button, Callout, Dialog, Field, InputGroup, Row } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PROBLEM } from './plus-problem';
-import { type NameDraft, useNameDraft } from './use-name-draft.hook';
+import { type ChosenName, type NameDraft, useNameDraft } from './use-name-draft.hook';
 
 interface PlusNameProps {
-  /** What its owner chose for the server to be reached by. */
-  name: string | null;
+  name: ChosenName;
   /** Where the server is reached now. */
   address: string;
 }
@@ -46,7 +45,7 @@ function NameDialog({ name, address, onClose }: Readonly<PlusNameProps & { onClo
         </Box>
       </Dialog.Panel>
       <Dialog.Footer>
-        <NameActions draft={draft} isChosen={name !== null} onClose={onClose} />
+        <NameActions draft={draft} isChosen={Boolean(name)} onClose={onClose} />
       </Dialog.Footer>
     </Dialog.Root>
   );
@@ -60,15 +59,15 @@ interface NameActionsProps {
 
 function NameActions({ draft, isChosen, onClose }: Readonly<NameActionsProps>) {
   const t = useT();
-  const { busy, save, reset } = draft;
+  const { busy, isAnother, save, reset } = draft;
   return (
     <Dialog.Actions
       cancelLabel={t('common.cancel')}
       onCancel={onClose}
       confirmLabel={t('common.save')}
-      onConfirm={() => save?.()}
+      onConfirm={save}
       busy={busy}
-      disabled={!save}
+      disabled={!isAnother}
     >
       {isChosen ? (
         <Button
@@ -89,7 +88,7 @@ function NameField({ draft, zone }: Readonly<{ draft: NameDraft; zone: string }>
   const label = t('admin.plusName');
   return (
     <Field.Root label={label} error={problem ? t(PROBLEM[problem]) : undefined}>
-      <InputGroup.Root label={label} invalid={problem !== null}>
+      <InputGroup.Root label={label} invalid={Boolean(problem)}>
         <InputGroup.Input
           type="url"
           autoFocus

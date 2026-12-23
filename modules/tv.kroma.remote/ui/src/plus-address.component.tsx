@@ -3,6 +3,7 @@ import { useAdminHost, usePoll, useT } from '@kromatv/module-sdk';
 import { Badge, Box, CopyButton, Row, Text } from '@kromatv/ui/kit';
 import { PlusName } from './plus-name.component';
 import { Note } from './progress-line.component';
+import type { ChosenName } from './use-name-draft.hook';
 
 const POLL_MS = 4000;
 
@@ -39,8 +40,7 @@ const SHOWN = {
 type Reached = Exclude<RelayRoute, { state: 'off' }>;
 
 interface PlusAddressProps {
-  /** What its owner chose for the server to be reached by. */
-  name: string | null;
+  name: ChosenName;
 }
 
 /** Where people reach this server through the relay, and what is missing while they cannot. */
