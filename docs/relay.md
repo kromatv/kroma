@@ -125,7 +125,8 @@ What a dishonest relay, or anyone on the way, could try:
   number.
 - **By address.** One address holds 512 connections at most, and the relay 20,000
   in all. An IPv6 home counts as one address.
-- **By server.** 32 connections wait at most.
+- **By server.** 32 connections wait at most, and 2,000 visitors are there at once,
+  so no server takes the places of the others.
 - **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
   seconds for a server that has no connection ready.
 
@@ -206,6 +207,7 @@ server on that machine wants the port too, the two
 | `KROMA_RELAY_KEY_FILE` | `/var/lib/kroma-relay/key` | its own key, made on the first start |
 | `KROMA_RELAY_MOST` | `20000` | connections at once |
 | `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
+| `KROMA_RELAY_MOST_VISITORS` | `2000` | visitors one server has at once |
 
 The unit gives the program no right but to listen on port 443. It sees no home
 folder and no device, writes in its own folder alone, and may make no system
