@@ -2,12 +2,16 @@
 //! inference lives in [`engine`], behind the `local` feature; the default build
 //! compiles a stub that returns `None`.
 
+#[cfg(any(feature = "local", test))]
+mod cues;
 #[cfg(feature = "local")]
 mod engine;
 #[cfg(feature = "local")]
 mod mel;
 #[cfg(feature = "local")]
 mod pcm;
+#[cfg(feature = "local")]
+mod special;
 
 #[cfg_attr(not(feature = "local"), allow(dead_code))]
 mod model;
