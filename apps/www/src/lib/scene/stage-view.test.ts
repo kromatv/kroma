@@ -32,7 +32,7 @@ describe('stageView', () => {
   it('looks at the middle of the picture, from a little above', () => {
     const { from, at } = stageView(FRAMINGS, 0.8, new Pointing());
 
-    expect(at.y).toBe(0.8);
+    expect(at.toArray()).toEqual([0, 0.8, 0]);
     expect(from.y).toBeCloseTo(0.8 + 0.2 * from.z, 5);
   });
 
@@ -44,6 +44,18 @@ describe('stageView', () => {
 
     expect(at.x).toBe(-0.4);
     expect(x).toBeCloseTo(stageView(FRAMINGS, 0.8, new Pointing()).from.x - 0.4, 1);
+  });
+
+  it('comes down as the pointer goes up, and stays as far away', () => {
+    const pointing = new Pointing();
+    const before = stageView(FRAMINGS, 2, pointing).from.clone();
+    pointing.point(1, 1);
+
+    const { from } = stageView(FRAMINGS, 2, pointing.step(100));
+
+    expect(before.y - from.y).toBeCloseTo(0.02 * before.z, 5);
+    expect(from.z).toBe(before.z);
+    expect(from.x).toBeGreaterThan(0.05 * from.z);
   });
 
   it('goes around the stage after the pointer', () => {

@@ -43,6 +43,16 @@ describe('goingAt', () => {
     expect(goingAt(0, 3)).toEqual(goingAt(6, 3));
   });
 
+  it('sends each of them after the one before it, and lets it go again the same way', () => {
+    const later = [0, 1, 2, 3, 2, 1, 0].map((turn) => 0.12 * turn);
+
+    for (const app of EVERY_APP) {
+      const wait = later[app] ?? 0;
+      expect(goingAt(app, 2.95 + wait).way).toBeCloseTo(0.5, 5);
+      expect(goingAt(app, 12.65 + wait).way).toBeCloseTo(0.5, 5);
+    }
+  });
+
   it('never jumps, not even where the scene begins again', () => {
     for (const app of EVERY_APP) {
       for (const now of EVERY_MOMENT) {
@@ -59,6 +69,20 @@ describe('oneAt', () => {
     expect(lightAt(OPENS_AT)).toBe(1);
     expect(oneAt(1)).toBe(0);
     expect(lightAt(1)).toBe(0);
+  });
+
+  it('comes once the seven are nearly there, and goes before they are back', () => {
+    expect(oneAt(3.34)).toBeCloseTo(0, 5);
+    expect(oneAt(3.725)).toBeCloseTo(1.05, 5);
+    expect(oneAt(4.1)).toBeCloseTo(1, 5);
+    expect(oneAt(12.225)).toBeCloseTo(0.5, 5);
+  });
+
+  it('lights the wall as it comes, and leaves it dark as it goes', () => {
+    expect(lightAt(3.4)).toBeCloseTo(0, 5);
+    expect(lightAt(4.05)).toBeCloseTo(0.5, 5);
+    expect(lightAt(12.15)).toBeCloseTo(0.5, 5);
+    expect(lightAt(12.5)).toBeCloseTo(0, 5);
   });
 
   it('grows a little too far on its way', () => {

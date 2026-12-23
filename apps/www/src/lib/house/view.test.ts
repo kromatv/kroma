@@ -19,6 +19,16 @@ describe('viewOf', () => {
     expect(awayAt(4)).toBeCloseTo(awayAt(aspectOf('wide')));
   });
 
+  it('looks down more as the reader goes up', () => {
+    const [straight, up] = [viewOf(2, STRAIGHT), viewOf(2, { yaw: 0, pitch: 4 })];
+
+    const slopes = [straight, up].map(({ from, at }) =>
+      Math.round((Math.asin((from.y - at.y) / from.distanceTo(at)) * 180) / Math.PI),
+    );
+
+    expect(slopes).toEqual([5, 9]);
+  });
+
   it('walks around the house and does not come nearer', () => {
     const turned = viewOf(2, { yaw: 20, pitch: 3 });
 

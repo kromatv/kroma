@@ -24,10 +24,34 @@ describe('bladeOfTheRing', () => {
     expect(first.at(-1)?.distanceTo(second[40] ?? new Vector3())).toBeLessThan(0.02);
   });
 
+  it('leaves the same small space to the next one, from the hole to the rim', () => {
+    const [first, second] = [cornersOf(0), cornersOf(1)];
+
+    const spaces = [0, 20, 40].map((across) =>
+      first.at(across - 41)?.distanceTo(second[across] ?? new Vector3()),
+    );
+
+    for (const space of spaces) {
+      expect(space).toBeCloseTo(0.006, 4);
+    }
+  });
+
+  it('is thickest half way, and closed from one end to the other', () => {
+    const corners = cornersOf(3);
+    const faces = bladeOfTheRing(3).getIndex();
+
+    expect(corners).toHaveLength(65 * 41);
+    expect(corners[20]?.z).toBeCloseTo(0.075, 5);
+    expect(new Set(faces?.array).size).toBe(corners.length);
+    expect(faces?.count).toBe(64 * 40 * 6);
+  });
+
   it('faces the reader', () => {
-    const blade = bladeOfTheRing(2);
-    const normal = blade.getAttribute('normal');
+    const normal = bladeOfTheRing(2).getAttribute('normal');
+
+    const turned = Array.from({ length: normal.count }, (_, at) => normal.getZ(at));
 
     expect(normal.getZ(20)).toBeGreaterThan(0.9);
+    expect(Math.min(...turned)).toBeGreaterThan(-0.001);
   });
 });

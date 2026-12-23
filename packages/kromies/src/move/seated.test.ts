@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOVES, type MoveName } from './moves';
-import type { Pose } from './pose';
-import { AT_REST } from './seated';
+import { mirrored, type Pose } from './pose';
+import { AT_REST, tapping } from './seated';
 
 const SEATED: MoveName[] = ['groove', 'hail', 'lounge', 'marvel', 'nap'];
 
@@ -53,11 +53,24 @@ describe('groove', () => {
   });
 });
 
+describe('tapping', () => {
+  it('lifts each hand on its own side of the seat', () => {
+    const rest = tapping(0, 0);
+    const lifted = tapping(0.05, 0);
+
+    expect(rest).toEqual(AT_REST);
+    expect(lifted.foreL[1]).toBeGreaterThan(rest.foreL[1] + 0.02);
+    expect(lifted.armR).toEqual(rest.armR);
+    expect(tapping(0, 0.05).armR).toEqual(mirrored(lifted.armL));
+  });
+});
+
 describe('hail', () => {
   it('waves with its right hand up, then puts it back on the arm of the seat', () => {
     const [up, rested] = [MOVES.hail.pose(1.5), MOVES.hail.pose(5)];
 
     expect(up.aims.foreR[1]).toBeGreaterThan(0.7);
+    expect(up.aims.foreR[0]).toBeLessThan(-0.1);
     expect(up.aims.armL).toBe(AT_REST.armL);
     expect(rested.aims.foreR).toEqual(AT_REST.foreR);
   });
@@ -81,9 +94,17 @@ describe('nap', () => {
     expect(up?.tilt).toBeCloseTo(6, 5);
   });
 
-  it('keeps its feet still', () => {
+  it('sinks for ten seconds, slowly at first', () => {
+    const tilts = [0, 5, 10].map((time) => MOVES.nap.pose(time).tilt);
+
+    expect(tilts[0]).toBeCloseTo(6, 5);
+    expect(tilts[1]).toBeCloseTo(8, 5);
+    expect(tilts[2]).toBeCloseTo(10, 5);
+  });
+
+  it('keeps its feet still, back under the seat', () => {
     const toes = instantsOf('nap').map(({ feet }) => feet?.footL?.toes);
 
-    expect(new Set(toes).size).toBe(1);
+    expect(new Set(toes)).toEqual(new Set([18]));
   });
 });
