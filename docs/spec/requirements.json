@@ -9017,7 +9017,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, people can write short messages to everyone",
     "file": "docs/spec/playback/together.md",
-    "line": 175
+    "line": 176
   },
   {
     "id": "PLAY-132",
@@ -9027,7 +9027,7 @@
     "status": "AGREED",
     "text": "A message from someone else shows as a banner. Until the person opens",
     "file": "docs/spec/playback/together.md",
-    "line": 178
+    "line": 179
   },
   {
     "id": "PLAY-133",
@@ -9037,7 +9037,7 @@
     "status": "AGREED",
     "text": "Messages last only as long as people are watching together and are gone",
     "file": "docs/spec/playback/together.md",
-    "line": 181
+    "line": 182
   },
   {
     "id": "PLAY-134",
@@ -9047,7 +9047,7 @@
     "status": "AGREED",
     "text": "A television shows the others' reactions and messages, and sends",
     "file": "docs/spec/playback/together.md",
-    "line": 184
+    "line": 185
   },
   {
     "id": "PLAY-135",
@@ -9057,7 +9057,7 @@
     "status": "AGREED",
     "text": "A Kids profile watches together on titles under its ceiling. It sends",
     "file": "docs/spec/playback/together.md",
-    "line": 187
+    "line": 188
   },
   {
     "id": "PLAY-136",
@@ -9067,7 +9067,7 @@
     "status": "AGREED",
     "text": "A television joins from the invitation prompt (PLAY-93), or from the",
     "file": "docs/spec/playback/together.md",
-    "line": 270
+    "line": 277
   },
   {
     "id": "PLAY-137",
@@ -9077,7 +9077,7 @@
     "status": "AGREED",
     "text": "Someone watching together on a phone or a computer can send it to a KROMA",
     "file": "docs/spec/playback/together.md",
-    "line": 273
+    "line": 280
   },
   {
     "id": "PLAY-138",
@@ -9087,7 +9087,7 @@
     "status": "AGREED",
     "text": "After moving onto a television, the phone stays that person's remote, and",
     "file": "docs/spec/playback/together.md",
-    "line": 277
+    "line": 284
   },
   {
     "id": "PLAY-141",
@@ -9097,7 +9097,7 @@
     "status": "AGREED",
     "text": "A client facing a server from before watching together offers no",
     "file": "docs/spec/playback/together.md",
-    "line": 295
+    "line": 302
   },
   {
     "id": "PLAY-142",
@@ -9107,7 +9107,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, a person can turn on their microphone, and",
     "file": "docs/spec/playback/together.md",
-    "line": 202
+    "line": 203
   },
   {
     "id": "PLAY-143",
@@ -9117,7 +9117,7 @@
     "status": "AGREED",
     "text": "The microphone and the camera are off whenever a person joins,",
     "file": "docs/spec/playback/together.md",
-    "line": 205
+    "line": 212
   },
   {
     "id": "PLAY-144",
@@ -9127,7 +9127,7 @@
     "status": "AGREED",
     "text": "Turning the microphone off stops the others hearing that person at",
     "file": "docs/spec/playback/together.md",
-    "line": 208
+    "line": 215
   },
   {
     "id": "PLAY-145",
@@ -9137,7 +9137,7 @@
     "status": "AGREED",
     "text": "The list of who is watching (PLAY-101), and every face the player",
     "file": "docs/spec/playback/together.md",
-    "line": 211
+    "line": 218
   },
   {
     "id": "PLAY-146",
@@ -9147,7 +9147,7 @@
     "status": "AGREED",
     "text": "While someone talks, the film plays about half as loud on everyone",
     "file": "docs/spec/playback/together.md",
-    "line": 214
+    "line": 221
   },
   {
     "id": "PLAY-147",
@@ -9157,7 +9157,7 @@
     "status": "AGREED",
     "text": "On a computer, the first time a person turns their microphone on in a",
     "file": "docs/spec/playback/together.md",
-    "line": 218
+    "line": 225
   },
   {
     "id": "PLAY-148",
@@ -9167,7 +9167,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, a person can turn on their camera. The others",
     "file": "docs/spec/playback/together.md",
-    "line": 221
+    "line": 228
   },
   {
     "id": "PLAY-149",
@@ -9177,7 +9177,7 @@
     "status": "AGREED",
     "text": "On a phone or a computer, each person can move the face tiles to any",
     "file": "docs/spec/playback/together.md",
-    "line": 224
+    "line": 231
   },
   {
     "id": "PLAY-150",
@@ -9187,7 +9187,7 @@
     "status": "AGREED",
     "text": "At most four cameras are on at once in a room, because every face goes",
     "file": "docs/spec/playback/together.md",
-    "line": 227
+    "line": 234
   },
   {
     "id": "PLAY-151",
@@ -9197,7 +9197,7 @@
     "status": "AGREED",
     "text": "A person talks from one device at a time. Turning the microphone or",
     "file": "docs/spec/playback/together.md",
-    "line": 234
+    "line": 241
   },
   {
     "id": "PLAY-152",
@@ -9207,7 +9207,7 @@
     "status": "AGREED",
     "text": "A device never plays the voice of its own account: someone who",
     "file": "docs/spec/playback/together.md",
-    "line": 237
+    "line": 244
   },
   {
     "id": "PLAY-153",
@@ -9217,7 +9217,7 @@
     "status": "AGREED",
     "text": "A television plays the others' voices and shows their faces, and",
     "file": "docs/spec/playback/together.md",
-    "line": 240
+    "line": 247
   },
   {
     "id": "PLAY-154",
@@ -9227,7 +9227,7 @@
     "status": "AGREED",
     "text": "A television that cannot play voices still marks who is talking in the",
     "file": "docs/spec/playback/together.md",
-    "line": 243
+    "line": 250
   },
   {
     "id": "PLAY-155",
@@ -9237,7 +9237,7 @@
     "status": "AGREED",
     "text": "A Kids profile has no microphone or camera in a room, and hears and",
     "file": "docs/spec/playback/together.md",
-    "line": 246
+    "line": 253
   },
   {
     "id": "PLAY-156",
@@ -9247,7 +9247,7 @@
     "status": "AGREED",
     "text": "Nothing anyone says or shows is recorded or kept.",
     "file": "docs/spec/playback/together.md",
-    "line": 249
+    "line": 256
   },
   {
     "id": "PLAY-157",
@@ -9257,7 +9257,7 @@
     "status": "AGREED",
     "text": "Only the people watching together hear and see each other. The server",
     "file": "docs/spec/playback/together.md",
-    "line": 251
+    "line": 258
   },
   {
     "id": "PLAY-158",
@@ -9267,7 +9267,7 @@
     "status": "AGREED",
     "text": "When a device refuses the microphone or the camera, the player says so",
     "file": "docs/spec/playback/together.md",
-    "line": 254
+    "line": 261
   },
   {
     "id": "PLAY-159",
@@ -9277,7 +9277,7 @@
     "status": "AGREED",
     "text": "A voice or a face that drops comes back on its own once the network",
     "file": "docs/spec/playback/together.md",
-    "line": 257
+    "line": 264
   },
   {
     "id": "PLAY-160",
@@ -9287,7 +9287,7 @@
     "status": "AGREED",
     "text": "Nobody can turn off someone else's microphone or camera.",
     "file": "docs/spec/playback/together.md",
-    "line": 260
+    "line": 267
   },
   {
     "id": "PLAY-161",
@@ -9297,7 +9297,7 @@
     "status": "AGREED",
     "text": "Leaving, closing the player, or being shown as gone (PLAY-121) turns",
     "file": "docs/spec/playback/together.md",
-    "line": 262
+    "line": 269
   },
   {
     "id": "PLAY-162",
@@ -9307,7 +9307,7 @@
     "status": "AGREED",
     "text": "The person who sends a reaction sees it float at once, with no name",
     "file": "docs/spec/playback/together.md",
-    "line": 169
+    "line": 170
   },
   {
     "id": "PLAY-163",
@@ -9317,7 +9317,7 @@
     "status": "AGREED",
     "text": "Reactions show only over the picture. The conversation keeps messages",
     "file": "docs/spec/playback/together.md",
-    "line": 172
+    "line": 173
   },
   {
     "id": "PLAY-164",
@@ -9327,7 +9327,7 @@
     "status": "AGREED",
     "text": "On a phone, the camera goes off when the person leaves the app, and",
     "file": "docs/spec/playback/together.md",
-    "line": 231
+    "line": 238
   },
   {
     "id": "PLAY-165",
@@ -9347,7 +9347,7 @@
     "status": "AGREED",
     "text": "While someone on a television talks through their phone, the others'",
     "file": "docs/spec/playback/together.md",
-    "line": 280
+    "line": 287
   },
   {
     "id": "PLAY-167",
@@ -9357,7 +9357,17 @@
     "status": "AGREED",
     "text": "Beside a television that cannot play voices (PLAY-154), the phone that",
     "file": "docs/spec/playback/together.md",
-    "line": 284
+    "line": 291
+  },
+  {
+    "id": "PLAY-168",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 168,
+    "status": "AGREED",
+    "text": "Where the picture is too narrow for its title and every button of the",
+    "file": "docs/spec/playback/together.md",
+    "line": 206
   },
   {
     "id": "SURF-1",

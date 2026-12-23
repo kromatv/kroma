@@ -10,7 +10,7 @@ const ICONS = { on: 'video', off: 'video-off' } as const;
  *  stayed off: the device refused it (PLAY-158), or the room has as many as it
  *  takes (PLAY-150). Nothing until the server takes calls in the room, and
  *  nothing on a shell that draws no faces. */
-export function RoomCamera() {
+export function RoomCamera({ diameter }: Readonly<{ diameter?: number }>) {
   const { FacePicture } = useAppPlatform();
   const { call, state } = useCallNow();
   if (!call || !state.open || !FacePicture) {
@@ -24,6 +24,7 @@ export function RoomCamera() {
     <CallButton
       label="together.camera.label"
       icons={ICONS}
+      diameter={diameter}
       state={state.camera}
       turnOn={show}
       turnOff={() => call.hide()}

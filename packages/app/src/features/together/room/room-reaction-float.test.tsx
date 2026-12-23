@@ -3,6 +3,7 @@
 import { UserId } from '@kromatv/client/accounts';
 import type { RoomSession } from '@kromatv/core';
 import { heldRoom, startedSession } from '@kromatv/core/test';
+import { layout } from '@kromatv/ui/testing';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawn } from '#app/features/together/room/room-chrome.fixture';
@@ -47,6 +48,14 @@ const sparks = (label: string) =>
   [...(faceBox(label)?.children ?? [])]
     .slice(0, -1)
     .filter((node): node is HTMLElement => node instanceof HTMLElement);
+
+function climb(): Element {
+  const box = document.querySelector('[aria-live]')?.parentElement;
+  if (!box) {
+    throw new Error('nothing floats over the picture');
+  }
+  return box;
+}
 
 const after = (ms: number) => {
   act(() => {
@@ -223,6 +232,16 @@ describe('a reaction floating over the picture of a room', () => {
     after(16);
 
     expect(glide('Ana reacted: Love', 2)?.style.transform).toContain('translateY(-240px)');
+  });
+
+  it('climbs inside a picture too short for the whole climb', () => {
+    const { reacted } = watching();
+    act(() => layout(climb(), { width: 260, height: 216 }));
+    reacted(ANA);
+
+    after(16);
+
+    expect(glide('Ana reacted: Love', 2)?.style.transform).toContain('translateY(-160px)');
   });
 
   it('fades in the last moments of its time', () => {

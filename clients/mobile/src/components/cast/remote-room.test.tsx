@@ -7,7 +7,7 @@ import { RoomMember } from '@kromatv/client/together';
 import type { FacePictureProps } from '@kromatv/core';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
-import { onScreen } from '@kromatv/ui/testing';
+import { onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AppState, type AppStateStatus, Text } from 'react-native';
@@ -91,9 +91,10 @@ describe('a phone steering a television', () => {
     expect(screen.getByRole('button', { name: 'React' })).toBeTruthy();
   });
 
-  it('offers the microphone, and shows the person their own face once their camera is on', async () => {
+  it('offers the microphone where its top has room, and shows the person their own face once their camera is on', async () => {
     steered.room = startedSession(heldRoom({ members })).session;
     const call = new FakeCall();
+    windowWidth(820);
     remote(call);
 
     fireEvent.click(screen.getByRole('button', { name: 'Microphone' }));

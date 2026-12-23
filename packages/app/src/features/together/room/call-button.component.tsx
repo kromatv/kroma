@@ -14,6 +14,7 @@ const SHOWN_MS = 6000;
 interface CallButtonProps {
   label: MessageKey;
   icons: { on: IconName; off: IconName };
+  diameter?: number;
   state: DeviceState;
   /** Turns the device on, and gives what to say once it answered. */
   turnOn: () => Promise<CallNotice | null>;
@@ -27,23 +28,28 @@ function useNotice(): [CallNotice | null, (notice: CallNotice | null) => void] {
   return [waits ? said : brief, setSaid];
 }
 
+function useSwitch({ state, turnOn, turnOff }: Readonly<CallButtonProps>) {
+  const [shown, say] = useNotice();
+  const on = state === 'on';
+  const press = () => (on ? turnOff() : void turnOn().then(say));
+  return { shown, on, press, dismiss: () => say(null) };
+}
+
 /** The button of a player that turns the person's microphone or camera on in a
  *  room's call, and off again at once. From it opens what the device answered,
  *  such as why it stayed off, with a way into the device's settings where they
  *  hold the answer. What the settings do not hold goes by itself after a few
  *  seconds. */
-export function CallButton({ label, icons, state, turnOn, turnOff }: Readonly<CallButtonProps>) {
+export function CallButton(props: Readonly<CallButtonProps>) {
+  const { label, icons, state, diameter = DIAMETER } = props;
   const t = useT();
-  const [shown, say] = useNotice();
-  const on = state === 'on';
-  const press = () => (on ? turnOff() : void turnOn().then(say));
-  const dismiss = () => say(null);
+  const { shown, on, press, dismiss } = useSwitch(props);
   return (
     <Popover.Root label={t(label)} open={shown !== null} onOpenChange={dismiss}>
       <Popover.Trigger asChild>
         <IconButton
           icon={on ? icons.on : icons.off}
-          diameter={DIAMETER}
+          diameter={diameter}
           active={on}
           pressed={on}
           disabled={state === 'opening'}

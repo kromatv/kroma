@@ -2,14 +2,10 @@ import {
   type HoldControls,
   HoldControlsContext,
   RoomBanner,
-  RoomCamera,
+  RoomBar,
   RoomDock,
-  RoomMic,
   RoomPanel,
-  RoomPill,
   RoomReactionFloat,
-  RoomReactions,
-  RoomStartButton,
   RoomTiles,
   useRoomPanel,
 } from '@kromatv/app';
@@ -28,11 +24,7 @@ export function RoomActions({ hold = null }: Readonly<{ hold?: HoldControls | nu
   const { session, kids } = useRoomViewer();
   return (
     <HoldControlsContext value={hold}>
-      <RoomStartButton />
-      <RoomMic />
-      <RoomCamera />
-      <RoomReactions session={session} />
-      <RoomPill session={session} kids={kids} />
+      <RoomBar session={session} kids={kids} />
     </HoldControlsContext>
   );
 }

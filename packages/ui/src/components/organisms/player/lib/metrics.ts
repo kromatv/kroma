@@ -26,6 +26,8 @@ export const GUTTER = 34;
 export const TRANSPORT_HEIGHT = 164;
 export const ROW_GAP = 24;
 export const TOP_BAR_HEIGHT = 96;
+export const TOP_ROW_FOOT = 72;
+export const CONTROLS_FOOT = 28;
 
 const TRANSPORT: ReadonlySet<ControlId> = new Set<ControlId>(['rewind', 'play', 'forward']);
 
@@ -116,6 +118,17 @@ function scaleFor(fit: RowFit, stageWidth: number): number {
   return ratio >= 1 ? 1 : quantize(ratio);
 }
 
+// The most the chrome may be drawn at before the transport climbs into the top
+// bar, as on a phone's picture above a docked panel. An unmeasured stage (0) is
+// roomy here too.
+function heightScale(stageHeight: number): number {
+  if (stageHeight <= 0) {
+    return 1;
+  }
+  const ratio = stageHeight / (TOP_ROW_FOOT + TRANSPORT_HEIGHT + CONTROLS_FOOT);
+  return Math.max(MIN_SCALE, Math.min(1, quantize(ratio)));
+}
+
 function measure(fit: RowFit, scale: number, row: readonly ControlId[]): ChromeMetrics {
   const cluster = rowWidth(
     fit.controls.filter((id) => !isTransport(id)),
@@ -141,16 +154,21 @@ function quantize(scale: number): number {
  * and where that would take a circle below the touch-target floor, shed a
  * control and ask again. The row never wraps onto a second line. The returned
  * `controls` is both what is drawn and what the nav machine steps through, so
- * nothing focusable is ever off screen.
+ * nothing focusable is ever off screen. A short `stageHeight` shrinks the row
+ * too, down to the same floor.
  */
-export function chromeMetrics(row: readonly ControlId[], stageWidth: number): ChromeMetrics {
+export function chromeMetrics(
+  row: readonly ControlId[],
+  stageWidth: number,
+  stageHeight = 0,
+): ChromeMetrics {
   const fits = rowFits(row);
   let last = fits[0];
   for (const fit of fits) {
     last = fit;
     const scale = scaleFor(fit, stageWidth);
     if (scale >= MIN_SCALE) {
-      return measure(fit, scale, row);
+      return measure(fit, Math.min(scale, heightScale(stageHeight)), row);
     }
   }
   // Narrower than even the last row: hold the floor rather than shed play itself.

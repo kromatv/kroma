@@ -164,7 +164,8 @@ Status: **AGREED**
 fire and star, drawn in colour as faces and never as emoji.
 
 **PLAY-130** (AGREED) - A reaction pops up over the picture, floats up with the sender's name
-and fades, in under three seconds. Several sent together float side by side.
+and fades, in under three seconds. Several sent together float side by side. It never leaves the
+picture, however small the picture is.
 
 **PLAY-162** (AGREED) - The person who sends a reaction sees it float at once, with no name
 under it.
@@ -201,6 +202,12 @@ person's own (PLAY-107).
 
 **PLAY-142** (AGREED) - On a phone or a computer, a person can turn on their microphone, and
 everyone watching with them hears them.
+
+**PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the
+room, as on a phone held upright, the player keeps the reactions and the button that opens the
+messages. The microphone and the camera are with the messages, and the microphone joins the
+player's buttons once the person has talked. While the messages are open, the player shows none
+of the room's buttons.
 
 **PLAY-143** (AGREED) - The microphone and the camera are off whenever a person joins,
 rejoining included. Nothing turns them on but that person.

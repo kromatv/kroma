@@ -6,7 +6,7 @@ import { UserId } from '@kromatv/client/accounts';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall, heldRoom } from '@kromatv/core/test';
 import { RoomMember } from '@kromatv/client/together';
-import { layout, onScreen } from '@kromatv/ui/testing';
+import { layout, onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
@@ -157,6 +157,7 @@ describe('the room buttons of a phone player', () => {
 
 describe('the faces over a phone player s picture', () => {
   it('come with a camera button beside the microphone', async () => {
+    windowWidth(844);
     const { call } = calling(<RoomActions />);
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Camera' })));

@@ -33,6 +33,16 @@ export function panelPlacement({
   return { beside: false, pictureHeight: Math.round((width * 9) / 16) };
 }
 
+/** How wide the picture is in `window`, with the room panel `beside` it taken
+ *  off while `open`. */
+export function pictureWidth(
+  window: Readonly<{ width: number; height: number }>,
+  { open }: Readonly<{ open: boolean }>,
+): number {
+  const placement = panelPlacement(window);
+  return open && placement.beside ? window.width - placement.panelWidth : window.width;
+}
+
 /** The picture with the whole stage to itself, the panel shut. */
 export const SHUT_DOCK: DockStyles = { picture: FILL, panel: null };
 

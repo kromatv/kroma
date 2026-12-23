@@ -1,12 +1,8 @@
 import {
   RoomBanner,
-  RoomCamera,
-  RoomMic,
-  RoomPill,
+  RoomBar,
   RoomReactionFloat,
-  RoomReactions,
   RoomStage,
-  RoomStartButton,
   RoomTiles,
   useRoomCall,
 } from '@kromatv/app';
@@ -186,11 +182,7 @@ export function Player({
       <UnifiedPlayer.Subtitle>{playerSubtitle(t, item)}</UnifiedPlayer.Subtitle>
       {warn ? <UnifiedPlayer.Warning>{warn}</UnifiedPlayer.Warning> : null}
       <UnifiedPlayer.Actions>
-        <RoomMic headphones />
-        <RoomCamera />
-        <RoomReactions session={session} />
-        <RoomPill session={session} kids={kids} />
-        <RoomStartButton />
+        <RoomBar session={session} kids={kids} headphones />
       </UnifiedPlayer.Actions>
       <UnifiedPlayer.Transport chapters={chapters} tileAt={tileAt} />
       <UnifiedPlayer.Subtitles
