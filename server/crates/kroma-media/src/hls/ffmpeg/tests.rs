@@ -1,0 +1,159 @@
+use super::super::hwaccel::devices::SOFTWARE;
+use super::super::software::Effort;
+use super::super::{AudioMode, Rung};
+use super::*;
+
+#[test]
+fn the_keyframe_cadence_is_measured_from_the_first_frame_out() {
+    let expr = keyframe_cadence();
+
+    assert!(expr.contains("prev_forced_t"), "{expr}");
+    assert!(expr.contains("isnan"), "{expr}");
+    // Never `n_forced * 6`: under `-copyts` a seek starts the output at the
+    // anchor, and an expression in absolute time forces a keyframe on every
+    // frame until the count has caught up with it.
+    assert!(!expr.contains("n_forced"), "{expr}");
+}
+
+#[test]
+fn segments_carry_no_index_so_each_one_opens_on_its_keyframe_s_own_time() {
+    let mut cmd = Command::new("ffmpeg");
+
+    hls_output(&mut cmd, Path::new("session"));
+
+    let args: Vec<String> = cmd
+        .as_std()
+        .get_args()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == ["-hls_segment_options", "movflags=+skip_sidx"])
+    );
+}
+
+#[test]
+fn a_keyframe_lands_on_every_segment_boundary() {
+    assert!(keyframe_cadence().contains(&format!("+{SEGMENT_SECONDS})")));
+}
+
+const ON_THE_CPU: Pipeline = Pipeline {
+    accel: SOFTWARE,
+    effort: Effort::Quality,
+};
+
+fn remux(video: VideoMode, audio: AudioMode) -> Remux<'static> {
+    Remux {
+        input: Path::new("/media/film.mkv"),
+        audio: 2,
+        mode: StreamMode::new(video, audio),
+        start_secs: 0.0,
+        burst: false,
+        pipeline: ON_THE_CPU,
+    }
+}
+
+fn line_of(remux: &Remux<'_>) -> String {
+    let command = remux.command(Path::new("/cache/session"));
+    let args: Vec<_> = command
+        .as_std()
+        .get_args()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    args.join(" ")
+}
+
+#[test]
+fn a_picture_that_is_copied_is_neither_decoded_nor_filtered() {
+    let line = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
+
+    assert!(line.starts_with("-v error -nostdin -threads 1 "), "{line}");
+    assert!(line.contains(" -c:v copy -c:a copy "), "{line}");
+    assert!(!line.contains("-vf"), "{line}");
+    assert!(!line.contains("-force_key_frames"), "{line}");
+}
+
+#[test]
+fn a_picture_that_is_re_encoded_is_keyed_and_fitted_in_the_box_asked_for() {
+    let whole = line_of(&remux(VideoMode::H264, AudioMode::Copy));
+    let fitted = line_of(&remux(VideoMode::H264At(Rung::P720), AudioMode::Copy));
+
+    assert!(whole.contains("-c:v libx264"), "{whole}");
+    assert!(whole.contains("-force_key_frames expr:"), "{whole}");
+    assert!(!whole.contains("-vf"), "{whole}");
+    assert!(fitted.contains("-vf scale=w=1280:h=720:"), "{fitted}");
+}
+
+#[test]
+fn a_soundtrack_is_filtered_only_where_the_mode_levels_it() {
+    let plain = line_of(&remux(VideoMode::Copy, AudioMode::Aac));
+    let night = line_of(&remux(VideoMode::Copy, AudioMode::AacNight));
+
+    assert!(plain.contains("-c:a aac"), "{plain}");
+    assert!(!plain.contains("-af"), "{plain}");
+    assert!(night.contains("-af acompressor="), "{night}");
+}
+
+#[test]
+fn the_audio_track_asked_for_is_the_one_muxed_with_the_picture() {
+    let line = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
+
+    assert!(line.contains("-map 0:v:0 -map 0:a:2 "), "{line}");
+}
+
+#[test]
+fn a_remux_from_a_later_second_seeks_before_the_input_and_keeps_its_clock() {
+    let seeking = Remux {
+        start_secs: 62.5,
+        ..remux(VideoMode::Copy, AudioMode::Copy)
+    };
+
+    let from_the_top = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
+    let line = line_of(&seeking);
+
+    let seek = line.find("-noaccurate_seek -ss 62.500").unwrap();
+    let input = line.find("/media/film.mkv").unwrap();
+    let clock = line.find("-copyts -start_at_zero").unwrap();
+    assert!(seek < input && input < clock, "{line}");
+    assert!(!from_the_top.contains("-ss"), "{from_the_top}");
+    assert!(!from_the_top.contains("-copyts"), "{from_the_top}");
+}
+
+#[test]
+fn a_burst_is_asked_for_only_of_an_ffmpeg_that_has_one() {
+    let bursting = Remux {
+        burst: true,
+        ..remux(VideoMode::Copy, AudioMode::Copy)
+    };
+
+    let line = line_of(&bursting);
+    let without = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
+
+    assert!(
+        line.contains("-readrate 2.0 -readrate_initial_burst 60 "),
+        "{line}"
+    );
+    assert!(!without.contains("burst"), "{without}");
+}
+
+#[test]
+fn everything_a_remux_writes_lands_in_its_session() {
+    let line = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
+
+    assert!(
+        line.contains("-progress /cache/session/progress "),
+        "{line}"
+    );
+    assert!(
+        line.contains("-hls_segment_filename /cache/session/seg_%05d.m4s "),
+        "{line}"
+    );
+    assert!(line.ends_with(" /cache/session/index.m3u8"), "{line}");
+}
+
+#[test]
+fn an_ffmpeg_that_refuses_its_arguments_says_so_in_what_it_printed() {
+    let printed = ffmpeg_output(&["-no_such_option"]);
+
+    assert!(contains(&printed, b"no_such_option"));
+}

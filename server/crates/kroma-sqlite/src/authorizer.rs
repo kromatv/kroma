@@ -100,8 +100,8 @@ fn describe(action: &AuthAction<'_>) -> String {
     }
 }
 
-fn decide(module_id: &str, grant: &Compiled, ctx: &AuthContext<'_>) -> Authorization {
-    let allow = match &ctx.action {
+fn granted(grant: &Compiled, action: &AuthAction<'_>) -> bool {
+    match action {
         // The umbrella actions a legal statement always raises. They carry no
         // table, so the per-table checks below are what actually gate the data.
         AuthAction::Select
@@ -113,8 +113,9 @@ fn decide(module_id: &str, grant: &Compiled, ctx: &AuthContext<'_>) -> Authoriza
             table_name,
             column_name,
         } => SCHEMA_TABLES.contains(table_name) || allows(&grant.read, table_name, column_name),
-        AuthAction::Insert { table_name } => allows_whole_table(&grant.write, table_name),
-        AuthAction::Delete { table_name } => allows_whole_table(&grant.write, table_name),
+        AuthAction::Insert { table_name } | AuthAction::Delete { table_name } => {
+            allows_whole_table(&grant.write, table_name)
+        }
         AuthAction::Update {
             table_name,
             column_name,
@@ -125,83 +126,84 @@ fn decide(module_id: &str, grant: &Compiled, ctx: &AuthContext<'_>) -> Authoriza
         // ATTACH would otherwise re-open the core database under a name the
         // per-table rules above never see.
         _ => false,
-    };
-    if allow {
-        Authorization::Allow
-    } else {
-        tracing::warn!(
-            module = %module_id,
-            denied = %describe(&ctx.action),
-            "module storage grant does not cover this statement"
-        );
-        Authorization::Deny
     }
 }
 
-fn decide_own_file(module_id: &str, ctx: &AuthContext<'_>) -> Authorization {
-    let allow = match &ctx.action {
+fn stays_in_its_file(action: &AuthAction<'_>) -> bool {
+    match action {
         AuthAction::Attach { .. } | AuthAction::Detach { .. } => false,
         AuthAction::Pragma { pragma_name, .. } => OWN_FILE_PRAGMAS
             .iter()
             .any(|allowed| allowed.eq_ignore_ascii_case(pragma_name)),
-        AuthAction::Function { function_name } => !function_name.eq_ignore_ascii_case("load_extension"),
+        AuthAction::Function { function_name } => {
+            !function_name.eq_ignore_ascii_case("load_extension")
+        }
         _ => true,
-    };
-    if allow {
-        Authorization::Allow
-    } else {
-        tracing::warn!(
-            module = %module_id,
-            denied = %describe(&ctx.action),
-            "a module asked for something outside its own database"
-        );
-        Authorization::Deny
     }
 }
 
 enum Rule {
-    Granted(Arc<Compiled>),
+    Granted(Compiled),
     OwnFile,
+}
+
+impl Rule {
+    fn allows(&self, action: &AuthAction<'_>) -> bool {
+        match self {
+            Self::Granted(grant) => granted(grant, action),
+            Self::OwnFile => stays_in_its_file(action),
+        }
+    }
+
+    fn refusal(&self) -> &'static str {
+        match self {
+            Self::Granted(_) => "module storage grant does not cover this statement",
+            Self::OwnFile => "a module asked for something outside its own database",
+        }
+    }
+}
+
+fn decide(module_id: &str, rule: &Rule, action: &AuthAction<'_>) -> Authorization {
+    if rule.allows(action) {
+        return Authorization::Allow;
+    }
+    let refusal = rule.refusal();
+    tracing::warn!(module = %module_id, denied = %describe(action), "{refusal}");
+    Authorization::Deny
 }
 
 /// The authorizer a scoped [`crate::Pool`] installs on each connection it opens.
 pub(crate) struct Scope {
     module_id: String,
-    rule: Rule,
+    rule: Arc<Rule>,
 }
 
 impl Scope {
     pub(crate) fn granted(module_id: &str, grant: &Grant) -> Self {
-        Self {
-            module_id: module_id.to_string(),
-            rule: Rule::Granted(Arc::new(compile(grant))),
-        }
+        Self::ruled(module_id, Rule::Granted(compile(grant)))
     }
 
     pub(crate) fn own_file(module_id: &str) -> Self {
+        Self::ruled(module_id, Rule::OwnFile)
+    }
+
+    fn ruled(module_id: &str, rule: Rule) -> Self {
         Self {
             module_id: module_id.to_string(),
-            rule: Rule::OwnFile,
+            rule: Arc::new(rule),
         }
     }
 
     pub(crate) fn is_own_file(&self) -> bool {
-        matches!(self.rule, Rule::OwnFile)
+        matches!(*self.rule, Rule::OwnFile)
     }
 
     pub(crate) fn install(&self, conn: &Connection) -> Result<()> {
         let module_id = self.module_id.clone();
-        match &self.rule {
-            Rule::Granted(grant) => {
-                let grant = Arc::clone(grant);
-                conn.authorizer(Some(move |ctx: AuthContext<'_>| {
-                    decide(&module_id, &grant, &ctx)
-                }))?;
-            }
-            Rule::OwnFile => {
-                conn.authorizer(Some(move |ctx: AuthContext<'_>| decide_own_file(&module_id, &ctx)))?;
-            }
-        }
+        let rule = Arc::clone(&self.rule);
+        conn.authorizer(Some(move |asked: AuthContext<'_>| {
+            decide(&module_id, &rule, &asked.action)
+        }))?;
         Ok(())
     }
 }
@@ -215,65 +217,5 @@ fn compile(grant: &Grant) -> Compiled {
     }
 }
 
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn grant(read: &[&str], write: &[&str]) -> Grant {
-        Grant {
-            read: read.iter().map(ToString::to_string).collect(),
-            write: write.iter().map(ToString::to_string).collect(),
-        }
-    }
-
-    #[test]
-    fn a_grant_round_trips_through_the_manifest_shape() {
-        let g: Grant =
-            serde_json::from_str(r#"{ "read": ["requests", "users.username"], "write": ["wanted"] }"#)
-                .unwrap();
-        assert_eq!(g.read, ["requests", "users.username"]);
-        assert_eq!(g.write, ["wanted"]);
-        assert_eq!(
-            serde_json::from_value::<Grant>(serde_json::to_value(&g).unwrap()).unwrap(),
-            g
-        );
-        // An absent object is the empty grant, not an error.
-        assert_eq!(serde_json::from_str::<Grant>("{}").unwrap(), Grant::none());
-    }
-
-    #[test]
-    fn table_and_column_entries_for_one_table_keep_the_wider_grant() {
-        let compiled = compile(&grant(&["users.username", "users"], &[]));
-        assert!(allows(&compiled.read, "users", "email"));
-        // Order must not matter.
-        let compiled = compile(&grant(&["users", "users.username"], &[]));
-        assert!(allows(&compiled.read, "users", "email"));
-    }
-
-    #[test]
-    fn a_table_name_matches_whatever_case_the_sql_used() {
-        let compiled = compile(&grant(&["Requests.Title"], &[]));
-        assert!(allows(&compiled.read, "requests", "title"));
-        assert!(allows(&compiled.read, "REQUESTS", "TITLE"));
-        assert!(!allows(&compiled.read, "requests", "status"));
-    }
-
-    #[test]
-    fn a_guarded_file_keeps_its_schema_and_refuses_to_reach_another_file() {
-        let dir = kroma_testing::temp_dir("guarded-file");
-        let pool = crate::open_guarded(&dir.path().join("own.sqlite"), "tv.example.own").unwrap();
-        let conn = pool.get().unwrap();
-        conn.execute_batch("CREATE TABLE t (id INTEGER)").unwrap();
-
-        let attach = conn.execute_batch("ATTACH DATABASE '/tmp/elsewhere.sqlite' AS other");
-        let vacuum = conn.execute("VACUUM INTO '/tmp/elsewhere.sqlite'", []);
-        let wide_open = conn.execute_batch("PRAGMA writable_schema = ON");
-        let version = conn.execute_batch("PRAGMA user_version = 3");
-
-        assert!(attach.is_err());
-        assert!(vacuum.is_err());
-        assert!(wide_open.is_err());
-        assert!(version.is_ok());
-    }
-}
+mod tests;

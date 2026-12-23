@@ -43,15 +43,9 @@ pub type Resolver = Arc<dyn Fn() -> Option<(String, String)> + Send + Sync>;
 /// an endpoint.
 pub fn point_resolver(host: Arc<dyn HostCtx>, point: &str, instance: Option<&str>) -> Resolver {
     let point = point.to_string();
-    let want = instance.map(str::to_string);
+    let instance = instance.map(str::to_string);
     Arc::new(move || {
-        let found = host
-            .contributions(&point)
-            .into_iter()
-            .find(|c| match &want {
-                Some(id) => c.instance.as_deref() == Some(id.as_str()),
-                None => true,
-            })?;
+        let found = answering(&*host, &point, instance.as_deref())?;
         Some((found.base_url, found.token))
     })
 }
@@ -64,14 +58,13 @@ pub fn pinned_resolver(
     point: &str,
     instance: Option<&str>,
 ) -> Option<Resolver> {
-    let found = host
-        .contributions(point)
+    answering(host, point, instance).map(|found| found.resolver())
+}
+
+fn answering(host: &dyn HostCtx, point: &str, instance: Option<&str>) -> Option<Contribution> {
+    host.contributions(point)
         .into_iter()
-        .find(|c| match instance {
-            Some(id) => c.instance.as_deref() == Some(id),
-            None => true,
-        })?;
-    Some(found.resolver())
+        .find(|found| instance.is_none() || found.instance.as_deref() == instance)
 }
 
 /// Serialize `body`, POST it to the provider's `/_port/<path>` with the bearer
@@ -135,37 +128,4 @@ pub fn service<T: Any + Send + Sync>(host: &dyn HostCtx) -> Option<Arc<T>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    use crate::testing;
-
-    fn offline() -> Resolver {
-        Arc::new(|| None)
-    }
-
-    #[test]
-    fn call_errors_when_nothing_contributes_the_point() {
-        let err = call::<_, serde_json::Value>(&offline(), "any/path", &serde_json::json!({}))
-            .unwrap_err();
-        assert!(err.to_string().contains("no module contributes this point"));
-    }
-
-    #[test]
-    fn call_raw_errors_when_nothing_contributes_the_point() {
-        let err = call_raw::<_, serde_json::Value>(&offline(), "any/path", &serde_json::json!({}))
-            .unwrap_err();
-        assert!(err.to_string().contains("no module contributes this point"));
-    }
-
-    #[test]
-    fn service_resolves_a_concrete_type() {
-        struct Manager(u32);
-        let host = testing::StubHost::new().with_service(Arc::new(Manager(42)));
-        let got = service::<Manager>(&host).expect("service resolves");
-        assert_eq!(got.0, 42);
-
-        struct Other;
-        assert!(service::<Other>(&host).is_none());
-    }
-}
+mod tests;

@@ -217,3 +217,6 @@ impl Row<'_> {
         self.get(index).expect("a column that reads as the asked type")
     }
 }
+
+#[cfg(test)]
+mod tests;

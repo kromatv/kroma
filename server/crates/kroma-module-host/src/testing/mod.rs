@@ -19,7 +19,7 @@ pub use recording::Recording;
 pub use stub::StubHost;
 
 #[cfg(test)]
-mod fixtures {
+pub(crate) mod fixtures {
     use kroma_module_wire::{
         EpisodeInfo, LibraryScope, MatchCandidate, NotificationEvent, NotificationSpec, User,
     };

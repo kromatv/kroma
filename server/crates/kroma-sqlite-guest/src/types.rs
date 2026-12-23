@@ -156,3 +156,6 @@ impl fmt::Display for FromSqlError {
 impl std::error::Error for FromSqlError {}
 
 pub type FromSqlResult<T> = std::result::Result<T, FromSqlError>;
+
+#[cfg(test)]
+mod tests;

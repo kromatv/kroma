@@ -61,6 +61,13 @@ pub enum VideoMode {
 }
 
 impl VideoMode {
+    const LONGEST_TOKEN_FIRST: [Self; 4] = [
+        Self::H264At(Rung::P1080),
+        Self::H264At(Rung::P720),
+        Self::H264,
+        Self::Copy,
+    ];
+
     /// The box the picture is fitted inside, or None where it keeps its own size.
     pub const fn box_size(self) -> Option<(u32, u32)> {
         match self {
@@ -91,6 +98,8 @@ pub enum AudioMode {
 }
 
 impl AudioMode {
+    const ALL: [Self; 4] = [Self::Copy, Self::Aac, Self::AacStandard, Self::AacNight];
+
     const fn token(self) -> &'static str {
         match self {
             Self::Copy => "copy",
@@ -138,23 +147,12 @@ impl StreamMode {
 
     /// Parse the `{mode}` URL path segment (also the token used in session keys).
     pub fn parse(s: &str) -> Option<Self> {
-        // Longest prefix first: `h264-1080-` also starts with `h264-`.
-        let (video, rest) = if let Some(rest) = s.strip_prefix(Rung::P1080.token()) {
-            (VideoMode::H264At(Rung::P1080), rest)
-        } else if let Some(rest) = s.strip_prefix(Rung::P720.token()) {
-            (VideoMode::H264At(Rung::P720), rest)
-        } else if let Some(rest) = s.strip_prefix(H264_PREFIX) {
-            (VideoMode::H264, rest)
-        } else {
-            (VideoMode::Copy, s)
-        };
-        let audio = match rest {
-            "copy" => AudioMode::Copy,
-            "aac" => AudioMode::Aac,
-            "aac-standard" => AudioMode::AacStandard,
-            "aac-night" => AudioMode::AacNight,
-            _ => return None,
-        };
+        let (video, rest) = VideoMode::LONGEST_TOKEN_FIRST
+            .into_iter()
+            .find_map(|video| Some((video, s.strip_prefix(video.token())?)))?;
+        let audio = AudioMode::ALL
+            .into_iter()
+            .find(|audio| audio.token() == rest)?;
         Some(Self::new(video, audio))
     }
 
