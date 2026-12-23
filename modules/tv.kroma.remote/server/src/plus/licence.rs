@@ -1,5 +1,14 @@
 use kroma::prelude::*;
 
+/// How often a plan is paid.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub enum Every {
+    #[default]
+    Year,
+    Month,
+}
+
 /// Why a licence is carried slower than its plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +46,25 @@ pub struct Traffic {
     pub resets_at: i64,
 }
 
+/// A place in the world with relays.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+pub struct Place {
+    pub id: String,
+    /// ISO 3166, for the shell to name in the reader's language.
+    pub country: String,
+    /// Tells two places in one country apart.
+    pub city: Option<String>,
+}
+
+/// Where this server's relays are, and where its owner may have them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+pub struct Whereabouts {
+    /// The place the owner chose, none for the one that serves this server best.
+    pub chosen: Option<String>,
+    pub at: Option<String>,
+    pub open: Vec<Place>,
+}
+
 /// The licence this server holds, as the licence service describes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +73,8 @@ pub struct Licence {
     /// What the server is reached by under the relays' domain, once its owner chose it.
     #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub place: Option<Whereabouts>,
     pub standing: Standing,
     pub traffic: Traffic,
     pub paid_until: Option<i64>,
@@ -80,6 +110,16 @@ pub struct Plan {
     pub monthly_bytes: u64,
     pub bps: u64,
     pub yearly: Price,
+    /// None for a plan that is only paid by the year.
+    #[serde(default)]
+    pub monthly: Option<Price>,
+    /// Whether anybody can buy it now.
+    #[serde(default = "available")]
+    pub is_available: bool,
+}
+
+fn available() -> bool {
+    true
 }
 
 /// The plans on sale, and the countries a buyer may live in, none for any of them.

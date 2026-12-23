@@ -7,30 +7,21 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import {
+  AT_FILM_START_SEC,
   attachDirectPlay,
-  type BufferPlan,
   decodableAudioCodecs,
   decodableVideoCodecs,
   isPlayableAt,
   itemBufferPlan,
   reachableBufferEnd,
-  recoverMse,
-  resolveMasterStart,
   restartBudget,
   STALL_NUDGE_SEC,
 } from '@kromatv/core';
 import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
-import {
-  bindMediaEvents,
-  onceCanPlay,
-  seekOnceOnMetadata,
-  startStreamAt,
-} from '#tv/features/playback/player/html-events';
-import { attachMseMaster, type ShakaPlayerLike } from '#tv/features/playback/player/html-mse';
 import { engineRescue } from '#tv/features/playback/player/engine-rescue';
+import { bindMediaEvents } from '#tv/features/playback/player/html-events';
 import { htmlChangesRate } from '#tv/features/playback/player/html-rate';
-
-type HlsInstance = import('hls.js').default;
+import { HtmlStream } from '#tv/features/playback/player/html-stream';
 
 export interface HtmlOptions {
   video: HTMLVideoElement;
@@ -58,16 +49,11 @@ export class HtmlEngine implements TvEngine {
   private readonly v: HTMLVideoElement;
   private readonly opts: HtmlOptions;
   private readonly durSec: number;
-  private readonly plan: BufferPlan;
+  private readonly stream: HtmlStream;
   private direct: boolean;
   private baseSec: number;
   private rendition: number;
-  private hls: HlsInstance | null = null;
-  private shaka: ShakaPlayerLike | null = null;
   private destroyed = false;
-  private attachSeq = 0;
-  private landing: (() => void) | null = null;
-  private resumeOnCanPlay: (() => void) | null = null;
   private readonly restarts = restartBudget();
   private readonly rescue = engineRescue(this.restarts, {
     refreshSession: () => this.opts.client.refreshSession(),
@@ -81,19 +67,24 @@ export class HtmlEngine implements TvEngine {
     this.opts = opts;
     this.v = opts.video;
     this.durSec = opts.durationSec;
-    // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
-    // asks a remux for gigabytes, and the browser answers by evicting all film.
-    this.plan = itemBufferPlan(opts.item);
+    this.stream = new HtmlStream({
+      video: opts.video,
+      // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
+      // asks a remux for gigabytes, and the browser answers by evicting all film.
+      plan: itemBufferPlan(opts.item),
+      shaka: opts.masterShaka,
+      forceNativeHls: opts.forceNativeHls === true,
+      route: this.rescue,
+    });
     this.direct = opts.direct;
     this.baseSec = opts.direct ? 0 : opts.startSec;
     this.rendition = opts.initialRendition;
-    const v = this.v;
     this.cleanupEvents = this.bindEvents();
 
     if (opts.direct) {
-      attachDirectPlay(v, opts.client, opts.item, { autoplay: false });
-      if (opts.startSec > 0.5) {
-        this.landing = seekOnceOnMetadata(v, opts.startSec);
+      attachDirectPlay(this.v, opts.client, opts.item, { autoplay: false });
+      if (opts.startSec > AT_FILM_START_SEC) {
+        this.stream.startAt(opts.startSec);
       }
       return;
     }
@@ -122,49 +113,7 @@ export class HtmlEngine implements TvEngine {
     this.reanchor(at);
   }
 
-  private playsHlsItself(): boolean {
-    return (
-      this.opts.forceNativeHls === true ||
-      this.v.canPlayType('application/vnd.apple.mpegurl') !== ''
-    );
-  }
-
-  private attachNative(url: string, fromSec: number): void {
-    // Safari / WKWebView: prefer native HLS, whose stack decodes Dolby
-    // (AC3 / E-AC3) in full surround where hls.js + MSE cannot.
-    this.dropLanding();
-    this.v.src = url;
-    this.v.preload = 'auto';
-    this.landing = startStreamAt(this.v, fromSec);
-  }
-
-  private attachPlaylist(url: string, fromSec: number): void {
-    const seq = ++this.attachSeq;
-    if (this.playsHlsItself()) {
-      this.attachNative(url, fromSec);
-      return;
-    }
-    attachMseMaster({
-      video: this.v,
-      url,
-      fromSec,
-      plan: this.plan,
-      shaka: this.opts.masterShaka,
-      stale: () => this.destroyed || seq !== this.attachSeq,
-      onShaka: (player) => {
-        this.shaka = player;
-      },
-      onHls: (hls) => {
-        this.hls = hls;
-      },
-      onGiveUp: this.rescue.onGiveUp,
-      onRefused: this.rescue.onRefused,
-      onNative: () => this.attachNative(url, fromSec),
-    });
-  }
-
   private attachMaster(): void {
-    const seq = ++this.attachSeq;
     // The URL must carry both the anchor and the audio track: without the anchor
     // the server always starts at t=0 and the picture ignores every seek.
     const url = this.opts.client.media.hlsMasterUrl(
@@ -176,42 +125,18 @@ export class HtmlEngine implements TvEngine {
     );
     // The stream really starts at the keyframe AT-OR-BEFORE the anchor; correct
     // `baseSec` from X-Hls-Start so the clock + subtitle cues don't drift a GOP.
-    void resolveMasterStart(url, this.baseSec).then((realStart) => {
-      if (this.destroyed || seq !== this.attachSeq) {
-        return;
-      }
-      this.baseSec = realStart;
-      this.attachPlaylist(url, 0);
+    this.stream.openMaster(url, this.baseSec, (realSec) => {
+      this.baseSec = realSec;
     });
-  }
-
-  private dropLanding(): void {
-    this.landing?.();
-    this.landing = null;
-  }
-
-  private dropResumeOnCanPlay(): void {
-    this.resumeOnCanPlay?.();
-    this.resumeOnCanPlay = null;
-  }
-
-  private release(): void {
-    this.hls?.destroy();
-    this.hls = null;
-    void this.shaka?.destroy();
-    this.shaka = null;
-    this.v.removeAttribute('src');
-    this.dropLanding();
-    this.dropResumeOnCanPlay();
   }
 
   private reanchor(absSec: number): void {
     const wasPlaying = !this.v.paused;
     this.baseSec = absSec;
-    this.release();
+    this.stream.release();
     this.attachMaster();
     if (wasPlaying) {
-      this.resumeOnCanPlay = onceCanPlay(this.v, () => this.play());
+      this.stream.whenPlayable(() => this.play());
     }
   }
 
@@ -244,7 +169,7 @@ export class HtmlEngine implements TvEngine {
   }
 
   recoverStall(): boolean {
-    return recoverMse(this.shaka, this.hls);
+    return this.stream.recover();
   }
 
   restart(absSec: number): void {
@@ -256,7 +181,7 @@ export class HtmlEngine implements TvEngine {
       this.v.currentTime = absSec; // direct-play timeline is absolute
       return;
     }
-    this.dropLanding();
+    this.stream.dropLanding();
     const rel = absSec - this.baseSec;
     if (rel >= 0 && isPlayableAt(this.v.buffered, rel)) {
       this.v.currentTime = rel;
@@ -293,7 +218,7 @@ export class HtmlEngine implements TvEngine {
   destroy(): void {
     this.destroyed = true;
     this.cleanupEvents();
-    this.release();
+    this.stream.close();
     this.v.defaultPlaybackRate = 1;
     this.v.volume = 1;
     this.v.load();

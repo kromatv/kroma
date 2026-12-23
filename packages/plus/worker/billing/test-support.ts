@@ -2,6 +2,8 @@ import { vi } from 'vitest';
 import { DAY, NOW, type Service } from '../test-support';
 
 export const PRICES = { 'plus-home': 'price_ten', 'plus-family': 'price_many' };
+export const MONTHLY = 'price_ten_a_month';
+export const PAST = 'price_many_before';
 export const WEBHOOK_SECRET = 'whsec_test';
 export const YEAR = 365 * DAY;
 
@@ -30,14 +32,26 @@ export interface Asked {
   once?: string;
 }
 
+/** What an invoice of the fake says of its money. */
+export interface FakeBill {
+  created: number;
+  amount_paid: number;
+  ending_balance: number;
+  lines: { data: { amount: number }[] };
+}
+
 /** A stand-in for Stripe's API that keeps its subscriptions in a map. */
 export interface FakeStripe {
   asked: Asked[];
   subscriptions: Map<string, FakeSubscription>;
   /** Payments and the invoice each one paid. */
   invoices: Map<string, string>;
+  /** What the invoice of a payment says, where it is not a whole year paid today. */
+  bills: Map<string, Partial<FakeBill>>;
   /** Who bought: the id of each customer and the address they paid with. */
   customers: Map<string, string>;
+  /** The languages each customer reads, where Stripe knows them. */
+  languages: Map<string, string[]>;
   /** Purchases, by the name Stripe gives each one. */
   sessions: Map<string, Record<string, unknown>>;
 }
@@ -77,16 +91,35 @@ function invoicePayments({ invoices }: FakeStripe, asked: URLSearchParams) {
     .map((payment) => ({ invoice: `in_${payment}`, payment: { payment_intent: payment } }));
 }
 
-const invoicesOf = ({ invoices }: FakeStripe, payer: string | null) =>
-  [...invoices]
+const YEAR_BILLED: FakeBill = {
+  created: NOW,
+  amount_paid: INVOICED,
+  ending_balance: 0,
+  lines: { data: [{ amount: INVOICED }] },
+};
+
+const billOf = ({ bills }: FakeStripe, payment: string) => ({
+  id: `in_${payment}`,
+  ...YEAR_BILLED,
+  ...bills.get(payment),
+});
+
+const invoicesOf = (fake: FakeStripe, payer: string | null) =>
+  [...fake.invoices]
     .filter(([, subscribed]) => subscribed === payer)
-    .map(([payment]) => ({ id: `in_${payment}`, amount_paid: INVOICED }));
+    .map(([payment]) => billOf(fake, payment))
+    .sort((one, other) => other.created - one.created);
 
 function customersFound({ customers }: FakeStripe, asked: URLSearchParams) {
   const wanted = asked.get('query')?.slice('email:"'.length, -1).toLowerCase() ?? '';
   return [...customers]
     .filter(([, email]) => email.toLowerCase().includes(wanted))
     .map(([id, email]) => ({ id, email }));
+}
+
+function refunded(fake: FakeStripe, { payment_intent: payment = '', amount }: Asked['form']) {
+  const { amount_paid: whole } = billOf(fake, payment);
+  return { amount: Number(amount ?? whole), currency: 'eur' };
 }
 
 function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
@@ -99,11 +132,16 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
   }
   const answers: Record<string, unknown> = {
     '/v1/checkout/sessions': { url: 'https://checkout.stripe.com/c/1' },
+    '/v1/billing_portal/configurations/bpc_1': { id: 'bpc_1' },
     '/v1/billing_portal/sessions': { url: 'https://billing.stripe.com/p/1' },
     '/v1/invoice_payments': { data: invoicePayments(fake, searchParams) },
     '/v1/invoices': { data: invoicesOf(fake, searchParams.get('subscription')) },
+    [`/v1/customers/${id}`]: {
+      email: fake.customers.get(id),
+      preferred_locales: fake.languages.get(id),
+    },
     '/v1/customers/search': { data: customersFound(fake, searchParams) },
-    '/v1/refunds': { amount: Number(form.amount ?? INVOICED), currency: 'eur' },
+    '/v1/refunds': refunded(fake, form),
     [`/v1/checkout/sessions/${id}`]: fake.sessions.get(id),
     [`/v1/subscriptions/${id}`]: held,
     [`/v1/invoices/${id}`]: {
@@ -120,13 +158,31 @@ export async function askedOf(request: Request): Promise<Asked> {
   return { method: request.method, url: request.url, form, ...(once && { once }) };
 }
 
+const currencies = ['usd', 'eur'];
+const OFFERS = {
+  'plus-home': {
+    product: 'prod_1',
+    year: { price: PRICES['plus-home'], amount: 2900 },
+    month: { price: MONTHLY, amount: 300 },
+    currencies,
+  },
+  'plus-family': {
+    product: 'prod_2',
+    year: { price: PRICES['plus-family'], amount: 5900 },
+    past: [PAST],
+    currencies,
+  },
+};
+
 /** Puts a fake Stripe behind `fetch`, and `plus` in the business of selling. */
 export function selling(plus: Service): FakeStripe {
   const fake: FakeStripe = {
     asked: [],
     subscriptions: new Map(),
     invoices: new Map(),
+    bills: new Map(),
     customers: new Map(),
+    languages: new Map(),
     sessions: new Map(),
   };
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -138,10 +194,7 @@ export function selling(plus: Service): FakeStripe {
   Object.assign(plus.env, {
     STRIPE_KEY: 'rk_live_1',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-    OFFERS: {
-      'plus-home': { price: PRICES['plus-home'], amount: 2900, currencies: ['usd', 'eur'] },
-      'plus-family': { price: PRICES['plus-family'], amount: 5900, currencies: ['usd', 'eur'] },
-    },
+    OFFERS,
   });
   return fake;
 }

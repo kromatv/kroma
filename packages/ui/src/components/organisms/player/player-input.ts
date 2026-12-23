@@ -1,12 +1,14 @@
-import type { usePlayerNav } from './hooks/use-player-nav.hook';
+import type { PlayerNav } from './hooks/use-player-nav.hook';
 import type { PlayerController, PlayerFlags } from './types';
 
-function playerInputHandlers(
-  nav: ReturnType<typeof usePlayerNav>,
-  c: PlayerController,
-  flags: PlayerFlags,
-  locked: boolean,
-) {
+interface InputTarget {
+  nav: Pick<PlayerNav, 'poke'>;
+  controller: Pick<PlayerController, 'togglePlay' | 'toggleFullscreen'>;
+  flags: PlayerFlags;
+  locked: boolean;
+}
+
+function playerInputHandlers({ nav, controller, flags, locked }: InputTarget) {
   return {
     onPointerMove: (e: { nativeEvent?: { pointerType?: string } }) => {
       // On a TV (flags.pointer false) a magic-remote cursor emits phantom
@@ -18,13 +20,13 @@ function playerInputHandlers(
     onStagePress: () => {
       if (!locked) {
         nav.poke();
-        c.togglePlay();
+        controller.togglePlay();
       }
     },
     // A long press is the cross-platform spelling of double-click-to-fullscreen.
     onStageLongPress: () => {
       if (flags.fullscreen) {
-        c.toggleFullscreen();
+        controller.toggleFullscreen();
       }
     },
   };

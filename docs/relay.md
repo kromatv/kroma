@@ -64,6 +64,12 @@ public one is refused, because one from inside the house opens more, and a relay
 could make it up. The [direct route](direct-connection.md) never answers its
 proof through a relay, so a client cannot mistake the long way for the short one.
 
+While there are relays in more than one place, the setting has one relay of each
+under `measure`. The server then connects to each of them five times, when that
+list changes and every six hours after that, and tells the licence service the
+middle time of each. The licence service has it go through the relays of the
+fastest place, by [its own rules](kroma-plus.md#what-a-server-asks).
+
 The connections to a relay pass the [network rules](setup/network.md) under the
 purpose `relay`, and the journal shows them.
 
@@ -109,6 +115,8 @@ A domain its owner attached has a certificate of its own, in `tls/relay/domain`,
 for from the same account: the domain leads to the server's name in the DNS, so an
 authority reads the record of that name for it. A visitor is shown the certificate of
 the name they ask for, and the server's name goes on answering when the domain fails.
+Whoever asks for a name the server gave up gets no session: its certificate would tell
+them the new one.
 
 ## What the relay learns
 
@@ -176,29 +184,7 @@ It needs a Linux machine with a public address and port 443 free. When a web
 server on that machine wants the port too, the two
 [share it](#share-the-port-with-a-web-server).
 
-1. Build it, on the machine or on one with the same system:
-
-   ```bash
-   cd server
-   cargo build --release --package kroma-relay
-   sudo install target/release/kroma-relay /usr/local/bin/
-   ```
-
-2. Create its user, and copy the two files from
-   [`server/crates/kroma-relay/deploy`](../server/crates/kroma-relay/deploy):
-
-   ```bash
-   sudo useradd --system --no-create-home --shell /usr/sbin/nologin kroma-relay
-   sudo cp crates/kroma-relay/deploy/kroma-relay@.service /etc/systemd/system/
-   sudo cp crates/kroma-relay/deploy/90-kroma-relay.conf /etc/sysctl.d/
-   sudo sysctl --system
-   ```
-
-   A network card that is already up keeps the queue it has. Restart the
-   machine, or give it the new one by hand with
-   `sudo tc qdisc replace dev eth0 root fq`.
-
-3. Write `/etc/kroma-relay.env`:
+1. Write `/etc/kroma-relay.env`:
 
    ```bash
    KROMA_RELAY_NAME=<the name servers know it by>
@@ -207,9 +193,28 @@ server on that machine wants the port too, the two
    KROMA_RELAY_REPORTS=<where it sends its traffic reports>
    ```
 
-4. Start it: `sudo systemctl enable --now kroma-relay@blue`. Its log gives its
-   public key, which the licence service needs to believe its reports and the
-   servers to believe its introductions.
+2. On Ubuntu 24.04, take the archive of a
+   [`relay@` release](https://github.com/kromatv/kroma/releases?q=relay%40) and
+   install it:
+
+   ```bash
+   tar -xJf kroma-relay-linux-x86_64.tar.xz
+   sudo kroma-relay/install.sh
+   ```
+
+   The script makes the relay's user, copies the program, its unit and the kernel's
+   settings, and starts it. On another system, build the program first and put it beside
+   the script:
+
+   ```bash
+   cd server
+   cargo build --release --package kroma-relay
+   cp target/release/kroma-relay crates/kroma-relay/deploy/
+   sudo crates/kroma-relay/deploy/install.sh
+   ```
+
+3. Read its public key in the log, `journalctl -u kroma-relay@blue`. The licence service
+   needs it to believe the relay's reports, and the servers to believe its introductions.
 
 | Variable | Default | What it sets |
 | --- | --- | --- |
@@ -224,9 +229,9 @@ server on that machine wants the port too, the two
 | `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
 | `KROMA_RELAY_MOST_VISITORS` | `2000` | visitors one server has at once |
 
-The unit gives the program no right but to listen on port 443. It sees no home
-folder and no device, writes in its own folder alone, and may make no system
-call it does not need.
+The unit gives the program no right but to listen on port 443, and at most 40% of
+the machine's memory. It sees no home folder and no device, writes in its own
+folder alone, and may make no system call it does not need.
 
 ### Share the port with a web server
 
@@ -250,16 +255,14 @@ line, and to believe it from the relay's address alone.
 
 ### Update it without cutting a film
 
-Two instances may listen on the same port. Install the new program, then:
+Install the new program the same way. The script starts it beside the one that runs,
+`kroma-relay@green` beside `kroma-relay@blue` or the other way round, since two
+instances may listen on the same port. When the new one fails to start, the old one
+stays.
 
-```bash
-sudo systemctl start kroma-relay@green
-sudo systemctl stop --no-block kroma-relay@blue
-```
-
-`start` returns once the new one listens, so the port is never left with nobody.
-Stop the old one right after: until then each of them gets a part of the
-visitors, and the new one has no server yet. In its first 10 seconds a visitor
+`systemctl start` returns once the new one listens, so the port is never left with
+nobody. The script stops the old one right after: until then each of them gets a part
+of the visitors, and the new one has no server yet. In its first 10 seconds a visitor
 who comes before their server waits for it, for 5 seconds at most.
 
 The old one takes nobody new, sends its servers to the new one a quarter of a

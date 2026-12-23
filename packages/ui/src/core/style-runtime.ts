@@ -23,58 +23,64 @@ export interface StyleRuntimeOptions {
   deviceStore?: DeviceStore | null;
 }
 
-/** One app or an explicit nested theme/width scope owns these stores. */
-export function createStyleRuntime(
-  options: StyleRuntimeOptions = {},
-  parent?: StyleRuntime,
-): StyleRuntime {
-  let mode = options.ground ?? parent?.mode() ?? readMode(undefined, options.deviceStore);
+type Ground = Omit<StyleRuntime, 'breakpoints' | 'styleScope'>;
+
+const houseTheme = (mode: ThemeMode) => (resolveMode(mode) === 'light' ? KROMA_LIGHT : KROMA);
+
+const openingMode = ({ ground, deviceStore }: StyleRuntimeOptions, parent?: StyleRuntime) =>
+  ground ?? parent?.mode() ?? readMode(undefined, deviceStore);
+
+function createGround(options: StyleRuntimeOptions, parent?: StyleRuntime): Ground {
+  let mode = openingMode(options, parent);
   const rendered = options.ground ?? parent?.serverMode() ?? 'system';
-  const ownsTheme = !parent || options.theme !== undefined || options.ground !== undefined;
-  const initial =
-    options.theme ?? (!CSS_COLORS && resolveMode(mode) === 'light' ? KROMA_LIGHT : KROMA);
-  const inheritedTheme = parent && !ownsTheme ? parent : undefined;
-  const theme = inheritedTheme ? inheritedTheme.theme : createThemeRuntime(initial);
-  const breakpoints =
-    options.designWidth !== undefined || !parent
-      ? createBreakpointRuntime(options.designWidth)
-      : parent.breakpoints;
+  const theme = createThemeRuntime(options.theme ?? (CSS_COLORS ? KROMA : houseTheme(mode)));
   const listeners = new Set<() => void>();
-  let scopeAt = -1;
-  let snapshot: StyleScope = { theme, breakpoints };
   return {
     theme,
-    breakpoints,
-    styleScope: () => {
-      const at = theme.themeVersion();
-      if (scopeAt !== at) {
-        snapshot = Object.freeze({ theme, breakpoints });
-        scopeAt = at;
-      }
-      return snapshot;
-    },
-    mode: inheritedTheme ? inheritedTheme.mode : () => mode,
-    serverMode: inheritedTheme ? inheritedTheme.serverMode : () => rendered,
+    mode: () => mode,
+    serverMode: () => rendered,
     setMode: (next) => {
-      if (inheritedTheme) {
-        inheritedTheme.setMode(next);
-        return;
-      }
       mode = next;
       if (!CSS_COLORS) {
-        theme.setTheme(resolveMode(next) === 'light' ? KROMA_LIGHT : KROMA);
+        theme.setTheme(houseTheme(next));
       }
       for (const listener of listeners) {
         listener();
       }
     },
-    onModeChange: inheritedTheme
-      ? inheritedTheme.onModeChange
-      : (listener) => {
-          listeners.add(listener);
-          return () => {
-            listeners.delete(listener);
-          };
-        },
+    onModeChange: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
   };
+}
+
+function scopeReader(scope: Required<StyleScope>): () => StyleScope {
+  let seen = -1;
+  let snapshot: StyleScope = scope;
+  return () => {
+    const version = scope.theme.themeVersion();
+    if (seen !== version) {
+      snapshot = Object.freeze({ ...scope });
+      seen = version;
+    }
+    return snapshot;
+  };
+}
+
+/** One app or an explicit nested theme/width scope owns these stores. */
+export function createStyleRuntime(
+  options: StyleRuntimeOptions = {},
+  parent?: StyleRuntime,
+): StyleRuntime {
+  const plain = options.theme === undefined && options.ground === undefined;
+  const ground = parent && plain ? parent : createGround(options, parent);
+  const breakpoints =
+    parent && options.designWidth === undefined
+      ? parent.breakpoints
+      : createBreakpointRuntime(options.designWidth);
+  const styleScope = scopeReader({ theme: ground.theme, breakpoints });
+  return { ...ground, breakpoints, styleScope };
 }

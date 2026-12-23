@@ -47,7 +47,7 @@ pub(crate) fn on_client(id: &str, status: &str, client_ref: &str) -> db::Downloa
 
 #[derive(Clone, Default)]
 pub(crate) struct Fake {
-    pub(crate) held: Vec<Value>,
+    pub(crate) held: Arc<Mutex<Vec<Value>>>,
     pub(crate) calls: Arc<Mutex<Vec<String>>>,
     pub(crate) batch: bool,
     pub(crate) broken_details: Option<&'static str>,
@@ -57,10 +57,14 @@ pub(crate) struct Fake {
 impl Fake {
     pub(crate) fn holding(held: Vec<Value>) -> Self {
         Self {
-            held,
+            held: Arc::new(Mutex::new(held)),
             batch: true,
             ..Self::default()
         }
+    }
+
+    pub(crate) fn now_holds(&self, held: Vec<Value>) {
+        *self.held.lock().unwrap() = held;
     }
 
     pub(crate) fn calls(&self) -> Vec<String> {
@@ -90,6 +94,8 @@ async fn statuses(
         .collect();
     let found = fake
         .held
+        .lock()
+        .unwrap()
         .iter()
         .filter(|t| t["client_ref"].as_str().is_some_and(|r| wanted.contains(&r.to_ascii_lowercase())))
         .map(without_files)
@@ -107,6 +113,8 @@ async fn status(
     }
     let found = fake
         .held
+        .lock()
+        .unwrap()
         .iter()
         .find(|t| t["client_ref"] == call["args"]["client_ref"])
         .cloned();

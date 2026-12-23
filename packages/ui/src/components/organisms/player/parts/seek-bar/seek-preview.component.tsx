@@ -27,8 +27,9 @@ function previewCentre(centre: number, trackWidth: number, half: number): number
 }
 
 interface SeekPreviewProps {
-  sec: number;
-  name: string;
+  /** The second to preview; null draws nothing. */
+  sec: number | null;
+  name?: string | null;
   centre: number;
   trackWidth: number;
   tileAt: (sec: number) => StoryboardTile | null;
@@ -39,14 +40,15 @@ interface SeekPreviewProps {
  *  the chapter's name and the time. */
 export function SeekPreview(props: Readonly<SeekPreviewProps>) {
   const { sec, name, centre, trackWidth, tileAt, scale } = props;
-  const scope = useStyleScope();
   const s = useStyles(sDefinition);
   const px = scaler(scale);
-  const size = sharedStyle(`seek:stamp:${scale}`, { fontSize: px(STAMP_SIZE) }, scope);
+  if (sec == null) {
+    return null;
+  }
+
   const tile = tileAt(sec);
   const width = tile?.width ?? px(PREVIEW_MIN_W);
   const shift = previewCentre(centre, trackWidth, width / 2) - width / 2;
-
   return (
     <Box
       bottom={px(36)}
@@ -55,14 +57,28 @@ export function SeekPreview(props: Readonly<SeekPreviewProps>) {
       style={[s.frame, { transform: [{ translateX: shift }] }]}
     >
       {tile ? <StoryboardThumb tile={tile} /> : null}
-      <Box radius="sm" bg="black/80" px={px(12)} py={px(4)} align="center" maxW="100%">
-        {name ? (
-          <Text lines={1} style={[s.chapter, size]}>
-            {name}
-          </Text>
-        ) : null}
-        <Text style={[s.stamp, size]}>{formatTimecode(sec)}</Text>
-      </Box>
+      <Caption sec={sec} name={name} scale={scale} />
+    </Box>
+  );
+}
+
+function Caption({
+  sec,
+  name,
+  scale,
+}: Readonly<{ sec: number; name?: string | null; scale: number }>) {
+  const scope = useStyleScope();
+  const s = useStyles(sDefinition);
+  const px = scaler(scale);
+  const size = sharedStyle(`seek:stamp:${scale}`, { fontSize: px(STAMP_SIZE) }, scope);
+  return (
+    <Box radius="sm" bg="black/80" px={px(12)} py={px(4)} align="center" maxW="100%">
+      {name ? (
+        <Text lines={1} style={[s.chapter, size]}>
+          {name}
+        </Text>
+      ) : null}
+      <Text style={[s.stamp, size]}>{formatTimecode(sec)}</Text>
     </Box>
   );
 }

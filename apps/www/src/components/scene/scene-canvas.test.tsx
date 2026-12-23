@@ -33,6 +33,19 @@ describe('SceneCanvas', () => {
     expect(screen.getByText('draws never')).toBeDefined();
   });
 
+  it('draws only what changes once the reader stopped it', () => {
+    const { enter } = watchByHand();
+    render(
+      <SceneCanvas fieldOfView={20} view={view} isHeld>
+        {null}
+      </SceneCanvas>,
+    );
+
+    act(() => enter());
+
+    expect(screen.getByText('draws demand')).toBeDefined();
+  });
+
   it('stays hidden until the scene has been drawn', () => {
     watchByHand();
 

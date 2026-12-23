@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { PlanId } from '../plans';
 import { PublicKey } from '../schemas';
-import type { Offers } from './offers';
+import { type Offers, planOf } from './offers';
 import type { Stripe } from './stripe';
 
 const Item = z.object({
@@ -78,15 +78,15 @@ export async function readPaid(stripe: Stripe, id: string, offers: Offers): Prom
     return null;
   }
   const { customer, metadata, items } = subscription;
-  const sold = [...offers].find(([, { price }]) => price === items.data[0].price.id);
-  if (!sold) {
+  const plan = planOf(offers, items.data[0].price.id);
+  if (!plan) {
     throw new Error(`subscription ${id} is for a price that is not in OFFERS`);
   }
   return {
     subscription: id,
     customer,
     server: metadata.server,
-    plan: sold[0],
+    plan,
     paidUntil: until,
     renews: isRenewed(subscription),
   };

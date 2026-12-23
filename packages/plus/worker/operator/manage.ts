@@ -70,7 +70,7 @@ const refundFields = html`<label class="check"
     ><input type="checkbox" required /> I know that the licence ends at once</label
   >
   <div class="row">
-    <button class="bad" name="share" value="everything">Pay back the last payment</button>
+    <button class="bad" name="share" value="everything">Pay back the latest payments</button>
     <button class="bad" name="share" value="unused">Pay back the months that are left</button>
   </div>`;
 

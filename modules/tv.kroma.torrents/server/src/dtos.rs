@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::FolderMapping;
+
 /// The tunnel's state as this module sees it, reported on the `download-vpn`
 /// point and drawn on the download queue.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,6 +26,7 @@ pub struct DownloadClientView {
     pub username: String,
     pub has_password: bool,
     pub configured_settings: Vec<String>,
+    pub folders: FolderMapping,
     pub protocols: Vec<String>,
     pub enabled: bool,
     pub priority: i32,
@@ -89,6 +92,7 @@ pub struct SaveDownloadClientBody {
     pub username: Option<String>,
     pub password: Option<String>,
     pub settings: Option<std::collections::BTreeMap<String, String>>,
+    pub folders: Option<FolderMapping>,
     pub enabled: Option<bool>,
     pub priority: Option<i32>,
 }

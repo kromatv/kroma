@@ -1,4 +1,5 @@
 import { holdsCaret } from '../dom/dom';
+import { focusInPlace, readsPreventScroll } from './focus-in-place';
 
 function isElement(view: unknown): view is HTMLElement {
   return typeof HTMLElement !== 'undefined' && view instanceof HTMLElement;
@@ -10,45 +11,13 @@ export function createFocusMirror(pointerDriving: () => boolean) {
   let mirrored: HTMLElement | null = null;
   let keepsScroll: boolean | undefined;
 
-  function engineKeepsScroll(document: Document): boolean {
-    if (keepsScroll === undefined) {
-      let asked = false;
-      document.createElement('div').focus({
-        get preventScroll() {
-          asked = true;
-          return true;
-        },
-      });
-      keepsScroll = asked;
-    }
-    return keepsScroll;
-  }
-
-  function focusInPlace(element: HTMLElement): void {
-    const document = element.ownerDocument;
-    if (engineKeepsScroll(document)) {
+  function focusWhereItIs(element: HTMLElement): void {
+    keepsScroll ??= readsPreventScroll(element.ownerDocument);
+    if (keepsScroll) {
       element.focus({ preventScroll: true });
       return;
     }
-    const scrollers: [Element, number, number][] = [];
-    for (let at = element.parentElement; at; at = at.parentElement) {
-      scrollers.push([at, at.scrollTop, at.scrollLeft]);
-    }
-    const view = document.defaultView;
-    const x = view?.scrollX ?? 0;
-    const y = view?.scrollY ?? 0;
-    element.focus();
-    for (const [at, top, left] of scrollers) {
-      if (at.scrollTop !== top) {
-        at.scrollTop = top;
-      }
-      if (at.scrollLeft !== left) {
-        at.scrollLeft = left;
-      }
-    }
-    if (view && (view.scrollX !== x || view.scrollY !== y)) {
-      view.scrollTo(x, y);
-    }
+    focusInPlace(element);
   }
 
   function letGo(): void {
@@ -80,7 +49,7 @@ export function createFocusMirror(pointerDriving: () => boolean) {
       if (view.tabIndex < 0) {
         view.setAttribute('tabindex', '-1');
       }
-      focusInPlace(view);
+      focusWhereItIs(view);
     }
     mirrored = view;
   }

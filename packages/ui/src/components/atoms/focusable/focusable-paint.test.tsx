@@ -3,7 +3,7 @@
 import { renderHook } from '@testing-library/react';
 import { StyleSheet } from 'react-native';
 import { describe, expect, it } from 'vitest';
-import { sv } from '#ui/core';
+import { type AnySv, sv } from '#ui/core';
 import { useFocusablePaint } from './focusable-paint';
 
 const filled = sv({
@@ -12,10 +12,16 @@ const filled = sv({
   },
 });
 
-function paint(style: object | object[] | undefined, beneath?: object) {
+const faded = sv({
+  base: { bg: 'accent', opacity: 0.9, _press: { bg: 'accent', opacity: 0.5 } },
+});
+
+const still = sv({ base: { bg: 'accent', _press: { bg: 'accent' } } });
+
+function paint(style: object | object[] | undefined, beneath?: object, recipe: AnySv = filled) {
   const { result } = renderHook(() =>
     useFocusablePaint({
-      recipe: filled,
+      recipe,
       beneath,
       vars: {},
       states: undefined,
@@ -52,6 +58,15 @@ describe('what a press paints over the style a caller gave', () => {
     const pressed = pressedOver([{ borderWidth: 1 }, [{ backgroundColor: '#131314' }]]);
 
     expect(Object.keys(pressed)).toEqual([]);
+  });
+
+  it.each([
+    [faded, ['opacity']],
+    [still, []],
+  ])('says only what the press changes, %#', (recipe, changed) => {
+    const { paintedPressed } = paint(undefined, undefined, recipe);
+
+    expect(Object.keys(StyleSheet.flatten(paintedPressed) ?? {})).toEqual(changed);
   });
 });
 

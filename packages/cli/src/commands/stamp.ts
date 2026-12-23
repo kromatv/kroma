@@ -9,7 +9,7 @@ import { nextVersion, startingVersion } from '../stamp/next-version';
 import { buildCommand } from './build';
 import { DEFAULT_CATALOG, loadPublished } from './published';
 import { resolveDir } from './registry';
-import { tagFor, verdictFor } from './release';
+import { tagFor, verdictFor } from './release-decision';
 
 export interface StampOptions {
   dirs: readonly string[];

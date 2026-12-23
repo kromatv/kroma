@@ -15,7 +15,7 @@ const IDLE_RULE = `#${PLAYER_ROOT_ID}, #${PLAYER_ROOT_ID} * { cursor: none !impo
  * Takes the pointer away while the chrome is away, and gives it back with it -
  * what YouTube's `ytp-autohide` does. A no-op on a target with no document.
  */
-export function useIdleCursor(hidden: boolean): void {
+export function useIdleCursor({ hidden }: { hidden: boolean }): void {
   useEffect(() => {
     const doc = webDocument();
     if (!hidden || !doc?.head) {

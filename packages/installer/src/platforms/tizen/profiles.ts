@@ -7,6 +7,8 @@ const PROFILE_BLOCK = /<profile\s+name="([^"]*)"\s*>([\s\S]*?)<\/profile>/g;
 const PROFILE_ITEM = /<profileitem\b([^>]*)\/>/g;
 const ATTRIBUTE = /(\w{1,64})="([^"]*)"/g;
 const ACTIVE = /<profiles[^>]*\bactive="([^"]*)"/;
+const AUTHOR = '0';
+const DISTRIBUTOR = '1';
 const KEYCHAIN_TIMEOUT_MS = 20_000;
 
 export interface SigningProfile {
@@ -34,18 +36,26 @@ export interface ParsedProfiles {
 export function parseProfiles(xml: string): ParsedProfiles {
   const profiles = new Map<string, Map<string, RawKey>>();
   for (const [, name = '', body = ''] of xml.matchAll(PROFILE_BLOCK)) {
-    const items = new Map<string, RawKey>();
-    for (const [, attributes = ''] of body.matchAll(PROFILE_ITEM)) {
-      const fields = Object.fromEntries(
-        [...attributes.matchAll(ATTRIBUTE)].map(([, key = '', value = '']) => [key, value]),
-      );
-      if (fields.key) {
-        items.set(fields.distributor ?? '', { key: fields.key, password: fields.password ?? '' });
-      }
-    }
-    profiles.set(name, items);
+    profiles.set(name, keysOf(body));
   }
   return { active: ACTIVE.exec(xml)?.[1] ?? null, profiles };
+}
+
+function keysOf(profile: string): Map<string, RawKey> {
+  const keys = new Map<string, RawKey>();
+  for (const [, item = ''] of profile.matchAll(PROFILE_ITEM)) {
+    const { distributor = '', key, password = '' } = attributesOf(item);
+    if (key) {
+      keys.set(distributor, { key, password });
+    }
+  }
+  return keys;
+}
+
+function attributesOf(item: string): Partial<Record<string, string>> {
+  return Object.fromEntries(
+    [...item.matchAll(ATTRIBUTE)].map(([, name = '', value = '']) => [name, value]),
+  );
 }
 
 /**
@@ -59,20 +69,28 @@ export async function readProfile(name?: string): Promise<StudioProfile | null> 
   const { active, profiles } = parseProfiles(readFileSync(PROFILES_XML, 'utf8'));
 
   const wanted = name ?? active;
-  const items = wanted ? profiles.get(wanted) : undefined;
-  const author = items?.get('0');
-  if (!wanted || !author) {
+  const keys = wanted ? profiles.get(wanted) : undefined;
+  return wanted && keys ? await signingWith(wanted, keys) : null;
+}
+
+async function signingWith(
+  name: string,
+  keys: ReadonlyMap<string, RawKey>,
+): Promise<StudioProfile | null> {
+  const author = keys.get(AUTHOR);
+  if (!author) {
     return null;
   }
-
-  const distributor = items?.get('1');
+  const distributor = keys.get(DISTRIBUTOR);
   return {
-    name: wanted,
-    author: { archive: author.key, password: await secret(author.password) },
-    ...(distributor
-      ? { distributor: { archive: distributor.key, password: await secret(distributor.password) } }
-      : {}),
+    name,
+    author: await opened(author),
+    ...(distributor && { distributor: await opened(distributor) }),
   };
+}
+
+async function opened({ key, password }: RawKey): Promise<ProfileKey> {
+  return { archive: key, password: await secret(password) };
 }
 
 /**

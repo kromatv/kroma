@@ -13,8 +13,13 @@ where something is in a folder you have never opened:
 ```
 player/
   index.ts              the public door: what the rest of the app may import
-  player.tsx            Player.Root: assembles the parts, owns nothing else
-  player-parts.tsx      the slots a host fills: Media, Actions, Panel, Elsewhere, Resume, …
+  player-root.component.tsx      Player.Root: stacks the four layers below, owns nothing else
+  player-picture · player-cards · player-controls · player-sheets
+                        the layers, from the film up; each draws from one PlayerView
+  player-faces · player-settings
+                        the slots a host fills: Media, Title, Panel, … and Transport, UpNext, …
+  player-slots.ts       which child fills which slot, and what stands in for one left out
+  player-chrome-state.ts         what shows right now, and how far up it stands
   types.ts              the contract shared across the folder (PlayerController)
   player.fixture.ts     a standing-still controller, so the parts have stories
   parts/                sub-components ONLY this component renders
@@ -26,7 +31,8 @@ player/
       settings/                            a cohesive group of sub-panels
     icons.tsx                              what several parts share, beside them
   hooks/                stateful behaviour, one concern per file
-    use-player-nav.ts  use-player-keys.ts  use-seek-nudge.ts  …
+    use-player-root.hook.ts              composes the others into the PlayerView
+    use-player-nav.hook.ts  use-chrome-reveal.hook.ts  use-seek-nudge.hook.ts  …
   lib/                  pure functions and their tests
     chapters.ts  fmt.ts  nav.ts  subtitle-appearance.ts  …
 ```
@@ -42,8 +48,10 @@ does not reach for `parts/top-bar`.
 
 ## The two meanings of "part"
 
-`player-parts.tsx` holds the compound's public parts, the slots a host fills, in
-`DESIGN.md`'s vocabulary. `parts/` holds the private sub-components the chrome
+`player-faces.component.tsx` and `player-settings.component.tsx` hold the compound's
+public parts, the slots a host fills, in `DESIGN.md`'s vocabulary: a face draws its
+children where the Root puts them, a setting draws nothing and carries what the Root
+needs. `parts/` holds the private sub-components the chrome
 draws for itself. Only the first ever appears in a call site:
 
 ```tsx

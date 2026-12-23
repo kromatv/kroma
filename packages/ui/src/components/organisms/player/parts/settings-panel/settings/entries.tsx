@@ -1,16 +1,6 @@
-// WHAT the settings menu offers, as data.
-//
-// One list, read top to bottom, instead of the conditionals it replaces: a row
-// appears when the thing behind it exists (an engine picker only with more than
-// one engine, an audio filter only where a DSP can deliver it, a report row only
-// where the host takes reports). Nothing here renders or navigates - the panel
-// does that - so this file answers exactly one question: what is in the menu,
-// and what does each row say right now.
-
-import { langName } from '@kromatv/core';
-import type { MessageKey } from '@kromatv/i18n';
+import type { MessageKey, Translate } from '@kromatv/i18n';
 import type { ReactNode } from 'react';
-import { type AmbientLight, ambientLabel } from '#ui/components/organisms/player/lib/ambient-light';
+import { ambientLabel } from '#ui/components/organisms/player/lib/ambient-light';
 import { audioFilterLabels } from '#ui/components/organisms/player/lib/audio-filter';
 import { currentChapter } from '#ui/components/organisms/player/lib/chapters';
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
@@ -20,24 +10,17 @@ import {
   IconAppearance,
   IconAudioFilter,
   IconAudioTrack,
-  IconSkipBack,
-  IconCast,
   IconChapters,
-  IconSkipForward,
   IconGear,
-  IconMute,
-  IconNext,
-  IconPip,
   IconQuality,
   IconReport,
   IconSpeed,
   IconStats,
   IconSubtitles,
 } from '#ui/components/organisms/player/parts/icons.component';
-import type { Chapter, PlayerController } from '#ui/components/organisms/player/types';
-import type { useT } from '#ui/services/i18n';
-
-type T = ReturnType<typeof useT>;
+import type { PanelSettings } from '../settings-panel-props';
+import { audioTrackName } from './audio-track-name';
+import { speedLabel } from './speed-label';
 
 /** The sub-views the menu can open. `menu` is the list itself; the toggles
  *  (statistics) act in place and never become a view. */
@@ -54,188 +37,124 @@ export type View =
   | 'speed'
   | 'report';
 
+export type SubViewId = Exclude<View, 'menu'>;
+
 /** One main-menu row: a sub-view to open, a switch to flip, or a control the
- *  transport row could not fit. */
+ *  transport row could not fit. A row that has an `on` is a switch. */
 export interface Entry {
-  id: View | 'stats' | ControlId;
+  id: SubViewId | 'stats' | ControlId;
   icon: ReactNode;
   label: string;
-  value?: ReactNode;
-  toggle?: boolean;
+  value?: string;
   on?: boolean;
   activate: () => void;
 }
 
-// `audio`/`subtitles` are deliberately absent: the menu already lists both.
-// Everything else the transport row can shed is here - `chromeMetrics` may drop
-// a button precisely because this exists to catch it.
-const MOVEABLE: Partial<Record<ControlId, { icon: ReactNode; label: MessageKey }>> = {
-  next: { icon: <IconNext />, label: 'player.nextEpisode' },
-  cast: { icon: <IconCast />, label: 'cast.moveToTv' },
-  pip: { icon: <IconPip />, label: 'player.pip' },
-  volume: { icon: <IconMute />, label: 'player.mute' },
-  rewind: { icon: <IconSkipBack />, label: 'player.back10' },
-  forward: { icon: <IconSkipForward />, label: 'player.fwd10' },
-};
-
-/** The controls the transport row had no room for. Volume is a toggle because
- *  that is what activating it does (mute), not a sub-view. */
-export function movedEntries(
-  t: T,
-  ids: readonly ControlId[],
-  at: Readonly<{ muted: boolean; onControl?: (id: ControlId) => void }>,
-): Entry[] {
-  const run = at.onControl;
-  if (!run) {
-    return [];
-  }
-  return ids.flatMap((id) => {
-    const row = MOVEABLE[id];
-    if (!row) {
-      return [];
-    }
-    return [
-      {
-        id,
-        icon: row.icon,
-        label: t(row.label),
-        toggle: id === 'volume',
-        on: id === 'volume' ? at.muted : undefined,
-        activate: () => run(id),
-      },
-    ];
-  });
+interface Setting {
+  id: SubViewId | 'stats';
+  icon: ReactNode;
+  label: MessageKey;
+  offered?: (settings: PanelSettings) => boolean;
+  value?: (settings: PanelSettings, t: Translate) => string | null | undefined;
 }
 
-function chapterEntries(
-  t: T,
-  cur: number,
-  at: Readonly<{ chapters: readonly Chapter[]; go: (view: View) => void }>,
-): Entry[] {
-  return when(at.chapters.length > 1, {
+const SETTINGS: readonly Setting[] = [
+  {
     id: 'chapters',
     icon: <IconChapters />,
-    label: t('player.chapters'),
-    value: currentChapter(at.chapters, cur * 1000)?.title ?? undefined,
-    activate: () => at.go('chapters'),
-  });
-}
-
-function ambientEntries(
-  t: T,
-  at: Readonly<{ ambient?: AmbientLight; go: (view: View) => void }>,
-): Entry[] {
-  const mode = at.ambient?.mode;
-  if (!mode) {
-    return [];
-  }
-  return [
-    {
-      id: 'ambient',
-      icon: <IconAmbient />,
-      label: t('player.ambient'),
-      value: ambientLabel(t, mode),
-      activate: () => at.go('ambient'),
+    label: 'player.chapters',
+    offered: ({ chapters = [] }) => chapters.length > 1,
+    value: ({ chapters = [], controller }) =>
+      currentChapter(chapters, controller.cur * 1000)?.title,
+  },
+  {
+    id: 'quality',
+    icon: <IconQuality />,
+    label: 'player.quality',
+    value: ({ controller: c }) => c.qualities.find((q) => q.id === c.qualityId)?.label,
+  },
+  {
+    id: 'engine',
+    icon: <IconGear />,
+    label: 'playbackEngine.title',
+    offered: ({ controller }) => Boolean(controller.engines?.length),
+    value: ({ controller: c }) => c.engines?.find((e) => e.id === c.engineId)?.label,
+  },
+  {
+    id: 'audio',
+    icon: <IconAudioTrack />,
+    label: 'player.audioTrack',
+    value: ({ controller: c }, t) => {
+      const track = c.audioTracks.find((a) => a.index === c.audioIndex);
+      return track && audioTrackName(t, track);
     },
-  ];
-}
+  },
+  {
+    id: 'audioFilter',
+    icon: <IconAudioFilter />,
+    label: 'player.audioFilters',
+    offered: ({ controller }) => controller.audioFilterSupported,
+    value: ({ controller }, t) => audioFilterLabels(t)[controller.audioFilter],
+  },
+  {
+    id: 'subtitles',
+    icon: <IconSubtitles />,
+    label: 'player.subtitles',
+    value: ({ controller: c }, t) =>
+      subtitleName(
+        t,
+        c.subtitles.find((s) => s.index === c.subtitleIndex),
+      ),
+  },
+  { id: 'appearance', icon: <IconAppearance />, label: 'player.subAppearance' },
+  {
+    id: 'ambient',
+    icon: <IconAmbient />,
+    label: 'player.ambient',
+    offered: ({ ambient }) => ambient !== undefined,
+    value: ({ ambient }, t) => ambient && ambientLabel(t, ambient.mode),
+  },
+  {
+    id: 'speed',
+    icon: <IconSpeed />,
+    label: 'player.speed',
+    offered: ({ controller }) => controller.rateSupported !== false,
+    value: ({ controller }, t) => speedLabel(t, controller.rate),
+  },
+  { id: 'stats', icon: <IconStats />, label: 'player.stats' },
+  // Last on purpose: the row nobody wants to need, and the one that must be
+  // there when they do.
+  {
+    id: 'report',
+    icon: <IconReport />,
+    label: 'report.action',
+    offered: ({ onReport }) => onReport !== undefined,
+  },
+];
 
-/** Every setting the panel offers, in the order it is read. */
+/** Every setting the panel offers, in the order it is read. A row appears only
+ *  when the thing behind it exists. */
 export function menuEntries(
-  t: T,
-  c: PlayerController,
-  at: Readonly<{
-    statsOn: boolean;
-    onToggleStats: () => void;
-    canReport: boolean;
-    chapters: readonly Chapter[];
-    ambient?: AmbientLight;
-    go: (view: View) => void;
-  }>,
+  settings: PanelSettings,
+  t: Translate,
+  go: (view: SubViewId) => void,
 ): Entry[] {
-  const audio = c.audioTracks.find((a) => a.index === c.audioIndex);
-  const sub = c.subtitleIndex == null ? null : c.subtitles.find((s) => s.index === c.subtitleIndex);
-  return [
-    ...chapterEntries(t, c.cur, at),
-    {
-      id: 'quality',
-      icon: <IconQuality />,
-      label: t('player.quality'),
-      value: c.qualities.find((q) => q.id === c.qualityId)?.label,
-      activate: () => at.go('quality'),
+  return SETTINGS.filter(({ offered }) => offered?.(settings) ?? true).map(
+    ({ id, icon, label, value }) => {
+      if (id === 'stats') {
+        const { statsOn, onToggleStats } = settings;
+        return { id, icon, label: t(label), on: statsOn, activate: onToggleStats };
+      }
+      const now = value?.(settings, t) ?? undefined;
+      return { id, icon, label: t(label), value: now, activate: () => go(id) };
     },
-    ...when(Boolean(c.engines?.length), {
-      id: 'engine',
-      icon: <IconGear />,
-      label: t('playbackEngine.title'),
-      value: c.engines?.find((e) => e.id === c.engineId)?.label,
-      activate: () => at.go('engine'),
-    }),
-    {
-      id: 'audio',
-      icon: <IconAudioTrack />,
-      label: t('player.audioTrack'),
-      value: audio
-        ? audio.title?.trim() || langName(t, audio.language) || t('player.langUnknown')
-        : undefined,
-      activate: () => at.go('audio'),
-    },
-    ...when(c.audioFilterSupported, {
-      id: 'audioFilter',
-      icon: <IconAudioFilter />,
-      label: t('player.audioFilters'),
-      value: audioFilterLabels(t)[c.audioFilter],
-      activate: () => at.go('audioFilter'),
-    }),
-    {
-      id: 'subtitles',
-      icon: <IconSubtitles />,
-      label: t('player.subtitles'),
-      value: subtitleName(t, sub),
-      activate: () => at.go('subtitles'),
-    },
-    {
-      id: 'appearance',
-      icon: <IconAppearance />,
-      label: t('player.subAppearance'),
-      activate: () => at.go('appearance'),
-    },
-    ...ambientEntries(t, at),
-    ...when(c.rateSupported !== false, {
-      id: 'speed',
-      icon: <IconSpeed />,
-      label: t('player.speed'),
-      value: c.rate === 1 ? t('player.normalSpeed') : `${c.rate}×`,
-      activate: () => at.go('speed'),
-    }),
-    {
-      id: 'stats',
-      icon: <IconStats />,
-      label: t('player.stats'),
-      toggle: true,
-      on: at.statsOn,
-      activate: at.onToggleStats,
-    },
-    // Last on purpose: the row nobody wants to need, and the one that must be
-    // there when they do.
-    ...when(at.canReport, {
-      id: 'report',
-      icon: <IconReport />,
-      label: t('report.action'),
-      activate: () => at.go('report'),
-    }),
-  ];
+  );
 }
 
 /** The panel's title: the menu's own, or the row that opened the sub-view. */
-export function panelTitle(view: View, entries: readonly Entry[], t: T): string {
+export function panelTitle(view: View, entries: readonly Entry[], t: Translate): string {
   if (view === 'menu') {
     return t('player.settings');
   }
   return entries.find((e) => e.id === view)?.label ?? '';
-}
-
-// A row that is only there sometimes, without a ternary around every one.
-function when(present: boolean, entry: Entry): Entry[] {
-  return present ? [entry] : [];
 }

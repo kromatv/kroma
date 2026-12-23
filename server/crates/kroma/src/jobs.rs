@@ -85,7 +85,8 @@ impl Jobs {
 
     pub(crate) async fn run(&self, key: &str, ctx: Ctx) -> anyhow::Result<()> {
         let Some(job) = self.jobs.iter().find(|job| job.key == key) else {
-            anyhow::bail!("this module has no job {key}");
+            let known: Vec<&str> = self.jobs.iter().map(|job| job.key).collect();
+            anyhow::bail!("this module has no job {key}, only {known:?}");
         };
         (job.run)(ctx).await.map_err(crate::Error::into_anyhow)
     }

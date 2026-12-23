@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deny, NOW, type Party, party, service } from '../test-support';
-import { PRICES, selling, subscription, YEAR } from './test-support';
+import { deny, haveRoom, NOW, type Party, party, service } from '../test-support';
+import { MONTHLY, PRICES, selling, subscription, YEAR } from './test-support';
 
 afterEach(() => vi.useRealTimers());
 
@@ -43,13 +43,23 @@ describe('a purchase made on the site', () => {
     expect(stripe.asked[0]?.form).not.toHaveProperty(['subscription_data[metadata][server]']);
   });
 
-  it.each([
-    ['plus-circle', 409],
-    ['unlimited', 400],
-  ])('is refused for %s, which is not on sale', async (plan, status) => {
+  it('is paid by the month for whoever wants that', async () => {
     const { plus, stripe } = await counter();
 
-    const response = await plus.post('/v1/orders', { plan });
+    await plus.post('/v1/orders', { plan: 'plus-home', every: 'month' });
+
+    expect(stripe.asked[0]?.form).toMatchObject({ 'line_items[0][price]': MONTHLY });
+  });
+
+  it.each([
+    [{ plan: 'plus-circle' }, 409],
+    [{ plan: 'plus-family', every: 'month' }, 409],
+    [{ plan: 'plus-home', every: 'week' }, 400],
+    [{ plan: 'unlimited' }, 400],
+  ])('is refused for %j, which is not on sale', async (wanted, status) => {
+    const { plus, stripe } = await counter();
+
+    const response = await plus.post('/v1/orders', wanted);
 
     expect(response.status).toBe(status);
     expect(stripe.asked).toEqual([]);
@@ -57,7 +67,7 @@ describe('a purchase made on the site', () => {
 
   it('is refused for a plan there is no room left for', async () => {
     const { plus, stripe } = await counter();
-    plus.env.ROOM_TB = 1;
+    await haveRoom(plus.db, 1);
 
     const wide = await plus.post('/v1/orders', { plan: 'plus-family' });
     const narrow = await plus.post('/v1/orders', { plan: 'plus-home' });

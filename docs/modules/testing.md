@@ -49,9 +49,64 @@ async fn a_note_added_to_a_title_is_listed_for_its_author() {
   `json()` reads the body as any type that deserializes, and `text()` as text.
 - `app.ctx()` reaches the database the routes wrote. `app.host()` holds what
   they did: `topics()` lists what they published, `notifications()` what they
-  sent, `jobs()` the jobs they started.
+  sent, `jobs()` the jobs they started. A notification's `params` hold
+  `kroma::host::ParamValue`s, which compare with a string.
 - `TestApp::with_host` starts from a `StubHost` the test set up first, for
   example with `with_setting`.
+
+`with_settings`, `with_core_rows`, `run_job` and `emit`, below, need an SDK at
+0.1.41 or later.
+
+## Give a test its settings
+
+The module's own settings start at the defaults its `module.json` declares.
+`with_settings` saves others over them, as an admin does:
+
+```rust
+let app = TestApp::new(Notes).with_settings(json!({ "limit": 3 }));
+```
+
+A setting the manifest does not declare, and a value the server would not save,
+fail the test with the setting named.
+
+## Give a test the library
+
+A module that reads the core's database declares the columns it reads under
+`storage.core`. `with_core_rows` fills a table of the core with the rows a test
+needs:
+
+```rust
+let app = TestApp::new(Notes).with_core_rows(
+    "items",
+    json!([
+        { "id": "heat", "title": "Heat", "kind": "movie" },
+        { "id": "dune", "title": "Dune", "kind": "movie" },
+    ]),
+);
+```
+
+The table has the columns the manifest names and no other, so a query a server
+would refuse fails in the test too. A row that holds a column the manifest does
+not name fails with that column.
+
+## Run a job, send an event
+
+```rust
+#[kroma::test]
+async fn a_film_that_was_watched_loses_its_notes() {
+    let app = TestApp::new(Notes).signed_in(User::fixture());
+    app.post("/notes/heat", json!({ "body": "the diner" })).await.expect(200);
+
+    app.emit("viewing.ended", json!({ "itemId": "heat" })).await.unwrap();
+    app.run_job("notes.prune").await.unwrap();
+
+    assert!(app.get("/notes/heat").await.json::<Vec<Note>>().is_empty());
+}
+```
+
+`run_job` runs a job by its key, and `emit` tells the module of an event by its
+topic, adding its `type`. Both wait until the work is done and answer what it
+failed with. A topic the module does not listen to fails the test.
 
 ## Fake the server the module calls
 

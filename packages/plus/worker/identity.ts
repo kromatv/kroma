@@ -1,4 +1,5 @@
 import { b64url, fromB64url, fromB64urlOrNull } from '@kromatv/relay-grant';
+import { z } from 'zod';
 
 const CONTEXT = 'kroma-identity/1';
 const LENGTH_BYTES = 4;
@@ -26,13 +27,35 @@ export function message(purpose: Purpose, text: string): Uint8Array<ArrayBuffer>
   return bytes;
 }
 
-/** The signing key a 32-byte seed in base64url stands for. */
-export function signingKey(seed: string): Promise<CryptoKey> {
+const Jwk = z.object({ d: z.string(), x: z.string() });
+
+function wrap(seed: string): Uint8Array<ArrayBuffer> {
   const secret = fromB64url(seed);
   const wrapped = new Uint8Array(PKCS8_ED25519_PREFIX.length + secret.length);
   wrapped.set(PKCS8_ED25519_PREFIX);
   wrapped.set(secret, PKCS8_ED25519_PREFIX.length);
-  return crypto.subtle.importKey('pkcs8', wrapped, 'Ed25519', false, ['sign']);
+  return wrapped;
+}
+
+/** The signing key a 32-byte seed in base64url stands for. */
+export const signingKey = (seed: string): Promise<CryptoKey> =>
+  crypto.subtle.importKey('pkcs8', wrap(seed), 'Ed25519', false, ['sign']);
+
+const inside = async (key: CryptoKey) => Jwk.parse(await crypto.subtle.exportKey('jwk', key));
+
+/** The public key of the one `seed` stands for, in base64url. */
+export async function publicKeyOf(seed: string): Promise<string> {
+  const key = await crypto.subtle.importKey('pkcs8', wrap(seed), 'Ed25519', true, ['sign']);
+  return (await inside(key)).x;
+}
+
+const KeyPair = z.object({ privateKey: z.instanceof(CryptoKey) });
+
+/** A new signing key, by its seed and its public half, both in base64url. */
+export async function newKey(): Promise<{ seed: string; publicKey: string }> {
+  const pair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+  const { d, x } = await inside(KeyPair.parse(pair).privateKey);
+  return { seed: d, publicKey: x };
 }
 
 /** Signs `text` for `purpose`, in base64url. */

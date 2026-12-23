@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { matchText, textRuns } from './text-match';
+import { matchText } from './text-match';
+import { textRuns } from './text-runs';
 
 const found = (text: string, query: string) =>
   textRuns(text, matchText(text, query))
@@ -46,6 +47,24 @@ describe('matchText', () => {
       expect(score('Modules', 'modlue')).toBeGreaterThan(score('Modules', 'mdls'));
     });
 
+    it('gives each reading its own strength, and a little more for what it covers', () => {
+      expect(score('Films', 'films')).toBe(320 + 12);
+      expect(score('Filmer', 'film')).toBe(240 + 12 * (4 / 6));
+      expect(score('Un film', 'film')).toBe(170 + 12 * (4 / 7));
+      expect(score('Un filmeur', 'film')).toBe(130 + 12 * (4 / 7) + 12 * (4 / 10));
+      expect(score('Un microfilm', 'film')).toBe(70 + 12 * (4 / 12));
+      expect(score('Un film', 'fiml')).toBe(50 + 12 * (4 / 7));
+      expect(score('Mises Jour', 'mj')).toBe(105 + 12 * (2 / 10));
+      expect(score('Modules', 'mdls')).toBe(20 + 12 * (4 / 7) + 12 * (4 / 7));
+      expect(score('Un pare-feu', 'refe')).toBe(70 + 12 * (4 / 11));
+    });
+
+    it('takes a second typo for a weaker reading than one', () => {
+      expect(score('Bibliothèque', 'bibliothequ')).toBeGreaterThan(200);
+      expect(score('La bibliothèque', 'biblotheque')).toBe(50 + 12 * (11 / 15));
+      expect(score('La bibliothèque', 'biblotheqe')).toBe(40 + 12 * (10 / 15));
+    });
+
     it('prefers the shorter text when the reading is the same', () => {
       expect(score('Films récents', 'film')).toBeGreaterThan(
         score('Films récents et anciens', 'film'),
@@ -62,6 +81,32 @@ describe('matchText', () => {
       expect(score('Mises à jour', 'mises jour')).toBeGreaterThan(
         score('Mises à jour', 'jour mises'),
       );
+    });
+
+    it('takes the strongest word for each term, and the first of two alike', () => {
+      expect(found('Filmer un film', 'un film')).toEqual(['un', 'film']);
+      expect(matchText('Le film du film', 'film')?.ranges).toEqual([[3, 7]]);
+    });
+
+    it('scores several words at the mean of their readings', () => {
+      expect(score('Mises à jour', 'mises jo')).toBe((170 + 130 + 6) / 2 + 12 * (7 / 12));
+    });
+
+    it('counts a term found inside a word among the others', () => {
+      expect(score('Un microfilm', 'un film')).toBe((170 + 70) / 2 + 12 * (6 / 12));
+    });
+
+    it('says where in the text the start and the inside of a word were found', () => {
+      expect(matchText('Un filmeur', 'film')?.ranges).toEqual([[3, 7]]);
+      expect(matchText('Un microfilm', 'film')?.ranges).toEqual([[8, 12]]);
+    });
+
+    it('does not take a single letter from the inside of a word', () => {
+      expect(matchText('Mises jour', 'mises u', { strict: true })).toBeNull();
+    });
+
+    it('takes a few points off words found out of order', () => {
+      expect(score('Mises à jour', 'mises jour') - score('Mises à jour', 'jour mises')).toBe(6);
     });
 
     it('needs every word to land somewhere', () => {
@@ -99,7 +144,7 @@ describe('matchText', () => {
     });
 
     it('forgives a typo in a word still being typed', () => {
-      expect(found('Rechercher', 'rechr')).not.toEqual([]);
+      expect(found('Rechercher', 'rechr')).toEqual(['Rechercher']);
     });
 
     it('does not read a short word as a longer one mistyped', () => {
@@ -108,6 +153,16 @@ describe('matchText', () => {
 
     it('forgives two in a long word', () => {
       expect(matchText('Bibliothèque', 'biblotheqeu')).not.toBeNull();
+    });
+
+    it('forgives one up to eight letters, two from nine', () => {
+      expect(matchText('Le programme', 'progrma')).not.toBeNull();
+      expect(matchText('Le catalogue', 'catlogeu')).toBeNull();
+      expect(matchText('Le catalogues', 'catlogeus')).not.toBeNull();
+    });
+
+    it('does not forgive three, however long the word', () => {
+      expect(matchText('Bibliothèque', 'bibloteqe', { strict: true })).toBeNull();
     });
 
     it('forgives none in a short word, where it would match nearly anything', () => {
@@ -124,6 +179,14 @@ describe('matchText', () => {
       expect(found('Mises à jour du serveur', 'mj')).toEqual(['M', 'j']);
     });
 
+    it('skips a word that does not carry on the query', () => {
+      expect(found('Mises à jour du serveur', 'mds')).toEqual(['M', 'd', 's']);
+    });
+
+    it('needs a word for every letter', () => {
+      expect(found('Mises jour', 'mjs')).not.toEqual(['M', 'j']);
+    });
+
     it('does not take a single letter for initials', () => {
       expect(score('Mises à jour', 'm')).toBeGreaterThan(0);
       expect(found('Mises à jour', 'm')).toEqual(['M']);
@@ -133,6 +196,10 @@ describe('matchText', () => {
   describe('run together', () => {
     it('reaches across a separator', () => {
       expect(found('pare-feu', 'parefeu')).toEqual(['pare-feu']);
+    });
+
+    it('reads the letters across a separator as less than the start of the text', () => {
+      expect(found('Un pare-feu', 'refe')).toEqual(['re-fe']);
     });
 
     it('takes separators in the query as optional', () => {
@@ -147,6 +214,28 @@ describe('matchText', () => {
 
     it('leaves two letters to a prefix or to initials, as they would match nearly anything', () => {
       expect(matchText('Historique de lecture', 'du')).toBeNull();
+      expect(matchText('Découvrir', 'du')).toBeNull();
+    });
+
+    it('starts on the word that holds the letters closest together', () => {
+      expect(matchText('Mad mxdxl', 'mdl')?.ranges).toEqual([
+        [4, 5],
+        [6, 7],
+        [8, 9],
+      ]);
+    });
+
+    it('takes the first of two words that hold the letters as close together', () => {
+      expect(matchText('mxdxl mxdxl', 'mdl')?.ranges.at(0)).toEqual([0, 1]);
+    });
+
+    it('needs a letter of the text for each letter of the query', () => {
+      expect(matchText('Mxdx', 'mdd')).toBeNull();
+    });
+
+    it('spreads over three times the length of the query and no more', () => {
+      expect(matchText('mxxxdxxxl', 'mdl')).not.toBeNull();
+      expect(matchText('mxxxdxxxxl', 'mdl')).toBeNull();
     });
 
     it('does not stretch across a whole sentence', () => {
@@ -175,21 +264,33 @@ describe('matchText', () => {
       expect(matchText('Mises à jour', 'mj', { strict: true })).toBeNull();
     });
   });
-});
 
-describe('textRuns', () => {
-  it('keeps every letter of the text, in order', () => {
-    const runs = textRuns('Réseau', matchText('Réseau', 'sea'));
+  describe('a character that takes several to write without its marks', () => {
+    it('is drawn whole, wherever it stands in the text', () => {
+      expect(found('한국 영화', '한국')).toEqual(['한국']);
+      expect(found('한국 영화', '영화')).toEqual(['영화']);
+      expect(found('한국영화', '국영')).toEqual(['국영']);
+      expect(found('ガンダム', 'ダム')).toEqual(['ダム']);
+    });
 
-    expect(runs.map((run) => run.text).join('')).toBe('Réseau');
-    expect(runs.map((run) => run.hit)).toEqual([false, true, false]);
-  });
+    it('is found while its last letter is still to come', () => {
+      expect(found('한국 영화', '하')).toEqual(['한']);
+    });
 
-  it('says where each stretch starts', () => {
-    expect(textRuns('Réseau', matchText('Réseau', 'sea')).map((run) => run.at)).toEqual([0, 2, 5]);
-  });
+    it('is found with a letter wrong, or by the letters of the text in order', () => {
+      expect(found('영화 바다', '바디')).toEqual(['바다']);
+      expect(found('가나다라', '가다라')).toEqual(['가', '다라']);
+    });
 
-  it('leaves the text whole with no match', () => {
-    expect(textRuns('Réseau', null)).toEqual([{ text: 'Réseau', hit: false, at: 0 }]);
+    it('covers no more of the text than it takes', () => {
+      expect(score('한국', '한국')).toBe(320 + 12);
+      expect(score('영화', '영')).toBe(240 + 12 * (3 / 5));
+      expect(score('가나다라', '가다라')).toBe(20 + 12 * (3 / 4) + 12 * (6 / 8));
+    });
+
+    it('does not shift what comes after a picture', () => {
+      expect(found('🎬 pare-feu', 'arefeu')).toEqual(['are-feu']);
+      expect(found('🎬Films récents', 'réc')).toEqual(['réc']);
+    });
   });
 });

@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
+import { useResetWhenOff } from '#tv/shared/switched-off.hook';
 
 interface SignedInState<T> {
   state: T;
@@ -19,14 +20,7 @@ export function useSignedInState<T>(
   const { client } = useConnection();
   const [state, setState] = useState<T>(empty);
 
-  const active = ready && !!user && !!client;
-  const [wasActive, setWasActive] = useState(active);
-  if (wasActive !== active) {
-    setWasActive(active);
-    if (!active) {
-      setState(empty);
-    }
-  }
+  useResetWhenOff({ on: ready && !!user && !!client, reset: () => setState(empty) });
 
   const refresh = useCallback(() => {
     if (!ready || !user || !client) {

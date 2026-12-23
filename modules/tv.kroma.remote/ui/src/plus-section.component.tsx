@@ -7,6 +7,7 @@ import { PlusAddress } from './plus-address.component';
 import { PlusLicenceActions } from './plus-licence-actions.component';
 import { PlusLicence } from './plus-licence.component';
 import { PlusOffer } from './plus-offer.component';
+import { PlusRelayPlace } from './plus-relay-place.component';
 import { PlusReady } from './plus-ready.component';
 import { PlusTold } from './plus-told.component';
 import { type PlusActs, usePlusActs } from './use-plus-acts.hook';
@@ -45,6 +46,7 @@ function PlusHeld({ view: { licence, problem, isUnpaid } }: Readonly<{ view: Plu
     <>
       <PlusLicence licence={licence} isStale={Boolean(problem)} isUnpaid={isUnpaid} />
       <PlusAddress name={licence.name} />
+      <PlusRelayPlace place={licence.place} />
     </>
   ) : null;
 }

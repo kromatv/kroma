@@ -1,22 +1,19 @@
-/** One thing a buyer may change to. */
-export interface PortalItem {
-  product: string;
-  price: string;
+import { z } from 'zod';
+import { type Offer, type Offers, pricesOf } from './offers';
+import type { Stripe } from './stripe';
+
+function choice(offer: Offer, at: number): string[][] {
+  const field = `features[subscription_update][products][${at}]`;
+  const prices = pricesOf(offer).map((price, index) => [`${field}[prices][${index}]`, price]);
+  return [[`${field}[product]`, offer.product], ...prices];
 }
 
-function numbered(items: readonly PortalItem[]): Record<string, string> {
-  const products = 'features[subscription_update][products]';
-  return Object.fromEntries(
-    items.flatMap(({ product, price }, at) => [
-      [`${products}[${at}][product]`, product],
-      [`${products}[${at}][prices][0]`, price],
-    ]),
-  );
-}
+const choices = (offers: Offers): Record<string, string> =>
+  Object.fromEntries([...offers.values()].flatMap((offer, at) => choice(offer, at)));
 
 /** What a buyer may do on the page where they manage their subscription, as Stripe takes it. A
- *  change of plan starts a new year and is paid at once. */
-export function portalForm(items: readonly PortalItem[], site: string): Record<string, string> {
+ *  change of plan, or from months to years, starts anew and is paid at once. */
+export function portalForm(offers: Offers, site: string): Record<string, string> {
   return {
     'business_profile[terms_of_service_url]': `${site}/terms`,
     'business_profile[privacy_policy_url]': new URL('/privacy', site).href,
@@ -32,6 +29,16 @@ export function portalForm(items: readonly PortalItem[], site: string): Record<s
     'features[subscription_update][default_allowed_updates][0]': 'price',
     'features[subscription_update][billing_cycle_anchor]': 'now',
     'features[subscription_update][proration_behavior]': 'always_invoice',
-    ...numbered(items),
+    ...choices(offers),
   };
+}
+
+/** Lets a buyer change to the plans of `offers`, and to no other. */
+export async function offerChanges(stripe: Stripe, portal: string, offers: Offers): Promise<void> {
+  await stripe({
+    method: 'POST',
+    path: `/billing_portal/configurations/${encodeURIComponent(portal)}`,
+    form: choices(offers),
+    schema: z.object({ id: z.string() }),
+  });
 }

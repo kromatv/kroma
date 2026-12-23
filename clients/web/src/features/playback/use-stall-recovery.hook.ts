@@ -1,6 +1,7 @@
 import { driveStallRecovery, reachableBufferEnd, recoverMse, STALL_NUDGE_SEC } from '@kromatv/core';
 import { useEffect, useState } from 'react';
-import type { HlsInstance, ShakaPlayerLike } from '#web/features/playback/video-engine';
+import type { HlsInstance } from '#web/features/playback/hls-engine';
+import type { ShakaPlayerLike } from '#web/features/playback/shaka-engine';
 
 export interface StallRecoveryOptions {
   videoRef: React.RefObject<HTMLVideoElement | null>;

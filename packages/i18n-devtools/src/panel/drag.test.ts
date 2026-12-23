@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { draggable, keepInView, place } from './drag';
+import { draggable, keepInView, placeAsLeft } from './drag';
 
 function host(width = 0, height = 0): HTMLElement {
   const element = document.createElement('div');
@@ -29,7 +29,7 @@ describe('dragging the tools', () => {
   it('anchors to a corner by coordinates, inside the viewport', () => {
     const element = host(300, 340);
 
-    place(element, 20_000, -50);
+    placeAsLeft(element, { x: 20_000, y: -50 });
 
     expect(element.style.left).toBe('692px');
     expect(element.style.top).toBe('8px');
@@ -118,7 +118,7 @@ describe('dragging the tools', () => {
 describe('keeping the tools in view', () => {
   it('pulls a panel a smaller window has pushed off the edge back in', () => {
     const element = host(300, 340);
-    place(element, 690, 450);
+    placeAsLeft(element, { x: 690, y: 450 });
     keepInView(element);
 
     window.innerWidth = 600;
@@ -163,7 +163,7 @@ describe('keeping the tools in view', () => {
 
   it('stops listening once disposed', () => {
     const element = host(300, 340);
-    place(element, 100, 100);
+    placeAsLeft(element, { x: 100, y: 100 });
 
     keepInView(element)();
     window.innerWidth = 200;

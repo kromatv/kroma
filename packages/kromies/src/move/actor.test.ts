@@ -3,6 +3,10 @@ import { MOODS } from '../feeling/moods';
 import { Actor } from './actor';
 import { MOVES } from './moves';
 
+function blinksOf(actor: Actor): boolean[] {
+  return Array.from({ length: 120 }, () => actor.step(1 / 30).pose.eyes < 0.5);
+}
+
 describe('Actor', () => {
   it('shows the mood it starts with', () => {
     const actor = new Actor('sad', 'breathe');
@@ -54,6 +58,16 @@ describe('Actor', () => {
     const { pose } = actor.step(0.1);
 
     expect(pose.tilt).toBeCloseTo(MOVES.dance.pose(0.1).tilt ?? Number.NaN, 5);
+  });
+
+  it('can be some seconds into its first move, so that two of them do not blink as one', () => {
+    const [one, other] = [new Actor('joy', 'breathe'), new Actor('joy', 'breathe', 1.7)];
+
+    const [first, second] = [blinksOf(one), blinksOf(other)];
+
+    expect(first).toContain(true);
+    expect(second).toContain(true);
+    expect(first.some((isShut, index) => isShut && second[index])).toBe(false);
   });
 
   it('goes on when it is told what it already does', () => {

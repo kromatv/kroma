@@ -16,7 +16,6 @@ import type { RingToken, Theme } from '#ui/core/theme';
 import { useBreakpointIndex } from '#ui/core/use-breakpoint.hook';
 import { useTheme } from '#ui/core/use-theme.hook';
 import { controlLayers, dressControl } from '#ui/lib/press/control-dress';
-import { GROUNDED, LIFTED } from '#ui/lib/focus/focus-lift';
 import type { Resolve } from './focusable-types';
 
 function coat(decl: StyleDecl | undefined, index: number, theme: Theme): ViewStyle | undefined {
@@ -161,35 +160,4 @@ function useFocusRing(token: RingToken) {
   return focusRing(token, scope);
 }
 
-interface CoatStack {
-  base: StyleProp<ViewStyle>;
-  hovered: boolean;
-  hoveredStyle: ViewStyle | undefined;
-  pressed: boolean;
-  pressedStyle: StyleProp<ViewStyle>;
-  focusVisible: boolean;
-  focusedStyle: ViewStyle | undefined;
-  lifted: boolean;
-  showRing: boolean;
-  ringToken: RingToken;
-  animated: StyleProp<ViewStyle>;
-}
-
-function coatStack(at: CoatStack, scope: StyleScope = DEFAULT_STYLE_SCOPE): StyleProp<ViewStyle>[] {
-  return [
-    at.base,
-    at.hovered ? at.hoveredStyle : null,
-    at.pressed ? at.pressedStyle : null,
-    at.focusVisible ? at.focusedStyle : null,
-    at.lifted ? LIFTED : GROUNDED,
-    at.showRing && at.focusVisible ? focusRing(at.ringToken, scope) : null,
-    at.animated,
-  ];
-}
-
-function useCoatStack(at: CoatStack) {
-  const scope = useStyleScope();
-  return coatStack(at, scope);
-}
-
-export { coatStack, focusRing, useCoatStack, useFocusablePaint, useFocusRing };
+export { focusRing, useFocusablePaint, useFocusRing };

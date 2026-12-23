@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SOLD_PLANS, type SoldPlanId, TERABYTE } from '../plans';
-import type { Offer } from './offers';
+import type { Every, Offer } from './offers';
 import { listOf, type Stripe } from './stripe';
 
 /** The currencies of a price, the first one converted for whoever pays in another. */
@@ -18,11 +18,30 @@ const Price = Id.extend({
 });
 type Price = z.infer<typeof Price>;
 
-/** A plan on sale, and the product it is in Stripe. */
-export interface Shelved {
+/** What a plan costs for a year and, where it is sold that way, for a month. */
+export type Amounts = Readonly<Record<'year', number> & Partial<Record<'month', number>>>;
+
+const Whole = z.coerce
+  .number()
+  .int()
+  .positive()
+  .transform((amount) => amount * 100);
+const Costs = z.union([z.tuple([Whole]), z.tuple([Whole, Whole])]);
+
+/** Reads `29,3` as 29 a year and 3 a month, in cents, and `29` as a year alone. */
+export function amountsOf(costs: string): Amounts {
+  const [year, month] = Costs.parse(costs.split(','));
+  return { year, ...(month !== undefined && { month }) };
+}
+
+/** A plan on sale. */
+export type Shelved = readonly [SoldPlanId, Offer];
+
+/** One price of a plan: how often it is paid, and how much. */
+interface Tag {
   plan: SoldPlanId;
-  offer: Offer;
-  product: string;
+  every: Every;
+  amount: number;
 }
 
 async function shelve(stripe: Stripe, plan: SoldPlanId, id: string): Promise<void> {
@@ -64,47 +83,70 @@ function alsoIn(currencies: readonly string[], amount: number): Record<string, s
   );
 }
 
-function priceForm(plan: SoldPlanId, amount: number, [currency, ...others]: Currencies) {
+const lookupKey = ({ plan, every }: Pick<Tag, 'plan' | 'every'>) =>
+  every === 'year' ? plan : `${plan}-monthly`;
+
+function priceForm(tag: Tag, [currency, ...others]: Currencies) {
+  const { every, amount } = tag;
   return {
     currency,
     unit_amount: String(amount),
-    'recurring[interval]': 'year',
+    'recurring[interval]': every,
     tax_behavior: 'inclusive',
     ...alsoIn(others, amount),
-    lookup_key: plan,
+    lookup_key: lookupKey(tag),
     transfer_lookup_key: 'true',
   };
 }
 
-async function heldPrice(stripe: Stripe, plan: SoldPlanId): Promise<Price | undefined> {
+async function heldPrice(stripe: Stripe, key: string): Promise<Price | undefined> {
   const { data } = await stripe({
     method: 'GET',
     path: '/prices',
-    form: { 'lookup_keys[0]': plan, active: 'true', 'expand[0]': 'data.currency_options' },
+    form: { 'lookup_keys[0]': key, active: 'true', 'expand[0]': 'data.currency_options' },
     schema: listOf(Price),
   });
   return data[0];
 }
 
-/** Puts a plan on sale for a year at `amount` in each of `currencies`, at the price it already
- *  has when that is the same. The price is found by its lookup key, so the product it belongs to
- *  may have been made by hand. */
-export async function priced(
+async function tagged(
   stripe: Stripe,
-  [plan, amount]: [SoldPlanId, number],
-  currencies: Currencies,
-): Promise<Shelved> {
-  const held = await heldPrice(stripe, plan);
-  const product = held?.product ?? `kroma-${plan}`;
-  await shelve(stripe, plan, product);
+  { tag, product, currencies }: { tag: Tag; product: string; currencies: Currencies },
+): Promise<Offer['year']> {
+  const held = await heldPrice(stripe, lookupKey(tag));
   const { id } =
-    held && isPriced(held, amount, currencies)
+    held && isPriced(held, tag.amount, currencies)
       ? held
       : await stripe({
           method: 'POST',
           path: '/prices',
-          form: { product, ...priceForm(plan, amount, currencies) },
+          form: { product, ...priceForm(tag, currencies) },
           schema: Id,
         });
-  return { plan, product, offer: { price: id, amount, currencies } };
+  return { price: id, amount: tag.amount };
+}
+
+/** Puts a plan on sale at `amounts` in each of `currencies`, at the prices it already has when
+ *  those are the same. A price is found by its lookup key, so the product it belongs to may have
+ *  been made by hand. */
+export async function priced(
+  stripe: Stripe,
+  [plan, { year, month }]: [SoldPlanId, Amounts],
+  currencies: Currencies,
+): Promise<Shelved> {
+  const held = await heldPrice(stripe, lookupKey({ plan, every: 'year' }));
+  const product = held?.product ?? `kroma-${plan}`;
+  await shelve(stripe, plan, product);
+  const at = (every: Every, amount: number) =>
+    tagged(stripe, { tag: { plan, every, amount }, product, currencies });
+  return [
+    plan,
+    {
+      product,
+      year: await at('year', year),
+      ...(month && { month: await at('month', month) }),
+      currencies,
+      past: [],
+    },
+  ];
 }

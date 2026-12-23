@@ -4,7 +4,7 @@ import { bindEngine } from './engine/bind';
 import { type Engine, setEngine } from './engine/engine';
 import { DEVTOOL, ignoreTools } from './overlay/highlight';
 import { Devtools } from './panel/devtools.component';
-import { draggable, EDGE_PX, keepInView, place } from './panel/drag';
+import { draggable, EDGE_PX, keepInView, placeAsLeft } from './panel/drag';
 import { type Channel, openChannel } from './server/host';
 import { readSession, writeSession } from './session';
 
@@ -82,9 +82,9 @@ export function mount(options: MountOptions = {}): () => void {
   Object.assign(host.style, HOST_STYLE);
   document.body.append(host);
 
-  const { open, x, y } = readSession();
-  if (open && x !== null && y !== null) {
-    place(host, x, y);
+  const session = readSession();
+  if (session.open) {
+    placeAsLeft(host, session);
   }
   const stopDrag = draggable(host, (left, top) => writeSession({ x: left, y: top }));
   const stopClamp = keepInView(host);

@@ -3,16 +3,14 @@ import { liveKromie, picture } from './pictures.ts';
 import { SCENES } from './reel.ts';
 
 describe('picture', () => {
-  it('has the stage and the menu of every film of the reel', () => {
+  it('has what KROMA shows over every film of the reel', () => {
     for (const { id } of SCENES) {
-      for (const name of [`stage-${id}`, `stage-${id}-small`, `stage-tall-${id}`, `menu-${id}`]) {
-        expect(picture(name)).toContain(`${name}.webp`);
-      }
+      expect(picture(`menu-${id}`)).toContain(`menu-${id}.webp`);
     }
   });
 
   it('refuses a name it does not have', () => {
-    expect(() => picture('stage-none')).toThrow('No picture is called stage-none');
+    expect(() => picture('menu-none')).toThrow('No picture is called menu-none');
   });
 });
 

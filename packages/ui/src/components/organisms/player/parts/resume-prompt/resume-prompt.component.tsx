@@ -2,7 +2,10 @@ import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { RESUME_WINDOW } from '#ui/components/organisms/player/hooks/use-resume-notice.hook';
 import { GUTTER, scaler, shortStage } from '#ui/components/organisms/player/lib/metrics';
-import { CountdownCard } from '#ui/components/organisms/player/parts/countdown-card';
+import {
+  CountdownCard,
+  type CountdownCardAction,
+} from '#ui/components/organisms/player/parts/countdown-card';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
@@ -40,28 +43,14 @@ export interface ResumePromptProps {
 
 /** The card that says a film opened where it was left, in the shape of the next
  * episode's: keep watching, or go back to the beginning. */
-export function ResumePrompt({
-  at,
-  title,
-  art,
-  shown,
-  secondsLeft = null,
-  total = RESUME_WINDOW,
-  onHold,
-  scale = 1,
-  lift,
-  stageHeight = 0,
-  onResume,
-  onStartOver,
-}: Readonly<ResumePromptProps>) {
-  const t = useT();
+export function ResumePrompt(props: Readonly<ResumePromptProps>) {
+  const { shown, scale = 1, lift } = props;
   const s = useStyles(sDefinition);
   const px = scaler(scale);
   const fade = useFadeRise(shown);
   if (!fade.mounted) {
     return null;
   }
-
   return (
     <Box
       absolute
@@ -73,30 +62,39 @@ export function ResumePrompt({
       pointerEvents={shown ? 'box-none' : 'none'}
     >
       <Animated.View style={[s.fit, fade.style]}>
-        <CountdownCard
-          art={art}
-          eyebrow={t('player.resumedAt', { time: formatTimecode(at) })}
-          title={title ?? ''}
-          secondsLeft={secondsLeft}
-          total={total}
-          scale={scale}
-          announce
-          active={shown}
-          compact={shortStage(stageHeight, scale)}
-          secondary={{
-            label: t('player.restart'),
-            icon: 'rotate-clockwise-2',
-            onPress: onStartOver,
-            onFocus: onHold,
-          }}
-          primary={{
-            label: t('player.resume'),
-            icon: 'player-play-filled',
-            onPress: onResume,
-          }}
-        />
+        <ResumeCard {...props} scale={scale} />
       </Animated.View>
     </Box>
+  );
+}
+
+function ResumeCard(props: Readonly<ResumePromptProps & { scale: number }>) {
+  const { at, title = '', secondsLeft = null, total = RESUME_WINDOW, scale } = props;
+  const t = useT();
+  const restart: CountdownCardAction = {
+    label: t('player.restart'),
+    icon: 'rotate-clockwise-2',
+    onPress: props.onStartOver,
+    onFocus: props.onHold,
+  };
+  return (
+    <CountdownCard
+      art={props.art}
+      eyebrow={t('player.resumedAt', { time: formatTimecode(at) })}
+      title={title}
+      secondsLeft={secondsLeft}
+      total={total}
+      scale={scale}
+      announce
+      active={props.shown}
+      compact={shortStage(props.stageHeight ?? 0, scale)}
+      secondary={restart}
+      primary={{
+        label: t('player.resume'),
+        icon: 'player-play-filled',
+        onPress: props.onResume,
+      }}
+    />
   );
 }
 

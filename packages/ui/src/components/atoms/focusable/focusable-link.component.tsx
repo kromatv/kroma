@@ -1,49 +1,38 @@
 import type { ReactNode } from 'react';
 import { hostRole } from '#ui/lib/a11y/control-role';
+import { GROUNDED, LIFTED } from '#ui/lib/focus/focus-lift';
 import { cloneHost } from '#ui/lib/parts/slot.component';
+import { useCoatStack } from './use-coat-stack.hook';
+import { stateOf } from './focusable-content';
 import { hostFor } from './focusable-delegate';
-import { useCoatStack } from './focusable-paint';
-import type { FocusableProps, HostAt } from './focusable-types';
+import type { ControlAt } from './use-control.hook';
 
 // One click handler, the delegate's. A second would navigate twice, and would
 // take the cmd, ctrl, shift and middle clicks the browser answers itself.
-function LinkForm({
-  child,
-  at,
-}: Readonly<{ child: FocusableProps['children']; at: HostAt }>): ReactNode {
-  const painted = useCoatStack({
-    base: at.style,
-    hovered: at.hovered,
-    hoveredStyle: at.hoveredStyle,
-    pressed: at.pressed,
-    pressedStyle: at.pressedStyle,
-    focusVisible: at.focusVisible,
-    focusedStyle: at.focusedStyle,
-    lifted: at.focused,
-    showRing: at.showRing,
-    ringToken: at.ringToken,
-    animated: at.animated,
+function LinkForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
+  const { focus, host, look, pointer } = at;
+  const { focused } = focus;
+  const { hovered, pressed } = pointer;
+  const painted = useCoatStack(look, {
+    base: look.paint.dressed,
+    lift: focused ? LIFTED : GROUNDED,
+    hovered,
+    pressed,
   });
-  const host = hostFor(child, {
-    focused: at.focused,
-    pressed: at.pressed,
-    hovered: at.hovered,
-    slots: at.resolve(at.pressed),
-  });
-  return cloneHost(host, {
-    ref: at.setBox,
+  return cloneHost(hostFor(at.children, stateOf(at, { focused, pressed })), {
+    ref: host.setBox,
     style: painted,
-    accessibilityRole: hostRole(at.role),
-    accessibilityLabel: at.label,
-    ...at.a11yState,
-    onLayout: at.onLayout,
-    onFocus: at.onFocus,
-    onBlur: at.onBlur,
-    onPointerEnter: at.onHoverIn,
-    onPointerLeave: at.onHoverOut,
-    onPointerDown: at.onPointerDown,
-    onPointerUp: at.onPointerUp,
-    onPointerCancel: at.onPointerUp,
+    accessibilityRole: hostRole(host.role),
+    accessibilityLabel: host.label,
+    ...host.a11yState,
+    onLayout: host.onLayout,
+    onFocus: focus.take,
+    onBlur: focus.lose,
+    onPointerEnter: pointer.onHoverIn,
+    onPointerLeave: pointer.onHoverOut,
+    onPointerDown: pointer.onPointerDown,
+    onPointerUp: pointer.onPointerUp,
+    onPointerCancel: pointer.onPointerUp,
   });
 }
 

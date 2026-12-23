@@ -206,20 +206,24 @@ function receive(channel: ServerChannel, path: string, device: Device): void {
   });
 }
 
-function luna(command: string, channel: ServerChannel, device: Device): void {
-  const { options, files } = device;
+function lunaInstall(command: string, channel: ServerChannel, { options, files }: Device): void {
   const param = JSON.parse(command.slice(command.indexOf("'") + 1, -1)) as { ipkUrl?: string };
+  const replies = files.has(param.ipkUrl ?? '')
+    ? (options.installReplies ?? DEFAULT_INSTALL)
+    : [{ details: { state: 'FAILED', reason: 'no such file' } }];
+  const text = replies.map((reply) => JSON.stringify(reply, null, 1)).join('\n');
+  const half = Math.floor(text.length / 2);
+  channel.write(text.slice(0, half));
+  channel.write(`${text.slice(half)}\n`);
+  if (options.installExits) {
+    exit(channel, 0);
+  }
+}
+
+function luna(command: string, channel: ServerChannel, device: Device): void {
+  const { options } = device;
   if (command.includes('luna://com.webos.appInstallService/dev/install')) {
-    const replies = files.has(param.ipkUrl ?? '')
-      ? (options.installReplies ?? DEFAULT_INSTALL)
-      : [{ details: { state: 'FAILED', reason: 'no such file' } }];
-    const text = replies.map((reply) => JSON.stringify(reply, null, 1)).join('\n');
-    const half = Math.floor(text.length / 2);
-    channel.write(text.slice(0, half));
-    channel.write(`${text.slice(half)}\n`);
-    if (options.installExits) {
-      exit(channel, 0);
-    }
+    lunaInstall(command, channel, device);
     return;
   }
   if (command.includes('getSessionList')) {

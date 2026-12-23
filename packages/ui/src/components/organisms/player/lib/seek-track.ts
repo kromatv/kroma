@@ -26,47 +26,53 @@ function segmentWidths(segs: readonly TrackSegment[], trackWidth: number): numbe
   return segs.map((seg) => (content * spanOf(seg)) / total);
 }
 
-/** Where a moment in the film sits on the track, in px from its left edge.
- * A time inside a gap (there are none - gaps sit exactly on chapter boundaries)
- * resolves to the boundary itself. */
-function offsetAt(ms: number, segs: readonly TrackSegment[], trackWidth: number): number {
-  if (trackWidth <= 0 || segs.length === 0) {
-    return 0;
+/** How much of a segment lies before `ms`, from 0 to 1. */
+function shareBefore(ms: number, seg: TrackSegment): number {
+  return clamp01((ms - seg.startMs) / spanOf(seg));
+}
+
+interface PlacedSegment {
+  seg: TrackSegment;
+  left: number;
+  width: number;
+}
+
+function placeSegments(segs: readonly TrackSegment[], trackWidth: number): PlacedSegment[] {
+  if (trackWidth <= 0) {
+    return [];
   }
   const widths = segmentWidths(segs, trackWidth);
-  let left = 0;
-  for (const [at, seg] of segs.entries()) {
+  let next = 0;
+  return segs.map((seg, at) => {
+    const left = next;
     const width = widths[at] ?? 0;
-    if (ms <= seg.startMs) {
-      return left;
-    }
-    if (ms <= seg.endMs) {
-      return left + width * ((ms - seg.startMs) / spanOf(seg));
-    }
-    left += width + SEGMENT_GAP;
+    next += width + SEGMENT_GAP;
+    return { seg, left, width };
+  });
+}
+
+/** Where a moment in the film sits on the track, in px from its left edge. */
+function offsetAt(ms: number, segs: readonly TrackSegment[], trackWidth: number): number {
+  const placed = placeSegments(segs, trackWidth);
+  const holder = placed.find(({ seg }) => ms <= seg.startMs || ms <= seg.endMs);
+  if (holder) {
+    return holder.left + holder.width * shareBefore(ms, holder.seg);
   }
-  return trackWidth;
+  return placed.length > 0 ? trackWidth : 0;
 }
 
 /** The inverse: the moment under a pixel. A press in a gap lands on the start of
  * the segment after it, which is the chapter boundary the user aimed at. */
 function msAtOffset(x: number, segs: readonly TrackSegment[], trackWidth: number): number {
-  if (trackWidth <= 0 || segs.length === 0) {
+  const placed = placeSegments(segs, trackWidth);
+  const holder = placed.find(({ left, width }) => x <= left + width) ?? placed.at(-1);
+  if (!holder) {
     return 0;
   }
-  const widths = segmentWidths(segs, trackWidth);
-  let left = 0;
-  for (const [at, seg] of segs.entries()) {
-    const width = widths[at] ?? 0;
-    const last = at === segs.length - 1;
-    if (x <= left + width || last) {
-      const frac = width > 0 ? clamp01((x - left) / width) : 0;
-      return seg.startMs + frac * spanOf(seg);
-    }
-    left += width + SEGMENT_GAP;
-  }
-  return segs.at(-1)?.endMs ?? 0;
+  const { seg, left, width } = holder;
+  const share = width > 0 ? clamp01((x - left) / width) : 0;
+  return seg.startMs + share * spanOf(seg);
 }
 
 export type { TrackSegment };
-export { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths };
+export { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths, shareBefore, spanOf };

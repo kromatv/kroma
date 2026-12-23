@@ -304,6 +304,31 @@ async fn a_domain_goes_to_the_service_as_typed_and_none_takes_it_away() {
 }
 
 #[kroma::test]
+async fn a_place_goes_to_the_service_and_the_page_is_told_where_the_relays_are_then() {
+    let open = json!([
+        { "id": "de", "country": "DE", "city": null },
+        { "id": "us-east", "country": "US", "city": "New York" },
+    ]);
+    for (place, at) in [(json!("us-east"), "us-east"), (json!(null), "de")] {
+        let whereabouts = json!({ "chosen": place, "at": at, "open": open });
+        let answered = whereabouts.clone();
+        let service = answering(move |_| {
+            let mut answer = admitted();
+            answer["licence"]["place"] = answered.clone();
+            answer
+        });
+        let app = app(&service, licensed(server(), "active"));
+
+        let answer = app.put("/plus/place", json!({ "place": place })).await;
+
+        let outcome: Value = answer.expect(200).json();
+        assert_eq!(asked(&service.requests()[0])["act"], "place");
+        assert_eq!(asked(&service.requests()[0])["place"], place);
+        assert_eq!(outcome["view"]["licence"]["place"], whereabouts);
+    }
+}
+
+#[kroma::test]
 async fn a_licence_given_back_closes_the_relay_and_is_forgotten() {
     let service = answering(|_| json!({ "key": KEY }));
     let host = licensed(server(), "active");
@@ -339,7 +364,7 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     let app = app(&service, server());
 
     let answer = app
-        .post("/plus/purchase", json!({ "plan": "plus-home" }))
+        .post("/plus/purchase", json!({ "plan": "plus-home", "every": "month" }))
         .await;
     let bought: Value = answer.expect(200).json();
     let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
@@ -347,7 +372,9 @@ async fn a_purchase_opens_a_page_and_its_licence_arrives_by_itself() {
     plus.refresh(&ctx).await.unwrap();
     let view: Value = app.get("/plus").await.expect(200).json();
 
-    assert_eq!(asked(&service.requests()[0])["plan"], "plus-home");
+    let act = asked(&service.requests()[0]);
+    assert_eq!(act["plan"], "plus-home");
+    assert_eq!(act["every"], "month");
     assert_eq!(bought["url"], "https://pay.test/1");
     assert_eq!(bought["view"]["isBuying"], true);
     assert!(is_due);
@@ -361,7 +388,7 @@ async fn a_purchase_that_was_refused_waits_for_nothing() {
     let app = app(&service, server());
 
     let answer = app
-        .post("/plus/purchase", json!({ "plan": "plus-home" }))
+        .post("/plus/purchase", json!({ "plan": "plus-home", "every": "year" }))
         .await;
 
     let outcome: Value = answer.expect(200).json();
@@ -402,6 +429,8 @@ async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
         "monthlyBytes": 1_000_000_000_000_u64,
         "bps": 100_000_000,
         "yearly": { "amount": 2900, "currencies": ["usd", "eur"] },
+        "monthly": { "amount": 300, "currencies": ["usd", "eur"] },
+        "isAvailable": false,
     });
     let sold = plan.clone();
     let service = FakeUpstream::new().get("/v1/plans", move |_: &Received| {
@@ -412,6 +441,24 @@ async fn the_plans_on_sale_are_read_when_somebody_asks_for_them() {
     let plans: Value = app.get("/plus/plans").await.expect(200).json();
 
     assert_eq!(plans, json!({ "plans": [plan], "soldIn": ["CH"] }));
+}
+
+#[kroma::test]
+async fn a_plan_is_paid_by_the_year_and_on_sale_unless_the_service_says_otherwise() {
+    let service = FakeUpstream::new().get("/v1/plans", |_: &Received| {
+        json!({ "plans": [{
+            "id": "plus-home",
+            "monthlyBytes": 1,
+            "bps": 1,
+            "yearly": { "amount": 2900, "currencies": ["usd"] },
+        }] })
+    });
+    let app = app(&service, server());
+
+    let list: Value = app.get("/plus/plans").await.expect(200).json();
+
+    assert_eq!(list["plans"][0]["monthly"], Value::Null);
+    assert_eq!(list["plans"][0]["isAvailable"], true);
 }
 
 #[kroma::test]

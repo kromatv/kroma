@@ -6,8 +6,8 @@ import {
 } from '@kromatv/i18n/model';
 import { noteFor, readNotes } from './notes.ts';
 import { type CatalogSet, readFiles } from './set.ts';
-import { merged } from './source.ts';
-import { inspectLocale, readSource } from './status.ts';
+import { merged, type Source } from './source.ts';
+import { inspectLocale, type LocaleStatus, readSource } from './status.ts';
 
 /** One message a translator has left to do. Each language is given as the
  *  text itself, or as its templates by key when the message has plural
@@ -46,6 +46,33 @@ function categoriesFor(
   return categories === null ? {} : { categories };
 }
 
+interface Desk {
+  readonly locale: string;
+  readonly source: Source;
+  readonly status: LocaleStatus;
+  readonly beside: ReadonlyMap<string, Message>;
+  readonly notes: ReturnType<typeof readNotes>;
+}
+
+function entryFor(desk: Desk, original: Message, state: TodoEntry['state']): TodoEntry {
+  const { key } = original;
+  const second = desk.beside.get(key);
+  const current = state === 'outdated' ? desk.status.messages.get(key) : undefined;
+  const note = noteFor(desk.notes, key);
+  return {
+    state,
+    source: shown(original),
+    ...categoriesFor(original, desk.locale),
+    ...(second?.forms[key] === undefined ? {} : { reference: shown(second) }),
+    ...(current ? { current: shown(current) } : {}),
+    ...(note === undefined ? {} : { note }),
+  };
+}
+
+function besideOf(set: CatalogSet, source: Source, reference: string): Desk['beside'] {
+  return groupMessages(merged(readFiles(set, reference)), source.bases).messages;
+}
+
 /**
  * What `locale` has left to translate in `set`, outdated messages first: the
  * hand-off to a translator, who answers with a flat `{ "key": "text" }` file
@@ -54,39 +81,25 @@ function categoriesFor(
 export function todo(
   set: CatalogSet,
   locale: string,
-  { reference, prefixes = [] }: TodoOptions = {},
+  { reference = locale, prefixes = [] }: TodoOptions = {},
 ): Record<string, TodoEntry> {
   const source = readSource(set);
   const status = inspectLocale(set, source, locale);
-  const beside =
-    reference === undefined || reference === source.locale || reference === locale
-      ? new Map<string, Message>()
-      : groupMessages(merged(readFiles(set, reference)), source.bases).messages;
+  const reads = reference !== source.locale && reference !== locale;
+  const beside = reads ? besideOf(set, source, reference) : new Map<string, Message>();
+  const desk: Desk = { locale, source, status, beside, notes: readNotes(set) };
   const wanted = (key: string) =>
     prefixes.length === 0 || prefixes.some((prefix) => key.startsWith(prefix));
-  const notes = readNotes(set);
   const entries: Record<string, TodoEntry> = {};
-  const add = (key: string, state: TodoEntry['state']) => {
-    const original = source.messages.get(key);
-    if (!original || !wanted(key)) {
-      return;
+  const add = (keys: readonly string[], state: TodoEntry['state']) => {
+    for (const key of keys.filter(wanted)) {
+      const original = source.messages.get(key);
+      if (original) {
+        entries[key] = entryFor(desk, original, state);
+      }
     }
-    const second = beside.get(key);
-    const current = state === 'outdated' ? status.messages.get(key) : undefined;
-    entries[key] = {
-      state,
-      source: shown(original),
-      ...categoriesFor(original, locale),
-      ...(second?.forms[key] === undefined ? {} : { reference: shown(second) }),
-      ...(current ? { current: shown(current) } : {}),
-      ...(noteFor(notes, key) === undefined ? {} : { note: noteFor(notes, key) }),
-    };
   };
-  for (const key of status.outdated) {
-    add(key, 'outdated');
-  }
-  for (const key of status.missing) {
-    add(key, 'missing');
-  }
+  add(status.outdated, 'outdated');
+  add(status.missing, 'missing');
   return entries;
 }

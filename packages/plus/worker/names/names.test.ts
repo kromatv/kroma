@@ -1,12 +1,40 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { GRACE_SECS } from '../standing';
-import { DAY, deny, NOW, party, service, VECTORS } from '../test-support';
+import { relayStore } from '../fleet/relay-store';
+import {
+  addRelay,
+  DAY,
+  deny,
+  NOW,
+  party,
+  RELAY,
+  RELAY_IP,
+  service,
+  VECTORS,
+} from '../test-support';
 import { hostOf } from './host';
 import { MAX_ASKS } from './name-store';
-import { ACCOUNT, askName, holder, recordsFor, ZONE, ZONE_ID } from './test-support';
+import {
+  ACCOUNT,
+  askName,
+  type Cloudflare,
+  holder,
+  recordsFor,
+  ZONE,
+  ZONE_ID,
+} from './test-support';
 
 const OTHER_ACCOUNT = 'https://acme-v02.api.letsencrypt.org/acme/acct/7';
+
+const pass = { act: 'pass' };
+const SECOND = { name: 'nbg-1', key: VECTORS.relay.public, ip: '192.0.2.8' };
+
+const addressesOf = (zone: Cloudflare, host: string) =>
+  zone
+    .of(host)
+    .filter(({ type }) => type === 'A')
+    .map(({ content }) => content);
 
 afterEach(() => vi.useRealTimers());
 
@@ -39,22 +67,79 @@ describe('the name of a server', () => {
     ]);
   });
 
-  it('leads to every address of every relay', async () => {
+  it('leads to a relay that opened once its server was told of it', async () => {
     const { plus, zone, server, host } = await holder();
-    const relay = { address: 'nbg-1.relay.test:443', key: VECTORS.relay.public };
-    plus.env.RELAYS = {
-      a: { ...relay, ips: ['192.0.2.1', '2001:db8::1'] },
-      b: { ...relay, ips: ['192.0.2.2'] },
-    };
+    await askName(plus, server);
+    vi.setSystemTime((NOW + 60) * 1000);
+    await addRelay(plus.db, { ...SECOND, openedAt: NOW + 30 });
+
+    await askName(plus, server);
+    const before = addressesOf(zone, host);
+    await plus.ask(server, pass);
+
+    expect(before).toEqual([RELAY_IP]);
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP, SECOND.ip]);
+  });
+
+  it('leaves a relay that is no longer heard, and comes back to it', async () => {
+    const { plus, zone, server, host } = await holder();
+    await addRelay(plus.db, SECOND);
+    await askName(plus, server);
+    const before = addressesOf(zone, host);
+    vi.setSystemTime((NOW + 3600) * 1000);
+
+    await plus.report('batch-01', {});
+    await plus.ask(server, pass);
+    const without = addressesOf(zone, host);
+    await relayStore(plus.db).heard(SECOND.name, 0, NOW + 3600);
+    await plus.ask(server, pass);
+
+    expect(before).toEqual([RELAY_IP, SECOND.ip]);
+    expect(without).toEqual([RELAY_IP]);
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP, SECOND.ip]);
+  });
+
+  it('leaves a relay at the time it stops being used, and its server is told of the others', async () => {
+    const { plus, zone, server, host } = await holder();
+    await addRelay(plus.db, SECOND);
+    const leaving = 'UPDATE relays SET leaving_at = ?1 WHERE name = ?2';
+    await plus.db
+      .prepare(leaving)
+      .bind(NOW + 60, SECOND.name)
+      .run();
+    await askName(plus, server);
+    const before = addressesOf(zone, host);
+    const told = (await (await plus.ask(server, pass)).json()).relay.relays;
+    vi.setSystemTime((NOW + 60) * 1000);
+
+    const { relay } = await (await plus.ask(server, pass)).json();
+
+    expect(before).toEqual([RELAY_IP, SECOND.ip]);
+    expect(told.map(({ name }: { name: string }) => name)).toEqual([RELAY, SECOND.name]);
+    expect(relay.relays.map(({ name }: { name: string }) => name)).toEqual([RELAY]);
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP]);
+  });
+
+  it('stays where it leads when no relay is heard', async () => {
+    const { plus, zone, server, host } = await holder();
+    await askName(plus, server);
+    vi.setSystemTime((NOW + 3600) * 1000);
+
+    await plus.ask(server, pass);
+
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP]);
+  });
+
+  it('stays where it leads while its server knows none of the relays that are there', async () => {
+    const { plus, zone, server, host } = await holder();
+    await askName(plus, server);
+    vi.setSystemTime((NOW + 3600) * 1000);
+    await addRelay(plus.db, { ...SECOND, openedAt: NOW + 3000 });
+    await relayStore(plus.db).heard(SECOND.name, 0, NOW + 3600);
 
     await askName(plus, server);
 
-    expect(zone.of(host).map(({ type, content }) => [type, content])).toEqual([
-      ['A', '192.0.2.1'],
-      ['AAAA', '2001:db8::1'],
-      ['A', '192.0.2.2'],
-      ['CAA', undefined],
-    ]);
+    expect(addressesOf(zone, host)).toEqual([RELAY_IP]);
   });
 
   it('is written once however often the same account is told', async () => {
@@ -140,8 +225,6 @@ describe('the name of a server', () => {
 });
 
 describe('the zone', () => {
-  const pass = { act: 'pass' };
-
   it('forgets a server that gave its licence back, and has it again with the licence', async () => {
     const { plus, zone, server, host } = await holder();
     await askName(plus, server);
@@ -199,12 +282,7 @@ describe('the zone', () => {
   it('follows the relays when one moves', async () => {
     const { plus, zone, server, host } = await holder();
     await askName(plus, server);
-    const moved = {
-      address: 'fsn-1.relay.test:443',
-      key: VECTORS.relay.public,
-      ips: ['192.0.2.9'],
-    };
-    plus.env.RELAYS = { 'fsn-1': moved };
+    await plus.db.prepare("UPDATE relays SET ip = '192.0.2.9'").run();
 
     await plus.ask(server, pass);
 
@@ -214,12 +292,14 @@ describe('the zone', () => {
   it('is left alone while there is no relay to lead to', async () => {
     const { plus, zone, server, host } = await holder();
     await askName(plus, server);
-    plus.env.RELAYS = {};
+    await plus.db.prepare('UPDATE relays SET leaving_at = ?1').bind(NOW).run();
 
     await plus.ask(server, pass);
-    const asked = await askName(plus, server);
+    const same = await askName(plus, server);
+    const another = await askName(plus, server, { account: OTHER_ACCOUNT });
 
-    expect(asked.status).toBe(503);
+    expect([same.status, another.status]).toEqual([200, 503]);
+    expect(await another.json()).toEqual({ error: 'no-names' });
     expect(zone.of(host)).toEqual(recordsFor(host, ACCOUNT));
   });
 

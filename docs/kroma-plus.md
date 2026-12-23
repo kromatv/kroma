@@ -32,14 +32,15 @@ This page is the contract between the three programs involved:
   Of a server's name it keeps the account at Let's Encrypt the server made for
   itself, which says nothing about the person, and the name its owner chose and the domain
   they attached, which anybody can read in the DNS. It looks a domain up at
-  Cloudflare's resolver.
+  Cloudflare's resolver. Of where a server is, it keeps the place its relays are in, one
+  of a handful in the world, and how many milliseconds away the server measured each.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
   the server.
-- A buyer's email address passes through the service twice, when it writes to them
-  after a purchase and when they ask for a new key. It stores neither the address nor
-  the letter. Cloudflare carries the letter, and lists for a month who was written to.
+- A buyer's email address passes through the service when it writes to them: after a
+  purchase, when they ask for a new key, and when their licence goes to another
+  server. It stores neither the address nor the letter. Cloudflare carries the letter, and lists for a month who was written to.
 
 The service forgets by itself: a day's traffic after two months, a relay's
 report after eight days, a change of server or of name after a month, a server's
@@ -117,7 +118,8 @@ seconds to leave before the authorities can be sure to read the records.
 | `bps` | the most bits a second the relay carries for it, `null` for no limit |
 | `hosts` | the names the server is reached by besides the one its key gives it; left out when it has none |
 
-The server asks for a new one when half its life is gone. A relay checks a pass
+The server asks for a new one every six hours, and every quarter of an hour while its
+licence is blocked or over, so that it is back soon after. A relay checks a pass
 with the public keys it holds and asks nobody, so opening a connection costs no
 round trip, and the licence service can be down for half a day before anyone
 loses the relay.
@@ -142,15 +144,29 @@ unix seconds, at most five minutes from the service's clock):
 | `release` | | the same, and the server no longer holds the licence |
 | `name` | `name` | the same as `pass`, once the server goes by that name, or by its own again for `null` |
 | `domain` | `domain` | the same, once the server answers at that domain too, or no longer for `null` |
-| `buy` | `plan` | the `url` of the page that sells a year of that plan |
+| `place` | `place` | the same, with relays in that place, or in the best again for `null` |
+| `times` | `times` | `{noted: true}`: how many milliseconds the server waits for each place, by its `id` |
+| `buy` | `plan`, `every` | the `url` of the page that sells that plan, by the `year` or by the `month` |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
-`relay` is `{pass, zone, host, domain, names, relays: [{name, address, key}]}`:
+`relay` is `{pass, zone, host, domain, names, relays: [{name, address, key}], measure}`:
 where the relays are, the public key each one proves itself with, the domain the
 server's own name is under, the host its owner chose when they chose one, the
 domain of theirs they attached when they did, and where the server asks for the
 records of its host. It is `null` while a licence is blocked
 or has ended, because a relay lets in whoever shows a pass newer than the block.
+`measure` is `{to, posts: [{id, address}]}` while there are relays in more than one
+place: one of them in each, and where the server says how long each took to answer.
+
+`licence.place` is `{chosen, at, open: [{id, country, city}]}`: the place the owner chose,
+the one the relays are in, and those there are to choose. Without a choice it is the one
+the server reaches fastest, by what it measured: a film goes through the relay on its way
+out of the house, so one beside the house is no detour for anybody. Until it measured, it
+is the nearest by what Cloudflare says of where the request came from. A server leaves a
+place only for one that is faster by a fifth and ten milliseconds, or for one with room
+when its own has none and the other is not much farther. A place none of whose relays is
+there gives way to the next. A server that changes place is told of the relays in both
+for an hour, so nobody whose resolver still knows the old addresses finds a closed door.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
@@ -214,22 +230,31 @@ What the link holds is after its `#`, 256 random bits of which the service store
 hash. It works once, for an hour, and a licence gets three a day at most. The page makes
 the key when the reader presses a button, with `POST /v1/recovery/key`, `{token}`,
 because mail services open the links they carry. The new key replaces the old one and
-ends the other links. The server that holds the licence keeps it.
+ends the other links. The server that holds the licence keeps it, and cannot replace the
+new key for a quarter of an hour, and the moves made before no longer count. So a buyer
+whose key somebody else used can always take the licence back.
+
+They hear of it: when a paid licence goes from one server to another, the service writes
+to the address the provider holds, in the language the provider says they read, with
+the way to a new key.
 
 A licence that was given has no address to write to. The operator makes its new key.
 
 ## Buying one
 
-`GET /v1/plans` is the price list. A licence is a subscription that renews every
-year, sold on a page of the payment provider's. There are two ways to it.
+`GET /v1/plans` is the price list. A plan whose `isAvailable` is false is shown and
+cannot be bought: the relays have no room for it. `yearly` is its price for a year, and
+`monthly` its price for a month, left out where it is sold by the year alone. A licence is
+a subscription that renews by itself, sold on a page of the payment provider's. There are
+two ways to it, and both take `every`, `year` or `month`, and `year` when it is left out.
 
 A server asks with `buy`, and the subscription carries its public key. Nobody types
 a key: the licence belongs to that server the first time the subscription is
 announced, and follows its own key after that. A server whose licence still runs is
 refused another.
 
-The site asks with `POST /v1/orders`, `{plan, lang}`, for somebody who has picked a plan
-there. The provider sends them back with the name of their purchase, which only
+The site asks with `POST /v1/orders`, `{plan, every, lang}`, for somebody who has picked a
+plan there. The provider sends them back with the name of their purchase, which only
 their browser is given. `POST /v1/orders/state`, `{order}`, answers what became of
 it: `{state: "ready", key, plan}` while no server uses the licence, then `used`,
 `unpaid` before the payment is through, `ended` once it was given back. The page
@@ -244,10 +269,10 @@ order end in the same licence.
 
 | The subscription | The licence is paid until |
 | --- | --- |
-| is paid | the end of the year it is in |
+| is paid | the end of the year or the month it is in |
 | will not renew | the same, and says so |
-| could not be renewed | the end of the last year that was paid |
-| was stopped before its year ended | the day it stopped |
+| could not be renewed | the end of the last one that was paid |
+| was stopped before that | the day it stopped |
 | was never paid, its first payment having failed late | the day it was bought |
 
 A payment that is given back in full, or disputed, stops its subscription, and so
@@ -310,7 +335,8 @@ Every minute, a relay sends `POST /v1/relay/usage` with
 `{relay, payload, signature}`. The payload is the JSON text
 `{batch, ts, usage: [{lic, bytes}]}`, where `bytes` is what the relay sent out
 for that licence, in both directions together, since the last report. A `batch`
-sent twice is counted once.
+sent twice is counted once. A relay that carried nothing sends an empty `usage`,
+and one that starts reports at once, so the service knows which relays are there.
 
 The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence

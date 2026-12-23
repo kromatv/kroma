@@ -1,5 +1,6 @@
 import { playheadWatch, type WaitReason, waitReason } from '@kromatv/core';
 import { type RefObject, useEffect, useState } from 'react';
+import { addMediaListeners } from '#web/features/playback/media-listeners';
 
 const EVENTS = [
   'loadstart',
@@ -30,6 +31,19 @@ export interface WaitWatch {
   remount: string;
 }
 
+type ViewerWait = Pick<WaitWatch, 'intent' | 'attaching' | 'stuck'>;
+
+function readWait(
+  v: HTMLVideoElement,
+  { intent, attaching, stuck }: ViewerWait,
+  playhead: ReturnType<typeof playheadWatch>,
+): WaitReason | null {
+  const { readyState, networkState, seeking, ended } = v;
+  const playing = intent && !v.paused && !seeking && !ended;
+  const frozen = stuck || playhead.observe(v.currentTime, playing, Date.now());
+  return waitReason({ intent, attaching, readyState, networkState, seeking, ended, frozen });
+}
+
 /** What the viewer is waiting on right now (see `waitReason`), re-read on every
  * element event that can change it and on a poll that also watches the playhead
  * move, for the waits that change no state and fire no event. */
@@ -40,45 +54,29 @@ export function useWaitReason({
   stuck,
   remount,
 }: WaitWatch): WaitReason | null {
-  const [reason, setReason] = useState<WaitReason | null>(attaching ? 'loading' : null);
+  const withoutElement = attaching ? 'loading' : null;
+  const [reason, setReason] = useState<WaitReason | null>(withoutElement);
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `remount` is the trigger; the <video> is keyed by it.
   useEffect(() => {
     const v = videoRef.current;
-    const playhead = playheadWatch();
-    const read = () => {
-      if (!v) {
-        setReason(attaching ? 'loading' : null);
-        return;
-      }
-      const playing = intent && !v.paused && !v.seeking && !v.ended;
-      setReason(
-        waitReason({
-          intent,
-          attaching,
-          readyState: v.readyState,
-          networkState: v.networkState,
-          seeking: v.seeking,
-          ended: v.ended,
-          frozen: stuck || playhead.observe(v.currentTime, playing, Date.now()),
-        }),
-      );
-    };
-    read();
     if (!v) {
+      setReason(withoutElement);
       return undefined;
     }
-    for (const type of EVENTS) {
-      v.addEventListener(type, read);
-    }
+    const playhead = playheadWatch();
+    const read = () => setReason(readWait(v, { intent, attaching, stuck }, playhead));
+    read();
+    const stopListening = addMediaListeners(
+      v,
+      EVENTS.map((event) => [event, read]),
+    );
     const poll = setInterval(read, POLL_MS);
     return () => {
-      for (const type of EVENTS) {
-        v.removeEventListener(type, read);
-      }
+      stopListening();
       clearInterval(poll);
     };
-  }, [videoRef, intent, attaching, stuck, remount]);
+  }, [videoRef, intent, attaching, withoutElement, stuck, remount]);
 
   return reason;
 }

@@ -5,8 +5,8 @@ import { stripeWith } from './stripe';
 
 const SHELF: Shelf = {
   prices: new Map([
-    ['plus-home', 2900],
-    ['plus-family', 5900],
+    ['plus-home', { year: 2900, month: 300 }],
+    ['plus-family', { year: 5900 }],
   ]),
   currencies: ['usd', 'eur', 'chf'],
   service: 'https://plus.kroma.tv',
@@ -81,14 +81,17 @@ describe('a shop opened in an empty account', () => {
 
     expect(Object.fromEntries(shop.offers)).toEqual({
       'plus-home': {
-        price: expect.stringMatching(/^prices_/),
-        amount: 2900,
+        product: 'kroma-plus-home',
+        year: { price: expect.stringMatching(/^prices_/), amount: 2900 },
+        month: { price: expect.stringMatching(/^prices_/), amount: 300 },
         currencies: SHELF.currencies,
+        past: [],
       },
       'plus-family': {
-        price: expect.stringMatching(/^prices_/),
-        amount: 5900,
+        product: 'kroma-plus-family',
+        year: { price: expect.stringMatching(/^prices_/), amount: 5900 },
         currencies: SHELF.currencies,
+        past: [],
       },
     });
     expect(shop).toMatchObject({
@@ -125,6 +128,30 @@ describe('a shop opened in an empty account', () => {
     );
   });
 
+  it('sells it by the month as well, on the same product, where that has a price', async () => {
+    const { stripe, made } = account();
+
+    const { offers } = await openShop(stripe, SHELF);
+
+    const months = made
+      .get('/v1/prices')
+      ?.filter((price) => price['recurring[interval]'] === 'month');
+    expect(months).toEqual([
+      expect.objectContaining({
+        product: 'kroma-plus-home',
+        lookup_key: 'plus-home-monthly',
+        unit_amount: 300,
+        'currency_options[chf][unit_amount]': '300',
+        tax_behavior: 'inclusive',
+      }),
+    ]);
+    expect(made.get(PORTALS)?.[0]).toMatchObject({
+      'features[subscription_update][products][0][prices][0]': offers.get('plus-home')?.year.price,
+      'features[subscription_update][products][0][prices][1]':
+        offers.get('plus-home')?.month?.price,
+    });
+  });
+
   it('makes a change of plan start a new year that is paid at once', async () => {
     const { stripe, made } = account();
 
@@ -134,7 +161,8 @@ describe('a shop opened in an empty account', () => {
       'features[subscription_update][billing_cycle_anchor]': 'now',
       'features[subscription_update][proration_behavior]': 'always_invoice',
       'features[subscription_update][products][1][product]': 'kroma-plus-family',
-      'features[subscription_update][products][1][prices][0]': offers.get('plus-family')?.price,
+      'features[subscription_update][products][1][prices][0]':
+        offers.get('plus-family')?.year.price,
       'features[subscription_cancel][mode]': 'at_period_end',
       'business_profile[privacy_policy_url]': 'https://kroma.tv/privacy',
     });
@@ -180,7 +208,7 @@ describe('a shop opened again', () => {
   });
 
   it.each<[string, Partial<Shelf>]>([
-    ['another amount', { prices: new Map([['plus-home', 3900]]) }],
+    ['another amount', { prices: new Map([['plus-home', { year: 3900 }]]) }],
     ['another currency', { currencies: ['usd', 'eur', 'gbp'] }],
     ['another first currency', { currencies: ['eur', 'usd', 'chf'] }],
     ['fewer currencies', { currencies: ['usd', 'eur'] }],
@@ -190,7 +218,9 @@ describe('a shop opened again', () => {
 
     const again = await openShop(stripe, { ...SHELF, ...changed });
 
-    expect(again.offers.get('plus-home')?.price).not.toBe(first.offers.get('plus-home')?.price);
+    expect(again.offers.get('plus-home')?.year.price).not.toBe(
+      first.offers.get('plus-home')?.year.price,
+    );
   });
 
   it('puts right a product with another tax code, and leaves its name', async () => {
@@ -198,7 +228,7 @@ describe('a shop opened again', () => {
     const renamed = { id: 'kroma-plus-home', name: 'KROMA+ at home', tax_code: null };
     made.set('/v1/products', [renamed]);
 
-    await openShop(stripe, { ...SHELF, prices: new Map([['plus-home', 2900]]) });
+    await openShop(stripe, { ...SHELF, prices: new Map([['plus-home', { year: 2900 }]]) });
 
     expect(made.get('/v1/products')).toEqual([{ ...renamed, tax_code: 'txcd_10103000' }]);
   });
@@ -225,10 +255,10 @@ describe('a shop opened again', () => {
 
     const { offers } = await openShop(stripe, {
       ...SHELF,
-      prices: new Map([['plus-home', amount]]),
+      prices: new Map([['plus-home', { year: amount }]]),
     });
 
-    expect(offers.get('plus-home')?.price).toBe(price);
+    expect(offers.get('plus-home')?.year.price).toBe(price);
     expect(made.get('/v1/products')).toHaveLength(1);
     expect(made.get('/v1/prices')).toEqual([expect.objectContaining({ id: price, product })]);
     expect(made.get(PORTALS)?.[0]).toMatchObject({

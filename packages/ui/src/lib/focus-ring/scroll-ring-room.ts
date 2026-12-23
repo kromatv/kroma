@@ -1,7 +1,17 @@
 import { type ViewStyle } from 'react-native';
 import { RING_ROOM } from '#ui/core/tokens';
+import { edgesOf } from '#ui/lib/style/edge-sizes';
 
-const pad = (value: unknown): number => (typeof value === 'number' ? value : 0);
+interface Scroller {
+  box?: ViewStyle;
+  content?: ViewStyle;
+  horizontal: boolean;
+}
+
+interface ScrollerRoom {
+  box: ViewStyle;
+  content: ViewStyle;
+}
 
 /**
  * A scroll view clips at its own edges, and the ring of a focused control stands
@@ -17,40 +27,30 @@ const pad = (value: unknown): number => (typeof value === 'number' ? value : 0);
  * through it (see organisms/virtual/clip). A page's first row gets its room from
  * the top padding of its content instead.
  */
-function ringRoom(
-  style: ViewStyle | undefined,
-  content: ViewStyle | undefined,
-  horizontal: boolean,
-): { box: ViewStyle; content: ViewStyle } {
-  const c = content ?? {};
-  if (horizontal) {
-    return {
-      box: {
-        ...style,
-        marginTop: pad(style?.marginTop) - RING_ROOM,
-        marginBottom: pad(style?.marginBottom) - RING_ROOM,
-        marginStart: pad(style?.marginStart) - RING_ROOM,
-        marginEnd: pad(style?.marginEnd) - RING_ROOM,
-      },
-      content: {
-        ...c,
-        paddingTop: pad(c.paddingTop ?? c.paddingVertical ?? c.padding) + RING_ROOM,
-        paddingBottom: pad(c.paddingBottom ?? c.paddingVertical ?? c.padding) + RING_ROOM,
-        paddingStart: pad(c.paddingStart ?? c.paddingHorizontal ?? c.padding) + RING_ROOM,
-        paddingEnd: pad(c.paddingEnd ?? c.paddingHorizontal ?? c.padding) + RING_ROOM,
-      },
-    };
+function ringRoom({ box = {}, content = {}, horizontal }: Scroller): ScrollerRoom {
+  const padding = edgesOf(content, 'padding');
+  const margin = edgesOf(box, 'margin');
+  const sideways = {
+    box: { ...box, marginStart: margin.start - RING_ROOM, marginEnd: margin.end - RING_ROOM },
+    content: {
+      ...content,
+      paddingStart: padding.start + RING_ROOM,
+      paddingEnd: padding.end + RING_ROOM,
+    },
+  };
+  if (!horizontal) {
+    return sideways;
   }
   return {
     box: {
-      ...style,
-      marginStart: pad(style?.marginStart) - RING_ROOM,
-      marginEnd: pad(style?.marginEnd) - RING_ROOM,
+      ...sideways.box,
+      marginTop: margin.top - RING_ROOM,
+      marginBottom: margin.bottom - RING_ROOM,
     },
     content: {
-      ...c,
-      paddingStart: pad(c.paddingStart ?? c.paddingHorizontal ?? c.padding) + RING_ROOM,
-      paddingEnd: pad(c.paddingEnd ?? c.paddingHorizontal ?? c.padding) + RING_ROOM,
+      ...sideways.content,
+      paddingTop: padding.top + RING_ROOM,
+      paddingBottom: padding.bottom + RING_ROOM,
     },
   };
 }

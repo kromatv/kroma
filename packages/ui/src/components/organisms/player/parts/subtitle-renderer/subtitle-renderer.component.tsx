@@ -1,23 +1,17 @@
-import { activeCueText, type Cue, parseVtt } from '@kromatv/core';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { cueBottom } from '#ui/components/organisms/player/lib/cue-bottom';
+import type { SubtitleAppearance } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import {
-  type SubtitleAppearance,
   subtitleStyle,
   subtitleWindowStyle,
-} from '#ui/components/organisms/player/lib/subtitle-appearance';
+} from '#ui/components/organisms/player/lib/subtitle-style';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { style, useStyleScope } from '#ui/core';
-
-const MAX_VTT_BYTES = 8 * 1024 * 1024;
-const NO_CUES: Cue[] = [];
-const MAX_LEAD_SEC = 1;
+import { useCueLine } from './cue-line.hook';
+import { useCueTrack } from './cue-track.hook';
 
 const NO_POINTER = style({ pointerEvents: 'none' });
-
-const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 interface SubtitleRendererProps {
   /** Absolute playback position in seconds. */
@@ -55,108 +49,26 @@ export function SubtitleRenderer({
   clearance,
   onTrackFailed,
 }: Readonly<SubtitleRendererProps>) {
-  const scope = useStyleScope();
-
-  const [text, setText] = useState('');
-  const [loaded, setLoaded] = useState<Readonly<Record<string, Cue[]>>>({});
-  const pointer = useRef(0);
-
-  const activeUrl =
-    activeIndex == null ? null : (subtitles.find((s) => s.index === activeIndex)?.url ?? null);
-
-  const cues = (activeUrl ? loaded[activeUrl] : undefined) ?? NO_CUES;
-  if (cues.length === 0 && text !== '') {
-    setText('');
-  }
-
-  const isLoaded = useEffectEvent((url: string) => url in loaded);
-
-  const reportFailed = useEffectEvent(() => {
+  const url = subtitles.find((s) => s.index === activeIndex)?.url ?? null;
+  const cues = useCueTrack(url, () => {
     if (activeIndex != null) {
       onTrackFailed?.(activeIndex);
     }
   });
+  const text = useCueLine({ cues, positionSec, playing, seekNonce });
 
-  // Fetch + parse the active track only when its url changes; a per-url ref cache
-  // makes switching back to a previously-loaded track instant. Errors → nothing.
-  useEffect(() => {
-    pointer.current = 0;
-    if (!activeUrl || isLoaded(activeUrl)) {
-      return undefined;
-    }
-    let cancelled = false;
-    fetch(activeUrl)
-      .then((r) => {
-        if (!r.ok) {
-          throw new Error(String(r.status));
-        }
-        if (Number(r.headers.get('content-length')) > MAX_VTT_BYTES) {
-          throw new Error('track too large');
-        }
-        return r.text();
-      })
-      .then((raw) => {
-        if (raw.length > MAX_VTT_BYTES) {
-          throw new Error('track too large');
-        }
-        const parsed = parseVtt(raw);
-        if (parsed.length === 0) {
-          throw new Error('empty track');
-        }
-        setLoaded((held) => ({ ...held, [activeUrl]: parsed }));
-        return undefined;
-      })
-      .catch(() => {
-        if (cancelled) {
-          return;
-        }
-        reportFailed();
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeUrl]);
+  return text ? <CueBand text={text} appearance={appearance} clearance={clearance} /> : null;
+}
 
-  // Re-anchor the moving cue pointer on every committed seek.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- reset only on the seek signal.
-  useEffect(() => {
-    pointer.current = 0;
-  }, [seekNonce]);
+interface CueBandProps extends Pick<SubtitleRendererProps, 'appearance' | 'clearance'> {
+  text: string;
+}
 
-  // Remember (position, wall-clock) at each report so the cue clock can advance
-  // locally between coarse engine updates.
-  const clock = useRef({ pos: 0, at: 0 });
-  useEffect(() => {
-    clock.current = { pos: positionSec, at: now() };
-  }, [positionSec, playing]);
-
-  // Tick the interpolated clock and update only when the visible line changes.
-  useEffect(() => {
-    if (cues.length === 0) {
-      return undefined;
-    }
-    let last: string | null = null;
-    const tick = () => {
-      const c = clock.current;
-      const lead = Math.min((now() - c.at) / 1000, MAX_LEAD_SEC);
-      const est = playing ? c.pos + lead : c.pos;
-      const { text: cur, index } = activeCueText(cues, est, pointer.current);
-      pointer.current = index;
-      if (cur !== last) {
-        last = cur;
-        setText(cur);
-      }
-    };
-    tick();
-    const id = setInterval(tick, 120);
-    return () => clearInterval(id);
-  }, [cues, playing]);
-
-  if (activeIndex == null || !text) {
-    return null;
-  }
-
+function CueBand({ text, appearance, clearance }: Readonly<CueBandProps>) {
+  const scope = useStyleScope();
   // Multi-line cues keep their hard breaks, which <Text> already does for newlines.
+  const line = <Text style={subtitleStyle(appearance, scope)}>{text}</Text>;
+
   return (
     <Box
       nativeID={SUBTITLE_LAYER_ID}
@@ -175,11 +87,9 @@ export function SubtitleRenderer({
           visible: an always-present wrapper would be a node + style array per
           cue for nothing. */}
       {appearance.windowOpacity > 0 ? (
-        <Box style={subtitleWindowStyle(appearance, scope)}>
-          <Text style={subtitleStyle(appearance, scope)}>{text}</Text>
-        </Box>
+        <Box style={subtitleWindowStyle(appearance, scope)}>{line}</Box>
       ) : (
-        <Text style={subtitleStyle(appearance, scope)}>{text}</Text>
+        line
       )}
     </Box>
   );

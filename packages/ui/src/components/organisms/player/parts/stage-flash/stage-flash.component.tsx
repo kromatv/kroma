@@ -1,17 +1,16 @@
+import type { Translate } from '@kromatv/i18n';
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { Text } from '#ui/components/atoms/text';
-import { scaler } from '#ui/components/organisms/player/lib/metrics';
+import { type Px, scaler } from '#ui/components/organisms/player/lib/metrics';
 import {
   IconSkipBack,
   IconSkipForward,
-  IconMute,
-  IconVolHigh,
-  IconVolLow,
 } from '#ui/components/organisms/player/parts/icons.component';
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
+import { VolumeGlyph } from '#ui/components/organisms/player/parts/volume-glyph.component';
+import { type ColorValue, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import { FADE_MS, useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
@@ -49,24 +48,9 @@ function useLinger<T>(value: T | null): T | null {
   return held;
 }
 
-function seekLabel(deltaSec: number, t: ReturnType<typeof useT>): string {
+function seekLabel(deltaSec: number, t: Translate): string {
   const whole = Math.round(Math.abs(deltaSec));
   return whole < 60 ? t('player.seekSeconds', { n: whole }) : formatTimecode(whole);
-}
-
-function seekGlyph(seek: { dir: -1 | 1; deltaSec: number }, size: number) {
-  const back = seek.deltaSec < 0 || (seek.deltaSec === 0 && seek.dir < 0);
-  return back ? <IconSkipBack size={size} /> : <IconSkipForward size={size} />;
-}
-
-function volumeGlyph(level: number, size: number) {
-  if (level <= 0) {
-    return <IconMute size={size} />;
-  }
-  if (level < 0.5) {
-    return <IconVolLow size={size} />;
-  }
-  return <IconVolHigh size={size} />;
 }
 
 const padOf = (x: number, y: number, scope: StyleScope) =>
@@ -82,48 +66,73 @@ const sizeOf = (fontSize: number, scope: StyleScope) =>
  */
 export function StageFlashView({ flash, scale = 1, lift }: Readonly<StageFlashProps>) {
   const scope = useStyleScope();
-
   const s = useStyles(sDefinition);
-
-  const t = useT();
   const held = useLinger(flash);
   const fade = useFadeRise(flash != null);
   const px = scaler(scale);
   if (!held) {
     return null;
   }
-
-  const glyph = held.kind === 'seek' ? seekGlyph(held, px(30)) : volumeGlyph(held.level, px(26));
-  const label =
-    held.kind === 'seek'
-      ? seekLabel(held.deltaSec, t)
-      : t('player.volumeLevel', { percent: Math.round(held.level * 100) });
-
+  const pad = padOf(px(20), px(10), scope);
   return (
     <Box absolute start={0} end={0} bottom={lift} z={12} align="center" style={s.inert}>
       <Animated.View style={fade.style}>
         <Frost amount={10}>
-          <Box
-            row
-            align="center"
-            gap={px(10)}
-            radius="pill"
-            bg="black/55"
-            style={padOf(px(20), px(10), scope)}
-          >
-            {glyph}
-            <Text variant="title" color="white" style={sizeOf(px(24), scope)}>
-              {label}
-            </Text>
-            {held.kind === 'seek' && (held.rate ?? 1) > 1 ? (
-              <Text variant="title" color="accentText" style={sizeOf(px(24), scope)}>
-                {`\u00d7${held.rate}`}
-              </Text>
-            ) : null}
+          <Box row align="center" gap={px(10)} radius="pill" bg="black/55" style={pad}>
+            {held.kind === 'seek' ? (
+              <SeekFace {...held} px={px} />
+            ) : (
+              <VolumeFace {...held} px={px} />
+            )}
           </Box>
         </Frost>
       </Animated.View>
     </Box>
+  );
+}
+
+type FaceOf<Kind extends StageFlash['kind']> = Readonly<
+  Extract<StageFlash, { kind: Kind }> & { px: Px }
+>;
+
+function SeekFace({ dir, deltaSec, rate = 1, px }: FaceOf<'seek'>) {
+  const t = useT();
+  const Glyph = (deltaSec || dir) < 0 ? IconSkipBack : IconSkipForward;
+  return (
+    <>
+      <Glyph size={px(30)} />
+      <Words px={px}>{seekLabel(deltaSec, t)}</Words>
+      {rate > 1 ? (
+        <Words px={px} color="accentText">
+          {`\u00d7${rate}`}
+        </Words>
+      ) : null}
+    </>
+  );
+}
+
+function VolumeFace({ level, px }: FaceOf<'volume'>) {
+  const t = useT();
+  return (
+    <>
+      <VolumeGlyph level={level} size={px(26)} />
+      <Words px={px}>{t('player.volumeLevel', { percent: Math.round(level * 100) })}</Words>
+    </>
+  );
+}
+
+interface WordsProps {
+  px: Px;
+  color?: ColorValue;
+  children: string;
+}
+
+function Words({ px, color = 'white', children }: Readonly<WordsProps>) {
+  const scope = useStyleScope();
+  return (
+    <Text variant="title" color={color} style={sizeOf(px(24), scope)}>
+      {children}
+    </Text>
   );
 }
 

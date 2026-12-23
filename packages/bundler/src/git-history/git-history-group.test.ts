@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  attribute,
-  entriesOf,
-  groupFiles,
-  type HistoryCommit,
-  type LogCommit,
-} from './git-history-parse.ts';
+import { attribute } from './git-history-attribute.ts';
+import { entriesOf, groupFiles } from './git-history-group.ts';
+import type { HistoryCommit, LogCommit } from './git-history-parse.ts';
 
 const BUTTON = 'packages/ui/src/components/atoms/button/button.tsx';
 const STORY = 'packages/ui/src/components/atoms/button/button.story.mdx';
@@ -153,7 +149,7 @@ describe('entriesOf', () => {
       [STORY, commits(newer)],
       [BUTTON, commits(older)],
     ]);
-    const entry = entriesOf(groups, found, new Set(), 6)[STORY];
+    const entry = entriesOf(groups, { commits: found, dirty: new Set(), kept: 6 })[STORY];
     expect(entry?.created).toBe(older.date);
     expect(entry?.changed).toBe(newer.date);
     expect(entry?.commits.map((listed) => listed.sha)).toEqual(['c222', 'c111']);
@@ -165,7 +161,9 @@ describe('entriesOf', () => {
       [STORY, commits(newer)],
       [BUTTON, commits(newer, older)],
     ]);
-    expect(entriesOf(groups, found, new Set(), 6)[STORY]?.commits).toHaveLength(2);
+    expect(
+      entriesOf(groups, { commits: found, dirty: new Set(), kept: 6 })[STORY]?.commits,
+    ).toHaveLength(2);
   });
 
   it('bounds the listed commits without moving the creation date', () => {
@@ -174,9 +172,11 @@ describe('entriesOf', () => {
       date: `2026-0${index % 9}-01T00:00:00Z`.replace('0-0', '1-0'),
       subject: 'x',
     }));
-    const entry = entriesOf(new Map([[STORY, [STORY]]]), new Map([[STORY, many]]), new Set(), 3)[
-      STORY
-    ];
+    const entry = entriesOf(new Map([[STORY, [STORY]]]), {
+      commits: new Map([[STORY, many]]),
+      dirty: new Set(),
+      kept: 3,
+    })[STORY];
     expect(entry?.commits).toHaveLength(3);
     expect(entry?.created).toBe('2026-01-01T00:00:00Z');
   });
@@ -184,7 +184,7 @@ describe('entriesOf', () => {
   it('keys the entries by path, whatever order the groups arrived in', () => {
     const groups = new Map(['chip', 'avatar', 'button'].map((name) => [at(name), [at(name)]]));
     const found = new Map([...groups.keys()].map((key) => [key, commits(newer)]));
-    expect(Object.keys(entriesOf(groups, found, new Set(), 6))).toEqual([
+    expect(Object.keys(entriesOf(groups, { commits: found, dirty: new Set(), kept: 6 }))).toEqual([
       at('avatar'),
       at('button'),
       at('chip'),
@@ -192,21 +192,26 @@ describe('entriesOf', () => {
   });
 
   it('marks an entry whose files carry uncommitted edits', () => {
-    const entry = entriesOf(
-      new Map([[STORY, [STORY, BUTTON]]]),
-      new Map([[STORY, commits(newer)]]),
-      new Set([BUTTON]),
-      6,
-    )[STORY];
+    const entry = entriesOf(new Map([[STORY, [STORY, BUTTON]]]), {
+      commits: new Map([[STORY, commits(newer)]]),
+      dirty: new Set([BUTTON]),
+      kept: 6,
+    })[STORY];
     expect(entry?.dirty).toBe(true);
   });
 
   it('keeps something never committed as having no history, rather than none at all', () => {
-    const entry = entriesOf(new Map([[STORY, [STORY]]]), new Map(), new Set([STORY]), 6)[STORY];
+    const entry = entriesOf(new Map([[STORY, [STORY]]]), {
+      commits: new Map(),
+      dirty: new Set([STORY]),
+      kept: 6,
+    })[STORY];
     expect(entry).toEqual({ dirty: true, commits: [] });
   });
 
   it('says nothing about a group git has never seen and nobody has touched', () => {
-    expect(entriesOf(new Map([[STORY, [STORY]]]), new Map(), new Set(), 6)).toEqual({});
+    expect(
+      entriesOf(new Map([[STORY, [STORY]]]), { commits: new Map(), dirty: new Set(), kept: 6 }),
+    ).toEqual({});
   });
 });

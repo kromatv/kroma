@@ -32,18 +32,16 @@ fn each_name_is_answered_with_its_own_certificate() {
 
     assert_eq!(asked(&shown, DOMAIN, &[]), der(&domain));
     assert_eq!(asked(&shown, HOST, &[]), der(&host));
-    assert_eq!(asked(&shown, "192.0.2.7", &[]), der(&host));
 }
 
 #[test]
-fn a_domain_with_no_certificate_yet_is_answered_like_any_other_name() {
-    let host = certificate(HOST);
+fn a_name_that_was_given_up_is_not_answered_with_the_one_that_replaced_it() {
     let shown = ByName::nothing_yet();
-    let nothing = asked(&shown, DOMAIN, &[]);
-    shown.host.sign_with(Some(host.clone()));
+    shown.host.sign_with(Some(certificate(HOST)));
 
-    assert_eq!(nothing, None);
-    assert_eq!(asked(&shown, DOMAIN, &[]), der(&host));
+    assert_eq!(asked(&shown, "old.kroma.test", &[]), None);
+    assert_eq!(asked(&shown, DOMAIN, &[]), None);
+    assert_eq!(asked(&shown, "192.0.2.7", &[]), None);
 }
 
 #[test]

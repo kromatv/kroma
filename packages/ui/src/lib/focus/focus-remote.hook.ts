@@ -1,12 +1,10 @@
-import { useFocusServices } from './focus-services-context';
-/// <reference path="../types/react-native-tv.d.ts" />
 // Feeds the TV remote into the spatial navigator, which reacts only to a posted
 // stream of directions.
 //
 // Read via `useTVEventHandler` rather than the plain emitter: this fork's
 // emitter export has been unreliable.
 
-import { type Direction, Directions } from '@kromatv/spatial-nav';
+import type { Direction } from '@kromatv/spatial-nav';
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import {
   type HWEvent,
@@ -17,34 +15,13 @@ import {
 } from 'react-native';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { useInputGate } from '../input/input-gate';
+import { useStableCallback } from '../parts/stable-callback.hook';
 import { usePerfSampler } from '../perf/perf-provider.component';
-import { isRemoteKeyUp } from '../keys/tv-remote';
+import { useFocusServices } from './focus-services-context';
+import { directionsOf, heldDirection } from './remote-events';
+import { hostKeyDown, hostKeyUp } from './remote-host-keys';
 
-// Both Siri Remote input paths, clickpad and touch-surface swipes, land here:
-// they never fire for the same gesture.
-const REMOTE: Record<string, Direction> = {
-  up: Directions.UP,
-  down: Directions.DOWN,
-  left: Directions.LEFT,
-  right: Directions.RIGHT,
-  swipeUp: Directions.UP,
-  swipeDown: Directions.DOWN,
-  swipeLeft: Directions.LEFT,
-  swipeRight: Directions.RIGHT,
-};
-
-const HELD: Record<string, Direction> = {
-  longUp: Directions.UP,
-  longDown: Directions.DOWN,
-  longLeft: Directions.LEFT,
-  longRight: Directions.RIGHT,
-};
 const REPEAT_MS = 150;
-
-const RELEASE = Directions.RELEASE;
-const HOLD = Directions.HOLD;
-const TAP: readonly Direction[] = [Directions.ENTER, RELEASE];
-const NONE: readonly Direction[] = [];
 const IS_ANDROID = Platform.OS === 'android';
 
 // Resolved at module scope so the hook count never changes between builds.
@@ -53,6 +30,16 @@ const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVEN
   ? useTVEventHandler
   : () => {};
 
+function useRepeat() {
+  const timer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const stop = useStableCallback(() => clearInterval(timer.current));
+  const start = useStableCallback((act: () => void) => {
+    timer.current = setInterval(act, REPEAT_MS);
+  });
+  useEffect(() => stop, [stop]);
+  return { start, stop };
+}
+
 /** Mounted by <FocusScope>. `on` lets a scope nested inside another opt out:
  * this posts to EVERY registered navigator, so two live bridges would deliver
  * each press twice. See <FocusScope>'s `bridge` prop. */
@@ -60,56 +47,25 @@ export function useRemoteBridge(on = true): void {
   const { remote } = useFocusServices();
   const { inputHeld } = useInputGate();
   const perf = usePerfSampler();
-  const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stop = () => {
-    if (repeat.current) {
-      clearInterval(repeat.current);
-    }
-    repeat.current = null;
+  const { start, stop } = useRepeat();
+  const step = (direction: Direction) => remote.stepRing(direction, 'events', perf);
+  const hold = (direction: Direction) => {
+    step(direction);
+    start(() => (inputHeld() ? stop() : step(direction)));
   };
-  useEffect(() => stop, []);
   useRemoteEvents((event: HWEvent) => {
     stop();
-    if (!on) {
-      return;
-    }
     // A full-screen overlay (the brand intro) owns the remote while it's up.
-    if (inputHeld()) {
+    if (!on || inputHeld()) {
       return;
     }
-    const held = HELD[event.eventType];
-    if (held) {
-      if (event.eventKeyAction === 1) {
-        return;
-      }
-      remote.stepRing(held, 'events', perf);
-      repeat.current = setInterval(() => {
-        if (inputHeld()) {
-          stop();
-        } else {
-          remote.stepRing(held, 'events', perf);
-        }
-      }, REPEAT_MS);
-      return;
-    }
-    for (const direction of directionsOf(event)) {
-      remote.stepRing(direction, 'events', perf);
+    const held = heldDirection(event);
+    if (!held) {
+      directionsOf(event).forEach(step);
+    } else if (event.eventKeyAction !== 1) {
+      hold(held);
     }
   });
-}
-
-function directionsOf(event: HWEvent): readonly Direction[] {
-  if (event.eventType === 'longSelect') {
-    return [event.eventKeyAction === 1 ? RELEASE : HOLD];
-  }
-  if (event.eventType === 'select') {
-    if (!IS_ANDROID) {
-      return TAP;
-    }
-    return [isRemoteKeyUp(event) ? RELEASE : Directions.ENTER];
-  }
-  const direction = isRemoteKeyUp(event) ? undefined : REMOTE[event.eventType];
-  return direction ? [direction] : NONE;
 }
 
 // Android TV: the new architecture (ReactSurfaceView) routes keys to per-view
@@ -118,25 +74,6 @@ function directionsOf(event: HWEvent): readonly Direction[] {
 // onto the focused view; native's `enableKeyEvents` flag (turned on by
 // clients/tv-native/plugins/with-tv-key-events.js) must also be set, or neither
 // half does anything.
-const KEY_CODES: Record<string, Direction> = {
-  ArrowUp: Directions.UP,
-  ArrowDown: Directions.DOWN,
-  ArrowLeft: Directions.LEFT,
-  ArrowRight: Directions.RIGHT,
-  Enter: Directions.ENTER,
-};
-
-// The same d-pad keys as the player's own vocabulary. The player chrome drives
-// a virtual focus of its own instead of the spatial navigator (see
-// player/lib/virtual-focus), so on Android it needs these presses from this
-// host too - the tvOS half reads them straight off `useTVEventHandler`.
-const REMOTE_KEY: Record<string, RemoteKey> = {
-  ArrowUp: 'Up',
-  ArrowDown: 'Down',
-  ArrowLeft: 'Left',
-  ArrowRight: 'Right',
-  Enter: 'Enter',
-};
 
 /** Empty off Android, where `useTVEventHandler` above is the whole story. */
 export interface RemoteHostProps {
@@ -154,51 +91,15 @@ export function useRemoteHostProps(on = true): RemoteHostProps {
   const { inputHeld } = useInputGate();
   const perf = usePerfSampler();
   const onKeyDown = useCallback(
-    (event: NativeSyntheticEvent<TVKeyEvent>) => {
-      if (inputHeld()) {
-        return;
-      }
-      const { code, key, altKey, ctrlKey, metaKey } = event.nativeEvent;
-      // Auto-repeat from a held direction is how a TV scrolls a long rail.
-      const direction = KEY_CODES[code];
-      if (direction) {
-        if (direction !== Directions.ENTER || !remote.okRepeats()) {
-          remote.stepRing(direction, 'host', perf);
-        }
-        // Fanned to the player chrome as well, the same way `useTVEventHandler`
-        // feeds both the navigator bridge and the player on tvOS. Sent whatever
-        // `stepRing` decided: the chrome keeps its own virtual focus and counts
-        // its own presses (see player/hooks/use-player-keys), so suppressing this
-        // to match the ring would leave the player deaf instead of steady.
-        const remoteKey = REMOTE_KEY[code];
-        if (remoteKey) {
-          for (const sub of remote.remoteKeys) {
-            sub(remoteKey);
-          }
-        }
-        return;
-      }
-      // Not a direction: may be someone typing. See `useHardwareKeys`.
-      if (altKey || ctrlKey || metaKey) {
-        return;
-      }
-      if (key !== 'Backspace' && key.length !== 1) {
-        return;
-      }
-      for (const handle of remote.typists) {
-        handle(key);
+    ({ nativeEvent }: NativeSyntheticEvent<TVKeyEvent>) => {
+      if (!inputHeld()) {
+        hostKeyDown(remote, nativeEvent, perf);
       }
     },
     [perf, inputHeld, remote],
   );
   const onKeyUp = useCallback(
-    (event: NativeSyntheticEvent<TVKeyEvent>) => {
-      if (KEY_CODES[event.nativeEvent.code] !== Directions.ENTER) {
-        return;
-      }
-      remote.okReleased();
-      remote.stepRing(RELEASE, 'host', perf);
-    },
+    ({ nativeEvent }: NativeSyntheticEvent<TVKeyEvent>) => hostKeyUp(remote, nativeEvent, perf),
     [perf, remote],
   );
   return IS_ANDROID && on ? { onKeyDown, onKeyUp } : NO_HOST_PROPS;

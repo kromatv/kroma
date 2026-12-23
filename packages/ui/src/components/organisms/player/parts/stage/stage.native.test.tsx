@@ -10,7 +10,7 @@ import { Stage } from './stage.component';
 
 vi.mock('#ui/lib/host/svg.component', () => ({ Svg: () => null, Circle: () => null }));
 
-function stage(settingsShrink: boolean) {
+function stage({ settingsShrink }: { settingsShrink: boolean }) {
   const timing = vi.spyOn(Animated, 'timing');
   timing.mockClear();
   const { container } = render(
@@ -27,15 +27,15 @@ function stage(settingsShrink: boolean) {
       />
     </I18nProvider>,
   );
-  return { timing, node: container.querySelector('#kroma-player-stage') as HTMLElement };
+  return { timing, node: container.querySelector<HTMLElement>('#kroma-player-stage') };
 }
 
 describe('the settings card on a native shell', () => {
   it('shrinks on the native driver, never on a CSS transition', () => {
     // The transition is the web's road; here the driver is what keeps the scale
     // off the thread the chrome ticks on.
-    const { node, timing } = stage(true);
-    expect(node.style.transitionProperty).toBe('');
+    const { node, timing } = stage({ settingsShrink: true });
+    expect(node?.style.transitionProperty).toBe('');
     expect(timing).toHaveBeenCalled();
     expect(timing.mock.calls.every(([, config]) => config.useNativeDriver)).toBe(true);
   });

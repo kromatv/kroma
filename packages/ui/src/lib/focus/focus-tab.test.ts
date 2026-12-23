@@ -65,6 +65,70 @@ function refusesAlong() {
   return { sent, send, seq: () => seq };
 }
 
+const BOX: FocusBox = { top: 50, left: 0, height: 50 };
+
+/** The end of a line, and under it one whose every step back lands on `boxes`
+ *  in turn, then is refused. */
+function under(boxes: readonly FocusBox[]) {
+  const line = [...boxes];
+  const sent: Direction[] = [];
+  let box: FocusBox | undefined = { ...BOX, top: 0 };
+  let seq = 0;
+  const send = (direction: Direction) => {
+    sent.push(direction);
+    if (sent.length > 1 && line.length > 0) {
+      box = line.shift();
+      seq += 1;
+    }
+  };
+  return { sent, send, probe: { seq: () => seq, box: () => box ?? null } };
+}
+
+const DROPPED = [Directions.RIGHT, Directions.DOWN];
+
+describe('the walk back to the start of a line', () => {
+  it('ends where the line refuses it', () => {
+    const line = under([{ ...BOX, left: 100 }, BOX]);
+
+    walkTab(line.send, line.probe);
+
+    expect(line.sent).toEqual([...DROPPED, Directions.LEFT, Directions.LEFT]);
+  });
+
+  it.each([
+    [24, 'on the line', [Directions.LEFT, Directions.LEFT]],
+    [25, 'off it, and is taken back', [Directions.LEFT, Directions.RIGHT]],
+  ])('counts a control %i px lower as %s', (lower, _where, walked) => {
+    const line = under([
+      { ...BOX, left: 100 },
+      { ...BOX, top: BOX.top + lower },
+    ]);
+
+    walkTab(line.send, line.probe);
+
+    expect(line.sent).toEqual([...DROPPED, ...walked]);
+  });
+
+  it.each([
+    [false, [...DROPPED, Directions.LEFT]],
+    [true, [Directions.LEFT, Directions.UP, Directions.RIGHT]],
+  ])('ends at a control no closer to its edge than the last one, backwards: %s', (back, walked) => {
+    const line = under([BOX, BOX, BOX]);
+
+    walkTab(line.send, line.probe, back);
+
+    expect(line.sent).toEqual(walked);
+  });
+
+  it('gives up on a line that has no start after 64 controls', () => {
+    const line = under(Array.from({ length: 100 }, (_, step) => ({ ...BOX, left: -step })));
+
+    walkTab(line.send, line.probe);
+
+    expect(line.sent).toHaveLength(DROPPED.length + 64);
+  });
+});
+
 describe('walkTab', () => {
   it('steps along the line while the line lasts', () => {
     const g = grid({ row: 0, col: 0 });

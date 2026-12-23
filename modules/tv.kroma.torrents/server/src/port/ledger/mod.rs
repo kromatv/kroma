@@ -6,7 +6,7 @@ use kroma::host::HostStorage;
 use kroma::{blocking, Ctx, Result, Router};
 
 use super::{manager, rewire};
-use crate::db::DownloadRow;
+use crate::db::{DownloadClientRow, DownloadRow};
 use crate::points::torrents::{self as wire, db, grab};
 use crate::points::torrents::{FileEntry, GrabSpec, IdAsk, Imported, MagnetAsk, StatusChange};
 use crate::DownloadDb;
@@ -76,7 +76,10 @@ impl db::Provider for Ledger {
     async fn completed(&self, ctx: Ctx) -> Result<Vec<wire::DownloadRow>> {
         blocking(move || {
             let rows = ledger(&ctx).completed()?;
-            let handed = rows.iter().filter_map(|row| handed_over(&ctx, row).transpose());
+            let clients = crate::db::list_download_clients(&*(**ctx).store().get()?)?;
+            let handed = rows
+                .iter()
+                .filter_map(|row| handed_over(&ctx, row, &clients).transpose());
             Ok(handed.collect::<anyhow::Result<_>>()?)
         })
         .await
@@ -95,15 +98,29 @@ impl db::Provider for Ledger {
     }
 }
 
-fn handed_over(ctx: &Ctx, row: &DownloadRow) -> anyhow::Result<Option<wire::DownloadRow>> {
+fn handed_over(
+    ctx: &Ctx,
+    row: &DownloadRow,
+    clients: &[DownloadClientRow],
+) -> anyhow::Result<Option<wire::DownloadRow>> {
     let Some(content_rel_paths) = completed_contents(&**ctx, row)? else {
         return Ok(None);
     };
     let handed: wire::DownloadRow = rewire(row)?;
     Ok(Some(wire::DownloadRow {
         content_rel_paths,
+        save_path: saved_here(row, clients),
         ..handed
     }))
+}
+
+fn saved_here(row: &DownloadRow, clients: &[DownloadClientRow]) -> Option<String> {
+    let reported = row.save_path.as_deref()?;
+    let client = clients.iter().find(|client| client.id == row.client_id);
+    Some(client.map_or_else(
+        || reported.to_string(),
+        |client| client.folders.here(reported),
+    ))
 }
 
 fn completed_contents(
