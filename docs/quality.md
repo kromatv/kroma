@@ -167,6 +167,10 @@ some files on whichever run happened to come last.
 workspace in one run, or copy the file aside between two `--only` runs and
 pass the copies with `--lcov`.
 
+The `audit` tests run the kit through the React Compiler, which adds branches
+no line of the source holds. What it compiles is left out of the report, or a
+component tested in full would read as half tested.
+
 A report made on another machine works as it is, since a record is matched to
 a source file from the repository root down. The `coverage-rust-<n>` artifacts
 of a CI run that built Rust are reports of this kind, one per Rust job, kept for
