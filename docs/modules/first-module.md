@@ -68,14 +68,15 @@ prints the server's address, `http://127.0.0.1:4040`, and the password of its
 owner account, `dev`.
 
 The first run builds the component, which takes a few minutes. Then
-`kroma dev` installs the module, prints `installed`, and keeps watching the
-project. Leave it running.
+`kroma dev` installs the module, prints `installed` and the address of the
+module's page, and keeps watching the project. Leave it running.
 
 ## Open the page
 
-1. In a browser on this computer, open `http://127.0.0.1:4040`, and sign in
-   as `dev` with the password `kroma dev` printed.
-2. Go to **Admin** > **System** > **Notes**.
+1. In a browser on this computer, open the address `kroma dev` printed,
+   `http://127.0.0.1:4040/admin/notes`.
+2. Sign in as `dev` with the password it printed. The page is also in the
+   menu, under **Admin** > **System** > **Notes**.
 
 The page reads "Hello from Notes. The module answered: hello," followed by
 your username. The first sentence comes from `locales/en.json`. The second is

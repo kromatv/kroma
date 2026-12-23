@@ -6,7 +6,11 @@ import { uploadBundle } from '../server';
 import { devCommand } from './dev';
 
 const watchers = vi.hoisted(() => new Map<string, (event: string, name: string) => void>());
-const live = vi.hoisted((): { hot: unknown } => ({ hot: null }));
+const live = vi.hoisted((): { hot: unknown; web: string | null; pages: string[] } => ({
+  hot: null,
+  web: 'http://nas.local:4040',
+  pages: [],
+}));
 
 vi.mock('node:fs', async (actual) => ({
   ...(await actual<typeof import('node:fs')>()),
@@ -21,13 +25,19 @@ vi.mock('../server', async (actual) => ({
 }));
 vi.mock('../throwaway/server-for-dev', () => ({
   serverForDev: () =>
-    Promise.resolve({ url: 'http://nas.local:4040', token: 'session', throwaway: false }),
+    Promise.resolve({
+      url: 'http://nas.local:4040',
+      token: 'session',
+      throwaway: false,
+      web: live.web,
+    }),
 }));
 vi.mock('../cargo', async (actual) => ({
   ...(await actual<typeof import('../cargo')>()),
   buildComponent: () => Promise.resolve('/target/module.wasm'),
 }));
 vi.mock('../fe/build', () => ({ buildFrontend: () => Promise.resolve(true) }));
+vi.mock('../fe/pages', () => ({ builtPages: () => Promise.resolve(live.pages) }));
 vi.mock('../bundle/pack', () => ({
   packForDev: () => ({ path: '/dist/dev/tv.kroma.notes.kmod', file: 'tv.kroma.notes.kmod' }),
 }));
@@ -50,6 +60,8 @@ beforeEach(() => {
   writeFileSync(join(dir, 'module.json'), JSON.stringify(MANIFEST));
   watchers.clear();
   live.hot = null;
+  live.web = 'http://nas.local:4040';
+  live.pages = [];
   vi.mocked(uploadBundle).mockClear();
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -87,5 +99,44 @@ describe('devCommand', () => {
     watchers.get(join(dir, 'module.json'))?.('change', '');
 
     await vi.waitFor(() => expect(uploadBundle).toHaveBeenCalledTimes(2));
+  });
+
+  it('says where each page of the module opens, once', async () => {
+    live.pages = ['/notes', '/admin/notes/setup'];
+    await devCommand({ cwd: dir });
+
+    watchers.get(join(dir, 'module.json'))?.('change', '');
+    await vi.waitFor(() => expect(uploadBundle).toHaveBeenCalledTimes(2));
+
+    const said = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(said.match(/http:\/\/nas\.local:4040\/\S+/g)).toEqual([
+      'http://nas.local:4040/notes',
+      'http://nas.local:4040/admin/notes/setup',
+    ]);
+  });
+
+  it('opens the one page a module has, not the admin', async () => {
+    live.pages = ['/notes'];
+
+    await devCommand({ cwd: dir });
+
+    const said = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(said).toContain('http://nas.local:4040/notes');
+    expect(said).not.toContain('/admin/');
+  });
+
+  it('points at the module in the admin when it has no page of its own', async () => {
+    await devCommand({ cwd: dir });
+
+    const said = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(said).toContain('http://nas.local:4040/admin/modules/tv.kroma.notes');
+  });
+
+  it('names no address for a server without a web client', async () => {
+    live.web = null;
+
+    await devCommand({ cwd: dir });
+
+    expect(vi.mocked(console.log).mock.calls.flat().join('\n')).not.toContain('/admin/');
   });
 });

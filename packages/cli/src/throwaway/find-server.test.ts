@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findRepo, findServer } from './find-server';
+import { findRepo, findServer, imageFor } from './find-server';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-find-server-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
@@ -64,5 +64,12 @@ describe('findServer', () => {
 
   it('builds from source inside the repository, even with Docker installed', () => {
     expect(findServer({}, '/repo', docker)).toEqual({ kind: 'source', repo: '/repo' });
+  });
+});
+
+describe('imageFor', () => {
+  it('runs the last stable server, and the last build of main for a canary', () => {
+    expect(imageFor('0.1.40')).toBe('ghcr.io/kromatv/kroma:stable');
+    expect(imageFor('0.1.41-canary.3669757')).toBe('ghcr.io/kromatv/kroma:latest');
   });
 });

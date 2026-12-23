@@ -1,15 +1,17 @@
 import type { Spawned } from './io';
+import type { Shows } from './server-log';
 
 const TAIL_LINES = 30;
+const NO_LINE: Shows = () => false;
 
 /** A running server process: whether it ended, its last lines of output, and
- *  from when on that output also goes to the terminal. */
+ *  from when on the lines `shows` picks also go to the terminal. */
 export interface Watched {
   readonly ended: Promise<void>;
   hasEnded(): boolean;
   kill(signal: NodeJS.Signals): void;
   tail(): string;
-  echo(): void;
+  echo(shows: Shows): void;
 }
 
 /** Resolves with the exit code, or `null` when the program could not start or
@@ -45,18 +47,21 @@ export function watchProcess(child: Spawned): Watched {
 
 function logTail() {
   const lines: string[] = [];
-  let echoing = false;
+  let partial = '';
+  let shows = NO_LINE;
   return {
     keep: (chunk: Buffer | string) => {
-      lines.push(...String(chunk).split('\n').filter(Boolean));
+      const said = `${partial}${String(chunk)}`.split('\n');
+      partial = said.pop() ?? '';
+      lines.push(...said.filter(Boolean));
       lines.splice(0, Math.max(0, lines.length - TAIL_LINES));
-      if (echoing) {
-        process.stderr.write(chunk);
+      for (const line of said.filter(shows)) {
+        process.stderr.write(`${line}\n`);
       }
     },
-    text: () => lines.join('\n'),
-    echo: () => {
-      echoing = true;
+    text: () => [...lines, partial].filter(Boolean).join('\n'),
+    echo: (picks: Shows) => {
+      shows = picks;
     },
   };
 }
