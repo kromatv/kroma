@@ -34,7 +34,7 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export type Env = DoorEnv & BillingEnv & NameEnv & FleetEnv & { RELAY_PROGRAM?: unknown };
+export type Env = DoorEnv & BillingEnv & NameEnv & FleetEnv;
 
 const MAX_SERVER_BYTES = 4 * 1024;
 const MAX_REPORT_BYTES = 1024 * 1024;
