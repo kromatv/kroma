@@ -42,12 +42,21 @@ export class Actor {
     this.#changed = 0;
   }
 
+  /** How long it has done what it does. */
+  get seconds(): number {
+    return this.#time;
+  }
+
   step(seconds: number): Shown {
     const move = MOVES[this.#move];
-    this.#time = (this.#time + seconds) % move.seconds;
+    this.#time += seconds;
     this.#changed = Math.min(CHANGE_SECONDS, this.#changed + seconds);
     const share = smooth(this.#changed / CHANGE_SECONDS);
-    const pose = blendStances(this.#from.pose, stanceOf(move.pose(this.#time)), share);
+    const pose = blendStances(
+      this.#from.pose,
+      stanceOf(move.pose(this.#time % move.seconds)),
+      share,
+    );
     const feeling = blend(this.#from.feeling, MOODS[this.#mood], share);
     this.#shown = { pose, feeling };
     return { pose, feeling: blinking(feeling, pose.eyes) };

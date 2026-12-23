@@ -3,13 +3,11 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { KromieName } from '../anatomy/who';
 import type { Shown } from '../move/actor';
 import { FaceMaterial } from '../skin/face.material';
-import { layered } from '../skin/layers';
+import { layered, THICK } from '../skin/layers';
 import { PlushMaterial } from '../skin/plush.material';
 import { FootShadows } from './foot-shadows';
 import { poseBones } from './pose-bones';
 import { partOf, type Skeleton, skeletonOf } from './skeleton';
-
-const LAYERS = 20;
 
 function dress(part: Object3D, material: Material): Mesh | null {
   if (!(part instanceof Mesh)) {
@@ -19,9 +17,9 @@ function dress(part: Object3D, material: Material): Mesh | null {
   return part;
 }
 
-function grow(fur: Mesh | null): void {
+function grow(fur: Mesh | null, layers: number): void {
   if (fur) {
-    fur.geometry = layered(fur.geometry, LAYERS);
+    fur.geometry = layered(fur.geometry, layers);
     fur.frustumCulled = false;
   }
 }
@@ -37,14 +35,14 @@ export class Body {
   readonly #face: FaceMaterial;
   readonly #shadows = new FootShadows();
 
-  constructor(model: Object3D, who: KromieName) {
+  constructor(model: Object3D, who: KromieName, layers = THICK) {
     this.figure = clone(model);
     this.#plush = new PlushMaterial(who);
     this.#face = new FaceMaterial(who);
     this.#skeleton = skeletonOf(this.figure);
     this.head = this.#skeleton.head;
     dress(partOf(this.figure, 'face'), this.#face);
-    grow(dress(partOf(this.figure, 'fur'), this.#plush));
+    grow(dress(partOf(this.figure, 'fur'), this.#plush), layers);
     this.figure.add(this.#shadows.ground);
   }
 

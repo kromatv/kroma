@@ -112,6 +112,18 @@ ground, and `picture(name)` gives the address of one.
 | `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
 | `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
 
+Some scenes are live: they are drawn while the reader looks at them. `SceneView` is the
+room for one. It holds a still picture, fetches the live scene when the reader comes
+within a screen of it, and gives back its memory once they are far away. The picture
+stays for a reader who asked for less motion and where there is no WebGL 2.
+`SceneCanvas` is the canvas inside: it draws nothing off the screen, and less sharply on
+a device that is too slow. `Podium` and `Shafts` are the stage and its lamps, and their
+light is in [`stage-light.ts`](./src/lib/scene/stage-light.ts).
+
+| Live scene | What happens in it |
+| --- | --- |
+| `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page. `juggler*.webp` are its stills |
+
 A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`
 starts as a picture, then fetches [`@kromatv/kromies`](../../packages/kromies/README.md) once
 the page has hydrated. It looks at the pointer, and it is glad when someone comes to it. What
