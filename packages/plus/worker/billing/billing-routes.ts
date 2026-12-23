@@ -34,7 +34,7 @@ export interface BillingEnv {
 }
 
 const MAX_EVENT_BYTES = 256 * 1024;
-const PRICES_MAX_AGE = 3600;
+const PRICES_MAX_AGE = 60;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
