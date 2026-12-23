@@ -12,7 +12,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::carry::carry;
 use crate::crowd::Place;
-use crate::door::{late, Relay, MANNERS};
+use crate::door::{late, Relay, FIRST_EXCHANGE, MANNERS};
 use crate::licence::Licence;
 use crate::now;
 use crate::roll::{Server, Visitor};
@@ -117,7 +117,14 @@ impl Relay {
         tokio::select! {
             carried = carry(&visitor.stream, &stream, &line.licence) => carried,
             () = line.licence.blocked() => Ok(()),
+            () = stalled(&visitor.stream, FIRST_EXCHANGE) => Ok(()),
         }
+    }
+}
+
+async fn stalled(visitor: &TcpStream, grace: Duration) {
+    if timeout(grace, visitor.peek(&mut [0])).await.is_ok() {
+        std::future::pending().await
     }
 }
 
@@ -132,5 +139,43 @@ async fn spoke(stream: &TcpStream) {
         if ready.is_err() || !quiet() {
             return;
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::disallowed_methods, reason = "connects to a listener of its own")]
+mod tests {
+    use tokio::io::AsyncWriteExt;
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio::time::{timeout, Duration};
+
+    use super::stalled;
+
+    const BLINK: Duration = Duration::from_millis(50);
+    const LONG: Duration = Duration::from_secs(30);
+
+    async fn two_ends() -> (TcpStream, TcpStream) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = listener.local_addr().unwrap();
+        let caller = TcpStream::connect(at).await.unwrap();
+        (caller, listener.accept().await.unwrap().0)
+    }
+
+    #[tokio::test]
+    async fn a_visitor_that_says_nothing_is_let_go() {
+        let (_caller, visitor) = two_ends().await;
+
+        let let_go = timeout(LONG, stalled(&visitor, BLINK)).await;
+
+        assert!(let_go.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_visitor_that_speaks_is_left_alone() {
+        let (mut caller, visitor) = two_ends().await;
+        caller.write_all(b"hi").await.unwrap();
+        caller.flush().await.unwrap();
+
+        assert!(timeout(BLINK, stalled(&visitor, LONG)).await.is_err());
     }
 }

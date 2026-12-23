@@ -11,6 +11,7 @@ const KEY_FILE: &str = "/var/lib/kroma-relay/key";
 const MOST: usize = 20_000;
 const MOST_EACH: usize = 512;
 const MOST_VISITORS: usize = 2_000;
+const MOST_EACH_VISITOR: usize = 256;
 
 /// How a relay is set up, from its environment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +40,8 @@ pub struct Config {
     pub most_each: usize,
     /// `KROMA_RELAY_MOST_VISITORS`: how many of them to one server.
     pub most_visitors: usize,
+    /// `KROMA_RELAY_MOST_EACH_VISITOR`: how many of one server's from one address.
+    pub most_each_visitor: usize,
 }
 
 impl Config {
@@ -70,6 +73,7 @@ impl Config {
             most: number("KROMA_RELAY_MOST", MOST)?,
             most_each: number("KROMA_RELAY_MOST_EACH", MOST_EACH)?,
             most_visitors: number("KROMA_RELAY_MOST_VISITORS", MOST_VISITORS)?,
+            most_each_visitor: number("KROMA_RELAY_MOST_EACH_VISITOR", MOST_EACH_VISITOR)?,
         })
     }
 }
@@ -104,6 +108,7 @@ impl Config {
             most: MOST,
             most_each: MOST_EACH,
             most_visitors: MOST_VISITORS,
+            most_each_visitor: MOST_EACH_VISITOR,
         }
     }
 }
@@ -144,6 +149,7 @@ mod tests {
         assert_eq!(config.beside, []);
         assert_eq!((config.most, config.most_each), (MOST, MOST_EACH));
         assert_eq!(config.most_visitors, MOST_VISITORS);
+        assert_eq!(config.most_each_visitor, MOST_EACH_VISITOR);
     }
 
     #[test]
@@ -158,6 +164,7 @@ mod tests {
             ("KROMA_RELAY_MOST", "50"),
             ("KROMA_RELAY_MOST_EACH", "5"),
             ("KROMA_RELAY_MOST_VISITORS", "7"),
+            ("KROMA_RELAY_MOST_EACH_VISITOR", "3"),
         ])
         .unwrap();
 
@@ -174,7 +181,7 @@ mod tests {
             ]
         );
         assert_eq!((config.most, config.most_each), (50, 5));
-        assert_eq!(config.most_visitors, 7);
+        assert_eq!((config.most_visitors, config.most_each_visitor), (7, 3));
     }
 
     #[test]

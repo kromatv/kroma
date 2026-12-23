@@ -141,9 +141,14 @@ What a dishonest relay, or anyone on the way, could try:
 - **By address.** One address holds 512 connections at most, and the relay 20,000
   in all. An IPv6 home counts as one address.
 - **By server.** 32 connections wait at most, and 2,000 visitors are there at once,
-  so no server takes the places of the others.
+  so no server takes the places of the others. Of those 2,000, one address holds
+  256 at most, so a handful of addresses cannot take a whole server either.
 - **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
-  seconds for a server that has no connection ready.
+  seconds for a server that has no connection ready. A visitor the relay has
+  brought to a server has 10 seconds to say something of their own; one that never
+  does is let go, so an open connection that carries nothing holds no place. A
+  visitor that has spoken once is left alone, however quiet they fall after, so a
+  paused film and an open event socket stay.
 
 ## What it costs to run
 
@@ -223,6 +228,7 @@ server on that machine wants the port too, the two
 | `KROMA_RELAY_MOST` | `20000` | connections at once |
 | `KROMA_RELAY_MOST_EACH` | `512` | connections from one address |
 | `KROMA_RELAY_MOST_VISITORS` | `2000` | visitors one server has at once |
+| `KROMA_RELAY_MOST_EACH_VISITOR` | `256` | of those, from one address |
 
 The unit gives the program no right but to listen on port 443. It sees no home
 folder and no device, writes in its own folder alone, and may make no system
