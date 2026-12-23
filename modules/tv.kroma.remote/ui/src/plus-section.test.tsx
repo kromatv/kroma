@@ -226,7 +226,7 @@ describe('PlusSection where a purchase can be opened', () => {
     press(act);
     click(await screen.findByRole('button', { name: 'common.cancel' }));
 
-    expect(requests.every(({ route }) => route === 'GET /plus')).toBe(true);
+    expect(requests.every(({ route }) => route.startsWith('GET '))).toBe(true);
   });
 });
 

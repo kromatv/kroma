@@ -1,5 +1,3 @@
-use std::path::{Path, PathBuf};
-
 use axum::extract::{FromRequestParts, Query, State};
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
@@ -7,13 +5,12 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::dto::{one_per_title, PersonDetailResponse, PersonResponse, SearchHit};
-use crate::api::util::{blocking, query};
+use crate::api::util::query;
 use crate::api::visibility::{AuthViewer, ShowRatings, Viewer};
 use crate::db;
 use crate::i18n::{AskedLocale, ContentLocale};
-use crate::infra::metadata::person::TmdbCredit;
-use crate::infra::{image, metadata};
-use crate::model::{MediaItem, Metadata, PersonDetail, Show};
+use crate::infra::metadata::person::{kept_page, PersonAsk, PersonPage};
+use crate::model::{MediaItem, Metadata, Show};
 use crate::services::settings;
 use crate::state::SharedState;
 use axum::routing::get;
@@ -86,7 +83,6 @@ pub struct NameParams {
 
 /// `GET /api/people/details?name=` → [`PersonDetailResponse`]. Never an error:
 /// `person` is `null` for no TMDB key, an unknown name, or a provider hiccup.
-/// The portrait is cached locally and served from `/api/images` like other art.
 /// Under a ceiling the provider's filmography is left out: the server knows no
 /// rating for a title it does not hold (BROWSE-63).
 pub async fn details(
@@ -95,35 +91,32 @@ pub async fn details(
     Query(p): Query<NameParams>,
 ) -> Result<Response, Response> {
     let lookup = p.name.unwrap_or_default().trim().to_string();
-    let Some(api_key) = state
-        .config
-        .tmdb_api_key
-        .clone()
-        .filter(|_| !lookup.is_empty())
-    else {
-        return Ok(Json(PersonDetailResponse {
-            name: lookup,
-            person: None,
-            credits: Vec::new(),
-        })
-        .into_response());
+    let key = state.config.tmdb_api_key.clone();
+    let Some(api_key) = key.filter(|_| !lookup.is_empty()) else {
+        return Ok(described(lookup, None));
     };
     let (name, tmdb_id) = credited_person(&state, lookup).await?;
-    let asked = ProviderAsk {
+    let ask = PersonAsk {
         language: settings::metadata_language_for(&state.settings, &state.config, reader.language),
-        data_dir: state.config.data_dir.clone(),
-        held: reader.viewer.is_held(),
         api_key,
         name: name.clone(),
         tmdb_id,
     };
-    let (person, credits) = blocking(move || Ok(asked.side_by_side())).await?;
-    Ok(Json(PersonDetailResponse {
+    let mut page = query(&state.db, move |pool| Ok(kept_page(&pool, ask))).await?;
+    if let Some(page) = page.as_mut().filter(|_| reader.viewer.is_held()) {
+        page.credits.clear();
+    }
+    Ok(described(name, page))
+}
+
+fn described(name: String, page: Option<PersonPage>) -> Response {
+    let (person, credits) = page.map(|page| (page.person, page.credits)).unzip();
+    Json(PersonDetailResponse {
         name,
         person,
-        credits,
+        credits: credits.unwrap_or_default(),
     })
-    .into_response())
+    .into_response()
 }
 
 /// Who reads a person's page: the session's viewer, and the language it asked
@@ -144,48 +137,6 @@ impl FromRequestParts<SharedState> for Reader {
         let Ok(AskedLocale(language)) = AskedLocale::from_request_parts(parts, state).await;
         Ok(Reader { viewer, language })
     }
-}
-
-struct ProviderAsk {
-    api_key: String,
-    language: String,
-    name: String,
-    tmdb_id: Option<u64>,
-    data_dir: PathBuf,
-    held: bool,
-}
-
-impl ProviderAsk {
-    fn side_by_side(&self) -> (Option<PersonDetail>, Vec<TmdbCredit>) {
-        std::thread::scope(|scope| {
-            let credits = scope.spawn(kroma_perf::carry(|| self.filmography()));
-            let person = self.person();
-            (person, credits.join().unwrap_or_default())
-        })
-    }
-
-    fn person(&self) -> Option<PersonDetail> {
-        metadata::person::detail(&self.api_key, &self.language, &self.name, self.tmdb_id)
-            .map(|p| with_local_portrait(p, &self.data_dir))
-    }
-
-    fn filmography(&self) -> Vec<TmdbCredit> {
-        if self.held {
-            return Vec::new();
-        }
-        metadata::person::filmography(&self.api_key, &self.language, &self.name, self.tmdb_id)
-    }
-}
-
-fn with_local_portrait(mut person: PersonDetail, data_dir: &Path) -> PersonDetail {
-    let cached = person
-        .profile_url
-        .as_deref()
-        .and_then(|url| image::cache_remote(data_dir, url));
-    if let Some(local) = cached {
-        person.profile_url = Some(local);
-    }
-    person
 }
 
 async fn credited_person(
