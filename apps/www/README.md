@@ -105,8 +105,9 @@ something on a screen, and no device carries its logo or the one of its maker.
 
 A scene is drawn while the reader looks at it. `SceneView` is the room for one. It holds a
 still picture, fetches the live scene when the reader comes within half a screen of it, and
-gives back its memory once they are far away. The picture stays for a reader who asked for
-less motion and on a device that cannot draw the scene:
+gives back its memory once they have gone past. A scene that they fly past is not fetched,
+and [`travel.ts`](./src/lib/travel.ts) says where they are going. The picture stays for a
+reader who asked for less motion and on a device that cannot draw the scene:
 [`device.ts`](./src/lib/device.ts) looks for a graphics card, and remembers a scene that was
 still too slow at half its sharpness. It is `<name>.webp` in
 [`src/assets/home/`](./src/assets/home), and `<name>-tall.webp` on a phone: take both again
