@@ -24,7 +24,7 @@ export function TunnelSection({ view }: Readonly<{ view: RemoteAccessView }>) {
       <Section.Header>
         <Section.Title>{t('admin.remoteManaged')}</Section.Title>
       </Section.Header>
-      <Text variant="meta" color="warning" mt={-8} mb={16}>
+      <Text variant="meta" color="accentText" mt={-8} mb={16}>
         {t('admin.remoteManagedHint')}
       </Text>
       <Surface elevated border="border" pad="none" px={22} py={20}>
@@ -93,8 +93,8 @@ function TunnelToken({ value, onChange }: Readonly<TunnelTokenProps>) {
         <Field.Hint>{t('admin.remoteTokenHint')}</Field.Hint>
       </Field.Root>
       <a href={CF_TUNNELS_URL} target="_blank" rel="noopener noreferrer" style={TOKEN_LINK}>
-        <Icon name="external-link" size={13} thickness={2} color="accent" />
-        <Text variant="meta" color="accent">
+        <Icon name="external-link" size={13} thickness={2} color="accentText" />
+        <Text variant="meta" color="accentText">
           {t('admin.remoteGetToken')}
         </Text>
       </a>
