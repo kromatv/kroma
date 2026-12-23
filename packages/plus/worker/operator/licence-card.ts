@@ -2,6 +2,7 @@ import { html } from 'hono/html';
 import type { Standing } from '../standing';
 import { daysChart, meter } from './chart';
 import { bytesText, dateText, speedText } from './figures';
+import type { Address } from './ledger';
 import { manage } from './manage';
 import { DRAWN_DAYS, type Line } from './overview';
 
@@ -47,9 +48,24 @@ const payer = (customer: string) =>
   html`,
     <a href="https://dashboard.stripe.com/customers/${customer}" rel="noreferrer">${customer}</a>`;
 
+function lookText({ strange, lookedAt }: Address): string {
+  if (lookedAt === null) {
+    return 'not looked at yet';
+  }
+  const last = `last look ${dateText(lookedAt)}`;
+  return strange === 0 ? last : `something other than KROMA answered, ${last}`;
+}
+
+const opened = (host: string) => html`<a href="https://${host}" rel="noreferrer">${host}</a>, `;
+
+function reached(address: Address) {
+  const { host, domain } = address;
+  return html`<p class="dim">${opened(host)}${domain && opened(domain)}${lookText(address)}</p>`;
+}
+
 /** One licence of the operator's list: whose it is, how it stands, and what it used. */
 export function licenceCard(line: Line) {
-  const { id, note, view, isInUse, days, customer } = line;
+  const { id, note, view, isInUse, address, days, customer } = line;
   const { state } = view.standing;
   return html`<li class="card licence">
     <div>
@@ -62,6 +78,7 @@ export function licenceCard(line: Line) {
         ${note && `${id}, `}${view.plan}, ${isInUse ? 'in use' : 'on no server'},
         ${term(view)}${customer && payer(customer)}
       </p>
+      ${address && reached(address)}
     </div>
     ${usage(view.traffic)} ${daysChart(days, `Traffic of the last ${DRAWN_DAYS} days`)}
     ${manage(line)}

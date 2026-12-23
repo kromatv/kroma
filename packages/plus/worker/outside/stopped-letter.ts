@@ -1,9 +1,10 @@
 import type { Letter } from '../mail/letter';
-import type { Address } from './look-store';
-
 /** The letter that tells whoever runs the service that a licence was stopped, and where to look
  *  before it is let go or not. */
-export function stoppedLetter({ licence, host }: Address, operator: string): Letter {
+export function stoppedLetter(
+  { licence, host }: { licence: string; host: string },
+  operator: string,
+): Letter {
   return {
     lang: 'en',
     subject: `Relay stopped for ${licence}`,

@@ -18,11 +18,17 @@
     // Where each relay listens for servers and the Ed25519 public key it signs with.
     // `ips` is where visitors reach it. Not listed, not heard, and no server is sent there.
     //   "eu1": { "address": "eu1.example.net:443", "key": "...", "ips": ["192.0.2.1"] }
-    "RELAYS": {},
+    "RELAYS": {
+      "vps": {
+        "address": "187.77.91.55:443",
+        "key": "STzCOUytNmBvD_Emx3AdXv7wM241EDUPxMt59bRhwZs",
+        "ips": ["187.77.91.55"],
+      },
+    },
     // The zone every server's own name is in.
-    "RELAY_ZONE": "",
+    "RELAY_ZONE": "kroma.direct",
     // Cloudflare's id of that zone. Writing in it also needs the secret RELAY_ZONE_TOKEN.
-    "RELAY_ZONE_ID": "",
+    "RELAY_ZONE_ID": "ee10c3c4b32bffa119fead9673057c94",
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // Where anyone who paid finds their own orders: the customer portal's login page.

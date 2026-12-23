@@ -32,6 +32,7 @@ export interface Store extends ChosenStore {
   withKey: (keyHash: string) => Promise<Licence | null>;
   /** Counts a move of the licence, unless it already has as many as `limit` allows. False then. */
   countMove: (licence: string, now: number, limit: MoveLimit) => Promise<boolean>;
+  /** Gives the licence to `server`, without the domain that led to the one before. */
   assign: (licence: string, server: string) => Promise<void>;
   /** False when `server` holds no licence, or already asked at that moment or later. */
   changeKey: (rekey: Rekey) => Promise<boolean>;
@@ -81,6 +82,11 @@ const COUNT_MOVE = `INSERT INTO moves (licence, at, what)
    WHERE (SELECT COUNT(*) FROM moves WHERE licence = ?1 AND at >= ?3 AND what = ?5) < ?4
   RETURNING licence`;
 
+/** A domain leads to the name its owner chose, or else to the host of one server alone. */
+const ASSIGN = `UPDATE licences SET server = ?2, strange = 0,
+    domain = CASE WHEN name IS NOT NULL THEN domain END
+  WHERE id = ?1`;
+
 function moveQueries(db: D1Database) {
   return {
     async countMove(licence: string, now: number, { what, since, most }: MoveLimit) {
@@ -88,10 +94,7 @@ function moveQueries(db: D1Database) {
       return results.length > 0;
     },
     async assign(licence: string, server: string) {
-      await db
-        .prepare('UPDATE licences SET server = ?2, strange = 0 WHERE id = ?1')
-        .bind(licence, server)
-        .run();
+      await db.prepare(ASSIGN).bind(licence, server).run();
     },
   };
 }

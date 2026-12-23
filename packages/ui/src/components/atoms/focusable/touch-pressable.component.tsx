@@ -10,58 +10,10 @@ import { useControlDip } from '#ui/lib/press/control-platform';
 import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
 import { UNFOCUSABLE } from '#ui/lib/focus/focus-types';
 import type { PressScale } from '#ui/lib/press/press-dip';
-import { PointerFace } from '#ui/lib/press/pointer-face.component';
 import { PressHost } from '#ui/lib/press/press-host';
 import type { A11yState, FocusRole, WebKeys } from './focusable-types';
 import { useFingerTarget } from './use-finger-target.hook';
 import { useLatestPress } from './use-latest-press.hook';
-
-// On a television the Pressable must be `unfocusable`: a view the platform can
-// focus swallows the directional presses and the remote goes dead (see
-// lib/focus-root).
-function Painted({
-  painted,
-  pressedStyle,
-  onPress,
-  onLongPress,
-  delayLongPress,
-  hitSlop,
-  role,
-  a11yState,
-  render,
-}: Readonly<{
-  painted: StyleProp<ViewStyle>[];
-  pressedStyle?: StyleProp<ViewStyle>;
-  onPress: () => void;
-  onLongPress?: () => void;
-  delayLongPress?: number;
-  hitSlop?: number | Insets;
-  role: FocusRole;
-  a11yState: A11yState;
-  render: (pressed: boolean) => ReactNode;
-}>) {
-  return (
-    <PointerFace
-      style={painted}
-      render={render}
-      renderTouch={(unfocusable) => (
-        <TouchPressable
-          base={painted}
-          pressedStyle={pressedStyle}
-          onPress={onPress}
-          onLongPress={onLongPress}
-          delayLongPress={delayLongPress}
-          hitSlop={hitSlop}
-          role={role}
-          a11yState={a11yState}
-          unfocusable={unfocusable}
-        >
-          {(pressed) => render(pressed)}
-        </TouchPressable>
-      )}
-    />
-  );
-}
 
 // The press dip measures the box too; both readings come off one element.
 function boxLayout(
@@ -148,4 +100,4 @@ function TouchPressable({
   );
 }
 
-export { Painted, TouchPressable };
+export { TouchPressable };

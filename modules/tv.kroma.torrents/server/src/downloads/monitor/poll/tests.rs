@@ -1,13 +1,22 @@
 use kroma::host::HostStorage as _;
+use kroma::host::testing::StubHost;
 use kroma::testing::blocking;
 
 use crate::db;
+use crate::downloads::DownloadManager;
 use crate::downloads::fake_engine::{Fake, holding, on_client, row, torrent};
+use crate::downloads::monitor::missing::POLLS_UNTIL_GONE;
 use crate::downloads::test_support::{host_over, restarted};
 use crate::engine::remote::DOWNLOAD_CLIENT;
 
 fn downloading(id: &str, client_ref: &str) -> db::DownloadRow {
     on_client(id, "downloading", client_ref)
+}
+
+fn tick_times(manager: &DownloadManager, host: &StubHost, times: u32) {
+    for _ in 0..times {
+        manager.tick(host);
+    }
 }
 
 #[tokio::test]
@@ -48,20 +57,58 @@ async fn a_download_recorded_under_an_uppercase_hash_is_found_in_the_batch() {
 }
 
 #[tokio::test]
+async fn a_download_missing_from_its_client_for_a_moment_is_still_downloading() {
+    let fake = Fake::holding(vec![]);
+    let host = holding("poll-blip", &[downloading("d1", "aaa")], &fake).await;
+
+    let missing = blocking(move || {
+        restarted(&host).tick(&host);
+        row(&host, "d1")
+    })
+    .await;
+
+    assert_eq!(missing.status, "downloading");
+    assert_eq!(missing.error, None);
+}
+
+#[tokio::test]
 async fn a_download_the_client_no_longer_holds_fails_as_disappeared() {
     let rows = [downloading("d1", "aaa"), downloading("d2", "gone")];
     let fake = Fake::holding(vec![torrent("aaa", 0.2, "downloading")]);
     let host = holding("poll-gone", &rows, &fake).await;
 
-    let (kept, gone) = blocking(move || {
-        restarted(&host).tick(&host);
-        (row(&host, "d1"), row(&host, "d2"))
+    let (waiting, kept, gone) = blocking(move || {
+        let manager = restarted(&host);
+        tick_times(&manager, &host, POLLS_UNTIL_GONE - 1);
+        let waiting = row(&host, "d2");
+        manager.tick(&host);
+        (waiting, row(&host, "d1"), row(&host, "d2"))
     })
     .await;
 
+    assert_eq!(waiting.status, "downloading");
     assert_eq!(kept.status, "downloading");
     assert_eq!(gone.status, "failed");
     assert!(gone.error.unwrap_or_default().contains("disappeared"));
+}
+
+#[tokio::test]
+async fn a_download_its_client_lists_again_starts_a_new_wait_the_next_time_it_is_missing() {
+    let fake = Fake::holding(vec![]);
+    let host = holding("poll-back", &[downloading("d1", "aaa")], &fake).await;
+
+    let missing_again = blocking(move || {
+        let manager = restarted(&host);
+        tick_times(&manager, &host, POLLS_UNTIL_GONE - 1);
+        fake.now_holds(vec![torrent("aaa", 0.2, "downloading")]);
+        manager.tick(&host);
+        fake.now_holds(vec![]);
+        tick_times(&manager, &host, POLLS_UNTIL_GONE - 1);
+        row(&host, "d1")
+    })
+    .await;
+
+    assert_eq!(missing_again.status, "downloading");
 }
 
 #[tokio::test]

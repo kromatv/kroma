@@ -69,6 +69,34 @@ export function cloudflare(plus: Service): Cloudflare {
   return fake;
 }
 
+/** What the resolver says of a domain: where its CNAME leads, or the status of an answer without
+ *  one. */
+export type Said = string | number;
+
+/** Stands in for the resolver until the test ends, over what else the test answers. A domain that
+ *  is not in `said` does not exist. */
+export function dns(said: Record<string, Said>): { asked: string[] } {
+  const others = globalThis.fetch;
+  const asked: string[] = [];
+  const answer = (domain: string) => {
+    const found = said[domain] ?? 3;
+    const led = [
+      { name: domain, type: 5, data: `${found}.` },
+      { name: `${found}.`, type: 1, data: RELAY_IP },
+    ];
+    return typeof found === 'number' ? { Status: found } : { Status: 0, Answer: led };
+  };
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+    const { host, searchParams } = new URL(input);
+    if (host !== 'cloudflare-dns.com') {
+      return others(input, init);
+    }
+    asked.push(input);
+    return Response.json(answer(searchParams.get('name') ?? ''));
+  });
+  return { asked };
+}
+
 /** Signs a request for the server's name and sends it. */
 export async function askName(
   plus: Service,

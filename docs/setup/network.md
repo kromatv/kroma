@@ -126,6 +126,22 @@ certificates are listed in public. You can change it 3 times in 30 days. It stay
 with the licence when you move it to another server, and a name you give up stays
 closed to everyone else for a year.
 
+If you own a domain, the server can answer at it too, for example at
+`films.example.com`. Choose the server's name first if you want one: when the name
+changes, the domain has to point to the new address and be attached again.
+
+1. Select **Attach a domain** and enter the subdomain.
+2. Where you manage your domain, add a CNAME record with the name and the target
+   the window shows. At Cloudflare, set the record to **DNS only**: with the
+   proxy on, KROMA cannot see where it points.
+3. Come back to KROMA and select **Save**. A new record can take up to an hour to
+   show. If KROMA says that the domain does not point to your server yet, save
+   again later.
+4. Under **Your own domain**, wait for **Reachable**.
+
+The first address keeps working, so nobody has to sign in again. The button needs
+a KROMA that knows attached domains, so update KROMA if it is missing.
+
 The plans name the countries KROMA+ is sold in. An order with a billing address
 anywhere else is refunded in full, and no licence appears.
 

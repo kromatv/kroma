@@ -6,7 +6,7 @@ const title = ({ note, id }: Line) => note || id;
 interface Act {
   name: string;
   note: string;
-  verb: 'hold' | 'key' | 'refund';
+  verb: 'hold' | 'key' | 'name' | 'refund';
 }
 
 const act = ({ name, note, verb }: Act, { id }: Line, fields: ReturnType<typeof html>) =>
@@ -26,6 +26,12 @@ const NEW_KEY: Act = {
   name: 'New key',
   note: 'The old one stops working. The server that uses the licence keeps it.',
   verb: 'key',
+};
+
+const TAKE_BACK: Act = {
+  name: 'Take the name back',
+  note: 'The server goes by its own address again. Nobody can have this name for a year.',
+  verb: 'name',
 };
 
 const REFUND: Act = {
@@ -55,6 +61,11 @@ function holdFields({ view }: Line) {
 
 const keyFields = html`<div class="row"><button>Give a new key</button></div>`;
 
+const nameFields = (name: string) =>
+  html`<div class="row">
+    <button class="bad" name="name" value="${name}">Take ${name} back</button>
+  </div>`;
+
 const refundFields = html`<label class="check"
     ><input type="checkbox" required /> I know that the licence ends at once</label
   >
@@ -65,6 +76,7 @@ const refundFields = html`<label class="check"
 
 /** The button of a licence, and the sheet it opens with all that can be done to it. */
 export function manage(line: Line) {
+  const { name } = line.view;
   const sheet = `manage-${line.id}`;
   return html`<button popovertarget="${sheet}">Manage</button>
     <div class="sheet" id="${sheet}" popover>
@@ -73,6 +85,7 @@ export function manage(line: Line) {
         <button class="quiet" popovertarget="${sheet}" popovertargetaction="hide">Close</button>
       </header>
       ${act(HOLD, line, holdFields(line))} ${act(NEW_KEY, line, keyFields)}
+      ${name && act(TAKE_BACK, line, nameFields(name))}
       ${line.customer && act(REFUND, line, refundFields)}
     </div>`;
 }

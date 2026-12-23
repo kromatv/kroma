@@ -46,12 +46,12 @@ async function offered(plus: Service): Promise<string[]> {
 }
 
 describe('the price list', () => {
-  it('is what is on sale, for any page to read and to keep for an hour', async () => {
+  it('is what is on sale, for any page to read and to keep for a minute', async () => {
     const { plus } = await shop();
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
-    expect(response.headers.get('cache-control')).toBe('public, max-age=3600');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(await response.json()).toEqual({
       plans: [

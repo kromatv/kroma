@@ -1,7 +1,7 @@
 import { dayOf, monthStart } from '../calendar';
 import { type Standing, standingOf } from '../standing';
 import { type View, viewOf } from '../view';
-import type { Day, Ledger } from './ledger';
+import type { Address, Day, Ledger } from './ledger';
 
 /** How many days of traffic the page draws, today included. */
 export const DRAWN_DAYS = 30;
@@ -14,6 +14,8 @@ export interface Line {
   note: string;
   view: View;
   isInUse: boolean;
+  /** Where its server is reached, once the zone shows an address for it. */
+  address?: Address;
   /** Who pays for it, as Stripe's dashboard finds them, empty when it was given. */
   customer: string;
   /** The bytes of each drawn day, oldest first, zero for a quiet one. */
@@ -46,9 +48,10 @@ function bytesPerDay(days: readonly Day[]): Map<string, number> {
 export async function overviewOf(ledger: Ledger, now: number): Promise<Overview> {
   const drawn = drawnDays(now);
   const month = monthStart(now);
-  const [metered, days] = await Promise.all([
+  const [metered, days, addresses] = await Promise.all([
     ledger.licences(month),
     ledger.days(drawn[0] ?? month),
+    ledger.addresses(),
   ]);
   const carried = bytesPerDay(days);
   const states = { active: 0, slowed: 0, blocked: 0, ended: 0 };
@@ -65,6 +68,7 @@ export async function overviewOf(ledger: Ledger, now: number): Promise<Overview>
       note: held.licence.note ?? '',
       view: viewOf(held, now),
       isInUse: held.licence.server !== null,
+      address: addresses.find(({ licence }) => licence === held.licence.id),
       customer: held.licence.customer ?? '',
       days: drawn.map((day) => carried.get(`${held.licence.id} ${day}`) ?? 0),
     })),

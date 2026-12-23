@@ -12,6 +12,29 @@ import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/b
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { releaseVlcPlanes, type VlcPlaneStats } from '#tv/shared/playback/vlc-plane';
 
+const FULL_CACHE_PERCENT = 100;
+
+interface DebugRow {
+  label: string;
+  value: string;
+}
+
+// Only what libVLC actually answered: a counter it never reported is left out
+// rather than drawn as a zero, which would read as "no frames dropped".
+function counterRows({ lostPictures, displayedPictures, inputBitrate }: VlcPlaneStats): DebugRow[] {
+  const rows: DebugRow[] = [];
+  if (displayedPictures > 0) {
+    const decoded = displayedPictures + lostPictures;
+    rows.push({ label: 'Dropped frames', value: `${lostPictures} / ${decoded}` });
+  }
+  // libVLC reports input bitrate in bytes per microsecond, which is megabytes
+  // per second, so a byte is eight bits away from the Mb/s the panel wants.
+  if (inputBitrate > 0) {
+    rows.push({ label: 'Bitrate', value: `${(inputBitrate * 8).toFixed(1)} Mb/s` });
+  }
+  return rows;
+}
+
 interface VlcSourceState {
   uri: string;
   startMs: number;
@@ -98,39 +121,46 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     }
   }
 
-  reportState(state: string, percent = 100): void {
+  reportState(state: string, percent = FULL_CACHE_PERCENT): void {
     if (this.destroyed) {
       return;
     }
     if (state === 'buffering') {
-      this.bufferPercent = percent;
-      this.listeners.onBuffered(this.bufferedEnd());
-      // VLC keeps firing Buffering while it plays, 100 included. Spinning on
-      // every one of them leaves the spinner over a picture that is running,
-      // and reporting them as the state leaves the panel reading `buffering`
-      // over a film that never stopped.
-      if (percent < 100) {
-        this.lastState = 'buffering';
-        this.listeners.onWaiting();
-        return;
-      }
-      this.lastState = this.paused ? 'paused' : 'playing';
-      this.listeners.onReady();
-      if (!this.paused) {
-        this.listeners.onPlaying();
-      }
+      this.bufferingReported(percent);
       return;
     }
     this.lastState = state;
-    if (state === 'playing') {
-      this.paused = false;
+    switch (state) {
+      case 'playing':
+        this.paused = false;
+        this.listeners.onPlaying();
+        this.listeners.onReady();
+        break;
+      case 'paused':
+        this.pause();
+        break;
+      case 'ended':
+        this.listeners.onEnded();
+        break;
+    }
+  }
+
+  // VLC keeps firing Buffering while it plays, 100 included. Spinning on
+  // every one of them leaves the spinner over a picture that is running,
+  // and reporting them as the state leaves the panel reading `buffering`
+  // over a film that never stopped.
+  private bufferingReported(percent: number): void {
+    this.bufferPercent = percent;
+    this.listeners.onBuffered(this.bufferedEnd());
+    if (percent < FULL_CACHE_PERCENT) {
+      this.lastState = 'buffering';
+      this.listeners.onWaiting();
+      return;
+    }
+    this.lastState = this.paused ? 'paused' : 'playing';
+    this.listeners.onReady();
+    if (!this.paused) {
       this.listeners.onPlaying();
-      this.listeners.onReady();
-    } else if (state === 'paused') {
-      this.paused = true;
-      this.listeners.onPause();
-    } else if (state === 'ended') {
-      this.listeners.onEnded();
     }
   }
 
@@ -148,43 +178,24 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     this.stats = stats;
   }
 
-  // Only what libVLC actually answered: a counter it never reported is left out
-  // rather than drawn as a zero, which would read as "no frames dropped".
-  debugRows(): { label: string; value: string }[] {
-    const rows = [
+  debugRows(): DebugRow[] {
+    return [
       { label: 'Plane', value: 'libVLC' },
       { label: 'VLC state', value: this.lastState },
       { label: 'VLC buffer', value: `${Math.round(this.bufferPercent)}%` },
+      ...(this.stats ? counterRows(this.stats) : []),
     ];
-    const stats = this.stats;
-    if (!stats) {
-      return rows;
-    }
-    if (stats.displayedPictures > 0) {
-      rows.push({
-        label: 'Dropped frames',
-        value: `${stats.lostPictures} / ${stats.displayedPictures + stats.lostPictures}`,
-      });
-    }
-    // libVLC reports input bitrate in bytes per microsecond, which is megabytes
-    // per second, so a byte is eight bits away from the Mb/s the panel wants.
-    if (stats.inputBitrate > 0) {
-      rows.push({ label: 'Bitrate', value: `${(stats.inputBitrate * 8).toFixed(1)} Mb/s` });
-    }
-    return rows;
   }
 
   // The three below only move engine state: <VlcSurface> re-renders on the next
   // playback tick and hands the change to the native view as a prop, which is the
   // one path that works under Fabric without a view ref.
   play(): void {
-    this.paused = false;
-    this.listeners.onPlay();
+    this.nowPlaying();
   }
 
   pause(): void {
-    this.paused = true;
-    this.listeners.onPause();
+    this.nowPaused();
   }
 
   seekTo(absSec: number): void {
