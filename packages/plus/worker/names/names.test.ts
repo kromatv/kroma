@@ -91,7 +91,7 @@ describe('the name of a server', () => {
     await plus.report('batch-01', {});
     await plus.ask(server, pass);
     const without = addressesOf(zone, host);
-    await relayStore(plus.db).heard(SECOND.name, NOW + 3600);
+    await relayStore(plus.db).heard(SECOND.name, 0, NOW + 3600);
     await plus.ask(server, pass);
 
     expect(before).toEqual([RELAY_IP, SECOND.ip]);
@@ -135,7 +135,7 @@ describe('the name of a server', () => {
     await askName(plus, server);
     vi.setSystemTime((NOW + 3600) * 1000);
     await addRelay(plus.db, { ...SECOND, openedAt: NOW + 3000 });
-    await relayStore(plus.db).heard(SECOND.name, NOW + 3600);
+    await relayStore(plus.db).heard(SECOND.name, 0, NOW + 3600);
 
     await askName(plus, server);
 

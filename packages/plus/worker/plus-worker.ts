@@ -9,6 +9,8 @@ import { doorRoutes } from './door/door-routes';
 import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
+import { type FleetEnv, tendFleet } from './fleet/fleet';
+import { programLine } from './fleet/program';
 import { relayStore } from './fleet/relay-store';
 import { heard } from './heard';
 import { signingKey } from './identity';
@@ -30,11 +32,13 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export type Env = DoorEnv & BillingEnv & NameEnv;
+export type Env = DoorEnv & BillingEnv & NameEnv & FleetEnv & { RELAY_PROGRAM?: unknown };
 
 const MAX_SERVER_BYTES = 4 * 1024;
 const MAX_REPORT_BYTES = 1024 * 1024;
 
+/** When `wrangler.jsonc` has the relays looked after. */
+const FLEET_CRON = '*/5 * * * *';
 const DAY_SECS = 24 * 60 * 60;
 const KEEP_TRAFFIC_SECS = 62 * DAY_SECS;
 const KEEP_REPORTS_SECS = REPORT_WINDOW_SECS + DAY_SECS;
@@ -70,6 +74,10 @@ function serverRoutes(storeFor: (env: Env) => Store) {
 
 function relayRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
+  routes.get('/program', (c) => {
+    const line = programLine(c.env.RELAY_PROGRAM);
+    return line ? c.text(line) : c.notFound();
+  });
   routes.post('/usage', bounded(MAX_REPORT_BYTES), jsonBody(RelayEnvelope), async (c) => {
     const now = nowSecs();
     const { relay, payload: text, signature } = c.req.valid('json');
@@ -84,7 +92,8 @@ function relayRoutes(storeFor: (env: Env) => Store) {
     if (report.ts < now - REPORT_WINDOW_SECS || report.ts > now + REQUEST_WINDOW_SECS) {
       return c.json({ error: 'clock', now }, 400);
     }
-    await relays.heard(relay, now);
+    const carried = report.usage.reduce((total, { bytes }) => total + bytes, 0);
+    await relays.heard(relay, carried, now);
     return c.json({ limits: await settle(storeFor(c.env), { relay, report }, now) });
   });
   return routes;
@@ -141,8 +150,12 @@ const app = createApp((env) => d1Store(env.PLUS_DB));
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: unknown, env: Env): Promise<void> {
+  async scheduled({ cron }: { cron?: string }, env: Env): Promise<void> {
     const now = nowSecs();
+    if (cron === FLEET_CRON) {
+      await tendFleet(env, now);
+      return;
+    }
     await sweep(d1Store(env.PLUS_DB), now);
     await sweepNames(env, now);
     await d1Keyring(env.PLUS_DB).prune(now);
