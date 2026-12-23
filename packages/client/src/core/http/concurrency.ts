@@ -54,16 +54,16 @@ export function concurrencyGate() {
 
   return function underPolicy<T>(
     key: string,
-    options: { concurrency?: Concurrency; signal?: AbortSignal } = {},
+    options: { concurrency?: Concurrency; signal?: AbortSignal } | undefined,
     task: Task<T>,
   ): Promise<T> {
-    switch (options.concurrency) {
+    switch (options?.concurrency) {
       case 'share':
         return share(key, task);
       case 'latest':
         return latest(key, task, options.signal);
       default:
-        return task(options.signal);
+        return task(options?.signal);
     }
   };
 }

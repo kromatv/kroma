@@ -135,8 +135,10 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
 
   socket.bind(MDNS_PORT, () => {
     joinGroup(socket);
-    timers.push(...ANNOUNCE_BURST.map((delay) => setTimeout(announce, delay)));
-    timers.push(setInterval(announce, REANNOUNCE_MS));
+    timers.push(
+      ...ANNOUNCE_BURST.map((delay) => setTimeout(announce, delay)),
+      setInterval(announce, REANNOUNCE_MS),
+    );
   });
 
   return {

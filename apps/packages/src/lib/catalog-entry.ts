@@ -40,5 +40,5 @@ export function cmpEntryVersion(a: Entry, b: Entry): number {
  *  upload. */
 export function cmpEntries(a: Entry, b: Entry): number {
   const byArch = SPK_ARCHES.indexOf(a.arch) - SPK_ARCHES.indexOf(b.arch);
-  return cmpEntryVersion(b, a) || byArch || b.publishedAt.localeCompare(a.publishedAt);
+  return -cmpEntryVersion(a, b) || byArch || b.publishedAt.localeCompare(a.publishedAt);
 }
