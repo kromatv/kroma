@@ -19,12 +19,18 @@ and its head follow the pointer, wherever it is on the page.
 |---|---|
 | `who` | `coco` `pop` `kiwi` `azu` `indi` `vio`: the ring colour of its arms and feet |
 | `mood` | `calm` `happy` `joy` `laugh` `love` `star` `wow` `wink` `cheeky` `think` `sad` `sleepy` |
-| `move` | `breathe` `wave` `cheer` `dance` `think` `sit` `juggle` |
+| `move` | `breathe` `wave` `cheer` `dance` `think` `juggle` `sit` `lounge` `groove` `hail` `marvel` `nap` |
 | `label` | what a screen reader is told. Without it the picture is decoration |
 | `fallback` | drawn until it is there, and where there is no WebGL 2: a picture of the same thing |
 
 A new mood or a new move grows out of the one before it. Change the prop, and
 nothing else.
+
+`sit` is for the ground. The last five are for a seat with arms: its back against it, its
+hands on the arms, and its legs over the edge. The cushion is where the ground would be,
+21 cm from the backrest to the edge, and the arms are 15 cm above it, 74 cm from one to
+the other. There it swings its feet (`lounge`), beats time to music (`groove`), waves
+(`hail`), looks out of a window on its left (`marvel`) or sleeps (`nap`).
 
 ## What it wears and holds
 
@@ -77,14 +83,15 @@ until all of them fit.
 
 `Kromie.Set` lets Kromies stand in a React Three Fiber canvas that you own, each in
 the group that puts it in its place. It brings no camera and no light: `Kromie.Lights`
-are the ones of the stage. A small Kromie needs fewer `layers` of fur than the 20 of a
-large one.
+are the ones of the stage. A small Kromie needs fewer `hairs` than the 60,000 of one as
+large as a hand, and `lamps` says how strong the light behind them is, from 0. On a dark
+stage a `<Kromie.Halo />` inside a Kromie shows that light as a glow around its ring.
 
 ```tsx
 <Canvas flat>
   <Kromie.Lights />
   <Sofa />
-  <Kromie.Set layers={8}>
+  <Kromie.Set hairs={12_000} lamps={0.7}>
     <group position={[0, 0.4, 0]}>
       <Kromie.Root who="coco" move="sit" />
     </group>
@@ -116,7 +123,7 @@ A page that shows one Kromie doing one thing does not need any of this:
 | `feeling/` | a mood as numbers, and the way from one to the next |
 | `move/` | a move as directions of the limbs, weight and steps over time |
 | `rig/` | those as turns of the skeleton's bones, with the feet kept on the ground |
-| `skin/` | the plush: 20 shells of fur in one draw call, and the face, drawn by the shader |
+| `skin/` | the plush: every hair of it, in one draw call, and the face, drawn by the shader |
 | `stage/` | the canvas, its lights, and where the camera stands |
 | `parts/` | the components |
 

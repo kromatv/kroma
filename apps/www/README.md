@@ -94,35 +94,48 @@ without them.
 
 ### The scenes
 
-The home page explains KROMA with one small world, modelled in Blender: a dark
-podium with the ring for a rim. Six plush mascots live in it, the Kromies: the ring
-itself with a face in the middle, two arms and two feet, so each of them reads as
-the logo, even small. The arms and feet take one colour of the ring, and a few
-accessories tell them apart. In a scene they face the reader, because the ring has
-no face from behind. The screens show the real apps, photographed. KROMA is software,
-so it is drawn as its app icon or on a screen. The machine it runs on is a plain
-NAS, laptop or PC with no logo: a box with the ring on it reads as a device for sale.
-The pictures are in [`src/assets/home/`](./src/assets/home), with a transparent
-ground, and `picture(name)` gives the address of one.
+The home page explains KROMA with live 3D scenes: real devices on a dark stage, in the
+light of what is on their screens. The Kromies live in them, KROMA's six plush mascots: the
+ring itself with a face in the middle, two arms and two feet. In a scene they face the
+reader, because the ring has no face from behind, and their feet touch the ground. The
+screens show the real apps, photographed. KROMA is software, so it is an app icon or
+something on a screen, and no device carries its logo or the one of its maker.
 
-| Scene | What moves in it |
+A scene is drawn while the reader looks at it. `SceneView` is the room for one. It holds a
+still picture, fetches the live scene when the reader comes within a screen of it, and gives
+back its memory once they are far away. The picture stays for a reader who asked for less
+motion and where there is no WebGL 2. It is `<name>.webp` in
+[`src/assets/home/`](./src/assets/home), and `<name>-tall.webp` on a phone: take both again
+when the scene changes.
+
+| Piece | What it is for |
 | --- | --- |
-| `stage-*`, `menu-*` | one stage and one television menu for each film. The reel plays inside the television, under the menu, and the stage changes with the film |
-| `house` | flashes that run along the four lines of light, whose ways are in [`house-wires.ts`](./src/lib/house-wires.ts) |
-| `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
-| `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
-
-Some scenes are live: they are drawn while the reader looks at them. `SceneView` is the
-room for one. It holds a still picture, fetches the live scene when the reader comes
-within a screen of it, and gives back its memory once they are far away. The picture
-stays for a reader who asked for less motion and where there is no WebGL 2.
-`SceneCanvas` is the canvas inside: it draws nothing off the screen, and less sharply on
-a device that is too slow. `Podium` and `Shafts` are the stage and its lamps, and their
-light is in [`stage-light.ts`](./src/lib/scene/stage-light.ts).
+| `LiveScene`, `FilmScene` | the room for a scene that has a still of its own, and the same with a film to play in it. `live` is the scene, in a chunk of its own |
+| `onStage(framings, Things)` | makes a scene out of its things: the canvas, the lamps, and a camera that shows as many metres of the stage as `framings` says |
+| `SceneCanvas` | the canvas under it: it draws nothing off the screen or once the reader stopped it, and less sharply on a device that is too slow |
+| `MirrorFloor` | the polished floor. All that stands on it is seen again in it |
+| [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows |
+| [`components/things/`](./src/components/things) | what several scenes share: lamps, coloured air, a thread of light |
 
 | Live scene | What happens in it |
 | --- | --- |
-| `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page. `juggler*.webp` are its stills |
+| `DevicesScene` | the top of the home page: KROMA plays one film on four devices, and their light is the light of the film |
+| `MergeScene` | seven app icons slide together and become the one of KROMA. `seven-apps.webp` holds their faces and, under each, its name |
+| `HouseScene` | a dark model of a house, cut open: parcels of light leave the server and run through the walls to every screen. The reader turns the house. The light is baked, and [`room-light.ts`](./src/lib/house/room-light.ts) lets each cable and each screen go up and down on its own; [`ways.ts`](./src/lib/house/ways.ts) says where the cables run |
+| `MoodScene` | two lamps that go down when the film starts, and up when the reader stops it |
+| `ContinueScene` | a film that stops on a television and goes on, at the same second, on a phone |
+| `ProfilesScene` | who watches at home, each with a film of their own |
+| `DashboardScene` | the dashboard on a laptop, and a Kromie that reads it |
+| `OfflineScene` | a film on a flight of KROMA Airlines, above the clouds at sunset |
+| `TogetherScene` | the same film at the same second in two homes, and the thread between them |
+| `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page |
+| `MachinesScene` | the machines that KROMA runs on |
+
+The cabin of the plane is drawn in Blender from where the reader is, and
+[`cabin.ts`](./src/lib/offline/cabin.ts) lays that light on its real shapes, so it stays
+right when the camera moves a little. What is outside is drawn live: the sky, and four banks
+of clouds that go by at their own pace. The models, the baked light and the pictures of the
+clouds are made by scripts that are kept in a repository of their own.
 
 A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`
 starts as a picture, then fetches [`@kromatv/kromies`](../../packages/kromies/README.md) once
@@ -139,8 +152,8 @@ without a Kromie.
 of three seconds, made from the same model as the scenes, and the WebP of its first frame
 for a reader who asked for less motion.
 
-A scene rendered again keeps its camera, or what is drawn over it no longer
-lands: the television in `home.css`, the lines of the house, the labels.
+A still of the house taken from elsewhere needs the places in
+[`at-rest.ts`](./src/lib/house/at-rest.ts) again, and a test says so.
 
 ### The films
 

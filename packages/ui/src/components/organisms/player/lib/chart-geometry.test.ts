@@ -132,7 +132,7 @@ describe('bandPath', () => {
 
 describe('endPoint', () => {
   it('lands on the right edge at the newest value', () => {
-    expect(endPoint([0, 10], { min: 0, max: 10 }, box)).toEqual({ x: 100, y: 5 });
+    expect(endPoint([0, 4, 10], { min: 0, max: 10 }, box)).toEqual({ x: 100, y: 5 });
   });
 
   it('is null while there is no line to anchor to', () => {

@@ -96,6 +96,16 @@ describe('the clip controller', () => {
     expect(result.current.seekPreview).toBeNull();
   });
 
+  it('keeps the scrub where it is when it is given no place', () => {
+    const { engine, result } = mount();
+    act(() => result.current.scrubPreview(30));
+
+    act(() => result.current.scrubPreview(null));
+
+    expect(result.current.seekPreview).toBe(30);
+    expect(engine().at).toBe(0);
+  });
+
   it('plays the clip at the speed the viewer picks', () => {
     const { engine, result } = mount();
 

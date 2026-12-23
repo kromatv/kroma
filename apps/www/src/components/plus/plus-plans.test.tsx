@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monthlyUse } from '#site/lib/plus-estimate';
 import type { PlusPlan } from '#site/lib/plus-plans';
-import { CIRCLE_PLAN, HOME_PLAN, selling } from '#site/lib/price-list.fixture';
+import { CIRCLE_PLAN, HOME_PLAN, HOME_PLAN_BY_MONTH, selling } from '#site/lib/price-list.fixture';
 
 vi.mock('#site/components/localized-link', () => ({
   L: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
@@ -37,6 +37,7 @@ const watch = (films: string) =>
   });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -47,7 +48,7 @@ describe('PlusPlans', () => {
 
     const home = card('For a household');
     expect(home.getByText('$29')).toBeTruthy();
-    expect(home.getByText('a year, or $2.42 a month')).toBeTruthy();
+    expect(home.getByText('a year, so $2.42 a month')).toBeTruthy();
     expect(home.getByText('1 TB a month')).toBeTruthy();
     expect(home.getByText('About 150 films in HD, or 50 in 4K')).toBeTruthy();
     expect(home.getByText('Up to 100 Mb/s, about 12 films at once')).toBeTruthy();
@@ -160,6 +161,33 @@ describe('PlusPlans', () => {
 
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/1'));
     expect(buy.getAttribute('aria-describedby')).toBe(screen.getByText('For a household').id);
+  });
+
+  it('shows and sells the month, once that is chosen', async () => {
+    const fetched = vi.fn<typeof fetch>(async () => Response.json({}, { status: 500 }));
+    render(<PlusPlans id="plans" prices={selling([HOME_PLAN_BY_MONTH, FAMILY_PLAN])} />);
+    expect(card('For a household').getByText('$29')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'By the year' })).toHaveProperty('checked', true);
+    expect(screen.getByText('Up to 19% less when you pay by the year')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'By the month' }));
+
+    const home = card('For a household');
+    expect(home.getByText('$3')).toBeTruthy();
+    expect(home.getByText('a month, so $36 for a whole year')).toBeTruthy();
+    expect(card('For family and friends').getByText('a year, so $4.92 a month')).toBeTruthy();
+    vi.stubGlobal('fetch', fetched);
+    fireEvent.click(home.getByRole('button', { name: 'Buy KROMA+' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(fetched.mock.calls[0]?.[1]?.body).toBe(
+      '{"plan":"plus-home","every":"month","lang":"en"}',
+    );
+  });
+
+  it('asks nothing about it while no plan is sold by the month', () => {
+    render(<PlusPlans id="plans" prices={selling([HOME_PLAN])} />);
+
+    expect(screen.queryByRole('radio', { name: 'By the month' })).toBeNull();
   });
 
   it('keeps a plan nobody can buy now in sight, with nothing to press', () => {

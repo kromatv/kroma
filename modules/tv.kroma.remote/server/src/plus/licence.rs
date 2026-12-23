@@ -1,5 +1,14 @@
 use kroma::prelude::*;
 
+/// How often a plan is paid.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
+#[serde(rename_all = "camelCase")]
+pub enum Every {
+    #[default]
+    Year,
+    Month,
+}
+
 /// Why a licence is carried slower than its plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, kroma::Wire)]
 #[serde(rename_all = "camelCase")]
@@ -80,6 +89,16 @@ pub struct Plan {
     pub monthly_bytes: u64,
     pub bps: u64,
     pub yearly: Price,
+    /// None for a plan that is only paid by the year.
+    #[serde(default)]
+    pub monthly: Option<Price>,
+    /// Whether anybody can buy it now.
+    #[serde(default = "available")]
+    pub is_available: bool,
+}
+
+fn available() -> bool {
+    true
 }
 
 /// The plans on sale, and the countries a buyer may live in, none for any of them.

@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { usePlayerNav } from './hooks/use-player-nav.hook';
 import { playerInputHandlers } from './player-input';
-import { type PlayerController, type PlayerFlags, WEB_FLAGS } from './types';
+import { type PlayerFlags, WEB_FLAGS } from './types';
 
-const build = (flags: Partial<PlayerFlags>, locked = false) => {
-  const nav = { poke: vi.fn() } as unknown as ReturnType<typeof usePlayerNav>;
-  const controller = {
-    togglePlay: vi.fn(),
-    toggleFullscreen: vi.fn(),
-  } as unknown as PlayerController;
-  const handlers = playerInputHandlers(nav, controller, { ...WEB_FLAGS, ...flags }, locked);
+const build = (flags: Partial<PlayerFlags>, { locked } = { locked: false }) => {
+  const nav = { poke: vi.fn() };
+  const controller = { togglePlay: vi.fn(), toggleFullscreen: vi.fn() };
+  const handlers = playerInputHandlers({
+    nav,
+    controller,
+    flags: { ...WEB_FLAGS, ...flags },
+    locked,
+  });
   return { nav, controller, handlers };
 };
 
@@ -48,7 +49,7 @@ describe('the pointer and press handlers over the video', () => {
   });
 
   it('takes nothing from a press while the controls are locked', () => {
-    const { nav, controller, handlers } = build({}, true);
+    const { nav, controller, handlers } = build({}, { locked: true });
 
     handlers.onStagePress();
 

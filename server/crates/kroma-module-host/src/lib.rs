@@ -56,7 +56,7 @@ pub use kroma_module_wire::{
     NetworkAction, NetworkAnswer, NetworkAsk, NetworkCarries, NetworkEndpoint, NetworkFlow,
     NetworkHealth, NetworkOffer, NetworkRoute, NetworkSeal, NotificationCategory,
     NotificationEvent, NotificationSettle, NotificationSpec, NotificationSubject,
-    NotificationType, PinnedAnswer, PinnedRequest, PushCategory,
+    NotificationType, ParamValue, PinnedAnswer, PinnedRequest, PushCategory,
 };
 
 /// Build a JSON error response `{ "error": "<message>" }` with the given status.

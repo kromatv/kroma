@@ -30,6 +30,19 @@ impl ParamValue {
     }
 }
 
+impl PartialEq<str> for ParamValue {
+    /// Whether this is `text` itself, and not a key that may read as it.
+    fn eq(&self, text: &str) -> bool {
+        matches!(self, ParamValue::Text(held) if held == text)
+    }
+}
+
+impl PartialEq<&str> for ParamValue {
+    fn eq(&self, text: &&str) -> bool {
+        self == *text
+    }
+}
+
 impl<'de> Deserialize<'de> for ParamValue {
     // Accepts the tagged form AND a bare string: without the latter an existing
     // row's whole `params` map fails to parse and renders unsubstituted.
@@ -53,6 +66,14 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn a_param_equals_the_text_it_holds_and_no_key_does() {
+        assert_eq!(ParamValue::Text("Dune".into()), "Dune");
+        assert_eq!(&ParamValue::Text("Dune".into()), "Dune");
+        assert_ne!(ParamValue::Text("Dune".into()), "Heat");
+        assert_ne!(ParamValue::Key("jobs.scan".into()), "jobs.scan");
+    }
 
     #[test]
     fn a_param_round_trips_and_still_reads_the_legacy_bare_string() {

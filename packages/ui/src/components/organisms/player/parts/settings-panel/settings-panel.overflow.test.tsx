@@ -30,6 +30,13 @@ function panel(overflow: readonly ControlId[], onControl = vi.fn()): ReactElemen
   );
 }
 
+const MOVED_LABELS = new Map<string, string>([
+  ['cast', 'Move to TV'],
+  ['pip', 'Picture in picture'],
+  ['next', 'Next episode'],
+  ['volume', 'Mute'],
+]);
+
 const PHONE = chromeMetrics(controlOrder({ ...WEB_FLAGS, cast: true }, true), 390);
 
 describe('the player settings panel, holding what the row shed', () => {
@@ -46,12 +53,7 @@ describe('the player settings panel, holding what the row shed', () => {
     expect(PHONE.overflow.length).toBeGreaterThan(0);
     for (const id of PHONE.overflow) {
       // Audio and subtitles are the two the menu already lists.
-      const label = {
-        cast: 'Move to TV',
-        pip: 'Picture in picture',
-        next: 'Next episode',
-        volume: 'Mute',
-      }[id as 'cast' | 'pip' | 'next' | 'volume'];
+      const label = MOVED_LABELS.get(id);
       if (label) {
         expect(screen.getByLabelText(label)).toBeTruthy();
       }

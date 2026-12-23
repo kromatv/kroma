@@ -3,48 +3,6 @@
   mask-image: linear-gradient(transparent, #000 12%, #000 60%, transparent);
 }
 
-.stage-set {
-  aspect-ratio: 2560 / 1200;
-  width: min(100%, 105rem);
-  margin-top: -1.5%;
-}
-
-.stage-television {
-  left: 28.33%;
-  top: 9.47%;
-  width: 43.34%;
-  height: 52%;
-  mask-image: linear-gradient(#000 50%, transparent 58%);
-}
-
-.stage-on {
-  z-index: 1;
-  transition: opacity 0.6s;
-}
-
-.stage-off {
-  opacity: 0;
-  transition: opacity 0.5s 0.5s;
-}
-
-.house-set {
-  aspect-ratio: 2560 / 1340;
-  width: min(100%, 100rem);
-}
-
-.house-pan {
-  scrollbar-width: none;
-}
-
-.house-stream {
-  fill: none;
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-dasharray: 7 93;
-  stroke-dashoffset: 7;
-  filter: drop-shadow(0 0 10px currentColor);
-}
-
 .house-label {
   position: absolute;
   translate: -50% -50%;
@@ -147,43 +105,16 @@
   filter: blur(90px);
 }
 
-.panel-light-wide {
-  bottom: -20%;
-  height: 46%;
-  opacity: 0.2;
-}
-
-.panel-close {
-  width: 112%;
-  max-width: none;
-  margin-inline: -6%;
-}
-
-.panel-together {
-  margin-top: -5%;
-}
-
 .panel-offline {
-  min-height: 30rem;
-}
+  min-height: 34rem;
 
-.panel-shade {
-  background: linear-gradient(transparent, rgb(20 12 24 / 88%) 42%);
-}
-
-.merge {
-  mask-image:
-    linear-gradient(transparent, #000 8%, #000 94%, transparent),
-    linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
-  mask-composite: intersect;
+  @media (width < 64rem) {
+    min-height: max(34rem, 78vw);
+  }
 }
 
 .import-icon {
   border-radius: 23%;
-}
-
-.room-dim {
-  transition: opacity 2.4s ease-in-out;
 }
 
 .voice-film {
@@ -236,33 +167,7 @@
   margin-block: 2.5rem 3.5rem;
 }
 
-.yours-picture {
-  mask-image:
-    linear-gradient(#000 80%, transparent),
-    linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask-composite: intersect;
-}
-
 @media (width <= 40rem) {
-  .stage-set {
-    aspect-ratio: 1200 / 880;
-    width: 100%;
-    margin-top: -8%;
-  }
-
-  .stage-television {
-    left: 23.5%;
-    top: 24.72%;
-    width: 53%;
-    height: 40.65%;
-    mask-image: linear-gradient(#000 36%, transparent 47%);
-  }
-
-  .house-set {
-    width: 138vw;
-    margin-inline: -4vw 0;
-  }
-
   .comparison {
     aspect-ratio: 4 / 3;
   }
@@ -281,19 +186,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .film-card,
-  .room-dim,
-  .voice-word,
-  .stage-on,
-  .stage-off {
+  .voice-word {
     transition: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .house-stream {
-    animation: stream linear infinite;
-  }
-
   .import-flow {
     animation: stream-in 2.6s linear infinite;
   }
@@ -309,12 +207,6 @@
       animation-timeline: view();
       animation-range: entry 60% cover 58%;
     }
-  }
-}
-
-@keyframes stream {
-  to {
-    stroke-dashoffset: -100;
   }
 }
 

@@ -11,7 +11,7 @@ afterEach(cleanup);
 // The one face this pins: an engine's forward buffer, drawn between the
 // playhead and where it reaches. It is a percentage inset, so it survives the
 // track being laid out at any width, which is what a jsdom render never gives.
-function draw(over: Partial<SeekBarProps> = {}, remote = false) {
+function draw(over: Partial<SeekBarProps> = {}, { remote }: { remote?: boolean } = {}) {
   return render(
     onScreen(
       <>
@@ -84,7 +84,7 @@ describe('the times above the track', () => {
 describe('the seek bar on the navigator', () => {
   it('reports the focus it takes', () => {
     const onFocus = vi.fn();
-    draw({ onFocus }, true);
+    draw({ onFocus }, { remote: true });
 
     press('ArrowDown');
 
@@ -93,7 +93,7 @@ describe('the seek bar on the navigator', () => {
 
   it('steps through the film on Left and Right instead of moving the focus', () => {
     const onNudge = vi.fn();
-    draw({ onNudge }, true);
+    draw({ onNudge }, { remote: true });
 
     press('ArrowDown');
     press('ArrowRight');
@@ -110,7 +110,7 @@ describe('the chapters on the track', () => {
   ];
 
   it('names the chapter under the playhead in the preview the remote raises', () => {
-    draw({ chapters, cur: 42 }, true);
+    draw({ chapters, cur: 42 }, { remote: true });
 
     press('ArrowDown');
 
@@ -119,7 +119,7 @@ describe('the chapters on the track', () => {
   });
 
   it('names nothing in a preview over a bar with no chapters', () => {
-    draw({ cur: 42 }, true);
+    draw({ cur: 42 }, { remote: true });
 
     press('ArrowDown');
 

@@ -1,18 +1,10 @@
+import type { KromaClient } from '@kromatv/client';
 import type { ContinueItem } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { useLauncherBackend } from '#tv/shared/launcher/launcher';
-import { useAuth } from '#tv/shared/providers/auth';
-import { useConnection } from '#tv/shared/providers/connection';
+import { createContext, type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { buildWatchNext } from '#tv/shared/launcher/cards';
+import { type LauncherBackend, useLauncherBackend } from '#tv/shared/launcher/launcher';
+import { useSignedInState } from '#tv/shared/providers/signed-in-state.hook';
 
 interface Continue {
   items: ContinueItem[];
@@ -21,50 +13,31 @@ interface Continue {
 
 const ContinueCtx = createContext<Continue | null>(null);
 
-export function ContinueProvider({ children }: Readonly<{ children: ReactNode }>) {
+const NOTHING: ContinueItem[] = [];
+
+const continueWatching = (client: KromaClient) => client.playback.continueWatching();
+
+// Pushing the same list twice races the native launcher sync into duplicate
+// rows, so guard on the serialized payload.
+function useWatchNextRow(items: ContinueItem[], client: KromaClient | null): void {
   const launcher = useLauncherBackend();
-  const { user, ready } = useAuth();
-  const { client } = useConnection();
-  const [items, setItems] = useState<ContinueItem[]>([]);
-
-  const active = ready && !!user && !!client;
-  const [wasActive, setWasActive] = useState(active);
-  if (wasActive !== active) {
-    setWasActive(active);
-    if (!active) {
-      setItems([]);
-    }
-  }
-
-  const refresh = useCallback(() => {
-    if (!ready || !user || !client) {
-      return;
-    }
-    client.playback
-      .continueWatching()
-      .then(setItems)
-      .catch(() => undefined);
-  }, [client, user, ready]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  // Pushing the same list twice races the native launcher sync into duplicate
-  // rows, so guard on the serialized payload.
-  const lastPushed = useRef<{ backend: typeof launcher; json: string } | null>(null);
+  const last = useRef<{ backend: LauncherBackend; json: string } | null>(null);
   useEffect(() => {
     if (!launcher || !client) {
       return;
     }
     const json = JSON.stringify(buildWatchNext(items, client));
-    if (lastPushed.current?.backend === launcher && json === lastPushed.current.json) {
+    if (last.current?.backend === launcher && last.current.json === json) {
       return;
     }
-    lastPushed.current = { backend: launcher, json };
+    last.current = { backend: launcher, json };
     launcher.setContinueWatching(json);
   }, [items, client, launcher]);
+}
 
+export function ContinueProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const { state: items, client, refresh } = useSignedInState(continueWatching, NOTHING);
+  useWatchNextRow(items, client);
   const value = useMemo<Continue>(() => ({ items, refresh }), [items, refresh]);
   return <ContinueCtx.Provider value={value}>{children}</ContinueCtx.Provider>;
 }

@@ -48,33 +48,62 @@ pub fn upgrade_verdict(
     if !profile.upgrades_allowed {
         return Verdict::NotBetter(Reason::UpgradesOff);
     }
-    let held_score = held_score(on_disk);
-    let increment = profile.min_upgrade_increment.max(1);
-    let format_room = held_score < profile.upgrade_until_score;
-    let better_formats = candidate.format_score >= best.format_score + increment;
-    match rank.cmp(&best.quality_rank.unwrap_or(0)) {
-        Ordering::Greater if best.quality_rank.unwrap_or(0) < profile.cutoff_rank() => {
+    let held = Held {
+        rank: best.quality_rank.unwrap_or(0),
+        best,
+        score: held_score(on_disk),
+        profile,
+    };
+    match rank.cmp(&held.rank) {
+        Ordering::Greater => held.against_better_quality(candidate),
+        Ordering::Equal => held.against_same_quality(candidate),
+        Ordering::Less => held.against_lower_quality(candidate),
+    }
+}
+
+struct Held<'a> {
+    best: &'a Evaluation,
+    rank: u32,
+    score: i32,
+    profile: &'a QualityProfile,
+}
+
+impl Held<'_> {
+    fn against_better_quality(&self, candidate: &Evaluation) -> Verdict {
+        if self.rank < self.profile.cutoff_rank() {
             Verdict::Upgrade(Reason::Quality)
-        }
-        Ordering::Greater | Ordering::Equal if better_formats && format_room => {
+        } else if self.gains_formats(candidate, self.best.format_score) {
             Verdict::Upgrade(Reason::Formats)
+        } else {
+            Verdict::NotBetter(Reason::CutoffReached)
         }
-        Ordering::Equal
-            if candidate.revision > best.revision
-                && candidate.format_score >= best.format_score =>
-        {
+    }
+
+    fn against_same_quality(&self, candidate: &Evaluation) -> Verdict {
+        if self.gains_formats(candidate, self.best.format_score) {
+            Verdict::Upgrade(Reason::Formats)
+        } else if self.is_revised_by(candidate) {
             Verdict::Upgrade(Reason::Revision)
+        } else {
+            Verdict::NotBetter(Reason::NoBetterFormats)
         }
-        Ordering::Greater => Verdict::NotBetter(Reason::CutoffReached),
-        Ordering::Equal => Verdict::NotBetter(Reason::NoBetterFormats),
-        Ordering::Less
-            if profile.add_beside
-                && format_room
-                && candidate.format_score >= held_score + increment =>
-        {
+    }
+
+    fn against_lower_quality(&self, candidate: &Evaluation) -> Verdict {
+        if self.profile.add_beside && self.gains_formats(candidate, self.score) {
             Verdict::Beside(Reason::Formats)
+        } else {
+            Verdict::NotBetter(Reason::LowerQuality)
         }
-        Ordering::Less => Verdict::NotBetter(Reason::LowerQuality),
+    }
+
+    fn gains_formats(&self, candidate: &Evaluation, over: i32) -> bool {
+        let increment = self.profile.min_upgrade_increment.max(1);
+        self.score < self.profile.upgrade_until_score && candidate.format_score >= over + increment
+    }
+
+    fn is_revised_by(&self, candidate: &Evaluation) -> bool {
+        candidate.revision > self.best.revision && candidate.format_score >= self.best.format_score
     }
 }
 

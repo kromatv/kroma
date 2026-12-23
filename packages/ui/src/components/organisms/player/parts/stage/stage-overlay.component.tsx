@@ -19,26 +19,25 @@ interface StageOverlayProps {
 const SPIN_AFTER_MS = 200;
 const DISC = 88;
 
-function useSpinnerShown(waiting: boolean): boolean {
-  const [shown, setShown] = useState(false);
-  if (!waiting && shown) {
-    setShown(false);
+function useLongWait({ waiting }: { waiting: boolean }): boolean {
+  const [long, setLong] = useState(false);
+  if (!waiting && long) {
+    setLong(false);
   }
   useEffect(() => {
     if (!waiting) {
       return undefined;
     }
-    const spin = setTimeout(() => setShown(true), SPIN_AFTER_MS);
+    const spin = setTimeout(() => setLong(true), SPIN_AFTER_MS);
     return () => clearTimeout(spin);
   }, [waiting]);
-  return shown;
+  return long;
 }
 
 /** What covers the picture while there is none: the failure across the stage,
  *  or the spinner. Nothing when the film is playing. */
 function StageOverlay({ error, hint, waiting = false, reason }: Readonly<StageOverlayProps>) {
-  const t = useT();
-  const shown = useSpinnerShown(waiting && !error);
+  const long = useLongWait({ waiting: waiting && !error });
   if (error) {
     return (
       <Box fill z={4} center px={64}>
@@ -49,9 +48,11 @@ function StageOverlay({ error, hint, waiting = false, reason }: Readonly<StageOv
       </Box>
     );
   }
-  if (!shown) {
-    return null;
-  }
+  return long ? <Spinner reason={reason} /> : null;
+}
+
+function Spinner({ reason }: Readonly<Pick<StageOverlayProps, 'reason'>>) {
+  const t = useT();
   return (
     <Box fill z={4} center>
       <Frost amount={8}>

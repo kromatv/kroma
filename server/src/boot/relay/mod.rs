@@ -4,6 +4,8 @@
 
 mod certificate;
 mod dial;
+mod distance;
+mod letter;
 mod lines;
 mod names;
 mod visitors;
@@ -31,6 +33,7 @@ pub fn keep(state: &SharedState, app: Router) -> JoinSet<()> {
     let mut kept = JoinSet::new();
     kept.spawn(lines::follow(state.clone(), (app, shown.clone()), tell));
     kept.spawn(certificate::keep(state.clone(), shown, reached));
+    kept.spawn(distance::keep(state.clone()));
     kept
 }
 

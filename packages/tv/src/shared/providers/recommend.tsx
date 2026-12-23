@@ -13,6 +13,7 @@ import {
 import { useLauncherBackend } from '#tv/shared/launcher/launcher';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
+import { useResetWhenOff } from '#tv/shared/switched-off.hook';
 import { buildHomeChannels } from '#tv/shared/launcher/cards';
 
 const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = [
@@ -89,14 +90,7 @@ function useHomeRows(): Recommend {
   const { client } = useConnection();
   const [rows, setRows] = useState<Rows>(NO_ROWS);
 
-  const active = ready && !!user && !!client;
-  const [wasActive, setWasActive] = useState(active);
-  if (wasActive !== active) {
-    setWasActive(active);
-    if (!active) {
-      setRows(NO_ROWS);
-    }
-  }
+  useResetWhenOff({ on: ready && !!user && !!client, reset: () => setRows(NO_ROWS) });
 
   const show = useCallback((part: Partial<Rows>) => setRows((was) => ({ ...was, ...part })), []);
   const refresh = useHomeRequest(show);

@@ -1,7 +1,6 @@
 import { Color, DoubleSide, ShaderMaterial } from 'three';
 import { AS_LIGHT_GLSL } from '#site/lib/scene/as-light';
 import { TIME } from '#site/lib/scene/time';
-import { WHEEL, WHEEL_GLSL } from '#site/lib/scene/wheel';
 
 const ON_THE_GROUND = /* glsl */ `
 varying vec2 vAt;
@@ -10,31 +9,24 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const AROUND = /* glsl */ `
-${WHEEL_GLSL}
-uniform float uTime;
-varying vec2 vAt;
-vec3 around() {
-  return wheel(atan(vAt.y, vAt.x) / 6.28318530718 + 0.03 * uTime);
-}`;
-
 const RIM = /* glsl */ `
-${AROUND}
+uniform vec3 uColor;
 void main() {
-  gl_FragColor = vec4(mix(around(), vec3(1.0), 0.22), 1.0);
+  gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.18), 1.0);
   #include <colorspace_fragment>
 }`;
 
 const GLOW = /* glsl */ `
-${AROUND}
 ${AS_LIGHT_GLSL}
+uniform vec3 uColor;
 uniform float uRadius;
+varying vec2 vAt;
 void main() {
   float far = length(vAt);
   float away = abs(far - uRadius);
-  float near = exp(-away * 26.0) * 0.55 + exp(-away * 6.0) * 0.32;
-  float end = 1.0 - smoothstep(uRadius + 0.25, uRadius + 1.1, far);
-  gl_FragColor = vec4(around() * near * end, 1.0);
+  float near = exp(-away * 46.0) * 0.26 + exp(-away * 10.0) * 0.045;
+  float end = 1.0 - smoothstep(uRadius + 0.1, uRadius + 0.5, far);
+  gl_FragColor = vec4(uColor * near * end, 1.0);
   #include <colorspace_fragment>
   gl_FragColor = asLight(gl_FragColor.rgb);
 }`;
@@ -65,22 +57,22 @@ void main() {
 
 const LIGHT = { transparent: true, premultipliedAlpha: true, depthWrite: false } as const;
 
-/** The ring as a thread of light. It turns slowly. */
-export function rimMaterial(): ShaderMaterial {
+/** The thread of light at the foot of a step. */
+export function rimMaterial(color: string): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: ON_THE_GROUND,
     fragmentShader: RIM,
-    uniforms: { uWheel: WHEEL, uTime: TIME },
+    uniforms: { uColor: { value: new Color(color) } },
   });
 }
 
 /** What the thread of light throws on the ground around it, `radius` metres from the middle. */
-export function glowMaterial(radius: number): ShaderMaterial {
+export function glowMaterial(color: string, radius: number): ShaderMaterial {
   return new ShaderMaterial({
     ...LIGHT,
     vertexShader: ON_THE_GROUND,
     fragmentShader: GLOW,
-    uniforms: { uWheel: WHEEL, uTime: TIME, uRadius: { value: radius } },
+    uniforms: { uColor: { value: new Color(color) }, uRadius: { value: radius } },
   });
 }
 

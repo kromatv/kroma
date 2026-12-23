@@ -2,6 +2,7 @@
 
 import { DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
+import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -55,6 +56,16 @@ const FICHE = DiscoverDetail.parse({
   nextAirDate: null,
 });
 
+const TRAILER: Trailer = {
+  video: 'eRsGyueVLvQ',
+  name: 'Sintel',
+  language: 'en',
+  version: 'original',
+  kind: 'trailer',
+  official: true,
+  publishedAt: null,
+};
+
 const season = (number: number) => ({
   season: number,
   name: null,
@@ -89,15 +100,21 @@ const FILED: MediaRequest = {
 interface Answers {
   entry?: DiscoverEntry;
   detail?: () => Promise<DiscoverDetail>;
+  trailers?: () => Promise<TrailerList>;
   create?: () => Promise<MediaRequest>;
 }
 
 function open({
   entry = SINTEL,
   detail = async () => FICHE,
+  trailers = async () => ({ playable: false, trailers: [] }),
   create = async () => FILED,
 }: Answers = {}) {
-  const client = catalogClient({ discovery: { detail }, requests: { create } });
+  const client = catalogClient({
+    discovery: { detail },
+    requests: { create },
+    trailers: { list: trailers },
+  });
   return openCatalog({ screens: { discover: TvDiscoverDetail }, client }, (nav) =>
     nav.go('discover', { entry }),
   );
@@ -171,11 +188,28 @@ describe('the page of a title this server has not got', () => {
     expect(screen.queryByRole('button', { name: 'Request' })).toBeNull();
   });
 
+  it('starts on the trailer for a viewer who may not make a request', async () => {
+    viewer.permissions = [];
+
+    await open({ trailers: async () => ({ playable: true, trailers: [TRAILER] }) });
+
+    expect(focused()).toBe('Trailer (original)');
+  });
+
+  it('leaves out what nobody knows of the title', async () => {
+    const entry = { ...SINTEL, year: null };
+
+    await open({ entry, detail: async () => ({ ...FICHE, runtimeMin: null }) });
+
+    expect(screen.getByText('Fantasy')).toBeTruthy();
+  });
+
   it('keeps what the search said when the details cannot be read', async () => {
     await open({ detail: () => Promise.reject(new Error('offline')) });
 
     expect(screen.getByText('2010')).toBeTruthy();
     expect(screen.getByText('A girl looks for her dragon.')).toBeTruthy();
     expect(screen.queryByText('Halina Reijn')).toBeNull();
+    expect(screen.getByText("Could not load the title's catalogue")).toBeTruthy();
   });
 });

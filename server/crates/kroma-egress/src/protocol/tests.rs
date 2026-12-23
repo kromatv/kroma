@@ -1,3 +1,5 @@
+use std::net::Ipv6Addr;
+
 use tokio::io::{duplex, AsyncWriteExt, DuplexStream};
 
 use super::*;

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{BoxFuture, Ctx, Result};
+use crate::{BoxFuture, Ctx, Error, Result};
 
 type Handler = Arc<dyn Fn(Ctx, Value) -> BoxFuture<Result> + Send + Sync>;
 
@@ -53,10 +53,16 @@ impl Events {
     }
 
     pub(crate) async fn deliver(&self, ctx: Ctx, topic: &str, payload: Value) {
-        for (_, handler) in self.0.iter().filter(|(wanted, _)| *wanted == topic) {
-            if let Err(failed) = handler(ctx.clone(), payload.clone()).await {
-                tracing::warn!(%topic, error = %failed, "an event handler failed");
-            }
+        for failed in self.failures(ctx, topic, payload).await {
+            tracing::warn!(%topic, error = %failed, "an event handler failed");
         }
+    }
+
+    pub(crate) async fn failures(&self, ctx: Ctx, topic: &str, payload: Value) -> Vec<Error> {
+        let mut failures = Vec::new();
+        for (_, handler) in self.0.iter().filter(|(wanted, _)| *wanted == topic) {
+            failures.extend(handler(ctx.clone(), payload.clone()).await.err());
+        }
+        failures
     }
 }

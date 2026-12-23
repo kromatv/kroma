@@ -43,7 +43,6 @@ Read the module's values, defaults applied and secrets included, into a struct
 of your own:
 
 ```rust
-use kroma::host::config;
 use kroma::prelude::*;
 
 #[derive(Deserialize, Default)]
@@ -55,17 +54,25 @@ struct Settings {
 }
 
 #[kroma::get("/limits", requires = "settings.manage")]
-pub async fn limits() -> Result<u32> {
-    let settings: Settings = kroma::blocking(|| Ok(config::read()?)).await?;
+pub async fn limits(ctx: Ctx) -> Result<u32> {
+    let settings: Settings = ctx.settings().await?;
     Ok(settings.limit.unwrap_or(10))
 }
 ```
 
-`config::read` asks the core on every call, so the call after a save sees the
-new value. It blocks, so read once per request, and not in a loop. A setting
-with neither a saved value nor a default is absent, which is why every field
-above is an `Option` under `#[serde(default)]`. A server from before module
-settings answers none, and the struct holds its defaults.
+`ctx.settings` asks the core on every call, so the call after a save sees the
+new value. Read once per request, and not in a loop. A setting with neither a
+saved value nor a default is absent, which is why every field above is an
+`Option` under `#[serde(default)]`. A server from before module settings
+answers none, and the struct holds its defaults.
+
+In a test, the settings start at the defaults `module.json` gives them, and
+`TestApp::with_settings` saves others: see
+[Give a test its settings](testing.md#give-a-test-its-settings).
+
+`kroma::host::config::read` reads the same for code with no `Ctx`. It blocks,
+so an async caller wraps it in `kroma::blocking`. It is also the only way with
+an SDK before 0.1.41.
 
 A module reaches its own values and no other module's: the core knows the
 module by the token the host puts on the call, and refuses a

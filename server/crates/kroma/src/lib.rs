@@ -93,6 +93,8 @@ pub mod prelude {
     pub use axum::Json;
     pub use kroma_module_host::HostCtx as _;
     #[cfg(feature = "storage")]
+    pub use crate::db::Migrations;
+    #[cfg(feature = "storage")]
     pub use kroma_module_host::HostStorage as _;
     pub use kroma_module_wire::Permission;
     pub use serde::{Deserialize, Serialize};

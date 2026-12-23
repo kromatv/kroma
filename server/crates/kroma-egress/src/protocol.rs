@@ -1,7 +1,7 @@
 //! The server side of SOCKS5 (RFC 1928) with username/password
 //! authentication (RFC 1929), CONNECT only.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
 use anyhow::{bail, Context, Result};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -12,7 +12,7 @@ pub(crate) const VERSION: u8 = 0x05;
 const NO_ACCEPTABLE_METHOD: u8 = 0xff;
 pub(crate) const USER_PASSWORD: u8 = 0x02;
 pub(crate) const AUTH_VERSION: u8 = 0x01;
-const CONNECT: u8 = 0x01;
+pub(crate) const CONNECT: u8 = 0x01;
 pub(crate) const ATYP_V4: u8 = 0x01;
 pub(crate) const ATYP_NAME: u8 = 0x03;
 pub(crate) const ATYP_V6: u8 = 0x04;
@@ -38,27 +38,30 @@ pub(crate) async fn accept_credentials<S>(stream: &mut S) -> Result<Credentials>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let mut head = [0u8; 2];
-    stream.read_exact(&mut head).await?;
-    if head[0] != VERSION {
-        bail!("not a SOCKS5 greeting");
-    }
-    let mut methods = vec![0u8; usize::from(head[1])];
-    stream.read_exact(&mut methods).await?;
-    if !methods.contains(&USER_PASSWORD) {
-        stream.write_all(&[VERSION, NO_ACCEPTABLE_METHOD]).await?;
-        bail!("the caller offered no username/password authentication");
-    }
-    stream.write_all(&[VERSION, USER_PASSWORD]).await?;
-
-    let mut version = [0u8; 1];
-    stream.read_exact(&mut version).await?;
-    if version[0] != AUTH_VERSION {
+    accept_method(stream).await?;
+    let [version] = read_array(stream).await?;
+    if version != AUTH_VERSION {
         bail!("not a username/password negotiation");
     }
     let username = read_short_string(stream).await?;
     let password = read_short_string(stream).await?;
     Ok(Credentials { username, password })
+}
+
+async fn accept_method<S>(stream: &mut S) -> Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let [version, offered] = read_array(stream).await?;
+    if version != VERSION {
+        bail!("not a SOCKS5 greeting");
+    }
+    if !read_bytes(stream, offered).await?.contains(&USER_PASSWORD) {
+        stream.write_all(&[VERSION, NO_ACCEPTABLE_METHOD]).await?;
+        bail!("the caller offered no username/password authentication");
+    }
+    stream.write_all(&[VERSION, USER_PASSWORD]).await?;
+    Ok(())
 }
 
 pub(crate) async fn answer_credentials<S: AsyncWrite + Unpin>(
@@ -77,31 +80,27 @@ pub(crate) async fn read_connect<S>(
 where
     S: AsyncRead + Unpin,
 {
-    let mut head = [0u8; 4];
-    stream.read_exact(&mut head).await?;
-    if head[0] != VERSION {
+    let [version, command, _, address_type] = read_array(stream).await?;
+    if version != VERSION {
         bail!("not a SOCKS5 request");
     }
-    let host = match head[3] {
-        ATYP_V4 => {
-            let mut octets = [0u8; 4];
-            stream.read_exact(&mut octets).await?;
-            Host::Ip(IpAddr::V4(Ipv4Addr::from(octets)))
-        }
-        ATYP_V6 => {
-            let mut octets = [0u8; 16];
-            stream.read_exact(&mut octets).await?;
-            Host::Ip(IpAddr::V6(Ipv6Addr::from(octets)))
-        }
-        ATYP_NAME => Host::Name(read_short_string(stream).await?),
-        _ => return Ok(Err(Reply::AddressNotSupported)),
+    let Some(host) = read_host(stream, address_type).await? else {
+        return Ok(Err(Reply::AddressNotSupported));
     };
-    let mut port = [0u8; 2];
-    stream.read_exact(&mut port).await?;
-    if head[1] != CONNECT {
+    let port = u16::from_be_bytes(read_array(stream).await?);
+    if command != CONNECT {
         return Ok(Err(Reply::CommandNotSupported));
     }
-    Ok(Ok((host, u16::from_be_bytes(port))))
+    Ok(Ok((host, port)))
+}
+
+async fn read_host<S: AsyncRead + Unpin>(stream: &mut S, address_type: u8) -> Result<Option<Host>> {
+    Ok(match address_type {
+        ATYP_V4 => Some(Host::Ip(IpAddr::from(read_array::<4, S>(stream).await?))),
+        ATYP_V6 => Some(Host::Ip(IpAddr::from(read_array::<16, S>(stream).await?))),
+        ATYP_NAME => Some(Host::Name(read_short_string(stream).await?)),
+        _ => None,
+    })
 }
 
 pub(crate) async fn reply<S: AsyncWrite + Unpin>(stream: &mut S, reply: Reply) -> Result<()> {
@@ -112,11 +111,26 @@ pub(crate) async fn reply<S: AsyncWrite + Unpin>(stream: &mut S, reply: Reply) -
 }
 
 async fn read_short_string<S: AsyncRead + Unpin>(stream: &mut S) -> Result<String> {
-    let mut len = [0u8; 1];
-    stream.read_exact(&mut len).await?;
-    let mut bytes = vec![0u8; usize::from(len[0])];
+    let [length] = read_array(stream).await?;
+    String::from_utf8(read_bytes(stream, length).await?)
+        .context("a SOCKS5 string that is not UTF-8")
+}
+
+pub(crate) async fn read_array<const N: usize, S: AsyncRead + Unpin>(
+    stream: &mut S,
+) -> Result<[u8; N]> {
+    let mut bytes = [0u8; N];
     stream.read_exact(&mut bytes).await?;
-    String::from_utf8(bytes).context("a SOCKS5 string that is not UTF-8")
+    Ok(bytes)
+}
+
+pub(crate) async fn read_bytes<S: AsyncRead + Unpin>(
+    stream: &mut S,
+    length: u8,
+) -> Result<Vec<u8>> {
+    let mut bytes = vec![0u8; usize::from(length)];
+    stream.read_exact(&mut bytes).await?;
+    Ok(bytes)
 }
 
 pub(crate) fn encode_short(value: &str) -> Result<Vec<u8>> {

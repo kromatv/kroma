@@ -3,6 +3,7 @@ import { type ReactNode, Suspense, use, useEffect, useReducer, useRef, useState 
 import type { Vector3 } from 'three';
 import { OpenContext } from '#site/components/scene/open.context';
 import { useCanvasPace } from '#site/components/scene/use-canvas-pace.hook';
+import { ABOVE_THE_FLOOR } from '#site/lib/scene/layers';
 import { TIME } from '#site/lib/scene/time';
 import { useOnScreen } from '#site/lib/use-on-screen.hook';
 
@@ -17,6 +18,8 @@ export interface SceneCanvasProps {
   fieldOfView: number;
   /** Asked at every frame, for a picture this wide for its height. */
   view: (aspect: number, seconds: number) => View;
+  /** Whether the reader stopped it. */
+  isHeld?: boolean;
   children: ReactNode;
 }
 
@@ -31,6 +34,7 @@ const REHEARSALS = 3;
 function Camera({ view }: Readonly<Pick<SceneCanvasProps, 'view'>>) {
   useFrame(({ camera, size }, seconds) => {
     const { from, at } = view(size.width / size.height, seconds);
+    camera.layers.enable(ABOVE_THE_FLOOR);
     camera.position.copy(from);
     camera.lookAt(at);
   });
@@ -70,9 +74,21 @@ function useOpening() {
   return opening;
 }
 
+function frameloopOf({ isOnScreen, isHeld }: { isOnScreen: boolean; isHeld: boolean }) {
+  if (!isOnScreen) {
+    return 'never';
+  }
+  return isHeld ? 'demand' : 'always';
+}
+
 /** The canvas of a live scene. It draws nothing off the screen, and less sharply on a device that
  *  is too slow for it. */
-export function SceneCanvas({ fieldOfView, view, children }: Readonly<SceneCanvasProps>) {
+export function SceneCanvas({
+  fieldOfView,
+  view,
+  isHeld = false,
+  children,
+}: Readonly<SceneCanvasProps>) {
   const box = useRef<HTMLDivElement>(null);
   const isOnScreen = useOnScreen(box);
   const [isOpen, open] = useOpening();
@@ -82,7 +98,7 @@ export function SceneCanvas({ fieldOfView, view, children }: Readonly<SceneCanva
       <Canvas
         flat
         dpr={[1, 2]}
-        frameloop={isOnScreen ? 'always' : 'never'}
+        frameloop={frameloopOf({ isOnScreen, isHeld })}
         camera={camera}
         gl={GL}
         scene={SCENE}

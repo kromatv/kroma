@@ -1,8 +1,9 @@
-use std::path::Path;
 use std::sync::Arc;
 
 use kroma_http::egress::{self, Decision, Outgoing, Ruling};
 use kroma_module_manifest::{ModuleManifest, Permissions};
+
+use super::declared::manifest_beside_this_crate;
 
 /// The `net.connect` purposes a module declares, held against every call its code
 /// makes. A test server on loopback never matches a declared host, so only the
@@ -23,11 +24,7 @@ impl DeclaredPurposes {
     /// The `module.json` in the parent of `CARGO_MANIFEST_DIR`, where
     /// `embedded_module!` finds it. `None` for a crate that is not a module's.
     pub fn beside_this_crate() -> Option<Self> {
-        let crate_dir = std::env::var_os("CARGO_MANIFEST_DIR")?;
-        let json =
-            std::fs::read_to_string(Path::new(&crate_dir).parent()?.join("module.json")).ok()?;
-        let manifest: ModuleManifest = serde_json::from_str(&json).ok()?;
-        Some(Self::of(&manifest))
+        Some(Self::of(&manifest_beside_this_crate()?))
     }
 
     /// A call for `purpose`, refused with the module and the purpose named when no

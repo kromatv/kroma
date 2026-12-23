@@ -1,13 +1,19 @@
-use std::cmp::Ordering;
+mod breakdown;
+mod rank;
+mod size;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 
+pub use self::rank::rank;
+
+use self::breakdown::breakdown;
+use self::size::Budget;
 use crate::shape::{check_shape, reject};
 use crate::terms::check_terms;
 use crate::{
-    Candidate, Facts, FormatSet, Language, Params, ParsedRelease, Quality, QualityProfile, Reject,
-    ScoreLine, SizeLimit, Sizes, Target,
+    Candidate, Facts, FormatSet, Language, ParsedRelease, Quality, QualityProfile, Reject,
+    ScoreLine, Sizes, Target,
 };
 
 /// The rules one decision is made under.
@@ -100,6 +106,28 @@ pub fn judge(
     check_shape(parsed, &query.target)?;
     check_terms(profile, &facts.name)?;
     let evaluation = evaluate(facts, query.original, rules);
+    check_evaluation(&evaluation, profile)?;
+    check_seeders(candidate.seeders, profile)?;
+    let budget = Budget::of(query, parsed);
+    let preferred_bytes =
+        budget.check_size(candidate.size_bytes, evaluation.quality, rules.sizes)?;
+    Ok(Judged {
+        preferred_protocol: prefers(profile, candidate.protocol),
+        seeders: candidate.seeders,
+        indexer_priority: candidate.indexer_priority,
+        episode_count: budget.episodes,
+        size_bytes: candidate.size_bytes,
+        preferred_bytes,
+        breakdown: breakdown(&evaluation, budget.episodes),
+        evaluation,
+    })
+}
+
+fn prefers(profile: &QualityProfile, protocol: &str) -> bool {
+    !profile.preferred_protocol.is_empty() && protocol == profile.preferred_protocol
+}
+
+fn check_evaluation(evaluation: &Evaluation, profile: &QualityProfile) -> Result<(), Reject> {
     if evaluation.quality_rank.is_none() {
         return Err(reject(
             "quality",
@@ -117,22 +145,7 @@ pub fn judge(
             ],
         ));
     }
-    check_seeders(candidate.seeders, profile)?;
-    let budget = Budget::of(query, parsed);
-    let preferred_bytes = check_size(candidate.size_bytes, evaluation.quality, &budget, rules)?;
-    let breakdown = breakdown(&evaluation, budget.episodes);
-    let preferred_protocol =
-        !profile.preferred_protocol.is_empty() && candidate.protocol == profile.preferred_protocol;
-    Ok(Judged {
-        evaluation,
-        preferred_protocol,
-        seeders: candidate.seeders,
-        indexer_priority: candidate.indexer_priority,
-        episode_count: budget.episodes,
-        size_bytes: candidate.size_bytes,
-        preferred_bytes,
-        breakdown,
-    })
+    Ok(())
 }
 
 fn check_seeders(seeders: Option<u32>, profile: &QualityProfile) -> Result<(), Reject> {
@@ -143,183 +156,5 @@ fn check_seeders(seeders: Option<u32>, profile: &QualityProfile) -> Result<(), R
             [("have", json!(have)), ("need", json!(profile.min_seeders))],
         )),
         None => Ok(()),
-    }
-}
-
-struct Budget {
-    movie: bool,
-    runtime_minutes: Option<u32>,
-    episodes: u32,
-}
-
-impl Budget {
-    fn of(query: &Query, parsed: &ParsedRelease) -> Self {
-        let episodes = match (query.target, parsed.episode, parsed.episode_end) {
-            (Target::Episode { .. }, Some(first), Some(last)) => last.saturating_sub(first) + 1,
-            (target, _, _) => target.episode_count(),
-        };
-        Self {
-            movie: matches!(query.target, Target::Movie { .. }),
-            runtime_minutes: query.runtime_minutes,
-            episodes,
-        }
-    }
-}
-
-const MB: f64 = 1_048_576.0;
-
-fn check_size(
-    size_bytes: Option<u64>,
-    quality: Quality,
-    budget: &Budget,
-    rules: &Rules,
-) -> Result<Option<u64>, Reject> {
-    let Some(limit) = rules.sizes.limit(quality, budget.movie) else {
-        return Ok(None);
-    };
-    let fallback = if budget.movie {
-        rules.sizes.movie_runtime
-    } else {
-        rules.sizes.episode_runtime
-    };
-    let minutes = f64::from(budget.runtime_minutes.unwrap_or(fallback).max(1) * budget.episodes);
-    let preferred = limit
-        .preferred
-        .map(|per_minute| (per_minute * minutes * MB) as u64);
-    let Some(size) = size_bytes else {
-        return unknown_size(limit, minutes).map(|()| preferred);
-    };
-    let per_minute = size as f64 / MB / minutes;
-    if per_minute < limit.min {
-        let floor = (limit.min * minutes * MB) as u64;
-        return Err(reject(
-            "too-small",
-            format!("{} < {}", gb(size), gb(floor)),
-            size_params(size, floor),
-        ));
-    }
-    if let Some(max) = limit.max.filter(|max| per_minute > *max) {
-        let ceiling = (max * minutes * MB) as u64;
-        return Err(reject(
-            "too-big",
-            format!("{} > {}", gb(size), gb(ceiling)),
-            size_params(size, ceiling),
-        ));
-    }
-    Ok(preferred)
-}
-
-fn unknown_size(limit: &SizeLimit, minutes: f64) -> Result<(), Reject> {
-    let bound = limit.max.or((limit.min > 0.0).then_some(limit.min));
-    let Some(per_minute) = bound else {
-        return Ok(());
-    };
-    let limit_bytes = (per_minute * minutes * MB) as u64;
-    Err(reject(
-        "size-unknown",
-        format!(
-            "size not reported, so the {} limit cannot be checked",
-            gb(limit_bytes)
-        ),
-        [("limitBytes", json!(limit_bytes))],
-    ))
-}
-
-fn size_params(size: u64, limit: u64) -> [(&'static str, Value); 2] {
-    [("sizeBytes", json!(size)), ("limitBytes", json!(limit))]
-}
-
-fn gb(bytes: u64) -> String {
-    format!("{:.1} GB", bytes as f64 / 1_073_741_824.0)
-}
-
-fn line(rule: &str, delta: i32, note: String, params: [(&'static str, Value); 1]) -> ScoreLine {
-    ScoreLine {
-        rule: rule.into(),
-        delta,
-        note,
-        params: params
-            .into_iter()
-            .map(|(key, value)| (key.to_string(), value))
-            .collect::<Params>(),
-    }
-}
-
-fn breakdown(evaluation: &Evaluation, episode_count: u32) -> Vec<ScoreLine> {
-    let quality = evaluation.quality.id();
-    let mut lines = vec![line(
-        "quality",
-        evaluation.quality_rank.unwrap_or(0) as i32,
-        quality.into(),
-        [("quality", json!(quality))],
-    )];
-    lines.extend(evaluation.formats.iter().map(|format| {
-        line(
-            "format",
-            format.score,
-            format.name.clone(),
-            [("format", json!(format.name))],
-        )
-    }));
-    if evaluation.revision > 1 {
-        lines.push(line(
-            "revision",
-            (evaluation.revision - 1) as i32,
-            format!("v{}", evaluation.revision),
-            [("revision", json!(evaluation.revision))],
-        ));
-    }
-    if episode_count > 1 {
-        lines.push(line(
-            "season-pack",
-            episode_count as i32,
-            format!("{episode_count} episodes"),
-            [("episodes", json!(episode_count))],
-        ));
-    }
-    lines
-}
-
-/// Orders two releases, `Greater` meaning `a` is the better one: quality, then
-/// format score, revision, the profile's preferred protocol, how many episodes
-/// one grab covers, the indexer's priority, seeders, and how close the size is
-/// to the preferred one. Seeders only decide between two releases that both
-/// report them.
-pub fn rank(a: &Judged, b: &Judged) -> Ordering {
-    let (ea, eb) = (&a.evaluation, &b.evaluation);
-    ea.quality_rank
-        .cmp(&eb.quality_rank)
-        .then(ea.format_score.cmp(&eb.format_score))
-        .then(ea.revision.cmp(&eb.revision))
-        .then(a.preferred_protocol.cmp(&b.preferred_protocol))
-        .then(a.episode_count.cmp(&b.episode_count))
-        .then(a.indexer_priority.cmp(&b.indexer_priority))
-        .then(by_swarm(a.seeders, b.seeders, seeder_bucket))
-        .then(size_distance(b).cmp(&size_distance(a)))
-        .then(by_swarm(a.seeders, b.seeders, |n| n))
-}
-
-fn by_swarm<K: Ord>(a: Option<u32>, b: Option<u32>, key: impl Fn(u32) -> K) -> Ordering {
-    match (a, b) {
-        (Some(a), Some(b)) => key(a).cmp(&key(b)),
-        _ => Ordering::Equal,
-    }
-}
-
-fn seeder_bucket(seeders: u32) -> u8 {
-    match seeders {
-        0 => 0,
-        1..=4 => 1,
-        5..=19 => 2,
-        20..=49 => 3,
-        _ => 4,
-    }
-}
-
-fn size_distance(judged: &Judged) -> u64 {
-    match (judged.size_bytes, judged.preferred_bytes) {
-        (Some(size), Some(preferred)) => size.abs_diff(preferred),
-        (Some(size), None) => u64::MAX - size,
-        (None, _) => u64::MAX,
     }
 }
