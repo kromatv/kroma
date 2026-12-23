@@ -117,7 +117,8 @@ seconds to leave before the authorities can be sure to read the records.
 | `bps` | the most bits a second the relay carries for it, `null` for no limit |
 | `hosts` | the names the server is reached by besides the one its key gives it; left out when it has none |
 
-The server asks for a new one when half its life is gone. A relay checks a pass
+The server asks for a new one every six hours, and every quarter of an hour while its
+licence is blocked or over, so that it is back soon after. A relay checks a pass
 with the public keys it holds and asks nobody, so opening a connection costs no
 round trip, and the licence service can be down for half a day before anyone
 loses the relay.
