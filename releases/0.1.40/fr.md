@@ -33,7 +33,7 @@ Dans les réglages de l'app mobile, **Uniquement ma langue audio** écarte les a
 - Sur Android TV et Apple TV, la touche Retour de l'accueil quitte l'app.
 - Dans Safari sur iPhone, un seul toucher ouvre un titre d'une rangée.
 - Un profil Kids ne reçoit plus de notification pour un film qu'il ne peut pas voir.
-- Sur un téléphone partagé, chaque compte ne voit et ne supprime que ses téléchargements.
+- Un film nommé en cyrillique, en grec, en japonais ou en coréen trouve son affiche.
 - L'accueil, **Films** et **Séries** s'ouvrent sans attendre que le serveur les prépare.
 
 ## Pour le propriétaire du serveur
