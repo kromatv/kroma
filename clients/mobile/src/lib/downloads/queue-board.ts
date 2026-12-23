@@ -1,0 +1,104 @@
+import type { MediaItem } from '@kromatv/client/media';
+import { writePaused, writeWanted } from './store';
+import type { TransferHandle } from './transfer-hooks';
+
+/** How React is told what changed on the board. */
+export interface QueueDrawing {
+  items: (items: Map<string, MediaItem>) => void;
+  paused: (ids: string[]) => void;
+  progress: (change: (active: Record<string, number>) => Record<string, number>) => void;
+  queued: (ids: string[]) => void;
+}
+
+/** The queue as its handlers read it, ahead of what React has drawn, with the
+ * two lists a next launch needs kept on the disk. */
+export class QueueBoard {
+  readonly running = new Set<string>();
+  readonly handles = new Map<string, TransferHandle>();
+  readonly attempts = new Map<string, number>();
+  readonly items = new Map<string, MediaItem>();
+  queue: string[] = [];
+
+  private readonly cancelled = new Set<string>();
+  private readonly paused = new Set<string>();
+  private readonly draw: QueueDrawing;
+
+  constructor(draw: QueueDrawing) {
+    this.draw = draw;
+  }
+
+  holds(id: string): boolean {
+    return this.running.has(id) || this.queue.includes(id);
+  }
+
+  remember(item: MediaItem): void {
+    this.items.set(item.id, item);
+    this.draw.items(new Map(this.items));
+  }
+
+  forget(id: string): void {
+    this.items.delete(id);
+    this.attempts.delete(id);
+    this.draw.items(new Map(this.items));
+  }
+
+  lineUp(queue: string[]): void {
+    this.queue = queue;
+    this.draw.queued(queue);
+  }
+
+  takeNext(): MediaItem | undefined {
+    const [id = '', ...rest] = this.queue;
+    this.lineUp(rest);
+    return this.items.get(id);
+  }
+
+  park(id: string): void {
+    this.paused.add(id);
+    this.keepPaused();
+  }
+
+  unpark(id: string): void {
+    this.paused.delete(id);
+    this.keepPaused();
+  }
+
+  /** Cancels a running title that has no platform task yet: {@link accept}
+   * refuses the task once there is one. */
+  cancelEarly(id: string): void {
+    this.cancelled.add(id);
+  }
+
+  /** Takes the grip on a running title's task, false when it was cancelled
+   * before it had one. */
+  accept(id: string, handle: TransferHandle): boolean {
+    this.handles.set(id, handle);
+    return !this.cancelled.delete(id);
+  }
+
+  release(id: string): void {
+    this.running.delete(id);
+    this.cancelled.delete(id);
+    this.handles.delete(id);
+    this.unpark(id);
+  }
+
+  track(id: string, progress: number): void {
+    this.draw.progress((active) => ({ ...active, [id]: progress }));
+  }
+
+  untrack(id: string): void {
+    this.draw.progress(({ [id]: _dropped, ...rest }) => rest);
+  }
+
+  keepWanted(): void {
+    const ids = [...this.running, ...this.queue];
+    void writeWanted(ids.flatMap((id) => this.items.get(id) ?? []));
+  }
+
+  private keepPaused(): void {
+    const ids = [...this.paused];
+    this.draw.paused(ids);
+    void writePaused(ids);
+  }
+}

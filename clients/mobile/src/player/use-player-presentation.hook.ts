@@ -96,3 +96,5 @@ export function usePlayerPresentation() {
 
   return { fullscreen, fold, collapse, toggle };
 }
+
+export type PlayerPresentation = ReturnType<typeof usePlayerPresentation>;

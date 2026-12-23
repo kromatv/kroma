@@ -10,56 +10,89 @@ export interface AudioOption {
   label: string;
 }
 
-// `prefCode` is the language refined by the variant in the track's title
-// ('fre' + "VFF …" -> 'fr-FR'), so picking the France dub never auto-picks
-// the Quebec one on the next title.
+type Translate = ReturnType<typeof useT>;
+type NativeAudio = Engine['localAudio'][number];
+
+// The language refined by the variant in the track's title ('fre' + "VFF …" ->
+// 'fr-FR'), so picking the France dub never auto-picks the Quebec one on the
+// next title.
+function streamedOption(t: Translate, track: AudioTrack, position: number): AudioOption {
+  return {
+    index: track.index,
+    prefCode: refineTrackLang(track.language, track.title),
+    label: audioTrackLabel(t, track) ?? `#${position + 1}`,
+  };
+}
+
+// What the server knows of a track of the file: the one track of its language,
+// or the one at its place when the language says nothing more. A place whose
+// language contradicts the file's is no match.
+function knownTrack(
+  native: NativeAudio,
+  position: number,
+  known: readonly AudioTrack[],
+): AudioTrack | undefined {
+  const language = langBase(native.language);
+  const inPlace = known[position];
+  if (!language) {
+    return inPlace;
+  }
+  const matches = known.filter((track) => langBase(track.language) === language);
+  if (matches.length === 1) {
+    return matches[0];
+  }
+  return langBase(inPlace?.language) === language ? inPlace : undefined;
+}
+
+function nativeLabel(t: Translate, native: NativeAudio, position: number): string {
+  return (
+    native.name?.trim() ||
+    native.label?.trim() ||
+    langName(t, native.language) ||
+    `#${position + 1}`
+  );
+}
+
+function localOption(
+  t: Translate,
+  native: NativeAudio,
+  { index, metadata }: { index: number; metadata: AudioTrack | undefined },
+): AudioOption {
+  return {
+    index,
+    prefCode: refineTrackLang(native.language, native.name || metadata?.title || native.label),
+    label: audioTrackLabel(t, metadata) ?? nativeLabel(t, native, index),
+  };
+}
+
+/** The audio tracks to pick from: the server's while the title streams, the
+ * file's own once it is downloaded. */
 export function audioOptions(
-  engine: Engine,
+  engine: Pick<Engine, 'offline' | 'localAudio'>,
   item: MediaItem,
-  t: ReturnType<typeof useT>,
+  t: Translate,
 ): AudioOption[] {
-  const itemAudio = audioTracksOf(item);
+  const known = audioTracksOf(item);
   if (!engine.offline) {
     return distinguishOptions(
       t,
-      itemAudio.map((track, i) => ({
-        index: track.index,
-        prefCode: refineTrackLang(track.language, track.title),
-        label: audioTrackLabel(t, track) ?? `#${i + 1}`,
-      })),
+      known.map((track, position) => streamedOption(t, track, position)),
     );
   }
-  const aligned = engine.localAudio.length === itemAudio.length;
+  const aligned = engine.localAudio.length === known.length;
   return distinguishOptions(
     t,
-    engine.localAudio.map((native, i) => {
-      let metadata: AudioTrack | undefined;
-      if (aligned) {
-        const language = langBase(native.language);
-        const matches = itemAudio.filter(
-          (track) => language && langBase(track.language) === language,
-        );
-        metadata = matches.length === 1 ? matches[0] : itemAudio[i];
-        if (language && langBase(metadata?.language) !== language) {
-          metadata = undefined;
-        }
-      }
-      return {
-        index: i,
-        prefCode: refineTrackLang(native.language, native.name || metadata?.title || native.label),
-        label:
-          audioTrackLabel(t, metadata) ??
-          (native.name?.trim() ||
-            native.label?.trim() ||
-            langName(t, native.language) ||
-            `#${i + 1}`),
-      };
-    }),
+    engine.localAudio.map((native, index) =>
+      localOption(t, native, {
+        index,
+        metadata: aligned ? knownTrack(native, index, known) : undefined,
+      }),
+    ),
   );
 }
 
 function distinguishOptions<T extends { index: number; label: string }>(
-  t: ReturnType<typeof useT>,
+  t: Translate,
   options: T[],
 ): T[] {
   const counts = new Map<string, number>();
@@ -76,14 +109,14 @@ function distinguishOptions<T extends { index: number; label: string }>(
   );
 }
 
-export function subtitleOptions(t: ReturnType<typeof useT>, tracks: SubView[]) {
+export function subtitleOptions(t: Translate, tracks: SubView[]) {
   return distinguishOptions(
     t,
     tracks.map((track) => ({ ...track, label: subtitleRowLabel(t, track) })),
   );
 }
 
-export function subtitleRowLabel(t: ReturnType<typeof useT>, track: SubView): string {
+export function subtitleRowLabel(t: Translate, track: SubView): string {
   const name = track.label?.trim() || langName(t, track.language) || `#${track.index + 1}`;
   const title = track.title?.trim();
   const forcedInTitle = /forced|forc[ée]/i.test(title ?? '');
@@ -97,7 +130,7 @@ export function subtitleRowLabel(t: ReturnType<typeof useT>, track: SubView): st
     .join(' · ');
 }
 
-export function subtitleLabel(subs: Subtitles, t: ReturnType<typeof useT>): string {
+export function subtitleLabel(subs: Subtitles, t: Translate): string {
   if (subs.active === null) {
     return t('player.subtitlesOff');
   }
@@ -105,11 +138,10 @@ export function subtitleLabel(subs: Subtitles, t: ReturnType<typeof useT>): stri
   return track ? track.label : `#${(subs.active ?? 0) + 1}`;
 }
 
-export function subNote(
-  t: ReturnType<typeof useT>,
-  subs: Subtitles,
-  index: number,
-): string | undefined {
+/** What a subtitle's row says under its name. A first request can sit through a
+ * server-side extraction of the whole file, so it says so instead of looking
+ * dead; a broken track says unavailable. */
+export function subNote(t: Translate, subs: Subtitles, index: number): string | undefined {
   if (subs.failed.has(index)) {
     return t('error.subtitleUnavailable');
   }

@@ -11,7 +11,7 @@ import {
   subtitleRowLabel,
   subtitleOptions,
 } from './track-options';
-import type { Subtitles } from './use-subtitles.hook';
+import type { Subtitles, SubView } from './use-subtitles.hook';
 
 const NAMES: Record<string, string> = {
   'lang.fr': 'Français',
@@ -41,8 +41,20 @@ const track = (fields: Partial<AudioTrack>): AudioTrack => ({
 const item = (tracks: AudioTrack[]): MediaItem =>
   ({ audioTracks: tracks, audio: tracks[0] ?? null }) as MediaItem;
 
+const VAGUE = { language: '', label: '', name: '', isDefault: false, autoSelect: false };
+
 const engine = (fields: Partial<Engine>): Engine =>
   ({ offline: false, localAudio: [], ...fields }) as Engine;
+
+const labelsOffline = (localAudio: Partial<LocalAudioTrack>[], tracks: AudioTrack[]) =>
+  audioOptions(
+    { offline: true, localAudio: localAudio.map((native) => ({ id: '', ...VAGUE, ...native })) },
+    item(tracks),
+    t,
+  ).map(({ label }) => label);
+
+const named = (fields: Partial<SubView>) =>
+  subtitleRowLabel(t, { index: 2, language: null, url: '', ...fields });
 
 const subs = (fields: Partial<Subtitles>): Subtitles =>
   ({ tracks: [], active: null, loading: false, failed: new Set<number>(), ...fields }) as Subtitles;
@@ -129,6 +141,55 @@ describe('the audio picker over an offline download', () => {
     const options = audioOptions(engine({ offline: true, localAudio: local }), item([]), t);
 
     expect(options[0].label).toBe('#1');
+  });
+});
+
+describe('a local track the file does not name well', () => {
+  it('takes the track at its place when it names no language', () => {
+    const labels = labelsOffline([{ language: '' }], [track({ title: 'VFF' })]);
+
+    expect(labels).toEqual(['VFF · 5.1 · EAC3']);
+  });
+
+  it('takes the track at its place when two share its language', () => {
+    const labels = labelsOffline(
+      [{ language: 'fra' }, { language: 'fra' }],
+      [track({ title: 'VFF' }), track({ index: 1, title: 'VFQ' })],
+    );
+
+    expect(labels).toEqual(['VFF · 5.1 · EAC3', 'VFQ · 5.1 · EAC3']);
+  });
+
+  it('takes no track of another language', () => {
+    const labels = labelsOffline([{ language: 'eng' }], [track({ title: 'VFF' })]);
+
+    expect(labels).toEqual(['Anglais']);
+  });
+
+  it('goes by its name before its label', () => {
+    const labels = labelsOffline([{ name: ' Director ', label: 'Track' }], []);
+
+    expect(labels).toEqual(['Director']);
+  });
+});
+
+describe('the name of a subtitle', () => {
+  it('is its number when nothing names it', () => {
+    expect(named({})).toBe('#3');
+  });
+
+  it('says a title once when it repeats the name', () => {
+    expect(named({ label: 'English', title: 'ENGLISH' })).toBe('English');
+  });
+
+  it('says forced once when the title says it', () => {
+    expect(named({ label: 'French', title: 'Forcé', forced: true })).toBe('French · Forcé');
+  });
+
+  it('says forced and generated after the title', () => {
+    expect(named({ label: 'French', title: 'Signs', forced: true, ai: true })).toBe(
+      'French · Signs · Forcés · IA',
+    );
   });
 });
 
