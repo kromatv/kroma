@@ -1,4 +1,6 @@
-use crate::model::{ElementCounts, ElementRow};
+use crate::model::{ElementCounts, ElementRow, PipelineElements};
+
+const LARGEST_PAGE: i64 = 100;
 
 pub struct Filter {
     // `"all" | "attention" | "ok" | "pending" | "running" | "failed"`.
@@ -10,41 +12,59 @@ pub struct Filter {
     pub limit: i64,
 }
 
-pub(super) fn tally_counts(all: &[ElementRow]) -> ElementCounts {
-    let mut counts = ElementCounts {
-        total: all.len() as i64,
-        ..Default::default()
-    };
-    for el in all {
-        match el.overall.as_str() {
-            "ok" => counts.ok += 1,
-            "pending" => counts.pending += 1,
-            "running" => counts.running += 1,
-            "failed" => counts.failed += 1,
-            _ => {}
-        }
-        match el.kind.as_str() {
-            "film" => counts.film += 1,
-            "series" => counts.series += 1,
-            "episode" => counts.episode += 1,
-            _ => {}
-        }
+pub(super) fn page_of(all: &[ElementRow], filter: &Filter) -> PipelineElements {
+    let query = filter.query.trim().to_lowercase();
+    let matching: Vec<&ElementRow> = all
+        .iter()
+        .filter(|row| matches_filter(row, filter, &query))
+        .collect();
+    let total = matching.len() as i64;
+    let limit = filter.limit.clamp(1, LARGEST_PAGE);
+    let pages = ((total + limit - 1) / limit).max(1);
+    let page = filter.page.clamp(0, pages - 1);
+    let elements = matching
+        .into_iter()
+        .skip((page * limit) as usize)
+        .take(limit as usize)
+        .cloned()
+        .collect();
+    PipelineElements {
+        total,
+        page,
+        pages,
+        counts: tally_counts(all),
+        elements,
     }
-    counts
 }
 
-// `q` is already trimmed + lowercased.
-pub(super) fn matches_filter(el: &ElementRow, f: &Filter, q: &str) -> bool {
-    if !q.is_empty() && !el.title.to_lowercase().contains(q) {
-        return false;
+fn tally_counts(all: &[ElementRow]) -> ElementCounts {
+    let count =
+        |wanted: &dyn Fn(&ElementRow) -> bool| all.iter().filter(|row| wanted(row)).count() as i64;
+    let overall = |status: &str| count(&|row| row.overall == status);
+    let kind = |kind: &str| count(&|row| row.kind == kind);
+    ElementCounts {
+        total: all.len() as i64,
+        ok: overall("ok"),
+        pending: overall("pending"),
+        running: overall("running"),
+        failed: overall("failed"),
+        film: kind("film"),
+        series: kind("series"),
+        episode: kind("episode"),
     }
-    if f.kind != "all" && el.kind != f.kind {
-        return false;
-    }
-    match f.status.as_str() {
+}
+
+fn matches_filter(row: &ElementRow, filter: &Filter, query: &str) -> bool {
+    let titled = query.is_empty() || row.title.to_lowercase().contains(query);
+    let of_kind = filter.kind == "all" || row.kind == filter.kind;
+    titled && of_kind && has_status(row, &filter.status)
+}
+
+fn has_status(row: &ElementRow, status: &str) -> bool {
+    match status {
         "all" => true,
-        "attention" => el.overall != "ok",
-        other => el.overall == other,
+        "attention" => row.overall != "ok",
+        status => row.overall == status,
     }
 }
 
@@ -100,7 +120,7 @@ mod tests {
             page: 0,
             limit: 50,
         };
-        let el = row("film", "failed"); // title "The Matrix"
+        let el = row("film", "failed");
 
         assert!(matches_filter(&el, &f("all", "all", ""), ""));
         assert!(matches_filter(&el, &f("all", "all", "matrix"), "matrix"));

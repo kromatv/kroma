@@ -1,13 +1,14 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use crate::db::Pool;
-use crate::infra::events::{Bus, ServerEvent};
-use crate::infra::metadata::Cache;
+use crate::i18n::content_locales;
+use crate::infra::events::Bus;
+use crate::infra::metadata::{self, Cache, Resolved};
 use crate::point::Point;
-use crate::services::activity::{self, Shared as Activity};
 use crate::state::SharedState;
+
+use super::jobs::Job;
 
 #[derive(Clone)]
 pub(super) struct Engine {
@@ -19,15 +20,6 @@ pub(super) struct Engine {
     pub(super) theme_songs: bool,
     pub(super) bus: Bus,
     pub(super) embedder: Point,
-}
-
-#[derive(Default)]
-pub(super) struct Counters {
-    pub(super) processed: AtomicUsize,
-    pub(super) resolved: AtomicUsize,
-    pub(super) missed: AtomicUsize,
-    pub(super) failed: AtomicUsize,
-    pub(super) finished: AtomicUsize,
 }
 
 pub(super) fn engine_for(state: &SharedState, api_key: String) -> Engine {
@@ -43,12 +35,27 @@ pub(super) fn engine_for(state: &SharedState, api_key: String) -> Engine {
     }
 }
 
-pub(super) fn bump(eng: &Engine, counters: &Counters, total: usize, activity: Option<&Activity>) {
-    let done = counters.processed.fetch_add(1, Ordering::Relaxed) + 1;
-    if let Some(activity) = activity {
-        activity::enrich_progress(activity, done);
-        if done.is_multiple_of(25) {
-            eng.bus.publish(ServerEvent::EnrichProgress { done, total });
-        }
+impl Engine {
+    pub(super) fn details(&self, job: &Job, langs: &[&str], tmdb_id: u64) -> Option<Resolved> {
+        metadata::lookup_all_by_id(
+            &self.cache,
+            &self.api_key,
+            &self.language,
+            langs,
+            job.target,
+            tmdb_id,
+        )
+    }
+
+    pub(super) fn search(&self, job: &Job) -> Option<Resolved> {
+        metadata::lookup_all(
+            &self.cache,
+            &self.api_key,
+            &self.language,
+            content_locales(),
+            job.target,
+            &job.title,
+            job.year,
+        )
     }
 }

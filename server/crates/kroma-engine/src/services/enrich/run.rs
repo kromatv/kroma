@@ -1,39 +1,22 @@
 use std::collections::HashSet;
-use std::mem::DropGuard;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, ScopedJoinHandle};
+use std::time::Duration;
 
 use tracing::{info, warn};
 
-use crate::db;
-use crate::db::imports::Lead;
-use crate::infra::metadata::Target;
+use crate::db::{self, metadata_core};
 use crate::model::{MediaItem, Show};
 use crate::services::activity;
 use crate::state::SharedState;
 
 use super::after_scan::spawn;
-use super::engine::{engine_for, Counters, Engine};
-use super::jobs::{art_intact, build_jobs, Job};
+use super::engine::engine_for;
+use super::jobs::{build_jobs, Job};
+use super::pass::{EnrichSummary, Pass};
 use super::pins::{lead_for, load_pins};
-use super::process::process_job;
+use super::process::{process_job, Outcome};
 
-// TMDB allows ~50 rps; every worker is another SQLite writer.
-pub(super) fn workers() -> usize {
-    std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4)
-        .clamp(2, 8)
-}
-
-pub struct EnrichSummary {
-    pub total: usize,
-    pub resolved: usize,
-    pub missed: usize,
-    pub failed: usize,
-    pub cancelled: bool,
-}
+const POLLED_EVERY: Duration = Duration::from_millis(250);
 
 /// Returns immediately; work proceeds on detached threads.
 ///
@@ -71,7 +54,12 @@ pub(super) fn jobs_after_scan(
 ) -> anyhow::Result<Vec<Job>> {
     let items = db::list_items(&state.db, None)?;
     let shows = db::list_shows(&state.db, None)?;
-    let mut jobs = build_jobs(&items, &shows, &load_pins(&state.db), &state.config.data_dir);
+    let mut jobs = build_jobs(
+        &items,
+        &shows,
+        &load_pins(&state.db),
+        &state.config.data_dir,
+    );
     jobs.retain(|job| job.fetches(changed_shows));
     Ok(jobs)
 }
@@ -83,92 +71,31 @@ pub fn enrich_one(state: &SharedState, id: &str, is_show: bool) -> anyhow::Resul
         return Ok(());
     };
     let job = if is_show {
-        let Some(show) = db::get_show(&state.db, id)?.map(|d| d.show) else {
-            return Ok(());
-        };
-        let on_file = show
-            .metadata
-            .as_ref()
-            .map(|m| m.tmdb_id)
-            .filter(|&i| i != 0);
-        let lead = lead_for(state, db::metadata_core::SHOW, id);
-        let pin = lead
-            .as_ref()
-            .and_then(Lead::tmdb)
-            .filter(|&p| Some(p) != on_file);
-        let intact = art_intact(&state.config.data_dir, show.metadata.as_ref());
-        let job = Job {
-            id: show.id.clone(),
-            target: Target::Tv,
-            title: show.title.clone(),
-            year: show.year,
-            is_show: true,
-            resolved_tmdb: on_file.filter(|_| pin.is_none() && intact),
-            pin,
-            refetch: on_file.filter(|_| pin.is_none() && !intact),
-            unasked: None,
-        };
-        job.asking(lead.and_then(Lead::unasked))
+        show_job(state, id)?
     } else {
-        let Some(item) = db::get_item(&state.db, id)? else {
-            return Ok(());
-        };
-        let on_file = item
-            .metadata
-            .as_ref()
-            .map(|m| m.tmdb_id)
-            .filter(|&i| i != 0);
-        let lead = lead_for(state, db::metadata_core::ITEM, id);
-        let pin = lead
-            .as_ref()
-            .and_then(Lead::tmdb)
-            .filter(|&p| Some(p) != on_file);
-        let intact = art_intact(&state.config.data_dir, item.metadata.as_ref());
-        let job = Job {
-            id: item.id.clone(),
-            target: Target::Movie,
-            title: item.title.clone(),
-            year: item.year,
-            is_show: false,
-            resolved_tmdb: on_file.filter(|_| pin.is_none() && intact),
-            pin,
-            refetch: on_file.filter(|_| pin.is_none() && !intact),
-            unasked: None,
-        };
-        job.asking(lead.and_then(Lead::unasked))
+        movie_job(state, id)?
     };
-    let eng = engine_for(state, api_key);
-    let counters = Counters::default();
-    process_job(&eng, &counters, 1, None, job);
-    if counters.failed.load(Ordering::Relaxed) > 0 {
+    let outcome = job.map(|job| process_job(&engine_for(state, api_key), job));
+    if outcome == Some(Outcome::Failed) {
         anyhow::bail!("failed to store metadata for {id}");
     }
     Ok(())
 }
 
-pub(super) fn enrich_worker(
-    eng: &Engine,
-    queue: &Mutex<Vec<Job>>,
-    counters: &Counters,
-    cancel: &AtomicBool,
-    total: usize,
-) {
-    // Counts this worker done on every exit path, including an unwinding panic
-    // in `process_job`: `run_tracked` polls for `finished == worker_count`, so a
-    // bare `fetch_add` after the loop would hang the (uncancellable) job forever.
-    let _done = DropGuard::new(counters, |counters| {
-        counters.finished.fetch_add(1, Ordering::Relaxed);
-    });
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            break;
-        }
-        let job = match queue.lock().unwrap().pop() {
-            Some(j) => j,
-            None => break,
-        };
-        process_job(eng, counters, total, None, job);
-    }
+fn show_job(state: &SharedState, id: &str) -> anyhow::Result<Option<Job>> {
+    let detail = db::get_show(&state.db, id)?;
+    Ok(detail.map(|detail| {
+        let lead = lead_for(state, metadata_core::SHOW, id);
+        Job::led(&detail.show, lead, &state.config.data_dir)
+    }))
+}
+
+fn movie_job(state: &SharedState, id: &str) -> anyhow::Result<Option<Job>> {
+    let movie = db::get_item(&state.db, id)?;
+    Ok(movie.map(|movie| {
+        let lead = lead_for(state, metadata_core::ITEM, id);
+        Job::led(&movie, lead, &state.config.data_dir)
+    }))
 }
 
 /// Blocks the caller, reporting through `progress` and stopping early when
@@ -183,56 +110,24 @@ pub fn run_tracked(
 ) -> EnrichSummary {
     let jobs = build_jobs(items, shows, &load_pins(&state.db), &state.config.data_dir);
     let total = jobs.len();
-    let Some(api_key) = state.config.tmdb_api_key.clone() else {
+    let Some(api_key) = state.config.tmdb_api_key.clone().filter(|_| total > 0) else {
         return EnrichSummary {
             total,
-            resolved: 0,
-            missed: 0,
-            failed: 0,
-            cancelled: false,
+            ..EnrichSummary::default()
         };
     };
-    if total == 0 {
-        return EnrichSummary {
-            total,
-            resolved: 0,
-            missed: 0,
-            failed: 0,
-            cancelled: false,
-        };
-    }
     let eng = engine_for(state, api_key);
-    let queue = Arc::new(Mutex::new(jobs));
-    let counters = Arc::new(Counters::default());
-    let cancel = Arc::new(AtomicBool::new(false));
-    let worker_count = workers().min(total.max(1));
-    let mut handles = Vec::with_capacity(worker_count);
-    for _ in 0..worker_count {
-        let (eng, queue, counters, cancel) =
-            (eng.clone(), queue.clone(), counters.clone(), cancel.clone());
-        handles.push(thread::spawn(kroma_perf::carry(move || {
-            enrich_worker(&eng, &queue, &counters, &cancel, total)
-        })));
-    }
-    loop {
-        thread::sleep(std::time::Duration::from_millis(250));
-        progress(counters.processed.load(Ordering::Relaxed), total);
+    let pass = Pass::new(&eng, None, jobs);
+    pass.run(|workers| loop {
+        thread::sleep(POLLED_EVERY);
+        progress(pass.processed(), total);
         if cancelled() {
-            cancel.store(true, Ordering::Relaxed);
+            pass.cancel();
         }
-        if counters.finished.load(Ordering::Relaxed) >= worker_count {
+        if workers.iter().all(ScopedJoinHandle::is_finished) {
             break;
         }
-    }
-    for h in handles {
-        let _ = h.join();
-    }
-    progress(counters.processed.load(Ordering::Relaxed), total);
-    EnrichSummary {
-        total,
-        resolved: counters.resolved.load(Ordering::Relaxed),
-        missed: counters.missed.load(Ordering::Relaxed),
-        failed: counters.failed.load(Ordering::Relaxed),
-        cancelled: cancel.load(Ordering::Relaxed),
-    }
+    });
+    progress(pass.processed(), total);
+    pass.summary()
 }

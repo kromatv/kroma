@@ -141,3 +141,51 @@ fn an_ordinary_turn_leaves_the_tool_choice_to_the_model() {
 
     assert!(body.get("tool_choice").is_none());
 }
+
+#[test]
+fn a_tool_call_whose_arguments_cannot_be_read_is_called_with_none() {
+    let called_with = |arguments: Value| {
+        let resp = json!({ "choices": [{ "message": {
+            "tool_calls": [{ "function": { "name": "find", "arguments": arguments } }],
+        } }] });
+        OpenAi::openai().parse_turn(&resp).unwrap().tool_calls[0]
+            .args
+            .clone()
+    };
+
+    for arguments in [json!("{not json"), json!("  "), json!(null), json!(7)] {
+        assert_eq!(called_with(arguments), json!({}));
+    }
+}
+
+#[test]
+fn a_tool_call_that_names_no_function_is_refused_and_one_with_no_id_is_not() {
+    let calling = |call: Value| {
+        let resp = json!({ "choices": [{ "message": { "tool_calls": [call] } }] });
+        OpenAi::openai().parse_turn(&resp)
+    };
+
+    let unnamed = calling(json!({ "id": "c1" }));
+    let bare = calling(json!({ "function": {} })).unwrap();
+
+    assert!(unnamed.is_err());
+    assert_eq!(
+        (
+            bare.tool_calls[0].id.as_str(),
+            bare.tool_calls[0].name.as_str()
+        ),
+        ("", "")
+    );
+}
+
+#[test]
+fn a_turn_of_blank_text_says_nothing_and_a_reply_with_no_message_is_an_error() {
+    let blank = json!({ "choices": [{ "message": { "content": "  " } }] });
+
+    let turn = OpenAi::openai().parse_turn(&blank).unwrap();
+
+    assert!(turn.text.is_none());
+    assert!(OpenAi::openai()
+        .parse_turn(&json!({ "choices": [] }))
+        .is_err());
+}

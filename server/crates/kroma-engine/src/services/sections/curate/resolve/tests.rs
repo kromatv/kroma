@@ -76,8 +76,8 @@ fn two_collections_that_slug_the_same_are_published_once() {
 
 #[test]
 fn a_title_that_slugs_to_nothing_is_not_a_collection() {
-    let specs = parse_curate(r#"[{"title":{"en":"!!! ???"},"members":["a","b","c","d","e"]}]"#)
-        .unwrap();
+    let specs =
+        parse_curate(r#"[{"title":{"en":"!!! ???"},"members":["a","b","c","d","e"]}]"#).unwrap();
     let cat: Vec<CatalogEntry> = ["a", "b", "c", "d", "e"]
         .iter()
         .map(|id| entry(id, id, 5.0, ""))
@@ -104,11 +104,11 @@ fn normalize_title_and_strip_year() {
 }
 
 #[test]
-fn extract_json_array_handles_fences_and_missing() {
-    assert_eq!(extract_json_array("noise [1,2] tail"), Some("[1,2]"));
-    assert_eq!(extract_json_array("```json\n[{}]\n```"), Some("[{}]"));
-    assert!(extract_json_array("no array here").is_none());
-    assert!(extract_json_array("]before[").is_none()); // end <= start
+fn the_outermost_array_is_found_through_a_fence_or_nothing_is() {
+    assert_eq!(outermost("noise [1,2] tail", ['[', ']']), Some("[1,2]"));
+    assert_eq!(outermost("```json\n[{}]\n```", ['[', ']']), Some("[{}]"));
+    assert!(outermost("no array here", ['[', ']']).is_none());
+    assert!(outermost("]before[", ['[', ']']).is_none()); // end <= start
 }
 
 #[test]
@@ -145,8 +145,8 @@ fn a_reply_with_a_broken_collection_before_its_end_is_still_refused() {
 #[test]
 fn resolve_members_dedups_within_a_collection() {
     // Same id twice in members -> counted once.
-    let specs = parse_curate(r#"[{"title":{"en":"Dup"},"members":["a","a","b","c","d","e"]}]"#)
-        .unwrap();
+    let specs =
+        parse_curate(r#"[{"title":{"en":"Dup"},"members":["a","a","b","c","d","e"]}]"#).unwrap();
     let cat: Vec<CatalogEntry> = ["a", "b", "c", "d", "e"]
         .iter()
         .map(|id| entry(id, id, 1.0, ""))

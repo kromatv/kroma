@@ -584,3 +584,5 @@ fn recovery_leaves_published_requests_to_the_host_but_fails_unpublished_ones() {
     assert_eq!(status(&state).operation.unwrap().phase, "complete");
     recover(&test_state()).unwrap();
 }
+
+mod unattended;

@@ -1,8 +1,6 @@
-use std::sync::atomic::Ordering;
-
-use super::super::engine::{engine_for, Counters};
+use super::super::engine::engine_for;
 use super::super::jobs::Job;
-use super::super::process::process_job;
+use super::super::process::{process_job, Outcome};
 use super::support::*;
 use crate::infra::metadata::Target;
 
@@ -25,11 +23,10 @@ fn a_settled_movie_only_fills_the_languages_it_lacks() {
     let tmdb = tmdb();
     let state = state_with_movie();
     let eng = engine_for(&state, "key".into());
-    let counters = Counters::default();
 
-    process_job(&eng, &counters, 1, None, movie_job(Some(MOVIE_TMDB), None));
+    let outcome = process_job(&eng, movie_job(Some(MOVIE_TMDB), None));
 
-    assert_eq!(counters.resolved.load(Ordering::Relaxed), 1);
+    assert_eq!(outcome, Outcome::Resolved);
     assert!(tmdb.requests().iter().all(|r| r.starts_with("/movie/603")));
     assert!(!tmdb.requests().is_empty());
 }
@@ -39,9 +36,8 @@ fn a_movie_whose_art_was_cleared_is_fetched_again_by_id() {
     let tmdb = tmdb();
     let state = state_with_movie();
     let eng = engine_for(&state, "key".into());
-    let counters = Counters::default();
 
-    process_job(&eng, &counters, 1, None, movie_job(None, Some(MOVIE_TMDB)));
+    process_job(&eng, movie_job(None, Some(MOVIE_TMDB)));
 
     assert_eq!(tmdb_id_of_movie(&state), Some(MOVIE_TMDB));
     assert!(tmdb.requests().iter().all(|r| !r.starts_with("/search")));
@@ -52,12 +48,10 @@ fn a_miss_is_counted_and_nothing_is_stored() {
     let _tmdb = tmdb_with_nothing_found();
     let state = state_with_movie();
     let eng = engine_for(&state, "key".into());
-    let counters = Counters::default();
 
-    process_job(&eng, &counters, 1, None, movie_job(None, None));
+    let outcome = process_job(&eng, movie_job(None, None));
 
-    assert_eq!(counters.missed.load(Ordering::Relaxed), 1);
-    assert_eq!(counters.processed.load(Ordering::Relaxed), 1);
+    assert_eq!(outcome, Outcome::Missed);
     assert_eq!(tmdb_id_of_movie(&state), None);
 }
 
@@ -66,7 +60,6 @@ fn a_settled_show_with_unreachable_tmdb_still_counts_as_resolved() {
     let _tmdb = tmdb_with_nothing_found();
     let state = state_with_show();
     let eng = engine_for(&state, "key".into());
-    let counters = Counters::default();
     let job = Job {
         id: SHOW_ID.into(),
         target: Target::Tv,
@@ -79,26 +72,7 @@ fn a_settled_show_with_unreachable_tmdb_still_counts_as_resolved() {
         unasked: None,
     };
 
-    process_job(&eng, &counters, 1, None, job);
+    let outcome = process_job(&eng, job);
 
-    assert_eq!(counters.resolved.load(Ordering::Relaxed), 1);
-}
-
-#[test]
-fn a_failed_store_is_counted_as_failed() {
-    let _tmdb = tmdb();
-    let state = state();
-    let eng = engine_for(&state, "key".into());
-    let counters = Counters::default();
-    let job = Job {
-        id: "ghost".into(),
-        ..movie_job(None, Some(MOVIE_TMDB))
-    };
-
-    process_job(&eng, &counters, 1, None, job);
-
-    assert_eq!(
-        counters.resolved.load(Ordering::Relaxed) + counters.failed.load(Ordering::Relaxed),
-        1
-    );
+    assert_eq!(outcome, Outcome::Resolved);
 }

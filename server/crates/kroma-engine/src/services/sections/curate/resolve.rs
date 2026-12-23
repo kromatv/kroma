@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::db::CuratedRow;
 use crate::i18n;
-use crate::services::sections::generate::slug;
+use crate::services::sections::generate::{outermost, slug};
 
 use super::catalog::{CatalogEntry, MIN_ITEMS};
 use super::prompt::MAX_LLM;
@@ -26,7 +26,8 @@ pub struct CuratedSpec {
 
 /// Parse a model reply (tolerant of fences/prose) into curated specs.
 pub fn parse_curate(text: &str) -> anyhow::Result<Vec<CuratedSpec>> {
-    let json = extract_json_array(text).ok_or_else(|| anyhow::anyhow!("no JSON array in reply"))?;
+    let json =
+        outermost(text, ['[', ']']).ok_or_else(|| anyhow::anyhow!("no JSON array in reply"))?;
     let specs = match crate::services::llm::from_model_json::<Vec<CuratedSpec>>(json) {
         Ok(specs) => specs,
         Err(e) if e.is_eof() => whole_collections(text).ok_or(e)?,
@@ -167,13 +168,6 @@ fn strip_year(s: &str) -> &str {
         }
     }
     t
-}
-
-// Outermost JSON array in `text` (handles ```json fences / preamble).
-fn extract_json_array(text: &str) -> Option<&str> {
-    let start = text.find('[')?;
-    let end = text.rfind(']')?;
-    (end > start).then(|| &text[start..=end])
 }
 
 #[cfg(test)]

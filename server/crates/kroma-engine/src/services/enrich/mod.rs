@@ -7,12 +7,14 @@ mod engine;
 mod episodes;
 mod jobs;
 mod lang;
+mod pass;
 mod pins;
 mod process;
 mod run;
 mod seasons;
 
-pub use run::{enrich_one, maybe_spawn, run_tracked, EnrichSummary};
+pub use pass::EnrichSummary;
+pub use run::{enrich_one, maybe_spawn, run_tracked};
 
 #[cfg(test)]
 mod tests;

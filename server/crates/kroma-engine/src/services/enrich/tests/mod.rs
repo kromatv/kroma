@@ -1,7 +1,9 @@
 mod after_scan;
 mod beside;
 mod episodes;
+mod failures;
 mod held;
+mod jobs;
 mod lang;
 mod pins;
 mod process;

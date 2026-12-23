@@ -29,10 +29,6 @@ fn marker_at(r: &Row, first: usize) -> rusqlite::Result<Option<Marker>> {
     }))
 }
 
-pub fn item_ids_with_markers(pool: &Pool) -> Result<std::collections::HashSet<String>> {
-    pool.query_map("SELECT DISTINCT item_id FROM markers", [], |r| r.get(0))
-}
-
 const MARKER_COUNT: &str = "SELECT COUNT(*) FROM markers WHERE item_id=?1";
 
 /// An intro-less episode also has none: combine with the ledger.
@@ -143,13 +139,11 @@ mod tests {
     fn set_read_and_order_markers() {
         let p = pool_with_item();
         assert!(!has_markers(&p, "e1").unwrap());
-        assert!(item_ids_with_markers(&p).unwrap().is_empty());
 
         set_marker(&p, "e1", MarkerKind::Credits, 60_000, 65_000, "chapters").unwrap();
         set_marker(&p, "e1", MarkerKind::Intro, 0, 5_000, "chapters").unwrap();
 
         assert!(has_markers(&p, "e1").unwrap());
-        assert!(item_ids_with_markers(&p).unwrap().contains("e1"));
 
         let conn = p.get().unwrap();
         let markers = markers_for_item(&conn, "e1").unwrap();

@@ -10,13 +10,15 @@ use std::sync::mpsc;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use kroma_http::address::WebTarget;
-use kroma_module_wire::{PolicyAsk, PolicyDecision, PolicyVerdict};
+use kroma_module_wire::{PolicyAsk, PolicyVerdict};
 use serde::{Deserialize, Serialize};
 
-use super::rules::Action;
 use super::Network;
 use crate::point::Point;
+
+mod tighten;
+
+pub(super) use tighten::Call;
 
 pub const POLICY_POINT: &str = "network-policy";
 
@@ -66,14 +68,6 @@ pub struct Standing {
     pub last_skip: Option<Skip>,
 }
 
-/// What the chain made of a decision: the action, who chose it, and the reason
-/// when a middleware blocked it.
-pub(super) struct Tightened {
-    pub(super) action: Action,
-    pub(super) rule: Option<String>,
-    pub(super) reason: Option<String>,
-}
-
 type Asked = (String, String, String, String, u16, String);
 
 pub(super) struct Middleware {
@@ -81,10 +75,6 @@ pub(super) struct Middleware {
     verdicts: Mutex<HashMap<Asked, (Instant, Option<PolicyVerdict>)>>,
     skips: Mutex<VecDeque<Skip>>,
     observed: Mutex<Vec<serde_json::Value>>,
-}
-
-fn rule_of(module: &str) -> String {
-    format!("middleware:{module}")
 }
 
 impl Middleware {
@@ -106,7 +96,12 @@ impl Middleware {
             ask.port,
             ask.decision.action.clone(),
         );
-        let kept = self.verdicts.lock().unwrap_or_else(PoisonError::into_inner).get(&key).cloned();
+        let kept = self
+            .verdicts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&key)
+            .cloned();
         if let Some((at, verdict)) = kept {
             if at.elapsed() < VERDICT_TTL {
                 return verdict;
@@ -171,121 +166,25 @@ impl Network {
         if answering.is_empty() {
             return Vec::new();
         }
-        let placed = self.middleware_order();
-        let mut chain: Vec<Placed> = placed
-            .iter()
-            .filter(|one| answering.contains(&one.module))
-            .cloned()
-            .collect();
-        for module in answering {
-            if !chain.iter().any(|one| one.module == module) {
-                chain.push(Placed {
-                    module,
-                    required: false,
-                });
-            }
-        }
-        chain
+        let mut placed = self.middleware_order();
+        placed.retain(|one| answering.contains(&one.module));
+        with_answering(placed, &answering)
     }
 
     /// Every middleware the operator placed or that is answering, in the order
     /// it is asked, for the admin.
     pub fn middleware(&self) -> Vec<Standing> {
         let answering = self.middleware.point.answering();
-        let mut placed = self.middleware_order();
-        for module in &answering {
-            if !placed.iter().any(|one| &one.module == module) {
-                placed.push(Placed {
-                    module: module.clone(),
-                    required: false,
-                });
-            }
-        }
-        let skips = self.middleware.skips.lock().unwrap_or_else(PoisonError::into_inner);
+        let placed = with_answering(self.middleware_order(), &answering);
+        let skips = self
+            .middleware
+            .skips
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         placed
             .into_iter()
-            .map(|one| {
-                let of_this: Vec<&Skip> = skips.iter().filter(|skip| skip.module == one.module).collect();
-                Standing {
-                    answering: answering.contains(&one.module),
-                    skipped: of_this.len(),
-                    last_skip: of_this.last().map(|skip| (*skip).clone()),
-                    module: one.module,
-                    required: one.required,
-                }
-            })
+            .map(|one| standing(one, &answering, &skips))
             .collect()
-    }
-
-    pub(super) fn tightened(
-        &self,
-        caller: &str,
-        purpose: &str,
-        target: &WebTarget,
-        action: Action,
-        rule: Option<String>,
-    ) -> Tightened {
-        let mut now = Tightened {
-            action,
-            rule,
-            reason: None,
-        };
-        for placed in self.chain() {
-            if now.action == Action::Block {
-                break;
-            }
-            if placed.module == caller {
-                continue;
-            }
-            let ask = PolicyAsk {
-                caller: caller.to_string(),
-                purpose: purpose.to_string(),
-                host: target.host.clone(),
-                port: target.port,
-                decision: PolicyDecision {
-                    action: spelled(&now.action),
-                    rule: now.rule.clone(),
-                },
-            };
-            match self.middleware.verdict(&placed.module, &ask) {
-                Some(PolicyVerdict::Keep) => {}
-                Some(PolicyVerdict::Block { reason }) => {
-                    now = Tightened {
-                        action: Action::Block,
-                        rule: Some(rule_of(&placed.module)),
-                        reason: Some(reason.unwrap_or_else(|| format!("blocked by {}", placed.module))),
-                    };
-                }
-                Some(PolicyVerdict::Network { network, .. }) => {
-                    if !target.is_local() {
-                        now.action = Action::Network(network);
-                        now.rule = Some(rule_of(&placed.module));
-                    }
-                }
-                None => {
-                    self.middleware.skipped(Skip {
-                        at: kroma_primitives::now_ms(),
-                        module: placed.module.clone(),
-                        caller: ask.caller,
-                        purpose: ask.purpose,
-                        host: ask.host,
-                        port: ask.port,
-                        blocked: placed.required,
-                    });
-                    if placed.required {
-                        now = Tightened {
-                            action: Action::Block,
-                            rule: Some(rule_of(&placed.module)),
-                            reason: Some(format!(
-                                "the required middleware {} did not answer in time",
-                                placed.module
-                            )),
-                        };
-                    }
-                }
-            }
-        }
-        now
     }
 
     pub(super) fn observed(&self, row: serde_json::Value) {
@@ -293,7 +192,11 @@ impl Network {
             return;
         }
         let batch = {
-            let mut waiting = self.middleware.observed.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut waiting = self
+                .middleware
+                .observed
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             waiting.push(row);
             if waiting.len() < OBSERVED_BATCH {
                 return;
@@ -307,7 +210,11 @@ impl Network {
     /// batch. Called on the journal's own flush, so a quiet server still tells.
     pub fn flush_observed(&self) {
         let batch = std::mem::take(
-            &mut *self.middleware.observed.lock().unwrap_or_else(PoisonError::into_inner),
+            &mut *self
+                .middleware
+                .observed
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
         );
         if !batch.is_empty() {
             self.send_observed(batch);
@@ -325,10 +232,25 @@ impl Network {
     }
 }
 
-fn spelled(action: &Action) -> String {
-    match action {
-        Action::Direct => "direct".to_string(),
-        Action::Block => "block".to_string(),
-        Action::Network(name) => name.clone(),
+fn with_answering(mut placed: Vec<Placed>, answering: &[String]) -> Vec<Placed> {
+    for module in answering {
+        if !placed.iter().any(|one| &one.module == module) {
+            placed.push(Placed {
+                module: module.clone(),
+                required: false,
+            });
+        }
+    }
+    placed
+}
+
+fn standing(placed: Placed, answering: &[String], skips: &VecDeque<Skip>) -> Standing {
+    let of_this = || skips.iter().filter(|skip| skip.module == placed.module);
+    Standing {
+        answering: answering.contains(&placed.module),
+        skipped: of_this().count(),
+        last_skip: of_this().next_back().cloned(),
+        required: placed.required,
+        module: placed.module,
     }
 }
