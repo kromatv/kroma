@@ -144,11 +144,14 @@
   --orbit: 43cqi;
   --icon: 11.5cqi;
   position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
   isolation: isolate;
 }
 
 .module-orbit > :last-child {
-  scale: 0.74;
+  width: 74%;
 }
 
 .module-orbit-ring {
