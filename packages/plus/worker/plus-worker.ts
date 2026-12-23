@@ -57,6 +57,7 @@ const networkFrom = async (
   from,
   zone: RELAY_ZONE,
   names: new URL('/v1/name', PUBLIC_URL).href,
+  asks: new URL('/v1/server', PUBLIC_URL).href,
   relays: await relayStore(PLUS_DB).inUse(now),
 });
 

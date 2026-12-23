@@ -1,3 +1,4 @@
+import type { Times } from './fleet/places';
 import { PLANS, type PlanId } from './plans';
 
 const DAY_SECS = 24 * 60 * 60;
@@ -26,6 +27,8 @@ export interface Licence {
   place: string | null;
   /** Where the relays are that its server was last told of. */
   ledTo: string;
+  /** What its server measured of each place, null until it did. */
+  times: Times | null;
   hold: Hold | null;
   note: string | null;
   /** Who pays for it at the payment provider, and with which subscription. Null when it was

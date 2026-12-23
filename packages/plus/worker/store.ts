@@ -1,4 +1,5 @@
 import type { D1Database } from './database';
+import type { Times } from './fleet/places';
 import { chosenStore, type ChosenStore } from './names/chosen-store';
 import { COLUMNS, type Metered, meteredOf, USED } from './rows';
 import type { Report } from './schemas';
@@ -36,8 +37,10 @@ export interface Store extends ChosenStore {
   assign: (licence: string, server: string) => Promise<void>;
   /** Notes that the server of the licence was told of the relays in `place`. */
   told: (licence: string, now: number, place: string) => Promise<void>;
-  /** Has the relays of the licence be in `place`, or in the nearest for null. */
+  /** Has the relays of the licence be in `place`, or where they serve it best for null. */
   putIn: (licence: string, place: string | null) => Promise<void>;
+  /** Notes how long the server of the licence waits for each place. */
+  timed: (licence: string, times: Times) => Promise<void>;
   /** False when `server` holds no licence, or already asked at that moment or later. */
   changeKey: (rekey: Rekey) => Promise<boolean>;
   /** `changeKey`, and `server` no longer holds the licence. */
@@ -86,8 +89,9 @@ const COUNT_MOVE = `INSERT INTO moves (licence, at, what)
    WHERE (SELECT COUNT(*) FROM moves WHERE licence = ?1 AND at >= ?3 AND what = ?5) < ?4
   RETURNING licence`;
 
-/** A domain leads to the name its owner chose, or else to the host of one server alone. */
-const ASSIGN = `UPDATE licences SET server = ?2, strange = 0,
+/** A domain leads to the name its owner chose, or else to the host of one server alone, and each
+ *  server has its own distance from every place. */
+const ASSIGN = `UPDATE licences SET server = ?2, strange = 0, times = NULL,
     domain = CASE WHEN name IS NOT NULL THEN domain END
   WHERE id = ?1`;
 
@@ -108,6 +112,12 @@ function moveQueries(db: D1Database) {
     },
     async putIn(licence: string, place: string | null) {
       await db.prepare('UPDATE licences SET place = ?2 WHERE id = ?1').bind(licence, place).run();
+    },
+    async timed(licence: string, times: Times) {
+      await db
+        .prepare('UPDATE licences SET times = ?2 WHERE id = ?1')
+        .bind(licence, JSON.stringify(times))
+        .run();
     },
   };
 }

@@ -13,6 +13,9 @@ export interface Place {
   city: string | null;
 }
 
+/** How long a server waits for each place to answer, in milliseconds. */
+export type Times = Record<string, number>;
+
 interface Spot extends Omit<Place, 'id'> {
   at: Point;
 }
@@ -45,16 +48,25 @@ function angleBetween(one: Point, other: Point): number {
   );
 }
 
-/** Which of `ids` is nearest to `from`, the first of them when nobody knows where that is. */
-export function nearest(ids: readonly string[], from: Point | null): string | null {
-  const far = (id: string) => {
-    const spot = SPOTS[id];
-    return from && spot ? angleBetween(from, spot.at) : Math.PI;
-  };
-  return ids.reduce<string | null>(
-    (best, id) => (best === null || far(id) < far(best) ? id : best),
+/** Which of `all` costs the least, the first of them when several do, null for none. */
+export function cheapest<T>(all: readonly T[], cost: (one: T) => number): T | null {
+  return all.reduce<T | null>(
+    (best, one) => (best === null || cost(one) < cost(best) ? one : best),
     null,
   );
+}
+
+/** Which of `ids` is nearest to `from`, the first of them when nobody knows where that is. */
+export function nearest(ids: readonly string[], from: Point | null): string | null {
+  return cheapest(ids, (id) => {
+    const spot = SPOTS[id];
+    return from && spot ? angleBetween(from, spot.at) : Math.PI;
+  });
+}
+
+/** What `times` says of the places there can be, and nothing else. */
+export function timesOfPlaces(times: Times): Times {
+  return Object.fromEntries(Object.entries(times).filter(([id]) => Object.hasOwn(SPOTS, id)));
 }
 
 /** What an owner is shown of the places in `ids`. */

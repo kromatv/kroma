@@ -1,6 +1,7 @@
 import { buy, manage } from './billing/till';
 import { monthStart } from './calendar';
 import type { Answer, Desk, Network, Way } from './desk';
+import { timesOfPlaces } from './fleet/places';
 import { type Seat, seatFor } from './fleet/seat';
 import { hashOf, newLicenceKey } from './licence-key';
 import { attach } from './names/attach';
@@ -22,13 +23,15 @@ const isChoice = (asked: ServerRequest): asked is Choice =>
 
 const NO_LICENCE: Answer = { status: 200, body: { relay: null, licence: null } };
 
-function wayOf(network: Network, { name, domain }: Licence, { relays }: Seat): Omit<Way, 'pass'> {
+function wayOf(network: Network, { name, domain }: Licence, seat: Seat): Omit<Way, 'pass'> {
+  const { relays, posts } = seat;
   return {
     zone: network.zone,
     names: network.names,
     relays,
     ...(name && { host: `${name}.${network.zone}` }),
     ...(domain && { domain }),
+    ...(posts.length > 1 && { measure: { to: network.asks, posts } }),
   };
 }
 
@@ -95,6 +98,15 @@ async function choose(desk: Desk, server: string, asked: Choice): Promise<Answer
   return refused ?? admit(desk, server);
 }
 
+async function note(desk: Desk, server: string, { times }: Asked<'times'>): Promise<Answer> {
+  const held = await desk.store.heldBy(server, monthStart(desk.now));
+  if (!held) {
+    return NO_LICENCE;
+  }
+  await desk.store.timed(held.licence.id, timesOfPlaces(times));
+  return { status: 200, body: { noted: true } };
+}
+
 async function newKey(
   server: string,
   askedAt: number,
@@ -117,6 +129,9 @@ export async function answer(desk: Desk, server: string, asked: ServerRequest): 
   }
   if (isChoice(asked)) {
     return choose(desk, server, asked);
+  }
+  if (asked.act === 'times') {
+    return note(desk, server, asked);
   }
   if (asked.act === 'buy') {
     return buy(desk, server, asked.plan);

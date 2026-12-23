@@ -10,9 +10,10 @@ export type Relay = z.infer<typeof Relay>;
 
 const Placed = Relay.extend({
   place: z.string(),
+  bps: z.number(),
   isThere: z.number().transform(Boolean),
 });
-/** A relay in use, where it is, and whether it is there just now. */
+/** A relay in use, where it is, what it carries, and whether it is there just now. */
 export type Placed = z.infer<typeof Placed>;
 
 const Keys = z.array(Relay.pick({ key: true }));
@@ -51,7 +52,7 @@ export interface RelayStore {
   heard: (name: string, bytes: number, now: number) => Promise<void>;
 }
 
-const IN_USE = `WITH ${THERE} SELECT name, address, key, place,
+const IN_USE = `WITH ${THERE} SELECT name, address, key, place, bps,
     name IN (SELECT name FROM there) AS isThere FROM used ORDER BY name`;
 
 /** The statements over `relays`. */
