@@ -1,11 +1,10 @@
-import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 // <ListRow>: one focusable row of a menu or a settings list.
 //
 // Yoga has no `order` and there is no `:has()` selector, so the Root sorts its
 // direct children into the head, middle and tail slots once and publishes what
 // it learned through context - the same shape <InputGroup> takes.
 
-import { Children, isValidElement, type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import {
   delegateOf,
@@ -13,74 +12,16 @@ import {
   type FocusableProps,
   type FocusCurrent,
 } from '#ui/components/atoms/focusable';
-import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
-import { IconWell, type IconWellSize } from '#ui/components/atoms/icon-well';
-import {
-  CONTROL,
-  type ControlSize,
-  controlRadius,
-  useEntryDefaults,
-} from '#ui/lib/field/field-shell';
-import type { Radius } from '#ui/core/tokens/layout';
 import { nameOf } from '#ui/lib/a11y/name-of';
-import { sortParts } from '#ui/lib/parts/parts';
-import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OnFrost } from '#ui/lib/surface/frost-ground.component';
-import { ListGroup, useListGroup, useMemberLead } from './list-group.component';
+import { ListGroup } from './list-group.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
-import { leadInset, listRowVariants, type RowGround } from './list-row-variants';
-
-// The well has two steps to the shell's three, and a phone's row takes the
-// pointer-sized one.
-const WELL: Record<ControlSize, IconWellSize> = { sm: 'sm', md: 'sm', tv: 'tv' };
-
-const memberShape = (radius: Radius, scope: StyleScope) =>
-  sharedStyle(`list-row:member:${radius}`, { radius }, scope);
-
-function useMemberShape(group: ReturnType<typeof useListGroup>, scope: StyleScope) {
-  const corner = useRingScope()?.corner;
-  return group === null || corner === undefined ? null : memberShape(corner, scope);
-}
-
-interface Sorted {
-  leading: ReactNode[];
-  content: ReactNode[];
-  trailing: ReactNode[];
-}
-
-// An end slot that renders nothing does not claim its slot: a caller writing
-// `<ListRow.Leading>{maybe}</ListRow.Leading>` for a value that turned out
-// undefined gets the `icon` sugar back, rather than a row with a hole in it.
-function filled(child: ReactNode): boolean {
-  if (!isValidElement(child)) {
-    return false;
-  }
-  return Children.toArray((child.props as { children?: ReactNode }).children).length > 0;
-}
-
-function sort(children: ReactNode): Sorted {
-  const [leading, trailing, content] = sortParts(children, Leading, Trailing);
-  return { leading: leading.filter(filled), content, trailing: trailing.filter(filled) };
-}
-
-function iconWell(name: IconName | undefined, size: ControlSize): ReactNode {
-  if (name === undefined) {
-    return null;
-  }
-  return (
-    <Leading>
-      <IconWell name={name} size={WELL[size]} />
-    </Leading>
-  );
-}
-
-function useLeadingInset(leading: ReactNode, size: ControlSize): boolean {
-  const lead = leading !== null;
-  useMemberLead(lead ? leadInset(size) : null);
-  return lead;
-}
+import { listRowVariants, type RowGround } from './list-row-variants';
+import { useRowContent } from './use-row-content.hook';
+import { useRowShell } from './use-row-shell.hook';
 
 interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | 'label'> {
   /** Leading glyph, sunk into the kit's icon well. Media that is not a glyph
@@ -117,77 +58,51 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   style?: StyleProp<ViewStyle>;
 }
 
-interface Marks {
-  selected?: boolean;
-  current?: FocusCurrent;
-  preferred?: boolean;
-}
-
-function shownMark({ selected, current, preferred }: Readonly<Marks>) {
+// The row only CLAIMS a selection where the caller gave it one: a plain
+// settings row that announced `selected: false` would be reported as one option
+// among several by every screen reader that walked it. And a row that does
+// nothing is not a button: left to the default it would announce as one and
+// then refuse to activate.
+function traitsOf(control: Omit<FocusableProps, 'children' | 'style' | 'label'>) {
+  const { asChild = false, onPress, href, role, selected, current, preferred } = control;
+  const pressable = onPress !== undefined || asChild;
   const shown = current !== undefined;
-  return { lit: selected ?? shown, preferred: preferred ?? shown };
+  return {
+    pressable,
+    lit: selected ?? shown,
+    preferred: preferred ?? shown,
+    role: role ?? (pressable || href !== undefined ? undefined : 'none'),
+  };
 }
 
 function Root({
   icon,
   label,
-  size,
-  ground: asked = 'artwork',
-  chevron: wantsChevron,
-  asChild = false,
+  size: askedSize,
+  ground: askedGround,
+  chevron,
   children,
-  onPress,
-  href,
-  role,
-  selected,
-  current,
   style,
-  ...focusProps
+  ...control
 }: Readonly<ListRowRootProps>) {
-  const scope = useStyleScope();
-
-  const entryDefaults = useEntryDefaults();
-  const delegate = delegateOf(asChild, children);
-  const group = useListGroup();
-  const standalone = group === null;
-  const member = useMemberShape(group, scope);
-  const ground = standalone ? asked : 'surface';
-  const shell = size ?? group?.size ?? entryDefaults.size;
-  const metrics = CONTROL[shell];
-  const frost = useFrostCoat(
-    { borderRadius: controlRadius(metrics, scope) },
-    { on: ground === 'artwork' },
-  );
-  const pressable = onPress !== undefined || asChild;
-
-  const parts = delegate.content;
-  const at = useMemo(() => sort(parts), [parts]);
-  // The row only CLAIMS a selection where the caller gave it one: a plain
-  // settings row that announced `selected: false` would be reported as one
-  // option among several by every screen reader that walked it.
-  const { lit, preferred } = shownMark({ selected, current, preferred: focusProps.preferred });
-  const leading = at.leading.length > 0 ? at.leading : iconWell(icon, shell);
-  const lead = useLeadingInset(leading, shell);
-  const vars = { size: shell, standalone, ground, pressable, selected: lit, lead };
+  const { pressable, lit, preferred, role } = traitsOf(control);
+  const delegate = delegateOf(control.asChild, children);
+  const shell = useRowShell({ size: askedSize, ground: askedGround });
+  const { size, metrics, standalone, ground, member, frost } = shell;
+  const { leading, content, trailing } = useRowContent(delegate.content, icon, size);
+  const lead = leading !== null;
+  const vars = { size, standalone, ground, pressable, selected: lit, lead };
   const slots = listRowVariants(vars);
-  const ctx = useMemo(() => ({ size: shell, metrics, slots }), [shell, metrics, slots]);
-
-  const chevron = wantsChevron ?? (pressable && at.trailing.length === 0);
+  const ctx = useMemo(() => ({ size, metrics, slots }), [size, metrics, slots]);
+  const leadsOn = chevron ?? (pressable && trailing.length === 0);
 
   return (
     <ListRowContext value={ctx}>
       <Focusable
-        {...focusProps}
-        asChild={asChild}
-        onPress={onPress}
-        href={href}
-        // A row that does nothing is not a button. Left to the default it would
-        // announce as one and then refuse to activate.
-        role={role ?? (pressable || href !== undefined ? undefined : 'none')}
-        selected={selected}
-        current={current}
+        {...control}
+        role={role}
         preferred={preferred}
-        label={label ?? nameOf(at.content)}
+        label={label ?? nameOf(content)}
         // A row of its own may grow a little; a member of a group may not. The
         // group is one card and the row is flush with the edge that clips it, so
         // a member that scales pushes past that edge and shoves the rule between
@@ -204,9 +119,9 @@ function Root({
               {frost.layerFor([state.slots.root, style])}
               <OnFrost coat={frost}>
                 {leading}
-                <Middle content={at.content} trailing={at.trailing} gap={metrics.gap} />
+                <Middle content={content} trailing={trailing} gap={metrics.gap} />
               </OnFrost>
-              {chevron ? <Icon name="chevron-right" {...state.slots.chevron} /> : null}
+              {leadsOn ? <Icon name="chevron-right" {...state.slots.chevron} /> : null}
             </>,
           )
         }
