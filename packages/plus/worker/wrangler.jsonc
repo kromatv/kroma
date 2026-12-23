@@ -22,6 +22,11 @@
     // The servers that may be rented for relays at once. Each costs about 7 EUR a month, and
     // it takes the secret HETZNER_TOKEN.
     "MOST_MACHINES": 1,
+    // What those relays run, from a relay@ release. A deploy with another one updates them all.
+    "RELAY_PROGRAM": {
+      "url": "https://github.com/kromatv/kroma/releases/download/relay@80745570cc7f/kroma-relay-linux-x86_64.tar.xz",
+      "sha256": "302ba7efec521dfd0c1a60ac221bdba08f26966204d9fc19182a9ba4ef7d90d5",
+    },
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // Where anyone who paid finds their own orders: the customer portal's login page.
