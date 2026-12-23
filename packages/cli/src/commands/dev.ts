@@ -23,24 +23,18 @@ const DEBOUNCE_MS = 120;
 
 type Part = 'server' | 'ui' | 'bundle';
 
+const PARTS: readonly [RegExp, Part | null][] = [
+  [/^(?:\.\.|dist|\.bundle)/, null],
+  [/^server\/.*(?:\.rs|Cargo\.toml)$/s, 'server'],
+  [/^ui\/(?:.*\/)?dist\/|^ui\/.*node_modules/s, null],
+  [/^(?:ui|locales)\//, 'ui'],
+  [/^module\.json$/, 'ui'],
+  [/^icon\./, 'bundle'],
+];
+
 export function partOf(project: Project, file: string): Part | null {
   const rel = relative(project.dir, file);
-  if (rel.startsWith('..') || rel.startsWith('dist') || rel.startsWith('.bundle')) {
-    return null;
-  }
-  if (rel.startsWith('server/')) {
-    return rel.endsWith('.rs') || rel.endsWith('Cargo.toml') ? 'server' : null;
-  }
-  if (rel.startsWith('ui/')) {
-    return rel.includes('/dist/') || rel.includes('node_modules') ? null : 'ui';
-  }
-  if (rel.startsWith('locales/') || rel === 'module.json') {
-    return 'ui';
-  }
-  if (rel.startsWith('icon.')) {
-    return 'bundle';
-  }
-  return null;
+  return PARTS.find(([files]) => files.test(rel))?.[1] ?? null;
 }
 
 class Loop {
@@ -96,8 +90,10 @@ class Loop {
       });
       await uploadBundle(this.server, packed.path, 'dev');
       console.log(`  ${style.green('installed')} ${packed.file} in ${Date.now() - started}ms`);
-    } catch (e) {
-      console.error(`  ${style.red('failed')}: ${e instanceof Error ? e.message : String(e)}`);
+    } catch (error) {
+      console.error(
+        `  ${style.red('failed')}: ${error instanceof Error ? error.message : String(error)}`,
+      );
       console.error('  the running module is left as it was');
     }
   }

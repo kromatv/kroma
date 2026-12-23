@@ -8,6 +8,7 @@ export interface SdbResult {
 
 const APPCMD_EXIT = /appcmd_exitcode:\s*(-?\d+)/;
 const PROCESSING = /processing result\s*:\s*([A-Z_]+)\s*\[\s*(-?\d+)\s*\]/i;
+const PROCESSED = /^(ok|success)/i;
 const SUCCESS =
   /(install completed|uninstall completed|successfully installed|succeeded|result:\s*launched|app_id is)/i;
 const FAILURE =
@@ -20,27 +21,35 @@ const FAILURE =
  */
 export function parseResult(output: string): SdbResult {
   const text = output.replaceAll(/\r\n?/g, '\n').trim();
+  return { ...(fromAppcmd(text) ?? fromPkgcmd(text) ?? fromWording(text)), output: text };
+}
 
-  const exit = APPCMD_EXIT.exec(text);
-  if (exit?.[1]) {
-    const code = Number(exit[1]);
-    return { verdict: code === 0 ? 'success' : 'failure', code, output: text };
+type Reading = Pick<SdbResult, 'verdict' | 'code'>;
+
+function fromAppcmd(text: string): Reading | null {
+  const printed = APPCMD_EXIT.exec(text)?.[1];
+  if (printed === undefined) {
+    return null;
   }
+  const code = Number(printed);
+  return { verdict: code === 0 ? 'success' : 'failure', code };
+}
 
-  const processing = PROCESSING.exec(text);
-  if (processing?.[1] && processing[2]) {
-    const code = Number(processing[2]);
-    const ok = /^(ok|success)/i.test(processing[1]) && code === 0;
-    return { verdict: ok ? 'success' : 'failure', code, output: text };
+function fromPkgcmd(text: string): Reading | null {
+  const [, word, printed] = PROCESSING.exec(text) ?? [];
+  if (word === undefined) {
+    return null;
   }
+  const code = Number(printed);
+  const ok = PROCESSED.test(word) && code === 0;
+  return { verdict: ok ? 'success' : 'failure', code };
+}
 
+function fromWording(text: string): Reading {
   if (SUCCESS.test(text)) {
-    return { verdict: 'success', code: 0, output: text };
+    return { verdict: 'success', code: 0 };
   }
-  if (FAILURE.test(text)) {
-    return { verdict: 'failure', code: null, output: text };
-  }
-  return { verdict: 'unknown', code: null, output: text };
+  return { verdict: FAILURE.test(text) ? 'failure' : 'unknown', code: null };
 }
 
 export function describeResult(action: string, result: SdbResult): string {

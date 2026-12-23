@@ -163,29 +163,34 @@ export function notificationProblems(
   if (declared.length === 0) {
     return [];
   }
-  const id = manifest.id;
+  const { id } = manifest;
   const named = notificationsProblem(id, declared);
   const problems = named === null ? [] : [`${id}: ${named}`];
   if (Object.keys(catalogs).length === 0) {
     problems.push(`${id}: declares notifications but ships no locales`);
   }
-  for (const type of declared) {
-    const keys = new Set([type.titleKey, type.bodyKey, type.labelKey ?? type.titleKey]);
-    for (const key of keys) {
-      for (const where of catalogsLacking(catalogs, key, layout)) {
-        problems.push(`${id}: ${type.type} names "${key}", which ${where} lacks`);
-      }
-    }
-  }
-  return problems;
+  const wordless = declared.flatMap((type) =>
+    keysNamedBy(type).flatMap((key) =>
+      catalogsLacking(catalogs, key, layout).map(
+        (where) => `${id}: ${type.type} names "${key}", which ${where} lacks`,
+      ),
+    ),
+  );
+  return [...problems, ...wordless];
+}
+
+type NotificationType = NonNullable<Manifest['notifications']>[number];
+
+function keysNamedBy({ titleKey, bodyKey, labelKey }: NotificationType): string[] {
+  return [...new Set([titleKey, bodyKey, labelKey ?? titleKey])];
 }
 
 async function apiClientProblems(project: Project, dir: string): Promise<string[]> {
   try {
     await writeApiClient(project, dir);
     return [];
-  } catch (e) {
-    return [e instanceof Error ? e.message : String(e)];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
   }
 }
 

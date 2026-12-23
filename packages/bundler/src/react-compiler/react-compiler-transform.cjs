@@ -2,15 +2,22 @@
 // Preserve JSX: the host bundler still owns Refresh and platform JSX lowering.
 const { transformSync } = require('oxc-transform-react');
 
-function compileReactSource(source, id, sourcemap = true, reportDiagnostics = false) {
-  if (id.includes('node_modules') || id.startsWith('\0')) {
-    return null;
-  }
+const AS_TEXT = /(?:^|&)(?:raw|url)(?:&|$)/;
+const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
+const DECLARATION = /\.d\.[cm]?ts$/;
+
+function sourceFileOf(id) {
   const [filename, query = ''] = id.split('?');
-  if (/(?:^|&)(?:raw|url)(?:&|$)/.test(query)) {
+  const foreign = id.includes('node_modules') || id.startsWith('\0');
+  if (foreign || AS_TEXT.test(query) || DECLARATION.test(filename)) {
     return null;
   }
-  if (!/\.(?:[cm]?[jt]sx?)$/.test(filename) || /\.d\.[cm]?ts$/.test(filename)) {
+  return SOURCE.test(filename) ? filename : null;
+}
+
+function compileReactSource(source, id, sourcemap = true, reportDiagnostics = false) {
+  const filename = sourceFileOf(id);
+  if (filename === null) {
     return null;
   }
   const result = transformSync(filename, source, {

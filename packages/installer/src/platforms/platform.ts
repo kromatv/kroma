@@ -1,5 +1,5 @@
 import type { ArgsDef, SubCommandsDef } from 'citty';
-import type { MdnsService } from '../discovery/mdns';
+import type { MdnsService } from '../discovery/mdns-instances';
 import type { UpnpDevice } from '../discovery/upnp';
 import type { ArtifactRequest, Source } from '../install/artifact';
 import type { LogLine } from '../shared/run';

@@ -10,7 +10,7 @@ import { localSigner, type Signer, type SignerSource, signingKeyPath } from '../
 import { describeStep, releaseSteps, runSteps, type Step } from '../publish/steps';
 import { buildCommand } from './build';
 import { resolveDir } from './registry';
-import { decide } from './release';
+import { decide } from './release-decision';
 
 const COMMUNITY_GUIDE =
   'https://github.com/kromatv/kroma/blob/main/docs/modules/publishing.md#list-it-on-moduleskromatv';
@@ -99,7 +99,7 @@ function keyChanges(checked: readonly Checked[], published: Catalog): string[] {
 async function refusals(checked: readonly Checked[], gh: GitHub, branch: string) {
   const published = await publishedCatalog(gh, branch);
   const bundles = checked.map((c) => c.bundle);
-  const decided = decide(bundles, published, gh.repo, new Date().toISOString());
+  const decided = decide(bundles, published, { repo: gh.repo, now: new Date().toISOString() });
   const conflicts = checked.flatMap((c) => (c.conflict ? [c.conflict] : []));
   const refused = [...conflicts, ...keyChanges(checked, published), ...decided.stale];
   return { decided, refused: [...refused, ...decided.errors] };

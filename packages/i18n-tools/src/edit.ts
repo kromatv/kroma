@@ -1,4 +1,4 @@
-import { labelKey, namespaceOf, namespaceOfFile, stageOf } from '@kromatv/i18n/model';
+import { namespaceOf, namespaceOfFile } from '@kromatv/i18n/model';
 import { type Lock, writeLock } from './lock.ts';
 import {
   type CatalogSet,
@@ -7,11 +7,9 @@ import {
   localesOf,
   lockPath,
   readFiles,
-  startLocale,
   writeCatalog,
 } from './set.ts';
-import { languageName } from './language-name.ts';
-import { baseOf, inSourceOrder, inserted, type Source } from './source.ts';
+import { baseOf, inSourceOrder, type Source } from './source.ts';
 import { fileOf, inspectLocale, readSource } from './status.ts';
 
 function translations(set: CatalogSet, source: Source): string[] {
@@ -28,21 +26,20 @@ export function mirror(set: CatalogSet, source: Source, locale: string): string[
     return [];
   }
   const files = readFiles(set, locale);
-  const placed: LocaleFiles = new Map();
-  let moved = false;
-  for (const [file, catalog] of files) {
-    for (const [key, text] of Object.entries(catalog)) {
-      const home = source.bases.has(key) || baseOf(source, key) ? fileOf(set, source, key) : file;
-      if (home !== file) {
-        moved = true;
-      }
-      const into = placed.get(home) ?? {};
-      into[key] = text;
-      placed.set(home, into);
-    }
-  }
-  if (!moved) {
+  const texts = [...files].flatMap(([file, catalog]) =>
+    Object.entries(catalog).map(([key, text]) => {
+      const known = source.bases.has(key) || baseOf(source, key);
+      return { key, text, file, home: known ? fileOf(set, source, key) : file };
+    }),
+  );
+  if (texts.every(({ file, home }) => file === home)) {
     return [];
+  }
+  const placed: LocaleFiles = new Map();
+  for (const { key, text, home } of texts) {
+    const into = placed.get(home) ?? {};
+    into[key] = text;
+    placed.set(home, into);
   }
   const touched = [...new Set([...files.keys(), ...placed.keys()])];
   return touched.filter((file) =>
@@ -179,58 +176,4 @@ export function markMachine(set: CatalogSet, locale: string, keys: readonly stri
     }
   }
   writeLock(lockPath(set, locale), lock);
-}
-
-export interface Added {
-  readonly locale: string;
-  readonly name: string;
-  /** The locales that gained a name for the new language. */
-  readonly named: string[];
-}
-
-/**
- * Start a language: its folder, holding the one message every language has to
- * carry, its own name. The source language and every stable one gain their
- * name for it too, so the picker can list it and their promise still holds.
- * It starts as a draft, which the policy file does not have to say. A set
- * that names no language, a module's, gets an empty catalog to fill.
- */
-export function addLocale(set: CatalogSet, locale: string, name?: string): Added {
-  if (!isLocaleTag(locale)) {
-    throw new Error(`"${locale}" is not a language tag, like de or pt-BR`);
-  }
-  if (localesOf(set).includes(locale)) {
-    throw new Error(`${locale} already exists in ${set.name}`);
-  }
-  if (readSource(set).catalog[labelKey(set.project.source)] === undefined) {
-    startLocale(set, locale);
-    return { locale, name: name ?? languageName(locale, locale) ?? locale, named: [] };
-  }
-  const endonym = name ?? languageName(locale, locale) ?? locale;
-  const key = labelKey(locale);
-  const file = fileOf(set, readSource(set), key);
-  const source = set.project.source;
-  const spelled = (other: string) => readFiles(set, other).get(file)?.[key] !== undefined;
-  if (!spelled(source)) {
-    const catalog = readFiles(set, source).get(file) ?? {};
-    writeCatalog(
-      set,
-      source,
-      file,
-      inserted(catalog, key, languageName(locale, source) ?? endonym),
-    );
-  }
-  writeCatalog(set, locale, file, { [key]: endonym });
-  const named: string[] = [];
-  for (const other of localesOf(set)) {
-    if (other === locale || other === source || spelled(other)) {
-      continue;
-    }
-    if (stageOf(set.project, other) !== 'stable') {
-      continue;
-    }
-    fill(set, other, { [key]: languageName(locale, other) ?? endonym });
-    named.push(other);
-  }
-  return { locale, name: endonym, named };
 }

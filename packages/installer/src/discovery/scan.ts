@@ -1,22 +1,15 @@
-import { identify } from '../platforms/identify';
-import {
-  browsedServices,
-  detailPorts,
-  platforms,
-  searchTargets,
-  sweepPorts,
-} from '../platforms/registry';
+import { browsedServices, platforms, searchTargets } from '../platforms/registry';
 import type { Television } from '../shared/television';
 import { arpHosts } from './arp';
-import { compareHosts, localSubnets, prefixOf, subnetHosts } from './lan';
-import { type MdnsService, mdnsBrowse } from './mdns';
+import { describedHosts, examine } from './examine';
+import { localSubnets, prefixOf, subnetHosts } from './lan';
+import { mdnsBrowse } from './mdns';
+import type { MdnsService } from './mdns-instances';
 import { pause } from './pause';
 import { mapPool } from './pool';
+import { byHost, Sightings } from './sightings';
 import { ssdpSearch } from './ssdp';
-import { tcpOpen } from './tcp';
-import { fetchDeviceDescription, type UpnpDevice } from './upnp';
 
-const CONNECT_TIMEOUT_MS = 500;
 const HOST_CONCURRENCY = 64;
 const SSDP_WINDOW_MS = 2000;
 const MDNS_WINDOW_MS = 3000;
@@ -36,65 +29,72 @@ export interface WatchOptions extends ScanOptions {
 
 /** One pass over the network. */
 export async function scan(options: ScanOptions = {}): Promise<Television[]> {
-  const found: Television[] = [];
-  const wanted = (platform: string) =>
-    !options.platforms?.length || options.platforms.includes(platform);
-  const discovered = Promise.all(
-    platforms()
-      .filter((module) => wanted(module.id))
-      .map(async (module) => module.discover?.() ?? []),
-  );
+  const sightings = new Sightings(options.onFound);
+  const discovered = discoveredSets(options.platforms);
   const announced = ssdpSearch(SSDP_WINDOW_MS, options.signal, searchTargets());
-  const targets = options.hosts?.length ? [...options.hosts] : await sweepTargets();
+  const targets = await targetsOf(options.hosts);
   const advertising = mdnsBrowse(browsedServices(), {
     durationMs: MDNS_WINDOW_MS,
     signal: options.signal,
     hosts: targets,
   });
 
-  for (const television of (await discovered).flat()) {
-    if (options.hosts?.length && !options.hosts.includes(television.host)) {
-      continue;
+  for (const television of await discovered) {
+    if (isAskedFor(television.host, options.hosts)) {
+      sightings.add(television);
     }
-    found.push(television);
-    options.onFound?.(television);
   }
+  await probe(targets, options, sightings);
 
+  // A set that answered a port was identified before its description arrived,
+  // so it is asked again once there is a name and a model to give it.
+  const described = await describedHosts(await announced);
+  const advertised = byAdvertiser(await advertising);
+  for (const host of new Set([...described.keys(), ...advertised.keys()])) {
+    const said = { upnp: described.get(host), advertised: advertised.get(host) };
+    const television = await examine(host, said, options.signal);
+    if (television && isAskedFor(television.platform, options.platforms)) {
+      sightings.replace(television);
+    }
+  }
+  return sightings.byHost();
+}
+
+function targetsOf(hosts: readonly string[] = []): Promise<string[]> {
+  return hosts.length > 0 ? Promise.resolve([...hosts]) : sweepTargets();
+}
+
+/** Naming nothing in particular asks for everything. */
+function isAskedFor(value: string, asked: readonly string[] = []): boolean {
+  return asked.length === 0 || asked.includes(value);
+}
+
+async function discoveredSets(asked?: readonly string[]): Promise<Television[]> {
+  const sets = await Promise.all(
+    platforms()
+      .filter((module) => isAskedFor(module.id, asked))
+      .map((module) => module.discover?.() ?? Promise.resolve([])),
+  );
+  return sets.flat();
+}
+
+async function probe(
+  targets: readonly string[],
+  options: ScanOptions,
+  sightings: Sightings,
+): Promise<void> {
   let done = 0;
   const visit = async (host: string) => {
     const television = await examine(host, {}, options.signal);
-    options.onProgress?.(Math.min(++done, targets.length), targets.length);
-    if (!television || !wanted(television.platform)) {
-      return;
+    options.onProgress?.(++done, targets.length);
+    if (television && isAskedFor(television.platform, options.platforms)) {
+      sightings.add(television);
     }
-    found.push(television);
-    options.onFound?.(television);
   };
 
   await mapPool(targets, HOST_CONCURRENCY, (host) =>
     options.signal?.aborted ? Promise.resolve() : visit(host),
   );
-
-  // A set that answered a port was identified before its description arrived,
-  // so it is asked again once there is a name and a model to give it.
-  const described = await describe(await announced);
-  const advertised = byAdvertiser(await advertising);
-  for (const host of new Set([...described.keys(), ...advertised.keys()])) {
-    const said = { upnp: described.get(host), advertised: advertised.get(host) };
-    const television = await examine(host, said, options.signal);
-    if (!television || !wanted(television.platform)) {
-      continue;
-    }
-
-    const at = found.findIndex((seen) => seen.host === host);
-    if (at === -1) {
-      found.push(television);
-    } else {
-      found[at] = television;
-    }
-    options.onFound?.(television);
-  }
-  return found.sort(byHost);
 }
 
 /**
@@ -103,30 +103,33 @@ export async function scan(options: ScanOptions = {}): Promise<Television[]> {
  */
 export async function watch(options: WatchOptions): Promise<Television[]> {
   const seen = new Map<string, Television>();
+  const onFound = (tv: Television) => {
+    const before = seen.get(tv.host);
+    seen.set(tv.host, tv);
+    if (!before || saysSomethingNew(before, tv)) {
+      options.onFound?.(tv);
+    }
+  };
+
   let round = 0;
   while (!options.signal?.aborted) {
     round += 1;
     options.onRound?.(round);
-    await scan({
-      ...options,
-      onFound: (tv) => {
-        const before = seen.get(tv.host);
-        seen.set(tv.host, tv);
-        if (
-          before?.developerMode !== tv.developerMode ||
-          before?.nextStep !== tv.nextStep ||
-          before?.name !== tv.name
-        ) {
-          options.onFound?.(tv);
-        }
-      },
-    });
+    await scan({ ...options, onFound });
     if (options.signal?.aborted) {
       break;
     }
     await pause(BETWEEN_ROUNDS_MS, options.signal);
   }
   return [...seen.values()].sort(byHost);
+}
+
+function saysSomethingNew(before: Television, now: Television): boolean {
+  return (
+    before.developerMode !== now.developerMode ||
+    before.nextStep !== now.nextStep ||
+    before.name !== now.name
+  );
 }
 
 /** The hosts this machine already knows first, then the rest of its own /24s. */
@@ -144,60 +147,10 @@ export async function sweepTargets(): Promise<string[]> {
   return [...known, ...unknown];
 }
 
-interface Said {
-  upnp?: UpnpDevice;
-  advertised?: readonly MdnsService[];
-}
-
-async function examine(host: string, said: Said, signal?: AbortSignal): Promise<Television | null> {
-  const ports = await openOf(host, sweepPorts());
-  if (ports.size === 0 && !said.upnp && !said.advertised) {
-    return null;
-  }
-  if (signal?.aborted) {
-    return null;
-  }
-
-  for (const port of await openOf(host, detailPorts())) {
-    ports.add(port);
-  }
-  return identify(host, ports, said.upnp, said.advertised);
-}
-
 function byAdvertiser(services: readonly MdnsService[]): Map<string, MdnsService[]> {
   const grouped = new Map<string, MdnsService[]>();
   for (const service of services) {
     grouped.set(service.host, [...(grouped.get(service.host) ?? []), service]);
   }
   return grouped;
-}
-
-async function openOf(host: string, ports: readonly number[]): Promise<Set<number>> {
-  const reachable = await Promise.all(
-    ports.map(async (port) => ((await tcpOpen(host, port, CONNECT_TIMEOUT_MS)) ? port : null)),
-  );
-  return new Set(reachable.filter((port): port is number => port !== null));
-}
-
-async function describe(replies: Awaited<ReturnType<typeof ssdpSearch>>) {
-  const devices = new Map<string, UpnpDevice>();
-  const seen = new Set<string>();
-  const first = replies.filter((reply) => {
-    if (seen.has(reply.host)) {
-      return false;
-    }
-    seen.add(reply.host);
-    return true;
-  });
-  await mapPool(first, 8, async (reply) => {
-    const device = await fetchDeviceDescription(reply.location);
-    if (device) {
-      devices.set(reply.host, device);
-    }
-  });
-  return devices;
-}
-
-function byHost(a: Television, b: Television): number {
-  return compareHosts(a.host, b.host);
 }

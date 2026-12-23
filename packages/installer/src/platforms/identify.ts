@@ -1,4 +1,4 @@
-import type { MdnsService } from '../discovery/mdns';
+import type { MdnsService } from '../discovery/mdns-instances';
 import type { UpnpDevice } from '../discovery/upnp';
 import type { Television } from '../shared/television';
 import { platforms } from './registry';

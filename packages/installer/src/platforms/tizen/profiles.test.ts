@@ -60,6 +60,15 @@ describe('parseProfiles', () => {
     expect(parseProfiles(xml).profiles.get('LUMA')?.has('2')).toBe(false);
   });
 
+  it('reads a slot that names no number and no password', () => {
+    const { active, profiles } = parseProfiles(
+      '<profiles version="3.1"><profile name="A"><profileitem key="/a.p12"/></profile></profiles>',
+    );
+
+    expect(active).toBeNull();
+    expect(profiles.get('A')).toEqual(new Map([['', { key: '/a.p12', password: '' }]]));
+  });
+
   it('answers nothing for a file with no profile in it', () => {
     expect(parseProfiles('<profiles active="" version="3.1"></profiles>').profiles.size).toBe(0);
   });
@@ -89,6 +98,16 @@ describe('readProfile', () => {
     expect(profile?.name).toBe('emulator');
     expect(profile?.author).toEqual({ archive: '/keys/emulator.p12', password: 'secret' });
     expect(profile?.distributor).toBeUndefined();
+  });
+
+  it('answers nothing for a profile that has no author to sign with', async () => {
+    onDisk.set(
+      '/tizen-data/profile/profiles.xml',
+      '<profiles><profile name="A"><profileitem distributor="1" key="/d.p12"/></profile></profiles>',
+    );
+
+    expect(await readProfile('A')).toBeNull();
+    expect(await readProfile()).toBeNull();
   });
 
   it('answers nothing for a profile the file does not carry', async () => {

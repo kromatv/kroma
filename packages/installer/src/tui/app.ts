@@ -1,5 +1,6 @@
 import * as p from '@clack/prompts';
 import type { Source } from '../install/artifact';
+import type { Television } from '../shared/television';
 import { showBanner } from './banner';
 import { askPlatforms, chooseKinds, chooseVersion } from './choose';
 import { discover } from './discover';
@@ -24,18 +25,13 @@ export interface TuiOptions {
 export async function runTui(options: TuiOptions): Promise<number> {
   showBanner(options.version);
 
-  const given = options.artifact !== undefined || options.source !== undefined;
-  const source = given ? options.source : await chooseVersion();
+  const source = await sourceOf(options);
   if (source === null) {
     return cancelled();
   }
-
-  const platforms = options.hosts?.length ? undefined : await chooseKinds(source);
+  const platforms = await kindsOf(options, source);
   if (platforms === null) {
     return cancelled();
-  }
-  if (platforms) {
-    showSetup(platforms);
   }
 
   const chosen = await discover(options.hosts, platforms);
@@ -46,18 +42,38 @@ export async function runTui(options: TuiOptions): Promise<number> {
     p.outro('nothing to install onto');
     return 1;
   }
+  return installOn(chosen, { ...options, source });
+}
 
-  const answers = await askPlatforms(chosen);
-  if (answers === null) {
+async function sourceOf(options: TuiOptions): Promise<Source | null | undefined> {
+  const given = options.artifact !== undefined || options.source !== undefined;
+  return given ? options.source : await chooseVersion();
+}
+
+async function kindsOf(
+  options: TuiOptions,
+  source: Source | undefined,
+): Promise<string[] | null | undefined> {
+  if (options.hosts?.length) {
+    return undefined;
+  }
+  const platforms = await chooseKinds(source);
+  if (platforms) {
+    showSetup(platforms);
+  }
+  return platforms;
+}
+
+async function installOn(
+  chosen: readonly Television[],
+  { artifact, source, launch }: TuiOptions,
+): Promise<number> {
+  const platformOptions = await askPlatforms(chosen);
+  if (platformOptions === null) {
     return cancelled();
   }
 
-  const failed = await installSets(chosen, {
-    artifact: options.artifact,
-    source,
-    launch: options.launch,
-    platformOptions: answers,
-  });
+  const failed = await installSets(chosen, { artifact, source, launch, platformOptions });
   p.outro(summary(chosen.length, failed.length));
   return failed.length === 0 ? 0 : 1;
 }
