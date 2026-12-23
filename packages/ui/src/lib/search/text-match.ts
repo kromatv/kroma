@@ -17,7 +17,7 @@ interface Query {
 }
 
 function strongestReading({ terms, needle, strict }: Query, text: ReadText): Reading | null {
-  const compact = readCompact(needle, text);
+  const compact = readCompact(needle, text.words);
   if (compact && compact.score >= STRENGTH.textPrefix) {
     return compact;
   }
@@ -25,7 +25,7 @@ function strongestReading({ terms, needle, strict }: Query, text: ReadText): Rea
   if (words || strict) {
     return words ?? compact;
   }
-  return readInitials(needle, text.words) ?? compact ?? readScattered(needle, text);
+  return readInitials(needle, text.words) ?? compact ?? readScattered(needle, text.words);
 }
 
 /**
@@ -50,7 +50,7 @@ function matchText(
   if (!found) {
     return null;
   }
-  const share = Math.min(1, needle.length / read.chars.length);
+  const share = Math.min(1, needle.length / read.size);
   return { score: found.score + COVERAGE * share, ranges: joinedRanges(found.ranges) };
 }
 

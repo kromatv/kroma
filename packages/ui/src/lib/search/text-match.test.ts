@@ -264,4 +264,33 @@ describe('matchText', () => {
       expect(matchText('Mises à jour', 'mj', { strict: true })).toBeNull();
     });
   });
+
+  describe('a character that takes several to write without its marks', () => {
+    it('is drawn whole, wherever it stands in the text', () => {
+      expect(found('한국 영화', '한국')).toEqual(['한국']);
+      expect(found('한국 영화', '영화')).toEqual(['영화']);
+      expect(found('한국영화', '국영')).toEqual(['국영']);
+      expect(found('ガンダム', 'ダム')).toEqual(['ダム']);
+    });
+
+    it('is found while its last letter is still to come', () => {
+      expect(found('한국 영화', '하')).toEqual(['한']);
+    });
+
+    it('is found with a letter wrong, or by the letters of the text in order', () => {
+      expect(found('영화 바다', '바디')).toEqual(['바다']);
+      expect(found('가나다라', '가다라')).toEqual(['가', '다라']);
+    });
+
+    it('covers no more of the text than it takes', () => {
+      expect(score('한국', '한국')).toBe(320 + 12);
+      expect(score('영화', '영')).toBe(240 + 12 * (3 / 5));
+      expect(score('가나다라', '가다라')).toBe(20 + 12 * (3 / 4) + 12 * (6 / 8));
+    });
+
+    it('does not shift what comes after a picture', () => {
+      expect(found('🎬 pare-feu', 'arefeu')).toEqual(['are-feu']);
+      expect(found('🎬Films récents', 'réc')).toEqual(['réc']);
+    });
+  });
 });
