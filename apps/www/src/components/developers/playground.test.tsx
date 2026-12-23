@@ -33,16 +33,18 @@ describe('PlaygroundSection', () => {
     render(<PlaygroundSection />);
     open(m.dev_view_page());
 
+    const canPick = () =>
+      !screen.getByRole('button', { name: exampleWords('page.pick') }).hasAttribute('disabled');
     for (let left = remove(); left[0]; left = remove()) {
+      expect(canPick()).toBe(true);
       fireEvent.click(left[0]);
     }
 
+    expect(canPick()).toBe(false);
     expect(screen.getByText(exampleWords('page.empty'))).toBeDefined();
     open(m.dev_view_notice());
     expect(screen.getByText(m.dev_app_no_notice())).toBeDefined();
-    expect(
-      screen.getByRole('button', { name: exampleWords('page.pick') }).hasAttribute('disabled'),
-    ).toBe(true);
+    expect(canPick()).toBe(false);
   });
 
   it('tells everyone which film was picked, and rings until it is read', () => {
@@ -70,5 +72,34 @@ describe('PlaygroundSection', () => {
     expect(row()).toBeGreaterThan(before);
     press(m.dev_app_less());
     expect(row()).toBe(before);
+  });
+
+  it('stops at the shortest and the longest evening', () => {
+    render(<PlaygroundSection />);
+    open(m.dev_view_settings());
+    const isOff = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
+    expect([isOff(m.dev_app_less()), isOff(m.dev_app_more())]).toEqual([false, false]);
+
+    press(m.dev_app_less());
+    expect([isOff(m.dev_app_less()), isOff(m.dev_app_more())]).toEqual([true, false]);
+
+    press(m.dev_app_more());
+    press(m.dev_app_more());
+    press(m.dev_app_more());
+    expect([isOff(m.dev_app_less()), isOff(m.dev_app_more())]).toEqual([false, true]);
+  });
+
+  it('marks the film that is open, and says what to press on each view', () => {
+    render(<PlaygroundSection />);
+    const chosen = () =>
+      screen.getAllByRole('button', { pressed: true }).map((film) => film.ariaLabel);
+    const before = chosen();
+
+    press('Charge');
+
+    expect(before).toHaveLength(1);
+    expect(chosen()).toEqual(['Charge']);
+    open(m.dev_view_settings());
+    expect(screen.getByText(m.dev_hint_settings())).toBeDefined();
   });
 });

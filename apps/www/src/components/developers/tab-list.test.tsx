@@ -33,7 +33,21 @@ describe('TabList', () => {
 
     expect(chosen().textContent).toBe('row.rs');
     expect(document.activeElement).toBe(chosen());
+    expect(chosen().tabIndex).toBe(0);
     expect(screen.getByRole('tab', { selected: false }).tabIndex).toBe(-1);
+    expect(screen.getByRole('tablist').tabIndex).toBe(-1);
+  });
+
+  it('follows the arrows the other way where the text is written from the right', () => {
+    render(
+      <div style={{ direction: 'rtl' }}>
+        <Files />
+      </div>,
+    );
+
+    fireEvent.keyDown(chosen(), { key: 'ArrowLeft' });
+
+    expect(chosen().textContent).toBe('row.rs');
   });
 
   it('keeps its place on any other key', () => {

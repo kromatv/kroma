@@ -13,6 +13,7 @@ import { Tests } from './tests.component';
 
 const tabs = () => screen.getAllByRole('tab');
 const online = () => screen.getByText(appWords('internet')).closest('li');
+const database = () => screen.getByText(appWords('database')).closest('li');
 
 afterEach(cleanup);
 
@@ -61,6 +62,7 @@ describe('Declared', () => {
     fireEvent.click(screen.getByRole('switch'));
 
     expect(online()?.getAttribute('aria-hidden')).toBe('true');
+    expect(database()?.getAttribute('aria-hidden')).toBe('false');
     expect(container.textContent).toContain('FAILED');
   });
 });
