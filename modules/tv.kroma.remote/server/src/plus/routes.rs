@@ -9,7 +9,7 @@ use super::{Plus, PlusView};
 use crate::access::RemoteAccess;
 
 pub(crate) fn routes() -> Routes {
-    routes![plus, plans, activate, new_key, release, buy, manage]
+    routes![plus, plans, activate, new_key, release, rename, buy, manage]
 }
 
 /// What an act on the licence did, with the licence as it stands after it.
@@ -27,6 +27,12 @@ pub struct PlusOutcome {
 #[kroma::dto]
 pub struct Activation {
     key: String,
+}
+
+#[kroma::dto]
+pub struct Naming {
+    /// None for the name the server had before its owner chose one.
+    name: Option<String>,
 }
 
 #[kroma::dto]
@@ -99,6 +105,14 @@ async fn release(ctx: Ctx) -> Result<PlusOutcome> {
             Err(problem) => outcome(&ctx, &plus, Some(problem)),
         },
     )
+}
+
+#[kroma::put("/plus/name", requires = "settings.manage")]
+async fn rename(ctx: Ctx, asked: Naming) -> Result<PlusOutcome> {
+    let plus = held(&ctx)?;
+    let act = json!({ "act": "name", "name": asked.name });
+    let problem = plus.admit(&ctx, act).await?;
+    Ok(outcome(&ctx, &plus, problem))
 }
 
 #[kroma::post("/plus/purchase", requires = "settings.manage")]

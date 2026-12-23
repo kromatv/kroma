@@ -1,29 +1,7 @@
 import { useAdminHost, useT } from '@kromatv/module-sdk';
 import { useState } from 'react';
-import {
-  type PlusOutcome,
-  type Problem,
-  useActivate,
-  useBuy,
-  useManage,
-  useNewKey,
-  useRelease,
-} from './api.gen';
-
-const REFUSED = 'admin.plusRefused';
-
-const PROBLEM = {
-  unsupported: REFUSED,
-  unreachable: 'admin.plusUnreachable',
-  unknownKey: 'admin.plusUnknownKey',
-  alreadyLicensed: 'admin.plusAlreadyLicensed',
-  movedTooOften: 'admin.plusMovedTooOften',
-  noLicence: REFUSED,
-  notOnSale: 'admin.plusNotOnSale',
-  notPaidHere: REFUSED,
-  tooManyRequests: 'admin.plusTooManyRequests',
-  refused: REFUSED,
-} as const satisfies Record<Problem, `admin.${string}`>;
+import { type PlusOutcome, useActivate, useBuy, useManage, useNewKey, useRelease } from './api.gen';
+import { PROBLEM } from './plus-problem';
 
 interface Told {
   key: string | null;

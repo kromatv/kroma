@@ -30,6 +30,10 @@ pub enum Problem {
     NotOnSale,
     NotPaidHere,
     TooManyRequests,
+    NameInvalid,
+    NameRefused,
+    NameTaken,
+    RenamedTooOften,
     Refused,
 }
 
@@ -51,7 +55,7 @@ pub(crate) struct Page {
     pub(crate) url: String,
 }
 
-const REFUSALS: [(&str, Problem); 7] = [
+const REFUSALS: [(&str, Problem); 11] = [
     ("unknown-key", Problem::UnknownKey),
     ("already-licensed", Problem::AlreadyLicensed),
     ("moved-too-often", Problem::MovedTooOften),
@@ -59,6 +63,10 @@ const REFUSALS: [(&str, Problem); 7] = [
     ("not-on-sale", Problem::NotOnSale),
     ("not-paid-here", Problem::NotPaidHere),
     ("too-many-requests", Problem::TooManyRequests),
+    ("name-invalid", Problem::NameInvalid),
+    ("name-refused", Problem::NameRefused),
+    ("name-taken", Problem::NameTaken),
+    ("renamed-too-often", Problem::RenamedTooOften),
 ];
 
 #[derive(Deserialize)]

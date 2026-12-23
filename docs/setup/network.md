@@ -116,6 +116,15 @@ stays free, the direct connection above included.
 4. Under **Address of this server**, wait for **Reachable**, usually less than a
    minute. Copy the address, open it in a browser or enter it in the apps, and
    give it to the people you share your server with.
+5. The address starts with letters nobody can remember. To replace them, select
+   **Choose a name**, enter one, for example `max`, and select **Save**. The
+   button needs a KROMA that knows chosen names, so update KROMA if it is missing.
+
+Choose the name before you share the address. The old address stops working, so
+everyone signs in again at the new one. Anyone can see the name, because
+certificates are listed in public. You can change it 3 times in 30 days. It stays
+with the licence when you move it to another server, and a name you give up stays
+closed to everyone else for a year.
 
 The plans name the countries KROMA+ is sold in. An order with a billing address
 anywhere else is refunded in full, and no licence appears.
@@ -140,7 +149,7 @@ The address has a state of its own:
 | KROMA shows | What it means |
 | --- | --- |
 | **Reachable** | The address works from anywhere. |
-| **Getting the certificate…** | Let's Encrypt is checking the address, which happens once, the first time. |
+| **Getting the certificate…** | Let's Encrypt is checking the address, which happens the first time and after a new name. |
 | **No certificate** | Let's Encrypt did not issue one, and the reason is shown below. KROMA keeps trying. |
 | **Relay out of reach** | Your server cannot connect to the relay. Check its internet connection, and that its firewall lets it connect out. |
 | **Refused by the relay** | The relay does not accept the licence right now, or has no room left. KROMA keeps trying. |
