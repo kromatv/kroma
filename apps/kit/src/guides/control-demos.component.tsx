@@ -87,7 +87,7 @@ function Snippet({ code }: Readonly<{ code: string }>) {
   return (
     <CodeBlock.Root>
       <CodeBlock.Actions>
-        <CopyButton value={code.trim()} iconOnly label="Copier le code" />
+        <CopyButton value={code.trim()} iconOnly label="Copy the code" />
       </CodeBlock.Actions>
       <CodeBlock.Panel language="tsx" maxHeight={320}>
         {code}

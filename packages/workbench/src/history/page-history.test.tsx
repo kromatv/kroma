@@ -2,7 +2,8 @@
 
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Linking } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KitHistory } from './history';
 import type { Page } from '../page/page';
 import { withPageHistory } from './page-history';
@@ -79,10 +80,26 @@ describe('withPageHistory', () => {
     expect(screen.getByText('docs: the token guide')).toBeTruthy();
     expect(screen.getByText('Uncommitted changes')).toBeTruthy();
     expect(screen.getByText('Added 27 Jul 2026')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide history' }));
+    expect(screen.queryByText('docs: the token guide')).toBeNull();
   });
 
-  it('offers the article’s own file, which is what an article is', () => {
+  it('opens the article’s own file, which is what an article is', () => {
+    const openURL = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     show(TOKENS);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
+
+    expect(openURL).toHaveBeenCalledWith(
+      `https://github.com/kromatv/kroma/blob/${SOURCE.commit}/${TOKENS}`,
+    );
+  });
+
+  it('offers no history for an article written and never committed', () => {
+    const history = { shallow: false, entries: { [TOKENS]: { dirty: true, commits: [] } } };
+    show(TOKENS, { ...SOURCE, history });
+
+    expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Source' })).toBeTruthy();
   });
 

@@ -11,45 +11,46 @@ const SHA = '9db893fe1a4e0b1c2d3f4a5b6c7d8e9f0a1b2c3d';
 
 describe('permalink', () => {
   it('pins a folder, a file and a commit to the revision', () => {
-    expect(permalink(REPO, 'tree', SHA, 'packages/ui/src/button')).toBe(
+    expect(permalink(REPO, { target: 'tree', rev: SHA, path: 'packages/ui/src/button' })).toBe(
       `${REPO}/tree/${SHA}/packages/ui/src/button`,
     );
-    expect(permalink(REPO, 'blob', SHA, 'guides/01-intro.page.mdx')).toBe(
+    expect(permalink(REPO, { target: 'blob', rev: SHA, path: 'guides/01-intro.page.mdx' })).toBe(
       `${REPO}/blob/${SHA}/guides/01-intro.page.mdx`,
     );
-    expect(permalink(REPO, 'commit', SHA)).toBe(`${REPO}/commit/${SHA}`);
+    expect(permalink(REPO, { target: 'commit', rev: SHA })).toBe(`${REPO}/commit/${SHA}`);
   });
 
   it('takes a short sha, which is what a log lists', () => {
-    expect(permalink(REPO, 'commit', 'c51eb48')).toBe(`${REPO}/commit/c51eb48`);
+    expect(permalink(REPO, { target: 'commit', rev: 'c51eb48' })).toBe(`${REPO}/commit/c51eb48`);
   });
 
   it('links nothing without a revision it can pin to', () => {
     // An unpinned link points at whatever the default branch has drifted to,
     // which is not the code being read.
     for (const rev of [null, '', 'main', 'HEAD', 'v0.1.3', 'nothexadecimal']) {
-      expect(permalink(REPO, 'tree', rev, 'packages/ui/src')).toBeNull();
+      expect(permalink(REPO, { target: 'tree', rev, path: 'packages/ui/src' })).toBeNull();
     }
   });
 
   it('links nothing where the build never named a remote', () => {
-    expect(permalink(null, 'commit', SHA)).toBeNull();
+    expect(permalink(null, { target: 'commit', rev: SHA })).toBeNull();
   });
 
   it('wants a path for a folder or a file, and none for a commit', () => {
-    expect(permalink(REPO, 'tree', SHA)).toBeNull();
-    expect(permalink(REPO, 'blob', SHA, '')).toBeNull();
+    expect(permalink(REPO, { target: 'tree', rev: SHA })).toBeNull();
+    expect(permalink(REPO, { target: 'blob', rev: SHA, path: '' })).toBeNull();
   });
 
   it('refuses a remote that is not a web address', () => {
     // The link is handed to `openWebLink`, which opens http(s) alone; a `file:`
     // or an ssh remote would be a button that does nothing.
-    expect(permalink('git@github.com:kromatv/kroma', 'commit', SHA)).toBeNull();
-    expect(permalink('file:///Users/someone/kroma', 'commit', SHA)).toBeNull();
+    expect(permalink('git@github.com:kromatv/kroma', { target: 'commit', rev: SHA })).toBeNull();
+    expect(permalink('file:///Users/someone/kroma', { target: 'commit', rev: SHA })).toBeNull();
   });
 
   it('does not double the slash on a remote written with a trailing one', () => {
-    expect(permalink(`${REPO}/`, 'commit', SHA)).toBe(`${REPO}/commit/${SHA}`);
+    expect(permalink(`${REPO}/`, { target: 'commit', rev: SHA })).toBe(`${REPO}/commit/${SHA}`);
+    expect(permalink(`${REPO}//`, { target: 'commit', rev: SHA })).toBe(`${REPO}/commit/${SHA}`);
   });
 });
 

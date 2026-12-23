@@ -39,14 +39,12 @@ function documented(Content: DocComponent, path: string): DocComponent {
 
 function PageHistory({ path }: Readonly<{ path: string }>) {
   const s = useStyles(sDefinition);
-
   const source = usePathSource(path);
   const [open, setOpen] = useState(false);
   if (!source) {
     return null;
   }
   const { entry, href, repository } = source;
-  const commits = entry?.commits.length ?? 0;
   return (
     <Box mt={space[10]} pt={space[5]} gap={space[5]} maxW={MEASURE.prose} style={s.rule}>
       <Box row align="center" gap={space[3]}>
@@ -55,30 +53,40 @@ function PageHistory({ path }: Readonly<{ path: string }>) {
             {entry ? summaryOf(entry) : 'Not in this build’s history'}
           </Text>
         </Box>
-        {commits > 0 ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="history"
-            iconRight={open ? 'chevron-up' : 'chevron-down'}
-            label={open ? 'Hide history' : 'History'}
-            focusScale={1}
-            onPress={() => setOpen((was) => !was)}
-          />
+        {entry?.commits.length ? (
+          <HistoryToggle open={open} onPress={() => setOpen((was) => !was)} />
         ) : null}
-        {href ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="brand-github"
-            label="Source"
-            focusScale={1}
-            onPress={() => openWebLink(href)}
-          />
-        ) : null}
+        {href ? <SourceButton href={href} /> : null}
       </Box>
       {open && entry ? <HistoryBlock entry={entry} repository={repository} /> : null}
     </Box>
+  );
+}
+
+function HistoryToggle({ open, onPress }: Readonly<{ open: boolean; onPress: () => void }>) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon="history"
+      iconRight={open ? 'chevron-up' : 'chevron-down'}
+      label={open ? 'Hide history' : 'History'}
+      focusScale={1}
+      onPress={onPress}
+    />
+  );
+}
+
+function SourceButton({ href }: Readonly<{ href: string }>) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon="brand-github"
+      label="Source"
+      focusScale={1}
+      onPress={() => openWebLink(href)}
+    />
   );
 }
 

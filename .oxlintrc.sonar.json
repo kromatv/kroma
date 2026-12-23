@@ -457,13 +457,6 @@
       "rules": {
         "sonarjs/todo-tag": "off"
       }
-    },
-    {
-      "files": ["packages/workbench/src/workbench.component.tsx"],
-      "rules": {
-        "kroma/use-state-pair": "off",
-        "sonarjs/cognitive-complexity": "off"
-      }
     }
   ]
 }

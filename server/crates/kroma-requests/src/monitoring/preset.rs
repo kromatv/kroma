@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use crate::lifecycle::shift_ymd;
 use crate::model::MonitorPreset;
@@ -70,29 +70,57 @@ pub(crate) fn select(
     on_disk: &HashSet<(u32, u32)>,
     today: &str,
 ) -> Selection {
-    let listed: Vec<&RosterEpisode> = roster.iter().filter(|e| choice.takes(e.season)).collect();
-    let seasons = distinct_seasons(&listed);
-    let latest = seasons.last().copied();
-    let since = shift_ymd(today, -RECENT_DAYS);
-    let unaired = |e: &RosterEpisode| e.air_date.as_deref().is_none_or(|aired| aired > today);
-    let recent = |e: &RosterEpisode| since.is_some() && e.air_date >= since;
-    let held = |e: &RosterEpisode| on_disk.contains(&(e.season, e.episode));
-    let keep = |e: &RosterEpisode| match choice.preset {
-        MonitorPreset::All => true,
-        MonitorPreset::Future => unaired(e),
-        MonitorPreset::Missing => unaired(e) || !held(e),
-        MonitorPreset::Recent => unaired(e) || recent(e),
-        MonitorPreset::Existing => held(e),
-        MonitorPreset::FirstSeason => e.season == 1,
-        MonitorPreset::LatestSeason => Some(e.season) == latest,
-        MonitorPreset::Pilot => (e.season, e.episode) == (1, 1),
-        MonitorPreset::None => false,
+    let preset = choice.preset;
+    let seasons = distinct_seasons(choice, roster);
+    let looked_at = seasons_to_read(choice, &seasons, on_disk);
+    let shelf = Shelf {
+        on_disk,
+        today,
+        recent_since: shift_ymd(today, -RECENT_DAYS),
     };
-    let episodes = listed.iter().filter(|e| keep(e));
+    let kept = roster
+        .iter()
+        .filter(|e| looked_at.contains(&e.season) && shelf.keeps(preset, e));
     Selection {
-        episodes: episodes.map(|e| (e.season, e.episode)).collect(),
-        monitor_new_seasons: is_open_ended(choice.preset),
-        seasons: seasons_to_follow(choice.preset, seasons),
+        episodes: kept.map(|e| (e.season, e.episode)).collect(),
+        monitor_new_seasons: is_open_ended(preset),
+        seasons: seasons_to_follow(preset, seasons),
+    }
+}
+
+struct Shelf<'a> {
+    on_disk: &'a HashSet<(u32, u32)>,
+    today: &'a str,
+    recent_since: Option<String>,
+}
+
+impl Shelf<'_> {
+    fn keeps(&self, preset: MonitorPreset, episode: &RosterEpisode) -> bool {
+        (is_open_ended(preset) && self.awaits(episode)) || self.picks(preset, episode)
+    }
+
+    fn picks(&self, preset: MonitorPreset, episode: &RosterEpisode) -> bool {
+        match preset {
+            MonitorPreset::None | MonitorPreset::Future => false,
+            MonitorPreset::Pilot => episode.episode == 1,
+            MonitorPreset::Existing => self.holds(episode),
+            MonitorPreset::Missing => !self.holds(episode),
+            MonitorPreset::Recent => self.aired_lately(episode),
+            MonitorPreset::All | MonitorPreset::FirstSeason | MonitorPreset::LatestSeason => true,
+        }
+    }
+
+    fn awaits(&self, episode: &RosterEpisode) -> bool {
+        let air_date = episode.air_date.as_deref();
+        air_date.is_none_or(|aired| aired > self.today)
+    }
+
+    fn holds(&self, episode: &RosterEpisode) -> bool {
+        self.on_disk.contains(&(episode.season, episode.episode))
+    }
+
+    fn aired_lately(&self, episode: &RosterEpisode) -> bool {
+        self.recent_since.is_some() && episode.air_date >= self.recent_since
     }
 }
 
@@ -112,11 +140,9 @@ fn seasons_to_follow(preset: MonitorPreset, seasons: Vec<u32>) -> Vec<u32> {
     }
 }
 
-fn distinct_seasons(roster: &[&RosterEpisode]) -> Vec<u32> {
-    let mut seasons: Vec<u32> = roster.iter().map(|e| e.season).collect();
-    seasons.sort_unstable();
-    seasons.dedup();
-    seasons
+fn distinct_seasons(choice: Choice, roster: &[RosterEpisode]) -> Vec<u32> {
+    let listed = roster.iter().map(|e| e.season).filter(|&s| choice.takes(s));
+    BTreeSet::from_iter(listed).into_iter().collect()
 }
 
 #[cfg(test)]

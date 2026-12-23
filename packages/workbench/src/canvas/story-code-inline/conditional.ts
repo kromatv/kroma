@@ -1,4 +1,5 @@
 import { NAME } from './head';
+import { past } from './past';
 
 interface Conditional {
   name: string;
@@ -24,36 +25,27 @@ function conditional(inner: string): Conditional | null {
   return { name, whenTrue: inner.slice(ask + 1, colon), whenFalse: inner.slice(colon + 1) };
 }
 
-const QUOTES = new Set(['"', "'", '`']);
-
-const OPENS = new Set(['(', '{', '[', '?']);
-const SHUTS = new Set([')', '}', ']']);
+const NESTING = new Map([
+  ['(', 1],
+  ['{', 1],
+  ['[', 1],
+  ['?', 1],
+  [')', -1],
+  ['}', -1],
+  [']', -1],
+  [':', -1],
+]);
 
 // The colon belonging to the question mark this started from: the first one
 // outside every bracket, string and nested conditional.
 function answering(text: string, from: number): number {
   let depth = 0;
-  let quote = '';
-  for (let at = from; at < text.length; at += 1) {
-    const char = text[at] as string;
-    if (quote) {
-      if (char === '\\') {
-        at += 1;
-      } else if (char === quote) {
-        quote = '';
-      }
-    } else if (QUOTES.has(char)) {
-      quote = char;
-    } else if (OPENS.has(char)) {
-      depth += 1;
-    } else if (SHUTS.has(char)) {
-      depth -= 1;
-    } else if (char === ':') {
-      if (depth === 0) {
-        return at;
-      }
-      depth -= 1;
+  for (let at = from; at < text.length; at = past(text, at)) {
+    const char = text.charAt(at);
+    if (char === ':' && depth === 0) {
+      return at;
     }
+    depth += NESTING.get(char) ?? 0;
   }
   return -1;
 }

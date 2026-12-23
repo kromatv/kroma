@@ -10,7 +10,7 @@
 
 import { head } from './story-code-inline/head';
 import { matching } from './story-code-inline/matching';
-import { substitute, tidy, type Pass } from './story-code-inline/substitute';
+import { type Pass, substitute } from './story-code-inline/substitute';
 
 function body(rest: string): string | null {
   const text = rest.trim();
@@ -72,8 +72,21 @@ function unwrap(code: string | undefined, args: Record<string, unknown>): Pass |
   if (!at.names.length && !at.bag) {
     return { text: inner, whole: at.empty };
   }
-  const done = substitute(inner, at.names, at.bag, args);
+  const done = substitute(inner, { names: at.names, bag: at.bag, args });
   return { text: tidy(inner, done.text), whole: done.whole };
+}
+
+// A line left holding nothing after a conditional resolved away, which would
+// otherwise show as a blank gap. Only those: a blank line the author wrote is
+// spacing they meant, so it is kept, and the two are told apart by comparing
+// against the source line by line.
+function tidy(before: string, after: string): string {
+  const was = before.split('\n');
+  const now = after.split('\n');
+  if (was.length !== now.length) {
+    return after;
+  }
+  return now.filter((line, at) => line.trim() || !was[at]?.trim()).join('\n');
 }
 
 export { fullyInlined, inlineArgs };

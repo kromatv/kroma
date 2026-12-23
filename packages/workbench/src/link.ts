@@ -22,6 +22,16 @@ type LinkTarget = 'tree' | 'blob' | 'commit';
 
 const SHA = /^[0-9a-f]{7,40}$/i;
 
+function withoutTrailingSlash(url: string): string {
+  return url.endsWith('/') ? withoutTrailingSlash(url.slice(0, -1)) : url;
+}
+
+interface Permalink {
+  target: LinkTarget;
+  rev: string | null;
+  path?: string;
+}
+
 /**
  * A permalink into `repository`, pinned to `rev`.
  *
@@ -29,24 +39,13 @@ const SHA = /^[0-9a-f]{7,40}$/i;
  * points at whatever the default branch has drifted to, which is not the code
  * being read. A dirty tree still links, at the commit its edits sit on.
  */
-function permalink(
-  repository: string | null,
-  target: LinkTarget,
-  rev: string | null,
-  path?: string,
-): string | null {
-  if (!repository || !rev || !SHA.test(rev)) {
+function permalink(repository: string | null, { target, rev, path }: Permalink): string | null {
+  const pinned = repository !== null && rev !== null && SHA.test(rev);
+  const named = target === 'commit' || Boolean(path);
+  if (!pinned || !named) {
     return null;
   }
-  if (target !== 'commit' && !path) {
-    return null;
-  }
-  const suffix = path ? `/${path}` : '';
-  let base = repository;
-  while (base.endsWith('/')) {
-    base = base.slice(0, -1);
-  }
-  const url = `${base}/${target}/${rev}${suffix}`;
+  const url = [withoutTrailingSlash(repository), target, rev, path].filter(Boolean).join('/');
   return WEB_LINK.test(url) ? url : null;
 }
 
