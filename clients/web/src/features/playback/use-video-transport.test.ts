@@ -13,12 +13,10 @@ function transport(over: Partial<VideoTransportOptions> = {}, init: Record<strin
   const opts: VideoTransportOptions = {
     videoRef: { current: video.el },
     frame: null,
-    barRef: { current: null },
     decisionKind: 'web-mse',
     baseSec: 0,
     anchor: 0,
     knownDurationMs: 100_000,
-    dur: 100,
     setAnchor,
     ...over,
   };

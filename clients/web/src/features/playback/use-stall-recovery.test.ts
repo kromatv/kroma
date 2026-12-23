@@ -6,7 +6,8 @@ import {
   type StallRecoveryOptions,
   useStallRecovery,
 } from '#web/features/playback/use-stall-recovery.hook';
-import type { HlsInstance, ShakaPlayerLike } from '#web/features/playback/video-engine';
+import type { HlsInstance } from '#web/features/playback/hls-engine';
+import type { ShakaPlayerLike } from '#web/features/playback/shaka-engine';
 
 const POLL_MS = 500;
 const RUNG_MS = 2000;

@@ -65,8 +65,8 @@ function render(item = movie()) {
   return { ...view, v };
 }
 
-const lastBind = () => vi.mocked(bindMediaEvents).mock.calls.at(-1);
-const boundAutoplay = () => lastBind()?.[5];
+const lastBind = () => vi.mocked(bindMediaEvents).mock.lastCall?.[1];
+const boundAutoplay = () => lastBind()?.autoplay;
 
 async function attached() {
   H.decision = { kind: 'direct', aacMaster: false };
@@ -313,7 +313,7 @@ describe('useVideoPlayback stall recovery', () => {
 
   it('carries a viewer pause across the rebind a re-anchor causes', async () => {
     const { v } = await attached();
-    act(() => lastBind()?.[2].setPlaying(false));
+    act(() => lastBind()?.setters.setPlaying(false));
     v.currentTime = 42;
 
     act(() => lastAttach().onGiveUp());
@@ -335,7 +335,7 @@ describe('useVideoPlayback stall recovery', () => {
   it('arms the watch once the element is ready and the source resolved', async () => {
     const { result } = await attached();
 
-    act(() => lastBind()?.[2].setReady(true));
+    act(() => lastBind()?.setters.setReady(true));
     await settle();
 
     expect(result.current.ready).toBe(true);
@@ -344,8 +344,8 @@ describe('useVideoPlayback stall recovery', () => {
 
   it('lets a film the viewer had running start itself again', async () => {
     const { v } = await attached();
-    act(() => lastBind()?.[2].setPlaying(false));
-    act(() => lastBind()?.[2].setPlaying(true));
+    act(() => lastBind()?.setters.setPlaying(false));
+    act(() => lastBind()?.setters.setPlaying(true));
     v.currentTime = 42;
 
     act(() => lastAttach().onGiveUp());

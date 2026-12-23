@@ -18,12 +18,25 @@ export interface ResumeFrom {
   startSec: number;
 }
 
+interface Opening {
+  id: MovieView['id'];
+  viewer: UserId | null;
+}
+
+interface Resumed extends Opening {
+  value: number;
+}
+
 /** Where a viewing for `user` opens: their progress, unless it is held. */
 export function resumeFrom(held: HeldStart | undefined, user: { id: UserId } | null): ResumeFrom {
   if (held) {
     return { viewer: null, startSec: held.atSec };
   }
   return { viewer: user ? user.id : null, startSec: 0 };
+}
+
+function sameOpening(a: Opening, b: Opening): boolean {
+  return a.id === b.id && a.viewer === b.viewer;
 }
 
 /** Resolves the stored progress into the anchor the HLS master is remuxed from.
@@ -37,40 +50,29 @@ export function useResumeAnchor(
   // remounting the <video>. `bootAnchor === null` means resume hasn't resolved
   // yet, so the source effect waits rather than attaching at 0 and re-anchoring.
   const [anchor, setAnchor] = useState(startSec);
-  const [resolved, setResolved] = useState<{
-    id: MovieView['id'];
-    viewer: UserId;
-    value: number;
-  } | null>(null);
-  const [seen, setSeen] = useState({ id: item.id, viewer });
-  if (seen.id !== item.id || seen.viewer !== viewer) {
-    setSeen({ id: item.id, viewer });
+  const [resumed, setResumed] = useState<Resumed | null>(null);
+  const opening = { id: item.id, viewer };
+  const [seen, setSeen] = useState<Opening>(opening);
+  if (!sameOpening(seen, opening)) {
+    setSeen(opening);
     if (!viewer) {
       setAnchor(startSec);
     }
   }
-  const resolvedHere =
-    resolved?.id === item.id && resolved.viewer === viewer ? resolved.value : null;
-  const bootAnchor = viewer ? resolvedHere : startSec;
+
   useEffect(() => {
     if (!viewer) {
       return undefined;
     }
     let cancelled = false;
-    client.playback
+    void client.playback
       .itemProgress(item.id)
-      .then((p) => {
-        if (cancelled) {
-          return;
-        }
-        const resume = resumeSeconds(p, item.durationMs);
-        setAnchor(resume);
-        setResolved({ id: item.id, viewer, value: resume });
-      })
-      .catch(() => {
+      .then((progress) => resumeSeconds(progress, item.durationMs))
+      .catch(() => 0)
+      .then((value) => {
         if (!cancelled) {
-          setAnchor(0);
-          setResolved({ id: item.id, viewer, value: 0 });
+          setAnchor(value);
+          setResumed({ id: item.id, viewer, value });
         }
       });
     return () => {
@@ -78,5 +80,9 @@ export function useResumeAnchor(
     };
   }, [client, viewer, item.id, item.durationMs]);
 
-  return { anchor, setAnchor, bootAnchor };
+  if (!viewer) {
+    return { anchor, setAnchor, bootAnchor: startSec };
+  }
+  const known = resumed !== null && sameOpening(resumed, opening);
+  return { anchor, setAnchor, bootAnchor: known ? resumed.value : null };
 }
