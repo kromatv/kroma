@@ -8,13 +8,14 @@ import { L } from '#site/components/localized-link';
 import { PlanCard } from '#site/components/plus/plan-card.component';
 import { Band } from '#site/components/plus/plus-band.component';
 import { PlusEstimate } from '#site/components/plus/plus-estimate.component';
+import { PlusPay } from '#site/components/plus/plus-pay.component';
 import { WaitingLicence } from '#site/components/plus/waiting-licence.component';
 import { textLink } from '#site/components/text-link';
 import { displayName } from '#site/lib/display-name';
 import { getLocale } from '#site/lib/i18n';
 import { listed } from '#site/lib/listed';
 import { monthlyUse, planFor, type Watching } from '#site/lib/plus-estimate';
-import type { PlusPlan, PriceList } from '#site/lib/plus-plans';
+import { type Every, type PlusPlan, type PriceList, yearlySaving } from '#site/lib/plus-plans';
 import type { Fetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
@@ -62,15 +63,18 @@ function SmallPrint({ soldIn }: Readonly<Pick<PriceList, 'soldIn'>>) {
 
 function Choices({ plans }: Readonly<{ plans: readonly PlusPlan[] }>) {
   const [watching, setWatching] = useState(A_FEW);
+  const [every, setEvery] = useState<Every>('year');
   const use = monthlyUse(watching);
   const enough = planFor(plans, use);
+  const saving = yearlySaving(plans);
   return (
     <>
       <PlusEstimate watching={watching} onChange={setWatching} />
+      {saving === undefined ? null : <PlusPay every={every} saving={saving} onChoose={setEvery} />}
       <ul className={GRID}>
         {plans.map((plan) => (
           <li key={plan.id}>
-            <PlanCard plan={plan} use={use} isEnough={plan === enough} />
+            <PlanCard plan={plan} every={every} use={use} isEnough={plan === enough} />
           </li>
         ))}
       </ul>
