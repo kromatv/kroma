@@ -10,13 +10,13 @@ import { PlusQuestions } from '#site/components/plus/plus-questions.component';
 import { PlusStage } from '#site/components/plus/plus-stage.component';
 import { PlusSteps } from '#site/components/plus/plus-steps.component';
 import { getLocale } from '#site/lib/i18n';
-import { unlistedSeo } from '#site/lib/seo';
+import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/')({
   staticData: { stage: true },
   head: () =>
-    unlistedSeo({
+    seo({
       lang: getLocale(),
       title: 'KROMA+',
       description: m.plus_head_description(),

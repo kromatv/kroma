@@ -32,10 +32,10 @@
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // Where anyone who paid finds their own orders: the customer portal's login page.
-    "ORDERS_URL": "https://kroma.tv/plus",
+    "ORDERS_URL": "https://billing.stripe.com/p/login/eVq6oGgU68c64Nqetr7AI00",
     // What a buyer may change on Stripe's page: a portal configuration, "bpc_...". The
     // account's default when empty.
-    "PORTAL": "",
+    "PORTAL": "bpc_1UphGXCpSRF9i990ofmpVbQD",
     // The countries a buyer may live in, none listed for any of them. Which ones wait,
     // and for what, is in ../README.md.
     "SOLD_IN": ["US", "AU", "HK", "NZ", "TW", "CH"],
@@ -49,7 +49,18 @@
     // each currency.
     //   "plus-home": { "price": "price_...", "amount": 2900, "currencies": ["usd", "eur", "chf"] }
     // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
-    "OFFERS": {},
+    "OFFERS": {
+      "plus-home": {
+        "price": "price_1UpZQmCpSRF9i990JWfhh7Z2",
+        "amount": 2900,
+        "currencies": ["usd", "eur", "chf"],
+      },
+      "plus-family": {
+        "price": "price_1UpZTRCpSRF9i99076NKHiFt",
+        "amount": 5900,
+        "currencies": ["usd", "eur", "chf"],
+      },
+    },
   },
   "d1_databases": [
     {

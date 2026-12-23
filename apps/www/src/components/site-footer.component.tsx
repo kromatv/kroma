@@ -42,6 +42,7 @@ const columns = (): Column[] => [
     links: [
       { label: m.footer_link_install(), to: '/download' },
       { label: m.footer_link_modules(), to: '/modules' },
+      { label: m.nav_plus(), to: '/plus' },
       { label: m.footer_link_tv_demo(), href: site.tvUrl },
       { label: m.footer_link_packages(), href: site.packagesUrl },
     ],
