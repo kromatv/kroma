@@ -5,10 +5,10 @@ name: Package-source worker
 #   apps/modules  -> modules.kroma.tv  (kroma-modules)
 # When the worker code changes. Both read the GitHub Releases API live, but
 # GitHub refuses many requests without a token, so packages.kroma.tv also
-# carries the stable package as it was at its last deploy: dispatch this after a
-# server release, and every NAS is offered it at once. Each worker is gated
-# SEPARATELY: a push that touches one does not redeploy the other (a dispatch
-# ships both).
+# carries the stable package as it was at its last deploy. Deploy dispatches this
+# once a release is out, so every NAS is offered it at once. Each worker is
+# gated SEPARATELY: a push that touches one does not redeploy the other (a
+# dispatch ships both), so a run in progress is never cancelled for the next.
 #
 # Needs the CLOUDFLARE_API_TOKEN repo secret (Workers Scripts: Edit). WITHOUT it
 # the job SKIPS the deploys with a notice instead of failing red - the workers
@@ -29,7 +29,7 @@ permissions:
 
 concurrency:
   group: repo-worker
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
