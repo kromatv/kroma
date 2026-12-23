@@ -24,6 +24,7 @@ const inputHost = createInputTestHost();
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   inputHost.clearPressGuard();
   // The router mirrors its stack to sessionStorage under a dev build, which the
   // runner is; without this each mount resumes the previous test's stack.
@@ -131,6 +132,76 @@ describe('TvReport in the app', () => {
     expect(await screen.findByText('Could not send the report.')).toBeTruthy();
     // Still the form, so the same press can be tried again.
     expect(screen.getByText('Send report')).toBeTruthy();
+  });
+});
+
+const SILO = {
+  kind: 'show' as const,
+  id: 's1',
+  title: 'Silo',
+  episodes: [{ id: 'e1', label: 'S01E01' }],
+};
+
+const send = () => {
+  inputHost.clearPressGuard();
+  fireEvent.click(screen.getByText('Audio problem'));
+  fireEvent.click(screen.getByText('Send report'));
+};
+
+describe('a report on a series', () => {
+  it.each([
+    ['one episode', 'S01E01', { subjectKind: 'episode', subjectId: 'e1' }],
+    ['the whole series', 'The whole series', { subjectKind: 'show', subjectId: 's1' }],
+  ])('goes to %s when that is picked', async (_, label, subject) => {
+    const app = mountApp();
+    act(() => app.nav().go('report', SILO));
+
+    inputHost.clearPressGuard();
+    fireEvent.click(screen.getByText(label));
+    send();
+
+    expect(app.createReport).toHaveBeenCalledWith(expect.objectContaining(subject));
+    expect(await screen.findByText('Thanks, your report has been sent.')).toBeTruthy();
+  });
+});
+
+describe('a report on its way', () => {
+  it('is sent once, however often the button is pressed', () => {
+    const app = mountApp(vi.fn(() => new Promise(() => undefined)));
+    openReport(app);
+
+    send();
+    fireEvent.click(screen.getByText('Send report'));
+
+    expect(app.createReport).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the screen a moment after it is in', async () => {
+    vi.useFakeTimers();
+    const app = mountApp();
+    openReport(app);
+
+    send();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1799)));
+    const reading = app.nav().route.name;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+
+    expect(reading).toBe('report');
+    expect(app.nav().route.name).toBe('home');
+  });
+
+  it('leaves the next screen alone when Back is quicker', async () => {
+    vi.useFakeTimers();
+    const app = mountApp();
+    openReport(app);
+    send();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    act(() => app.nav().go('search'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1800)));
+
+    expect(app.nav().route.name).toBe('search');
   });
 });
 

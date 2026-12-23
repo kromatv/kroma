@@ -28,6 +28,19 @@ export interface PlayerKeysParams {
   postPlay?: { active: boolean; onBack: () => void };
 }
 
+function routeBack({ nav, panelRef, resume, credits }: Readonly<PlayerKeysParams>): void {
+  const card = [resume, credits].find((over) => over?.active);
+  if (nav.overlay) {
+    if (!panelRef.current?.onKey('Back')) {
+      nav.handleKey('Back');
+    }
+  } else if (card) {
+    card.onBack();
+  } else {
+    nav.handleKey('Back');
+  }
+}
+
 /**
  * Route one logical remote key (§3, §15) that the navigator does not walk:
  * directions and OK move and press the focused control like on any screen, so
@@ -37,37 +50,17 @@ export interface PlayerKeysParams {
  * card, the credits card, and only then the chrome.
  */
 export function routeRemoteKey(p: Readonly<PlayerKeysParams>, key: RemoteKey): void {
-  const { nav } = p;
   if (p.locked) {
     if (key === 'Back' || key === 'Enter') {
-      nav.exit('back');
+      p.nav.exit('back');
     }
-    return;
-  }
-  if (p.postPlay?.active) {
+  } else if (p.postPlay?.active) {
     if (key === 'Back') {
       p.postPlay.onBack();
     }
-    return;
+  } else if (key === 'Back') {
+    routeBack(p);
+  } else {
+    p.nav.handleKey(key);
   }
-  if (key !== 'Back') {
-    nav.handleKey(key);
-    return;
-  }
-  if (nav.overlay) {
-    if (p.panelRef.current?.onKey(key)) {
-      return;
-    }
-    nav.handleKey(key);
-    return;
-  }
-  if (p.resume?.active) {
-    p.resume.onBack();
-    return;
-  }
-  if (p.credits?.active) {
-    p.credits.onBack();
-    return;
-  }
-  nav.handleKey(key);
 }

@@ -84,9 +84,9 @@ describe('restated', () => {
   it('derives opaque, alpha and numbered steps from a restated colour', () => {
     const out = props(new Map([['text', ['opaque', 'alpha', '50']]]));
 
-    expect(out['--kroma-text-opaque']).toBeDefined();
-    expect(out['--kroma-text-alpha']).toBeDefined();
-    expect(out['--kroma-text-50']).toBeDefined();
+    expect(out['--kroma-text-opaque']).toBe('#112233');
+    expect(out['--kroma-text-alpha']).toBe('1');
+    expect(out['--kroma-text-50']).toBe('rgba(17, 34, 51, 0.5)');
   });
 
   it('writes a role the theme sized in px, with its spacing when it has one', () => {

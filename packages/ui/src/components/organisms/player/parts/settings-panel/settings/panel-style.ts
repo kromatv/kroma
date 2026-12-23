@@ -7,7 +7,6 @@
  * module constants would keep the palette of module-load time.
  */
 
-import type { ViewStyle } from 'react-native';
 import { styles } from '#ui/core';
 
 /** The wash a focused panel row wears under the kit's ring. */
@@ -30,20 +29,11 @@ export const panel = styles({
   menuValue: { text: 'metaTv', mt: 2, color: 'text/50' },
 
   valueRow: { radius: 'xl', px: 22, py: 16 },
-  valueRowOn: { bg: 'tint/8', ring: 'focusLift', z: 1 },
   valueLabel: { text: 'sectionTv', color: 'text' },
 
   panelHint: { mt: 12, mx: 2, text: 'captionTv', color: 'text/50' },
   panelEmpty: { px: 2, py: 4, text: 'captionTv', color: 'textDim' },
 
-  rowOn: { bg: 'tint/10', ring: 'focusLift', z: 1 },
-  rowOff: { bg: 'transparent' },
-
   pill: { radius: 'sm', py: 9, bg: 'tint/6' },
   pillLabel: { text: 'footnoteTv' },
 });
-
-export const rowStyle = (base: ViewStyle, on: ViewStyle, focused: boolean): ViewStyle[] => [
-  base,
-  focused ? on : panel.rowOff,
-];

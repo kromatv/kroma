@@ -1,6 +1,7 @@
+use super::words::{meaning_of, Words};
 use crate::{AudioCodec, Language, ParsedRelease};
 
-const AUDIO_LANGUAGES: &[(&str, &[&str])] = &[
+const AUDIO_LANGUAGES: &Words<&str> = &[
     ("fr-FR", &["truefrench", "vff", "vof", "vfi"]),
     ("fr-CA", &["vfq", "vq", "quebec", "québec"]),
     ("fr", &["french", "vf"]),
@@ -18,6 +19,18 @@ const AUDIO_LANGUAGES: &[(&str, &[&str])] = &[
 ];
 
 const FRENCH_SUBTITLES: &[&str] = &["vostfr", "subfrench", "stfr", "vost"];
+
+const CODEC_WORDS: &Words<AudioCodec> = &[
+    (AudioCodec::TrueHd, &["truehd"]),
+    (AudioCodec::Dts, &["dts"]),
+    (AudioCodec::Eac3, &["ddp", "dd+"]),
+    (AudioCodec::Ac3, &["dd"]),
+    (AudioCodec::Aac, &["aac"]),
+    (AudioCodec::Flac, &["flac"]),
+    (AudioCodec::Opus, &["opus"]),
+    (AudioCodec::Pcm, &["lpcm", "pcm"]),
+    (AudioCodec::Mp3, &["mp3"]),
+];
 
 const EDITIONS: &[(&str, &str)] = &[
     ("extended", "Extended"),
@@ -68,10 +81,7 @@ fn read_language(out: &mut ParsedRelease, token: &str) {
         push_language(&mut out.subtitles, "fr");
         return;
     }
-    if let Some((tag, _)) = AUDIO_LANGUAGES
-        .iter()
-        .find(|(_, words)| words.contains(&token))
-    {
+    if let Some(tag) = meaning_of(AUDIO_LANGUAGES, token) {
         push_language(&mut out.languages, tag);
     }
 }
@@ -119,7 +129,7 @@ fn read_audio(out: &mut ParsedRelease, from: &[String]) {
         Some(codec) => (codec, ""),
         None => {
             let (word, digits) = split_digits(token);
-            let Some(codec) = word_codec(word) else {
+            let Some(codec) = meaning_of(CODEC_WORDS, word) else {
                 return;
             };
             (codec, digits)
@@ -144,21 +154,6 @@ fn exact_codec(token: &str, next: Option<&str>) -> Option<AudioCodec> {
         "dts-hd" | "dtshd" if next == Some("ma") => Some(AudioCodec::DtsHdMa),
         "dts-hdma" | "dtshdma" => Some(AudioCodec::DtsHdMa),
         "dts-hd" | "dtshd" => Some(AudioCodec::DtsHd),
-        _ => None,
-    }
-}
-
-fn word_codec(word: &str) -> Option<AudioCodec> {
-    match word {
-        "truehd" => Some(AudioCodec::TrueHd),
-        "dts" => Some(AudioCodec::Dts),
-        "ddp" | "dd+" => Some(AudioCodec::Eac3),
-        "dd" => Some(AudioCodec::Ac3),
-        "aac" => Some(AudioCodec::Aac),
-        "flac" => Some(AudioCodec::Flac),
-        "opus" => Some(AudioCodec::Opus),
-        "lpcm" | "pcm" => Some(AudioCodec::Pcm),
-        "mp3" => Some(AudioCodec::Mp3),
         _ => None,
     }
 }

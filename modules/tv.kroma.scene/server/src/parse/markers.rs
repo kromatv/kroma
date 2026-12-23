@@ -1,97 +1,110 @@
+use std::ops::RangeInclusive;
+
+use super::words::{meaning_of, Words};
 use crate::{AirDate, Codec, Res, Source};
 
+const RESOLUTIONS: &Words<Res> = &[
+    (Res::R2160, &["2160p", "4k", "uhd"]),
+    (Res::R1080, &["1080p", "1080i"]),
+    (Res::R720, &["720p"]),
+    (Res::Sd, &["480p", "480i", "576p", "576i", "sd"]),
+];
+
+const FRAMES: &[(u32, u32, Res)] = &[
+    (3840, 2000, Res::R2160),
+    (1900, 1000, Res::R1080),
+    (1200, 700, Res::R720),
+    (640, 480, Res::Sd),
+];
+
+const CODECS: &Words<Codec> = &[
+    (Codec::Hevc, &["x265", "h265", "h.265", "hevc"]),
+    (Codec::H264, &["x264", "h264", "h.264", "avc"]),
+    (Codec::Av1, &["av1"]),
+    (Codec::Vp9, &["vp9"]),
+    (Codec::Xvid, &["xvid", "divx"]),
+];
+
+const SOURCES: &Words<Source> = &[
+    (Source::Remux, &["remux"]),
+    (
+        Source::BluRay,
+        &["bluray", "blu-ray", "bdrip", "brrip", "bdremux"],
+    ),
+    (Source::WebDl, &["web-dl", "webdl"]),
+    (Source::WebRip, &["webrip", "web-rip"]),
+    (Source::Hdtv, &["hdtv", "pdtv", "dsr"]),
+    (
+        Source::Cam,
+        &[
+            "cam",
+            "hdcam",
+            "hd-cam",
+            "hqcam",
+            "hq-cam",
+            "camrip",
+            "cam-rip",
+            "hdcamrip",
+            "ts",
+            "hdts",
+            "hd-ts",
+            "tsrip",
+            "ts-rip",
+            "hdtsrip",
+            "hdts-rip",
+            "telesync",
+            "hdtelesync",
+            "telecine",
+            "screener",
+            "dvdscr",
+            "dvdscreener",
+            "workprint",
+        ],
+    ),
+    (
+        Source::Dvd,
+        &["dvd", "dvdrip", "dvd-rip", "dvdr", "dvd5", "dvd9"],
+    ),
+];
+
 pub(super) fn parse_resolution(t: &str) -> Option<Res> {
-    match t {
-        "2160p" | "4k" | "uhd" => Some(Res::R2160),
-        "1080p" | "1080i" => Some(Res::R1080),
-        "720p" => Some(Res::R720),
-        "480p" | "480i" | "576p" | "576i" | "sd" => Some(Res::Sd),
-        // "1920x1080" style: dimensions, not an SxE marker (see the guard in
-        // parse_episode_marker too).
-        _ => match t.split_once('x') {
-            Some((w, h)) => {
-                let (w, h) = (w.parse::<u32>().ok()?, h.parse::<u32>().ok()?);
-                match (w, h) {
-                    (3840.., _) | (_, 2000..) => Some(Res::R2160),
-                    (1900.., _) | (_, 1000..) => Some(Res::R1080),
-                    (1200.., _) | (_, 700..) => Some(Res::R720),
-                    (640.., _) | (_, 480..) => Some(Res::Sd),
-                    _ => None,
-                }
-            }
-            None => None,
-        },
-    }
+    meaning_of(RESOLUTIONS, t).or_else(|| parse_frame(t))
+}
+
+fn parse_frame(t: &str) -> Option<Res> {
+    let (width, height) = t.split_once('x')?;
+    let width: u32 = width.parse().ok()?;
+    let height: u32 = height.parse().ok()?;
+    FRAMES
+        .iter()
+        .find(|(min_width, min_height, _)| width >= *min_width || height >= *min_height)
+        .map(|(_, _, resolution)| *resolution)
 }
 
 pub(super) fn parse_codec(t: &str) -> Option<Codec> {
-    match t {
-        "x265" | "h265" | "h.265" | "hevc" => Some(Codec::Hevc),
-        "x264" | "h264" | "h.264" | "avc" => Some(Codec::H264),
-        "av1" => Some(Codec::Av1),
-        "vp9" => Some(Codec::Vp9),
-        "xvid" | "divx" => Some(Codec::Xvid),
-        _ => None,
-    }
+    meaning_of(CODECS, t)
 }
 
 pub(super) fn parse_source(t: &str, next: Option<&str>) -> Option<Source> {
-    match t {
-        "remux" => Some(Source::Remux),
-        "bluray" | "blu-ray" | "bdrip" | "brrip" | "bdremux" => Some(Source::BluRay),
-        "web-dl" | "webdl" => Some(Source::WebDl),
-        "webrip" | "web-rip" => Some(Source::WebRip),
-        // Bare "WEB": WEB-DL unless the next token says otherwise ("WEB DL" /
-        // "WEB RIP" split across tokens).
-        "web" => match next.map(str::to_ascii_lowercase).as_deref() {
-            Some("rip") => Some(Source::WebRip),
-            _ => Some(Source::WebDl),
-        },
-        "hdtv" | "pdtv" | "dsr" => Some(Source::Hdtv),
-        "cam" | "hdcam" | "hd-cam" | "hqcam" | "hq-cam" | "camrip" | "cam-rip" | "hdcamrip"
-        | "ts" | "hdts" | "hd-ts" | "tsrip" | "ts-rip" | "hdtsrip" | "hdts-rip" | "telesync"
-        | "hdtelesync" | "telecine" | "screener" | "dvdscr" | "dvdscreener" | "workprint" => {
-            Some(Source::Cam)
-        }
-        "dvd" | "dvdrip" | "dvd-rip" | "dvdr" | "dvd5" | "dvd9" => Some(Source::Dvd),
-        _ => None,
+    if t == "web" {
+        return Some(split_web_source(next));
+    }
+    meaning_of(SOURCES, t)
+}
+
+fn split_web_source(next: Option<&str>) -> Source {
+    match next {
+        Some(word) if word.eq_ignore_ascii_case("rip") => Source::WebRip,
+        _ => Source::WebDl,
     }
 }
 
+#[derive(Default)]
 pub(super) struct EpisodeMarker {
     pub season: u32,
     pub season_end: Option<u32>,
     pub episode: Option<u32>,
     pub episode_end: Option<u32>,
-    pub full_season: bool,
-}
-
-impl EpisodeMarker {
-    fn whole_season(season: u32) -> Self {
-        Self {
-            season,
-            season_end: None,
-            episode: None,
-            episode_end: None,
-            full_season: true,
-        }
-    }
-
-    fn seasons(season: u32, season_end: u32) -> Self {
-        Self {
-            season_end: Some(season_end),
-            ..Self::whole_season(season)
-        }
-    }
-
-    fn episodes(season: u32, episode: u32, episode_end: Option<u32>) -> Self {
-        Self {
-            episode: Some(episode),
-            episode_end,
-            full_season: false,
-            ..Self::whole_season(season)
-        }
-    }
 }
 
 pub(super) fn parse_episode_marker(t: &str, next: &[String]) -> Option<EpisodeMarker> {
@@ -106,20 +119,23 @@ pub(super) fn parse_episode_marker(t: &str, next: &[String]) -> Option<EpisodeMa
 }
 
 fn parse_s_marker(rest: &str, next: &[String]) -> Option<EpisodeMarker> {
-    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-    if digits.is_empty() || digits.len() > 2 {
-        return None;
-    }
-    let season: u32 = digits.parse().ok()?;
-    let tail = &rest[digits.len()..];
+    let tail = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+    let season = parse_digits(&rest[..rest.len() - tail.len()], 1..=2)?;
     if tail.is_empty() {
-        let apart = episodes_apart(season, next);
-        return Some(apart.unwrap_or_else(|| EpisodeMarker::whole_season(season)));
+        return Some(episodes_apart(season, next).unwrap_or_else(|| whole_season(season, None)));
     }
     if let Some(end) = last_season(tail, season) {
-        return Some(EpisodeMarker::seasons(season, end));
+        return Some(whole_season(season, Some(end)));
     }
     parse_episodes(season, &spelled_out(tail))
+}
+
+fn whole_season(season: u32, season_end: Option<u32>) -> EpisodeMarker {
+    EpisodeMarker {
+        season,
+        season_end,
+        ..EpisodeMarker::default()
+    }
 }
 
 const EPISODE_WORDS: &[&str] = &["episodes", "episode", "eps", "ep"];
@@ -141,55 +157,46 @@ fn spelled_out(word: &str) -> String {
 }
 
 fn last_season(tail: &str, season: u32) -> Option<u32> {
-    let digits = tail.strip_prefix("-s")?;
-    if digits.is_empty() || digits.len() > 2 || !digits.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    digits.parse().ok().filter(|&end| end > season)
+    parse_digits(tail.strip_prefix("-s")?, 1..=2).filter(|&end| end > season)
 }
 
 fn parse_episodes(season: u32, tail: &str) -> Option<EpisodeMarker> {
-    let mut eps: Vec<u32> = Vec::new();
-    for part in tail.split(['e', '-']) {
-        if part.is_empty() {
-            continue;
-        }
-        if !part.chars().all(|c| c.is_ascii_digit()) || part.len() > 3 {
-            return None;
-        }
-        eps.push(part.parse().ok()?);
-    }
-    if !tail.starts_with('e') || eps.is_empty() {
+    if !tail.starts_with('e') {
         return None;
     }
-    let first = eps[0];
-    let last = eps.last().copied().filter(|&l| l > first);
-    Some(EpisodeMarker::episodes(season, first, last))
+    let episodes = tail
+        .split(['e', '-'])
+        .filter(|part| !part.is_empty())
+        .map(|part| parse_digits(part, 1..=3))
+        .collect::<Option<Vec<u32>>>()?;
+    let (first, last) = (*episodes.first()?, *episodes.last()?);
+    Some(EpisodeMarker {
+        season,
+        season_end: None,
+        episode: Some(first),
+        episode_end: (last > first).then_some(last),
+    })
 }
 
-fn parse_x_marker(s: &str, e: &str) -> Option<EpisodeMarker> {
-    if !s.is_empty()
-        && !e.is_empty()
-        && s.chars().all(|c| c.is_ascii_digit())
-        && e.chars().all(|c| c.is_ascii_digit())
-        && s.len() <= 2
-        && (2..=3).contains(&e.len())
-    {
-        let season: u32 = s.parse().ok()?;
-        let episode: u32 = e.parse().ok()?;
-        if season <= 50 && episode <= 999 {
-            return Some(EpisodeMarker::episodes(season, episode, None));
-        }
-    }
-    None
+const LAST_X_SEASON: u32 = 50;
+
+fn parse_x_marker(season: &str, episode: &str) -> Option<EpisodeMarker> {
+    Some(EpisodeMarker {
+        season: parse_digits(season, 1..=2).filter(|&season| season <= LAST_X_SEASON)?,
+        episode: Some(parse_digits(episode, 2..=3)?),
+        ..EpisodeMarker::default()
+    })
 }
 
 pub(super) fn parse_year(t: &str) -> Option<u32> {
-    if t.len() != 4 || !t.chars().all(|c| c.is_ascii_digit()) {
+    parse_digits(t, 4..=4).filter(|year| (1900..=2035).contains(year))
+}
+
+fn parse_digits(text: &str, lengths: RangeInclusive<usize>) -> Option<u32> {
+    if !lengths.contains(&text.len()) || !text.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
-    let y: u32 = t.parse().ok()?;
-    (1900..=2035).contains(&y).then_some(y)
+    text.parse().ok()
 }
 
 pub(super) fn parse_air_date(from: &[String]) -> Option<AirDate> {

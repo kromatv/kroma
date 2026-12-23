@@ -41,22 +41,30 @@ pub enum AudioCodec {
     Mp3,
 }
 
+const PROBED_AUDIO: &[(&str, AudioCodec)] = &[
+    ("truehd", AudioCodec::TrueHd),
+    ("mlp", AudioCodec::TrueHd),
+    ("dts", AudioCodec::Dts),
+    ("dca", AudioCodec::Dts),
+    ("eac3", AudioCodec::Eac3),
+    ("ac3", AudioCodec::Ac3),
+    ("aac", AudioCodec::Aac),
+    ("flac", AudioCodec::Flac),
+    ("opus", AudioCodec::Opus),
+    ("mp3", AudioCodec::Mp3),
+];
+
 impl AudioCodec {
     /// Reads an ffprobe codec name (`eac3`, `pcm_s24le`...).
     pub fn from_probe(codec: &str) -> Option<Self> {
         let codec = codec.to_ascii_lowercase();
-        match codec.as_str() {
-            "truehd" | "mlp" => Some(Self::TrueHd),
-            "dts" | "dca" => Some(Self::Dts),
-            "eac3" => Some(Self::Eac3),
-            "ac3" => Some(Self::Ac3),
-            "aac" => Some(Self::Aac),
-            "flac" => Some(Self::Flac),
-            "opus" => Some(Self::Opus),
-            "mp3" => Some(Self::Mp3),
-            c if c.starts_with("pcm") => Some(Self::Pcm),
-            _ => None,
+        if codec.starts_with("pcm") {
+            return Some(Self::Pcm);
         }
+        PROBED_AUDIO
+            .iter()
+            .find(|(name, _)| *name == codec)
+            .map(|(_, codec)| *codec)
     }
 }
 

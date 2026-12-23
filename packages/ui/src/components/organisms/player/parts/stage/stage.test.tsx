@@ -10,11 +10,13 @@ import { fakeController } from '../../player.fixture';
 import type { PlayerController } from '../../types';
 import { Stage } from './stage.component';
 
-function stage(
-  settingsShrink: boolean,
-  controller: PlayerController = fakeController(),
-  elsewhere?: ReactNode,
-) {
+interface Staged {
+  settingsShrink?: boolean;
+  controller?: PlayerController;
+  elsewhere?: ReactNode;
+}
+
+function stage({ settingsShrink = false, controller = fakeController(), elsewhere }: Staged = {}) {
   const timing = vi.spyOn(Animated, 'timing');
   timing.mockClear();
   const { container } = render(
@@ -32,25 +34,25 @@ function stage(
       />
     </I18nProvider>,
   );
-  return { timing, node: container.querySelector('#kroma-player-stage') as HTMLElement };
+  return { timing, node: container.querySelector<HTMLElement>('#kroma-player-stage') };
 }
 
 describe('the settings card on the web', () => {
   it('shrinks on a CSS transition, never on Animated', () => {
     // react-native-web has no native driver: an Animated shrink there is a JS
     // animation, one render per frame on the thread the chrome ticks on.
-    const { node, timing } = stage(true);
-    expect(node.style.transitionProperty).toBe('transform');
-    expect(node.style.transform).toContain('scale(');
+    const { node, timing } = stage({ settingsShrink: true });
+    expect(node?.style.transitionProperty).toBe('transform');
+    expect(node?.style.transform).toContain('scale(');
     expect(timing).not.toHaveBeenCalled();
   });
 
   it('asks for the layer up front, so the first frame is not the promotion', () => {
-    expect(stage(true).node.style.willChange).toBe('transform');
+    expect(stage({ settingsShrink: true }).node?.style.willChange).toBe('transform');
   });
 
   it('sits at full size until the panel takes the stage', () => {
-    expect(stage(false).node.style.transform).toBe('scale(1)');
+    expect(stage().node?.style.transform).toBe('scale(1)');
   });
 });
 
@@ -71,7 +73,7 @@ describe('a subtitle track that fails to load', () => {
       markSubtitleFailed,
     });
 
-    stage(false, controller);
+    stage({ controller });
 
     await waitFor(() => expect(markSubtitleFailed).toHaveBeenCalledWith(3));
   });
@@ -99,13 +101,13 @@ describe('a subtitle over a picture that is buffering', () => {
       waiting: true,
     });
 
-    const { node } = stage(false, controller);
+    const { node } = stage({ controller });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(900);
     });
 
-    expect(node.textContent).toContain('ten');
-    expect(node.textContent).not.toContain('eleven');
+    expect(node?.textContent).toContain('ten');
+    expect(node?.textContent).not.toContain('eleven');
   });
 });
 
@@ -115,9 +117,9 @@ describe('a picture playing on another screen', () => {
   });
 
   it('draws what the host shows in its place', () => {
-    const { node } = stage(false, fakeController(), <p>Playing on AirPlay</p>);
+    const { node } = stage({ elsewhere: <p>Playing on AirPlay</p> });
 
-    expect(node.textContent).toContain('Playing on AirPlay');
+    expect(node?.textContent).toContain('Playing on AirPlay');
   });
 
   it('leaves the subtitle to the other screen and never fetches it', () => {
@@ -128,7 +130,7 @@ describe('a picture playing on another screen', () => {
       subtitleIndex: 0,
     });
 
-    stage(false, controller, <p>Playing on AirPlay</p>);
+    stage({ controller, elsewhere: <p>Playing on AirPlay</p> });
 
     expect(fetch).not.toHaveBeenCalled();
   });

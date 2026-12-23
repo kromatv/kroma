@@ -63,6 +63,15 @@ describe('useResumeNotice', () => {
     expect(result.current.secondsLeft).toBeNull();
   });
 
+  it('cannot be held open once it is gone', () => {
+    const { result } = notice(280);
+    act(() => result.current.dismiss());
+
+    act(() => result.current.holdOpen());
+
+    expect(result.current.shown).toBe(false);
+  });
+
   it('goes the moment the viewer seeks, and does not come back', () => {
     const { result, rerender } = notice(280);
 
@@ -82,11 +91,50 @@ describe('useResumeNotice', () => {
     expect(result.current.shown).toBe(true);
   });
 
+  it('reads five seconds as playback, and a moment more as a seek', () => {
+    const { result, rerender } = notice(280);
+    rerender({ at: 280, cur: 285, playing: true, waiting: false });
+    const after = result.current.shown;
+
+    rerender({ at: 280, cur: 290.5, playing: true, waiting: false });
+
+    expect(after).toBe(true);
+    expect(result.current.shown).toBe(false);
+  });
+
+  it('counts a film as landed from five seconds away', () => {
+    const { result, rerender } = notice(280, 275);
+
+    rerender({ at: 280, cur: 281, playing: true, waiting: false });
+
+    expect(result.current.shown).toBe(false);
+  });
+
+  it('still goes at a seek once the film played on from where it resumed', () => {
+    const { result, rerender } = notice(280);
+    rerender({ at: 280, cur: 284, playing: true, waiting: false });
+    rerender({ at: 280, cur: 288, playing: true, waiting: false });
+    rerender({ at: 280, cur: 289, playing: true, waiting: false });
+
+    rerender({ at: 280, cur: 1200, playing: true, waiting: false });
+
+    expect(result.current.shown).toBe(false);
+  });
+
   it('survives the clock arriving late, which an anchored stream reports as a jump', () => {
     const { result, rerender } = notice(280, 0);
 
     rerender({ at: 280, cur: 280, playing: true, waiting: false });
     rerender({ at: 280, cur: 281, playing: true, waiting: false });
+
+    expect(result.current.shown).toBe(true);
+  });
+
+  it('is still offered when the viewer seeks before the picture moves', () => {
+    const { result, rerender } = notice(280, 280, false);
+    rerender({ at: 280, cur: 900, playing: false, waiting: false });
+
+    rerender({ at: 280, cur: 900, playing: true, waiting: false });
 
     expect(result.current.shown).toBe(true);
   });

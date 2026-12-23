@@ -189,6 +189,10 @@ grabbed.
 **MOD-102** (AGREED) - A manual add says which protocol its link is when the enabled download
 clients take more than one. Only a torrent offers its files to choose from.
 
+**MOD-112** (AGREED) - A download client may know its download folder by another path than the
+server does, as two containers can. An admin gives both paths on the client, and a finished
+download is imported from the server's one, also when the paths were given after it finished.
+
 ## Not in scope
 
 Status: **AGREED**

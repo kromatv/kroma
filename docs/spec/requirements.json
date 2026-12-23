@@ -7710,6 +7710,16 @@
     "line": 291
   },
   {
+    "id": "MOD-112",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 112,
+    "status": "AGREED",
+    "text": "A download client may know its download folder by another path than the",
+    "file": "docs/spec/modules/acquisition.md",
+    "line": 192
+  },
+  {
     "id": "PLAY-1",
     "domain": "PLAY",
     "space": "playback",

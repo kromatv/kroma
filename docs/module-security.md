@@ -457,7 +457,9 @@ downloads has to reach where clients save. It holds:
   `downloads` keeps. The torrent engine's is `<data>/torrents/downloads`. A link
   there that leads out of its data directory is not followed.
 - each folder in **Download folders** under Admin → Acquisition, where an external
-  client such as qBittorrent or Transmission saves, as this server sees it.
+  client such as qBittorrent or Transmission saves, as this server sees it. A
+  client that names it by another path, as one in its own container can, has both
+  names in its settings under Admin → Downloads.
 - the recycle bin, when one is set.
 
 None of them lies inside or above one of the server's own folders: one the

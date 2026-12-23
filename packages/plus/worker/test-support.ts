@@ -163,7 +163,27 @@ const reporter =
     return post('/v1/relay/usage', { relay: RELAY, payload, signature });
   };
 
-function settings(db: D1Database, relay: Party, letters: Letter[]): Env {
+/** A relay as the database keeps it. It is there and may be sold without end, unless said
+ *  otherwise. */
+export async function addRelay(
+  db: D1Database,
+  { name, key, ip, openedAt = 0 }: { name: string; key: string; ip: string; openedAt?: number },
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO relays (name, address, ip, key, room_tb, opened_at, heard_at)
+        VALUES (?1, ?2, ?3, ?4, 1000, ?5, ?6)`,
+    )
+    .bind(name, `${name}.relay.test:443`, ip, key, openedAt, NOW)
+    .run();
+}
+
+/** Sets how many terabytes a month may be sold on each relay. */
+export async function haveRoom(db: D1Database, roomTb: number): Promise<void> {
+  await db.prepare('UPDATE relays SET room_tb = ?1').bind(roomTb).run();
+}
+
+function settings(db: D1Database, letters: Letter[]): Env {
   return {
     PLUS_DB: db,
     EMAIL: { send: async (letter) => letters.push(letter) },
@@ -173,7 +193,6 @@ function settings(db: D1Database, relay: Party, letters: Letter[]): Env {
     ORDERS_URL: 'https://billing.stripe.com/p/login/1',
     SELLER: 'operator',
     SOLD_IN: ['CH'],
-    RELAYS: { [RELAY]: { address: RELAY_ADDRESS, key: relay.publicKey, ips: [RELAY_IP] } },
     RELAY_ZONE: 'relay.test',
     CALLER_LIMIT: allow(),
   };
@@ -186,7 +205,9 @@ export async function service(): Promise<Service> {
   const relay = await party();
   const letters: Letter[] = [];
   const errands: Promise<unknown>[] = [];
-  const env = settings(db, relay, letters);
+  await db.prepare('DELETE FROM relays').run();
+  await addRelay(db, { name: RELAY, key: relay.publicKey, ip: RELAY_IP });
+  const env = settings(db, letters);
   const app = createApp((bound) => d1Store(bound.PLUS_DB));
   const post = poster({ app, env, errands });
   return {

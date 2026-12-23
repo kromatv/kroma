@@ -139,6 +139,13 @@ function showsAnother(shown: number, next: number, step: number): boolean {
   return Math.abs(next - shown) >= step || Math.floor(next / 1000) !== Math.floor(shown / 1000);
 }
 
+const rosterPosition = (receiver: Positioned | null) => receiver?.nowPlaying?.positionMs ?? 0;
+
+function endOf(receiver: Positioned): number {
+  const durationMs = receiver.nowPlaying?.durationMs ?? 0;
+  return durationMs === 0 ? Number.POSITIVE_INFINITY : durationMs;
+}
+
 /** Where the television is now: the count from the base, never past the
  * title's own duration. Before anything was heard for this television, it is
  * where the roster last had it. */
@@ -147,12 +154,10 @@ function livePosition(
   base: PositionBase | null,
   now = Date.now(),
 ): number {
-  const playing = active?.nowPlaying;
-  if (!(base && base.id === active?.id)) {
-    return playing?.positionMs ?? 0;
+  if (!active || base?.id !== active.id) {
+    return rosterPosition(active);
   }
-  const position = counted(base, now);
-  return playing?.durationMs ? Math.min(position, playing.durationMs) : position;
+  return Math.min(counted(base, now), endOf(active));
 }
 
 export type { PositionBase };

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GRACE_SECS } from '../standing';
-import { DAY, NOW, type Party, party, type Service, service } from '../test-support';
+import {
+  addRelay,
+  DAY,
+  haveRoom,
+  NOW,
+  type Party,
+  party,
+  type Service,
+  service,
+} from '../test-support';
 import {
   type FakeSubscription,
   headerOf,
@@ -106,7 +115,7 @@ describe('the price list', () => {
 describe('the room there is', () => {
   it('offers a plan while its traffic fits beside that of the licences that run', async () => {
     const { plus } = await shop();
-    plus.env.ROOM_TB = 4.5;
+    await haveRoom(plus.db, 4.5);
 
     const empty = await offered(plus);
     await plus.grant('plus-home', NOW + DAY);
@@ -123,9 +132,25 @@ describe('the room there is', () => {
     expect(full).toEqual([]);
   });
 
+  it('is that of the relays that are there', async () => {
+    const { plus } = await shop();
+    await addRelay(plus.db, { name: 'eu1', key: 'key', ip: '192.0.2.9' });
+    await haveRoom(plus.db, 1.5);
+
+    const both = await offered(plus);
+    await plus.db.prepare("UPDATE relays SET heard_at = 0 WHERE name = 'eu1'").run();
+    const one = await offered(plus);
+    await plus.db.prepare('DELETE FROM relays').run();
+    const none = await offered(plus);
+
+    expect(both).toEqual(['plus-home', 'plus-family']);
+    expect(one).toEqual(['plus-home']);
+    expect(none).toEqual([]);
+  });
+
   it('leaves a plan that no longer fits on the list, marked as not available', async () => {
     const { plus } = await shop();
-    plus.env.ROOM_TB = 1;
+    await haveRoom(plus.db, 1);
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
@@ -139,8 +164,14 @@ describe('the room there is', () => {
   it('leaves a plan that is held on the list, and sells it to nobody', async () => {
     const { plus } = await shop();
     plus.env.OFFERS = {
-      'plus-home': { price: 'price_1', amount: 2900, currencies: ['usd'] },
-      'plus-circle': { price: 'price_2', amount: 9900, currencies: ['usd'], isHeld: true },
+      'plus-home': { product: 'prod_1', price: 'price_1', amount: 2900, currencies: ['usd'] },
+      'plus-circle': {
+        product: 'prod_2',
+        price: 'price_2',
+        amount: 9900,
+        currencies: ['usd'],
+        isHeld: true,
+      },
     };
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
@@ -156,7 +187,7 @@ describe('the room there is', () => {
 
   it('is not taken by a licence that ended, nor by one with no limit', async () => {
     const { plus } = await shop();
-    plus.env.ROOM_TB = 1;
+    await haveRoom(plus.db, 1);
     await plus.grant('plus-home', NOW);
     await plus.grant('unlimited');
 
@@ -165,7 +196,7 @@ describe('the room there is', () => {
 
   it('is kept for a licence that renews until its days of grace are over', async () => {
     const { plus, change } = await shop();
-    plus.env.ROOM_TB = 1;
+    await haveRoom(plus.db, 1);
     await change();
 
     at(NOW + YEAR + GRACE_SECS - 1);
@@ -179,7 +210,7 @@ describe('the room there is', () => {
 
   it('does not keep a paid year from being written down', async () => {
     const { plus, server, change } = await shop();
-    plus.env.ROOM_TB = 0;
+    await haveRoom(plus.db, 0);
 
     const heard = await change();
 

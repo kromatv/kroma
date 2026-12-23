@@ -2,11 +2,12 @@
 import { I18nProvider } from '@kromatv/ui';
 import { ListRow } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SettingsGroup } from '#tv/shared/settings/groups';
 import { choiceItem, toggleItem } from '#tv/shared/settings/items';
-import { TvNavProvider } from '#tv/shared/navigation/router';
+import { TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
+import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import type { SettingsPane } from './panes';
 import { SettingsPanes } from './settings-panes.component';
 
@@ -15,7 +16,10 @@ vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => 
 const inputHost = createInputTestHost();
 
 afterEach(cleanup);
-afterEach(() => inputHost.clearPressGuard());
+afterEach(() => {
+  inputHost.clearPressGuard();
+  sessionStorage.clear();
+});
 
 const toggle = (id: string, label: 'profileMenu.perfHud' | 'settings.blur') =>
   toggleItem({ id, level: 'device', label, icon: 'check', useValue: () => [false, () => {}] });
@@ -85,6 +89,40 @@ function mount(run = vi.fn()) {
   return run;
 }
 
+const QUIT: SettingsPane = {
+  kind: 'action',
+  id: 'quitApp',
+  icon: 'power',
+  label: 'profileMenu.quitApp',
+  description: 'settings.quitAppDesc',
+  run: () => {},
+};
+
+function Home() {
+  const nav = useNav();
+  return (
+    <button type="button" onClick={() => nav.go('deviceSettings')}>
+      Settings
+    </button>
+  );
+}
+
+function openFromHome(sections: SettingsPane[][]) {
+  const Settings = () => <SettingsPanes header={null} sections={sections} />;
+  inputHost.render(
+    onScreen(
+      <I18nProvider locale="en">
+        <TvNavProvider screens={stubScreens({ profiles: Home, deviceSettings: Settings })}>
+          <TvOutlet />
+        </TvNavProvider>
+      </I18nProvider>,
+      { remote: true },
+    ),
+  );
+  fireEvent.click(screen.getByText('Settings'));
+  inputHost.clearPressGuard();
+}
+
 describe('SettingsPanes', () => {
   it('previews the focused group on the right and enters it with Right', () => {
     mount();
@@ -152,5 +190,41 @@ describe('SettingsPanes', () => {
 
     press('Escape');
     expect(wearsRing(screen.getByRole('button', { name: /^About/ }))).toBe(true);
+  });
+
+  it('leaves the screen on Back from the left pane', () => {
+    openFromHome([[QUIT]]);
+    expect(screen.queryByText('Settings')).toBeNull();
+
+    press('Escape');
+
+    expect(screen.getByText('Settings')).toBeTruthy();
+  });
+
+  it('leaves the screen on Back when it has nothing to list', () => {
+    openFromHome([[{ ...QUIT, available: () => false }]]);
+    expect(screen.queryByText('Settings')).toBeNull();
+
+    press('Escape');
+
+    expect(screen.getByText('Settings')).toBeTruthy();
+  });
+
+  it('has a back button only over a screen to go back to', () => {
+    openFromHome([[QUIT]]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.getByText('Settings')).toBeTruthy();
+  });
+
+  it('enters a group again after Back', () => {
+    mount();
+    press('ArrowRight');
+
+    press('Escape');
+    press('ArrowRight');
+
+    expect(wearsRing(screen.getByRole('switch'))).toBe(true);
   });
 });

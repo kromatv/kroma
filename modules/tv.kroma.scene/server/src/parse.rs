@@ -4,11 +4,12 @@
 
 mod markers;
 mod tags;
+mod tokens;
+mod words;
 
-use self::markers::{
-    parse_air_date, parse_codec, parse_episode_marker, parse_resolution, parse_source, parse_year,
-};
-use crate::{ParsedRelease, Source};
+use self::markers::{parse_codec, parse_resolution, parse_source};
+use self::tokens::read_token;
+use crate::ParsedRelease;
 
 const SEPARATORS: [char; 10] = ['.', ' ', '_', '[', ']', '(', ')', '{', '}', ','];
 
@@ -20,16 +21,17 @@ pub(crate) fn tokenize(name: &str) -> impl Iterator<Item = &str> {
 
 pub fn parse_release_name(name: &str) -> ParsedRelease {
     let (body, group) = split_group(name);
-    let tokens: Vec<String> = tokenize(&body).map(str::to_string).collect();
+    let tokens: Vec<String> = tokenize(body).map(str::to_string).collect();
 
     let mut out = ParsedRelease {
-        group,
+        group: group.map(str::to_string),
         ..ParsedRelease::default()
     };
     let mut first_marker: Option<usize> = None;
-
-    for i in 0..tokens.len() {
-        classify_token(&mut out, &mut first_marker, &tokens, i);
+    for at in 0..tokens.len() {
+        if read_token(&mut out, &tokens, at) {
+            first_marker.get_or_insert(at);
+        }
     }
 
     // A season with episodes is not a full-season pack even if COMPLETE-style
@@ -96,168 +98,28 @@ fn strip_trailing_noise(run: &[String]) -> &[String] {
     &run[..run.len() - noise]
 }
 
-fn mark(slot: &mut Option<usize>, i: usize) {
-    if slot.is_none() || i < slot.unwrap() {
-        *slot = Some(i);
-    }
-}
-
-fn classify_token(
-    out: &mut ParsedRelease,
-    first_marker: &mut Option<usize>,
-    tokens: &[String],
-    i: usize,
-) {
-    let t = tokens[i].to_ascii_lowercase();
-
-    if let Some(res) = parse_resolution(&t) {
-        out.resolution = Some(out.resolution.map_or(res, |r| r.max(res)));
-        mark(first_marker, i);
-        return;
-    }
-    if let Some(codec) = parse_codec(&t) {
-        out.codec = Some(codec);
-        mark(first_marker, i);
-        return;
-    }
-    if let Some(source) = parse_source(&t, tokens.get(i + 1).map(String::as_str)) {
-        // "WEB" alone is weaker than an explicit WEBRip seen elsewhere.
-        if out.source.is_none() || source != Source::WebDl {
-            out.source = Some(source);
-        }
-        mark(first_marker, i);
-        return;
-    }
-    if let Some(marker) = parse_episode_marker(&t, &tokens[i + 1..]) {
-        out.season = out.season.or(Some(marker.season));
-        out.season_end = out.season_end.or(marker.season_end);
-        if let Some(episode) = marker.episode {
-            out.episode = out.episode.or(Some(episode));
-            out.episode_end = out.episode_end.or(marker.episode_end);
-        } else if marker.full_season {
-            out.full_season = true;
-        }
-        mark(first_marker, i);
-        return;
-    }
-    classify_word(out, first_marker, tokens, i, &t);
-}
-
-fn classify_word(
-    out: &mut ParsedRelease,
-    first_marker: &mut Option<usize>,
-    tokens: &[String],
-    i: usize,
-    t: &str,
-) {
-    match t {
-        "proper" => out.proper = true,
-        "repack" | "rerip" => out.repack = true,
-        "hdr" | "hdr10" => out.hdr = true,
-        "hdr10+" | "hdr10plus" | "hdr10p" => {
-            out.hdr = true;
-            out.hdr10_plus = true;
-        }
-        "hlg" => out.hlg = true,
-        "dv" | "dovi" => out.dolby_vision = true,
-        "vision" if i > 0 && tokens[i - 1].eq_ignore_ascii_case("dolby") => {
-            out.dolby_vision = true;
-        }
-        "complete" | "integrale" | "intégrale" => out.full_season = true,
-        "season" | "seasons" | "saison" | "saisons" => {
-            mark_season_word(out, first_marker, tokens, i);
-        }
-        _ => mark_date_or_year(out, first_marker, tokens, i, t),
-    }
-}
-
-fn mark_season_word(
-    out: &mut ParsedRelease,
-    first_marker: &mut Option<usize>,
-    tokens: &[String],
-    i: usize,
-) {
-    let Some((first, last)) = season_span(&tokens[i + 1..]) else {
-        return;
-    };
-    out.season = out.season.or(Some(first));
-    out.season_end = out.season_end.or(last);
-    out.full_season = out.episode.is_none();
-    mark(first_marker, i);
-}
-
-const RANGE_WORDS: &[&str] = &["a", "à", "to", "-"];
-
-fn season_span(rest: &[String]) -> Option<(u32, Option<u32>)> {
-    let head = rest.first()?;
-    let (first, last) = match head.split_once('-') {
-        Some((first, last)) => (season_number(first)?, season_number(last)),
-        None => (season_number(head)?, spelled_range_end(rest)),
-    };
-    Some((first, last.filter(|&last| last > first)))
-}
-
-fn spelled_range_end(rest: &[String]) -> Option<u32> {
-    let word = rest.get(1)?.to_lowercase();
-    if !RANGE_WORDS.contains(&word.as_str()) {
-        return None;
-    }
-    season_number(rest.get(2)?)
-}
-
-fn season_number(token: &str) -> Option<u32> {
-    token.parse::<u32>().ok().filter(|&season| season <= 100)
-}
-
-fn mark_date_or_year(
-    out: &mut ParsedRelease,
-    first_marker: &mut Option<usize>,
-    tokens: &[String],
-    i: usize,
-    t: &str,
-) {
-    if i > 0 {
-        if let Some(date) = parse_air_date(&tokens[i..]) {
-            out.air_date = Some(date);
-            out.year = Some(date.year);
-            mark(first_marker, i);
-            return;
-        }
-    }
-    mark_year_word(out, first_marker, i, t);
-}
-
-fn mark_year_word(out: &mut ParsedRelease, first_marker: &mut Option<usize>, i: usize, t: &str) {
-    if let Some(year) = parse_year(t) {
-        // Keep the LAST year-looking token ("2001 A Space Odyssey 1968" must not
-        // lock onto 2001), but never one at index 0.
-        if i > 0 {
-            out.year = Some(year);
-            mark(first_marker, i);
-        }
-    }
-}
-
 // The group is the text after the LAST hyphen when it looks like a tag
 // (alphanumeric, short, no spaces) and is not itself a known token
 // ("WEB-DL", "HDR10-PLUS"...).
-fn split_group(name: &str) -> (String, Option<String>) {
+fn split_group(name: &str) -> (&str, Option<&str>) {
     let trimmed = name.trim();
-    if let Some((body, tail)) = trimmed.rsplit_once('-') {
-        let tag = tail.trim();
-        let lower = tag.to_ascii_lowercase();
-        let known = parse_codec(&lower).is_some()
-            || parse_source(&lower, None).is_some()
-            || parse_resolution(&lower).is_some()
-            || matches!(lower.as_str(), "dl" | "rip" | "plus" | "e" | "hd");
-        let taggy = !tag.is_empty()
-            && tag.len() <= 20
-            && tag.chars().all(|c| c.is_ascii_alphanumeric())
-            && tag.chars().any(|c| c.is_ascii_alphabetic())
-            && !known;
-        if taggy {
-            return (body.to_string(), Some(tag.to_string()));
-        }
-    }
-    (trimmed.to_string(), None)
+    trimmed
+        .rsplit_once('-')
+        .map(|(body, tail)| (body, tail.trim()))
+        .filter(|(_, tag)| is_group(tag))
+        .map_or((trimmed, None), |(body, tag)| (body, Some(tag)))
+}
+
+fn is_group(tag: &str) -> bool {
+    tag.len() <= 20
+        && tag.chars().all(|c| c.is_ascii_alphanumeric())
+        && tag.chars().any(|c| c.is_ascii_alphabetic())
+        && !is_known_token(&tag.to_ascii_lowercase())
+}
+
+fn is_known_token(t: &str) -> bool {
+    parse_codec(t).is_some()
+        || parse_source(t, None).is_some()
+        || parse_resolution(t).is_some()
+        || matches!(t, "dl" | "rip" | "plus" | "e" | "hd")
 }

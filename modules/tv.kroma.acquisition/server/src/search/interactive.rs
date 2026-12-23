@@ -10,20 +10,23 @@ use kroma::primitives::now_ms;
 use kroma_module_sdk::requests::lifecycle::today_ymd;
 use kroma::host::HostStorage;
 
-use crate::dtos::{InteractiveSearchView, ScoredReleaseView};
-use crate::rules::files::{judge_title_files, JudgedFile};
+use crate::dtos::{IndexerReport, InteractiveSearchView, ScoredReleaseView};
+use crate::points::indexer::IndexerRef;
+use crate::rules::blocklist::{self, Blocked};
+use crate::rules::files::JudgedFile;
 use crate::search::hits::{collect_search_hits, CachedRelease};
-use crate::search::judge::Judge;
 use crate::search::remembered::remember;
-use crate::search::verdict::{units_of, verdict_for};
+use crate::search::standing::{Standing, TitleKey};
 use crate::search::subject::{resolve, Subject};
-use crate::search::targets::{targets_for_scope, SearchScope};
+use crate::search::targets::{targets_for_scope, SearchScope, SearchTarget};
+use crate::search::verdict::{units_of, verdict_for};
 
 mod grab;
 
 pub use grab::{grab_cached, replaces};
 
 const BLOCKLIST: &str = "blocklist";
+const MAX_SHOWN: usize = 150;
 
 /// Interactive search for `subject` over `scope`: sweep every enabled indexer
 /// and return everything, judged or rejected-with-reason, best first.
@@ -40,62 +43,80 @@ pub fn interactive_search<S: HostStorage>(
             "no enabled indexer; add one under Admin > Indexeurs"
         ));
     }
-    let targets = targets_for_scope(resolved.kind, &resolved.searched, &today_ymd(), scope);
-    if targets.is_empty() {
+    let sweep = Sweep {
+        key: subject.cache_key(scope),
+        targets: targets_for_scope(resolved.kind, &resolved.searched, &today_ymd(), scope),
+        title: (resolved.kind, resolved.tmdb_id),
+        indexers,
+    };
+    if sweep.targets.is_empty() {
         return Ok(InteractiveSearchView {
             releases: Vec::new(),
-            indexers: crate::search::sweep::unasked(&indexers),
+            indexers: crate::search::sweep::unasked(&sweep.indexers),
         });
     }
+    sweep.run(state, &resolved.title)
+}
 
-    let book = crate::rules::load(state)?;
-    let profile = book.profile_for(state, resolved.kind, resolved.tmdb_id)?;
-    let original = crate::rules::original_language(state, resolved.kind, resolved.tmdb_id)?;
-    let files = judge_title_files(
-        state,
-        resolved.kind,
-        resolved.tmdb_id,
-        &book.rules(profile),
-        original.as_ref(),
-    )?;
-    let judge = Judge::for_title(book.rules(profile), original.as_ref(), &files);
-    tracing::info!(
-        subject = %subject.cache_key(scope),
-        title = %resolved.title,
-        targets = targets.len(),
-        indexers = indexers.len(),
-        "interactive search starting",
-    );
-    let (mut cached, indexer_reports) =
-        collect_search_hits(state, &indexers, &targets, &judge, resolved.tmdb_id);
-    let blocked = crate::rules::blocklist::for_title(state.store(), resolved.kind, resolved.tmdb_id)?;
-    for c in &mut cached {
-        if blocked
-            .iter()
-            .any(|b| b.matches(&c.view.title, c.info_hash.as_deref()))
-        {
-            refuse(c, "an earlier grab of this release failed");
-            continue;
+struct Sweep {
+    key: String,
+    title: TitleKey,
+    targets: Vec<SearchTarget>,
+    indexers: Vec<IndexerRef>,
+}
+
+impl Sweep {
+    fn run<S: HostStorage>(&self, state: &S, name: &str) -> Result<InteractiveSearchView> {
+        tracing::info!(
+            subject = %self.key,
+            title = %name,
+            targets = self.targets.len(),
+            indexers = self.indexers.len(),
+            "interactive search starting",
+        );
+        let (cached, indexers) = self.judged_hits(state)?;
+        let releases: Vec<ScoredReleaseView> = cached.iter().map(|c| c.view.clone()).collect();
+        tracing::info!(
+            subject = %self.key,
+            total = releases.len(),
+            accepted = releases.iter().filter(|r| r.score.is_some()).count(),
+            "interactive search done",
+        );
+        if let Err(e) = remember(state.store(), &self.key, &cached, now_ms()) {
+            tracing::warn!(error = %format!("{e:#}"), "could not keep the search for its grab");
         }
-        settle_verdict(c, &files, judge.profile());
+        Ok(InteractiveSearchView { releases, indexers })
     }
 
-    cached.sort_by(best_first);
-    cached.truncate(150);
-    let releases: Vec<ScoredReleaseView> = cached.iter().map(|c| c.view.clone()).collect();
-    tracing::info!(
-        subject = %subject.cache_key(scope),
-        total = releases.len(),
-        accepted = releases.iter().filter(|r| r.score.is_some()).count(),
-        "interactive search done",
-    );
-    if let Err(e) = remember(state.store(), &subject.cache_key(scope), &cached, now_ms()) {
-        tracing::warn!(error = %format!("{e:#}"), "could not keep the search for its grab");
+    fn judged_hits<S: HostStorage>(
+        &self,
+        state: &S,
+    ) -> Result<(Vec<CachedRelease>, Vec<IndexerReport>)> {
+        let (kind, tmdb_id) = self.title;
+        let book = crate::rules::load(state)?;
+        let standing = book.standing(state, self.title)?;
+        let judge = standing.judge();
+        let (mut cached, reports) =
+            collect_search_hits(state, &self.indexers, &self.targets, &judge, tmdb_id);
+        let blocked = blocklist::for_title(state.store(), kind, tmdb_id)?;
+        for c in &mut cached {
+            settle(c, &standing, &blocked);
+        }
+        cached.sort_by(best_first);
+        cached.truncate(MAX_SHOWN);
+        Ok((cached, reports))
     }
-    Ok(InteractiveSearchView {
-        releases,
-        indexers: indexer_reports,
-    })
+}
+
+fn settle(c: &mut CachedRelease, standing: &Standing, blocked: &[Blocked]) {
+    let failed_before = blocked
+        .iter()
+        .any(|b| b.matches(&c.view.title, c.info_hash.as_deref()));
+    if failed_before {
+        refuse(c, "an earlier grab of this release failed");
+    } else {
+        settle_verdict(c, &standing.files, standing.profile);
+    }
 }
 
 fn settle_verdict(c: &mut CachedRelease, files: &[JudgedFile], profile: &kroma_scene::QualityProfile) {
@@ -127,171 +148,4 @@ pub(crate) fn best_first(a: &CachedRelease, b: &CachedRelease) -> Ordering {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::search::remembered::recall;
-    use crate::search::test_support::{episode_target, indexer, release, TestRules};
-
-    fn cached(name: &str, seeders: u32, rules: &TestRules) -> CachedRelease {
-        let (view, judged) = rules
-            .judge()
-            .release(&release(name, Some(seeders)), &indexer(0), &episode_target());
-        CachedRelease {
-            view,
-            judged,
-            magnet_or_url: "magnet:?xt=2".into(),
-            info_hash: None,
-            tmdb_id: 42,
-        }
-    }
-
-    #[test]
-    fn two_scopes_of_one_subject_do_not_share_a_cache_slot() {
-        let subject = Subject::request("r1");
-
-        let a = subject.cache_key(SearchScope::Season { season: 1 });
-        let b = subject.cache_key(SearchScope::Episode {
-            season: 1,
-            episode: 1,
-        });
-
-        assert_ne!(a, b);
-        assert_ne!(a, Subject::request("r2").cache_key(SearchScope::Season { season: 1 }));
-    }
-
-    fn store() -> kroma::db::testing::TempPool {
-        let pool = kroma::db::testing::temp_pool("acq-remembered");
-        crate::rules::schema::install(&pool);
-        pool
-    }
-
-    fn recalled(
-        store: &kroma::db::testing::TempPool,
-        subject: &Subject,
-        scope: SearchScope,
-        guid: &str,
-        indexer_id: &str,
-    ) -> Option<crate::search::remembered::RememberedRelease> {
-        recall(store, &subject.cache_key(scope), guid, indexer_id).unwrap()
-    }
-
-    #[test]
-    fn the_database_hands_a_grab_back_the_release_the_search_showed() {
-        let rules = TestRules::new();
-        let store = store();
-        let subject = Subject::request("req-cache");
-        let scope = SearchScope::Episode {
-            season: 4,
-            episode: 2,
-        };
-        let shown = [cached("Show.S04E02.1080p", 9, &rules)];
-        remember(&store, &subject.cache_key(scope), &shown, 1).unwrap();
-
-        let found = recalled(&store, &subject, scope, "g1", "idx1").expect("remembered");
-
-        assert_eq!(found.magnet_or_url, "magnet:?xt=2");
-        assert_eq!(found.tmdb_id, 42);
-        assert!(recalled(&store, &subject, SearchScope::All, "g1", "idx1").is_none());
-        assert!(recalled(&store, &subject, scope, "other", "idx1").is_none());
-        assert!(recalled(&store, &subject, scope, "g1", "other").is_none());
-    }
-
-    #[test]
-    fn a_release_read_back_says_everything_the_search_decided_about_it() {
-        let rules = TestRules::new();
-        let store = store();
-        let subject = Subject::request("req-verdict");
-        let mut shown = cached("Show.S01E01.1080p.WEB-DL.x265", 50, &rules);
-        settle_verdict(&mut shown, &[], &rules.profile);
-        let view = shown.view.clone();
-        remember(&store, &subject.cache_key(SearchScope::All), &[shown], 1).unwrap();
-
-        let found = recalled(&store, &subject, SearchScope::All, &view.guid, &view.indexer_id)
-            .expect("remembered");
-
-        assert_eq!(found.view.verdict, Some(kroma_scene::Verdict::Fill));
-        assert_eq!(found.view.score, view.score);
-        assert_eq!(found.view.quality, view.quality);
-        assert_eq!(found.view.breakdown.len(), view.breakdown.len());
-        assert_eq!(found.view.target, view.target);
-    }
-
-    #[test]
-    fn searching_again_replaces_what_the_last_search_showed() {
-        let rules = TestRules::new();
-        let store = store();
-        let subject = Subject::request("req-again");
-        let key = subject.cache_key(SearchScope::All);
-        remember(&store, &key, &[cached("Show.S01E01.1080p", 9, &rules)], 1).unwrap();
-
-        remember(&store, &key, &[], 2).unwrap();
-
-        assert!(recalled(&store, &subject, SearchScope::All, "g1", "idx1").is_none());
-    }
-
-    #[test]
-    fn the_searches_kept_stop_growing_at_the_cap() {
-        let rules = TestRules::new();
-        let store = store();
-        let shown = [cached("Show.S01E01.1080p", 9, &rules)];
-
-        for n in 0..60 {
-            remember(&store, &format!("key-{n}"), &shown, n).unwrap();
-        }
-
-        let conn = store.get().unwrap();
-        let kept: i64 = conn
-            .query_row("SELECT COUNT(*) FROM search_results", [], |r| r.get(0))
-            .unwrap();
-        assert!(kept <= 25, "{kept}");
-    }
-
-    #[test]
-    fn the_rules_rank_order_puts_the_best_first_and_the_refused_last() {
-        let rules = TestRules::new();
-        let mut list = [
-            cached("Show.S01E01.1080p.WEB-DL.x264", 50, &rules),
-            cached("Show.S01E01.2160p.WEB-DL.x265", 50, &rules),
-            cached("Show.S01E01.1080p.WEB-DL.x265", 50, &rules),
-        ];
-
-        list.sort_by(best_first);
-
-        let order: Vec<&str> = list.iter().map(|c| c.view.title.as_str()).collect();
-        assert_eq!(
-            order,
-            [
-                "Show.S01E01.1080p.WEB-DL.x265",
-                "Show.S01E01.1080p.WEB-DL.x264",
-                "Show.S01E01.2160p.WEB-DL.x265"
-            ]
-        );
-    }
-
-    #[test]
-    fn a_release_with_nothing_on_disk_fills_the_slot() {
-        let rules = TestRules::new();
-        let mut c = cached("Show.S01E01.1080p.WEB-DL.x265", 50, &rules);
-
-        settle_verdict(&mut c, &[], &rules.profile);
-
-        assert_eq!(c.view.verdict, Some(kroma_scene::Verdict::Fill));
-        assert!(!c.view.upgrade);
-    }
-
-    #[test]
-    fn a_refused_release_loses_its_rank_and_says_why() {
-        let rules = TestRules::new();
-        let mut c = cached("Show.S01E01.1080p.WEB-DL.x265", 50, &rules);
-
-        refuse(&mut c, "an earlier grab failed");
-
-        assert!(c.judged.is_none());
-        assert_eq!(c.view.score, None);
-        assert_eq!(
-            c.view.rejected.as_deref(),
-            Some("blocklist: an earlier grab failed")
-        );
-        assert_eq!(c.view.refusal.unwrap().rule, "blocklist");
-    }
-}
+mod tests;

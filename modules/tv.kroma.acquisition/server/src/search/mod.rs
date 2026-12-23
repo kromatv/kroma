@@ -10,6 +10,7 @@ pub mod judge;
 pub mod manual;
 pub mod remembered;
 pub mod same_title;
+pub(crate) mod standing;
 pub mod subject;
 pub mod sweep;
 pub mod targets;
@@ -27,8 +28,10 @@ pub use targets::{
 
 use kroma::db::WantedRow;
 use kroma::host::HostStorage;
+use kroma_scene::Verdict;
 
 use crate::dtos::ScoredReleaseView;
+use crate::points::torrents::{DownloadRow, GrabSpec};
 
 /// The link to hand the queue for a release a search chose. A built-in
 /// indexer's search row can carry its details page rather than the download,
@@ -68,8 +71,8 @@ pub fn grab_spec_from_release(
     request_id: Option<String>,
     wanted_ids: Vec<String>,
     upgrade: bool,
-) -> crate::points::torrents::GrabSpec {
-    crate::points::torrents::GrabSpec {
+) -> GrabSpec {
+    GrabSpec {
         magnet_or_url: magnet_or_url.to_string(),
         protocol: release.protocol.clone(),
         kind: release.target.clone(),
@@ -89,6 +92,20 @@ pub fn grab_spec_from_release(
         details_url: release.details_url.clone(),
         upgrade,
     }
+}
+
+/// Hands `spec` to the download queue, marking a copy the rules keep beside
+/// what the title holds so its import places it there.
+pub(crate) fn queue<S: HostStorage>(
+    state: &S,
+    spec: &GrabSpec,
+    verdict: Option<Verdict>,
+) -> anyhow::Result<DownloadRow> {
+    let row = crate::peers::downloads::grab(state, spec)?;
+    if matches!(verdict, Some(Verdict::Beside(_))) {
+        crate::rules::store::place_beside(state.store(), &row.id)?;
+    }
+    Ok(row)
 }
 
 /// The wanted rows a grab of this release covers (flip to `grabbed`).
