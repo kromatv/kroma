@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes a relay of this machine, from the folder it is in: the program, its user, its unit and
 # the kernel's settings. /etc/kroma-relay.env has to be there first, docs/relay.md has the list.
-# Run again with a newer program, it replaces the files and leaves what runs alone.
+# Run again with a newer program, the new relay takes over from the one that runs.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -22,6 +22,10 @@ card=$(ip -4 route show default | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1
 [ -z "$card" ] || tc qdisc replace dev "$card" root fq
 
 systemctl daemon-reload
-if ! systemctl --quiet is-active 'kroma-relay@*'; then
-  systemctl enable --now kroma-relay@blue
-fi
+running=$(systemctl list-units --plain --no-legend --state=active 'kroma-relay@*' | cut -d ' ' -f 1 | head -n 1)
+next=kroma-relay@blue.service
+[ "$running" != "$next" ] || next=kroma-relay@green.service
+systemctl start "$next" || { systemctl stop "$next"; exit 1; }
+[ -z "$running" ] || systemctl stop --no-block "$running"
+systemctl --quiet enable "$next"
+[ -z "$running" ] || systemctl --quiet disable "$running"

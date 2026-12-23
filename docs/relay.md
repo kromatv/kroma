@@ -247,17 +247,14 @@ line, and to believe it from the relay's address alone.
 
 ### Update it without cutting a film
 
-Two instances may listen on the same port. Install the new program the same way, which
-leaves the one that runs alone, then:
+Install the new program the same way. The script starts it beside the one that runs,
+`kroma-relay@green` beside `kroma-relay@blue` or the other way round, since two
+instances may listen on the same port. When the new one fails to start, the old one
+stays.
 
-```bash
-sudo systemctl start kroma-relay@green
-sudo systemctl stop --no-block kroma-relay@blue
-```
-
-`start` returns once the new one listens, so the port is never left with nobody.
-Stop the old one right after: until then each of them gets a part of the
-visitors, and the new one has no server yet. In its first 10 seconds a visitor
+`systemctl start` returns once the new one listens, so the port is never left with
+nobody. The script stops the old one right after: until then each of them gets a part
+of the visitors, and the new one has no server yet. In its first 10 seconds a visitor
 who comes before their server waits for it, for 5 seconds at most.
 
 The old one takes nobody new, sends its servers to the new one a quarter of a

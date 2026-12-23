@@ -55,9 +55,12 @@ jobs:
             KROMA_RELAY_ISSUERS=0rHja5Rv6_SYO6nCJDzCZDdL_QMwDIEFx7kko4WBu2s | sudo tee /etc/kroma-relay.env >/dev/null
           mkdir installed && tar -xJf out/kroma-relay-linux-x86_64.tar.xz -C installed
           sudo installed/kroma-relay/install.sh
-          sudo installed/kroma-relay/install.sh
           systemctl is-active kroma-relay@blue
-          systemctl is-enabled kroma-relay@blue
+          sudo installed/kroma-relay/install.sh
+          systemctl is-active kroma-relay@green
+          systemctl is-enabled kroma-relay@green
+          [ "$(systemctl is-enabled kroma-relay@blue || true)" = disabled ]
+          timeout 10 sh -c 'while systemctl --quiet is-active kroma-relay@blue; do sleep 0.2; done'
           answer="$(openssl s_client -connect 127.0.0.1:443 -servername nobody.example.net </dev/null 2>&1 || true)"
           grep -q 'unrecognized name' <<<"$answer"
 
