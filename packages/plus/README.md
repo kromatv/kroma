@@ -210,7 +210,7 @@ Once, for each Stripe account:
    as `plus-home`. Stripe shows the secret only when it makes the endpoint, so a
    second run has none to give.
 2. Make the restricted key the Worker runs with. It writes Checkout Sessions, Customer
-   portal sessions, Subscriptions and Refunds, and reads Customers and Invoices.
+   portal, Subscriptions and Refunds, and reads Customers and Invoices.
 
    ```bash
    bunx wrangler secret put STRIPE_KEY --config worker/wrangler.jsonc
@@ -224,6 +224,11 @@ Once, for each Stripe account:
    addresses of the terms and of the privacy notice in its Checkout settings. The
    script gives each product a tax code Managed Payments accepts.
 
+On the page where they manage their subscription, a buyer changes plan whenever they
+like, up or down. The new plan starts a new year at once, and what is left of the old
+one is taken off its price or kept as a credit in Stripe. Each night the Worker puts
+the plans of `OFFERS` that are not held on that page, and no other.
+
 A price that sold once stays in Stripe for the people who pay it. Before taking
 one out of `OFFERS`, move its subscriptions to another: an announcement for a
 price this Worker does not know is answered 500, and Stripe repeats it for three
@@ -231,8 +236,11 @@ days.
 
 ## Paying a buyer back
 
-The operator's page gives back the last payment, or the whole months that are
-left of its year, and stops the subscription. A refund made in Stripe's dashboard
+The operator's page gives back the latest payments, or the whole months that are left
+of the year, and stops the subscription. The latest payments are all those of the last
+fourteen days, since a buyer who changed plan made two, or the last one when it is
+older. The months count at the price of the plan the buyer has now, with the credit a
+smaller plan left them, and come out of the newest payment first. A refund made in Stripe's dashboard
 or by Link's support does the same when it is for the whole payment. One for a
 part of it changes nothing here, so stop the subscription there too when that is
 what was agreed. An error on that page means Stripe refused: nothing was paid

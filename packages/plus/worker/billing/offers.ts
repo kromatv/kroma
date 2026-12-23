@@ -4,13 +4,14 @@ import { SOLD_PLANS, SoldPlanId } from '../plans';
 const Currency = z.string().regex(/^[a-z]{3}$/);
 
 const Offer = z.object({
+  product: z.string().nonempty(),
   price: z.string().startsWith('price_'),
   amount: z.number().int().positive(),
   currencies: z.tuple([Currency], Currency),
   isHeld: z.boolean().optional(),
 });
 
-/** What a year of a plan costs: Stripe's price, and what to show of it, the same amount in cents
+/** What a year of a plan costs: Stripe's product and price, and what to show of it, the same amount in cents
  *  in each of its currencies. Whoever pays in another pays the first one converted. One that is
  *  held is shown, and nobody can buy it. */
 export type Offer = z.infer<typeof Offer>;

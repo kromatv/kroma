@@ -1,7 +1,7 @@
 import { bounded, jsonBody, unhandled } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
-import { type BillingEnv, billingRoutes, tillOf } from './billing/billing-routes';
+import { type BillingEnv, billingRoutes, stockPortal, tillOf } from './billing/billing-routes';
 import { orderRoutes } from './billing/order-routes';
 import { dayOf } from './calendar';
 import { atPace } from './caller-pace';
@@ -147,6 +147,7 @@ export default {
     await sweepNames(env, now);
     await d1Keyring(env.PLUS_DB).prune(now);
     await d1Links(env.PLUS_DB).prune(now);
+    await stockPortal(env);
     await lookFromOutside(env, now);
   },
 };
