@@ -367,7 +367,6 @@
         "clients/web/src/features/playback/player.component.tsx",
         "clients/web/src/features/playback/trailer-player.component.tsx",
         "clients/web/src/features/playback/use-resume-anchor.hook.ts",
-        "clients/web/src/features/playback/use-resume-progress.hook.ts",
         "clients/web/src/features/playback/use-stream-probe.hook.ts",
         "clients/web/src/features/playback/use-video-playback.hook.ts",
         "clients/web/src/features/playback/use-web-controller.fixture.ts",
