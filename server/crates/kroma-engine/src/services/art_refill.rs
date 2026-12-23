@@ -85,12 +85,12 @@ pub async fn refill(state: &SharedState, name: &str) -> bool {
     if refills.missed_lately(name, Instant::now()) {
         return false;
     }
+    if refill_portrait(state, url.clone()).await {
+        return true;
+    }
     let Some(owner) = owner_of(state, &url).await else {
-        let found = refill_portrait(state, url).await;
-        if !found {
-            refills.remember_miss(name, Instant::now());
-        }
-        return found;
+        refills.remember_miss(name, Instant::now());
+        return false;
     };
     let lock = refills.lock_for(&format!("{}:{}", owner.kind, owner.id));
     let _held = lock.lock().await;
