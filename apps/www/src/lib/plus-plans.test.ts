@@ -6,6 +6,7 @@ const PLAN: PlusPlan = {
   monthlyBytes: 2.5 * 1024 ** 4,
   bps: 200_000_000,
   yearly: { amount: 5900, currencies: ['usd', 'eur', 'chf'] },
+  isAvailable: true,
 };
 
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, ' ');

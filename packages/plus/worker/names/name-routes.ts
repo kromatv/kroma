@@ -12,6 +12,7 @@ import { claimName, hostAsked, type NamesEnv, namesOf } from './names';
 export type NameEnv = HearingEnv & NamesEnv & PaceEnv;
 
 const MAX_NAME_BYTES = 4 * 1024;
+const REFUSED = { 'asked-too-often': 429, 'no-names': 503 } as const;
 
 async function carried(store: Store, server: string, now: number): Promise<Licence | null> {
   const held = await store.heldBy(server, monthStart(now));
@@ -44,7 +45,9 @@ export function nameRoutes() {
       return c.json({ error: 'not-its-name' }, 403);
     }
     const claimed = await claimName(names, { server, ...named, account: asked.account, now });
-    return claimed ? c.json(claimed) : c.json({ error: 'asked-too-often' }, 429);
+    return typeof claimed === 'string'
+      ? c.json({ error: claimed }, REFUSED[claimed])
+      : c.json(claimed);
   });
   return routes;
 }

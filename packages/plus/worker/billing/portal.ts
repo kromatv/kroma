@@ -1,8 +1,9 @@
+import { z } from 'zod';
+import type { Offer, Offers } from './offers';
+import type { Stripe } from './stripe';
+
 /** One thing a buyer may change to. */
-export interface PortalItem {
-  product: string;
-  price: string;
-}
+export type PortalItem = Pick<Offer, 'product' | 'price'>;
 
 function numbered(items: readonly PortalItem[]): Record<string, string> {
   const products = 'features[subscription_update][products]';
@@ -34,4 +35,14 @@ export function portalForm(items: readonly PortalItem[], site: string): Record<s
     'features[subscription_update][proration_behavior]': 'always_invoice',
     ...numbered(items),
   };
+}
+
+/** Lets a buyer change to the plans of `offers`, and to no other. */
+export async function offerChanges(stripe: Stripe, portal: string, offers: Offers): Promise<void> {
+  await stripe({
+    method: 'POST',
+    path: `/billing_portal/configurations/${encodeURIComponent(portal)}`,
+    form: numbered([...offers.values()]),
+    schema: z.object({ id: z.string() }),
+  });
 }

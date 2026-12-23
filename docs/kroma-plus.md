@@ -226,8 +226,9 @@ A licence that was given has no address to write to. The operator makes its new 
 
 ## Buying one
 
-`GET /v1/plans` is the price list. A licence is a subscription that renews every
-year, sold on a page of the payment provider's. There are two ways to it.
+`GET /v1/plans` is the price list. A plan whose `isAvailable` is false is shown and
+cannot be bought: the relays have no room for it. A licence is a subscription that
+renews every year, sold on a page of the payment provider's. There are two ways to it.
 
 A server asks with `buy`, and the subscription carries its public key. Nobody types
 a key: the licence belongs to that server the first time the subscription is
@@ -316,7 +317,8 @@ Every minute, a relay sends `POST /v1/relay/usage` with
 `{relay, payload, signature}`. The payload is the JSON text
 `{batch, ts, usage: [{lic, bytes}]}`, where `bytes` is what the relay sent out
 for that licence, in both directions together, since the last report. A `batch`
-sent twice is counted once.
+sent twice is counted once. A relay that carried nothing sends an empty `usage`,
+and one that starts reports at once, so the service knows which relays are there.
 
 The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence

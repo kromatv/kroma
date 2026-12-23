@@ -9,6 +9,9 @@ export async function settle(
   { relay, report }: { relay: string; report: Report },
   now: number,
 ): Promise<Limit[]> {
+  if (report.usage.length === 0) {
+    return [];
+  }
   await store.add(relay, report, { day: dayOf(report.ts), now });
   const licences = report.usage.map(({ lic }) => lic);
   const metered = await store.metered(licences, monthStart(now));
