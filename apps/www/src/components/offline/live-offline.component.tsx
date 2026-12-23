@@ -67,7 +67,7 @@ function Flight(film: Readonly<OnTheTabletProps>) {
       <Kromie.Set lamps={0.7}>
         <Traveller />
       </Kromie.Set>
-      <Kromie.Set hairs={14_000} lamps={0.45}>
+      <Kromie.Set lamps={0.45}>
         <Passengers />
       </Kromie.Set>
       <Tablet {...film} />

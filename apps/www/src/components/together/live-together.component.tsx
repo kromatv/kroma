@@ -57,9 +57,7 @@ function Home({ home: { side, color }, shape, picture, children }: Readonly<Home
         <Television picture={picture} />
       </group>
       <group position={[side * SITS[shape], 0, 0.72]} rotation-y={-0.34 * side}>
-        <Kromie.Set hairs={30_000} lamps={0.6}>
-          {children}
-        </Kromie.Set>
+        <Kromie.Set lamps={0.6}>{children}</Kromie.Set>
       </group>
     </group>
   );

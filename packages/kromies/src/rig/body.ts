@@ -5,13 +5,15 @@ import type { Shown } from '../move/actor';
 import { ownColor } from '../skin/behind';
 import { FaceMaterial } from '../skin/face.material';
 import type { FurMaterial } from '../skin/fur.material';
-import { groomed } from '../skin/groom';
+import { FULL, groomed } from '../skin/groom';
 import { LOOK } from '../skin/look.context';
 import { plushOf } from '../skin/plush';
 import type { SkinMaterial } from '../skin/skin.material';
+import { thin } from '../skin/thin';
 import { FootShadows } from './foot-shadows';
 import { poseBones } from './pose-bones';
 import { partOf, type Skeleton, skeletonOf } from './skeleton';
+import { Sway } from './sway';
 
 function dress(part: Object3D, material: Material): void {
   if (part instanceof Mesh) {
@@ -19,14 +21,15 @@ function dress(part: Object3D, material: Material): void {
   }
 }
 
-function grow(skin: Object3D, fur: FurMaterial, count: number): void {
+function grow(skin: Object3D, fur: FurMaterial): void {
   if (skin instanceof SkinnedMesh) {
-    const hairs = new SkinnedMesh(groomed(skin.geometry, count), fur);
+    const hairs = new SkinnedMesh(groomed(skin.geometry, FULL), fur);
     hairs.name = 'hairs';
     hairs.frustumCulled = false;
     skin.frustumCulled = false;
     skin.parent?.add(hairs);
     hairs.bind(skin.skeleton, skin.bindMatrix);
+    thin(hairs);
   }
 }
 
@@ -42,6 +45,7 @@ export class Body {
   readonly #plush: { fur: FurMaterial; skin: SkinMaterial };
   readonly #face: FaceMaterial;
   readonly #shadows = new FootShadows();
+  readonly #sway: Sway;
 
   constructor(model: Object3D, who: KromieName, look = LOOK) {
     this.figure = clone(model);
@@ -52,12 +56,15 @@ export class Body {
     this.head = this.#skeleton.head;
     dress(partOf(this.figure, 'face'), this.#face);
     dress(partOf(this.figure, 'fur'), this.#plush.skin);
-    grow(partOf(this.figure, 'fur'), this.#plush.fur, look.hairs);
+    grow(partOf(this.figure, 'fur'), this.#plush.fur);
     this.figure.add(this.#shadows.ground);
+    this.#sway = new Sway(this.#plush.fur.sway);
   }
 
-  show({ pose, feeling }: Shown): void {
+  /** Takes a pose, `seconds` after the one before. */
+  show({ pose, feeling }: Shown, seconds = 0): void {
     poseBones(this.#skeleton, pose);
+    this.#sway.follow(this.head.position, seconds);
     this.#shadows.follow(pose);
     this.#face.feel(feeling);
   }

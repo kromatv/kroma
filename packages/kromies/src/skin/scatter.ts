@@ -1,50 +1,69 @@
 import { type BufferGeometry, Triangle } from 'three';
 
-/** A point of a surface: its three corners, and how much of each. */
-export interface Spot {
-  corners: [number, number, number];
-  shares: [number, number, number];
+/** Points of a surface. Each has the three corners around it, and how much of each it is. */
+export interface Spots {
+  count: number;
+  corners: Uint32Array;
+  shares: Float32Array;
 }
 
 type WantedAt = (corner: number) => number;
 
+/** Of the golden ratio: steps this long never fall on the same place, and any number of them in a
+ *  row is even. */
+const STEP = 0.618033988749895;
+
 const FACE = new Triangle();
 
-function facesOf(body: BufferGeometry, wantedAt: WantedAt) {
-  const { index, attributes } = body;
-  const count = (index?.count ?? attributes.position?.count ?? 0) / 3;
-  const cornerOf = (at: number) => index?.getX(at) ?? at;
+function cornersOf({ index, attributes }: BufferGeometry): Uint32Array {
+  const count = index?.count ?? attributes.position?.count ?? 0;
+  return Uint32Array.from({ length: count }, (_, at) => index?.getX(at) ?? at);
+}
+
+/** How much is wanted on each face and on all the ones before it. */
+function wantedUpTo(body: BufferGeometry, corners: Uint32Array, wantedAt: WantedAt): Float64Array {
   let total = 0;
-  return Array.from({ length: count }, (_, face) => {
-    const corners: Spot['corners'] = [
-      cornerOf(3 * face),
-      cornerOf(3 * face + 1),
-      cornerOf(3 * face + 2),
-    ];
-    FACE.setFromAttributeAndIndices(body.getAttribute('position'), ...corners);
-    const wanted = corners.reduce((sum, corner) => sum + wantedAt(corner), 0) / 3;
-    total += wanted * FACE.getArea();
-    return { corners, upTo: total };
+  return Float64Array.from({ length: corners.length / 3 }, (_, face) => {
+    const [one = 0, two = 0, three = 0] = corners.subarray(3 * face, 3 * face + 3);
+    FACE.setFromAttributeAndIndices(body.getAttribute('position'), one, two, three);
+    total += FACE.getArea() * (wantedAt(one) + wantedAt(two) + wantedAt(three));
+    return total;
   });
 }
 
-/** `count` points spread evenly over a body, more of them where they are wanted more. */
+/** The first of these sums that reaches so far. */
+function firstAt(sums: Float64Array, far: number): number {
+  let [from, to] = [0, sums.length - 1];
+  while (from < to) {
+    const middle = Math.floor((from + to) / 2);
+    if ((sums[middle] ?? 0) < far) {
+      from = middle + 1;
+    } else {
+      to = middle;
+    }
+  }
+  return from;
+}
+
+/** `count` points spread evenly over a body, more of them where they are wanted more. The first
+ *  ones are spread as evenly as all of them, however many are taken. */
 export function scatter(
   body: BufferGeometry,
   count: number,
   { next, wantedAt }: { next: () => number; wantedAt: WantedAt },
-): Spot[] {
-  const faces = facesOf(body, wantedAt);
-  const total = faces.at(-1)?.upTo ?? 0;
-  let face = 0;
-  return Array.from({ length: count }, (_, index) => {
-    const at = ((index + next()) / count) * total;
-    while (face < faces.length - 1 && (faces[face]?.upTo ?? 0) < at) {
-      face += 1;
-    }
+): Spots {
+  const corners = cornersOf(body);
+  const sums = wantedUpTo(body, corners, wantedAt);
+  const total = sums.at(-1) ?? 0;
+  const spots = { count, corners: new Uint32Array(3 * count), shares: new Float32Array(3 * count) };
+  for (let at = 0; at < count; at += 1) {
+    const face = 3 * firstAt(sums, (((at + 0.5) * STEP) % 1) * total);
     const far = Math.sqrt(next());
     const turn = next();
-    const corners = faces[face]?.corners ?? [0, 0, 0];
-    return { corners, shares: [1 - far, far * (1 - turn), far * turn] };
-  });
+    spots.corners.set(corners.subarray(face, face + 3), 3 * at);
+    spots.shares[3 * at] = 1 - far;
+    spots.shares[3 * at + 1] = far * (1 - turn);
+    spots.shares[3 * at + 2] = far * turn;
+  }
+  return spots;
 }

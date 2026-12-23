@@ -2,18 +2,17 @@ import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { finished } from './fabric';
 import { FurMaterial } from './fur.material';
-import { FULL } from './groom';
 import { shaderOf } from './shaders.fixture';
 import { SkinMaterial } from './skin.material';
 
 const REFLECTIONS = '#include <lights_fragment_maps>';
-const LOOK = { hairs: FULL, lamps: 1 };
+const LOOK = { lamps: 1 };
 
 type Settings = ConstructorParameters<typeof MeshStandardMaterial>[0];
 
-function hatOf(settings: Settings, { wide = 0.1, look = LOOK } = {}) {
+function hatOf(settings: Settings, { wide = 0.1 } = {}) {
   const part = new Mesh(new BoxGeometry(wide, 0.1, 0.1), new MeshStandardMaterial(settings));
-  finished(new Group().add(part), look);
+  finished(new Group().add(part), LOOK);
   return part;
 }
 
@@ -32,15 +31,10 @@ describe('finished', () => {
     );
   });
 
-  it('grows more of it on a cuff, and fewer where the Kromie has fewer', () => {
-    const [full] = hatOf({ name: 'fluff' }, { wide: 0.3 }).children;
-    const [half] = hatOf(
-      { name: 'fluff' },
-      { wide: 0.3, look: { hairs: FULL / 2, lamps: 1 } },
-    ).children;
+  it('grows more of it on a cuff', () => {
+    const [cuff] = hatOf({ name: 'fluff' }, { wide: 0.3 }).children;
 
-    expect(full).toHaveProperty('geometry.instanceCount', 16_000);
-    expect(half).toHaveProperty('geometry.instanceCount', 8000);
+    expect(cuff).toHaveProperty('geometry.instanceCount', 16_000);
   });
 
   it.each([
