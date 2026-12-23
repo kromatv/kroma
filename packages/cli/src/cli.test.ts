@@ -18,6 +18,7 @@ describe('cli', () => {
       'create',
       'dev',
       'build',
+      'test',
       'check',
       'audit',
       'i18n',

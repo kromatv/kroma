@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellCall } from '../shell.fixture';
+import { declareDomains } from './client-domains';
 import { inlineIconNames } from './icon-names';
 import { BUILT_IN } from './manifest';
 import { shipMessageKeys } from './message-keys';
@@ -15,6 +16,7 @@ const { shell, repo } = await vi.hoisted(async () => {
 
 vi.mock('bun', () => ({ $: shell.$ }));
 vi.mock('../root', () => ({ root: repo.path }));
+vi.mock('./client-domains', () => ({ declareDomains: vi.fn() }));
 vi.mock('./icon-names', () => ({ inlineIconNames: vi.fn() }));
 vi.mock('./message-keys', () => ({ shipMessageKeys: vi.fn() }));
 vi.mock('./vendor-rust', () => ({ vendorRust: vi.fn() }));
@@ -63,6 +65,7 @@ beforeEach(() => {
     }),
     'packages/cli/tsconfig.module.json': '{"compilerOptions":{"strict":true}}',
     'packages/cli/templates/page.tsx': '',
+    'packages/cli/examples/tonight/module.json': '{}',
     'packages/cli/README.md': '# kroma',
     'packages/i18n/schema/catalog.schema.json': '{"$id":"catalog"}',
     'server/crates/kroma-db/src/schema/table_versions.json': '{"items":1}',
@@ -144,7 +147,7 @@ describe('stage', () => {
     expect(packed.get('README.md')).toBe('absent');
   });
 
-  it('finishes the kit with its icon names and the core with its message keys', async () => {
+  it('finishes the kit with its icon names, the core with its message keys and the client with its domains', async () => {
     await stage({ version: '1.2.3', out: OUT });
 
     expect(vi.mocked(inlineIconNames).mock.calls).toEqual([
@@ -152,6 +155,9 @@ describe('stage', () => {
     ]);
     expect(vi.mocked(shipMessageKeys).mock.calls).toEqual([
       [repo.at('packages/core'), `${STAGED}/types/core`],
+    ]);
+    expect(vi.mocked(declareDomains).mock.calls).toEqual([
+      [repo.at('packages/client'), `${STAGED}/types/client`],
     ]);
     expect(vendorRust).toHaveBeenCalledWith({
       serverDir: repo.at('server'),

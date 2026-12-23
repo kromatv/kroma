@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "Ce soir",
+  "page.title": "Ce soir",
+  "page.lead": "Les films gardés pour la soirée. L'un d'eux est tiré au sort à 18 h.",
+  "page.empty": "Rien pour l'instant. Ouvrez le menu d'un film et choisissez Garder pour ce soir.",
+  "page.keptBy": "Gardé par {name}",
+  "page.remove": "Retirer",
+  "page.pick": "Tirer au sort",
+  "settings.minutes": "Durée maximale, en minutes",
+  "settings.minutesHelp": "L'accueil propose des films qui tiennent dans ce temps.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "Reçoit le film de la soirée, en JSON.",
+  "actions.keep": "Garder pour ce soir",
+  "actions.kept": "{title} est gardé pour ce soir",
+  "row.title": "Pour votre soirée",
+  "row.reason": "Des films de moins de {minutes} minutes",
+  "picked.title": "Ce soir : {title}",
+  "picked.body": "Tiré au sort parmi les films gardés ({count})."
+}

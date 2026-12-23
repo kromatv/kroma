@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "今晚",
+  "page.title": "今晚",
+  "page.lead": "为今晚留的电影。18:00 会选出一部。",
+  "page.empty": "还没有留下电影。打开一部电影的菜单，选择“留到今晚”。",
+  "page.keptBy": "{name} 留的",
+  "page.remove": "移除",
+  "page.pick": "现在选一部",
+  "settings.minutes": "最长片长（分钟）",
+  "settings.minutesHelp": "首页会推荐能在这段时间内看完的电影。",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "以 JSON 接收今晚的电影。",
+  "actions.keep": "留到今晚",
+  "actions.kept": "《{title}》已留到今晚",
+  "row.title": "今晚刚好看完",
+  "row.reason": "{minutes} 分钟以内的电影",
+  "picked.title": "今晚：{title}",
+  "picked.body": "从留下的 {count} 部电影中选出。"
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { defineCommand, runMain } from 'citty';
+import { ownVersion } from './scaffold/versions';
 import { audit } from './subcommands/audit';
 import { create } from './subcommands/create';
 import { dev } from './subcommands/dev';
@@ -15,13 +16,15 @@ import { publish } from './subcommands/publish';
 import { stamp } from './subcommands/stamp';
 import { i18n } from './subcommands/i18n';
 import { point } from './subcommands/point';
+import { test } from './subcommands/test';
 
 const main = defineCommand({
-  meta: { name: 'kroma', description: 'Build KROMA modules.' },
+  meta: { name: 'kroma', version: ownVersion(), description: 'Build KROMA modules.' },
   subCommands: {
     create,
     dev,
     build,
+    test,
     check,
     audit,
     i18n,

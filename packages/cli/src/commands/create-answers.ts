@@ -1,6 +1,7 @@
 import * as p from '@clack/prompts';
 import { REVERSE_DNS_ID } from '@kromatv/registry';
-import { type Answers, type Kind, repoRoot, slugOf } from '../scaffold/plan';
+import { type Answers, type Kind, slugOf } from '../scaffold/plan';
+import { repoRoot } from '../scaffold/versions';
 import { style } from '../style';
 
 export interface AnswerOptions {
@@ -58,9 +59,23 @@ function answer<T>(value: T): Exclude<T, symbol> {
 /** What the module is: what the flags say, then what the person answers, or the defaults under `yes`. */
 export async function answersFor(options: AnswerOptions, cwd: string): Promise<Answers> {
   const inRepo = options.inRepo ?? repoRoot(cwd) !== null;
-  const given = options.id ?? (options.dir && isBareId(options.dir) ? options.dir : undefined);
+  const given = givenId(options);
   const described = options.yes ? unasked(options, given) : await asked(options, given);
   return { ...described, inRepo };
+}
+
+/** The id an example is copied under: the one given, else what the person
+ *  answers, or the example's own under `yes`. */
+export async function exampleId(options: AnswerOptions, own: string): Promise<string> {
+  const given = givenId(options);
+  if (given && !idIssue(given)) {
+    return given;
+  }
+  return options.yes ? own : askId(given ?? own);
+}
+
+function givenId({ id, dir }: AnswerOptions): string | undefined {
+  return id ?? (dir && isBareId(dir) ? dir : undefined);
 }
 
 function unasked(options: AnswerOptions, id: string | undefined): Described {

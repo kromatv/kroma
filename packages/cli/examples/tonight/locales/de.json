@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "Heute Abend",
+  "page.title": "Heute Abend",
+  "page.lead": "Die Filme für heute Abend. Um 18 Uhr wird einer ausgelost.",
+  "page.empty": "Noch nichts vorgemerkt. Öffne das Menü eines Films und wähle „Für heute Abend vormerken“.",
+  "page.keptBy": "Vorgemerkt von {name}",
+  "page.remove": "Entfernen",
+  "page.pick": "Jetzt auslosen",
+  "settings.minutes": "Längster Film, in Minuten",
+  "settings.minutesHelp": "Die Startseite schlägt Filme vor, die in diese Zeit passen.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "Erhält den Film des Abends als JSON.",
+  "actions.keep": "Für heute Abend vormerken",
+  "actions.kept": "{title} ist für heute Abend vorgemerkt",
+  "row.title": "Passt in deinen Abend",
+  "row.reason": "Filme unter {minutes} Minuten",
+  "picked.title": "Heute Abend: {title}",
+  "picked.body": "Ausgelost aus den vorgemerkten Filmen ({count})."
+}

@@ -28,6 +28,7 @@
   "files": [
     "src",
     "templates",
+    "examples",
     "tsconfig.module.json",
     "README.md",
     "!src/**/*.test.ts"

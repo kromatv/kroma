@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +40,7 @@ function tree(at: string): string[] {
   return readdirSync(at, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name).slice(at.length + 1))
+    .filter((path) => !path.split('/').includes('.git'))
     .sort();
 }
 
@@ -66,7 +75,9 @@ describe('createCommand outside a checkout', () => {
 
     expect(tree(join(cwd, 'tv.acme.notes'))).toEqual([
       '.cargo/config.toml',
+      '.github/workflows/check.yml',
       '.gitignore',
+      '.vscode/settings.json',
       'README.md',
       'icon.svg',
       'locales/en.json',
@@ -77,23 +88,25 @@ describe('createCommand outside a checkout', () => {
       'server/Cargo.toml',
       'server/src/lib.rs',
       'server/src/main.rs',
+      'server/src/tests.rs',
       'tsconfig.json',
       'ui/src/NotesPage.tsx',
+      'ui/src/api.gen.ts',
       'ui/src/module.tsx',
-      'ui/src/schemas.ts',
     ]);
   });
 
-  it('leaves out the page for a component alone, and everything npm for it too', async () => {
+  it('leaves out the page for a component alone, and keeps the package its crates come from', async () => {
     const cwd = plain();
 
     await create(cwd, { kind: 'server' });
 
-    const files = tree(join(cwd, 'tv.acme.notes'));
-    expect(files).not.toContain('package.json');
+    const at = join(cwd, 'tv.acme.notes');
+    const files = tree(at);
     expect(files).not.toContain('tsconfig.json');
-    expect(files.filter((f) => f.startsWith('ui/'))).toEqual([]);
+    expect(files.filter((f) => f.startsWith('ui/') || f.startsWith('locales/'))).toEqual([]);
     expect(files).toContain('server/src/lib.rs');
+    expect(json(at, 'package.json').dependencies).toEqual({ '@kromatv/sdk': expect.any(String) });
   });
 
   it('leaves out the crate for a page', async () => {
@@ -104,6 +117,9 @@ describe('createCommand outside a checkout', () => {
     const files = tree(join(cwd, 'tv.acme.notes'));
     expect(files.filter((f) => f.startsWith('server/'))).toEqual([]);
     expect(files).toContain('ui/src/NotesPage.tsx');
+    expect(files).not.toContain('ui/src/api.gen.ts');
+    expect(files).not.toContain('.vscode/settings.json');
+    expect(printed()).not.toContain('kroma test');
   });
 
   it('names the module in a manifest the schema of the day accepts', async () => {
@@ -159,8 +175,8 @@ describe('createCommand outside a checkout', () => {
     const crate = readFileSync(join(at, 'server', 'src', 'lib.rs'), 'utf8');
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS notes');
     expect(lock).toMatch(/^[0-9a-f]{64} {2}0001_notes\.sql\n$/);
-    expect(crate).toContain('const SCHEMA: Migrations = kroma::migrations!();');
-    expect(crate).toContain('SCHEMA.steps');
+    expect(crate).toContain('fn schema(&self) -> Migrations');
+    expect(crate).toContain('routes![notes::list, notes::add, notes::remove]');
   });
 
   it('depends on the published SDK and extends its tsconfig', async () => {
@@ -172,7 +188,7 @@ describe('createCommand outside a checkout', () => {
     expect(json(at, 'package.json')).toMatchObject({
       name: 'tv.acme.notes',
       dependencies: { '@kromatv/sdk': expect.any(String) },
-      scripts: { dev: 'kroma dev', build: 'kroma build' },
+      scripts: { dev: 'kroma dev', test: 'kroma test', build: 'kroma build' },
     });
     expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '@kromatv/sdk/tsconfig' });
   });
@@ -183,10 +199,33 @@ describe('createCommand outside a checkout', () => {
     await create(cwd);
 
     const readme = readFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'utf8');
-    expect(printed()).toContain(
-      'cd tv.acme.notes\nbunx kroma login http://localhost:4040\nbunx kroma dev',
-    );
-    expect(readme).toContain('bunx kroma dev   #');
+    expect(printed()).toMatch(/cd tv\.acme\.notes\nbunx kroma dev .*\nbunx kroma test /);
+    expect(readme).toContain('bunx kroma dev     #');
+  });
+
+  it('leaves no placeholder of its templates behind, whatever the kind', async () => {
+    const cwd = plain();
+    const shapes: CreateOptions[] = [
+      { id: 'tv.acme.a' },
+      { id: 'tv.acme.b', storage: true },
+      { id: 'tv.acme.c', kind: 'server' },
+      { id: 'tv.acme.d', kind: 'ui' },
+    ];
+
+    await Promise.all(shapes.map((shape) => create(cwd, shape)));
+
+    const left = tree(cwd).filter((f) => /__[A-Z]/.test(readFileSync(join(cwd, f), 'utf8') + f));
+    expect(left).toEqual([]);
+  });
+
+  it('starts a git history, unless the folder is already in one', async () => {
+    const cwd = plain();
+
+    await create(cwd, { id: 'tv.acme.first' });
+    await create(join(cwd, 'tv.acme.first'), { id: 'tv.acme.second' });
+
+    expect(existsSync(join(cwd, 'tv.acme.first', '.git', 'HEAD'))).toBe(true);
+    expect(existsSync(join(cwd, 'tv.acme.first', 'tv.acme.second', '.git'))).toBe(false);
   });
 
   it('refuses to write over a directory that already holds something', async () => {
@@ -206,6 +245,55 @@ describe('createCommand outside a checkout', () => {
   });
 });
 
+describe('createCommand from an example', () => {
+  it('copies the example as the author’s own module, on the SDK this CLI came in', async () => {
+    const cwd = plain();
+
+    await create(cwd, { id: 'tv.acme.evening', example: 'tonight' });
+
+    const at = join(cwd, 'tv.acme.evening');
+    const named = tree(at).filter((f) =>
+      readFileSync(join(at, f), 'utf8').includes('tv.acme.tonight'),
+    );
+    expect(json(at, 'module.json')).toMatchObject({ id: 'tv.acme.evening', name: 'Tonight' });
+    expect(json(at, 'package.json')).toMatchObject({
+      name: 'tv.acme.evening',
+      dependencies: { '@kromatv/sdk': '*' },
+    });
+    expect(named).toEqual([]);
+    expect(tree(at)).toEqual(
+      expect.arrayContaining([
+        '.gitignore',
+        'README.md',
+        'server/src/evening.rs',
+        '.vscode/settings.json',
+      ]),
+    );
+  });
+
+  it('keeps the example’s own id for whoever only wants to run it', async () => {
+    const cwd = plain();
+
+    await create(cwd, { id: undefined, example: 'tonight' });
+
+    expect(json(join(cwd, 'tv.acme.tonight'), 'module.json').id).toBe('tv.acme.tonight');
+  });
+
+  it('lists the examples there are when the name is none of them', async () => {
+    const cwd = plain();
+
+    await expect(create(cwd, { example: 'todo' })).rejects.toThrow(
+      'no example is called "todo"; there is tonight',
+    );
+  });
+
+  it('refuses inside a checkout, where a module is linked to the workspace', async () => {
+    const cwd = repo();
+
+    await expect(create(cwd, { example: 'tonight' })).rejects.toThrow('outside the KROMA checkout');
+  });
+});
+
 describe('createCommand inside a checkout', () => {
   it('lands under modules/ with workspace links and no toolchain of its own', async () => {
     const cwd = repo();
@@ -217,6 +305,7 @@ describe('createCommand inside a checkout', () => {
     expect(files).not.toContain('rust-toolchain.toml');
     expect(files).not.toContain('.cargo/config.toml');
     expect(files).not.toContain('.gitignore');
+    expect(files.filter((f) => f.startsWith('.github/') || f.startsWith('.vscode/'))).toEqual([]);
     expect(json(at, 'package.json')).toMatchObject({
       name: '@kromatv/module-notes',
       dependencies: { '@kromatv/module-sdk': 'workspace:*', '@kromatv/ui': 'workspace:*' },
@@ -231,8 +320,8 @@ describe('createCommand inside a checkout', () => {
     await create(join(cwd, 'modules', 'elsewhere'));
 
     const readme = readFileSync(join(cwd, 'modules', 'tv.acme.notes', 'README.md'), 'utf8');
-    expect(printed()).toContain(
-      'cd ../..\nbun run kroma login http://localhost:4040\nbun run kroma dev modules/tv.acme.notes',
+    expect(printed()).toMatch(
+      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma test modules/,
     );
     expect(readme).toContain('bun run kroma dev modules/tv.acme.notes');
     expect(printed()).not.toContain('bunx');

@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "الليلة",
+  "page.title": "الليلة",
+  "page.lead": "الأفلام المحفوظة لهذه الليلة. يُختار أحدها عند الساعة 18:00.",
+  "page.empty": "لا شيء بعد. افتح قائمة أحد الأفلام واختر «احتفظ به لليلة».",
+  "page.keptBy": "احتفظ به {name}",
+  "page.remove": "إزالة",
+  "page.pick": "اختر الآن",
+  "settings.minutes": "أطول فيلم، بالدقائق",
+  "settings.minutesHelp": "تقترح الصفحة الرئيسية أفلامًا تناسب هذه المدة.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "يستقبل فيلم الليلة بصيغة JSON.",
+  "actions.keep": "احتفظ به لليلة",
+  "actions.kept": "تم الاحتفاظ بفيلم {title} لليلة",
+  "row.title": "يناسب ليلتك",
+  "row.reason": "أفلام أقصر من {minutes} دقيقة",
+  "picked.title": "الليلة: {title}",
+  "picked.body": "اختير من الأفلام المحفوظة ({count})."
+}

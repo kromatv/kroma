@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "今夜",
+  "page.title": "今夜",
+  "page.lead": "今夜のために残した映画です。18:00に1本が選ばれます。",
+  "page.empty": "まだ何もありません。映画のメニューを開いて「今夜のために残す」を選んでください。",
+  "page.keptBy": "{name} が残しました",
+  "page.remove": "外す",
+  "page.pick": "今すぐ選ぶ",
+  "settings.minutes": "映画の長さの上限（分）",
+  "settings.minutesHelp": "この時間に収まる映画をホームで提案します。",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "今夜の映画をJSONで受け取ります。",
+  "actions.keep": "今夜のために残す",
+  "actions.kept": "「{title}」を今夜のために残しました",
+  "row.title": "今夜に収まる映画",
+  "row.reason": "{minutes}分以内の映画",
+  "picked.title": "今夜の映画：{title}",
+  "picked.body": "残した{count}本の中から選びました。"
+}

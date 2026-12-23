@@ -1,0 +1,9 @@
+{
+  "nav.__SLUG__": "__NAME__",
+  "page.title": "__NAME__",
+  "page.new": "Nouvelle note",
+  "page.add": "Ajouter",
+  "page.by": "Écrite par {name}",
+  "page.remove": "Supprimer",
+  "page.empty": "Aucune note"
+}
