@@ -19,7 +19,7 @@
     "build": "vite build",
     "typecheck": "tsr generate && bun check",
     "generate-routes": "tsr generate",
-    "deploy": "bun run build && wrangler deploy"
+    "deploy": "bun scripts/keep-catalog.ts && bun run build && wrangler deploy"
   },
   "dependencies": {
     "@kromatv/site-kit": "workspace:*",
