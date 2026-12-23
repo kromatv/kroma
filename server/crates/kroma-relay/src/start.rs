@@ -1,6 +1,7 @@
 use std::io::Write;
 use std::net::SocketAddr;
 use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::net::UnixDatagram;
 use std::path::Path;
 use std::time::Duration;
 
@@ -48,6 +49,7 @@ async fn run(config: &Config, key: Identity) -> Result<()> {
         }
         tracing::info!("stopping: what is being carried may finish");
     };
+    say_it_is_ready();
     relay.serve(listener, (stop, PATIENCE)).await;
     Ok(())
 }
@@ -62,6 +64,16 @@ fn listener(at: SocketAddr) -> Result<TcpListener> {
         .with_context(|| format!("{at} cannot be listened on"))?;
     socket.listen(BACKLOG)?;
     Ok(TcpListener::from_std(socket.into())?)
+}
+
+fn say_it_is_ready() {
+    let Some(systemd) = std::env::var_os("NOTIFY_SOCKET") else {
+        return;
+    };
+    let told = UnixDatagram::unbound().and_then(|socket| socket.send_to(b"READY=1", systemd));
+    if let Err(why) = told {
+        tracing::warn!("systemd does not hear that the relay is ready: {why}");
+    }
 }
 
 fn own_key(file: &Path) -> Result<Identity> {

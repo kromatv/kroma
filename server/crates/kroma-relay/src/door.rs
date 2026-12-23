@@ -10,7 +10,7 @@ use kroma_pass::{Identity, PublicKey};
 use kroma_tunnel::{tune, FIRST_BYTE};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::error::Elapsed;
-use tokio::time::{sleep, timeout};
+use tokio::time::{sleep, timeout, Instant};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -24,6 +24,7 @@ use crate::roll::Roll;
 /// How long somebody has to say who they are, or to take what they are told.
 pub(crate) const MANNERS: Duration = Duration::from_secs(10);
 const TIDY_EVERY: Duration = Duration::from_secs(60);
+const LAST_GREETINGS: Duration = Duration::from_millis(250);
 const OUT_OF_SOCKETS: Duration = Duration::from_millis(100);
 
 /// A relay: who it lets in, and who is here.
@@ -36,6 +37,7 @@ pub struct Relay {
     pub(crate) licences: Licences,
     pub(crate) roll: Roll,
     pub(crate) leaving: CancellationToken,
+    pub(crate) opened: Instant,
     crowd: Arc<Crowd>,
 }
 
@@ -50,6 +52,7 @@ impl Relay {
             licences: Licences::default(),
             roll: Roll::default(),
             leaving: CancellationToken::new(),
+            opened: Instant::now(),
             crowd: Crowd::new(config.most, config.most_each),
         })
     }
@@ -69,6 +72,7 @@ impl Relay {
             () = stop => {}
         }
         drop(listener);
+        sleep(LAST_GREETINGS).await;
         self.leaving.cancel();
         open.close();
         let _ = timeout(patience, open.wait()).await;

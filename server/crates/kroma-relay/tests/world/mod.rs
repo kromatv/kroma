@@ -13,7 +13,7 @@ use kroma_relay::{Config, Relay};
 use kroma_tunnel::{Connector, Dial, ServerName, Standing};
 use rustls::crypto::{aws_lc_rs, CryptoProvider};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use rustls::{ClientConfig, RootCertStore, ServerConfig};
+use rustls::{ClientConfig, ClientConnection, RootCertStore, ServerConfig};
 use serde_json::json;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -46,6 +46,15 @@ pub fn client(trusted: RootCertStore) -> Arc<ClientConfig> {
         .with_root_certificates(trusted)
         .with_no_client_auth();
     Arc::new(config)
+}
+
+/// How a visitor of `host` starts their TLS session.
+pub fn first_words(host: &str) -> Vec<u8> {
+    let host = host.to_owned().try_into().unwrap();
+    let mut session = ClientConnection::new(client(RootCertStore::empty()), host).unwrap();
+    let mut said = Vec::new();
+    session.write_tls(&mut said).unwrap();
+    said
 }
 
 pub fn now() -> u64 {

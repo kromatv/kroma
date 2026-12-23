@@ -7,8 +7,10 @@ mod world;
 use std::io::{BufRead, BufReader, Lines};
 use std::net::SocketAddr;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixDatagram;
 use std::path::Path;
 use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
+use std::time::Duration;
 
 use kroma_pass::Identity;
 use rustix::process::{kill_process, Pid, Signal};
@@ -39,8 +41,8 @@ impl Program {
         command
     }
 
-    fn started(key_file: &Path) -> (Self, SocketAddr) {
-        let mut child = Self::with(key_file).spawn().unwrap();
+    fn started(command: &mut Command) -> (Self, SocketAddr) {
+        let mut child = command.spawn().unwrap();
         let mut said = BufReader::new(child.stdout.take().unwrap()).lines();
         let at = said
             .by_ref()
@@ -73,7 +75,7 @@ async fn told_to_stop_it_takes_nobody_new_and_lets_a_film_go_on() {
     let folder = kroma_testing::temp_dir("relay");
     let key_file = folder.path().join("key");
     std::fs::write(&key_file, [2; 32]).unwrap();
-    let (program, at) = Program::started(&key_file);
+    let (program, at) = Program::started(&mut Program::with(&key_file));
     let key = identity(3);
     let server = server(at, key.clone(), pass(&key, json!({}))).await;
     let mut session = server.visited(at).await.unwrap();
@@ -93,7 +95,7 @@ fn its_key_is_made_once_and_is_its_own_to_read() {
     let folder = kroma_testing::temp_dir("relay-key");
     let key_file = folder.path().join("key");
     let start_and_stop = || {
-        let (program, _) = Program::started(&key_file);
+        let (program, _) = Program::started(&mut Program::with(&key_file));
         program.told_to_stop();
         assert!(program.ended().success());
         std::fs::read(&key_file).unwrap()
@@ -119,4 +121,35 @@ fn it_does_not_start_without_a_zone() {
 
     assert!(!ended.status.success());
     assert!(String::from_utf8_lossy(&ended.stderr).contains("KROMA_RELAY_ZONE is not set"));
+}
+
+#[test]
+fn it_says_it_is_ready_once_it_can_be_connected_to() {
+    let folder = kroma_testing::temp_dir("relay-ready");
+    let notify = folder.path().join("notify");
+    let systemd = UnixDatagram::bind(&notify).unwrap();
+    systemd
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut command = Program::with(&folder.path().join("key"));
+
+    let (_program, at) = Program::started(command.env("NOTIFY_SOCKET", &notify));
+    let mut said = [0; 64];
+    let length = systemd.recv(&mut said).unwrap();
+
+    assert_eq!(&said[..length], b"READY=1");
+    assert!(std::net::TcpStream::connect(at).is_ok());
+}
+
+#[test]
+fn it_runs_though_nobody_hears_that_it_is_ready() {
+    let folder = kroma_testing::temp_dir("relay-unheard");
+    let mut command = Program::with(&folder.path().join("key"));
+
+    let (program, at) = Program::started(command.env("NOTIFY_SOCKET", "/nowhere/notify"));
+    let connected = std::net::TcpStream::connect(at).is_ok();
+    program.told_to_stop();
+
+    assert!(connected);
+    assert!(program.ended().success());
 }

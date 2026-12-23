@@ -53,18 +53,7 @@ async fn fixture(answers: Vec<(StatusCode, String)>) -> Fixture {
         .route("/usage", post(hear))
         .with_state(service.clone());
     tokio::spawn(async move { axum::serve(listener, app).await });
-    let config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        name: "eu1.example.net".into(),
-        zone: "example.net".into(),
-        issuers: vec![],
-        key_file: "unused".into(),
-        reports: None,
-        beside: Vec::new(),
-        most: 1,
-        most_each: 1,
-    };
-    let relay = Relay::new(&config, key());
+    let relay = Relay::new(&Config::of_a_test(), key());
     Fixture {
         reporter: Reporter::new(relay.clone(), to).unwrap(),
         relay,
