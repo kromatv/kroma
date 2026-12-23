@@ -6,16 +6,15 @@
 //
 // The whole log is read in ONE pass. `git log --follow` takes a single path, so
 // following the renames of ninety components would be ninety processes; the pass
-// in git-history-parse.ts follows all of them at once, which is also the only
+// in git-history-attribute.ts follows all of them at once, which is also the only
 // way a component moved by a folder restructure reports the date it was written
 // rather than the date it was moved.
 
 import { git } from '../git/git.ts';
+import { attribute } from './git-history-attribute.ts';
+import { entriesOf, groupFiles } from './git-history-group.ts';
 import {
-  attribute,
-  entriesOf,
   type GitHistory,
-  groupFiles,
   LOG_FORMAT,
   parseLog,
   parseStatus,
@@ -86,7 +85,11 @@ export async function readGitHistory({ repo, root }: GitHistoryOptions): Promise
   );
   const commits = attribute(log, targets);
   return {
-    entries: entriesOf(groupFiles(files), commits, working.dirty, COMMITS_KEPT),
+    entries: entriesOf(groupFiles(files), {
+      commits,
+      dirty: working.dirty,
+      kept: COMMITS_KEPT,
+    }),
     shallow: false,
   };
 }

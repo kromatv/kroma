@@ -23,6 +23,12 @@ describe('homeFor', () => {
     expect(homeFor(set, readSource(set), 'admin.backupRetention')).toBe('admin/backup');
   });
 
+  it('puts a plural variant in the file its base is in', () => {
+    const set = setOf(SPLIT);
+
+    expect(homeFor(set, readSource(set), 'admin.backupNow_one')).toBe('admin/backup');
+  });
+
   it('starts a namespace nobody has written in yet as a file of its name', () => {
     const set = setOf(SPLIT);
 
@@ -62,6 +68,9 @@ describe('createMessage', () => {
     expect(() => createMessage(set, 'admin.new', { en: 'x' })).toThrow('starts in fr');
     expect(() => createMessage(set, 'admin.new', { fr: 'x' }, 'nav')).toThrow(
       'its namespace is admin',
+    );
+    expect(() => createMessage(set, 'admin.new', { fr: 'x', 'not a tag': 'y' })).toThrow(
+      '"not a tag" is not a language tag',
     );
   });
 });

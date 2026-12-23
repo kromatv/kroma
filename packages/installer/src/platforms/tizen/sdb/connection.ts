@@ -142,9 +142,12 @@ export class SdbConnection implements StreamTransport {
       return;
     }
     const stream = this.streams.get(packet.arg1);
-    if (!stream) {
-      return;
+    if (stream) {
+      this.deliver(stream, packet);
     }
+  }
+
+  private deliver(stream: SdbStream, packet: SdbPacket): void {
     if (packet.command === SDB_COMMAND.OKAY) {
       stream.onOkay(packet.arg0);
     } else if (packet.command === SDB_COMMAND.WRTE) {

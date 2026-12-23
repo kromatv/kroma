@@ -70,32 +70,6 @@ export async function connect(
     return capability;
   };
 
-  const attempt = async (commands: readonly string[], log?: LogLine): Promise<SdbResult> => {
-    let fallback: SdbResult | null = null;
-    for (const command of commands) {
-      log?.(`> ${command}`);
-      const result = await shell(connection, command).then(parseResult, refusedAs);
-      log?.(describeResult(command, result));
-      if (result.verdict === 'success') {
-        return result;
-      }
-      if (result.verdict === 'failure' && !UNSUPPORTED.test(result.output)) {
-        return result;
-      }
-      fallback ??= result;
-    }
-    return fallback ?? NOTHING_RAN;
-  };
-
-  const remove = async (path: string): Promise<void> => {
-    for (const command of removeCommands(path)) {
-      const result = parseResult(await shell(connection, command, { limit: 4096 }));
-      if (result.verdict !== 'failure') {
-        return;
-      }
-    }
-  };
-
   return {
     host,
     port,
@@ -103,8 +77,8 @@ export async function connect(
     capability: capabilities,
     shell: (command, shellOptions) => shell(connection, command, shellOptions),
     push: (localPath, remote, pushOptions) => pushFile(connection, localPath, remote, pushOptions),
-    launch: (appId) => attempt(launchCommands(appId)),
-    uninstall: (packageId) => attempt(uninstallCommands(packageId)),
+    launch: (appId) => attempt(connection, launchCommands(appId)),
+    uninstall: (packageId) => attempt(connection, uninstallCommands(packageId)),
     close: () => connection.close(),
 
     async install(
@@ -116,15 +90,15 @@ export async function connect(
       log?.(`pushing ${basename(artifact)} to ${remote}`);
       await pushFile(connection, artifact, remote, { onProgress });
 
-      const result = await attempt(installCommands(packageId, remote, type), log);
-      await remove(remote).catch(() => undefined);
+      const result = await attempt(connection, installCommands(packageId, remote, type), log);
+      await remove(connection, remote).catch(() => undefined);
       return result;
     },
   };
 }
 
 /** Which of these hosts answers on the sdb port, and what each one says it is. */
-export async function devices(
+export function devices(
   hosts: readonly string[],
   port = SDB_PORT,
   options: ConnectionOptions = {},
@@ -155,6 +129,37 @@ async function describe(
     }
   } catch {
     return blank;
+  }
+}
+
+async function attempt(
+  connection: SdbConnection,
+  commands: readonly string[],
+  log?: LogLine,
+): Promise<SdbResult> {
+  let fallback: SdbResult | null = null;
+  for (const command of commands) {
+    log?.(`> ${command}`);
+    const result = await shell(connection, command).then(parseResult, refusedAs);
+    log?.(describeResult(command, result));
+    if (settles(result)) {
+      return result;
+    }
+    fallback ??= result;
+  }
+  return fallback ?? NOTHING_RAN;
+}
+
+function settles({ verdict, output }: SdbResult): boolean {
+  return verdict === 'success' || (verdict === 'failure' && !UNSUPPORTED.test(output));
+}
+
+async function remove(connection: SdbConnection, path: string): Promise<void> {
+  for (const command of removeCommands(path)) {
+    const result = parseResult(await shell(connection, command, { limit: 4096 }));
+    if (result.verdict !== 'failure') {
+      return;
+    }
   }
 }
 

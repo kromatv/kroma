@@ -12,6 +12,8 @@ import { isReady, runtimeLabel, type Television } from '../shared/television';
 import { style } from '../tui/ansi';
 import { injectUsage, renderUsage, type UsageCommand } from './usage';
 
+const EVERY_SET = 'all';
+
 export interface CommandOptions {
   hosts?: string[];
   artifact?: string;
@@ -30,9 +32,7 @@ export async function scanCommand(options: CommandOptions): Promise<number> {
   }
   if (found.length === 0) {
     console.log('no television answered on this network');
-    for (const hint of (await diagnoseEmptyScan()).hints) {
-      console.log(style.dim(hint));
-    }
+    await printHints(console.log);
     return 1;
   }
   for (const tv of found) {
@@ -42,10 +42,8 @@ export async function scanCommand(options: CommandOptions): Promise<number> {
 }
 
 export async function installCommand(target: string, options: CommandOptions): Promise<number> {
-  const hosts = target === 'all' ? options.hosts : [target];
   await askForLocalNetwork();
-  const found = await scan({ hosts });
-  const matched = target === 'all' ? found : found.filter((tv) => tv.host === target);
+  const matched = await setsAt(target, options.hosts);
   for (const tv of matched.filter((candidate) => !candidate.sideloadable)) {
     console.error(style.yellow(`skipping ${tv.name} (${tv.host}): ${tv.note}`));
   }
@@ -53,34 +51,53 @@ export async function installCommand(target: string, options: CommandOptions): P
   const chosen = matched.filter((tv) => tv.sideloadable);
   if (chosen.length === 0) {
     console.error(
-      target === 'all'
+      target === EVERY_SET
         ? 'no television to install onto'
         : `${target} is not a television this tool can install onto`,
     );
-    for (const hint of (await diagnoseEmptyScan()).hints) {
-      console.error(style.dim(hint));
-    }
+    await printHints(console.error);
     return 1;
   }
 
   let failures = 0;
   for (const tv of chosen) {
-    console.log(describe(tv));
-    try {
-      await deployTo(tv, {
-        log: (line) => console.log(style.dim(`  ${line}`)),
-        artifact: options.artifact,
-        launch: options.launch,
-        source: options.source,
-        platformOptions: options.platformOptions,
-      });
-      console.log(style.green(`  installed on ${tv.name}`));
-    } catch (error) {
+    if (!(await installOn(tv, options))) {
       failures++;
-      console.error(style.red(`  ${error instanceof Error ? error.message : String(error)}`));
     }
   }
   return failures === 0 ? 0 : 1;
+}
+
+async function setsAt(target: string, hosts?: string[]): Promise<Television[]> {
+  if (target === EVERY_SET) {
+    return scan({ hosts });
+  }
+  const found = await scan({ hosts: [target] });
+  return found.filter((tv) => tv.host === target);
+}
+
+async function installOn(tv: Television, options: CommandOptions): Promise<boolean> {
+  console.log(describe(tv));
+  try {
+    await deployTo(tv, {
+      log: (line) => console.log(style.dim(`  ${line}`)),
+      artifact: options.artifact,
+      launch: options.launch,
+      source: options.source,
+      platformOptions: options.platformOptions,
+    });
+    console.log(style.green(`  installed on ${tv.name}`));
+    return true;
+  } catch (error) {
+    console.error(style.red(`  ${error instanceof Error ? error.message : String(error)}`));
+    return false;
+  }
+}
+
+async function printHints(print: (line: string) => void): Promise<void> {
+  for (const hint of (await diagnoseEmptyScan()).hints) {
+    print(style.dim(hint));
+  }
 }
 
 const HOST_WIDTH = 24;
