@@ -1,4 +1,4 @@
-import { bounded, jsonBody, unhandled } from '@kromatv/relay-grant';
+import { bounded, jsonBody, quietly, unhandled } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, stockPortal, tillOf } from './billing/billing-routes';
@@ -12,11 +12,13 @@ import { opened } from './envelope';
 import { relayStore } from './fleet/relay-store';
 import { heard } from './heard';
 import { signingKey } from './identity';
+import { postmanOf } from './mail/postman';
 import { type NameEnv, nameRoutes } from './names/name-routes';
 import { follow, sweepNames } from './names/names';
 import { operatorRoutes } from './operator/operator-routes';
 import { lookFromOutside } from './outside/outside';
 import { d1Links } from './recovery/links';
+import { tellBuyer } from './recovery/moved';
 import { recoveryRoutes } from './recovery/recovery-routes';
 import { settle } from './relays';
 import {
@@ -58,9 +60,18 @@ function serverRoutes(storeFor: (env: Env) => Store) {
     if (asked instanceof Response) {
       return asked;
     }
-    const issuer = await signingKey(c.env.PASS_SEED);
-    const network = await networkFrom(c.env, now);
-    const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
+    const till = tillOf(c.env);
+    const desk = {
+      store: storeFor(c.env),
+      issuer: await signingKey(c.env.PASS_SEED),
+      network: await networkFrom(c.env, now),
+      till,
+      onMove: (customer: string) => {
+        const told = till && tellBuyer(till, postmanOf(c.env.EMAIL), customer);
+        c.executionCtx.waitUntil(quietly('plus.moved', Promise.resolve(told)));
+      },
+      now,
+    };
     const { status, body } = await answer(desk, envelope.server, asked);
     await follow(c.env, asked.act === 'activate' ? null : envelope.server, now);
     return c.json(body, status);

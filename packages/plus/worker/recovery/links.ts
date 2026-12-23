@@ -7,6 +7,7 @@ import { GRACE_SECS } from '../standing';
 
 const TOKEN_BYTES = 32;
 const LINK_SECS = 60 * 60;
+const KEPT_SECS = 15 * 60;
 const DAY_SECS = 24 * 60 * 60;
 const MAX_LINKS_A_DAY = 3;
 
@@ -25,7 +26,9 @@ export interface Links {
   boughtBy(customers: readonly string[], now: number): Promise<Bought[]>;
   /** A new link's token for `licence`, `null` when it was given enough of them today. */
   make(licence: string, now: number): Promise<string | null>;
-  /** Spends `token` on a new key, which it answers, `null` when it is spent or too old. */
+  /** Spends `token` on a new key, which it answers, `null` when it is spent or too old. The moves
+   *  made with the old key no longer count, and the server that holds the licence cannot replace
+   *  the new key for a quarter of an hour, so the buyer can always take the licence back. */
   spend(token: string, now: number): Promise<string | null>;
   /** Forgets the links of the day before. */
   prune(now: number): Promise<void>;
@@ -62,9 +65,10 @@ async function spend({ db, now }: Clocked, token: string) {
   const key = newLicenceKey();
   await db.batch([
     db
-      .prepare('UPDATE licences SET key_hash = ?2 WHERE id = ?1')
-      .bind(link.licence, await hashOf(key)),
+      .prepare('UPDATE licences SET key_hash = ?2, key_asked = ?3 WHERE id = ?1')
+      .bind(link.licence, await hashOf(key), now + KEPT_SECS),
     db.prepare('DELETE FROM recoveries WHERE licence = ?1').bind(link.licence),
+    db.prepare("DELETE FROM moves WHERE licence = ?1 AND what = 'server'").bind(link.licence),
   ]);
   return key;
 }

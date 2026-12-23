@@ -18,6 +18,8 @@ export interface Desk {
   issuer: CryptoKey;
   network: Network;
   till: Till | null;
+  /** Hears who paid for a licence that went from one server to another. */
+  onMove: (customer: string) => void;
   now: number;
 }
 
