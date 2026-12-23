@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { PUBLIC_NAME } from '@kromatv/module-sdk/shared';
 import { z } from 'zod';
 import { openProject, type Project } from '../project';
+import { byCodeUnit } from '../sort';
 import { files } from './render';
 import { CLI_ROOT } from './versions';
 
@@ -18,7 +19,7 @@ const PackageJson = z.looseObject({ dependencies: z.record(z.string(), z.string(
 
 /** The examples this CLI carries, by name. */
 export function exampleNames(): string[] {
-  return existsSync(EXAMPLES) ? readdirSync(EXAMPLES).sort() : [];
+  return existsSync(EXAMPLES) ? readdirSync(EXAMPLES).sort(byCodeUnit) : [];
 }
 
 /** The example called `name`, or an error that lists the ones there are. */
