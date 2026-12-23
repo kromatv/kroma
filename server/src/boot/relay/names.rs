@@ -39,15 +39,16 @@ impl Herald for Names {
 }
 
 fn publish(state: &SharedState, account: &str) -> Result<Published> {
-    let way = Way::read(&state.settings.get(RELAY_SETTING))?;
-    let to = way
-        .and_then(|way| way.names)
-        .context("the licence service does not certify names yet")?;
     let key = identity(&state.settings, &state.db)?;
+    let way = Way::read(&state.settings.get(RELAY_SETTING))?;
+    let (host, to) = way
+        .and_then(|way| Some((way.host(&key.public()), way.names?)))
+        .context("the licence service does not certify names yet")?;
     let payload = json!({
         "to": host_of(&to)?,
         "ts": now_ms() / 1000,
         "account": account,
+        "host": host,
     })
     .to_string();
     let signature = key.sign(Purpose::Name, &[payload.as_bytes()]);
@@ -81,6 +82,7 @@ mod tests {
 
     use kroma_http::{fake, Response};
     use kroma_pass::PublicKey;
+    use kroma_tunnel::ServerName;
     use serde_json::Value;
 
     use super::*;
@@ -142,6 +144,7 @@ mod tests {
         let payload: Value = serde_json::from_str(payload).unwrap();
         assert_eq!(payload["account"], ACCOUNT);
         assert_eq!(payload["to"], "told.plus.test");
+        assert_eq!(payload["host"], ServerName::of(&key).host("kroma.test"));
         assert!(payload["ts"].as_i64().unwrap() > 1_700_000_000);
     }
 

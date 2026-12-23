@@ -39,6 +39,12 @@ async function licenceOf(plus: Service, server: Party) {
   return { hasPass: relay !== null, licence };
 }
 
+async function offered(plus: Service): Promise<string[]> {
+  const response = await plus.app.request('/v1/plans', {}, plus.env);
+  const { plans } = await response.json();
+  return plans.map(({ id }: { id: string }) => id);
+}
+
 describe('the price list', () => {
   it('is what is on sale, for any page to read and to keep for an hour', async () => {
     const { plus } = await shop();
@@ -90,6 +96,60 @@ describe('the price list', () => {
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
     expect(await response.json()).toEqual({ plans: [], soldIn: [] });
+  });
+});
+
+describe('the room there is', () => {
+  it('offers a plan while its traffic fits beside that of the licences that run', async () => {
+    const { plus } = await shop();
+    plus.env.ROOM_TB = 4.5;
+
+    const empty = await offered(plus);
+    await plus.grant('plus-home', NOW + DAY);
+    await plus.grant('plus-home');
+    const tight = await offered(plus);
+    await plus.grant('plus-home', NOW + DAY);
+    const tighter = await offered(plus);
+    await plus.grant('plus-home', NOW + DAY);
+    const full = await offered(plus);
+
+    expect(empty).toEqual(['plus-home', 'plus-family']);
+    expect(tight).toEqual(['plus-home', 'plus-family']);
+    expect(tighter).toEqual(['plus-home']);
+    expect(full).toEqual([]);
+  });
+
+  it('is not taken by a licence that ended, nor by one with no limit', async () => {
+    const { plus } = await shop();
+    plus.env.ROOM_TB = 1;
+    await plus.grant('plus-home', NOW);
+    await plus.grant('unlimited');
+
+    expect(await offered(plus)).toEqual(['plus-home']);
+  });
+
+  it('is kept for a licence that renews until its days of grace are over', async () => {
+    const { plus, change } = await shop();
+    plus.env.ROOM_TB = 1;
+    await change();
+
+    at(NOW + YEAR + GRACE_SECS - 1);
+    const late = await offered(plus);
+    at(NOW + YEAR + GRACE_SECS);
+    const over = await offered(plus);
+
+    expect(late).toEqual([]);
+    expect(over).toEqual(['plus-home']);
+  });
+
+  it('does not keep a paid year from being written down', async () => {
+    const { plus, server, change } = await shop();
+    plus.env.ROOM_TB = 0;
+
+    const heard = await change();
+
+    expect(heard.status).toBe(200);
+    expect(await licenceOf(plus, server)).toMatchObject({ hasPass: true });
   });
 });
 
