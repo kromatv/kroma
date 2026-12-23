@@ -9,8 +9,6 @@ import type {
   ViewStyle,
 } from 'react-native';
 import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
-import type { RingToken } from '#ui/core/theme';
-import type { HoverEvent } from '#ui/lib/pointer/use-hover.hook';
 import type { A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
 import type { KeyProps } from '#ui/lib/keys/key-press.hook';
 import type { RingPlacement } from '#ui/lib/focus-ring/ring-scope';
@@ -162,43 +160,6 @@ interface FocusableProps<R extends AnySv = AnySv> {
  *  state the outer render cannot see - a Pressable reports it from inside. */
 type Resolve = (pressed: boolean) => ReturnType<AnySv>;
 
-interface HostAt {
-  setBox: (view: View | null) => void;
-  label: string | undefined;
-  onLayout: FocusableProps['onLayout'];
-  role: FocusRole;
-  a11yState: A11yState;
-  style: StyleProp<ViewStyle>;
-  focusedStyle: ViewStyle | undefined;
-  hoveredStyle: ViewStyle | undefined;
-  pressedStyle: StyleProp<ViewStyle>;
-  animated: StyleProp<ViewStyle>;
-  showRing: boolean;
-  ringToken: RingToken;
-  focused: boolean;
-  focusVisible: boolean;
-  hovered: boolean;
-  pressed: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
-  onHoverIn: (event?: HoverEvent) => void;
-  onHoverOut: (event?: HoverEvent) => void;
-  onPointerDown: () => void;
-  onPointerUp: () => void;
-  resolve: Resolve;
-  children: FocusableProps['children'];
-}
-
-interface TouchAt extends HostAt {
-  webKeys: WebKeys;
-  href: string | undefined;
-  controlled: boolean;
-  hitSlop: FocusableProps['hitSlop'];
-  onPress: () => void;
-  onLongPress: FocusableProps['onLongPress'];
-  delayLongPress: FocusableProps['delayLongPress'];
-}
-
 /** Tab reachability, plus whichever activation keys the form underneath does
  *  not already answer, on the web; null elsewhere. */
 type WebKeys = KeyProps;
@@ -210,9 +171,7 @@ export type {
   FocusHandle,
   FocusRole,
   FocusState,
-  HostAt,
   HostElement,
   Resolve,
-  TouchAt,
   WebKeys,
 };

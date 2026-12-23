@@ -42,16 +42,18 @@ async function licenceOf(plus: Service, server: Party) {
 async function offered(plus: Service): Promise<string[]> {
   const response = await plus.app.request('/v1/plans', {}, plus.env);
   const { plans } = await response.json();
-  return plans.map(({ id }: { id: string }) => id);
+  return plans
+    .filter(({ isAvailable }: { isAvailable: boolean }) => isAvailable)
+    .map(({ id }: { id: string }) => id);
 }
 
 describe('the price list', () => {
-  it('is what is on sale, for any page to read and to keep for an hour', async () => {
+  it('is what is on sale, for any page to read and to keep for a minute', async () => {
     const { plus } = await shop();
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);
 
-    expect(response.headers.get('cache-control')).toBe('public, max-age=3600');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(await response.json()).toEqual({
       plans: [
@@ -60,12 +62,14 @@ describe('the price list', () => {
           monthlyBytes: 1024 ** 4,
           bps: 100_000_000,
           yearly: { amount: 2900, currencies: ['usd', 'eur'] },
+          isAvailable: true,
         },
         {
           id: 'plus-family',
           monthlyBytes: 2.5 * 1024 ** 4,
           bps: 200_000_000,
           yearly: { amount: 5900, currencies: ['usd', 'eur'] },
+          isAvailable: true,
         },
       ],
       soldIn: ['CH'],
@@ -117,6 +121,37 @@ describe('the room there is', () => {
     expect(tight).toEqual(['plus-home', 'plus-family']);
     expect(tighter).toEqual(['plus-home']);
     expect(full).toEqual([]);
+  });
+
+  it('leaves a plan that no longer fits on the list, marked as not available', async () => {
+    const { plus } = await shop();
+    plus.env.ROOM_TB = 1;
+
+    const response = await plus.app.request('/v1/plans', {}, plus.env);
+
+    const { plans } = await response.json();
+    expect(plans).toMatchObject([
+      { id: 'plus-home', isAvailable: true },
+      { id: 'plus-family', isAvailable: false },
+    ]);
+  });
+
+  it('leaves a plan that is held on the list, and sells it to nobody', async () => {
+    const { plus } = await shop();
+    plus.env.OFFERS = {
+      'plus-home': { price: 'price_1', amount: 2900, currencies: ['usd'] },
+      'plus-circle': { price: 'price_2', amount: 9900, currencies: ['usd'], isHeld: true },
+    };
+
+    const response = await plus.app.request('/v1/plans', {}, plus.env);
+    const order = await plus.post('/v1/orders', { plan: 'plus-circle' });
+
+    const { plans } = await response.json();
+    expect(plans).toMatchObject([
+      { id: 'plus-home', isAvailable: true },
+      { id: 'plus-circle', isAvailable: false },
+    ]);
+    expect(order.status).toBe(409);
   });
 
   it('is not taken by a licence that ended, nor by one with no limit', async () => {

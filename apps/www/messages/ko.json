@@ -537,6 +537,7 @@
   "plus_buy": "KROMA+ 구매",
   "plus_buy_opening": "결제 페이지를 여는 중…",
   "plus_buy_failed": "결제 페이지를 열지 못했습니다. 다시 시도하세요.",
+  "plus_buy_unavailable": "현재 구매할 수 없음",
   "plus_plans_soon": "KROMA+는 현재 판매하지 않습니다.",
   "plus_plans_failed": "가격을 불러오지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
   "plus_plans_loading": "가격 불러오는 중",

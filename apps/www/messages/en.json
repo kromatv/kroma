@@ -540,6 +540,7 @@
   "plus_buy": "Buy KROMA+",
   "plus_buy_opening": "Opening the payment page…",
   "plus_buy_failed": "The payment page did not open. Try again.",
+  "plus_buy_unavailable": "Not available right now",
   "plus_plans_soon": "KROMA+ is not on sale right now.",
   "plus_plans_failed": "The prices could not be loaded. Reload the page to try again.",
   "plus_plans_loading": "Loading the prices",

@@ -70,14 +70,11 @@ class TestEngine extends BaseTvEngine {
   url(): string {
     return this.sourceUrl();
   }
-  triggerFail(audioUnsupported = false): void {
-    this.fail(audioUnsupported);
+  triggerFail(): void {
+    this.fail();
   }
   wantFilterOnMaster(): void {
     this.filterMaster = true;
-  }
-  get aacForced(): boolean {
-    return this.forceAac;
   }
   get filterNow(): AudioFilterMode {
     return this.filter;
@@ -187,26 +184,6 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
     expect(listeners.onError).toHaveBeenCalledTimes(1);
     expect(listeners.onWaiting).not.toHaveBeenCalled();
     expect(e.reanchorCalls).toEqual([]);
-  });
-
-  it('audio the device cannot decode moves to a master that transcodes it', () => {
-    const listeners = mkListeners();
-    const e = make({ direct: true, startSec: 20, listeners });
-    e.triggerFail(true);
-    expect(e.modeNow).toBe('master');
-    expect(e.aacForced).toBe(true);
-    expect(e.url()).toBe('master:m1:true:0:0');
-    expect(e.reanchorCalls).toEqual([20]);
-    expect(listeners.onError).not.toHaveBeenCalled();
-  });
-
-  it('asks for the AAC master once, then gives up', () => {
-    const listeners = mkListeners();
-    const e = make({ direct: true, startSec: 20, listeners });
-    e.triggerFail(true);
-    e.triggerFail(true);
-    expect(listeners.onError).toHaveBeenCalledTimes(1);
-    expect(e.reanchorCalls).toEqual([20]);
   });
 
   it('a master the server cannot produce costs the filter, not the title', () => {
