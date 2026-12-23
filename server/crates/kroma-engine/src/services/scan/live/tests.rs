@@ -3,6 +3,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::*;
+use crate::services::settings::LibraryDef;
 use crate::state::SharedState;
 use crate::test_support::test_state;
 
@@ -27,14 +28,18 @@ fn library(root: &Path) -> Vec<LibraryDef> {
     }]
 }
 
+fn walk_all(db: &Pool, defs: &[LibraryDef]) -> Walked {
+    let turn = &WalkTurn::wait();
+    sync_walk(&LibrariesToWalk { turn, db, defs }, &mut uninterrupted).unwrap()
+}
+
+fn walk_by_file(db: &Pool, defs: &[LibraryDef], after_batch: &mut AfterBatch<'_>) -> Walked {
+    let turn = &WalkTurn::wait();
+    sync_walk_in(&LibrariesToWalk { turn, db, defs }, ONE_FILE, after_batch).unwrap()
+}
+
 fn walk(state: &SharedState, root: &Path) {
-    sync_walk(
-        &WalkTurn::wait(),
-        &state.db,
-        &library(root),
-        &mut uninterrupted,
-    )
-    .unwrap();
+    walk_all(&state.db, &library(root));
 }
 
 fn three_films(tag: &str) -> kroma_testing::TempDir {
@@ -65,17 +70,10 @@ fn the_first_batch_is_browsable_before_the_second_is_walked() {
     let root = three_films("first-batch");
     let mut browsable = Vec::new();
 
-    let walked = sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &library(root.path()),
-        ONE_FILE,
-        &mut |_| {
-            browsable.push(titles(&state).len());
-            ControlFlow::Continue(())
-        },
-    )
-    .unwrap();
+    let walked = walk_by_file(&state.db, &library(root.path()), &mut |_| {
+        browsable.push(titles(&state).len());
+        ControlFlow::Continue(())
+    });
 
     assert!(matches!(walked, Walked::Synced(_)));
     assert_eq!(browsable, [1, 2, 3]);
@@ -92,9 +90,11 @@ fn a_walk_closes_a_batch_on_time_alone_when_the_files_are_few() {
     let mut browsable = Vec::new();
 
     sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &library(root.path()),
+        &LibrariesToWalk {
+            turn: &WalkTurn::wait(),
+            db: &state.db,
+            defs: &library(root.path()),
+        },
         on_time,
         &mut |_| {
             browsable.push(titles(&state).len());
@@ -111,19 +111,12 @@ fn a_walk_that_stops_early_removes_nothing() {
     let state = test_state();
     let root = three_films("partial");
     let defs = library(root.path());
-    sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    walk_all(&state.db, &defs);
     std::fs::remove_file(root.path().join("Alien (1979).mkv")).unwrap();
     std::fs::remove_file(root.path().join("Dune (2021).mkv")).unwrap();
     std::fs::write(root.path().join("Ran (1985).mkv"), b"x").unwrap();
 
-    let walked = sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &defs,
-        ONE_FILE,
-        &mut stop_after_the_first_batch,
-    )
-    .unwrap();
+    let walked = walk_by_file(&state.db, &defs, &mut stop_after_the_first_batch);
 
     assert!(matches!(walked, Walked::Stopped { .. }));
     let kept = titles(&state);
@@ -137,17 +130,10 @@ fn a_walk_that_reads_every_folder_removes_what_is_gone() {
     let state = test_state();
     let root = three_films("full");
     let defs = library(root.path());
-    sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    walk_all(&state.db, &defs);
     std::fs::remove_file(root.path().join("Alien (1979).mkv")).unwrap();
 
-    let walked = sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &defs,
-        ONE_FILE,
-        &mut uninterrupted,
-    )
-    .unwrap();
+    let walked = walk_by_file(&state.db, &defs, &mut uninterrupted);
 
     assert!(matches!(walked, Walked::Synced(_)));
     assert_eq!(titles(&state), ["Dune", "Heat"]);
@@ -158,14 +144,13 @@ fn a_rescan_of_an_unchanged_library_writes_no_row_in_any_batch() {
     let state = test_state();
     let root = three_films("unchanged");
     let defs = library(root.path());
-    sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    walk_all(&state.db, &defs);
     let mut rows_per_batch = Vec::new();
 
-    sync_walk_in(&WalkTurn::wait(), &state.db, &defs, ONE_FILE, &mut |rows| {
+    walk_by_file(&state.db, &defs, &mut |rows| {
         rows_per_batch.push(rows);
         ControlFlow::Continue(())
-    })
-    .unwrap();
+    });
 
     assert_eq!(rows_per_batch, [0, 0, 0]);
 }
@@ -180,17 +165,10 @@ fn a_walk_cancelled_between_batches_leaves_whole_titles_and_no_orphan() {
     std::fs::write(show.join("Severance S01E02.mkv"), b"x").unwrap();
     let batches = std::cell::Cell::new(0);
 
-    let walked = sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &library(root.path()),
-        ONE_FILE,
-        &mut |_| {
-            batches.set(batches.get() + 1);
-            ControlFlow::Break(())
-        },
-    )
-    .unwrap();
+    let walked = walk_by_file(&state.db, &library(root.path()), &mut |_| {
+        batches.set(batches.get() + 1);
+        ControlFlow::Break(())
+    });
 
     assert!(matches!(walked, Walked::Stopped { .. }));
     assert_eq!(batches.get(), 1);
@@ -207,12 +185,12 @@ fn a_walk_that_finds_no_title_writes_nothing_and_says_so() {
     let state = test_state();
     let root = three_films("emptied");
     let defs = library(root.path());
-    sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    walk_all(&state.db, &defs);
     for film in ["Alien (1979)", "Dune (2021)", "Heat (1995)"] {
         std::fs::remove_file(root.path().join(format!("{film}.mkv"))).unwrap();
     }
 
-    let walked = sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    let walked = walk_all(&state.db, &defs);
 
     assert!(matches!(
         walked,
@@ -239,9 +217,11 @@ fn a_batch_the_database_refuses_fails_the_walk() {
         .unwrap();
 
     let walked = sync_walk(
-        &WalkTurn::wait(),
-        &state.db,
-        &library(root.path()),
+        &LibrariesToWalk {
+            turn: &WalkTurn::wait(),
+            db: &state.db,
+            defs: &library(root.path()),
+        },
         &mut uninterrupted,
     );
 
@@ -257,22 +237,13 @@ fn a_walk_that_adds_an_episode_reports_its_show_as_changed() {
     std::fs::create_dir_all(&show).unwrap();
     std::fs::write(show.join("Severance S01E01.mkv"), b"x").unwrap();
     let defs = library(root.path());
-    sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap();
+    walk_all(&state.db, &defs);
     std::fs::write(show.join("Severance S01E02.mkv"), b"x").unwrap();
 
-    let Walked::Synced(again) = sync_walk_in(
-        &WalkTurn::wait(),
-        &state.db,
-        &defs,
-        ONE_FILE,
-        &mut uninterrupted,
-    )
-    .unwrap() else {
+    let Walked::Synced(again) = walk_by_file(&state.db, &defs, &mut uninterrupted) else {
         panic!("expected the walk to read every folder");
     };
-    let Walked::Synced(unchanged) =
-        sync_walk(&WalkTurn::wait(), &state.db, &defs, &mut uninterrupted).unwrap()
-    else {
+    let Walked::Synced(unchanged) = walk_all(&state.db, &defs) else {
         panic!("expected the walk to read every folder");
     };
 

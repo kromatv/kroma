@@ -96,17 +96,22 @@ impl Settling<'_> {
         if here(self.pool(), row.account)?.is_some() {
             return Ok(Outcome::AlreadyHere);
         }
-        let account = match asked_for(row, self.owner.as_deref()) {
-            Asked::Account(id) => here(self.pool(), id)?,
-            Asked::Proposed => match self.proposed(row.user)? {
-                Some(holder) => Some(holder),
-                None => self.create(row.user)?,
-            },
-            Asked::New => self.create(row.user)?,
+        Ok(match self.account_for(row)? {
+            None => Outcome::Untouched,
+            found => Outcome::Brought { target: found },
+        })
+    }
+
+    fn account_for(&self, row: &UserRow<'_>) -> Result<Option<String>> {
+        let holder = match asked_for(row, self.owner.as_deref()) {
+            Asked::Account(id) => return here(self.pool(), id),
+            Asked::Proposed => self.proposed(row.user)?,
+            Asked::New => None,
         };
-        Ok(account.map_or(Outcome::Untouched, |id| Outcome::Brought {
-            target: Some(id),
-        }))
+        match holder {
+            None => self.create(row.user),
+            found => Ok(found),
+        }
     }
 
     fn own_address(&self, user: &User) -> Option<String> {

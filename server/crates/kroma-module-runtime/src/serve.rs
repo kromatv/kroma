@@ -127,42 +127,63 @@ pub(crate) async fn started(
             module.on_enable(host.clone()).await;
         }
     }
+    let served = Served {
+        env: &env,
+        modules: &modules,
+        topics: wanted_topics(&modules),
+    };
+    let app = served.routes(guarded(extra, &env), &host);
+    if env.startup == Startup::Own {
+        announce_to_core(&env, job_specs(&modules), &served.topics);
+    }
+    Ok((app.with_state(host.clone()), modules, host))
+}
 
-    let (jobs, specs) = (JobTable::of(&modules), job_specs(&modules));
-    let topics = wanted_topics(&modules);
+#[cfg(any(target_family = "wasm", test))]
+struct Served<'a> {
+    env: &'a Env,
+    modules: &'a Arc<Modules>,
+    topics: Vec<String>,
+}
 
-    // `extra`'s `/_port/*` routes are ALSO reachable through the core reverse
-    // proxy, which sits outside the session gate: without this guard an
-    // unauthenticated client could invoke privileged port actions. Applied before
-    // `_health` so the liveness probe stays unauthenticated. The `_ready` route
-    // anchors the layer: axum panics on `route_layer` over an empty router, and
-    // a module without port routes hands one in (`serve_one`).
-    let extra = extra
+#[cfg(any(target_family = "wasm", test))]
+impl Served<'_> {
+    fn routes(&self, own: axum::Router<RemoteHost>, host: &RemoteHost) -> axum::Router<RemoteHost> {
+        let mut app = own.route("/_health", axum::routing::get(|| async { "ok" }));
+        for module in self.modules.iter() {
+            if let Some(routes) = module.admin_routes(host) {
+                app = app.merge(routes);
+            }
+        }
+        let jobs = JobTable::of(self.modules);
+        if !jobs.is_empty() {
+            app = app.merge(job_router(jobs, self.env.host_token.clone()));
+        }
+        if !self.topics.is_empty() {
+            let subscribers = Subscribers::new(Arc::clone(self.modules), &self.topics);
+            app = app.merge(event_router(
+                Arc::new(subscribers),
+                self.env.host_token.clone(),
+            ));
+        }
+        app
+    }
+}
+
+// `extra`'s `/_port/*` routes are ALSO reachable through the core reverse proxy,
+// which sits outside the session gate: without this guard an unauthenticated
+// client could invoke privileged port actions. The caller adds `/_health` after
+// it, so the liveness probe stays unauthenticated. The `_ready` route anchors the
+// layer: axum panics on `route_layer` over an empty router, and a module without
+// port routes hands one in (`serve_one`).
+#[cfg(any(target_family = "wasm", test))]
+fn guarded(extra: axum::Router<RemoteHost>, env: &Env) -> axum::Router<RemoteHost> {
+    extra
         .route("/_port/_ready", axum::routing::get(|| async { "ok" }))
         .route_layer(axum::middleware::from_fn_with_state(
             HostToken(env.host_token.clone()),
             require_host_token,
-        ));
-
-    let mut app = extra.route("/_health", axum::routing::get(|| async { "ok" }));
-    for module in modules.iter() {
-        if let Some(routes) = module.admin_routes(&host) {
-            app = app.merge(routes);
-        }
-    }
-    if !jobs.is_empty() {
-        app = app.merge(job_router(jobs, env.host_token.clone()));
-    }
-    if !topics.is_empty() {
-        let subscribers = Arc::new(Subscribers::new(modules.clone(), &topics));
-        app = app.merge(event_router(subscribers, env.host_token.clone()));
-    }
-    let app = app.with_state(host.clone());
-
-    if env.startup == Startup::Own {
-        announce_to_core(&env, specs, &topics);
-    }
-    Ok((app, modules, host))
+        ))
 }
 
 #[cfg(any(target_family = "wasm", test))]

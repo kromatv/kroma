@@ -1,3 +1,6 @@
+use std::path::Path;
+use std::sync::Arc;
+
 use super::fetch::{on_path, platform, sha256_of};
 use kroma_module_manifest::HelperAsset;
 

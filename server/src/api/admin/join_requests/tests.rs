@@ -13,7 +13,12 @@ fn lea_asks(t: &TestApp) -> String {
         email: "lea@id.test",
         name: None,
     };
-    db::file_join_request(&t.state.db, &applicant, 10, 0, 5).expect("file a join request");
+    let list = db::WaitingList {
+        now: 10,
+        expired_before: 0,
+        max_waiting: 5,
+    };
+    db::file_join_request(&t.state.db, &applicant, &list).expect("file a join request");
     let waiting = db::list_join_requests(&t.state.db, false).expect("the waiting list");
     waiting[0].id.clone()
 }

@@ -23,6 +23,8 @@ pub mod testing;
 pub mod test_serve;
 
 mod auth;
+#[cfg(not(target_family = "wasm"))]
+pub mod busy_program;
 pub mod config;
 pub mod files;
 mod host_ctx;

@@ -10,11 +10,10 @@ use tracing::warn;
 
 use crate::db::{self, Pool, ScanBatch};
 use crate::infra::events::{Bus, ServerEvent};
-use crate::services::settings::LibraryDef;
 
 use super::batches::BatchSize;
 use super::changed_shows::HeldEpisodes;
-use super::{scan_in_batches, ScanData, UnreadLibrary};
+use super::{scan_in_batches, LibrariesToWalk, ScanData, UnreadLibrary};
 
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(2);
 
@@ -59,18 +58,16 @@ pub fn uninterrupted(_rows: usize) -> ControlFlow<()> {
     ControlFlow::Continue(())
 }
 
-/// Walk `defs` and write what the walk finds batch by batch, so a title is in
-/// the catalogue before the last folder is read. A library `defs` no longer
-/// names is removed first: that is the owner's change, not a finding. Removing
-/// a file that is gone waits for the whole walk: a walk that stops, or finds
-/// nothing at all, prunes nothing.
+/// Walk the libraries and write what the walk finds batch by batch, so a title
+/// is in the catalogue before the last folder is read. A library `defs` no
+/// longer names is removed first: that is the owner's change, not a finding.
+/// Removing a file that is gone waits for the whole walk: a walk that stops, or
+/// finds nothing at all, prunes nothing.
 pub fn sync_walk(
-    turn: &WalkTurn,
-    db: &Pool,
-    defs: &[LibraryDef],
+    walk: &LibrariesToWalk<'_>,
     after_batch: &mut AfterBatch<'_>,
 ) -> anyhow::Result<Walked> {
-    sync_walk_in(turn, db, defs, BatchSize::LIVE, after_batch)
+    sync_walk_in(walk, BatchSize::LIVE, after_batch)
 }
 
 enum Halt {
@@ -79,26 +76,18 @@ enum Halt {
 }
 
 pub(super) fn sync_walk_in(
-    _turn: &WalkTurn,
-    db: &Pool,
-    defs: &[LibraryDef],
+    walk: &LibrariesToWalk<'_>,
     size: BatchSize,
     after_batch: &mut AfterBatch<'_>,
 ) -> anyhow::Result<Walked> {
-    let configured: Vec<&str> = defs.iter().map(|def| def.id.as_str()).collect();
-    let dropped = db::drop_unconfigured_libraries(db, &configured)?;
+    let configured: Vec<&str> = walk.defs.iter().map(|def| def.id.as_str()).collect();
+    let dropped = db::drop_unconfigured_libraries(walk.db, &configured)?;
     if dropped > 0 && after_batch(dropped).is_break() {
         return Ok(Walked::Stopped { dropped });
     }
-    let held = HeldEpisodes::read(db);
-    let mut write = |batch: &ScanBatch<'_>| {
-        let rows = db::sync_batch(db, batch).map_err(Halt::Failed)?;
-        match after_batch(rows) {
-            ControlFlow::Continue(()) => Ok(()),
-            ControlFlow::Break(()) => Err(Halt::Stopped),
-        }
-    };
-    let mut data = match scan_in_batches(defs, size, &mut write) {
+    let held = HeldEpisodes::read(walk.db);
+    let mut write = |batch: &ScanBatch<'_>| write_batch(walk.db, batch, after_batch);
+    let data = match scan_in_batches(walk.defs, size, &mut write) {
         Ok(data) => data,
         Err(Halt::Stopped) => return Ok(Walked::Stopped { dropped }),
         Err(Halt::Failed(error)) => return Err(after_removing(dropped, error)),
@@ -109,12 +98,23 @@ pub(super) fn sync_walk_in(
             dropped,
         });
     }
-    held.note_changed(&mut data);
-    finish(db, &held, &data).map_err(|error| after_removing(dropped, error))?;
-    Ok(Walked::Synced(Box::new(data)))
+    finish(walk.db, &held, data).map_err(|error| after_removing(dropped, error))
 }
 
-fn finish(db: &Pool, held: &HeldEpisodes, data: &ScanData) -> anyhow::Result<()> {
+fn write_batch(
+    db: &Pool,
+    batch: &ScanBatch<'_>,
+    after_batch: &mut AfterBatch<'_>,
+) -> Result<(), Halt> {
+    let rows = db::sync_batch(db, batch).map_err(Halt::Failed)?;
+    match after_batch(rows) {
+        ControlFlow::Continue(()) => Ok(()),
+        ControlFlow::Break(()) => Err(Halt::Stopped),
+    }
+}
+
+fn finish(db: &Pool, held: &HeldEpisodes, mut data: ScanData) -> anyhow::Result<Walked> {
+    held.note_changed(&mut data);
     let unread: HashSet<String> = data
         .unread_libraries
         .iter()
@@ -124,14 +124,14 @@ fn finish(db: &Pool, held: &HeldEpisodes, data: &ScanData) -> anyhow::Result<()>
         libraries: &data.libraries,
         items: &data.items,
         unread: &unread,
-        settled: &held.settled_by(data),
+        settled: &held.settled_by(&data),
     };
     db::finish_sync(db, &walk)?;
     db::set_external_subtitle_languages(db, &data.external_subtitle_languages)?;
     db::art_beside::replace(db, &data.art_beside, &unread)?;
     crate::services::text_beside::keep(db, &data.nfo_beside, &unread)?;
     warn_kept(&data.unread_libraries);
-    Ok(())
+    Ok(Walked::Synced(Box::new(data)))
 }
 
 fn warn_kept(unread: &[UnreadLibrary]) {

@@ -2,7 +2,7 @@
 //! and the ones an admin declined.
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension, Row, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 
 use crate::Pool;
 
@@ -51,63 +51,77 @@ fn row_to_request(r: &Row) -> rusqlite::Result<JoinRequest> {
     })
 }
 
-/// Files a request unless the person already has one, was declined, or
-/// `max_waiting` are open. Requests older than `expired_before` are dropped
-/// first, so a list nobody reads does not stay full.
+/// What the list allows when someone asks: requests older than
+/// `expired_before` are dropped first, so a list nobody reads does not stay
+/// full, and `max_waiting` may be open.
+pub struct WaitingList {
+    pub now: i64,
+    pub expired_before: i64,
+    pub max_waiting: i64,
+}
+
+impl WaitingList {
+    fn answer(&self, conn: &Connection, applicant: &Applicant) -> rusqlite::Result<Filed> {
+        Ok(match declined(conn, applicant)? {
+            Some(true) => Filed::Blocked,
+            Some(false) => Filed::AlreadyWaiting,
+            None if self.is_full(conn)? => Filed::Full,
+            None => Filed::New,
+        })
+    }
+
+    fn is_full(&self, conn: &Connection) -> rusqlite::Result<bool> {
+        let count = "SELECT COUNT(*) FROM join_requests WHERE blocked = 0";
+        let waiting: i64 = conn.query_row(count, [], |r| r.get(0))?;
+        Ok(waiting >= self.max_waiting)
+    }
+}
+
+/// Files a request unless the person already has one, was declined, or the
+/// list is full.
 pub fn file_join_request(
     pool: &Pool,
     applicant: &Applicant,
-    now: i64,
-    expired_before: i64,
-    max_waiting: i64,
+    list: &WaitingList,
 ) -> Result<Filed> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute(
         "DELETE FROM join_requests WHERE blocked = 0 AND created_at < ?1",
-        params![expired_before],
+        params![list.expired_before],
     )?;
-    let known: Option<bool> = tx
-        .query_row(
-            "SELECT blocked FROM join_requests WHERE issuer = ?1 AND subject = ?2",
-            params![applicant.issuer, applicant.subject],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let filed = match known {
-        Some(true) => Filed::Blocked,
-        Some(false) => Filed::AlreadyWaiting,
-        None => {
-            let waiting: i64 = tx.query_row(
-                "SELECT COUNT(*) FROM join_requests WHERE blocked = 0",
-                [],
-                |r| r.get(0),
-            )?;
-            if waiting >= max_waiting {
-                Filed::Full
-            } else {
-                tx.execute(
-                    "INSERT INTO join_requests (id,issuer,subject,username,email,name,blocked,created_at) \
-                     VALUES (?1,?2,?3,?4,?5,?6,0,?7)",
-                    params![
-                        kroma_primitives::short_hash(&format!(
-                            "join|{}",
-                            kroma_primitives::random_token()
-                        )),
-                        applicant.issuer,
-                        applicant.subject,
-                        applicant.username,
-                        applicant.email,
-                        applicant.name,
-                        now
-                    ],
-                )?;
-                Filed::New
-            }
-        }
-    };
+    let filed = list.answer(&tx, applicant)?;
+    if filed == Filed::New {
+        insert(&tx, applicant, list.now)?;
+    }
     tx.commit()?;
     Ok(filed)
+}
+
+fn declined(conn: &Connection, applicant: &Applicant) -> rusqlite::Result<Option<bool>> {
+    conn.query_row(
+        "SELECT blocked FROM join_requests WHERE issuer = ?1 AND subject = ?2",
+        params![applicant.issuer, applicant.subject],
+        |r| r.get(0),
+    )
+    .optional()
+}
+
+fn insert(conn: &Connection, applicant: &Applicant, now: i64) -> rusqlite::Result<usize> {
+    let token = kroma_primitives::random_token();
+    conn.execute(
+        "INSERT INTO join_requests (id,issuer,subject,username,email,name,blocked,created_at) \
+         VALUES (?1,?2,?3,?4,?5,?6,0,?7)",
+        params![
+            kroma_primitives::short_hash(&format!("join|{token}")),
+            applicant.issuer,
+            applicant.subject,
+            applicant.username,
+            applicant.email,
+            applicant.name,
+            now
+        ],
+    )
 }
 
 /// Oldest first: the waiting ones, or the declined ones when `blocked`.
@@ -175,8 +189,16 @@ mod tests {
         }
     }
 
+    fn list(now: i64, expired_before: i64, max_waiting: i64) -> WaitingList {
+        WaitingList {
+            now,
+            expired_before,
+            max_waiting,
+        }
+    }
+
     fn file(pool: &Pool, subject: &str) -> Filed {
-        file_join_request(pool, &applicant(subject), NOW, NEVER, 2).unwrap()
+        file_join_request(pool, &applicant(subject), &list(NOW, NEVER, 2)).unwrap()
     }
 
     #[test]
@@ -256,8 +278,8 @@ mod tests {
         let declined = list_join_requests(&p, false).unwrap().remove(1).id;
         block_join_request(&p, &declined).unwrap();
 
-        let filed =
-            file_join_request(&p, &applicant("new"), NOW + 10, NOW + 5, 1).unwrap();
+        let later = list(NOW + 10, NOW + 5, 1);
+        let filed = file_join_request(&p, &applicant("new"), &later).unwrap();
 
         assert_eq!(filed, Filed::New);
         let waiting = list_join_requests(&p, false).unwrap();
