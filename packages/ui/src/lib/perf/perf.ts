@@ -55,6 +55,19 @@ function push(into: number[], value: number): void {
   }
 }
 
+const NO_HEAP = { usedMb: 0, limitMb: 0 };
+
+function framesReport(frames: readonly number[]) {
+  const total = frames.reduce((sum, ms) => sum + ms, 0);
+  return {
+    frames: frames.slice(-CHART_FRAMES),
+    fps: total > 0 ? Math.round((frames.length / total) * 1000) : 0,
+    worstFrame: Math.round(Math.max(0, ...frames)),
+    jankyFrames: frames.filter((ms) => ms > JANK_MS).length,
+    frameCount: frames.length,
+  };
+}
+
 /** A recorder owned by one app root or measurement run. */
 export function createPerfSampler() {
   const sample: Sample = { frames: [], responses: [] };
@@ -124,28 +137,12 @@ export function createPerfSampler() {
 
   function perfReport(): PerfReport {
     const { frames, responses } = sample;
-    const heap = readMemory();
-    let total = 0;
-    let worst = 0;
-    let janky = 0;
-    for (const ms of frames) {
-      total += ms;
-      if (ms > worst) {
-        worst = ms;
-      }
-      if (ms > JANK_MS) {
-        janky += 1;
-      }
-    }
+    const { usedMb, limitMb } = readMemory() ?? NO_HEAP;
     return {
-      frames: frames.slice(-CHART_FRAMES),
+      ...framesReport(frames),
       gridCell: gridAt ? `${gridAt.row},${gridAt.col}` : '-',
-      heapMb: heap?.usedMb ?? 0,
-      heapLimitMb: heap?.limitMb ?? 0,
-      fps: total > 0 ? Math.round((frames.length / total) * 1000) : 0,
-      worstFrame: Math.round(worst),
-      jankyFrames: janky,
-      frameCount: frames.length,
+      heapMb: usedMb,
+      heapLimitMb: limitMb,
       responseP50: Math.round(median(responses)),
       responseWorst: Math.round(Math.max(0, ...responses)),
       responseCount: responses.length,

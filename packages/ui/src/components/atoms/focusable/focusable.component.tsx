@@ -5,322 +5,33 @@
 // with its element's transform: ring one view but scale a child and the outline
 // visibly detaches from the artwork it outlines.
 
-import { DefaultFocus } from '@kromatv/spatial-nav/react';
-import {
-  type Ref,
-  type RefObject,
-  useCallback,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import type { View } from 'react-native';
 import type { AnySv } from '#ui/core';
-import { controlForm } from '#ui/lib/press/control-form';
-import { useCanPress } from '#ui/lib/press/control-platform';
-import { useFocusEntry } from '#ui/lib/focus/focus-entry';
-import { useFocusLift } from '#ui/lib/focus/focus-lift';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
-import { useFocusReport } from '#ui/lib/focus/focus-report';
-import { useRevealOnFocusBy } from '#ui/lib/scroll/use-reveal-on-focus.hook';
-import { useFocusServices } from '#ui/lib/focus/focus-services-context';
-import { useFocusScale } from '#ui/lib/press/focus-transition.hook';
-import { usePlatformHoldsFocus } from '#ui/lib/focus/focus-platform';
-import { useFocusVisibleBy } from '#ui/lib/focus/focus-visible.hook';
-import { useHoverPassthrough } from '#ui/lib/pointer/hover-passthrough.hook';
-import { useInputGate } from '#ui/lib/input/input-gate';
-import { useKeyPress } from '#ui/lib/keys/key-press.hook';
-import { usePerfSampler } from '#ui/lib/perf/perf-provider.component';
 import { FocusRingPartProvider } from '#ui/lib/focus-ring/focus-ring-part';
-import { claimProps } from './focusable-a11y';
-import { contentFor } from './focusable-delegate';
-import { DisabledForm, NavigatorForm, TouchForm } from './focusable-forms.component';
+import { controlForm } from '#ui/lib/press/control-form';
+import { DisabledForm } from './focusable-disabled.component';
 import { LinkForm } from './focusable-link.component';
-import { useFocusablePaint } from './focusable-paint';
-import type { A11yState, FocusableProps, TouchAt } from './focusable-types';
-import { useEntryFocus } from './use-entry-focus.hook';
-import { usePointerHover } from './use-pointer-hover.hook';
-import { useRingOwner } from './use-ring-owner.hook';
+import { NavigatorForm } from './focusable-navigator.component';
+import { HostedForm, TouchForm } from './focusable-touch.component';
+import type { FocusableProps } from './focusable-types';
+import { useControl } from './use-control.hook';
 
-function attach(box: RefObject<View | null>, outer: Ref<View> | undefined, view: View | null) {
-  box.current = view;
-  if (typeof outer === 'function') {
-    outer(view);
-  } else if (outer) {
-    outer.current = view;
-  }
-}
+const FORMS = { hosted: HostedForm, link: LinkForm, navigator: NavigatorForm, touch: TouchForm };
 
-function Focusable<R extends AnySv = AnySv>({
-  asChild = false,
-  sv: recipe,
-  vars,
-  onPress,
-  onLongPress,
-  delayLongPress,
-  onKey,
-  preferred = false,
-  onFocus,
-  onBlur,
-  onHoverIn,
-  onHoverOut,
-  onLayout,
-  autoFocus,
-  focusHandle,
-  disabled = false,
-  focused: controlledFocus,
-  hitSlop,
-  href,
-  inert = false,
-  tabbable = true,
-  focusScale = 1,
-  ring = true,
-  style,
-  states,
-  children,
-  label,
-  role = href || asChild ? 'link' : 'button',
-  checked,
-  selected,
-  expanded,
-  pressed,
-  busy,
-  current,
-  value,
-  ref,
-}: Readonly<FocusableProps<R>>) {
-  const { probe, mirror, source, holder } = useFocusServices();
-  const { inputHeld, pressGuardActive } = useInputGate();
-  const { markFocusSettled } = useFocusEntry();
-  const perf = usePerfSampler();
-  const [selfFocused, setSelfFocused] = useState(false);
-  const pressRef = useRef<() => void>(() => {});
-
-  const controlled = controlledFocus !== undefined;
-  const dormant = usePlatformHoldsFocus();
-  const focused = (controlled ? controlledFocus : selfFocused) && !dormant;
+function Focusable<R extends AnySv = AnySv>(props: Readonly<FocusableProps<R>>) {
+  const at = useControl(props);
   const scoped = useInsideFocusScope();
-
-  const stateProps: A11yState = claimProps(
-    { checked, selected, expanded, pressed, busy },
-    value,
-    current,
-  );
-
-  const webKeys = useKeyPress(
-    !disabled && !inert && Boolean(onPress),
-    role,
-    pressRef,
-    mirror,
-    tabbable,
-  );
-
-  const lift = useFocusLift();
-  const { hovered, pointerPressed, hoverIn, hoverOut, pointerDown, pointerUp } = usePointerHover(
-    onHoverIn,
-    onHoverOut,
-  );
-  const keyedFocus = useFocusVisibleBy(focused, source.focusHidden);
-  const focusVisible = keyedFocus && (hovered || !source.pointerDriving());
-
-  const animated = useFocusScale(focused || hovered, focusScale);
-
-  const box = useRef<View>(null);
-  const owner = useRingOwner({ ring, visible: focusVisible, hovered, inert, box, label });
-  // A callback ref, so it re-binds when this control swaps its host element (a
-  // disabled <Focusable> renders a different one).
-  const passthrough = useHoverPassthrough<View>();
-  const setBox = useCallback(
-    (view: View | null) => {
-      passthrough(view);
-      attach(box, ref, view);
-    },
-    [passthrough, ref],
-  );
-  const reveal = useRevealOnFocusBy(box, source.pointerDriving);
-  const report = useFocusReport();
-
-  const handleFocus = () => {
-    // Everything between this control and the screen rises with it; a control
-    // lifted inside a row is still under the NEXT row without this.
-    lift?.(true);
-    // Where the ring landed, for the reading-order walk Tab does.
-    probe.noteFocus(box.current);
-    holder.hold(box.current);
-    perf?.markFocus();
-    // The screen now has a focus owner, so a control that mounts later must not
-    // take it away.
-    markFocusSettled();
-    setSelfFocused(true);
-    reveal();
-    report?.();
-    onFocus?.();
-  };
-
-  const handleBlur = () => {
-    lift?.(false);
-    holder.drop(box.current);
-    setSelfFocused(false);
-    onBlur?.();
-  };
-
-  // The OK guard lives here, not in the navigator: on native, Select reaches a
-  // focused control through the platform rather than the navigator, so this is
-  // the only choke point that can swallow the tail of the press that opened
-  // the screen.
-  const press = () => {
-    if (disabled || inputHeld() || pressGuardActive()) {
-      return;
-    }
-    onPress?.();
-  };
-  useLayoutEffect(() => {
-    pressRef.current = press;
-  });
-  const longPress = () => {
-    if (disabled || inputHeld() || pressGuardActive()) {
-      return;
-    }
-    onLongPress?.();
-  };
-
-  const { entry, isEntry, pointerPress } = useEntryFocus(autoFocus, press);
-  useImperativeHandle(focusHandle, () => ({ focus: () => entry.current?.focus() }), [entry]);
-
-  // Whether anything downstream can report a press, so a recipe's `_press` is
-  // only resolved where it can land: a pointerless television cannot.
-  const canPress = useCanPress();
-  const content = contentFor(asChild, children);
-  const { dressed, focusedStyle, hoveredStyle, layers, paintedPressed, resolve, rest } =
-    useFocusablePaint({
-      recipe,
-      beneath: owner.corner,
-      vars,
-      states,
-      style,
-      hovered,
-      focusVisible,
-      disabled,
-      inert,
-      canPress,
-      actionable: Boolean(onPress) || asChild,
-    });
+  const { asChild = false, disabled = false } = props;
 
   // A disabled control is not a node at all, so the remote walks straight past
   // it rather than stopping on something that does nothing.
   if (disabled) {
-    return (
-      <DisabledForm
-        at={{
-          role,
-          onLayout,
-          disabledState: claimProps(
-            { checked, selected, expanded, pressed, busy, disabled: true },
-            value,
-            current,
-          ),
-          label,
-          style: dressed,
-          focusedStyle,
-          animated,
-          focused,
-          hovered,
-          slots: rest,
-          children: content,
-        }}
-      />
-    );
+    return <DisabledForm at={at} />;
   }
-
-  const at: TouchAt = {
-    setBox,
-    webKeys: webKeys?.pressable ?? null,
-    href,
-    label,
-    onLayout,
-    role,
-    a11yState: stateProps,
-    style: dressed,
-    focusedStyle,
-    hoveredStyle,
-    pressedStyle: paintedPressed,
-    animated,
-    showRing: owner.showRing,
-    ringToken: owner.ringToken,
-    controlled,
-    focused,
-    focusVisible,
-    hovered,
-    pressed: pointerPressed,
-    hitSlop,
-    onPress: press,
-    onLongPress,
-    delayLongPress,
-    onFocus: handleFocus,
-    onBlur: handleBlur,
-    onHoverIn: hoverIn,
-    onHoverOut: hoverOut,
-    onPointerDown: pointerDown,
-    onPointerUp: pointerUp,
-    resolve,
-    children: content,
-  };
-
-  const node = (
-    <NavigatorForm
-      entry={entry}
-      at={{
-        onLayout,
-        webKeys: webKeys?.view ?? null,
-        href,
-        layers,
-        style: dressed,
-        role,
-        a11yState: stateProps,
-        focusedStyle,
-        animated,
-        showRing: owner.showRing,
-        ringToken: owner.ringToken,
-        focused,
-        focusVisible,
-        hovered,
-        press,
-        pointerPress,
-        handleFocus,
-        handleBlur,
-        setBox,
-        mirror,
-        label,
-        pressed: pointerPressed,
-        pressedStyle: paintedPressed,
-        hoveredStyle,
-        onHoverIn: hoverIn,
-        onHoverOut: hoverOut,
-        onPointerDown: pointerDown,
-        onPointerUp: pointerUp,
-        onLongPress,
-        delayLongPress,
-        onLongSelect: onLongPress ? longPress : undefined,
-        onKey,
-        preferred,
-        hitSlop,
-        resolve,
-        children: content,
-      }}
-    />
-  );
-
+  const Form = FORMS[controlForm({ controlled: at.controlled, scoped, asChild })];
   return (
-    <FocusRingPartProvider value={owner.part}>
-      {controlForm({
-        controlled,
-        scoped,
-        asChild,
-        renderLink: () => <LinkForm child={children} at={at} />,
-        renderTouch: () => <TouchForm at={at} />,
-        renderNavigator: () => (isEntry ? <DefaultFocus>{node}</DefaultFocus> : node),
-      })}
+    <FocusRingPartProvider value={at.look.ring.part}>
+      <Form at={at} />
     </FocusRingPartProvider>
   );
 }
