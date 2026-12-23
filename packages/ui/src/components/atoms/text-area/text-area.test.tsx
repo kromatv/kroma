@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
 import { act as call, snapshot } from '#ui/lib/inspect';
-import { onScreen } from '#ui/testing';
+import { declared, onScreen } from '#ui/testing';
 import { TextArea } from './text-area.component';
 
 afterEach(cleanup);
@@ -47,6 +47,77 @@ describe('the value of a text area', () => {
     type('Bonsoir');
 
     expect(entry().value).toBe('Bonjour');
+  });
+});
+
+const heights = ({ minHeight, maxHeight, height }: CSSStyleDeclaration) => [
+  minHeight,
+  maxHeight,
+  height,
+];
+
+describe('the height of a text area', () => {
+  it('holds between three and ten lines unless told otherwise', () => {
+    render(<TextArea label="Message" physicalKeyboard />);
+
+    expect(heights(getComputedStyle(entry())).slice(0, 2)).toEqual(['72px', '240px']);
+  });
+
+  it('stays at the rows it was given when it does not grow', () => {
+    render(<TextArea label="Message" rows={2} maxRows={4} autoSize={false} physicalKeyboard />);
+
+    expect(heights(getComputedStyle(entry()))).toEqual(['48px', '96px', '48px']);
+  });
+});
+
+const well = () => entry().parentElement ?? entry();
+
+const filled = () => getComputedStyle(well()).backgroundColor;
+
+const edge = () => declared(well(), 'borderTopColor');
+
+describe('the well of a text area', () => {
+  it('has a fill of its own, unless something around it draws one', () => {
+    const { rerender } = render(<TextArea label="Message" physicalKeyboard />);
+    const own = filled();
+
+    rerender(<TextArea label="Message" flat physicalKeyboard />);
+
+    expect(own).toBe('var(--kroma-surface-2-72)');
+    expect(filled()).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('has the edge of a refused value only when it was refused', () => {
+    const { rerender } = render(<TextArea label="Message" physicalKeyboard />);
+    const untold = edge();
+    rerender(<TextArea label="Message" invalid={false} physicalKeyboard />);
+    const accepted = edge();
+
+    rerender(<TextArea label="Message" invalid physicalKeyboard />);
+
+    expect(untold).toBe(accepted);
+    expect(edge()).not.toBe(accepted);
+  });
+
+  it('leaves what is typed as it is typed', () => {
+    render(<TextArea label="Message" physicalKeyboard />);
+
+    expect(entry().getAttribute('autocorrect')).toBe('off');
+  });
+});
+
+describe('a text area on a television', () => {
+  it('shows what is written, with nothing to type in', () => {
+    const { container } = render(<TextArea defaultValue="Bonjour" placeholder="Message" />);
+
+    expect(container.textContent).toBe('Bonjour');
+    expect(container.querySelector('textarea')).toBeNull();
+  });
+
+  it('shows its placeholder until something is written', () => {
+    const { container } = render(<TextArea placeholder="Message" />);
+
+    expect(container.textContent).toBe('Message');
   });
 });
 
