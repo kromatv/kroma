@@ -1,8 +1,4 @@
 {
-  "eslint/complexity": {
-    "packages/admin/src/features/modules/module-install.component.tsx": 1,
-    "packages/admin/src/shared/monitoring/monitoring-index-model.ts": 1
-  },
   "eslint/max-lines-per-function": {
     "packages/admin/src/features/dashboard/dashboard-metrics.component.tsx": 3,
     "packages/admin/src/features/dashboard/dashboard-most-watched.component.tsx": 2,

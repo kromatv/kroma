@@ -30,13 +30,11 @@
         "packages/tv/src/features/playback/browser/backend.ts",
         "packages/tv/src/features/playback/browser/surface-pip.ts",
         "packages/tv/src/features/playback/native/player-surface.component.tsx",
-        "packages/tv/src/features/playback/player/expo-clip-engine.ts",
         "packages/tv/src/features/playback/player/html-events.ts",
         "packages/tv/src/features/playback/player/use-clip-playback.hook.ts",
         "packages/tv/src/features/playback/player/use-direct-playback.hook.ts",
         "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts",
         "packages/tv/src/features/playback/player/use-now-playing.hook.ts",
-        "packages/tv/src/features/playback/player/use-resume-and-persist.hook.ts",
         "packages/tv/src/features/playback/player/use-seek-gesture.hook.ts",
         "packages/tv/src/features/playback/player/use-subtitle-selection.hook.ts",
         "packages/tv/src/features/playback/tv-player.component.tsx",
@@ -48,7 +46,6 @@
         "packages/tv/src/shared/health/use-server-health.hook.ts",
         "packages/tv/src/shared/health/use-servers-health.hook.ts",
         "packages/tv/src/shared/navigation/router.tsx",
-        "packages/tv/src/shared/playback/player-dock.tsx",
         "packages/tv/src/shared/preview/deeplink.ts",
         "packages/tv/src/shared/preview/service.ts",
         "packages/tv/src/shared/search/search-request.ts"
@@ -98,10 +95,7 @@
       }
     },
     {
-      "files": [
-        "packages/tv/src/features/playback/player/expo-clip-engine.test.ts",
-        "packages/tv/src/features/playback/player/html-clip-engine.test.ts"
-      ],
+      "files": ["packages/tv/src/features/playback/player/html-clip-engine.test.ts"],
       "rules": {
         "eslint/no-new": "off"
       }

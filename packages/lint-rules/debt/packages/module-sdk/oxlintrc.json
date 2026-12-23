@@ -1,17 +1,10 @@
 {
   "overrides": [
     {
-      "files": ["packages/module-sdk/src/define.ts"],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
       "files": [
         "packages/module-sdk/src/admin/action-control.component.tsx",
         "packages/module-sdk/src/admin/control.component.tsx",
         "packages/module-sdk/src/admin/secret-input.component.tsx",
-        "packages/module-sdk/src/define.ts",
         "packages/module-sdk/src/use-sorted-table.hook.ts"
       ],
       "rules": {
@@ -56,7 +49,6 @@
         "packages/module-sdk/src/admin/settings.test.tsx",
         "packages/module-sdk/src/bus.ts",
         "packages/module-sdk/src/define.test.ts",
-        "packages/module-sdk/src/define.ts",
         "packages/module-sdk/src/registry.test.ts",
         "packages/module-sdk/src/registry.ts",
         "packages/module-sdk/src/scope.tsx",
@@ -103,7 +95,6 @@
         "packages/module-sdk/src/admin/setting-actions.test.ts",
         "packages/module-sdk/src/admin/settings.test.tsx",
         "packages/module-sdk/src/define.test.ts",
-        "packages/module-sdk/src/define.ts",
         "packages/module-sdk/src/registry.test.ts",
         "packages/module-sdk/src/registry.ts",
         "packages/module-sdk/src/scope.tsx",

@@ -43,60 +43,65 @@ export function useEstimatedProgress(): number {
   return progress;
 }
 
+const NOTHING: UseAiSuggestResult = { section: null, pending: false };
+const GENERATING: UseAiSuggestResult = { section: null, pending: true };
+
+// Asks until a section arrives, possibly with empty items, the tries run out, or a
+// request fails.
+function pollSection(
+  { client, id }: { client: KromaClient; id: ItemId },
+  tell: (answer: UseAiSuggestResult) => void,
+): () => void {
+  let stopped = false;
+  let tries = 0;
+  let timer: ReturnType<typeof setTimeout>;
+  const hear = (section: Section | null) => {
+    if (stopped) {
+      return;
+    }
+    if (section) {
+      tell({ section, pending: false });
+      return;
+    }
+    if (tries === MAX_POLLS) {
+      tell(NOTHING);
+      return;
+    }
+    tries += 1;
+    tell(GENERATING);
+    timer = setTimeout(poll, POLL_MS);
+  };
+  const poll = () => {
+    client.media
+      .aiSuggest(id)
+      .then(hear)
+      .catch(() => !stopped && tell(NOTHING));
+  };
+  poll();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
 export function useAiSuggest(
   client: KromaClient,
   id: ItemId,
   { active = true }: UseAiSuggestOptions = {},
 ): UseAiSuggestResult {
-  const [section, setSection] = useState<Section | null>(null);
-  const [pending, setPending] = useState(false);
+  const [answer, setAnswer] = useState(NOTHING);
   const [seen, setSeen] = useState({ client, id, active });
   if (seen.client !== client || seen.id !== id || seen.active !== active) {
     setSeen({ client, id, active });
     if (active) {
-      setSection(null);
-      setPending(false);
+      setAnswer(NOTHING);
     }
   }
 
-  useEffect(() => {
-    if (!active) {
-      return undefined;
-    }
-    let cancelled = false;
-    let tries = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = () => {
-      client.media
-        .aiSuggest(id)
-        .then((res) => {
-          if (cancelled) {
-            return;
-          }
-          if (res) {
-            // Terminal: a section (possibly with empty items).
-            setSection(res);
-            setPending(false);
-          } else if (tries < MAX_POLLS) {
-            tries += 1;
-            setPending(true);
-            timer = setTimeout(poll, POLL_MS); // still generating
-          } else {
-            setPending(false); // gave up waiting
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setPending(false);
-          }
-        });
-    };
-    poll();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [client, id, active]);
+  useEffect(
+    () => (active ? pollSection({ client, id }, setAnswer) : undefined),
+    [client, id, active],
+  );
 
-  return { section, pending };
+  return answer;
 }

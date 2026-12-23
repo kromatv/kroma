@@ -74,6 +74,7 @@ interface Stage {
   permissions?: string[];
   width?: number;
   tested?: ProviderId[];
+  answered?: () => Promise<FlowResult | null>;
   arrived?: TestOutcome;
 }
 
@@ -88,7 +89,7 @@ function signIn({
   const client = answeringClient({ 'GET /admin/sign-in': CONFIG, ...answers }, heard);
   const testSignIn = (provider: ProviderId) => {
     test.tested?.push(provider);
-    return Promise.resolve(PASSED);
+    return test.answered?.() ?? Promise.resolve(PASSED);
   };
   inputHost.render(
     <ConsoleStage client={client} user={account(permissions)}>
@@ -167,6 +168,51 @@ describe('the sign-in page', () => {
     expect(screen.queryByText('Unsaved changes')).toBeNull();
   });
 
+  it('says so when the server refuses the changes, and keeps them', async () => {
+    signIn({ answers: { 'PUT /admin/sign-in': Response.json({}, { status: 500 }) } });
+    await screen.findByText('Home');
+    inputHost.clearPressGuard();
+    fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
+
+    press('Save');
+
+    expect(await screen.findByText("Couldn't save")).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Passkeys' }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
+  });
+
+  it('offers a method earlier once it is moved up', async () => {
+    const save = recorder();
+    signIn({ answers: { 'PUT /admin/sign-in': save.answer } });
+    await screen.findByText('Home');
+
+    press('Move Home up');
+    press('Save');
+
+    await screen.findByText('Saved');
+    expect(save.sent).toEqual([
+      {
+        methods: [
+          { kind: 'password', enabled: true },
+          expect.objectContaining({ kind: 'oidc', id: 'p0' }),
+          { kind: 'passkey', enabled: true },
+        ],
+      },
+    ]);
+  });
+
+  it('drops a provider that is removed', async () => {
+    signIn();
+    await screen.findByText('Home');
+    press('Home');
+
+    press('Remove');
+
+    await waitFor(() => expect(screen.queryByText('Home')).toBeNull());
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  });
+
   it('opens a new provider after the last one', async () => {
     signIn();
     await screen.findByText('Home');
@@ -217,6 +263,27 @@ describe("a provider's test sign-in", () => {
     await waitFor(() =>
       expect(heard.filter((said) => said === 'GET /admin/sign-in')).toHaveLength(2),
     );
+  });
+
+  it('says so when the test could not be run', async () => {
+    signIn({ answered: () => Promise.reject(new Error('blocked')) });
+    await screen.findByText('Home');
+    press('Home');
+
+    press('Test sign-in');
+
+    expect(await screen.findByText('The test sign-in failed')).toBeTruthy();
+  });
+
+  it('says nothing of a test that was left before its end', async () => {
+    const heard = signIn({ answered: () => Promise.resolve(null) });
+    await screen.findByText('Home');
+    press('Home');
+
+    press('Test sign-in');
+
+    expect(await screen.findByRole('button', { name: 'Test sign-in' })).toBeTruthy();
+    expect(heard.filter((said) => said === 'GET /admin/sign-in')).toHaveLength(1);
   });
 
   it('opens the provider the page came back to with the result of its test', async () => {

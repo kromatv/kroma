@@ -22,8 +22,10 @@ function coat(decl: StyleDecl | undefined, index: number, theme: Theme): ViewSty
   return decl ? stabilise(normalize(decl, index, theme)) : undefined;
 }
 
+type Coats = Partial<Record<SvStateName, StyleDecl>>;
+
 const NO_SLOTS = Object.freeze({ root: undefined }) as unknown as ReturnType<AnySv>;
-const NO_STATES: Partial<Record<SvStateName, StyleDecl>> = Object.freeze({});
+const NO_STATES: Coats = Object.freeze({});
 
 /** What `next` changes about `base`, so a state coat can be layered over a
  *  caller's own style without reasserting everything underneath it. */
@@ -81,11 +83,43 @@ function usePair(a: StyleProp<ViewStyle>, b: StyleProp<ViewStyle>): StyleProp<Vi
   }, [a, b]);
 }
 
+function useStateCoats(states: Coats | undefined, theme: Theme) {
+  const index = useBreakpointIndex();
+  const { focus, hover, press } = states ?? NO_STATES;
+  return {
+    focusedStyle: coat(focus, index, theme),
+    hoveredStyle: coat(hover, index, theme),
+    pressedStyle: coat(press, index, theme),
+  };
+}
+
+type RecipeInput = Pick<
+  PaintInput,
+  'recipe' | 'vars' | 'hovered' | 'focusVisible' | 'disabled' | 'inert'
+>;
+
+function useRecipePaint({
+  recipe: definition,
+  vars,
+  hovered,
+  focusVisible,
+  disabled,
+  inert,
+}: RecipeInput): { rest: ReturnType<AnySv>; resolve: Resolve } {
+  const recipe = useSv(definition);
+  const paint = (press: boolean): ReturnType<AnySv> =>
+    recipe
+      ? recipe(vars as never, { hover: !inert && hovered, focus: focusVisible, press, disabled })
+      : NO_SLOTS;
+  const rest = paint(false);
+  return { rest, resolve: (pressed) => (pressed && !inert ? paint(true) : rest) };
+}
+
 interface PaintInput {
   recipe: AnySv | undefined;
   beneath: StyleProp<ViewStyle>;
   vars: unknown;
-  states: Partial<Record<SvStateName, StyleDecl>> | undefined;
+  states: Coats | undefined;
   style: StyleProp<ViewStyle>;
   hovered: boolean;
   focusVisible: boolean;
@@ -97,47 +131,19 @@ interface PaintInput {
 
 /** Resolves the recipe and the one-off state coats into the styles a form
  *  paints with: `dressed` for the rest state, the rest per interaction. */
-function useFocusablePaint({
-  recipe: definition,
-  beneath,
-  vars,
-  states,
-  style,
-  hovered,
-  focusVisible,
-  disabled,
-  inert,
-  canPress,
-  actionable,
-}: PaintInput) {
+function useFocusablePaint({ beneath, states, style, canPress, actionable, ...input }: PaintInput) {
   const scope = useStyleScope();
-
   const theme = useTheme();
-  const index = useBreakpointIndex();
-  const recipe = useSv(definition);
-  const { focus, hover, press } = states ?? NO_STATES;
-  const focusedStyle = coat(focus, index, theme);
-  const hoveredStyle = coat(hover, index, theme);
-  const pressedStyle = coat(press, index, theme);
-
-  const lit = !inert;
-  const rest: ReturnType<AnySv> = recipe
-    ? recipe(vars as never, { hover: lit && hovered, focus: focusVisible, press: false, disabled })
-    : NO_SLOTS;
-  const resolve: Resolve = (pressed: boolean) =>
-    pressed && lit && recipe
-      ? recipe(vars as never, { hover: hovered, focus: focusVisible, press: true, disabled })
-      : rest;
+  const { rest, resolve } = useRecipePaint(input);
+  const { focusedStyle, hoveredStyle, pressedStyle } = useStateCoats(states, theme);
 
   // The recipe paints the control through its `root` slot, under the caller's
   // own `style` so a one-off override still wins.
-  const root = recipe ? (rest.root as StyleProp<ViewStyle>) : undefined;
-  const painted = usePair(usePair(beneath, root), style);
+  const painted = usePair(usePair(beneath, rest.root), style);
   // Only what the press ADDS, not the whole root: the press coat lands after the
   // caller's `style`, so re-applying the resolved root there would revert a
   // one-off override for as long as the finger is down.
-  const pressDelta =
-    recipe && canPress ? under(deltaOf(rest.root, resolve(true).root), style) : null;
+  const pressDelta = canPress ? under(deltaOf(rest.root, resolve(true).root), style) : null;
   const paintedPressed = pressDelta ?? pressedStyle;
 
   // Native renders the control as two views, so the half of the style that says
@@ -147,7 +153,7 @@ function useFocusablePaint({
 
   // Under `painted`, never over it: a control that states its own cursor - a
   // resize seam asking for `col-resize` - has to keep it.
-  const dressed = dressControl(painted, disabled, actionable);
+  const dressed = dressControl(painted, input.disabled, actionable);
 
   return { dressed, focusedStyle, hoveredStyle, layers, paintedPressed, resolve, rest };
 }

@@ -79,6 +79,29 @@ function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {
   );
 }
 
+function SlotFrame({
+  slot,
+  Screen,
+}: Readonly<{ slot: PlayerSlotState; Screen: ComponentType }>): ReactNode {
+  const { docked } = slot;
+  return (
+    <Box
+      style={docked ? DOCKED : SHOWN}
+      pointerEvents={docked ? 'none' : 'auto'}
+      accessibilityElementsHidden={docked}
+    >
+      <Suspense fallback={docked ? null : <Box fill bg="bg" />}>
+        <FocusScope entryKey={playingKey(slot)} active={!docked} bridge={!docked}>
+          <ConfirmHost>
+            <Screen />
+            <SlotPrompt docked={docked} />
+          </ConfirmHost>
+        </FocusScope>
+      </Suspense>
+    </Box>
+  );
+}
+
 /** Where the player screen renders, on screen or docked: one tree position for
  * both, so expanding the window finds the same instance. A player route on top
  * wins over the dock and clears it. */
@@ -100,24 +123,9 @@ export function PlayerSlot({
   if (!slot) {
     return null;
   }
-  const key = playingKey(slot);
   return (
     <SlotCtx value={slot}>
-      <Box
-        key={key}
-        style={slot.docked ? DOCKED : SHOWN}
-        pointerEvents={slot.docked ? 'none' : 'auto'}
-        accessibilityElementsHidden={slot.docked}
-      >
-        <Suspense fallback={slot.docked ? null : <Box fill bg="bg" />}>
-          <FocusScope entryKey={key} active={!slot.docked} bridge={!slot.docked}>
-            <ConfirmHost>
-              <Screen />
-              <SlotPrompt docked={slot.docked} />
-            </ConfirmHost>
-          </FocusScope>
-        </Suspense>
-      </Box>
+      <SlotFrame key={playingKey(slot)} slot={slot} Screen={Screen} />
     </SlotCtx>
   );
 }

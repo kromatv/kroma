@@ -4,7 +4,8 @@ import { Box } from '#ui/components/atoms/box';
 import { Svg } from '#ui/lib/host/svg.component';
 import { partsOf } from '#ui/lib/parts/parts';
 import { type ChartState, useChart } from './chart-context';
-import { ChartGrid, ChartTooltip } from './chart-parts.component';
+import { ChartGrid } from './chart-parts.component';
+import { ChartTooltip } from './chart-tooltip.component';
 import { indexAtX } from './chart-scale';
 import { isMark } from './chart-series';
 

@@ -1,4 +1,4 @@
-import { createVideoPlayer, type VideoPlayer } from 'expo-video';
+import { createVideoPlayer, type VideoPlayer, type VideoPlayerEvents } from 'expo-video';
 import type { ClipEngine } from '#tv/features/playback/player/clip-backend';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 
@@ -19,43 +19,51 @@ export class ExpoClipEngine implements ClipEngine {
     this.player = player;
     this.listeners = listeners;
     this.subscriptions = [
-      player.addListener('timeUpdate', ({ currentTime, bufferedPosition }) => {
-        this.bufferedSec = bufferedPosition;
-        listeners.onTime(currentTime);
-        listeners.onBuffered(bufferedPosition);
-        this.reportDuration();
-      }),
-      player.addListener('playingChange', ({ isPlaying }) => {
-        if (isPlaying) {
-          listeners.onPlay();
-        } else {
-          listeners.onPause();
-        }
-      }),
-      player.addListener('statusChange', ({ status }) => {
-        if (status === 'loading') {
-          listeners.onWaiting();
-        }
-        if (status === 'error') {
-          listeners.onError();
-        }
-        if (status !== 'readyToPlay') {
-          return;
-        }
-        this.reportDuration();
-        listeners.onPlaying();
-        listeners.onReady();
-      }),
-      player.addListener('videoTrackChange', ({ videoTrack }) => {
-        const size = videoTrack?.size;
-        if (size && size.height > 0) {
-          listeners.onAspect?.(size.width / size.height);
-        }
-      }),
+      player.addListener('timeUpdate', this.heardTime),
+      player.addListener('playingChange', this.heardPlaying),
+      player.addListener('statusChange', this.heardStatus),
+      player.addListener('videoTrackChange', this.heardTrack),
       player.addListener('playToEnd', () => listeners.onEnded()),
     ];
     listeners.onSurfaceChange?.();
   }
+
+  private readonly heardTime: VideoPlayerEvents['timeUpdate'] = ({
+    currentTime,
+    bufferedPosition,
+  }) => {
+    this.bufferedSec = bufferedPosition;
+    this.listeners.onTime(currentTime);
+    this.listeners.onBuffered(bufferedPosition);
+    this.reportDuration();
+  };
+
+  private readonly heardPlaying: VideoPlayerEvents['playingChange'] = ({ isPlaying }) => {
+    if (isPlaying) {
+      this.listeners.onPlay();
+    } else {
+      this.listeners.onPause();
+    }
+  };
+
+  private readonly heardStatus: VideoPlayerEvents['statusChange'] = ({ status }) => {
+    if (status === 'loading') {
+      this.listeners.onWaiting();
+    } else if (status === 'error') {
+      this.listeners.onError();
+    } else if (status === 'readyToPlay') {
+      this.reportDuration();
+      this.listeners.onPlaying();
+      this.listeners.onReady();
+    }
+  };
+
+  private readonly heardTrack: VideoPlayerEvents['videoTrackChange'] = ({ videoTrack }) => {
+    const size = videoTrack?.size;
+    if (size && size.height > 0) {
+      this.listeners.onAspect?.(size.width / size.height);
+    }
+  };
 
   private reportDuration(): void {
     const total = this.player.duration;

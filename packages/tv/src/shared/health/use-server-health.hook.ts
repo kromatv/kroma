@@ -32,6 +32,34 @@ async function askBuild(client: KromaClient): Promise<ServerBuild | null> {
   }
 }
 
+interface Listeners {
+  onBuild: (build: ServerBuild) => void;
+  onOnline: (online: boolean) => void;
+  onReconnect: () => void;
+}
+
+function watchServer(client: KromaClient, on: Listeners): HealthMonitor {
+  return startHealthMonitor({
+    probe: async () => {
+      const build = await askBuild(client);
+      if (build) {
+        on.onBuild(build);
+      }
+      return build !== null;
+    },
+    onChange: on.onOnline,
+    onReconnect: on.onReconnect,
+    onlineMs: ONLINE_MS,
+    offlineMs: OFFLINE_MS,
+    missesBeforeOffline: MISSES_BEFORE_OFFLINE,
+  });
+}
+
+const said = (server: ServerBuild | null): Pick<ServerHealth, 'serverVersion' | 'compat'> =>
+  server
+    ? { serverVersion: server.version, compat: checkCompat(CLIENT_BUILD, server) }
+    : { serverVersion: null, compat: 'ok' };
+
 /** Polls the active server's `/api/health` to keep an `online` flag, calling
  * `onReconnect` on every offline→online edge. An unanswered probe is asked
  * again before the flag drops: one slow answer is not an outage. Gated on
@@ -59,19 +87,10 @@ export function useServerHealth(
     if (!watched) {
       return undefined;
     }
-    const started = startHealthMonitor({
-      probe: async () => {
-        const build = await askBuild(watched);
-        if (build) {
-          setServer(build);
-        }
-        return build !== null;
-      },
-      onChange: setOnline,
+    const started = watchServer(watched, {
+      onBuild: setServer,
+      onOnline: setOnline,
       onReconnect: reconnected,
-      onlineMs: ONLINE_MS,
-      offlineMs: OFFLINE_MS,
-      missesBeforeOffline: MISSES_BEFORE_OFFLINE,
     });
     monitor.current = started;
     return () => {
@@ -81,6 +100,5 @@ export function useServerHealth(
   }, [watched, reconnected]);
 
   const recheck = useCallback(() => monitor.current?.recheck(), []);
-  const compat = server ? checkCompat(CLIENT_BUILD, server) : 'ok';
-  return { online, recheck, serverVersion: server?.version ?? null, compat };
+  return { online, recheck, ...said(server) };
 }

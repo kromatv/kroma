@@ -1,19 +1,12 @@
-import {
-  type ComponentRef,
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-} from 'react';
-import type { LayoutChangeEvent, View } from 'react-native';
+import type { ComponentRef, ReactNode, Ref } from 'react';
+import type { View } from 'react-native';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor } from '#ui/core';
 import { fontSizes as textSizes } from '#ui/core/tokens';
-import { type LensRect, useNavPill } from './nav-pill-context';
+import { useNavPill } from './nav-pill-context';
+import { useItemPlace } from './use-item-place.hook';
 
 /** A kit glyph by name, or a host's own component handed the item's current ink. */
 type NavPillIcon = IconName | ((ink: string) => ReactNode);
@@ -72,40 +65,22 @@ interface NavPillItemProps extends Omit<
   ref?: Ref<ComponentRef<typeof View>>;
 }
 
+function Glyph({
+  icon,
+  look,
+}: Readonly<{
+  icon: NavPillIcon;
+  look: { color: string } & Pick<IconProps, 'size' | 'thickness'>;
+}>) {
+  return typeof icon === 'string' ? <Icon name={icon} {...look} /> : icon(look.color);
+}
+
 /** One section of the switcher. The WHOLE item is the control: one D-pad stop,
  *  a pointer hit area the size of the capsule's cell, and the lens travelling
  *  under it rather than a second pressable on top. */
 function Item({ icon, label, active = false, onPress, ref, ...focus }: Readonly<NavPillItemProps>) {
-  const { size, labels, claim, release, enrol, withdraw, hover } = useNavPill('Item');
-  const id = useId();
-  const rect = useRef<LensRect | null>(null);
-  const onLayout = (event: LayoutChangeEvent) => {
-    const { x, y, width, height } = event.nativeEvent.layout;
-    rect.current = { x, y, width, height };
-    if (active) {
-      claim(id, rect.current);
-    }
-  };
-  useEffect(() => {
-    if (active && rect.current) {
-      claim(id, rect.current);
-    }
-    if (!active) {
-      release(id);
-    }
-  }, [active, claim, release, id]);
-
-  // Never enrolled while disabled: an unenrolled item is invisible to the
-  // hit-test, so a slide cannot select it. `select` is an effect event so the
-  // slide never fires a stale closure.
-  const select = useEffectEvent(() => onPress());
-  useEffect(() => {
-    if (focus.disabled) {
-      return undefined;
-    }
-    enrol(id, { label, rect: () => rect.current, select });
-    return () => withdraw(id);
-  }, [enrol, withdraw, id, label, focus.disabled]);
+  const { size, labels, hover } = useNavPill('Item');
+  const { id, onLayout } = useItemPlace({ label, active, disabled: focus.disabled, onPress });
 
   // Only the ink follows the finger; the label stays with `active`, so the
   // geometry under the finger is stable by construction.
@@ -125,15 +100,11 @@ function Item({ icon, label, active = false, onPress, ref, ...focus }: Readonly<
       sv={navPillItemVariants}
       vars={{ size, lit, active }}
     >
-      {(state) => (
+      {({ slots }) => (
         <>
-          {typeof icon === 'string' ? (
-            <Icon name={icon} {...state.slots.icon} />
-          ) : (
-            icon(state.slots.icon.color)
-          )}
+          <Glyph icon={icon} look={slots.icon} />
           {named ? (
-            <Text style={state.slots.label} lines={1}>
+            <Text style={slots.label} lines={1}>
               {label}
             </Text>
           ) : null}

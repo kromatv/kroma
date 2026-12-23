@@ -9,6 +9,27 @@ export type KeyProps = {
   onKeyDown: (event: { nativeEvent: { key: string }; preventDefault: () => void }) => void;
 } | null;
 
+interface Answers {
+  press: RefObject<() => void>;
+  tabbable: boolean;
+  owns: (key: string) => boolean;
+}
+
+const answering = ({ press, tabbable, owns }: Answers): KeyProps => ({
+  tabIndex: tabbable ? 0 : -1,
+  onKeyDown: (event) => {
+    if (!owns(event.nativeEvent.key)) {
+      return;
+    }
+    event.preventDefault();
+    press.current();
+  },
+});
+
+const isPressKey = (key: string) => key === 'Enter' || key === ' ';
+
+const focusedElement = () => webDocument()?.activeElement ?? null;
+
 /** Enter and Space presses for a control on the browser targets, null on native. */
 function useKeyPress(
   active: boolean,
@@ -21,23 +42,13 @@ function useKeyPress(
     if (!WEB || !active) {
       return null;
     }
-    const answering = (owns: (key: string) => boolean): KeyProps => ({
-      tabIndex: tabbable ? 0 : -1,
-      onKeyDown: (event) => {
-        if (!owns(event.nativeEvent.key)) {
-          return;
-        }
-        event.preventDefault();
-        press.current();
-      },
-    });
     return {
-      pressable: answering((key) => key === ' ' && role !== 'button'),
-      view: answering(
-        (key) =>
-          (key === 'Enter' || key === ' ') &&
-          !mirror.isMirrored(webDocument()?.activeElement ?? null),
-      ),
+      pressable: answering({ press, tabbable, owns: (key) => key === ' ' && role !== 'button' }),
+      view: answering({
+        press,
+        tabbable,
+        owns: (key) => isPressKey(key) && !mirror.isMirrored(focusedElement()),
+      }),
     };
   }, [active, role, press, mirror, tabbable]);
 }

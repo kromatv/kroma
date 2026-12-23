@@ -11,12 +11,11 @@
 
 import { Dimensions, Platform } from 'react-native';
 import { breakpointAt, stepAt } from '#ui/core/breakpoint-cascade';
+import { sharedLease } from '#ui/core/shared-lease';
 import { BREAKPOINTS, type BreakpointName, CANVAS } from '#ui/core/tokens';
 
 export type { Breakpoints, Responsive } from '#ui/core/breakpoint-cascade';
 export { breakpointBits, valueAt } from '#ui/core/breakpoint-cascade';
-
-const NO_STOP = () => {};
 
 /** Pure viewport reading for tools and declarations outside a mounted tree. */
 function measure(): number {
@@ -25,11 +24,10 @@ function measure(): number {
 export function createBreakpointRuntime(width?: number) {
   const listeners = new Set<() => void>();
   let pinned = width;
-  let current = breakpointAt(pinned ?? measure());
-  let holds = 0;
-  let stop = NO_STOP;
+  const measured = () => breakpointAt(pinned ?? measure());
+  let current = measured();
   const settle = () => {
-    const next = breakpointAt(pinned ?? measure());
+    const next = measured();
     if (next === current) {
       return;
     }
@@ -47,25 +45,11 @@ export function createBreakpointRuntime(width?: number) {
       pinned = next;
       settle();
     },
-    retain: () => {
-      holds += 1;
-      if (holds === 1) {
-        settle();
-        const sub = Dimensions.addEventListener('change', settle);
-        stop = () => sub.remove();
-      }
-      let released = false;
-      return () => {
-        if (released) {
-          return;
-        }
-        released = true;
-        holds -= 1;
-        if (!holds) {
-          stop();
-        }
-      };
-    },
+    retain: sharedLease(() => {
+      settle();
+      const sub = Dimensions.addEventListener('change', settle);
+      return () => sub.remove();
+    }),
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {

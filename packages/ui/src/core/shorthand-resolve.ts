@@ -19,6 +19,13 @@ import { radiusValue } from '#ui/core/radius-value';
 import { KROMA, type Theme } from '#ui/core/theme';
 import type { FontToken, TypeRole } from '#ui/core/tokens';
 
+// A breakpoint object and a transform are objects; everything else is a
+// primitive. The primitive side is named explicitly so String() never meets
+// an object.
+function isPrimitive(value: unknown): value is string | number | boolean {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
 /**
  * Split a prop bag into the shorthands and everything else.
  *
@@ -58,15 +65,12 @@ export function splitShorthand(
     if (value === undefined) {
       continue;
     }
-    // A breakpoint object and a transform are objects; everything else is a
-    // primitive. The primitive side is named explicitly so String() never meets
-    // an object.
-    const primitive =
-      typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-    if (!primitive) {
+    if (isPrimitive(value)) {
+      parts.push(`${name}:${String(value)}`);
+    } else {
       breakpoints |= breakpointBits(value);
+      parts.push(`${name}:${JSON.stringify(value)}`);
     }
-    parts.push(`${name}:${primitive ? String(value) : JSON.stringify(value)}`);
   }
   parts.sort((a, b) => (a < b ? -1 : 1));
   return { shorthand, rest, any, key: parts.join(';'), breakpoints };

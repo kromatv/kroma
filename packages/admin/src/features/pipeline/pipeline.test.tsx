@@ -272,6 +272,20 @@ describe('pausing the pipeline', () => {
     expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
   });
 
+  it('lets the stages go again and says so', async () => {
+    board({
+      answers: {
+        'GET /admin/pipeline': { stages: [], paused: true },
+        'POST /admin/pipeline/pause': { paused: false },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+
+    expect(await screen.findByText('Pipeline resumed')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
   it('offers no switch to an account that may not change the settings', async () => {
     board({ permissions: [] });
     await screen.findByText('Dune');

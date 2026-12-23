@@ -59,6 +59,13 @@ function columnsFor(width: number, min: number, gap: number): number {
   return Math.max(1, Math.floor((width + gap) / (min + gap)));
 }
 
+function countIn(
+  room: number,
+  { min, columns, gap }: { min?: number; columns?: number; gap: number },
+) {
+  return columns ?? (min ? columnsFor(room, min, gap) : 1);
+}
+
 function Grid({ min, columns, width, gap = 24, rowGap, children }: Readonly<GridProps>) {
   const scope = useStyleScope();
 
@@ -66,22 +73,18 @@ function Grid({ min, columns, width, gap = 24, rowGap, children }: Readonly<Grid
   // Both the cell width and an auto-fill count need the room, so a grid handed
   // no width paints nothing until it has measured itself.
   const room = measured > 0 ? measured : (width ?? 0);
-  const count = columns ?? (min ? columnsFor(room, min, gap) : 1);
+  const count = countIn(room, { min, columns, gap });
+  const cellW = cellWidth(room, count, gap);
+  const between = rowGap ?? gap;
 
   const onLayout = (event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.width);
     setMeasured((current) => (current === next ? current : next));
   };
 
-  const style = sharedStyle(`grid:gap:${rowGap ?? gap}`, { gap: rowGap ?? gap }, scope);
+  const style = sharedStyle(`grid:gap:${between}`, { gap: between }, scope);
   const line = sharedStyle(`grid:line:${gap}`, { flexDirection: 'row', gap }, scope);
-  const cell = sharedStyle(
-    `grid:cell:${cellWidth(room, count, gap)}`,
-    {
-      width: cellWidth(room, count, gap),
-    },
-    scope,
-  );
+  const cell = sharedStyle(`grid:cell:${cellW}`, { width: cellW }, scope);
   return (
     <Box onLayout={onLayout}>
       <FocusColumn grid style={style}>

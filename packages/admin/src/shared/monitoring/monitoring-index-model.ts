@@ -38,21 +38,15 @@ function matchesState(row: LibraryTitle, state: LibraryState): boolean {
   return true;
 }
 
-function compare(a: LibraryTitle, b: LibraryTitle, sort: LibrarySort): number {
-  if (sort === 'year') {
-    return (a.year ?? 0) - (b.year ?? 0);
-  }
-  if (sort === 'missing') {
-    return a.missing - b.missing;
-  }
-  if (sort === 'size') {
-    return a.sizeBytes - b.sizeBytes;
-  }
-  if (sort === 'added') {
-    return (a.addedAt ?? '').localeCompare(b.addedAt ?? '');
-  }
-  return a.title.localeCompare(b.title);
-}
+type Order = (a: LibraryTitle, b: LibraryTitle) => number;
+
+const ORDERS: Record<LibrarySort, Order> = {
+  title: (a, b) => a.title.localeCompare(b.title),
+  year: (a, b) => (a.year ?? 0) - (b.year ?? 0),
+  missing: (a, b) => a.missing - b.missing,
+  size: (a, b) => a.sizeBytes - b.sizeBytes,
+  added: (a, b) => (a.addedAt ?? '').localeCompare(b.addedAt ?? ''),
+};
 
 /** Ties fall back to the title, so a column of equal numbers still reads
  * alphabetically. */
@@ -68,7 +62,8 @@ export function filterLibrary(
       (!needle || row.title.toLocaleLowerCase().includes(needle)),
   );
   const turn = filter.descending ? -1 : 1;
-  return kept.sort((a, b) => compare(a, b, filter.sort) * turn || a.title.localeCompare(b.title));
+  const order = ORDERS[filter.sort];
+  return [...kept].sort((a, b) => order(a, b) * turn || ORDERS.title(a, b));
 }
 
 /** How much of what is monitored is on disk, as 0..1. Null when nothing is

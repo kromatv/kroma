@@ -74,15 +74,18 @@ interface StallSafety {
   exit: () => void;
 }
 
+function patience(v: HTMLVideoElement | null): number {
+  const length = v?.duration ?? 0;
+  return Number.isFinite(length) && length > 0 ? length * 1000 + SAFETY_SLACK_MS : SAFETY_MS;
+}
+
 /**
  * Arms the timer that ends a stalled film: its own length plus slack, or
  * {@link SAFETY_MS} before its metadata. A page still hidden with nothing
  * loaded gets the window again, {@link HIDDEN_RECHECKS} times at most.
  */
 export function armStallSafety(safety: StallSafety, rechecksLeft = HIDDEN_RECHECKS): void {
-  const d = safety.video.current?.duration;
-  const ms = d && Number.isFinite(d) && d > 0 ? d * 1000 + SAFETY_SLACK_MS : SAFETY_MS;
-  safety.arm(ms, () => {
+  safety.arm(patience(safety.video.current), () => {
     const parked = document.hidden && safety.video.current?.readyState === 0;
     if (parked && rechecksLeft > 0) {
       armStallSafety(safety, rechecksLeft - 1);
