@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { moveRail, type RailMotion } from './move-rail';
+import { followTile, moveRail, type RailMotion, snapRail } from './move-rail';
 
 function rail({ scoped }: Pick<RailMotion, 'scoped'>) {
   const scrollTo = vi.fn();
@@ -56,5 +56,63 @@ describe('moveRail', () => {
     const { motion } = rail({ scoped: false });
 
     expect(moveRail({ ...motion, scroller: { current: null } }, 300)).toBe(300);
+  });
+});
+
+describe('followTile', () => {
+  it('leaves a row alone while the tile keeps its margin, and moves it once it does not', () => {
+    const { motion } = rail({ scoped: true });
+
+    followTile(motion, 2, 100);
+    const still = motion.at.current;
+    followTile(motion, 5, 100);
+
+    expect(still).toBe(0);
+    expect(motion.at.current).toBe(300);
+    expect(motion.setOffset).toHaveBeenLastCalledWith(300);
+  });
+});
+
+describe('snapRail', () => {
+  it('takes a row off its grid to the nearest tile, at once', () => {
+    const { motion, scrollTo } = rail({ scoped: false });
+    motion.at.current = 260;
+
+    snapRail(motion);
+
+    expect(motion.at.current).toBe(300);
+    expect(motion.setOffset).toHaveBeenCalledWith(300);
+    expect(scrollTo).toHaveBeenCalledWith({ x: 300, animated: false });
+  });
+
+  it('leaves a row on its grid alone', () => {
+    const { motion, scrollTo } = rail({ scoped: false });
+    motion.at.current = 300;
+
+    snapRail(motion);
+
+    expect(motion.setOffset).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [-250, 0],
+    [9000, 1600],
+  ])('brings a row at %i back inside it, to %i', (from, to) => {
+    const { motion } = rail({ scoped: true });
+    motion.at.current = from;
+
+    snapRail(motion);
+
+    expect(motion.at.current).toBe(to);
+  });
+
+  it('snaps a row whose scroller is not mounted without failing', () => {
+    const { motion } = rail({ scoped: true });
+    motion.at.current = 120;
+
+    snapRail({ ...motion, scroller: { current: null } });
+
+    expect(motion.at.current).toBe(100);
   });
 });

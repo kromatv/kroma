@@ -1,26 +1,23 @@
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { StyleProp, View, ViewStyle } from 'react-native';
+import { type ReactNode, useMemo } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { Frost } from '#ui/components/atoms/frost';
 import { RING_ROOM } from '#ui/core';
-import { useWindowZoom } from '#ui/lib/layout/window-zoom';
-import { HAND } from '#ui/lib/pointer/cursor';
-import { sameRect } from '#ui/lib/motion/glide-rect';
-import { panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { sortParts } from '#ui/lib/parts/parts';
+import { HAND } from '#ui/lib/pointer/cursor';
+import { panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { axisOf } from './nav-pill-axis';
+import { Backdrop } from './nav-pill-backdrop.component';
 import {
-  type LensRect,
   NavPillContext,
   type NavPillLabels,
   type NavPillOrientation,
   type NavPillSize,
   type NavPillTone,
-  type SlideTarget,
-  useNavPill,
 } from './nav-pill-context';
-import { axisOf, type Drag, measureStart, slideResponder, slideTarget } from './nav-pill-axis';
 import { Item } from './nav-pill-item';
 import { Lens } from './nav-pill-lens.component';
+import { useLensOwner } from './use-lens-owner.hook';
+import { useSlide } from './use-slide.hook';
 
 // At tv the capsule's padding IS the room a focused item's ring needs, plus a
 // hairline of capsule left showing outside it: an item sits this far in from the
@@ -28,41 +25,14 @@ import { Lens } from './nav-pill-lens.component';
 // rounded clip the frost needs, or sitting exactly on the capsule's own edge,
 // where two concentric lines a couple of pixels apart read as a drawing mistake.
 const HAIRLINE = 6;
-const PAD = { tv: RING_ROOM, sm: HAIRLINE } as const;
 
-const CAPSULE = {
-  solid: { bg: 'surface1/78', border: 'borderStrong' },
-  frosted: { bg: 'transparent', border: 'transparent' },
+const BY_SIZE = {
+  tv: { pad: RING_ROOM, gap: 4, labels: 'all' },
+  sm: { pad: HAIRLINE, gap: 0, labels: 'active' },
 } as const;
 
-/** The frost the capsule floats on: whatever `KitProvider` gave this shell, its
- *  glass first. It carries the fill and the edge the capsule then drops, thin
- *  enough for what is behind to read through; absent, the capsule keeps its own
- *  solid ones. */
-function Backdrop({ amount = 16 }: Readonly<{ amount?: number }>) {
-  useNavPill('Backdrop');
-  // The clip belongs to the backdrop, which is the only thing that has to stop
-  // at the capsule's corner. On the capsule it also cropped the rings of the
-  // items inside it.
-  return (
-    <Frost amount={amount}>
-      <Box
-        absolute
-        top={-1}
-        end={-1}
-        bottom={-1}
-        start={-1}
-        radius="pill"
-        bg="surface1/55"
-        border="borderStrong"
-      />
-    </Frost>
-  );
-}
-
-function capsuleOver(backdrop: readonly ReactNode[]) {
-  return backdrop.length === 0 ? CAPSULE.solid : CAPSULE.frosted;
-}
+const SOLID = { bg: 'surface1/78', border: 'borderStrong' } as const;
+const FROSTED = { bg: 'transparent', border: 'transparent' } as const;
 
 interface NavPillRootProps {
   /** Names the tab strip: what the tabs are tabs OF. */
@@ -99,117 +69,18 @@ function Root({
   style,
 }: Readonly<NavPillRootProps>) {
   const axis = axisOf(orientation);
-  const labelPolicy = labels ?? (size === 'tv' ? 'all' : 'active');
+  const { pad, gap, labels: policy } = BY_SIZE[size];
   // Yoga has no `order` and the capsule's fill depends on whether it wears a
   // backdrop, so the Root sorts its direct children once and publishes the size
   // and the label policy the items honour through context.
   const [backdrop, items] = sortParts(children, Backdrop);
-  const face = capsuleOver(backdrop);
-  const [lens, setLens] = useState<{ id: string; rect: LensRect } | null>(null);
-  const claim = (id: string, rect: LensRect) => {
-    setLens((prev) => (prev?.id === id && sameRect(prev.rect, rect) ? prev : { id, rect }));
-  };
-  const release = (id: string) => {
-    setLens((prev) => (prev?.id === id ? null : prev));
-  };
-
-  const targets = useRef(new Map<string, SlideTarget>());
-  // Plain arrows, not effect events: these go into the context, and
-  // `useEffectEvent` returns a new closure per render, which re-enrolled every
-  // item on every one.
-  const enrol = (id: string, target: SlideTarget) => {
-    targets.current.set(id, target);
-  };
-  const withdraw = (id: string) => {
-    targets.current.delete(id);
-  };
-  // The rect is read once, as the preview lands: item geometry cannot move
-  // under a finger mid-slide.
-  const [hover, setHover] = useState<{ id: string; rect: LensRect | null } | null>(null);
-  // The finger's own copy of the preview owner: a slide crosses items faster
-  // than the state behind it commits.
-  const hoverRef = useRef<string | null>(null);
-  const preview = useEffectEvent((id: string | null, quiet = false) => {
-    hoverRef.current = id;
-    setHover(id === null ? null : { id, rect: targets.current.get(id)?.rect() ?? null });
-    if (quiet) {
-      return;
-    }
-    onPreview?.(id === null ? null : (targets.current.get(id)?.label ?? null));
-  });
-  const capsule = useRef<View>(null);
-  const origin = useRef<number | null>(null);
-  const zoom = useWindowZoom();
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (settle.current) {
-        clearTimeout(settle.current);
-      }
-    },
-    [],
+  const { owner, claim, release } = useLensOwner();
+  const { capsule, pan, over, rect, enrol, withdraw } = useSlide({ axis, owner, onPreview });
+  const shown = labels ?? policy;
+  const context = useMemo(
+    () => ({ size, labels: shown, claim, release, enrol, withdraw, hover: over }),
+    [size, shown, claim, release, enrol, withdraw, over],
   );
-
-  const grab = useEffectEvent(() => {
-    if (settle.current) {
-      clearTimeout(settle.current);
-    }
-    origin.current = null;
-    preview(lens?.id ?? null, true);
-    measureStart(capsule.current, axis, (start) => {
-      origin.current = start;
-    });
-  });
-
-  const drag = useEffectEvent((gesture: Drag) => {
-    const hit = slideTarget({
-      targets: targets.current,
-      drag: gesture,
-      origin: origin.current,
-      zoom,
-      axis,
-    });
-    if (hit && hit !== hoverRef.current) {
-      preview(hit);
-    }
-  });
-
-  const drop = useEffectEvent(() => {
-    const rested = hoverRef.current;
-    if (rested === null || rested === lens?.id) {
-      preview(null);
-      return;
-    }
-    targets.current.get(rested)?.select();
-    // The preview holds while the host navigates so the lens never dips back
-    // toward the old owner; the timer is the safety net for a host that
-    // declines the switch. Effects flush before timers, so a claim that was
-    // coming has already landed by the time this fires.
-    settle.current = setTimeout(() => preview(null), 64);
-  });
-
-  // Built once: the handlers are effect events, so each responder always
-  // sees the current items without ever being recreated.
-  const [pans] = useState(() => {
-    const on = { grab, drag, drop, cancel: () => preview(null) };
-    return {
-      horizontal: slideResponder(axisOf('horizontal'), on),
-      vertical: slideResponder(axisOf('vertical'), on),
-    };
-  });
-  const pan = pans[axis.name];
-
-  // Left to the React Compiler, which memoises this on the inputs it actually
-  // reads.
-  const context = {
-    size,
-    labels: labelPolicy,
-    claim,
-    release,
-    enrol,
-    withdraw,
-    hover: hover?.id ?? null,
-  };
 
   return (
     <NavPillContext value={context}>
@@ -221,20 +92,14 @@ function Root({
         row={axis.row}
         align="center"
         self={size === 'sm' ? axis.span : undefined}
-        gap={size === 'sm' ? 0 : 4}
-        p={PAD[size]}
+        gap={gap}
+        p={pad}
         radius="pill"
-        border={face.border}
-        bg={face.bg}
+        {...(backdrop.length === 0 ? SOLID : FROSTED)}
         style={[HAND, style]}
       >
         {backdrop}
-        <Lens
-          rect={hover?.rect ?? lens?.rect ?? null}
-          chase={hover !== null}
-          tone={tone}
-          slideX={axis.slideX}
-        />
+        <Lens rect={rect} chase={over !== null} tone={tone} slideX={axis.slideX} />
         {items}
       </Box>
     </NavPillContext>

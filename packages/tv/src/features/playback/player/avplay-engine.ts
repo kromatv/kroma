@@ -8,12 +8,10 @@
 // and subtitle overlay on top.
 
 import {
-  AT_FILM_START_SEC,
   audioTracksOf,
   AVPLAY_HLS_CAPS,
   decodableAudioCodecs,
   decodableVideoCodecs,
-  resolveMasterStart,
 } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 import {
@@ -23,18 +21,8 @@ import {
   silenceSubtitles,
 } from '#tv/features/playback/player/avplay-calls';
 import { AvplayDirectSource } from '#tv/features/playback/player/avplay-direct';
-import { AvplayLanding } from '#tv/features/playback/player/avplay-landing';
-import {
-  AvplayOpens,
-  insideRunningMaster,
-  seekToAnchor,
-} from '#tv/features/playback/player/avplay-master';
-import {
-  FULL_PLANE,
-  type PlaneBox,
-  planeBox,
-  samePlaneBox,
-} from '#tv/features/playback/player/avplay-plane';
+import { AvplayLanding, seekToAnchor } from '#tv/features/playback/player/avplay-landing';
+import { AvplayPlane } from '#tv/features/playback/player/avplay-plane';
 import { AvplaySeeks } from '#tv/features/playback/player/avplay-seeks';
 import {
   BaseTvEngine,
@@ -46,10 +34,9 @@ import { type AvplayApi, getAvplay } from '#tv/shared/playback/engine';
 export class AvplayEngine extends BaseTvEngine {
   readonly kind = 'avplay';
   private readonly api: AvplayApi;
-  private displayRect: PlaneBox = FULL_PLANE;
+  private readonly plane: AvplayPlane;
   private readonly direct: AvplayDirectSource;
   private readonly landing = new AvplayLanding();
-  private readonly opens = new AvplayOpens();
   private readonly seeks: AvplaySeeks;
   private readonly onVisibility: () => void;
 
@@ -60,6 +47,7 @@ export class AvplayEngine extends BaseTvEngine {
       throw new Error('AVPlay unavailable');
     }
     this.api = api;
+    this.plane = new AvplayPlane(api);
     this.direct = new AvplayDirectSource(api, audioTracksOf(opts.item));
     this.seeks = new AvplaySeeks(api, {
       landed: () => this.seekLanded(),
@@ -70,8 +58,7 @@ export class AvplayEngine extends BaseTvEngine {
       // same position) instead of the original file.
       this.filterMaster = true;
       this.mode = 'master';
-      this.baseSec = this.elSec;
-      this.elSec = 0;
+      this.placeAt(opts.startSec);
     }
     if (this.mode === 'direct') {
       this.direct.wantsStart(opts.startSec);
@@ -122,29 +109,14 @@ export class AvplayEngine extends BaseTvEngine {
     this.reanchor(this.position());
   }
 
-  // An anchored master first resolves its real start (the keyframe the server
-  // actually seeked to) so `baseSec` stays honest; direct sources open at once.
   private open(): void {
-    const stamp = this.opens.begin();
-    const url = this.sourceUrl();
-    if (this.mode === 'master' && this.baseSec > AT_FILM_START_SEC) {
-      void resolveMasterStart(url, this.baseSec).then((real) => {
-        if (this.destroyed || this.opens.abandoned(stamp)) {
-          return;
-        }
-        this.baseSec = real;
-        this.openNow(url);
-      });
-      return;
-    }
-    this.openNow(url);
+    this.openSource((url) => this.openNow(url));
   }
 
   private openNow(url: string): void {
     try {
       this.api.open(url);
-      const r = this.displayRect;
-      this.api.setDisplayRect(r.x, r.y, r.w, r.h);
+      this.plane.show();
       bestEffort(() =>
         this.api.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=HIGHEST|SKIPBITRATE=LOWEST'),
       );
@@ -200,12 +172,7 @@ export class AvplayEngine extends BaseTvEngine {
       this.elSec = currentSec(this.api);
       this.landing.attached();
     }
-    this.listeners.onDuration(this.durSec);
-    this.listeners.onReady(); // the hook drives the FIRST playback start
-    if (this.resumeOnLoad) {
-      this.resumeOnLoad = false;
-      this.play(); // a re-anchor resumes itself (the hook won't, already started)
-    }
+    this.sourceReady();
   }
 
   private seekToTop(): void {
@@ -231,8 +198,7 @@ export class AvplayEngine extends BaseTvEngine {
     try {
       this.api.play();
       silenceSubtitles(this.api); // some firmwares only honor it once PLAYING
-      this.paused = false;
-      this.listeners.onPlay();
+      this.nowPlaying();
     } catch {
       /* ignore */
     }
@@ -240,8 +206,7 @@ export class AvplayEngine extends BaseTvEngine {
   pause(): void {
     try {
       this.api.pause();
-      this.paused = true;
-      this.listeners.onPause();
+      this.nowPaused();
     } catch {
       /* ignore */
     }
@@ -253,10 +218,9 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   debugRows(): { label: string; value: string }[] {
-    const { x, y, w, h } = this.displayRect;
     return [
       { label: 'Plane', value: 'AVPlay' },
-      { label: 'Display rect', value: `${x},${y} ${w}×${h}` },
+      { label: 'Display rect', value: this.plane.describe() },
     ];
   }
 
@@ -265,16 +229,11 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   seekTo(absSec: number): void {
-    if (this.mode === 'direct') {
-      this.elSec = Math.max(0, absSec);
-      this.seeks.seek(this.elSec);
-      return;
-    }
-    if (!insideRunningMaster(absSec, this.baseSec, this.position())) {
+    if (this.mode === 'master' && !this.reachesInMaster(absSec)) {
       this.reanchor(absSec);
       return;
     }
-    this.elSec = absSec - this.baseSec;
+    this.elSec = Math.max(0, absSec - this.baseSec);
     this.seeks.seek(this.elSec);
   }
 
@@ -289,27 +248,17 @@ export class AvplayEngine extends BaseTvEngine {
   protected reanchor(absSec: number): void {
     this.seeks.reset();
     this.resumeOnLoad = !this.paused;
+    this.placeAt(absSec);
     if (this.mode === 'direct') {
-      this.baseSec = 0;
-      this.elSec = absSec;
       this.direct.wantsStart(absSec);
-    } else {
-      this.baseSec = absSec;
-      this.elSec = 0;
     }
     releasePlayer(this.api);
     this.open();
     // onPrepared fires onReady; the hook restarts playback there.
   }
 
-  /** Shrink/restore the hardware video plane (fraction-rect → 1920x1080 px). */
   setRect(rect: PlaneRect | null): void {
-    const next = planeBox(rect);
-    if (samePlaneBox(next, this.displayRect)) {
-      return;
-    }
-    this.displayRect = next;
-    bestEffort(() => this.api.setDisplayRect(next.x, next.y, next.w, next.h));
+    this.plane.resize(rect);
   }
 
   setAudioRendition(rendition: number): void {

@@ -104,6 +104,20 @@ describe('PlusPlans', () => {
     expect(buy.getAttribute('aria-describedby')).toBe(screen.getByText('1 TB a month').id);
   });
 
+  it('keeps a plan nobody can buy now in sight, with nothing to press', async () => {
+    selling([
+      PLAN,
+      { ...PLAN, id: 'plus-circle', monthlyBytes: 5 * 1024 ** 4, isAvailable: false },
+    ]);
+
+    render(<PlusPlans id="plans" />);
+
+    const closed = await screen.findByRole('button', { name: 'Not available right now' });
+    expect(closed).toHaveProperty('disabled', true);
+    expect(closed.getAttribute('aria-describedby')).toBe(screen.getByText('5 TB a month').id);
+    expect(screen.getAllByRole('button', { name: 'Buy KROMA+' })).toHaveLength(1);
+  });
+
   it('says so when that page does not open, and lets it be tried again', async () => {
     selling([PLAN]);
     render(<PlusPlans id="plans" />);
