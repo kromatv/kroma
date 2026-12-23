@@ -41,15 +41,21 @@ describe('SaveLoop', () => {
     act(() => enter());
     expect(button(container)).toBe(from);
 
-    act(() => vi.advanceTimersByTime(FRAME_MS * 16));
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS * 16);
+    });
     expect(caret(container)).not.toBeNull();
     expect(button(container)).toBe(from);
 
-    act(() => vi.advanceTimersByTime(FRAME_MS * (frames - 17)));
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS * (frames - 17));
+    });
     expect(caret(container)).toBeNull();
     expect(button(container)).toBe(to);
 
-    act(() => vi.advanceTimersByTime(FRAME_MS));
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS);
+    });
     expect(button(container)).toBe(from);
   });
 
@@ -59,7 +65,9 @@ describe('SaveLoop', () => {
     const { container } = render(<SaveLoop />);
 
     act(() => enter());
-    act(() => vi.advanceTimersByTime(FRAME_MS * 30));
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS * 30);
+    });
 
     expect(button(container)).toBe(m.dev_save_words());
     expect(container.querySelector('.dev-saved-now')).not.toBeNull();

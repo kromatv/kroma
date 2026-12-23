@@ -25,7 +25,9 @@ describe('CopyCommand', () => {
     expect(writeText).toHaveBeenCalledWith('bunx @kromatv/sdk create');
     expect(drawn()).not.toBe(before);
 
-    act(() => vi.runAllTimers());
+    act(() => {
+      vi.runAllTimers();
+    });
 
     expect(drawn()).toBe(before);
   });

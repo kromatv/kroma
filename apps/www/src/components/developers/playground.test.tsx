@@ -9,6 +9,8 @@ import { PlaygroundSection } from './playground.component';
 const open = (view: string) => fireEvent.click(screen.getByRole('tab', { name: view }));
 const remove = () => screen.queryAllByRole('button', { name: exampleWords('page.remove') });
 const row = () => within(screen.getByRole('list')).getAllByRole('listitem').length;
+const isOff = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
+const chosen = () => screen.getAllByRole('button', { pressed: true }).map((film) => film.ariaLabel);
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 afterEach(cleanup);
@@ -33,18 +35,16 @@ describe('PlaygroundSection', () => {
     render(<PlaygroundSection />);
     open(m.dev_view_page());
 
-    const canPick = () =>
-      !screen.getByRole('button', { name: exampleWords('page.pick') }).hasAttribute('disabled');
     for (let left = remove(); left[0]; left = remove()) {
-      expect(canPick()).toBe(true);
+      expect(isOff(exampleWords('page.pick'))).toBe(false);
       fireEvent.click(left[0]);
     }
 
-    expect(canPick()).toBe(false);
+    expect(isOff(exampleWords('page.pick'))).toBe(true);
     expect(screen.getByText(exampleWords('page.empty'))).toBeDefined();
     open(m.dev_view_notice());
     expect(screen.getByText(m.dev_app_no_notice())).toBeDefined();
-    expect(canPick()).toBe(false);
+    expect(isOff(exampleWords('page.pick'))).toBe(true);
   });
 
   it('tells everyone which film was picked, and rings until it is read', () => {
@@ -77,7 +77,6 @@ describe('PlaygroundSection', () => {
   it('stops at the shortest and the longest evening', () => {
     render(<PlaygroundSection />);
     open(m.dev_view_settings());
-    const isOff = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
     expect([isOff(m.dev_app_less()), isOff(m.dev_app_more())]).toEqual([false, false]);
 
     press(m.dev_app_less());
@@ -91,8 +90,6 @@ describe('PlaygroundSection', () => {
 
   it('marks the film that is open, and says what to press on each view', () => {
     render(<PlaygroundSection />);
-    const chosen = () =>
-      screen.getAllByRole('button', { pressed: true }).map((film) => film.ariaLabel);
     const before = chosen();
 
     press('Charge');
