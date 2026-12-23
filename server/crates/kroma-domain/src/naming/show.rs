@@ -9,8 +9,9 @@
 
 use std::path::Path;
 
-use super::marker::is_season_folder;
-use super::title::{clean_title, parse_year};
+use super::Located;
+use super::season_folder::is_season_folder;
+use super::title::{clean_title, parse_year, title_and_year};
 
 /// The show a file belongs to: its title and, when the path or the name carries
 /// one, its year.
@@ -19,35 +20,21 @@ pub(super) struct ShowIdentity {
     pub(super) year: Option<u32>,
 }
 
-/// Resolve the show from the directories between the library `root` and the
-/// file, the filename text preceding the season/episode marker, and the whole
-/// stem as a last resort.
-pub(super) fn identify(root: &Path, dirs: &[String], before: &str, stem: &str) -> ShowIdentity {
-    let folder = show_folder(dirs).or_else(|| {
-        clean_title(before)
-            .is_empty()
-            .then(|| nearest_named_dir(dirs).unwrap_or_else(|| root_name(root)))
-    });
-
-    let (title, source) = match folder {
-        Some(dir) => (folder_title(dir), dir),
-        None => (clean_title(before), before),
-    };
-    let title = match title {
-        t if t.is_empty() => clean_title(stem),
-        t => t,
-    };
-    let year = parse_year(source).or_else(|| nearest_named_dir(dirs).and_then(parse_year));
-    ShowIdentity { title, year }
-}
-
-// A directory is a curated name rather than a release string, so when the junk
-// stripper wipes one whole ("4k Shows", "UHD") the folder as written is still a
-// better show title than nothing.
-fn folder_title(dir: &str) -> String {
-    match clean_title(dir) {
-        t if t.is_empty() => dir.split_whitespace().collect::<Vec<_>>().join(" "),
-        t => t,
+/// Resolve the show from the directories between the library root and the file,
+/// the filename text preceding the season/episode marker, and the whole stem as
+/// a last resort.
+pub(super) fn identify(file: &Located, before: &str) -> ShowIdentity {
+    let Located { root, stem, dirs } = file;
+    let own = title_and_year(before);
+    let nameless = own.0.is_empty();
+    let folder = show_folder(dirs)
+        .or_else(|| nameless.then(|| nearest_named_dir(dirs).unwrap_or_else(|| root_name(root))));
+    let (title, year) = folder.map_or(own, title_and_year);
+    ShowIdentity {
+        title: Some(title)
+            .filter(|title| !title.is_empty())
+            .unwrap_or_else(|| clean_title(stem)),
+        year: year.or_else(|| nearest_named_dir(dirs).and_then(parse_year)),
     }
 }
 
@@ -55,14 +42,8 @@ fn folder_title(dir: &str) -> String {
 // trailing run of season folders. `None` when the path has no season folder at
 // all, or when that run reaches the library root.
 fn show_folder(dirs: &[String]) -> Option<&str> {
-    let named = dirs
-        .iter()
-        .rposition(|d| !is_season_folder(d))
-        .map_or(0, |i| i + 1);
-    (named < dirs.len())
-        .then(|| dirs[..named].last())
-        .flatten()
-        .map(String::as_str)
+    let named = dirs.iter().rposition(|dir| !is_season_folder(dir))?;
+    (named + 1 < dirs.len()).then(|| dirs[named].as_str())
 }
 
 fn nearest_named_dir(dirs: &[String]) -> Option<&str> {
@@ -81,24 +62,29 @@ fn root_name(root: &Path) -> &str {
 mod tests {
     use super::*;
 
-    fn dirs(parts: &[&str]) -> Vec<String> {
-        parts.iter().map(ToString::to_string).collect()
+    fn named(root: &str, dirs: &[&str], (before, stem): (&str, &str)) -> ShowIdentity {
+        let file = Located {
+            root: Path::new(root),
+            stem,
+            dirs: dirs.iter().map(ToString::to_string).collect(),
+        };
+        identify(&file, before)
     }
 
     #[test]
     fn a_season_folder_hands_the_show_to_the_directory_above_it() {
-        let d = dirs(&["Shows", "Breaking Bad", "Season 01"]);
+        let d = ["Shows", "Breaking Bad", "Season 01"];
 
-        let show = identify(Path::new("/lib"), &d, "", "S01E01");
+        let show = named("/lib", &d, ("", "S01E01"));
 
         assert_eq!(show.title, "Breaking Bad");
     }
 
     #[test]
     fn the_directory_above_the_season_folder_wins_over_the_filename() {
-        let d = dirs(&["The Office (US)", "Season 01"]);
+        let d = ["The Office (US)", "Season 01"];
 
-        let show = identify(Path::new("/lib"), &d, "Office.US.", "Office.US.S01E01");
+        let show = named("/lib", &d, ("Office.US.", "Office.US.S01E01"));
 
         assert_eq!(show.title, "The Office US");
         assert_eq!(show.year, None);
@@ -106,20 +92,20 @@ mod tests {
 
     #[test]
     fn a_run_of_season_folders_is_skipped_whole() {
-        let d = dirs(&["Breaking Bad", "Season 01", "Specials"]);
+        let d = ["Breaking Bad", "Season 01", "Specials"];
 
-        let show = identify(Path::new("/lib"), &d, "", "S00E01");
+        let show = named("/lib", &d, ("", "S00E01"));
 
         assert_eq!(show.title, "Breaking Bad");
     }
 
     #[test]
     fn a_flat_folder_lets_each_filename_name_its_own_show() {
-        let d = dirs(&["all"]);
-        let root = Path::new("/lib");
+        let d = ["all"];
+        let root = "/lib";
 
-        let one = identify(root, &d, "Breaking.Bad.", "Breaking.Bad.S01E01.1080p");
-        let two = identify(root, &d, "The.Office.", "The.Office.S01E01.1080p");
+        let one = named(root, &d, ("Breaking.Bad.", "Breaking.Bad.S01E01.1080p"));
+        let two = named(root, &d, ("The.Office.", "The.Office.S01E01.1080p"));
 
         assert_eq!(one.title, "Breaking Bad");
         assert_eq!(two.title, "The Office");
@@ -127,9 +113,9 @@ mod tests {
 
     #[test]
     fn a_nameless_file_takes_the_folder_holding_it() {
-        let d = dirs(&["Breaking Bad (2008)"]);
+        let d = ["Breaking Bad (2008)"];
 
-        let show = identify(Path::new("/lib"), &d, "", "S01E01");
+        let show = named("/lib", &d, ("", "S01E01"));
 
         assert_eq!(show.title, "Breaking Bad");
         assert_eq!(show.year, Some(2008));
@@ -137,10 +123,10 @@ mod tests {
 
     #[test]
     fn a_nameless_file_at_the_library_root_takes_the_root_folder() {
-        let root = Path::new("/media/4k Shows");
+        let root = "/media/4k Shows";
 
-        let one = identify(root, &[], "", "S01E01");
-        let two = identify(root, &[], "", "S01E02");
+        let one = named(root, &[], ("", "S01E01"));
+        let two = named(root, &[], ("", "S01E02"));
 
         assert_eq!(one.title, "4k Shows");
         assert_eq!(one.title, two.title);
@@ -148,14 +134,9 @@ mod tests {
 
     #[test]
     fn a_year_missing_from_the_filename_is_widened_from_the_show_folder() {
-        let d = dirs(&["The Office (2005)"]);
+        let d = ["The Office (2005)"];
 
-        let show = identify(
-            Path::new("/lib"),
-            &d,
-            "The Office - ",
-            "The Office - S01E01",
-        );
+        let show = named("/lib", &d, ("The Office - ", "The Office - S01E01"));
 
         assert_eq!(show.title, "The Office");
         assert_eq!(show.year, Some(2005));
@@ -163,21 +144,37 @@ mod tests {
 
     #[test]
     fn a_bucket_folder_never_lends_its_year_to_a_show_it_does_not_name() {
-        let d = dirs(&["all"]);
+        let d = ["all"];
 
-        let show = identify(
-            Path::new("/lib"),
-            &d,
-            "Breaking.Bad.",
-            "Breaking.Bad.S01E01",
-        );
+        let show = named("/lib", &d, ("Breaking.Bad.", "Breaking.Bad.S01E01"));
 
         assert_eq!(show.year, None);
     }
 
     #[test]
+    fn a_folder_that_is_only_a_year_names_the_show() {
+        let d = ["(2010)", "Season 01"];
+
+        let show = named("/lib", &d, ("", "S01E01"));
+
+        assert_eq!(show.title, "2010");
+    }
+
+    #[test]
+    fn a_season_folder_at_the_library_root_leaves_the_file_to_name_the_show() {
+        let d = ["Season 01"];
+        let root = "/lib/Shows";
+
+        let by_file = named(root, &d, ("Breaking.Bad.", "Breaking.Bad.S01E01"));
+        let nameless = named(root, &d, ("", "S01E01"));
+
+        assert_eq!(by_file.title, "Breaking Bad");
+        assert_eq!(nameless.title, "Shows");
+    }
+
+    #[test]
     fn a_stem_that_is_only_a_marker_survives_an_unnamed_root() {
-        let show = identify(Path::new("/"), &[], "", "S01E01");
+        let show = named("/", &[], ("", "S01E01"));
 
         assert_eq!(show.title, "S01E01");
     }

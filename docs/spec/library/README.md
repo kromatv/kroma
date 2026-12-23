@@ -67,6 +67,10 @@ Movies/Dune Part Two (2024)/Dune Part Two (2024) - 2160p.mkv
 decoration: it disambiguates remakes and is the difference between a confident match and a
 guess.
 
+**LIB-119** (SHIPPED) - A name with no year in parentheses takes the last year written before
+its release words, so a number in the title stays in the title: `Blade.Runner.2049.2017` is
+*Blade Runner 2049* from 2017. A name that is one number, `1923`, is a title with no year.
+
 **LIB-11** (SHIPPED) - A trailing tag after ` - `, a resolution, an edition or a source, is
 preserved as version and edition detail ([`media/`](../media/)) and never changes the matched
 identity.
@@ -98,6 +102,9 @@ file.
 human episode title after the second ` - ` is optional and ignored for matching.
 
 **LIB-17** (SHIPPED) - `Specials` is accepted as an alias for `Season 00`.
+
+**LIB-120** (SHIPPED) - A season folder may use the word for a season in another language:
+`Saison 1`, `Staffel 1` and `Temporada 1` read as `Season 1`.
 
 **LIB-18** (SHIPPED) - A multi-episode file is named with a range (`S01E01-E02`) and matched
 to both episodes.
@@ -427,6 +434,11 @@ built up is still there.
 **LIB-47** (SHIPPED) - A **move** is therefore not a special case. It is an absent path plus a
 new path that resolve to one identity, and the history follows the identity rather than the
 path. This is what makes reorganising a library on disk safe.
+
+**LIB-121** (SHIPPED) - When a new version of KROMA reads another title in the name of a file
+it already knew, everything people kept of the old title goes with the file: watch history,
+resume positions, ratings, lists and manual matches. An old title that still has a file keeps
+its own.
 
 **LIB-48** (SHIPPED) - A rescan **only ever marks absent**. It never deletes user data.
 

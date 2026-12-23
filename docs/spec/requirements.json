@@ -4927,7 +4927,7 @@
     "status": "SHIPPED",
     "text": "A trailing tag after ` - `, a resolution, an edition or a source, is",
     "file": "docs/spec/library/README.md",
-    "line": 70
+    "line": 74
   },
   {
     "id": "LIB-12",
@@ -4937,7 +4937,7 @@
     "status": "SHIPPED",
     "text": "A loose file directly under the source root, with no folder, is",
     "file": "docs/spec/library/README.md",
-    "line": 74
+    "line": 78
   },
   {
     "id": "LIB-13",
@@ -4947,7 +4947,7 @@
     "status": "SHIPPED",
     "text": "A season folder is what makes the folder above it the show. With one",
     "file": "docs/spec/library/README.md",
-    "line": 86
+    "line": 90
   },
   {
     "id": "LIB-14",
@@ -4957,7 +4957,7 @@
     "status": "SHIPPED",
     "text": "Without a season folder the folder proves nothing, because a flat pool",
     "file": "docs/spec/library/README.md",
-    "line": 90
+    "line": 94
   },
   {
     "id": "LIB-15",
@@ -4967,7 +4967,7 @@
     "status": "SHIPPED",
     "text": "An episode whose filename is only its marker (`S01E01.mkv`) takes the",
     "file": "docs/spec/library/README.md",
-    "line": 93
+    "line": 97
   },
   {
     "id": "LIB-16",
@@ -4977,7 +4977,7 @@
     "status": "SHIPPED",
     "text": "The show folder name and the `SxxEyy` marker are load-bearing; the",
     "file": "docs/spec/library/README.md",
-    "line": 97
+    "line": 101
   },
   {
     "id": "LIB-17",
@@ -4987,7 +4987,7 @@
     "status": "SHIPPED",
     "text": "`Specials` is accepted as an alias for `Season 00`.",
     "file": "docs/spec/library/README.md",
-    "line": 100
+    "line": 104
   },
   {
     "id": "LIB-18",
@@ -4997,7 +4997,7 @@
     "status": "SHIPPED",
     "text": "A multi-episode file is named with a range (`S01E01-E02`) and matched",
     "file": "docs/spec/library/README.md",
-    "line": 102
+    "line": 109
   },
   {
     "id": "LIB-19",
@@ -5007,7 +5007,7 @@
     "status": "AGREED",
     "text": "A show folder MAY carry a `(Year)` for disambiguation",
     "file": "docs/spec/library/README.md",
-    "line": 113
+    "line": 120
   },
   {
     "id": "LIB-20",
@@ -5017,7 +5017,7 @@
     "status": "SHIPPED",
     "text": "Case is ignored, and separators may be spaces, dots or underscores.",
     "file": "docs/spec/library/README.md",
-    "line": 116
+    "line": 123
   },
   {
     "id": "LIB-21",
@@ -5027,7 +5027,7 @@
     "status": "SHIPPED",
     "text": "Only recognised video containers are considered files to match.",
     "file": "docs/spec/library/README.md",
-    "line": 118
+    "line": 125
   },
   {
     "id": "LIB-22",
@@ -5037,7 +5037,7 @@
     "status": "AGREED",
     "text": "The scheme is a convention rather than configuration, so a library is",
     "file": "docs/spec/library/README.md",
-    "line": 122
+    "line": 129
   },
   {
     "id": "LIB-23",
@@ -5047,7 +5047,7 @@
     "status": "SHIPPED",
     "text": "An **initial scan** runs when a source is added: the whole tree is",
     "file": "docs/spec/library/README.md",
-    "line": 131
+    "line": 138
   },
   {
     "id": "LIB-24",
@@ -5057,7 +5057,7 @@
     "status": "AGREED",
     "text": "An **incremental rescan** keeps the catalogue true to disk afterwards.",
     "file": "docs/spec/library/README.md",
-    "line": 136
+    "line": 143
   },
   {
     "id": "LIB-25",
@@ -5067,7 +5067,7 @@
     "status": "AGREED",
     "text": "An incremental rescan only reconsiders what changed, meaning new paths,",
     "file": "docs/spec/library/README.md",
-    "line": 142
+    "line": 149
   },
   {
     "id": "LIB-26",
@@ -5077,7 +5077,7 @@
     "status": "AGREED",
     "text": "Scanning is safe to run at any time, including while files are being",
     "file": "docs/spec/library/README.md",
-    "line": 146
+    "line": 153
   },
   {
     "id": "LIB-27",
@@ -5087,7 +5087,7 @@
     "status": "AGREED",
     "text": "A file is matched only once it looks **settled**, its size and",
     "file": "docs/spec/library/README.md",
-    "line": 149
+    "line": 156
   },
   {
     "id": "LIB-28",
@@ -5097,7 +5097,7 @@
     "status": "SHIPPED",
     "text": "Scanning **reads only**. It never writes, moves, renames or deletes",
     "file": "docs/spec/library/README.md",
-    "line": 154
+    "line": 161
   },
   {
     "id": "LIB-29",
@@ -5107,7 +5107,7 @@
     "status": "AGREED",
     "text": "KROMA never demands exclusive access to a library and never blocks the",
     "file": "docs/spec/library/README.md",
-    "line": 157
+    "line": 164
   },
   {
     "id": "LIB-30",
@@ -5117,7 +5117,7 @@
     "status": "AGREED",
     "text": "Matching resolves a settled file to an identity: a convention parse",
     "file": "docs/spec/library/README.md",
-    "line": 172
+    "line": 179
   },
   {
     "id": "LIB-31",
@@ -5127,7 +5127,7 @@
     "status": "AGREED",
     "text": "A file that parses to no confident identity, whether from an",
     "file": "docs/spec/library/README.md",
-    "line": 178
+    "line": 185
   },
   {
     "id": "LIB-32",
@@ -5137,7 +5137,7 @@
     "status": "AGREED",
     "text": "Unmatched items appear in a browsable **Unmatched** view in the library",
     "file": "docs/spec/library/README.md",
-    "line": 183
+    "line": 190
   },
   {
     "id": "LIB-33",
@@ -5147,7 +5147,7 @@
     "status": "AGREED",
     "text": "**Manual match.** A person searches the provider, picks the correct",
     "file": "docs/spec/library/README.md",
-    "line": 187
+    "line": 194
   },
   {
     "id": "LIB-34",
@@ -5157,7 +5157,7 @@
     "status": "AGREED",
     "text": "**Rename on disk.** A name fixed to the convention above matches",
     "file": "docs/spec/library/README.md",
-    "line": 195
+    "line": 202
   },
   {
     "id": "LIB-35",
@@ -5167,7 +5167,7 @@
     "status": "AGREED",
     "text": "A file that could be more than one identity, a title shared by a remake",
     "file": "docs/spec/library/README.md",
-    "line": 222
+    "line": 229
   },
   {
     "id": "LIB-36",
@@ -5177,7 +5177,7 @@
     "status": "AGREED",
     "text": "One unplaceable file never stalls a source. The catalogue is always the",
     "file": "docs/spec/library/README.md",
-    "line": 228
+    "line": 235
   },
   {
     "id": "LIB-37",
@@ -5187,7 +5187,7 @@
     "status": "AGREED",
     "text": "Every field and image a provider returns is written to the server's own",
     "file": "docs/spec/library/README.md",
-    "line": 238
+    "line": 245
   },
   {
     "id": "LIB-38",
@@ -5197,7 +5197,7 @@
     "status": "AGREED",
     "text": "With no internet, everything already matched browses and plays exactly",
     "file": "docs/spec/library/README.md",
-    "line": 243
+    "line": 250
   },
   {
     "id": "LIB-39",
@@ -5207,7 +5207,7 @@
     "status": "AGREED",
     "text": "Offline, a brand-new file that needs a first provider lookup stays",
     "file": "docs/spec/library/README.md",
-    "line": 246
+    "line": 253
   },
   {
     "id": "LIB-40",
@@ -5217,7 +5217,7 @@
     "status": "AGREED",
     "text": "Offline, a forced refresh queues rather than fails.",
     "file": "docs/spec/library/README.md",
-    "line": 250
+    "line": 257
   },
   {
     "id": "LIB-41",
@@ -5227,7 +5227,7 @@
     "status": "SHIPPED",
     "text": "A newly matched item fetches its metadata once.",
     "file": "docs/spec/library/README.md",
-    "line": 386
+    "line": 393
   },
   {
     "id": "LIB-42",
@@ -5237,7 +5237,7 @@
     "status": "AGREED",
     "text": "Running series are re-checked on a slow cadence, so a new episode's air",
     "file": "docs/spec/library/README.md",
-    "line": 388
+    "line": 395
   },
   {
     "id": "LIB-43",
@@ -5247,7 +5247,7 @@
     "status": "AGREED",
     "text": "A \"Refresh metadata\" action on any title, season or whole source",
     "file": "docs/spec/library/README.md",
-    "line": 392
+    "line": 399
   },
   {
     "id": "LIB-44",
@@ -5257,7 +5257,7 @@
     "status": "AGREED",
     "text": "A forced refresh **never** discards a manual match or user-chosen",
     "file": "docs/spec/library/README.md",
-    "line": 396
+    "line": 403
   },
   {
     "id": "LIB-45",
@@ -5267,7 +5267,7 @@
     "status": "SHIPPED",
     "text": "When a file disappears from a source, its title is **marked absent**:",
     "file": "docs/spec/library/README.md",
-    "line": 418
+    "line": 425
   },
   {
     "id": "LIB-46",
@@ -5277,7 +5277,7 @@
     "status": "SHIPPED",
     "text": "Content that reappears, because a NAS remounts or a file is moved back",
     "file": "docs/spec/library/README.md",
-    "line": 423
+    "line": 430
   },
   {
     "id": "LIB-47",
@@ -5287,7 +5287,7 @@
     "status": "SHIPPED",
     "text": "A **move** is therefore not a special case. It is an absent path plus a",
     "file": "docs/spec/library/README.md",
-    "line": 427
+    "line": 434
   },
   {
     "id": "LIB-48",
@@ -5297,7 +5297,7 @@
     "status": "SHIPPED",
     "text": "A rescan **only ever marks absent**. It never deletes user data.",
     "file": "docs/spec/library/README.md",
-    "line": 431
+    "line": 443
   },
   {
     "id": "LIB-49",
@@ -5307,7 +5307,7 @@
     "status": "AGREED",
     "text": "Permanently deleting a title's history is an explicit, person-initiated",
     "file": "docs/spec/library/README.md",
-    "line": 437
+    "line": 449
   },
   {
     "id": "LIB-50",
@@ -5317,7 +5317,7 @@
     "status": "SHIPPED",
     "text": "Refreshing metadata and re-running identification are two actions, and",
     "file": "docs/spec/library/README.md",
-    "line": 400
+    "line": 407
   },
   {
     "id": "LIB-51",
@@ -5597,7 +5597,7 @@
     "status": "AGREED",
     "text": "**A match that came from another server.** An import",
     "file": "docs/spec/library/README.md",
-    "line": 199
+    "line": 206
   },
   {
     "id": "LIB-79",
@@ -5617,7 +5617,7 @@
     "status": "SHIPPED",
     "text": "In a show source, a name the `SxxEyy` and `NxNN` forms miss still",
     "file": "docs/spec/library/README.md",
-    "line": 105
+    "line": 112
   },
   {
     "id": "LIB-81",
@@ -5627,7 +5627,7 @@
     "status": "SHIPPED",
     "text": "In a show source, a file whose name carries no episode number is left",
     "file": "docs/spec/library/README.md",
-    "line": 110
+    "line": 117
   },
   {
     "id": "LIB-82",
@@ -5637,7 +5637,7 @@
     "status": "SHIPPED",
     "text": "A title's text is shown in the reader's language one field at a time.",
     "file": "docs/spec/library/README.md",
-    "line": 252
+    "line": 259
   },
   {
     "id": "LIB-83",
@@ -5647,7 +5647,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can write a film's or a show's name,",
     "file": "docs/spec/library/README.md",
-    "line": 257
+    "line": 264
   },
   {
     "id": "LIB-84",
@@ -5657,7 +5657,7 @@
     "status": "SHIPPED",
     "text": "A film or a show takes its name, summary, year and genres from the",
     "file": "docs/spec/library/README.md",
-    "line": 263
+    "line": 270
   },
   {
     "id": "LIB-85",
@@ -5667,7 +5667,7 @@
     "status": "SHIPPED",
     "text": "**A match named in the `.nfo` file.** A film's or a show's `.nfo` file",
     "file": "docs/spec/library/README.md",
-    "line": 207
+    "line": 214
   },
   {
     "id": "LIB-86",
@@ -5677,7 +5677,7 @@
     "status": "SHIPPED",
     "text": "The catalogue sorts and filters a title by the name, year and genres it",
     "file": "docs/spec/library/README.md",
-    "line": 271
+    "line": 278
   },
   {
     "id": "LIB-87",
@@ -5687,7 +5687,7 @@
     "status": "SHIPPED",
     "text": "A person can write the day a title came out in place of its year",
     "file": "docs/spec/library/README.md",
-    "line": 276
+    "line": 283
   },
   {
     "id": "LIB-88",
@@ -5697,7 +5697,7 @@
     "status": "SHIPPED",
     "text": "A person can write a sort title for a title (LIB-83), and a `.nfo`",
     "file": "docs/spec/library/README.md",
-    "line": 281
+    "line": 288
   },
   {
     "id": "LIB-89",
@@ -5707,7 +5707,7 @@
     "status": "SHIPPED",
     "text": "An episode takes its name, summary and air date from the `.nfo` file",
     "file": "docs/spec/library/README.md",
-    "line": 285
+    "line": 292
   },
   {
     "id": "LIB-90",
@@ -5717,7 +5717,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can write an episode's name, air date",
     "file": "docs/spec/library/README.md",
-    "line": 290
+    "line": 297
   },
   {
     "id": "LIB-91",
@@ -5727,7 +5727,7 @@
     "status": "SHIPPED",
     "text": "The backdrops behind the sign-in screen, the notification that new",
     "file": "docs/spec/library/README.md",
-    "line": 295
+    "line": 302
   },
   {
     "id": "LIB-92",
@@ -5737,7 +5737,7 @@
     "status": "SHIPPED",
     "text": "A film's or a show's `.nfo` file (LIB-84) that names no provider id,",
     "file": "docs/spec/library/README.md",
-    "line": 213
+    "line": 220
   },
   {
     "id": "LIB-93",
@@ -5747,7 +5747,7 @@
     "status": "SHIPPED",
     "text": "When a person's search for a film's or a show's match finds nothing at",
     "file": "docs/spec/library/README.md",
-    "line": 191
+    "line": 198
   },
   {
     "id": "LIB-94",
@@ -5757,7 +5757,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows its original title, the one it was made under,",
     "file": "docs/spec/library/README.md",
-    "line": 300
+    "line": 307
   },
   {
     "id": "LIB-95",
@@ -5767,7 +5767,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows its tagline above its summary. It comes from the",
     "file": "docs/spec/library/README.md",
-    "line": 306
+    "line": 313
   },
   {
     "id": "LIB-96",
@@ -5777,7 +5777,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows the directors a person writes, or its `.nfo`",
     "file": "docs/spec/library/README.md",
-    "line": 310
+    "line": 317
   },
   {
     "id": "LIB-97",
@@ -5787,7 +5787,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows the age rating a person writes, or its `.nfo`",
     "file": "docs/spec/library/README.md",
-    "line": 317
+    "line": 324
   },
   {
     "id": "LIB-98",
@@ -5797,7 +5797,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows the cast a person writes, or its `.nfo` file",
     "file": "docs/spec/library/README.md",
-    "line": 325
+    "line": 332
   },
   {
     "id": "LIB-99",
@@ -5807,7 +5807,7 @@
     "status": "SHIPPED",
     "text": "An actor or a director written for a film or a show, by a person or in",
     "file": "docs/spec/library/README.md",
-    "line": 333
+    "line": 340
   },
   {
     "id": "LIB-100",
@@ -5817,7 +5817,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows the studios that made it, as Plex and Jellyfin",
     "file": "docs/spec/library/README.md",
-    "line": 341
+    "line": 348
   },
   {
     "id": "LIB-101",
@@ -5827,7 +5827,7 @@
     "status": "SHIPPED",
     "text": "While a person writes a title's directors, cast or studios, the form",
     "file": "docs/spec/library/README.md",
-    "line": 346
+    "line": 353
   },
   {
     "id": "LIB-102",
@@ -5837,7 +5837,7 @@
     "status": "SHIPPED",
     "text": "A film or a show shows the countries that made it and the language it",
     "file": "docs/spec/library/README.md",
-    "line": 354
+    "line": 361
   },
   {
     "id": "LIB-103",
@@ -5847,7 +5847,7 @@
     "status": "SHIPPED",
     "text": "A season shows its own name and its summary wherever it is named, on",
     "file": "docs/spec/library/README.md",
-    "line": 364
+    "line": 371
   },
   {
     "id": "LIB-104",
@@ -5857,7 +5857,7 @@
     "status": "SHIPPED",
     "text": "A film or a show can carry tags, words a person files it under, such as",
     "file": "docs/spec/library/README.md",
-    "line": 372
+    "line": 379
   },
   {
     "id": "LIB-105",
@@ -5998,6 +5998,36 @@
     "text": "A contribution carries no recording and no picture. The fingerprint it",
     "file": "docs/spec/library/shared-facts.md",
     "line": 61
+  },
+  {
+    "id": "LIB-119",
+    "domain": "LIB",
+    "space": "library",
+    "number": 119,
+    "status": "SHIPPED",
+    "text": "A name with no year in parentheses takes the last year written before",
+    "file": "docs/spec/library/README.md",
+    "line": 70
+  },
+  {
+    "id": "LIB-120",
+    "domain": "LIB",
+    "space": "library",
+    "number": 120,
+    "status": "SHIPPED",
+    "text": "A season folder may use the word for a season in another language:",
+    "file": "docs/spec/library/README.md",
+    "line": 106
+  },
+  {
+    "id": "LIB-121",
+    "domain": "LIB",
+    "space": "library",
+    "number": 121,
+    "status": "SHIPPED",
+    "text": "When a new version of KROMA reads another title in the name of a file",
+    "file": "docs/spec/library/README.md",
+    "line": 438
   },
   {
     "id": "MEDIA-1",

@@ -272,9 +272,7 @@ fn a_symlink_whose_target_is_gone_is_counted_rather_than_dropped() {
 fn scan_root_untitled_movie_gets_placeholder_title() {
     let root_dir = temp_scan_dir();
     let root = root_dir.path();
-    // A bare numeric/year-only name parses to an empty movie title, which
-    // index_parsed replaces with "Untitled".
-    std::fs::write(root.join("1999.mkv"), b"x").unwrap();
+    std::fs::write(root.join("- -.mkv"), b"x").unwrap();
 
     let scan = scan_into("lib1", root);
 

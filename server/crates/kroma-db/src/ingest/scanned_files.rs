@@ -3,9 +3,12 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, OptionalExtension, Statement, ToSql, Transaction};
+use serde::Serialize;
 
-use kroma_domain::{HdrFormat, MediaFile, MediaItem};
+use kroma_domain::{MediaFile, MediaItem};
+
+use super::renamed::{follow_file, Renamed};
 
 const SCANNED_COLUMNS_MOVED: &str = "files.id IS NOT excluded.id \
     OR files.item_id IS NOT excluded.item_id OR files.rel_path IS NOT excluded.rel_path \
@@ -22,150 +25,180 @@ const PROBE_COLUMNS_SET: &str = "files.probed IS NOT 0 OR files.unreadable IS NO
     OR files.v_color_primaries IS NOT NULL OR files.v_color_transfer IS NOT NULL \
     OR files.v_color_matrix IS NOT NULL";
 
+const STORED: &str = "SELECT probed != 0 AND size IS ?2 AND mtime IS ?3, item_id \
+     FROM files WHERE abs_path = ?1";
+
+const KEEP: &str = "INSERT INTO files (id,item_id,abs_path,rel_path,container,size,mtime,edition) \
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8) \
+     ON CONFLICT(abs_path) DO UPDATE SET \
+         id=excluded.id, item_id=excluded.item_id, rel_path=excluded.rel_path, \
+         container=excluded.container, size=excluded.size, mtime=excluded.mtime, \
+         edition=excluded.edition";
+
+const PROBE_COLUMNS_CLEARED: &str = "probed=0, duration_ms=NULL, v_codec=NULL, v_width=NULL, \
+     v_height=NULL, v_hdr=NULL, v_bit_depth=NULL, a_codec=NULL, a_channels=NULL, \
+     a_language=NULL, subtitles='[]', audio_tracks='[]', unreadable=NULL, \
+     v_hdr_format=NULL, v_dv_profile=NULL, v_color_primaries=NULL, \
+     v_color_transfer=NULL, v_color_matrix=NULL";
+
+// Pre-probed files (demo/seed content) skip the phase-2 probe pass.
+const PREPROBED: &str = "INSERT INTO files (id,item_id,abs_path,rel_path,container,size,mtime,edition,probed,\
+         duration_ms,v_codec,v_width,v_height,v_hdr,v_bit_depth,a_codec,a_channels,a_language,subtitles,audio_tracks,\
+         v_hdr_format,v_dv_profile,v_color_primaries,v_color_transfer,v_color_matrix) \
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,1,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24) \
+     ON CONFLICT(abs_path) DO UPDATE SET \
+         id=excluded.id, item_id=excluded.item_id, rel_path=excluded.rel_path, \
+         container=excluded.container, size=excluded.size, mtime=excluded.mtime, \
+         edition=excluded.edition, probed=1, duration_ms=excluded.duration_ms, \
+         v_codec=excluded.v_codec, v_width=excluded.v_width, v_height=excluded.v_height, \
+         v_hdr=excluded.v_hdr, v_bit_depth=excluded.v_bit_depth, a_codec=excluded.a_codec, \
+         a_channels=excluded.a_channels, a_language=excluded.a_language, subtitles=excluded.subtitles, \
+         audio_tracks=excluded.audio_tracks, unreadable=NULL, \
+         v_hdr_format=excluded.v_hdr_format, v_dv_profile=excluded.v_dv_profile, \
+         v_color_primaries=excluded.v_color_primaries, v_color_transfer=excluded.v_color_transfer, \
+         v_color_matrix=excluded.v_color_matrix";
+
 struct FileStatements<'tx> {
-    probe_kept: rusqlite::Statement<'tx>,
-    keep: rusqlite::Statement<'tx>,
-    reset: rusqlite::Statement<'tx>,
-    preprobed: rusqlite::Statement<'tx>,
+    tx: &'tx Transaction<'tx>,
+    stored: Statement<'tx>,
+    keep: Statement<'tx>,
+    reset: Statement<'tx>,
+    preprobed: Statement<'tx>,
+}
+
+struct ScannedFile<'a> {
+    item: &'a str,
+    file: &'a MediaFile,
+    path: &'a str,
+    size: Option<i64>,
+    mtime: Option<i64>,
+}
+
+impl ScannedFile<'_> {
+    fn columns(&self) -> [&dyn ToSql; 8] {
+        [
+            &self.file.id,
+            &self.item,
+            &self.path,
+            &self.file.rel_path,
+            &self.file.container,
+            &self.size,
+            &self.mtime,
+            &self.file.edition,
+        ]
+    }
+}
+
+struct StoredFile {
+    probe_holds: bool,
+    item: String,
 }
 
 pub(super) fn sync_files<'a>(
-    tx: &rusqlite::Transaction,
+    tx: &Transaction,
     items: impl IntoIterator<Item = &'a MediaItem>,
     mtimes: &HashMap<String, Option<i64>>,
 ) -> Result<usize> {
-    let mut statements = file_statements(tx)?;
+    let mut statements = FileStatements::prepare(tx)?;
     let mut written = 0;
-    for i in items {
-        for f in &i.files {
-            written += upsert_scanned_file(&mut statements, mtimes, i, f)?;
+    for item in items {
+        for file in &item.files {
+            let Some(path) = file.abs_path.as_deref() else {
+                continue;
+            };
+            written += statements.write(&ScannedFile {
+                item: &item.id,
+                file,
+                path,
+                size: file.size.map(|size| size as i64),
+                mtime: mtimes.get(&file.id).copied().flatten(),
+            })?;
         }
     }
     Ok(written)
 }
 
-fn file_statements<'tx>(tx: &'tx rusqlite::Transaction) -> Result<FileStatements<'tx>> {
-    let probe_kept = tx.prepare(
-        "SELECT probed != 0 AND size IS ?2 AND mtime IS ?3 FROM files WHERE abs_path = ?1",
-    )?;
-    let keep = tx.prepare(&format!(
-        "INSERT INTO files (id,item_id,abs_path,rel_path,container,size,mtime,edition) \
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8) \
-         ON CONFLICT(abs_path) DO UPDATE SET \
-             id=excluded.id, item_id=excluded.item_id, rel_path=excluded.rel_path, \
-             container=excluded.container, size=excluded.size, mtime=excluded.mtime, \
-             edition=excluded.edition \
-         WHERE {SCANNED_COLUMNS_MOVED}"
-    ))?;
-    let reset = tx.prepare(&format!(
-        "INSERT INTO files (id,item_id,abs_path,rel_path,container,size,mtime,edition,probed,\
-             duration_ms,v_codec,v_width,v_height,v_hdr,v_bit_depth,a_codec,a_channels,a_language,subtitles,audio_tracks) \
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'[]','[]') \
-         ON CONFLICT(abs_path) DO UPDATE SET \
-             id=excluded.id, item_id=excluded.item_id, rel_path=excluded.rel_path, \
-             container=excluded.container, size=excluded.size, mtime=excluded.mtime, \
-             edition=excluded.edition, probed=0, duration_ms=NULL, v_codec=NULL, v_width=NULL, \
-             v_height=NULL, v_hdr=NULL, v_bit_depth=NULL, a_codec=NULL, a_channels=NULL, \
-             a_language=NULL, subtitles='[]', audio_tracks='[]', unreadable=NULL, \
-             v_hdr_format=NULL, v_dv_profile=NULL, v_color_primaries=NULL, \
-             v_color_transfer=NULL, v_color_matrix=NULL \
-         WHERE {SCANNED_COLUMNS_MOVED} OR {PROBE_COLUMNS_SET}"
-    ))?;
-    // Pre-probed files (demo/seed content) skip the phase-2 probe pass.
-    let preprobed = tx.prepare(
-        "INSERT INTO files (id,item_id,abs_path,rel_path,container,size,mtime,edition,probed,\
-             duration_ms,v_codec,v_width,v_height,v_hdr,v_bit_depth,a_codec,a_channels,a_language,subtitles,audio_tracks,\
-             v_hdr_format,v_dv_profile,v_color_primaries,v_color_transfer,v_color_matrix) \
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,1,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24) \
-         ON CONFLICT(abs_path) DO UPDATE SET \
-             id=excluded.id, item_id=excluded.item_id, rel_path=excluded.rel_path, \
-             container=excluded.container, size=excluded.size, mtime=excluded.mtime, \
-             edition=excluded.edition, probed=1, duration_ms=excluded.duration_ms, \
-             v_codec=excluded.v_codec, v_width=excluded.v_width, v_height=excluded.v_height, \
-             v_hdr=excluded.v_hdr, v_bit_depth=excluded.v_bit_depth, a_codec=excluded.a_codec, \
-             a_channels=excluded.a_channels, a_language=excluded.a_language, subtitles=excluded.subtitles, \
-             audio_tracks=excluded.audio_tracks, unreadable=NULL, \
-             v_hdr_format=excluded.v_hdr_format, v_dv_profile=excluded.v_dv_profile, \
-             v_color_primaries=excluded.v_color_primaries, v_color_transfer=excluded.v_color_transfer, \
-             v_color_matrix=excluded.v_color_matrix",
-    )?;
-
-    Ok(FileStatements {
-        probe_kept,
-        keep,
-        reset,
-        preprobed,
-    })
-}
-
-fn upsert_scanned_file(
-    statements: &mut FileStatements,
-    mtimes: &HashMap<String, Option<i64>>,
-    i: &MediaItem,
-    f: &MediaFile,
-) -> Result<usize> {
-    let Some(abs) = f.abs_path.as_deref() else {
-        return Ok(0);
-    };
-    let size = f.size.map(|s| s as i64);
-    let mtime = mtimes.get(&f.id).copied().flatten();
-
-    if f.probed {
-        let v = f.video.as_ref();
-        let a = f.audio.as_ref();
-        let color = v.and_then(|v| v.color.as_ref());
-        let subs = serde_json::to_string(&f.subtitles).unwrap_or_else(|_| "[]".into());
-        let a_tracks = serde_json::to_string(&f.audio_tracks).unwrap_or_else(|_| "[]".into());
-        let written = statements.preprobed.execute(params![
-            f.id,
-            i.id,
-            abs,
-            f.rel_path,
-            f.container,
-            size,
-            mtime,
-            f.edition,
-            f.duration_ms.map(|d| d as i64),
-            v.map(|v| v.codec.clone()),
-            v.and_then(|v| v.width),
-            v.and_then(|v| v.height),
-            v.map(|v| v.hdr as i64),
-            v.and_then(|v| v.bit_depth),
-            a.map(|a| a.codec.clone()),
-            a.and_then(|a| a.channels),
-            a.and_then(|a| a.language.clone()),
-            subs,
-            a_tracks,
-            v.and_then(|v| v.hdr_format).map(HdrFormat::as_str),
-            v.and_then(|v| v.dolby_vision_profile),
-            color.and_then(|c| c.primaries.clone()),
-            color.and_then(|c| c.transfer.clone()),
-            color.and_then(|c| c.matrix.clone()),
-        ])?;
-        return Ok(written);
+impl<'tx> FileStatements<'tx> {
+    fn prepare(tx: &'tx Transaction) -> Result<Self> {
+        Ok(Self {
+            tx,
+            stored: tx.prepare(STORED)?,
+            keep: tx.prepare(&format!("{KEEP} WHERE {SCANNED_COLUMNS_MOVED}"))?,
+            reset: tx.prepare(&format!(
+                "{KEEP}, {PROBE_COLUMNS_CLEARED} WHERE {SCANNED_COLUMNS_MOVED} OR {PROBE_COLUMNS_SET}"
+            ))?,
+            preprobed: tx.prepare(PREPROBED)?,
+        })
     }
 
-    let unchanged_probed = statements
-        .probe_kept
-        .query_row(params![abs, size, mtime], |r| r.get::<_, bool>(0))
-        .optional()?
-        .unwrap_or(false);
-    let stmt = if unchanged_probed {
-        &mut statements.keep
-    } else {
-        &mut statements.reset
-    };
-    let written = stmt.execute(params![
-        f.id,
-        i.id,
-        abs,
-        f.rel_path,
-        f.container,
-        size,
-        mtime,
-        f.edition,
-    ])?;
-    Ok(written)
+    fn write(&mut self, scanned: &ScannedFile) -> Result<usize> {
+        if scanned.file.probed {
+            return self.write_probed(scanned);
+        }
+        let stored = self
+            .stored
+            .query_row(params![scanned.path, scanned.size, scanned.mtime], |row| {
+                Ok(StoredFile {
+                    probe_holds: row.get(0)?,
+                    item: row.get(1)?,
+                })
+            })
+            .optional()?;
+        let written = self.write_unprobed(scanned, stored.as_ref())?;
+        if let Some(stored) = stored.filter(|stored| stored.item != scanned.item) {
+            let title = Renamed {
+                before: &stored.item,
+                now: scanned.item,
+            };
+            follow_file(self.tx, &title)?;
+        }
+        Ok(written)
+    }
+
+    fn write_unprobed(
+        &mut self,
+        scanned: &ScannedFile,
+        stored: Option<&StoredFile>,
+    ) -> Result<usize> {
+        let statement = if stored.is_some_and(|stored| stored.probe_holds) {
+            &mut self.keep
+        } else {
+            &mut self.reset
+        };
+        Ok(statement.execute(scanned.columns())?)
+    }
+
+    fn write_probed(&mut self, scanned: &ScannedFile) -> Result<usize> {
+        let file = scanned.file;
+        let video = file.video.as_ref();
+        let audio = file.audio.as_ref();
+        let color = video.and_then(|video| video.color.as_ref());
+        let probe = params![
+            file.duration_ms.map(|duration| duration as i64),
+            video.map(|video| &video.codec),
+            video.and_then(|video| video.width),
+            video.and_then(|video| video.height),
+            video.map(|video| video.hdr as i64),
+            video.and_then(|video| video.bit_depth),
+            audio.map(|audio| &audio.codec),
+            audio.and_then(|audio| audio.channels),
+            audio.and_then(|audio| audio.language.as_ref()),
+            as_json(&file.subtitles),
+            as_json(&file.audio_tracks),
+            video.and_then(|video| Some(video.hdr_format?.as_str())),
+            video.and_then(|video| video.dolby_vision_profile),
+            color.and_then(|color| color.primaries.as_ref()),
+            color.and_then(|color| color.transfer.as_ref()),
+            color.and_then(|color| color.matrix.as_ref()),
+        ];
+        Ok(self
+            .preprobed
+            .execute([&scanned.columns(), probe].concat().as_slice())?)
+    }
+}
+
+fn as_json(tracks: &impl Serialize) -> String {
+    serde_json::to_string(tracks).unwrap_or_else(|_| "[]".into())
 }
 
 #[cfg(test)]
