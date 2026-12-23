@@ -38,8 +38,16 @@ When that address is `http://localhost`, `http://127.0.0.1` or `http://[::1]`
 and nothing listens there, `kroma dev` starts a throwaway server on it: an
 empty data folder holding the demo titles, and an owner account named `dev`
 that the CLI creates and signs in with. Once the server answers, it prints the
-address and the owner's password. Ctrl+C stops the server and deletes its
-folder.
+address and the owner's password, and once the module is installed, the
+address of each of its pages. Ctrl+C stops the server and deletes its folder.
+
+The password is made once and kept in `~/.config/kroma/cli.json`, so every
+throwaway server on this computer has the same one, and your browser can save
+it.
+
+Of the server's log, the terminal shows what your module writes, what the
+server warns of that names your module, and every error. `--server-logs` shows
+all of it.
 
 The demo videos are kept. The first throwaway server writes them in up to half
 a minute into `~/.cache/kroma/demo-media` (`$XDG_CACHE_HOME/kroma/demo-media`
@@ -56,7 +64,9 @@ second.
    server serves no web client until `bun run build:web` has run, and
    `kroma dev` prints the `bun run dev:web` command to use until then.
 4. With Docker installed, `ghcr.io/kromatv/kroma:stable`, the latest stable
-   server, published on the loopback address only.
+   server, published on the loopback address only. With a canary of the SDK,
+   `ghcr.io/kromatv/kroma:latest`, the last build of the `main` branch: a
+   module made with that SDK needs a server no older than it.
 
 With none of them, it stops and lists them.
 
@@ -82,13 +92,19 @@ or `KROMA_EMAIL` and `KROMA_PASSWORD`.
 
 ## What a save does
 
-`kroma dev` watches `server/src`, `server/Cargo.toml`, `ui/src`, `locales`,
-`module.json` and the icon. Each save uploads the half that changed, and the
-server replaces the running module and keeps its database.
+`kroma dev` watches `server/src`, `server/Cargo.toml`, `migrations`, `ui/src`,
+`points`, `locales`, `module.json` and the icon. Each save uploads the half
+that changed, and the server replaces the running module and keeps its
+database.
 
 - A save in `server/` rebuilds the component and writes `ui/src/api.gen.ts`
   again, the page's client for its routes (see
-  [Add routes and call them from the page](routes.md)).
+  [Add routes and call them from the page](routes.md)). When that client
+  changed, the page is built again in the same install.
+- A save in `migrations/` does the same, once `bunx kroma check --fix` has
+  locked the file: until then `kroma dev` says so and installs nothing, so a
+  half-written step never reaches a database. See
+  [Change the schema](storage.md#change-the-schema).
 - A save in `locales/` or `module.json`, or in `ui/` when the page is not
   served live, rebuilds the page and writes `ui/src/messages.d.ts`, the types
   of the page's message keys.
@@ -130,6 +146,14 @@ does not load the live page makes `kroma dev` print that each save rebuilds
 and installs it, and every save under `ui/` then does.
 
 ## Troubleshooting
+
+### the server already ran a migration
+
+A database runs each file of `migrations/` once. When you rewrite one that
+`kroma dev` already installed, the module's database keeps what the earlier
+text made. On a throwaway server, stop `kroma dev` and start it again for an
+empty one. On a server you keep, uninstall the module, which deletes its data,
+then save again.
 
 ### no token for http://kroma.local:4040
 

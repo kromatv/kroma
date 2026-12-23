@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { ownVersion } from '../scaffold/versions';
 
-export const DEFAULT_IMAGE = 'ghcr.io/kromatv/kroma:stable';
+const IMAGE = 'ghcr.io/kromatv/kroma';
+
+/** The server image a CLI at `version` runs: the last stable one, or for a
+ *  canary the last build of `main`, the only one its modules install on. */
+export function imageFor(version: string): string {
+  return `${IMAGE}:${version.includes('-canary') ? 'latest' : 'stable'}`;
+}
 
 export interface ThrowawayOptions {
   serverBin?: string;
@@ -18,7 +25,7 @@ export type Launch =
 const NONE = `no server answers, and there is none to start. Either:
   - pass --server-bin <path> (or set KROMA_SERVER_BIN) to run a kroma-server binary,
   - run kroma dev inside the KROMA repository, which builds the server from source,
-  - or install Docker, to run ${DEFAULT_IMAGE}.
+  - or install Docker, to run ${IMAGE}.
 Or pass --server <url> for a server that is already running.`;
 
 /** The KROMA checkout `dir` sits in: the nearest directory above it holding a
@@ -59,7 +66,7 @@ export function findServer(
     return { kind: 'source', repo };
   }
   if (onPath('docker')) {
-    return { kind: 'docker', image: DEFAULT_IMAGE };
+    return { kind: 'docker', image: imageFor(ownVersion()) };
   }
   throw new Error(NONE);
 }

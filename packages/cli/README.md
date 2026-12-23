@@ -58,18 +58,20 @@ save under `ui/src` reaches your open page without an install.
 
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,
-the latest stable server, on `127.0.0.1` only), creates its
-owner, signs in, and prints the password to open it with. Ctrl+C stops it and
-deletes its data; the demo videos stay in `~/.cache/kroma/demo-media` for the
-next one. `--server-bin <path>` runs a `kroma-server` binary instead, and
-`--server-image` another image.
+the latest stable server, on `127.0.0.1` only; a canary of the CLI runs
+`:latest`), creates its owner, signs in, and prints the password to open it
+with, the same one every time, and the address of each page of the module. Of
+that server's log it shows what is about the module, or all of it with
+`--server-logs`. Ctrl+C stops it and deletes its data; the demo videos stay in
+`~/.cache/kroma/demo-media` for the next one. `--server-bin <path>` runs a
+`kroma-server` binary instead, and `--server-image` another image.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `create [dir]` | Scaffold a module, with tests and a git history. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one. |
-| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`. |
+| `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`, `--server-logs`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
 | `test [dirs] [names]` | Run the module's cargo tests, or the ones whose name holds a word. |
