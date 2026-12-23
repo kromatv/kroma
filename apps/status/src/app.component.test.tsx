@@ -56,6 +56,17 @@ describe('App', () => {
     ]);
   });
 
+  it('says nothing about any service while no watcher answers', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('no network')));
+
+    await opened();
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/can.t tell/);
+    expect(screen.queryAllByRole('slider')).toEqual([]);
+    expect(screen.queryByRole('heading', { name: 'Outages' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'support@kroma.tv' })).toBeTruthy();
+  });
+
   it('looks again every minute, but not while nobody sees the page', async () => {
     const fetched = vi.fn().mockImplementation(async () => well());
     vi.stubGlobal('fetch', fetched);

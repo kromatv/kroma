@@ -22,18 +22,19 @@ export function App() {
   const [lang, choose] = useLang();
   const language = useMemo(() => languageOf(lang), [lang]);
   const picture = usePicture();
+  const known = picture?.checkedAt ? picture : null;
   return (
     <LanguageContext value={language}>
       <TopBar onChoose={choose} />
       <main>
         <Top picture={picture} />
-        {picture &&
+        {known &&
           PLANS.map((plan) => (
             <Band key={plan} title={language.t(`${plan}_title`)} lead={language.t(`${plan}_lead`)}>
-              <ul>{rows(picture, plan)}</ul>
+              <ul>{rows(known, plan)}</ul>
             </Band>
           ))}
-        {picture && <OutageList picture={picture} />}
+        {known && <OutageList picture={known} />}
       </main>
       <Notes />
     </LanguageContext>

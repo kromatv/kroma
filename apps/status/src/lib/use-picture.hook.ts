@@ -4,10 +4,9 @@ import { feedReader } from '#status/lib/read-feeds';
 
 const EVERY_MS = 60_000;
 
-const read = feedReader();
-
 /** How KROMA is, read again every minute while someone looks. Null until the first answer. */
 export function usePicture(): Picture | null {
+  const [read] = useState(feedReader);
   const [picture, setPicture] = useState<Picture | null>(null);
   useEffect(() => {
     const look = () => {
@@ -22,6 +21,6 @@ export function usePicture(): Picture | null {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', look);
     };
-  }, []);
+  }, [read]);
   return picture;
 }
