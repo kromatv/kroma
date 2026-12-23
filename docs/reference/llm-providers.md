@@ -84,6 +84,14 @@ observed.
 - `tool_choice` takes `none`, `auto`, `required` or a named tool (chat
   reference, `ChatToolChoice`).
 
+- Observed 2026-12-22 on `nvidia/nemotron-3-ultra-550b-a55b:free`: a model can
+  cut its own `arguments` short, and Nvidia then refuses the whole next request
+  when that call is repeated in it as written, with a 400 that says
+  "`messages[12].tool_calls[0].function.arguments` must be a valid JSON object
+  string". The retry with `reasoning: {enabled: false}` was refused too, with
+  "Unsupported parameter(s): `reasoning_budget`", though the same setting was
+  accepted on 2026-11-17 (below).
+
 ### Observed on `nvidia/nemotron-3-ultra-550b-a55b:free`, 2026-11-17
 
 The personalize request of `sections.personalize`, answer budget 900:
@@ -146,5 +154,7 @@ sent no reasoning control and its reasoning toggle is hidden in the admin.
   more with reasoning flipped, on OpenRouter and Anthropic only.
 - An error relayed from a provider is logged with that provider's name and the
   first 300 characters of what it said, or its code when it said nothing.
+- A tool call whose arguments are not a JSON object runs with `{}`, and goes back
+  to the provider with `{}` in their place.
 - The last turn of a tool run withholds the tools and tells the model to answer
   from what it has gathered.

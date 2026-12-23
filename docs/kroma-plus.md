@@ -30,7 +30,8 @@ This page is the contract between the three programs involved:
   anybody connects from, because a relay's report has no field for any of it. It
   limits how often one address may call it, and stores no address.
   Of a server's name it keeps the account at Let's Encrypt the server made for
-  itself, which says nothing about the person.
+  itself, which says nothing about the person, and the name its owner chose, which
+  anybody can read in the DNS.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
@@ -40,8 +41,9 @@ This page is the contract between the three programs involved:
   the letter. Cloudflare carries the letter, and lists for a month who was written to.
 
 The service forgets by itself: a day's traffic after two months, a relay's
-report after eight days, a change of server after a month, a server's name three
-months after it was taken out of the zone, and a licence a year after it ended.
+report after eight days, a change of server or of name after a month, a server's
+name three months after it was taken out of the zone, and a licence, or a name its
+owner gave up, a year after it ended.
 
 ## Signatures
 
@@ -136,20 +138,38 @@ unix seconds, at most five minutes from the service's clock):
 | `pass` | | the `licence` the server holds, and the same; both `null` without one |
 | `key` | | a new licence key, which replaces the one before |
 | `release` | | the same, and the server no longer holds the licence |
+| `name` | `name` | the same as `pass`, once the server goes by that name, or by its own again for `null` |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
-`relay` is `{pass, zone, names, relays: [{name, address, key}]}`: where the
+`relay` is `{pass, zone, host, names, relays: [{name, address, key}]}`: where the
 relays are, the public key each one proves itself with, the domain the server's
-own name is under, and where it asks for the records of that name. It is `null`
-while a licence is blocked or has ended, because a relay lets in whoever shows a
-pass newer than the block.
+own name is under, the host its owner chose when they chose one, and where the
+server asks for the records of its host. It is `null` while a licence is blocked
+or has ended, because a relay lets in whoever shows a pass newer than the block.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five
 servers in thirty days), `no-licence-or-already-asked`, `not-on-sale`,
 `not-paid-here` (a licence that was given has nothing to manage),
-`too-many-requests`.
+`too-many-requests`, and for a name `name-invalid`, `name-refused`, `name-taken`
+and `renamed-too-often`.
+
+### A name somebody chooses
+
+A licence has one name at a time, 3 to 32 letters of `a` to `z`, digits and single
+hyphens, and may change it three times in thirty days. It belongs to the licence, so
+it goes along to another server. The first host stays in the DNS until the server
+asks for a certificate for the new one, then it stops answering.
+
+Refused are the names a zone or a mail program needs, words that make a page look
+like the sign-in of somebody else, the names of big services, and insults. Digits
+that stand for letters are read as letters. The lists are in
+`packages/plus/worker/names/kept-words.ts`.
+
+A name its owner gave up, or whose licence ended, stays closed to everybody else for a
+year. The people of the old server still have its address, and whoever got the name
+would be sent their passwords.
 
 A licence key is 125 random bits, and the service stores only its hash. Nobody
 can look a key up again, so showing one makes a new one. The one exception is the

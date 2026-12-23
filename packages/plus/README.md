@@ -37,7 +37,7 @@ takes the names of the servers without a licence out of the zone.
 - `worker/store.ts` is every SQL statement. The tests run them, and the
   migrations, on a real SQLite.
 - `worker/names/` writes the servers' names in the relays' zone, through
-  Cloudflare's API.
+  Cloudflare's API, and says which names their owners may choose.
 - `worker/billing/` is everything Stripe: what is on sale, the pages that sell and
   manage a licence, and the announcements that write one down.
 - `worker/mail/` is what the service writes to buyers, in the languages of the site.

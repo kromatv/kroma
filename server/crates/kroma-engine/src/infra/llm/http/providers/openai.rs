@@ -6,6 +6,8 @@ use super::super::ask::{Ask, ToolChoice};
 use super::super::cut_short::CutShort;
 use super::{openai_tool, openrouter, Provider};
 
+mod tool_calls;
+
 // The OpenAI chat-completions wire protocol also serves every compatible
 // server (Ollama, llama.cpp, LM Studio, vLLM) and OpenRouter, which is the
 // same wire format save for its default base URL, an optional `X-Title`
@@ -142,35 +144,7 @@ impl Provider for OpenAi {
             .and_then(Value::as_str)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_string);
-        let mut calls = Vec::new();
-        if let Some(tcs) = msg.get("tool_calls").and_then(Value::as_array) {
-            for tc in tcs {
-                let id = tc
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string();
-                let f = tc
-                    .get("function")
-                    .ok_or_else(|| anyhow!("OpenAI tool_call missing function"))?;
-                let name = f
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string();
-                // Spec says `arguments` is a JSON-encoded string, but several
-                // OpenAI-compatible servers (Ollama, llama.cpp, LM Studio) hand
-                // back an object instead accept both; empty/garbage → `{}`.
-                let args = match f.get("arguments") {
-                    Some(Value::String(s)) if !s.trim().is_empty() => {
-                        serde_json::from_str(s).unwrap_or_else(|_| json!({}))
-                    }
-                    Some(obj @ Value::Object(_)) => obj.clone(),
-                    _ => json!({}),
-                };
-                calls.push(ToolCall { id, name, args });
-            }
-        }
+        let calls = tool_calls::asked_in(msg)?;
         if text.is_none() && calls.is_empty() {
             if let Some(cut) = CutShort::openai(v) {
                 return Err(cut.into());
@@ -179,7 +153,7 @@ impl Provider for OpenAi {
         Ok(Turn {
             text,
             tool_calls: calls,
-            assistant_msg: msg.clone(),
+            assistant_msg: tool_calls::echoed(msg),
         })
     }
     fn tool_result_messages(&self, results: &[(ToolCall, String)]) -> Vec<Value> {

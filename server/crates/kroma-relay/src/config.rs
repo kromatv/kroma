@@ -10,6 +10,7 @@ const LISTEN: &str = "0.0.0.0:443";
 const KEY_FILE: &str = "/var/lib/kroma-relay/key";
 const MOST: usize = 20_000;
 const MOST_EACH: usize = 512;
+const MOST_VISITORS: usize = 2_000;
 
 /// How a relay is set up, from its environment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +37,8 @@ pub struct Config {
     pub most: usize,
     /// `KROMA_RELAY_MOST_EACH`: how many of them from one address.
     pub most_each: usize,
+    /// `KROMA_RELAY_MOST_VISITORS`: how many of them to one server.
+    pub most_visitors: usize,
 }
 
 impl Config {
@@ -47,6 +50,13 @@ impl Config {
         let set = |name: &str| given(name).filter(|value| !value.is_empty());
         let needed = |name: &str| set(name).with_context(|| format!("{name} is not set"));
         let or = |name: &str, usual: &str| set(name).unwrap_or_else(|| usual.to_owned());
+        let number = |name: &str, usual| {
+            set(name).map_or(Ok(usual), |value| {
+                value
+                    .parse()
+                    .with_context(|| format!("{name} is not a number"))
+            })
+        };
         Ok(Self {
             listen: or("KROMA_RELAY_LISTEN", LISTEN)
                 .parse()
@@ -57,22 +67,11 @@ impl Config {
             key_file: or("KROMA_RELAY_KEY_FILE", KEY_FILE).into(),
             reports: set("KROMA_RELAY_REPORTS"),
             beside: beside(&or("KROMA_RELAY_BESIDE", ""))?,
-            most: number("KROMA_RELAY_MOST", set("KROMA_RELAY_MOST"), MOST)?,
-            most_each: number(
-                "KROMA_RELAY_MOST_EACH",
-                set("KROMA_RELAY_MOST_EACH"),
-                MOST_EACH,
-            )?,
+            most: number("KROMA_RELAY_MOST", MOST)?,
+            most_each: number("KROMA_RELAY_MOST_EACH", MOST_EACH)?,
+            most_visitors: number("KROMA_RELAY_MOST_VISITORS", MOST_VISITORS)?,
         })
     }
-}
-
-fn number(name: &str, set: Option<String>, usual: usize) -> Result<usize> {
-    set.map_or(Ok(usual), |value| {
-        value
-            .parse()
-            .with_context(|| format!("{name} is not a number"))
-    })
 }
 
 fn issuers(keys: &str) -> Result<Vec<PublicKey>> {
@@ -104,6 +103,7 @@ impl Config {
             beside: vec![],
             most: MOST,
             most_each: MOST_EACH,
+            most_visitors: MOST_VISITORS,
         }
     }
 }
@@ -143,6 +143,7 @@ mod tests {
         assert_eq!(config.reports, None);
         assert_eq!(config.beside, []);
         assert_eq!((config.most, config.most_each), (MOST, MOST_EACH));
+        assert_eq!(config.most_visitors, MOST_VISITORS);
     }
 
     #[test]
@@ -156,6 +157,7 @@ mod tests {
             ),
             ("KROMA_RELAY_MOST", "50"),
             ("KROMA_RELAY_MOST_EACH", "5"),
+            ("KROMA_RELAY_MOST_VISITORS", "7"),
         ])
         .unwrap();
 
@@ -172,6 +174,7 @@ mod tests {
             ]
         );
         assert_eq!((config.most, config.most_each), (50, 5));
+        assert_eq!(config.most_visitors, 7);
     }
 
     #[test]

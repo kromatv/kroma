@@ -1,4 +1,5 @@
 import type { D1Database } from './database';
+import { chosenStore, type ChosenStore } from './names/chosen-store';
 import { COLUMNS, type Metered, meteredOf, USED } from './rows';
 import type { Report } from './schemas';
 import type { Licence } from './standing';
@@ -10,7 +11,8 @@ export interface Rekey {
   askedAt: number;
 }
 
-/** The oldest traffic, relay reports, moves and end of a licence that are still kept. */
+/** The oldest traffic, relay reports, moves and end of a licence or of a name that are still
+ *  kept. */
 export interface Expiry {
   day: string;
   report: number;
@@ -18,13 +20,14 @@ export interface Expiry {
   ended: number;
 }
 
-/** How many times a licence may change servers from `since` on. */
+/** How many times a licence may change servers, or names, from `since` on. */
 export interface MoveLimit {
+  what: 'server' | 'name';
   since: number;
   most: number;
 }
 
-export interface Store {
+export interface Store extends ChosenStore {
   heldBy: (server: string, since: string) => Promise<Metered | null>;
   withKey: (keyHash: string) => Promise<Licence | null>;
   /** Counts a move of the licence, unless it already has as many as `limit` allows. False then. */
@@ -73,15 +76,15 @@ function keyQueries(db: D1Database) {
   };
 }
 
-const COUNT_MOVE = `INSERT INTO moves (licence, at)
-  SELECT ?1, ?2
-   WHERE (SELECT COUNT(*) FROM moves WHERE licence = ?1 AND at >= ?3) < ?4
+const COUNT_MOVE = `INSERT INTO moves (licence, at, what)
+  SELECT ?1, ?2, ?5
+   WHERE (SELECT COUNT(*) FROM moves WHERE licence = ?1 AND at >= ?3 AND what = ?5) < ?4
   RETURNING licence`;
 
 function moveQueries(db: D1Database) {
   return {
-    async countMove(licence: string, now: number, { since, most }: MoveLimit) {
-      const { results } = await db.prepare(COUNT_MOVE).bind(licence, now, since, most).all();
+    async countMove(licence: string, now: number, { what, since, most }: MoveLimit) {
+      const { results } = await db.prepare(COUNT_MOVE).bind(licence, now, since, most, what).all();
       return results.length > 0;
     },
     async assign(licence: string, server: string) {
@@ -137,6 +140,7 @@ function trafficQueries(db: D1Database) {
         db.prepare('DELETE FROM batches WHERE at < ?1').bind(report),
         db.prepare('DELETE FROM moves WHERE at < ?1').bind(move),
         db.prepare('DELETE FROM licences WHERE paid_until < ?1').bind(ended),
+        db.prepare('DELETE FROM kept_names WHERE at < ?1').bind(ended),
       ]);
     },
   };
@@ -147,6 +151,7 @@ export function d1Store(db: D1Database): Store {
   return {
     ...licenceQueries(db),
     ...keyQueries(db),
+    ...chosenStore(db),
     ...moveQueries(db),
     ...reportQueries(db),
     ...trafficQueries(db),

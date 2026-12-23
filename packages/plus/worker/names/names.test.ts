@@ -1,52 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { GRACE_SECS } from '../standing';
-import {
-  DAY,
-  deny,
-  NOW,
-  type Party,
-  party,
-  RELAY_IP,
-  type Service,
-  service,
-  VECTORS,
-} from '../test-support';
+import { DAY, deny, NOW, party, service, VECTORS } from '../test-support';
 import { hostOf } from './host';
 import { MAX_ASKS } from './name-store';
-import { ACCOUNT, askName, cloudflare, ZONE_ID } from './test-support';
+import { ACCOUNT, askName, holder, recordsFor, ZONE, ZONE_ID } from './test-support';
 
 const OTHER_ACCOUNT = 'https://acme-v02.api.letsencrypt.org/acme/acct/7';
-const ZONE = 'relay.test';
 
 afterEach(() => vi.useRealTimers());
-
-interface Holder {
-  plus: Service;
-  zone: ReturnType<typeof cloudflare>;
-  server: Party;
-  host: string;
-  key: string;
-  id: string;
-}
-
-/** A server with a licence, and the zone its name goes in. */
-async function holder(paidUntil?: number): Promise<Holder> {
-  const plus = await service();
-  const zone = cloudflare(plus);
-  const server = await party();
-  const { key, id } = await plus.grant('plus-home', paidUntil);
-  await plus.ask(server, { act: 'activate', key });
-  return { plus, zone, server, host: await hostOf(server.publicKey, ZONE), key, id };
-}
-
-function recordsFor(host: string, account: string, ip = RELAY_IP) {
-  const value = `letsencrypt.org; accounturi=${account}; validationmethods=tls-alpn-01`;
-  return [
-    { type: 'A', name: host, content: ip, ttl: 300, proxied: false },
-    { type: 'CAA', name: host, data: { flags: 0, tag: 'issue', value }, ttl: 300 },
-  ];
-}
 
 describe('the name of a server', () => {
   it('is the host and the request the Rust side makes', async () => {
