@@ -7,6 +7,8 @@ const Relay = z.object({ name: z.string(), address: z.string(), key: z.string() 
 /** A relay as a server is told of it: where it connects, and the key the relay signs with. */
 export type Relay = z.infer<typeof Relay>;
 
+const Rooms = z.tuple([z.object({ room: z.number() })]);
+
 const USED = `used AS (SELECT * FROM relays
     WHERE opened_at IS NOT NULL AND (leaving_at IS NULL OR leaving_at > ?1))`;
 
@@ -20,28 +22,38 @@ export const THERE = `${USED},
 export interface RelayStore {
   /** The relays servers connect to, whether they are there just now or not. */
   inUse: (now: number) => Promise<Relay[]>;
+  /** How many terabytes a month may be sold on the relays that are there. */
+  roomTb: (now: number) => Promise<number>;
   /** The key the relay signs with, null for one that is not ours. */
   keyOf: (name: string) => Promise<string | null>;
   /** Notes that the relay reported. The first time, it opens. */
   heard: (name: string, now: number) => Promise<void>;
 }
 
+async function relaysOf(db: D1Database, query: string, bound: string | number): Promise<Relay[]> {
+  const { results } = await db.prepare(query).bind(bound).all();
+  return z.array(Relay).parse(results);
+}
+
 /** The statements over `relays`. */
 export function relayStore(db: D1Database): RelayStore {
   return {
-    async inUse(now) {
+    inUse: (now) =>
+      relaysOf(db, `WITH ${USED} SELECT name, address, key FROM used ORDER BY name`, now),
+    async roomTb(now) {
       const { results } = await db
-        .prepare(`WITH ${USED} SELECT name, address, key FROM used ORDER BY name`)
+        .prepare(`WITH ${THERE} SELECT TOTAL(room_tb) AS room FROM there`)
         .bind(now)
         .all();
-      return z.array(Relay).parse(results);
+      return Rooms.parse(results)[0].room;
     },
     async keyOf(name) {
-      const { results } = await db
-        .prepare('SELECT name, address, key FROM relays WHERE name = ?1')
-        .bind(name)
-        .all();
-      return z.array(Relay).parse(results)[0]?.key ?? null;
+      const known = await relaysOf(
+        db,
+        'SELECT name, address, key FROM relays WHERE name = ?1',
+        name,
+      );
+      return known[0]?.key ?? null;
     },
     async heard(name, now) {
       await db

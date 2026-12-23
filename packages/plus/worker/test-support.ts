@@ -178,6 +178,11 @@ export async function addRelay(
     .run();
 }
 
+/** Sets how many terabytes a month may be sold on each relay. */
+export async function haveRoom(db: D1Database, roomTb: number): Promise<void> {
+  await db.prepare('UPDATE relays SET room_tb = ?1').bind(roomTb).run();
+}
+
 function settings(db: D1Database, letters: Letter[]): Env {
   return {
     PLUS_DB: db,
