@@ -11,7 +11,7 @@ describe('AmbientPanel', () => {
   it('offers off and the four speeds, and says what the light does', () => {
     render(
       <I18nProvider locale="en">
-        <AmbientPanel value="moderate" onSelect={vi.fn()} onBack={vi.fn()} />
+        <AmbientPanel current="moderate" onSelect={vi.fn()} onBack={vi.fn()} />
       </I18nProvider>,
     );
 
@@ -26,7 +26,7 @@ describe('AmbientPanel', () => {
     const onBack = vi.fn();
     render(
       <I18nProvider locale="en">
-        <AmbientPanel value="moderate" onSelect={onSelect} onBack={onBack} />
+        <AmbientPanel current="moderate" onSelect={onSelect} onBack={onBack} />
       </I18nProvider>,
     );
 

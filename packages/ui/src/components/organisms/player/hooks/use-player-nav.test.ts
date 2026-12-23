@@ -11,7 +11,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 function hidden(actions = makeActions()) {
-  const view = nav(WEB_FLAGS, true, actions);
+  const view = nav({ playing: true, actions });
   act(() => {
     vi.advanceTimersByTime(3500);
   });
@@ -27,10 +27,11 @@ describe('usePlayerNav initial state', () => {
     expect(result.current.spot).toBeNull();
   });
 
-  it('exposes the control row it was given and follows it when hasNext appears', () => {
+  it('exposes the control row it was given and follows it when a next episode arrives', () => {
+    const actions = makeActions();
     const { result, rerender } = renderHook(
       ({ hasNext }) =>
-        usePlayerNav(false, makeActions({ hasNext }), controlOrder(WEB_FLAGS, hasNext)),
+        usePlayerNav({ playing: false, actions, controls: controlOrder(WEB_FLAGS, hasNext) }),
       { initialProps: { hasNext: false } },
     );
 
@@ -117,7 +118,7 @@ describe('usePlayerNav chromeKey', () => {
   });
 
   it('keeps Down on the row when there is nothing up next', () => {
-    const { result, press } = nav(WEB_FLAGS, false, makeActions({ sheetHasItems: false }));
+    const { result, press } = nav({ actions: makeActions({ sheetHasItems: false }) });
     act(() => result.current.focus('play'));
 
     const taken = press('down');

@@ -8,7 +8,8 @@ import { styles, sv, useStyleScope, useSv } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { sortParts } from '#ui/lib/parts/parts';
-import { matchText, textRuns } from '#ui/lib/search/text-match';
+import { matchText } from '#ui/lib/search/text-match';
+import { textRuns } from '#ui/lib/search/text-runs';
 import { useTDefault } from '#ui/services/i18n';
 import { ROW_INSET, rowMediaCorner } from './entry-metrics';
 import {

@@ -42,6 +42,19 @@ describe('AudioPanel', () => {
     expect(screen.getByText('French')).toBeTruthy();
   });
 
+  it('leaves the channels out when the file does not say', () => {
+    show(
+      <AudioPanel
+        tracks={[track({ index: 1, codec: 'aac', channels: null })]}
+        current={1}
+        onSelect={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('AAC')).toBeTruthy();
+  });
+
   it('names each row and says which track is playing', () => {
     show(
       <AudioPanel

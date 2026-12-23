@@ -5,9 +5,9 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
-import { PEEK_HEIGHT, type UpNextItem } from '../parts/up-next-sheet';
+import { PEEK_HEIGHT } from '../parts/up-next-sheet';
 import { fakeController } from '../player.fixture';
-import { Credits, Resume, UpNext } from '../player-parts';
+import { Credits, Resume, SkipIntro, UpNext } from '../player-settings.component';
 import { type PlayerController, WEB_FLAGS } from '../types';
 import { usePlayerRoot } from './use-player-root.hook';
 
@@ -16,9 +16,7 @@ const layout = (width: number, height: number) =>
 
 const EMPTY_DATA = { nextEpisodes: [], recommendations: [] };
 
-const NEXT: UpNextItem = { id: 'e2', title: 'Two' };
-
-const ONE_MORE = { nextEpisodes: [NEXT], recommendations: [] };
+const ONE_MORE = { nextEpisodes: [{ id: 'e2', title: 'Two' }], recommendations: [] };
 
 const onScreenWrapper = ({ children }: { children: ReactNode }) =>
   onScreen(createElement(Fragment, null, children));
@@ -40,17 +38,6 @@ function root(over: Partial<PlayerController> = {}, children?: ReactNode) {
 }
 
 describe('usePlayerRoot', () => {
-  it('hands out inert defaults when no slot supplies them', () => {
-    const { result } = root();
-
-    expect(result.current.tileAt(0)).toBeNull();
-    expect(result.current.onAppearanceChange({})).toBeUndefined();
-    expect(result.current.subtitleGen.canCreate).toBe(false);
-    expect(result.current.subtitleGen.onCancel('a')).toBeUndefined();
-    expect(result.current.subtitleGen.onDelete('a')).toBeUndefined();
-    expect(result.current.subtitleGen.onStart({} as never)).toBeUndefined();
-  });
-
   it('takes the sheet and credits data from their slots', () => {
     const onPlay = vi.fn();
     const slots = [
@@ -60,25 +47,25 @@ describe('usePlayerRoot', () => {
 
     const { result } = root({}, slots);
 
-    expect(result.current.upNext).toBe(EMPTY_DATA);
-    expect(result.current.onPlayNext).toBe(onPlay);
+    expect(result.current.slots.upNext.data).toBe(EMPTY_DATA);
+    expect(result.current.slots.credits.onPlay).toBe(onPlay);
   });
 
   it('tracks the stage size from layout events and ignores empty ones', () => {
     const { result } = root();
 
-    act(() => result.current.onStageLayout(layout(1280.4, 720.2)));
-    act(() => result.current.onStageLayout(layout(0, 0)));
+    act(() => result.current.layout.onStageLayout(layout(1280.4, 720.2)));
+    act(() => result.current.layout.onStageLayout(layout(0, 0)));
 
-    expect(result.current.stageSize).toEqual({ width: 1280, height: 720 });
+    expect(result.current.layout.stageSize).toEqual({ width: 1280, height: 720 });
   });
 
   it('keeps the previous transport height when the measurement is zero', () => {
     const { result } = root();
 
-    act(() => result.current.onTransportLayout(layout(800, 96.4)));
-    act(() => result.current.onTransportLayout(layout(800, 0)));
-    const lifted = result.current.introLift;
+    act(() => result.current.layout.onTransportLayout(layout(800, 96.4)));
+    act(() => result.current.layout.onTransportLayout(layout(800, 0)));
+    const lifted = result.current.chrome.introLift;
 
     expect(lifted).toBeGreaterThan(0);
   });
@@ -86,17 +73,19 @@ describe('usePlayerRoot', () => {
   it('clears the transport with the cue while the controls are shown', () => {
     const { result } = root();
 
-    act(() => result.current.onTransportLayout(layout(800, 140)));
+    act(() => result.current.layout.onTransportLayout(layout(800, 140)));
 
-    expect(result.current.cueClearance).toBeGreaterThan(result.current.bottomInset + 140);
+    expect(result.current.chrome.cueClearance).toBeGreaterThan(
+      result.current.chrome.bottomInset + 140,
+    );
   });
 
   it('clears the up-next peek with the cue while the peek is shown', () => {
     const { result } = root({}, createElement(UpNext, { data: ONE_MORE }));
 
-    act(() => result.current.onTransportLayout(layout(800, 140)));
+    act(() => result.current.layout.onTransportLayout(layout(800, 140)));
 
-    expect(result.current.cueClearance).toBeGreaterThan(PEEK_HEIGHT + 140);
+    expect(result.current.chrome.cueClearance).toBeGreaterThan(PEEK_HEIGHT + 140);
   });
 
   it.each([
@@ -106,40 +95,41 @@ describe('usePlayerRoot', () => {
   ])('on a stage of %i by %i, shows the up-next peek: %s', (width, height, shown) => {
     const { result } = root({}, createElement(UpNext, { data: ONE_MORE }));
 
-    act(() => result.current.onStageLayout(layout(width, height)));
-    act(() => result.current.onTransportLayout(layout(width, 150)));
+    act(() => result.current.layout.onStageLayout(layout(width, height)));
+    act(() => result.current.layout.onTransportLayout(layout(width, 150)));
 
-    expect(result.current.peekVisible).toBe(shown);
-    expect(result.current.bottomInset < PEEK_HEIGHT).toBe(!shown);
+    expect(result.current.chrome.peekVisible).toBe(shown);
+    expect(result.current.chrome.bottomInset < PEEK_HEIGHT).toBe(!shown);
   });
 
   it('lets the cue rest at the foot of the picture while the controls are hidden', () => {
     const { result } = root();
 
-    act(() => result.current.openSheet());
+    act(() => result.current.nav.openOverlay('sheet'));
 
-    expect(result.current.cueClearance).toBe(0);
+    expect(result.current.chrome.cueClearance).toBe(0);
   });
 
-  it('starts over from the beginning when the resume prompt is declined', () => {
-    const { result, controller } = root(
-      { playing: true, waiting: false, cur: 600 },
-      createElement(Resume, { at: 600 }),
-    );
+  it('keeps the skip pill down while the resume card is up, and gives it back after', () => {
+    const { result } = root({ playing: true, waiting: false, cur: 600 }, [
+      createElement(Resume, { key: 'r', at: 600 }),
+      createElement(SkipIntro, { key: 's', active: true, onSkip: vi.fn() }),
+    ]);
+    const under = result.current.intro?.active;
 
-    act(() => result.current.startOver());
+    act(() => result.current.notice.dismiss());
 
-    expect(controller.seekTo).toHaveBeenCalledWith(0);
-    expect(result.current.notice.shown).toBe(false);
+    expect(under).toBe(false);
+    expect(result.current.intro?.active).toBe(true);
   });
 
   it('moves the volume a step and flashes it when the volume control takes Up', () => {
     const { result, controller } = root({ volume: 0.5, volumeMax: 1 });
 
-    act(() => result.current.volumeNudge(1));
+    act(() => result.current.nudges.stepVolume(1));
 
     expect(controller.setVolume).toHaveBeenCalledWith(0.55);
-    expect(result.current.flash).toMatchObject({ kind: 'volume' });
+    expect(result.current.nudges.flash).toMatchObject({ kind: 'volume' });
   });
 
   it('plays the next episode when the next control is activated', () => {
@@ -151,30 +141,11 @@ describe('usePlayerRoot', () => {
     expect(onPlay).toHaveBeenCalledOnce();
   });
 
-  it('opens the sheet overlay', () => {
-    const { result } = root();
+  it('says why it was closed', () => {
+    const { result, onClose } = root();
 
-    act(() => result.current.openSheet());
+    act(() => result.current.nav.exit('stop'));
 
-    expect(result.current.nav.overlay).toBe('sheet');
-  });
-
-  it('closes the overlay before running an overflow control', () => {
-    const { result, controller } = root({ togglePip: vi.fn() });
-
-    act(() => result.current.openSheet());
-    act(() => result.current.runOverflow('pip'));
-
-    expect(result.current.nav.overlay).toBeNull();
-    expect(controller.togglePip).toHaveBeenCalledOnce();
-  });
-
-  it('plays a sheet item through the up-next slot', () => {
-    const onPlay = vi.fn();
-    const { result } = root({}, createElement(UpNext, { data: EMPTY_DATA, onPlay }));
-
-    act(() => result.current.playUpNextItem(NEXT));
-
-    expect(onPlay).toHaveBeenCalledWith(NEXT);
+    expect(onClose).toHaveBeenCalledWith({ reason: 'stop' });
   });
 });

@@ -1,3 +1,4 @@
+import type { Direction } from '@kromatv/spatial-nav';
 import type { PlayerFlags } from '#ui/components/organisms/player/types';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
@@ -78,6 +79,23 @@ const EVERY_CONTROL = controlOrder(
 /** A control's slot in the row whichever others are present, so one that
  * arrives late (the next episode, cast) takes its place rather than the end. */
 export const controlSlot = (id: ControlId): number => EVERY_CONTROL.indexOf(id);
+
+interface ChromePress {
+  direction: Direction;
+  spot: Spot | null;
+  controls: readonly Spot[];
+}
+
+/** What a press past the edge of the shown chrome asks for: Up from the back button
+ *  puts it away, Down from the row raises the up-next sheet. Null leaves the press to
+ *  the navigator. */
+export function chromeEdge({ direction, spot, controls }: ChromePress): 'hide' | 'sheet' | null {
+  if (spot === 'back') {
+    return direction === 'up' ? 'hide' : null;
+  }
+  const onRow = spot !== null && controls.includes(spot);
+  return onRow && direction === 'down' ? 'sheet' : null;
+}
 
 /**
  * Imperative handle an open panel exposes so the player shell can give it Back

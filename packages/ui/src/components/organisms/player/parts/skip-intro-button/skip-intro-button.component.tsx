@@ -35,14 +35,8 @@ export interface SkipIntroButtonProps {
   onBlur?: () => void;
 }
 
-export function SkipIntroButton({
-  visible,
-  scale = 1,
-  lift,
-  onSkip,
-  onFocus,
-  onBlur,
-}: Readonly<SkipIntroButtonProps>) {
+export function SkipIntroButton(props: Readonly<SkipIntroButtonProps>) {
+  const { visible, scale = 1, lift, onSkip, onFocus, onBlur } = props;
   const skipPillScoped = useSv(skipPill);
   const within = useFocusWithin(onFocus, onBlur);
   const handle = useRef<FocusHandle>(null);
@@ -51,16 +45,14 @@ export function SkipIntroButton({
       handle.current?.focus();
     }
   }, [visible]);
-
   const t = useT();
-  const px = scaler(scale);
   if (!visible) {
     return null;
   }
   // Scaled off the SAME constant as the row beneath it: unscaled, the two right
   // edges would disagree below the design width.
   return (
-    <Box absolute bottom={lift} end={px(GUTTER)} z={30}>
+    <Box absolute bottom={lift} end={scaler(scale)(GUTTER)} z={30}>
       <Button
         variant={within.focused ? 'primary' : 'scrim'}
         focusHandle={handle}

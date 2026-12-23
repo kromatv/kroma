@@ -2,6 +2,7 @@
 
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { PlayerSlots } from '../player-slots';
 import { usePlayerEnding } from './use-player-ending.hook';
 
 interface Playhead {
@@ -11,6 +12,10 @@ interface Playhead {
   endedNonce: number;
 }
 
+type Slots = Pick<PlayerSlots, 'credits' | 'postPlay' | 'upNext'>;
+
+const NOTHING = { nextEpisodes: [], recommendations: [] };
+
 const OFFER = { id: 'next', title: 'Next film' };
 
 function mount(start: Playhead) {
@@ -18,7 +23,7 @@ function mount(start: Playhead) {
     (playhead: Playhead) =>
       usePlayerEnding({
         controller: { seekPreview: null, ...playhead },
-        postPlay: OFFER,
+        slots: { credits: {}, postPlay: { item: OFFER }, upNext: { data: NOTHING } },
         onLeave: vi.fn(),
         onClearOverlay: vi.fn(),
       }),
@@ -64,5 +69,58 @@ describe('the end screen', () => {
     rerender({ ...ENDED, endedNonce: 2 });
 
     expect(result.current.over).toBe(true);
+  });
+});
+
+function ending(slots: Partial<Slots>, onLeave = vi.fn()) {
+  return renderHook(
+    ({ endedNonce }) =>
+      usePlayerEnding({
+        controller: { ...ENDED, seekPreview: null, endedNonce },
+        slots: { credits: {}, postPlay: { item: null }, upNext: { data: NOTHING }, ...slots },
+        onLeave,
+        onClearOverlay: vi.fn(),
+      }),
+    { initialProps: { endedNonce: 0 } },
+  );
+}
+
+describe('what comes after the film', () => {
+  it('plays the film on offer, and nothing without one', () => {
+    const onPlay = vi.fn();
+    const upNext = { data: NOTHING, onPlay };
+
+    ending({ upNext }).result.current.playOffer();
+    ending({ upNext, postPlay: { item: OFFER } }).result.current.playOffer();
+
+    expect(onPlay.mock.calls).toEqual([[OFFER]]);
+  });
+
+  it('takes a press on the offer from a host that plays nothing', () => {
+    const { result } = ending({ postPlay: { item: OFFER } });
+
+    expect(() => result.current.playOffer()).not.toThrow();
+  });
+
+  it('goes home where the host says, or out of the player', () => {
+    const onHome = vi.fn();
+    const onLeave = vi.fn();
+
+    ending({ postPlay: { item: OFFER, onHome } }, onLeave).result.current.goHome();
+    expect([onHome.mock.calls.length, onLeave.mock.calls.length]).toEqual([1, 0]);
+
+    ending({ postPlay: { item: OFFER } }, onLeave).result.current.goHome();
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it('runs on to the next episode as this one ends', () => {
+    const onPlay = vi.fn();
+    const onLeave = vi.fn();
+    const { rerender } = ending({ credits: { onPlay } }, onLeave);
+
+    rerender({ endedNonce: 1 });
+
+    expect(onPlay).toHaveBeenCalledOnce();
+    expect(onLeave).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,11 @@ import { ringRoom } from './scroll-ring-room';
 
 describe('ringRoom', () => {
   it('reaches out sideways only for a page', () => {
-    const room = ringRoom({ marginStart: 4 }, { paddingHorizontal: 10, paddingTop: 3 }, false);
+    const room = ringRoom({
+      box: { marginStart: 4 },
+      content: { paddingHorizontal: 10, paddingTop: 3 },
+      horizontal: false,
+    });
 
     expect(room.box).toEqual({ marginStart: 4 - RING_ROOM, marginEnd: -RING_ROOM });
     expect(room.content).toEqual({
@@ -16,13 +20,13 @@ describe('ringRoom', () => {
   });
 
   it('adds its room to the start and end a caller laid out', () => {
-    const room = ringRoom(undefined, { paddingStart: 64, paddingEnd: 32 }, false);
+    const room = ringRoom({ content: { paddingStart: 64, paddingEnd: 32 }, horizontal: false });
 
     expect(room.content).toEqual({ paddingStart: 64 + RING_ROOM, paddingEnd: 32 + RING_ROOM });
   });
 
   it('reaches out on all four sides for a row', () => {
-    const room = ringRoom(undefined, { padding: 8 }, true);
+    const room = ringRoom({ content: { padding: 8 }, horizontal: true });
 
     expect(room.box).toEqual({
       marginTop: -RING_ROOM,
