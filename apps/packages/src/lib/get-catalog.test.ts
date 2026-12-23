@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_REPO } from './catalog';
+import { answerRelease } from './github-releases.fixture';
 import { requestUrl } from './request-url.fixture';
 
 vi.mock('@tanstack/react-start/server', () => ({
@@ -32,13 +33,14 @@ async function payload(source: string) {
   return catalogPayload(source);
 }
 
-function ghServing(releases: unknown[]) {
+function ghServing(releases: { tag_name: string }[]) {
   vi.stubGlobal('caches', undefined);
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
-      if (new URL(requestUrl(input)).hostname === 'api.github.com') {
-        return Response.json(releases);
+      const url = requestUrl(input);
+      if (new URL(url).hostname === 'api.github.com') {
+        return answerRelease(releases, url);
       }
       return new Response('', { status: 404 });
     }),
@@ -51,7 +53,7 @@ afterEach(() => {
 });
 
 describe('catalogPayload', () => {
-  it('turns every published release into a row DSM and the page agree on', async () => {
+  it('turns the release on offer into a row DSM and the page agree on', async () => {
     ghServing(RELEASES);
     const { source, repo, fetchedAt, rows } = await payload('https://packages.kroma.tv/');
     expect(source).toBe('https://packages.kroma.tv/');

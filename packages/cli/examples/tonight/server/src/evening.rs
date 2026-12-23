@@ -4,15 +4,10 @@ use kroma::host::{
 use kroma::prelude::*;
 
 use crate::kept::Kept;
-use crate::settings::{self, Settings};
+use crate::settings::Settings;
 use crate::webhook;
 
 pub async fn pick(ctx: Ctx) -> Result {
-    let settings = settings::read().await?;
-    pick_with(ctx, settings).await
-}
-
-pub async fn pick_with(ctx: Ctx, settings: Settings) -> Result {
     let sql =
         "SELECT item_id, title, kept_by FROM kept ORDER BY random()";
     let kept: Vec<Kept> = ctx.store().all(sql, ()).await?;
@@ -27,6 +22,7 @@ pub async fn pick_with(ctx: Ctx, settings: Settings) -> Result {
         .action(ActionSpec::says(ActionVerb::Watch, player));
     ctx.notify(&Audience::Everyone, &notice);
 
+    let settings: Settings = ctx.settings().await?;
     match settings.webhook {
         Some(url) => webhook::tell(url, film.title.clone()).await,
         None => Ok(()),
