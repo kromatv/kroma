@@ -142,7 +142,9 @@ What a dishonest relay, or anyone on the way, could try:
   in all. An IPv6 home counts as one address.
 - **By server.** 32 connections wait at most, and 2,000 visitors are there at once,
   so no server takes the places of the others. Of those 2,000, one address holds
-  256 at most, so a handful of addresses cannot take a whole server either.
+  256 at most, so one address can no longer take a whole server, and a flood from
+  a few addresses costs more. A large, distributed flood is turned away by the
+  network protection in front of the relay, not here.
 - **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
   seconds for a server that has no connection ready. A visitor the relay has
   brought to a server has 10 seconds to say something of their own; one that never
