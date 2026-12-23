@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context;
+use axum::http::uri::Authority;
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Redirect};
 use axum_server::Handle;
@@ -78,8 +79,8 @@ pub fn https_redirect_router(https: &Https) -> axum::Router {
 
 // The request's own Host header works whether the client reached us by IP or by name.
 fn secure_address(headers: &HeaderMap, uri: &Uri, port: u16) -> Option<String> {
-    let host = headers.get(header::HOST)?.to_str().ok()?;
-    let name = host.split(':').next().map(str::trim).filter(|name| !name.is_empty())?;
+    let asked: Authority = headers.get(header::HOST)?.to_str().ok()?.trim().parse().ok()?;
+    let name = Some(asked.host()).filter(|name| !name.is_empty())?;
     let path = uri.path_and_query().map_or("/", |path| path.as_str());
     Some(match port {
         443 => format!("https://{name}{path}"),
@@ -198,6 +199,36 @@ mod tests {
         assert_eq!(
             page.headers()[header::LOCATION],
             "https://nas.local:4443/films?page=2"
+        );
+    }
+
+    #[test]
+    fn a_page_is_sent_to_the_host_it_was_asked_from() {
+        let sent = |host: &str| {
+            let headers = HeaderMap::from_iter([(header::HOST, host.parse().unwrap())]);
+            secure_address(&headers, &Uri::from_static("/films?page=2"), 4443)
+        };
+
+        let hosts = [
+            "nas.local",
+            "192.168.1.20:4040",
+            "[fd00::20]:4040",
+            "[fd00::20]",
+            ":4040",
+            "",
+        ]
+        .map(sent);
+
+        assert_eq!(
+            hosts.each_ref().map(Option::as_deref),
+            [
+                Some("https://nas.local:4443/films?page=2"),
+                Some("https://192.168.1.20:4443/films?page=2"),
+                Some("https://[fd00::20]:4443/films?page=2"),
+                Some("https://[fd00::20]:4443/films?page=2"),
+                None,
+                None,
+            ]
         );
     }
 

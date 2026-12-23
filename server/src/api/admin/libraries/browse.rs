@@ -36,13 +36,9 @@ pub async fn browse_libraries(
 ) -> Result<Response, Response> {
     require(&user, Permission::LibraryManage)?;
     let raw = q.path.unwrap_or_default();
-    let browsed = if raw.contains("..") {
-        Err(BrowseErr::Forbidden)
-    } else {
-        tokio::task::spawn_blocking(move || browse_dirs(&raw, volume_roots()))
-            .await
-            .unwrap_or(Err(BrowseErr::Failed))
-    };
+    let browsed = tokio::task::spawn_blocking(move || browse_dirs(&raw, volume_roots()))
+        .await
+        .unwrap_or(Err(BrowseErr::Failed));
     match browsed {
         Ok(body) => Ok(Json(body).into_response()),
         Err(refused) => Err(refused.answer(&user)),
