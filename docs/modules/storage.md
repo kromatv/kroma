@@ -56,7 +56,6 @@ The module now has two databases, and they are not interchangeable:
    host:
 
    ```rust
-   use kroma::db::Migrations;
    use kroma::prelude::*;
 
    pub struct Notes;
