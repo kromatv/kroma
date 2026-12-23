@@ -56,20 +56,14 @@ The module now has two databases, and they are not interchangeable:
    host:
 
    ```rust
-   use kroma::db::{Migrations, Step};
+   use kroma::db::Migrations;
    use kroma::prelude::*;
-
-   const SCHEMA: Migrations = kroma::migrations!();
 
    pub struct Notes;
 
    impl Module for Notes {
-       fn migrations(&self) -> &'static str {
-           SCHEMA.baseline
-       }
-
-       fn steps(&self) -> &'static [Step] {
-           SCHEMA.steps
+       fn schema(&self) -> Migrations {
+           kroma::migrations!()
        }
    }
    ```
@@ -85,7 +79,8 @@ The module now has two databases, and they are not interchangeable:
 `kroma::migrations!()` reads the folder when the crate compiles, so the bundle
 reads nothing at run time and runs on any server that runs modules with
 storage. The host applies the schema before the module starts, once, however
-many instances it runs.
+many instances it runs. An SDK before 0.1.41 has no `schema`: answer `migrations()`
+with the `baseline` of that value, and `steps()` with its `steps`.
 
 ## Change the schema
 
