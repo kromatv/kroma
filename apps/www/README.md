@@ -107,7 +107,6 @@ ground, and `picture(name)` gives the address of one.
 
 | Scene | What moves in it |
 | --- | --- |
-| `house` | flashes that run along the four lines of light, whose ways are in [`house-wires.ts`](./src/lib/house-wires.ts) |
 | `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
 | `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
 
@@ -125,6 +124,7 @@ the front, and [`ribs.ts`](./src/lib/wall/ribs.ts) is the light on it.
 | `SignScene` | the top of the home page. The name of KROMA is a lit sign on the ribbed wall of a cinema: its ring turns, and the colours of its light go around the wall with it. `sign.webp` and `sign-tall.webp` are its stills, and `sign-glow.webp` is what shines out from behind the letters, near them in red and further away in green |
 | `TelevisionScene` | under it, a television on the same wall. KROMA plays the reel on it, and the wall takes the colours of the film. `menu-*` is what KROMA shows over each film, and `television.webp` is its still |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page. `juggler*.webp` are its stills |
+| `HouseScene` | a dark model of a house, cut open, on the home page: only the screens, the cables and the Kromies have colour. Parcels of light leave the server and run through the walls to every screen, which lights up when one arrives. The reader turns the house. The light is baked, and [`room-light.ts`](./src/lib/house/room-light.ts) lets each cable and each screen go up and down on its own; [`ways.ts`](./src/lib/house/ways.ts) says where the cables run. `house*.webp` are its stills, and `src/assets/house/` holds the model, its light and what the screens show |
 
 A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`
 starts as a picture, then fetches [`@kromatv/kromies`](../../packages/kromies/README.md) once
@@ -142,7 +142,8 @@ of three seconds, made from the same model as the scenes, and the WebP of its fi
 for a reader who asked for less motion.
 
 A scene rendered again keeps its camera, or what is drawn over it no longer
-lands: the television in `home.css`, the lines of the house, the labels.
+lands: the television in `home.css`, the labels. A still of the house taken from elsewhere
+needs the places in [`at-rest.ts`](./src/lib/house/at-rest.ts) again, and a test says so.
 
 ### The films
 

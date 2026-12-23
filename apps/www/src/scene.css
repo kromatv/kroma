@@ -105,3 +105,61 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.house-box {
+  position: relative;
+  width: min(100%, 100rem);
+  margin: 1.5rem auto 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.house-box:active {
+  cursor: grabbing;
+}
+
+.house-scene {
+  aspect-ratio: 146 / 87;
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+
+.house-tag {
+  --x: var(--wide-x);
+  --y: var(--wide-y);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.32em 0.85em;
+  border-radius: 999px;
+  translate: -50% -50%;
+  background: rgb(8 8 10 / 0.74);
+  font-size: clamp(0.72rem, 1.05vw, 0.95rem);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.house-tag > span {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 999px;
+}
+
+@media (width <= 40rem) {
+  .house-scene {
+    aspect-ratio: 98 / 120;
+  }
+
+  .house-tag {
+    --x: var(--tall-x);
+    --y: var(--tall-y);
+  }
+
+  .house-tag-room {
+    display: none;
+  }
+}
