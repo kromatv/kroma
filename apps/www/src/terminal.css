@@ -39,21 +39,20 @@
   border-radius: 0.75rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: rgb(255 255 255 / 0.82);
-  background: rgb(255 255 255 / 0.08);
+  color: #d9d9dd;
+  background: #29292e;
   transition:
     background-color 150ms,
-    color 150ms,
-    scale 150ms;
+    color 150ms;
 }
 
 .code-window-copy:hover {
   color: #fff;
-  background: rgb(255 255 255 / 0.16);
+  background: #3b3b40;
 }
 
 .code-window-copy:active {
-  scale: 0.96;
+  background: #4a4a50;
 }
 
 .code-window-copy:focus-visible {
