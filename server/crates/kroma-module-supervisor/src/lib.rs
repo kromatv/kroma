@@ -37,6 +37,7 @@ mod private_folder;
 mod program_env;
 mod proxy;
 mod registry;
+mod refusals;
 mod run_dir;
 mod sockets;
 #[cfg(test)]
@@ -61,6 +62,7 @@ pub use registry::{sibling_url, verify_sha256, FetchProgress, DESCRIPTOR_PATH, M
 
 use lifecycle::Proc;
 use manifests::check_manifest_schema;
+use refusals::Refusals;
 use run_dir::RunDir;
 
 pub const MODULE_COMPONENT: &str = "module.wasm";
@@ -122,6 +124,7 @@ pub struct Supervisor {
     sockets: std::sync::OnceLock<Arc<dyn SocketRules>>,
     own_ports: std::sync::OnceLock<OwnPorts>,
     enabled: std::sync::OnceLock<Enabled>,
+    refusals: Refusals,
 }
 
 impl Supervisor {
@@ -152,6 +155,7 @@ impl Supervisor {
             sockets: std::sync::OnceLock::new(),
             own_ports: std::sync::OnceLock::new(),
             enabled: std::sync::OnceLock::new(),
+            refusals: Refusals::default(),
         });
         supervisor.keep_installs_apart();
         supervisor

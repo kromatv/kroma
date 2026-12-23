@@ -1,29 +1,31 @@
-//! TMDB *person* lookup: the biography and life facts behind a name in a
-//! title's cast or crew, for the person page.
+//! TMDB *person* lookup: the biography, life facts and filmography behind a
+//! name in a title's cast or crew, for the person page.
 //!
 //! A person is not a library entity - there is no row to enrich - so this
 //! resolves on demand. A credit that kept the provider's person id goes
 //! straight to `person/{id}`; one stored before that is searched by name
-//! (`search/person`), which cannot tell two people of one name apart.
-//!
-//! Results are cached indefinitely, including a `None` miss, since the answer
-//! changes about as often as a birthday. An empty localized biography falls
-//! back to English rather than reading as "we know nothing about this person".
+//! (`search/person`), which cannot tell two people of one name apart. One
+//! answer holds the whole page.
 
 use std::cmp::Reverse;
-use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
 
-use serde::Deserialize;
+use anyhow::{anyhow, Result};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use kroma_domain::PersonDetail;
 
+use crate::db::Pool;
+
+use super::answers::{kept, Kept};
 use super::client::{api, tmdb_json, IMG};
 
 mod listing;
 
+const FRESH_FOR_MS: i64 = 24 * 60 * 60_000;
+
 /// A single TMDB credit for the filmography fallback.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TmdbCredit {
     #[serde(rename = "tmdbId")]
     pub tmdb_id: u64,
@@ -49,101 +51,70 @@ pub struct TmdbCredit {
     pub job: Option<String>,
 }
 
-// Deliberately a module static rather than a field on the app state: it holds
-// no configuration and no per-install data. Unlike the sibling `Cache`, the
-// admin "reset metadata" action does not clear this one; a stale birthday is
-// harmless.
-static CACHE: OnceLock<Mutex<HashMap<String, Option<PersonDetail>>>> = OnceLock::new();
-
-fn cache() -> &'static Mutex<HashMap<String, Option<PersonDetail>>> {
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+/// What TMDB says about one person. `credits` is their combined movie and TV
+/// work, newest first: a title they are in twice (cast and crew) kept once as
+/// cast, one they held several jobs on kept once under the most notable, and no
+/// thank-you credit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PersonPage {
+    pub person: PersonDetail,
+    pub credits: Vec<TmdbCredit>,
 }
 
-static CREDITS: OnceLock<Mutex<HashMap<String, Vec<TmdbCredit>>>> = OnceLock::new();
-
-fn credits_cache() -> &'static Mutex<HashMap<String, Vec<TmdbCredit>>> {
-    CREDITS.get_or_init(|| Mutex::new(HashMap::new()))
+/// One person to look up with the TMDB key `api_key`: by `tmdb_id`, or by
+/// `name` when no credit carried one.
+#[derive(Debug, Clone)]
+pub struct PersonAsk {
+    pub api_key: String,
+    pub language: String,
+    pub name: String,
+    pub tmdb_id: Option<u64>,
 }
 
-/// The person `tmdb_id` names, or the one TMDB knows under `name` when no
-/// credit carried an id. `None` when nobody matches (or the provider is
-/// unreachable a miss no worse than an absent biography).
+/// The page of the person `ask` names, kept between asks: fresh for a day, past
+/// that answered as it is and read again behind. A biography missing in the
+/// asked language is the English one. `None` when TMDB knows nobody by that
+/// name, or did not answer and nothing is kept.
 ///
-/// Blocking: shells out to `curl` twice on a cache miss. Call it from a blocking
-/// context, never straight off the async runtime.
-pub fn detail(
-    api_key: &str,
-    language: &str,
-    name: &str,
-    tmdb_id: Option<u64>,
-) -> Option<PersonDetail> {
-    let name = name.trim();
-    if name.is_empty() && tmdb_id.is_none() {
-        return None;
-    }
-    let key = cache_key(language, name, tmdb_id);
-    if let Some(hit) = cache().lock().ok().and_then(|c| c.get(&key).cloned()) {
-        return hit;
-    }
-    let resolved = resolve(api_key, language, name, tmdb_id);
-    if let Ok(mut c) = cache().lock() {
-        c.insert(key, resolved.clone());
-    }
-    resolved
+/// Blocking on a miss: call it from a blocking context.
+pub fn kept_page(pool: &Pool, ask: PersonAsk) -> Option<PersonPage> {
+    let key = key(&ask);
+    let kept_under = Kept {
+        key: &key,
+        fresh_ms: FRESH_FOR_MS,
+    };
+    kept(pool, &kept_under, move || page(&ask)).ok().flatten()
 }
 
-/// The person's combined movie + TV credits from TMDB, newest first, with a
-/// credit the person appears in twice (cast and crew) kept once as cast, a
-/// title they held several jobs on kept once under the most notable one, and
-/// no thank-you credit. Returns an empty vec when the person or provider is
-/// unavailable.
-///
-/// Blocking: shells out to `curl` twice on a cache miss. Call it from a blocking
-/// context, never straight off the async runtime.
-pub fn filmography(
-    api_key: &str,
-    language: &str,
-    name: &str,
-    tmdb_id: Option<u64>,
-) -> Vec<TmdbCredit> {
-    let name = name.trim();
-    if name.is_empty() && tmdb_id.is_none() {
-        return Vec::new();
+fn key(ask: &PersonAsk) -> String {
+    match ask.tmdb_id {
+        Some(id) => format!("person:{id}:{}", ask.language),
+        None => format!("person:{}:{}", ask.name.to_lowercase(), ask.language),
     }
-    let key = cache_key(language, name, tmdb_id);
-    if let Some(hit) = credits_cache()
-        .lock()
-        .ok()
-        .and_then(|c| c.get(&key).cloned())
-    {
-        return hit;
-    }
-    let resolved = resolve_credits(api_key, language, name, tmdb_id);
-    if let Ok(mut c) = credits_cache().lock() {
-        c.insert(key, resolved.clone());
-    }
-    resolved
 }
 
-fn resolve_credits(
-    api_key: &str,
-    language: &str,
-    name: &str,
-    tmdb_id: Option<u64>,
-) -> Vec<TmdbCredit> {
-    let Some(id) = tmdb_id.or_else(|| best_id(api_key, language, name)) else {
-        return Vec::new();
+fn page(ask: &PersonAsk) -> Result<Option<PersonPage>> {
+    let id = match ask.tmdb_id {
+        Some(id) => Some(id),
+        None => best_id(ask)?,
     };
-    let params = [("language", language.to_string())];
-    let Ok(raw) = tmdb_json::<CombinedCredits>(
-        "metadata.person",
-        &format!("{}/person/{id}/combined_credits", api()),
-        api_key,
-        &params,
-    ) else {
-        return Vec::new();
-    };
-    listing::merged(&raw)
+    id.map(|id| page_of(ask, id)).transpose()
+}
+
+fn page_of(ask: &PersonAsk, id: u64) -> Result<PersonPage> {
+    let appended = ("append_to_response", "combined_credits,translations");
+    let raw: RawPerson = asked(ask, &format!("person/{id}"), appended)?;
+    Ok(PersonPage {
+        credits: listing::merged(&raw.combined_credits),
+        person: detail_from(raw),
+    })
+}
+
+fn asked<T: DeserializeOwned>(ask: &PersonAsk, path: &str, by: (&str, &str)) -> Result<T> {
+    let params = [("language", ask.language.clone()), (by.0, by.1.to_owned())];
+    let url = format!("{}/{path}", api());
+    tmdb_json("metadata.person", &url, &ask.api_key, &params)
+        .map_err(|()| anyhow!("TMDB did not answer"))
 }
 
 fn listing_order(credit: &TmdbCredit) -> (bool, Reverse<Option<u32>>) {
@@ -191,73 +162,41 @@ fn credit_from(c: &RawCredit, role: &str) -> TmdbCredit {
     }
 }
 
-fn cache_key(language: &str, name: &str, tmdb_id: Option<u64>) -> String {
-    match tmdb_id {
-        Some(id) => format!("{language}|#{id}"),
-        None => format!("{language}|{}", name.to_lowercase()),
-    }
-}
-
-fn resolve(
-    api_key: &str,
-    language: &str,
-    name: &str,
-    tmdb_id: Option<u64>,
-) -> Option<PersonDetail> {
-    let id = tmdb_id.or_else(|| best_id(api_key, language, name))?;
-    let mut person = profile(api_key, language, id)?;
-    if person.biography.is_none() && !language.starts_with("en") {
-        person.biography = profile(api_key, "en-US", id).and_then(|p| p.biography);
-    }
-    Some(person)
-}
-
 // TMDB orders `search/person` by popularity, which is the right tie-break
 // between two actors of the same name but the wrong answer when a more
 // famous person merely *contains* the query, so an exact (case-insensitive)
 // name match always wins first.
-fn best_id(api_key: &str, language: &str, name: &str) -> Option<u64> {
-    let params = [
-        ("language", language.to_string()),
-        ("query", name.to_string()),
-        ("include_adult", "false".to_string()),
-    ];
-    let page: SearchResp = tmdb_json(
-        "metadata.person",
-        &format!("{}/search/person", api()),
-        api_key,
-        &params,
-    )
-    .ok()?;
+fn best_id(ask: &PersonAsk) -> Result<Option<u64>> {
+    let page: SearchResp = asked(ask, "search/person", ("query", &ask.name))?;
     let exact = page
         .results
         .iter()
-        .find(|r| r.name.eq_ignore_ascii_case(name));
-    exact.or_else(|| page.results.first()).map(|r| r.id)
+        .find(|r| r.name.eq_ignore_ascii_case(&ask.name));
+    Ok(exact.or_else(|| page.results.first()).map(|r| r.id))
 }
 
 // Blank strings are TMDB's way of saying "unknown", so they are normalized to
 // `None` here rather than at every call site.
-fn profile(api_key: &str, language: &str, id: u64) -> Option<PersonDetail> {
-    let params = [("language", language.to_string())];
-    let raw: RawPerson = tmdb_json(
-        "metadata.person",
-        &format!("{}/person/{id}", api()),
-        api_key,
-        &params,
-    )
-    .ok()?;
-    Some(PersonDetail {
+fn detail_from(raw: RawPerson) -> PersonDetail {
+    PersonDetail {
         tmdb_id: raw.id,
         name: raw.name,
-        biography: text(raw.biography),
+        biography: text(raw.biography).or_else(|| english_biography(raw.translations)),
         birthday: text(raw.birthday),
         deathday: text(raw.deathday),
         place_of_birth: text(raw.place_of_birth),
         known_for: text(raw.known_for_department),
         profile_url: text(raw.profile_path).map(|p| format!("{IMG}/w342{p}")),
-        tmdb_url: format!("https://www.themoviedb.org/person/{id}"),
-    })
+        tmdb_url: format!("https://www.themoviedb.org/person/{}", raw.id),
+    }
+}
+
+fn english_biography(translations: Translations) -> Option<String> {
+    let mut english = translations
+        .translations
+        .into_iter()
+        .filter(|t| t.iso_639_1 == "en");
+    english.find_map(|t| text(t.data.biography))
 }
 
 fn text(value: Option<String>) -> Option<String> {
@@ -296,9 +235,33 @@ struct RawPerson {
     known_for_department: Option<String>,
     #[serde(default)]
     profile_path: Option<String>,
+    #[serde(default)]
+    combined_credits: CombinedCredits,
+    #[serde(default)]
+    translations: Translations,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct Translations {
+    #[serde(default)]
+    translations: Vec<Translation>,
 }
 
 #[derive(Debug, Deserialize)]
+struct Translation {
+    #[serde(default)]
+    iso_639_1: String,
+    #[serde(default)]
+    data: TranslatedPerson,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct TranslatedPerson {
+    #[serde(default)]
+    biography: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
 struct CombinedCredits {
     #[serde(default)]
     cast: Vec<RawCredit>,
@@ -335,6 +298,10 @@ struct RawCredit {
 mod tests {
     use super::*;
 
+    use kroma_db::testing::temp_pool;
+    use kroma_requests::testing::FakeTmdb;
+    use serde_json::json;
+
     #[test]
     fn a_guest_spot_is_an_appearance_and_a_part_is_not() {
         assert!(is_appearance(None));
@@ -354,28 +321,6 @@ mod tests {
             Some("Paris, France".into())
         );
         assert_eq!(text(None), None);
-    }
-
-    #[test]
-    fn an_exact_name_beats_a_more_popular_partial_match() {
-        let page = SearchResp {
-            results: vec![
-                SearchHit {
-                    id: 1,
-                    name: "Ana de Armas Caso".into(),
-                },
-                SearchHit {
-                    id: 2,
-                    name: "ana de armas".into(),
-                },
-            ],
-        };
-        let name = "Ana de Armas";
-        let exact = page
-            .results
-            .iter()
-            .find(|r| r.name.eq_ignore_ascii_case(name));
-        assert_eq!(exact.map(|r| r.id), Some(2));
     }
 
     fn played(title: &str, year: Option<u32>, character: &str) -> TmdbCredit {
@@ -439,20 +384,99 @@ mod tests {
         assert_eq!(credit.backdrop_url, Some(format!("{IMG}/w780/b.jpg")));
     }
 
+    fn ask(tmdb_id: Option<u64>, name: &str) -> PersonAsk {
+        PersonAsk {
+            api_key: "key".into(),
+            language: "fr-FR".into(),
+            name: name.into(),
+            tmdb_id,
+        }
+    }
+
+    fn ana(biography: &str) -> serde_json::Value {
+        json!({
+            "id": 224513, "name": "Ana de Armas", "biography": biography, "birthday": "1988-04-30",
+            "deathday": null, "place_of_birth": " Havana, Cuba ", "known_for_department": "Acting",
+            "profile_path": "/ap.jpg",
+            "combined_credits": { "cast": [
+                { "id": 335984, "title": "Blade Runner 2049", "media_type": "movie", "character": "Joi" }
+            ] },
+            "translations": { "translations": [
+                { "iso_639_1": "es", "data": { "biography": "Actriz cubana." } },
+                { "iso_639_1": "en", "data": { "biography": "" } },
+                { "iso_639_1": "en", "data": { "biography": "A Cuban actress." } }
+            ] }
+        })
+    }
+
     #[test]
-    fn a_person_json_maps_onto_the_wire_type() {
-        let raw: RawPerson = serde_json::from_str(
-            r#"{"id":224513,"name":"Ana de Armas","biography":"","birthday":"1988-04-30",
-                "deathday":null,"place_of_birth":"Havana, Cuba","known_for_department":"Acting",
-                "profile_path":"/ap.jpg"}"#,
-        )
-        .expect("valid person JSON");
-        assert_eq!(raw.id, 224513);
-        assert_eq!(text(raw.biography), None); // empty string, not a biography
-        assert_eq!(text(raw.place_of_birth), Some("Havana, Cuba".into()));
-        assert_eq!(
-            text(raw.profile_path).map(|p| format!("{IMG}/w342{p}")),
-            Some(format!("{IMG}/w342/ap.jpg"))
-        );
+    fn one_answer_holds_the_whole_page_and_is_asked_for_once() {
+        let tmdb = FakeTmdb::start(|_| (200, ana("Actrice cubaine.")));
+        let pool = temp_pool("person-kept");
+        kept_page(&pool, ask(Some(224513), "Ana de Armas")).unwrap();
+
+        let page = kept_page(&pool, ask(Some(224513), "Ana de Armas")).unwrap();
+
+        assert_eq!(page.person.biography.as_deref(), Some("Actrice cubaine."));
+        assert_eq!(page.person.place_of_birth.as_deref(), Some("Havana, Cuba"));
+        assert_eq!(page.person.deathday, None);
+        assert_eq!(page.person.profile_url, Some(format!("{IMG}/w342/ap.jpg")));
+        assert_eq!(page.credits[0].character.as_deref(), Some("Joi"));
+        assert_eq!(tmdb.requests().len(), 1);
+    }
+
+    #[test]
+    fn a_biography_the_language_lacks_is_the_english_one() {
+        let _tmdb = FakeTmdb::start(|_| (200, ana("")));
+        let pool = temp_pool("person-english");
+
+        let page = kept_page(&pool, ask(Some(224513), "Ana de Armas")).unwrap();
+
+        assert_eq!(page.person.biography.as_deref(), Some("A Cuban actress."));
+    }
+
+    #[test]
+    fn a_credit_without_an_id_is_searched_for_and_an_exact_name_wins() {
+        let tmdb = FakeTmdb::start(|path| match path {
+            "/search/person" => (
+                200,
+                json!({ "results": [
+                    { "id": 1, "name": "Ana de Armas Caso" },
+                    { "id": 224513, "name": "ana de armas" }
+                ] }),
+            ),
+            "/person/224513" => (200, ana("Actrice cubaine.")),
+            _ => (404, json!({})),
+        });
+        let pool = temp_pool("person-search");
+
+        let page = kept_page(&pool, ask(None, "Ana de Armas")).unwrap();
+
+        assert_eq!(page.person.tmdb_id, 224513);
+        assert!(tmdb.requests()[0].contains("query=Ana"));
+    }
+
+    #[test]
+    fn a_name_tmdb_does_not_know_is_not_searched_for_again() {
+        let tmdb = FakeTmdb::start(|_| (200, json!({ "results": [] })));
+        let pool = temp_pool("person-nobody");
+
+        let first = kept_page(&pool, ask(None, "Nobody"));
+        let again = kept_page(&pool, ask(None, "Nobody"));
+
+        assert!(first.is_none() && again.is_none());
+        assert_eq!(tmdb.requests().len(), 1);
+    }
+
+    #[test]
+    fn a_person_tmdb_did_not_answer_for_is_asked_for_again() {
+        let tmdb = FakeTmdb::start(|_| (500, json!({})));
+        let pool = temp_pool("person-failed");
+
+        let first = kept_page(&pool, ask(Some(224513), "Ana de Armas"));
+        let again = kept_page(&pool, ask(Some(224513), "Ana de Armas"));
+
+        assert!(first.is_none() && again.is_none());
+        assert_eq!(tmdb.requests().len(), 2);
     }
 }
