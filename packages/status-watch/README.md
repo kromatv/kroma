@@ -28,6 +28,8 @@ Cloudflare's DNS. If that goes, so does the way to the page.
 - A service has ten seconds to give the right answer, then a second try three
   seconds later. The right answer has a shape (`src/answers.ts`), so an error
   page served with a 200 does not pass.
+- Each round comes over new connections, as a visitor does. One left open from the
+  round before would hide a name or a certificate that stopped working.
 - One failed round is a doubt. The second in a row opens an incident, dated from
   the first. The first good round ends it. A failure within five minutes of the
   end is the same incident going on.

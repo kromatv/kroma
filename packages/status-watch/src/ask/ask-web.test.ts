@@ -32,6 +32,14 @@ describe('opening a page', () => {
     );
   });
 
+  it('comes as a new visitor each time, not over a line left open', async () => {
+    const fetched = answered('KROMA');
+
+    await askPage(URL, signal);
+
+    expect(fetched).toHaveBeenCalledWith(URL, expect.objectContaining({ keepalive: false }));
+  });
+
   it('says that the page of somebody else is the wrong one', async () => {
     answered('<title>Parked domain</title>');
 

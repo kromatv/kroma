@@ -24,7 +24,7 @@ async function ask(
   { signal, right }: { signal: AbortSignal; right: (text: string) => boolean },
 ): Promise<Why | null> {
   try {
-    const response = await fetch(url, { headers: HEADERS, signal });
+    const response = await fetch(url, { headers: HEADERS, keepalive: false, signal });
     const text = await textOf(response);
     if (!response.ok) {
       return 'error';
