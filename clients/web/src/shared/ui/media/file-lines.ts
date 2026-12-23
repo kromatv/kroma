@@ -22,7 +22,7 @@ export function audioLine(t: Translate, track: AudioTrack): string {
 }
 
 export function subtitleLine(t: Translate, track: SubtitleTrack): string {
-  return joined([langName(t, track.language), codecLabel(track.codec)]);
+  return joined([langName(t, track.language), codecLabel(track.codec), track.title]);
 }
 
 /** The audio tracks of `file`, or its one `audio` where it was recorded before
@@ -32,4 +32,9 @@ export function audioTracksIn({ audio, audioTracks }: MediaFile): AudioTrack[] {
     return audioTracks;
   }
   return audio ? [audio] : [];
+}
+
+/** The subtitle tracks of `file`, numbered in the order it holds them. */
+export function subtitleTracksIn({ subtitles }: MediaFile): (SubtitleTrack & { index: number })[] {
+  return subtitles.map((track, index) => ({ ...track, index }));
 }

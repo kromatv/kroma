@@ -1,6 +1,6 @@
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import { audioLine, audioTracksIn, subtitleLine, videoLine } from './file-lines';
+import { audioLine, audioTracksIn, subtitleLine, subtitleTracksIn, videoLine } from './file-lines';
 import { ENGLISH, FRENCH, HEVC, mediaFile } from './file.fixture';
 
 const t: Translate = (key: string, _vars?: Record<string, unknown>) => key;
@@ -37,6 +37,12 @@ describe('subtitleLine', () => {
     expect(subtitleLine(t, { language: 'eng', codec: 'ass' })).toBe('lang.en  ·  ASS');
   });
 
+  it('writes the title a file gives the track', () => {
+    const track = { language: 'fre', codec: 'subrip', title: 'SDH' };
+
+    expect(subtitleLine(t, track)).toBe('lang.fr  ·  SUBRIP  ·  SDH');
+  });
+
   it('writes the codec alone when the language is unknown', () => {
     expect(subtitleLine(t, { language: null, codec: 'ass' })).toBe('ASS');
   });
@@ -57,5 +63,17 @@ describe('audioTracksIn', () => {
 
   it('is empty for a file without sound', () => {
     expect(audioTracksIn(mediaFile({ audioTracks: [] }))).toEqual([]);
+  });
+});
+
+describe('subtitleTracksIn', () => {
+  it('numbers two tracks that say the same thing', () => {
+    const french = { language: 'fre', codec: 'subrip' };
+    const file = mediaFile({ subtitles: [french, french] });
+
+    expect(subtitleTracksIn(file)).toEqual([
+      { ...french, index: 0 },
+      { ...french, index: 1 },
+    ]);
   });
 });
