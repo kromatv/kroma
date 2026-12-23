@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OtpField } from './otp-field.component';
+import { OtpField, REGEXP_ONLY_CHARS } from './otp-field.component';
 
 afterEach(cleanup);
 
@@ -122,6 +122,78 @@ describe('OtpField', () => {
   it('names the whole field once, on the entry that owns the text', () => {
     render(<OtpField.Root maxLength={4} physicalKeyboard label="Code PIN" />);
     expect(screen.getAllByLabelText('Code PIN')).toHaveLength(1);
+  });
+
+  it('names the row where there is no entry to name', () => {
+    render(<OtpField.Root maxLength={4} label="Code PIN" />);
+
+    expect(screen.getByRole('group', { name: 'Code PIN' })).toBeTruthy();
+  });
+
+  it('takes the focus back once a refused code can be typed again', () => {
+    const code = <OtpField.Root maxLength={4} physicalKeyboard autoFocus />;
+    const { container, rerender } = render(code);
+    rerender(<OtpField.Root maxLength={4} physicalKeyboard autoFocus disabled />);
+    entry(container)?.blur();
+
+    rerender(code);
+
+    expect(document.activeElement).toBe(entry(container));
+  });
+
+  it('leaves the focus where it is when it never asked for it', () => {
+    const { container, rerender } = render(
+      <OtpField.Root maxLength={4} physicalKeyboard disabled />,
+    );
+
+    rerender(<OtpField.Root maxLength={4} physicalKeyboard />);
+
+    expect(document.activeElement).not.toBe(entry(container));
+  });
+
+  it.each([
+    [true, 'one-time-code'],
+    [false, 'off'],
+  ])('offers the code of a text message only when asked: %s', (smsAutofill, offered) => {
+    const { container } = render(
+      <OtpField.Root maxLength={4} physicalKeyboard smsAutofill={smsAutofill} />,
+    );
+
+    expect(entry(container)?.getAttribute('autocomplete')).toBe(offered);
+  });
+
+  it('opens the digits only for a code made of digits', () => {
+    const { container: digits } = render(<OtpField.Root maxLength={4} physicalKeyboard />);
+    const { container: letters } = render(
+      <OtpField.Root maxLength={4} physicalKeyboard pattern={REGEXP_ONLY_CHARS} />,
+    );
+
+    expect(entry(digits)?.inputMode).toBe('numeric');
+    expect(entry(letters)?.inputMode).toBe('text');
+  });
+
+  it('takes the code as it is typed, and stops while it is checked', () => {
+    const { container, rerender } = render(<OtpField.Root maxLength={4} physicalKeyboard />);
+    const input = entry(container);
+    const free = input?.readOnly;
+
+    rerender(<OtpField.Root maxLength={4} physicalKeyboard disabled />);
+
+    expect([free, input?.readOnly]).toEqual([false, true]);
+    expect(input?.getAttribute('autocorrect')).toBe('off');
+    expect(input?.getAttribute('spellcheck')).toBe('false');
+  });
+
+  it('is one stop for the keyboard, the entry', () => {
+    const { container } = render(<OtpField.Root maxLength={4} physicalKeyboard />);
+
+    expect(entry(container)?.nextElementSibling?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('says that its code was not refused until it is', () => {
+    const { container } = render(<OtpField.Root maxLength={4} physicalKeyboard />);
+
+    expect(entry(container)?.getAttribute('aria-invalid')).toBe('false');
   });
 
   it('mounts no entry at all where there is no keyboard', () => {

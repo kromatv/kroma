@@ -12,18 +12,14 @@
 // Sibling: <PinField> is the masked-dots spelling of the same job, for a
 // 10-foot secret PIN, and it is built out of these parts.
 
-import { Children, isValidElement, type ReactNode, useEffect, useMemo, useRef } from 'react';
-import { Pressable, TextInput } from 'react-native';
+import { Children, isValidElement, type ReactNode, useEffect, useMemo } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
-import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
-import { a11yState } from '#ui/lib/a11y/a11y';
 import { type ChangeDetails, useControl } from '#ui/lib/control';
-import { NO_ZOOM_FONT_SIZE } from '#ui/lib/field/field-shell';
 import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useCompleteOnce } from '#ui/lib/field/use-complete-once.hook';
-import { otpFieldControl, REGEXP_ONLY_DIGITS } from './otp-field-control';
+import { otpFieldControl } from './otp-field-control';
 import { OtpFieldContext, type OtpFieldState, OtpGroupStartContext } from './otp-field-context';
+import { type OtpCode, OtpEntry } from './otp-field-entry.component';
 import { Group, Separator, SLOT_GAP, Slot } from './otp-field-parts.component';
 import type { OtpSize } from './otp-field-variants';
 
@@ -66,116 +62,61 @@ interface OtpFieldRootProps extends Omit<BoxProps, 'children' | 'onChange'> {
   children?: ReactNode;
 }
 
-function Root({
-  onComplete,
-  mask = false,
-  invalid = false,
-  size = 'md',
-  physicalKeyboard = false,
-  smsAutofill = false,
-  autoFocus = false,
-  label,
-  children,
-  ...props
-}: Readonly<OtpFieldRootProps>) {
-  const s = useStyles(sDefinition);
+interface Face extends Omit<OtpFieldState, 'at' | 'disabled'> {
+  focused: boolean;
+}
 
-  const [{ value, maxLength, pattern, disabled, type }, box] = useControl(otpFieldControl, props);
-  const input = useRef<TextInput>(null);
-  const within = useFocusWithin();
-
-  // Fire exactly once per fill - the shared rule, because a keypad-fed field
-  // reaches a full code without the entry below ever seeing a keystroke, and a
-  // code submitted twice is a lockout.
-  const report = useCompleteOnce(maxLength, onComplete);
-  useEffect(() => report(value), [value, report]);
-
-  // A rejected code is checked with the row disabled and then handed back
-  // empty, and iOS drops the keyboard the instant an input stops being
-  // editable - `autoFocus` is a mount-time prop and never fires again. Without
-  // this the retry has no caret and no keyboard. Only a field that asked for
-  // the focus takes it back, so a screen stacking several codes (current, new,
-  // confirm) is left alone.
-  useEffect(() => {
-    if (physicalKeyboard && autoFocus && !disabled) {
-      input.current?.focus();
-    }
-  }, [physicalKeyboard, autoFocus, disabled]);
-
-  // The caret sits in the next empty slot; a full code has none, because there
-  // is nowhere left to type. It also tracks focus rather than mere presence: a
-  // screen can stack several codes (current PIN, new PIN, confirm), and a caret
-  // blinking in a field that would not receive the keystroke is a lie.
-  const caretAt = physicalKeyboard && within.focused && !disabled ? value.length : -1;
-
-  const ctx = useMemo<OtpFieldState>(
+// The caret follows the focus: of several codes on one screen, only the one that
+// would take the keystroke blinks.
+function useSlots({ value, maxLength, disabled }: OtpCode, face: Readonly<Face>) {
+  const { size, mask, invalid, focused } = face;
+  const caretAt = focused && !disabled ? value.length : -1;
+  return useMemo<OtpFieldState>(
     () => ({
       size,
       mask,
       invalid,
       disabled,
       at: (index) => ({
-        char: index < value.length ? (value[index] ?? null) : null,
+        char: value[index] ?? null,
         active: index === Math.min(value.length, maxLength - 1),
         caret: index === caretAt,
       }),
     }),
     [size, mask, invalid, disabled, value, maxLength, caretAt],
   );
+}
 
+function useCode({ onComplete, ...props }: Readonly<OtpFieldRootProps>) {
+  const [code, box] = useControl(otpFieldControl, props);
+  const report = useCompleteOnce(code.maxLength, onComplete);
+  useEffect(() => report(code.value), [code.value, report]);
+  return { code, box };
+}
+
+function Root({
+  mask = false,
+  invalid = false,
+  size = 'md',
+  physicalKeyboard = false,
+  smsAutofill,
+  autoFocus,
+  label,
+  children,
+  ...props
+}: Readonly<OtpFieldRootProps>) {
+  const { code, box } = useCode(props);
+  const { focused, ...within } = useFocusWithin();
+  const slots = useSlots(code, { size, mask, invalid, focused });
+  // The name rides the entry. A keypad shell mounts none, so there the row has it.
+  const named = physicalKeyboard ? null : ({ role: 'group', accessibilityLabel: label } as const);
   return (
-    <OtpFieldContext value={ctx}>
-      <Box
-        row
-        align="center"
-        gap={SLOT_GAP}
-        // The name rides the entry where there is one. A keypad shell mounts
-        // none, and the slots are faces, so the row is the only thing left to
-        // carry it.
-        {...(physicalKeyboard ? null : { role: 'group' as const, accessibilityLabel: label })}
-        {...box}
-      >
+    <OtpFieldContext value={slots}>
+      <Box row align="center" gap={SLOT_GAP} {...named} {...box}>
         {physicalKeyboard ? (
-          <>
-            {/* Transparent rather than hidden: `display: none` would cost the
-                paste, the SMS autofill and the hardware typing that all need a
-                real entry. */}
-            <TextInput
-              ref={input}
-              value={value}
-              onChangeText={type}
-              onFocus={within.onFocus}
-              onBlur={within.onBlur}
-              maxLength={maxLength}
-              autoFocus={autoFocus}
-              editable={!disabled}
-              keyboardType="number-pad"
-              inputMode={pattern === REGEXP_ONLY_DIGITS ? 'numeric' : 'text'}
-              autoComplete={smsAutofill ? 'one-time-code' : 'off'}
-              textContentType={smsAutofill ? 'oneTimeCode' : 'none'}
-              importantForAutofill={smsAutofill ? 'yes' : 'no'}
-              autoCorrect={false}
-              autoCapitalize="characters"
-              spellCheck={false}
-              accessibilityLabel={label}
-              {...a11yState({ invalid })}
-              caretHidden
-              style={s.entry}
-            />
-            {/* UIKit refuses to hit-test a view at alpha 0, so on iOS the entry
-                cannot be tapped however wide it is spread - this is what makes
-                the whole row the control there, with the slots above kept as
-                faces so a tap on one falls through to it. It stays under the
-                entry, so on the web the native click still places the caret. */}
-            <Pressable
-              accessible={false}
-              disabled={disabled}
-              onPress={() => input.current?.focus()}
-              style={s.hit}
-            />
-          </>
+          <OtpEntry {...within} {...{ code, label, invalid, autoFocus, smsAutofill }} />
         ) : null}
-        {placed(children ?? oneGroup(maxLength))}
+        {placed(children ?? oneGroup(code.maxLength))}
       </Box>
     </OtpFieldContext>
   );
@@ -207,24 +148,6 @@ function oneGroup(maxLength: number): ReactNode {
     </Group>
   );
 }
-
-const sDefinition = styles({
-  entry: {
-    absolute: true,
-    start: 0,
-    top: 0,
-    w: '100%',
-    h: '100%',
-    opacity: 0,
-    p: 0,
-    borderWidth: 0,
-    outlineWidth: 0,
-    color: 'transparent',
-    fontSize: NO_ZOOM_FONT_SIZE,
-    z: 1,
-  },
-  hit: { absolute: true, start: 0, top: 0, w: '100%', h: '100%' },
-});
 
 const OtpField = { Root, Group, Slot, Separator };
 

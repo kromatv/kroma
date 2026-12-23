@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activeTheme } from '#ui/core';
 
 import type { ChangeDetails } from '#ui/lib/control';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { act as call, screenText, snapshot } from '#ui/lib/inspect';
+import { KitProvider } from '#ui/configure';
+import { CONTROL } from '#ui/lib/field/field-shell';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared, onScreen, wearsRing } from '#ui/testing';
 import { TextField } from './text-field.component';
@@ -135,6 +137,94 @@ describe('the value of a field', () => {
     type('Cuisine');
 
     expect(entry().value).toBe('Salon');
+  });
+});
+
+const Frosted = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <KitProvider config={{ frostEnabled: true }}>{children}</KitProvider>
+);
+
+const well = () => entry().parentElement ?? entry();
+
+const sides = () => ['paddingLeft', 'paddingRight'].map((side) => declared(well(), side));
+
+const rim = () => declared(well(), 'borderTopColor');
+
+const frosted = () => declared(well(), 'backdropFilter') !== null;
+
+describe('the well of a field', () => {
+  it('has a fill of its own, unless something around it draws one', () => {
+    render(<TextField label="Nom" physicalKeyboard />);
+    const own = getComputedStyle(well()).backgroundColor;
+    const edge = getComputedStyle(well()).borderTopWidth;
+    cleanup();
+
+    render(<TextField label="Nom" flat physicalKeyboard />);
+
+    expect([own, edge]).toEqual(['var(--kroma-surface-2-72)', '1px']);
+    expect(getComputedStyle(well()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('blurs what is behind it, unless something around it does', () => {
+    const { rerender } = render(<TextField label="Nom" physicalKeyboard />, { wrapper: Frosted });
+    const own = frosted();
+
+    rerender(<TextField label="Nom" flat physicalKeyboard />);
+
+    expect([own, frosted()]).toEqual([true, false]);
+  });
+
+  it('has the edge of a refused value only when it was refused', () => {
+    const { rerender } = render(<TextField label="Nom" physicalKeyboard />);
+    const untold = rim();
+    rerender(<TextField label="Nom" invalid={false} physicalKeyboard />);
+    const accepted = rim();
+
+    rerender(<TextField label="Nom" invalid physicalKeyboard />);
+
+    expect(untold).toBe(accepted);
+    expect(rim()).not.toBe(accepted);
+  });
+
+  it('brings a side closer to the glyph or the button it holds', () => {
+    const { px, py } = CONTROL.md;
+    const { rerender } = render(<TextField label="Nom" physicalKeyboard />);
+    const bare = sides();
+
+    rerender(<TextField label="Nom" icon="search" trailing={<i>km</i>} physicalKeyboard />);
+
+    expect(bare).toEqual([`${px}px`, `${px}px`]);
+    expect(sides()).toEqual([`${py}px`, `${py}px`]);
+  });
+
+  it('seats the reveal button as far in as a leading glyph', () => {
+    const { py, line } = CONTROL.md;
+    render(<TextField label="Nom" type="password" physicalKeyboard />);
+    const slot = screen.getByLabelText('Show password').parentElement ?? document.body;
+
+    expect(declared(slot, 'right')).toBe(`${py + (line - 20) / 2}px`);
+  });
+});
+
+describe('the entry of a field', () => {
+  it('leaves what is typed as it is typed', () => {
+    render(<TextField label="Nom" physicalKeyboard />);
+
+    expect(entry().getAttribute('autocorrect')).toBe('off');
+    expect(entry().getAttribute('autocapitalize')).toBe('none');
+    expect(entry().getAttribute('spellcheck')).toBe('false');
+  });
+
+  it('is a value to look at when it is told so, whatever the shell has', () => {
+    const { container } = render(
+      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
+        <TextField label="Nom" />
+        <TextField defaultValue="Salon" physicalKeyboard={false} />
+      </KitProvider>,
+    );
+
+    expect(container.querySelectorAll('input')).toHaveLength(1);
+    expect(screen.getByText('Salon')).toBeTruthy();
   });
 });
 
