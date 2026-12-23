@@ -2,7 +2,7 @@ import { createContext, use, useEffect } from 'react';
 import { Object3D } from 'three';
 
 /** What a part needs to know of the body it is written in. */
-export interface Carrier {
+interface Carrier {
   /** Tells the body that its left arm carries something. The answer lets go of it. */
   hold: () => () => void;
   /** Where what it puts down stands. */

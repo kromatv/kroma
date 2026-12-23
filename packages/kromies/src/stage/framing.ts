@@ -19,7 +19,7 @@ const BELOW = 0.05;
 const HEADROOM = 0.09;
 
 /** Where the camera stands, and what it looks at. */
-export interface View {
+interface View {
   from: Vector3;
   at: Vector3;
 }

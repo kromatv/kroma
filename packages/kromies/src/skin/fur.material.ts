@@ -3,7 +3,7 @@ import { FIBRES, GROW, SHADED } from './plush.glsl';
 import { strands } from './strands';
 
 /** What tells one fur from another. */
-export interface Fur {
+interface Fur {
   name: string;
   /** Metres. */
   length: number;
