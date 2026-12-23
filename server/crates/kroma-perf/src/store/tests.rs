@@ -144,7 +144,7 @@ fn memory_readings_and_slow_requests_are_kept_a_week() {
     let (_dir, connection) = open_connection();
     let now = 10 * DAY_MS;
     for at_ms in [now - 7 * DAY_MS - 1, now - 7 * DAY_MS] {
-        write_memory(&connection, &reading(at_ms)).unwrap();
+        write_memory(&connection, &[reading(at_ms)]).unwrap();
         write_slow(&connection, &slow(at_ms.unsigned_abs(), at_ms)).unwrap();
     }
 

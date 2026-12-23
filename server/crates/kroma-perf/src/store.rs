@@ -180,15 +180,10 @@ fn ensure_schema(connection: &Connection) -> anyhow::Result<()> {
 }
 
 fn write_unsaved(connection: &Connection, unsaved: &Unsaved, tag: &Tag) -> anyhow::Result<()> {
-    for hour in &unsaved.hours {
-        write_hour(connection, hour, tag)?;
-    }
-    for request in &unsaved.slow {
-        write_slow(connection, request)?;
-    }
-    for reading in &unsaved.memory {
-        write_memory(connection, reading)?;
-    }
+    let (mut hours, mut slow) = (unsaved.hours.iter(), unsaved.slow.iter());
+    hours.try_for_each(|hour| write_hour(connection, hour, tag))?;
+    slow.try_for_each(|request| write_slow(connection, request))?;
+    write_memory(connection, &unsaved.memory)?;
     write_names(connection, &unsaved.names)?;
     if !unsaved.hours.is_empty() {
         tidy(connection, now_ms())?;
@@ -218,11 +213,12 @@ fn write_slow(connection: &Connection, request: &SlowRequest) -> anyhow::Result<
     Ok(())
 }
 
-fn write_memory(connection: &Connection, reading: &MemoryReading) -> anyhow::Result<()> {
-    connection.execute(
-        "INSERT OR REPLACE INTO memory (at_ms, body) VALUES (?1, ?2)",
-        params![reading.at_ms, serde_json::to_string(reading)?],
-    )?;
+fn write_memory(connection: &Connection, readings: &[MemoryReading]) -> anyhow::Result<()> {
+    let mut insert =
+        connection.prepare_cached("INSERT OR REPLACE INTO memory (at_ms, body) VALUES (?1, ?2)")?;
+    for reading in readings {
+        insert.execute(params![reading.at_ms, serde_json::to_string(reading)?])?;
+    }
     Ok(())
 }
 
