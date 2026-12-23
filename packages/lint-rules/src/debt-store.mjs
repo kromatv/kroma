@@ -67,6 +67,6 @@ export function writeDebt(root, counts) {
 /** What `.oxlintrc.json` has to extend for the recorded debt to stay quiet. */
 export function extendsOf(root) {
   return areasOnDisk(join(root, DEBT))
-    .sort()
+    .sort((one, other) => (one < other ? -1 : 1))
     .map((area) => `./${DEBT}/${area}/oxlintrc.json`);
 }
