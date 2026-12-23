@@ -18,8 +18,7 @@
         "packages/ci-tools/src/notes/notes-model.ts",
         "packages/ci-tools/src/npm/npm-command.ts",
         "packages/ci-tools/src/release/history.ts",
-        "packages/ci-tools/src/sdk/manifest.ts",
-        "packages/ci-tools/src/sdk/smoke.ts"
+        "packages/ci-tools/src/sdk/manifest.ts"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"

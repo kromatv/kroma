@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "Tonight",
+  "page.title": "Tonight",
+  "page.lead": "The films kept for this evening. One is picked at 18:00.",
+  "page.empty": "Nothing kept yet. Open the menu of a film and choose Keep for tonight.",
+  "page.keptBy": "Kept by {name}",
+  "page.remove": "Remove",
+  "page.pick": "Pick one now",
+  "settings.minutes": "Longest film, in minutes",
+  "settings.minutesHelp": "The home page suggests films that fit in this time.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "Gets the film of the evening, as JSON.",
+  "actions.keep": "Keep for tonight",
+  "actions.kept": "{title} is kept for tonight",
+  "row.title": "Fits your evening",
+  "row.reason": "Films under {minutes} minutes",
+  "picked.title": "Tonight: {title}",
+  "picked.body": "Picked from the films you kept ({count})."
+}

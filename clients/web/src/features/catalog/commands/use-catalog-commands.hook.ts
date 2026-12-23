@@ -1,4 +1,5 @@
 import { useT } from '@kromatv/ui';
+import { useHasGlyph } from '@kromatv/ui/kit';
 import { CATALOG_NAV } from '#web/features/catalog/commands/catalog-nav';
 import { useModuleNav } from '#web/modules/module-host-provider.component';
 import { modulePageCommand } from '#web/modules/module-page-command';
@@ -10,6 +11,7 @@ export function useCatalogCommands(): void {
   const t = useT();
   const modulePages = useModuleNav('library');
   const kids = useKidsSession();
+  const drawn = useHasGlyph();
 
   useCommands(
     CATALOG_NAV.map(({ labelKey, icon, to }) => ({ label: t(labelKey), icon, to })),
@@ -20,7 +22,7 @@ export function useCatalogCommands(): void {
     [
       { label: t('nav.myList'), icon: 'bookmark', to: '/my-list' },
       { label: t('nav.requests'), icon: 'inbox', cap: 'requests.create', to: '/requests' },
-      ...modulePages.map(modulePageCommand),
+      ...modulePages.map((page) => modulePageCommand(page, drawn)),
     ],
     { group: t('nav.yourSpace') },
   );

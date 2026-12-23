@@ -2,8 +2,7 @@
   "eslint/max-lines-per-function": {
     "packages/cli/src/bundle/read.ts": 1,
     "packages/cli/src/commands/check.ts": 1,
-    "packages/cli/src/commands/serve.ts": 1,
-    "packages/cli/src/scaffold/plan.ts": 1
+    "packages/cli/src/commands/serve.ts": 1
   },
   "eslint/max-params": {
     "packages/cli/src/bundle/tar.ts": 1,
@@ -18,17 +17,10 @@
     "packages/cli/src/commands/serve.test.ts": 2,
     "packages/cli/src/fe/remote-plugin-shared.test.ts": 1
   },
-  "eslint/no-underscore-dangle": {
-    "packages/cli/templates/ui/ui/src/__PAGE__.tsx": 1
-  },
   "kroma/no-boolean-flag-param": {
     "packages/cli/src/bundle/tar.ts": 1,
     "packages/cli/src/cargo.ts": 1,
-    "packages/cli/src/commands/cargo.test.ts": 1,
-    "packages/cli/src/scaffold/plan.ts": 1
-  },
-  "react-hooks/rules-of-hooks": {
-    "packages/cli/templates/ui/ui/src/__PAGE__.tsx": 3
+    "packages/cli/src/commands/cargo.test.ts": 1
   },
   "typescript/consistent-type-assertions": {
     "packages/cli/src/commands/build.test.ts": 1,

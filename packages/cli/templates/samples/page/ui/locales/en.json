@@ -1,0 +1,7 @@
+{
+  "nav.__SLUG__": "__NAME__",
+  "page.title": "__NAME__",
+  "page.lead": "The libraries of this server",
+  "page.titles_one": "{count} title",
+  "page.titles_other": "{count} titles"
+}

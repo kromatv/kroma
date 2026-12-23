@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "Tối nay",
+  "page.title": "Tối nay",
+  "page.lead": "Những phim giữ lại cho tối nay. Một phim được chọn lúc 18:00.",
+  "page.empty": "Chưa có phim nào. Mở menu của một phim rồi chọn Giữ cho tối nay.",
+  "page.keptBy": "{name} đã giữ",
+  "page.remove": "Bỏ ra",
+  "page.pick": "Chọn ngay",
+  "settings.minutes": "Phim dài nhất, tính bằng phút",
+  "settings.minutesHelp": "Trang chủ gợi ý những phim vừa với khoảng thời gian này.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "Nhận phim của tối nay, dạng JSON.",
+  "actions.keep": "Giữ cho tối nay",
+  "actions.kept": "Đã giữ {title} cho tối nay",
+  "row.title": "Vừa với tối nay",
+  "row.reason": "Phim dưới {minutes} phút",
+  "picked.title": "Tối nay: {title}",
+  "picked.body": "Chọn trong số phim đã giữ ({count})."
+}

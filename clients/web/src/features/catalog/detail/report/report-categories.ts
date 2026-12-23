@@ -1,19 +1,12 @@
 import type { ReportCategory } from '@kromatv/client/reports';
 import type { MessageKey } from '@kromatv/i18n';
-import {
-  type Icon,
-  IconDotsCircleHorizontal,
-  IconInfoCircle,
-  IconMessage,
-  IconVideo,
-  IconVolume,
-} from '@tabler/icons-react';
+import type { IconName } from '@kromatv/ui/kit';
 
 export interface CategoryChoice {
   key: ReportCategory;
   labelKey: MessageKey;
   hintKey: MessageKey;
-  Icon: Icon;
+  icon: IconName;
 }
 
 /** What can be wrong with a title, in the order the dialog lists it. */
@@ -22,30 +15,30 @@ export const CATEGORIES: readonly CategoryChoice[] = [
     key: 'metadata',
     labelKey: 'report.category.metadata',
     hintKey: 'report.category.metadataHint',
-    Icon: IconInfoCircle,
+    icon: 'info-circle',
   },
   {
     key: 'video',
     labelKey: 'report.category.video',
     hintKey: 'report.category.videoHint',
-    Icon: IconVideo,
+    icon: 'video',
   },
   {
     key: 'audio',
     labelKey: 'report.category.audio',
     hintKey: 'report.category.audioHint',
-    Icon: IconVolume,
+    icon: 'volume',
   },
   {
     key: 'subtitles',
     labelKey: 'report.category.subtitles',
     hintKey: 'report.category.subtitlesHint',
-    Icon: IconMessage,
+    icon: 'message',
   },
   {
     key: 'other',
     labelKey: 'report.category.other',
     hintKey: 'report.category.otherHint',
-    Icon: IconDotsCircleHorizontal,
+    icon: 'dots-circle-horizontal',
   },
 ];

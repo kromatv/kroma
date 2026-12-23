@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { moduleDirs, openProject } from '../project';
-import { repoRoot } from '../scaffold/plan';
+import { repoRoot } from '../scaffold/versions';
 import { pointsFindings } from './points-check';
 
 describe('the point contracts in this repository', () => {

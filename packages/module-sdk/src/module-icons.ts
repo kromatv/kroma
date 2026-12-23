@@ -1,33 +1,25 @@
-// Resolves a module's declared `icon` name (a plain string in its manifest/nav)
-// to a glyph the kit draws. Keeps a small curated set relevant to modules;
-// anything unknown falls back to the generic apps icon.
+import { hasGlyph, type IconName } from '@kromatv/ui/kit';
 
-import type { IconName } from '@kromatv/ui/kit';
+const SHORT_NAMES: ReadonlyMap<string, IconName> = new Map([
+  ['tv', 'device-tv'],
+  ['chart', 'chart-bar'],
+  ['stats', 'chart-bar'],
+  ['ai', 'sparkles'],
+  ['vpn', 'shield-lock'],
+  ['subtitles', 'language'],
+  ['task', 'subtask'],
+  ['lights', 'bulb'],
+]);
 
-const ICONS: Record<string, IconName> = {
-  apps: 'apps',
-  puzzle: 'puzzle',
-  download: 'download',
-  'file-text': 'file-text',
-  magnet: 'magnet',
-  antenna: 'antenna',
-  rss: 'rss',
-  movie: 'movie',
-  tv: 'device-tv',
-  chart: 'chart-bar',
-  stats: 'chart-bar',
-  database: 'database',
-  world: 'world',
-  cloud: 'cloud',
-  ai: 'sparkles',
-  vpn: 'shield-lock',
-  server: 'server',
-  subtitles: 'language',
-  task: 'subtask',
-  lights: 'bulb',
-};
-
-/** Resolve a module `icon` name to a kit glyph name (fallback: apps). */
-export function resolveModuleIcon(name?: string): IconName {
-  return (name ? ICONS[name] : undefined) ?? 'apps';
+/** The glyph a module's `icon` names: any the kit draws, or one of the short
+ *  names above, and `apps` for anything else. `drawn` says which names this
+ *  client draws; the kit's `useHasGlyph()` adds the ones it can still fetch. */
+export function resolveModuleIcon(
+  name?: string,
+  drawn: (name: string) => name is IconName = hasGlyph,
+): IconName {
+  if (!name) {
+    return 'apps';
+  }
+  return SHORT_NAMES.get(name) ?? (drawn(name) ? name : 'apps');
 }

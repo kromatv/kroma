@@ -6,11 +6,18 @@ a call to another server, a point, and the page.
 
 ## Run the tests
 
-In the module's `server/` folder, run them:
+In the module's folder, run them:
 
 ```bash
-cargo test
+bunx kroma test              # every test
+bunx kroma test a_note       # the ones whose name holds "a_note"
 ```
+
+It runs `cargo test` on the library and on the suites in `server/tests/`, and
+leaves out the empty runs cargo adds for `main.rs` and for doc tests. An SDK
+before 0.1.41 has no `kroma test`: run `cargo test` in `server/` there. A
+project that `kroma create` wrote also runs its tests on GitHub, on every pull
+request and every push to `main`, from `.github/workflows/check.yml`.
 
 The crate's dev-dependency on `kroma` turns on its `testing` feature, which
 brings `kroma::testing`: `TestApp`, `FakeUpstream`, the `StubHost` double,

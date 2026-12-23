@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CORE_DEFINER, fileProblems, PointsFile } from '@kromatv/registry';
-import { CLI_ROOT, repoRoot } from './scaffold/plan';
+import { CLI_ROOT, repoRoot } from './scaffold/versions';
 
 /** Where a module keeps its contract files: its own source and its pins. */
 export const POINTS_DIR = 'points';

@@ -137,6 +137,16 @@ describe('createCommand in a terminal', () => {
   });
 });
 
+describe('createCommand from an example, in a terminal', () => {
+  it('asks only the id, starting from the example’s', async () => {
+    await create({ example: 'tonight' });
+
+    expect(asked()).toEqual(['Module id']);
+    expect(vi.mocked(text).mock.calls[0]?.[0].initialValue).toBe('tv.acme.tonight');
+    expect(manifest('tv.acme.notes').name).toBe('Tonight');
+  });
+});
+
 describe('createCommand, the install', () => {
   it('runs bun install in the new project and shows it', async () => {
     const code = await create({ id: 'tv.acme.notes', kind: 'ui', install: true });
@@ -161,10 +171,19 @@ describe('createCommand, the install', () => {
     expect(note).not.toHaveBeenCalled();
   });
 
-  it('installs nothing for a component alone, which has no npm package', async () => {
+  it('installs the package a component alone takes its crates from', async () => {
     await create({ id: 'tv.acme.notes', kind: 'server', install: true });
 
-    expect(exec).not.toHaveBeenCalled();
+    expect(exec).toHaveBeenCalledWith('bun', ['install'], expect.anything());
+  });
+
+  it('writes the module all the same on a machine with no git', async () => {
+    vi.mocked(exec).mockRejectedValue(new Error('spawn git ENOENT'));
+
+    const code = await create({ id: 'tv.acme.notes', kind: 'server' });
+
+    expect(code).toBe(0);
+    expect(manifest('tv.acme.notes').id).toBe('tv.acme.notes');
   });
 
   it('shows no spinner when it was told not to ask', async () => {

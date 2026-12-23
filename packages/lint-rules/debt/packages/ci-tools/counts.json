@@ -11,8 +11,7 @@
     "packages/ci-tools/src/notes/notes-model.ts": 1,
     "packages/ci-tools/src/npm/npm-command.ts": 1,
     "packages/ci-tools/src/release/history.ts": 1,
-    "packages/ci-tools/src/sdk/manifest.ts": 1,
-    "packages/ci-tools/src/sdk/smoke.ts": 1
+    "packages/ci-tools/src/sdk/manifest.ts": 1
   },
   "eslint/max-params": {
     "packages/ci-tools/src/channels/desktop-feed-command.ts": 1,

@@ -4,8 +4,7 @@
       "files": [
         "packages/cli/src/bundle/read.ts",
         "packages/cli/src/commands/check.ts",
-        "packages/cli/src/commands/serve.ts",
-        "packages/cli/src/scaffold/plan.ts"
+        "packages/cli/src/commands/serve.ts"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"
@@ -35,26 +34,13 @@
       }
     },
     {
-      "files": ["packages/cli/templates/ui/ui/src/__PAGE__.tsx"],
-      "rules": {
-        "eslint/no-underscore-dangle": "off"
-      }
-    },
-    {
       "files": [
         "packages/cli/src/bundle/tar.ts",
         "packages/cli/src/cargo.ts",
-        "packages/cli/src/commands/cargo.test.ts",
-        "packages/cli/src/scaffold/plan.ts"
+        "packages/cli/src/commands/cargo.test.ts"
       ],
       "rules": {
         "kroma/no-boolean-flag-param": "off"
-      }
-    },
-    {
-      "files": ["packages/cli/templates/ui/ui/src/__PAGE__.tsx"],
-      "rules": {
-        "react-hooks/rules-of-hooks": "off"
       }
     },
     {

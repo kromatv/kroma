@@ -12,12 +12,14 @@ import { registry } from './registry';
 import { release } from './release';
 import { serve } from './serve';
 import { stamp } from './stamp';
+import { test } from './test';
 
 const handlers = vi.hoisted(() => ({
   create: vi.fn(),
   dev: vi.fn(),
   build: vi.fn(),
   check: vi.fn(),
+  test: vi.fn(),
   audit: vi.fn(),
   install: vi.fn(),
   login: vi.fn(),
@@ -34,6 +36,7 @@ vi.mock('../commands/create', () => ({ createCommand: handlers.create }));
 vi.mock('../commands/dev', () => ({ devCommand: handlers.dev }));
 vi.mock('../commands/build', () => ({ buildCommand: handlers.build }));
 vi.mock('../commands/check', () => ({ checkCommand: handlers.check }));
+vi.mock('../commands/test', () => ({ testCommand: handlers.test }));
 vi.mock('../commands/audit', () => ({ auditCommand: handlers.audit }));
 vi.mock('../commands/install', () => ({ installCommand: handlers.install }));
 vi.mock('../commands/login', () => ({ loginCommand: handlers.login }));
@@ -66,6 +69,7 @@ describe('create', () => {
       name: undefined,
       description: undefined,
       kind: undefined,
+      example: undefined,
       storage: undefined,
       inRepo: true,
       install: true,
@@ -132,6 +136,14 @@ describe('check', () => {
       [{ dirs: ['a'], rust: true, ts: true }],
       [{ dirs: [], rust: false, ts: false }],
     ]);
+  });
+});
+
+describe('test', () => {
+  it('hands every word on, for the command to tell folders from names', async () => {
+    await runOf(test)({ args: { _: ['modules/a', 'a_note'] }, rawArgs: [] });
+
+    expect(handlers.test).toHaveBeenCalledWith({ args: ['modules/a', 'a_note'] });
   });
 });
 

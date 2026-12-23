@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findProjects, type Project } from '../project';
-import { repoRoot } from '../scaffold/plan';
+import { repoRoot } from '../scaffold/versions';
 import { digest, LOCK, lockMigrations, migrationProblems } from './migrations';
 
 const NOTES = 'CREATE TABLE notes (id TEXT PRIMARY KEY);\n';
