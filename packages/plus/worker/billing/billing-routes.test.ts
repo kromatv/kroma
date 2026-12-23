@@ -139,8 +139,14 @@ describe('the room there is', () => {
   it('leaves a plan that is held on the list, and sells it to nobody', async () => {
     const { plus } = await shop();
     plus.env.OFFERS = {
-      'plus-home': { price: 'price_1', amount: 2900, currencies: ['usd'] },
-      'plus-circle': { price: 'price_2', amount: 9900, currencies: ['usd'], isHeld: true },
+      'plus-home': { product: 'prod_1', price: 'price_1', amount: 2900, currencies: ['usd'] },
+      'plus-circle': {
+        product: 'prod_2',
+        price: 'price_2',
+        amount: 9900,
+        currencies: ['usd'],
+        isHeld: true,
+      },
     };
 
     const response = await plus.app.request('/v1/plans', {}, plus.env);

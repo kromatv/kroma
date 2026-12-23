@@ -7,6 +7,7 @@ import { boughtLetter } from '../mail/letter';
 import { type EmailSender, type Postman, postmanOf } from '../mail/postman';
 import { marketOf, Purchased, turnAway } from './market';
 import { offersOf, priceList, unheld } from './offers';
+import { offerChanges } from './portal';
 import { type Books, writeDown } from './paid-licences';
 import { endWhatPaid } from './refunds';
 import { RoomTb, withRoom } from './room';
@@ -76,6 +77,15 @@ export function tillOf(env: BillingEnv): Till | null {
   const room = { db: env.PLUS_DB, roomTb: RoomTb.parse(env.ROOM_TB) };
   const buyable = (now: number) => withRoom(unheld(offers), room, now);
   return { stripe: stripeWith(key), offers, buyable, market: marketOf(env), site, orders, portal };
+}
+
+/** Puts the plans that are not held, and no other, on the page where a buyer changes plan. */
+export async function stockPortal(env: BillingEnv): Promise<void> {
+  const till = tillOf(env);
+  if (till?.portal) {
+    const { stripe, portal, offers } = till;
+    await quietly('plus.portal', offerChanges(stripe, portal, unheld(offers)));
+  }
 }
 
 /** The books a Worker's settings open. */
