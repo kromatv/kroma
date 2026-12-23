@@ -12,6 +12,7 @@ const PLAN = {
   monthlyBytes: 1024 ** 4,
   bps: 100_000_000,
   yearly: { amount: 2900, currencies: ['usd', 'eur'] },
+  isAvailable: true,
 };
 
 async function confirmed(name: string) {
@@ -62,7 +63,46 @@ describe('PlusSection where a purchase can be opened', () => {
     press('admin.plusPlanPrice {"price":"$29"}');
 
     await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
-    expect(requests).toContainEqual({ route: 'POST /plus/purchase', body: { plan: 'plus-home' } });
+    expect(requests).toContainEqual({
+      route: 'POST /plus/purchase',
+      body: { plan: 'plus-home', every: 'year' },
+    });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('sells a plan by the month once that is chosen, and by the year where it has no other price', async () => {
+    const monthly = { amount: 300, currencies: ['usd', 'eur'] };
+    const family = { ...PLAN, id: 'plus-family', yearly: { ...PLAN.yearly, amount: 5900 } };
+    const { requests } = await onTheWeb(FREE, {
+      'GET /plus/plans': { plans: [{ ...PLAN, monthly }, family], soldIn: [] },
+      'POST /plus/purchase': outcome({ url: PAGE }),
+    });
+    press('admin.plusSeePlans');
+    await screen.findByRole('button', { name: 'admin.plusPlanPrice {"price":"$29"}' });
+
+    click(screen.getByRole('radio', { name: 'admin.plusPayMonthly' }));
+    press('admin.plusPlanPriceMonthly {"price":"$3"}');
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        route: 'POST /plus/purchase',
+        body: { plan: 'plus-home', every: 'month' },
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'admin.plusPlanPrice {"price":"$59"}' }),
+    ).toBeTruthy();
+  });
+
+  it('shows a plan nobody can buy now, with nothing to press', async () => {
+    const { requests } = await onTheWeb(FREE, {
+      'GET /plus/plans': { plans: [{ ...PLAN, isAvailable: false }], soldIn: [] },
+    });
+    press('admin.plusSeePlans');
+
+    click(await screen.findByRole('button', { name: 'admin.plusPlanClosed' }));
+
+    expect(requests.map(({ route }) => route)).not.toContain('POST /plus/purchase');
   });
 
   it('says where a buyer may live before anyone pays', async () => {
