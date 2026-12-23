@@ -4,9 +4,9 @@ import { createQueryClient } from '@kromatv/client/query';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { declared, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type AppPlatform,
   AppPlatformContext,
@@ -42,9 +42,17 @@ const titles = (count: number) =>
   rowsOf(...Array.from({ length: count }, (_, i) => movieEntry(`itm_${i + 1}`, `Film ${i + 1}`)));
 
 beforeEach(() => {
+  vi.useFakeTimers();
   windowWidth(390);
 });
-afterEach(cleanup);
+
+afterEach(() => {
+  act(() => {
+    vi.runOnlyPendingTimers();
+  });
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('a ranked rail', () => {
   it('names each poster by its rank and its title', () => {
