@@ -33,6 +33,28 @@ impl Keepers {
             domain: Keeper::new(folder.join(DOMAIN_FOLDER), account(), shown.domain),
         }
     }
+
+    /// Shows the certificates that are there, and says so at once: a new one
+    /// takes a minute.
+    fn recall(&mut self, state: &SharedState, reached: &Reached) {
+        let host = self.host.recall(reached.host.clone(), now_ms());
+        state.relay.signed(told(state, host));
+        let domain = self.domain.recall(reached.domain.clone(), now_ms());
+        let signed = told(state, domain);
+        let attached = reached.domain.as_ref();
+        state.relay.attached(attached.map(|name| Domain::new(&name.0, signed)));
+    }
+
+    /// Asks for the certificates that are missing or old.
+    async fn tend(&mut self, state: &SharedState, Reached { host, domain, .. }: Reached) {
+        let host = self.host.tend(host, now_ms()).await;
+        state.relay.signed(told(state, host));
+        if let Some(name) = domain {
+            let certificate = self.domain.tend(Some(name.clone()), now_ms()).await;
+            let signed = told(state, certificate);
+            state.relay.attached(Some(Domain::new(&name.0, signed)));
+        }
+    }
 }
 
 /// Keeps a certificate for the name this server is reached by, and one for the
@@ -50,28 +72,17 @@ pub(super) async fn keep(
     let mut keepers = Keepers::new(&state, &folder, shown);
     loop {
         let now = reached.borrow_and_update().clone();
-        let is_led = now.standing == Standing::Open;
-        let host = tend(&state, &mut keepers.host, (now.host, is_led)).await;
-        state.relay.signed(host);
-        let attached = now.domain.as_ref().map(|domain| domain.0.clone());
-        let domain = tend(&state, &mut keepers.domain, (now.domain, is_led)).await;
-        state.relay.attached(attached.map(|name| Domain::new(&name, domain)));
+        keepers.recall(&state, &now);
+        if now.standing == Standing::Open {
+            keepers.tend(&state, now).await;
+        }
         if let Ok(Err(_)) = timeout(LOOK_EVERY, reached.changed()).await {
             return;
         }
     }
 }
 
-async fn tend(
-    state: &SharedState,
-    keeper: &mut Keeper<HostName>,
-    (name, is_led): (Option<HostName>, bool),
-) -> Signed {
-    let certificate = if is_led {
-        keeper.tend(name, now_ms()).await
-    } else {
-        keeper.recall(name, now_ms())
-    };
+fn told(state: &SharedState, certificate: Certificate<HostName>) -> Signed {
     if let Certificate::Signed { subject, .. } = &certificate {
         state.direct.origins().learn(&subject.0);
     }
@@ -88,29 +99,51 @@ fn signed(certificate: Certificate<HostName>) -> Signed {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use kroma_tls::{Authority, Shown};
+    use kroma_engine::services::relay::RelayRoute;
+    use kroma_tls::Authority;
 
     use super::*;
-    use crate::api::test_support::test_app;
+    use crate::api::test_support::{test_app, TestApp};
 
     const NOBODY_THERE: &str = "http://127.0.0.1:1/directory";
+    const HOST: &str = "abc.kroma.test";
+    const DOMAIN: &str = "films.example.ch";
+
+    fn keepers(folder: &Path) -> Keepers {
+        kroma_tls::install_crypto_provider();
+        let shown = ByName::nothing_yet();
+        let account = || Authority::new(NOBODY_THERE.into(), folder.join("account.json"));
+        Keepers {
+            host: Keeper::new(folder.to_path_buf(), account(), shown.host),
+            domain: Keeper::new(folder.join(DOMAIN_FOLDER), account(), shown.domain),
+        }
+    }
+
+    fn reasons(t: &TestApp) -> [Option<String>; 2] {
+        let RelayRoute::Unsigned { why, .. } = t.state.relay.route() else {
+            panic!("{:?}", t.state.relay.route());
+        };
+        [why, t.state.relay.domain().expect("a domain").why]
+    }
 
     #[tokio::test]
-    async fn no_certificate_is_asked_for_until_a_relay_leads_here() {
-        kroma_tls::install_crypto_provider();
+    async fn no_certificate_is_asked_for_before_the_names_were_told_without_one() {
         let t = test_app();
         let folder = kroma_testing::temp_dir("relay-certificate");
-        let authority = Authority::new(NOBODY_THERE.into(), folder.path().join("account.json"));
-        let shown = Arc::new(Shown::nothing_yet());
-        let mut keeper = Keeper::new(folder.path().to_path_buf(), authority, shown);
-        let name = || Some(HostName("abc.kroma.test".into()));
+        let mut keepers = keepers(folder.path());
+        let reached = Reached {
+            host: Some(HostName(HOST.into())),
+            domain: Some(HostName(DOMAIN.into())),
+            standing: Standing::Open,
+        };
+        t.state.relay.stands(Some(HOST.into()), Standing::Open);
+        t.state.relay.signed(Signed::Yes);
 
-        let before = tend(&t.state, &mut keeper, (name(), false)).await;
-        let after = tend(&t.state, &mut keeper, (name(), true)).await;
+        keepers.recall(&t.state, &reached);
+        let recalled = reasons(&t);
+        keepers.tend(&t.state, reached).await;
 
-        assert_eq!(before, Signed::NotYet);
-        assert!(matches!(after, Signed::No(_)));
+        assert_eq!(recalled, [None, None]);
+        assert!(reasons(&t).iter().all(Option::is_some));
     }
 }
