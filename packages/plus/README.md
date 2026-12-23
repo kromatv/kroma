@@ -143,6 +143,9 @@ Managed Payments sees to the taxes of 82 countries. These are not in the list ye
 | Albania, Georgia, Gibraltar, Moldova, Serbia, Thailand, Turkey | a representative there, which their law asks for or may |
 | Canada, Indonesia, Japan, Singapore, Vietnam | a look at their register of network services, and an entry in it if a relay belongs there |
 | Egypt, Kazakhstan, Kyrgyzstan, Laos, Qatar, Saudi Arabia, Tajikistan, Uganda | a sure answer on what they allow a VPN, which a relay looks like |
+| Ghana, Malaysia, Mexico, the Philippines, South Africa | a phone number for KROMA+, which their law asks a seller to show |
+| Ukraine | nothing: it asks a seller who is a person to show where they live |
+| Armenia, Azerbaijan, Barbados, Bermuda, the British Virgin Islands, Brunei, Cameroon, the Cayman Islands, Israel, Kenya, Kuwait, Macau, Nepal, Nigeria, South Korea, Zambia, Zimbabwe | a look at what their law asks a seller to show |
 | India | nothing: it asks whoever carries traffic to keep logs this service does not make |
 | Belarus | nothing: the sanctions against it |
 
