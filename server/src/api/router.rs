@@ -111,7 +111,7 @@ fn api_routes(state: &SharedState, supervisor: Arc<Supervisor>) -> Router<Shared
     let api = public_routes(state)
         .merge(content_routes(state))
         .merge(accounts::kept_from_kids(state, module_routes()))
-        .nest("/admin", admin::routes(state.clone()))
+        .nest("/admin", admin::routes())
         .layer(from_fn_with_state(state.clone(), remote_art::serve_art))
         .layer(Extension(supervisor.clone()))
         .layer(Extension(Arc::new(DevEntries::default())))

@@ -1,11 +1,13 @@
 //! Driving one request through the router under test, in-process.
 
+use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
-use axum::Router;
 use serde_json::Value;
 use tower::ServiceExt;
+
+use super::TestApp;
 
 const LOOPBACK_PEER: std::net::SocketAddr =
     std::net::SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST), 40000);
@@ -65,7 +67,12 @@ pub async fn get_from(
     token: Option<&str>,
     headers: &[(&str, &str)],
 ) -> (StatusCode, axum::http::HeaderMap, Value) {
-    drive(app, build_request_from(peer, "GET", uri, token, None), headers).await
+    drive(
+        app,
+        build_request_from(peer, "GET", uri, token, None),
+        headers,
+    )
+    .await
 }
 
 /// A request with a JSON body, like [`raw`]'s, but arriving from `peer`.
@@ -162,6 +169,72 @@ pub async fn send(
 /// `GET` convenience over [`send`].
 pub async fn get(app: &Router, uri: &str, token: Option<&str>) -> (StatusCode, Value) {
     send(app, "GET", uri, token, None).await
+}
+
+/// Someone asking the app: an account by its session, a module, or nobody. Each
+/// question answers like [`send`].
+pub struct Client<'a> {
+    app: &'a Router,
+    token: Option<&'a str>,
+}
+
+impl TestApp {
+    pub fn owner(&self) -> Client<'_> {
+        self.signed_in(&self.token)
+    }
+
+    pub fn signed_in<'a>(&'a self, token: &'a str) -> Client<'a> {
+        Client {
+            app: &self.app,
+            token: Some(token),
+        }
+    }
+
+    pub fn signed_out(&self) -> Client<'_> {
+        Client {
+            app: &self.app,
+            token: None,
+        }
+    }
+
+    /// A module calling back on the core's own socket, by its token.
+    pub fn module<'a>(&'a self, token: &'a str) -> Client<'a> {
+        Client {
+            app: &self.seam,
+            token: Some(token),
+        }
+    }
+}
+
+impl Client<'_> {
+    pub async fn get(&self, uri: &str) -> (StatusCode, Value) {
+        self.send("GET", uri, None).await
+    }
+
+    pub async fn post(&self, uri: &str, body: impl Into<Option<Value>>) -> (StatusCode, Value) {
+        self.send("POST", uri, body).await
+    }
+
+    pub async fn put(&self, uri: &str, body: impl Into<Option<Value>>) -> (StatusCode, Value) {
+        self.send("PUT", uri, body).await
+    }
+
+    pub async fn patch(&self, uri: &str, body: impl Into<Option<Value>>) -> (StatusCode, Value) {
+        self.send("PATCH", uri, body).await
+    }
+
+    pub async fn delete(&self, uri: &str) -> (StatusCode, Value) {
+        self.send("DELETE", uri, None).await
+    }
+
+    pub async fn send(
+        &self,
+        method: &str,
+        uri: &str,
+        body: impl Into<Option<Value>>,
+    ) -> (StatusCode, Value) {
+        send(self.app, method, uri, self.token, body.into()).await
+    }
 }
 
 /// Drive one request and return `(status, body as text)`, for the handlers that

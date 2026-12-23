@@ -26,25 +26,24 @@ fn standing(file: &MediaFile) -> u8 {
     }
 }
 
-type Preference = (u8, u32, bool, u32, u32, u64);
+type Preference = (u8, Option<u32>, bool, Option<u32>, Option<u32>, Option<u64>);
 
 fn preference(file: &MediaFile) -> Preference {
     let video = file.video.as_ref();
     (
         standing(file),
-        video.and_then(|v| v.width).unwrap_or(0),
+        video.and_then(|v| v.width),
         video.is_some_and(|v| v.hdr),
-        video.and_then(|v| v.bit_depth).unwrap_or(0),
-        file.audio.as_ref().and_then(|a| a.channels).unwrap_or(0),
+        video.and_then(|v| v.bit_depth),
+        file.audio.as_ref().and_then(|a| a.channels),
         bitrate_bps(file),
     )
 }
 
-fn bitrate_bps(file: &MediaFile) -> u64 {
-    match (file.size, file.duration_ms) {
-        (Some(size), Some(ms)) if ms > 0 => size.saturating_mul(8_000) / ms,
-        _ => 0,
-    }
+fn bitrate_bps(file: &MediaFile) -> Option<u64> {
+    file.size?
+        .saturating_mul(8_000)
+        .checked_div(file.duration_ms?)
 }
 
 #[cfg(test)]
@@ -156,5 +155,9 @@ mod tests {
         no_duration.duration_ms = None;
 
         assert_eq!(preferred(file("known"), no_duration), "known");
+
+        let mut empty = file("empty");
+        empty.duration_ms = Some(0);
+        assert_eq!(preferred(file("known"), empty), "known");
     }
 }

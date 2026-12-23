@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use super::{heard, household, Household, Member};
-use crate::api::test_support::{demo_item_id, get};
+use crate::api::test_support::demo_item_id;
 
 async fn watched_with(h: &Household, member: &Member) -> Value {
     let room = h.start(&demo_item_id("Big Buck Bunny"), &[member]).await;
@@ -94,7 +94,7 @@ async fn a_watch_of_a_title_the_caller_may_not_see_is_a_room_not_found() {
         .on_room(&room, ("/watch", &bob), next("Islands", &room))
         .await;
 
-    let (_, kept) = get(&h.t.app, &uri, Some(&h.t.token)).await;
+    let (_, kept) = h.t.owner().get(&uri).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(refused["error"], json!("room not found"));
     assert_eq!(kept["itemId"], json!(demo_item_id("Big Buck Bunny")));

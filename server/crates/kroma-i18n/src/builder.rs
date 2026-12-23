@@ -299,6 +299,25 @@ mod tests {
     }
 
     #[test]
+    fn a_language_falls_back_on_other_languages_that_are_loaded() {
+        let named = |codes: &[&str]| codes.iter().map(|code| (*code).to_string()).collect();
+        let locale = |code: &str| Locale {
+            code: code.into(),
+            label_key: String::new(),
+            entries: HashMap::new(),
+            fallbacks: Vec::new(),
+        };
+        let mut locales = ["en", "pt", "pt-BR"].map(locale);
+        let fallbacks: HashMap<String, Vec<String>> =
+            HashMap::from([("pt-BR".into(), named(&["pt-BR", "gl", "en", "pt"]))]);
+
+        attach_fallbacks(&mut locales, fallbacks, "en");
+
+        assert_eq!(locales[2].fallbacks, ["pt"]);
+        assert!(locales[0].fallbacks.is_empty());
+    }
+
+    #[test]
     fn the_label_key_derivation_is_overridable() {
         // The app decides where its native language names live; the engine only
         // derives the key.

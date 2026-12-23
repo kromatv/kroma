@@ -2,8 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    HeldHousehold, PASSWORD, get, hold_at, household_where_the_viewer_is_held_at_ten, seed_session,
-    seed_session_pw, send,
+    HeldHousehold, PASSWORD, hold_at, household_where_the_viewer_is_held_at_ten, seed_session_pw,
 };
 use crate::model::{MaturityLevel, Permission};
 
@@ -19,11 +18,11 @@ async fn rule_on(
 ) -> StatusCode {
     let uri = format!("/api/admin/users/{profile}/restrictions/titles/{title}");
     let body = Some(json!({ "rule": rule, "password": PASSWORD }));
-    send(&h.app.app, "PUT", &uri, Some(admin), body).await.0
+    h.app.signed_in(admin).put(&uri, body).await.0
 }
 
 async fn status_of(h: &HeldHousehold, uri: &str) -> StatusCode {
-    get(&h.app.app, uri, Some(&h.viewer)).await.0
+    h.app.signed_in(&h.viewer).get(uri).await.0
 }
 
 #[tokio::test]
@@ -35,7 +34,7 @@ async fn a_blocked_show_is_kept_with_every_episode_even_at_eighteen() {
     let set = rule_on(&h, (&admin, &h.viewer_id), (&h.young_show, json!("block"))).await;
 
     assert_eq!(set, StatusCode::NO_CONTENT);
-    let (_, shows) = get(&h.app.app, "/api/shows", Some(&h.viewer)).await;
+    let (_, shows) = h.app.signed_in(&h.viewer).get("/api/shows").await;
     assert!(!shows.to_string().contains(&h.young_show), "{shows}");
     for uri in [
         format!("/api/shows/{}", h.young_show),
@@ -43,7 +42,7 @@ async fn a_blocked_show_is_kept_with_every_episode_even_at_eighteen() {
     ] {
         assert_eq!(status_of(&h, &uri).await, StatusCode::NOT_FOUND, "{uri}");
     }
-    let (_, found) = get(&h.app.app, "/api/search?q=Planet", Some(&h.viewer)).await;
+    let (_, found) = h.app.signed_in(&h.viewer).get("/api/search?q=Planet").await;
     assert_eq!(found["results"], json!([]));
 }
 
@@ -52,7 +51,7 @@ async fn an_allowed_unrated_film_passes_the_ceiling_for_that_profile_alone() {
     let h = household_where_the_viewer_is_held_at_ten();
     let admin = admin(&h);
     let rights = [Permission::Playback];
-    let (sibling_id, sibling) = seed_session(&h.app.state, "sib@test.dev", "sib", &rights);
+    let (sibling_id, sibling) = h.app.account("sib", &rights);
     hold_at(&h.app.state.db, &sibling_id, MaturityLevel::Ten);
     let uri = format!("/api/items/{}", h.unrated_film);
 
@@ -65,7 +64,7 @@ async fn an_allowed_unrated_film_passes_the_ceiling_for_that_profile_alone() {
 
     assert_eq!(set, StatusCode::NO_CONTENT);
     assert_eq!(status_of(&h, &uri).await, StatusCode::OK);
-    let (sibling_status, _) = get(&h.app.app, &uri, Some(&sibling)).await;
+    let (sibling_status, _) = h.app.signed_in(&sibling).get(&uri).await;
     assert_eq!(sibling_status, StatusCode::NOT_FOUND);
 }
 
@@ -79,7 +78,7 @@ async fn a_title_is_blocked_or_allowed_never_both_and_lifting_the_rule_restores_
     rule_on(&h, (&admin, &h.viewer_id), (&h.old_film, json!("block"))).await;
     rule_on(&h, (&admin, &h.viewer_id), (&h.old_film, json!("allow"))).await;
     let allowed = status_of(&h, &uri).await;
-    let (_, listed) = get(&h.app.app, &restrictions, Some(&admin)).await;
+    let (_, listed) = h.app.signed_in(&admin).get(&restrictions).await;
     rule_on(&h, (&admin, &h.viewer_id), (&h.old_film, Value::Null)).await;
     let lifted = status_of(&h, &uri).await;
 
@@ -101,7 +100,7 @@ async fn a_rule_takes_the_admins_password_and_names_a_whole_title_of_another_pro
     );
     let wrong = Some(json!({ "rule": "block", "password": "not-it" }));
 
-    let (unproven, _) = send(&h.app.app, "PUT", &uri, Some(&admin), wrong).await;
+    let (unproven, _) = h.app.signed_in(&admin).put(&uri, wrong).await;
     let episode = rule_on(&h, (&admin, &h.viewer_id), (&h.old_episode, json!("block"))).await;
     let by_the_profile =
         rule_on(&h, (&h.viewer, &h.viewer_id), (&h.old_film, json!("allow"))).await;

@@ -1,7 +1,7 @@
-use axum::http::{header, StatusCode};
+use axum::http::{StatusCode, header};
 use serde_json::Value;
 
-use crate::api::test_support::{get, raw, test_app};
+use crate::api::test_support::{raw, test_app};
 
 fn entry<'a>(body: &'a Value, name: &str) -> &'a Value {
     body["entries"]
@@ -16,22 +16,32 @@ fn entry<'a>(body: &'a Value, name: &str) -> &'a Value {
 async fn lists_the_crates_the_server_links_with_their_texts() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/licenses", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/licenses").await;
 
     assert_eq!(status, StatusCode::OK);
     let axum = entry(&body, "axum");
     assert_eq!(axum["kind"], "crate");
     let first = axum["texts"][0].as_u64().unwrap();
-    assert!(body["texts"][first as usize].as_str().unwrap().contains("Permission is hereby granted"));
+    assert!(
+        body["texts"][first as usize]
+            .as_str()
+            .unwrap()
+            .contains("Permission is hereby granted")
+    );
 }
 
 #[tokio::test]
 async fn leaves_out_the_server_s_own_crates() {
     let t = test_app();
 
-    let (_, body) = get(&t.app, "/api/licenses", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/licenses").await;
 
-    let names: Vec<&str> = body["entries"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();
+    let names: Vec<&str> = body["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["name"].as_str())
+        .collect();
     assert!(!names.iter().any(|name| name.starts_with("kroma-")));
 }
 
@@ -39,7 +49,7 @@ async fn leaves_out_the_server_s_own_crates() {
 async fn asks_for_a_session() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/licenses", None).await;
+    let (status, _) = t.signed_out().get("/api/licenses").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -50,8 +60,15 @@ async fn asks_the_browser_to_check_again_on_every_read() {
     let (_, first, _) = raw(&t.app, "GET", "/api/licenses", Some(&t.token), None, &[]).await;
     let tag = first[header::ETAG].to_str().unwrap().to_string();
 
-    let (status, _, _) =
-        raw(&t.app, "GET", "/api/licenses", Some(&t.token), None, &[("if-none-match", &tag)]).await;
+    let (status, _, _) = raw(
+        &t.app,
+        "GET",
+        "/api/licenses",
+        Some(&t.token),
+        None,
+        &[("if-none-match", &tag)],
+    )
+    .await;
 
     assert_eq!(first[header::CACHE_CONTROL], "private, no-cache");
     assert_eq!(status, StatusCode::NOT_MODIFIED);

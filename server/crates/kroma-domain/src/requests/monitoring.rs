@@ -201,3 +201,17 @@ pub struct SearchUnitsBody {
     #[serde(default)]
     pub units: Vec<EpisodeRef>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_search_that_was_refused_started_nothing() {
+        let refused = SearchNow::refused("busy");
+
+        assert!(!refused.started);
+        assert_eq!(refused.units, 0);
+        assert_eq!(refused.reason.as_deref(), Some("busy"));
+    }
+}

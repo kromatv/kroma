@@ -74,33 +74,31 @@ pub fn overlay_section_items(pool: &Pool, items: &mut [SectionItem], locale: &st
         return Ok(());
     }
     let conn = pool.get()?;
-    let movie_ids: Vec<&str> = items
-        .iter()
-        .filter_map(|s| match s {
-            SectionItem::Movie { item } => Some(item.id.as_str()),
-            SectionItem::Show { .. } => None,
-        })
-        .collect();
-    let show_ids: Vec<&str> = items
-        .iter()
-        .filter_map(|s| match s {
-            SectionItem::Show { show } => Some(show.id.as_str()),
-            SectionItem::Movie { .. } => None,
-        })
-        .collect();
+    let (movie_ids, show_ids) = ids_of(items);
     let ask = Ask {
         conn: &conn,
         locale,
     };
     let movies = ask.layer(metadata_core::ITEM, &movie_ids)?;
     let shows = ask.layer(metadata_core::SHOW, &show_ids)?;
-    for it in items.iter_mut() {
-        match it {
+    for entry in items.iter_mut() {
+        match entry {
             SectionItem::Movie { item } => movies.on_item(item),
             SectionItem::Show { show } => shows.on_show(show),
         }
     }
     Ok(())
+}
+
+fn ids_of(items: &[SectionItem]) -> (Vec<&str>, Vec<&str>) {
+    let (mut movies, mut shows) = (Vec::new(), Vec::new());
+    for entry in items {
+        match entry {
+            SectionItem::Movie { item } => movies.push(item.id.as_str()),
+            SectionItem::Show { show } => shows.push(show.id.as_str()),
+        }
+    }
+    (movies, shows)
 }
 
 #[cfg(test)]

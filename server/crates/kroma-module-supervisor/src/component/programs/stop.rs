@@ -1,17 +1,10 @@
-use std::sync::PoisonError;
 use std::time::Instant;
 
-use super::{POLL, Programs, STOP_GRACE, State, signal};
+use super::{Outcome, POLL, Programs, STOP_GRACE, signal};
 
 impl Programs {
     pub(in crate::component) fn stop_all(&self) {
-        let every: Vec<u64> = self
-            .children
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .keys()
-            .copied()
-            .collect();
+        let every: Vec<u64> = self.children().keys().copied().collect();
         self.stop(&every);
     }
 
@@ -37,20 +30,15 @@ impl Programs {
         let mut alive = Vec::new();
         let mut ended = Vec::new();
         {
-            let mut children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut children = self.children();
             for id in ids {
                 let Some(spawned) = children.get_mut(id) else {
                     continue;
                 };
-                let State::Running(child) = &mut spawned.state else {
-                    continue;
-                };
-                match child.try_wait() {
-                    Ok(Some(status)) => {
-                        spawned.state = State::Ended(status.code().unwrap_or(-1));
-                        ended.push(*id);
-                    }
-                    _ => alive.push((*id, spawned.pid)),
+                match spawned.poll() {
+                    Ok(Outcome::Ended(_)) => {}
+                    Ok(Outcome::JustEnded(_)) => ended.push(*id),
+                    Ok(Outcome::Running) | Err(_) => alive.push((*id, spawned.pid)),
                 }
             }
         }

@@ -170,7 +170,7 @@ pub fn enriched(
     sup: &Supervisor,
     fetched: &[super::registries::Fetched],
 ) -> Value {
-    let manifests = kroma_module_kernel::manifests(state);
+    let manifests = kroma_module_supervisor::installed::manifests(state);
     let entries: Vec<Value> = fetched
         .iter()
         .flat_map(|f| f.modules.iter().map(move |m| (m, f.registry.name.as_str())))

@@ -8,9 +8,7 @@ use std::time::Duration;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    EventSocket, TestApp, get, installed_module, send, serve, test_app,
-};
+use crate::api::test_support::{EventSocket, TestApp, installed_module, send, serve, test_app};
 use crate::db;
 use crate::infra::events::ServerEvent;
 
@@ -60,7 +58,7 @@ async fn a_declaring_module_lists_the_television_that_said_hello() {
     let token = installed_module(&t, LIGHTS, DECLARED);
     let _socket = listening(&t).await;
 
-    let (status, body) = get(&t.seam, "/api/_host/lan", Some(&token)).await;
+    let (status, body) = t.module(&token).get("/api/_host/lan").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "televisions": [device(&t)] }));
@@ -73,12 +71,21 @@ async fn a_declaring_module_lists_one_accounts_televisions_and_no_other() {
     let _socket = listening(&t).await;
     let own = format!("/api/_host/lan?account={}", t.user_id);
 
-    let (status, body) = get(&t.seam, &own, Some(&token)).await;
-    let (_, other) = get(&t.seam, "/api/_host/lan?account=someone-else", Some(&token)).await;
+    let (status, body) = t.module(&token).get(&own).await;
+    let (_, other) = t
+        .module(&token)
+        .get("/api/_host/lan?account=someone-else")
+        .await;
 
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, json!({ "account": t.user_id, "televisions": [device(&t)] }));
-    assert_eq!(other, json!({ "account": "someone-else", "televisions": [] }));
+    assert_eq!(
+        body,
+        json!({ "account": t.user_id, "televisions": [device(&t)] })
+    );
+    assert_eq!(
+        other,
+        json!({ "account": "someone-else", "televisions": [] })
+    );
 }
 
 #[tokio::test]
@@ -153,7 +160,7 @@ async fn a_module_that_does_not_declare_it_is_refused() {
     let token = installed_module(&t, LIGHTS, "");
     let _socket = listening(&t).await;
 
-    let (listed, listing) = get(&t.seam, "/api/_host/lan", Some(&token)).await;
+    let (listed, listing) = t.module(&token).get("/api/_host/lan").await;
     let (asked, answer) = ask(&t, &token, bridge()).await.expect("the call");
 
     assert_eq!(listed, StatusCode::FORBIDDEN);

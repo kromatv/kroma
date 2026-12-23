@@ -90,9 +90,6 @@ impl Supervisor {
             .into_iter()
             .find(|m| m.id == id)
             .ok_or_else(|| anyhow::anyhow!("'{id}' is not installed"))?;
-        if self.cfg.reserved_ids.iter().any(|r| r == id) {
-            anyhow::bail!("'{id}' shadows a built-in module; not spawning");
-        }
         if self.is_native_build(id) {
             return Err(native_build(id));
         }

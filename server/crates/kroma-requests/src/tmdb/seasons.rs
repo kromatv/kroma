@@ -3,8 +3,8 @@ use serde::Deserialize;
 use crate::model::metadata::CastMember;
 use crate::model::DiscoverEpisode;
 
-use super::common::{build_cast, RawCredits};
-use super::{api, tmdb_json, IMG};
+use super::common::{build_cast, filled, timed, voted, RawCredits};
+use super::{Reader, IMG};
 
 const MAX_CAST: usize = 12;
 
@@ -42,34 +42,29 @@ pub struct SeasonData {
     pub overview: Option<String>,
 }
 
-/// Fetches one season's episodes and cast in a single TMDB call. Returns empty
-/// data on any failure: season enrichment is best-effort and must never break
-/// show enrichment.
-pub fn season_episodes(api_key: &str, language: &str, tv_id: u64, season: u32) -> SeasonData {
-    let params = vec![
-        ("language", language.to_string()),
-        ("append_to_response", "credits".to_string()),
-    ];
-    let resp: SeasonResp = match tmdb_json(
-        super::PURPOSE,
-        &format!("{}/tv/{tv_id}/season/{season}", api()),
-        api_key,
-        &params,
-    ) {
-        Ok(r) => r,
-        Err(()) => return SeasonData::default(),
-    };
-    let cast = build_cast(
-        resp.credits.map(|c| c.cast).unwrap_or_default(),
-        MAX_CAST,
-        false,
-    );
-    SeasonData {
-        episodes: resp.episodes.into_iter().map(EpisodeArt::from).collect(),
-        cast,
-        poster_url: resp.poster_path.map(|p| format!("{IMG}/w500{p}")),
-        name: resp.name.filter(|s| !s.is_empty()),
-        overview: resp.overview.filter(|s| !s.is_empty()),
+impl Reader<'_> {
+    /// Fetches one season's episodes and cast in a single TMDB call. Returns empty
+    /// data on any failure: season enrichment is best-effort and must never break
+    /// show enrichment.
+    pub fn season(self, tv_id: u64, season: u32) -> SeasonData {
+        let path = format!("tv/{tv_id}/season/{season}");
+        let asked = [("append_to_response", "credits".to_string())];
+        self.read(&path, &asked)
+            .map(SeasonResp::into_data)
+            .unwrap_or_default()
+    }
+}
+
+impl SeasonResp {
+    fn into_data(self) -> SeasonData {
+        let cast = self.credits.map(|c| c.cast).unwrap_or_default();
+        SeasonData {
+            episodes: self.episodes.into_iter().map(EpisodeArt::from).collect(),
+            cast: build_cast(cast, MAX_CAST),
+            poster_url: self.poster_path.map(|p| format!("{IMG}/w500{p}")),
+            name: filled(self.name),
+            overview: filled(self.overview),
+        }
     }
 }
 
@@ -78,11 +73,11 @@ impl From<RawEpisode> for EpisodeArt {
         Self {
             episode: e.episode_number,
             still_url: e.still_path.map(|p| format!("{IMG}/w300{p}")),
-            name: e.name.filter(|s| !s.is_empty()),
-            overview: e.overview.filter(|s| !s.is_empty()),
-            air_date: e.air_date.filter(|s| !s.is_empty()),
-            rating: e.vote_average.filter(|v| *v > 0.0),
-            runtime_min: e.runtime.filter(|m| *m > 0),
+            name: filled(e.name),
+            overview: filled(e.overview),
+            air_date: filled(e.air_date),
+            rating: voted(e.vote_average),
+            runtime_min: timed(e.runtime),
         }
     }
 }
@@ -97,9 +92,11 @@ pub fn season_episodes_multi(
 ) -> std::collections::HashMap<String, SeasonData> {
     langs
         .iter()
-        .filter_map(|&lang| {
-            let data = season_episodes(api_key, lang, tv_id, season);
-            (!data.episodes.is_empty() || !data.cast.is_empty()).then(|| (lang.to_string(), data))
+        .filter_map(|&language| {
+            let reader = Reader::new(api_key, language);
+            let data = reader.season(tv_id, season);
+            (!data.episodes.is_empty() || !data.cast.is_empty())
+                .then(|| (language.to_string(), data))
         })
         .collect()
 }
@@ -142,7 +139,7 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::testing::FakeTmdb;
+    use crate::testing::{reader, FakeTmdb};
 
     #[test]
     fn a_season_crosses_to_discover_under_the_keys_a_client_reads() {
@@ -153,7 +150,7 @@ mod tests {
             (200, json!({ "episodes": [pilot, untitled] }))
         });
 
-        let season = season_episodes("key", "fr-FR", 1399, 1);
+        let season = reader("fr-FR").season(1399, 1);
 
         let episodes: Vec<DiscoverEpisode> = season.episodes.into_iter().map(Into::into).collect();
         assert_eq!(
@@ -174,7 +171,7 @@ mod tests {
     fn a_season_keeps_the_poster_tmdb_gives_it() {
         let _tmdb = FakeTmdb::start(|_| (200, json!({ "episodes": [], "poster_path": "/p.jpg" })));
 
-        let season = season_episodes("key", "fr-FR", 1399, 1);
+        let season = reader("fr-FR").season(1399, 1);
 
         assert_eq!(
             season.poster_url.as_deref(),
@@ -187,7 +184,7 @@ mod tests {
         let named = json!({ "episodes": [], "name": "Book One: Water", "overview": "" });
         let _tmdb = FakeTmdb::start(move |_| (200, named.clone()));
 
-        let season = season_episodes("key", "en-US", 246, 1);
+        let season = reader("en-US").season(246, 1);
 
         assert_eq!(
             (season.name.as_deref(), season.overview),
@@ -196,17 +193,48 @@ mod tests {
     }
 
     #[test]
-    fn parses_season_episode_stills() {
-        let raw = r#"{
-            "episodes": [
-                {"episode_number": 1, "still_path": "/s1.jpg", "name": "Pilot", "overview": "It begins.", "air_date": "2022-02-18", "vote_average": 8.1},
-                {"episode_number": 2, "name": "Half Loop", "overview": ""}
-            ]
-        }"#;
-        let s: SeasonResp = serde_json::from_str(raw).unwrap();
-        assert_eq!(s.episodes.len(), 2);
-        assert_eq!(s.episodes[0].episode_number, 1);
-        assert_eq!(s.episodes[0].still_path.as_deref(), Some("/s1.jpg"));
-        assert!(s.episodes[1].still_path.is_none());
+    fn an_episode_keeps_a_low_score_and_a_short_length_but_not_a_zero() {
+        let scored = json!({ "episode_number": 1, "vote_average": 0.4, "runtime": 1 });
+        let bare =
+            json!({ "episode_number": 2, "vote_average": 0.0, "runtime": 0, "air_date": "" });
+        let body = json!({ "episodes": [scored, bare] });
+        let _tmdb = FakeTmdb::start(move |_| (200, body.clone()));
+
+        let episodes = reader("en-US").season(246, 1).episodes;
+
+        assert_eq!(
+            (episodes[0].rating, episodes[0].runtime_min),
+            (Some(0.4), Some(1))
+        );
+        assert_eq!((episodes[1].rating, episodes[1].runtime_min), (None, None));
+        assert_eq!(episodes[1].air_date, None);
+    }
+
+    #[test]
+    fn a_season_is_kept_in_each_language_that_says_something_of_it() {
+        let answers = [
+            json!({}),
+            json!({ "credits": { "cast": [{ "name": "Zach" }] } }),
+            json!({ "episodes": [{ "episode_number": 1 }] }),
+        ];
+        let mut next = answers.into_iter();
+        let next = std::sync::Mutex::new(move || next.next().unwrap());
+        let _tmdb = FakeTmdb::start(move |_| (200, (next.lock().unwrap())()));
+
+        let seasons = season_episodes_multi("key", &["xx", "en", "fr"], 246, 1);
+
+        assert_eq!(seasons.len(), 2);
+        assert_eq!(seasons["en"].cast[0].name, "Zach");
+        assert_eq!(seasons["fr"].episodes[0].episode, 1);
+    }
+
+    #[test]
+    fn a_season_tmdb_does_not_answer_for_is_an_empty_one() {
+        let _tmdb = FakeTmdb::start(|_| (500, json!({})));
+
+        let season = reader("en-US").season(246, 1);
+
+        assert!(season.episodes.is_empty() && season.cast.is_empty());
+        assert_eq!((season.name, season.poster_url), (None, None));
     }
 }

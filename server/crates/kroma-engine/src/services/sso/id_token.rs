@@ -51,51 +51,66 @@ struct Header {
     crit: Option<Value>,
 }
 
-pub fn verify(token: &str, keys: &KeySet, expected: &Expected) -> Result<Verified, TokenError> {
-    if token.len() > MAX_TOKEN_BYTES {
-        return Err(TokenError::Malformed);
+struct Segments<'a> {
+    header: &'a str,
+    payload: &'a str,
+    signature: &'a str,
+    signed: &'a str,
+}
+
+impl<'a> Segments<'a> {
+    fn of(token: &'a str) -> Option<Self> {
+        let (signed, signature) = token.rsplit_once('.')?;
+        let (header, payload) = signed.split_once('.')?;
+        let whole = token.len() <= MAX_TOKEN_BYTES && !payload.contains('.');
+        whole.then_some(Self {
+            header,
+            payload,
+            signature,
+            signed,
+        })
     }
-    let mut parts = token.split('.');
-    let (Some(header), Some(payload), Some(signature), None) =
-        (parts.next(), parts.next(), parts.next(), parts.next())
-    else {
-        return Err(TokenError::Malformed);
-    };
-    let header: Header = json_segment(header)?;
+}
+
+pub fn verify(token: &str, keys: &KeySet, expected: &Expected) -> Result<Verified, TokenError> {
+    let segments = Segments::of(token).ok_or(TokenError::Malformed)?;
+    check_signature(&segments, keys)?;
+    let claims: Map<String, Value> = json_segment(segments.payload)?;
+    check_claims(&claims, expected)?;
+    let subject = subject_of(&claims).ok_or(TokenError::Subject)?.to_string();
+    Ok(Verified { subject, claims })
+}
+
+fn check_signature(segments: &Segments<'_>, keys: &KeySet) -> Result<(), TokenError> {
+    let header: Header = json_segment(segments.header)?;
     if header.crit.is_some() {
         return Err(TokenError::Malformed);
     }
     let alg = Algorithm::parse(&header.alg).ok_or(TokenError::Algorithm)?;
-    let signature = URL_SAFE_NO_PAD
-        .decode(signature)
-        .map_err(|_| TokenError::Malformed)?;
-    let signed = &token[..token.len() - signature_segment_len(token)];
-    keys.verify(alg, header.kid.as_deref(), signed.as_bytes(), &signature)
-        .map_err(|e| match e {
+    let signature = decoded(segments.signature)?;
+    let signed = segments.signed.as_bytes();
+    keys.verify(alg, header.kid.as_deref(), signed, &signature)
+        .map_err(|error| match error {
             SignatureError::UnknownKey => TokenError::UnknownKey,
             SignatureError::Invalid => TokenError::Signature,
-        })?;
-
-    let claims: Map<String, Value> = json_segment(payload)?;
-    check_claims(&claims, expected)?;
-    let subject = claims
-        .get("sub")
-        .and_then(Value::as_str)
-        .filter(|sub| !sub.is_empty() && sub.len() <= MAX_SUBJECT_BYTES)
-        .ok_or(TokenError::Subject)?
-        .to_string();
-    Ok(Verified { subject, claims })
+        })
 }
 
-fn signature_segment_len(token: &str) -> usize {
-    token.rsplit('.').next().map_or(0, str::len) + 1
+fn subject_of(claims: &Map<String, Value>) -> Option<&str> {
+    let subject = claims.get("sub")?.as_str()?;
+    (1..=MAX_SUBJECT_BYTES)
+        .contains(&subject.len())
+        .then_some(subject)
+}
+
+fn decoded(segment: &str) -> Result<Vec<u8>, TokenError> {
+    URL_SAFE_NO_PAD
+        .decode(segment)
+        .map_err(|_| TokenError::Malformed)
 }
 
 fn json_segment<T: serde::de::DeserializeOwned>(segment: &str) -> Result<T, TokenError> {
-    let bytes = URL_SAFE_NO_PAD
-        .decode(segment)
-        .map_err(|_| TokenError::Malformed)?;
-    serde_json::from_slice(&bytes).map_err(|_| TokenError::Malformed)
+    serde_json::from_slice(&decoded(segment)?).map_err(|_| TokenError::Malformed)
 }
 
 fn check_claims(claims: &Map<String, Value>, expected: &Expected) -> Result<(), TokenError> {
@@ -103,21 +118,22 @@ fn check_claims(claims: &Map<String, Value>, expected: &Expected) -> Result<(), 
         return Err(TokenError::Issuer);
     }
     check_audience(claims, expected.client_id)?;
-    let exp = claims
-        .get("exp")
-        .and_then(Value::as_i64)
-        .ok_or(TokenError::Expired)?;
-    if expected.now >= exp + CLOCK_SKEW_SECS {
-        return Err(TokenError::Expired);
-    }
-    for not_before in ["iat", "nbf"] {
-        let starts = claims.get(not_before).and_then(Value::as_i64);
-        if starts.is_some_and(|at| at > expected.now + CLOCK_SKEW_SECS) {
-            return Err(TokenError::NotYetValid);
-        }
-    }
+    check_dates(claims, expected.now)?;
     if claims.get("nonce").and_then(Value::as_str) != Some(expected.nonce) {
         return Err(TokenError::Nonce);
+    }
+    Ok(())
+}
+
+fn check_dates(claims: &Map<String, Value>, now: i64) -> Result<(), TokenError> {
+    let date = |claim: &str| claims.get(claim).and_then(Value::as_i64);
+    let expires = date("exp").ok_or(TokenError::Expired)?;
+    if now >= expires.saturating_add(CLOCK_SKEW_SECS) {
+        return Err(TokenError::Expired);
+    }
+    let latest_start = date("iat").max(date("nbf"));
+    if latest_start.is_some_and(|at| at > now + CLOCK_SKEW_SECS) {
+        return Err(TokenError::NotYetValid);
     }
     Ok(())
 }

@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, Row};
 
 use kroma_domain::ListedEpisode;
 
@@ -53,31 +53,30 @@ const NOT_ON_DISK: &str = "NOT EXISTS (\
 
 /// Per season, the listed episodes the library does not hold, in episode order.
 pub fn season_gaps(pool: &Pool, show_id: &str) -> Result<HashMap<u32, Vec<ListedEpisode>>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(&format!(
+    let sql = format!(
         "SELECT g.season, g.episode, g.title, g.overview, g.air_date, g.still_url \
          FROM episode_guide g \
          WHERE g.show_id = ?1 AND {NOT_ON_DISK} \
          ORDER BY g.season, g.episode"
-    ))?;
-    let rows = stmt.query_map(params![show_id], |r| {
-        Ok((
-            r.get::<_, u32>(0)?,
-            ListedEpisode {
-                episode: r.get(1)?,
-                title: r.get(2)?,
-                overview: r.get(3)?,
-                air_date: r.get(4)?,
-                still_url: r.get(5)?,
-            },
-        ))
+    );
+    let missing: Vec<(u32, ListedEpisode)> = pool.query_map(&sql, params![show_id], |r| {
+        Ok((r.get(0)?, row_to_listed(r)?))
     })?;
-    let mut out: HashMap<u32, Vec<ListedEpisode>> = HashMap::new();
-    for row in rows {
-        let (season, ep) = row?;
-        out.entry(season).or_default().push(ep);
+    let mut gaps: HashMap<u32, Vec<ListedEpisode>> = HashMap::new();
+    for (season, episode) in missing {
+        gaps.entry(season).or_default().push(episode);
     }
-    Ok(out)
+    Ok(gaps)
+}
+
+fn row_to_listed(r: &Row<'_>) -> rusqlite::Result<ListedEpisode> {
+    Ok(ListedEpisode {
+        episode: r.get(1)?,
+        title: r.get(2)?,
+        overview: r.get(3)?,
+        air_date: r.get(4)?,
+        still_url: r.get(5)?,
+    })
 }
 
 /// Whether `season`'s roster is worth fetching again: never stored, or holding a

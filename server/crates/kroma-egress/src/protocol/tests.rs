@@ -63,3 +63,18 @@ fn a_string_longer_than_255_bytes_cannot_be_encoded() {
 
     assert_eq!(refused.to_string(), "a SOCKS5 string longer than 255 bytes");
 }
+
+#[tokio::test]
+async fn an_answer_is_the_code_and_an_address_of_nothing() {
+    let mut sent = Vec::new();
+
+    reply(&mut sent, Reply::NotAllowed).await.unwrap();
+
+    assert_eq!(sent, [VERSION, 0x02, 0, ATYP_V4, 0, 0, 0, 0, 0, 0]);
+}
+
+#[test]
+fn a_short_string_is_its_length_then_its_bytes() {
+    assert_eq!(encode_short("kroma").unwrap(), b"\x05kroma");
+    assert_eq!(encode_short("").unwrap(), [0]);
+}

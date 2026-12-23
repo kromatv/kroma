@@ -5,41 +5,29 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{
-    demo_item_id, demo_show_id, seed_session, send, test_app_with_tmdb,
-};
+use crate::api::test_support::{demo_item_id, demo_show_id, test_app_with_tmdb};
 use crate::db;
 use crate::model::Permission;
 
 #[tokio::test]
 async fn rematch_requires_library_manage() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (_uid, token) = t.member("viewer");
     let id = demo_item_id("The Matrix");
 
-    let (status, _) = send(
-        &t.app,
-        "GET",
-        &format!("/api/rematch/movie/{id}/candidates"),
-        Some(&token),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .get(&format!("/api/rematch/movie/{id}/candidates"))
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &format!("/api/rematch/movie/{id}"),
-        Some(&token),
-        Some(json!({ "tmdbId": 438631 })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post(
+            &format!("/api/rematch/movie/{id}"),
+            json!({ "tmdbId": 438631 }),
+        )
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
@@ -47,36 +35,26 @@ async fn rematch_requires_library_manage() {
 async fn rematch_rejects_an_anonymous_caller() {
     let t = test_app_with_tmdb();
     let id = demo_item_id("The Matrix");
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &format!("/api/rematch/movie/{id}"),
-        None,
-        Some(json!({ "tmdbId": 1 })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_out()
+        .post(&format!("/api/rematch/movie/{id}"), json!({ "tmdbId": 1 }))
+        .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
 async fn pinning_a_match_stores_it_and_clears_the_stale_metadata() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "lib@test.dev",
-        "lib",
-        &[Permission::LibraryManage],
-    );
+    let (_uid, token) = t.account("lib", &[Permission::LibraryManage]);
     let id = demo_item_id("The Matrix");
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &format!("/api/rematch/movie/{id}"),
-        Some(&token),
-        Some(json!({ "tmdbId": 438631 })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post(
+            &format!("/api/rematch/movie/{id}"),
+            json!({ "tmdbId": 438631 }),
+        )
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
 
     let conn = t.state.db.get().unwrap();
@@ -96,32 +74,19 @@ async fn pinning_a_match_stores_it_and_clears_the_stale_metadata() {
 #[tokio::test]
 async fn a_null_tmdb_id_clears_the_pin() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "lib2@test.dev",
-        "lib2",
-        &[Permission::LibraryManage],
-    );
+    let (_uid, token) = t.account("lib2", &[Permission::LibraryManage]);
     let id = demo_item_id("The Matrix");
 
     let path = format!("/api/rematch/movie/{id}");
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &path,
-        Some(&token),
-        Some(json!({ "tmdbId": 438631 })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post(&path, json!({ "tmdbId": 438631 }))
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &path,
-        Some(&token),
-        Some(json!({ "tmdbId": null })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post(&path, json!({ "tmdbId": null }))
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
 
     let conn = t.state.db.get().unwrap();
@@ -134,22 +99,16 @@ async fn a_null_tmdb_id_clears_the_pin() {
 #[tokio::test]
 async fn a_show_pins_under_its_own_subject_kind() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "lib3@test.dev",
-        "lib3",
-        &[Permission::LibraryManage],
-    );
+    let (_uid, token) = t.account("lib3", &[Permission::LibraryManage]);
     let id = demo_show_id("The Office");
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &format!("/api/rematch/show/{id}"),
-        Some(&token),
-        Some(json!({ "tmdbId": 95396 })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post(
+            &format!("/api/rematch/show/{id}"),
+            json!({ "tmdbId": 95396 }),
+        )
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
 
     let conn = t.state.db.get().unwrap();
@@ -167,40 +126,25 @@ async fn a_show_pins_under_its_own_subject_kind() {
 #[tokio::test]
 async fn an_unknown_kind_is_a_404() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "lib4@test.dev",
-        "lib4",
-        &[Permission::LibraryManage],
-    );
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/rematch/person/whoever",
-        Some(&token),
-        Some(json!({ "tmdbId": 1 })),
-    )
-    .await;
+    let (_uid, token) = t.account("lib4", &[Permission::LibraryManage]);
+    let (status, _) = t
+        .signed_in(&token)
+        .post("/api/rematch/person/whoever", json!({ "tmdbId": 1 }))
+        .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
 async fn an_unknown_element_does_not_leave_a_dangling_pin() {
     let t = test_app_with_tmdb();
-    let (_uid, token) = seed_session(
-        &t.state,
-        "lib5@test.dev",
-        "lib5",
-        &[Permission::LibraryManage],
-    );
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/rematch/movie/does-not-exist",
-        Some(&token),
-        Some(json!({ "tmdbId": 603 })),
-    )
-    .await;
+    let (_uid, token) = t.account("lib5", &[Permission::LibraryManage]);
+    let (status, _) = t
+        .signed_in(&token)
+        .post(
+            "/api/rematch/movie/does-not-exist",
+            json!({ "tmdbId": 603 }),
+        )
+        .await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 
     let conn = t.state.db.get().unwrap();
@@ -215,13 +159,9 @@ async fn listing_candidates_without_a_metadata_key_refuses_instead_of_calling_ou
     let t = crate::api::test_support::test_app();
     let id = demo_item_id("The Matrix");
 
-    let (status, _) = send(
-        &t.app,
-        "GET",
-        &format!("/api/rematch/movie/{id}/candidates"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .get(&format!("/api/rematch/movie/{id}/candidates"))
+        .await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 }

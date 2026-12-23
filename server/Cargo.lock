@@ -2522,23 +2522,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kroma-module-kernel"
-version = "0.1.0"
-dependencies = [
- "axum",
- "kroma-config",
- "kroma-db",
- "kroma-engine",
- "kroma-module-host",
- "kroma-module-manifest",
- "kroma-module-supervisor",
- "kroma-testing",
- "tokio",
- "tower",
- "tracing",
-]
-
-[[package]]
 name = "kroma-module-macros"
 version = "0.1.0"
 dependencies = [
@@ -2550,7 +2533,6 @@ dependencies = [
 name = "kroma-module-manifest"
 version = "0.1.0"
 dependencies = [
- "kroma-module-macros",
  "kroma-module-wire",
  "semver",
  "serde",
@@ -2615,7 +2597,6 @@ dependencies = [
  "kroma-db",
  "kroma-engine",
  "kroma-module-host",
- "kroma-module-kernel",
  "kroma-module-manifest",
  "kroma-module-supervisor",
  "kroma-testing",
@@ -2812,7 +2793,6 @@ dependencies = [
  "kroma-http",
  "kroma-media",
  "kroma-module-host",
- "kroma-module-kernel",
  "kroma-module-manifest",
  "kroma-module-store",
  "kroma-module-supervisor",

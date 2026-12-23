@@ -4,47 +4,35 @@
 //! pinned.
 
 mod capture;
+mod command;
 mod fetch;
 mod instance_programs;
+mod spawned;
 mod stale;
 mod stop;
 #[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use kroma_http::egress::Gateway;
-use kroma_media::ffmpeg_gate::behind_the_disk;
 use kroma_module_manifest::Helper;
 use kroma_wasm_host::{Command as Asked, Output, Processes};
 
 use crate::asked::Watch;
 
-use capture::{capture, drained, Captured};
+use capture::drained;
 pub(in crate::component) use instance_programs::InstancePrograms;
+use spawned::{Outcome, Spawned, State};
 
 const POLL: Duration = Duration::from_millis(20);
 const STOP_GRACE: Duration = Duration::from_secs(3);
-const GATEWAY_PLACEHOLDER: &str = "{gateway:";
 const KEPT_ENDED: usize = 32;
-const MAX_BUSY: u32 = 10;
-
-enum State {
-    Running(Child),
-    Ended(i32),
-}
-
-struct Spawned {
-    state: State,
-    stdout: Arc<Captured>,
-    stderr: Arc<Captured>,
-    pid: u32,
-}
+const FORGOTTEN: &str = "this program has been forgotten";
 
 pub(super) struct Programs {
     module: String,
@@ -67,19 +55,6 @@ fn signal(pid: u32, signal: libc::c_int) {
     };
     // SAFETY: kill takes no pointers, and a pid that has gone is reported, not undefined.
     let _ = unsafe { libc::kill(pid, signal) };
-}
-
-fn start(command: &mut Command) -> std::io::Result<Child> {
-    let mut busy = 0;
-    loop {
-        match command.spawn() {
-            Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy && busy < MAX_BUSY => {
-                busy += 1;
-                std::thread::sleep(POLL);
-            }
-            spawned => return spawned,
-        }
-    }
 }
 
 impl Programs {
@@ -129,55 +104,19 @@ impl Programs {
         Ok(())
     }
 
-    // The token stays here: a module names the purpose, and what starts is handed
-    // a gateway URL the module itself never sees.
-    fn with_gateway(&self, text: &str) -> String {
-        let Some(at) = text.find(GATEWAY_PLACEHOLDER) else {
-            return text.to_string();
-        };
-        let rest = &text[at + GATEWAY_PLACEHOLDER.len()..];
-        let Some(end) = rest.find('}') else {
-            return text.to_string();
-        };
-        let url = format!(
-            "socks5://{}:{}@{}",
-            &rest[..end],
-            self.gateway.credential,
-            self.gateway.address
-        );
-        format!("{}{url}{}", &text[..at], &rest[end + 1..])
-    }
-
-    fn command(&self, binary: &Path, asked: &Asked) -> Command {
-        let mut command = Command::new(binary);
-        command
-            .env_clear()
-            .envs(crate::program_env::inherited(std::env::vars_os()))
-            .args(asked.args.iter().map(|arg| self.with_gateway(arg)))
-            .current_dir(asked.cwd.as_deref().map_or(self.module_dir.as_path(), Path::new))
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        for (name, value) in &asked.env {
-            if !name.starts_with("LD_") && !name.starts_with("DYLD_") {
-                command.env(name, self.with_gateway(value));
-            }
-        }
-        behind_the_disk(&mut command);
-        command
-    }
-
     fn note_ended(&self, child: u64) {
         let mut ended = self.ended.lock().unwrap_or_else(PoisonError::into_inner);
         ended.push_back(child);
-        if ended.len() > KEPT_ENDED {
-            if let Some(oldest) = ended.pop_front() {
-                self.children
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .remove(&oldest);
-            }
+        if ended.len() <= KEPT_ENDED {
+            return;
         }
+        if let Some(oldest) = ended.pop_front() {
+            self.children().remove(&oldest);
+        }
+    }
+
+    fn children(&self) -> MutexGuard<'_, HashMap<u64, Spawned>> {
+        self.children.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -199,25 +138,15 @@ impl Processes for Programs {
             .helpers
             .contains_key(&asked.program)
             .then(|| self.reap_stale(&asked.program));
-        let mut child = start(&mut self.command(&binary, &asked))
+        let child = kroma_module_host::busy_program::start(&mut self.command(&binary, &asked))
             .map_err(|error| format!("start {}: {error}", asked.program))?;
         let pid = child.id();
         if let Some(mut pids) = kept {
             pids.push(pid);
             self.note_pids(&asked.program, &pids);
         }
-        let stdout = child.stdout.take().map(capture).unwrap_or_default();
-        let stderr = child.stderr.take().map(capture).unwrap_or_default();
         let id = self.next.fetch_add(1, Ordering::Relaxed);
-        self.children.lock().unwrap_or_else(PoisonError::into_inner).insert(
-            id,
-            Spawned {
-                state: State::Running(child),
-                stdout,
-                stderr,
-                pid,
-            },
-        );
+        self.children().insert(id, Spawned::of(child));
         tracing::info!(module = %self.module, program = %asked.program, pid, "started a program");
         Ok(id)
     }
@@ -225,39 +154,27 @@ impl Processes for Programs {
     fn wait(&self, child: u64, timeout: Duration) -> Result<Option<i32>, String> {
         let started = Instant::now();
         loop {
-            let (finished, streams) = {
-                let mut children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
-                let spawned = children.get_mut(&child).ok_or("this program has been forgotten")?;
-                let streams = (Arc::clone(&spawned.stdout), Arc::clone(&spawned.stderr));
-                let finished = match &mut spawned.state {
-                    State::Ended(code) => return Ok(Some(*code)),
-                    State::Running(running) => match running.try_wait() {
-                        Ok(Some(status)) => {
-                            let code = status.code().unwrap_or(-1);
-                            spawned.state = State::Ended(code);
-                            Some(code)
-                        }
-                        Ok(None) => None,
-                        Err(error) => return Err(error.to_string()),
-                    },
-                };
-                (finished, streams)
+            let (outcome, streams) = {
+                let mut children = self.children();
+                let spawned = children.get_mut(&child).ok_or(FORGOTTEN)?;
+                (spawned.poll()?, spawned.streams())
             };
-            if let Some(code) = finished {
-                drained(&[&streams.0, &streams.1]);
-                self.note_ended(child);
-                return Ok(Some(code));
+            match outcome {
+                Outcome::Ended(code) => return Ok(Some(code)),
+                Outcome::JustEnded(code) => {
+                    drained(&[&streams.0, &streams.1]);
+                    self.note_ended(child);
+                    return Ok(Some(code));
+                }
+                Outcome::Running if started.elapsed() >= timeout => return Ok(None),
+                Outcome::Running => std::thread::sleep(POLL.min(timeout)),
             }
-            if started.elapsed() >= timeout {
-                return Ok(None);
-            }
-            std::thread::sleep(POLL.min(timeout));
         }
     }
 
     fn read(&self, child: u64, which: Output, max_bytes: u32) -> Result<Vec<u8>, String> {
-        let children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
-        let spawned = children.get(&child).ok_or("this program has been forgotten")?;
+        let children = self.children();
+        let spawned = children.get(&child).ok_or(FORGOTTEN)?;
         let stream = match which {
             Output::Stdout => &spawned.stdout,
             Output::Stderr => &spawned.stderr,
@@ -266,8 +183,8 @@ impl Processes for Programs {
     }
 
     fn kill(&self, child: u64, force: bool) -> Result<(), String> {
-        let children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
-        let spawned = children.get(&child).ok_or("this program has been forgotten")?;
+        let children = self.children();
+        let spawned = children.get(&child).ok_or(FORGOTTEN)?;
         if matches!(spawned.state, State::Running(_)) {
             signal(spawned.pid, if force { libc::SIGKILL } else { libc::SIGTERM });
         }

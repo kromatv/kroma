@@ -4,11 +4,9 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, get, grant_libraries, seed_playable_item, seed_session, send,
-    test_app, TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, seed_playable_item, test_app, TestApp,
 };
 use crate::db::{self, small_downloads};
-use crate::model::Permission;
 use crate::services::jobs::now_ms;
 
 fn clip() -> Vec<u8> {
@@ -59,7 +57,7 @@ fn two_hours_weighing(t: &TestApp, bytes: u64) -> String {
 
 async fn prepared(t: &TestApp, item: &str) -> Value {
     let uri = format!("/api/items/{item}/download/prepare?size=small");
-    let (status, body) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
+    let (status, body) = t.owner().post(&uri, None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     body
 }
@@ -96,7 +94,7 @@ async fn a_smaller_download_is_made_in_av1_with_its_sound_in_aac() {
     let t = test_app();
     let item = playable(&t);
     let uri = format!("/api/items/{item}/download?size=small");
-    let (early, _) = get(&t.app, &uri, Some(&t.token)).await;
+    let (early, _) = t.owner().get(&uri).await;
 
     let first = prepared(&t, &item).await;
     let made = settled(&t, &item).await;
@@ -115,7 +113,7 @@ async fn a_viewer_who_gives_up_waits_no_longer() {
     let waiting = prepared(&t, &item).await;
     let uri = format!("/api/items/{item}/download/small");
 
-    let (status, _) = send(&t.app, "DELETE", &uri, Some(&t.token), None).await;
+    let (status, _) = t.owner().delete(&uri).await;
     t.state.jobs.interrupt_all();
 
     assert_eq!(waiting, json!({ "status": "waiting", "progress": null }));
@@ -130,7 +128,7 @@ async fn a_title_in_hdr_is_neither_offered_nor_made_smaller() {
     measured(&t, &item, 7200, true);
 
     let uri = format!("/api/items/{item}/download/small");
-    let (_, offer) = get(&t.app, &uri, Some(&t.token)).await;
+    let (_, offer) = t.owner().get(&uri).await;
     let answer = prepared(&t, &item).await;
 
     assert_eq!(offer, json!({ "offered": false }));
@@ -144,7 +142,7 @@ async fn a_long_heavy_title_is_offered_at_what_it_would_weigh() {
     let item = two_hours_weighing(&t, 8 << 30);
 
     let uri = format!("/api/items/{item}/download/small");
-    let (status, offer) = get(&t.app, &uri, Some(&t.token)).await;
+    let (status, offer) = t.owner().get(&uri).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(offer, json!({ "offered": true, "bytes": 1_224_000_000 }));
@@ -153,18 +151,13 @@ async fn a_long_heavy_title_is_offered_at_what_it_would_weigh() {
 #[tokio::test]
 async fn a_title_outside_the_grant_is_neither_offered_nor_made_smaller() {
     let t = test_app();
-    let (viewer_id, limited) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (viewer_id, limited) = t.member("viewer");
     grant_libraries(&t.state, &viewer_id, &[demo_library_ids().0]);
 
     let uri = format!("/api/items/{}/download", demo_item_id("Islands"));
-    let (offer, _) = get(&t.app, &format!("{uri}/small"), Some(&limited)).await;
+    let (offer, _) = t.signed_in(&limited).get(&format!("{uri}/small")).await;
     let asked = format!("{uri}/prepare?size=small");
-    let (asked, _) = send(&t.app, "POST", &asked, Some(&limited), None).await;
+    let (asked, _) = t.signed_in(&limited).post(&asked, None).await;
 
     assert_eq!([offer, asked], [StatusCode::NOT_FOUND; 2]);
 }

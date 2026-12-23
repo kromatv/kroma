@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use super::creating::kids_profile;
-use crate::api::test_support::{TestApp, get, seed_session, test_app};
+use crate::api::test_support::{TestApp, seed_session, test_app};
 use crate::model::Permission;
 
 fn adult(t: &TestApp, tag: &str) -> (String, String) {
@@ -14,8 +14,11 @@ fn adult(t: &TestApp, tag: &str) -> (String, String) {
 }
 
 async fn inbox(t: &TestApp, token: &str) -> Vec<Value> {
-    let (_, read) = get(&t.app, "/api/notifications", Some(token)).await;
-    read["notifications"].as_array().cloned().unwrap_or_default()
+    let (_, read) = t.signed_in(token).get("/api/notifications").await;
+    read["notifications"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
 }
 
 #[tokio::test]
@@ -30,7 +33,10 @@ async fn a_new_kids_profile_tells_every_other_adult_without_a_pin_how_to_set_one
     let told = inbox(&t, &ana).await;
     assert_eq!(told.len(), 1, "{told:?}");
     assert_eq!(told[0]["link"], json!("/account?section=security&pin=set"));
-    assert_eq!(told[0]["actions"][0]["href"], json!("/account?section=security&pin=set"));
+    assert_eq!(
+        told[0]["actions"][0]["href"],
+        json!("/account?section=security&pin=set")
+    );
     assert_eq!(inbox(&t, &ben).await, Vec::<Value>::new());
     assert_eq!(inbox(&t, &t.token).await, Vec::<Value>::new());
 }

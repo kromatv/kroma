@@ -72,7 +72,7 @@ async fn serve_fe(
 }
 
 fn is_current(state: &SharedState, id: &str, revision: &str) -> bool {
-    kroma_module_kernel::frontend(state, id).is_some_and(|f| f.revision == revision)
+    kroma_module_supervisor::installed::frontend(state, id).is_some_and(|f| f.revision == revision)
 }
 
 // A plain path segment: rejects `.`, `..`, and separators to block traversal.

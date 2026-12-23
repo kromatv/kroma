@@ -54,12 +54,16 @@ fn a_cast_fits_up_to_its_limits_and_is_cut_to_them_when_read() {
     let full = written(vec![longest.clone(); CAST_MAX]);
     let crowded = written(vec![longest; CAST_MAX + 1]);
     let wordy = written(vec![too_long]);
+    let long_name = written(vec![actor(&"n".repeat(PERSON_MAX + 1), None)]);
+    let long_role = written(vec![actor("Zoe", Some(&"r".repeat(ROLE_MAX + 1)))]);
     let clipped = crowded.clone().clipped().cast.expect("a cast");
     let cut = wordy.clone().clipped().cast.expect("a cast");
 
     assert!(full.fits());
     assert!(!crowded.fits());
     assert!(!wordy.fits());
+    assert!(!long_name.fits());
+    assert!(!long_role.fits());
     assert_eq!(clipped.len(), CAST_MAX);
     assert_eq!(cut[0].name.chars().count(), PERSON_MAX);
     assert_eq!(

@@ -1,12 +1,11 @@
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    at_provider, get, mint_invitation, put_to_wait, raw, seed_access_token, seed_session_pw,
-    seed_waiting, send, test_app, TestApp, PASSWORD,
+    PASSWORD, TestApp, at_provider, mint_invitation, put_to_wait, raw, seed_access_token,
+    seed_waiting, store_settings, test_app,
 };
 use crate::db;
-use crate::model::Permission;
 use crate::services::settings::NewPeople;
 
 struct Held {
@@ -15,13 +14,7 @@ struct Held {
 }
 
 fn ana(t: &TestApp) -> Held {
-    let (id, session) = seed_session_pw(
-        &t.state,
-        "ana@test.dev",
-        "ana",
-        PASSWORD,
-        &[Permission::Playback],
-    );
+    let (id, session) = t.member_with("ana", PASSWORD);
     Held { id, session }
 }
 
@@ -39,7 +32,7 @@ async fn sign_in(t: &TestApp, identifier: &str, from: &str) -> (StatusCode, Valu
 }
 
 async fn as_bearer(t: &TestApp, session: &str, method: &str, uri: &str, body: Value) -> StatusCode {
-    send(&t.app, method, uri, Some(session), Some(body)).await.0
+    t.signed_in(session).send(method, uri, body).await.0
 }
 
 fn lea() -> Value {
@@ -95,10 +88,10 @@ async fn an_account_made_to_wait_has_no_password_to_guess() {
 async fn a_session_a_waiting_account_holds_opens_nothing() {
     let t = test_app();
     let ana = ana(&t);
-    let (before, _) = get(&t.app, "/api/auth/me", Some(&ana.session)).await;
+    let (before, _) = t.signed_in(&ana.session).get("/api/auth/me").await;
     put_to_wait(&t.state, &ana.id);
 
-    let (me, _) = get(&t.app, "/api/auth/me", Some(&ana.session)).await;
+    let (me, _) = t.signed_in(&ana.session).get("/api/auth/me").await;
     let pin = as_bearer(
         &t,
         &ana.session,
@@ -127,7 +120,10 @@ async fn a_waiting_account_cannot_pair_a_television_by_code_or_by_handoff() {
     let t = test_app();
     let ana = ana(&t);
     put_to_wait(&t.state, &ana.id);
-    let (_, shown) = send(&t.app, "POST", "/api/auth/quickconnect/initiate", None, None).await;
+    let (_, shown) = t
+        .signed_out()
+        .post("/api/auth/quickconnect/initiate", None)
+        .await;
     let secret = shown["secret"].as_str().expect("a poll secret");
 
     let approve = as_bearer(
@@ -150,7 +146,7 @@ async fn a_waiting_account_cannot_pair_a_television_by_code_or_by_handoff() {
     assert_eq!(approve, StatusCode::UNAUTHORIZED);
     assert_eq!(grant, StatusCode::UNAUTHORIZED);
     let poll = format!("/api/auth/quickconnect/poll?secret={secret}");
-    let (_, television) = get(&t.app, &poll, None).await;
+    let (_, television) = t.signed_out().get(&poll).await;
     assert_eq!(television["status"], json!("pending"));
 }
 
@@ -162,13 +158,11 @@ async fn a_device_credential_of_a_waiting_account_is_not_exchanged_even_with_its
     db::set_user_pin(&t.state.db, &ana.id, Some(&pin)).unwrap();
     let locked = seed_access_token(&t.state, &ana.id, false);
     let unlocked = seed_access_token(&t.state, &ana.id, true);
+    let device = t.signed_out();
     let exchange = |access: String| {
-        send(
-            &t.app,
-            "POST",
+        device.post(
             "/api/auth/token",
-            None,
-            Some(json!({ "accessToken": access, "pin": "1234" })),
+            json!({ "accessToken": access, "pin": "1234" }),
         )
     };
     let (before, _) = exchange(locked.clone()).await;
@@ -187,7 +181,10 @@ async fn a_device_credential_of_a_waiting_account_is_not_exchanged_even_with_its
 async fn a_provider_identity_on_a_waiting_account_signs_nobody_in() {
     let round = at_provider(|p| p.new_people = NewPeople::Create);
     let first = round.sign_in(lea()).await;
-    let account = first["user"]["id"].as_str().expect("an account").to_string();
+    let account = first["user"]["id"]
+        .as_str()
+        .expect("an account")
+        .to_string();
     put_to_wait(&round.t.state, &account);
 
     let again = round.sign_in(lea()).await;
@@ -232,14 +229,9 @@ async fn no_way_in_can_mint_a_token_for_a_waiting_account() {
 async fn the_profile_picker_never_offers_a_waiting_account() {
     let t = test_app();
     seed_waiting(&t.state, "ana", None);
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("publicUserList".to_string(), json!(true))]
-            .into_iter()
-            .collect(),
-    );
+    store_settings(&t, &[("publicUserList", json!(true))]);
 
-    let (_, offered) = get(&t.app, "/api/users", None).await;
+    let (_, offered) = t.signed_out().get("/api/users").await;
 
     let names: Vec<&str> = offered
         .as_array()

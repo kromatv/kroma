@@ -1,10 +1,9 @@
-use axum::http::{header, StatusCode};
-use serde_json::{json, Value};
+use axum::http::{StatusCode, header};
+use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    demo_library_ids, get, grant_libraries, raw, seed_session, send, test_app,
-};
-use crate::model::Permission;
+use crate::api::test_support::{demo_library_ids, grant_libraries, raw, test_app};
+
+mod rows;
 
 fn entries(home: &Value) -> Vec<&Value> {
     home.as_array()
@@ -32,7 +31,12 @@ pub(super) fn recommended_ids(home: &Value) -> Vec<String> {
         .as_array()
         .expect("sections")
         .iter()
-        .filter(|s| !matches!(s["id"].as_str(), Some("recent" | "recent-shows" | "trending")))
+        .filter(|s| {
+            !matches!(
+                s["id"].as_str(),
+                Some("recent" | "recent-shows" | "trending")
+            )
+        })
         .cloned()
         .collect();
     entry_ids(&Value::Array(recommending))
@@ -49,9 +53,9 @@ fn first_movie(home: &Value) -> String {
 #[tokio::test]
 async fn the_card_home_lists_the_same_titles_without_files_or_credits() {
     let t = test_app();
-    let (_, full) = get(&t.app, "/api/home", Some(&t.token)).await;
+    let (_, full) = t.owner().get("/api/home").await;
 
-    let (status, cards) = get(&t.app, "/api/home?view=card", Some(&t.token)).await;
+    let (status, cards) = t.owner().get("/api/home?view=card").await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(!entry_ids(&cards).is_empty());
@@ -69,7 +73,7 @@ async fn the_card_home_lists_the_same_titles_without_files_or_credits() {
 async fn an_unknown_home_view_is_refused() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/home?view=poster", Some(&t.token)).await;
+    let (status, _) = t.owner().get("/api/home?view=poster").await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -104,14 +108,9 @@ async fn a_film_started_since_the_tag_was_taken_gets_the_new_home() {
     let tag = headers[header::ETAG].to_str().unwrap().to_string();
     let film = first_movie(&home);
     let progress = json!({ "positionMs": 60_000, "durationMs": 600_000 });
-    send(
-        &t.app,
-        "PUT",
-        &format!("/api/progress/{film}"),
-        Some(&t.token),
-        Some(progress),
-    )
-    .await;
+    t.owner()
+        .put(&format!("/api/progress/{film}"), progress)
+        .await;
     t.state.progress.flush().unwrap();
 
     let (status, _, again) = raw(
@@ -131,25 +130,29 @@ async fn a_film_started_since_the_tag_was_taken_gets_the_new_home() {
 #[tokio::test]
 async fn a_grant_narrowed_since_the_last_visit_hides_the_rows_at_once() {
     let t = test_app();
-    let (viewer_id, viewer) = seed_session(&t.state, "v@test.dev", "v", &[Permission::Playback]);
+    let (viewer_id, viewer) = t.member("v");
     let (movies_lib, shows_lib) = demo_library_ids();
-    let (_, before) = get(&t.app, "/api/home", Some(&viewer)).await;
+    let (_, before) = t.signed_in(&viewer).get("/api/home").await;
     grant_libraries(&t.state, &viewer_id, &[shows_lib]);
 
-    let (_, after) = get(&t.app, "/api/home", Some(&viewer)).await;
+    let (_, after) = t.signed_in(&viewer).get("/api/home").await;
 
-    assert!(entries(&before)
-        .iter()
-        .any(|e| e["item"]["library"] == json!(movies_lib)));
-    assert!(entries(&after)
-        .iter()
-        .all(|e| e["item"]["library"] != json!(movies_lib)));
+    assert!(
+        entries(&before)
+            .iter()
+            .any(|e| e["item"]["library"] == json!(movies_lib))
+    );
+    assert!(
+        entries(&after)
+            .iter()
+            .all(|e| e["item"]["library"] != json!(movies_lib))
+    );
 }
 
 #[tokio::test]
 async fn another_accounts_tag_is_not_honoured_for_rows_it_may_not_see() {
     let t = test_app();
-    let (viewer_id, viewer) = seed_session(&t.state, "v@test.dev", "v", &[Permission::Playback]);
+    let (viewer_id, viewer) = t.member("v");
     let (_movies_lib, shows_lib) = demo_library_ids();
     grant_libraries(&t.state, &viewer_id, &[shows_lib]);
     let (_, owners, _) = raw(&t.app, "GET", "/api/home", Some(&t.token), None, &[]).await;
@@ -181,29 +184,35 @@ fn layouts(home: &Value) -> Vec<&str> {
 async fn home_serves_rails_only_to_a_client_that_names_no_layout() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/home", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/home").await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(!layouts(&body).is_empty());
-    assert!(layouts(&body).iter().all(|layout| *layout == "rail"), "{:?}", layouts(&body));
+    assert!(
+        layouts(&body).iter().all(|layout| *layout == "rail"),
+        "{:?}",
+        layouts(&body)
+    );
 }
 
 #[tokio::test]
 async fn home_opens_on_a_hero_for_a_client_that_draws_one() {
     let t = test_app();
 
-    let (status, body) = get(
-        &t.app,
-        "/api/home?view=card&layouts=hero,spotlight,ranked,wide",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .get("/api/home?view=card&layouts=hero,spotlight,ranked,wide")
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(layouts(&body)[0], "hero");
     let hero = &body[0];
     assert!(!hero["items"].as_array().unwrap().is_empty());
-    assert_eq!(hero["items"][0]["item"].get("files"), None, "a card carries no files");
+    assert_eq!(
+        hero["items"][0]["item"].get("files"),
+        None,
+        "a card carries no files"
+    );
 }
 
 async fn noted_for_you(t: &crate::api::test_support::TestApp) -> Vec<String> {
@@ -221,7 +230,7 @@ async fn noted_for_you(t: &crate::api::test_support::TestApp) -> Vec<String> {
 async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
     let t = test_app();
 
-    let (status, home) = get(&t.app, "/api/home", Some(&t.token)).await;
+    let (status, home) = t.owner().get("/api/home").await;
 
     assert_eq!(status, StatusCode::OK);
     let for_you: Vec<Value> = home
@@ -231,7 +240,10 @@ async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
         .filter(|s| s["id"] == "for-you")
         .cloned()
         .collect();
-    let mut head: Vec<String> = entry_ids(&Value::Array(for_you)).into_iter().take(8).collect();
+    let mut head: Vec<String> = entry_ids(&Value::Array(for_you))
+        .into_iter()
+        .take(8)
+        .collect();
     let mut noted = noted_for_you(&t).await;
     head.sort();
     noted.sort();
@@ -243,13 +255,19 @@ async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
 async fn the_films_sections_hold_films_and_the_series_sections_hold_series() {
     let t = test_app();
 
-    let (status, films) = get(&t.app, "/api/home/bands?browse=movies&sort=release&view=card", Some(&t.token)).await;
-    let (_, series) = get(&t.app, "/api/home/bands?browse=shows", Some(&t.token)).await;
+    let (status, films) = t
+        .owner()
+        .get("/api/home/bands?browse=movies&sort=release&view=card")
+        .await;
+    let (_, series) = t.owner().get("/api/home/bands?browse=shows").await;
 
     assert_eq!(status, StatusCode::OK);
     let entries = |bands: &Value, kind: &str| {
         let bands = bands.as_array().expect("a list of sections").clone();
-        let items: Vec<Value> = bands.iter().flat_map(|band| band["items"].as_array().cloned().unwrap_or_default()).collect();
+        let items: Vec<Value> = bands
+            .iter()
+            .flat_map(|band| band["items"].as_array().cloned().unwrap_or_default())
+            .collect();
         !items.is_empty() && items.iter().all(|entry| entry.get(kind).is_some())
     };
     assert!(entries(&films, "item"), "{films}");
@@ -260,8 +278,11 @@ async fn the_films_sections_hold_films_and_the_series_sections_hold_series() {
 async fn sections_for_a_page_that_is_not_films_or_series_are_refused() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/home/bands?browse=music", Some(&t.token)).await;
-    let (sorted, _) = get(&t.app, "/api/home/bands?browse=movies&sort=size", Some(&t.token)).await;
+    let (status, _) = t.owner().get("/api/home/bands?browse=music").await;
+    let (sorted, _) = t
+        .owner()
+        .get("/api/home/bands?browse=movies&sort=size")
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(sorted, StatusCode::BAD_REQUEST);
@@ -271,8 +292,8 @@ async fn sections_for_a_page_that_is_not_films_or_series_are_refused() {
 async fn a_day_far_from_the_servers_is_not_believed() {
     let t = test_app();
 
-    let (_, today) = get(&t.app, "/api/home/bands?browse=movies", Some(&t.token)).await;
-    let (status, far) = get(&t.app, "/api/home/bands?browse=movies&day=3", Some(&t.token)).await;
+    let (_, today) = t.owner().get("/api/home/bands?browse=movies").await;
+    let (status, far) = t.owner().get("/api/home/bands?browse=movies&day=3").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(far, today);

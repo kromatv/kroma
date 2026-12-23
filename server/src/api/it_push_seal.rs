@@ -5,11 +5,7 @@ use axum::http::StatusCode;
 use kroma_seal::testing::Client;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, seed_session, send, test_app, TestApp};
-
-fn member(t: &TestApp) -> String {
-    seed_session(&t.state, "ana@test.dev", "ana", &[]).1
-}
+use crate::api::test_support::{test_app, TestApp};
 
 fn registration(offer: Option<&str>) -> Value {
     let mut body = json!({ "transport": "relay", "endpoint": "v1.GRANT", "device": "iPhone" });
@@ -20,7 +16,7 @@ fn registration(offer: Option<&str>) -> Value {
 }
 
 async fn subscribe(t: &TestApp, session: &str, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "POST", "/api/push/subscribe", Some(session), Some(body)).await
+    t.signed_in(session).post("/api/push/subscribe", body).await
 }
 
 fn stored_key(t: &TestApp) -> Option<String> {
@@ -34,7 +30,7 @@ fn stored_key(t: &TestApp) -> Option<String> {
 #[tokio::test]
 async fn a_phone_that_offers_a_key_ends_up_holding_the_one_the_server_kept() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
     let phone = Client::default();
 
     let (status, answer) = subscribe(&t, &ana, registration(Some(&phone.offer()))).await;
@@ -47,7 +43,7 @@ async fn a_phone_that_offers_a_key_ends_up_holding_the_one_the_server_kept() {
 #[tokio::test]
 async fn an_app_from_before_seals_registers_as_it_always_did() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
     subscribe(&t, &ana, registration(Some(&Client::default().offer()))).await;
 
     let (status, _) = subscribe(&t, &ana, registration(None)).await;
@@ -59,7 +55,7 @@ async fn an_app_from_before_seals_registers_as_it_always_did() {
 #[tokio::test]
 async fn a_device_registered_with_its_raw_token_is_not_offered_a_seal() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
     let mut raw_token = registration(Some(&Client::default().offer()));
     raw_token["transport"] = json!("apns");
 
@@ -72,11 +68,11 @@ async fn a_device_registered_with_its_raw_token_is_not_offered_a_seal() {
 #[tokio::test]
 async fn an_offer_that_is_no_key_registers_nothing() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
 
     let (status, body) = subscribe(&t, &ana, registration(Some("AAAA"))).await;
 
-    let (_, key) = get(&t.app, "/api/push/key", Some(&ana)).await;
+    let (_, key) = t.signed_in(&ana).get("/api/push/key").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("error.pushBadEndpoint"));
     assert_eq!(key["subscribed"], json!(false));
@@ -84,13 +80,13 @@ async fn an_offer_that_is_no_key_registers_nothing() {
 
 async fn seal(t: &TestApp, session: &str, offer: Option<String>) -> (StatusCode, Value) {
     let body = json!({ "endpoint": "v1.GRANT", "sealOffer": offer });
-    send(&t.app, "POST", "/api/push/seal", Some(session), Some(body)).await
+    t.signed_in(session).post("/api/push/seal", body).await
 }
 
 #[tokio::test]
 async fn a_phone_registered_before_seals_agrees_on_a_key_without_registering_again() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
     let phone = Client::default();
     subscribe(&t, &ana, registration(None)).await;
 
@@ -104,7 +100,7 @@ async fn a_phone_registered_before_seals_agrees_on_a_key_without_registering_aga
 #[tokio::test]
 async fn a_phone_that_could_not_keep_its_key_takes_it_back() {
     let t = test_app();
-    let ana = member(&t);
+    let ana = t.member("ana").1;
     subscribe(&t, &ana, registration(Some(&Client::default().offer()))).await;
 
     let (status, _) = seal(&t, &ana, None).await;
@@ -116,8 +112,8 @@ async fn a_phone_that_could_not_keep_its_key_takes_it_back() {
 #[tokio::test]
 async fn another_accounts_phone_cannot_be_sealed_against_it() {
     let t = test_app();
-    let ana = member(&t);
-    let (_, bo) = seed_session(&t.state, "bo@test.dev", "bo", &[]);
+    let ana = t.member("ana").1;
+    let (_, bo) = t.account("bo", &[]);
     subscribe(&t, &ana, registration(None)).await;
 
     let (status, _) = seal(&t, &bo, Some(Client::default().offer())).await;

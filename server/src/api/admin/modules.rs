@@ -33,9 +33,8 @@ struct AdminModule {
     enabled: bool,
     removable: bool,
     /// Where this module came from, and whether a local build has replaced its
-    /// component since. `None` for a compile-time module (it came from the server).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    origin: Option<kroma_module_supervisor::Origin>,
+    /// component since.
+    origin: kroma_module_supervisor::Origin,
     /// A module the supervisor is running right now.
     running: bool,
     /// This module ships code to run at all, a native build that will not start
@@ -56,27 +55,20 @@ async fn list_modules(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
-    // Runtime-installed `.kmod` modules are removable; compile-time ones are not.
-    let removable_ids: std::collections::HashSet<String> =
-        kroma_module_kernel::installed_ids(&state)
-            .into_iter()
-            .collect();
-    let all = kroma_module_kernel::manifests(&state);
+    let all = kroma_module_supervisor::installed::manifests(&state);
     let answered = crate::api::modules::answered_by(&all, &state);
     let mods: Vec<AdminModule> = all
         .into_iter()
         .map(|m| {
             let enabled = kroma_engine::modules::module_enabled(&state.settings, &m.id);
             let unmet = crate::api::modules::unmet_of(&m, &answered);
-            let removable = removable_ids.contains(&m.id);
-            let origin = removable.then(|| supervisor.origin(&m.id));
+            let origin = supervisor.origin(&m.id);
             let running = supervisor.is_running(&m.id);
-            let has_sidecar =
-                removable && (supervisor.has_component(&m.id) || supervisor.is_native_build(&m.id));
+            let has_sidecar = supervisor.has_component(&m.id) || supervisor.is_native_build(&m.id);
             AdminModule {
                 manifest: m,
                 enabled,
-                removable,
+                removable: true,
                 origin,
                 running,
                 has_sidecar,
@@ -101,18 +93,9 @@ async fn set_enabled(
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
     kroma_engine::modules::set_module_enabled(&state.settings, &state.db, &id, body.enabled);
-    // Drive the module's lifecycle so the toggle starts/stops its live services,
-    // not just its listing flag.
-    if let Some(module) = kroma_module_kernel::find_server(&id) {
-        if body.enabled {
-            module.on_enable(state.clone()).await;
-        } else {
-            module.on_disable(state.clone()).await;
-        }
-    }
-    // A runtime-installed module follows the toggle too: it comes up or goes
-    // down now, not at the next server restart. A failed start is
-    // reported but does not undo the flag: the admin asked for "enabled".
+    // The module comes up or goes down now, not at the next server restart. A
+    // failed start is reported but does not undo the flag: the admin asked for
+    // "enabled".
     let mut warning = None;
     if sup.installed_ids().iter().any(|installed| installed == &id) {
         let sup = sup.clone();

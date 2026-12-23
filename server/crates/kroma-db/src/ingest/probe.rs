@@ -72,20 +72,17 @@ pub struct ProbeTarget {
 
 /// `None` if the file row is gone.
 pub fn probe_target(pool: &Pool, file_id: &str) -> Result<Option<ProbeTarget>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT abs_path, item_id, probed, unreadable FROM files WHERE id=?1")?;
-    let mut rows = stmt.query_map(params![file_id], |r| {
-        Ok(ProbeTarget {
-            abs_path: r.get(0)?,
-            item_id: r.get(1)?,
-            described: r.get::<_, i64>(2)? != 0 && r.get::<_, Option<String>>(3)?.is_none(),
-        })
-    })?;
-    match rows.next() {
-        Some(r) => Ok(Some(r?)),
-        None => Ok(None),
-    }
+    pool.query_optional(
+        "SELECT abs_path, item_id, probed AND unreadable IS NULL FROM files WHERE id=?1",
+        params![file_id],
+        |r| {
+            Ok(ProbeTarget {
+                abs_path: r.get(0)?,
+                item_id: r.get(1)?,
+                described: r.get(2)?,
+            })
+        },
+    )
 }
 
 const PROBED_FILES: &str = "SELECT COUNT(*) FROM files WHERE item_id = ?1 AND probed = 1";

@@ -25,6 +25,7 @@ mod frontend;
 mod gateway;
 mod host_api;
 mod install;
+pub mod installed;
 mod layout;
 mod lifecycle;
 mod manifests;
@@ -91,7 +92,6 @@ pub struct SupervisorConfig {
     pub host_token: String,
     pub db_path: PathBuf,
     pub data_dir: PathBuf,
-    pub reserved_ids: Vec<String>,
     pub server_version: String,
     pub core_schema: CoreSchema,
     pub log_line: Option<LogSink>,

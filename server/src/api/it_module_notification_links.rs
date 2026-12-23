@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::api::test_support::{get, installed_module, send, test_app};
+use crate::api::test_support::{installed_module, test_app};
 
 async fn notification_a_reader_is_shown(link: &str) -> Value {
     let t = test_app();
@@ -22,8 +22,8 @@ async fn notification_a_reader_is_shown(link: &str) -> Value {
         },
     });
     let uri = "/api/_host/notify";
-    send(&t.seam, "POST", uri, Some(&module), Some(notice)).await;
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&t.token)).await;
+    t.module(&module).post(uri, notice).await;
+    let (_, inbox) = t.owner().get("/api/notifications").await;
     inbox["notifications"][0].clone()
 }
 

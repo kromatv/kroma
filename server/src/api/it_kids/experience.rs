@@ -4,11 +4,9 @@ use serde_json::json;
 use super::creating::kids_profile;
 use super::opening::{member_device, open};
 use crate::api::test_support::{
-    TestApp, demo_item_id, get, hold_at, installed_module, rate_item, send, test_app,
+    TestApp, demo_item_id, hold_at, installed_module, rate_item, test_app,
 };
-use crate::model::{
-    ActionSpec, Audience, MaturityLevel, NotificationCategory, NotificationSpec,
-};
+use crate::model::{ActionSpec, Audience, MaturityLevel, NotificationCategory, NotificationSpec};
 
 async fn kids_session(t: &TestApp) -> (String, String) {
     let kid = kids_profile(t, "Léo").await;
@@ -21,9 +19,7 @@ async fn kids_session(t: &TestApp) -> (String, String) {
 }
 
 async fn status(t: &TestApp, (method, uri): (&str, &str), session: &str) -> StatusCode {
-    send(&t.app, method, uri, Some(session), Some(json!({})))
-        .await
-        .0
+    t.signed_in(session).send(method, uri, json!({})).await.0
 }
 
 async fn kids_answers(calls: &[(&str, &str)]) -> Vec<StatusCode> {
@@ -37,9 +33,7 @@ async fn kids_answers(calls: &[(&str, &str)]) -> Vec<StatusCode> {
 }
 
 async fn patch_me(t: &TestApp, session: &str, body: serde_json::Value) -> StatusCode {
-    send(&t.app, "PATCH", "/api/auth/me", Some(session), Some(body))
-        .await
-        .0
+    t.signed_in(session).patch("/api/auth/me", body).await.0
 }
 
 #[tokio::test]
@@ -47,10 +41,10 @@ async fn a_kids_session_says_so_until_its_level_leaves_the_kids_levels() {
     let t = test_app();
     let (kid, session) = kids_session(&t).await;
 
-    let (_, me) = get(&t.app, "/api/auth/me", Some(&session)).await;
-    let (_, owner) = get(&t.app, "/api/auth/me", Some(&t.token)).await;
+    let (_, me) = t.signed_in(&session).get("/api/auth/me").await;
+    let (_, owner) = t.owner().get("/api/auth/me").await;
     hold_at(&t.state.db, &kid, MaturityLevel::Thirteen);
-    let (_, raised) = get(&t.app, "/api/auth/me", Some(&session)).await;
+    let (_, raised) = t.signed_in(&session).get("/api/auth/me").await;
 
     assert_eq!(me["user"]["kids"], json!(true));
     assert_eq!(owner["user"]["kids"], json!(false));
@@ -97,7 +91,7 @@ async fn a_kids_session_sees_no_module_and_reaches_no_module_route() {
     let t = test_app();
     let (_, session) = kids_session(&t).await;
 
-    let (_, modules) = get(&t.app, "/api/modules", Some(&session)).await;
+    let (_, modules) = t.signed_in(&session).get("/api/modules").await;
     let routed = status(
         &t,
         ("GET", "/api/module/tv.kroma.trailers/anything"),
@@ -113,11 +107,16 @@ async fn a_kids_session_sees_no_module_and_reaches_no_module_route() {
 async fn a_kids_session_reaches_no_module_route_through_a_notification_button() {
     let t = test_app();
     let (kid, session) = kids_session(&t).await;
-    let spec = NotificationSpec::custom(NotificationCategory::System, "Join", "Ana is watching")
-        .action(ActionSpec::api("join", "/api/module/tv.kroma.trailers/join"));
+    let spec =
+        NotificationSpec::custom(NotificationCategory::System, "Join", "Ana is watching").action(
+            ActionSpec::api("join", "/api/module/tv.kroma.trailers/join"),
+        );
     crate::services::notify::emit(&t.state, &Audience::user(&kid), &spec);
-    let (_, inbox) = get(&t.app, "/api/notifications", Some(&session)).await;
-    let id = inbox["notifications"][0]["id"].as_str().unwrap().to_string();
+    let (_, inbox) = t.signed_in(&session).get("/api/notifications").await;
+    let id = inbox["notifications"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     let pressed = status(
         &t,
@@ -137,7 +136,7 @@ async fn a_kids_session_lists_no_module_action_and_runs_none() {
     installed_module(&t, "tv.kroma.subs", ui);
     t.supervisor.stand_in("tv.kroma.subs", axum::Router::new());
 
-    let (_, listed) = get(&t.app, "/api/ui/actions", Some(&session)).await;
+    let (_, listed) = t.signed_in(&session).get("/api/ui/actions").await;
     let ran = status(
         &t,
         ("POST", "/api/ui/actions/tv.kroma.subs/report"),
@@ -160,8 +159,8 @@ async fn search_stays_on_and_finds_only_what_the_profile_may_see() {
         &[("US", "R")],
     );
 
-    let (status, spirited) = get(&t.app, "/api/search?q=Spirited", Some(&session)).await;
-    let (_, blade) = get(&t.app, "/api/search?q=Blade", Some(&session)).await;
+    let (status, spirited) = t.signed_in(&session).get("/api/search?q=Spirited").await;
+    let (_, blade) = t.signed_in(&session).get("/api/search?q=Blade").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_ne!(spirited["results"], json!([]));
@@ -175,7 +174,7 @@ async fn a_kids_profile_takes_no_right_beyond_watching() {
 
     let rights = json!({ "permissions": ["playback", "requests.create"] });
     let uri = format!("/api/admin/users/{kid}");
-    let (status, _) = send(&t.app, "PATCH", &uri, Some(&t.token), Some(rights)).await;
+    let (status, _) = t.owner().patch(&uri, rights).await;
 
     assert_eq!(status, StatusCode::CONFLICT);
 }
@@ -189,7 +188,7 @@ async fn a_kids_session_cannot_start_a_subtitle_generation() {
     let body = json!({ "mode": "transcribe", "lang": "Français" });
     let uri = format!("/api/items/{item}/subtitles/generate");
 
-    let (status, _) = send(&t.app, "POST", &uri, Some(&session), Some(body)).await;
+    let (status, _) = t.signed_in(&session).post(&uri, body).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert!(t.state.subtitle_gen.views_for(&item).is_empty());

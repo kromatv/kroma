@@ -541,11 +541,6 @@ pub(crate) const SCHEMA: &str = "
     );
     CREATE INDEX IF NOT EXISTS idx_push_subs_user ON push_subscriptions(user_id);
 
-    -- The acquisition MODULE tables (`indexers`, `download_clients`, `downloads`)
-    -- no longer live here: each is owned by its module crate and created at DB
-    -- init via that module's `ServerModule::migrations`, run right after this
-    -- core schema (so `downloads.request_id` can FK the `requests` table above).
-
     -- Known TMDB id for an acquired file, keyed by the ABSOLUTE PATH the import
     -- wrote it to: the import knows exactly where it placed the file, and the
     -- scanner records that same (canonicalized) path in `files.abs_path`, so the
