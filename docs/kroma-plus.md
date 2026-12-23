@@ -321,7 +321,8 @@ Every minute, a relay sends `POST /v1/relay/usage` with
 `{relay, payload, signature}`. The payload is the JSON text
 `{batch, ts, usage: [{lic, bytes}]}`, where `bytes` is what the relay sent out
 for that licence, in both directions together, since the last report. A `batch`
-sent twice is counted once.
+sent twice is counted once. A relay that carried nothing sends an empty `usage`,
+and one that starts reports at once, so the service knows which relays are there.
 
 The answer is `{limits: [{lic, bps, blocked}]}`, one entry for each licence in
 the report. The relay applies it to the connections already open, so a licence

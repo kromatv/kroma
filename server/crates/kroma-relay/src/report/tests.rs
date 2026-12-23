@@ -103,8 +103,8 @@ async fn a_report_says_how_many_bytes_each_licence_moved_and_nothing_else() {
     f.reporter.tell().await.unwrap();
 
     let heard = f.heard();
-    assert_eq!(heard.len(), 1, "a quiet minute is not reported");
     assert_eq!(heard[0]["usage"], json!([{ "lic": "one", "bytes": 1200 }]));
+    assert_eq!(heard[1]["usage"], json!([]), "a quiet minute says so");
     let mut said: Vec<_> = heard[0].as_object().unwrap().keys().collect();
     said.sort();
     assert_eq!(said, ["batch", "ts", "usage"]);
@@ -188,6 +188,22 @@ async fn reports_go_on_after_one_that_failed() {
         }
     };
     let told = timeout(Duration::from_secs(8), twice).await;
+    running.abort();
+
+    assert!(told.is_ok());
+}
+
+#[tokio::test]
+async fn a_relay_that_starts_is_heard_at_once() {
+    let f = fixture(vec![]).await;
+
+    let running = tokio::spawn(f.reporter.run(Duration::from_secs(3600)));
+    let once = async {
+        while f.service.heard.lock().unwrap().is_empty() {
+            sleep(Duration::from_millis(5)).await;
+        }
+    };
+    let told = timeout(Duration::from_secs(8), once).await;
     running.abort();
 
     assert!(told.is_ok());
