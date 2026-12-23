@@ -33,6 +33,10 @@ function isStandalone(): boolean {
   );
 }
 
+function supported(): boolean {
+  return 'serviceWorker' in navigator && 'PushManager' in window;
+}
+
 /** `null` means push is available here. */
 export function pushBlocker(): PushBlocker | null {
   if (typeof window === 'undefined') {
@@ -43,15 +47,12 @@ export function pushBlocker(): PushBlocker | null {
   if (!window.isSecureContext) {
     return 'insecure';
   }
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+  if (!supported()) {
     // iOS exposes PushManager only to home-screen installs, so distinguish
     // "your browser can't" from "install it first and it can".
     return isIos() && !isStandalone() ? 'needs-install' : 'unsupported';
   }
-  if (globalThis.Notification?.permission === 'denied') {
-    return 'denied';
-  }
-  return null;
+  return globalThis.Notification?.permission === 'denied' ? 'denied' : null;
 }
 
 const kept = createSealing({ channel: 'push', ...pushKeys });

@@ -108,6 +108,15 @@ describe('pressing a tile on the web picker', () => {
     });
   });
 
+  it('keeps a remembered profile when the server does not answer', async () => {
+    mocks.activate.mockResolvedValue({ ok: false, needsPin: false, unreachable: true });
+    const { pick, onStep } = picker();
+
+    await expect(pick(tile('ana', { remembered: account('ana') }))).rejects.toThrow();
+
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
   it('asks a profile the device does not remember to sign in', async () => {
     const { pick, onStep } = picker();
 

@@ -2,15 +2,8 @@
   "overrides": [
     {
       "files": [
-        "clients/web/src/features/accounts/account/profile-section.component.tsx",
-        "clients/web/src/features/accounts/account/session-row.component.tsx",
-        "clients/web/src/modules/remotes.ts",
-        "clients/web/src/routes/_app.people.$person.tsx",
         "clients/web/src/shared/lib/commands/recent-commands.ts",
-        "clients/web/src/shared/lib/connection/api.ts",
-        "clients/web/src/shared/lib/device/push.test.ts",
-        "clients/web/src/shared/lib/device/push.ts",
-        "clients/web/src/shared/ui/posters/poster.component.tsx"
+        "clients/web/src/shared/lib/device/push.test.ts"
       ],
       "rules": {
         "eslint/complexity": "off"
@@ -18,23 +11,15 @@
     },
     {
       "files": [
-        "clients/web/src/app/sidebar-version.component.tsx",
-        "clients/web/src/features/accounts/account/account-header.component.tsx",
         "clients/web/src/features/accounts/account/avatar-dialog.component.tsx",
         "clients/web/src/features/accounts/account/channel-toggles.component.tsx",
         "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx",
-        "clients/web/src/features/accounts/account/notification-matrix.component.tsx",
         "clients/web/src/features/accounts/account/pin-card.component.tsx",
-        "clients/web/src/features/accounts/account/pin-dialog.component.tsx",
-        "clients/web/src/features/accounts/account/profile-section.component.tsx",
         "clients/web/src/features/accounts/account/push-card.component.tsx",
         "clients/web/src/features/accounts/account/session-row.component.tsx",
-        "clients/web/src/features/accounts/account/sessions-card.component.tsx",
         "clients/web/src/features/accounts/auth-gate.component.tsx",
-        "clients/web/src/features/accounts/pin-entry.component.tsx",
         "clients/web/src/features/accounts/profile-tile.component.tsx",
         "clients/web/src/features/admin/use-admin-commands.hook.ts",
-        "clients/web/src/features/admin/use-module-actions.hook.ts",
         "clients/web/src/features/catalog/browse/browse-bar.component.tsx",
         "clients/web/src/features/catalog/browse/genre-tile.component.tsx",
         "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts",
@@ -49,12 +34,10 @@
         "clients/web/src/features/playback/use-web-controller.fixture.ts",
         "clients/web/src/features/playback/use-web-controller.hook.ts",
         "clients/web/src/features/playback/use-web-subtitles.hook.ts",
-        "clients/web/src/modules/host.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
         "clients/web/src/routes/_app.genres.$id.tsx",
         "clients/web/src/routes/_app.my-list.tsx",
-        "clients/web/src/routes/_app.people.$person.tsx",
         "clients/web/src/shared/lib/catalog/queries.ts",
         "clients/web/src/shared/lib/commands/command-menu.tsx",
         "clients/web/src/shared/lib/commands/resolve-commands.ts",
@@ -138,7 +121,6 @@
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
         "clients/web/src/features/playback/use-video-playback.fixture.ts",
         "clients/web/src/modules/host.fixture.ts",
-        "clients/web/src/modules/shared-scope.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/connection/direct-offer.ts",
         "clients/web/src/shared/lib/device/push.test.ts",
@@ -171,12 +153,6 @@
       "files": ["clients/web/src/routes/_app.search.tsx"],
       "rules": {
         "react-hooks/rules-of-hooks": "off"
-      }
-    },
-    {
-      "files": ["clients/web/src/shared/ui/posters/poster.component.tsx"],
-      "rules": {
-        "react/no-object-type-as-default-prop": "off"
       }
     },
     {
@@ -221,7 +197,6 @@
         "clients/web/src/modules/remotes-declaration.test.ts",
         "clients/web/src/modules/remotes-shared.test.ts",
         "clients/web/src/modules/remotes.test.ts",
-        "clients/web/src/modules/shared-scope.ts",
         "clients/web/src/routes/-app-loader.test.ts",
         "clients/web/src/routes/-home-loader.test.ts",
         "clients/web/src/routes/-home-page.test.tsx",

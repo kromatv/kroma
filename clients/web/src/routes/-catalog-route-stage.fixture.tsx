@@ -1,3 +1,5 @@
+import { AppPlatformContext } from '@kromatv/app';
+import { testPlatform } from '@kromatv/app/test';
 import { Sidebar } from '@kromatv/ui/kit';
 import { QueryClient } from '@tanstack/react-query';
 import { type AnyRoute, RouterProvider } from '@tanstack/react-router';
@@ -23,6 +25,8 @@ export async function load(route: AnyRoute, path: string, at: string) {
   return { router, runtime };
 }
 
+const PLATFORM = testPlatform();
+
 /** Opens `at` as `load` does and draws its page for a signed-in viewer. Hands
  *  back the address it ended on. */
 export async function visit(route: AnyRoute, path: string, at: string) {
@@ -30,15 +34,17 @@ export async function visit(route: AnyRoute, path: string, at: string) {
   await act(() => {
     pageHost.render(
       <PageProviders runtime={runtime} auth={{ user: person('ana', ['requests.create']) }}>
-        <WatchedProvider>
-          <MyListProvider>
-            <ReactionsProvider>
-              <Sidebar.Root>
-                <RouterProvider router={router} />
-              </Sidebar.Root>
-            </ReactionsProvider>
-          </MyListProvider>
-        </WatchedProvider>
+        <AppPlatformContext value={PLATFORM}>
+          <WatchedProvider>
+            <MyListProvider>
+              <ReactionsProvider>
+                <Sidebar.Root>
+                  <RouterProvider router={router} />
+                </Sidebar.Root>
+              </ReactionsProvider>
+            </MyListProvider>
+          </WatchedProvider>
+        </AppPlatformContext>
       </PageProviders>,
     );
     return settled();

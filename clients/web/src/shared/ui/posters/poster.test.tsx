@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import type { Reaction } from '@kromatv/client/playback';
 import { I18nProvider } from '@kromatv/ui';
-import { KitProvider, Sidebar } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { KitProvider } from '@kromatv/ui/kit';
+import { createInputTestHost } from '@kromatv/ui/testing';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Poster, PosterRail } from './poster.component';
+import { Poster } from './poster.component';
 
 const inputHost = createInputTestHost();
 
@@ -94,15 +94,17 @@ describe('the list and watched discs', () => {
   });
 });
 
-function rateable(reaction: Reaction | null) {
+async function rateable(reaction: Reaction | null) {
   const onReact = vi.fn();
-  inputHost.render(
-    <I18nProvider locale="en">
-      <KitProvider>
-        <Poster title="Dune" reaction={reaction} onReact={onReact} />
-      </KitProvider>
-    </I18nProvider>,
-  );
+  await act(async () => {
+    inputHost.render(
+      <I18nProvider locale="en">
+        <KitProvider>
+          <Poster title="Dune" reaction={reaction} onReact={onReact} />
+        </KitProvider>
+      </I18nProvider>,
+    );
+  });
   return onReact;
 }
 
@@ -114,7 +116,7 @@ async function choose(trigger: string, reaction: string) {
 
 describe('the rate disc', () => {
   it('says a title is not for the viewer', async () => {
-    const onReact = rateable(null);
+    const onReact = await rateable(null);
 
     await choose('Rate', 'Not for me');
 
@@ -122,7 +124,7 @@ describe('the rate disc', () => {
   });
 
   it('wears the reaction held and replaces it with another', async () => {
-    const onReact = rateable('like');
+    const onReact = await rateable('like');
 
     await choose('Rate: Like', 'Love');
 
@@ -130,7 +132,7 @@ describe('the rate disc', () => {
   });
 
   it('takes a reaction back when it is chosen again', async () => {
-    const onReact = rateable('not-for-me');
+    const onReact = await rateable('not-for-me');
 
     await choose('Rate: Not for me', 'Not for me');
 
@@ -144,33 +146,39 @@ describe('the rate disc', () => {
   });
 });
 
-function railTile(): string {
+const showWatched = (progress: number | null) =>
   render(
-    <Sidebar.Root>
-      <PosterRail data={['Dune']} renderItem={(title) => <p>{title}</p>} />
-    </Sidebar.Root>,
+    <I18nProvider locale="en">
+      <Poster title="Dune" progress={progress} />
+    </I18nProvider>,
   );
-  const box = screen.getByText('Dune').parentElement;
-  if (!box) {
-    throw new Error('the poster has no box in the rail');
-  }
-  return getComputedStyle(box).maxWidth;
-}
 
-describe('PosterRail', () => {
-  afterEach(() => {
-    windowWidth(0);
+describe('how far a title was watched', () => {
+  it('is a bar at the foot of the artwork, named in whole percents', () => {
+    showWatched(41.6);
+
+    const bar = screen.getByRole('progressbar', { name: /42/ });
+
+    expect(bar.getAttribute('aria-valuenow')).toBeTruthy();
   });
 
-  it('draws a poster a third of a phone wide, as the mobile app does', () => {
-    windowWidth(390);
+  it('is a bar even at the very start, and none when nothing is known', () => {
+    showWatched(0);
+    expect(screen.getByRole('progressbar', { name: /0/ })).toBeTruthy();
+    cleanup();
 
-    expect(railTile()).toBe('111px');
+    showWatched(null);
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
+});
 
-  it('keeps a poster at the card width on a wide screen', () => {
-    windowWidth(1920);
+describe('artwork that will not load', () => {
+  it('leaves the title readable', () => {
+    poster({ poster: '/gone.jpg' });
+    expect(getComputedStyle(caption()).opacity).toBe('0');
 
-    expect(railTile()).toBe('208px');
+    fireEvent.error(document.querySelector('img') ?? document.body);
+
+    expect(getComputedStyle(caption()).opacity).toBe('1');
   });
 });

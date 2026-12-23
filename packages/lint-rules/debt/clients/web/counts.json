@@ -1,37 +1,22 @@
 {
   "eslint/complexity": {
-    "clients/web/src/features/accounts/account/profile-section.component.tsx": 1,
-    "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
-    "clients/web/src/modules/remotes.ts": 1,
-    "clients/web/src/routes/_app.people.$person.tsx": 1,
     "clients/web/src/shared/lib/commands/recent-commands.ts": 1,
-    "clients/web/src/shared/lib/connection/api.ts": 1,
-    "clients/web/src/shared/lib/device/push.test.ts": 1,
-    "clients/web/src/shared/lib/device/push.ts": 1,
-    "clients/web/src/shared/ui/posters/poster.component.tsx": 1
+    "clients/web/src/shared/lib/device/push.test.ts": 1
   },
   "eslint/max-lines-per-function": {
-    "clients/web/src/app/sidebar-version.component.tsx": 1,
-    "clients/web/src/features/accounts/account/account-header.component.tsx": 1,
     "clients/web/src/features/accounts/account/avatar-dialog.component.tsx": 1,
     "clients/web/src/features/accounts/account/channel-toggles.component.tsx": 1,
     "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx": 1,
-    "clients/web/src/features/accounts/account/notification-matrix.component.tsx": 2,
     "clients/web/src/features/accounts/account/pin-card.component.tsx": 1,
-    "clients/web/src/features/accounts/account/pin-dialog.component.tsx": 1,
-    "clients/web/src/features/accounts/account/profile-section.component.tsx": 1,
     "clients/web/src/features/accounts/account/push-card.component.tsx": 1,
     "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
-    "clients/web/src/features/accounts/account/sessions-card.component.tsx": 1,
     "clients/web/src/features/accounts/auth-gate.component.tsx": 1,
-    "clients/web/src/features/accounts/pin-entry.component.tsx": 1,
     "clients/web/src/features/accounts/profile-tile.component.tsx": 1,
     "clients/web/src/features/admin/use-admin-commands.hook.ts": 1,
-    "clients/web/src/features/admin/use-module-actions.hook.ts": 2,
     "clients/web/src/features/catalog/browse/browse-bar.component.tsx": 1,
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,
     "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts": 1,
-    "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 2,
+    "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1,
     "clients/web/src/features/errors/error-page.component.tsx": 2,
     "clients/web/src/features/playback/cast/cast-bar.component.tsx": 1,
     "clients/web/src/features/playback/player.component.tsx": 1,
@@ -42,20 +27,18 @@
     "clients/web/src/features/playback/use-web-controller.fixture.ts": 1,
     "clients/web/src/features/playback/use-web-controller.hook.ts": 1,
     "clients/web/src/features/playback/use-web-subtitles.hook.ts": 1,
-    "clients/web/src/modules/host.hook.ts": 2,
     "clients/web/src/modules/module-host-provider.component.tsx": 1,
-    "clients/web/src/modules/remotes.ts": 2,
+    "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/routes/_app.genres.$id.tsx": 1,
     "clients/web/src/routes/_app.my-list.tsx": 1,
-    "clients/web/src/routes/_app.people.$person.tsx": 1,
     "clients/web/src/shared/lib/catalog/queries.ts": 1,
-    "clients/web/src/shared/lib/commands/command-menu.tsx": 2,
+    "clients/web/src/shared/lib/commands/command-menu.tsx": 1,
     "clients/web/src/shared/lib/commands/resolve-commands.ts": 1,
     "clients/web/src/shared/ui/accounts/press-buttons.component.tsx": 1,
     "clients/web/src/shared/ui/accounts/user-avatar.component.tsx": 1,
     "clients/web/src/shared/ui/commands/command-palette.component.tsx": 1,
     "clients/web/src/shared/ui/posters/poster-tile.component.tsx": 1,
-    "clients/web/src/shared/ui/posters/poster.component.tsx": 2,
+    "clients/web/src/shared/ui/posters/poster.component.tsx": 1,
     "clients/web/src/shared/ui/posters/tile-caption.component.tsx": 1,
     "clients/web/src/shared/ui/requests/request-card.component.tsx": 1,
     "clients/web/src/sw.fixture.ts": 1
@@ -78,7 +61,7 @@
     "clients/web/src/features/accounts/gate-body.component.tsx": 1,
     "clients/web/src/modules/host.hook.ts": 1,
     "clients/web/src/modules/module-host-provider.component.tsx": 1,
-    "clients/web/src/modules/remotes.ts": 6,
+    "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/shared/lib/commands/command-menu.tsx": 1
   },
   "eslint/no-shadow": {
@@ -100,7 +83,6 @@
     "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx": 1,
     "clients/web/src/features/playback/use-video-playback.fixture.ts": 1,
     "clients/web/src/modules/host.fixture.ts": 1,
-    "clients/web/src/modules/shared-scope.ts": 1,
     "clients/web/src/shared/lib/commands/command-menu.test.tsx": 1,
     "clients/web/src/shared/lib/connection/direct-offer.ts": 1,
     "clients/web/src/shared/lib/device/push.test.ts": 1,
@@ -117,9 +99,6 @@
   },
   "react-hooks/rules-of-hooks": {
     "clients/web/src/routes/_app.search.tsx": 2
-  },
-  "react/no-object-type-as-default-prop": {
-    "clients/web/src/shared/ui/posters/poster.component.tsx": 1
   },
   "react/no-unstable-nested-components": {
     "clients/web/src/shared/ui/posters/poster.component.tsx": 1
@@ -159,7 +138,6 @@
     "clients/web/src/modules/remotes-declaration.test.ts": 3,
     "clients/web/src/modules/remotes-shared.test.ts": 2,
     "clients/web/src/modules/remotes.test.ts": 6,
-    "clients/web/src/modules/shared-scope.ts": 1,
     "clients/web/src/routes/-app-loader.test.ts": 1,
     "clients/web/src/routes/-home-loader.test.ts": 1,
     "clients/web/src/routes/-home-page.test.tsx": 1,
