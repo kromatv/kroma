@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const Need = z.object({
-  result: z.enum(['success', 'failure', 'cancelled', 'skipped']),
+  result: z.enum(['success', 'failure', 'cancelled', 'skipped', 'abandoned']),
   outputs: z.record(z.string(), z.string()).default({}),
 });
 
