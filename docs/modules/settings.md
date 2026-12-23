@@ -114,9 +114,9 @@ core key, so every one is on it.
 - The core refuses a key that is not declared with a `403` whose error names
   the key and what to add, such as `settings.read: "smtpHost" is not declared;
   add it to settings.read in module.json`, and writes the refusal to the
-  module's log. The read
-  then answers the default you passed, and the core refuses a whole patch that
-  names one undeclared key.
+  module's log, once each time the module starts. The read then answers the
+  default you passed, and the core refuses a whole patch that names one
+  undeclared key.
 - Some keys are the core's alone, and the core refuses them even when declared: the mail
   server and its password, the LLM endpoint, providers and API key, the push
   keys, the key that signs a media ticket,
