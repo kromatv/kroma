@@ -2,7 +2,7 @@ import type { PlaybackMode } from '@kromatv/client/playback';
 import { pictureBadge, streamNotice } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController } from '@kromatv/ui';
-import type { StreamFailure } from '#web/features/playback/stream-failure';
+import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
 /** The one quality there is: the file's own, with what a remux did to it. */

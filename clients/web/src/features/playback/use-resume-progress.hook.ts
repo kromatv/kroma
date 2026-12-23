@@ -1,6 +1,6 @@
 import { resumeSeconds } from '@kromatv/core';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { addMediaListeners } from '#web/features/playback/media-listeners';
+import { addMediaListeners } from '#web/features/playback/element/media-listeners';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWatched } from '#web/shared/lib/providers/watched';
