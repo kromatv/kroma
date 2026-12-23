@@ -38,6 +38,8 @@ export interface FakeStripe {
   invoices: Map<string, string>;
   /** Who bought: the id of each customer and the address they paid with. */
   customers: Map<string, string>;
+  /** The languages each customer reads, where Stripe knows them. */
+  languages: Map<string, string[]>;
   /** Purchases, by the name Stripe gives each one. */
   sessions: Map<string, Record<string, unknown>>;
 }
@@ -102,6 +104,10 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
     '/v1/billing_portal/sessions': { url: 'https://billing.stripe.com/p/1' },
     '/v1/invoice_payments': { data: invoicePayments(fake, searchParams) },
     '/v1/invoices': { data: invoicesOf(fake, searchParams.get('subscription')) },
+    [`/v1/customers/${id}`]: {
+      email: fake.customers.get(id),
+      preferred_locales: fake.languages.get(id),
+    },
     '/v1/customers/search': { data: customersFound(fake, searchParams) },
     '/v1/refunds': { amount: Number(form.amount ?? INVOICED), currency: 'eur' },
     [`/v1/checkout/sessions/${id}`]: fake.sessions.get(id),
@@ -127,6 +133,7 @@ export function selling(plus: Service): FakeStripe {
     subscriptions: new Map(),
     invoices: new Map(),
     customers: new Map(),
+    languages: new Map(),
     sessions: new Map(),
   };
   vi.stubGlobal('fetch', async (request: Request) => {

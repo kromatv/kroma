@@ -71,6 +71,19 @@ export function boughtLetter(lang: Lang, href: string): Letter {
   };
 }
 
+/** The letter that tells a buyer their licence went to another server, and leads to a new key. */
+export function movedLetter(lang: Lang, href: string): Letter {
+  const words = wordsIn(lang);
+  return {
+    lang,
+    subject: words['moved.subject'],
+    body: words['moved.body'],
+    action: words['lost.action'],
+    ways: [{ href }],
+    closing: [words['moved.expected'], words.help],
+  };
+}
+
 const FONT = `font-family:'${fonts.ui}',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
 const PAGE = `margin:0;padding:0;background-color:${colors.bg}`;
 const CARD = `max-width:520px;width:100%;background-color:${colors.surface1};border-radius:16px;${FONT}`;
