@@ -92,6 +92,23 @@ fn beside(servers: &str) -> Result<Vec<Beside>> {
 }
 
 #[cfg(test)]
+impl Config {
+    pub(crate) fn of_a_test() -> Self {
+        Self {
+            listen: LISTEN.parse().unwrap(),
+            name: "eu1.example.net".into(),
+            zone: "example.net".into(),
+            issuers: vec![],
+            key_file: KEY_FILE.into(),
+            reports: None,
+            beside: vec![],
+            most: MOST,
+            most_each: MOST_EACH,
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use kroma_pass::Identity;

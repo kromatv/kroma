@@ -11,13 +11,12 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
 use kroma_tunnel::{Refusal, ServerName, Standing};
-use rustls::{ClientConnection, RootCertStore};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::{sleep, timeout};
 use tokio_rustls::client::TlsStream;
-use world::{client, echoed, identity, now, pass, relay, server, Server, SOON, ZONE};
+use world::{echoed, first_words, identity, now, pass, relay, server, Server, SOON, ZONE};
 
 const NOBODY_BY_THAT_NAME: [u8; 7] = [21, 3, 3, 0, 2, 2, 112];
 
@@ -71,12 +70,8 @@ async fn a_name_nobody_answers_to_is_told_so_in_tls() {
     let relay = relay(|_| {}).await;
     let mut stream = TcpStream::connect(relay.at).await.unwrap();
     let host = ServerName::of(&identity(8).public()).host(ZONE);
-    let trusting_nobody = client(RootCertStore::empty());
-    let mut client = ClientConnection::new(trusting_nobody, host.try_into().unwrap()).unwrap();
-    let mut said = Vec::new();
-    client.write_tls(&mut said).unwrap();
 
-    stream.write_all(&said).await.unwrap();
+    stream.write_all(&first_words(&host)).await.unwrap();
     let mut heard = Vec::new();
     timeout(SOON, stream.read_to_end(&mut heard))
         .await

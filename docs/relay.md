@@ -240,5 +240,8 @@ sudo systemctl start kroma-relay@green
 sudo systemctl stop --no-block kroma-relay@blue
 ```
 
-The old one takes nobody new, sends its servers to the new one at once, and has
-an hour to finish what it carries.
+The old one takes nobody new, sends its servers to the new one a quarter of a
+second later, and has an hour to finish what it carries. Stop it right after the
+new one starts: until then each of them gets a part of the visitors, and the new
+one has no server yet. In its first 10 seconds a visitor who comes before their
+server waits for it, for 5 seconds at most.
