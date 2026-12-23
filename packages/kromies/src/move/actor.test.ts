@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOODS } from '../feeling/moods';
 import { Actor } from './actor';
+import { MOVES } from './moves';
 
 describe('Actor', () => {
   it('shows the mood it starts with', () => {
@@ -35,6 +36,34 @@ describe('Actor', () => {
 
     expect(first.rise).toBeCloseTo(last.rise ?? Number.NaN, 5);
     expect(first.aims.armR).toEqual(last.aims.armR);
+  });
+
+  it('plays a new move from its beginning', () => {
+    const actor = new Actor('joy', 'breathe');
+    actor.step(0.7);
+
+    actor.play('joy', 'dance');
+    const { pose } = actor.step(0.35);
+
+    expect(pose.tilt).toBeCloseTo(MOVES.dance.pose(0.35).tilt ?? Number.NaN, 5);
+  });
+
+  it('starts at the beginning of its move, in that move already', () => {
+    const actor = new Actor('joy', 'dance');
+
+    const { pose } = actor.step(0.1);
+
+    expect(pose.tilt).toBeCloseTo(MOVES.dance.pose(0.1).tilt ?? Number.NaN, 5);
+  });
+
+  it('goes on when it is told what it already does', () => {
+    const actor = new Actor('joy', 'dance');
+    actor.step(0.1);
+
+    actor.play('joy', 'dance');
+    const { pose } = actor.step(0.1);
+
+    expect(pose.tilt).toBeCloseTo(MOVES.dance.pose(0.2).tilt ?? Number.NaN, 5);
   });
 
   it('keeps the time of a move when only the mood changes', () => {

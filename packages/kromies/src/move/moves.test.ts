@@ -51,6 +51,24 @@ describe('dance', () => {
   });
 });
 
+describe('dance on one foot', () => {
+  it('stands on the left one with all its weight, and holds the other one up', () => {
+    const pose = MOVES.dance.pose(0.4);
+
+    expect(pose.shift).toBeCloseTo(0.042, 5);
+    expect(pose.tilt).toBeCloseTo(-8.5, 5);
+    expect(pose.feet?.footL).toEqual({ lift: 0, toes: 0 });
+    expect(pose.feet?.footR).toEqual({ lift: 0.034, toes: 13 });
+  });
+
+  it('is over both feet on the way, with its knees bent', () => {
+    const pose = MOVES.dance.pose(0);
+
+    expect(pose.shift).toBe(0);
+    expect(pose.rise).toBeCloseTo(-0.022, 5);
+  });
+});
+
 describe('cheer', () => {
   it('goes up on its toes at the top, and bends its knees at the bottom', () => {
     const [low, high] = [MOVES.cheer.pose(0), MOVES.cheer.pose(0.3)];
@@ -62,11 +80,12 @@ describe('cheer', () => {
 });
 
 describe('think', () => {
-  it('taps its toes with the heel on the ground, then waits', () => {
-    const toes = [2.275, 5.6].map((time) => MOVES.think.pose(time).feet?.footL?.toes);
+  it('waits, taps its toes with the heel on the ground, then waits again', () => {
+    const toes = [0.175, 2.275, 3.675, 5.775].map(
+      (time) => MOVES.think.pose(time).feet?.footL?.toes ?? Number.NaN,
+    );
 
-    expect(toes[0]).toBeGreaterThan(5);
-    expect(toes[1]).toBe(0);
+    expect(toes.map(Math.round)).toEqual([0, 20, 20, 0]);
   });
 });
 
