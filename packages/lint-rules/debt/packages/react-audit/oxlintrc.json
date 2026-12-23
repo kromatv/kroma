@@ -1,13 +1,7 @@
 {
   "overrides": [
     {
-      "files": ["packages/react-audit/src/fiber.ts", "packages/react-audit/src/record.ts"],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": ["packages/react-audit/src/hook.ts", "packages/react-audit/src/record.ts"],
+      "files": ["packages/react-audit/src/hook.ts"],
       "rules": {
         "eslint/max-lines-per-function": "off"
       }
@@ -19,11 +13,7 @@
       }
     },
     {
-      "files": [
-        "packages/react-audit/src/fiber.ts",
-        "packages/react-audit/src/hook.ts",
-        "packages/react-audit/src/report.test.ts"
-      ],
+      "files": ["packages/react-audit/src/hook.ts", "packages/react-audit/src/report.test.ts"],
       "rules": {
         "typescript/consistent-type-assertions": "off"
       }

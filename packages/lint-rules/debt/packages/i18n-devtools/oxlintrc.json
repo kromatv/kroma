@@ -4,7 +4,6 @@
       "files": [
         "packages/i18n-devtools/src/engine/paraglide/paraglide.ts",
         "packages/i18n-devtools/src/mount.tsx",
-        "packages/i18n-devtools/src/overlay/highlight.ts",
         "packages/i18n-devtools/src/overlay/probe-card.component.tsx",
         "packages/i18n-devtools/src/overlay/probe.ts",
         "packages/i18n-devtools/src/panel/devtools.component.tsx",
@@ -158,7 +157,6 @@
     },
     {
       "files": [
-        "packages/i18n-devtools/src/engine/paraglide/paraglide.ts",
         "packages/i18n-devtools/src/overlay/highlight.ts",
         "packages/i18n-devtools/src/overlay/mark.test.ts",
         "packages/i18n-devtools/src/overlay/mark.ts",

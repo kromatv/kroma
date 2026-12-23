@@ -1,17 +1,11 @@
 {
-  "eslint/complexity": {
-    "packages/react-audit/src/fiber.ts": 1,
-    "packages/react-audit/src/record.ts": 1
-  },
   "eslint/max-lines-per-function": {
-    "packages/react-audit/src/hook.ts": 1,
-    "packages/react-audit/src/record.ts": 1
+    "packages/react-audit/src/hook.ts": 1
   },
   "eslint/no-underscore-dangle": {
     "packages/react-audit/src/hook.ts": 3
   },
   "typescript/consistent-type-assertions": {
-    "packages/react-audit/src/fiber.ts": 2,
     "packages/react-audit/src/hook.ts": 2,
     "packages/react-audit/src/report.test.ts": 3
   },

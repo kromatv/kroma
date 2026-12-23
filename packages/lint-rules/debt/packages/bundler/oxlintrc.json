@@ -1,11 +1,7 @@
 {
   "overrides": [
     {
-      "files": [
-        "packages/bundler/src/cache/virtual-cache.ts",
-        "packages/bundler/src/legacy/deep-tier.ts",
-        "packages/bundler/src/props-docs/props-read.ts"
-      ],
+      "files": ["packages/bundler/src/props-docs/props-read.ts"],
       "rules": {
         "eslint/max-lines-per-function": "off"
       }

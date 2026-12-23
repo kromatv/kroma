@@ -9,7 +9,6 @@
     "packages/installer/src/platforms/tizen/sdb/device.ts": 1,
     "packages/installer/src/platforms/tizen/sdb/fake-device.fixture.ts": 1,
     "packages/installer/src/platforms/tizen/sdb/sync.ts": 1,
-    "packages/installer/src/platforms/webos/devmode/luna.ts": 2,
     "packages/installer/src/platforms/webos/devmode/session.ts": 1,
     "packages/installer/src/tui/discover.ts": 1
   },

@@ -1,8 +1,8 @@
 // Running a story's `play` against what is on the stage, and recording what
 // happened as it happens.
 
-import { useCallback, useEffect, useState } from 'react';
-import { actions, DEFAULT_TIMEOUT, type Stage } from './play-context';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { actions, DEFAULT_TIMEOUT } from './play-context';
 import { fiberFor } from './play-tree';
 import type { PlayContext, PlayFunction, PlayStep, PlayTranscript } from './play-types';
 
@@ -46,57 +46,63 @@ interface RunPlay {
   timeout?: number;
 }
 
-/** Runs a play to completion, reporting the transcript at every step. Never
- * rejects: a play that throws finishes `failed` with the message. */
-async function runPlay(at: RunPlay): Promise<PlayTranscript> {
-  const steps: PlayStep[] = [];
-  // A failure is described once, by the innermost step that saw it; the ones it
-  // unwinds through are failed without repeating the message.
-  const claimed = new WeakSet();
-  const claim = (error: unknown) => {
-    const key = typeof error === 'object' && error !== null ? error : null;
-    if (key && claimed.has(key)) {
+// A failure is described once, by the innermost step that saw it; the ones it
+// unwinds through are failed without repeating the message.
+function firstTelling(): Recorder['claim'] {
+  const told = new WeakSet();
+  return (error) => {
+    if (typeof error !== 'object' || error === null) {
+      return messageOf(error);
+    }
+    if (told.has(error)) {
       return undefined;
     }
-    if (key) {
-      claimed.add(key);
-    }
+    told.add(error);
     return messageOf(error);
   };
-  const snapshot = (status: PlayTranscript['status'], error?: string): PlayTranscript => ({
-    status,
-    steps: steps.map((step) => ({ ...step })),
-    error,
-  });
-  const emit = () => at.onProgress?.(snapshot('running'));
+}
 
-  const stage: Stage = {
-    root: () => fiberFor(at.stage),
-    timeout: at.timeout ?? DEFAULT_TIMEOUT,
+/** Runs a play to completion, reporting the transcript at every step. Never
+ * rejects: a play that throws finishes `failed` with the message. */
+async function runPlay({
+  play,
+  stage,
+  onProgress,
+  timeout = DEFAULT_TIMEOUT,
+}: RunPlay): Promise<PlayTranscript> {
+  const steps: PlayStep[] = [];
+  const claim = firstTelling();
+  const report = (status: PlayTranscript['status'], error?: string): PlayTranscript => {
+    const transcript = { status, steps: steps.map((step) => ({ ...step })), error };
+    onProgress?.(transcript);
+    return transcript;
   };
-
+  const emit = () => {
+    report('running');
+  };
   emit();
   try {
-    await at.play({ ...actions(stage), step: stepper({ steps, emit, claim }) });
+    const at = actions({ root: () => fiberFor(stage), timeout });
+    await play({ ...at, step: stepper({ steps, emit, claim }) });
   } catch (error) {
-    const failed = snapshot('failed', claim(error));
-    at.onProgress?.(failed);
-    return failed;
+    return report('failed', claim(error));
   }
-  const passed = snapshot('passed');
-  at.onProgress?.(passed);
-  return passed;
+  return report('passed');
 }
 
 const IDLE: PlayTranscript = { status: 'pending', steps: [] };
 const RUNNING: PlayTranscript = { status: 'running', steps: [] };
 
 interface Outcome {
-  play: PlayFunction;
-  node: object;
-  timeout: number | undefined;
-  take: number;
+  run: RunPlay;
   transcript: PlayTranscript;
+}
+
+function transcriptOf(run: RunPlay | null, outcome: Outcome | null): PlayTranscript {
+  if (!run) {
+    return IDLE;
+  }
+  return outcome?.run === run ? outcome.transcript : RUNNING;
 }
 
 interface PlayRunner extends PlayTranscript {
@@ -113,40 +119,31 @@ function usePlay(play: PlayFunction | undefined, timeout?: number): PlayRunner {
   const [take, setTake] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
+  const run = useMemo(
+    () => (play && node ? { play, stage: node, timeout, take } : null),
+    [play, node, timeout, take],
+  );
+
   useEffect(() => {
-    if (!play || !node) {
+    if (!run) {
       return undefined;
     }
     let live = true;
-    void runPlay({
-      play,
-      stage: node,
-      timeout,
-      onProgress: (next) => {
-        if (live) {
-          setOutcome({ play, node, timeout, take, transcript: next });
-        }
-      },
-    });
+    const onProgress = (transcript: PlayTranscript) => {
+      if (live) {
+        setOutcome({ run, transcript });
+      }
+    };
+    void runPlay({ ...run, onProgress });
     return () => {
       live = false;
     };
-  }, [play, node, timeout, take]);
-
-  let transcript = IDLE;
-  if (play && node) {
-    const current =
-      outcome?.play === play &&
-      outcome.node === node &&
-      outcome.timeout === timeout &&
-      outcome.take === take;
-    transcript = current ? outcome.transcript : RUNNING;
-  }
+  }, [run]);
 
   const stage = useCallback((next: unknown) => setNode(next ?? null), []);
   const replay = useCallback(() => setTake((count) => count + 1), []);
 
-  return { ...transcript, stage, replay, playable: Boolean(play) };
+  return { ...transcriptOf(run, outcome), stage, replay, playable: Boolean(play) };
 }
 
 export type { PlayRunner };

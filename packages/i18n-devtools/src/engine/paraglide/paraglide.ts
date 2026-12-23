@@ -1,10 +1,7 @@
 import { pageRecord } from '../../page';
 import { refresh } from '../../server/host';
-import type { Engine, Inspector, Vars } from '../engine';
-
-type Inputs = Record<string, unknown>;
-
-type Rendering = (inputs?: Inputs, options?: { locale?: string }) => string;
+import type { Engine } from '../engine';
+import { type Inspected, inspectedMessages } from './inspected-messages';
 
 /** A compiled paraglide message. The inputs and the options are each message's
  *  own, so this is the widest shape every one of them fits. */
@@ -34,39 +31,10 @@ function ships<L extends string>(locales: readonly L[], locale: string): locale 
   return (locales as readonly string[]).includes(locale);
 }
 
-function watched(inputs: Inputs, read: Set<string>): Inputs {
-  return new Proxy(inputs, {
-    get(target, name, receiver) {
-      if (typeof name === 'string') {
-        read.add(name);
-      }
-      return Reflect.get(target, name, receiver);
-    },
-  });
-}
-
-// An input is whatever the app passed, and `String(x)` on an object reads
-// `[object Object]`, which says nothing about what was rendered.
-function text(value: unknown): string {
-  return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
-}
-
-function varsIn(inputs: Inputs): Vars | undefined {
-  const vars: Vars = {};
-  for (const [name, value] of Object.entries(inputs)) {
-    if (value === undefined) {
-      continue;
-    }
-    vars[name] = typeof value === 'number' ? value : text(value);
-  }
-  return Object.keys(vars).length > 0 ? vars : undefined;
-}
-
 const NOTHING: readonly string[] = [];
 
-interface Wiring {
+interface Wiring extends Inspected {
   engine: Engine | null;
-  inspector: Inspector | null;
 }
 
 // Asking the dev server to re-run the module the messages come from is what
@@ -122,30 +90,8 @@ export function paraglide<L extends string, M extends Messages>({
   runtime: Runtime<L>;
   messages: M;
 }): ParaglideEngine<M> {
-  const wrappers = new Map<string | symbol, Rendering>();
   const held = wiring();
   let resolve: (() => L) | null = null;
-
-  function wrap(key: string, message: Rendering): Rendering {
-    return (inputs, options) => {
-      const inspect = held.inspector;
-      if (!inspect) {
-        return message(inputs, options);
-      }
-      const given = inputs ?? {};
-      const read = new Set<string>();
-      const rendered = message(watched(given, read), options);
-      const locale = options?.locale ?? runtime.getLocale();
-      return inspect({
-        key,
-        from: { scope: null, locale },
-        locale,
-        text: rendered,
-        vars: varsIn(given),
-        holes: [...read].filter((hole) => given[hole] === undefined),
-      });
-    };
-  }
 
   const api: ParaglideEngine<M> = {
     name: 'Paraglide',
@@ -173,21 +119,7 @@ export function paraglide<L extends string, M extends Messages>({
       runtime.overwriteGetLocale(next);
       refresh();
     },
-    messages: new Proxy(messages, {
-      get(target, name, receiver) {
-        const value: unknown = Reflect.get(target, name, receiver);
-        if (typeof value !== 'function') {
-          return value;
-        }
-        const known = wrappers.get(name);
-        if (known) {
-          return known;
-        }
-        const made = wrap(String(name), value as Rendering);
-        wrappers.set(name, made);
-        return made;
-      },
-    }),
+    messages: inspectedMessages({ messages, held, getLocale: () => runtime.getLocale() }),
   };
 
   held.engine = api;

@@ -1,18 +1,13 @@
-// The deep legacy tier (Chromium 47: Tizen 3.0, the 2017 sets). Two post-build
-// passes the ordinary legacy tier does not need, both run on the emitted files
-// so they see the final bundle whatever the plugin order was:
+// The deep legacy tier (Chromium 47: Tizen 3.0, the 2017 sets). A post-build
+// pass the ordinary legacy tier does not need, run on the emitted files so it
+// sees the final bundle whatever the plugin order was. `flatten-css.ts` is its
+// other half, on the stylesheet.
 //
-//  1. Babel lowers the JS to the tier's floor. rolldown emits es2015 and esbuild
-//     refuses to lower block scoping at all, so Babel is the only transpiler in
-//     the repo that reaches M47. The explicit class transform is not redundant
-//     with preset-env: the bundle is a sloppy-mode IIFE, where `class` is M49,
-//     not the M42 preset-env assumes from strict-mode module semantics.
-//
-//  2. Custom properties are resolved to literals. They are M49, and no
-//     down-level pass emits a fallback for them, so on a 2017 set every
-//     declaration reading one is dropped and the app paints unstyled. The shell
-//     pins a theme on <html>, so the values are static: one flattened stylesheet
-//     replaces the cascade that carried them.
+// Babel lowers the JS to the tier's floor. rolldown emits es2015 and esbuild
+// refuses to lower block scoping at all, so Babel is the only transpiler in
+// the repo that reaches M47. The explicit class transform is not redundant
+// with preset-env: the bundle is a sloppy-mode IIFE, where `class` is M49,
+// not the M42 preset-env assumes from strict-mode module semantics.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type TransformOptions, transformAsync } from '@babel/core';
@@ -27,12 +22,8 @@ import { parse } from 'acorn';
 // @ts-expect-error -- untyped package
 import polyfillCorejs3 from 'babel-plugin-polyfill-corejs3';
 import { build } from 'esbuild';
-import postcss, { parse as parseCss } from 'postcss';
-import customProperties from 'postcss-custom-properties';
 import { walkTree } from './ast-walk.ts';
 
-const THEME_ATTR = /\[data-theme\s*=\s*["']?([\w-]+)["']?\]/g;
-const COLOR_SCHEME = /prefers-color-scheme\s*:\s*([\w-]+)/;
 const COREJS = '3.40';
 
 // Modules, not names: babel resolves a named plugin from the cwd, which during
@@ -152,85 +143,4 @@ export function syntaxAboveDeepFloor(code: string): string[] {
     }
   });
   return [...found];
-}
-
-// Rewrites one selector for the pinned theme: parts naming another theme drop
-// out, parts naming this one lose the attribute. Returns null when nothing is
-// left, i.e. the whole rule belonged to a theme this build does not ship.
-function pinSelector(selector: string, theme: string): string | null {
-  const kept = selector
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .flatMap((part) => {
-      const named = [...part.matchAll(THEME_ATTR)].map((m) => m[1]);
-      if (named.length === 0) {
-        return [part];
-      }
-      if (named.some((name) => name !== theme)) {
-        return [];
-      }
-      const bare = part.replace(THEME_ATTR, '').trim();
-      return [bare === '' ? ':root' : bare];
-    });
-  return kept.length > 0 ? [...new Set(kept)].join(',') : null;
-}
-
-/** Resolves every `var()` in `path` against `theme`, in place. Throws rather
- * than emit a stylesheet an engine below M49 would drop declarations from. */
-export async function flattenCustomProperties(path: string, theme: string): Promise<void> {
-  const root = parseCss(readFileSync(path, 'utf8'), { from: path });
-
-  root.walkAtRules('media', (at) => {
-    const scheme = COLOR_SCHEME.exec(at.params)?.[1];
-    if (!scheme) {
-      return;
-    }
-    if (scheme === theme) {
-      at.replaceWith(at.nodes ?? []);
-    } else {
-      at.remove();
-    }
-  });
-  root.walkRules((rule) => {
-    const pinned = pinSelector(rule.selector, theme);
-    if (pinned === null) {
-      rule.remove();
-    } else {
-      rule.selector = pinned;
-    }
-  });
-
-  const out = await postcss([customProperties({ preserve: false })]).process(root, {
-    from: path,
-    map: false,
-  });
-
-  // Substitution leaves the definitions behind, including the ones whose value
-  // is itself a var(). An engine below M49 parses none of them, so they are
-  // weight at best; dropping them also makes the guard below exact.
-  out.root.walkDecls((decl) => {
-    if (decl.prop.startsWith('--')) {
-      decl.remove();
-    }
-  });
-  out.root.walkRules((rule) => {
-    if (rule.nodes.length === 0) {
-      rule.remove();
-    }
-  });
-  out.root.walkAtRules((at) => {
-    if ((at.nodes?.length ?? 0) === 0) {
-      at.remove();
-    }
-  });
-
-  const css = out.root.toString();
-  const unresolved = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
-  if (unresolved.length > 0) {
-    throw new Error(
-      `deep-tier: ${unresolved.length} custom properties unresolved in ${path} (${unresolved.slice(0, 6).join(', ')})`,
-    );
-  }
-  writeFileSync(path, css);
 }

@@ -16,7 +16,6 @@
         "packages/workbench/src/panel/interactions.component.tsx",
         "packages/workbench/src/panel/panel.component.tsx",
         "packages/workbench/src/panel/prop-table.component.tsx",
-        "packages/workbench/src/play/play.ts",
         "packages/workbench/src/router/tanstack.ts",
         "packages/workbench/src/sidebar/sidebar-rows.component.tsx",
         "packages/workbench/src/sidebar/sidebar.component.tsx",
