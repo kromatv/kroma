@@ -1,125 +1,38 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import * as p from '@clack/prompts';
-import { REVERSE_DNS_ID } from '@kromatv/registry';
 import { exec } from '../exec';
 import {
   type Answers,
-  type Kind,
   manifestFor,
   packageJsonFor,
   repoRoot,
   skipInRepo,
-  slugOf,
   templateVars,
   treesFor,
   tsconfigFor,
   versions,
 } from '../scaffold/plan';
 import { renderTree, type Vars } from '../scaffold/render';
-import { style } from '../style';
+import { type AnswerOptions, answersFor, isBareId } from './create-answers';
+import { GUIDED, PLAIN, type Voice } from './create-voice';
 import { LOCK, lockMigrations } from './migrations';
 
-export interface CreateOptions {
-  dir?: string;
-  id?: string;
-  name?: string;
-  description?: string;
-  kind?: string;
-  storage?: boolean;
-  inRepo?: boolean;
+export interface CreateOptions extends AnswerOptions {
   install?: boolean;
-  yes?: boolean;
   cwd?: string;
 }
 
-const KINDS: { value: Kind; label: string; hint: string }[] = [
-  {
-    value: 'full',
-    label: 'A page and a component',
-    hint: 'a React page in the admin, a Rust component behind it',
-  },
-  { value: 'server', label: 'A component only', hint: 'Rust built to WebAssembly, no page' },
-  { value: 'ui', label: 'A page only', hint: 'a React page over the core API' },
-];
-
-function isKind(v: string | undefined): v is Kind {
-  return v === 'full' || v === 'server' || v === 'ui';
-}
-
-function isBareId(dir: string): boolean {
-  return !dir.includes('/') && REVERSE_DNS_ID.test(dir);
-}
-
-function idIssue(id: string): string | undefined {
-  return REVERSE_DNS_ID.test(id) ? undefined : 'a reverse-DNS id, lowercase: tv.acme.notes';
-}
-
-function titleOf(id: string): string {
-  const slug = slugOf(id);
-  return slug.charAt(0).toUpperCase() + slug.slice(1).replaceAll('-', ' ');
-}
-
-function answer<T>(value: T): Exclude<T, symbol> {
-  if (p.isCancel(value)) {
-    throw new Error('cancelled');
-  }
-  return value as Exclude<T, symbol>;
-}
-
-async function ask(options: CreateOptions, cwd: string): Promise<Answers> {
-  const inRepo = options.inRepo ?? repoRoot(cwd) !== null;
-  const given = options.id ?? (options.dir && isBareId(options.dir) ? options.dir : undefined);
-  if (options.yes) {
-    if (!given) {
-      throw new Error('--yes needs an id: kroma create tv.acme.notes --yes');
-    }
-    return {
-      id: given,
-      name: options.name ?? titleOf(given),
-      description: options.description ?? '',
-      kind: isKind(options.kind) ? options.kind : 'full',
-      storage: options.storage ?? false,
-      inRepo,
-    };
-  }
-  p.intro(`${style.bold('KROMA')} module`);
-  const id =
-    given && !idIssue(given)
-      ? given
-      : answer(
-          await p.text({
-            message: 'Module id',
-            placeholder: 'tv.acme.notes',
-            initialValue: given,
-            validate: (v) => idIssue(v ?? ''),
-          }),
-        );
-  const name =
-    options.name ?? answer(await p.text({ message: 'Display name', initialValue: titleOf(id) }));
-  const description =
-    options.description ?? answer(await p.text({ message: 'One line about it', defaultValue: '' }));
-  const kind = isKind(options.kind)
-    ? options.kind
-    : answer(await p.select<Kind>({ message: 'What is it?', options: KINDS }));
-  const storage =
-    kind === 'ui'
-      ? false
-      : (options.storage ??
-        answer(
-          await p.confirm({
-            message: 'Does the component keep its own database?',
-            initialValue: false,
-          }),
-        ));
-  return { id, name, description, kind, storage, inRepo };
+interface Place {
+  cwd: string;
+  repo: string | null;
+  inRepo: boolean;
 }
 
 function write(target: string, rel: string, value: unknown): void {
   writeFileSync(join(target, rel), `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function targetFor(options: CreateOptions, id: string, cwd: string, repo: string | null): string {
+function targetFor(options: CreateOptions, id: string, { cwd, repo }: Place): string {
   const explicit = options.dir && !isBareId(options.dir) ? resolve(cwd, options.dir) : null;
   return explicit ?? (repo ? join(repo, 'modules', id) : join(cwd, id));
 }
@@ -144,8 +57,7 @@ function renderTrees(a: Answers, target: string, vars: Vars): string[] {
 function scaffold(
   a: Answers,
   target: string,
-  repo: string | null,
-  cwd: string,
+  { cwd, repo }: Place,
 ): { written: string[]; hasPackage: boolean } {
   const v = versions(cwd);
   const written = renderTrees(a, target, templateVars(a, v));
@@ -161,16 +73,15 @@ function scaffold(
   return { written, hasPackage: pkg !== null };
 }
 
-async function install(quiet: boolean, inRepo: boolean, cwd: string): Promise<boolean> {
-  const s = quiet ? null : p.spinner();
-  s?.start(inRepo ? 'bun install (workspace links)' : 'bun install');
-  const result = await exec('bun', ['install'], { cwd, quiet: true });
+async function install(target: string, { repo, inRepo }: Place, voice: Voice): Promise<boolean> {
+  const done = voice.installing(inRepo ? 'bun install (workspace links)' : 'bun install');
+  const result = await exec('bun', ['install'], { cwd: repo ?? target, quiet: true });
   if (result.exitCode !== 0) {
-    s?.stop('bun install failed');
+    done('bun install failed');
     console.error(result.stderr);
     return false;
   }
-  s?.stop('installed');
+  done('installed');
   return true;
 }
 
@@ -179,7 +90,7 @@ function cdTo(cwd: string, dir: string): string[] {
   return rel ? [`cd ${rel}`] : [];
 }
 
-function nextSteps(cwd: string, target: string, repo: string | null): string {
+function nextSteps(target: string, { cwd, repo }: Place): string {
   const steps = repo
     ? [
         ...cdTo(cwd, repo),
@@ -190,39 +101,29 @@ function nextSteps(cwd: string, target: string, repo: string | null): string {
   return steps.join('\n');
 }
 
-/** `kroma create [dir]`: a module project from a few answers, installed and
- *  ready for `kroma dev`. Inside this repository it lands under `modules/`
- *  with workspace links instead. */
-export async function createCommand(options: CreateOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
-  const a = await ask(options, cwd);
-  const repo = a.inRepo ? repoRoot(cwd) : null;
-  const target = targetFor(options, a.id, cwd, repo);
+function emptyFolder(target: string): void {
   if (existsSync(target) && readdirSync(target).length > 0) {
     throw new Error(`${target} exists and is not empty`);
   }
   mkdirSync(target, { recursive: true });
-  const { written, hasPackage } = scaffold(a, target, repo, cwd);
+}
 
-  const where = relative(cwd, target) || '.';
-  const quiet = options.yes === true;
-  if (quiet) {
-    console.log(`created ${a.id} in ${where} (${written.length} files)`);
-  } else {
-    p.log.success(`${a.id} in ${where}`);
-  }
+/** `kroma create [dir]`: a module project from a few answers, installed and
+ *  ready for `kroma dev`. Inside this repository it lands under `modules/`
+ *  with workspace links instead. */
+export async function createCommand(options: CreateOptions): Promise<number> {
+  const { cwd = process.cwd() } = options;
+  const a = await answersFor(options, cwd);
+  const place = { cwd, repo: a.inRepo ? repoRoot(cwd) : null, inRepo: a.inRepo };
+  const target = targetFor(options, a.id, place);
+  emptyFolder(target);
+  const { written, hasPackage } = scaffold(a, target, place);
 
-  const wanted = options.install !== false && hasPackage;
-  if (wanted && !(await install(quiet, a.inRepo, repo ?? target))) {
+  const voice = options.yes ? PLAIN : GUIDED;
+  voice.created(a.id, relative(cwd, target) || '.', written.length);
+  if (options.install !== false && hasPackage && !(await install(target, place, voice))) {
     return 1;
   }
-
-  const next = nextSteps(cwd, target, repo);
-  if (quiet) {
-    console.log(next);
-  } else {
-    p.note(next, 'next');
-    p.outro('done');
-  }
+  voice.next(nextSteps(target, place));
   return 0;
 }

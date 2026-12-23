@@ -1,5 +1,5 @@
 import { connect, type Socket } from 'node:net';
-import { type AdbKey, signToken } from './key';
+import type { AdbKey } from './key';
 import {
   A_AUTH,
   A_CLSE,
@@ -9,8 +9,6 @@ import {
   A_STLS,
   A_WRTE,
   ADB_VERSION,
-  AUTH_RSAPUBLICKEY,
-  AUTH_SIGNATURE,
   AUTH_TOKEN,
   encodePacket,
   HOST_MAX_PAYLOAD,
@@ -20,6 +18,7 @@ import {
 } from './packet';
 import { secure } from './secure';
 import { AdbStream } from './stream';
+import { AdbUnauthorized, TokenAnswers } from './token-answers';
 
 const CONNECT_TIMEOUT_MS = 10_000;
 const PROMPT_TIMEOUT_MS = 120_000;
@@ -36,13 +35,29 @@ export interface HandshakeOptions {
   promptTimeoutMs?: number;
 }
 
-/** The TV did not let this computer in: no key it trusts, and no one accepted the prompt. */
-export class AdbUnauthorized extends Error {}
-
 /** The TV speaks Wireless debugging, and was never paired with a key this computer holds. */
 export class AdbUnpaired extends Error {}
 
 class TlsKeyRefused extends Error {}
+
+interface Wait {
+  ms: number;
+  lapsed: () => Error;
+}
+
+function waitsOf(options: HandshakeOptions): { usual: Wait; prompted: Wait } {
+  return {
+    usual: {
+      ms: options.timeoutMs ?? CONNECT_TIMEOUT_MS,
+      lapsed: () => new Error('the TV stopped answering adb'),
+    },
+    prompted: {
+      ms: options.promptTimeoutMs ?? PROMPT_TIMEOUT_MS,
+      lapsed: () =>
+        new AdbUnauthorized('nobody allowed this computer on the TV within two minutes'),
+    },
+  };
+}
 
 /** What a TV says about itself when it lets a computer in. */
 export function parseBanner(payload: Buffer): Banner {
@@ -88,6 +103,7 @@ export class AdbConnection {
   private waiting: ((packet: Packet | Error) => void) | null = null;
   private failure: Error | null = null;
   private connected = false;
+  private secured = false;
   private nextLocal = 1;
 
   private constructor(private socket: Socket) {
@@ -168,6 +184,7 @@ export class AdbConnection {
     plain.on('error', () => undefined);
     try {
       this.attach(await secure({ socket: plain }, key.privateKey, timeoutMs));
+      this.secured = true;
     } catch {
       plain.destroy();
       throw new TlsKeyRefused();
@@ -176,66 +193,50 @@ export class AdbConnection {
 
   private async handshake(options: HandshakeOptions, attempt: number): Promise<void> {
     const { keys, onPrompt } = options;
-    const timeoutMs = options.timeoutMs ?? CONNECT_TIMEOUT_MS;
+    const { usual, prompted } = waitsOf(options);
+    const answers = new TokenAnswers({
+      keys,
+      onPrompt,
+      send: (kind, payload) => this.send(A_AUTH, kind, 0, payload),
+    });
     this.send(A_CNXN, ADB_VERSION, HOST_MAX_PAYLOAD, Buffer.from('host::\0'));
-    let tried = 0;
-    let prompted = false;
-    let secured = false;
     for (;;) {
-      const packet = await this.next(
-        prompted ? (options.promptTimeoutMs ?? PROMPT_TIMEOUT_MS) : timeoutMs,
-        prompted,
-      ).catch((error: unknown) => {
-        throw secured && this.failure ? new TlsKeyRefused() : error;
-      });
+      const packet = await this.next(answers.prompted ? prompted : usual);
       if (packet.command === A_CNXN) {
-        this.banner = parseBanner(packet.payload);
-        this.maxPayload = Math.min(packet.arg1, HOST_MAX_PAYLOAD);
-        this.connected = true;
+        this.welcome(packet);
         return;
       }
       if (packet.command === A_STLS) {
-        await this.overTls(keys[attempt], timeoutMs);
-        secured = true;
-        continue;
+        await this.overTls(keys[attempt], usual.ms);
+      } else if (packet.command === A_AUTH && packet.arg0 === AUTH_TOKEN) {
+        answers.answer(packet.payload);
       }
-      if (packet.command !== A_AUTH || packet.arg0 !== AUTH_TOKEN) {
-        continue;
-      }
-
-      const key = keys[tried];
-      tried += 1;
-      if (key) {
-        this.send(A_AUTH, AUTH_SIGNATURE, 0, signToken(key.privateKey, packet.payload));
-        continue;
-      }
-      const offered = keys.at(-1);
-      if (!onPrompt || prompted || !offered) {
-        throw new AdbUnauthorized('the TV does not trust this computer yet');
-      }
-      this.send(A_AUTH, AUTH_RSAPUBLICKEY, 0, Buffer.from(`${offered.publicKey}\0`));
-      prompted = true;
-      onPrompt();
     }
   }
 
-  private next(timeoutMs: number, prompted: boolean): Promise<Packet> {
-    const queued = this.inbox.shift();
-    if (queued) {
-      return Promise.resolve(queued);
+  private welcome(packet: Packet): void {
+    this.banner = parseBanner(packet.payload);
+    this.maxPayload = Math.min(packet.arg1, HOST_MAX_PAYLOAD);
+    this.connected = true;
+  }
+
+  private async next(wait: Wait): Promise<Packet> {
+    try {
+      return this.inbox.shift() ?? (await this.arrival(wait));
+    } catch (error) {
+      throw this.secured && this.failure ? new TlsKeyRefused() : error;
     }
+  }
+
+  private arrival({ ms, lapsed }: Wait): Promise<Packet> {
     if (this.failure) {
       return Promise.reject(this.failure);
     }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.waiting = null;
-        reject(
-          prompted
-            ? new AdbUnauthorized('nobody allowed this computer on the TV within two minutes')
-            : new Error('the TV stopped answering adb'),
-        );
-      }, timeoutMs);
+        reject(lapsed());
+      }, ms);
       this.waiting = (packet) => {
         clearTimeout(timer);
         this.waiting = null;

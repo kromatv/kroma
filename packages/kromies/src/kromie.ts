@@ -10,6 +10,7 @@ import {
   Leaf,
   Shades,
 } from './parts/clothes.component';
+import { Halo } from './parts/halo.component';
 import { Juggled } from './parts/juggled.component';
 import { Clapper, Laptop, Phone, Popcorn, Remote, Tablet } from './parts/held.component';
 import { Root } from './parts/root.component';
@@ -31,6 +32,7 @@ export const Kromie = {
   Clapper,
   Crown,
   Glasses,
+  Halo,
   Headphones,
   Juggled,
   Laptop,

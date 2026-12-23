@@ -35,21 +35,23 @@ const Metadata = z.object({
 export type Metadata = z.infer<typeof Metadata>;
 type Package = Metadata['packages'][number];
 
-function reached(metadata: Metadata): Package[] {
-  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
-  const root = metadata.resolve.root;
-  const seen = new Set<string>(root ? [root] : []);
-  const queue = root ? [root] : [];
-  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-    for (const dep of nodes.get(id)?.deps ?? []) {
-      const normal = dep.dep_kinds.some((kind) => kind.kind === null);
-      if (normal && !seen.has(dep.pkg)) {
-        seen.add(dep.pkg);
-        queue.push(dep.pkg);
-      }
+type Node = Metadata['resolve']['nodes'][number];
+
+function linkedBy({ deps }: Node): string[] {
+  return deps
+    .filter((dep) => dep.dep_kinds.some(({ kind }) => kind === null))
+    .map(({ pkg }) => pkg);
+}
+
+function reached({ packages, resolve }: Metadata): Package[] {
+  const links = new Map(resolve.nodes.map((node) => [node.id, linkedBy(node)]));
+  const seen = new Set<string>(resolve.root ? [resolve.root] : []);
+  for (const id of seen) {
+    for (const linked of links.get(id) ?? []) {
+      seen.add(linked);
     }
   }
-  return metadata.packages.filter((pkg) => seen.has(pkg.id) && pkg.source !== null);
+  return packages.filter((pkg) => seen.has(pkg.id) && pkg.source !== null);
 }
 
 /**

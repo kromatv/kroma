@@ -70,6 +70,7 @@ describe('a server with a key', () => {
         endsAt: YEAR_END,
         renews: false,
         isManaged: false,
+        place: { chosen: null, at: 'de', open: [{ id: 'de', country: 'DE', city: null }] },
       },
     });
   });

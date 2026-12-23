@@ -2,7 +2,6 @@ import { lazy, type ReactNode } from 'react';
 import { useCompany } from '#site/components/kromies/use-company.hook';
 import { SceneView } from '#site/components/scene/scene-view.component';
 import type { SiteModule } from '#site/lib/modules';
-import { picture } from '#site/lib/pictures';
 
 const LiveJuggler = lazy(() =>
   import('#site/components/juggler/live-juggler.component').then((mod) => ({
@@ -23,7 +22,7 @@ export interface JugglerSceneProps {
 /** A Kromie that juggles the icons of the modules. It laughs when someone comes to it. */
 export function JugglerScene({ modules, onTurn, lamps, ...view }: Readonly<JugglerSceneProps>) {
   const { inCompany, ...pointer } = useCompany();
-  const icons = modules.map(({ icon }) => icon ?? picture('one'));
+  const icons = modules.map(({ icon }) => icon ?? '/favicon.svg');
   return (
     <div {...pointer}>
       <SceneView {...view}>

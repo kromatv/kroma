@@ -13,28 +13,26 @@ export interface Subnet {
 
 /** Every IPv4 network this machine sits on, one entry per interface. */
 export function localSubnets(): Subnet[] {
-  const out: Subnet[] = [];
-  for (const [iface, entries] of Object.entries(networkInterfaces())) {
-    for (const entry of entries ?? []) {
-      if (entry.family !== 'IPv4' || entry.internal || VIRTUAL.test(iface)) {
-        continue;
-      }
-      const prefix = prefixOf(entry.address);
-      if (!prefix || out.some((s) => s.prefix === prefix)) {
-        continue;
-      }
-      out.push({ iface, address: entry.address, prefix });
+  const subnets = new Map<string, Subnet>();
+  for (const { iface, address } of addressed()) {
+    const prefix = prefixOf(address);
+    if (prefix && !VIRTUAL.test(iface) && !subnets.has(prefix)) {
+      subnets.set(prefix, { iface, address, prefix });
     }
   }
-  return out;
+  return [...subnets.values()];
 }
 
 /** Every IPv4 address this machine holds, loopback aside, virtual interfaces included. */
 export function localAddresses(): string[] {
-  return Object.values(networkInterfaces()).flatMap((entries) =>
+  return addressed().map(({ address }) => address);
+}
+
+function addressed(): { iface: string; address: string }[] {
+  return Object.entries(networkInterfaces()).flatMap(([iface, entries]) =>
     (entries ?? [])
       .filter((entry) => entry.family === 'IPv4' && !entry.internal)
-      .map((entry) => entry.address),
+      .map(({ address }) => ({ iface, address })),
   );
 }
 

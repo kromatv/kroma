@@ -22,7 +22,7 @@ export interface AppleTv {
 /** The Apple TVs in a `devicectl list devices --json-output` document. */
 export function readAppleTvs(report: unknown): AppleTv[] {
   return DeviceList.parse(report)
-    .result.devices.filter((device) => device.hardwareProperties?.platform === TVOS)
+    .result.devices.filter((device) => device.hardwareProperties.platform === TVOS)
     .map(describe);
 }
 
@@ -38,21 +38,20 @@ export async function listAppleTvs(): Promise<AppleTv[]> {
 }
 
 function describe(device: Device): AppleTv {
-  const connection = device.connectionProperties;
-  const hardware = device.hardwareProperties;
+  const { connectionProperties, deviceProperties, hardwareProperties } = device;
   return {
     identifier: device.identifier,
-    udid: hardware?.udid ?? '',
-    hostname: connection?.potentialHostnames?.[0] ?? '',
-    name: device.deviceProperties?.name ?? '',
-    model: hardware?.marketingName ?? hardware?.productType ?? '',
-    osVersion: device.deviceProperties?.osVersionNumber ?? '',
-    ...reach(connection),
+    udid: hardwareProperties.udid,
+    hostname: connectionProperties.potentialHostnames[0] ?? '',
+    name: deviceProperties.name,
+    model: hardwareProperties.marketingName ?? hardwareProperties.productType,
+    osVersion: deviceProperties.osVersionNumber,
+    ...reach(connectionProperties),
   };
 }
 
 function reach(connection: Device['connectionProperties']): { reachable: boolean; note: string } {
-  if (connection?.pairingState !== 'paired') {
+  if (connection.pairingState !== 'paired') {
     return {
       reachable: false,
       note: 'not paired with this Mac: pair it again in Xcode, Window then Devices and Simulators',

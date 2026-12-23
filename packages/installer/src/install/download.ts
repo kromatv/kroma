@@ -27,22 +27,12 @@ export async function download(
     throw new Error(`GET ${url} answered ${response.status}`);
   }
 
-  const total = pinned?.size ?? Number(response.headers.get('content-length') ?? '0');
-  const hash = createHash('sha256');
-  let written = 0;
-  let reported = 0;
+  const arrived = new Arrived(url, pinned);
+  const report = tenths(pinned?.size ?? lengthOf(response), log);
   const metered = async function* (source: AsyncIterable<Uint8Array>) {
     for await (const chunk of source) {
-      written += chunk.byteLength;
-      if (pinned && written > pinned.size) {
-        throw new Error(`${url} serves more than it lists`);
-      }
-      hash.update(chunk);
-      const percent = total ? Math.floor((written / total) * 100) : 0;
-      if (percent >= reported + 10) {
-        reported = percent;
-        log(`  ${percent}% of ${(total / 1e6).toFixed(0)} MB`);
-      }
+      arrived.take(chunk);
+      report(arrived.bytes);
       yield chunk;
     }
   };
@@ -50,9 +40,7 @@ export async function download(
   const sink = createWriteStream(dest);
   try {
     await pipeline(response.body, metered, sink);
-    if (pinned && (written !== pinned.size || hash.digest('hex') !== pinned.sha256)) {
-      throw new Error(`${url} did not serve the file its release lists`);
-    }
+    arrived.verify();
   } catch (error) {
     if (!sink.closed) {
       await new Promise<void>((resolve) => sink.once('close', resolve));
@@ -60,4 +48,47 @@ export async function download(
     await rm(dest, { force: true });
     throw error;
   }
+}
+
+class Arrived {
+  bytes = 0;
+  private readonly hash = createHash('sha256');
+
+  constructor(
+    private readonly url: string,
+    private readonly pinned?: Pinned,
+  ) {}
+
+  take(chunk: Uint8Array): void {
+    this.bytes += chunk.byteLength;
+    if (this.pinned && this.bytes > this.pinned.size) {
+      throw new Error(`${this.url} serves more than it lists`);
+    }
+    this.hash.update(chunk);
+  }
+
+  verify(): void {
+    if (!this.pinned) {
+      return;
+    }
+    const { size, sha256 } = this.pinned;
+    if (this.bytes !== size || this.hash.digest('hex') !== sha256) {
+      throw new Error(`${this.url} did not serve the file its release lists`);
+    }
+  }
+}
+
+function lengthOf(response: Response): number {
+  return Number(response.headers.get('content-length') ?? '0');
+}
+
+function tenths(total: number, log: LogLine): (written: number) => void {
+  let reported = 0;
+  return (written) => {
+    const percent = total ? Math.floor((written / total) * 100) : 0;
+    if (percent >= reported + 10) {
+      reported = percent;
+      log(`  ${percent}% of ${(total / 1e6).toFixed(0)} MB`);
+    }
+  };
 }

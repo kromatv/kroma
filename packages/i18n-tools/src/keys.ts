@@ -54,6 +54,12 @@ export interface Created {
   readonly locales: string[];
 }
 
+function refuseForeign(set: CatalogSet, file: string, key: string): void {
+  if (set.layout === 'folder' && namespaceOfFile(file) !== namespaceOf(key)) {
+    throw new Error(`${key} cannot live in ${file}.json: its namespace is ${namespaceOf(key)}`);
+  }
+}
+
 /**
  * Write a new message: `texts` maps a locale to its text and has to include
  * the source language, which is where a message starts to exist. Refuses a key
@@ -74,16 +80,12 @@ export function createMessage(
     throw new Error(`${key} already exists`);
   }
   const home = file ?? homeFor(set, source, key);
-  if (set.layout === 'folder' && namespaceOfFile(home) !== namespaceOf(key)) {
-    throw new Error(`${key} cannot live in ${home}.json: its namespace is ${namespaceOf(key)}`);
-  }
+  refuseForeign(set, home, key);
   const catalog = readFiles(set, source.locale).get(home) ?? {};
   writeCatalog(set, source.locale, home, inserted(catalog, key, written));
   const locales = [source.locale];
-  for (const [locale, text] of Object.entries(texts)) {
-    if (locale === source.locale) {
-      continue;
-    }
+  const translations = Object.entries(texts).filter(([locale]) => locale !== source.locale);
+  for (const [locale, text] of translations) {
     if (!isLocaleTag(locale)) {
       throw new Error(`"${locale}" is not a language tag`);
     }

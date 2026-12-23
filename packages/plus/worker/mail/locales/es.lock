@@ -10,6 +10,9 @@
     "lost.body": "c24f6803 b83a7504",
     "lost.expiry": "8e2f6bef daaff43e",
     "lost.size": "a855f3eb 04908fb9",
-    "lost.subject": "d5d5427b ca3142cf"
+    "lost.subject": "d5d5427b ca3142cf",
+    "moved.body": "f4c70e57 ab245af4",
+    "moved.expected": "57165bac 42d14612",
+    "moved.subject": "5bd6bbcc a743f688"
   }
 }

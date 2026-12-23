@@ -82,7 +82,8 @@ vec3 rod(Set set, float cell, vec2 at) {
   float fog = exp(-0.55 * depth);
   vec3 tint = vivid(uWheel[int(mod(n * 7.0 + floor(set.seed), 6.0))]);
   vec3 light = tint * (1.6 * core * strands + halo) * mix(0.55, 1.3, a);
-  return (light + 0.34 * pow(core, 5.0)) * taper * fog;
+  float near = smoothstep(1.15, 0.45, abs(off) * set.count / TAU);
+  return (light + 0.34 * pow(core, 5.0)) * taper * fog * near;
 }
 
 vec3 rods(Set set, vec2 at) {

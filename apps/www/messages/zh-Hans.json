@@ -252,7 +252,7 @@
   "home_tour_dashboard_title": "它在做什么，一目了然",
   "home_tour_dashboard_body": "谁在看、在哪块屏幕上看、文件是原样发送还是经过转换，都能看到。历史记录、存储空间和日志也在这里。",
   "home_one_container_title": "一个容器，代替七个",
-  "home_one_container_lead": "想在家看电影，通常要装七个程序，各有各的设置、文件夹和更新。KROMA 一个就能完成它们的工作：找到作品，通过你的 VPN 下载，按正确的名称存放，然后播放。",
+  "home_one_container_lead": "想在家看电影，通常要安装、连接和更新七个程序。KROMA 一个就能完成它们的工作。",
   "home_one_container_note": "安装到这里就完成了，其余的在浏览器里设置。",
   "home_one_container_running": "KROMA 正在 {address} 上运行",
   "home_one_container_scene": "七个应用图标，分别是 Jellyfin、Sonarr、Radarr、Prowlarr、qBittorrent、Gluetun 和 Jellyseerr，合到一起，变成 KROMA 的图标。",

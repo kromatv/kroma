@@ -17,7 +17,9 @@ function heldInMemory() {
   return {
     of: (host: string) => [...records.values()].filter(({ name }) => name === host),
     idsOf: (host: string | null) =>
-      [...records].filter(([, { name }]) => name === host).map(([id]) => ({ id })),
+      [...records]
+        .filter(([, { name }]) => name === host)
+        .map(([id, { content }]) => ({ id, content })),
     keep: (host: string, left: number) => {
       const ids = [...records.keys()].filter((id) => records.get(id)?.name === host);
       ids.slice(left).forEach((id) => records.delete(id));

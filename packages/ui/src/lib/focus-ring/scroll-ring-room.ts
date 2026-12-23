@@ -1,6 +1,6 @@
 import { type ViewStyle } from 'react-native';
 import { RING_ROOM } from '#ui/core/tokens';
-import { edgesOf, pxOf } from '#ui/lib/style/edge-sizes';
+import { edgesOf } from '#ui/lib/style/edge-sizes';
 
 interface Scroller {
   box?: ViewStyle;
@@ -12,8 +12,6 @@ interface ScrollerRoom {
   box: ViewStyle;
   content: ViewStyle;
 }
-
-const outward = (margin: ViewStyle['margin']) => pxOf(margin) - RING_ROOM;
 
 /**
  * A scroll view clips at its own edges, and the ring of a focused control stands
@@ -31,8 +29,9 @@ const outward = (margin: ViewStyle['margin']) => pxOf(margin) - RING_ROOM;
  */
 function ringRoom({ box = {}, content = {}, horizontal }: Scroller): ScrollerRoom {
   const padding = edgesOf(content, 'padding');
+  const margin = edgesOf(box, 'margin');
   const sideways = {
-    box: { ...box, marginStart: outward(box.marginStart), marginEnd: outward(box.marginEnd) },
+    box: { ...box, marginStart: margin.start - RING_ROOM, marginEnd: margin.end - RING_ROOM },
     content: {
       ...content,
       paddingStart: padding.start + RING_ROOM,
@@ -45,8 +44,8 @@ function ringRoom({ box = {}, content = {}, horizontal }: Scroller): ScrollerRoo
   return {
     box: {
       ...sideways.box,
-      marginTop: outward(box.marginTop),
-      marginBottom: outward(box.marginBottom),
+      marginTop: margin.top - RING_ROOM,
+      marginBottom: margin.bottom - RING_ROOM,
     },
     content: {
       ...sideways.content,

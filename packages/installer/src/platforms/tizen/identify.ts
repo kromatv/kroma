@@ -27,7 +27,6 @@ export async function identifyTizen(
   }
 
   const mode = developerModeOf(info, openPorts);
-  const { note, nextStep } = samsungReadiness(mode, host, localAddresses());
   return {
     host,
     platform: 'tizen',
@@ -36,8 +35,7 @@ export async function identifyTizen(
     model: info.device.modelName ?? '',
     developerMode: mode.declared || mode.sdb ? 'on' : 'off',
     sideloadable: true,
-    note,
-    ...(nextStep ? { nextStep } : {}),
+    ...samsungReadiness(mode, host, localAddresses()),
     runtime: tizenRuntime(info.device.model),
   };
 }

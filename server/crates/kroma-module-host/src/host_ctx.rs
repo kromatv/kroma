@@ -14,6 +14,7 @@ use kroma_module_wire::{
 };
 
 use super::{Contribution, Event, LibraryFolders};
+use crate::config::ConfigError;
 
 /// The slice of the running app a module's backend can reach. The binary's
 /// `AppState` (as `Arc<AppState>` = `SharedState`) implements it; a module crate
@@ -34,6 +35,12 @@ pub trait HostCtx: Send + Sync + 'static {
 
     // A localized JSON error for `user`'s account locale, from a message `key`.
     fn lerr(&self, user: &User, status: StatusCode, key: &str) -> Response;
+
+    /// This module's own settings, one entry per setting its manifest declares
+    /// under `config`, as [`config::read`](crate::config::read) answers them.
+    fn module_settings(&self) -> Result<serde_json::Value, ConfigError> {
+        crate::config::read()
+    }
 
     fn setting_str(&self, key: &str, default: &str) -> String;
     fn setting_bool(&self, key: &str, default: bool) -> bool;
@@ -176,6 +183,9 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
     }
     fn lerr(&self, user: &User, status: StatusCode, key: &str) -> Response {
         (**self).lerr(user, status, key)
+    }
+    fn module_settings(&self) -> Result<serde_json::Value, ConfigError> {
+        (**self).module_settings()
     }
     fn setting_str(&self, key: &str, default: &str) -> String {
         (**self).setting_str(key, default)

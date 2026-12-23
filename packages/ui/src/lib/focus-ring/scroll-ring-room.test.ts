@@ -41,4 +41,18 @@ describe('ringRoom', () => {
       paddingEnd: 8 + RING_ROOM,
     });
   });
+
+  it('keeps the margin a caller gave all round, or along one axis', () => {
+    const box = { margin: 8, marginHorizontal: 20 };
+
+    const page = ringRoom({ box, horizontal: false });
+    const row = ringRoom({ box, horizontal: true });
+
+    expect(page.box).toEqual({
+      ...box,
+      marginStart: 20 - RING_ROOM,
+      marginEnd: 20 - RING_ROOM,
+    });
+    expect(row.box).toMatchObject({ marginTop: 8 - RING_ROOM, marginBottom: 8 - RING_ROOM });
+  });
 });

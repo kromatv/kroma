@@ -1,33 +1,23 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 import { Library } from './library.component';
-import { Mood } from './mood.component';
 import { OneContainer } from './one-container.component';
 import { Subtitles } from './subtitles.component';
 
-const play = vi.fn(async () => undefined);
 let watcher: ReturnType<typeof watchByHand>;
 const seen = () => act(() => watcher.enter());
-const wait = () =>
-  act(() => {
-    vi.runAllTimers();
-  });
 
 beforeEach(() => {
   watcher = watchByHand();
-  play.mockClear();
-  vi.useFakeTimers();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play);
 });
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -54,47 +44,12 @@ describe('Library', () => {
   });
 });
 
-describe('Mood', () => {
-  it('starts the film a moment after the room is in sight', () => {
-    render(<Mood />);
-    wait();
-    expect(screen.getByRole('button').textContent).toBe(m.home_hero_play());
-
-    seen();
-    wait();
-
-    expect(screen.getByRole('button').textContent).toBe(m.home_hero_pause());
-  });
-
-  it('brings the lamps back when the reader stops the film', () => {
-    const { container } = render(<Mood />);
-    const isLit = () => container.querySelector('.room-dim')?.classList.contains('opacity-0');
-    fireEvent.click(screen.getByRole('button'));
-    expect(isLit()).toBe(false);
-
-    fireEvent.click(screen.getByRole('button'));
-
-    expect(isLit()).toBe(true);
-  });
-});
-
 describe('OneContainer', () => {
-  it('plays the seven programs once they are in sight', () => {
-    render(<OneContainer />);
-    expect(play).not.toHaveBeenCalled();
-
-    seen();
-
-    expect(play).toHaveBeenCalledTimes(1);
-  });
-
-  it('stays still for the reader who asked for less motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  it('shows seven programs become one, and the command that starts it', () => {
     render(<OneContainer />);
 
-    seen();
-
-    expect(play).not.toHaveBeenCalled();
+    expect(screen.getByRole('img', { name: m.home_one_container_scene() })).toBeDefined();
+    expect(screen.getByText(/docker run -d --name kroma/)).toBeDefined();
   });
 });
 

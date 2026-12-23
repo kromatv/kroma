@@ -1,4 +1,4 @@
-import { bounded, jsonBody, unhandled } from '@kromatv/relay-grant';
+import { bounded, jsonBody, quietly, unhandled } from '@kromatv/relay-grant';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { type BillingEnv, billingRoutes, stockPortal, tillOf } from './billing/billing-routes';
@@ -9,14 +9,20 @@ import { doorRoutes } from './door/door-routes';
 import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
+import { type FleetEnv, tendFleet } from './fleet/fleet';
+import { type Point, pointOf } from './fleet/places';
+import { programLine } from './fleet/program';
 import { relayStore } from './fleet/relay-store';
 import { heard } from './heard';
 import { signingKey } from './identity';
+import { postmanOf } from './mail/postman';
 import { type NameEnv, nameRoutes } from './names/name-routes';
 import { follow, sweepNames } from './names/names';
+import { leadToRelays } from './names/relay-name';
 import { operatorRoutes } from './operator/operator-routes';
 import { lookFromOutside } from './outside/outside';
 import { d1Links } from './recovery/links';
+import { tellBuyer } from './recovery/moved';
 import { recoveryRoutes } from './recovery/recovery-routes';
 import { settle } from './relays';
 import {
@@ -30,11 +36,13 @@ import {
 import { answer } from './servers';
 import { d1Store, type Store } from './store';
 
-export type Env = DoorEnv & BillingEnv & NameEnv;
+export type Env = DoorEnv & BillingEnv & NameEnv & FleetEnv;
 
 const MAX_SERVER_BYTES = 4 * 1024;
 const MAX_REPORT_BYTES = 1024 * 1024;
 
+/** When `wrangler.jsonc` has the relays looked after. */
+const FLEET_CRON = '*/5 * * * *';
 const DAY_SECS = 24 * 60 * 60;
 const KEEP_TRAFFIC_SECS = 62 * DAY_SECS;
 const KEEP_REPORTS_SECS = REPORT_WINDOW_SECS + DAY_SECS;
@@ -43,9 +51,15 @@ const KEEP_ENDED_SECS = 365 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-const networkFrom = async ({ RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env, now: number) => ({
+const networkFrom = async (
+  { RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env,
+  from: Point | null,
+  now: number,
+) => ({
+  from,
   zone: RELAY_ZONE,
   names: new URL('/v1/name', PUBLIC_URL).href,
+  asks: new URL('/v1/server', PUBLIC_URL).href,
   relays: await relayStore(PLUS_DB).inUse(now),
 });
 
@@ -58,9 +72,18 @@ function serverRoutes(storeFor: (env: Env) => Store) {
     if (asked instanceof Response) {
       return asked;
     }
-    const issuer = await signingKey(c.env.PASS_SEED);
-    const network = await networkFrom(c.env, now);
-    const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
+    const till = tillOf(c.env);
+    const desk = {
+      store: storeFor(c.env),
+      issuer: await signingKey(c.env.PASS_SEED),
+      network: await networkFrom(c.env, pointOf(c.req.raw), now),
+      till,
+      onMove: (customer: string) => {
+        const told = till && tellBuyer(till, postmanOf(c.env.EMAIL), customer);
+        c.executionCtx.waitUntil(quietly('plus.moved', Promise.resolve(told)));
+      },
+      now,
+    };
     const { status, body } = await answer(desk, envelope.server, asked);
     await follow(c.env, asked.act === 'activate' ? null : envelope.server, now);
     return c.json(body, status);
@@ -70,6 +93,10 @@ function serverRoutes(storeFor: (env: Env) => Store) {
 
 function relayRoutes(storeFor: (env: Env) => Store) {
   const routes = new Hono<{ Bindings: Env }>();
+  routes.get('/program', (c) => {
+    const line = programLine(c.env.RELAY_PROGRAM);
+    return line ? c.text(line) : c.notFound();
+  });
   routes.post('/usage', bounded(MAX_REPORT_BYTES), jsonBody(RelayEnvelope), async (c) => {
     const now = nowSecs();
     const { relay, payload: text, signature } = c.req.valid('json');
@@ -84,7 +111,8 @@ function relayRoutes(storeFor: (env: Env) => Store) {
     if (report.ts < now - REPORT_WINDOW_SECS || report.ts > now + REQUEST_WINDOW_SECS) {
       return c.json({ error: 'clock', now }, 400);
     }
-    await relays.heard(relay, now);
+    const carried = report.usage.reduce((total, { bytes }) => total + bytes, 0);
+    await relays.heard(relay, carried, now);
     return c.json({ limits: await settle(storeFor(c.env), { relay, report }, now) });
   });
   return routes;
@@ -141,8 +169,13 @@ const app = createApp((env) => d1Store(env.PLUS_DB));
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: unknown, env: Env): Promise<void> {
+  async scheduled({ cron }: { cron?: string }, env: Env): Promise<void> {
     const now = nowSecs();
+    if (cron === FLEET_CRON) {
+      await leadToRelays(env, now);
+      await tendFleet(env, now);
+      return;
+    }
     await sweep(d1Store(env.PLUS_DB), now);
     await sweepNames(env, now);
     await d1Keyring(env.PLUS_DB).prune(now);

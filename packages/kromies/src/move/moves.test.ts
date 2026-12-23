@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MOVES, type MoveName } from './moves';
 import type { Move, Pose } from './pose';
 
-const NAMES: MoveName[] = ['breathe', 'cheer', 'dance', 'juggle', 'sit', 'think', 'wave'];
+const STANDING: MoveName[] = ['breathe', 'cheer', 'dance', 'juggle', 'sit', 'think', 'wave'];
+const SEATED: MoveName[] = ['groove', 'hail', 'lounge', 'marvel', 'nap'];
+const NAMES: MoveName[] = [...STANDING, ...SEATED];
 
 function numbersOf(pose: Pose): number[] {
   const { aims, feet = {}, look = [], ...body } = pose;
@@ -31,7 +33,7 @@ describe('every move', () => {
     }
   });
 
-  it.each(NAMES)('%s keeps a foot on the ground at every instant', (name) => {
+  it.each(STANDING)('%s keeps a foot on the ground at every instant', (name) => {
     const instants = instantsOf(MOVES[name]);
 
     const highest = Math.max(...instants.map(footOffTheGround));

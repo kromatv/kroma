@@ -30,7 +30,7 @@
 const UPSTREAM = 'KROMA_METRO_BABEL_TRANSFORMER';
 
 const { createHash } = require('node:crypto');
-const { readFileSync } = require('node:fs');
+const { readdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { inlinePlatformConst } = require('./inline-platform.cjs');
 
@@ -88,6 +88,13 @@ async function transform({ src, filename, options, plugins }) {
   return upstream().transform({ src: source, filename, options, plugins });
 }
 
+const MDX_DIR = path.join(__dirname, '..', 'mdx');
+
+function mdxSources() {
+  const names = readdirSync(MDX_DIR).filter((name) => name.endsWith('.mjs'));
+  return Buffer.concat(names.map((name) => readFileSync(path.join(MDX_DIR, name))));
+}
+
 // Hashed rather than versioned by hand. Metro's transform cache keys on this,
 // and a `.mdx` already compiled stays compiled: without the hash, editing the
 // options in mdx.mjs leaves every native bundle serving the output of the
@@ -97,8 +104,7 @@ function getCacheKey() {
   const inherited = typeof parent.getCacheKey === 'function' ? parent.getCacheKey() : '';
   const own = createHash('sha256')
     .update(readFileSync(__filename))
-    .update(readFileSync(path.join(__dirname, '..', 'mdx', 'mdx.mjs')))
-    .update(readFileSync(path.join(__dirname, '..', 'mdx', 'story-scenes.mjs')))
+    .update(mdxSources())
     .update(readFileSync(path.join(REPO_ROOT, 'packages/ui/vite/names/append.ts')))
     .update(kitNames()?.hash ?? 'unnamed')
     .digest('hex');

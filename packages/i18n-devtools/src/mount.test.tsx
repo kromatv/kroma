@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from './mount';
+import { writeSession } from './session';
 
 const HOST = '[data-kroma-devtool="i18n"]';
 
@@ -48,5 +49,19 @@ describe('putting the tools on the page', () => {
     await Promise.resolve();
 
     expect(hosts()).toBe(0);
+  });
+
+  it.each([
+    ['where a drag left it when it was open', { open: true, x: 40, y: 60 }, '40px'],
+    ['in its corner when it was closed', { open: false, x: 40, y: 60 }, 'auto'],
+    ['in its corner when no drag ever moved it', { open: true, x: null, y: 60 }, 'auto'],
+  ])('puts the tools back %s', (_where, session, left) => {
+    vi.useFakeTimers();
+    writeSession(session);
+
+    stop = mount();
+
+    const host = document.querySelector<HTMLElement>(HOST);
+    expect(host?.style.left || 'auto').toBe(left);
   });
 });

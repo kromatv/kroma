@@ -19,6 +19,9 @@
     "RELAY_ZONE": "kroma.direct",
     // Cloudflare's id of that zone. Writing in it also needs the secret RELAY_ZONE_TOKEN.
     "RELAY_ZONE_ID": "ee10c3c4b32bffa119fead9673057c94",
+    // The servers that may be rented for relays at once. Each costs about 7 EUR a month, and
+    // it takes the secret HETZNER_TOKEN.
+    "MOST_MACHINES": 1,
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // Where anyone who paid finds their own orders: the customer portal's login page.
@@ -57,7 +60,8 @@
       "simple": { "limit": 30, "period": 60 },
     },
   ],
-  // 03:23 UTC: forget the traffic and the reports that no longer count.
-  "triggers": { "crons": ["23 3 * * *"] },
+  // Every five minutes: look after the relays. 03:23 UTC: forget the traffic and the reports
+  // that no longer count.
+  "triggers": { "crons": ["*/5 * * * *", "23 3 * * *"] },
   "routes": [{ "pattern": "plus.kroma.tv", "custom_domain": true }],
 }
