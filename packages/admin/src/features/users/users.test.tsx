@@ -49,6 +49,8 @@ const INVITE = {
   used: false,
 };
 
+const NOBODY_ASKING = { waiting: [], declined: [] };
+
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 
 interface Server {
@@ -110,6 +112,13 @@ async function inviting() {
   press('Create link');
 }
 
+function figures() {
+  windowWidth(1200);
+  measureEveryBox(document);
+  const units = screen.getAllByText(/^(accounts|now|pending)$/);
+  return units.map((unit) => unit.previousSibling?.textContent);
+}
+
 const MINTED = { 'POST /invites': { ...INVITE, token: 'tok-2', url: null } };
 
 describe('the members of a server', () => {
@@ -147,14 +156,10 @@ describe('the members of a server', () => {
   });
 
   it('counts the accounts, who is online now and the invitations still open', async () => {
-    windowWidth(1200);
     people();
     await screen.findByText('lea');
 
-    measureEveryBox(document);
-
-    expect(screen.getByText('Invitations')).toBeTruthy();
-    expect(screen.getAllByText('Online')).toHaveLength(2);
+    expect(figures()).toEqual(['2', '1', '1']);
   });
 
   it('says so when the server has nobody yet, and offers an invitation', async () => {
@@ -225,6 +230,40 @@ describe('an invitation link', () => {
 
     expect(await screen.findByRole('button', { name: 'Share' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+  });
+});
+
+const REFUSED = Response.json({ error: 'The disk is full' }, { status: 500 });
+
+describe('a list of the page that cannot be read', () => {
+  it('says why the invitations are missing and counts none', async () => {
+    people({ answers: { 'GET /invites': REFUSED, '/admin/join-requests': NOBODY_ASKING } });
+
+    expect(await screen.findByText('Pending invitations')).toBeTruthy();
+    expect(screen.getByText('The disk is full')).toBeTruthy();
+    expect(figures()).toEqual(['2', '1', '–']);
+  });
+
+  it('says why the people asking to join are missing', async () => {
+    people({ answers: { '/admin/join-requests': REFUSED } });
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
+    expect(screen.queryByText(/Noa/)).toBeNull();
+  });
+
+  it('counts nobody while the members are missing', async () => {
+    people({ answers: { '/admin/users': REFUSED, '/admin/join-requests': NOBODY_ASKING } });
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
+    expect(figures()).toEqual(['–', '–', '1']);
+  });
+
+  it('is not drawn while nobody is on it', async () => {
+    people({ answers: { 'GET /invites': [], '/admin/join-requests': NOBODY_ASKING } });
+    await screen.findByText('lea');
+
+    expect(screen.queryByText('Pending invitations')).toBeNull();
+    expect(screen.queryByText('Join requests')).toBeNull();
   });
 });
 

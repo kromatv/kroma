@@ -20,6 +20,7 @@ import { flash } from '#admin/shared/console/table-console';
 import { useBackLink } from '#admin/shared/platform/use-back-link.hook';
 import { useRequestLedger } from '#admin/features/requests/use-request-ledger.hook';
 import { useRequestList } from '#admin/features/requests/use-request-list.hook';
+import { PollStatus } from '#admin/shared/page/poll-status.component';
 
 const QUEUE = { to: '/admin/monitoring', search: { tab: 'requests' } } as const;
 
@@ -46,12 +47,12 @@ function useFlashAct(reload: () => Promise<unknown>) {
 function useRequestDetail(id: RequestId) {
   const { user } = useAdminHost();
   const canReview = useCap('requests.manage');
-  const { data, reload } = useRequestList();
+  const { reload, ...poll } = useRequestList();
   const ledger = useRequestLedger({ id, enabled: canReview });
   const { busy, act } = useFlashAct(reload);
   return {
-    data,
-    req: data?.requests.find((r) => r.id === id) ?? null,
+    poll,
+    req: poll.data?.requests.find((r) => r.id === id) ?? null,
     ledger: ledger.data,
     canReview,
     canModerate: canReview && user !== null && hasPermission(user, 'requests.manage'),
@@ -215,7 +216,7 @@ function RequestDetail(props: Readonly<DetailProps>) {
  *  a drawer, so a search survives a reload and can be linked to. */
 export function RequestDetailScreen({ id }: Readonly<{ id: RequestId }>) {
   const detail = useRequestDetail(id);
-  if (detail.data && !detail.req) {
+  if (detail.poll.data && !detail.req) {
     return (
       <GonePage
         title="admin.requestsTitle"
@@ -227,7 +228,11 @@ export function RequestDetailScreen({ id }: Readonly<{ id: RequestId }>) {
     );
   }
   if (!detail.req) {
-    return <DetailSkeleton />;
+    return (
+      <PollStatus poll={detail.poll}>
+        <DetailSkeleton />
+      </PollStatus>
+    );
   }
   return <RequestDetail req={detail.req} detail={detail} />;
 }

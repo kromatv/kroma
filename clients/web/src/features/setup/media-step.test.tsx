@@ -198,14 +198,17 @@ describe('a server whose library is arriving', () => {
     await vi.waitFor(() => expect(screen.getByRole('heading', { name: ASKED })).toBeTruthy());
   });
 
-  it('keeps a library the server did not take out', async () => {
-    library.delete.mockRejectedValue(new Error('offline'));
+  it('keeps a library the server did not take out, and says why', async () => {
+    library.delete.mockRejectedValue(
+      new KromaApiError(500, 'broken', { error: 'The disk is full' }),
+    );
     await show();
 
     await press('Remove Films');
 
     expect(library.list).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Films')).toBeTruthy();
+    expect(screen.getByText('The disk is full')).toBeTruthy();
   });
 
   it('takes another folder, then shows the library again', async () => {

@@ -28,6 +28,7 @@ import {
   type DatedEntry,
 } from '#admin/features/requests/upcoming-months';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const IMMINENT_DAYS = 7;
 const POLL_MS = 60_000;
@@ -133,11 +134,8 @@ function MonthBlock({ month }: Readonly<{ month: CalendarMonth }>) {
   );
 }
 
-function UpcomingMonths({ entries }: Readonly<{ entries: readonly CalendarEntry[] | null }>) {
+function UpcomingMonths({ entries }: Readonly<{ entries: readonly CalendarEntry[] }>) {
   const locale = useLocale();
-  if (entries === null) {
-    return <CalendarSkeleton />;
-  }
   if (entries.length === 0) {
     return <EmptyNote icon="calendar-clock" title="requests.calendarEmpty" />;
   }
@@ -150,10 +148,14 @@ function UpcomingMonths({ entries }: Readonly<{ entries: readonly CalendarEntry[
  *  library manager the titles the server follows too. */
 export function UpcomingList() {
   const { client } = useAdminHost();
-  const { data } = usePoll(
+  const poll = usePoll(
     ['admin', 'requests', 'calendar'],
     () => client.requests.calendar({ mine: true }),
     POLL_MS,
   );
-  return <UpcomingMonths entries={data} />;
+  return (
+    <Polled poll={poll} waiting={<CalendarSkeleton />}>
+      {(entries) => <UpcomingMonths entries={entries} />}
+    </Polled>
+  );
 }

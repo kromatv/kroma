@@ -17,6 +17,7 @@ bun run ci canary publish [--rename] ...  files onto the rolling `canary` prerel
 bun run ci testflight changed | feed | crashes  whether an Apple app changed since its last upload; a TestFlight group fed; the crashes testers shared
 bun run ci cache prune --prefix X         retire older Actions cache entries under a key prefix
 bun run ci tools ffmpeg | tauri-deps      apt installs with retries
+bun run ci unstarted                      starts again the jobs of an ended run that never got a runner
 bun run ci sonar prepare                  the tree as the scanner wants it
 bun run ci advisories                     bun audit of bun.lock, as SARIF for code scanning
 bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds the Snyk dashboard
@@ -65,12 +66,22 @@ Rust coverage is merged by the scan that reads it.
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` or `packages/ci-tools` opens every lane;
-so does a push with no parent or a manual run. A GitHub that answers 5xx or 429
-is asked again, four times in all, and a change that still cannot be listed
-opens every lane with a warning: one failed API call costs a longer run, not a
-red one. Another workflow, or a script
-only a release workflow calls, cannot change what CI checks: it is linted as
-code and builds nothing (`synology.yml` reaches the synology lane).
+so does a push with no earlier green run, or a manual run. A GitHub that
+answers 5xx or 429 is asked again, four times in all, and a change that still
+cannot be listed opens every lane with a warning: one failed API call costs a
+longer run, not a red one. Another workflow, or a script only a release
+workflow calls, cannot change what CI checks: it is linted as code and builds
+nothing (`synology.yml` reaches the synology lane).
+
+On a push to main, `ci.yml` and `synology.yml` list everything since the commit
+of their own last run that passed, not since the push's parent. Neither cancels
+the run in progress there: GitHub keeps that run and the newest push waiting
+behind it, and drops the pushes in between. A change whose run was dropped or
+failed is therefore in the next run's list, whatever that next push touched.
+Until 2026-12-22 a push cancelled the run before it and looked at its own files
+alone, so a documentation merge cancelled the package of the code merged before
+it, built nothing and passed. An old run started again compares with the last
+one that passed before it, so it still builds its own commit.
 
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
@@ -326,6 +337,14 @@ Apple and phone jobs take 15 to 25 minutes, main took a push every 5 to 20, and
 in the 24 hours to 2026-11-24 00:30 UTC 19 of 23 runs were cancelled and 3
 succeeded. A cancelled run also never saved its compiler caches, so the next
 one started as cold as the last.
+
+A run can still lose a job. GitHub gives up on a job no hosted runner took after
+about 25 minutes: the job ends cancelled, with no steps and the note "The job was
+not acquired by Runner of type hosted even after multiple attempts". On
+2026-12-22 one Mac job in four ended that way, and no run built the iPhone app
+between 14:00 and 17:00 UTC. A push that waits behind the run builds what is
+missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
+the run's lost jobs again, three times at most.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
 `server/build.rs`. A local build cannot ask GitHub which tags are prereleases,

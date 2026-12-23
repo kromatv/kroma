@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { KromaApiError, KromaSchemaError } from './api-error';
-import { createRequestContext, type TransportConfig } from './request-context';
+import { createRequestContext } from './request-context';
 import { createRoute } from './route';
+import type { TransportConfig } from './transport';
 
 const Item = z.object({ id: z.string() });
 
@@ -363,4 +364,94 @@ describe('concurrency policy', () => {
     await expect(first).resolves.toEqual({ id: 'i1' });
     await expect(second).resolves.toEqual({ id: 'i1' });
   });
+});
+
+describe('an answer read raw', () => {
+  it('is the bytes of a file', async () => {
+    const { ctx, calls } = transport({ text: 'zip' });
+
+    const file = await ctx.blob('/backups/:id', {
+      params: { id: 'b1' },
+      headers: { 'x-one': '1' },
+    });
+
+    expect(await file.text()).toBe('zip');
+    expect(calls[0]?.url).toBe('http://kroma.test/api/backups/b1');
+    expect(calls[0]?.headers.get('x-one')).toBe('1');
+  });
+
+  it('is the text of a log', async () => {
+    const { ctx, calls } = transport({ text: 'line one' });
+
+    await expect(ctx.text('/logs', { query: { tail: 10 } })).resolves.toBe('line one');
+    expect(calls[0]?.url).toBe('http://kroma.test/api/logs?tail=10');
+  });
+
+  it('is still refused when it is not a success', async () => {
+    const { ctx } = transport({ ok: false, status: 404, text: '{}' });
+
+    await expect(ctx.text('/logs')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('is the response itself where its status is the answer', async () => {
+    const { ctx, calls } = transport({ ok: false, status: 404 });
+
+    const answer = await ctx.send('/items/:id/storyboard', {
+      params: { id: 'i1' },
+      headers: { 'x-one': '1' },
+      auth: 'public',
+    });
+
+    expect(answer.status).toBe(404);
+    expect(calls[0]?.headers.get('x-one')).toBe('1');
+    expect(calls[0]?.headers.get('Authorization')).toBeNull();
+  });
+});
+
+describe('an upload', () => {
+  it('posts the file and reads the answer through its schema', async () => {
+    const { ctx, calls } = transport({ text: '{"id":"a1"}' });
+
+    const avatar = await ctx.upload('/avatars', new Blob(['x'], { type: 'image/png' }), Item);
+
+    expect(avatar).toEqual({ id: 'a1' });
+    expect(calls[0]?.method).toBe('POST');
+    expect(calls[0]?.headers.get('content-type')).toBe('image/png');
+  });
+});
+
+it.each(['post', 'put', 'patch', 'delete'] as const)('sends %s as its own method', async (verb) => {
+  const { ctx, calls } = transport();
+
+  await ctx[verb]('/items');
+
+  expect(calls[0]?.method).toBe(verb.toUpperCase());
+});
+
+it('fetches an address outside the server with nothing of its own', async () => {
+  const { ctx, calls } = transport({}, { app: 'web/1.0.0' });
+
+  await ctx.external('https://image.tmdb.org/p.jpg');
+
+  expect(calls[0]?.url).toBe('https://image.tmdb.org/p.jpg');
+  expect([...(calls[0]?.headers.keys() ?? [])]).toEqual([]);
+});
+
+it('hands images and players the base each of them follows', () => {
+  const route = createRoute('http://kroma.test', { directArtwork: true });
+  const { ctx } = transport({}, { route, artworkScale: () => 0.5 });
+
+  route.useDirect('http://192.168.1.4:4040');
+
+  expect(ctx.baseUrl).toBe('http://192.168.1.4:4040');
+  expect(ctx.url('/items')).toBe('http://kroma.test/api/items');
+  expect(ctx.artworkScale?.()).toBe(0.5);
+});
+
+it('keeps the media ticket a sign-in handed over', () => {
+  const { ctx } = transport();
+
+  ctx.setMediaTicket('t1');
+
+  expect(ctx.mediaTicket()).toBe('t1');
 });

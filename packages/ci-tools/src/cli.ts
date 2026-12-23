@@ -16,6 +16,7 @@ const COMMANDS = {
   notes: async (args: string[]) => (await import('./notes/notes-command')).main(args),
   cache: async (args: string[]) => (await import('./runner/cache')).main(args),
   tools: async (args: string[]) => (await import('./runner/tools')).main(args),
+  unstarted: async () => (await import('./runner/unstarted')).main(),
   sonar: async (args: string[]) => (await import('./checks/sonar')).main(args),
   snyk: async (args: string[]) => (await import('./audit/snyk')).main(args),
   advisories: async () => (await import('./audit/advisories-command')).main(),

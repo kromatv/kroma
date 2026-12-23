@@ -61,6 +61,7 @@ pub(crate) fn scoped_pool_at(
         max_idle,
         watches: Arc::default(),
         scope,
+        log: crate::pool::checkpoint::Log::default(),
     });
     let _ = pool.get()?;
     crate::private::keep_private(path);

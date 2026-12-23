@@ -95,6 +95,12 @@ describe('the reports queue', () => {
     expect(screen.queryByText('Dune')).toBeNull();
   });
 
+  it('says so when the only report is one the filters leave out', async () => {
+    queue({ reports: [filed({ id: 'r2', title: 'Arrival', status: 'resolved' })] });
+
+    expect(await screen.findByText('No matching reports')).toBeTruthy();
+  });
+
   it('says so when nothing was ever reported', async () => {
     queue({ reports: [] });
 

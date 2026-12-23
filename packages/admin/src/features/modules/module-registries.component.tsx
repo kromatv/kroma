@@ -12,6 +12,7 @@ import {
   ExtraRow,
   OfficialRow,
 } from '#admin/features/modules/module-registry-rows.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
 
 const CATALOG_POLL_MS = 300000;
@@ -23,7 +24,7 @@ interface DraftRegistry extends ExtraRegistry {
 function PinnedRows({
   registries,
   onSaved,
-}: Readonly<{ registries: StoreRegistry[]; onSaved: () => void }>) {
+}: Readonly<{ registries: readonly StoreRegistry[]; onSaved: () => void }>) {
   const official = registries.find((r) => r.official);
   const community = registries.find((r) => r.community);
   return (
@@ -40,12 +41,11 @@ function statusOf(registry: ExtraRegistry, saved: StoreRegistry | undefined): St
 
 function useRegistries() {
   const moduleApi = useModuleApi();
-  const { data: catalog, reload } = usePoll(
+  const { reload, ...poll } = usePoll(
     ['admin', 'store', 'catalog'],
     moduleApi.fetchStoreCatalog,
     CATALOG_POLL_MS,
   );
-  const registries = catalog?.registries ?? [];
   const changed = useRef(false);
   const saved = () => {
     changed.current = true;
@@ -60,12 +60,16 @@ function useRegistries() {
     changed.current = true;
     await reload();
   };
-  return { registries, changed, saved, save };
+  return { poll, changed, saved, save };
 }
 
 type Registries = ReturnType<typeof useRegistries>;
 
-function useDraft({ registries, save }: Registries) {
+interface RegistryListProps extends Pick<Registries, 'saved' | 'save'> {
+  registries: readonly StoreRegistry[];
+}
+
+function useDraft({ registries, save }: Pick<RegistryListProps, 'registries' | 'save'>) {
   const [draft, setDraft] = useState<DraftRegistry[] | null>(null);
   const nextKey = useRef(0);
   const { busy, error, run } = useAsyncAction();
@@ -121,8 +125,8 @@ function DraftButtons({ draft }: Readonly<{ draft: Draft }>) {
   );
 }
 
-function RegistryList({ registries }: Readonly<{ registries: Registries }>) {
-  const draft = useDraft(registries);
+function RegistryList({ registries, saved, save }: Readonly<RegistryListProps>) {
+  const draft = useDraft({ registries, save });
   return (
     <>
       {draft.error ? (
@@ -130,7 +134,7 @@ function RegistryList({ registries }: Readonly<{ registries: Registries }>) {
           {draft.error}
         </Text>
       ) : null}
-      <PinnedRows registries={registries.registries} onSaved={registries.saved} />
+      <PinnedRows registries={registries} onSaved={saved} />
       {draft.list.map(({ key, ...registry }) => (
         <ExtraRow
           key={key}
@@ -169,11 +173,11 @@ function DrawerTitle() {
  *  Resolves true when anything was saved, so the caller refreshes. */
 export const RegistriesDrawer = createCallable<Record<string, never>, boolean>(({ call }) => {
   const t = useT();
-  const registries = useRegistries();
+  const { poll, changed, saved, save } = useRegistries();
   return (
     <Drawer.Root
       open={!call.ended}
-      onClose={() => call.end(registries.changed.current)}
+      onClose={() => call.end(changed.current)}
       title={t('admin.registriesTitle')}
       width="md"
     >
@@ -182,13 +186,9 @@ export const RegistriesDrawer = createCallable<Record<string, never>, boolean>((
       </Drawer.Header>
       <Drawer.Panel>
         <Box gap={12}>
-          {registries.registries.length === 0 ? (
-            <Text variant="meta" color="textMuted">
-              {t('common.loading')}
-            </Text>
-          ) : (
-            <RegistryList registries={registries} />
-          )}
+          <Polled poll={poll} rows={4}>
+            {({ registries }) => <RegistryList registries={registries} saved={saved} save={save} />}
+          </Polled>
         </Box>
       </Drawer.Panel>
     </Drawer.Root>

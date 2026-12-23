@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -35,19 +36,19 @@ afterEach(() => {
 describe('PasswordForm', () => {
   it('changes the password and forgets what was typed', async () => {
     changePassword.mockResolvedValue();
-    fill('old-one', 'new-one');
+    fill('old-one', 'brand-new-one');
 
     await save();
 
-    expect(changePassword).toHaveBeenCalledExactlyOnceWith('old-one', 'new-one');
-    expect(screen.getByText('account.profileSaved')).toBeTruthy();
+    expect(changePassword).toHaveBeenCalledExactlyOnceWith('old-one', 'brand-new-one');
+    expect(screen.getByRole('status').textContent).toBe('account.profileSaved');
     expect(field('currentPassword').value).toBe('');
     expect(field('newPassword').value).toBe('');
     expect(field('confirmPassword').value).toBe('');
   });
 
   it('asks nothing of the server when the two do not match', async () => {
-    fill('old-one', 'new-one', 'new-two');
+    fill('old-one', 'brand-new-one', 'brand-new-two');
 
     await save();
 
@@ -55,19 +56,20 @@ describe('PasswordForm', () => {
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it('keeps what was typed when the server refuses', async () => {
-    changePassword.mockRejectedValue(new Error('403'));
-    fill('wrong', 'new-one');
+  it('says why the server refuses, and keeps what was typed', async () => {
+    const refusal = new KromaApiError(401, 'failed (401)', { error: 'Wrong current password' });
+    changePassword.mockRejectedValue(refusal);
+    fill('wrong', 'brand-new-one');
 
     await save();
 
-    expect(screen.getByText('account.saveFailed')).toBeTruthy();
-    expect(field('newPassword').value).toBe('new-one');
+    expect(screen.getByRole('alert').textContent).toBe('Wrong current password');
+    expect(field('newPassword').value).toBe('brand-new-one');
   });
 
   it.each([
-    ['no current password', '', 'new-one'],
-    ['a new one under four characters', 'old-one', 'new'],
+    ['no current password', '', 'brand-new-one'],
+    ['a new one shorter than the server takes', 'old-one', 'seven-c'],
   ])('sends nothing with %s', async (_case, current, next) => {
     fill(current, next);
 
@@ -78,7 +80,7 @@ describe('PasswordForm', () => {
 
   it('is sent once while the server has not answered, the last note gone', async () => {
     changePassword.mockRejectedValueOnce(new Error('500'));
-    fill('old-one', 'new-one');
+    fill('old-one', 'brand-new-one');
     await save();
     changePassword.mockReturnValue(new Promise(() => undefined));
 

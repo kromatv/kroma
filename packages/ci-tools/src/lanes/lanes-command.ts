@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util';
 import { setOutput, summary } from '../github/actions';
-import { changedFiles } from '../github/changed-files';
-import { readEvent, readRepo } from '../github/event';
+import { type Changed, changedFiles, orAll } from '../github/changed-files';
+import { type Event, readEvent, readRepo, readRun } from '../github/event';
+import { lastSuccess } from '../github/last-success';
 import { forPush, LANE_NAMES, type LaneName, matchLanes } from './lanes';
 import { affected, type Reach, reach } from '../rust/rust-affected';
 import { dependencyGraph } from '../rust/rust-graph';
@@ -23,7 +24,7 @@ export async function main(argv: string[]): Promise<void> {
   });
 
   const event = readEvent();
-  const files = await changedFiles(event, readRepo, values.base);
+  const files = await filesOf(event, values.base);
   const matched = matchLanes(files);
   const verdict = event.kind === 'push' ? forPush(matched) : matched;
 
@@ -45,6 +46,20 @@ export async function main(argv: string[]): Promise<void> {
   publishRust(jobs);
 }
 
+async function filesOf(event: Event, base: string): Promise<Changed> {
+  if (event.kind !== 'push') {
+    return changedFiles(event, readRepo, base);
+  }
+  return orAll(async () => {
+    const before = await lastSuccess(readRepo(), readRun());
+    if (before === null) {
+      return 'all';
+    }
+    summary(`Everything since \`${before.slice(0, 9)}\`, the last run here that passed.\n`);
+    return changedFiles({ ...event, before }, readRepo, base);
+  });
+}
+
 function answerLane(verdict: Verdict, lane: string): void {
   if (!isLane(lane)) {
     throw new Error(`unknown lane '${lane}'`);
@@ -53,7 +68,7 @@ function answerLane(verdict: Verdict, lane: string): void {
   process.exitCode = verdict[lane] ? 0 : 1;
 }
 
-function publishLanes(verdict: Verdict, files: readonly string[] | 'all'): void {
+function publishLanes(verdict: Verdict, files: Readonly<Changed>): void {
   for (const name of LANE_NAMES) {
     setOutput(name, verdict[name]);
   }

@@ -20,17 +20,22 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A push waits for the build before it: cancelling that build left a busy day
+# with no package at all.
 concurrency:
   group: synology-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # Cheap gate: skip the whole build for main pushes that cannot change the
-  # .spk/Docker image (TV-only, desktop-only, docs commits). Tags and manual
-  # runs always build.
+  # .spk/Docker image (TV-only, desktop-only, docs commits). It looks at
+  # everything since the last run that passed, not at this push alone, so a
+  # change whose own run was cancelled or failed is built by the next one. Tags
+  # and manual runs always build.
   changes:
     name: Detect relevant changes
     permissions:
+      actions: read # finds the last run on main that passed
       contents: read
     # Branch pushes only: tags and dispatches always build. The `synology`
     # lane (packages/ci-tools/src/lanes/lanes.ts) is the path list.

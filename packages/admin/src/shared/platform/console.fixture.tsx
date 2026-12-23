@@ -59,7 +59,7 @@ function answer(body: unknown): Response {
  *  `METHOD /path?query`, `METHOD /path` or, for any method and query, `/path`,
  *  and anything else with a 404. An answer that is a `Response` goes out as it
  *  is, and one that is a function is called with the JSON body the request
- *  sent and answers with what it returns. Each request lands in `heard` as
+ *  sent and answers with what it returns, now or later. Each request lands in `heard` as
  *  `METHOD /path`; `authToken` is the session its event sockets present. */
 export function answeringClient(
   answers: Readonly<Record<string, unknown>>,
@@ -75,7 +75,9 @@ export function answeringClient(
       heard.push(said);
       const found = answers[`${said}${query}`] ?? answers[said] ?? answers[path];
       if (typeof found === 'function') {
-        return sentBody(input, init).then((body) => answer(found(body)));
+        return sentBody(input, init)
+          .then((body): unknown => found(body))
+          .then(answer);
       }
       return Promise.resolve(answer(found));
     },

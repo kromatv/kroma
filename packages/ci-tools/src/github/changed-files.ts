@@ -14,7 +14,7 @@ const BACKOFF_MS = 2000;
 const FileList = z.array(z.object({ filename: z.string().nonempty() }));
 const Compare = z.object({ files: FileList.default([]) });
 
-type Changed = string[] | 'all';
+export type Changed = string[] | 'all';
 
 /** One GET on the repository's REST API, retried on a 429 or a 5xx. */
 export async function githubGet(repo: Repo, path: string): Promise<unknown> {
@@ -47,7 +47,8 @@ export async function githubGet(repo: Repo, path: string): Promise<unknown> {
   throw new Error(`GitHub ${path} ${failure}`);
 }
 
-async function orAll(list: () => Promise<Changed>): Promise<Changed> {
+/** What `list` answers, or `'all'` with a warning when it fails. */
+export async function orAll(list: () => Promise<Changed>): Promise<Changed> {
   try {
     return await list();
   } catch (error) {

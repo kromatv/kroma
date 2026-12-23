@@ -1,10 +1,10 @@
+import { isPassword } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
 import { useTokenLink } from '#web/features/accounts/token/use-token-link.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 const CODE_LENGTH = 8;
-const MIN_PASSWORD_LENGTH = 8;
 
 export interface ResetLink {
   token?: string;
@@ -21,7 +21,7 @@ export function useReset({ token, code: given = '' }: ResetLink) {
   const link = useTokenLink(token, (asked) => client.accounts.checkReset(asked));
 
   const typed = code.trim();
-  const ready = typed.length === CODE_LENGTH && password.length >= MIN_PASSWORD_LENGTH;
+  const ready = typed.length === CODE_LENGTH && isPassword(password);
   const submit = () => {
     if (ready) {
       void link.run(

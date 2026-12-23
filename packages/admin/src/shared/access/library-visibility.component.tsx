@@ -4,6 +4,7 @@ import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, ChoiceList, Row, Switch, Text } from '@kromatv/ui/kit';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 /** A member's library grant as a label. A named grant stays a count even when it
  * happens to name every library today: a library added tomorrow would not be in
@@ -87,7 +88,7 @@ export function LibraryVisibility({
 }: Readonly<{ granted: Grant; onChange: (next: Grant) => void }>) {
   const t = useT();
   const { client } = useAdminHost();
-  const { data } = usePoll(['admin', 'libraries'], () => client.library.list(), 30000);
+  const poll = usePoll(['admin', 'libraries'], () => client.library.list(), 30000);
   return (
     <Box>
       <Text variant="overline" color="textDim" mb={8}>
@@ -95,7 +96,11 @@ export function LibraryVisibility({
       </Text>
       <EveryLibrary granted={granted} onChange={onChange} />
       {granted === null ? null : (
-        <LibraryPicker libraries={data?.libraries ?? []} granted={granted} onChange={onChange} />
+        <Polled poll={poll} rows={3}>
+          {({ libraries }) => (
+            <LibraryPicker libraries={libraries} granted={granted} onChange={onChange} />
+          )}
+        </Polled>
       )}
     </Box>
   );

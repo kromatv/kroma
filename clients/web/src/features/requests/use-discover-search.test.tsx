@@ -61,16 +61,26 @@ describe('the trending rail', () => {
   it('hands back this week’s titles for a user who can request', async () => {
     const { result } = renderHook(() => useTrending({ enabled: true }), { wrapper });
 
+    expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.entries).toEqual([ENTRY]));
 
     expect(result.current.loading).toBe(false);
+  });
+
+  it('says why it cannot be read', async () => {
+    const down = new Error('the provider is down');
+    trending.mockRejectedValue(down);
+
+    const { result } = renderHook(() => useTrending({ enabled: true }), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toBe(down));
   });
 
   it('fetches nothing, and reports neither loading nor entries, when it is off', () => {
     const { result } = renderHook(() => useTrending({ enabled: false }), { wrapper });
 
     expect(trending).not.toHaveBeenCalled();
-    expect(result.current).toEqual({ loading: false, entries: [] });
+    expect(result.current).toEqual({ loading: false, error: null, entries: [] });
   });
 });
 
@@ -82,7 +92,12 @@ describe('a page of trending titles', () => {
 
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toEqual({ loading: false, entries: [ENTRY], totalPages: 8 });
+    expect(result.current).toEqual({
+      loading: false,
+      error: null,
+      entries: [ENTRY],
+      totalPages: 8,
+    });
   });
 
   it('keeps the page count of the page it leaves while the next one loads', async () => {
@@ -109,16 +124,22 @@ describe('a page of trending titles', () => {
     void queries.refetchQueries();
 
     await waitFor(() => expect(trending).toHaveBeenCalledTimes(2));
-    expect(result.current).toEqual({ loading: false, entries: [ENTRY], totalPages: 8 });
+    expect(result.current).toEqual({
+      loading: false,
+      error: null,
+      entries: [ENTRY],
+      totalPages: 8,
+    });
   });
 
-  it('stops loading when the page cannot be read', async () => {
-    trending.mockRejectedValue(new Error('the provider is down'));
+  it('stops loading when the page cannot be read, and says why', async () => {
+    const down = new Error('the provider is down');
+    trending.mockRejectedValue(down);
 
     const { result } = renderHook(() => useTrendingPage('tv', 3), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.entries).toEqual([]);
+    expect(result.current).toEqual({ loading: false, error: down, entries: [], totalPages: 3 });
   });
 
   it('asks for the kind and the page it shows', async () => {

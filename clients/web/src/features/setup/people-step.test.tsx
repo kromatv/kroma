@@ -258,3 +258,16 @@ describe('the rights of an invitation', () => {
     expect(accounts.createInvite).not.toHaveBeenCalled();
   });
 });
+
+describe('the invitations the server did not list', () => {
+  it('are not left out without a word', async () => {
+    accounts.invites.mockRejectedValue(
+      new KromaApiError(500, 'broken', { error: 'The disk is full' }),
+    );
+
+    await show();
+
+    expect(await screen.findByText('The disk is full')).toBeTruthy();
+    expect(canPress(INVITE)).toBe(true);
+  });
+});

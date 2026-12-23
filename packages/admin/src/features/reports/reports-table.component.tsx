@@ -1,7 +1,7 @@
 import type { Report } from '@kromatv/client/reports';
 import { TABULAR, Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Avatar, TableSkeleton, Text } from '@kromatv/ui/kit';
+import { Avatar, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { Pill } from '#admin/shared/pills/pill.component';
 import { categoryMeta, kindLabelKey, soft } from '#admin/features/reports/report-meta';
@@ -61,17 +61,16 @@ function ReportRow({ report, onOpen }: Readonly<{ report: Report; onOpen: () => 
   );
 }
 
-/** What the reports queue draws: the reports the filters keep, whether they
- *  have arrived, what to show when none is kept, and what a press opens. */
+/** What the reports queue draws: the reports the filters keep, what
+ *  to show when none is kept, and what a press opens. */
 export interface ReportsQueueProps {
   rows: readonly Report[];
-  loaded: boolean;
   empty: ReactNode;
   onOpen: (report: Report) => void;
 }
 
 /** The queue: one row per report the filters keep, a press opening it. */
-export function ReportsTable({ rows, loaded, empty, onOpen }: Readonly<ReportsQueueProps>) {
+export function ReportsTable({ rows, empty, onOpen }: Readonly<ReportsQueueProps>) {
   const t = useT();
   return (
     <Table.Root columns={COLUMNS}>
@@ -85,8 +84,7 @@ export function ReportsTable({ rows, loaded, empty, onOpen }: Readonly<ReportsQu
       {rows.map((report) => (
         <ReportRow key={report.id} report={report} onOpen={() => onOpen(report)} />
       ))}
-      {loaded ? null : <TableSkeleton rows={8} />}
-      {loaded && rows.length === 0 ? empty : null}
+      {rows.length === 0 ? empty : null}
     </Table.Root>
   );
 }

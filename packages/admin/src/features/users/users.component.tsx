@@ -15,9 +15,12 @@ import { JoinRequests } from '#admin/features/users/users-join-requests.componen
 import { KidsModal } from '#admin/features/users/users-kids-modal.component';
 import { PendingInvite } from '#admin/features/users/users-pending-invite.component';
 import { MembersTable } from '#admin/features/users/users-table.component';
+import { Polled, type PolledState } from '#admin/shared/page/poll-status.component';
+import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
 const USERS_POLL_MS = 8000;
 const INVITES_POLL_MS = 15000;
+const UNREAD = '–';
 
 function afterYes(shown: Promise<unknown>, reload: () => Promise<unknown>) {
   void shown.then((yes) => (yes ? reload() : undefined));
@@ -28,10 +31,9 @@ function useMembers() {
   const users = usePoll(['admin', 'users'], () => client.admin.users(), USERS_POLL_MS);
   const invites = usePoll(['admin', 'invites'], () => client.accounts.invites(), INVITES_POLL_MS);
   return {
-    users: users.data?.users ?? null,
-    invites: invites.data ?? [],
+    users,
+    invites,
     reload: users.reload,
-    reloadInvites: invites.reload,
     invite: () => afterYes(InviteModal.call(), invites.reload),
     addKids: () => afterYes(KidsModal.call(), users.reload),
     edit: (user: AdminUser) => afterYes(EditUserModal.call({ user }), users.reload),
@@ -48,26 +50,33 @@ function useAskedKidsForm(open: () => void) {
   }, [userId, open]);
 }
 
-function UsersStats({
-  users,
-  invites,
-}: Readonly<{ users: readonly AdminUser[]; invites: number }>) {
+const countOf = (list: readonly unknown[] | null | undefined) => list?.length ?? UNREAD;
+
+interface UsersStatsProps {
+  users?: readonly AdminUser[];
+  invites: readonly Invite[] | null;
+}
+
+function UsersStats({ users, invites }: Readonly<UsersStatsProps>) {
   const t = useT();
-  const online = users.filter((u) => u.online).length;
   return (
     <Box mt={24}>
       <StatGrid
         stats={[
-          { labelKey: 'admin.statUsers', value: users.length, unit: t('admin.statAccounts') },
+          {
+            labelKey: 'admin.statUsers',
+            value: countOf(users),
+            unit: t('admin.statAccounts'),
+          },
           {
             labelKey: 'admin.statOnline',
-            value: online,
+            value: countOf(users?.filter((u) => u.online)),
             unit: t('admin.statNow'),
             color: 'success',
           },
           {
             labelKey: 'admin.statInvites',
-            value: invites,
+            value: countOf(invites),
             unit: t('admin.statPending'),
             color: 'accent',
           },
@@ -77,12 +86,15 @@ function UsersStats({
   );
 }
 
-function PendingInvites({
-  invites,
-  onChange,
-}: Readonly<{ invites: Invite[]; onChange: () => void }>) {
+interface PendingInvitesProps {
+  poll: PolledState<Invite[]>;
+  onChange: () => void;
+}
+
+function PendingInvites({ poll, onChange }: Readonly<PendingInvitesProps>) {
   const t = useT();
-  if (invites.length === 0) {
+  const invites = poll.data ?? [];
+  if (!poll.failed && invites.length === 0) {
     return null;
   }
   return (
@@ -91,10 +103,27 @@ function PendingInvites({
         <Section.Title>{t('admin.pendingInvites')}</Section.Title>
       </Section.Header>
       <Box gap={12}>
+        {poll.failed ? <ReadFailed error={poll.error} /> : null}
         {invites.map((inv) => (
           <PendingInvite key={inv.token} inv={inv} onChange={onChange} />
         ))}
       </Box>
+    </Section.Root>
+  );
+}
+
+function Members({ members }: Readonly<{ members: ReturnType<typeof useMembers> }>) {
+  const t = useT();
+  return (
+    <Section.Root mt={28}>
+      <Section.Header>
+        <Section.Title>{t('admin.membersSharing')}</Section.Title>
+      </Section.Header>
+      <Polled poll={members.users}>
+        {({ users }) => (
+          <MembersTable users={users} onEdit={members.edit} onInvite={members.invite} />
+        )}
+      </Polled>
     </Section.Root>
   );
 }
@@ -115,15 +144,10 @@ function UsersPage() {
           />
         }
       />
-      <UsersStats users={members.users ?? []} invites={members.invites.length} />
+      <UsersStats users={members.users.data?.users} invites={members.invites.data} />
       <JoinRequests onApproved={() => void members.reload()} />
-      <Section.Root mt={28}>
-        <Section.Header>
-          <Section.Title>{t('admin.membersSharing')}</Section.Title>
-        </Section.Header>
-        <MembersTable users={members.users} onEdit={members.edit} onInvite={members.invite} />
-      </Section.Root>
-      <PendingInvites invites={members.invites} onChange={() => void members.reloadInvites()} />
+      <Members members={members} />
+      <PendingInvites poll={members.invites} onChange={() => void members.invites.reload()} />
     </>
   );
 }

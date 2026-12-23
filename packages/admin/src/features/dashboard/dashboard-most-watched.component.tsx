@@ -30,6 +30,7 @@ import {
   useRangeOptions,
   WATCH_RANGES,
 } from '#admin/features/dashboard/dashboard-filters';
+import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 import { Pill } from '#admin/shared/pills/pill.component';
 
 const POLL_MS = 60000;
@@ -54,7 +55,7 @@ export function MostWatchedSection() {
   const range = useChoice(useRangeOptions(WATCH_RANGES), '30d');
   const account = useChoice(useAccountOptions(), EVERYONE);
 
-  const { data } = usePoll(
+  const poll = usePoll(
     ['admin', 'mostWatched', range.value, account.value],
     () =>
       client.admin.mostWatched({
@@ -73,11 +74,15 @@ export function MostWatchedSection() {
           <FilterSelect label={t('admin.mostWatched')} choice={range} />
         </Section.Actions>
       </Section.Header>
-      <Grid columns={2} gap={16}>
-        {(data?.columns ?? []).map((column) => (
-          <KindColumn key={column.kind} column={column} />
-        ))}
-      </Grid>
+      <Polled poll={firstRead(poll)} rows={6}>
+        {({ columns }) => (
+          <Grid columns={2} gap={16}>
+            {columns.map((column) => (
+              <KindColumn key={column.kind} column={column} />
+            ))}
+          </Grid>
+        )}
+      </Polled>
     </Section.Root>
   );
 }

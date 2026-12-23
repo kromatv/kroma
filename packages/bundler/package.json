@@ -20,8 +20,6 @@
     "./finish-build": "./src/prerender/finish-build.ts",
     "./git": "./src/git/git.ts",
     "./git-history": "./src/git-history/git-history.ts",
-    "./legacy-css": "./src/legacy/legacy-css.ts",
-    "./legacy-finalize": "./src/legacy/legacy-finalize.ts",
     "./mdx": "./src/mdx/mdx.mjs",
     "./mdx-transformer": "./src/metro/mdx-transformer.cjs",
     "./message-subset": "./src/site/message-subset.ts",
@@ -34,9 +32,7 @@
     "./site": "./src/site/site.ts",
     "./standalone-script": "./src/standalone/standalone-script.ts",
     "./story-code": "./src/story-code/story-code.ts",
-    "./tv-frame": "./src/shell/tv-frame.ts",
     "./third-party-notices": "./src/notices/third-party-notices.ts",
-    "./tv-shell-head": "./src/shell/tv-shell-head.ts",
     "./workbench-stub": "./src/shell/workbench-stub.component.tsx",
     "./react-compiler-transform": "./src/react-compiler/react-compiler-transform.cjs"
   },

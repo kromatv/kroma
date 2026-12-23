@@ -6,7 +6,7 @@ import { Table, type TableColumn, Text } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { type BadgeFace, FaceBadge } from '#admin/shared/network/network-face-badge.component';
 import { destination } from '#admin/shared/network/network-format';
-import { PollStatus } from '#admin/shared/network/network-poll-status.component';
+import { Polled } from '#admin/shared/page/poll-status.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 const LISTENERS_POLL_MS = 15000;
@@ -105,9 +105,8 @@ export function NetworkListeners() {
     LISTENERS_POLL_MS,
   );
   return (
-    <>
-      <PollStatus poll={poll} rows={4} />
-      {poll.data ? <ListenerTable listeners={poll.data.listeners} /> : null}
-    </>
+    <Polled poll={poll} rows={4}>
+      {(data) => <ListenerTable listeners={data.listeners} />}
+    </Polled>
   );
 }

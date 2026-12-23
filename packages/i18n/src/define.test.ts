@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { drainAnnouncements } from './announce';
 import { defineI18n } from './define';
+
+vi.mock('./announce', () => ({ drainAnnouncements: vi.fn() }));
 
 const CATALOGS = {
   fr: { 'lang.fr': 'Français', 'nav.home': 'Accueil', 'nav.back': 'Retour', 'nav.more': 'Plus' },
@@ -16,6 +19,10 @@ const PROJECT = {
 
 function build() {
   return defineI18n({ catalogs: CATALOGS, project: PROJECT });
+}
+
+function readerOf(locale: string) {
+  return build().i18n.translator(locale as never) as (key: string) => string;
 }
 
 describe('defineI18n', () => {
@@ -43,9 +50,18 @@ describe('defineI18n', () => {
   });
 
   it('reads an unfinished language in its fallback, then in the source', () => {
-    const t = build().i18n.translator('de' as never) as (key: string) => string;
+    const t = readerOf('de');
 
     expect([t('nav.home'), t('nav.back'), t('nav.more')]).toEqual(['Start', 'Back', 'Plus']);
+  });
+
+  it('takes a catalog the moment a chunk announces it', () => {
+    const t = readerOf('en');
+    const [take] = vi.mocked(drainAnnouncements).mock.lastCall ?? [];
+
+    take?.({ file: 'cart', catalogs: { fr: { 'cart.pay': 'Payer' }, en: { 'cart.pay': 'Pay' } } });
+
+    expect(t('cart.pay')).toBe('Pay');
   });
 
   it('defaults to the source language', () => {

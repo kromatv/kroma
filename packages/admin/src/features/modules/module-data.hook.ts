@@ -12,21 +12,22 @@ const CATALOG_POLL_MS = 300000;
 export function useModuleData() {
   const moduleApi = useModuleApi();
   const { refreshModules } = useAdminPlatform();
-  const { data: modules, reload } = usePoll(
-    ['admin', 'modules'],
-    moduleApi.fetchAdminModules,
-    MODULES_POLL_MS,
-  );
-  const { data: catalog, reload: reloadCatalog } = usePoll(
+  const modules = usePoll(['admin', 'modules'], moduleApi.fetchAdminModules, MODULES_POLL_MS);
+  const catalog = usePoll(
     ['admin', 'store', 'catalog'],
     moduleApi.fetchStoreCatalog,
     CATALOG_POLL_MS,
   );
   const refreshAll = async () => {
     await refreshModules();
-    await Promise.all([reload(), reloadCatalog()]);
+    await Promise.all([modules.reload(), catalog.reload()]);
   };
-  return { modules, catalog, reload, reloadCatalog, refreshAll };
+  return {
+    modules: modules.data,
+    catalog: catalog.data,
+    reads: { modules, catalog },
+    refreshAll,
+  };
 }
 
 export interface ModuleToggle {
@@ -40,19 +41,19 @@ export interface ModuleToggle {
 export function useModuleToggle(id: string, onDone?: () => void): ModuleToggle {
   const moduleApi = useModuleApi();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const toggle = async (enabled: boolean) => {
     setBusy(true);
-    setError(null);
+    setRefused(null);
     try {
       const res = await moduleApi.setModuleEnabled(id, enabled);
-      setError(res.warning ?? null);
-    } catch (e) {
-      setError(message(e));
+      setRefused(res.warning ?? null);
+    } catch (error) {
+      setRefused(message(error));
     } finally {
       setBusy(false);
       onDone?.();
     }
   };
-  return { busy, error, toggle };
+  return { busy, error: refused, toggle };
 }

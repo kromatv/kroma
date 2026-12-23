@@ -15,13 +15,14 @@ import {
   ReportsTable,
 } from '#admin/features/reports/reports-table.component';
 import { ConsoleSearch, ConsoleSummary, flash } from '#admin/shared/console/table-console';
+import { Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 30000;
 
 function useReportQueue() {
   const t = useT();
   const { client } = useAdminHost();
-  const { data, reload } = usePoll(['admin', 'reports'], () => client.reports.list(), POLL_MS);
+  const { reload, ...poll } = usePoll(['admin', 'reports'], () => client.reports.list(), POLL_MS);
   const act = (notice: string, change: () => Promise<unknown>) =>
     change()
       .then(() => {
@@ -46,7 +47,7 @@ function useReportQueue() {
     remove: (r) =>
       act(t('reports.toastDeleted', { title: r.subjectTitle }), () => client.reports.delete(r.id)),
   };
-  return { data, actions };
+  return { poll, actions };
 }
 
 interface HeaderProps {
@@ -92,30 +93,35 @@ function ReportsQueue(props: Readonly<ReportsQueueProps>) {
   return <Queue {...props} />;
 }
 
+function NoReport({ any }: Readonly<{ any: boolean }>) {
+  return <EmptyNote size="sm" icon="flag" title={any ? 'reports.noMatch' : 'reports.empty'} />;
+}
+
 /** The problems viewers reported, to search, narrow and triage. A report opens
  *  in a drawer; resolving, dismissing and deleting need `reports.manage`. */
 export function ReportsScreen() {
   const canManage = useCap('reports.manage');
-  const { data, actions } = useReportQueue();
+  const { poll, actions } = useReportQueue();
   const [filter, setFilter] = useState<ReportFilter>(WAITING);
   const narrow = (change: Partial<ReportFilter>) => setFilter((was) => ({ ...was, ...change }));
   const open = (report: Report) => void ReportDrawer.call({ report, canManage, actions });
-  const reports = data?.reports ?? [];
   return (
     <>
-      <ReportsHeader filter={filter} reports={reports} counts={data?.counts} onNarrow={narrow} />
-      <ReportsQueue
-        rows={matching(reports, filter)}
-        loaded={data !== null}
-        empty={
-          <EmptyNote
-            size="sm"
-            icon="flag"
-            title={reports.length > 0 ? 'reports.noMatch' : 'reports.empty'}
-          />
-        }
-        onOpen={open}
+      <ReportsHeader
+        filter={filter}
+        reports={poll.data?.reports ?? []}
+        counts={poll.data?.counts}
+        onNarrow={narrow}
       />
+      <Polled poll={poll}>
+        {(data) => (
+          <ReportsQueue
+            rows={matching(data.reports, filter)}
+            empty={<NoReport any={data.reports.length > 0} />}
+            onOpen={open}
+          />
+        )}
+      </Polled>
     </>
   );
 }
