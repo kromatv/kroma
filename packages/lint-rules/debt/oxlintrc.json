@@ -860,7 +860,6 @@
         "packages/bundler/src/legacy/deep-tier.ts",
         "packages/bundler/src/notices/npm-notices.test.ts",
         "packages/bundler/src/props-docs/props-read.ts",
-        "packages/bundler/src/react-compiler/react-compiler-transform.d.cts",
         "packages/ci-tools/src/channels/desktop-feed-command.ts",
         "packages/ci-tools/src/channels/desktop-feed.ts",
         "packages/ci-tools/src/channels/macos-staple.test.ts",
