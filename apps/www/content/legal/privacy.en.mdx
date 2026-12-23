@@ -132,11 +132,12 @@ server uses the licence, so that the page can show you your key again. The licen
 service reads that order from Stripe when you open the page. To stop floods, it counts
 the requests of each network for a minute, and writes down none of their addresses.
 
-**When we write to you.** We send two emails: one after you buy on our site, and one when
-you say that you [lost your key](/plus/recover). For the second, the licence service looks
-for the address you type among our customers at Stripe, and writes only to an address it
-finds there. It keeps neither the address nor the email. Cloudflare delivers both, and
-shows us for a month which address was written to, when, and whether it arrived.
+**When we write to you.** We send three emails: one after you buy on our site, one when
+you say that you [lost your key](/plus/recover), and one when your licence goes to another
+server, so that nobody can take it without your knowing. For a lost key, the licence
+service looks for the address you type among our customers at Stripe, and writes only to
+an address it finds there. It keeps neither the address nor the email. Cloudflare delivers
+them, and shows us for a month which address was written to, when, and whether it arrived.
 
 **Why, and on what basis.** To provide what you bought (performance of the contract),
 and to spot and stop use that would harm the relay or other people (our legitimate

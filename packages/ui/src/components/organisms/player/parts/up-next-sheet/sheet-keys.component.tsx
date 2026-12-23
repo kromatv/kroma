@@ -3,7 +3,6 @@ import { useNavigator } from '@kromatv/spatial-nav/react';
 import { type Ref, useImperativeHandle } from 'react';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import { useFocusServices } from '#ui/lib/focus/focus-services-context';
-import { walkTab } from '#ui/lib/focus/focus-tab';
 import { sheetMovesRing } from '#ui/lib/player/sheet-moves-ring';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 
@@ -22,34 +21,25 @@ export interface SheetKeysProps {
 }
 
 export function SheetKeys({ handle, open, onClose }: Readonly<SheetKeysProps>) {
-  const { enabled, probe } = useFocusServices();
+  const { enabled } = useFocusServices();
   const navigator = useNavigator();
   useImperativeHandle(handle, () => {
-    const send = (direction: Direction) => void navigator.handle(direction);
+    const act = (key: RemoteKey) => {
+      const move = MOVES[key];
+      if (key === 'Back') {
+        onClose();
+      } else if (move && sheetMovesRing(enabled)) {
+        navigator.handle(move);
+      }
+    };
     return {
-      onKey: (key: RemoteKey) => {
-        if (!open) {
-          return false;
+      onKey: (key) => {
+        if (open) {
+          act(key);
         }
-        if (key === 'Back') {
-          onClose();
-          return true;
-        }
-        const move = MOVES[key];
-        if (move && sheetMovesRing(enabled)) {
-          send(move);
-        }
-        return true;
-      },
-      onTab: (backwards: boolean) => {
-        if (enabled) {
-          return true;
-        }
-        const was = probe.seq();
-        walkTab(send, probe, backwards);
-        return !backwards || probe.seq() !== was;
+        return open;
       },
     };
-  }, [open, onClose, navigator, enabled, probe]);
+  }, [open, onClose, navigator, enabled]);
   return null;
 }

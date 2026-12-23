@@ -1,16 +1,10 @@
-import { IconCheck } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import sofa from '#site/assets/plus/sofa.webp?url';
 import spring from '#site/assets/plus/spring.webp?url';
 import { Container } from '#site/components/container.component';
 import { Band } from '#site/components/plus/plus-band.component';
 import { PlusColumns } from '#site/components/plus/plus-columns.component';
 import { m } from '#site/paraglide/messages';
-
-const NETWORKS = [
-  m.plus_moment_router_carrier,
-  m.plus_moment_router_mobile,
-  m.plus_moment_router_shared,
-];
 
 interface TileProps {
   title: string;
@@ -64,24 +58,14 @@ function FullQuality() {
   );
 }
 
-function AnyRouter() {
+function Everyone() {
   return (
     <Tile
-      title={m.plus_moment_router_title()}
-      body={m.plus_moment_router_body()}
+      title={m.plus_moment_share_title()}
+      body={m.plus_moment_share_body()}
       className="lg:col-span-2"
     >
-      <ul className="flex flex-col gap-2 px-7 pb-8 sm:px-8">
-        {NETWORKS.map((network) => (
-          <li
-            key={network()}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.05] px-4 py-3 text-sm font-medium text-text"
-          >
-            {network()}
-            <IconCheck size={18} stroke={2.6} className="shrink-0" />
-          </li>
-        ))}
-      </ul>
+      <img src={sofa} alt="" loading="lazy" className="w-full" />
     </Tile>
   );
 }
@@ -94,11 +78,10 @@ export function PlusMoments() {
         <Band heading={m.plus_moments_heading()} lead={m.plus_moments_lead()} />
         <div className="mt-14 grid gap-4 lg:grid-cols-6">
           <FullQuality />
-          <AnyRouter />
+          <Everyone />
         </div>
         <PlusColumns
           columns={[
-            { id: 'share', title: m.plus_moment_share_title(), body: m.plus_moment_share_body() },
             {
               id: 'direct',
               title: m.plus_moment_direct_title(),

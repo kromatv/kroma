@@ -1,43 +1,6 @@
-// Decoding the tile selection that launched or re-targeted the app.
-
-import { z } from 'zod';
+import { onTizenLink, readTizenLink } from '#tv/shared/preview/tizen-link';
 import { tizen } from '#tv/shared/preview/tizen';
 import type { DeepLink } from '#tv/shared/preview/types';
-
-// A launcher payload is written by the platform, not by KROMA, so both the
-// bytes and the id inside them are bounded before either reaches a URL.
-const MAX_PAYLOAD_LEN = 8192;
-const MAX_ID_LEN = 128;
-
-const Link = z.object({
-  type: z.enum(['movie', 'show']),
-  id: z.string().nonempty().max(MAX_ID_LEN),
-});
-
-// Tizen delivers `action_data` either verbatim or wrapped as
-// `{"values": "<uri-encoded JSON>"}`; handle both.
-const Wrapped = z.object({ values: z.string() });
-
-function parsePayload(raw: string): DeepLink | null {
-  if (raw.length > MAX_PAYLOAD_LEN) {
-    return null;
-  }
-  try {
-    const first: unknown = JSON.parse(raw);
-    const direct = Link.safeParse(first);
-    if (direct.success) {
-      return direct.data;
-    }
-    const wrapped = Wrapped.safeParse(first);
-    if (!wrapped.success) {
-      return null;
-    }
-    const inner = Link.safeParse(JSON.parse(decodeURIComponent(wrapped.data.values)));
-    return inner.success ? inner.data : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Owns links delivered before this catalogue mounts. */
 export function createDeepLinks() {
@@ -66,17 +29,8 @@ export function createDeepLinks() {
 
   /** The tile selection that launched/targeted the app, or null. */
   function readDeepLink(): DeepLink | null {
-    const t = tizen();
-    if (!t) {
-      return takePendingDeepLink();
-    }
-    try {
-      const req = t.application.getCurrentApplication().getRequestedAppControl();
-      const payload = req?.appControl.data.find((d) => d.key === 'PAYLOAD')?.value?.[0];
-      return payload ? parsePayload(payload) : null;
-    } catch {
-      return null;
-    }
+    const platform = tizen();
+    return platform ? readTizenLink(platform) : takePendingDeepLink();
   }
 
   /** Fire `cb` when the running app is re-targeted by a preview tile; the cold
@@ -87,30 +41,10 @@ export function createDeepLinks() {
     if (link) {
       cb(link);
     }
-    const unsubscribe = () => {
-      listeners.delete(cb);
-    };
-
-    // Testing `window` alone would not detect the WebView shell: React Native
-    // defines `window` as an alias of `global`, without `addEventListener`.
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
-      return unsubscribe;
-    }
-    // Tizen warm start: the platform re-targets the running app with a new
-    // appControl when another preview tile is selected.
-    if (!tizen()) {
-      return unsubscribe;
-    }
-    const handler = () => {
-      const opened = readDeepLink();
-      if (opened) {
-        cb(opened);
-      }
-    };
-    window.addEventListener('appcontrol', handler);
+    const stopTizen = onTizenLink(cb);
     return () => {
-      unsubscribe();
-      window.removeEventListener('appcontrol', handler);
+      listeners.delete(cb);
+      stopTizen();
     };
   }
 

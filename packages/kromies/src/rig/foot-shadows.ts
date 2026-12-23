@@ -9,6 +9,11 @@ const FOOT_DEPTH = 0.04;
 /** A shadow is gone when what casts it is this far from the ground. */
 const FADES = 0.09;
 
+/** From 1, on the ground, to 0. There is none under a foot that hangs over an edge. */
+function nearTheGround(lift: number): number {
+  return lift < 0 ? 0 : Math.max(0, 1 - lift / FADES);
+}
+
 function footShadow(x: number): Shadow {
   const shadow = new Shadow(0.115, 0.135);
   shadow.position.x = x;
@@ -32,7 +37,7 @@ export class FootShadows {
     this.#body.position.x = shift - 0.004 * tilt;
     this.#body.material.opacity = 0.5 - 2 * rise;
     for (const name of FOOT_NAMES) {
-      this.#feet[name].material.opacity = 0.85 * Math.max(0, 1 - feet[name].lift / FADES);
+      this.#feet[name].material.opacity = 0.85 * nearTheGround(feet[name].lift);
     }
   }
 

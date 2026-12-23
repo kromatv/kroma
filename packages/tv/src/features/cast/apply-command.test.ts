@@ -104,6 +104,14 @@ describe('play', () => {
     });
   });
 
+  it('has the player start where it would by itself when no position is asked', async () => {
+    const bridge = createCastBridge();
+
+    await applyCastCommand({ type: 'play', itemId: ItemId.parse('it1') }, deps(bridge));
+
+    expect(bridge.takeCastSeek('it1')).toBeNull();
+  });
+
   it('does nothing when the title cannot be resolved', async () => {
     const bridge = createCastBridge();
     const d = deps(bridge);
@@ -133,6 +141,18 @@ describe('play in a room', () => {
       room: heldRoom(),
     });
     expect(bridge.takeCastSeek('m1')).toBeNull();
+  });
+
+  it('opens the player in the room on a television nobody is signed in on', async () => {
+    const d = { ...deps(createCastBridge()), user: null };
+    Object.assign(d.client.together, { join: async () => heldRoom() });
+
+    await applyCastCommand(together, d);
+
+    expect(d.nav.reset).toHaveBeenCalledWith(
+      'player',
+      expect.objectContaining({ room: heldRoom() }),
+    );
   });
 
   it('takes a television that plays the title alone into the room', async () => {
@@ -241,6 +261,17 @@ describe('skipNext / stop', () => {
     await applyCastCommand({ type: 'skipNext' }, d);
 
     expect(playNext).toHaveBeenCalledOnce();
+    expect(d.nav.swap).not.toHaveBeenCalled();
+  });
+
+  it('stays put in a room that has no next episode', async () => {
+    const bridge = createCastBridge();
+    const room = { id: RoomId.parse('room-1'), voices: true, playNext: undefined };
+    bridge.setCastTarget({ item: item('film'), controller: controller().player, room });
+    const d = deps(bridge);
+
+    await applyCastCommand({ type: 'skipNext' }, d);
+
     expect(d.nav.swap).not.toHaveBeenCalled();
   });
 

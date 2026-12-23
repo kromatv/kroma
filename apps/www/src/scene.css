@@ -60,3 +60,157 @@
 .juggler-names > .juggler-name-up {
   color: #fff;
 }
+
+.stage-beams.hero-beams {
+  height: clamp(46rem, 82vw, 74rem);
+  mask-image: linear-gradient(#000 40%, transparent 76%);
+}
+
+.hero-line {
+  font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.devices-scene {
+  height: clamp(27rem, 53vw, 62rem);
+  margin-top: clamp(-7rem, -6vw, -3rem);
+  mask-image: linear-gradient(transparent, #000 20%, #000 88%, transparent);
+}
+
+.merge-scene {
+  height: clamp(24rem, 44vw, 40rem);
+  margin-block: -1rem 0;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+
+.merge-scene .scene-picture img {
+  object-fit: cover;
+}
+
+.panel > .scene-view {
+  mask-image: linear-gradient(transparent, #000 26%);
+}
+
+.profiles-scene {
+  aspect-ratio: 1500 / 807;
+  margin-top: auto;
+}
+
+.continue-scene {
+  aspect-ratio: 4 / 3;
+  margin-top: auto;
+}
+
+.dashboard-scene {
+  aspect-ratio: 1.15;
+  margin-top: auto;
+}
+
+.together-scene {
+  aspect-ratio: 2000 / 900;
+}
+
+.mood-scene {
+  aspect-ratio: 1800 / 810;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+
+.machines-scene {
+  aspect-ratio: 2.4;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent),
+    linear-gradient(transparent, #000 34%, #000 82%, transparent);
+}
+
+.panel > .offline-scene {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(#000 60%, transparent 90%);
+}
+
+.offline-scene .scene-picture img {
+  object-fit: cover;
+}
+
+.reel {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.house-box {
+  position: relative;
+  width: min(100%, 100rem);
+  margin: 1.5rem auto 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.house-box:active {
+  cursor: grabbing;
+}
+
+.house-scene {
+  aspect-ratio: 146 / 87;
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+
+.house-tag {
+  --x: var(--wide-x);
+  --y: var(--wide-y);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.32em 0.85em;
+  border-radius: 999px;
+  translate: -50% -50%;
+  background: rgb(8 8 10 / 0.74);
+  font-size: clamp(0.72rem, 1.05vw, 0.95rem);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.house-tag > span {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 999px;
+}
+
+@media (width <= 40rem) {
+  .profiles-scene,
+  .mood-scene {
+    aspect-ratio: 1;
+  }
+
+  .together-scene {
+    aspect-ratio: 1.15;
+  }
+
+  .machines-scene {
+    aspect-ratio: 1.7;
+  }
+
+  .house-scene {
+    aspect-ratio: 98 / 120;
+  }
+
+  .house-tag {
+    --x: var(--tall-x);
+    --y: var(--tall-y);
+  }
+
+  .house-tag-room {
+    display: none;
+  }
+}

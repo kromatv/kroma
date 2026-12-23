@@ -3,7 +3,7 @@
 // effects; this owns the shape, so it is testable without React.
 
 import type { KromaClient } from '@kromatv/client';
-import type { CardSection, ContinueItem, MediaCard } from '@kromatv/client/media';
+import type { CardSection, ContinueItem, MediaCard, MediaItem } from '@kromatv/client/media';
 import { watchNextEntries } from '@kromatv/core';
 
 // A launcher card is drawn 1280 wide; asking for the original ships a
@@ -44,14 +44,22 @@ export type WatchNextItem = {
   updatedAtMs: number;
 };
 
+function yearOf({ year }: Pick<MediaCard, 'year'>): string {
+  return year ? String(year) : '';
+}
+
+function backdropOf(title: MediaCard | MediaItem, client: KromaClient): string | undefined {
+  return client.media.artwork.backdropFor(title, LAUNCHER_ART_W) ?? undefined;
+}
+
 function toProgram(movie: MediaCard, client: KromaClient): HomeProgram {
   const art = `${client.baseUrl}/api/items/${encodeURIComponent(movie.id)}/card?v=${encodeURIComponent(movie.addedAt)}`;
   return {
     id: movie.id,
     title: movie.title,
-    subtitle: movie.year ? String(movie.year) : '',
+    subtitle: yearOf(movie),
     imageUrl: art,
-    backdropUrl: client.media.artwork.backdropFor(movie, LAUNCHER_ART_W) ?? undefined,
+    backdropUrl: backdropOf(movie, client),
     kind: 'movie',
   };
 }
@@ -105,27 +113,34 @@ function cardArt(c: ContinueItem, client: KromaClient): string {
   return `${client.baseUrl}/api/items/${encodeURIComponent(c.item.id)}/card?${params}`;
 }
 
+// Launchers link an episode card to the SHOW: the movie catalogue cannot
+// resolve an episode id.
+function episodeOf({ showId, season, episode }: MediaItem) {
+  return {
+    showId: showId ?? undefined,
+    season: season ?? undefined,
+    episode: episode ?? undefined,
+  };
+}
+
 // `backdropUrl` is the clean art for Top Shelf, which draws its own title and
 // progress bar and would otherwise show two.
+function watchNextItem(entry: ContinueItem, client: KromaClient): WatchNextItem {
+  const { item, positionMs, durationMs, updatedAt } = entry;
+  return {
+    id: item.id,
+    title: item.showTitle ?? item.title,
+    subtitle: item.episodeTitle ?? yearOf(item),
+    imageUrl: cardArt(entry, client),
+    backdropUrl: backdropOf(item, client),
+    ...episodeOf(item),
+    progressMs: Math.round(positionMs),
+    durationMs: Math.round(durationMs ?? 0),
+    kind: item.kind,
+    updatedAtMs: Date.parse(updatedAt) || Date.now(),
+  };
+}
+
 export function buildWatchNext(items: ContinueItem[], client: KromaClient): WatchNextItem[] {
-  const eligible = watchNextEntries(items);
-  return eligible.map((c) => {
-    const it = c.item;
-    return {
-      id: it.id,
-      title: it.showTitle ?? it.title,
-      subtitle: it.episodeTitle ?? (it.year ? String(it.year) : ''),
-      imageUrl: cardArt(c, client),
-      backdropUrl: client.media.artwork.backdropFor(it, LAUNCHER_ART_W) ?? undefined,
-      // Launchers link an episode card to the SHOW: the movie catalogue cannot
-      // resolve an episode id.
-      showId: it.showId ?? undefined,
-      season: it.season ?? undefined,
-      episode: it.episode ?? undefined,
-      progressMs: Math.round(c.positionMs),
-      durationMs: Math.round(c.durationMs ?? 0),
-      kind: it.kind,
-      updatedAtMs: Date.parse(c.updatedAt) || Date.now(),
-    };
-  });
+  return watchNextEntries(items).map((entry) => watchNextItem(entry, client));
 }

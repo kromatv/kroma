@@ -43,12 +43,6 @@ function thumbSec(chapter: Chapter): number {
 export function ChaptersPanel({ chapters, cur, tileAt, onSelect }: Readonly<ChaptersPanelProps>) {
   const panelScoped = useStyles(panel);
   const playing = currentChapterIndex(chapters, cur * 1000);
-  const pick = (at: number) => {
-    const chapter = chapters[at];
-    if (chapter) {
-      onSelect(chapter);
-    }
-  };
 
   return (
     <FocusColumn style={panelScoped.panelList}>
@@ -57,12 +51,11 @@ export function ChaptersPanel({ chapters, cur, tileAt, onSelect }: Readonly<Chap
         return (
           <SelectRow
             key={chapter.startMs}
-            index={at}
             label={chapter.title ?? ''}
             sub={formatTimecode(chapter.startMs / 1000)}
             selected={at === playing}
             leading={tile ? <StoryboardThumb tile={tile} /> : null}
-            onActivate={pick}
+            onActivate={() => onSelect(chapter)}
           />
         );
       })}

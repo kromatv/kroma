@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TV_FLAGS, WEB_FLAGS } from '#ui/components/organisms/player/types';
-import { controlOrder } from './nav';
+import { chromeEdge, controlOrder, controlSlot } from './nav';
 
 describe('controlOrder', () => {
   it('always begins with the transport trio', () => {
@@ -63,4 +63,40 @@ describe('controlOrder', () => {
     expect(row).not.toContain('pip');
     expect(row).toContain('fullscreen');
   });
+});
+
+describe('controlSlot', () => {
+  it('keeps the place of a control that arrives late', () => {
+    expect([controlSlot('forward'), controlSlot('next'), controlSlot('volume')]).toEqual([2, 3, 4]);
+    expect([controlSlot('settings'), controlSlot('cast'), controlSlot('pip')]).toEqual([7, 8, 9]);
+  });
+});
+
+describe('chromeEdge', () => {
+  const controls = controlOrder(TV_FLAGS, false);
+
+  it('puts the chrome away with Up from the back button, and with nothing else there', () => {
+    expect(chromeEdge({ direction: 'up', spot: 'back', controls })).toBe('hide');
+    expect(chromeEdge({ direction: 'down', spot: 'back', controls })).toBeNull();
+  });
+
+  it('raises the sheet with Down from any control of the row', () => {
+    const edges = controls.map((spot) => chromeEdge({ direction: 'down', spot, controls }));
+
+    expect(new Set(edges)).toEqual(new Set(['sheet']));
+  });
+
+  it.each(['up', 'left', 'right'] as const)(
+    'leaves %s on the row to the navigator',
+    (direction) => {
+      expect(chromeEdge({ direction, spot: 'play', controls })).toBeNull();
+    },
+  );
+
+  it.each(['progress', 'skip', 'pip', null] as const)(
+    'leaves Down to the navigator from %s, which is not on the row',
+    (spot) => {
+      expect(chromeEdge({ direction: 'down', spot, controls })).toBeNull();
+    },
+  );
 });

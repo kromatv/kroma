@@ -79,6 +79,9 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
       return refused;
     }
     await desk.store.assign(licence.id, server);
+    if (licence.server && licence.customer) {
+      desk.onMove(licence.customer);
+    }
   }
   return admit(desk, server);
 }

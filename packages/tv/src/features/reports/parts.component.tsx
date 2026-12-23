@@ -11,6 +11,27 @@ export function GroupLabel({ text }: Readonly<{ text: string }>) {
   );
 }
 
+interface SubjectChipProps {
+  id: string;
+  label: string;
+  selectedId: string;
+  onSelect: (id: string) => void;
+}
+
+function SubjectChip({ id, label, selectedId, onSelect }: Readonly<SubjectChipProps>) {
+  const selected = id === selectedId;
+  return (
+    <Chip
+      variant="surface"
+      focusScale={1.05}
+      active={selected}
+      pressed={selected}
+      label={label}
+      onPress={() => onSelect(id)}
+    />
+  );
+}
+
 /**
  * What the report is about: the title itself, or one of its episodes. Only a
  * series gets this row a film is its own subject.
@@ -27,64 +48,59 @@ export function SubjectRow({
   onSelect: (id: string) => void;
 }>) {
   const t = useT();
+  const choice = { selectedId, onSelect };
   return (
     <Box gap={12}>
       <GroupLabel text={t('report.subject')} />
       <Rail.Root inset={6} gap={10}>
-        <Chip
-          variant="surface"
-          focusScale={1.05}
-          active={selectedId === wholeId}
-          pressed={selectedId === wholeId}
-          label={t('report.subjectWhole')}
-          onPress={() => onSelect(wholeId)}
-        />
-        {episodes.map((ep) => (
-          <Chip
-            key={ep.id}
-            variant="surface"
-            focusScale={1.05}
-            active={selectedId === ep.id}
-            pressed={selectedId === ep.id}
-            label={ep.label}
-            onPress={() => onSelect(ep.id)}
-          />
+        <SubjectChip id={wholeId} label={t('report.subjectWhole')} {...choice} />
+        {episodes.map((episode) => (
+          <SubjectChip key={episode.id} {...episode} {...choice} />
         ))}
       </Rail.Root>
     </Box>
   );
 }
 
-/** The categories, one focusable row each; the chosen one keeps a check so the
- * choice survives moving focus away to the send button. */
-export function CategoryRows({
-  selected,
-  onSelect,
-}: Readonly<{
+interface CategoryRowProps {
+  category: (typeof REPORT_CATEGORIES)[number];
   selected: ReportCategory | null;
   onSelect: (category: ReportCategory) => void;
-}>) {
+  autoFocus: boolean;
+}
+
+function CategoryRow({ category, selected, onSelect, autoFocus }: Readonly<CategoryRowProps>) {
+  const t = useT();
+  const { key, icon, labelKey, hintKey } = category;
+  const chosen = key === selected;
+  return (
+    <ListRow.Root
+      autoFocus={autoFocus}
+      icon={icon}
+      chevron={false}
+      role="option"
+      selected={chosen}
+      onPress={() => onSelect(key)}
+    >
+      <ListRow.Label>{t(labelKey)}</ListRow.Label>
+      <ListRow.Hint>{t(hintKey)}</ListRow.Hint>
+      <ListRow.Trailing>
+        {chosen ? <Icon name="check" size={22} color="accentText" /> : null}
+      </ListRow.Trailing>
+    </ListRow.Root>
+  );
+}
+
+/** The categories, one focusable row each; the chosen one keeps a check so the
+ * choice survives moving focus away to the send button. */
+export function CategoryRows(choice: Readonly<Pick<CategoryRowProps, 'selected' | 'onSelect'>>) {
   const t = useT();
   return (
     <Box gap={12}>
       <GroupLabel text={t('report.category')} />
       <Box gap={10}>
-        {REPORT_CATEGORIES.map((c, index) => (
-          <ListRow.Root
-            key={c.key}
-            autoFocus={index === 0}
-            icon={c.icon}
-            chevron={false}
-            role="option"
-            selected={c.key === selected}
-            onPress={() => onSelect(c.key)}
-          >
-            <ListRow.Label>{t(c.labelKey)}</ListRow.Label>
-            <ListRow.Hint>{t(c.hintKey)}</ListRow.Hint>
-            <ListRow.Trailing>
-              {c.key === selected ? <Icon name="check" size={22} color="accentText" /> : null}
-            </ListRow.Trailing>
-          </ListRow.Root>
+        {REPORT_CATEGORIES.map((category, index) => (
+          <CategoryRow key={category.key} category={category} autoFocus={index === 0} {...choice} />
         ))}
       </Box>
     </Box>

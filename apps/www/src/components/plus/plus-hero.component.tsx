@@ -3,8 +3,11 @@ import { BeamCanvas } from '#site/components/cinema/beam-canvas.component';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { Container } from '#site/components/container.component';
 import { PlusLockup } from '#site/components/plus/plus-lockup.component';
+import { PlusPriceLine } from '#site/components/plus/plus-price-line.component';
 import { PlusScene } from '#site/components/plus/plus-scene.component';
 import { HeroTitle } from '#site/components/title.component';
+import type { PriceList } from '#site/lib/plus-plans';
+import type { Fetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
 const TRUST = [
@@ -15,7 +18,7 @@ const TRUST = [
 
 function Trust() {
   return (
-    <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-9 gap-y-2">
+    <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-9 gap-y-2">
       {TRUST.map(({ id, text }) => (
         <li key={id}>{text()}</li>
       ))}
@@ -25,23 +28,24 @@ function Trust() {
 
 export interface PlusHeroProps {
   plansId: string;
-  stepsId: string;
+  doorId: string;
+  prices: Fetched<PriceList>;
 }
 
-function Actions({ plansId, stepsId }: Readonly<PlusHeroProps>) {
+function Actions({ plansId, doorId }: Readonly<Omit<PlusHeroProps, 'prices'>>) {
   return (
     <div className="mt-10 flex flex-wrap justify-center gap-3">
       <Button href={`#${plansId}`} size="lg">
         {m.plus_action()}
       </Button>
-      <Button href={`#${stepsId}`} variant="outline" size="lg">
+      <Button href={`#${doorId}`} variant="outline" size="lg">
         {m.plus_road_eyebrow()}
       </Button>
     </div>
   );
 }
 
-export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
+export function PlusHero({ plansId, doorId, prices }: Readonly<PlusHeroProps>) {
   const { canvas, lamp, words } = useBeams();
   return (
     <section className="stage-top relative isolate overflow-hidden">
@@ -55,7 +59,8 @@ export function PlusHero({ plansId, stepsId }: Readonly<PlusHeroProps>) {
               {m.plus_intro()}
             </p>
           </div>
-          <Actions plansId={plansId} stepsId={stepsId} />
+          <Actions plansId={plansId} doorId={doorId} />
+          <PlusPriceLine prices={prices} />
           <Trust />
         </div>
         <div className="relative">

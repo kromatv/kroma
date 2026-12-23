@@ -256,3 +256,13 @@ fn a_server_key_signs_a_request_the_test_can_read_back() {
     assert_eq!(signed.as_deref(), Some("signed by abc: {}"));
     assert_eq!(StubHost::new().sign_for_plus("{}"), None);
 }
+
+#[test]
+fn a_module_s_own_settings_are_the_ones_the_test_seeded() {
+    let seed = |value: serde_json::Value| value.as_object().unwrap().clone();
+    let host = StubHost::new().with_module_settings(seed(json!({ "limit": 10, "mode": "fast" })));
+
+    let host = Arc::new(host.with_module_settings(seed(json!({ "limit": 3 }))));
+
+    assert_eq!(host.module_settings().unwrap(), json!({ "limit": 3, "mode": "fast" }));
+}
