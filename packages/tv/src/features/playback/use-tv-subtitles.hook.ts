@@ -1,21 +1,14 @@
 import type { KromaClient } from '@kromatv/client';
-import type { MediaItem } from '@kromatv/client/media';
+import type { MediaItem, SubtitleTrack } from '@kromatv/client/media';
+import { LANG_OFF } from '@kromatv/core';
+import type { PlayerSub, SubtitleGenBundle } from '@kromatv/ui';
+import { useCallback, useMemo } from 'react';
 import {
-  GEN_LANGS,
-  GenerationId,
-  type SubCapabilities,
-  SubtitleId,
-} from '@kromatv/client/subtitles';
-import { LANG_OFF, subtitleRights } from '@kromatv/core';
-import {
-  type PlayerSub,
-  type SubtitleGenBundle,
-  type SubtitleGenRequest,
-  useSubtitleGenerations,
-} from '@kromatv/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+  type SubView,
+  useSubtitleSelection,
+} from '#tv/features/playback/player/use-subtitle-selection.hook';
+import { useSubtitleGen } from '#tv/features/playback/use-subtitle-gen.hook';
 import type { LangPrefs } from '#tv/shared/settings/lang-pref.hook';
-import { useSubtitleSelection } from '#tv/features/playback/player/use-subtitle-selection.hook';
 
 export interface TvSubtitles {
   subtitles: PlayerSub[];
@@ -23,6 +16,12 @@ export interface TvSubtitles {
   setActive: (index: number | null) => void;
   markFailed: (index: number) => void;
   subtitleGen: SubtitleGenBundle;
+}
+
+function playerSub(track: SubView, muxed: readonly SubtitleTrack[]): PlayerSub {
+  const { index, language, label, title, url, ai, subId } = track;
+  const codec = ai ? 'SRT' : (muxed[index]?.codec ?? 'SUB');
+  return { index, language, label, title, codec, url, ai, selectable: Boolean(url), subId };
 }
 
 /**
@@ -34,119 +33,31 @@ export interface TvSubtitles {
 export function useTvSubtitles(
   client: KromaClient,
   item: MediaItem,
-  langs: LangPrefs,
+  { subtitle, setSubtitle }: LangPrefs,
 ): TvSubtitles {
-  const sel = useSubtitleSelection(client, item, langs.subtitle);
-  const [caps, setCaps] = useState<SubCapabilities | null>(null);
+  const selection = useSubtitleSelection(client, item, subtitle);
+  const { rendered, active, pick, drop } = selection;
+  const subtitleGen = useSubtitleGen(client, item.id, selection);
 
-  useEffect(() => {
-    let cancelled = false;
-    client.subtitles
-      .capabilities(item.id)
-      .then((c) => !cancelled && setCaps(c))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, item.id]);
-
-  const { generations, cancel, refresh } = useSubtitleGenerations(client, item.id, {
-    active: true,
-    onComplete: sel.reload,
-  });
-
-  const subtitles = useMemo<PlayerSub[]>(
-    () =>
-      sel.rendered.map((s) => ({
-        index: s.index,
-        language: s.language,
-        label: s.label,
-        title: s.title,
-        codec: s.ai ? 'SRT' : (item.subtitles[s.index]?.codec ?? 'SUB'),
-        url: s.url,
-        ai: s.ai,
-        selectable: Boolean(s.url),
-        subId: s.subId,
-      })),
-    [sel.rendered, item.subtitles],
+  const subtitles = useMemo(
+    () => rendered.map((track) => playerSub(track, item.subtitles)),
+    [rendered, item.subtitles],
   );
 
   // A pick is also a preference. Turning subtitles OFF is a real choice, so it
   // is remembered as such; picking a track whose language the file never
   // declared leaves the stored preference alone (there is nothing to store).
-  const { pick } = sel;
-  const { setSubtitle } = langs;
   const setActive = useCallback(
     (index: number | null) => {
       pick(index);
-      if (index == null) {
-        setSubtitle(LANG_OFF);
-        return;
-      }
-      const language = sel.rendered.find((s) => s.index === index)?.language;
+      const picked = rendered.find((track) => track.index === index);
+      const language = index === null ? LANG_OFF : picked?.language;
       if (language) {
         setSubtitle(language);
       }
     },
-    [pick, setSubtitle, sel.rendered],
+    [pick, setSubtitle, rendered],
   );
 
-  const onDelete = useCallback(
-    (subId: string) => {
-      void client.subtitles
-        .delete(item.id, SubtitleId.parse(subId))
-        .then(() => sel.reload())
-        .catch(() => undefined);
-    },
-    [client, item.id, sel],
-  );
-
-  const onStart = useCallback(
-    (req: SubtitleGenRequest) => {
-      const lang = GEN_LANGS.find((l) => l.code === req.lang) ?? GEN_LANGS[0];
-      if (!lang) {
-        return;
-      }
-      const done = () => {
-        refresh();
-        sel.reload();
-      };
-      if (req.mode === 'transcribe') {
-        void client.subtitles
-          .generate(item.id, {
-            mode: 'transcribe',
-            lang: lang.label,
-            spokenLang: lang.code,
-            quality: req.quality ?? 'balanced',
-          })
-          .then(done)
-          .catch(() => undefined);
-      } else {
-        const src = sel.rendered.find((s) => s.index === req.sourceIndex && s.url);
-        if (!src) {
-          return;
-        }
-        void client.subtitles
-          .generate(item.id, {
-            mode: 'translate',
-            lang: lang.label,
-            ...(src.subId ? { sourceSubId: src.subId } : { sourceTrack: src.index }),
-          })
-          .then(done)
-          .catch(() => undefined);
-      }
-    },
-    [client, item.id, sel, refresh],
-  );
-
-  const subtitleGen: SubtitleGenBundle = {
-    ...subtitleRights(caps),
-    caps,
-    pending: generations.filter((g) => g.status !== 'done'),
-    onCancel: (id) => cancel(GenerationId.parse(id)),
-    onDelete,
-    onStart,
-  };
-
-  return { subtitles, activeIndex: sel.active, setActive, markFailed: sel.drop, subtitleGen };
+  return { subtitles, activeIndex: active, setActive, markFailed: drop, subtitleGen };
 }

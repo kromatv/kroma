@@ -1,5 +1,3 @@
-import { createKromaClient } from '@kromatv/client';
-import { sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import {
   BackButton,
@@ -10,89 +8,23 @@ import {
   gradient,
   SplashBackdrop,
   TopFade,
-  type SplashCover,
   space,
   styles,
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { memo, type ReactNode } from 'react';
 import { AUTH_SCREENS } from '#tv/shared/navigation/nav-policy';
-import { useConnectionMaybe } from '#tv/shared/providers/connection';
 import { useHandoffBeacon } from '#tv/shared/providers/handoff-beacon';
 import { type TvChrome, useNav } from '#tv/shared/navigation/router';
-import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
 import { ScreenClock } from '#tv/shared/ui/clock.component';
+import { useSplashCovers } from '#tv/shared/ui/use-splash-covers.hook';
 
-// Wide enough to stay sharp on a 1080p panel under the veil, and the widest
-// rendition the server makes. The kit's own home backdrop asks for the same.
-const SPLASH_W = 960;
 const BACK_BOTTOM = 96;
 
 export const RADIAL_GROUND = gradient(
   `radial-gradient(120% 90% at 50% 0%, #15131C, ${colors.bg} 68%)`,
 );
-
-/** The public `/api/splash` sample mapped for the kit's universal splash
- * backdrop, so the TV gate dresses like the web and phone ones. Empty until
- * the first server answers (or when it has no artwork), which keeps the
- * radial. */
-function useSplashCovers(): SplashCover[] {
-  const t = useT();
-  const [artworkQuality] = useStoredPref(useArtworkPref());
-  const scale = ARTWORK_SCALE[artworkQuality];
-  const connection = useConnectionMaybe();
-  // `/api/splash` is public and these screens run BEFORE a server is active,
-  // so the art comes from whichever server this device knows: the active one
-  // first, then the saved list, then whatever discovery just found.
-  const urls = useMemo(() => {
-    const all = [
-      connection?.activeServerUrl,
-      ...(connection?.servers ?? []).map((s) => s.url),
-      ...(connection?.discovered ?? []),
-    ];
-    return [...new Set(all.filter((u): u is string => Boolean(u)))];
-  }, [connection?.activeServerUrl, connection?.servers, connection?.discovered]);
-
-  const [covers, setCovers] = useState<SplashCover[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    // Each candidate in turn, stopping at the first that answers: a household
-    // can hold a server too old to know this route, and it serves the SPA's
-    // index.html for it rather than a 404, which is not artwork.
-    void (async () => {
-      for (const url of urls) {
-        try {
-          const entries = await createKromaClient({ baseUrl: url }).media.splash();
-          if (cancelled) {
-            return;
-          }
-          if (entries.length === 0) {
-            continue;
-          }
-          setCovers(
-            entries.map((e) => ({
-              // <Img> never rewrites a URL, so the SIZE is the caller's to ask
-              // for: unsized, a television decodes the full-width master for a
-              // backdrop it then hides under a veil, and pays for that texture
-              // again on every frame of the drift.
-              url: sizedImageUrl(e.backdropUrl, SPLASH_W, scale) ?? e.backdropUrl,
-              caption: [e.title, e.year].filter(Boolean).join(' · '),
-              eyebrow: t(e.kind === 'show' ? 'content.series' : 'content.film'),
-            })),
-          );
-          return;
-        } catch {
-          /* try the next server */
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [urls, t, scale]);
-  return covers;
-}
 
 // ONE instance for the whole gate, mounted by the outlet rather than by each
 // screen (see `TvChrome`). That is what makes the sign-in read as one room the
