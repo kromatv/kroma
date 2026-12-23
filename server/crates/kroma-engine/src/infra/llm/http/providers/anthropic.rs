@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::super::super::tools::{ToolCall, ToolDef, Turn};
 use super::super::ask::{Ask, Reasoning, ToolChoice};
 use super::super::cut_short::CutShort;
-use super::{anthropic_tool, Provider};
+use super::{anthropic_tool, text_at, Provider};
 
 const ANTHROPIC_VERSION: &str = "2023-06-01";
 
@@ -95,33 +95,15 @@ impl Provider for Anthropic {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let mut text = None;
-        let mut calls = Vec::new();
-        for block in &content {
-            match block.get("type").and_then(Value::as_str) {
-                Some("text") if text.is_none() => {
-                    text = block
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .map(str::to_string);
-                }
-                Some("tool_use") => {
-                    let id = block
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_string();
-                    let name = block
-                        .get("name")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_string();
-                    let args = block.get("input").cloned().unwrap_or_else(|| json!({}));
-                    calls.push(ToolCall { id, name, args });
-                }
-                _ => {}
-            }
-        }
+        let of_type = |kind: &'static str| {
+            let is_one =
+                move |block: &&Value| block.get("type").and_then(Value::as_str) == Some(kind);
+            content.iter().filter(is_one)
+        };
+        let text = of_type("text")
+            .find_map(|block| block.get("text")?.as_str())
+            .map(str::to_string);
+        let calls: Vec<ToolCall> = of_type("tool_use").map(tool_use).collect();
         if text.is_none() && calls.is_empty() {
             if let Some(cut) = CutShort::anthropic(v) {
                 return Err(cut.into());
@@ -139,6 +121,14 @@ impl Provider for Anthropic {
             .map(|(call, out)| json!({ "type": "tool_result", "tool_use_id": call.id, "content": out }))
             .collect();
         vec![json!({ "role": "user", "content": blocks })]
+    }
+}
+
+fn tool_use(block: &Value) -> ToolCall {
+    ToolCall {
+        id: text_at(block, "id"),
+        name: text_at(block, "name"),
+        args: block.get("input").cloned().unwrap_or_else(|| json!({})),
     }
 }
 
@@ -236,5 +226,31 @@ mod tests {
 
         assert!(reply.downcast_ref::<CutShort>().is_some());
         assert!(turn.downcast_ref::<CutShort>().is_some());
+    }
+
+    #[test]
+    fn the_first_block_that_holds_text_is_what_a_turn_says() {
+        let resp = json!({ "content": [
+            { "type": "text" },
+            { "type": "thinking", "text": "hidden" },
+            { "type": "text", "text": "first" },
+            { "type": "text", "text": "second" },
+        ] });
+
+        let turn = Anthropic.parse_turn(&resp).unwrap();
+
+        assert_eq!(turn.text.as_deref(), Some("first"));
+        assert!(turn.tool_calls.is_empty());
+    }
+
+    #[test]
+    fn a_tool_use_that_leaves_things_out_is_called_with_none() {
+        let resp = json!({ "content": [{ "type": "tool_use", "name": "find" }] });
+
+        let turn = Anthropic.parse_turn(&resp).unwrap();
+
+        let call = &turn.tool_calls[0];
+        assert_eq!((call.id.as_str(), call.name.as_str()), ("", "find"));
+        assert_eq!(call.args, json!({}));
     }
 }

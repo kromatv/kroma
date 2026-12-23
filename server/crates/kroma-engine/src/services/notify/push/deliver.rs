@@ -35,7 +35,11 @@ pub fn deliver<S: HostStorage>(
     user_id: &str,
     notification: &Notification,
 ) -> usize {
-    deliver_until(&Outbox::of(state), sender, &Delivery::new(user_id, notification))
+    deliver_until(
+        &Outbox::of(state),
+        sender,
+        &Delivery::new(user_id, notification),
+    )
 }
 
 pub(super) struct Delivery<'a> {
@@ -55,12 +59,8 @@ impl<'a> Delivery<'a> {
 }
 
 pub(super) fn deliver_until(outbox: &Outbox, sender: &Sender, delivery: &Delivery<'_>) -> usize {
-    let Delivery {
-        user_id,
-        notification,
-        deadline,
-    } = *delivery;
-    let subs = subscriptions_of(&outbox.db, user_id);
+    let notification = delivery.notification;
+    let subs = subscriptions_of(&outbox.db, delivery.user_id);
     if subs.is_empty() {
         return 0;
     }
@@ -69,7 +69,7 @@ pub(super) fn deliver_until(outbox: &Outbox, sender: &Sender, delivery: &Deliver
 
     let mut sent = 0;
     for sub in subs {
-        let attempt = if Instant::now() < deadline {
+        let attempt = if Instant::now() < delivery.deadline {
             send_one(&outbox.db, sender, &sub, &out)
         } else {
             Attempt::failed(PAST_DEADLINE)
@@ -80,7 +80,8 @@ pub(super) fn deliver_until(outbox: &Outbox, sender: &Sender, delivery: &Deliver
         if let Some(error) = &attempt.error {
             tracing::warn!(error = %error, endpoint = %sub.endpoint, "push failed");
         }
-        record::attempt(&outbox.db, &notification.id, &sub, attempt.status, attempt.error);
+        let Attempt { status, error } = attempt;
+        record::attempt(&outbox.db, &notification.id, &sub, status, error);
     }
     sent
 }
@@ -172,48 +173,46 @@ fn send_one(
     sub: &PushSubscription,
     out: &transports::Outgoing<'_>,
 ) -> Attempt {
-    let built = match transports::build(sender, sub, out, now_ms() / 1_000) {
-        Ok(built) => built,
+    let request = match transports::build(sender, sub, out, now_ms() / 1_000) {
+        Ok(Some(request)) => request,
+        Ok(None) => return Attempt::failed("no credentials for this transport on this server"),
         Err(e) => return Attempt::failed(format!("{e:#}")),
     };
-    let Some(mut request) = built else {
-        return Attempt::failed("no credentials for this transport on this server");
-    };
-    let mut response = match send_to(sub, &request) {
-        Ok(response) => response,
-        Err(e) => return unanswered(db, sub, &e),
-    };
-
-    if transports::retry(sub, &mut request, response.status, &response.text()) {
-        tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
-        response = match send_to(sub, &request) {
-            Ok(response) => response,
-            Err(e) => return unanswered(db, sub, &e),
-        };
+    match answer_to(sub, request) {
+        Ok(response) => settled(db, sub, &response),
+        Err(e) => unanswered(db, sub, &e),
     }
+}
 
-    if (200..300).contains(&response.status) {
+fn answer_to(
+    sub: &PushSubscription,
+    mut request: kroma_push::PushRequest,
+) -> anyhow::Result<kroma_http::Response> {
+    let response = send_to(sub, &request)?;
+    if !transports::retry(sub, &mut request, response.status, &response.text()) {
+        return Ok(response);
+    }
+    tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
+    send_to(sub, &request)
+}
+
+fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -> Attempt {
+    let (status, body) = (response.status, response.text());
+    if (200..300).contains(&status) {
         let _ = push_subs::record_success(db, &sub.id, now_ms());
         return Attempt::sent();
     }
-    let body = response.text();
-    if transports::is_gone(sub, response.status, &body) {
-        tracing::info!(
-            endpoint = %sub.endpoint, status = response.status,
-            "dropping dead push endpoint"
-        );
+    if transports::is_gone(sub, status, &body) {
+        tracing::info!(endpoint = %sub.endpoint, status, "dropping dead push endpoint");
         let _ = push_subs::drop_subscription(db, &sub.id);
         return Attempt::gone();
     }
-    if is_transient(response.status) {
+    if is_transient(status) {
         // Not this endpoint's fault, so it earns no strike.
-        return Attempt::failed(format!(
-            "push service is unavailable ({}): {body}",
-            response.status
-        ));
+        return Attempt::failed(format!("push service is unavailable ({status}): {body}"));
     }
     strike(db, sub);
-    Attempt::failed(format!("push service returned {} {body}", response.status))
+    Attempt::failed(format!("push service returned {status} {body}"))
 }
 
 fn unanswered(db: &Pool, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {

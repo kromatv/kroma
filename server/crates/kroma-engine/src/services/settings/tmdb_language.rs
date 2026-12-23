@@ -4,10 +4,10 @@
 use crate::config::Config;
 use crate::i18n;
 
-use super::TMDB_LANGUAGE_AUTO;
 use super::option_names::OptionNames;
 use super::schema::SettingRow;
 use super::store::Settings;
+use super::TMDB_LANGUAGE_AUTO;
 
 /// The TMDB metadata language used when enriching the catalog (e.g. `fr-FR`)
 /// the persisted `tmdbLanguage` setting, falling back to the env-configured
@@ -32,20 +32,17 @@ pub fn metadata_country(settings: &Settings, config: &Config) -> String {
     crate::infra::metadata::country_of(&language, &language)
 }
 
+const REGIONAL: [&str; 8] = [
+    "en-US", "fr-FR", "es-ES", "de-DE", "it-IT", "pt-BR", "nl-NL", "ja-JP",
+];
+
 /// TMDB's regional tag for a bare language code, which is what decides the
 /// release dates and the artwork it hands back. Unknown codes pass through.
 pub fn tmdb_region_of(lang: &str) -> &str {
-    match lang {
-        "en" => "en-US",
-        "fr" => "fr-FR",
-        "es" => "es-ES",
-        "de" => "de-DE",
-        "it" => "it-IT",
-        "pt" => "pt-BR",
-        "nl" => "nl-NL",
-        "ja" => "ja-JP",
-        other => other,
-    }
+    REGIONAL
+        .into_iter()
+        .find(|tag| i18n::language(tag) == lang)
+        .unwrap_or(lang)
 }
 
 /// The TMDB language for a request made by a reader, which is the reader's own
@@ -120,8 +117,8 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::db::Pool;
     use crate::db::testing::TempPool;
+    use crate::db::Pool;
 
     fn test_pool() -> TempPool {
         crate::db::testing::temp_pool("settings-tmdb-language")
@@ -239,5 +236,17 @@ mod tests {
         let wire = serde_json::to_value(&row).unwrap();
 
         assert_eq!(wire["names"], "language");
+    }
+
+    #[test]
+    fn a_bare_language_gets_the_region_tmdb_dates_it_by_and_any_other_tag_passes_through() {
+        let bare = ["en", "fr", "es", "de", "it", "pt", "nl", "ja"];
+        let other = ["ko", "en-GB", "EN", ""];
+
+        assert_eq!(
+            bare.map(tmdb_region_of),
+            ["en-US", "fr-FR", "es-ES", "de-DE", "it-IT", "pt-BR", "nl-NL", "ja-JP"]
+        );
+        assert_eq!(other.map(tmdb_region_of), other);
     }
 }

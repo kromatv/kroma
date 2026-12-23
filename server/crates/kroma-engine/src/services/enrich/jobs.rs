@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use crate::db::imports::Elsewhere;
+use crate::db::imports::{Elsewhere, Lead};
+use crate::db::metadata_core;
 use crate::infra::metadata::Target;
 use crate::model::{Kind, MediaItem, Metadata, Show};
 
@@ -27,12 +28,75 @@ pub(super) struct Job {
     pub(super) unasked: Option<Elsewhere>,
 }
 
+pub(super) struct Title<'a> {
+    id: &'a str,
+    target: Target,
+    title: &'a str,
+    year: Option<u32>,
+    metadata: Option<&'a Metadata>,
+}
+
+macro_rules! titled {
+    ($row:ty, $target:expr) => {
+        impl<'a> From<&'a $row> for Title<'a> {
+            fn from(row: &'a $row) -> Self {
+                Self {
+                    id: &row.id,
+                    target: $target,
+                    title: &row.title,
+                    year: row.year,
+                    metadata: row.metadata.as_ref(),
+                }
+            }
+        }
+    };
+}
+
+titled!(MediaItem, Target::Movie);
+titled!(Show, Target::Tv);
+
 impl Job {
+    pub(super) fn led<'a>(
+        title: impl Into<Title<'a>>,
+        lead: Option<Lead>,
+        data_dir: &Path,
+    ) -> Self {
+        let pin = lead.as_ref().and_then(Lead::tmdb);
+        Self::held_to(title, pin, data_dir).asking(lead.and_then(Lead::unasked))
+    }
+
+    fn held_to<'a>(title: impl Into<Title<'a>>, pin: Option<u64>, data_dir: &Path) -> Self {
+        let title = title.into();
+        let on_file = title.metadata.map(|m| m.tmdb_id).filter(|&id| id != 0);
+        let correction = pin.filter(|&pin| Some(pin) != on_file);
+        let settled = on_file.filter(|_| correction.is_none());
+        let intact = art_intact(data_dir, title.metadata);
+        Self {
+            id: title.id.to_string(),
+            target: title.target,
+            title: title.title.to_string(),
+            year: title.year,
+            is_show: matches!(title.target, Target::Tv),
+            resolved_tmdb: settled.filter(|_| intact),
+            pin: correction,
+            refetch: settled.filter(|_| !intact),
+            unasked: None,
+        }
+    }
+
     pub(super) fn fetches(&self, changed_shows: &HashSet<String>) -> bool {
         self.resolved_tmdb.is_none() || (self.is_show && changed_shows.contains(&self.id))
     }
 
-    pub(super) fn asking(mut self, unasked: Option<Elsewhere>) -> Self {
+    pub(super) fn kind(&self) -> &'static str {
+        if self.is_show {
+            metadata_core::SHOW
+        } else {
+            metadata_core::ITEM
+        }
+    }
+
+    fn asking(mut self, unasked: Option<Elsewhere>) -> Self {
         if unasked.is_some() {
             self.refetch = self.refetch.or(self.resolved_tmdb.take());
         }
@@ -41,248 +105,34 @@ impl Job {
     }
 }
 
+// A title already matched is queued too, carrying its id: a language added
+// since, or the new season of a show, is noticed nowhere else.
 pub(super) fn build_jobs(
     items: &[MediaItem],
     shows: &[Show],
     pins: &Pins,
     data_dir: &Path,
 ) -> Vec<Job> {
-    let mut jobs: Vec<Job> = Vec::new();
-    for i in items {
-        if !matches!(i.kind, Kind::Movie | Kind::Video) {
-            continue;
-        }
-        let on_file = i.metadata.as_ref().map(|m| m.tmdb_id).filter(|&id| id != 0);
-        let pin = pins.items.get(&i.id).copied();
-        // A pin that disagrees with the id on file is a correction that has not
-        // landed yet, so it re-matches even though the movie looks done.
-        let settled = on_file.is_some() && (pin.is_none() || pin == on_file);
-        let intact = art_intact(data_dir, i.metadata.as_ref());
-        let job = Job {
-            id: i.id.clone(),
-            target: Target::Movie,
-            title: i.title.clone(),
-            year: i.year,
-            is_show: false,
-            // Enqueued even when already enriched, as a show is: carrying the
-            // id it resolved to means no search and no chance of landing on a
-            // different film, and it is the only way a language added since is
-            // ever noticed outside the nightly stage.
-            resolved_tmdb: on_file.filter(|_| settled && intact),
-            pin,
-            refetch: on_file.filter(|_| settled && !intact),
-            unasked: None,
-        };
-        jobs.push(job.asking(pins.unasked_items.get(&i.id).cloned()));
-    }
-    for s in shows {
-        // Enqueued even when already enriched: a show may have gained a season,
-        // and `enrich_episodes` fills only the new stills/cast.
-        let on_file = s.metadata.as_ref().map(|m| m.tmdb_id).filter(|&id| id != 0);
-        let pin = pins.shows.get(&s.id).copied();
-        let settled = pin.is_none() || pin == on_file;
-        let intact = art_intact(data_dir, s.metadata.as_ref());
-        let job = Job {
-            id: s.id.clone(),
-            target: Target::Tv,
-            title: s.title.clone(),
-            year: s.year,
-            is_show: true,
-            resolved_tmdb: on_file.filter(|_| settled && intact),
-            pin: pin.filter(|&p| Some(p) != on_file),
-            refetch: on_file.filter(|_| settled && !intact),
-            unasked: None,
-        };
-        jobs.push(job.asking(pins.unasked_shows.get(&s.id).cloned()));
-    }
-    jobs
+    let movies = items
+        .iter()
+        .filter(|item| matches!(item.kind, Kind::Movie | Kind::Video))
+        .map(|movie| {
+            let pin = pins.items.get(&movie.id).copied();
+            let unasked = pins.unasked_items.get(&movie.id).cloned();
+            let job = Job::held_to(movie, pin, data_dir).asking(unasked);
+            Job { pin, ..job }
+        });
+    let shows = shows.iter().map(|show| {
+        let pin = pins.shows.get(&show.id).copied();
+        let unasked = pins.unasked_shows.get(&show.id).cloned();
+        Job::held_to(show, pin, data_dir).asking(unasked)
+    });
+    movies.chain(shows).collect()
 }
 
-pub(super) fn art_intact(data_dir: &Path, meta: Option<&Metadata>) -> bool {
+fn art_intact(data_dir: &Path, meta: Option<&Metadata>) -> bool {
     meta.is_none_or(|m| {
         let urls = [&m.poster_url, &m.backdrop_url, &m.logo_url];
         !art_gone(data_dir, urls.into_iter().map(Option::as_deref))
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::infra::image;
-
-    fn movie_with(id: &str, tmdb: u64) -> MediaItem {
-        MediaItem {
-            id: id.into(),
-            title: "Dune".into(),
-            kind: Kind::Movie,
-            year: None,
-            duration_ms: None,
-            container: String::new(),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
-            library: "lib".into(),
-            show_id: None,
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_end: None,
-            episode_title: None,
-            rel_path: None,
-            added_at: String::new(),
-            metadata: (tmdb != 0).then(|| Metadata {
-                tmdb_id: tmdb,
-                ..Metadata::blank()
-            }),
-            abs_path: None,
-            files: Vec::new(),
-            editions: Vec::new(),
-            default_file_id: None,
-            markers: Vec::new(),
-            audio_analysis: None,
-        }
-    }
-
-    fn data_dir() -> kroma_testing::TempDir {
-        kroma_testing::temp_dir("enrich-jobs")
-    }
-
-    #[test]
-    fn a_movie_already_matched_still_enters_the_queue_carrying_its_id() {
-        let dir = data_dir();
-
-        let jobs = build_jobs(&[movie_with("m1", 603)], &[], &Pins::default(), dir.path());
-
-        let job = jobs.iter().find(|j| j.id == "m1").expect("the movie");
-        assert_eq!(job.resolved_tmdb, Some(603));
-        assert_eq!(job.refetch, None);
-    }
-
-    #[test]
-    fn a_movie_that_never_matched_is_queued_to_be_matched() {
-        let dir = data_dir();
-
-        let jobs = build_jobs(&[movie_with("m1", 0)], &[], &Pins::default(), dir.path());
-
-        let job = jobs.iter().find(|j| j.id == "m1").expect("the movie");
-        assert_eq!(job.resolved_tmdb, None);
-    }
-
-    #[test]
-    fn a_pin_that_disagrees_with_the_id_on_file_re_matches() {
-        let dir = data_dir();
-        let mut pins = Pins::default();
-        pins.items.insert("m1".into(), 999);
-
-        let jobs = build_jobs(&[movie_with("m1", 603)], &[], &pins, dir.path());
-
-        let job = jobs.iter().find(|j| j.id == "m1").expect("the movie");
-        assert_eq!(job.resolved_tmdb, None);
-        assert_eq!(job.pin, Some(999));
-    }
-
-    #[test]
-    fn a_movie_whose_cached_art_was_cleared_is_fetched_again_by_id() {
-        let dir = data_dir();
-        let mut movie = movie_with("m1", 603);
-        movie.metadata.as_mut().unwrap().poster_url = Some("/api/images/gone.webp".into());
-
-        let jobs = build_jobs(&[movie], &[], &Pins::default(), dir.path());
-
-        let job = jobs.iter().find(|j| j.id == "m1").expect("the movie");
-        assert_eq!(job.resolved_tmdb, None);
-        assert_eq!(job.pin, None);
-        assert_eq!(job.refetch, Some(603));
-    }
-
-    #[test]
-    fn a_movie_that_matched_and_kept_its_art_is_left_to_the_nightly_sweep() {
-        let dir = data_dir();
-
-        let jobs = build_jobs(&[movie_with("m1", 603)], &[], &Pins::default(), dir.path());
-
-        assert!(!jobs[0].fetches(&HashSet::new()));
-    }
-
-    #[test]
-    fn a_movie_with_nothing_on_file_a_pin_or_cleared_art_is_fetched_after_a_scan() {
-        let dir = data_dir();
-        let mut pins = Pins::default();
-        pins.items.insert("m2".into(), 999);
-        let mut cleared = movie_with("m3", 603);
-        cleared.metadata.as_mut().unwrap().poster_url = Some("/api/images/gone.webp".into());
-
-        let jobs = build_jobs(
-            &[movie_with("m1", 0), movie_with("m2", 603), cleared],
-            &[],
-            &pins,
-            dir.path(),
-        );
-
-        assert!(
-            jobs.iter().all(|job| job.fetches(&HashSet::new())),
-            "{}",
-            jobs.len()
-        );
-    }
-
-    fn show_with(id: &str, tmdb: u64) -> Show {
-        Show {
-            id: id.into(),
-            title: "Breaking Bad".into(),
-            year: None,
-            library: "lib".into(),
-            season_count: 1,
-            episode_count: 1,
-            video: None,
-            added_at: String::new(),
-            metadata: movie_with("x", tmdb).metadata,
-            progress: None,
-        }
-    }
-
-    #[test]
-    fn a_show_whose_episodes_the_scan_moved_is_fetched_so_they_get_their_stills() {
-        let dir = data_dir();
-        let moved = HashSet::from(["s1".to_string()]);
-
-        let jobs = build_jobs(&[], &[show_with("s1", 1396)], &Pins::default(), dir.path());
-
-        assert!(jobs[0].fetches(&moved));
-    }
-
-    #[test]
-    fn a_show_the_scan_left_alone_is_left_to_the_nightly_sweep() {
-        let dir = data_dir();
-
-        let jobs = build_jobs(&[], &[show_with("s1", 1396)], &Pins::default(), dir.path());
-
-        assert!(!jobs[0].fetches(&HashSet::new()));
-    }
-
-    #[test]
-    fn a_show_that_never_matched_is_fetched_whether_or_not_its_episodes_moved() {
-        let dir = data_dir();
-
-        let jobs = build_jobs(&[], &[show_with("s1", 0)], &Pins::default(), dir.path());
-
-        assert!(jobs[0].fetches(&HashSet::new()));
-    }
-
-    #[test]
-    fn a_movie_whose_cached_art_is_on_disk_stays_settled() {
-        let dir = data_dir();
-        let images = image::images_dir(dir.path());
-        std::fs::create_dir_all(&images).unwrap();
-        std::fs::write(images.join("here.webp"), b"x").unwrap();
-        let mut movie = movie_with("m1", 603);
-        movie.metadata.as_mut().unwrap().poster_url = Some("/api/images/here.webp".into());
-
-        let jobs = build_jobs(&[movie], &[], &Pins::default(), dir.path());
-
-        let job = jobs.iter().find(|j| j.id == "m1").expect("the movie");
-        assert_eq!(job.resolved_tmdb, Some(603));
-        assert_eq!(job.refetch, None);
-    }
 }

@@ -68,6 +68,11 @@ fn anthropic_tool(t: &ToolDef) -> Value {
     json!({ "name": t.name, "description": t.description, "input_schema": t.schema })
 }
 
+fn text_at(value: &Value, key: &str) -> String {
+    let text = value.get(key).and_then(Value::as_str);
+    text.unwrap_or_default().to_string()
+}
+
 // Unknown ids fall back to the lenient OpenAI-compatible default.
 pub(super) fn provider_for(name: &str) -> Box<dyn Provider> {
     match name.trim().to_ascii_lowercase().as_str() {

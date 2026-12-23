@@ -49,6 +49,8 @@ fn distance(token: &str) -> u8 {
     }
 }
 
+type Clause = (Occur, Box<dyn Query>);
+
 const EXACT_BONUS: f32 = 1.5;
 const PREFIX_PENALTY: f32 = 0.5;
 
@@ -98,22 +100,15 @@ pub(super) fn build(
     if parsed.tokens.is_empty() {
         return None;
     }
-    let has_meaning = parsed
-        .tokens
+    let mut clauses: Vec<Clause> = words(parsed, common)
         .iter()
-        .zip(common)
-        .any(|(token, common)| token.role == Role::Text && !common);
-    let mut clauses: Vec<(Occur, Box<dyn Query>)> = Vec::with_capacity(parsed.tokens.len() + 1);
-    for (index, token) in parsed.tokens.iter().enumerate() {
-        let empty = has_meaning && common.get(index).copied().unwrap_or(false);
-        let optional = empty || (has_meaning && token.role != Role::Text);
-        let occur = match need {
-            Need::All if !optional => Occur::Must,
-            _ => Occur::Should,
-        };
-        let scale = if empty { STOPWORD_WEIGHT } else { 1.0 };
-        clauses.push((occur, token_clause(fields, token, scale)));
-    }
+        .map(|word| {
+            (
+                word.occur(need),
+                token_clause(fields, word.token, word.scale()),
+            )
+        })
+        .collect();
     if let Some(locator) = parsed.locator {
         clauses.push((Occur::Should, located(fields, locator)));
     }
@@ -125,10 +120,45 @@ pub(super) fn build(
     Some(Box::new(query))
 }
 
+struct Word<'a> {
+    token: &'a Token,
+    empty: bool,
+    optional: bool,
+}
+
+impl Word<'_> {
+    fn occur(&self, need: Need) -> Occur {
+        match need {
+            Need::All if !self.optional => Occur::Must,
+            _ => Occur::Should,
+        }
+    }
+
+    fn scale(&self) -> f32 {
+        if self.empty {
+            STOPWORD_WEIGHT
+        } else {
+            1.0
+        }
+    }
+}
+
+fn words<'a>(parsed: &'a Parsed, common: &[bool]) -> Vec<Word<'a>> {
+    let tokens = || parsed.tokens.iter().zip(common.iter().copied());
+    let has_meaning = tokens().any(|(token, common)| token.role == Role::Text && !common);
+    tokens()
+        .map(|(token, common)| Word {
+            token,
+            empty: has_meaning && common,
+            optional: has_meaning && (common || token.role != Role::Text),
+        })
+        .collect()
+}
+
 fn token_clause(fields: &Fields, token: &Token, scale: f32) -> Box<dyn Query> {
     let dist = distance(&token.text);
     let weights = weights(fields);
-    let mut variants: Vec<(Occur, Box<dyn Query>)> = Vec::with_capacity(weights.len() * 3);
+    let mut variants: Vec<Clause> = Vec::with_capacity(weights.len() * 3);
     for (field, boost, fuzzy) in weights {
         let term = Term::from_field_text(field, &token.text);
         variants.push(should(exact(term.clone()), boost * EXACT_BONUS * scale));
@@ -152,7 +182,7 @@ fn token_clause(fields: &Fields, token: &Token, scale: f32) -> Box<dyn Query> {
 
 const AS_WRITTEN: f32 = 2.0;
 
-fn as_written(fields: &Fields, parsed: &Parsed) -> Vec<(Occur, Box<dyn Query>)> {
+fn as_written(fields: &Fields, parsed: &Parsed) -> Vec<Clause> {
     let all_text = parsed.tokens.iter().all(|token| token.role == Role::Text);
     if parsed.tokens.len() < 2 || !all_text {
         return Vec::new();
@@ -181,12 +211,12 @@ fn exact(term: Term) -> Box<dyn Query> {
     Box::new(ConstScoreQuery::new(Box::new(query), 1.0))
 }
 
-fn should(query: Box<dyn Query>, boost: f32) -> (Occur, Box<dyn Query>) {
+fn should(query: Box<dyn Query>, boost: f32) -> Clause {
     (Occur::Should, Box::new(BoostQuery::new(query, boost)))
 }
 
 fn located(fields: &Fields, locator: Locator) -> Box<dyn Query> {
-    let number = |field: Field, value: u32| -> (Occur, Box<dyn Query>) {
+    let number = |field: Field, value: u32| -> Clause {
         let term = Term::from_field_u64(field, u64::from(value));
         (
             Occur::Must,

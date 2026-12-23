@@ -122,48 +122,64 @@ fn year(word: &str) -> Option<u32> {
     if word.len() != 4 {
         return None;
     }
-    word.parse::<u32>().ok().filter(|y| (1900..=2099).contains(y))
+    word.parse::<u32>()
+        .ok()
+        .filter(|y| (1900..=2099).contains(y))
 }
 
 fn take_locator(words: &[String], lexicon: &Lexicon) -> (Vec<String>, Option<Locator>) {
+    let mut sought = Sought::default();
     let mut rest = Vec::with_capacity(words.len());
-    let mut season = None;
-    let mut episode = None;
     let mut index = 0;
-    while index < words.len() {
-        let word = words[index].as_str();
+    while let Some(word) = words.get(index) {
         let next = words.get(index + 1).and_then(|w| number(w, 3));
-        if season.is_none() {
-            if let Some((s, e)) = compact(word) {
-                season = Some(s);
-                episode = e;
-                index += 1;
-                continue;
-            }
-            if let (true, Some(n)) = (lexicon.season.contains(word), next) {
-                season = Some(n);
-                index += 2;
-                continue;
-            }
+        let taken = sought.take(word, next, lexicon);
+        if taken == 0 {
+            rest.push(word.clone());
         }
-        if season.is_some() && episode.is_none() {
-            if let Some(e) = word.strip_prefix('e').and_then(|d| number(d, 3)) {
-                episode = Some(e);
-                index += 1;
-                continue;
-            }
-            if let (true, Some(n)) = (lexicon.episode.contains(word), next) {
-                episode = Some(n);
-                index += 2;
-                continue;
-            }
-        }
-        rest.push(words[index].clone());
-        index += 1;
+        index += taken.max(1);
     }
-    match season {
-        Some(season) if !rest.is_empty() => (rest, Some(Locator { season, episode })),
+    match sought.season {
+        Some(season) if !rest.is_empty() => {
+            let episode = sought.episode;
+            (rest, Some(Locator { season, episode }))
+        }
         _ => (words.to_vec(), None),
+    }
+}
+
+#[derive(Default)]
+struct Sought {
+    season: Option<u32>,
+    episode: Option<u32>,
+}
+
+impl Sought {
+    fn take(&mut self, word: &str, next: Option<u32>, lexicon: &Lexicon) -> usize {
+        match (self.season, self.episode) {
+            (None, _) => self.take_season(word, next.filter(|_| lexicon.season.contains(word))),
+            (_, None) => self.take_episode(word, next.filter(|_| lexicon.episode.contains(word))),
+            _ => 0,
+        }
+    }
+
+    fn take_season(&mut self, word: &str, named: Option<u32>) -> usize {
+        if let Some((season, episode)) = compact(word) {
+            self.season = Some(season);
+            self.episode = episode;
+            return 1;
+        }
+        self.season = named;
+        named.map_or(0, |_| 2)
+    }
+
+    fn take_episode(&mut self, word: &str, named: Option<u32>) -> usize {
+        if let Some(episode) = word.strip_prefix('e').and_then(|digits| number(digits, 3)) {
+            self.episode = Some(episode);
+            return 1;
+        }
+        self.episode = named;
+        named.map_or(0, |_| 2)
     }
 }
 

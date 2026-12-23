@@ -1,7 +1,6 @@
 use serde_json::json;
 
-use super::super::engine::engine_for;
-use super::super::episodes::{enrich_episodes, still_gone};
+use super::super::episodes::{enrich_episodes, still_gone, TvShow};
 use super::support::*;
 use crate::db;
 use crate::db::art_beside::SEASON;
@@ -21,19 +20,9 @@ fn asked_on_a_second_pass(tmdb: &crate::test_support::FakeTmdb, langs: &[&str]) 
 fn enrich_episodes_stores_text_in_every_language_and_the_guide() {
     let _tmdb = tmdb();
     let state = state_with_show();
-
-    let eng = engine_for(&state, "key".into());
     let langs: Vec<&str> = crate::i18n::SUPPORTED_LOCALES.to_vec();
-    enrich_episodes(
-        &eng.pool,
-        &eng.api_key,
-        &eng.language,
-        &langs,
-        &eng.data_dir,
-        &eng.bus,
-        SHOW_ID,
-        SHOW_TMDB,
-    );
+
+    enrich_show(&state, &langs);
 
     let stale = db::translations::any_stale(&state.db, "episode", &[EPISODE_ID], &langs).unwrap();
     assert!(!stale);
@@ -46,18 +35,8 @@ fn enrich_episodes_stores_text_in_every_language_and_the_guide() {
 fn a_script_locale_is_asked_under_the_tag_tmdb_knows_and_stored_under_its_own() {
     let tmdb = tmdb();
     let state = state_with_show();
-    let eng = engine_for(&state, "key".into());
 
-    enrich_episodes(
-        &eng.pool,
-        "key",
-        "en-US",
-        &["zh-Hant"],
-        &eng.data_dir,
-        &eng.bus,
-        SHOW_ID,
-        SHOW_TMDB,
-    );
+    enrich_show(&state, &["zh-Hant"]);
 
     let stored = db::translations::languages_for(&state.db, "episode", EPISODE_ID).unwrap();
     let asked = tmdb.requests();
@@ -70,18 +49,12 @@ fn a_script_locale_is_asked_under_the_tag_tmdb_knows_and_stored_under_its_own() 
 fn enrich_episodes_on_an_unknown_show_does_nothing() {
     let tmdb = tmdb();
     let state = state();
-    let eng = engine_for(&state, "key".into());
+    let ghost = TvShow {
+        id: "ghost",
+        tmdb_id: 1,
+    };
 
-    enrich_episodes(
-        &eng.pool,
-        "key",
-        "en-US",
-        &["en"],
-        &eng.data_dir,
-        &eng.bus,
-        "ghost",
-        1,
-    );
+    enrich_episodes(&engine(&state), &["en"], &ghost);
 
     assert!(tmdb.requests().is_empty());
 }
@@ -90,18 +63,8 @@ fn enrich_episodes_on_an_unknown_show_does_nothing() {
 fn enrich_episodes_skips_a_season_tmdb_has_nothing_for() {
     let _tmdb = tmdb_with_nothing_found();
     let state = state_with_show();
-    let eng = engine_for(&state, "key".into());
 
-    enrich_episodes(
-        &eng.pool,
-        "key",
-        "en-US",
-        &["en"],
-        &eng.data_dir,
-        &eng.bus,
-        SHOW_ID,
-        SHOW_TMDB,
-    );
+    enrich_show(&state, &["en"]);
 
     assert!(db::episode_guide_stale(&state.db, SHOW_ID, 1).unwrap());
 }

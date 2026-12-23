@@ -299,7 +299,7 @@ fn a_scan_hands_tmdb_the_matched_show_whose_episodes_moved() {
 
 #[test]
 fn a_pass_runs_at_least_two_workers_and_never_more_than_eight() {
-    let workers = super::super::run::workers();
+    let workers = super::super::pass::workers();
 
     assert!((2..=8).contains(&workers), "{workers}");
 }

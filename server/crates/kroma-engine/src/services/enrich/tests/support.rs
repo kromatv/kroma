@@ -1,5 +1,7 @@
 use serde_json::{json, Value};
 
+use super::super::engine::{engine_for, Engine};
+use super::super::episodes::{enrich_episodes, TvShow};
 use crate::db;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, seed_show_episode, FakeTmdb};
@@ -114,18 +116,17 @@ pub(super) fn with_a_still(state: &SharedState) {
     db::set_item_metadata(&state.db, EPISODE_ID, &still).unwrap();
 }
 
+pub(super) const SHOW: TvShow<'static> = TvShow {
+    id: SHOW_ID,
+    tmdb_id: SHOW_TMDB,
+};
+
+pub(super) fn engine(state: &SharedState) -> Engine {
+    engine_for(state, "key".into())
+}
+
 pub(super) fn enrich_show(state: &SharedState, langs: &[&str]) {
-    let eng = super::super::engine::engine_for(state, "key".into());
-    super::super::episodes::enrich_episodes(
-        &eng.pool,
-        "key",
-        "en-US",
-        langs,
-        &eng.data_dir,
-        &eng.bus,
-        SHOW_ID,
-        SHOW_TMDB,
-    );
+    enrich_episodes(&engine(state), langs, &SHOW);
 }
 
 pub(super) fn tmdb_id_of_movie(state: &SharedState) -> Option<u64> {
@@ -152,4 +153,3 @@ pub(super) fn catalog(
         db::list_shows(&state.db, None).unwrap(),
     )
 }
-

@@ -1,7 +1,7 @@
 //! How people may sign in to this server: which built-in methods are on, and
 //! the OpenID Connect providers an operator added. Stored under `signIn`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use kroma_config::ProviderEnv;
 use kroma_http::address::web_target;
@@ -146,7 +146,10 @@ pub fn sign_in(settings: &Settings, env: Option<&ProviderEnv>) -> SignIn {
     let mut config = serde_json::from_value::<SignIn>(settings.get(SIGN_IN_KEY))
         .unwrap_or_default()
         .normalised();
-    let policy = config.methods.iter().position(|m| m.id() == ENV_PROVIDER_ID);
+    let policy = config
+        .methods
+        .iter()
+        .position(|m| m.id() == ENV_PROVIDER_ID);
     let Some(env) = env else {
         if let Some(at) = policy {
             config.methods.remove(at);
@@ -159,16 +162,13 @@ pub fn sign_in(settings: &Settings, env: Option<&ProviderEnv>) -> SignIn {
     });
     if let Method::Oidc(provider) = &mut config.methods[at] {
         provider.id = ENV_PROVIDER_ID.to_string();
-        provider.issuer = env.issuer.clone();
-        provider.client_id = env.client_id.clone();
-        provider.client_secret = env.client_secret.clone();
+        connect_from(provider, env);
         if !env.label.is_empty() {
             provider.label = env.label.clone();
         } else if provider.label.is_empty() {
             provider.label =
                 web_target(&env.issuer).map_or_else(|| env.issuer.clone(), |issuer| issuer.host);
         }
-        provider.from_env = true;
     }
     config
 }
@@ -191,31 +191,12 @@ pub fn set_sign_in(
     for provider in incoming.providers_mut() {
         let previous = stored.provider(&provider.id);
         match env.filter(|_| provider.id == ENV_PROVIDER_ID) {
-            Some(env) => {
-                provider.issuer = env.issuer.clone();
-                provider.client_id = env.client_id.clone();
-                provider.client_secret = env.client_secret.clone();
-                provider.from_env = true;
-            }
-            None => {
-                if provider.client_secret.is_empty() {
-                    provider.client_secret = previous
-                        .map(|p| p.client_secret.clone())
-                        .unwrap_or_default();
-                }
-                provider.from_env = false;
-            }
+            Some(env) => connect_from(provider, env),
+            None => keep_secret(provider, previous),
         }
         provider.tested = previous.map(|p| p.tested.clone()).unwrap_or_default();
     }
-    let mut ids: Vec<&str> = incoming.methods.iter().map(Method::id).collect();
-    ids.sort_unstable();
-    if ids.windows(2).any(|pair| pair[0] == pair[1]) {
-        return Err(SignInRefused::DuplicateProvider);
-    }
-    if !incoming.password() && incoming.live().next().is_none() {
-        return Err(SignInRefused::PasswordNeedsProvider);
-    }
+    check(&incoming)?;
     for provider in incoming.providers_mut().filter(|p| p.from_env) {
         provider.issuer.clear();
         provider.client_id.clear();
@@ -225,6 +206,33 @@ pub fn set_sign_in(
         pool,
         BTreeMap::from([(SIGN_IN_KEY.to_string(), json!(incoming))]),
     );
+    Ok(())
+}
+
+fn connect_from(provider: &mut Provider, env: &ProviderEnv) {
+    provider.issuer = env.issuer.clone();
+    provider.client_id = env.client_id.clone();
+    provider.client_secret = env.client_secret.clone();
+    provider.from_env = true;
+}
+
+fn keep_secret(provider: &mut Provider, previous: Option<&Provider>) {
+    if provider.client_secret.is_empty() {
+        provider.client_secret = previous
+            .map(|p| p.client_secret.clone())
+            .unwrap_or_default();
+    }
+    provider.from_env = false;
+}
+
+fn check(config: &SignIn) -> Result<(), SignInRefused> {
+    let mut ids = HashSet::new();
+    if !config.methods.iter().all(|method| ids.insert(method.id())) {
+        return Err(SignInRefused::DuplicateProvider);
+    }
+    if !config.password() && config.live().next().is_none() {
+        return Err(SignInRefused::PasswordNeedsProvider);
+    }
     Ok(())
 }
 

@@ -10,9 +10,9 @@ mod ratings;
 mod taste;
 
 pub(crate) use certification::country_of;
-pub use lookup::{lookup, lookup_all, lookup_all_by_id};
-pub use ratings::{TitleFacts, facts_by_id};
 pub(super) use kroma_requests::tmdb::{api, tmdb_json, IMG};
+pub use lookup::{lookup, lookup_all, lookup_all_by_id, Resolved};
+pub use ratings::{facts_by_id, TitleFacts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
