@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
 import { HERO_DWELL_MS } from '#tv/features/catalog/home/use-hero-pager.hook';
+import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 
 const reduceMotion = () =>
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
@@ -95,6 +96,25 @@ describe('Hero', () => {
     mount([film('Big Fish')]);
 
     expect(screen.getByText('Featured')).toBeTruthy();
+  });
+
+  it('says how good, how old and how sharp a film is, and what happens in it', () => {
+    const item = mediaItem({
+      title: 'Dune',
+      year: 2021,
+      metadata: metadata({
+        rating: 8.04,
+        ageRating: { label: '12', country: 'FR', borrowed: false },
+        overview: 'Spice.',
+      }),
+    });
+    mount([{ ...film('Dune'), entry: { type: 'movie', item }, badge: '4K HDR' }]);
+
+    expect(screen.getByText('8.0★')).toBeTruthy();
+    expect(screen.getByText('12', { exact: false })).toBeTruthy();
+    expect(screen.getByText(/2021/)).toBeTruthy();
+    expect(screen.getByText('4K HDR')).toBeTruthy();
+    expect(screen.getByText('Spice.')).toBeTruthy();
   });
 
   it('draws no pager dots under a single entry', () => {

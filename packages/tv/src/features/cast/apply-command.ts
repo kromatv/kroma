@@ -24,7 +24,21 @@ export interface CastDeps {
 }
 
 type Play = Extract<CastCommand, { type: 'play' }>;
-type Controller = NonNullable<ReturnType<CastBridge['castTarget']>>['controller'];
+type Transport = Exclude<CastCommand, { type: 'play' | 'skipNext' | 'stop' }>;
+type Target = NonNullable<ReturnType<CastBridge['castTarget']>>;
+type Controller = Target['controller'];
+
+function pause(controller: Controller): void {
+  if (controller.playing) {
+    controller.togglePlay();
+  }
+}
+
+function resume(controller: Controller): void {
+  if (!controller.playing) {
+    controller.togglePlay();
+  }
+}
 
 // The title is already on screen: the engine is kept, since remounting it
 // blacks the screen for a second. A position that was asked for is seeked to;
@@ -33,9 +47,7 @@ function carryOn(controller: Controller, startMs: number): void {
   if (startMs > 0) {
     controller.seekTo(startMs / 1000);
   }
-  if (!controller.playing) {
-    controller.togglePlay();
-  }
+  resume(controller);
 }
 
 async function launch(command: Play, deps: CastDeps): Promise<void> {
@@ -56,26 +68,19 @@ async function launchIn(roomId: RoomId, command: Play, deps: CastDeps): Promise<
   deps.nav.reset('player', playing);
 }
 
-async function play(
-  command: Play,
-  deps: CastDeps,
-  target: ReturnType<CastBridge['castTarget']>,
-): Promise<void> {
+async function play(command: Play, deps: CastDeps, target: Target | null): Promise<void> {
   if (command.roomId) {
-    return command.roomId === target?.room?.id
-      ? undefined
-      : launchIn(command.roomId, command, deps);
+    if (command.roomId !== target?.room?.id) {
+      await launchIn(command.roomId, command, deps);
+    }
+  } else if (target?.item.id === command.itemId) {
+    carryOn(target.controller, command.positionMs ?? 0);
+  } else {
+    await launch(command, deps);
   }
-  if (target?.item.id !== command.itemId) {
-    return launch(command, deps);
-  }
-  carryOn(target.controller, command.positionMs ?? 0);
 }
 
-async function skipNext(
-  deps: CastDeps,
-  target: NonNullable<ReturnType<CastBridge['castTarget']>>,
-): Promise<void> {
+async function skipNext(deps: CastDeps, target: Target): Promise<void> {
   if (target.room) {
     target.room.playNext?.();
     return;
@@ -87,47 +92,42 @@ async function skipNext(
   }
 }
 
-/** Execute one order against the running player (or the router, for `play`). */
+function drive(controller: Controller, command: Transport): void {
+  switch (command.type) {
+    case 'pause':
+      return pause(controller);
+    case 'resume':
+      return resume(controller);
+    case 'togglePlay':
+      return controller.togglePlay();
+    case 'seek':
+      return controller.seekTo(command.positionMs / 1000);
+    case 'skip':
+      return controller.skip(command.deltaMs / 1000);
+    case 'setAudio':
+      return controller.setAudio(command.index);
+    case 'setSubtitle':
+      return controller.setSubtitle(command.index);
+  }
+}
+
+/** Execute one order against the running player (or the router, for `play`).
+ * Without a player every other order is dropped: a stale `stop` must not yank a
+ * viewer out of whatever they have browsed to since. */
 export async function applyCastCommand(command: CastCommand, deps: CastDeps): Promise<void> {
   const target = deps.bridge.castTarget();
-  const controller = target?.controller;
-
-  switch (command.type) {
-    case 'play':
-      return play(command, deps, target);
-    case 'skipNext':
-      return target ? skipNext(deps, target) : undefined;
-    case 'pause':
-      if (controller?.playing) {
-        controller.togglePlay();
-      }
-      return;
-    case 'resume':
-      if (controller && !controller.playing) {
-        controller.togglePlay();
-      }
-      return;
-    case 'togglePlay':
-      controller?.togglePlay();
-      return;
-    case 'seek':
-      controller?.seekTo(command.positionMs / 1000);
-      return;
-    case 'skip':
-      controller?.skip(command.deltaMs / 1000);
-      return;
-    case 'stop':
-      // Only leaves the PLAYER: a stale `stop` must not yank a viewer out of
-      // whatever they have browsed to since.
-      if (target) {
-        deps.nav.home();
-      }
-      return;
-    case 'setAudio':
-      controller?.setAudio(command.index);
-      return;
-    case 'setSubtitle':
-      controller?.setSubtitle(command.index);
-      return;
+  if (command.type === 'play') {
+    await play(command, deps, target);
+    return;
+  }
+  if (!target) {
+    return;
+  }
+  if (command.type === 'skipNext') {
+    await skipNext(deps, target);
+  } else if (command.type === 'stop') {
+    deps.nav.home();
+  } else {
+    drive(target.controller, command);
   }
 }
