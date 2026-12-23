@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgesOf, pxOf } from './edge-sizes';
-
-describe('pxOf', () => {
-  it('counts a width that is not in px as none', () => {
-    expect(pxOf(12)).toBe(12);
-    expect(pxOf('12%')).toBe(0);
-    expect(pxOf(undefined)).toBe(0);
-  });
-});
+import { edgesOf } from './edge-sizes';
 
 describe('edgesOf', () => {
   it.each([
@@ -32,5 +24,14 @@ describe('edgesOf', () => {
 
   it('is nothing on every edge for a style that states none', () => {
     expect(edgesOf({ margin: 9 }, 'padding')).toEqual({ top: 0, bottom: 0, start: 0, end: 0 });
+  });
+
+  it('counts an edge that is not in px as none', () => {
+    expect(edgesOf({ margin: '12%', marginTop: 4 }, 'margin')).toEqual({
+      top: 4,
+      bottom: 0,
+      start: 0,
+      end: 0,
+    });
   });
 });
