@@ -12,10 +12,8 @@ import { statsMeters } from '#web/features/playback/stats-meters';
 import { statsRows } from '#web/features/playback/stats-rows';
 
 function modeLabel({ useHls, aac }: WebStatsInput): string {
-  if (!useHls) {
-    return 'Direct';
-  }
-  return aac ? 'HLS · AAC' : 'HLS · copy';
+  const hls = aac ? 'HLS · AAC' : 'HLS · copy';
+  return useHls ? hls : 'Direct';
 }
 
 function resolution({ item }: WebStatsInput, v: ElementFacts): string | undefined {
