@@ -9,7 +9,7 @@ use kroma::primitives::{now_ms, random_token, short_hash};
 
 use crate::db::{self, DownloadClientRow, EMBEDDED_CLIENT_ID};
 use crate::points::torrents::client::Peer;
-use crate::{ClientTestResult, DownloadClientView, DownloadClientsView, DownloadManager, EngineState, SaveDownloadClientBody};
+use crate::{ClientTestResult, DownloadClientView, DownloadClientsView, DownloadManager, EngineState, FolderMapping, SaveDownloadClientBody};
 
 fn view_of(
     row: &DownloadClientRow,
@@ -32,6 +32,7 @@ fn view_of(
             .filter(|(_, value)| !value.is_empty())
             .map(|(key, _)| key.clone())
             .collect(),
+        folders: row.folders.clone(),
         protocols,
         enabled: row.enabled,
         priority: row.priority,
@@ -96,6 +97,7 @@ fn new_client(kind: String, body: SaveDownloadClientBody) -> Result<DownloadClie
     if url.is_empty() {
         return Err(Error::bad_request("url is required"));
     }
+    let folders = checked(body.folders.as_ref())?.unwrap_or_default();
     let name = body.name.as_deref().map(str::trim).filter(|s| !s.is_empty());
     Ok(DownloadClientRow {
         id: short_hash(&format!("dlclient|{url}|{}", random_token())),
@@ -110,10 +112,20 @@ fn new_client(kind: String, body: SaveDownloadClientBody) -> Result<DownloadClie
             .into_iter()
             .filter(|(_, value)| !value.is_empty())
             .collect(),
+        folders,
         enabled: body.enabled.unwrap_or(true),
         priority: body.priority.unwrap_or(0),
         created_at: now_ms(),
     })
+}
+
+fn checked(folders: Option<&FolderMapping>) -> Result<Option<FolderMapping>> {
+    folders
+        .map(|sent| {
+            sent.checked()
+                .ok_or_else(|| Error::bad_request("dlclients.halfMapped"))
+        })
+        .transpose()
 }
 
 /// `PUT /download-clients/:id` partial update (kind is immutable;
@@ -131,7 +143,8 @@ pub async fn update_client(ctx: Ctx, id: String, body: SaveDownloadClientBody) -
     read_back(&ctx, manager, id).await
 }
 
-async fn save_changes(ctx: &Ctx, id: String, body: SaveDownloadClientBody) -> Result<bool> {
+async fn save_changes(ctx: &Ctx, id: String, mut body: SaveDownloadClientBody) -> Result<bool> {
+    body.folders = checked(body.folders.as_ref())?;
     let store = (**ctx).store().clone();
     kroma::blocking(move || Ok(db::update_download_client(&store, &id, &changes_of(&body))?)).await
 }
@@ -158,6 +171,7 @@ fn changes_of(body: &SaveDownloadClientBody) -> db::ClientChanges<'_> {
         username: body.username.as_deref().map(str::trim),
         password: body.password.as_deref().filter(|s| !s.is_empty()),
         settings: body.settings.as_ref(),
+        folders: body.folders.as_ref(),
         enabled: body.enabled,
         priority: body.priority,
     }

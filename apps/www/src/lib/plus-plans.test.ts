@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchPlusPlans, type PlusPlan, plusPlanFigures } from './plus-plans';
+import { cheapestPlan, fetchPlusPlans, type PlusPlan, plusPlanFigures } from './plus-plans';
 
 const PLAN: PlusPlan = {
   id: 'plus-family',
@@ -8,6 +8,13 @@ const PLAN: PlusPlan = {
   yearly: { amount: 5900, currencies: ['usd', 'eur', 'chf'] },
   isAvailable: true,
 };
+
+const costing = (amount: number): PlusPlan => ({
+  ...PLAN,
+  yearly: { amount, currencies: ['usd'] },
+});
+
+const closed = (amount: number): PlusPlan => ({ ...costing(amount), isAvailable: false });
 
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, ' ');
 
@@ -26,12 +33,25 @@ describe('fetchPlusPlans', () => {
   });
 });
 
+describe('cheapestPlan', () => {
+  it('is the one with the lowest price among those on sale', () => {
+    const plans = [costing(9900), costing(2900), costing(5900), closed(100)];
+
+    expect(cheapestPlan(plans)).toBe(plans[1]);
+  });
+
+  it('is none when nothing is on sale', () => {
+    expect(cheapestPlan([closed(2900)])).toBeUndefined();
+  });
+});
+
 describe('plusPlanFigures', () => {
   it('writes a whole price without cents, in the way of the language', () => {
     expect(plusPlanFigures(PLAN, { locale: 'en', currency: 'eur' })).toMatchObject({
       size: '2.5 TB',
       speed: '200',
       films: '380',
+      films4k: '120',
       count: '25',
       price: '€59',
     });

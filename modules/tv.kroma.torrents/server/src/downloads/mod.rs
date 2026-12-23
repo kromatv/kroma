@@ -143,6 +143,7 @@ impl DownloadManager {
                 username: String::new(),
                 password: String::new(),
                 settings: Default::default(),
+                folders: Default::default(),
                 enabled: true,
                 priority: 100,
                 created_at: now_ms(),

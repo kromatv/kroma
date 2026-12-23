@@ -897,7 +897,6 @@
         "packages/ui/src/foundations/form.fixtures.tsx",
         "packages/ui/src/lib/focus-ring/scroll-ring-room.ts",
         "packages/ui/src/lib/focus/focus-mirror.web.ts",
-        "packages/ui/src/lib/focus/focus-nav.hook.ts",
         "packages/ui/src/lib/focus/focus-nav.hook.web.ts",
         "packages/ui/src/lib/focus/focus-root.component.tsx",
         "packages/ui/src/lib/focus/focus-scope.component.tsx",

@@ -16,6 +16,12 @@ export const ClientTestResult = z.object({
 });
 export type ClientTestResult = z.infer<typeof ClientTestResult>;
 
+export const FolderMapping = z.object({
+  local: z.string(),
+  remote: z.string(),
+});
+export type FolderMapping = z.infer<typeof FolderMapping>;
+
 export const EngineState = z.enum(['ready', 'starting', 'stopped', 'unknown']);
 export type EngineState = z.infer<typeof EngineState>;
 
@@ -24,6 +30,7 @@ export const DownloadClientView = z.object({
   configuredSettings: z.array(z.string()),
   createdAt: z.number().int(),
   enabled: z.boolean(),
+  folders: FolderMapping,
   hasPassword: z.boolean(),
   id: z.string(),
   kind: z.string(),
@@ -105,6 +112,7 @@ export type OrganizeResult = z.infer<typeof OrganizeResult>;
 
 export const SaveDownloadClientBody = z.object({
   enabled: z.boolean().nullish(),
+  folders: FolderMapping.nullish(),
   kind: z.string().nullish(),
   name: z.string().nullish(),
   password: z.string().nullish(),

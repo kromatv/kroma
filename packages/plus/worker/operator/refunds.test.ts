@@ -30,7 +30,7 @@ describe('a buyer who is paid back', () => {
     const page = await textOf(await desk.read());
 
     expect(given).not.toMatch(/pay back/i);
-    expect(page).toContain('Pay back the last payment');
+    expect(page).toContain('Pay back the latest payments');
     expect(page).toContain('Pay back the months that are left');
   });
 
