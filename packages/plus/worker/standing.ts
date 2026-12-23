@@ -22,6 +22,10 @@ export interface Licence {
   name: string | null;
   /** The domain of theirs its owner points at the server's host, null for none. */
   domain: string | null;
+  /** Where its owner wants its relays, null for the nearest to the server. */
+  place: string | null;
+  /** Where the relays are that its server was last told of. */
+  ledTo: string;
   hold: Hold | null;
   note: string | null;
   /** Who pays for it at the payment provider, and with which subscription. Null when it was

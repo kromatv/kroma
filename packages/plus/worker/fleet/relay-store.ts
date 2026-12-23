@@ -8,6 +8,14 @@ const Relay = z.object({ name: z.string(), address: z.string(), key: z.string() 
 /** A relay as a server is told of it: where it connects, and the key the relay signs with. */
 export type Relay = z.infer<typeof Relay>;
 
+const Placed = Relay.extend({
+  place: z.string(),
+  isThere: z.number().transform(Boolean),
+});
+/** A relay in use, where it is, and whether it is there just now. */
+export type Placed = z.infer<typeof Placed>;
+
+const Keys = z.array(Relay.pick({ key: true }));
 const Ips = z.array(z.object({ ip: z.string() }));
 const Rooms = z.tuple([z.object({ room: z.number() })]);
 
@@ -30,8 +38,8 @@ const HEARD = `UPDATE relays SET
   WHERE name = ?1`;
 
 export interface RelayStore {
-  /** The relays servers connect to, whether they are there just now or not. */
-  inUse: (now: number) => Promise<Relay[]>;
+  /** The relays servers connect to. */
+  inUse: (now: number) => Promise<Placed[]>;
   /** The addresses of the relays in use, whether they are there just now or not. */
   ips: (now: number) => Promise<string[]>;
   /** How many terabytes a month may be sold on the relays that are there. */
@@ -43,16 +51,16 @@ export interface RelayStore {
   heard: (name: string, bytes: number, now: number) => Promise<void>;
 }
 
-async function relaysOf(db: D1Database, query: string, bound: string | number): Promise<Relay[]> {
-  const { results } = await db.prepare(query).bind(bound).all();
-  return z.array(Relay).parse(results);
-}
+const IN_USE = `WITH ${THERE} SELECT name, address, key, place,
+    name IN (SELECT name FROM there) AS isThere FROM used ORDER BY name`;
 
 /** The statements over `relays`. */
 export function relayStore(db: D1Database): RelayStore {
   return {
-    inUse: (now) =>
-      relaysOf(db, `WITH ${USED} SELECT name, address, key FROM used ORDER BY name`, now),
+    async inUse(now) {
+      const { results } = await db.prepare(IN_USE).bind(now).all();
+      return z.array(Placed).parse(results);
+    },
     async ips(now) {
       const { results } = await db.prepare(`WITH ${USED} SELECT ip FROM used`).bind(now).all();
       return Ips.parse(results).map(({ ip }) => ip);
@@ -65,12 +73,11 @@ export function relayStore(db: D1Database): RelayStore {
       return Rooms.parse(results)[0].room;
     },
     async keyOf(name) {
-      const known = await relaysOf(
-        db,
-        'SELECT name, address, key FROM relays WHERE name = ?1',
-        name,
-      );
-      return known[0]?.key ?? null;
+      const { results } = await db
+        .prepare('SELECT key FROM relays WHERE name = ?1')
+        .bind(name)
+        .all();
+      return Keys.parse(results)[0]?.key ?? null;
     },
     async heard(name, bytes, now) {
       await db.prepare(HEARD).bind(name, now, bytes).run();

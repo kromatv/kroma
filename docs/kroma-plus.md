@@ -32,7 +32,8 @@ This page is the contract between the three programs involved:
   Of a server's name it keeps the account at Let's Encrypt the server made for
   itself, which says nothing about the person, and the name its owner chose and the domain
   they attached, which anybody can read in the DNS. It looks a domain up at
-  Cloudflare's resolver.
+  Cloudflare's resolver. Of where a server is, it keeps the place its relays are in, one
+  of a handful in the world.
 - The payment provider holds the buyer's name, address and card. The licence
   service keeps the provider's customer and subscription ids and nothing else about the
   buyer. The provider is told the server's public key and nothing else about
@@ -142,6 +143,7 @@ unix seconds, at most five minutes from the service's clock):
 | `release` | | the same, and the server no longer holds the licence |
 | `name` | `name` | the same as `pass`, once the server goes by that name, or by its own again for `null` |
 | `domain` | `domain` | the same, once the server answers at that domain too, or no longer for `null` |
+| `place` | `place` | the same, with relays in that place, or in the nearest again for `null` |
 | `buy` | `plan` | the `url` of the page that sells a year of that plan |
 | `manage` | | the `url` where the buyer changes plan or card, cancels, and finds their invoices; to a server the licence moved to, the payment provider's sign-in and nothing of the buyer's |
 
@@ -151,6 +153,14 @@ server's own name is under, the host its owner chose when they chose one, the
 domain of theirs they attached when they did, and where the server asks for the
 records of its host. It is `null` while a licence is blocked
 or has ended, because a relay lets in whoever shows a pass newer than the block.
+
+`licence.place` is `{chosen, at, open: [{id, country, city}]}`: the place the owner chose,
+the one the relays are in, and those there are to choose. Without a choice it is the one
+nearest to the server, by what Cloudflare says of where the request came from: a film goes
+through the relay on its way out of the house, so one beside the house is no detour for
+anybody. A place none of whose relays is there gives way to the next nearest. A server that
+changes place is told of the relays in both once, so nobody whose resolver still knows the
+old addresses finds a closed door.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five

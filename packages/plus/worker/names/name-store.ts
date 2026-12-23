@@ -50,10 +50,10 @@ const ASK = `INSERT INTO names (server, host, name, account, asked_at, day, asks
     WHERE NOT (${SAME}) OR asks < ${MAX_ASKS}
   RETURNING host`;
 
-/** A name leads to the relays that are there and that its server was told of. While that is none
- *  of them, it stays as it is. */
+/** A name leads to the relays that are there, in the place its server was last told of. While that
+ *  is none of them, it stays as it is. */
 const LEADS = `SELECT group_concat(ip, ' ') || ' ' || n.account
-  FROM (SELECT ip FROM there WHERE opened_at <= l.told_at ORDER BY ip)`;
+  FROM (SELECT ip FROM there WHERE place = l.led_to AND opened_at <= l.told_at ORDER BY ip)`;
 
 const STALE = `WITH ${THERE}
   SELECT * FROM (

@@ -99,6 +99,8 @@ bunx wrangler d1 execute kroma-plus --remote --config worker/wrangler.jsonc --co
 It opens with its first report, within a minute. From then on every server is told of
 it when it asks for a pass, and its name leads there too. A relay that has not reported
 for ten minutes is left out of the names until it does again, unless none of them has.
+`place` is where it is, one of `worker/fleet/places.ts`, Germany when it is left out: a
+server goes through the relays of one place.
 `leaving_at` is when one stops being used. Set it once another one has opened, and leave
 the relay running for a day after it, until every server has heard and every film has
 ended.

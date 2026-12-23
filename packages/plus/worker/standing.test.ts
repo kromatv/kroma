@@ -14,6 +14,8 @@ function licence(overrides: Partial<Licence> = {}): Licence {
     server: 'server',
     name: null,
     domain: null,
+    place: null,
+    ledTo: 'de',
     hold: null,
     note: null,
     customer: null,

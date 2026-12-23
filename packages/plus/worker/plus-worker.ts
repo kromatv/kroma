@@ -10,6 +10,7 @@ import { d1Keyring } from './door/keyring';
 import type { DoorEnv } from './door/session';
 import { opened } from './envelope';
 import { type FleetEnv, tendFleet } from './fleet/fleet';
+import { type Point, pointOf } from './fleet/places';
 import { programLine } from './fleet/program';
 import { relayStore } from './fleet/relay-store';
 import { heard } from './heard';
@@ -48,7 +49,12 @@ const KEEP_ENDED_SECS = 365 * DAY_SECS;
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
-const networkFrom = async ({ RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env, now: number) => ({
+const networkFrom = async (
+  { RELAY_ZONE, PUBLIC_URL, PLUS_DB }: Env,
+  from: Point | null,
+  now: number,
+) => ({
+  from,
   zone: RELAY_ZONE,
   names: new URL('/v1/name', PUBLIC_URL).href,
   relays: await relayStore(PLUS_DB).inUse(now),
@@ -64,7 +70,7 @@ function serverRoutes(storeFor: (env: Env) => Store) {
       return asked;
     }
     const issuer = await signingKey(c.env.PASS_SEED);
-    const network = await networkFrom(c.env, now);
+    const network = await networkFrom(c.env, pointOf(c.req.raw), now);
     const desk = { store: storeFor(c.env), issuer, network, till: tillOf(c.env), now };
     const { status, body } = await answer(desk, envelope.server, asked);
     await follow(c.env, asked.act === 'activate' ? null : envelope.server, now);

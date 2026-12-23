@@ -1,14 +1,16 @@
 import type { Till } from './billing/till';
-import type { Relay } from './fleet/relay-store';
+import type { Place, Point } from './fleet/places';
+import type { Placed, Relay } from './fleet/relay-store';
 import type { Store } from './store';
 import type { View } from './view';
 
-/** The relays a server may go through, the zone its own name is in, and where it asks for the
- *  records of that name. */
+/** The relays in use, about where the server is, the zone its own name is in, and where it asks
+ *  for the records of that name. */
 export interface Network {
   zone: string;
   names: string;
-  relays: Relay[];
+  relays: Placed[];
+  from: Point | null;
 }
 
 /** What answering a server takes: the licences, the key passes are signed with, the relays, the
@@ -33,9 +35,17 @@ export interface Way {
   relays: Relay[];
 }
 
+/** Where the relays of a server are: the place its owner chose, null for the nearest, the one
+ *  they are in now, and every one there is to choose. */
+export interface Whereabouts {
+  chosen: string | null;
+  at: string | null;
+  open: Place[];
+}
+
 export interface Admission {
   relay: Way | null;
-  licence: View | null;
+  licence: (View & { place: Whereabouts }) | null;
 }
 
 export type Answer =
