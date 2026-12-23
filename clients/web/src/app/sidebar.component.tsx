@@ -9,6 +9,7 @@ import {
   Logo,
   Sidebar,
   styles,
+  useHasGlyph,
   useSidebar,
   useStyles,
 } from '@kromatv/ui/kit';
@@ -191,10 +192,11 @@ function GatedLink({ caps, to, icon, labelKey }: Readonly<GatedLinkProps>) {
 
 function ModuleNavLinks() {
   const items = useModuleNav('library');
+  const drawn = useHasGlyph();
   return (
     <>
       {items.map((n) => (
-        <NavItem key={`${n.moduleId}:${n.to}`} to={n.to} icon={resolveModuleIcon(n.icon)}>
+        <NavItem key={`${n.moduleId}:${n.to}`} to={n.to} icon={resolveModuleIcon(n.icon, drawn)}>
           {n.label}
         </NavItem>
       ))}

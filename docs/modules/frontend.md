@@ -48,8 +48,9 @@ export default defineModule({
   writes to that account. A server from 0.1.40 renders a `library` page this
   way.
 - `label` is a key of the module's `locales/`.
-- `icon` is a name from
-  [`module-icons.ts`](../../packages/module-sdk/src/module-icons.ts).
+- `icon` is the name of any [Tabler icon](https://tabler.io/icons), as in
+  `notebook`. The phone and tablet apps carry only the icons KROMA itself
+  uses, and show a grid of squares for another.
 - `requires` shows the link only to accounts with that permission. It hides a
   link and protects nothing: give the routes the page calls their own
   `requires`.

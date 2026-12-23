@@ -1,4 +1,5 @@
 import { AppPlatformContext } from '@kromatv/app';
+import { createIconLibrary, IconLibraryProvider } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useBrowserPlatform } from '#web/app/use-browser-platform.hook';
 import { NotificationBell } from '#web/features/notifications/panel.component';
@@ -17,6 +18,7 @@ import { CommandMenuButton } from '#web/shared/ui/commands/command-menu-button.c
 import { CompatGate } from '#web/shared/ui/connection/compat-gate.component';
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
 import { BootScreen } from '#web/shared/ui/page/boot-screen.component';
+import { everyGlyph } from '#ui/lib/icons/every-glyph';
 
 type Around = Readonly<{ children: ReactNode }>;
 
@@ -26,6 +28,8 @@ const NAV_ACTIONS = (
     <NotificationBell />
   </>
 );
+
+const ICONS = createIconLibrary({ loadGlyphs: everyGlyph });
 
 const loadCommandMenu = () =>
   import('#web/command-menu.component').then((menu) => menu.CommandMenu);
@@ -49,11 +53,13 @@ function SessionProviders({ children }: Around) {
 
 function ShellProviders({ children }: Around) {
   return (
-    <ModuleHostProvider>
-      <CommandMenuProvider load={loadCommandMenu}>
-        <NavActionsProvider actions={NAV_ACTIONS}>{children}</NavActionsProvider>
-      </CommandMenuProvider>
-    </ModuleHostProvider>
+    <IconLibraryProvider library={ICONS}>
+      <ModuleHostProvider>
+        <CommandMenuProvider load={loadCommandMenu}>
+          <NavActionsProvider actions={NAV_ACTIONS}>{children}</NavActionsProvider>
+        </CommandMenuProvider>
+      </ModuleHostProvider>
+    </IconLibraryProvider>
   );
 }
 
