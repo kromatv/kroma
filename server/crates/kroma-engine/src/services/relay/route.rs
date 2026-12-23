@@ -89,20 +89,23 @@ impl Relay {
     /// This server is reached as `host`, and stands so with the relay that
     /// serves it best.
     pub fn stands(&self, host: Option<String>, standing: Standing) {
-        let mut seen = self.0.write().unwrap_or_else(PoisonError::into_inner);
-        seen.host = host;
-        seen.standing = standing;
+        self.note(|seen| {
+            seen.host = host;
+            seen.standing = standing;
+        });
     }
 
     pub fn signed(&self, signed: Signed) {
-        let mut seen = self.0.write().unwrap_or_else(PoisonError::into_inner);
-        seen.signed = signed;
+        self.note(|seen| seen.signed = signed);
     }
 
     /// This server answers at `domain` too, or at none.
     pub fn attached(&self, domain: Option<Domain>) {
-        let mut seen = self.0.write().unwrap_or_else(PoisonError::into_inner);
-        seen.domain = domain;
+        self.note(|seen| seen.domain = domain);
+    }
+
+    fn note(&self, change: impl FnOnce(&mut Seen)) {
+        change(&mut self.0.write().unwrap_or_else(PoisonError::into_inner));
     }
 
     pub fn domain(&self) -> Option<Domain> {
