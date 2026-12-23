@@ -6,6 +6,7 @@ import { readPaid } from './subscriptions';
 import {
   type FakeSubscription,
   MONTHLY,
+  PAST,
   PRICES,
   period,
   selling,
@@ -81,6 +82,12 @@ describe('a subscription', () => {
     const { paid } = await read({ items: { data: [month] } });
 
     expect(paid).toMatchObject({ plan: 'plus-home', paidUntil: NOW + 31 * DAY, renews: true });
+  });
+
+  it('at a price the plan used to have pays for the same plan', async () => {
+    const { paid } = await read({ items: { data: [period(PAST)] } });
+
+    expect(paid).toMatchObject({ plan: 'plus-family', paidUntil: NOW + YEAR, renews: true });
   });
 
   it('for a price nobody configured is an error, so that Stripe announces it again', async () => {

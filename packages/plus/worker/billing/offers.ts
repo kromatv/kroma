@@ -7,8 +7,10 @@ const Currency = z.string().regex(/^[a-z]{3}$/);
 export const Every = z.enum(['year', 'month']);
 export type Every = z.infer<typeof Every>;
 
+const PriceId = z.string().startsWith('price_');
+
 const Price = z.object({
-  price: z.string().startsWith('price_'),
+  price: PriceId,
   amount: z.number().int().positive(),
 });
 
@@ -17,12 +19,14 @@ const Offer = z.object({
   year: Price,
   month: Price.optional(),
   currencies: z.tuple([Currency], Currency),
+  past: z.array(PriceId).optional(),
   isHeld: z.boolean().optional(),
 });
 
 /** What a plan costs: Stripe's product, and its price for a year and, where it is sold that way,
  *  for a month. An amount is in cents and the same in each currency. Whoever pays in another pays
- *  the first one converted. A plan that is held is shown, and nobody can buy it. */
+ *  the first one converted. `past` lists the prices it had before, which buyers may still be
+ *  paying. A plan that is held is shown, and nobody can buy it. */
 export type Offer = z.infer<typeof Offer>;
 
 const Offers = z.partialRecord(SoldPlanId, Offer);
@@ -44,13 +48,13 @@ export function offersOf(configured: unknown): Offers {
 export const unheld = (offers: Offers): Offers =>
   new Map([...offers].filter(([, { isHeld }]) => !isHeld));
 
-/** Every price of an offer, the year's first. */
+/** Every price an offer can be bought at, the year's first. */
 export const pricesOf = ({ year, month }: Offer): string[] =>
   [year, month].flatMap((sold) => (sold ? [sold.price] : []));
 
-/** The plan `price` pays for, `undefined` for one that is in no offer. */
+/** The plan `price` pays for, now or in the past, `undefined` for one that is in no offer. */
 export const planOf = (offers: Offers, price: string): SoldPlanId | undefined =>
-  [...offers].find(([, offer]) => pricesOf(offer).includes(price))?.[0];
+  [...offers].find(([, offer]) => [...pricesOf(offer), ...(offer.past ?? [])].includes(price))?.[0];
 
 /** The plans on sale as anyone may read them, those of `buyable` available. */
 export function priceList(offers: Offers, buyable: Offers) {

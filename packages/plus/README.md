@@ -190,8 +190,9 @@ Once, for each Stripe account:
    ```
 
    Each plan has the price of a year, then that of a month. Leave the second one out,
-   and the plan is sold by the year alone. A price is the same number in every currency listed. Whoever pays in another one
-   pays the first of them converted, at Stripe's rate.
+   and the plan is sold by the year alone. A price is the same number in every currency
+   listed. Whoever pays in another one pays the first of them converted, at Stripe's
+   rate.
 
    Run again, it changes what differs and adds nothing. A plan made by hand in the
    dashboard is taken over when the lookup key of its price is the plan's name, such
@@ -215,24 +216,27 @@ Once, for each Stripe account:
 On the page where they manage their subscription, a buyer changes plan whenever they
 like, up or down, and goes from months to years or back. What they choose starts at
 once, and what is left of what they had is taken off its price or kept as a credit in
-Stripe. Each night the Worker puts the plans of `OFFERS` that are not held on that page, and no other.
+Stripe. Each night the Worker puts the plans of `OFFERS` that are not held on that
+page, and no other.
 
-A price that sold once stays in Stripe for the people who pay it. Before taking
-one out of `OFFERS`, move its subscriptions to another: an announcement for a
-price this Worker does not know is answered 500, and Stripe repeats it for three
-days.
+To change a price, make the new one in Stripe, put it in `OFFERS`, and move the old
+one to that plan's `past`: `"past": ["price_..."]`. New buyers pay the new price, and
+whoever pays the old one goes on doing so until their subscription is moved in Stripe,
+which the terms allow from the first renewal at least 30 days after an email. An
+announcement for a price that is nowhere in `OFFERS` is answered 500, and Stripe
+repeats it for three days.
 
 ## Paying a buyer back
 
 The operator's page gives back the latest payments, or the whole months that are left
-of the year, and stops the subscription. Whoever pays by the month has none left. The latest payments are all those of the last
-fourteen days, since a buyer who changed plan made two, or the last one when it is
-older. The months count at the price of the plan the buyer has now, with the credit a
-smaller plan left them, and come out of the newest payment first. A refund made in Stripe's dashboard
-or by Link's support does the same when it is for the whole payment. One for a
-part of it changes nothing here, so stop the subscription there too when that is
-what was agreed. An error on that page means Stripe refused: nothing was paid
-back, and the Worker's log has the call and its status.
+of the year, and stops the subscription. Whoever pays by the month has none left. The
+latest payments are all those of the last fourteen days, since a buyer who changed plan
+made two, or the last one when it is older. The months count at the price of the plan
+the buyer has now, with the credit a smaller plan left them, and come out of the newest
+payment first. A refund made in Stripe's dashboard or by Link's support does the same
+when it is for the whole payment. One for a part of it changes nothing here, so stop the
+subscription there too when that is what was agreed. An error on that page means Stripe
+refused: nothing was paid back, and the Worker's log has the call and its status.
 
 ## The operator's page
 

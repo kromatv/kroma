@@ -3,6 +3,7 @@ import { DAY, NOW, type Service } from '../test-support';
 
 export const PRICES = { 'plus-home': 'price_ten', 'plus-family': 'price_many' };
 export const MONTHLY = 'price_ten_a_month';
+export const PAST = 'price_many_before';
 export const WEBHOOK_SECRET = 'whsec_test';
 export const YEAR = 365 * DAY;
 
@@ -153,18 +154,19 @@ export async function askedOf(request: Request): Promise<Asked> {
 
 const currencies = ['usd', 'eur'];
 const OFFERS = {
-      'plus-home': {
-        product: 'prod_1',
-        year: { price: PRICES['plus-home'], amount: 2900 },
-        month: { price: MONTHLY, amount: 300 },
-        currencies,
-      },
-      'plus-family': {
-        product: 'prod_2',
-        year: { price: PRICES['plus-family'], amount: 5900 },
-        currencies,
-      },
-    };
+  'plus-home': {
+    product: 'prod_1',
+    year: { price: PRICES['plus-home'], amount: 2900 },
+    month: { price: MONTHLY, amount: 300 },
+    currencies,
+  },
+  'plus-family': {
+    product: 'prod_2',
+    year: { price: PRICES['plus-family'], amount: 5900 },
+    past: [PAST],
+    currencies,
+  },
+};
 
 /** Puts a fake Stripe behind `fetch`, and `plus` in the business of selling. */
 export function selling(plus: Service): FakeStripe {
