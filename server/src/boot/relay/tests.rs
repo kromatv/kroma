@@ -23,6 +23,7 @@ use tokio_rustls::TlsConnector;
 use crate::api::test_support::{store_settings, test_app, TestApp};
 
 const ZONE: &str = "kroma.test";
+const CHOSEN: &str = "max.kroma.test";
 const VISITOR: &str = "81.2.69.160:51000";
 const SOON: Duration = Duration::from_secs(8);
 
@@ -97,6 +98,17 @@ impl Fixture {
         Knock::challenge(&mut stream).await.unwrap();
         Knock::welcome(&mut stream).await.unwrap();
         (stream, knock)
+    }
+
+    async fn welcomed_with(&self, pass: &str) -> TcpStream {
+        loop {
+            let (mut stream, _) = timeout(SOON, self.relay.accept()).await.unwrap().unwrap();
+            if Knock::read(&mut stream).await.is_ok_and(|knock| knock.pass == pass) {
+                Knock::challenge(&mut stream).await.unwrap();
+                Knock::welcome(&mut stream).await.unwrap();
+                return stream;
+            }
+        }
     }
 
     async fn brings(&self, from: &str) -> TcpStream {
@@ -227,6 +239,25 @@ async fn another_relay_is_added_and_the_first_keeps_its_connections() {
     assert_eq!(knock.pass, "a pass");
     let still = timeout(Duration::from_millis(300), waiting.read(&mut [0; 1])).await;
     assert!(still.is_err(), "the first relay's connection was closed");
+}
+
+#[tokio::test]
+async fn a_server_given_another_name_comes_back_to_the_relay_under_it() {
+    let app = test_app();
+    let signed = certified(&app, CHOSEN);
+    let f = Fixture::showing(app, signed).await;
+    f.led();
+    let (waiting, _) = f.welcomed().await;
+
+    let relays = [f.relay_at(&f.relay, "eu1")];
+    let way = json!({ "pass": "with a name", "zone": ZONE, "host": CHOSEN, "relays": relays });
+    store_settings(&f.app, &[(RELAY_SETTING, way)]);
+
+    assert!(closes(waiting).await);
+    let _back = f.welcomed_with("with a name").await;
+    let address = format!("https://{CHOSEN}");
+    f.becomes(|route| *route == RelayRoute::Connected { address: address.clone() })
+        .await;
 }
 
 #[tokio::test]

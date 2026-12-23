@@ -87,6 +87,7 @@ What the module gets back from the licence service goes in the setting
 {
   "pass": "v1.<payload>.<signature>",
   "zone": "<the domain every server's name is under>",
+  "host": "<the host its owner chose for this server, left out without one>",
   "relays": [{ "name": "<the relay's name>", "address": "<host>:443", "key": "<its public key>" }],
   "names": "https://plus.kroma.tv/v1/name"
 }
@@ -99,10 +100,10 @@ module can neither answer one nor have one answered.
 
 Before it asks for [a certificate](relay.md#the-certificate-of-a-servers-name),
 the core sends `POST /v1/name` with `{server, payload, signature}`. The payload is
-the JSON text `{to, ts, account}`: the host it is sent to, the time in unix
-seconds, and the URL of the account the certificate will be asked from. The
-answer is `{host, wait}`, where `wait` is how many seconds to leave before the
-authorities can be sure to read the records.
+the JSON text `{to, ts, account, host}`: the host it is sent to, the time in unix
+seconds, the URL of the account the certificate will be asked from, and the host
+the certificate is for. The answer is `{host, wait}`, where `wait` is how many
+seconds to leave before the authorities can be sure to read the records.
 
 ## The pass
 

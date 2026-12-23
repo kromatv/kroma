@@ -9,6 +9,7 @@ import { marketOf, Purchased, turnAway } from './market';
 import { offersOf, priceList } from './offers';
 import { type Books, writeDown } from './paid-licences';
 import { endWhatPaid } from './refunds';
+import { RoomTb, withRoom } from './room';
 import { SHOP } from './shop-mark';
 import { isFromStripe } from './signature';
 import { stripeWith } from './stripe';
@@ -25,6 +26,7 @@ export interface BillingEnv {
   ORDERS_URL: string;
   PORTAL?: string;
   OFFERS?: unknown;
+  ROOM_TB?: unknown;
   SELLER?: unknown;
   SOLD_IN?: unknown;
   STRIPE_KEY?: string;
@@ -33,6 +35,8 @@ export interface BillingEnv {
 
 const MAX_EVENT_BYTES = 256 * 1024;
 const PRICES_MAX_AGE = 3600;
+
+const nowSecs = () => Math.floor(Date.now() / 1000);
 
 const Announced = z.union([
   z.object({
@@ -66,9 +70,12 @@ export function tillOf(env: BillingEnv): Till | null {
   const { STRIPE_KEY: key, SITE_URL: site, ORDERS_URL: orders, PORTAL: portal } = env;
   const offers = offersOf(env.OFFERS);
   const isLocal = new URL(env.PUBLIC_URL).hostname === 'localhost';
-  return key && offers.size > 0 && (isLocal || !isTestKey(key))
-    ? { stripe: stripeWith(key), offers, market: marketOf(env), site, orders, portal }
-    : null;
+  if (!key || offers.size === 0 || (isTestKey(key) && !isLocal)) {
+    return null;
+  }
+  const room = { db: env.PLUS_DB, roomTb: RoomTb.parse(env.ROOM_TB) };
+  const buyable = (now: number) => withRoom(offers, room, now);
+  return { stripe: stripeWith(key), offers, buyable, market: marketOf(env), site, orders, portal };
 }
 
 /** The books a Worker's settings open. */
@@ -94,7 +101,7 @@ async function follow({ data }: Announced, office: Office): Promise<void> {
     await endWhatPaid(till.stripe, data.object.payment_intent);
     return;
   }
-  const now = Math.floor(Date.now() / 1000);
+  const now = nowSecs();
   if ('customer_details' in data.object) {
     if (!(await turnAway(till, data.object, now))) {
       await welcome(office, data.object);
@@ -111,12 +118,12 @@ async function follow({ data }: Announced, office: Office): Promise<void> {
 export function billingRoutes() {
   const routes = new Hono<{ Bindings: BillingEnv }>();
 
-  routes.get('/plans', (c) => {
+  routes.get('/plans', async (c) => {
     const till = tillOf(c.env);
     c.header('cache-control', `public, max-age=${PRICES_MAX_AGE}`);
     c.header('access-control-allow-origin', '*');
     return c.json({
-      plans: till ? priceList(till.offers) : [],
+      plans: till ? priceList(await till.buyable(nowSecs())) : [],
       soldIn: till ? till.market.countries : [],
     });
   });
@@ -128,7 +135,7 @@ export function billingRoutes() {
       return c.json({ error: 'not-on-sale' }, 503);
     }
     const delivery = { body: await c.req.text(), header: c.req.header('stripe-signature') ?? '' };
-    if (!(await isFromStripe(delivery, secret, Math.floor(Date.now() / 1000)))) {
+    if (!(await isFromStripe(delivery, secret, nowSecs()))) {
       return c.json({ error: 'not-signed' }, 401);
     }
     const announced = Announced.safeParse(JSON.parse(delivery.body));
