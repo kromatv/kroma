@@ -1,19 +1,16 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { type CornerValue, sharedStyle, type StyleScope, useStyleScope } from '#ui/core';
-import { Box } from '#ui/components/atoms/box';
 import { delegateOf, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { useFrostCoat } from '#ui/components/atoms/frost';
-import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
-import { Spinner } from '#ui/components/atoms/spinner';
-import { Text } from '#ui/components/atoms/text';
+import type { IconName } from '#ui/components/atoms/icon';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
-import { useGroupMember } from '#ui/lib/parts/group-shape';
+import { groupedScale, type GroupMember, useGroupMember } from '#ui/lib/parts/group-shape';
+import { ButtonContent, Dimmable } from './button-content.component';
 import {
   type ButtonSize,
   type ButtonVariant,
   buttonVariants,
-  CONTENT_GAP,
   FROSTED,
   UNFILLED,
 } from './button-variants';
@@ -57,20 +54,47 @@ function cornerOf(radius: CornerValue | undefined, scope: StyleScope) {
   return radius === undefined ? null : sharedStyle(`button:radius:${radius}`, { radius }, scope);
 }
 
+type Look = Pick<ButtonProps, 'variant' | 'size' | 'block' | 'active'>;
+
+function useLook(look: Look, group: GroupMember) {
+  const { variant = 'primary', size = group.size, block, active } = look;
+  const defaults = useEntryDefaults();
+  return { variant, size: size ?? defaults.size, block, active };
+}
+
+interface Worn extends Pick<ButtonProps, 'radius' | 'style'> {
+  disabled: boolean;
+  group: GroupMember;
+}
+
+function useCoat(look: ReturnType<typeof useLook>, { radius, style, disabled, group }: Worn) {
+  const { variant } = look;
+  const { root } = buttonVariants(look, { disabled });
+  const corner = cornerOf(radius, useStyleScope());
+  const frost = useFrostCoat([root, corner, group.style, style], {
+    on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
+    floats: variant === 'scrim',
+  });
+  return { layer: frost.layer, box: [frost.style, corner, group.style, style] };
+}
+
+const pressOf = ({ loading, onPress }: Pick<ButtonProps, 'loading' | 'onPress'>) =>
+  loading ? { inert: true, busy: true } : { onPress };
+
 /** The action primitive: a <Focusable>, so it is a mouse button in the browser and
  *  a D-pad target on a TV, with the amber ring and the design's 1.04 press scale
  *  already wired. The design itself lives in button-variants.ts. */
 function Button({
-  variant = 'primary',
+  variant,
   size,
-  block = false,
+  block,
+  active,
   radius,
-  active = false,
   icon,
   iconRight,
   label,
   loading = false,
-  asChild = false,
+  asChild,
   children,
   style,
   disabled = false,
@@ -80,47 +104,30 @@ function Button({
   onBlur,
   ...focusProps
 }: Readonly<ButtonProps>) {
-  const scope = useStyleScope();
-  const entryDefaults = useEntryDefaults();
-  const delegate = delegateOf(asChild, children);
   const group = useGroupMember(onFocus, onBlur);
-  const shell = size ?? group.size ?? entryDefaults.size;
-  const s = buttonVariants({ variant, size: shell, block, active }, { disabled });
-  const corner = cornerOf(radius, scope);
-  const frost = useFrostCoat([s.root, corner, group.style, style], {
-    on: FROSTED.has(variant) || (disabled && !UNFILLED.has(variant)),
-    floats: variant === 'scrim',
-  });
-  const box = [frost.style, corner, group.style, style];
+  const look = useLook({ variant, size, block, active }, group);
+  const coat = useCoat(look, { radius, style, disabled, group });
+  const delegate = delegateOf(asChild, children);
   return (
     <Focusable
       {...focusProps}
+      {...pressOf({ loading, onPress })}
       asChild={asChild}
-      onPress={loading ? undefined : onPress}
       onFocus={group.onFocus}
       onBlur={group.onBlur}
       disabled={disabled}
-      inert={loading}
-      busy={loading || undefined}
-      focusScale={focusScale ?? (group.grouped ? 1 : 1.04)}
+      focusScale={groupedScale(group, focusScale)}
       label={label}
       sv={buttonVariants}
-      vars={{ variant, size: shell, block, active }}
-      style={box}
+      vars={look}
+      style={coat.box}
     >
-      {(state) =>
+      {({ slots }) =>
         delegate.wrap(
           <>
-            {frost.layer}
+            {coat.layer}
             <Dimmable dim={disabled}>
-              <ButtonContent
-                glyph={state.slots.icon}
-                icon={icon}
-                iconRight={iconRight}
-                label={label}
-                labelStyle={state.slots.label}
-                loading={loading}
-              >
+              <ButtonContent {...{ slots, icon, iconRight, label, loading }}>
                 {delegate.content}
               </ButtonContent>
             </Dimmable>
@@ -128,56 +135,6 @@ function Button({
         )
       }
     </Focusable>
-  );
-}
-
-// A disabled button fades its ink as ONE group, so an icon's own strokes never
-// double-paint - and the fill's alpha stays above that group, or the frost
-// child would have nothing left to blur.
-function Dimmable({ dim, children }: Readonly<{ dim: boolean; children: ReactNode }>) {
-  if (!dim) {
-    return children;
-  }
-  return (
-    <Box row center gap={CONTENT_GAP} opacity={0.5}>
-      {children}
-    </Box>
-  );
-}
-
-// Its own component because every part is optional, and `<Button>` above is
-// already deciding variant, ink, hover, frost and press state.
-function ButtonContent({
-  glyph,
-  icon,
-  iconRight,
-  label,
-  labelStyle,
-  loading,
-  children,
-}: Readonly<{
-  glyph: Pick<IconProps, 'color' | 'size'>;
-  icon?: IconName;
-  iconRight?: IconName;
-  label?: string;
-  labelStyle: StyleProp<TextStyle>;
-  loading: boolean;
-  children?: ReactNode;
-}>) {
-  // A busy button shows the spinner INSTEAD of its leading glyph, so the row
-  // keeps its width and nothing shifts when the press resolves.
-  const leading = loading ? (
-    <Spinner size={glyph.size} color={glyph.color} />
-  ) : (
-    icon && <Icon name={icon} {...glyph} />
-  );
-  return (
-    <>
-      {leading}
-      {label === undefined ? null : <Text style={labelStyle}>{label}</Text>}
-      {children}
-      {iconRight ? <Icon name={iconRight} {...glyph} /> : null}
-    </>
   );
 }
 
