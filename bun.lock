@@ -881,6 +881,28 @@
         "vitest": "^5.1.2",
       },
     },
+    "packages/kromies": {
+      "name": "@kromatv/kromies",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/ui": "workspace:*",
+        "@react-three/fiber": "^9.8.2",
+        "three": "^0.186.1",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@types/three": "^0.186.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "typescript": "^7.1.2",
+        "vitest": "^5.1.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+      },
+    },
     "packages/lan-beacon": {
       "name": "@kromatv/lan-beacon",
       "version": "0.0.0",
@@ -1983,6 +2005,8 @@
     "@kromatv/installer": ["@kromatv/installer@workspace:packages/installer"],
 
     "@kromatv/kit": ["@kromatv/kit@workspace:apps/kit"],
+
+    "@kromatv/kromies": ["@kromatv/kromies@workspace:packages/kromies"],
 
     "@kromatv/lan-beacon": ["@kromatv/lan-beacon@workspace:packages/lan-beacon"],
 

@@ -1,0 +1,10 @@
+The app on the screens of the laptop, the phone and the tablet shows posters and
+pictures of open films, scaled down and otherwise unchanged:
+
+Spring, Cosmos Laundromat, Sprite Fright, Charge, WING IT!
+(c) Blender Foundation | studio.blender.org
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Sintel, Tears of Steel
+(c) Blender Foundation | durian.blender.org, mango.blender.org
+Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/

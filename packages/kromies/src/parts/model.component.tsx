@@ -1,0 +1,37 @@
+import { useLoader } from '@react-three/fiber';
+import { Suspense, use, useMemo } from 'react';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { finished } from '../skin/fabric';
+import { ArrivedContext } from '../stage/arrived.context';
+import { useRefit } from '../stage/refit.context';
+
+/** The accessories are modelled on the resting body, and the head carries them. */
+const FROM_HEAD = [0, -0.326, 0.01] as const;
+
+const ORIGIN = [0, 0, 0] as const;
+
+export interface ModelProps {
+  src: string;
+  /** Where its own middle goes, when it was modelled round the origin. */
+  at?: readonly [number, number, number];
+  /** What carries it. Defaults to the head, which moves. */
+  on?: 'head' | 'ground';
+}
+
+function Loaded({ src, at = ORIGIN, on = 'head' }: Readonly<ModelProps>) {
+  const { scene } = useLoader(GLTFLoader, src);
+  const model = useMemo(() => finished(scene.clone()), [scene]);
+  const [x, y, z] = on === 'head' ? FROM_HEAD : ORIGIN;
+  useRefit();
+  return <primitive object={model} position={[x + at[0], y + at[1], z + at[2]]} />;
+}
+
+/** A model that the head carries. A body that is there already does not wait for it. */
+export function Model(props: Readonly<ModelProps>) {
+  const arrived = use(ArrivedContext);
+  return (
+    <Suspense fallback={arrived ? null : <Loaded {...props} />}>
+      <Loaded {...props} />
+    </Suspense>
+  );
+}
