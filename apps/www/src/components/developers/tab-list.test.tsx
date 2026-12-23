@@ -13,6 +13,7 @@ function Files() {
       choices={[
         { id: 'lib.rs', label: 'lib.rs' },
         { id: 'row.rs', label: 'row.rs' },
+        { id: 'kept.rs', label: 'kept.rs' },
       ]}
       value={file}
       onChange={setFile}
@@ -34,7 +35,9 @@ describe('TabList', () => {
     expect(chosen().textContent).toBe('row.rs');
     expect(document.activeElement).toBe(chosen());
     expect(chosen().tabIndex).toBe(0);
-    expect(screen.getByRole('tab', { selected: false }).tabIndex).toBe(-1);
+    expect(screen.getAllByRole('tab', { selected: false }).map((tab) => tab.tabIndex)).toEqual([
+      -1, -1,
+    ]);
     expect(screen.getByRole('tablist').tabIndex).toBe(-1);
   });
 
