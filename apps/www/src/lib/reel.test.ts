@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { played, SCENES, sceneAt } from './reel.ts';
+import { SCENES, sceneAt } from './reel.ts';
 
 describe('sceneAt', () => {
   it('names the film on screen, from its first frame', () => {
@@ -20,15 +20,5 @@ describe('SCENES', () => {
       const before = SCENES[at - 1];
       expect(scene.from).toBeCloseTo(before ? before.from + before.span : 0, 3);
     }
-  });
-});
-
-describe('played', () => {
-  it('goes from nothing to all of a scene and stops there', () => {
-    const scene = { from: 10, span: 4 };
-
-    expect(played(scene, 3)).toBe(0);
-    expect(played(scene, 11)).toBe(0.25);
-    expect(played(scene, 30)).toBe(1);
   });
 });

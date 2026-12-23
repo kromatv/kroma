@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useId, useMemo, useRef } from 'react';
 import { TextInput, type View } from 'react-native';
 import { activeTheme, color, sharedStyle, useStyleScope } from '#ui/core';
+import { a11yState } from '#ui/lib/a11y/a11y';
 import { useRowInView } from '#ui/lib/popup/anchored-keys.hook';
 import { focusTrigger, useAnchoredPlacement } from '#ui/lib/popup/anchored-panel';
 import { AnchoredPopup, LISTBOX } from '#ui/lib/popup/anchored-popup.component';
@@ -59,6 +60,7 @@ function Entry({ at, placeholder, entryRef, within }: Readonly<EntryProps>) {
     <TextInput
       ref={entryRef}
       role="combobox"
+      {...a11yState({ invalid: surface.look.invalid })}
       aria-expanded={at.drawn}
       aria-controls={at.listId}
       aria-activedescendant={activeRowId(at)}

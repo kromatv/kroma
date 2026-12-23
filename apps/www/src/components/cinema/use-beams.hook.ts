@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { type Beams, shineBeams } from '#site/lib/beams/beams';
-
-const wantsMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { wantsMotion } from '#site/lib/wants-motion';
 
 /** The beams of the KROMA intro on a canvas, coming out of the `lamp`, dimmer
  *  behind the `words`. They stand still for a reader who asked for less motion. */

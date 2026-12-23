@@ -12,6 +12,7 @@ import { kromaCatalogs } from '@kromatv/core/vite';
 import { kromaModule } from '@kromatv/module-sdk/vite';
 import { kromaNames } from '@kromatv/ui/vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 const dir = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -138,6 +139,15 @@ const sharing = testFiles.filter((file) => !mocking.includes(file));
 
 const webExclude = [...configDefaults.exclude, '**/*.native.test.*', ...auditInclude];
 
+const uncountedOnceCompiled = (): Plugin => ({
+  name: 'kroma:uncounted-once-compiled',
+  enforce: 'post',
+  transform: (code) =>
+    code.includes('react/compiler-runtime')
+      ? { code: `/* istanbul ignore file */${code}`, map: null }
+      : null,
+});
+
 type Files = { name: string; include: string[]; exclude: string[] };
 
 const shared = (files: Files) => ({ ...files, isolate: false });
@@ -214,7 +224,13 @@ export default defineConfig({
         }),
       ),
       {
-        plugins: [...plugins(), kromaNames({ repoRoot: dir('.') }), reactCompiler(), react()],
+        plugins: [
+          ...plugins(),
+          kromaNames({ repoRoot: dir('.') }),
+          reactCompiler(),
+          react(),
+          uncountedOnceCompiled(),
+        ],
         resolve: { alias, extensions: WEB_EXTENSIONS, dedupe },
         test: {
           name: 'audit',

@@ -18,6 +18,7 @@ import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
 import { useStyles } from '#ui/core/styles';
+import { a11yState } from '#ui/lib/a11y/a11y';
 import { Caret } from '#ui/lib/field/caret.component';
 import { useContentHeight } from '#ui/lib/field/content-height.hook';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
@@ -146,6 +147,7 @@ function TextArea({
           placeholder={placeholder}
           placeholderTextColor={color(PLACEHOLDER, activeTheme(scope.theme))}
           accessibilityLabel={label}
+          {...a11yState({ invalid })}
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="sentences"

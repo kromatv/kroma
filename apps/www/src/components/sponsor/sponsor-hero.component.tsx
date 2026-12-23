@@ -6,7 +6,7 @@ import { m } from '#site/paraglide/messages';
 export function SponsorHero() {
   return (
     <>
-      <LitTop title={m.sponsor_title()} lead={m.sponsor_intro()} />
+      <LitTop title={m.sponsor_title()} lead={m.sponsor_intro()} kromie="love" />
       <Container className="pb-8">
         <GiveCard />
       </Container>

@@ -32,26 +32,28 @@ function ringed(): string[] {
 const mounted = () =>
   [...document.querySelectorAll('[role="button"]')].map((el) => el.getAttribute('aria-label'));
 
+function PlainGrid({ initialIndex }: Readonly<{ initialIndex: number }>) {
+  return (
+    <VirtualGrid
+      data={OPTIONS}
+      columns={1}
+      itemHeight={ROW}
+      rowGap={GAP}
+      width={520}
+      style={{ height: LIST, width: 520 }}
+      initialIndex={initialIndex}
+      renderItem={(option) => (
+        <Focusable label={option} style={{ width: 520, height: ROW }}>
+          {null}
+        </Focusable>
+      )}
+    />
+  );
+}
+
 function open(initialIndex: number) {
   const view = render(
-    <StrictMode>
-      {onScreen(
-        <VirtualGrid
-          data={OPTIONS}
-          columns={1}
-          itemHeight={ROW}
-          rowGap={GAP}
-          width={520}
-          style={{ height: LIST, width: 520 }}
-          initialIndex={initialIndex}
-          renderItem={(option) => (
-            <Focusable label={option} style={{ width: 520, height: ROW }}>
-              {null}
-            </Focusable>
-          )}
-        />,
-      )}
-    </StrictMode>,
+    <StrictMode>{onScreen(<PlainGrid initialIndex={initialIndex} />)}</StrictMode>,
   );
   layout(contentRoot(view.container), { width: 520, height: LIST });
   return view;
@@ -143,6 +145,17 @@ function openWithHeader(initialIndex: number) {
   layout(contentRoot(view.container), { width: 520, height: LIST });
   return view;
 }
+
+describe('a grid opened on its first row, drawn once', () => {
+  it('follows the first press', () => {
+    const view = render(onScreen(<PlainGrid initialIndex={0} />));
+    layout(contentRoot(view.container), { width: 520, height: LIST });
+
+    press('ArrowDown');
+
+    expect(ringed()).toEqual(['row 1']);
+  });
+});
 
 describe('a grid whose first row is its header', () => {
   it('opens on the header, which is row 0 like any other', () => {

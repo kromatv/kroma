@@ -1,18 +1,19 @@
 import { site } from '@kromatv/site-meta';
 import { createFileRoute } from '@tanstack/react-router';
 import { Button } from '#site/components/button.component';
+import { LitTop } from '#site/components/cinema/lit-top.component';
 import { BugReport } from '#site/components/contact/bug-report.component';
 import { ContactCard } from '#site/components/contact/contact-card.component';
 import { SupportQuestions } from '#site/components/contact/support-questions.component';
 import { Container } from '#site/components/container.component';
 import { LinkRows } from '#site/components/link-rows.component';
-import { PageTop } from '#site/components/page-top.component';
 import { Section } from '#site/components/section.component';
 import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/support')({
+  staticData: { stage: true },
   head: () =>
     seo({
       lang: getLocale(),
@@ -52,7 +53,7 @@ function Places() {
 function Support() {
   return (
     <>
-      <PageTop title={m.support_title()} lead={m.support_intro()} />
+      <LitTop title={m.support_title()} lead={m.support_intro()} kromie="think" />
       <Container className="space-y-12 pb-16 sm:pb-24">
         <Places />
         <ContactCard

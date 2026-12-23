@@ -3,7 +3,13 @@ import { useT } from '@kromatv/ui';
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { Chip } from '#web/shared/ui/media/chip.component';
-import { audioLine, audioTracksIn, subtitleLine, videoLine } from '#web/shared/ui/media/file-lines';
+import {
+  audioLine,
+  audioTracksIn,
+  subtitleLine,
+  subtitleTracksIn,
+  videoLine,
+} from '#web/shared/ui/media/file-lines';
 
 const sDefinition = styles({
   rule: { borderBottomWidth: 1, borderBottomColor: 'white/6' },
@@ -65,10 +71,11 @@ export function FileTracks({ file }: Readonly<{ file: MediaFile }>) {
         ))}
       </Section>
       <Section label={t('mediaInfo.subtitles')} empty={t('mediaInfo.noSubs')} last>
-        {file.subtitles.map((track) => (
+        {subtitleTracksIn(file).map((track) => (
           <Track
-            key={`sub-${track.language ?? 'und'}-${track.codec}`}
+            key={`sub-${track.index}`}
             line={subtitleLine(t, track)}
+            badge={track.forced ? t('player.subForced') : undefined}
           />
         ))}
       </Section>
