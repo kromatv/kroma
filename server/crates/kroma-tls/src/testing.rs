@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 use crate::shown::{Shown, Side};
 use crate::{ensure_self_signed, install_crypto_provider};
 
-pub(crate) use client::{shown_at, shown_to, trusted_as};
+pub(crate) use client::{shown_at, shown_by, shown_to, trusted_as};
 
 const TOKEN: &str = "a-token";
 const ACME_IDENTIFIER: &[u8] = &[0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x01, 0x1f];
