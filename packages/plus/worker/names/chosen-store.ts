@@ -1,12 +1,15 @@
 import type { D1Database } from '../database';
 
-/** The names licences chose for their servers. A name one had stays closed to the others. */
+/** What licences chose for their servers to be reached by. A name one had stays closed to the
+ *  others. */
 export interface ChosenStore {
   /** Whether the licence may take `name`, null for none. */
   isFree: (licence: string, name: string | null) => Promise<boolean>;
-  /** Gives the licence `name` in place of the one it has, null for none. False when another
-   *  licence has it. */
+  /** Gives the licence `name` in place of the one it has, null for none, and takes its domain
+   *  away, which leads to the old one. False when another licence has it. */
   rename: (licence: string, name: string | null, now: number) => Promise<boolean>;
+  /** Gives the licence `domain`, and takes it from the one that had it. Null for none. */
+  attach: (licence: string, domain: string | null) => Promise<void>;
 }
 
 const FREE = `NOT EXISTS (SELECT 1 FROM licences o WHERE o.name = ?2 AND o.id <> ?1)
@@ -30,10 +33,16 @@ export function chosenStore(db: D1Database): ChosenStore {
     async rename(licence, name, now) {
       await db.prepare(KEEP).bind(licence, now).run();
       return finds(
-        `UPDATE licences SET name = ?2 WHERE id = ?1 AND ${FREE} RETURNING id`,
+        `UPDATE licences SET name = ?2, domain = NULL WHERE id = ?1 AND ${FREE} RETURNING id`,
         licence,
         name,
       );
+    },
+    async attach(licence, domain) {
+      await db.batch([
+        db.prepare('UPDATE licences SET domain = NULL WHERE domain = ?1').bind(domain),
+        db.prepare('UPDATE licences SET domain = ?2 WHERE id = ?1').bind(licence, domain),
+      ]);
     },
   };
 }

@@ -22,11 +22,13 @@ export interface Desk {
 }
 
 /** Everything a server needs to go through a relay: its pass, the host that was chosen for it
- *  when one was, and the relays with the key each one proves itself with. */
+ *  when one was, the domain its owner attached to that host when they did, and the relays with
+ *  the key each one proves itself with. */
 export interface Way {
   pass: string;
   zone: string;
   host?: string;
+  domain?: string;
   names: string;
   relays: { name: string; address: string; key: string }[];
 }
@@ -38,4 +40,4 @@ export interface Admission {
 
 export type Answer =
   | { status: 200; body: Admission | { key: string } | { url: string } }
-  | { status: 404 | 409 | 429; body: { error: string } };
+  | { status: 404 | 409 | 429 | 503; body: { error: string } };
