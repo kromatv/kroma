@@ -29,7 +29,7 @@ function render() {
   const item = movie();
   const videoRef = { current: null };
   const getPosition = atPosition(0);
-  return renderHook(() => useResumeProgress(videoRef, item, getPosition));
+  return renderHook(() => useResumeProgress({ videoRef, mounted: 'one', item, getPosition }));
 }
 
 const atPosition = (sec: number) => () => sec;
@@ -39,8 +39,17 @@ function watch(sec: number, over: Parameters<typeof movie>[0] = {}, duration = N
   const video = fakeVideo({ duration });
   const videoRef = { current: video.el };
   const getPosition = atPosition(sec);
-  const view = renderHook(() => useResumeProgress(videoRef, item, getPosition));
-  return { ...view, video };
+  const view = renderHook(
+    ({ mounted }) => useResumeProgress({ videoRef, mounted, item, getPosition }),
+    { initialProps: { mounted: 'one' } },
+  );
+  const replace = () => {
+    const other = fakeVideo({ duration });
+    videoRef.current = other.el;
+    view.rerender({ mounted: 'two' });
+    return other;
+  };
+  return { ...view, video, replace };
 }
 
 beforeEach(() => {
@@ -147,6 +156,19 @@ describe('useResumeProgress saving', () => {
     window.dispatchEvent(new Event('beforeunload'));
 
     expect(save).toHaveBeenCalledTimes(3);
+  });
+
+  it('listens to the element that takes the place of the first one', () => {
+    const { video, replace } = watch(42);
+
+    const other = replace();
+    expect(save).not.toHaveBeenCalled();
+    video.fire('pause');
+    other.fire('pause');
+    other.fire('ended');
+
+    expect(save).toHaveBeenCalledOnce();
+    expect(setWatched).toHaveBeenCalledOnce();
   });
 
   it('does not keep the first five seconds of a title', () => {

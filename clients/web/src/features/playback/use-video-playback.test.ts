@@ -99,6 +99,7 @@ describe('useVideoPlayback transport', () => {
     expect(v.muted).toBe(true);
     act(() => result.current.applyRate(1.5));
     expect(v.playbackRate).toBe(1.5);
+    expect(v.defaultPlaybackRate).toBe(1.5);
   });
 });
 

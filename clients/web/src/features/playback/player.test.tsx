@@ -25,6 +25,7 @@ interface Mocks {
 
 const H = vi.hoisted((): Mocks => ({ beat: null, castAt: null }));
 const progress = vi.hoisted(() => vi.fn());
+const save = vi.hoisted(() => vi.fn(async (..._saved: unknown[]) => ({ watched: false })));
 
 vi.mock('@kromatv/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui')>()),
@@ -42,13 +43,14 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
 }));
 vi.mock('#web/shared/lib/providers/auth', () => {
   const client = {
-    playback: { itemProgress: progress, save: async () => ({ watched: false }) },
+    playback: { itemProgress: progress, save },
   };
   return { useAuth: () => ({ client, user: { id: 'u1' } }), useViewerId: () => 'u1' };
 });
-vi.mock('#web/shared/lib/providers/watched', () => ({
-  useWatched: () => ({ setWatched: vi.fn(), noteWatched: vi.fn() }),
-}));
+vi.mock('#web/shared/lib/providers/watched', () => {
+  const watched = { setWatched: vi.fn(), noteWatched: vi.fn() };
+  return { useWatched: () => watched };
+});
 vi.mock('#web/shared/ui/cast/cast-from-player.hook', () => ({
   useCastFromPlayer: (_id: string, at: { positionMs: () => number }) => {
     H.castAt = at;
@@ -170,6 +172,7 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(HTMLVideoElement.prototype, 'webkitShowPlaybackTargetPicker');
   localStorage.clear();
+  save.mockClear();
 });
 
 describe('Player', () => {
@@ -186,6 +189,15 @@ describe('Player', () => {
     playTo(video, 12.3456);
 
     expect(H.castAt?.positionMs()).toBe(12_346);
+  });
+
+  it('saves the second the film is at when it closes', async () => {
+    const { video } = await show();
+    playTo(video, 48);
+
+    cleanup();
+
+    expect(save.mock.calls).toEqual([['m1', 48_000, 100_000]]);
   });
 
   it('offers to skip the intro only while it plays', async () => {
