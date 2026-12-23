@@ -152,13 +152,13 @@ describe('readRecentCommands', () => {
     expect(readRecentCommands(VIEWER)).toEqual([]);
   });
 
-  it('drops an icon name the kit cannot draw', () => {
+  it('keeps a place without the icon the kit cannot draw', () => {
     localStorage.setItem(
       `kroma:command-menu:recent:${VIEWER}`,
       '[{"id":"a","label":"a","to":"/a","icon":"not-a-glyph"}]',
     );
 
-    expect(readRecentCommands(VIEWER)).toEqual([]);
+    expect(readRecentCommands(VIEWER)).toEqual([{ id: 'a', label: 'a', to: '/a' }]);
   });
 });
 

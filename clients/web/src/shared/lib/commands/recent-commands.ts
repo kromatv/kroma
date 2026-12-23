@@ -15,7 +15,7 @@ const Recent = z.object({
   search: z.record(z.string(), z.unknown()).optional(),
   hash: z.string().optional(),
   subtitle: z.string().optional(),
-  icon: z.string().refine(hasGlyph).optional(),
+  icon: z.string().refine(hasGlyph).optional().catch(undefined),
   image: z.string().optional(),
 });
 

@@ -65,11 +65,22 @@ Which paths get it: the Vite half is `apply: 'build'`, so `vite dev` still serve
 all 6,250 and only the built bundle is subset. The Metro half runs at config-eval
 time, so `expo start` and `expo export` both get it.
 
+## A name the subset lacks
+
+A module installed on a server names icons no scan of this repository saw. The
+web client's root gives its icon library `loadGlyphs: everyGlyph`, and the
+first `<Icon>` whose name the subset lacks fetches the complete set as one
+chunk. The icon keeps its box and stays invisible until the chunk arrives, and
+an app that never meets such a name never fetches it. `useHasGlyph()` is
+`hasGlyph` for that root: it takes a name the library may still bring.
+
+A root with no loader, which is every other one, draws the fallback at once.
+
 ## The gallery, which needs the rest
 
 A workbench creates `createIconLibrary({ loadCatalog, loadGlyphs: everyGlyph })` in its root's
 `useState` and passes it to `<IconLibraryProvider library={library}>`.
-Only the workbench supplies `every-glyph.web.ts`, which loads the complete glyph set as its own chunk;
+The web client and the workbench supply `every-glyph.web.ts`, which loads the complete glyph set as its own chunk;
 `useIconLibrary()` starts both fetches when the gallery mounts. Each root owns
 its metadata, expanded glyph set, fetch promise and subscriptions. Concurrent
 consumers share one fetch within that root, while other roots retain their subset.

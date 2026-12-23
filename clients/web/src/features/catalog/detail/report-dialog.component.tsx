@@ -1,17 +1,5 @@
 import { useT } from '@kromatv/ui';
-import {
-  activeTheme,
-  Box,
-  Callout,
-  color,
-  Dialog,
-  Field,
-  Focusable,
-  sv,
-  Text,
-  useStyleScope,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
+import { Box, Callout, Dialog, Field, Focusable, Icon, sv, Text } from '@kromatv/ui/kit';
 import { createCallable } from 'react-call';
 import {
   CATEGORIES,
@@ -49,17 +37,11 @@ const categoryRow = sv({
 type Choice = Readonly<{ choice: CategoryChoice; on: boolean }>;
 
 function CategoryFace({ choice, on }: Choice) {
-  const scope = useStyleScope();
-  useThemeVersion();
   const t = useT();
   return (
     <>
       <Box mt={2} shrink={0}>
-        <choice.Icon
-          size={19}
-          stroke={1.9}
-          color={color(on ? 'accent' : 'white/45', activeTheme(scope.theme))}
-        />
+        <Icon name={choice.icon} size={19} thickness={1.9} color={on ? 'accent' : 'white/45'} />
       </Box>
       <Box minW={0}>
         <Text variant="label" color="white">

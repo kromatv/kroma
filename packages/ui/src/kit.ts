@@ -150,6 +150,7 @@ export type { IconCatalogLoader, IconLibrary, IconLibraryOptions } from './lib/i
 export {
   createIconLibrary,
   IconLibraryProvider,
+  useHasGlyph,
   useIconAssets,
   useIconLibrary,
 } from './lib/icons/library';

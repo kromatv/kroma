@@ -1,7 +1,7 @@
 import { hasPermission } from '@kromatv/client/accounts';
 import { type ModuleNav, resolveModuleIcon } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Badge, Sidebar } from '@kromatv/ui/kit';
+import { Badge, Sidebar, useHasGlyph } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavSection, adminNavSections } from '@kromatv/admin';
 import { usePoll } from '#web/features/admin/hooks';
 import { useModuleNavAll } from '#web/modules/module-host-provider.component';
@@ -11,8 +11,13 @@ import { NavItem } from '#web/shared/ui/navigation/nav-item.component';
 const UPDATES = '/admin/updates';
 
 function ModulePages({ pages }: Readonly<{ pages: readonly ModuleNav[] }>) {
+  const drawn = useHasGlyph();
   return pages.map((page) => (
-    <NavItem key={`${page.moduleId}:${page.to}`} to={page.to} icon={resolveModuleIcon(page.icon)}>
+    <NavItem
+      key={`${page.moduleId}:${page.to}`}
+      to={page.to}
+      icon={resolveModuleIcon(page.icon, drawn)}
+    >
       {page.label}
     </NavItem>
   ));
