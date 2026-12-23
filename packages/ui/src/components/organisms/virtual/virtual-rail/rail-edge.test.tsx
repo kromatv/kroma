@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { declared } from '#ui/testing';
 import { edgeWidth, RailEdge } from './rail-edge.component';
@@ -65,6 +65,32 @@ describe('a rail edge', () => {
 
     expect(declared(resting, 'opacity')).toBe('0');
     expect(declared(scrollable, 'opacity')).toBe('1');
+  });
+});
+
+describe('the paging arrow of a rail edge', () => {
+  it.each([
+    ['start', 'Show previous'],
+    ['end', 'Show next'],
+  ] as const)('pages the row from its %s, and says which way', (side, label) => {
+    const onPress = vi.fn();
+    render(<RailEdge side={side} shown arrow onPress={onPress} width={FADE_PX} />);
+
+    fireEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('stays out of the tab order', () => {
+    render(<RailEdge side="end" shown arrow onPress={vi.fn()} width={FADE_PX} />);
+
+    expect(screen.getByRole('button').getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('shows only for a pointer', () => {
+    render(<RailEdge side="end" shown arrow={false} onPress={vi.fn()} width={FADE_PX} />);
+
+    expect(declared(screen.getByRole('button'), 'opacity')).toBe('0');
   });
 });
 

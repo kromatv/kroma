@@ -38,6 +38,8 @@ function opensList(item: CommandItem, action: CommandAction | undefined): boolea
   return item.items !== undefined && action === item.actions?.[0];
 }
 
+const rowIn = (scope: string, resume: Resume | null) => (resume?.scope === scope ? resume.row : 0);
+
 const scopeOf = (depth: number, query: string) => `${depth}\n${query}`;
 
 /** The lists a palette has gone into from `items`, innermost last: the row whose list
@@ -70,7 +72,7 @@ function useCommandPages({ items, query, setQuery }: PagesOptions) {
     listed: page?.items ?? items,
     depth,
     scope,
-    start: resume?.scope === scope ? resume.row : 0,
+    start: rowIn(scope, resume),
     back,
     backspace: depth > 0 && query === '' ? back : undefined,
     enter,

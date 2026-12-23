@@ -10,68 +10,87 @@ import {
   type PlayerKeysParams,
   routeRemoteKey,
 } from '#ui/components/organisms/player/lib/player-keys';
-import type { PlayerController, PlayerFlags } from '#ui/components/organisms/player/types';
 import { holdsCaret } from '#ui/lib/dom/dom';
 import { useFocusServices } from '#ui/lib/focus/focus-services-context';
 import { type RemoteKey, resolveRemoteKey } from '#ui/lib/keys/remote-keys';
-import type { PlayerNav } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
 
 function takeKey(e: KeyboardEvent): void {
   e.preventDefault();
   e.stopPropagation();
 }
 
-function letterShortcut(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): boolean {
-  const { nav, controller, flags } = p;
-  const letter = e.key?.length === 1 ? e.key.toLowerCase() : e.key;
-  if (e.code === 'Space' || letter === 'k') {
-    e.preventDefault();
-    nav.poke();
-    controller.togglePlay();
-    return true;
-  }
-  if (letter === 'f' && flags.fullscreen) {
-    nav.poke();
-    controller.toggleFullscreen();
-    return true;
-  }
-  if (letter === 'm' && flags.volume) {
-    nav.poke();
-    controller.toggleMute();
-    return true;
-  }
-  if (letter === 'j') {
-    keepChrome(nav, controller, flags);
-    p.seekNudge(-1, pressOf(e));
-    return true;
-  }
-  if (letter === 'l') {
-    keepChrome(nav, controller, flags);
-    p.seekNudge(1, pressOf(e));
-    return true;
-  }
-  return false;
-}
+type Params = Readonly<PlayerKeysParams>;
+type Shortcut = (params: Params, event: KeyboardEvent) => boolean;
 
 function pressOf(e: KeyboardEvent): SeekPress {
   return e.repeat ? 'hold' : 'tap';
 }
 
+function isImmersive({ nav, controller, flags }: Params): boolean {
+  return flags.fullscreen && controller.fullscreen && !nav.revealed;
+}
+
 // In immersive mode (fullscreen + chrome hidden) a media shortcut keeps the UI
 // dark, the stage echoing what happened instead; elsewhere it reveals the chrome.
-function keepChrome(nav: PlayerNav, controller: PlayerController, flags: PlayerFlags): void {
-  if (!nav.revealed && flags.fullscreen && controller.fullscreen) {
-    nav.rearmHide();
+function keepChrome(params: Params): void {
+  if (isImmersive(params)) {
+    params.nav.rearmHide();
   } else {
-    nav.poke();
+    params.nav.poke();
   }
 }
+
+const togglePlay: Shortcut = ({ nav, controller }, e) => {
+  e.preventDefault();
+  nav.poke();
+  controller.togglePlay();
+  return true;
+};
+
+const toggleFullscreen: Shortcut = ({ nav, controller, flags }) => {
+  if (!flags.fullscreen) {
+    return false;
+  }
+  nav.poke();
+  controller.toggleFullscreen();
+  return true;
+};
+
+const toggleMute: Shortcut = ({ nav, controller, flags }) => {
+  if (!flags.volume) {
+    return false;
+  }
+  nav.poke();
+  controller.toggleMute();
+  return true;
+};
+
+const seekBy =
+  (direction: -1 | 1): Shortcut =>
+  (params, e) => {
+    keepChrome(params);
+    params.seekNudge(direction, pressOf(e));
+    return true;
+  };
+
+const LETTERS: ReadonlyMap<string | undefined, Shortcut> = new Map([
+  ['k', togglePlay],
+  ['f', toggleFullscreen],
+  ['m', toggleMute],
+  ['j', seekBy(-1)],
+  ['l', seekBy(1)],
+]);
+
+const letterShortcut: Shortcut = (params, e) => {
+  const letter = e.code === 'Space' ? 'k' : e.key?.toLowerCase();
+  return LETTERS.get(letter)?.(params, e) ?? false;
+};
 
 // On the web (flags.volume = true), ArrowUp/Down adjust volume globally: no
 // need to focus the volume control first. Skipped when a panel is open so
 // D-pad navigation inside the panel still works.
-function arrowVolumeShortcut(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): boolean {
-  const { nav, controller, flags } = p;
+const arrowVolumeShortcut: Shortcut = (params, e) => {
+  const { nav, controller, flags } = params;
   if (!flags.volume || nav.overlay) {
     return false;
   }
@@ -80,10 +99,14 @@ function arrowVolumeShortcut(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): b
     return false;
   }
   takeKey(e);
-  keepChrome(nav, controller, flags);
+  keepChrome(params);
   const dir = key === 'Up' ? 1 : -1;
-  p.setVolume(volumeStep(controller.volume, dir, controller.volumeMax ?? 1));
+  params.setVolume(volumeStep(controller.volume, dir, controller.volumeMax ?? 1));
   return true;
+};
+
+function hasPrompt({ nav, credits, resume, postPlay }: Params): boolean {
+  return Boolean(nav.overlay || credits?.active || resume?.active || postPlay?.active);
 }
 
 // ArrowLeft/Right seek like YouTube's: a tap is 10 s, taps add up, a held key
@@ -91,24 +114,22 @@ function arrowVolumeShortcut(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): b
 // arrows are always a seek: hovering moves the focus and Tab walks the row, so
 // the D-pad never needs them. The 10-foot app keeps them for walking the
 // controls, and only gets the seek in immersive mode (fullscreen + chrome hidden).
-function arrowSeekShortcut(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): boolean {
-  const { nav, controller, flags } = p;
+const arrowSeekShortcut: Shortcut = (params, e) => {
   const key = resolveRemoteKey(e);
   if (key !== 'Left' && key !== 'Right') {
     return false;
   }
-  if (nav.overlay || p.credits?.active || p.resume?.active || p.postPlay?.active) {
-    return false;
-  }
-  const immersive = flags.fullscreen && controller.fullscreen && !nav.revealed;
-  if (!flags.arrowSeek && !immersive) {
+  if (hasPrompt(params) || !(params.flags.arrowSeek || isImmersive(params))) {
     return false;
   }
   takeKey(e);
-  keepChrome(nav, controller, flags);
-  p.seekNudge(key === 'Left' ? -1 : 1, pressOf(e));
-  return true;
-}
+  return seekBy(key === 'Left' ? -1 : 1)(params, e);
+};
+
+const runShortcut: Shortcut = (params, e) =>
+  (!params.postPlay?.active && letterShortcut(params, e)) ||
+  arrowSeekShortcut(params, e) ||
+  arrowVolumeShortcut(params, e);
 
 function belongsElsewhere(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) {
@@ -117,7 +138,7 @@ function belongsElsewhere(e: KeyboardEvent): boolean {
   return e.target instanceof Element && holdsCaret(e.target);
 }
 
-function lockedKey(e: KeyboardEvent, p: Readonly<PlayerKeysParams>): void {
+function lockedKey(e: KeyboardEvent, p: Params): void {
   const key = resolveRemoteKey(e);
   if (key !== 'Back' && key !== 'Enter') {
     return;
@@ -145,17 +166,9 @@ export function usePlayerKeys(params: Readonly<PlayerKeysParams>): void {
       lockedKey(e, params);
       return;
     }
-
-    if (!params.postPlay?.active && letterShortcut(e, params)) {
+    if (runShortcut(params, e)) {
       return;
     }
-    if (arrowSeekShortcut(e, params)) {
-      return;
-    }
-    if (arrowVolumeShortcut(e, params)) {
-      return;
-    }
-
     const remote = resolveRemoteKey(e);
     if (!remote || WALKED.has(remote)) {
       return;

@@ -9,7 +9,7 @@ const BROWSER_THEME = webTheme();
 import { breakpointBits } from '../../src/core/breakpoint-cascade.ts';
 import { type Split, split } from '../../src/core/normalize.ts';
 import { type CompiledRule, rulesOf } from './compile.ts';
-import { Unstatic } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 import { compileSteps, STEPS, type StepLayer } from './steps.ts';
 
 export interface CompiledLeaf {

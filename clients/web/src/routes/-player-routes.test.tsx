@@ -6,7 +6,7 @@ import { act, cleanup } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '#web/features/playback/player.component';
-import type { TrailerPlayer } from '#web/features/playback/trailer-player.component';
+import type { TrailerPlayer } from '#web/features/playback/clip/trailer-player.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
@@ -25,7 +25,7 @@ vi.mock('#web/features/playback/player.component', () => ({
     return <p>the player</p>;
   },
 }));
-vi.mock('#web/features/playback/trailer-player.component', () => ({
+vi.mock('#web/features/playback/clip/trailer-player.component', () => ({
   TrailerPlayer: (props: TrailerProps) => {
     trailing(props);
     return <p>the trailer</p>;

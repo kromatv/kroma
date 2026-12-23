@@ -4,11 +4,14 @@ import type { Room } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { useFilmDuck, useRoomController, useRoomNext } from '@kromatv/core/react';
 import { type ComponentProps, useMemo, useState } from 'react';
-import { heldStartIn, useWebRoomSession } from '#web/features/playback/use-web-room-session.hook';
+import {
+  heldStartIn,
+  useWebRoomSession,
+} from '#web/features/playback/room/use-web-room-session.hook';
 import {
   useWebController,
   type WebController,
-} from '#web/features/playback/use-web-controller.hook';
+} from '#web/features/playback/controller/use-web-controller.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useViewerId } from '#web/shared/lib/providers/auth';
 

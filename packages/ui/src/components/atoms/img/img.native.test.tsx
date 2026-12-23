@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { act, render } from '@testing-library/react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import type { ImageBackend, ImageBackendProps } from '#ui/lib/image/image-backend.hook';
 import { markImageReady, resetImageReady } from '#ui/lib/image/image-ready';
+import { layout } from '#ui/testing';
 import { Img, type ImgProps } from './img.component';
 
 beforeEach(() => {
@@ -31,6 +32,14 @@ function mount(props: ImgProps) {
   return {
     fadeMs: () => leaves.at(-1)?.fadeMs,
     draws: () => leaves.length,
+    fit: () => leaves.at(-1)?.fit,
+    placed: () => StyleSheet.flatten(leaves.at(-1)?.style),
+    measure: (width: number, height: number) =>
+      act(() => {
+        for (const box of view.container.children) {
+          layout(box, { width, height });
+        }
+      }),
     classes: () => (view.container.firstElementChild as HTMLElement).className,
     load: () => act(() => leaves.at(-1)?.onLoad?.({ width: 600, height: 900 })),
     settle: () => {
@@ -125,6 +134,40 @@ describe('Img on React Native', () => {
     img.load();
 
     expect(img.draws()).toBeGreaterThan(drawn);
+  });
+
+  it('puts the focal point of a cover where it was asked, once both sizes are known', () => {
+    const img = mount({ src: 'a.jpg', position: '50% 25%', noCrossFade: true });
+    expect(img.fit()).toBe('cover');
+
+    img.measure(100, 100);
+    img.load();
+
+    expect(img.fit()).toBe('stretch');
+    expect(img.placed()).toMatchObject({ left: 0, top: -12.5, width: 100, height: 150 });
+  });
+
+  it('follows its box to a new size', () => {
+    const img = mount({ src: 'a.jpg', position: '50% 25%', noCrossFade: true });
+    img.measure(100, 100);
+    img.load();
+
+    img.measure(100, 50);
+    expect(img.placed()).toMatchObject({ top: -25, width: 100, height: 150 });
+    img.measure(200, 50);
+
+    expect(img.placed()).toMatchObject({ top: -62.5, width: 200, height: 300 });
+  });
+
+  it('settles on a box measured again at the same size', () => {
+    const img = mount({ src: 'a.jpg', position: '50% 25%', noCrossFade: true });
+    img.measure(100, 100);
+    img.measure(100, 100);
+    const drawn = img.draws();
+
+    img.measure(100, 100);
+
+    expect(img.draws()).toBe(drawn);
   });
 
   it('keeps the background under art that may be transparent', () => {

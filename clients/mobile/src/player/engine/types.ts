@@ -1,6 +1,8 @@
 // Shared vocabulary of the mobile playback engine: what the UI sees, and the
 // mutable core the engine drives behind it.
 
+import type { KromaClient } from '@kromatv/client';
+import type { MediaItem } from '@kromatv/client/media';
 import type { AudioTrack, VideoPlayer } from 'expo-video';
 import type { PlaybackFailure } from '../playback-failure';
 
@@ -79,6 +81,39 @@ export interface EngineCore {
   subtitle: string | null;
   // Guards the end-of-playback path against ExoPlayer's spurious ENDED.
   started: boolean;
+  endedNonce: number;
+}
+
+/** What the engine shows, drawn by React. */
+export interface EngineView extends EngineState {
+  localAudio: AudioTrack[];
+  rate: number;
+}
+
+/** One title on one native player: what every part of the engine works on.
+ * Without a `localUri` the title streams from the server. */
+export interface EngineRig {
+  client: KromaClient;
+  item: MediaItem;
+  localUri?: string;
+  player: VideoPlayer;
+  core: EngineCore;
+  show: (patch: Partial<EngineView>) => void;
+}
+
+/** Whether the engine still answers: neither shut down nor given up. */
+export function isLive(core: EngineCore): boolean {
+  return core.active && !core.terminal;
+}
+
+/** Whether load `id` is still the one the engine waits for. */
+export function isCurrent(core: EngineCore, id: number): boolean {
+  return isLive(core) && core.loadId === id;
+}
+
+/** Where playback stands in the title, whichever source plays it. */
+export function positionOf(core: EngineCore): number {
+  return core.baseSec + core.elSec;
 }
 
 /** Stable identity for a native audio track, including same-language variants. */

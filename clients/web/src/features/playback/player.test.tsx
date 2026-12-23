@@ -10,7 +10,7 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { movie } from '#web/features/playback/use-video-playback.fixture';
+import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 import { castSession, mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';

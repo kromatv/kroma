@@ -148,14 +148,19 @@ function scoreAcross(item: CommandItem, query: string): number | null {
   return (total / terms.length) * ACROSS_FIELDS;
 }
 
-function rank(item: CommandItem, query: string, boost: CommandBoost | undefined): Ranked | null {
-  const score = item.always
-    ? (matchText(item.label, query)?.score ?? null)
-    : (bestScore(item, query) ?? scoreAcross(item, query));
-  if (score === null) {
-    return item.always ? { item, score: FLOOR } : null;
+function scoreOf(item: CommandItem, query: string): number | null {
+  if (item.always) {
+    return matchText(item.label, query)?.score ?? null;
   }
-  return { item, score: score + (boost?.(item, query) ?? 0) };
+  return bestScore(item, query) ?? scoreAcross(item, query);
+}
+
+function rank(item: CommandItem, query: string, boost: CommandBoost | undefined): Ranked | null {
+  const score = scoreOf(item, query);
+  if (score !== null) {
+    return { item, score: score + (boost?.(item, query) ?? 0) };
+  }
+  return item.always ? { item, score: FLOOR } : null;
 }
 
 interface Ranked {

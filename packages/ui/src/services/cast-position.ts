@@ -160,5 +160,5 @@ function livePosition(
   return Math.min(counted(base, now), endOf(active));
 }
 
-export type { PositionBase };
+export type { PositionBase, Positioned };
 export { baseOf, drivenBase, heardBase, livePosition, orderedBase, redrawStep, showsAnother };

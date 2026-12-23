@@ -63,6 +63,34 @@ function scrimStyle(fromLeft: boolean, fade: number, scope: StyleScope): ViewSty
   return sharedStyle(`rail-edge:scrim:${fromLeft}:${fade}`, gradient(scrim(fromLeft, fade)), scope);
 }
 
+function EdgeArrow({
+  start,
+  shown,
+  onPress,
+}: Readonly<{ start: boolean; shown: boolean; onPress: () => void }>) {
+  const s = useStyles(sDefinition);
+  const t = useTDefault();
+  return (
+    <Pressable
+      // tabIndex, not `focusable`: react-native-web's <Pressable> reads only
+      // the former, so `focusable={false}` leaves it in the browser tab order.
+      tabIndex={-1}
+      accessibilityRole="button"
+      accessibilityLabel={start ? t('common.showPrevious') : t('common.showNext')}
+      onPress={onPress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        s.arrow,
+        shown ? s.shown : s.hidden,
+        FADE,
+        hovered ? s.arrowHover : null,
+        pressed ? s.arrowPressed : null,
+      ]}
+    >
+      <Icon name={start ? 'chevron-left' : 'chevron-right'} size={24} color="text" />
+    </Pressable>
+  );
+}
+
 /** One end of the row: the fade over the row's last tiles, plus the pointer's
  *  paging control. Uses a plain `Pressable`, not `<Focusable>`, so the arrow is
  *  never a stop in the D-pad's own path through the row. */
@@ -80,10 +108,7 @@ export function RailEdge({
   width: number;
 }>) {
   const scope = useStyleScope();
-
   const s = useStyles(sDefinition);
-
-  const t = useTDefault();
   const start = side === 'start';
   const fromLeft = start === (useDirection() === 'ltr');
   return (
@@ -99,23 +124,7 @@ export function RailEdge({
         scrimStyle(fromLeft, width, scope),
       ]}
     >
-      <Pressable
-        // tabIndex, not `focusable`: react-native-web's <Pressable> reads only
-        // the former, so `focusable={false}` leaves it in the browser tab order.
-        tabIndex={-1}
-        accessibilityRole="button"
-        accessibilityLabel={start ? t('common.showPrevious') : t('common.showNext')}
-        onPress={onPress}
-        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-          s.arrow,
-          arrow ? s.shown : s.hidden,
-          FADE,
-          hovered ? s.arrowHover : null,
-          pressed ? s.arrowPressed : null,
-        ]}
-      >
-        <Icon name={start ? 'chevron-left' : 'chevron-right'} size={24} color="text" />
-      </Pressable>
+      <EdgeArrow start={start} shown={arrow} onPress={onPress} />
     </GlideView>
   );
 }

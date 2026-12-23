@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SmallDownload } from '@kromatv/client/media';
 import { streamingVideoCodecs } from '#mobile/player/caps';
-import type { TransferOrder } from '../transfer';
+import type { TransferOrder } from '../transfer-order';
 
 const PATIENCE_MS = 2000;
 

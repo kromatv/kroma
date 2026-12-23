@@ -13,6 +13,8 @@ function range(from: number, to: number): number[] {
   return out;
 }
 
+const whole = (value: number, least: number) => Math.max(least, Math.trunc(value) || 0);
+
 /**
  * The pages the row shows for `page`, first and last always among them, with a
  * `'gap'` where a run is hidden. Always the same length for a given
@@ -20,9 +22,9 @@ function range(from: number, to: number): number[] {
  * for a single page renders that page instead.
  */
 function pageWindow(page: number, pageCount: number, siblings = 1): PageSlot[] {
-  const total = Math.max(1, Math.trunc(pageCount) || 1);
+  const total = whole(pageCount, 1);
   const at = clamp(page, total);
-  const side = Math.max(0, Math.trunc(siblings) || 0);
+  const side = whole(siblings, 0);
   const width = side * 2 + 5;
   if (total <= width) {
     return range(1, total);

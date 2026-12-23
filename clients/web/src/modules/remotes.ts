@@ -1,23 +1,21 @@
 import { modulesQuery } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
-import { EntryReads, type ModuleInfo } from '@kromatv/client/modules';
-import {
-  type KromaModule,
-  type ModuleRegistry,
-  remoteEntryUrl,
-  remoteSharedUrl,
-  settleModules,
-} from '@kromatv/module-sdk';
+import type { ModuleInfo } from '@kromatv/client/modules';
+import { type KromaModule, type ModuleRegistry, settleModules } from '@kromatv/module-sdk';
 import type { QueryClient } from '@tanstack/react-query';
-import { apiBase } from '#web/shared/lib/connection/api';
-import { installShared, provideEntryShared, provideShared } from './shared-scope';
+import { DEFAULT_LOADERS, type RemoteLoaders } from './remote-loaders';
+import { type RemoteSpec, remotesOf } from './remote-specs';
+import { createSharedGate } from './shared-gate';
 
-type RemoteSpec = { id: string; entry: string; dev?: true } & (
-  | { listed: true; reads: EntryReads | null }
-  | { listed: false; declaration: string }
-);
+interface Shelf {
+  readonly loaded: Set<string>;
+  readonly dev: Set<string>;
+  readonly shared: ReturnType<typeof createSharedGate>;
+  loaders: RemoteLoaders;
+  disposed: boolean;
+}
 
-const MAX_DECLARATION_BYTES = 64 * 1024;
+const warn = (what: string, ...why: unknown[]) => console.warn(`[modules] ${what}`, ...why);
 
 /** Reads the module list into `queryClient` once `client` holds a session, so
  *  the list travels with the first page's data rather than after the signed-in
@@ -29,139 +27,74 @@ export function prefetchModules(queryClient: QueryClient, client: KromaClient): 
   return queryClient.prefetchQuery(modulesQuery(client));
 }
 
-function remoteOf(m: ModuleInfo, base: string): RemoteSpec | null {
-  if (m.enabled === false) {
-    return null;
-  }
-  if (m.devEntry) {
-    return { id: m.id, entry: m.devEntry, listed: true, reads: null, dev: true };
-  }
-  if (m.frontend) {
-    const entry = remoteEntryUrl(base, m.id, m.frontend.revision);
-    return { id: m.id, entry, listed: true, reads: m.frontend.shared ?? null };
-  }
-  if (!m.feRemote) {
-    return null;
-  }
-  const declaration = remoteSharedUrl(base, m.id);
-  return { id: m.id, entry: remoteEntryUrl(base, m.id), listed: false, declaration };
-}
-
-function remotesOf(listed: readonly ModuleInfo[]): RemoteSpec[] {
-  const base = apiBase();
-  return listed.flatMap((m) => remoteOf(m, base) ?? []);
-}
-
-/** What a module's build declared its entry reads (`REMOTE_SHARED` at `url`),
- *  for a server whose module list does not carry it. `null` when there is no
- *  usable declaration: absent, too large, not JSON, or not the expected shape. */
-export async function readDeclaration(url: string): Promise<EntryReads | null> {
+async function discover(listModules: () => Promise<readonly ModuleInfo[]>): Promise<RemoteSpec[]> {
   try {
-    const res = await fetch(url);
-    if (!res.ok) {
-      return null;
-    }
-    const text = await res.text();
-    if (text.length > MAX_DECLARATION_BYTES) {
-      return null;
-    }
-    const parsed = EntryReads.safeParse(JSON.parse(text));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
+    return remotesOf(await listModules());
+  } catch (error) {
+    warn('remote discovery failed', error);
+    return [];
   }
 }
 
-/** The seams a test replaces: how the shared map is built, how an entry is imported. */
-export interface RemoteLoaders {
-  provideShared: () => Promise<Record<string, unknown>>;
-  provideEntryShared: (reads: readonly EntryReads[]) => Promise<Record<string, unknown>>;
-  readDeclaration: (url: string) => Promise<EntryReads | null>;
-  importRemote: (entry: string) => Promise<{ default?: KromaModule }>;
-}
-
-const DEFAULT_LOADERS: RemoteLoaders = {
-  provideShared,
-  provideEntryShared,
-  readDeclaration,
-  importRemote: (entry) => import(/* @vite-ignore */ entry),
-};
-
-function markDev(devRemotes: Set<string>, spec: RemoteSpec): void {
-  if (spec.dev) {
-    devRemotes.add(spec.id);
+async function importEntry(spec: RemoteSpec, loaders: RemoteLoaders): Promise<KromaModule | null> {
+  try {
+    const module = (await loaders.importRemote(spec.entry)).default;
+    if (module) {
+      return module;
+    }
+    warn(`runtime remote "${spec.id}" has no default export`);
+  } catch (error) {
+    warn(`runtime remote "${spec.id}" failed to load`, error);
   }
+  return null;
 }
+
+function forget({ loaded, dev }: Shelf, id: string): void {
+  loaded.delete(id);
+  dev.delete(id);
+}
+
+async function fetchRemote(shelf: Shelf, spec: RemoteSpec): Promise<KromaModule | null> {
+  shelf.loaded.add(spec.id);
+  const module = await importEntry(spec, shelf.loaders);
+  if (module === null) {
+    shelf.loaded.delete(spec.id);
+  } else if (spec.dev) {
+    shelf.dev.add(spec.id);
+  }
+  return module;
+}
+
+async function fetchRemotes(shelf: Shelf, specs: readonly RemoteSpec[]): Promise<KromaModule[]> {
+  if (specs.length === 0 || !(await shelf.shared.provideFor(specs, shelf.loaders))) {
+    return [];
+  }
+  const wanted = shelf.disposed ? [] : specs;
+  const fetched = await Promise.all(wanted.map((spec) => fetchRemote(shelf, spec)));
+  return fetched.filter((module) => module !== null);
+}
+
+function settle(shelf: Shelf, registry: ModuleRegistry, fresh: KromaModule[]): string[] {
+  return settleModules(registry, fresh, (id, why) => {
+    forget(shelf, id);
+    warn(`runtime remote "${id}" unregistered: ${why}`);
+  });
+}
+
+const runsAtStart = ({ setup, exports }: KromaModule) => Boolean(setup ?? exports);
+
+const canLoad = (shelf: Shelf) => !shelf.disposed && typeof window !== 'undefined';
 
 /** Remote loading state belongs to one mounted module host, reading the
  *  installed set through `listModules`. */
 export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleInfo[]>) {
-  const loadedRemotes = new Set<string>();
-  const devRemotes = new Set<string>();
-  let loaders = DEFAULT_LOADERS;
-  let sharedReady: Promise<void> | null = null;
-  let gate: Promise<void> | null = null;
-
-  let disposed = false;
-  function ensureShared(): Promise<void> {
-    sharedReady ??= loaders
-      .provideShared()
-      .then((shared) => installShared(shared, true))
-      .catch((e) => {
-        sharedReady = null;
-        throw e;
-      });
-    return sharedReady;
-  }
-
-  /** Settles once every shared module is on the global, loading them on the
-   *  first call, and returns the same promise every call after. It never
-   *  rejects: a module page that still cannot load fails on its own import. */
-  function ready(): Promise<void> {
-    gate ??= ensureShared().catch((e) => {
-      console.warn('[modules] shared modules failed to load', e);
-    });
-    return gate;
-  }
-
-  async function provideFor(specs: readonly RemoteSpec[]): Promise<void> {
-    if (sharedReady) {
-      return sharedReady;
-    }
-    const reads = await Promise.all(
-      specs.map((s) =>
-        s.listed ? Promise.resolve(s.reads) : loaders.readDeclaration(s.declaration),
-      ),
-    );
-    const declared = reads.filter((r): r is EntryReads => r !== null);
-    if (declared.length < reads.length) {
-      return ensureShared();
-    }
-    installShared(await loaders.provideEntryShared(declared), false);
-  }
-
-  async function fetchRemote(spec: RemoteSpec): Promise<KromaModule | null> {
-    loadedRemotes.add(spec.id);
-    try {
-      const mod = (await loaders.importRemote(spec.entry)).default;
-      if (mod) {
-        markDev(devRemotes, spec);
-        return mod;
-      }
-      console.warn(`[modules] runtime remote "${spec.id}" has no default export`);
-    } catch (e) {
-      console.warn(`[modules] runtime remote "${spec.id}" failed to load`, e);
-    }
-    loadedRemotes.delete(spec.id);
-    return null;
-  }
-
-  function settle(registry: ModuleRegistry, fresh: KromaModule[]): string[] {
-    return settleModules(registry, fresh, (id, why) => {
-      forgetRemote(id);
-      console.warn(`[modules] runtime remote "${id}" unregistered: ${why}`);
-    });
-  }
+  const shelf: Shelf = {
+    loaded: new Set(),
+    dev: new Set(),
+    shared: createSharedGate((error) => warn('shared modules failed to load', error)),
+    loaders: DEFAULT_LOADERS,
+    disposed: false,
+  };
 
   /** Load any not-yet-loaded frontend remotes into `registry` and return the ids
    *  newly registered. Each entry is handed only what it declared it reads as it
@@ -169,76 +102,32 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
    *  set first. Re-callable, best-effort, and a no-op during SSR. */
   async function loadRuntimeRemotes(
     registry: ModuleRegistry,
-    given?: RemoteLoaders,
+    given: RemoteLoaders = shelf.loaders,
   ): Promise<string[]> {
-    if (given) {
-      loaders = given;
+    shelf.loaders = given;
+    const specs = canLoad(shelf) ? await discover(listModules) : [];
+    const fresh = specs.filter(({ id }) => !shelf.disposed && !shelf.loaded.has(id));
+    const modules = await fetchRemotes(shelf, fresh);
+    if (modules.some(runsAtStart)) {
+      await shelf.shared.ready(shelf.loaders);
     }
-    if (disposed || typeof window === 'undefined') {
-      return [];
-    }
-    let specs: RemoteSpec[];
-    try {
-      specs = remotesOf(await listModules());
-    } catch (e) {
-      console.warn('[modules] remote discovery failed', e);
-      return [];
-    }
-    if (disposed) {
-      return [];
-    }
-    const fresh = specs.filter((s) => !loadedRemotes.has(s.id));
-    if (fresh.length === 0) {
-      return [];
-    }
-    try {
-      await provideFor(fresh);
-    } catch (e) {
-      console.warn('[modules] shared modules failed to load', e);
-      return [];
-    }
-    if (disposed) {
-      return [];
-    }
-    const loaded = (await Promise.all(fresh.map(fetchRemote))).filter(
-      (m): m is KromaModule => m !== null,
-    );
-    if (loaded.some((m) => m.setup ?? m.exports)) {
-      await ready();
-    }
-    if (disposed) {
-      return [];
-    }
-    return settle(registry, loaded);
-  }
-
-  /** Whether this module's frontend was loaded as a runtime remote. */
-  function isLoadedRemote(id: string): boolean {
-    return loadedRemotes.has(id);
-  }
-
-  /** Whether this module's frontend came from the entry `kroma dev` serves. */
-  function isDevRemote(id: string): boolean {
-    return devRemotes.has(id);
-  }
-
-  /** Forget a remote so a later reinstall re-loads it; the already-loaded code
-   *  stays in memory. */
-  function forgetRemote(id: string): void {
-    loadedRemotes.delete(id);
-    devRemotes.delete(id);
+    return shelf.disposed ? [] : settle(shelf, registry, modules);
   }
 
   return {
     loadRuntimeRemotes,
-    ready,
-    isLoadedRemote,
-    isDevRemote,
-    forgetRemote,
+    ready: () => shelf.shared.ready(shelf.loaders),
+    /** Whether this module's frontend was loaded as a runtime remote. */
+    isLoadedRemote: (id: string) => shelf.loaded.has(id),
+    /** Whether this module's frontend came from the entry `kroma dev` serves. */
+    isDevRemote: (id: string) => shelf.dev.has(id),
+    /** Forget a remote so a later reinstall re-loads it; the already-loaded code
+     *  stays in memory. */
+    forgetRemote: (id: string) => forget(shelf, id),
     dispose() {
-      disposed = true;
-      loadedRemotes.clear();
-      devRemotes.clear();
+      shelf.disposed = true;
+      shelf.loaded.clear();
+      shelf.dev.clear();
     },
   };
 }

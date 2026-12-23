@@ -96,7 +96,7 @@ describe('physical orientation subscription', () => {
   });
 
   it('leaves tablets and disabled consumers unsubscribed', () => {
-    const { result } = renderHook(() => usePhysicalOrientation(false));
+    const { result } = renderHook(() => usePhysicalOrientation({ enabled: false }));
     expect(result.current.available).toBe(false);
     expect(sensor.available).not.toHaveBeenCalled();
   });

@@ -16,26 +16,21 @@ export function toggle(prev: ReadonlySet<string>, key: string): Set<string> {
   return next;
 }
 
+const count = (half: string) => (half === '' ? Number.NaN : Number(half));
+
+function episodeRef(key: string): EpisodeRef[] {
+  const [season, episode] = key.split('-').map(count);
+  if (season === undefined || episode === undefined) {
+    return [];
+  }
+  const real = Number.isInteger(season) && Number.isInteger(episode) && episode >= 1;
+  return real ? [{ season, episode }] : [];
+}
+
 /** The selection as the API wants it, ordered so a request reads season by
  * season. Malformed keys are dropped rather than sent as NaN. */
 export function toEpisodeRefs(selection: ReadonlySet<string>): EpisodeRef[] {
-  const refs: EpisodeRef[] = [];
-  for (const key of selection) {
-    const [s, e] = key.split('-');
-    // `Number('')` is 0, which passes an integer check, so the emptiness of each
-    // half has to be tested on its own.
-    if (!s || !e) {
-      continue;
-    }
-    const season = Number(s);
-    const episode = Number(e);
-    if (!Number.isInteger(season) || season < 0) {
-      continue;
-    }
-    if (!Number.isInteger(episode) || episode < 1) {
-      continue;
-    }
-    refs.push({ season, episode });
-  }
-  return refs.sort((a, b) => a.season - b.season || a.episode - b.episode);
+  return [...selection]
+    .flatMap(episodeRef)
+    .sort((a, b) => a.season - b.season || a.episode - b.episode);
 }

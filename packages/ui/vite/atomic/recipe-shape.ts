@@ -1,18 +1,16 @@
 // Reading a recipe's config as written: which nodes are its layers, and which
 // of its slots are styles rather than a component's props.
 
-import type { Node } from './module-scope.ts';
+import { child, children, elements, nameOf, type Node, optional } from './ast.ts';
+import { Unstatic } from './unstatic.ts';
 
 /** The named members of an object literal, in source order. */
 export function properties(object: Node): Map<string, Node> {
   const out = new Map<string, Node>();
-  for (const property of object.properties as Node[]) {
-    if (property.type !== 'Property' || property.computed) {
-      continue;
+  for (const property of children(object, 'properties')) {
+    if (property.type === 'Property' && !property.computed) {
+      out.set(nameOf(child(property, 'key')), child(property, 'value'));
     }
-    const key = property.key as Node;
-    const name = key.type === 'Identifier' ? (key.name as string) : String(key.value);
-    out.set(name, property.value as Node);
   }
   return out;
 }
@@ -26,89 +24,63 @@ export interface RecipeLayers {
   readonly layers: readonly Node[];
 }
 
-function optionNodes(variants: Node): Node[] | string {
-  if (variants.type !== 'ObjectExpression') {
-    return 'variants not written inline';
+function inline(node: Node | null | undefined, type: string, reason: string): Node {
+  if (node?.type !== type) {
+    throw new Unstatic(reason);
   }
-  const out: Node[] = [];
-  for (const [, group] of properties(variants)) {
-    if (group.type !== 'ObjectExpression') {
-      return 'a variant group not written inline';
-    }
-    for (const [, option] of properties(group)) {
-      out.push(option);
-    }
-  }
-  return out;
+  return node;
 }
 
-function compoundNodes(compound: Node): Node[] | string {
-  if (compound.type !== 'ArrayExpression') {
-    return 'compound not written inline';
+function optionNodes(variants: Node | undefined): Node[] {
+  if (!variants) {
+    return [];
   }
-  const out: Node[] = [];
-  for (const rule of compound.elements as (Node | null)[]) {
-    if (rule?.type !== 'ObjectExpression') {
-      return 'a compound rule not written inline';
-    }
+  const groups = properties(inline(variants, 'ObjectExpression', 'variants not written inline'));
+  return [...groups.values()].flatMap((group) => {
+    const options = inline(group, 'ObjectExpression', 'a variant group not written inline');
+    return Array.from(properties(options).values());
+  });
+}
+
+function compoundNodes(compound: Node | undefined): Node[] {
+  if (!compound) {
+    return [];
+  }
+  const rules = inline(compound, 'ArrayExpression', 'compound not written inline');
+  return elements(rules, 'elements').map((entry) => {
+    const rule = inline(entry, 'ObjectExpression', 'a compound rule not written inline');
     const style = properties(rule).get('style');
     if (!style) {
-      return 'a compound rule without style';
+      throw new Unstatic('a compound rule without style');
     }
-    out.push(style);
-  }
-  return out;
+    return style;
+  });
 }
 
-/** The layers of a recipe config, or the reason it cannot be read as one. */
-export function recipeLayers(config: Node): RecipeLayers | string {
-  if (config.type !== 'ObjectExpression') {
-    return 'a recipe not written inline';
-  }
-  const props = properties(config);
+/** The layers of a recipe config, or an {@link Unstatic} saying why it cannot
+ *  be read as one. */
+export function recipeLayers(config: Node): RecipeLayers {
+  const props = properties(inline(config, 'ObjectExpression', 'a recipe not written inline'));
   const base = props.get('base');
   const slots = props.get('slots');
-  const flat = base !== undefined;
-  if (!flat && slots?.type !== 'ObjectExpression') {
-    return 'a recipe without inline slots';
-  }
-  const layers: Node[] = [];
-  if (base) {
-    layers.push(base);
-  }
-  if (slots) {
-    layers.push(slots);
-  }
-  const variants = props.get('variants');
-  if (variants) {
-    const options = optionNodes(variants);
-    if (typeof options === 'string') {
-      return options;
-    }
-    layers.push(...options);
-  }
-  const compound = props.get('compound');
-  if (compound) {
-    const rules = compoundNodes(compound);
-    if (typeof rules === 'string') {
-      return rules;
-    }
-    layers.push(...rules);
-  }
-  return { flat, slots: flat || !slots ? ['root'] : [...properties(slots).keys()], layers };
-}
-
-function memberName(member: Node): string {
-  const key = member.key as Node;
-  return key.type === 'Identifier' ? (key.name as string) : String(key.value);
+  const roots = base
+    ? [base, ...(slots ? [slots] : [])]
+    : [inline(slots, 'ObjectExpression', 'a recipe without inline slots')];
+  return {
+    flat: base !== undefined,
+    slots: base ? ['root'] : roots.flatMap((root) => [...properties(root).keys()]),
+    layers: [
+      ...roots,
+      ...optionNodes(props.get('variants')),
+      ...compoundNodes(props.get('compound')),
+    ],
+  };
 }
 
 function isStyleDecl(member: Node): boolean {
-  const annotation = (member.typeAnnotation as Node | null)?.typeAnnotation as Node | undefined;
-  if (annotation?.type !== 'TSTypeReference') {
-    return false;
-  }
-  return (annotation.typeName as Node).name === 'StyleDecl';
+  const written = optional(member, 'typeAnnotation');
+  const type = written && optional(written, 'typeAnnotation');
+  return type?.type === 'TSTypeReference' && child(type, 'typeName').name === 'StyleDecl';
 }
 
 /**
@@ -116,19 +88,13 @@ function isStyleDecl(member: Node): boolean {
  * a slot typed as anything else feeds a component's props and stays as
  * written. Null when the type is not an inline literal the reader can see.
  */
-export function styleSlotsOf(typeArguments: Node | null | undefined): Set<string> | null {
-  const literal = (typeArguments?.params as Node[] | undefined)?.[0];
+export function styleSlotsOf(typeArguments: Node | null): Set<string> | null {
+  const [literal] = typeArguments ? children(typeArguments, 'params') : [];
   if (literal?.type !== 'TSTypeLiteral') {
     return null;
   }
-  const styled = new Set<string>();
-  for (const member of literal.members as Node[]) {
-    if (member.type !== 'TSPropertySignature' || member.computed) {
-      continue;
-    }
-    if (isStyleDecl(member)) {
-      styled.add(memberName(member));
-    }
-  }
-  return styled;
+  const styled = children(literal, 'members').filter(
+    (member) => member.type === 'TSPropertySignature' && !member.computed && isStyleDecl(member),
+  );
+  return new Set(styled.map((member) => nameOf(child(member, 'key'))));
 }

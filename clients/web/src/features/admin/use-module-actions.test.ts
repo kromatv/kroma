@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@kromatv/ui', async (original) => ({
   ...(await original<typeof import('@kromatv/ui')>()),
-  useT: () => (key: string) => key,
+  useT: () => (key: string, vars?: object) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
 }));
 vi.mock('@kromatv/ui/kit', async (original) => ({
   ...(await original<typeof import('@kromatv/ui/kit')>()),
@@ -102,7 +102,10 @@ describe('what the menu offers to do to a module', () => {
   it('marks the uninstall as dangerous and asks first', () => {
     expect(named(actionsFor(), 'admin.modulesUninstall')).toMatchObject({
       tone: 'danger',
-      confirm: { title: 'admin.modulesUninstall' },
+      confirm: {
+        title: 'admin.modulesUninstall',
+        message: 'admin.modulesUninstallMsg {"name":"Roku"}',
+      },
     });
   });
 });
@@ -113,12 +116,20 @@ describe('running them', () => {
 
     expect(mocks.moduleApi.setModuleEnabled).toHaveBeenCalledWith('tv.kroma.roku', false);
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.toast).toHaveBeenCalledWith({
+      message: 'commands.moduleDisabled {"name":"Roku"}',
+      detail: undefined,
+      tone: 'success',
+    });
   });
 
   it('enables a module that is off', async () => {
     await named(actionsFor({ ...ROKU, enabled: false }), 'commands.turnOn').run();
 
     expect(mocks.moduleApi.setModuleEnabled).toHaveBeenCalledWith('tv.kroma.roku', true);
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'commands.moduleEnabled {"name":"Roku"}' }),
+    );
   });
 
   it('passes on a warning the server had about a change', async () => {
@@ -135,6 +146,11 @@ describe('running them', () => {
     await named(actionsFor(), 'admin.modulesRestart').run();
 
     expect(mocks.moduleApi.restartModule).toHaveBeenCalledWith('tv.kroma.roku');
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.toast).toHaveBeenCalledWith({
+      message: 'commands.moduleRestarted {"name":"Roku"}',
+      tone: 'success',
+    });
   });
 
   it('uninstalls a module and says so', async () => {
@@ -142,7 +158,7 @@ describe('running them', () => {
 
     expect(mocks.moduleApi.uninstallModule).toHaveBeenCalledWith('tv.kroma.roku');
     expect(mocks.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'commands.moduleUninstalled' }),
+      expect.objectContaining({ message: 'commands.moduleUninstalled {"name":"Roku"}' }),
     );
   });
 
@@ -154,7 +170,13 @@ describe('running them', () => {
 
     await named(actionsFor(), 'admin.modulesUninstall').run();
 
-    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'admin.modulesUninstall',
+      message: 'admin.modulesUninstallDependentsMsg {"list":"tv.kroma.remote","name":"Roku"}',
+      confirmLabel: 'admin.modulesUninstallForce',
+      cancelLabel: 'common.cancel',
+      destructive: true,
+    });
     expect(mocks.moduleApi.uninstallModule).toHaveBeenLastCalledWith('tv.kroma.roku', true);
   });
 
@@ -168,6 +190,19 @@ describe('running them', () => {
 
     expect(mocks.moduleApi.uninstallModule).toHaveBeenCalledTimes(1);
     expect(mocks.toast).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('says why an uninstall failed for any other reason', async () => {
+    mocks.moduleApi.uninstallModule.mockRejectedValueOnce(new Error('The disk is full.'));
+
+    await named(actionsFor(), 'admin.modulesUninstall').run();
+
+    expect(mocks.confirm).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledExactlyOnceWith({
+      message: 'The disk is full.',
+      icon: 'alert-triangle',
+    });
   });
 
   it('says what went wrong rather than failing silently', async () => {

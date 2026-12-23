@@ -1,35 +1,32 @@
-import type { Chapter } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, styles, Text, fontSizes, useStyles } from '@kromatv/ui/kit';
-import { useControlsHold } from './use-controls-hold.hook';
+import type { ComponentProps } from 'react';
 import type { Transport } from '#mobile/player/engine';
 import { ScrubBar } from '#mobile/player/scrub-bar.component';
-import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
+import { useControlsHold } from './use-controls-hold.hook';
 
+/** The scrub bar of a phone player and its two times. A scrub in flight holds
+ * the controls up. */
 export function PlayerScrubRow({
   engine,
   onInteract,
   hold,
   tileFor,
   chapters,
-}: Readonly<{
-  engine: Transport;
-  onInteract(): void;
-  hold?: () => () => void;
-  tileFor?: (abs: number) => StoryboardTile | null;
-  chapters?: readonly Chapter[];
-}>) {
+}: Readonly<
+  Pick<ComponentProps<typeof ScrubBar>, 'tileFor' | 'chapters'> & {
+    engine: Omit<Transport, 'player'>;
+    onInteract: () => void;
+    hold?: () => () => void;
+  }
+>) {
   const s = useStyles(definition);
-
   const scrub = useControlsHold(hold);
+  const { cur, dur, buffered } = engine;
   return (
     <Box>
       <ScrubBar
-        cur={engine.cur}
-        dur={engine.dur}
-        buffered={engine.buffered}
-        tileFor={tileFor}
-        chapters={chapters}
+        {...{ cur, dur, buffered, tileFor, chapters }}
         onScrubStart={scrub.take}
         onScrubEnd={scrub.give}
         onSeek={(abs) => {
@@ -38,8 +35,8 @@ export function PlayerScrubRow({
         }}
       />
       <Box style={s.timeRow}>
-        <Text style={s.time}>{formatTimecode(engine.cur)}</Text>
-        <Text style={s.time}>{formatTimecode(engine.dur)}</Text>
+        <Text style={s.time}>{formatTimecode(cur)}</Text>
+        <Text style={s.time}>{formatTimecode(dur)}</Text>
       </Box>
     </Box>
   );

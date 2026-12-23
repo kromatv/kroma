@@ -2,15 +2,6 @@
   "overrides": [
     {
       "files": [
-        "packages/admin/src/features/modules/module-install.component.tsx",
-        "packages/admin/src/shared/monitoring/monitoring-index-model.ts"
-      ],
-      "rules": {
-        "eslint/complexity": "off"
-      }
-    },
-    {
-      "files": [
         "packages/admin/src/features/dashboard/dashboard-metrics.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-most-watched.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-now-playing.component.tsx",

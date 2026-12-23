@@ -131,6 +131,12 @@ interface ChipProps extends Omit<FocusableProps, 'children' | 'style' | 'label'>
   style?: StyleProp<ViewStyle>;
 }
 
+// A chip that can be pressed says whether it is on, unless the call site says it.
+function pressedOf({ pressed, selected, onPress, active }: Readonly<ChipProps>) {
+  const toggles = onPress !== undefined && selected === undefined;
+  return pressed ?? (toggles ? active : undefined);
+}
+
 /** The pill filter or selector: language codes, audio formats, genres, recent
  *  searches. A click target in the browser and a D-pad stop on a TV. */
 function Chip({
@@ -149,14 +155,12 @@ function Chip({
   ...focusProps
 }: Readonly<ChipProps>) {
   const language = { locale: useLocaleDefault(), t: useTDefault() };
-  const toggles = onPress !== undefined && selected === undefined;
-  const pressedClaim = pressed ?? (toggles ? active : undefined);
   return (
     <Focusable
       {...focusProps}
       onPress={onPress}
       label={label}
-      pressed={pressedClaim}
+      pressed={pressedOf({ pressed, selected, onPress, active })}
       selected={selected}
       sv={chipVariants}
       vars={{ active, size, variant }}

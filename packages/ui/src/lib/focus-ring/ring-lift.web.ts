@@ -1,3 +1,4 @@
+import { sharedLease } from '#ui/core/shared-lease';
 import { webWindow } from '../dom/dom';
 
 interface Ring {
@@ -112,29 +113,10 @@ function listen(view: Window): () => void {
  *  row is painted under the next row; while a ring shows, each plain view it
  *  pokes out of rises one step, up to the first that holds it whole. */
 export function createRingLift() {
-  let holders = 0;
-  let stop: () => void = NO_STOP;
   return {
-    retain(): () => void {
+    retain: sharedLease(() => {
       const view = webWindow();
-      if (!view) {
-        return NO_STOP;
-      }
-      holders += 1;
-      if (holders === 1) {
-        stop = listen(view);
-      }
-      let released = false;
-      return () => {
-        if (released) {
-          return;
-        }
-        released = true;
-        holders -= 1;
-        if (holders === 0) {
-          stop();
-        }
-      };
-    },
+      return view ? listen(view) : NO_STOP;
+    }),
   };
 }

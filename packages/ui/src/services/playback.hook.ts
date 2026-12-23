@@ -1,18 +1,9 @@
-// Shared playback-session heartbeat, behind each client's player. It pings the
-// server every 10 s (so the stream shows in the admin "En cours de lecture"
-// panel), promptly on play/pause, signals stop on unmount, and listens for an
-// admin "terminate" event (or a 410 on the next ping) to halt with a message.
-//
-// All platform-specific bits are injected: the web wrapper supplies browser-UA
-// labels + an offset-aware position and drives the prompt ping off its React
-// `playing` state; the TV player supplies platform labels + the raw <video> and
-// drives the prompt ping off the element's play/pause events.
-
-import { KromaApiError, type KromaClient } from '@kromatv/client';
-import { KromaEvents } from '@kromatv/client/events';
+import type { KromaClient } from '@kromatv/client';
 import type { ItemId } from '@kromatv/client/media';
-import { PlaybackSessionId } from '@kromatv/client/playback';
-import { type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useState } from 'react';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { type PlaybackReport, PlaybackSession, playbackSessionId } from './playback-session';
+import { watchTermination } from './playback-termination';
 
 export interface PlaybackHeartbeatParams {
   client: KromaClient;
@@ -36,11 +27,7 @@ export interface PlaybackHeartbeatParams {
   device: string;
   /** Base URL for the live-events stream (web: apiBase(); TV: client.baseUrl). */
   eventsBaseUrl: string;
-  /** Where the event socket reads its bearer, when the shared in-memory session
-   * is not the right source. The TV keeps its bearer on its client (it is
-   * multi-server), so it passes that; web and phone leave this unset. Without it
-   * the TV's socket handshake carries no credential and is refused - which left
-   * the admin-stop event relying entirely on its 410-on-ping fallback. */
+  /** Where the event socket reads its bearer. Defaults to the client's session. */
   eventsToken?: () => string | undefined;
   /** Session-id platform prefix, e.g. `'web'` | `'tv'`. */
   idPrefix: string;
@@ -53,161 +40,90 @@ export interface PlaybackHeartbeatParams {
   pingSignal?: unknown;
 }
 
-// Mirrors SESSION_TTL in the server's playback registry. A beat that lands later
-// than this has already been reaped, so pinging again opens a SECOND session
-// rather than refreshing the first.
-const SERVER_TTL_MS = 30_000;
+const BEAT_EVERY_MS = 10_000;
 
-function newSessionId(prefix: string, owner: string): PlaybackSessionId {
-  return PlaybackSessionId.parse(
-    `${prefix}-${Date.now().toString(36)}-${owner.replace(/[^a-z0-9]/gi, '')}`,
-  );
+const toMs = (seconds: number) => Math.round(seconds * 1000);
+
+function reportOf(params: PlaybackHeartbeatParams): PlaybackReport {
+  const { itemId, durationMs, mode, player, device } = params;
+  const buffered = params.getBuffered?.();
+  return {
+    itemId,
+    durationMs,
+    mode,
+    player,
+    device,
+    positionMs: toMs(params.getPosition()),
+    state: params.getState(),
+    audio: params.getAudio?.(),
+    subtitle: params.getSubtitle?.(),
+    ...(buffered === undefined ? {} : { bufferedMs: toMs(buffered) }),
+  };
+}
+
+function onPlayOrPause(video: HTMLVideoElement | null | undefined, run: () => void): () => void {
+  video?.addEventListener('play', run);
+  video?.addEventListener('pause', run);
+  return () => {
+    video?.removeEventListener('play', run);
+    video?.removeEventListener('pause', run);
+  };
+}
+
+function useBeats({ client, enabled, videoRef }: PlaybackHeartbeatParams, beat: () => void) {
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the element is read when the loop starts; a new ref object must not restart it.
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    beat();
+    const timer = setInterval(beat, BEAT_EVERY_MS);
+    const unlisten = onPlayOrPause(videoRef?.current, beat);
+    return () => {
+      clearInterval(timer);
+      unlisten();
+    };
+  }, [client, enabled, beat]);
+}
+
+function useTermination(params: PlaybackHeartbeatParams, session: PlaybackSession) {
+  const { client, enabled, eventsBaseUrl: baseUrl, eventsToken: token } = params;
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the socket lives per enabled/baseUrl; the token closure reads its live value at handshake time.
+  useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    return watchTermination(client, session, { baseUrl, token });
+  }, [enabled, baseUrl, session]);
 }
 
 /**
- * A session id keys ONE row in the server's live "now playing" registry. It is
- * never an auth token: `/playback/stop` only ends a session the requesting
- * account owns, so the id needs uniqueness, not unpredictability. Clock plus a
- * React-owned mount identity gives that on every target without sharing a
- * counter between roots.
+ * Reports what a player plays to the server for as long as it is mounted: every
+ * ten seconds, and at once when `pingSignal` or the element says it moved or
+ * stopped. The session ends with the component, or when an administrator stops
+ * it, which `onTerminated` hears once. A client swapped underneath a playing
+ * surface keeps the same session.
  */
 export function usePlaybackHeartbeat(params: PlaybackHeartbeatParams): void {
+  const { client, enabled, pingSignal } = params;
   const owner = useId();
-  const [sessionId] = useState(() => newSessionId(params.idPrefix, owner));
-  // Once terminated we stop pinging and don't send a redundant stop on unmount.
-  const terminated = useRef(false);
-  // A session exists on the server only once a beat has landed, so a surface
-  // that never plays neither opens one nor closes one.
-  const opened = useRef(false);
-  // When the last beat left, and where the playhead was, which is what tells a
-  // resumed viewing from a tab the browser has only been throttling.
-  const beat = useRef<{ at: number; positionMs: number } | null>(null);
-  const inFlight = useRef<Promise<void> | null>(null);
-  const clientRef = useRef(params.client);
-  useEffect(() => {
-    clientRef.current = params.client;
-  }, [params.client]);
-  const stop = () => {
-    clientRef.current.playback.stop(sessionId).catch(() => undefined);
-  };
-
-  const fireTerminated = useEffectEvent((message: string) => {
-    if (terminated.current) {
-      return;
-    }
-    terminated.current = true;
-    params.onTerminated(message);
-  });
-
-  const send = useEffectEvent(() => {
-    if (!params.enabled || terminated.current) {
-      return;
-    }
-    const state = params.getState();
-    const positionMs = Math.round(params.getPosition() * 1000);
-    const now = Date.now();
-    const last = beat.current;
-    // Nothing has played, so there is no session to open. A surface that only
-    // ever buffers or sits paused is not a viewing.
-    if (!opened.current && state !== 'playing') {
-      return;
-    }
-    // A background tab's timer is clamped to about one wake-up a minute, so the
-    // beat arrives after the server has reaped and logged the session. Opening
-    // another one on an unmoved playhead writes a row a minute, forever.
-    if (last && now - last.at >= SERVER_TTL_MS && positionMs === last.positionMs) {
-      return;
-    }
-    beat.current = { at: now, positionMs };
-    opened.current = true;
-    const buffered = params.getBuffered?.();
-    inFlight.current = params.client.playback
-      .ping({
-        sessionId,
-        itemId: params.itemId,
-        positionMs,
-        durationMs: params.durationMs,
-        state,
-        mode: params.mode,
-        player: params.player,
-        device: params.device,
-        audio: params.getAudio?.(),
-        subtitle: params.getSubtitle?.(),
-        ...(buffered === undefined ? {} : { bufferedMs: Math.round(buffered * 1000) }),
-      })
-      .catch((e: unknown) => {
-        // 410 Gone → an admin terminated this session (WS fallback).
-        if (e instanceof KromaApiError && e.status === 410) {
-          fireTerminated('');
-        }
-      });
-  });
-
-  // Heartbeat loop + prompt ping on the element's play/pause + stop on unmount.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- send reads through the effect event; re-run only on client/enabled.
-  useEffect(() => {
-    if (!params.enabled) {
-      return undefined;
-    }
-    const ping = () => send();
-    ping();
-    const iv = setInterval(ping, 10000);
-    const { videoRef } = params;
-    const v = videoRef?.current;
-    v?.addEventListener('play', ping);
-    v?.addEventListener('pause', ping);
-    return () => {
-      clearInterval(iv);
-      v?.removeEventListener('play', ping);
-      v?.removeEventListener('pause', ping);
-    };
-  }, [params.client, params.enabled]);
-
-  // The stop belongs to the component's life, not to the effect above: that one
-  // re-runs when the client is swapped underneath a playing surface, and ending
-  // the session there would close a viewing nobody left. Held behind the last
-  // ping, because a stop that overtakes it ends nothing and leaves the ping
-  // behind it registering a session no one will ever close.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- unmount only; the client is read through a ref.
-  useEffect(
-    () => () => {
-      if (terminated.current || !opened.current) {
-        return;
-      }
-      const pending = inFlight.current;
-      if (pending) {
-        void pending.then(stop, stop);
-      } else {
-        stop();
-      }
-    },
-    [],
+  const onTerminated = useStableCallback(params.onTerminated);
+  const [session] = useState(
+    () => new PlaybackSession(playbackSessionId(params.idPrefix, owner), onTerminated),
   );
-
-  // Prompt ping when the caller's play state changes (web passes React `playing`).
-  useEffect(() => {
-    if (params.pingSignal === undefined) {
-      return;
+  const beat = useStableCallback(() => {
+    if (enabled) {
+      session.beat(client.playback, () => reportOf(params));
     }
-    send();
-  }, [params.pingSignal]);
+  });
+  const close = useStableCallback(() => session.close(client.playback));
 
-  // Listen for an admin terminating this session (matched by session id).
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the socket lives per enabled/baseUrl; the token closure reads its live value at handshake time.
+  useBeats(params, beat);
+  useEffect(() => close, [close]);
   useEffect(() => {
-    if (!params.enabled) {
-      return undefined;
+    if (pingSignal !== undefined) {
+      beat();
     }
-    const ev = new KromaEvents(params.eventsBaseUrl, {
-      token: params.eventsToken ?? (() => params.client.sessionToken),
-      refresh: () => params.client.refreshSession(),
-      onEvent: (e) => {
-        if (e.type === 'playback.terminate' && e.sessionId === sessionId) {
-          fireTerminated(e.message);
-        }
-      },
-    });
-    ev.connect();
-    return () => ev.close();
-  }, [params.enabled, params.eventsBaseUrl]);
+  }, [pingSignal, beat]);
+  useTermination(params, session);
 }

@@ -4,9 +4,10 @@
 // that leaf through its `style` instead.
 
 import { BOX_STYLE_PROPS } from '../../src/core/shorthands.ts';
+import { child, children, nameOf, type Node, optional } from './ast.ts';
 import { type CompiledLeaf, compileDeclaration } from './declaration.ts';
-import { evaluate } from './evaluate.ts';
-import { type ModuleLoader, type ModuleScope, type Node, Unstatic } from './module-scope.ts';
+import type { ModuleScope } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 
 const BOX_SOURCES = new Set([
   '#ui/components/atoms/box',
@@ -34,14 +35,27 @@ export function boxLocals(scope: ModuleScope): Set<string> {
   return out;
 }
 
+type Read = (node: Node) => unknown;
+
 function attributeName(attribute: Node): string | null {
-  const name = attribute.name as Node;
-  return name.type === 'JSXIdentifier' ? (name.name as string) : null;
+  if (attribute.type === 'JSXSpreadAttribute') {
+    throw new Unstatic('a box with spread props');
+  }
+  const name = child(attribute, 'name');
+  return name.type === 'JSXIdentifier' ? nameOf(name) : null;
 }
 
-function attributeValue(attribute: Node, scope: ModuleScope, loader: ModuleLoader): unknown {
-  const value = attribute.value as Node | null;
-  if (value === null) {
+function styleOf(attribute: Node): Node {
+  const value = optional(attribute, 'value');
+  if (value?.type !== 'JSXExpressionContainer') {
+    throw new Unstatic('a style that is no expression');
+  }
+  return child(value, 'expression');
+}
+
+function attributeValue(attribute: Node, read: Read): unknown {
+  const value = optional(attribute, 'value');
+  if (!value) {
     return true;
   }
   if (value.type === 'Literal') {
@@ -50,51 +64,34 @@ function attributeValue(attribute: Node, scope: ModuleScope, loader: ModuleLoade
   if (value.type !== 'JSXExpressionContainer') {
     throw new Unstatic(`a ${value.type} attribute`);
   }
-  const expression = value.expression as Node;
+  const expression = child(value, 'expression');
   if (expression.type === 'JSXEmptyExpression') {
     throw new Unstatic('an empty attribute');
   }
-  return evaluate(expression, scope, loader);
+  return read(expression);
 }
 
 /**
- * The compiled layout of a `<Box>` opening element, or null for one that is not
- * the kit's box or states no shorthand. Throws {@link Unstatic} for one whose
- * layout only a render knows, which then resolves at runtime as written.
+ * The compiled layout of a `<Box>` opening element, its props valued by `read`,
+ * or null for one that is not the kit's box or states no shorthand. Throws
+ * {@link Unstatic} for one whose layout only a render knows, which then
+ * resolves at runtime as written.
  */
-export function compileBox(
-  opening: Node,
-  locals: ReadonlySet<string>,
-  scope: ModuleScope,
-  loader: ModuleLoader,
-): BoxLeaf | null {
-  const name = opening.name as Node;
-  if (name.type !== 'JSXIdentifier' || !locals.has(name.name as string)) {
+export function compileBox(opening: Node, locals: ReadonlySet<string>, read: Read): BoxLeaf | null {
+  const name = child(opening, 'name');
+  if (name.type !== 'JSXIdentifier' || !locals.has(nameOf(name))) {
     return null;
   }
   const shorthand: Node[] = [];
   const decl: Record<string, unknown> = {};
   let style: Node | null = null;
-  for (const attribute of opening.attributes as Node[]) {
-    if (attribute.type === 'JSXSpreadAttribute') {
-      throw new Unstatic('a box with spread props');
-    }
+  for (const attribute of children(opening, 'attributes')) {
     const prop = attributeName(attribute);
     if (prop === 'style') {
-      const value = attribute.value as Node | null;
-      if (value?.type !== 'JSXExpressionContainer') {
-        throw new Unstatic('a style that is no expression');
-      }
-      style = value.expression as Node;
-      continue;
-    }
-    if (prop === null || !BOX_STYLE_PROPS.has(prop)) {
-      continue;
-    }
-    const value = attributeValue(attribute, scope, loader);
-    shorthand.push(attribute);
-    if (value !== undefined) {
-      decl[prop] = value;
+      style = styleOf(attribute);
+    } else if (prop !== null && BOX_STYLE_PROPS.has(prop)) {
+      shorthand.push(attribute);
+      decl[prop] = attributeValue(attribute, read);
     }
   }
   if (shorthand.length === 0) {

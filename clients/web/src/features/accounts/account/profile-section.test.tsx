@@ -1,35 +1,29 @@
 // @vitest-environment jsdom
 
-import { KitProvider } from '@kromatv/ui/kit';
-import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { User } from '@kromatv/client/accounts';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { showPage } from '#web/features/accounts/accounts-stage.fixture';
+import { pendingAnswer, person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { ProfileSection } from './profile-section.component';
 
-const auth = vi.hoisted(() => ({
-  update: vi.fn(),
-  updateUser: vi.fn(),
-  user: { id: 'u1', username: 'Ada Lovelace', email: 'ada@kroma.test' },
-}));
+const update = vi.fn();
+const updateUser = vi.fn();
 
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({
-    user: auth.user,
-    client: { accounts: { update: auth.update } },
-    updateUser: auth.updateUser,
-  }),
-}));
+const ADA: User = { ...person('ada'), username: 'Ada Lovelace', email: 'ada@kroma.test' };
 
-function Providers({ children }: Readonly<{ children?: ReactNode }>) {
-  return (
-    <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-      {onScreen(<>{children}</>)}
-    </KitProvider>
-  );
+function open(user: User | null = ADA) {
+  return showPage(<ProfileSection />, {
+    client: { accounts: { update } },
+    auth: { user, updateUser },
+  });
 }
 
 const save = () => screen.getByRole('button', { name: 'Save' });
+
+function rewrite(shown: string, value: string) {
+  fireEvent.change(screen.getByDisplayValue(shown), { target: { value } });
+}
 
 afterEach(() => {
   cleanup();
@@ -37,29 +31,96 @@ afterEach(() => {
 });
 
 describe('the personal information card', () => {
-  it('has nothing to save until a field changes', () => {
-    render(<ProfileSection />, { wrapper: Providers });
+  it('has nothing to save until a field changes', async () => {
+    await open();
 
     expect(save().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText(/^Your name appears on your requests/)).toBeTruthy();
   });
 
   it('saves only the field that changed, and takes the server at its word', async () => {
-    auth.update.mockResolvedValue({ user: { username: 'Ada', email: 'ada@kroma.test' } });
-    render(<ProfileSection />, { wrapper: Providers });
+    update.mockResolvedValue({ user: { username: 'Ada', email: 'ada@kroma.test' } });
+    await open();
+    rewrite('Ada Lovelace', ' Ada B. ');
 
-    fireEvent.change(screen.getByDisplayValue('Ada Lovelace'), { target: { value: ' Ada ' } });
-    fireEvent.click(save());
+    await press('Save');
 
-    await waitFor(() => expect(auth.update).toHaveBeenCalledWith({ username: 'Ada' }));
-    expect(auth.updateUser).toHaveBeenCalledWith({ username: 'Ada', email: 'ada@kroma.test' });
-    expect(await screen.findByText('Saved')).toBeTruthy();
+    expect(update).toHaveBeenCalledWith({ username: 'Ada B.' });
+    expect(updateUser).toHaveBeenCalledWith({ username: 'Ada', email: 'ada@kroma.test' });
+    expect(screen.getByDisplayValue('Ada')).toBeTruthy();
+    expect(screen.getByText('Saved')).toBeTruthy();
   });
 
-  it('will not save a name left empty', () => {
-    render(<ProfileSection />, { wrapper: Providers });
+  it('saves a new address on its own', async () => {
+    update.mockResolvedValue({ user: { username: 'Ada Lovelace', email: 'ada@home.test' } });
+    await open();
+    rewrite('ada@kroma.test', 'ada@home.test');
 
-    fireEvent.change(screen.getByDisplayValue('Ada Lovelace'), { target: { value: '  ' } });
+    await press('Save');
+
+    expect(update).toHaveBeenCalledWith({ email: 'ada@home.test' });
+  });
+
+  it('saves both fields together when both changed', async () => {
+    update.mockResolvedValue({ user: { username: 'Ada', email: 'ada@home.test' } });
+    await open();
+    rewrite('Ada Lovelace', 'Ada');
+    rewrite('ada@kroma.test', 'ada@home.test');
+
+    await press('Save');
+
+    expect(update).toHaveBeenCalledWith({ username: 'Ada', email: 'ada@home.test' });
+  });
+
+  it.each([
+    ['name', 'Ada Lovelace'],
+    ['address', 'ada@kroma.test'],
+  ])('will not save an empty %s', async (_field, shown) => {
+    await open();
+
+    rewrite(shown, '  ');
 
     expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('says it is saving until the server has answered', async () => {
+    const answer = pendingAnswer<object>();
+    update.mockReturnValue(answer.promise);
+    await open();
+    rewrite('Ada Lovelace', 'Ada');
+
+    await press('Save');
+
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeTruthy();
+    await act(async () => answer.answer({ user: { username: 'Ada', email: 'ada@kroma.test' } }));
+    expect(screen.getByText('Saved')).toBeTruthy();
+  });
+
+  it('keeps what was typed and says so when the server refuses', async () => {
+    update.mockRejectedValue(new Error('nope'));
+    await open();
+    rewrite('Ada Lovelace', 'Ada');
+
+    await press('Save');
+
+    expect(screen.getByText("Couldn't save")).toBeTruthy();
+    expect(screen.getByDisplayValue('Ada')).toBeTruthy();
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing on Enter while nothing changed', async () => {
+    await open();
+    const form = screen.getByDisplayValue('Ada Lovelace').closest('form');
+
+    const reloads = fireEvent.submit(form ?? document.body);
+
+    expect(reloads).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('draws nothing for a signed-out visitor', async () => {
+    await open(null);
+
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 });

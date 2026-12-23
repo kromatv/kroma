@@ -1,150 +1,106 @@
-import type { Notification, NotificationEvent } from '@kromatv/client/notifications';
+import type { Notification } from '@kromatv/client/notifications';
 import { notificationUpdatedAt } from '@kromatv/core';
 import {
   Box,
   radius as cornerRadius,
   Icon,
   IconButton,
-  type IconName,
   styles,
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { Alert, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { NotificationRowButtons } from '#mobile/components/notification-row-buttons.component';
 import { useT } from '#mobile/lib/i18n';
-import { usePathFollower } from '#mobile/lib/modules/router-stand-in';
-import { notificationPath, useRefreshNotifications } from '#mobile/lib/notifications';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
+import { useNotificationActions } from './notification-actions.hook';
+import { eventGlyph } from './notification-glyph';
+import { timeSince } from './time-since';
 
-export function NotificationRow({
-  row,
-  canArchive,
-  archived,
-  onError,
-}: Readonly<{
-  row: Notification;
-  canArchive: boolean;
-  archived: boolean;
-  onError(message: string | null): void;
-}>) {
+type RowPart = Readonly<{ row: Notification }>;
+
+function RowPicture({ row }: RowPart) {
+  const s = useStyles(sDefinition);
+  const poster = useClient().media.artwork.resolve(row.imageUrl, 128);
+  const glyph = eventGlyph(row.event);
+  return poster ? (
+    <FadeImage uri={poster} seed={row.id} radius={radius.md} style={s.tile} />
+  ) : (
+    <Box style={[s.tile, s.tilePlate]}>
+      <Icon name={glyph.name} size={22} thickness={1.8} color={glyph.color} />
+    </Box>
+  );
+}
+
+function Resolution({ row: { resolvedBy } }: RowPart) {
   const s = useStyles(sDefinition);
   const t = useT();
-  const client = useClient();
-  const follow = usePathFollower();
-  const refresh = useRefreshNotifications();
-  const [busy, setBusy] = useState(false);
-  const poster = client.media.artwork.resolve(row.imageUrl, 128);
-  const path = notificationPath(row);
-  const glyph = eventGlyph(row.event);
-  const unread = !row.read;
-
-  async function perform(action: () => Promise<unknown>) {
-    setBusy(true);
-    onError(null);
-    try {
-      await action();
-    } catch {
-      onError(t('error.serverBody'));
-    } finally {
-      refresh();
-      setBusy(false);
-    }
-  }
-
-  function open() {
-    if (unread) {
-      void perform(() => client.notifications.markRead([row.id]));
-    }
-    if (path) {
-      follow(path);
-    }
-  }
-
-  function putAway() {
-    if (archived) {
-      return {
-        text: t('notifications.unarchive'),
-        onPress: () => void perform(() => client.notifications.unarchive([row.id])),
-      };
-    }
-    if (canArchive) {
-      return {
-        text: t('notifications.archive'),
-        onPress: () => void perform(() => client.notifications.archive([row.id])),
-      };
-    }
-    return {
-      text: t('common.delete'),
-      style: 'destructive' as const,
-      onPress: () => void perform(() => client.notifications.delete(row.id)),
-    };
-  }
-
-  function showActions() {
-    Alert.alert(row.title, undefined, [
-      {
-        text: t(unread ? 'notifications.markRead' : 'notifications.markUnread'),
-        onPress: () =>
-          void perform(() =>
-            unread
-              ? client.notifications.markRead([row.id])
-              : client.notifications.markUnread([row.id]),
-          ),
-      },
-      putAway(),
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
-  }
-
   return (
-    <Box style={[s.card, unread && s.cardUnread]}>
+    <Text style={s.repeat}>
+      {resolvedBy
+        ? t('notifications.resolvedBy', { user: resolvedBy.name })
+        : t('notifications.resolved')}
+    </Text>
+  );
+}
+
+function RowText({ row }: RowPart) {
+  const s = useStyles(sDefinition);
+  const t = useT();
+  return (
+    <Box style={s.body}>
+      <Text lines={2} style={[s.title, row.read && s.titleRead]}>
+        {row.title}
+      </Text>
+      <Text lines={3} style={s.text}>
+        {row.body}
+      </Text>
+      <Box style={s.meta}>
+        {row.read ? null : <Box style={s.dot} />}
+        <Text style={s.time}>{timeSince(t, notificationUpdatedAt(row))}</Text>
+        {row.count > 1 ? (
+          <Text style={s.repeat}>{t('notifications.repeatCount', { count: row.count })}</Text>
+        ) : null}
+        {row.resolved ? <Resolution row={row} /> : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** One notification of the inbox or of its archive. A press opens it, a long
+ * press or its dots show what else can be done with it. */
+export function NotificationRow(
+  props: Readonly<{
+    row: Notification;
+    canArchive: boolean;
+    archived: boolean;
+    onError: (message: string | null) => void;
+  }>,
+) {
+  const { row, archived, onError } = props;
+  const s = useStyles(sDefinition);
+  const t = useT();
+  const { busy, open, showMenu } = useNotificationActions(props);
+  return (
+    <Box style={[s.card, !row.read && s.cardUnread]}>
       <Pressable
         accessibilityRole="button"
         disabled={busy}
         onPress={open}
-        onLongPress={showActions}
+        onLongPress={showMenu}
         style={({ pressed }) => [s.row, pressed && s.rowPressed]}
       >
-        {poster ? (
-          <FadeImage uri={poster} seed={row.id} radius={radius.md} style={s.tile} />
-        ) : (
-          <Box style={[s.tile, s.tilePlate]}>
-            <Icon name={glyph.name} size={22} thickness={1.8} color={glyph.color} />
-          </Box>
-        )}
-        <Box style={s.body}>
-          <Text lines={2} style={[s.title, !unread && s.titleRead]}>
-            {row.title}
-          </Text>
-          <Text lines={3} style={s.text}>
-            {row.body}
-          </Text>
-          <Box style={s.meta}>
-            {unread ? <Box style={s.dot} /> : null}
-            <Text style={s.time}>{sinceLabel(t, notificationUpdatedAt(row))}</Text>
-            {row.count > 1 ? (
-              <Text style={s.repeat}>{t('notifications.repeatCount', { count: row.count })}</Text>
-            ) : null}
-            {row.resolved ? (
-              <Text style={s.repeat}>
-                {row.resolvedBy
-                  ? t('notifications.resolvedBy', { user: row.resolvedBy.name })
-                  : t('notifications.resolved')}
-              </Text>
-            ) : null}
-          </Box>
-        </Box>
+        <RowPicture row={row} />
+        <RowText row={row} />
       </Pressable>
       <IconButton
         variant="ghost"
         diameter={36}
         disabled={busy}
         label={t('notifications.actions')}
-        onPress={showActions}
+        onPress={showMenu}
         style={s.more}
       >
         <Icon name="dots" size={19} color="textDim" />
@@ -152,52 +108,6 @@ export function NotificationRow({
       <NotificationRowButtons row={row} archived={archived} onError={onError} />
     </Box>
   );
-}
-
-// The palette's `danger` is a signal red meant for fills; as a 20pt outline on
-// a near-black screen it goes muddy, so its lit step carries the glyph.
-const DANGER_INK = 'dangerHover';
-
-const EVENT_GLYPH: Record<string, { name: IconName; color: string }> = {
-  'request.submitted': { name: 'inbox', color: 'accentText' },
-  'request.approved': { name: 'circle-check', color: 'success' },
-  'request.denied': { name: 'circle-x', color: DANGER_INK },
-  'request.available': { name: 'sparkles', color: 'accentText' },
-  'media.added': { name: 'player-play-filled', color: 'info' },
-  'media.episode': { name: 'device-tv', color: 'info' },
-  'together.invited': { name: 'users-group', color: 'accentText' },
-  'report.submitted': { name: 'flag-3', color: 'hdr' },
-  'report.resolved': { name: 'circle-check', color: 'success' },
-  'report.dismissed': { name: 'circle-minus', color: 'textMuted' },
-  'download.imported': { name: 'download', color: 'h265' },
-  'download.failed': { name: 'alert-triangle', color: DANGER_INK },
-  'download.ready': { name: 'download', color: 'accentText' },
-  'system.job.failed': { name: 'server-bolt', color: DANGER_INK },
-  'system.disk.low': { name: 'database', color: 'accentText' },
-  'system.join.requested': { name: 'user-plus', color: 'accentText' },
-  'system.test': { name: 'bell-ringing', color: 'accentText' },
-  custom: { name: 'sparkles', color: 'textMuted' },
-};
-
-function eventGlyph(event: NotificationEvent): { name: IconName; color: string } {
-  return EVENT_GLYPH[event] ?? { name: 'bell', color: 'textMuted' };
-}
-
-// Spelled with catalog keys rather than `Intl.RelativeTimeFormat`: Hermes
-// ships without full ICU data, so the constructor isn't there on a phone.
-function sinceLabel(t: ReturnType<typeof useT>, createdAt: number): string {
-  const mins = Math.max(0, Math.round((Date.now() - createdAt) / 60_000));
-  if (mins < 1) {
-    return t('time.justNow');
-  }
-  if (mins < 60) {
-    return t('time.minutesAgo', { n: mins });
-  }
-  const hours = Math.round(mins / 60);
-  if (hours < 24) {
-    return t('time.hoursAgo', { n: hours });
-  }
-  return t('time.daysAgo', { n: Math.round(hours / 24) });
 }
 
 const sDefinition = styles({

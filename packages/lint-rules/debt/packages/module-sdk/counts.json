@@ -1,12 +1,8 @@
 {
-  "eslint/complexity": {
-    "packages/module-sdk/src/define.ts": 1
-  },
   "eslint/max-lines-per-function": {
     "packages/module-sdk/src/admin/action-control.component.tsx": 1,
     "packages/module-sdk/src/admin/control.component.tsx": 1,
     "packages/module-sdk/src/admin/secret-input.component.tsx": 1,
-    "packages/module-sdk/src/define.ts": 1,
     "packages/module-sdk/src/use-sorted-table.hook.ts": 1
   },
   "eslint/no-await-in-loop": {
@@ -31,7 +27,6 @@
     "packages/module-sdk/src/admin/settings.test.tsx": 12,
     "packages/module-sdk/src/bus.ts": 1,
     "packages/module-sdk/src/define.test.ts": 2,
-    "packages/module-sdk/src/define.ts": 2,
     "packages/module-sdk/src/registry.test.ts": 4,
     "packages/module-sdk/src/registry.ts": 1,
     "packages/module-sdk/src/scope.tsx": 2,
@@ -60,7 +55,6 @@
     "packages/module-sdk/src/admin/setting-actions.test.ts": 4,
     "packages/module-sdk/src/admin/settings.test.tsx": 12,
     "packages/module-sdk/src/define.test.ts": 1,
-    "packages/module-sdk/src/define.ts": 1,
     "packages/module-sdk/src/registry.test.ts": 3,
     "packages/module-sdk/src/registry.ts": 1,
     "packages/module-sdk/src/scope.tsx": 1,

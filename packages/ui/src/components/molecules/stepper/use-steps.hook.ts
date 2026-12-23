@@ -7,22 +7,14 @@ import {
   useControl,
 } from '#ui/lib/control';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import { isStepComplete, isStepReachable, seatOf, seekStep } from './step-order';
 
 type Seats = { readonly steps: readonly string[]; readonly disabled: readonly string[] };
 
 type Seated = Seats & { readonly value: string };
 
-const seatOf = (steps: readonly string[], value: string) => Math.max(0, steps.indexOf(value));
-
-function seek({ steps, disabled }: Seats, from: number, delta: 1 | -1): number {
-  for (let at = from + delta; at >= 0 && at < steps.length; at += delta) {
-    const key = steps[at];
-    if (key !== undefined && !disabled.includes(key)) {
-      return at;
-    }
-  }
-  return -1;
-}
+const seek = ({ steps, disabled }: Seats, from: number, delta: 1 | -1) =>
+  seekStep(steps, { from, delta }, (step) => !disabled.includes(step));
 
 function moveTo(now: Seated, at: number): { value?: string } {
   const key = now.steps[at];
@@ -83,67 +75,50 @@ interface StepperFlow {
   reachable: (step: string) => boolean;
 }
 
+function useFurthest(steps: readonly string[], opening: string) {
+  const [visited, setVisited] = useState(() => seatOf(steps, opening));
+  const hear = (next: string, { canceled, reason }: StepperValueDetails) => {
+    if (!canceled) {
+      setVisited((far) => (reason === 'reset' ? 0 : Math.max(far, steps.indexOf(next))));
+    }
+  };
+  const reach = (index: number) => {
+    if (index > visited) {
+      setVisited(index);
+    }
+    return Math.max(visited, index);
+  };
+  return { hear, reach, forget: () => setVisited(0) };
+}
+
+const NO_STEPS: readonly string[] = [];
+
 /** The wizard state machine, with no component around it: hand it the step ids
  *  in order. */
 function useSteps(steps: readonly string[], options: StepperFlowOptions = {}): StepperFlow {
-  const { value, complete, open, disabled = [] } = options;
-  const start = options.defaultValue ?? steps[0] ?? '';
-  const [visited, setVisited] = useState(() => seatOf(steps, value ?? start));
+  const { value, disabled = NO_STEPS } = options;
+  const defaultValue = options.defaultValue ?? steps[0] ?? '';
+  const furthest = useFurthest(steps, value ?? defaultValue);
   const onValueChange = (next: string, details: StepperValueDetails) => {
     options.onValueChange?.(next, details);
-    if (!details.canceled) {
-      setVisited((far) => (details.reason === 'reset' ? 0 : Math.max(far, steps.indexOf(next))));
-    }
+    furthest.hear(next, details);
   };
-  const [flow] = useControl(stepsControl, {
-    value,
-    defaultValue: start,
-    onValueChange,
-    steps,
-    disabled,
-  });
+  const [flow] = useControl(stepsControl, { value, defaultValue, onValueChange, steps, disabled });
   const index = seatOf(steps, flow.value);
-  const current = steps[index] ?? '';
-  const reached = Math.max(visited, index);
-  if (index > visited) {
-    setVisited(index);
-  }
-
-  const done = complete ? new Set(complete) : null;
-  const ajar = new Set(open);
-  const off = new Set(disabled);
+  const progress = { ...options, steps, index, reached: furthest.reach(index) };
 
   const reset = useStableCallback(() => {
     if (index === 0) {
-      setVisited(0);
+      furthest.forget();
     }
     flow.reset();
   });
 
-  // Plain callbacks, not stable ones: both are read while a part renders, and a
-  // frozen closure would answer from the render before the flow moved.
-  const isComplete = (step: string) => {
-    if (done) {
-      return done.has(step);
-    }
-    const at = steps.indexOf(step);
-    return at !== -1 && at < reached;
-  };
-
-  const isReachable = (step: string) => {
-    const at = steps.indexOf(step);
-    if (at === -1 || off.has(step)) {
-      return false;
-    }
-    if (done) {
-      return step === current || done.has(step) || ajar.has(step);
-    }
-    return at <= reached;
-  };
-
+  // `complete` and `reachable` are plain callbacks: a part reads them while it
+  // renders, and a stable one would answer from the render before.
   return {
     steps,
-    value: current,
+    value: steps[index] ?? '',
     index,
     count: steps.length,
     first: index === 0,
@@ -154,8 +129,8 @@ function useSteps(steps: readonly string[], options: StepperFlowOptions = {}): S
     previous: flow.previous,
     goTo: flow.goTo,
     reset,
-    complete: isComplete,
-    reachable: isReachable,
+    complete: (step) => isStepComplete(progress, step),
+    reachable: (step) => isStepReachable(progress, step),
   };
 }
 

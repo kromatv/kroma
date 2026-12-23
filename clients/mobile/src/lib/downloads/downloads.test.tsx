@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from './media-item.fixture';
-import type { TransferOrder } from './transfer';
+import type { TransferOrder } from './transfer-order';
 
 vi.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
@@ -38,10 +38,10 @@ const server = vi.hoisted(() => ({
   runTransfer: vi.fn<(client: unknown, order: TransferOrder) => Promise<never>>(),
 }));
 vi.mock('./smaller/offer', () => ({ smallerOffer: server.offer }));
-vi.mock('./transfer', () => ({
+vi.mock('./transfer', () => ({ runTransfer: server.runTransfer }));
+vi.mock('./transfer-order', () => ({
   askToPrepare: server.answer,
   prepareAhead: () => undefined,
-  runTransfer: server.runTransfer,
 }));
 
 const { DownloadsProvider, useDownloads } = await import('./downloads');

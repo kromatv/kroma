@@ -168,6 +168,17 @@ describe('usePlayerKeys letter/space transport shortcuts', () => {
     expect(off.params.controller.toggleFullscreen).not.toHaveBeenCalled();
   });
 
+  it('leaves "m" alone where the shell has no volume of its own', () => {
+    const { params, press } = setup({
+      flags: { volume: false, pip: true, fullscreen: true, pointer: true, arrowSeek: true },
+    });
+
+    press({ key: 'm' });
+
+    expect(params.controller.toggleMute).not.toHaveBeenCalled();
+    expect(params.nav.poke).not.toHaveBeenCalled();
+  });
+
   it('"m" mutes (volume flag), "j"/"l" nudge the seek back and forward', () => {
     const { params, press } = setup();
     press({ key: 'm' });

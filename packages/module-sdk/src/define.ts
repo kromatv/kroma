@@ -48,6 +48,26 @@ export interface DefineModuleOptions<Exports = unknown> {
   optionalDependencies?: Dependencies;
 }
 
+function manifestOf(
+  first: ModuleManifestInput | DefineModuleOptions,
+  options: DefineModuleOptions,
+): ModuleManifestInput | undefined {
+  if (first === options) {
+    return options.manifest;
+  }
+  return 'id' in first ? first : undefined;
+}
+
+function navItemsOf(pages: readonly ModulePage[]): NavItem[] {
+  return pages.flatMap(({ nav, path }) =>
+    nav ? [{ ...nav, to: pageHref(nav.section, path) }] : [],
+  );
+}
+
+function unlessEmpty<Entry>(list: Entry[]): Entry[] | undefined {
+  return list.length > 0 ? list : undefined;
+}
+
 /** Build a `KromaModule` from its manifest + pages. `defineModule({ pages })` has
  *  the manifest and locales injected by the `@kromatv/module-sdk/vite` plugin;
  *  `defineModule(manifest, { pages })` is the explicit form for when it is off. */
@@ -55,11 +75,8 @@ export function defineModule<Exports = unknown>(
   manifestOrOptions: ModuleManifestInput | DefineModuleOptions<Exports>,
   maybeOptions?: DefineModuleOptions<Exports>,
 ): KromaModule<Exports> {
-  const explicit = maybeOptions !== undefined;
-  const options = (explicit ? maybeOptions : manifestOrOptions) as DefineModuleOptions<Exports>;
-  const manifest = (explicit ? manifestOrOptions : options.manifest) as
-    | ModuleManifestInput
-    | undefined;
+  const options: DefineModuleOptions<Exports> = maybeOptions ?? manifestOrOptions;
+  const manifest = manifestOf(manifestOrOptions, options);
   if (!manifest) {
     throw new Error(
       'defineModule: no manifest. Pass it as the first argument, or enable the ' +
@@ -67,17 +84,13 @@ export function defineModule<Exports = unknown>(
     );
   }
   const pages = options.pages ?? [];
-  const routes = pages.map((p) => ({ path: p.path, component: p.component }));
-  const navItems: NavItem[] = pages.flatMap((p) =>
-    p.nav ? [{ ...p.nav, to: pageHref(p.nav.section, p.path) }] : [],
-  );
   return {
     id: manifest.id,
     version: manifest.version,
     dependencies: options.dependencies ?? manifest.dependencies,
     optionalDependencies: options.optionalDependencies ?? manifest.optionalDependencies,
-    routes: routes.length > 0 ? routes : undefined,
-    navItems: navItems.length > 0 ? navItems : undefined,
+    routes: unlessEmpty(pages.map(({ path, component }) => ({ path, component }))),
+    navItems: unlessEmpty(navItemsOf(pages)),
     settingsPanels: options.settingsPanels,
     slots: options.slots,
     locales: normalizeLocales(options.locales),

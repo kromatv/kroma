@@ -7,23 +7,25 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountHeader } from './account-header.component';
 
-const auth = vi.hoisted(() => ({
-  uploadAvatar: vi.fn(),
-  user: {
-    id: 'u1',
-    username: 'Ada Lovelace',
-    email: 'ada@kroma.test',
-    avatarUrl: null,
-    createdAt: '2026-01-15T10:00:00Z',
-  },
+const ADA = vi.hoisted(() => ({
+  id: 'u1',
+  username: 'Ada Lovelace',
+  email: 'ada@kroma.test',
+  avatarUrl: null,
+  createdAt: '2026-01-15T10:00:00Z',
 }));
+
+const auth = vi.hoisted(() => {
+  const user: { current: object | null } = { current: null };
+  return { uploadAvatar: vi.fn(), logout: vi.fn(), user };
+});
 
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
-    user: auth.user,
+    user: auth.user.current,
     client: { accounts: { uploadAvatar: auth.uploadAvatar } },
     updateUser: vi.fn(),
-    logout: vi.fn(),
+    logout: auth.logout,
   }),
 }));
 
@@ -51,6 +53,7 @@ const createObjectURL = vi.fn(() => PHOTO_URL);
 const revokeObjectURL = vi.fn();
 
 beforeEach(() => {
+  auth.user.current = ADA;
   URL.createObjectURL = createObjectURL;
   URL.revokeObjectURL = revokeObjectURL;
 });
@@ -89,5 +92,49 @@ describe('changing the account photo', () => {
 
     expect(screen.queryByRole('button', { name: 'Move the photo' })).toBeNull();
     expect(createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+describe('who the account is', () => {
+  it('names them, and says since when', () => {
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+
+    expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+    expect(screen.getByText('ada@kroma.test')).toBeTruthy();
+    expect(screen.getByText('Member since January 2026')).toBeTruthy();
+  });
+
+  it('leaves out a date the server did not give', () => {
+    auth.user.current = { ...ADA, createdAt: '' };
+
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+
+    expect(screen.queryByText(/^Member since/)).toBeNull();
+  });
+
+  it('draws nothing for a signed-out visitor', () => {
+    auth.user.current = null;
+
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('signs out', () => {
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(auth.logout).toHaveBeenCalledOnce();
+  });
+
+  it('asks the browser for a photo', () => {
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    const asked = vi.spyOn(input ?? document.body, 'click');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change photo' }));
+
+    expect(asked).toHaveBeenCalledOnce();
   });
 });

@@ -37,5 +37,12 @@ function scrollPoint(axis: ScrollAxis, to: number): { x: number } | { y: number 
   return axis === 'x' ? { x: to } : { y: to };
 }
 
+/** Where a view stands along `axis` and how long it is, from the layout
+ *  `measureLayout` answers with. */
+function along(axis: ScrollAxis, layout: readonly [number, number, number, number]) {
+  const [left, top, width, height] = layout;
+  return axis === 'x' ? { top: left, size: width } : { top, size: height };
+}
+
 export type { ScrollAxis, ScrollExtent };
-export { scrollPoint, useScrollExtent };
+export { along, scrollPoint, useScrollExtent };

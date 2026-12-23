@@ -11,6 +11,8 @@ function creditsStart(markers: readonly PlayerMarker[] | undefined, dur: number)
   return credits ? credits.startMs / 1000 : dur - CREDITS_TAIL;
 }
 
+const isWithin = (cur: number, start: number) => start > 0 && cur >= start;
+
 function useAdvanceOnce({ due, onAdvance }: { due: boolean; onAdvance: () => void }): void {
   const advanced = useRef(false);
   useEffect(() => {
@@ -49,9 +51,8 @@ export function usePlayerCredits(opts: {
 }): CreditsState {
   const { markers, dur, cur, seeking, endedNonce, hasNext, onAdvance, onCancel, cancelOn } = opts;
   const [cancelled, setCancelled] = useState(false);
-  const start = creditsStart(markers, dur);
   const armed = hasNext && !cancelled;
-  const show = armed && !seeking && start > 0 && cur >= start;
+  const show = armed && !seeking && isWithin(cur, creditsStart(markers, dur));
   useChanged(cancelOn, () => setCancelled((was) => was || show));
   const secondsLeft = useCountdown({ from: AUTO_NEXT, running: show });
   useAdvanceOnce({ due: armed && (endedNonce > 0 || secondsLeft === 0), onAdvance });
