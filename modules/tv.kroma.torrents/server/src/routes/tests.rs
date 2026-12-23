@@ -305,3 +305,56 @@ async fn the_embedded_engine_is_switched_off_and_on_from_its_row() {
         "Built in"
     );
 }
+
+async fn folders_of(app: &TestApp) -> serde_json::Value {
+    let listed: serde_json::Value = app.get("/download-clients").await.expect(200).json();
+    listed["clients"][0]["folders"].clone()
+}
+
+#[tokio::test]
+async fn a_client_keeps_its_folder_mapping_until_it_is_cleared() {
+    let app = deluge(Fake::new()).await;
+    let id = added_deluge(&app).await;
+    let path = format!("/download-clients/{id}");
+    let none = json!({ "remote": "", "local": "" });
+    let mapped = json!({ "remote": "/data", "local": "/media" });
+
+    let added = folders_of(&app).await;
+    app.put(&path, json!({ "folders": { "remote": " /data ", "local": " /media " } })).await.expect(200);
+    let saved = folders_of(&app).await;
+    app.put(&path, json!({ "name": "Seedbox" })).await.expect(200);
+    let kept = folders_of(&app).await;
+    app.put(&path, json!({ "folders": none })).await.expect(200);
+    let cleared = folders_of(&app).await;
+
+    assert_eq!([added, saved, kept, cleared], [none.clone(), mapped.clone(), mapped, none]);
+}
+
+#[tokio::test]
+async fn a_folder_mapped_on_one_side_only_is_refused() {
+    let app = deluge(Fake::new()).await;
+    let id = added_deluge(&app).await;
+    let half = json!({ "remote": "/data", "local": " " });
+
+    let created = app
+        .post("/download-clients", json!({ "kind": "deluge", "url": "http://nas", "folders": half }))
+        .await;
+    let updated = app
+        .put(&format!("/download-clients/{id}"), json!({ "folders": half }))
+        .await;
+
+    assert_eq!(created.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(updated.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_client_is_added_with_its_folder_mapping() {
+    let app = deluge(Fake::new()).await;
+    let folders = json!({ "remote": "/data", "local": "/media" });
+
+    app.post("/download-clients", json!({ "kind": "deluge", "url": "http://nas", "folders": folders }))
+        .await
+        .expect(200);
+
+    assert_eq!(folders_of(&app).await, folders);
+}

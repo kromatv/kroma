@@ -109,6 +109,8 @@ A domain its owner attached has a certificate of its own, in `tls/relay/domain`,
 for from the same account: the domain leads to the server's name in the DNS, so an
 authority reads the record of that name for it. A visitor is shown the certificate of
 the name they ask for, and the server's name goes on answering when the domain fails.
+Whoever asks for a name the server gave up gets no session: its certificate would tell
+them the new one.
 
 ## What the relay learns
 

@@ -9,8 +9,9 @@ repairs and unpacks it, and reports that stretch as `processing`; a job it gave
 up on reads as `failed`.
 
 Its completed folder has to be one KROMA can read: add it under Admin >
-Acquisition > Download folders, at the same path NZBGet reports. When NZBGet
-runs in another container, mount the folder at the same path in both.
+Acquisition > Download folders, as KROMA sees it. When NZBGet runs in another
+container and reports it by another path, name both paths in the client under
+Admin > Downloads.
 
 `tests/real_nzbget.rs` drives the engine against a running NZBGet and is ignored
 by default. It needs `KROMA_TEST_NZBGET_URL`, `KROMA_TEST_NZBGET_USER`,

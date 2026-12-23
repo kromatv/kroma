@@ -30,6 +30,7 @@ pub(crate) fn client(id: &str, priority: i32, enabled: bool, created_at: i64) ->
         username: "user".into(),
         password: "secret".into(),
         settings: Default::default(),
+        folders: Default::default(),
         enabled,
         priority,
         created_at,
