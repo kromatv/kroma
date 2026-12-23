@@ -17,6 +17,8 @@ function licence(overrides: Partial<Licence> = {}): Licence {
     place: null,
     ledTo: 'de',
     times: null,
+    cameFrom: null,
+    movedAt: 0,
     hold: null,
     note: null,
     customer: null,

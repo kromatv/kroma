@@ -165,7 +165,7 @@ is the nearest by what Cloudflare says of where the request came from. A server 
 place only for one that is faster by a fifth and ten milliseconds, or for one with room
 when its own has none and the other is not much farther. A place none of whose relays is
 there gives way to the next. A server that changes place is told of the relays in both
-once, so nobody whose resolver still knows the old addresses finds a closed door.
+for an hour, so nobody whose resolver still knows the old addresses finds a closed door.
 
 The answer names what a person has to know: `not-signed`, `clock` (with the
 service's `now`), `unknown-key`, `already-licensed`, `moved-too-often` (five

@@ -41,7 +41,7 @@ async function admit(desk: Desk, server: string): Promise<Answer> {
   if (!held) {
     return NO_LICENCE;
   }
-  const seat = seatFor(desk.network.relays, held.licence, desk.network.from);
+  const seat = seatFor(desk.network.relays, held.licence, { from: desk.network.from, now });
   const place = { chosen: held.licence.place, at: seat.place, open: seat.open };
   const licence = { ...viewOf(held, now), place };
   const { bps, blocked } = limitOf(held.licence.id, licence.standing);

@@ -9,6 +9,9 @@ const BUSY_MS = 50;
 /** A server only leaves a place for one that is clearly faster. */
 const STAY_SHARE = 0.8;
 const STAY_MS = 10;
+/** How long a server keeps the relays of a place it left, for the visitors whose resolver still
+ *  leads there. */
+const LEAVE_SECS = 60 * 60;
 
 /** One relay of a place, for a server to measure how far that place is. */
 export interface Post {
@@ -52,19 +55,25 @@ function fastest(standing: readonly Standing[], licence: Licence): string | null
   return cheapest(measured, (post) => costOf(post, licence))?.id ?? null;
 }
 
+/** Where a server asks from, and when. */
+export interface Asking {
+  from: Point | null;
+  now: number;
+}
+
 /** The place the owner of `licence` chose while a relay is there, or the one its server reaches
- *  fastest, or the nearest to `from` until it measured. A server that comes from another place
- *  keeps the relays there until it asks again, for the visitors whose resolver still leads to
- *  them. */
-export function seatFor(relays: readonly Placed[], licence: Licence, from: Point | null): Seat {
+ *  fastest, or the nearest to where it asks from until it measured. */
+export function seatFor(relays: readonly Placed[], licence: Licence, { from, now }: Asking): Seat {
   const standing = standingPlaces(relays);
   const ids = standing.map(({ id }) => id);
   const place =
     ids.find((id) => id === licence.place) ?? fastest(standing, licence) ?? nearest(ids, from);
+  const isLeaving = now - licence.movedAt < LEAVE_SECS;
+  const kept = new Set([place, licence.ledTo, isLeaving ? licence.cameFrom : null]);
   return {
     place,
     relays: relays
-      .filter((relay) => relay.place === place || relay.place === licence.ledTo)
+      .filter((relay) => kept.has(relay.place))
       .map(({ name, address, key }) => ({ name, address, key })),
     open: placesOf(ids),
     posts: standing.map(({ id, address }) => ({ id, address })),

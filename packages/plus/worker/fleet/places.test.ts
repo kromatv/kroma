@@ -34,15 +34,19 @@ async function twoPlaces() {
 }
 
 describe('the place of the relays', () => {
-  it('is the nearest to the server, which keeps the relays it leaves for one more answer', async () => {
+  it('is the nearest to the server, which keeps the relays it leaves for an hour', async () => {
     const { plus, ask } = await twoPlaces();
     plus.edge.cf = AUCKLAND;
 
     const moved = await ask();
+    vi.setSystemTime((NOW + 3599) * 1000);
+    const leaving = await ask();
+    vi.setSystemTime((NOW + 3600) * 1000);
     const settled = await ask();
 
     const place = { chosen: null, at: 'au', open: OPEN };
     expect(moved).toEqual({ relays: [RELAY, 'syd-1'], place, leadsTo: ['203.0.113.4'] });
+    expect(leaving).toEqual(moved);
     expect(settled).toEqual({ relays: ['syd-1'], place, leadsTo: ['203.0.113.4'] });
   });
 
@@ -57,7 +61,7 @@ describe('the place of the relays', () => {
     expect(chosen.place).toEqual({ chosen: 'au', at: 'au', open: OPEN });
     expect(chosen.leadsTo).toEqual(['203.0.113.4']);
     expect(back).toEqual({
-      relays: [RELAY],
+      relays: [RELAY, 'syd-1'],
       place: { chosen: null, at: 'de', open: OPEN },
       leadsTo: [RELAY_IP],
     });

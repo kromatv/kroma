@@ -95,6 +95,11 @@ const ASSIGN = `UPDATE licences SET server = ?2, strange = 0, times = NULL,
     domain = CASE WHEN name IS NOT NULL THEN domain END
   WHERE id = ?1`;
 
+const TOLD = `UPDATE licences SET told_at = ?2, led_to = ?3,
+    came_from = CASE WHEN led_to = ?3 THEN came_from ELSE led_to END,
+    moved_at = CASE WHEN led_to = ?3 THEN moved_at ELSE ?2 END
+  WHERE id = ?1`;
+
 function moveQueries(db: D1Database) {
   return {
     async countMove(licence: string, now: number, { what, since, most }: MoveLimit) {
@@ -105,10 +110,7 @@ function moveQueries(db: D1Database) {
       await db.prepare(ASSIGN).bind(licence, server).run();
     },
     async told(licence: string, now: number, place: string) {
-      await db
-        .prepare('UPDATE licences SET told_at = ?2, led_to = ?3 WHERE id = ?1')
-        .bind(licence, now, place)
-        .run();
+      await db.prepare(TOLD).bind(licence, now, place).run();
     },
     async putIn(licence: string, place: string | null) {
       await db.prepare('UPDATE licences SET place = ?2 WHERE id = ?1').bind(licence, place).run();
