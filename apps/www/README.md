@@ -143,11 +143,9 @@ A screen is a lamp. On the wall and on the floor its light is the film itself, d
 read out of focus, so the red side of a picture reddens its own side of the wall. A light of
 three.js has one colour, so `useReelLight(film)` gives it the mean colour of the film at the
 second it is at. [`reel-light.ts`](./src/lib/reel-light.ts) holds five of them for each second,
-and `vivid` makes such a colour what the eye makes of it. Take them again when the reel changes:
-
-```bash
-ffmpeg -i public/reel/films-960.mp4 -vf fps=5,scale=1:1:flags=area -pix_fmt rgb24 -f rawvideo - | xxd -p
-```
+and `vivid` makes such a colour what the eye makes of it. When the reel changes, take them
+again: `ffmpeg -vf fps=5,scale=32:18` gives the frames, and a colour is the mean of
+one in linear light, written as sRGB.
 
 A scene costs memory for each pixel of its canvas first, then for its pictures, and hardly
 anything for its shapes. So a canvas has two pixels for one of the page at most and 3.4

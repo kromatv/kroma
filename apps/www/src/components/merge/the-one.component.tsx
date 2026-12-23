@@ -1,7 +1,7 @@
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
-import type { Group } from 'three';
+import { type Group, PlaneGeometry } from 'three';
 import { Ring, TURNS } from '#site/components/merge/ring.component';
 import { HIGH, lightAt, oneAt } from '#site/lib/merge/merge';
 import { LightAround } from '#site/lib/scene/light-around';
@@ -10,20 +10,46 @@ import { TIME } from '#site/lib/scene/time';
 
 const TILE = tileOf(1.3);
 
+const BEHIND = 0.3;
+const FLOOR_SHARE = 0.55;
+
+/** The floor from the wall to the reader. The middle of its light is under the icon. */
+function floorOf({ wide, deep }: { wide: number; deep: number }): PlaneGeometry {
+  const seen = deep / 2 + BEHIND;
+  const plane = new PlaneGeometry(wide, seen)
+    .rotateX(-Math.PI / 2)
+    .translate(0, 0.001, seen / 2 - BEHIND + 0.004);
+  plane.attributes.uv?.setY(0, seen / deep);
+  plane.attributes.uv?.setY(1, seen / deep);
+  return plane;
+}
+
+const FLOOR = floorOf({ wide: 6.4, deep: 3.6 });
+
 function Air({ clock }: Readonly<{ clock: RefObject<number> }>) {
-  const air = useMemo(() => new LightAround(WHEEL_COLORS), []);
-  useEffect(() => () => air.dispose(), [air]);
+  const [wall, floor] = useMemo(
+    () => [new LightAround(WHEEL_COLORS), new LightAround(WHEEL_COLORS)] as const,
+    [],
+  );
+  useEffect(
+    () => () => {
+      wall.dispose();
+      floor.dispose();
+    },
+    [wall, floor],
+  );
   useFrame(() => {
-    air.shine(lightAt(clock.current), (TURNS * TIME.value) / (2 * Math.PI));
+    const strength = lightAt(clock.current);
+    const turn = (TURNS * TIME.value) / (2 * Math.PI);
+    wall.shine(strength, turn);
+    floor.shine(FLOOR_SHARE * strength, turn);
   });
   return (
     <>
-      <mesh material={air} position={[0, HIGH, -0.3]} renderOrder={-2}>
+      <mesh material={wall} position={[0, HIGH, -BEHIND]} renderOrder={-2}>
         <planeGeometry args={[8.4, 8.4]} />
       </mesh>
-      <mesh material={air} position={[0, 0.002, 0.1]} rotation-x={-Math.PI / 2} renderOrder={-2}>
-        <planeGeometry args={[5.2, 3]} />
-      </mesh>
+      <mesh material={floor} geometry={FLOOR} renderOrder={-2} dispose={null} />
     </>
   );
 }
