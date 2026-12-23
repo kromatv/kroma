@@ -1,27 +1,19 @@
 //! Folding a title to its comparable form, and how close two of them are.
 
-/// Sorensen-Dice coefficient over the character bigrams of the two normalized
-/// titles, in `0.0..=1.0`. Chosen over edit distance because it is length- and
-/// word-order-tolerant: a missing subtitle degrades gracefully instead of falling
-/// off a cliff, and a transposed word costs far less than it would in Levenshtein.
-pub fn similarity(a: &str, b: &str) -> f32 {
-    dice(&normalize(a), &normalize(b))
-}
+use crate::slug::{base_letter, is_combining_mark};
 
-// Sorensen-Dice coefficient over two already-normalized strings. Split out from
-// [`similarity`] so title scoring can run it over both the article-stripped and
-// the article-preserving forms without re-folding.
+// Sorensen-Dice coefficient over the character bigrams of two folded titles, in
+// `0.0..=1.0`. Chosen over edit distance because it is length- and
+// word-order-tolerant: a missing subtitle degrades gracefully instead of falling
+// off a cliff, and a transposed word costs far less than it would in Levenshtein.
 pub(super) fn dice(a: &str, b: &str) -> f32 {
-    if a.is_empty() || b.is_empty() {
+    if a.is_empty() {
         return 0.0;
     }
     if a == b {
         return 1.0;
     }
     let (mut left, right) = (bigrams(a), bigrams(b));
-    if left.is_empty() || right.is_empty() {
-        return 0.0;
-    }
     let total = left.len() + right.len();
     // Consume each match so a repeated bigram cannot be counted twice.
     let mut hits = 0usize;
@@ -31,7 +23,7 @@ pub(super) fn dice(a: &str, b: &str) -> f32 {
             hits += 1;
         }
     }
-    (2.0 * hits as f32) / total as f32
+    (2.0 * hits as f32) / total.max(1) as f32
 }
 
 /// Fold a title to its comparable form: lowercase, accents stripped, every run of
@@ -42,10 +34,20 @@ pub fn normalize(raw: &str) -> String {
 
 /// [`normalize`], with every letter and digit outside Latin kept, lowercased,
 /// where `normalize` drops it. Two names that differ only there stay two
-/// names, which a comparison for equality needs and a similarity score does
-/// not.
+/// names.
 pub fn normalize_all_scripts(raw: &str) -> String {
-    strip_article(&folded(raw, char::is_alphanumeric))
+    strip_article(&normalize_every_letter(raw))
+}
+
+/// Whether `raw` holds a letter or a digit outside Latin, which [`normalize`]
+/// drops.
+pub fn beyond_latin(raw: &str) -> bool {
+    normalize_every_letter(raw) != normalize_core(raw)
+}
+
+// [`normalize_all_scripts`] without dropping a leading article.
+pub(super) fn normalize_every_letter(raw: &str) -> String {
+    folded(raw, char::is_alphanumeric)
 }
 
 // [`normalize`] without dropping a leading article. Used where the article is
@@ -57,16 +59,16 @@ pub(super) fn normalize_core(raw: &str) -> String {
 
 fn folded(raw: &str, kept_beyond_latin: impl Fn(char) -> bool) -> String {
     let mut out = String::with_capacity(raw.len());
-    for ch in raw.chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
+    for ch in raw.chars().flat_map(char::to_lowercase) {
+        // A decomposed (NFD) accent, as macOS writes file names: the base letter
+        // is already there, and a separator here would split the word.
+        if is_combining_mark(ch) {
             continue;
         }
-        match fold(ch) {
-            Some(s) => out.push_str(s),
-            None if kept_beyond_latin(ch) => out.extend(ch.to_lowercase()),
-            // Punctuation / symbols become a separator rather than vanishing, so
-            // "spider-man" and "spider man" agree.
+        match plain(ch, &kept_beyond_latin, &mut <[u8; 4]>::default()) {
+            Some(letters) => out.push_str(letters),
+            // A separator rather than nothing, so "spider-man" and "spider man"
+            // agree.
             None if !out.ends_with(' ') => out.push(' '),
             None => {}
         }
@@ -74,29 +76,50 @@ fn folded(raw: &str, kept_beyond_latin: impl Fn(char) -> bool) -> String {
     out.trim().to_string()
 }
 
-// Lowercase + de-accent one non-ASCII-alphanumeric char; `None` for anything
-// that is not a letter. Only Latin-1 / Latin-A is folded, which covers every
-// language the catalog realistically carries with no unicode dependency.
-fn fold(ch: char) -> Option<&'static str> {
-    Some(match ch {
-        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' => "a",
-        'ç' | 'Ç' => "c",
-        'è' | 'é' | 'ê' | 'ë' | 'È' | 'É' | 'Ê' | 'Ë' => "e",
-        'ì' | 'í' | 'î' | 'ï' | 'Ì' | 'Í' | 'Î' | 'Ï' => "i",
-        'ñ' | 'Ñ' => "n",
-        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'Ò' | 'Ó' | 'Ô' | 'Õ' | 'Ö' | 'Ø' => "o",
-        'ù' | 'ú' | 'û' | 'ü' | 'Ù' | 'Ú' | 'Û' | 'Ü' => "u",
-        'ý' | 'ÿ' | 'Ý' => "y",
-        'æ' | 'Æ' => "ae",
-        'œ' | 'Œ' => "oe",
-        'ß' => "ss",
-        // Combining diacritical marks: a decomposed (NFD) accent, e.g. "é" stored
-        // as `e` + U+0301. macOS filenames are NFD, so titles parsed from disk
-        // carry these. Drop the mark the ASCII base letter already precedes it;
-        // without this the mark would fold to a space and split the word.
-        '\u{0300}'..='\u{036F}' => "",
-        _ => return None,
-    })
+fn plain(
+    ch: char,
+    kept_beyond_latin: impl Fn(char) -> bool,
+    written: &mut [u8; 4],
+) -> Option<&str> {
+    if let Some(letters) = spelled(&LIGATURES, ch) {
+        return Some(letters);
+    }
+    if let Some(letter) = base_letter(ch) {
+        return Some(letter.encode_utf8(written));
+    }
+    kept_beyond_latin(ch).then(|| spelled(&ACCENTED, ch).unwrap_or(ch.encode_utf8(written)))
+}
+
+// The letters no decomposition reads as a plain one.
+const LIGATURES: [(&str, &str); 8] = [
+    ("æ", "ae"),
+    ("œ", "oe"),
+    ("ß", "ss"),
+    ("þ", "th"),
+    ("ø", "o"),
+    ("ł", "l"),
+    ("đð", "d"),
+    ("ı", "i"),
+];
+
+// The accents of Cyrillic and Greek, which a file name often leaves out.
+const ACCENTED: [(&str, &str); 11] = [
+    ("ё", "е"),
+    ("й", "и"),
+    ("ї", "і"),
+    ("ά", "α"),
+    ("έ", "ε"),
+    ("ή", "η"),
+    ("ίϊΐ", "ι"),
+    ("ό", "ο"),
+    ("ύϋΰ", "υ"),
+    ("ώ", "ω"),
+    ("ς", "σ"),
+];
+
+fn spelled(letters: &[(&str, &'static str)], ch: char) -> Option<&'static str> {
+    let &(_, plain) = letters.iter().find(|(written, _)| written.contains(ch))?;
+    Some(plain)
 }
 
 /// Strip decomposed (NFD) combining marks, leaving precomposed accents intact.
@@ -105,9 +128,7 @@ fn fold(ch: char) -> Option<&'static str> {
 /// precomposed `é`. Use it for a provider query where [`normalize`]'s fuller
 /// folding (lowercasing, article stripping) would be too lossy.
 pub fn strip_combining(s: &str) -> String {
-    s.chars()
-        .filter(|c| !matches!(c, '\u{0300}'..='\u{036F}'))
-        .collect()
+    s.chars().filter(|&c| !is_combining_mark(c)).collect()
 }
 
 // Articles a catalog title may or may not carry ("The Matrix" vs "Matrix", "Le
@@ -144,6 +165,27 @@ mod tests {
         assert_eq!(normalize("Æon Flux"), "aeon flux");
         assert_eq!(normalize("Œuvre"), "oeuvre");
         assert_eq!(normalize("Straße"), "strasse");
+        assert_eq!(normalize("Pokłosie"), "poklosie");
+        assert_eq!(normalize("Đorđe Þór"), "dorde thor");
+        assert_eq!(normalize("Kış Işığı"), "kis isigi");
+        assert_eq!(normalize("Příběh žluťáska"), "pribeh zlutaska");
+    }
+
+    #[test]
+    fn cyrillic_and_greek_fold_to_their_letters_without_accents() {
+        assert_eq!(normalize_all_scripts("Ёлки"), "елки");
+        assert_eq!(
+            normalize_all_scripts("Стаи\u{0306}"),
+            normalize_all_scripts("Стай")
+        );
+        assert_eq!(
+            normalize_all_scripts("Πολίτικη Κουζίνα"),
+            "πολιτικη κουζινα"
+        );
+        assert_eq!(
+            normalize_all_scripts("ΠΟΛΙΤΗΣ"),
+            normalize_all_scripts("Πολίτης")
+        );
     }
 
     #[test]
@@ -163,6 +205,15 @@ mod tests {
         assert_eq!(normalize_all_scripts("Dark 疾風伝"), "dark 疾風伝");
         assert_eq!(normalize_all_scripts("БРАТ 2"), "брат 2");
         assert_eq!(normalize_all_scripts("七人の侍"), "七人の侍");
+    }
+
+    #[test]
+    fn a_name_is_beyond_latin_when_one_of_its_letters_is() {
+        assert!(beyond_latin("Dark 疾風伝"));
+        assert!(beyond_latin("Брат 2"));
+        assert!(!beyond_latin("Pokłosie: Část 2"));
+        assert!(!beyond_latin("Ame\u{0301}lie"));
+        assert!(!beyond_latin("  ·—  "));
     }
 
     #[test]
@@ -202,6 +253,10 @@ mod tests {
         assert_eq!(strip_combining("Ace Ventura"), "Ace Ventura");
     }
 
+    fn similarity(a: &str, b: &str) -> f32 {
+        dice(&normalize(a), &normalize(b))
+    }
+
     #[test]
     fn similarity_is_one_for_equivalent_titles_and_zero_for_empty() {
         assert_eq!(similarity("The Matrix", "Matrix"), 1.0);
@@ -209,6 +264,8 @@ mod tests {
         assert_eq!(similarity("", "Matrix"), 0.0);
         // A single-char title has no bigrams; nothing to compare against.
         assert_eq!(similarity("A", "Matrix"), 0.0);
+        assert_eq!(similarity("M", "Z"), 0.0);
+        assert_eq!(similarity("", ""), 0.0);
     }
 
     #[test]

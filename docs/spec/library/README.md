@@ -173,6 +173,9 @@ log lines.
 first, offline and authoritative on the stem, then a metadata provider lookup to attach the
 rich record.
 
+**LIB-122** (SHIPPED) - A title is compared over all of its letters, whatever script it is
+written in, so `Сталкер.1979.mkv` and `七人の侍 (1954).mkv` find their film as a Latin name does.
+
 **Matches nothing.**
 
 **LIB-31** (AGREED) - A file that parses to no confident identity, whether from an

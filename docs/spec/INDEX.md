@@ -619,6 +619,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-116** (DRAFT) - The collector drops the sender's network address on arrival, as the <sub>[shared-facts.md](library/shared-facts.md)</sub>
 - **LIB-117** (DRAFT) - A server can use the cast members other servers found on screen in a <sub>[shared-facts.md](library/shared-facts.md)</sub>
 - **LIB-118** (DRAFT) - A contribution carries no recording and no picture. The fingerprint it <sub>[shared-facts.md](library/shared-facts.md)</sub>
+- **LIB-122** (SHIPPED) - A title is compared over all of its letters, whatever script it is <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 
