@@ -2,8 +2,9 @@ import { buy, manage } from './billing/till';
 import { monthStart } from './calendar';
 import type { Answer, Desk, Network, Way } from './desk';
 import { hashOf, newLicenceKey } from './licence-key';
-import { mintPass } from './pass';
+import { attach } from './names/attach';
 import { rename } from './names/rename';
+import { mintPass } from './pass';
 import type { ServerRequest } from './schemas';
 import { type Licence, limitOf } from './standing';
 import type { Rekey } from './store';
@@ -16,9 +17,20 @@ type Asked<Act extends ServerRequest['act']> = Extract<ServerRequest, { act: Act
 
 const NO_LICENCE: Answer = { status: 200, body: { relay: null, licence: null } };
 
-function wayOf({ zone, names, relays }: Network, name: string | null): Omit<Way, 'pass'> {
-  const listed = Array.from(relays, ([relay, { address, key }]) => ({ name: relay, address, key }));
-  return { zone, names, relays: listed, ...(name && { host: `${name}.${zone}` }) };
+function wayOf(network: Network, { name, domain }: Licence): Omit<Way, 'pass'> {
+  const { zone, names } = network;
+  const relays = Array.from(network.relays, ([relay, { address, key }]) => ({
+    name: relay,
+    address,
+    key,
+  }));
+  return {
+    zone,
+    names,
+    relays,
+    ...(name && { host: `${name}.${zone}` }),
+    ...(domain && { domain }),
+  };
 }
 
 async function admit(desk: Desk, server: string): Promise<Answer> {
@@ -32,9 +44,9 @@ async function admit(desk: Desk, server: string): Promise<Answer> {
   if (blocked) {
     return { status: 200, body: { relay: null, licence } };
   }
-  const way = wayOf(desk.network, held.licence.name);
-  const { host } = way;
-  const pass = await mintPass(issuer, { licence: held.licence.id, server, bps, host, now });
+  const way = wayOf(desk.network, held.licence);
+  const hosts = [way.host, way.domain].filter((host) => host !== undefined);
+  const pass = await mintPass(issuer, { licence: held.licence.id, server, bps, hosts, now });
   return { status: 200, body: { relay: { pass, ...way }, licence } };
 }
 
@@ -66,9 +78,18 @@ async function activate(desk: Desk, server: string, asked: Asked<'activate'>): P
   return admit(desk, server);
 }
 
-async function choose(desk: Desk, server: string, asked: Asked<'name'>): Promise<Answer> {
-  const held = await desk.store.heldBy(server, monthStart(desk.now));
-  const refused = held && (await rename(desk, held.licence, asked.name));
+async function choose(
+  desk: Desk,
+  server: string,
+  asked: Asked<'name'> | Asked<'domain'>,
+): Promise<Answer> {
+  const licence = (await desk.store.heldBy(server, monthStart(desk.now)))?.licence;
+  if (!licence) {
+    return NO_LICENCE;
+  }
+  const refused = await (asked.act === 'name'
+    ? rename(desk, licence, asked.name)
+    : attach(desk, licence, { server, domain: asked.domain }));
   return refused ?? admit(desk, server);
 }
 
@@ -92,7 +113,7 @@ export async function answer(desk: Desk, server: string, asked: ServerRequest): 
   if (asked.act === 'activate') {
     return activate(desk, server, asked);
   }
-  if (asked.act === 'name') {
+  if (asked.act === 'name' || asked.act === 'domain') {
     return choose(desk, server, asked);
   }
   if (asked.act === 'buy') {

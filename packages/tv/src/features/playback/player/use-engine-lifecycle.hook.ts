@@ -1,30 +1,27 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import {
-  audioTracksOf,
-  canDirectPlay,
-  type DirectPlayVerdict,
-  preferredAudioIndex,
-} from '@kromatv/core';
-import { storedAudioFilter } from '@kromatv/ui';
+import type { DirectPlayVerdict } from '@kromatv/core';
 import { useDeviceStore } from '@kromatv/ui/device-store';
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { type EnginePref, useEnginePref } from '#tv/shared/settings/engine-pref';
-import { usePlaybackCapabilities } from '#tv/shared/providers/playback-capabilities';
-import { type EnginePlan, usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
-import { detectTvEnv } from '#tv/features/playback/player/detect-tv-env';
+import { useEffect, useRef } from 'react';
+import type { EnginePref } from '#tv/shared/settings/engine-pref';
+import type { EnginePlan } from '#tv/features/playback/player/playback-backend';
+import { renditionFor, type Surface, type TvEngine } from '#tv/shared/playback/engine';
+import { loadReport } from '#tv/features/playback/player/load-report';
+import { useAudioPick } from '#tv/features/playback/player/use-audio-pick.hook';
+import { useBuiltEngine } from '#tv/features/playback/player/use-built-engine.hook';
+import { useEnginePlan } from '#tv/features/playback/player/use-engine-plan.hook';
 import {
-  type EngineListeners,
-  type PlayerFailure,
-  renditionFor,
-  type Surface,
-  type TvEngine,
-} from '#tv/shared/playback/engine';
+  type EngineState,
+  type EngineStateSetters,
+  useEngineState,
+} from '#tv/features/playback/player/use-engine-state.hook';
+import { useEngineSwitch } from '#tv/features/playback/player/use-engine-switch.hook';
+import { useLoadWatchdog } from '#tv/features/playback/player/use-load-watchdog.hook';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
+import { usePlaybackCapabilities } from '#tv/shared/providers/playback-capabilities';
 import { useStallGuard } from '#tv/features/playback/player/use-stall-guard.hook';
-import { useVlcFallback } from '#tv/features/playback/player/use-vlc-fallback.hook';
 
-export interface EngineLifecycle {
+export interface EngineLifecycle extends Omit<EngineState, 'loadBeat'> {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   engineRef: React.RefObject<TvEngine | null>;
   surface: Surface;
@@ -33,32 +30,11 @@ export interface EngineLifecycle {
   durationSec: number;
   enginePref: EnginePref;
   setEngine: (p: EnginePref) => void;
-  audioFilterSupported: boolean;
-  rateSupported: boolean;
   verdict: DirectPlayVerdict | null;
-  error: PlayerFailure | null;
-  ready: boolean;
-  playing: boolean;
-  waiting: boolean;
-  cur: number;
-  setCur: React.Dispatch<React.SetStateAction<number>>;
-  dur: number;
-  bufEnd: number | null;
+  setCur: EngineStateSetters['setCur'];
   resumedAt: number | null;
-  decodedAspect: number | undefined;
   audioIndex: number;
   pickAudio: (index: number) => void;
-  endedNonce: number;
-  surfaceNonce: number;
-}
-
-function openingAudioIndex(item: MediaItem, audioLanguage?: string | null): number {
-  const tracks = audioTracksOf(item);
-  const preferred = preferredAudioIndex(tracks, audioLanguage);
-  if (preferred != null) {
-    return preferred;
-  }
-  return (tracks.find((tr) => tr.default) ?? tracks[0])?.index ?? 0;
 }
 
 export function useEngineLifecycle(
@@ -66,276 +42,83 @@ export function useEngineLifecycle(
   item: MediaItem,
   audioLanguage?: string | null,
 ): EngineLifecycle {
-  const { get: getEnginePref, set: persistEnginePref } = useEnginePref();
-  const deviceStore = useDeviceStore();
-  const playbackCapabilities = usePlaybackCapabilities();
-  const backend = usePlaybackBackend();
   const videoRef = useRef<HTMLVideoElement>(null);
   const engineRef = useRef<TvEngine | null>(null);
   const startedRef = useRef(false);
-
-  const [error, setError] = useState<PlayerFailure | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [waiting, setWaiting] = useState(true);
-  const [ready, setReady] = useState(false);
-  // Lets the load watchdog tell "slow but alive" from "dead".
-  const [loadBeat, setLoadBeat] = useState(0);
-  // Optimistic: an engine can only learn it has no DSP on the first real attempt.
-  const [audioFilterSupported, setAudioFilterSupported] = useState(true);
-  const [rateSupported, setRateSupported] = useState(false);
-  const [cur, setCur] = useState(0);
-  const [dur, setDur] = useState(item.durationMs ? item.durationMs / 1000 : 0);
-  const [bufEnd, setBufEnd] = useState<number | null>(null);
-  // Corrected by any engine that can read its own decoder; the catalog's
-  // dimensions are anamorphic-uncorrected, so the engine wins once it answers.
-  const [decodedAspect, setDecodedAspect] = useState<number | undefined>(undefined);
-  const [endedNonce, setEndedNonce] = useState(0);
-  // `engineRef` is a ref, so the surface cannot see a replaced player without this.
-  const [surfaceNonce, setSurfaceNonce] = useState(0);
-  // Picked in the INITIALISER: the engine muxes the rendition into its source, so a
-  // late switch would re-anchor the stream.
-  const [audioIndex, setAudioIndex] = useState(() => openingAudioIndex(item, audioLanguage));
-  const audioIndexRef = useRef(audioIndex);
-  useEffect(() => {
-    audioIndexRef.current = audioIndex;
-  });
-  const [audioPickNonce, setAudioPickNonce] = useState(0);
-  const pickAudio = useCallback((index: number) => {
-    setAudioIndex(index);
-    setAudioPickNonce((n) => n + 1);
-  }, []);
-
-  // Keyed by id so a manual switch during playback is never undone.
-  const prefItemRef = useRef(item.id);
-  useEffect(() => {
-    if (prefItemRef.current === item.id) {
-      return;
-    }
-    prefItemRef.current = item.id;
-    setAudioIndex(openingAudioIndex(item, audioLanguage));
-  }, [item, audioLanguage]);
-
-  // Tizen routes everything through native AVPlay (surround passthrough); webOS MSE
-  // cannot decode AC3/EAC3, so it runs hls.js on the AAC master.
-  const [env] = useState(detectTvEnv);
-  const [enginePref, setEnginePref] = useState<EnginePref>(getEnginePref);
-  const vlcFallback = useVlcFallback(item, enginePref, playbackCapabilities);
-  const clearVlcFallback = vlcFallback.clear;
+  const {
+    state: { loadBeat, ...state },
+    set,
+  } = useEngineState(item);
+  const audio = useAudioPick(item, audioLanguage);
+  const choice = useEnginePlan(item);
+  const { plan, nativeHls, pref, verdict, failure } = choice;
   const { startSec, resumedAt, setStartSec } = useResolvedStart(client, item);
-  const plan = backend.planEngine(
-    item,
-    env,
-    vlcFallback.active ? 'vlc' : enginePref,
-    playbackCapabilities,
-  );
-  const { surface, playbackMode, deviceLabel, rebuildKey } = plan;
+  const { surface, playbackMode, deviceLabel } = plan;
   const durationSec = item.durationMs ? item.durationMs / 1000 : 0;
-  // Remux-only server: an undecodable video codec here truly cannot play.
-  const playVerdict = useMemo(
-    () => canDirectPlay(item, playbackCapabilities),
-    [item, playbackCapabilities],
-  );
-  const failure: PlayerFailure =
-    surface === 'video' && !playVerdict.canDirectPlay
-      ? playVerdict
-      : { messageKey: 'player.cantPlay', hintKey: 'player.cantPlayHint' };
-  // Both ways a title can die end here: the engine reporting an error, and the load
-  // watchdog giving up on one that never errors and never becomes ready - which is
-  // precisely the silently-undecodable case this engine exists for.
-  const giveUp = useEffectEvent(() => {
-    if (!vlcFallback.take()) {
-      setError(failure);
-      return;
-    }
-    const engine = engineRef.current;
-    if (engine && startedRef.current) {
-      setStartSec(engine.position());
-    }
+
+  const { giveUp, setEngine } = useEngineSwitch({
+    engineRef,
+    startedRef,
+    choice,
+    setStartSec,
+    setError: set.setError,
   });
 
-  // Audio switches do NOT re-create the engine; they call setAudioRendition in place.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- env.nativeHls is a session-constant capability; the dep list is intentionally curated to rebuild only on item/engine changes.
-  const engineDeps = [
-    client,
-    item,
-    rebuildKey,
-    durationSec,
-    startSec,
-    failure.messageKey,
-    playbackCapabilities,
-    deviceStore,
-  ];
-  const [builtFor, setBuiltFor] = useState<unknown[] | null>(null);
-  if (builtFor === null || engineDeps.some((dep, i) => !Object.is(dep, builtFor[i]))) {
-    setBuiltFor(engineDeps);
-    setReady(false);
-    setDecodedAspect(undefined);
-    if (startSec != null) {
-      setCur(startSec);
-    }
-  }
-
-  useEffect(() => {
-    startedRef.current = false;
-    if (startSec == null) {
-      return undefined;
-    }
-
-    const listeners: EngineListeners = {
-      onTime: (s) => {
-        // The engine can briefly report 0 during the initial open.
-        if (!startedRef.current && startSec != null && s < startSec - 2) {
-          return;
-        }
-        setCur(s);
-      },
-      onDuration: (s) => {
-        if (s > 0) {
-          setDur(s);
-        }
-      },
-      onBuffered: setBufEnd,
-      onPlay: () => {
-        startedRef.current = true;
-        setPlaying(true);
-        setWaiting(false);
-      },
-      onPause: () => setPlaying(false),
-      onWaiting: () => {
-        setWaiting(true);
-        setLoadBeat((n) => n + 1);
-      },
-      onPlaying: () => setWaiting(false),
-      onEnded: () => setEndedNonce((n) => n + 1),
-      onError: () => giveUp(),
-      onAudioFilterUnavailable: () => setAudioFilterSupported(false),
-      onAspect: (a) => setDecodedAspect(a > 0 && Number.isFinite(a) ? a : undefined),
-      onSurfaceChange: () => setSurfaceNonce((n) => n + 1),
-      onReady: () => {
-        setReady(true);
-        // Ready means it works: clear a premature watchdog error, whose "codec not
-        // supported" toast would otherwise linger over a playing video.
-        setError(null);
-        if (!startedRef.current) {
-          engineRef.current?.play();
-        }
-      },
-    };
-
-    const engine = backend.createTvEngine({
-      capabilities: playbackCapabilities,
-      plan,
+  const failureKey = failure.messageKey;
+  useBuiltEngine(
+    {
       client,
       item,
+      plan,
+      nativeHls,
       durationSec,
-      rendition: renditionFor(item, audioIndexRef.current),
       startSec,
-      // Read at build time because AVPlay picks its source from it.
-      audioFilter: storedAudioFilter(deviceStore),
-      dom: { video: videoRef.current, nativeHls: env.nativeHls },
-      listeners,
-    });
-    if (!engine) {
-      return undefined;
-    } // <video> surface not mounted yet; rebuild next render
-    engineRef.current = engine;
-    setAudioFilterSupported(engine.audioFilterSupported?.() ?? true);
-    setRateSupported(engine.canChangeRate());
-    return () => {
-      engineRef.current = null;
-      engine.destroy();
-    };
-    // `rebuildKey` stands in for every backend flag the plan resolved.
-  }, [
-    client,
-    item,
-    rebuildKey,
-    durationSec,
-    startSec,
-    failure.messageKey,
-    playbackCapabilities,
-    deviceStore,
-    backend,
-  ]);
-
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- audioPickNonce is an intentional dep, not read in the body; it carries the pick that landed on the rendition already playing, which AVPlay's direct source has to re-assert.
-  useEffect(() => {
-    engineRef.current?.setAudioRendition(renditionFor(item, audioIndex));
-  }, [item, audioIndex, audioPickNonce]);
-
-  // AVPlay is excluded: it reports its own prepare errors.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- loadBeat is an intentional dep, not read in the body; each buffering beat re-arms the grace timer (see note below).
-  useEffect(() => {
-    if (surface === 'avplay' || ready || error) {
-      return undefined;
-    }
-    // libVLC on 10-bit HEVC at a deep resume point routinely takes 20s+ to reach
-    // ready, and each buffering beat re-arms this timer, so only a silent load trips it.
-    const graceMs = surface === 'mpv' ? 30000 : 15000;
-    const graceS = graceMs / 1000;
-    const id = setTimeout(() => {
-      if (surface === 'mpv') {
-        console.error(`[KROMA] ${surface} engine did not signal ready in ${graceS}s`);
-      } else {
-        const v = videoRef.current;
-        const e = v?.error;
-        console.error(
-          `[KROMA] stream did not load in ${graceS}s: networkState=${v?.networkState} ` +
-            `readyState=${v?.readyState} errorCode=${e?.code ?? '-'} ${e?.message ?? ''} ` +
-            `src=${v?.currentSrc || v?.src || '(none)'}`,
-        );
-      }
-      giveUp();
-    }, graceMs);
-    return () => clearTimeout(id);
-  }, [surface, ready, error, failure.messageKey, loadBeat]);
-
-  const stalled = useStallGuard(engineRef, ready && error === null);
-
-  // Re-anchor the resume position so the rebuilt engine resumes here, not at 0.
-  const setEngine = useCallback(
-    (p: EnginePref) => {
-      if (p === enginePref) {
-        return;
-      }
-      const pos = engineRef.current?.position() ?? 0;
-      persistEnginePref(p);
-      setStartSec(pos);
-      // Clears any automatic fallback: once the viewer names an engine, that is the
-      // choice, and the plan must stop overriding it for the rest of the title.
-      clearVlcFallback();
-      setEnginePref(p);
+      failureKey,
+      capabilities: usePlaybackCapabilities(),
+      deviceStore: useDeviceStore(),
+      audioIndexRef: audio.indexRef,
+      videoRef,
+      giveUp,
     },
-    [enginePref, setStartSec, persistEnginePref, clearVlcFallback],
+    { engineRef, startedRef },
+    set,
   );
 
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- audio.nonce is an intentional dep, not read in the body; it carries the pick that landed on the rendition already playing, which AVPlay's direct source has to re-assert.
+  useEffect(() => {
+    engineRef.current?.setAudioRendition(renditionFor(item, audio.index));
+  }, [item, audio.index, audio.nonce]);
+
+  useLoadWatchdog({
+    surface,
+    loading: !state.ready && state.error === null,
+    failureKey,
+    loadBeat,
+    onSilent: (graceSec) => {
+      console.error(loadReport(surface, videoRef.current, graceSec));
+      giveUp();
+    },
+  });
+
+  const stalled = useStallGuard(engineRef, state.ready && state.error === null);
+
   return {
+    ...state,
+    // A dead title is not buffering: without this the stage spins forever behind
+    // the message saying why it never will.
+    waiting: (state.waiting || stalled) && state.error === null,
+    setCur: set.setCur,
     videoRef,
     engineRef,
     surface,
     playbackMode,
     deviceLabel,
     durationSec,
-    enginePref,
+    enginePref: pref,
     setEngine,
-    audioFilterSupported,
-    rateSupported,
-    verdict: playVerdict,
-    error,
-    ready,
-    playing,
-    // A dead title is not buffering: without this the stage spins forever behind
-    // the message saying why it never will.
-    waiting: (waiting || stalled) && error === null,
-    cur,
-    setCur,
-    dur,
-    bufEnd,
+    verdict,
     resumedAt,
-    decodedAspect,
-    audioIndex,
-    pickAudio,
-    endedNonce,
-    surfaceNonce,
+    audioIndex: audio.index,
+    pickAudio: audio.pick,
   };
 }

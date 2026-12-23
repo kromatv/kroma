@@ -2,8 +2,12 @@ import { z } from 'zod';
 import type { D1Database } from '../database';
 import type { Found } from './look';
 
-const Address = z.object({ licence: z.string(), host: z.string() });
-/** Where the server of a licence is reached. */
+const Address = z.object({
+  licence: z.string(),
+  host: z.string(),
+  domain: z.string().nullable(),
+});
+/** Where the server of a licence is reached: its host, and the domain its owner attached. */
 export type Address = z.infer<typeof Address>;
 
 const Counted = z.tuple([z.object({ strange: z.number() })]);
@@ -23,7 +27,7 @@ export interface LookStore {
   stop: (licence: string, reason: string) => Promise<void>;
 }
 
-const DUE = `SELECT l.id AS licence, n.host FROM licences l JOIN names n ON n.server = l.server
+const DUE = `SELECT l.id AS licence, n.host, l.domain FROM licences l JOIN names n ON n.server = l.server
   WHERE n.shown IS NOT NULL AND l.hold IS NOT 'blocked'
     AND (l.looked_at IS NULL OR l.looked_at < ?1)
     AND n.asked_at = (SELECT MAX(o.asked_at) FROM names o WHERE o.server = n.server)

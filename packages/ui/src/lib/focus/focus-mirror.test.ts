@@ -189,6 +189,59 @@ describe('mirrorFocus', () => {
   });
 });
 
+describe('mirrorFocus on an engine that scrolls to the focus', () => {
+  it('puts a row scrolled sideways back too, and touches no scroller that never moved', async () => {
+    const { mirrorFocus } = await load();
+    const page = document.createElement('div');
+    const row = document.createElement('div');
+    document.body.append(page);
+    page.append(row);
+    row.scrollLeft = 300;
+    const el = control(row);
+    const written: number[] = [];
+    Object.defineProperty(page, 'scrollTop', {
+      get: () => 40,
+      set: (to: number) => {
+        written.push(to);
+      },
+    });
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+      if (this === el) {
+        row.scrollLeft = 0;
+      }
+    });
+
+    mirrorFocus(el);
+
+    expect(row.scrollLeft).toBe(300);
+    expect(written).toEqual([]);
+  });
+
+  it('asks the engine once, for the first control', async () => {
+    const { mirrorFocus } = await load();
+    const first = control();
+    const second = control();
+    const probes = vi.spyOn(document, 'createElement');
+
+    mirrorFocus(first);
+    mirrorFocus(second);
+
+    expect(probes).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(second);
+  });
+
+  it('leaves a window that did not move alone', async () => {
+    const { mirrorFocus } = await load();
+    const el = control();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => undefined);
+
+    mirrorFocus(el);
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
 describe('redeliverKey', () => {
   it('hands a key on the mirrored control to the page instead', async () => {
     const { mirrorFocus, redeliverKey } = await load();

@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { hostOf } from '../names/host';
-import { askName, holder, type Holder, ZONE } from '../names/test-support';
+import { askName, dns, holder, type Holder, ZONE } from '../names/test-support';
 import { d1Ledger } from '../operator/ledger';
 import { DAY, party } from '../test-support';
 import { PAGE_MARK } from './look';
 
 const HEALTH = { status: 'ok', instanceId: 'de5d7d5c', version: '0.1.41', items: 10 };
+const DOMAIN = 'films.example.ch';
 const REASON = expect.stringContaining('Something other than KROMA answered');
 
 const health = (body: unknown = HEALTH) => Response.json(body);
@@ -23,6 +24,7 @@ interface Site {
 }
 
 const KROMA: Site = { health, page };
+const OFF: Site = { health: unreachable, page: unreachable };
 const BLOG: Site = { health: () => status(404), page: () => page('<title>My blog</title>') };
 
 function internet(sites: Record<string, Site>) {
@@ -101,9 +103,57 @@ describe('the daily look from outside', () => {
     expect(held.plus.letters[0]?.text).toContain('https://plus.kroma.tv/operator');
   });
 
+  it.each<[string, Site]>([
+    ['a KROMA', KROMA],
+    ['nothing', OFF],
+  ])('stops it for another site at the domain, with %s at the host', async (_, site) => {
+    const held = await published();
+    dns({ [DOMAIN]: held.host });
+    await held.plus.ask(held.server, { act: 'domain', domain: DOMAIN });
+    internet({ [held.host]: site, [DOMAIN]: BLOG });
+
+    await nights(held, 2);
+
+    expect((await licenceOf(held)).standing).toEqual({ state: 'blocked', reason: REASON });
+    expect(held.plus.letters[0]?.text).toContain(`https://${DOMAIN} `);
+  });
+
+  it('leaves a KROMA alone at both, and one whose domain does not answer', async () => {
+    const held = await published();
+    dns({ [DOMAIN]: held.host });
+    await held.plus.ask(held.server, { act: 'domain', domain: DOMAIN });
+    const asked = internet({ [held.host]: BLOG, [DOMAIN]: BLOG });
+    await nights(held, 1);
+    internet({ [held.host]: OFF, [DOMAIN]: KROMA });
+    await nights(held, 1);
+    internet({ [held.host]: BLOG, [DOMAIN]: OFF });
+
+    await nights(held, 1);
+
+    expect(asked).toHaveLength(4);
+    expect((await licenceOf(held)).standing.state).toBe('active');
+  });
+
+  it('takes a domain away that leads elsewhere, without a look at it', async () => {
+    const held = await published();
+    dns({ [DOMAIN]: held.host });
+    await held.plus.ask(held.server, { act: 'domain', domain: DOMAIN });
+    const asked = internet({ [held.host]: KROMA, [DOMAIN]: BLOG });
+    dns({ [DOMAIN]: 2 });
+    await nights(held, 1);
+    const unknown = (await licenceOf(held)).domain;
+    dns({ [DOMAIN]: 'blog.example.ch' });
+
+    await nights(held, 1);
+
+    expect(unknown).toBe(DOMAIN);
+    expect(asked.filter(({ url }) => url.includes(DOMAIN))).toEqual([]);
+    expect(await licenceOf(held)).toMatchObject({ domain: null, standing: { state: 'active' } });
+  });
+
   it('counts a server that is off, or that fails, as nothing', async () => {
     const held = await published();
-    const sites = { [held.host]: { health: unreachable, page: unreachable } };
+    const sites = { [held.host]: OFF };
     internet(sites);
     await nights(held, 2);
     internet({ [held.host]: { health: () => status(503), page: () => status(500) } });
@@ -117,7 +167,7 @@ describe('the daily look from outside', () => {
     const held = await published();
     internet({ [held.host]: BLOG });
     await nights(held, 1);
-    internet({ [held.host]: { health: unreachable, page: unreachable } });
+    internet({ [held.host]: OFF });
     await nights(held, 1);
     internet({ [held.host]: BLOG });
 
@@ -139,13 +189,17 @@ describe('the daily look from outside', () => {
     expect((await licenceOf(held)).standing.state).toBe('active');
   });
 
-  it('counts a day once, however often its run starts', async () => {
+  it.each<[string, Site]>([
+    ['another site', BLOG],
+    ['nothing', OFF],
+  ])('looks once a day, however often its run starts, at %s', async (_, site) => {
     const held = await published();
-    internet({ [held.host]: BLOG });
+    const asked = internet({ [held.host]: site });
 
     await nights(held, 1);
     await worker.scheduled({}, held.plus.env);
 
+    expect(asked).toHaveLength(2);
     expect((await licenceOf(held)).standing.state).toBe('active');
   });
 

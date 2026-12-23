@@ -141,7 +141,9 @@ improves nothing, and why.
 Status: **AGREED**
 
 **MOD-72** (AGREED) - A download that fails, stalls past a limit, or is removed puts the units
-it covered back to missing. The stall limit is 72 hours by default and can be turned off.
+it covered back to missing. The stall limit is 72 hours by default and can be turned off. A
+download its client stops listing counts as removed once it has been absent for two minutes: a
+client can drop a job from its lists for a moment while it still prepares it.
 
 **MOD-73** (AGREED) - A release whose download failed is blocklisted for its title, so the next
 search skips it from every indexer. The blocklist is visible, and an admin can clear an entry.

@@ -17,6 +17,9 @@ export const GrantForm = z
     paidUntil: until === '' ? null : Date.parse(until) / 1000,
   }));
 
+/** The form that takes a name back from the licence that has it. */
+export const TakeBackForm = z.object({ name: z.string().max(63) });
+
 /** The form that pays a buyer back. */
 export const GiveBackForm = z.object({ share: Share });
 

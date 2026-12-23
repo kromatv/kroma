@@ -8,38 +8,35 @@
 // is absent.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { AT_FILM_START_SEC, audioTracksOf, resolveMasterStart } from '@kromatv/core';
+import { audioTracksOf } from '@kromatv/core';
 import { nativeFineRate } from '@kromatv/ui/native-player';
-import type { VideoPlayer, VideoPlayerEvents } from 'expo-video';
-import {
-  BaseTvEngine,
-  type EngineOptions,
-  NATIVE_SEEK_AHEAD,
-} from '#tv/features/playback/player/base-engine';
+import type {
+  PlayingChangeEventPayload,
+  StatusChangeEventPayload,
+  TimeUpdateEventPayload,
+  VideoPlayer,
+} from 'expo-video';
+import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { MasterRescue } from '#tv/features/playback/player/engine-rescue';
 import { ExpoDirectAudio } from '#tv/features/playback/player/expo-direct-audio';
-import {
-  createPlayer,
-  playerDebugRows,
-  readPlayerNumber,
-  releasePlayer,
-  retirePlayer,
-  setPlayerRate,
-} from '#tv/features/playback/player/expo-video-player';
+import { ExpoPlayerStage } from '#tv/features/playback/player/expo-player-stage';
+import { playerDebugRows, readPlayerNumber } from '#tv/features/playback/player/expo-video-player';
 
 export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   readonly kind = 'video' as const;
-  private player: VideoPlayer | null = null;
   private bufSec: number | null = null;
-  private subscriptions: { remove(): void }[] = [];
   private pendingSeek: number | null = null;
   private readonly audio = new ExpoDirectAudio(audioTracksOf(this.item));
   private clockSettled = true;
   private ended = false;
-  private startSeq = 0;
-  private rate = 1;
-  private gain = 1;
+  private readonly stage = new ExpoPlayerStage({
+    timeUpdate: (update) => this.timeReported(update),
+    playingChange: (change) => this.playingReported(change),
+    statusChange: (change) => this.statusReported(change),
+    playToEnd: () => this.endReported(),
+    availableAudioTracksChange: () => this.tracksReported(),
+  });
   private readonly rescue = new MasterRescue({
     refreshSession: () => this.client.refreshSession(),
     restart: () => this.reanchor(this.position()),
@@ -49,119 +46,92 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
 
   constructor(opts: EngineOptions) {
     super(opts);
-    this.open(this.sourceUrl(), opts.startSec, true);
+    this.resetClock(opts.startSec);
+    this.open(this.sourceUrl());
     this.settleStart();
   }
 
   /** Null until the first open; replaced on every re-anchor. */
   get videoPlayer(): VideoPlayer | null {
-    return this.player;
+    return this.stage.current;
   }
 
-  // `autoplay` is what playback should be doing afterwards, not always
-  // "playing": starting it unconditionally meant a scrub while paused silently
-  // resumed the film.
-  private open(url: string, seekSec: number, autoplay: boolean): void {
-    this.teardown();
+  private open(url: string): void {
     if (this.destroyed) {
       return;
     }
-    const player = createPlayer(url);
-    player.volume = this.gain;
-    // Only direct mode needs a seek: master's clock already starts at baseSec.
-    this.pendingSeek = this.mode === 'direct' && seekSec > 0 ? seekSec : null;
-    this.audio.opened(this.mode);
+    const player = this.stage.open(url);
     this.clockSettled = true;
-    this.player = player;
-    this.subscribe(player);
     // Notify the surface before playing: React hasn't re-rendered <VideoView>
     // onto the new player yet.
     this.listeners.onSurfaceChange?.();
-    if (autoplay) {
-      player.play();
-    }
-    this.paused = !autoplay;
+    this.goOn(player);
   }
 
-  private subscribe(player: VideoPlayer): void {
-    const add = (
-      event: keyof VideoPlayerEvents,
-      handler: Parameters<VideoPlayer['addListener']>[1],
-    ) => {
-      // Guard against a stale player: a failed direct attempt's in-flight
-      // events (AVFoundation can report failure seconds late) must not
-      // overwrite the replacement's state.
-      const guarded = (payload: never) => {
-        if (this.destroyed || this.player !== player) {
-          return;
-        }
-        handler(payload);
-      };
-      this.subscriptions.push(player.addListener(event, guarded));
-    };
+  private goOn(player: VideoPlayer): void {
+    if (!this.paused) {
+      player.play();
+    }
+  }
 
-    add('timeUpdate', (payload: { currentTime: number; bufferedPosition?: number }) => {
-      if (!this.clockSettled) {
-        return;
-      }
-      this.elSec = payload.currentTime;
-      // The event carries it, so take it from there: reading the property back
-      // off a player that is mid-swap throws, and `readPlayerNumber` answers
-      // that with a 0 the seek bar draws as "nothing buffered".
-      if (payload.bufferedPosition != null) {
-        this.bufSec = payload.bufferedPosition;
-      }
-      this.listeners.onTime(this.position());
-      const duration = readPlayerNumber(() => player.duration);
-      // In master mode the reported duration is the remaining anchored span,
-      // so the item's own runtime (durSec) stays authoritative.
-      if (this.mode === 'direct' && duration > 0 && duration !== this.durSec) {
-        this.durSec = duration;
-        this.listeners.onDuration(duration);
-      }
-      this.listeners.onBuffered(this.bufferedEnd());
-    });
+  private timeReported({ currentTime, bufferedPosition }: TimeUpdateEventPayload): void {
+    if (!this.clockSettled) {
+      return;
+    }
+    this.elSec = currentTime;
+    // The event carries it, so take it from there: reading the property back
+    // off a player that is mid-swap throws, and `readPlayerNumber` answers
+    // that with a 0 the seek bar draws as "nothing buffered".
+    this.bufSec = bufferedPosition ?? this.bufSec;
+    this.listeners.onTime(this.position());
+    this.lengthReported(readPlayerNumber(() => this.videoPlayer?.duration ?? 0));
+    this.listeners.onBuffered(this.bufferedEnd());
+  }
 
-    add('playingChange', (payload: { isPlaying: boolean }) => {
-      this.paused = !payload.isPlaying;
-      if (payload.isPlaying) {
-        setPlayerRate(this.player, this.rate);
-        this.rescue.playing();
-        this.listeners.onPlay();
-      } else {
-        this.listeners.onPause();
-      }
-    });
+  // In master mode the reported duration is the remaining anchored span,
+  // so the item's own runtime (durSec) stays authoritative.
+  private lengthReported(sec: number): void {
+    if (this.mode === 'direct' && sec > 0 && sec !== this.durSec) {
+      this.durSec = sec;
+      this.listeners.onDuration(sec);
+    }
+  }
 
-    add('statusChange', (payload: { status: string; error?: unknown }) => {
-      this.clockSettled = true;
-      if (payload.status === 'loading') {
-        this.listeners.onWaiting();
-        return;
-      }
-      if (payload.status === 'readyToPlay') {
-        if (!this.applyPending()) {
-          return;
-        }
-        this.listeners.onPlaying();
-        this.listeners.onReady();
-        return;
-      }
-      if (payload.status === 'error') {
-        this.failed(payload.error);
-      }
-    });
+  private playingReported({ isPlaying }: PlayingChangeEventPayload): void {
+    this.paused = !isPlaying;
+    if (!isPlaying) {
+      this.listeners.onPause();
+      return;
+    }
+    this.stage.applyRate();
+    this.rescue.playing();
+    this.listeners.onPlay();
+  }
 
-    add('playToEnd', () => {
-      this.ended = true;
-      this.listeners.onEnded();
-    });
+  private statusReported({ status, error }: StatusChangeEventPayload): void {
+    this.clockSettled = true;
+    if (status === 'loading') {
+      this.listeners.onWaiting();
+    }
+    if (status === 'readyToPlay' && this.applyPending()) {
+      this.listeners.onPlaying();
+      this.listeners.onReady();
+    }
+    if (status === 'error') {
+      this.failed(error);
+    }
+  }
 
-    add('availableAudioTracksChange', () => {
-      if (!this.audio.listed(player, this.rendition)) {
-        this.playTrackFromServer();
-      }
-    });
+  private endReported(): void {
+    this.ended = true;
+    this.listeners.onEnded();
+  }
+
+  private tracksReported(): void {
+    const player = this.videoPlayer;
+    if (player && !this.audio.listed(player, this.rendition)) {
+      this.playTrackFromServer();
+    }
   }
 
   private failed(error: unknown): void {
@@ -171,7 +141,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   }
 
   private applyPending(): boolean {
-    const player = this.player;
+    const player = this.videoPlayer;
     if (!player) {
       return false;
     }
@@ -195,19 +165,6 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     this.reanchor(at);
   }
 
-  private teardown(release: (player: VideoPlayer) => void = retirePlayer): void {
-    for (const sub of this.subscriptions) {
-      sub.remove();
-    }
-    this.subscriptions = [];
-    const retiring = this.player;
-    this.player = null;
-    this.bufSec = null;
-    if (retiring) {
-      release(retiring);
-    }
-  }
-
   // Every path that moves the anchor comes through here, so none can leave the
   // previous source's buffered depth to be drawn against the new one.
   private resetClock(absSec: number): void {
@@ -226,43 +183,22 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   protected reanchor(absSec: number): void {
     this.resetClock(absSec);
     this.settleStart();
-    const player = this.player;
-    // `replace` keeps the existing player and <VideoView>; swapping the whole
+    // Another source keeps the existing player and <VideoView>; swapping the whole
     // VideoPlayer would black the picture out for the handover.
-    if (player && !this.destroyed) {
-      try {
-        player.replace({ uri: this.sourceUrl() });
-        if (!this.paused) {
-          player.play();
-        }
-        return;
-      } catch {
-        // Fall through to a full reopen: a player refusing a new source is one
-        // we should not keep.
-      }
+    if (!this.stage.takes(this.sourceUrl(), (player) => this.goOn(player))) {
+      this.open(this.sourceUrl());
     }
-    this.open(this.sourceUrl(), absSec, !this.paused);
   }
 
   private settleStart(): void {
-    const seq = ++this.startSeq;
-    if (this.mode !== 'master' || this.baseSec <= AT_FILM_START_SEC) {
-      return;
-    }
-    void resolveMasterStart(this.sourceUrl(), this.baseSec).then((real) => {
-      if (this.destroyed || seq !== this.startSeq) {
-        return;
-      }
-      this.baseSec = real;
-      this.listeners.onTime(this.position());
-    });
+    this.settlesAnchor(this.sourceUrl(), () => this.listeners.onTime(this.position()));
   }
 
   play(): void {
     if (this.ended) {
       this.playFromStart();
     } else {
-      this.player?.play();
+      this.videoPlayer?.play();
     }
     this.paused = false;
   }
@@ -272,15 +208,15 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   private playFromStart(): void {
     this.ended = false;
     if (this.mode === 'direct') {
-      this.player?.replay();
+      this.videoPlayer?.replay();
     } else {
       this.seekTo(0);
     }
-    this.player?.play();
+    this.videoPlayer?.play();
   }
 
   pause(): void {
-    this.player?.pause();
+    this.videoPlayer?.pause();
     this.paused = true;
   }
 
@@ -289,58 +225,48 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   }
 
   setRate(rate: number): void {
-    this.rate = rate;
+    this.stage.setRate(rate);
     if (!this.paused) {
-      setPlayerRate(this.player, this.rate);
+      this.stage.applyRate();
     }
   }
 
   setGain(gain: number): void {
-    this.gain = gain;
-    if (this.player) {
-      this.player.volume = gain;
-    }
+    this.stage.setGain(gain);
   }
 
   debugRows(): { label: string; value: string }[] {
-    return playerDebugRows(this.player);
+    return playerDebugRows(this.videoPlayer);
   }
 
   bufferedEnd(): number {
-    const buffered = this.bufSec ?? readPlayerNumber(() => this.player?.bufferedPosition ?? 0);
+    const buffered = this.bufSec ?? readPlayerNumber(() => this.videoPlayer?.bufferedPosition ?? 0);
     return this.baseSec + Math.max(0, buffered);
   }
 
   seekTo(absSec: number): void {
-    const player = this.player;
+    const player = this.videoPlayer;
     if (!player) {
       return;
     }
     this.ended = false;
-    if (this.mode === 'direct') {
-      player.currentTime = absSec;
-      this.elSec = absSec;
-      this.listeners.onTime(this.position());
-      return;
-    }
     // The anchored master is a complete VOD playlist from baseSec, so a target
     // at or after it is a native seek - instant, no re-anchor. Two exceptions
     // still need one: seeking before the anchor, or far enough ahead to outrun
     // the remux.
-    const here = this.position();
-    if (absSec >= this.baseSec && absSec <= here + NATIVE_SEEK_AHEAD) {
-      this.elSec = absSec - this.baseSec;
-      player.currentTime = this.elSec;
-      this.listeners.onTime(this.position());
+    if (this.mode === 'master' && !this.reachesInMaster(absSec)) {
+      this.reanchor(absSec);
       return;
     }
-    this.reanchor(absSec);
+    this.elSec = absSec - this.baseSec;
+    player.currentTime = this.elSec;
+    this.listeners.onTime(this.position());
   }
 
   setAudioRendition(rendition: number): void {
     const changed = rendition !== this.rendition;
     this.rendition = rendition;
-    const player = this.player;
+    const player = this.videoPlayer;
     if (!player) {
       return;
     }
@@ -365,6 +291,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
 
   destroy(): void {
     this.destroyed = true;
-    this.teardown(releasePlayer);
+    this.stage.close();
+    this.bufSec = null;
   }
 }

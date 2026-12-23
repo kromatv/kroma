@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act } from 'react';
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field/field-shell';
-import { declared, onScreen } from '#ui/testing';
+import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
+import { declared, onScreen, wearsRing } from '#ui/testing';
 import { ListRow } from './list-row.component';
 
 function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
@@ -455,5 +457,54 @@ describe('a ListRow that delegates its host to a link', () => {
     );
 
     expect(container.querySelector('.tabler-icon-chevron-right')).toBeTruthy();
+  });
+});
+
+describe('where a ListRow puts the remote', () => {
+  it('is the row for the page being shown', () => {
+    render(
+      onScreen(
+        <>
+          <ListRow.Root autoFocus onPress={vi.fn()}>
+            <ListRow.Label>Retour</ListRow.Label>
+          </ListRow.Root>
+          <FocusColumn>
+            <ListRow.Root onPress={vi.fn()}>
+              <ListRow.Label>Compte</ListRow.Label>
+            </ListRow.Root>
+            <ListRow.Root current="page" onPress={vi.fn()}>
+              <ListRow.Label>Lecture</ListRow.Label>
+            </ListRow.Root>
+          </FocusColumn>
+        </>,
+        { remote: true },
+      ),
+    );
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+
+    expect(wearsRing(screen.getByLabelText('Lecture'))).toBe(true);
+  });
+});
+
+describe('how much a focused ListRow grows', () => {
+  const lit = (
+    <ListRow.Root autoFocus onPress={vi.fn()}>
+      <ListRow.Label>Lecture</ListRow.Label>
+    </ListRow.Root>
+  );
+
+  it('is a little when it stands alone', () => {
+    render(onScreen(lit, { remote: true }));
+
+    expect(declared(screen.getByLabelText('Lecture'), 'transform')).toBe('scale(1.02)');
+  });
+
+  it('is nothing in a group, whose card would clip it', () => {
+    render(onScreen(<ListRow.Group>{lit}</ListRow.Group>, { remote: true }));
+
+    expect(declared(screen.getByLabelText('Lecture'), 'transform')).toBeNull();
   });
 });
