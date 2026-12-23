@@ -1,39 +1,48 @@
 // @vitest-environment jsdom
-
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { useReel } from '#site/components/cinema/use-reel.hook';
 import { NowPlaying } from '#site/components/home/now-playing.component';
-import { Stage } from '#site/components/home/stage.component';
+import type { LiveMarqueeProps } from '#site/components/marquee/live-marquee.component';
+import { MarqueeScene } from '#site/components/marquee/marquee-scene.component';
 import { shineBeams } from '#site/lib/beams/beams';
+import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 
+function FakeMarquee({ begin, on, light, isHeld }: Readonly<LiveMarqueeProps>) {
+  useEffect(() => begin(), [begin]);
+  return <p>{`film ${on}, lit ${light}${isHeld ? ', held' : ''}`}</p>;
+}
+
 vi.mock('#site/lib/beams/beams', () => ({ shineBeams: vi.fn() }));
+vi.mock('#site/components/marquee/live-marquee.component', () => ({ LiveMarquee: FakeMarquee }));
 
 const light = { play: vi.fn(), pause: vi.fn(), stop: vi.fn() };
-let paused = true;
 let play: MockInstance<HTMLMediaElement['play']>;
 let nextFrame: FrameRequestCallback | undefined;
 
 function Page() {
-  const { canvas, words, toggle, isPlaying, ...film } = useReel();
+  const { canvas, words, toggle, isPlaying, isShown, ...reel } = useReel();
   return (
     <div ref={words}>
       <canvas ref={canvas} />
-      <Stage {...film} />
-      <NowPlaying isPlaying={isPlaying} scene={film.scene} toggle={toggle} />
+      <MarqueeScene {...reel} />
+      <NowPlaying isShown={isShown} isPlaying={isPlaying} scene={reel.scene} toggle={toggle} />
     </div>
   );
 }
 
-const open = () =>
-  act(async () => {
-    render(<Page />);
-  });
-const film = () => screen.getByLabelText(/./, { selector: 'video' });
-const plates = () => [...document.querySelectorAll('.stage-plate')];
-const menus = () => [...document.querySelectorAll('[src*="menu-"]')];
-const lit = () => plates().findIndex(({ classList }) => classList.contains('stage-on'));
+const film = () => document.querySelector('video') ?? expect.unreachable('there is no film');
+const button = (name: string) => screen.getByRole('button', { name });
+
+async function open() {
+  const watcher = watchByHand();
+  const page = render(<Page />);
+  act(() => watcher.enter());
+  await screen.findByText(/^film/);
+  return { ...watcher, ...page };
+}
 
 function setTime(seconds: number) {
   Object.defineProperty(film(), 'currentTime', { value: seconds, writable: true });
@@ -41,7 +50,6 @@ function setTime(seconds: number) {
 }
 
 beforeEach(() => {
-  paused = true;
   vi.mocked(shineBeams).mockReturnValue(light);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
@@ -51,15 +59,16 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', () => {
     nextFrame = undefined;
   });
-  vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => paused);
-  play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {
-    paused = false;
+  play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (
+    this: HTMLMediaElement,
+  ) {
     await Promise.resolve();
-    fireEvent(film(), new Event('playing'));
+    fireEvent(this, new Event('playing'));
   });
-  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {
-    paused = true;
-    fireEvent(film(), new Event('pause'));
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    fireEvent(this, new Event('pause'));
   });
 });
 
@@ -70,71 +79,71 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Stage', () => {
-  it('plays the films and the beams as the page opens', async () => {
+describe('the scene at the top of the home page', () => {
+  it('plays the film once there is a television to play it on, and the beams at once', async () => {
     await open();
 
-    expect(screen.getByRole('button', { name: m.home_hero_pause() })).toBeDefined();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(button(m.home_hero_pause())).toBeDefined();
     expect(light.play).toHaveBeenCalled();
   });
 
-  it('shows one still for the reader who asked for less motion', () => {
+  it('is a picture with nothing to stop for a reader who asked for less motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-
+    const { enter } = watchByHand();
     render(<Page />);
 
-    expect(screen.getByRole('button', { name: m.home_hero_play() })).toBeDefined();
-    expect(plates()).toHaveLength(1);
-    expect(menus()).toHaveLength(0);
-    expect(screen.getByAltText(m.home_stage_alt())).toBeDefined();
+    act(() => enter());
+
+    expect(screen.getByRole('img', { name: m.home_stage_alt() })).toBeDefined();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(play).not.toHaveBeenCalled();
     expect(light.play).not.toHaveBeenCalled();
   });
 
-  it('stops both with one button, and starts both again', async () => {
+  it('stops everything with one button, and starts it again', async () => {
     await open();
 
-    fireEvent.click(screen.getByRole('button', { name: m.home_hero_pause() }));
+    fireEvent.click(button(m.home_hero_pause()));
+    expect(screen.getByText(/held$/)).toBeDefined();
     expect(light.pause).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: m.home_hero_play() }));
+    await act(async () => fireEvent.click(button(m.home_hero_play())));
 
-    expect(paused).toBe(false);
+    expect(screen.queryByText(/held$/)).toBeNull();
+    expect(button(m.home_hero_pause())).toBeDefined();
   });
 
-  it('lights the stage with the film that plays and names it', async () => {
+  it('shows the film that plays, in its light, and names it', async () => {
     await open();
-    expect(lit()).toBe(0);
+    expect(screen.getByText(/^film 0/)).toBeDefined();
 
     setTime(8);
 
+    expect(screen.getByText('film 1, lit #ffc765')).toBeDefined();
     expect(screen.getByText('Sprite Fright')).toBeDefined();
-    expect(lit()).toBe(1);
-    expect(menus().map(({ classList }) => classList.contains('stage-on'))).toEqual([
-      false,
-      true,
-      false,
-      false,
-      false,
-    ]);
   });
 
-  it('describes the stage once', async () => {
-    await open();
-
-    expect(screen.getAllByAltText(m.home_stage_alt())).toHaveLength(1);
-  });
-
-  it('keeps the still when the browser refuses to play', async () => {
+  it('offers to play when the browser refused to', async () => {
     play.mockRejectedValue(new Error('refused'));
 
-    render(<Page />);
-    await act(async () => undefined);
+    await open();
 
-    expect(screen.getByRole('button', { name: m.home_hero_play() })).toBeDefined();
-    expect(plates()).toHaveLength(1);
+    expect(button(m.home_hero_play())).toBeDefined();
   });
 
-  it('puts the light out when the page closes', () => {
-    render(<Page />).unmount();
+  it('stops the film once the reader is far away', async () => {
+    const { leave } = await open();
+    await screen.findByRole('button', { name: m.home_hero_pause() });
+
+    await act(async () => leave());
+
+    expect(button(m.home_hero_play())).toBeDefined();
+  });
+
+  it('puts the light out when the page closes', async () => {
+    const { unmount } = await open();
+
+    unmount();
 
     expect(light.stop).toHaveBeenCalledTimes(1);
     expect(nextFrame).toBeUndefined();

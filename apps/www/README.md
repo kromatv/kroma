@@ -107,7 +107,6 @@ ground, and `picture(name)` gives the address of one.
 
 | Scene | What moves in it |
 | --- | --- |
-| `stage-*`, `menu-*` | one stage and one television menu for each film. The reel plays inside the television, under the menu, and the stage changes with the film |
 | `house` | flashes that run along the four lines of light, whose ways are in [`house-wires.ts`](./src/lib/house-wires.ts) |
 | `room-lit`, `room-dim` | the same room before and during the film, which the reader starts and stops |
 | `seven`, `one` | the first and the last frame of `public/reel/one-container.mp4`, where seven app icons become the one of KROMA |
@@ -116,12 +115,13 @@ Some scenes are live: they are drawn while the reader looks at them. `SceneView`
 room for one. It holds a still picture, fetches the live scene when the reader comes
 within a screen of it, and gives back its memory once they are far away. The picture
 stays for a reader who asked for less motion and where there is no WebGL 2.
-`SceneCanvas` is the canvas inside: it draws nothing off the screen, and less sharply on
-a device that is too slow. `Podium` and `Shafts` are the stage and its lamps, and their
+`SceneCanvas` is the canvas inside: it draws nothing off the screen or once the reader
+stopped it, and less sharply on a device that is too slow. `Podium` and `Shafts` are the stage and its lamps, and their
 light is in [`stage-light.ts`](./src/lib/scene/stage-light.ts).
 
 | Live scene | What happens in it |
 | --- | --- |
+| `MarqueeScene` | the top of the home page. The name of KROMA in letters cut from the logo, with a Kromie as the O, before a television on which KROMA plays the reel. `menu-*` is what KROMA shows over each film, and the light on the stage changes with the film. `marquee*.webp` are its stills |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page. `juggler*.webp` are its stills |
 
 A Kromie also stands at the top of the other pages, and it is live. `<TopKromie plays="think" />`

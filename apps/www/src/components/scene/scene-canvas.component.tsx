@@ -17,6 +17,8 @@ export interface SceneCanvasProps {
   fieldOfView: number;
   /** Asked at every frame, for a picture this wide for its height. */
   view: (aspect: number, seconds: number) => View;
+  /** Whether the reader stopped it. */
+  isHeld?: boolean;
   children: ReactNode;
 }
 
@@ -70,9 +72,21 @@ function useOpening() {
   return opening;
 }
 
+function frameloopOf({ isOnScreen, isHeld }: { isOnScreen: boolean; isHeld: boolean }) {
+  if (!isOnScreen) {
+    return 'never';
+  }
+  return isHeld ? 'demand' : 'always';
+}
+
 /** The canvas of a live scene. It draws nothing off the screen, and less sharply on a device that
  *  is too slow for it. */
-export function SceneCanvas({ fieldOfView, view, children }: Readonly<SceneCanvasProps>) {
+export function SceneCanvas({
+  fieldOfView,
+  view,
+  isHeld = false,
+  children,
+}: Readonly<SceneCanvasProps>) {
   const box = useRef<HTMLDivElement>(null);
   const isOnScreen = useOnScreen(box);
   const [isOpen, open] = useOpening();
@@ -82,7 +96,7 @@ export function SceneCanvas({ fieldOfView, view, children }: Readonly<SceneCanva
       <Canvas
         flat
         dpr={[1, 2]}
-        frameloop={isOnScreen ? 'always' : 'never'}
+        frameloop={frameloopOf({ isOnScreen, isHeld })}
         camera={camera}
         gl={GL}
         scene={SCENE}

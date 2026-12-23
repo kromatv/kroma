@@ -1,7 +1,6 @@
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useBeams } from '#site/components/cinema/use-beams.hook';
 import { sceneAt } from '#site/lib/reel';
-import { wantsMotion } from '#site/lib/wants-motion';
 
 function start(film: HTMLVideoElement | null) {
   film?.play().catch(() => undefined);
@@ -36,45 +35,45 @@ function watch(film: HTMLVideoElement, { onTime, onPlaying }: Watcher) {
   };
 }
 
-function useFollowed(video: RefObject<HTMLVideoElement | null>) {
+function useFollowed(film: HTMLVideoElement | null) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
   const [scene, setScene] = useState(() => sceneAt(0));
   useEffect(() => {
-    const film = video.current;
     if (!film) {
       return undefined;
     }
     const onTime = (seconds: number) => setScene(sceneAt(seconds));
-    const onPlaying = (isOn: boolean) => {
-      setIsPlaying(isOn);
-      setHasStarted(true);
-    };
-    const off = watch(film, { onTime, onPlaying });
-    if (wantsMotion()) {
-      start(film);
-    }
-    return off;
-  }, [video]);
-  return { isPlaying, hasStarted, scene };
+    return watch(film, { onTime, onPlaying: setIsPlaying });
+  }, [film]);
+  return { isPlaying, scene };
 }
 
-/** Plays the home page's reel and the beams behind it, unless the reader asked
- *  for less motion, and says which film is on. */
+/** The reel of the home page and the beams behind it. The film plays from when something shows it
+ *  and calls `begin`, until that is gone, unless the reader stopped it. */
 export function useReel() {
-  const video = useRef<HTMLVideoElement>(null);
-  const followed = useFollowed(video);
+  const [film, setFilm] = useState<HTMLVideoElement | null>(null);
+  const [isShown, setIsShown] = useState(false);
+  const [isHeld, setIsHeld] = useState(false);
+  const { isPlaying, scene } = useFollowed(film);
   const { beams, ...light } = useBeams();
 
+  const begin = useCallback(() => {
+    setIsShown(true);
+    if (!isHeld) {
+      start(film);
+    }
+    return () => film?.pause();
+  }, [film, isHeld]);
+
   const toggle = () => {
-    if (video.current?.paused) {
-      start(video.current);
-      beams.current?.play();
-    } else {
-      video.current?.pause();
+    setIsHeld(isPlaying);
+    if (isPlaying) {
       beams.current?.pause();
+    } else {
+      start(film);
+      beams.current?.play();
     }
   };
 
-  return { video, ...light, ...followed, toggle };
+  return { ...light, film, setFilm, begin, isShown, isHeld, isPlaying, scene, toggle };
 }

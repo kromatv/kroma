@@ -3,30 +3,6 @@
   mask-image: linear-gradient(transparent, #000 12%, #000 60%, transparent);
 }
 
-.stage-set {
-  aspect-ratio: 2560 / 1200;
-  width: min(100%, 105rem);
-  margin-top: -1.5%;
-}
-
-.stage-television {
-  left: 28.33%;
-  top: 9.47%;
-  width: 43.34%;
-  height: 52%;
-  mask-image: linear-gradient(#000 50%, transparent 58%);
-}
-
-.stage-on {
-  z-index: 1;
-  transition: opacity 0.6s;
-}
-
-.stage-off {
-  opacity: 0;
-  transition: opacity 0.5s 0.5s;
-}
-
 .house-set {
   aspect-ratio: 2560 / 1340;
   width: min(100%, 100rem);
@@ -244,20 +220,6 @@
 }
 
 @media (width <= 40rem) {
-  .stage-set {
-    aspect-ratio: 1200 / 880;
-    width: 100%;
-    margin-top: -8%;
-  }
-
-  .stage-television {
-    left: 23.5%;
-    top: 24.72%;
-    width: 53%;
-    height: 40.65%;
-    mask-image: linear-gradient(#000 36%, transparent 47%);
-  }
-
   .house-set {
     width: 138vw;
     margin-inline: -4vw 0;
@@ -282,9 +244,7 @@
 @media (prefers-reduced-motion: reduce) {
   .film-card,
   .room-dim,
-  .voice-word,
-  .stage-on,
-  .stage-off {
+  .voice-word {
     transition: none;
   }
 }
