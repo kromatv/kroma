@@ -1,5 +1,5 @@
 import type { NodeHandle } from '@kromatv/spatial-nav/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 
 interface RowRequest {
   /** Puts the focus on a row, now or once the row exists. */
@@ -25,7 +25,7 @@ export function useRowRequest(): RowRequest {
   const { nodes, onNode } = useRowNodes();
   const wanted = useRef<number | null>(null);
   const ringed = useRef<number | null>(null);
-  const [, redraw] = useState({});
+  const [, redraw] = useReducer(() => ({}), {});
 
   // A row asked for before it exists: the window has to render it first, so
   // this runs after every commit until the row REPORTS the ring. Asking once is
@@ -51,7 +51,7 @@ export function useRowRequest(): RowRequest {
   const answer = useCallback((row: number) => {
     ringed.current = row;
     if (row === wanted.current) {
-      redraw({});
+      redraw();
     }
   }, []);
 
