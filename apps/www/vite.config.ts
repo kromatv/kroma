@@ -3,6 +3,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { kroma } from '@kromatv/bundler';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { examplePlugin } from './vite/example.ts';
 import { landPlugin } from './vite/land.ts';
 import { llmsPlugin } from './vite/llms.ts';
 import { mdxPlugin } from './vite/mdx.ts';
@@ -72,6 +73,7 @@ export default defineConfig({
     }),
     tailwindcss(),
     mdxPlugin(),
+    examplePlugin(),
     landPlugin(),
     modulesPlugin(),
     releasesPlugin(),

@@ -24,3 +24,20 @@ declare module 'virtual:kroma-land' {
    * build time by `vite/land.ts`. `decodeLand` in `#site/lib/geo` reads it. */
   export const points: readonly number[];
 }
+
+declare module 'virtual:kroma-example' {
+  import type { AppWord } from '#site/lib/developers/app-words';
+  import type { SourceFile } from '#site/lib/developers/example-files';
+
+  /** The files of the module the developer page builds, from `vite/example.ts`. */
+  export const files: readonly SourceFile[];
+
+  /** What that module says, by language and by key. */
+  export const words: Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+  /** What the page borrows from the app, by language. */
+  export const app: Readonly<Record<string, Readonly<Record<AppWord, string>>>>;
+
+  /** Its icon, as an address. */
+  export const icon: string;
+}

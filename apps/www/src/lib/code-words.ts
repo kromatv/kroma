@@ -1,7 +1,18 @@
 export type CodeLanguage = 'shell' | 'yaml' | 'text';
 
-/** What a word of a command is, which gives it its colour. */
-export type WordKind = 'program' | 'flag' | 'name' | 'value' | 'comment' | 'plain';
+/** What a word of a command or of a source file is, which gives it its colour. */
+export type WordKind =
+  | 'program'
+  | 'flag'
+  | 'name'
+  | 'value'
+  | 'comment'
+  | 'keyword'
+  | 'string'
+  | 'type'
+  | 'call'
+  | 'number'
+  | 'plain';
 
 export interface CodeWord {
   text: string;

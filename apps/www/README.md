@@ -152,6 +152,19 @@ licence. The Worker sends the videos in the parts a browser asks for
 ([`src/server/parts.ts`](./src/server/parts.ts)): Safari plays no video without that,
 and Cloudflare sends a static asset whole.
 
+### The developer page
+
+`/developers` shows one real module, `Tonight`, whose files are in
+[`packages/cli/examples/tonight`](../../packages/cli/examples/tonight). The build reads
+them ([`vite/example.ts`](./vite/example.ts)), colours them
+([`vite/highlight.ts`](./vite/highlight.ts)) and the page names the line where each
+excerpt starts, so no code is written twice. A line that is no longer in the example
+fails a test. The page also shows what the `kroma` commands print
+([`src/lib/developers/outputs.ts`](./src/lib/developers/outputs.ts)): run them on the
+example again when the CLI changes its words.
+
+Every line of the example has at most 72 characters, so it fits the window that shows it.
+
 ## Add a page
 
 Drop a file in `src/routes/` and it becomes a route by its path
@@ -256,7 +269,7 @@ Messages are plain strings, so markup travels as three markers, parsed by
 
 | Marker | Renders as |
 | --- | --- |
-| `[link]` | a link to where the caller says, with `<Rich to="/docs">` |
+| `[link]` | a link to where the caller says, with `<Rich to="/docs">`. An `https://` address opens in a page of its own |
 | `` `mono` `` | inline code: a command, a codec, an env var |
 | `*bright*` | full-strength text, for an OS or product name |
 
@@ -312,12 +325,15 @@ apps/www/
 ├─ content/legal/      the privacy policy, as MDX per locale
 ├─ messages/           the Paraglide catalogs, one .json per locale
 ├─ vite/               the build's own plugins: og (Takumi, JSX -> PNG), mdx,
-│                      modules, releases, fetch-body, reading-time, llms
+│                      modules, releases, example, highlight, fetch-body,
+│                      reading-time, llms
 ├─ public/             static assets served as-is (favicon, reel, og image, robots)
 ├─ src/
 │  ├─ components/      site chrome + per-page section components (Tailwind v4)
 │  ├─ lib/
 │  │  ├─ beams/        the light of the KROMA intro, as a WebGL shader
+│  │  ├─ developers/   what the developer page shows: excerpts, printouts,
+│  │  │                the playground's rules
 │  │  ├─ i18n.ts       the app-shaped adapter over Paraglide's runtime
 │  │  ├─ rich.ts       the [link]/`mono`/*bright* marker parser
 │  │  ├─ legal.ts      resolves content/legal into a per-locale component
@@ -325,7 +341,7 @@ apps/www/
 │  │  └─ seo.ts        the <head> helper (title, canonical, OG, hreflang)
 │  │                   (the domain, addresses and nav are @kromatv/site-meta's)
 │  ├─ routes/          file-based routes (home, download, docs, blog, modules,
-│  │                   privacy, support, 404)
+│  │                   developers, privacy, support, 404)
 │  ├─ server/          what the worker answers under /api/*
 │  ├─ router.tsx       the router the prerender and the worker share
 │  └─ styles.css       imports @kromatv/ui/css + site-only @utility/@theme

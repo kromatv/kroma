@@ -20,6 +20,14 @@ describe('Rich', () => {
     expect(screen.getByText('docker run').className).toContain('font-mono');
   });
 
+  it('opens an address outside the site in a page of its own', () => {
+    render(<Rich to="https://github.com/kromatv">See [the source].</Rich>);
+
+    const link = screen.getByRole('link', { name: 'the source' });
+    expect(link.getAttribute('href')).toBe('https://github.com/kromatv');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
   it('leaves them as words when there is nowhere to go', () => {
     const { container } = render(<Rich>Read [the guide] on *Linux*.</Rich>);
 

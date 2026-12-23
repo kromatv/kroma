@@ -1,3 +1,4 @@
+import { Rich } from '#site/components/rich.component';
 import { Section } from '#site/components/section.component';
 import { m } from '#site/paraglide/messages';
 
@@ -19,6 +20,9 @@ export function HowItWorks() {
           </div>
         ))}
       </dl>
+      <p className="mt-16 max-w-2xl text-pretty text-xl leading-relaxed text-muted">
+        <Rich to="/developers">{m.modules_make()}</Rich>
+      </p>
     </Section>
   );
 }

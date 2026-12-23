@@ -233,6 +233,7 @@
     "/server",
     "modules/*/server",
     "packages/cli/templates/server",
+    "packages/cli/examples",
     "apps/www/src/styles.css",
     "clients/mobile/google-services.json"
   ],

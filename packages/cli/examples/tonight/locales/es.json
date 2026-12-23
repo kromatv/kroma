@@ -1,0 +1,19 @@
+{
+  "nav.tonight": "Esta noche",
+  "page.title": "Esta noche",
+  "page.lead": "Las películas guardadas para esta noche. A las 18:00 se elige una.",
+  "page.empty": "Aún no hay nada. Abre el menú de una película y elige Guardar para esta noche.",
+  "page.keptBy": "Guardada por {name}",
+  "page.remove": "Quitar",
+  "page.pick": "Elegir una ahora",
+  "settings.minutes": "Duración máxima, en minutos",
+  "settings.minutesHelp": "El inicio propone películas que caben en ese tiempo.",
+  "settings.webhook": "Webhook",
+  "settings.webhookHelp": "Recibe la película de la noche, en JSON.",
+  "actions.keep": "Guardar para esta noche",
+  "actions.kept": "{title} queda guardada para esta noche",
+  "row.title": "Cabe en tu noche",
+  "row.reason": "Películas de menos de {minutes} minutos",
+  "picked.title": "Esta noche: {title}",
+  "picked.body": "Elegida entre las películas guardadas ({count})."
+}
