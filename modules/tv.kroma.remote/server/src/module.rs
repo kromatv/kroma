@@ -54,7 +54,7 @@ mod tests {
         let requires: Vec<Option<&str>> =
             table.routes.iter().map(|r| r.requires.as_deref()).collect();
 
-        assert_eq!(requires, [Some("settings.manage"); 10]);
+        assert_eq!(requires, [Some("settings.manage"); 11]);
     }
 
     #[test]

@@ -17,5 +17,7 @@ export const PROBLEM = {
   nameRefused: 'admin.plusNameRefused',
   nameTaken: 'admin.plusNameTaken',
   renamedTooOften: 'admin.plusRenamedTooOften',
+  domainInvalid: 'admin.plusDomainInvalid',
+  domainElsewhere: 'admin.plusDomainElsewhere',
   refused: REFUSED,
 } as const satisfies Record<Problem, `admin.${string}`>;
