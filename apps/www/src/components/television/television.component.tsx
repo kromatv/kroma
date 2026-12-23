@@ -1,14 +1,8 @@
 import { useFrame, useLoader } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import {
-  PlaneGeometry,
-  SRGBColorSpace,
-  type Texture,
-  TextureLoader,
-  Vector2,
-  VideoTexture,
-} from 'three';
+import { PlaneGeometry, TextureLoader, Vector2, VideoTexture } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { inItsColors } from '#site/lib/scene/in-its-colors';
 import { TelevisionPicture } from '#site/lib/wall/television';
 
 const WIDE = 2.6;
@@ -27,11 +21,6 @@ export interface TelevisionProps {
   menus: readonly string[];
   /** Which film is on. */
   on: number;
-}
-
-function inItsColors(texture: Texture): void {
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
 }
 
 function useShot(film: HTMLVideoElement): VideoTexture {
