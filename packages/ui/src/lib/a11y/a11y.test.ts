@@ -15,6 +15,11 @@ describe('a11yState', () => {
     });
   });
 
+  it('says a value was refused, and that it was not', () => {
+    expect(a11yState({ invalid: true })['aria-invalid']).toBe(true);
+    expect(a11yState({ invalid: false })['aria-invalid']).toBe(false);
+  });
+
   it('keeps a toggle button pressed rather than selected', () => {
     const state = a11yState({ pressed: true });
     expect(state['aria-pressed']).toBe(true);

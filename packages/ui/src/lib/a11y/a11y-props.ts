@@ -10,6 +10,8 @@ import type { AccessibilityState, AccessibilityValue } from 'react-native';
  *  control that is switched on. */
 export interface A11yFlags extends AccessibilityState {
   pressed?: boolean;
+  /** The value was refused. Browser targets only: React Native has no such claim. */
+  invalid?: boolean;
 }
 
 /** Spread onto the control. Only one platform's half is ever filled in; the
@@ -23,6 +25,7 @@ export interface A11yProps {
   'aria-checked'?: boolean | 'mixed';
   'aria-disabled'?: boolean;
   'aria-expanded'?: boolean;
+  'aria-invalid'?: boolean;
   'aria-pressed'?: boolean;
   'aria-selected'?: boolean;
   'aria-valuemax'?: number;
