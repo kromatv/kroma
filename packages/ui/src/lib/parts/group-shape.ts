@@ -160,5 +160,10 @@ function useGroupMember(onFocus?: () => void, onBlur?: () => void): GroupMember 
   };
 }
 
+/** How far a control grows under the focus: the design's 1.04, and not at all
+ *  in a <ButtonGroup>, where growing tears the line it shares with the next. */
+const groupedScale = ({ grouped }: Pick<GroupMember, 'grouped'>, asked?: number) =>
+  asked ?? (grouped ? 1 : 1.04);
+
 export type { GroupMember, GroupOrientation, GroupPosition, GroupSlot };
-export { GroupSlotContext, groupSlot, useGroupMember, useGroupShape, useGroupSlot };
+export { groupedScale, GroupSlotContext, groupSlot, useGroupMember, useGroupShape, useGroupSlot };
