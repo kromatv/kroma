@@ -1,15 +1,12 @@
 import { type PageBar, PageBarContext } from '@kromatv/ui/kit';
 import { Stack } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import type { ScrollViewProps } from 'react-native';
-import Animated, { useAnimatedReaction } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
-import { titleOnScroll } from '#mobile/components/title-on-scroll';
+import { ScrollView, type ScrollViewProps } from 'react-native';
 import { Screen } from '#mobile/components/ui';
-import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { barItemOptions } from '#mobile/lib/bar-item-options';
 import { useBarItems } from '#mobile/lib/bar-items.hook';
 import { useBarRoom, useUnderBar } from '#mobile/lib/bar-room.hook';
+import { useLateTitle } from '#mobile/lib/late-title.hook';
 
 const TITLE_FOOT = 48;
 
@@ -31,35 +28,21 @@ export function TitledPage({ children, title: at, ...scroller }: Readonly<Titled
   const { hold, items } = useBarItems();
   const bar = useMemo(() => ({ name: setTitle, title: at, hold }), [at, hold]);
   const room = useBarRoom();
-  const { fade, onScroll } = useBarFade(TITLE_FOOT - room.bar);
-
-  const [late, setLate] = useState(false);
-  useAnimatedReaction(
-    () => fade.scrollY.get() > fade.after,
-    (past, before) => {
-      if (past !== before) {
-        scheduleOnRN(setLate, past);
-      }
-    },
-  );
-  const lateTitle = { title: late ? title : '' };
+  const late = useLateTitle(title, TITLE_FOOT - room.bar);
 
   return (
     <Screen padded={false} scrolls>
       <Stack.Screen
-        options={{
-          ...((at as string) === 'late' ? lateTitle : at === 'bar' ? { title } : titleOnScroll(title, fade)),
-          ...barItemOptions(items),
-        }}
+        options={{ ...(at === 'bar' ? { title } : late.options), ...barItemOptions(items) }}
       />
-      <Animated.ScrollView
+      <ScrollView
         {...useUnderBar()}
         {...scroller}
-        onScroll={onScroll}
+        onScroll={at === 'bar' ? undefined : late.onScroll}
         scrollEventThrottle={16}
       >
         <PageBarContext value={bar}>{children}</PageBarContext>
-      </Animated.ScrollView>
+      </ScrollView>
     </Screen>
   );
 }

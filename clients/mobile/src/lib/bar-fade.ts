@@ -13,5 +13,11 @@ export interface BarFade {
  *  while the page's own title is in sight, all of it once that one is gone. */
 export function faded({ scrollY, after }: BarFade): number {
   'worklet';
-  return Math.min(Math.max((scrollY.value - after + FADE_ROOM) / FADE_ROOM, 0), 1);
+  return fadedAt(scrollY.value, after);
+}
+
+/** {@link faded}, of a page that has scrolled `offset` points. */
+export function fadedAt(offset: number, after: number): number {
+  'worklet';
+  return Math.min(Math.max((offset - after + FADE_ROOM) / FADE_ROOM, 0), 1);
 }
