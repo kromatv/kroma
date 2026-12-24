@@ -2,6 +2,7 @@ import { domains } from './api/discover';
 import { bindDomains, type Domains } from './core/client';
 import {
   appVersionHeader,
+  createHeldLists,
   createRequestContext,
   createRoute,
   type KromaClientOptions,
@@ -98,6 +99,7 @@ export function kromaClientParts(options: KromaClientOptions): {
     refresh: refreshSession,
     mediaTicket: sessionMediaTicket,
     setMediaTicket: setSessionMediaTicket,
+    held: createHeldLists(),
   };
   preconnect(baseUrl);
 

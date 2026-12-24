@@ -58,12 +58,7 @@ let refusal: Record<string, unknown> = {};
 // Only the three fields the client reads on the way out of `fetch`, so nothing
 // here depends on the runner having a real `Response`.
 function reply(status: number, body: unknown) {
-  return {
-    ok: status < 300,
-    status,
-    body: null,
-    text: async () => JSON.stringify(body ?? null),
-  } as unknown as Response;
+  return Response.json(body ?? null, { status });
 }
 
 function urlOf(input: RequestInfo | URL): string {

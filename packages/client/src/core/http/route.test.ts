@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { createHeldLists } from './held-lists';
 import { createRequestContext } from './request-context';
 import { type Answers, createRoute, type Route } from './route';
 
@@ -37,6 +38,7 @@ function over(route: Route, reply: Reply) {
     refresh: async () => undefined,
     mediaTicket: () => undefined,
     setMediaTicket: () => undefined,
+    held: createHeldLists(),
   });
   return { ctx, urls };
 }

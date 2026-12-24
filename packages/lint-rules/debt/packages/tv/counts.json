@@ -116,7 +116,6 @@
     "packages/tv/src/shared/settings/registry.test.ts": 1
   },
   "typescript/consistent-type-assertions": {
-    "packages/tv/src/app/auth-boot.test.tsx": 2,
     "packages/tv/src/app/client-outdated-screen.test.tsx": 1,
     "packages/tv/src/app/use-catalogue.test.ts": 4,
     "packages/tv/src/features/accounts/settings/about-panel.test.tsx": 1,
@@ -199,7 +198,6 @@
     "packages/tv/src/shared/settings/store.test.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
-    "packages/tv/src/app/auth-boot.test.tsx": 1,
     "packages/tv/src/app/client-outdated-screen.test.tsx": 1,
     "packages/tv/src/app/use-catalogue.test.ts": 1,
     "packages/tv/src/features/accounts/settings/about-panel.test.tsx": 1,

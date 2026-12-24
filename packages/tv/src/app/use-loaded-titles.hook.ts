@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { useWhenChanged } from '#tv/app/use-when-changed.hook';
 import type { Connection } from '#tv/shared/providers/connection';
 
@@ -27,6 +27,13 @@ const refusal = (error: unknown): Partial<Loaded> => ({
   error: error instanceof Error ? error.message : String(error),
 });
 
+const NEWS = ['status', 'error', 'movies', 'shows'] as const;
+
+function withNews(last: Loaded, news: Partial<Loaded>): Loaded {
+  const next = { ...last, ...news };
+  return NEWS.some((key) => next[key] !== last[key]) ? next : last;
+}
+
 /** What the server of `client` has said so far. News of a server the television
  * has left since is dropped. */
 function useNews(client: KromaClient | null) {
@@ -40,7 +47,7 @@ function useNews(client: KromaClient | null) {
   });
   const tell = useCallback((from: KromaClient, news: Partial<Loaded>) => {
     if (current.current === from) {
-      setLoaded((last) => ({ ...last, ...news }));
+      setLoaded((last) => withNews(last, news));
     }
   }, []);
   return { loaded, setLoaded, tell };
@@ -71,7 +78,7 @@ export function useLoadedTitles(
   const refresh = useCallback(
     (from: KromaClient) =>
       readTitles(from).then(
-        (titles) => tell(from, titles),
+        (titles) => startTransition(() => tell(from, titles)),
         () => undefined,
       ),
     [tell],

@@ -113,18 +113,23 @@ export default function mediaApi(ctx: RequestContext) {
 
     /** Movies only (excludes episodes). */
     movies: (library?: LibraryId) =>
-      ctx.get('/movies', MediaItem.array(), { query: { library }, concurrency: 'share' }),
+      ctx.get('/movies', MediaItem.array(), {
+        query: { library },
+        concurrency: 'share',
+        hold: true,
+      }),
 
     /** Every movie as a list draws it: a fraction of `movies()`, for grids. */
     movieCards: (library?: LibraryId) =>
       ctx.get('/movies', MediaCard.array(), {
         query: { library, view: 'card' },
         concurrency: 'share',
+        hold: true,
       }),
 
     /** TV shows (aggregates). */
     shows: (library?: LibraryId) =>
-      ctx.get('/shows', Show.array(), { query: { library }, concurrency: 'share' }),
+      ctx.get('/shows', Show.array(), { query: { library }, concurrency: 'share', hold: true }),
 
     /** Every show as a list draws it: `shows()` without the cast and crew only a
      * show's own page lists. */
@@ -132,6 +137,7 @@ export default function mediaApi(ctx: RequestContext) {
       ctx.get('/shows', ShowCard.array(), {
         query: { library, view: 'card' },
         concurrency: 'share',
+        hold: true,
       }),
 
     /** One show with its seasons + episodes. */
@@ -155,7 +161,11 @@ export default function mediaApi(ctx: RequestContext) {
     /** The generated home screen (Bearer): an ordered, server-assembled list of
      * section rails already localized and de-duplicated. Rendered generically. */
     home: (opts?: HomeOptions) =>
-      ctx.get('/home', Section.array(), { query: homeQuery(opts), concurrency: 'share' }),
+      ctx.get('/home', Section.array(), {
+        query: homeQuery(opts),
+        concurrency: 'share',
+        hold: true,
+      }),
 
     /** The same home with every entry slimmed to what a poster draws: a fraction
      * of `home()`, for a client that opens a title's own page to show more. */
@@ -163,6 +173,7 @@ export default function mediaApi(ctx: RequestContext) {
       ctx.get('/home', CardSection.array(), {
         query: { view: 'card', ...homeQuery(opts) },
         concurrency: 'share',
+        hold: true,
       }),
 
     /** The sections laid across the films or the series grid (Bearer), in the

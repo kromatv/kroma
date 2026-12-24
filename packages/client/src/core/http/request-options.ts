@@ -23,6 +23,11 @@ export interface RequestOptions {
    * is what a catalogue read wants. `latest` aborts the previous call under the
    * same key before starting this one, which is what a typeahead wants. */
   concurrency?: Concurrency;
+  /** Keep the last answer, a list, and ask the server only for one that differs:
+   * read again unchanged it is the same array, and a changed one still holds the
+   * same object for each entry that did not move. For the long lists a client
+   * reads again and again, since each stays in memory. */
+  hold?: boolean;
   /** How this endpoint is authenticated. `bearer` (the default, so a forgotten
    * flag fails safe) attaches the session token and spends one silent refresh on
    * a 401. `public` sends no `Authorization` at all and never refreshes: it is

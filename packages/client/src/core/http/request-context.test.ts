@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { KromaApiError, KromaSchemaError } from './api-error';
+import { createHeldLists } from './held-lists';
 import { createRequestContext } from './request-context';
 import { createRoute } from './route';
 import type { TransportConfig } from './transport';
@@ -67,6 +68,7 @@ function transport(
     setMediaTicket: (next) => {
       ticket = next;
     },
+    held: createHeldLists(),
     ...config,
   });
   return { ctx, calls };
@@ -273,6 +275,7 @@ describe('an abort signal', () => {
       refresh: async () => undefined,
       mediaTicket: () => undefined,
       setMediaTicket: () => undefined,
+      held: createHeldLists(),
     });
 
     await ctx.get('/items/:id', Item, { params: { id: 'i1' }, signal: controller.signal });
@@ -300,6 +303,7 @@ function counting(delayed?: () => Promise<void>) {
     refresh: async () => undefined,
     mediaTicket: () => undefined,
     setMediaTicket: () => undefined,
+    held: createHeldLists(),
   });
   return { ctx, aborted, calls: () => calls };
 }

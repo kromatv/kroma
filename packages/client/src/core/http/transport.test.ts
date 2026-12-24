@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { KromaSchemaError } from './api-error';
+import { createHeldLists } from './held-lists';
 import { createRoute } from './route';
 import { createTransport, type TransportConfig } from './transport';
 
@@ -18,6 +21,7 @@ function sending(over: Partial<TransportConfig> = {}, status = 200) {
     refresh: async () => undefined,
     mediaTicket: () => undefined,
     setMediaTicket: () => undefined,
+    held: createHeldLists(),
     ...over,
   });
   return { transport, route, sent };
@@ -88,6 +92,43 @@ it('hands back an answer that is not a success, for a call whose status is the a
   ];
 
   expect([waiting.status, missing.status]).toEqual([202, 404]);
+});
+
+describe('an answer read under hold', () => {
+  const list = { target: '/movies', response: z.string().array(), options: { hold: true } };
+
+  it('is the same array while the server has nothing newer', async () => {
+    const answers = [
+      new Response('["m1"]', { headers: { ETag: '"a"' } }),
+      new Response(null, { status: 304 }),
+    ];
+    const { transport } = sending({ fetchFn: async () => answers.shift() ?? Response.error() });
+
+    const first = await transport.decoded(list, {});
+    const again = await transport.decoded(list, {});
+
+    expect(first).toEqual(['m1']);
+    expect(again).toBe(first);
+  });
+
+  it('is refused when an entry does not fit', async () => {
+    const { transport } = sending({ fetchFn: async () => new Response('[1]') });
+
+    await expect(transport.decoded(list, {})).rejects.toThrow(KromaSchemaError);
+  });
+
+  it('is read in full every time when it is no list', async () => {
+    const { transport } = sending({
+      fetchFn: async () => new Response('{"id":"m1"}', { headers: { ETag: '"a"' } }),
+    });
+    const film = { ...list, response: z.object({ id: z.string() }) };
+
+    const first = await transport.decoded(film, {});
+    const again = await transport.decoded(film, {});
+
+    expect(again).toEqual({ id: 'm1' });
+    expect(again).not.toBe(first);
+  });
 });
 
 it('says which request failed, and how', async () => {
