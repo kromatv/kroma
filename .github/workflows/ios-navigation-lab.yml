@@ -1,0 +1,77 @@
+name: iOS navigation lab
+on:
+  push:
+    branches: [ci/ios-navigation-lab]
+concurrency:
+  group: ios-navigation-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  films:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | head -40
+      - run: bun install --frozen-lockfile
+      - name: Restore the built app
+        id: app
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/lab-app
+          key: lab-app-v1
+      - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
+        working-directory: clients/mobile
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          cd ios
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/lab-dd \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | head -30; tail -40 /tmp/build.log; exit 1; }
+          mkdir -p /tmp/lab-app
+          cp -R /tmp/lab-dd/Build/Products/Release-iphonesimulator/KROMA.app /tmp/lab-app/
+      - name: Keep the built app
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/lab-app
+          key: lab-app-v1
+      - name: Hand the built app to other branches
+        if: steps.app.outputs.cache-hit != 'true'
+        run: ditto -c -k --keepParent /tmp/lab-app/KROMA.app /tmp/KROMA.app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          name: simulator-app
+          path: /tmp/KROMA.app.zip
+          retention-days: 5
+      - name: Film
+        run: bash .github/lab-films.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: films
+          path: /tmp/lab-films
+          retention-days: 5
