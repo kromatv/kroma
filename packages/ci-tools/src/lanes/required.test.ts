@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockers, type Needs } from './required';
+import { blockers, Needs } from './required';
 
 const LANE_OF = { checks: 'code', desktop: 'desktop' };
 
@@ -49,6 +49,16 @@ describe('blockers', () => {
       "checks was skipped with lane 'code' on",
       'desktop ended cancelled',
     ]);
+  });
+
+  it('blocks a job that GitHub gave up on before a runner took it', () => {
+    const needs = Needs.parse({
+      lanes: { result: 'success', outputs: { code: 'true', desktop: 'true' } },
+      checks: { result: 'success', outputs: {} },
+      desktop: { result: 'abandoned', outputs: {} },
+    });
+
+    expect(blockers(needs, LANE_OF)).toEqual(['desktop ended abandoned']);
   });
 
   it('blocks a failure even when the lane was off', () => {
