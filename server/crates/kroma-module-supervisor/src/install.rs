@@ -70,18 +70,25 @@ impl Supervisor {
             let (id, manifest) = self.staged_manifest(&staging, expected_id)?;
             self.check_accepted(&id, &manifest, origin)?;
             self.stop(&id);
-            replace_installed(&staging, &self.installed_dir(&id))?;
             // Before `spawn` below, which reads the manifest again to build the
             // module's storage grant: from the cache it would build the grant
             // the PREVIOUS version declared.
-            self.invalidate_manifests();
+            self.swap_in(&staging, &id)?;
             self.write_origin(&id, origin)?;
             self.start_after_install(&id)?;
+            self.frontend(&id);
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
         self.invalidate_manifests();
         result
+    }
+
+    fn swap_in(&self, staging: &Path, id: &str) -> std::io::Result<()> {
+        let swapped = replace_installed(staging, &self.installed_dir(id));
+        self.invalidate_manifests();
+        self.forget_frontend(id);
+        swapped
     }
 
     /// Ask `enabled` before starting a module an install has just unpacked, so
@@ -160,9 +167,10 @@ impl Supervisor {
         remove_if_present(&self.own_dir(id))?;
         #[cfg(unix)]
         remove_if_present(&self.databases_dir(id))?;
-        std::fs::remove_dir_all(self.installed_dir(id))?;
+        let removed = std::fs::remove_dir_all(self.installed_dir(id));
         self.invalidate_manifests();
-        Ok(())
+        self.forget_frontend(id);
+        Ok(removed?)
     }
 
     fn staging_dir(&self) -> std::path::PathBuf {

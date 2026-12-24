@@ -4,19 +4,21 @@ use install_support::{current, supervisor, tar_with_files, temp_modules_dir, upl
 
 const ID: &str = "com.example.demo";
 
-fn manifest() -> String {
-    current(r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true"#)
-}
-
-fn frontend_dir(data_dir: &std::path::Path) -> std::path::PathBuf {
+fn frontend_dir(data_dir: &std::path::Path, id: &str) -> std::path::PathBuf {
     data_dir
         .join(kroma_module_supervisor::INSTALLED_DIR)
-        .join(ID)
+        .join(id)
         .join("fe")
 }
 
 fn bundle(files: &[(&str, &str)]) -> Vec<u8> {
-    let manifest = manifest();
+    bundle_of(ID, files)
+}
+
+fn bundle_of(id: &str, files: &[(&str, &str)]) -> Vec<u8> {
+    let manifest = current(&format!(
+        r#""id": "{id}", "name": "Demo", "version": "1.0.0", "library": true"#
+    ));
     let mut all = vec![("module.json", manifest.as_str())];
     all.extend_from_slice(files);
     tar_with_files(&all)
@@ -129,7 +131,7 @@ fn a_frontend_once_hashed_is_answered_without_looking_at_its_files() {
         .unwrap();
     let hashed = sup.frontend(ID).unwrap();
 
-    std::fs::remove_dir_all(frontend_dir(scratch.path())).unwrap();
+    std::fs::remove_dir_all(frontend_dir(scratch.path(), ID)).unwrap();
     let held = sup.frontend(ID);
 
     assert_eq!(held, Some(hashed));
@@ -141,12 +143,29 @@ fn every_installed_frontend_can_be_hashed_ahead_of_the_first_ask() {
     let sup = supervisor(scratch.path(), "0.1.4");
     sup.install(&bundle(&[("fe/remoteEntry.js", "1")]), None, uploaded())
         .unwrap();
+    let restarted = supervisor(scratch.path(), "0.1.4");
 
-    sup.hash_frontends();
-    std::fs::remove_dir_all(frontend_dir(scratch.path())).unwrap();
-    let held = sup.frontend(ID);
+    restarted.hash_frontends();
+    std::fs::remove_dir_all(frontend_dir(scratch.path(), ID)).unwrap();
+    let held = restarted.frontend(ID);
 
     assert!(held.is_some_and(|frontend| frontend.revision.len() == 16));
+}
+
+#[test]
+fn after_an_install_every_frontend_is_answered_without_looking_at_its_files() {
+    let other = "com.example.other";
+    let files = [("fe/remoteEntry.js", "1")];
+    let scratch = temp_modules_dir("fe-after-install");
+    let sup = supervisor(scratch.path(), "0.1.4");
+
+    sup.install(&bundle_of(other, &files), None, uploaded()).unwrap();
+    sup.install(&bundle(&files), None, uploaded()).unwrap();
+    std::fs::remove_dir_all(frontend_dir(scratch.path(), other)).unwrap();
+    std::fs::remove_dir_all(frontend_dir(scratch.path(), ID)).unwrap();
+
+    assert!(sup.frontend(other).is_some());
+    assert!(sup.frontend(ID).is_some());
 }
 
 #[test]
