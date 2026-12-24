@@ -1,13 +1,8 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  type LayoutChangeEvent,
-  type StyleProp,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import type { ArtLayers, ArtLayersInput } from './art-layers-types';
 import { coverRect, parsePosition } from './cover-rect';
+import { NativeView } from '#ui/lib/host/native-host';
 import { useImageBackend } from './image-backend.hook';
 import { nativeLayers, type Size } from './native-layers';
 
@@ -50,9 +45,9 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
 
   return {
     surface: (style: StyleProp<ViewStyle>, children: ReactNode) => (
-      <View onLayout={placed ? onLayout : undefined} style={style}>
+      <NativeView onLayout={placed ? onLayout : undefined} style={style}>
         {children}
-      </View>
+      </NativeView>
     ),
     layers: nativeLayers({
       ...input,

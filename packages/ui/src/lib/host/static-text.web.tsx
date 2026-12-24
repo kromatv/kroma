@@ -1,14 +1,7 @@
-import { createContext, type ReactElement, useContext } from 'react';
+import type { ReactElement } from 'react';
 import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
-import * as ReactNativeWeb from 'react-native-web';
-import type { TextHost } from './static-text';
-
-const TextAncestorContext = ReactNativeWeb.unstable_TextAncestorContext ?? createContext(false);
-
-export function useTextHost(): TextHost {
-  const { direction } = ReactNativeWeb.useLocaleContext();
-  return { direction, insideText: useContext(TextAncestorContext) };
-}
+import type { HostPlace } from './host-place.hook';
+import { isWords, type Words } from './words';
 
 type Resolver = (
   styles: unknown,
@@ -63,22 +56,14 @@ function clamp(lines: number): TextStyle {
 
 const PASS = new Set(['children', 'testID']);
 
-const plain = (child: unknown): child is string | number =>
-  typeof child === 'string' || typeof child === 'number';
-
-const isWords = (children: unknown) =>
-  children == null || plain(children) || (Array.isArray(children) && children.every(plain));
-
-type StaticChildren = string | number | Array<string | number>;
-
-type StaticRest = { children?: StaticChildren; testID?: string };
+type StaticRest = { children?: Words | null; testID?: string };
 
 /** Whether a string can skip react-native-web's Text: nothing beside its
  *  children and `testID`, children that are only strings and numbers, and no
  *  Text around it, whose span it would be. */
 export function isStaticText(
   rest: Readonly<Record<string, unknown>>,
-  { insideText }: TextHost,
+  { insideText }: HostPlace,
 ): rest is StaticRest {
   if (insideText) {
     return false;
@@ -95,6 +80,7 @@ export function isStaticText(
 interface StaticTextProps extends StaticRest {
   style?: StyleProp<TextStyle>;
   lines?: number;
+  growth?: number;
 }
 
 /** The `<div>` a react-native-web Text renders, for a string that needs nothing
@@ -102,7 +88,7 @@ interface StaticTextProps extends StaticRest {
  *  component and not two. */
 export function staticText(
   { style, lines, children, testID }: Readonly<StaticTextProps>,
-  { direction }: TextHost,
+  { direction }: HostPlace,
 ): ReactElement {
   const many = lines != null && lines > 1;
   const [className, inline] = resolve(

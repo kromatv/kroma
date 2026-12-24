@@ -2,19 +2,20 @@
 import { cleanup, render } from '@testing-library/react';
 import { StyleSheet, Text } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
-import { isStaticText, staticText, type TextHost, useTextHost } from './static-text';
+import { type HostPlace, useHostPlace } from './host-place.hook';
+import { isStaticText, staticText } from './static-text';
 
 afterEach(cleanup);
 
 const s = StyleSheet.create({ title: { color: 'white', fontSize: 18, lineHeight: 22 } });
 
 function Static(props: Readonly<Parameters<typeof staticText>[0]>) {
-  return staticText(props, useTextHost());
+  return staticText(props, useHostPlace());
 }
 
-const Where = () => String(useTextHost().insideText);
+const Where = () => String(useHostPlace().insideText);
 
-const ALONE: TextHost = { direction: 'ltr', insideText: false };
+const ALONE: HostPlace = { direction: 'ltr', insideText: false };
 
 const html = (node: React.ReactElement) => render(node).container.innerHTML;
 

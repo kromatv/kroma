@@ -4,8 +4,8 @@
 // `hasTVPreferredFocus` is deliberately absent: core React Native already
 // declares it on ViewProps and redeclaring it conflicts.
 
-import type { ComponentType } from 'react';
-import 'react-native';
+import type { ComponentType, Ref } from 'react';
+import type { Text, TextProps, View } from 'react-native';
 import './react-native-animated';
 
 declare module 'react-native' {
@@ -19,6 +19,10 @@ declare module 'react-native' {
   /** Remote events the OS focus engine does not route to a focusable (Back /
    * Menu, transport keys, gestures). */
   export const useTVEventHandler: (handleEvent: (event: HWEvent) => void) => void;
+
+  /** What `View` and `Text` draw, without the component around it. */
+  export const unstable_NativeView: ComponentType<ViewProps & { ref?: Ref<View> | undefined }>;
+  export const unstable_NativeText: ComponentType<TextProps & { ref?: Ref<Text> | undefined }>;
 
   /** The same stream outside React. Undefined on a build without the TV
    * surface (the phone app). */

@@ -1,37 +1,60 @@
 import type { ReactElement } from 'react';
-import { type StyleProp, Text, type TextStyle } from 'react-native';
+import { Platform, type StyleProp, StyleSheet, type TextStyle } from 'react-native';
+import type { HostPlace } from './host-place.hook';
+import { NativeText } from '#ui/lib/host/native-host';
+import { isWords, type Words } from './words';
 
-/** What a string is drawn in: the way it is laid out, and whether another
- *  Text holds it. */
-export interface TextHost {
-  readonly direction: 'ltr' | 'rtl';
-  readonly insideText: boolean;
-}
+const PASS = new Set(['accessibilityLanguage', 'children', 'testID']);
 
-const UNREAD: TextHost = { direction: 'ltr', insideText: false };
+// The style keys React Native's Text turns into the platform's own.
+const TRANSLATED = ['userSelect', 'verticalAlign'] as const;
 
-/** React Native works out by itself what a string is drawn in. */
-export const useTextHost = (): TextHost => UNREAD;
+type StaticRest = { children?: Words | null; testID?: string };
 
-type StaticRest = { children?: string | number | Array<string | number>; testID?: string };
-
-/** React Native has no cheaper host than its Text, so every string is one. */
+/** Whether a string can skip React Native's Text: words alone, nothing beside
+ *  them to translate, and no Text around it. */
 export function isStaticText(
-  _rest: Readonly<Record<string, unknown>>,
-  _host: TextHost,
-): _rest is StaticRest {
-  return false;
+  rest: Readonly<Record<string, unknown>>,
+  { insideText }: HostPlace,
+  stated?: Readonly<TextStyle>,
+): rest is StaticRest {
+  if (insideText || (stated && TRANSLATED.some((key) => stated[key] !== undefined))) {
+    return false;
+  }
+  for (const key in rest) {
+    if (!PASS.has(key)) {
+      return false;
+    }
+  }
+  return isWords(rest.children);
 }
 
 interface StaticTextProps extends StaticRest {
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /** How far the system's text size may grow it. */
+  growth?: number;
 }
 
-/** The Text a string is, returned by a component as its own element. */
+const s = StyleSheet.create({ clip: { overflow: 'hidden' } });
+
+const READ_ALOUD = Platform.OS === 'ios';
+
+/** The platform's text a string is, returned by a component as its own element. */
 export function staticText(
-  { lines, ...props }: Readonly<StaticTextProps>,
-  _host: TextHost,
+  { lines, growth, style, ...rest }: Readonly<StaticTextProps>,
+  _place: HostPlace,
 ): ReactElement {
-  return <Text numberOfLines={lines} {...props} />;
+  return (
+    <NativeText
+      accessible={READ_ALOUD}
+      allowFontScaling
+      ellipsizeMode="tail"
+      lineBreakStrategyIOS="hangul-word"
+      maxFontSizeMultiplier={growth}
+      numberOfLines={lines}
+      style={[s.clip, style]}
+      {...rest}
+    />
+  );
 }

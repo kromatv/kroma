@@ -5,13 +5,11 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
-import { useLocaleContext } from 'react-native-web';
-
-type HostDirection = 'ltr' | 'rtl';
+import { type HostPlace, useHostPlace } from './host-place.hook';
 
 type Resolver = (
   styles: unknown,
-  options: { writingDirection: HostDirection },
+  options: { writingDirection: HostPlace['direction'] },
 ) => [string, Record<string, unknown> | undefined];
 
 const resolve = StyleSheet as unknown as Resolver;
@@ -42,9 +40,19 @@ const PASS = new Set(['testID', 'dataSet']);
 
 const hyphenate = (key: string) => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/** Whether a box with no ref can skip react-native-web's View: nothing beside
- *  its style and children but `testID` and `dataSet`. */
-export function isStaticHost(rest: Readonly<Record<string, unknown>>): boolean {
+/** Whether a static host answers a ref as a View does: a `<div>` has none of
+ *  its measuring methods. */
+export const HOLDS_REF = false;
+
+/** Whether a box can skip react-native-web's View: nothing beside its style and
+ *  children but `testID` and `dataSet`, and no Text around it. */
+export function isStaticHost(
+  rest: Readonly<Record<string, unknown>>,
+  { insideText }: HostPlace,
+): boolean {
+  if (insideText) {
+    return false;
+  }
   for (const key in rest) {
     if (!PASS.has(key)) {
       return false;
@@ -60,15 +68,12 @@ interface StaticViewProps {
   dataSet?: Record<string, string | number | undefined>;
 }
 
-/** The way the elements around a component are laid out. */
-export const useHostDirection = (): HostDirection => useLocaleContext().direction;
-
 /** The `<div>` a react-native-web View renders, for a box that needs nothing
  *  else from it. A component returns it as its own element, so the box is one
  *  component and not two. */
 export function staticView(
   { style, children, testID, dataSet }: Readonly<StaticViewProps>,
-  direction: HostDirection,
+  { direction }: HostPlace,
 ): ReactElement {
   const [className, inline] = resolve([reset.view$raw, style], { writingDirection: direction });
   const data: Record<string, string | number> = {};
@@ -88,5 +93,5 @@ export function staticView(
 
 /** `staticView` where a component is asked for. */
 export function StaticView(props: Readonly<StaticViewProps>) {
-  return staticView(props, useHostDirection());
+  return staticView(props, useHostPlace());
 }

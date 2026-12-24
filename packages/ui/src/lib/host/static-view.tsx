@@ -1,17 +1,56 @@
 import type { ReactElement } from 'react';
-import { View, type ViewProps } from 'react-native';
+import type { ViewProps } from 'react-native';
+import type { HostPlace } from './host-place.hook';
+import { NativeView } from '#ui/lib/host/native-host';
 
-/** React Native has no cheaper host than its View, so every box is one. */
-export function isStaticHost(_rest: Readonly<Record<string, unknown>>): boolean {
-  return false;
+// The names React Native's View puts into the platform's own before it draws.
+const TRANSLATED = new Set([
+  'aria-busy',
+  'aria-checked',
+  'aria-disabled',
+  'aria-expanded',
+  'aria-hidden',
+  'aria-label',
+  'aria-labelledby',
+  'aria-live',
+  'aria-selected',
+  'aria-valuemax',
+  'aria-valuemin',
+  'aria-valuenow',
+  'aria-valuetext',
+  'dir',
+  'focusable',
+  'id',
+  'isTVSelectable',
+  'scrollSnapAlign',
+  'scrollSnapOffset',
+  'tabIndex',
+  'tvFocusable',
+]);
+
+/** Whether a static host answers a ref as a View does. */
+export const HOLDS_REF = true;
+
+/** Whether a box can skip React Native's View: nothing in it to translate, and
+ *  no Text around it. */
+export function isStaticHost(
+  rest: Readonly<Record<string, unknown>>,
+  { insideText }: HostPlace,
+): boolean {
+  if (insideText) {
+    return false;
+  }
+  for (const key in rest) {
+    if (TRANSLATED.has(key) && rest[key] !== undefined) {
+      return false;
+    }
+  }
+  return true;
 }
 
-/** React Native lays its views out by itself, so nothing reads this. */
-export const useHostDirection = () => 'ltr' as const;
-
-/** The View a box is, returned by a component as its own element. */
-export function staticView(props: Readonly<ViewProps>, _direction: 'ltr' | 'rtl'): ReactElement {
-  return <View {...props} />;
+/** The platform's view a box is, returned by a component as its own element. */
+export function staticView(props: Readonly<ViewProps>, _place: HostPlace): ReactElement {
+  return <NativeView {...props} />;
 }
 
-export { View as StaticView } from 'react-native';
+export { NativeView as StaticView } from '#ui/lib/host/native-host';

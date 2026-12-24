@@ -27,7 +27,8 @@ import {
 import { useStyleScope } from '#ui/core/style-context';
 import type { StyleScope } from '#ui/core/style-scope';
 import { languageProps } from '#ui/lib/language/language-props';
-import { isStaticText, staticText, type TextHost, useTextHost } from '#ui/lib/host/static-text';
+import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
+import { isStaticText, staticText } from '#ui/lib/host/static-text';
 import { sizeFix } from './text-size-fix';
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps {
@@ -66,7 +67,7 @@ function Text({
   ...props
 }: Readonly<TextProps>) {
   const scope = useStyleScope();
-  const host = useTextHost();
+  const host = useHostPlace();
   const split = splitShorthand(
     lang ? { ...props, ...languageProps(lang) } : props,
     TEXT_STYLE_PROPS,
@@ -91,7 +92,7 @@ interface TextPaint extends Pick<TextProps, 'font' | 'style' | 'lines' | 'onArt'
 
 function FluidText(paint: Readonly<TextPaint>) {
   const scope = useStyleScope();
-  const host = useTextHost();
+  const host = useHostPlace();
   const step = useBreakpointStep(paint.split.breakpoints);
   return paintedText(paint, { step, scope, host });
 }
@@ -99,7 +100,7 @@ function FluidText(paint: Readonly<TextPaint>) {
 interface TextPlace {
   step: number;
   scope: StyleScope;
-  host: TextHost;
+  host: HostPlace;
 }
 
 function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlace) {
@@ -108,13 +109,14 @@ function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlac
   const spec = activeTheme(scope.theme).typeSpec[variant];
   const { rest } = split;
   const painted = [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)];
-  if (isStaticText(rest, host)) {
-    return staticText({ ...rest, style: painted, lines }, host);
+  const growth = paint.grow ?? growthCap(spec, stated?.fontSize);
+  if (isStaticText(rest, host, stated)) {
+    return staticText({ ...rest, style: painted, lines, growth }, host);
   }
   return (
     <RNText
       lineBreakStrategyIOS="hangul-word"
-      maxFontSizeMultiplier={paint.grow ?? growthCap(spec, stated?.fontSize)}
+      maxFontSizeMultiplier={growth}
       {...rest}
       numberOfLines={lines}
       style={painted}
