@@ -53,15 +53,15 @@ export function useCatalogue(
   const client = useServerClient(activeServerUrl, platform, artworkScale);
   const [signedIn, setSignedIn] = useState(false);
   const discovery = useServerDiscovery(list, browse);
-  const hasServers = list.servers.length > 0;
-  const { loaded, refresh } = useLoadedTitles(client, { signedIn, hasServers });
+  const { loaded, refresh } = useLoadedTitles(signedIn ? client : null);
   const live = useLiveServer(client, { signedIn, refresh });
   usePreviewRow(client, loaded);
   const { link, openLink } = useAppLink(suppliedDeepLinks);
+  const { movies, shows } = loaded;
 
   const connection = useMemo<Connection>(
-    () => ({ platform, client, ...list, ...discovery, ...loaded, ...live, ...link }),
-    [platform, client, list, discovery, loaded, live, link],
+    () => ({ platform, client, movies, shows, ...list, ...discovery, ...live, ...link }),
+    [platform, client, movies, shows, list, discovery, live, link],
   );
 
   const { events } = live;

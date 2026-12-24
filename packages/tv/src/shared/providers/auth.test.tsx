@@ -278,6 +278,23 @@ describe('a bearer renewed mid-session', () => {
     expect(auth.current.ready).toBe(true);
   });
 
+  it.each([
+    ['is restarting', refused(502)],
+    ['is out of reach', offline],
+  ])('stays open while the server %s, and is renewed at the next refusal', async (_, exchange) => {
+    const { auth, client, answers } = await signedInAs(ALEX);
+    answers.exchange = exchange;
+    const missed = await act(() => client.refreshSession());
+    const kept = auth.current.user?.username;
+    answers.exchange = minted(ALEX, 'session-2');
+
+    const token = await act(() => client.refreshSession());
+
+    expect(missed).toBeUndefined();
+    expect(kept).toBe('alex');
+    expect(token).toBe('session-2');
+  });
+
   it('never gives a profile the bearer the one before was waiting for', async () => {
     const { auth, client } = await signedInAs(ALEX);
     const answers: ((opened: SessionResult) => void)[] = [];

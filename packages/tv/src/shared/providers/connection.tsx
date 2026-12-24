@@ -8,17 +8,13 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type { EventTap } from '#tv/shared/events/event-tap';
 import type { AppLink } from '#tv/shared/together/app-link';
 
-export type ConnectStatus = 'discovering' | 'connecting' | 'ready' | 'error';
-
 /** Multi-server connection state for the TV: the catalogue and `client` always
  * reflect the active server, `servers` and `discovered` drive the picker. */
 export interface Connection {
   platform: string;
-  status: ConnectStatus;
   servers: SavedServer[];
   activeServerUrl: string | null;
   activeServerName: string | null;
-  error: string;
   online: boolean;
   serverVersion: string | null;
   compat: CompatVerdict;
