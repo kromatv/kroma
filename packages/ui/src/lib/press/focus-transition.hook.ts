@@ -12,20 +12,22 @@ import { ease } from '../motion/ease';
 
 const EASE = ease.out.native;
 
-/** Nothing to animate: a ring-only focusable adds no style node at all. */
-const RING_ONLY: Record<string, unknown> = {};
+/** Nothing to animate: the control adds no animated node at all. */
+const STILL: Record<string, unknown> = {};
 
-/** An animated `transform: scale()` that eases to `to` while focused. */
+/** An animated `transform: scale()` that eases to `to` while focused. A control
+ *  that was never focused, or that has no scale, holds no animation. */
 export function useFocusScale(focused: boolean, to: number): Record<string, unknown> {
-  const [value] = useState(() => new Animated.Value(1));
+  const [scale, setScale] = useState<Animated.Value | null>(null);
+  if (focused && to !== 1 && !scale) {
+    setScale(new Animated.Value(1));
+  }
 
   useEffect(() => {
-    // A focusable with no scale (to === 1) never animates; skip the work
-    // entirely rather than running a no-op timing on every rail tile.
-    if (to === 1) {
+    if (!scale) {
       return undefined;
     }
-    const anim = Animated.timing(value, {
+    const anim = Animated.timing(scale, {
       toValue: focused ? to : 1,
       duration: motion.duration.base,
       easing: EASE,
@@ -33,25 +35,27 @@ export function useFocusScale(focused: boolean, to: number): Record<string, unkn
     });
     anim.start();
     return () => anim.stop();
-  }, [focused, to, value]);
+  }, [focused, scale, to]);
 
-  return to === 1 ? RING_ONLY : { transform: [{ scale: value }] };
+  return scale ? { transform: [{ scale }] } : STILL;
 }
+
+type Touch = 'never' | 'down' | 'up';
 
 /**
  * The design's press dip (`motion.pressScale`): the control shrinks under the
  * finger, then springs back with a touch of overshoot on release. The touch
  * half of the focus scale above - a phone PRESSES where a television FOCUSES -
  * wired by the kit's pressable paths so every control answers the finger the
- * same way.
+ * same way. A control no finger has touched holds no animation.
  */
 export function usePressScale(): PressScale {
-  const [pressed, setPressed] = useState(false);
+  const [touch, setTouch] = useState<Touch>('never');
   const [value] = useState(() => new Animated.Value(1));
   const { longest, onLayout } = useLongestSide();
 
   const onPressIn = useCallback(() => {
-    setPressed(true);
+    setTouch('down');
     // The dip is immediate feedback, so it eases fast and never bounces.
     Animated.timing(value, {
       toValue: pressScaleFor(longest.current),
@@ -62,10 +66,11 @@ export function usePressScale(): PressScale {
   }, [value, longest]);
 
   const onPressOut = useCallback(() => {
-    setPressed(false);
+    setTouch('up');
     // The release is where the life is: the house spring overshoot.
     Animated.spring(value, { toValue: 1, speed: 30, bounciness: 9, useNativeDriver: true }).start();
   }, [value]);
 
-  return { pressed, style: { transform: [{ scale: value }] }, onLayout, onPressIn, onPressOut };
+  const style = touch === 'never' ? STILL : { transform: [{ scale: value }] };
+  return { pressed: touch === 'down', style, onLayout, onPressIn, onPressOut };
 }

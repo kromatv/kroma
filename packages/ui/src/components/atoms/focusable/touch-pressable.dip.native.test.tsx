@@ -57,7 +57,12 @@ describe('the press dip', () => {
   });
 
   it('sinks a phone control, which is the touch half of the focus scale', async () => {
-    expect((await control(PHONE)).style.transform).toBe('scale(1)');
+    const host = await control(PHONE);
+    expect(host.style.transform).toBe('');
+
+    fireEvent.mouseDown(host, { button: 0, buttons: 1 });
+
+    await vi.waitFor(() => expect(host.style.transform).toMatch(/^scale\(/));
   });
 
   it('reads no layout on a television, having no size to dip by', async () => {
