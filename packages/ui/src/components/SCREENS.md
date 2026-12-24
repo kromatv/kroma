@@ -53,6 +53,8 @@ the page's one edge. What is inside a card starts on the card's.
 
 - **Never a card inside a card.** A sheet and a dialog are a ground, not a card: a
   list inside one is a `<ListRow.Group>`, and what is in that list is a row.
+- A desktop draws the same single list as a phone, wider. It does not go back to a card
+  per item.
 - Cards of one row are the same height.
 - A card is not a way to add space. A section title and 28 px do that.
 
@@ -64,7 +66,8 @@ the page's one edge. What is inside a card starts on the card's.
 - A block with filters shows one button, whose words are the filter that matters most
   ("Last 7 days"). The rest is in the sheet it opens.
 - An empty block is one line in the block's own list. An empty page is an
-  `<EmptyState>`.
+  `<EmptyState>` with no card around it, and it does not repeat the header's button
+  that adds.
 
 ## Section titles
 
@@ -139,6 +142,9 @@ own line, and it asks first in a dialog that names what goes.
   one line, and the whole of it is one press away.
 - 16 px for what is read, 13 px for what comes with it, 11 px for an overline and
   nothing smaller.
+- On a television, on its 1920 px canvas: 29 px for what is read, 26 px for a control,
+  24 px for what comes with it, and nothing under 23 px, the smallest size Apple allows
+  on tvOS. Only the `Tv` roles are used there.
 - A type role leaves 1.23 of its size to a line, so an accent on a capital is whole: an
   iPhone cuts what is over the line's box.
 - A screen still works with the text at twice its size and at 320 px wide.
