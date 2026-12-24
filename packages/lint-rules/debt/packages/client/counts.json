@@ -28,7 +28,6 @@
   },
   "kroma/no-boolean-flag-param": {
     "packages/client/src/api/admin/backup.ts": 1,
-    "packages/client/src/api/media/client.ts": 1,
     "packages/client/src/api/pipeline/client.ts": 1
   },
   "oxc/no-map-spread": {

@@ -23,12 +23,12 @@ export const H = {
   route: createRoute('https://home.kroma.example'),
 };
 
+const streamAt = (scheme: string) => (_id: string, _aac: boolean, anchor: number) =>
+  `${scheme}://${anchor}`;
+
 export function kromaClientStub() {
   return {
-    media: {
-      hlsMasterUrl: (_id: string, _aac: boolean, anchor: number) => `hls://${anchor}`,
-      hlsBeginningUrl: (_id: string, _aac: boolean, anchor: number) => `beginning://${anchor}`,
-    },
+    media: { hlsMasterUrl: streamAt('hls'), hlsBeginningUrl: streamAt('beginning') },
     refreshSession: H.refreshSession,
     route: H.route,
   };

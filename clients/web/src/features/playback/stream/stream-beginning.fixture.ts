@@ -14,12 +14,13 @@ export function beginningOf(name: string, text: string): Blob {
  * Hands back every address asked for, in order. */
 export function streamServer(answers: Record<string, () => Response>) {
   const asked: string[] = [];
-  const fetch = async (url: string, { signal }: RequestInit = {}) => {
-    asked.push(url);
-    signal?.throwIfAborted();
+  const answer = (url: string) => {
     const response = answers[url]?.() ?? new Response(null, { status: 404 });
-    Object.defineProperty(response, 'url', { value: url });
-    return response;
+    return Object.defineProperty(response, 'url', { value: url });
+  };
+  const fetch = (url: string, { signal }: RequestInit = {}): Promise<Response> => {
+    asked.push(url);
+    return signal?.aborted ? Promise.reject(signal.reason) : Promise.resolve(answer(url));
   };
   return { asked, fetch };
 }

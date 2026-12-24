@@ -20,11 +20,14 @@ export async function askStream(
   if (beginning) {
     const ahead = await takeAhead(beginning, signal);
     if (ahead) {
-      return { response: ahead.response, read: async () => ahead.film };
+      return { response: ahead.response, read: () => Promise.resolve(ahead.film) };
     }
     const response = await fetch(beginning, { signal });
     if (response.status !== NOT_FOUND) {
-      return { response, read: async () => (response.ok ? readBeginning(response) : null) };
+      return {
+        response,
+        read: () => (response.ok ? readBeginning(response) : Promise.resolve(null)),
+      };
     }
   }
   const response = await fetch(master, { signal });

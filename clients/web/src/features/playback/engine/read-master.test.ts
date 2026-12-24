@@ -28,7 +28,7 @@ function networking() {
     const [asked = ''] = request.uris;
     const text = asked.startsWith('blob:') ? await (await fetch(asked)).text() : null;
     const response = { uri: asked };
-    responses.forEach((filter) => void filter(type, response));
+    await Promise.all([...responses].map((filter) => filter(type, response)));
     return { asked, answeredBy: response.uri, text };
   };
   return { player: { getNetworkingEngine: () => network }, ask };

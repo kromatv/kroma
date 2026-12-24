@@ -67,7 +67,10 @@ async function hasStarted({ startable }: FilmBeginning): Promise<boolean> {
   return Promise.race([startable.then(() => true), Promise.resolve().then(() => false)]);
 }
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(3_600_000);
+});
 afterEach(() => vi.useRealTimers());
 
 it('reads the playlist and where it is asked for from then on', async () => {
@@ -133,6 +136,14 @@ it('starts a film that comes much faster than it plays almost at once', async ()
   expect(await hasStarted(beginning)).toBe(true);
 });
 
+it('waits for some film, however fast what comes before it arrives', async () => {
+  const { beginning, send } = await arriving([part(0, 0), part(1), part(2)]);
+
+  await send('part 0');
+
+  expect(await hasStarted(beginning)).toBe(false);
+});
+
 it('starts a film whose beginning is all in, however slowly it came', async () => {
   const { beginning, send } = await arriving([part(0), part(1)]);
 
@@ -143,10 +154,23 @@ it('starts a film whose beginning is all in, however slowly it came', async () =
   expect(await hasStarted(beginning)).toBe(true);
 });
 
+it('reads a list as long as any film has', async () => {
+  const list = JSON.stringify({ files: [{ name: PLAYLIST, seconds: 0, size: 0 }] });
+
+  const beginning = await readBeginning(answered(packed(list.padEnd(256 * 1024))));
+
+  expect(beginning.text).toBe('');
+});
+
 it.each([
   ['nothing at all', null],
   ['a list that is no list', packed('{"files":[]}')],
-  ['a list longer than any film has', new Uint8Array([0, 4, 0, 1])],
+  [
+    'a list longer than any film has',
+    packed(
+      JSON.stringify({ files: [{ name: PLAYLIST, seconds: 0, size: 0 }] }).padEnd(256 * 1024 + 1),
+    ),
+  ],
 ])('takes no film out of %s', async (_name, body) => {
   await expect(readBeginning(answered(body))).rejects.toThrow();
 });
