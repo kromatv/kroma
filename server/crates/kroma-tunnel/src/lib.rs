@@ -5,11 +5,13 @@
 //! holds its key. When somebody connects to the server's name, the relay takes
 //! one of those connections, says who it is for and from then on copies bytes
 //! both ways. Those bytes are the visitor's TLS session with the server, which
-//! the relay has no key for. `docs/relay.md` describes the whole.
+//! the relay has no key for. What the two say before that is sealed, for a
+//! relay that can. `docs/relay.md` describes the whole.
 
 mod connector;
 mod hello;
 mod name;
+mod seal;
 mod socket;
 mod text;
 mod visit;

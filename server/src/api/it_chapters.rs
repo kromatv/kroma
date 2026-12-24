@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, get, household_where_the_viewer_only_sees_films, test_app,
+    demo_item_id, household_where_the_viewer_only_sees_films, test_app,
 };
 use crate::db;
 use crate::infra::probe::Chapter;
@@ -29,12 +29,11 @@ async fn a_viewer_gets_the_chapters_kept_for_the_default_file() {
     let probed = [probed(96_000, 2_760_000, " "), probed(0, 96_000, "Opening")];
     keep_for_default_file(&h.app.state.db, &movie, &probed);
 
-    let (status, body) = get(
-        &h.app.app,
-        &format!("/api/items/{movie}/chapters"),
-        Some(&h.viewer),
-    )
-    .await;
+    let (status, body) = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{movie}/chapters"))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -51,12 +50,7 @@ async fn a_title_with_no_file_on_disk_answers_no_chapters() {
     let t = test_app();
     let movie = demo_item_id("Blade Runner 2049");
 
-    let (status, body) = get(
-        &t.app,
-        &format!("/api/items/{movie}/chapters"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t.owner().get(&format!("/api/items/{movie}/chapters")).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({"chapters": []}));
@@ -65,19 +59,17 @@ async fn a_title_with_no_file_on_disk_answers_no_chapters() {
 #[tokio::test]
 async fn a_title_outside_the_grant_is_refused_like_its_detail() {
     let h = household_where_the_viewer_only_sees_films();
-    let detail = get(
-        &h.app.app,
-        &format!("/api/items/{}", h.episode),
-        Some(&h.viewer),
-    )
-    .await;
+    let detail = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{}", h.episode))
+        .await;
 
-    let chapters = get(
-        &h.app.app,
-        &format!("/api/items/{}/chapters", h.episode),
-        Some(&h.viewer),
-    )
-    .await;
+    let chapters = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{}/chapters", h.episode))
+        .await;
 
     assert_eq!(chapters.0, StatusCode::NOT_FOUND);
     assert_eq!(chapters, detail);

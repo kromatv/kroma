@@ -221,6 +221,16 @@ mod tests {
     }
 
     #[test]
+    fn an_app_id_runs_to_its_limit_and_no_further() {
+        let kept = [MAX_APP_ID, MAX_APP_ID + 1].map(|length| {
+            let target = hint("", "", &"k".repeat(length)).checked();
+            target.app_id.is_some()
+        });
+
+        assert_eq!(kept, [true, false]);
+    }
+
+    #[test]
     fn a_public_address_or_a_path_in_the_app_id_is_dropped_alone() {
         let target = hint("a0:b1:c2:d3:e4:f5", "8.8.8.8", "../admin?x=1").checked();
 

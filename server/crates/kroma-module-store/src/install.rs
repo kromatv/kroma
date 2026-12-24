@@ -1,6 +1,5 @@
 //! Install execution: download + checksum-verify + install a resolved plan in
-//! dependency order (see [`super::plan`] for the resolution itself), plus the
-//! batch update path. All-or-nothing per module: a failed dep aborts before
+//! dependency order (see [`super::plan`] for the resolution itself). All-or-nothing per module: a failed dep aborts before
 //! its dependents are touched. Every operation streams `module.op.*` progress
 //! frames (see [`super::events`]).
 
@@ -10,13 +9,12 @@ use std::sync::Arc;
 use anyhow::{anyhow, bail, Result};
 use kroma_module_manifest::Declared;
 use kroma_module_supervisor::{Accept, AsksForMore, Origin, Supervisor};
-use serde::Serialize;
 use serde_json::{json, Value};
 
 use super::artifact::{verified_artifact, Verified};
 use super::catalog::{self, CatalogModule};
 use super::events::Op;
-use super::plan::{entry_brief, first_new, plan_brief, root_list, Planned, Planner};
+use super::plan::{first_new, plan_brief, root_list, Planned, Planner};
 use super::registries;
 use kroma_engine::state::SharedState;
 
@@ -119,7 +117,7 @@ async fn install_verified(
     .map_err(|_| anyhow!("install task panicked"))?
 }
 
-async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Planned<'_>]) -> Result<()> {
+pub(super) async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Planned<'_>]) -> Result<()> {
     if let Some(id) = first_new(plan) {
         tracing::info!(module = %id, "an update would install this module, so it waits for an operator to accept it from the install plan");
         return Err(AsksForMore { id: id.to_string() }.into());
@@ -187,254 +185,18 @@ pub fn installed_row(
     json!({ "id": m.id, "name": m.name, "version": m.version, "signer": signer })
 }
 
-#[derive(Serialize)]
-pub struct UpdatedModule {
-    pub id: String,
-    pub from: String,
-    pub to: String,
-}
-
-#[derive(Serialize)]
-pub struct FailedUpdate {
-    pub id: String,
-    pub error: String,
-}
-
-/// `POST /store/update`'s wire shape.
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateOutcome {
-    pub updated: Vec<UpdatedModule>,
-    pub failed: Vec<FailedUpdate>,
-    /// Updates that ask for more than the installed version. Nothing updates
-    /// these without an operator accepting them through the install plan.
-    pub needs_consent: Vec<String>,
-}
-
-/// The enabled modules a candidate version would strand: they hard-depend on
-/// `id` and declare a range the candidate does not satisfy.
-fn stranded_dependents(
-    installed: &[kroma_module_manifest::ModuleManifest],
-    enabled: &dyn Fn(&str) -> bool,
-    id: &str,
-    candidate: &str,
-) -> Vec<String> {
-    installed
-        .iter()
-        .filter(|m| m.id != id && enabled(&m.id))
-        .filter(|m| {
-            m.dependencies.iter().any(|d| {
-                d.id == id
-                    && d.version.as_deref().is_some_and(|range| {
-                        !kroma_module_manifest::range_matches(range, candidate)
-                    })
-            })
-        })
-        .map(|m| m.id.clone())
-        .collect()
-}
-
-fn takes_update(entry: &CatalogModule, current: &str) -> bool {
-    kroma_module_manifest::is_newer(&entry.version, current)
-        && catalog::compat_verdict(entry).is_ok()
-}
-
-/// Update every runtime-installed module (or the `only` subset) to the newest
-/// compatible catalog version, off ONE catalog fetch. One `module.op.*` stream
-/// covers the whole batch. `Err` only when the catalog itself is unreachable.
-pub async fn update_all(
-    state: &SharedState,
-    sup: &Arc<Supervisor>,
-    only: Option<&[String]>,
-) -> Result<UpdateOutcome> {
-    let modules = registries::fetch_merged(state, sup).await?;
-    let by_id: std::collections::HashMap<&str, &CatalogModule> =
-        modules.iter().map(|m| (m.id.as_str(), m)).collect();
-    let mut outcome = UpdateOutcome::default();
-    let mut targets: Vec<(&CatalogModule, String)> = Vec::new();
-    let installed = sup.installed_manifests();
-    for manifest in &installed {
-        let (id, cur) = (manifest.id.as_str(), manifest.version.as_str());
-        if only.is_some_and(|ids| !ids.iter().any(|x| x == id)) {
-            continue;
-        }
-        let Some(entry) = by_id.get(id) else { continue };
-        if !takes_update(entry, cur) {
-            continue;
-        }
-        if catalog::widens_access(entry, Some(manifest)) {
-            outcome.needs_consent.push(id.to_string());
-            continue;
-        }
-        let stranded = stranded_dependents(
-            &installed,
-            &|dep_id| kroma_engine::modules::module_enabled(&state.settings, dep_id),
-            id,
-            &entry.version,
-        );
-        if !stranded.is_empty() {
-            outcome.failed.push(FailedUpdate {
-                id: id.to_string(),
-                error: format!(
-                    "{} needs a version of '{id}' this one is not: update {} first, or raise its range",
-                    stranded.join(", "),
-                    stranded.join(", "),
-                ),
-            });
-            continue;
-        }
-        targets.push((entry, cur.to_string()));
-    }
-    if targets.is_empty() {
-        return Ok(outcome);
-    }
-    let brief = Value::Array(targets.iter().map(|(e, _)| entry_brief(e)).collect());
-    let op = Op::begin(state, "update", "", brief);
-    for (entry, from) in targets {
-        // Re-plan per module: an earlier update may have pulled a dependency
-        // this one no longer needs to.
-        let mut planner = Planner::new(state, &modules);
-        let result = match planner.roots(&[entry.id.as_str()]) {
-            Ok(()) => run_unattended(sup, &op, &planner.plan).await,
-            Err(e) => Err(e),
-        };
-        match result {
-            Ok(()) => outcome.updated.push(UpdatedModule {
-                id: entry.id.clone(),
-                from,
-                to: entry.version.clone(),
-            }),
-            Err(e) if e.downcast_ref::<AsksForMore>().is_some() => {
-                outcome.needs_consent.push(entry.id.clone());
-            }
-            Err(e) => outcome.failed.push(FailedUpdate {
-                id: entry.id.clone(),
-                error: format!("{e:#}"),
-            }),
-        }
-    }
-    let error =
-        (!outcome.failed.is_empty()).then(|| format!("{} update(s) failed", outcome.failed.len()));
-    op.finish(error.as_deref());
-    Ok(outcome)
-}
-
-/// Boot-time auto-update (opt-out via the `moduleAutoUpdate` setting), so a
-/// server update alone keeps the modules current instead of leaving the admin
-/// to update each one by hand. Best-effort: failures are logged and skipped.
-pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<UpdatedModule> {
-    match update_all(state, sup, None).await {
-        Ok(outcome) => {
-            for f in &outcome.failed {
-                tracing::warn!(module = %f.id, error = %f.error, "module auto-update failed");
-            }
-            for u in &outcome.updated {
-                tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module");
-            }
-            outcome.updated
-        }
-        Err(e) => {
-            tracing::warn!(error = %format!("{e:#}"), "module auto-update: catalog fetch failed");
-            Vec::new()
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        accepting, install_verified, may_reinstall, reinstall, run_unattended, stranded_dependents,
-        takes_update, Unattended,
+        accepting, install_verified, may_reinstall, reinstall, run_unattended, Unattended,
     };
     use crate::artifact::Verified;
-    use crate::catalog::{self, Artifact, CatalogModule, Declaration};
+    use crate::catalog::{CatalogModule, Declaration};
     use crate::events::Op;
     use crate::plan::Planner;
-    use crate::test_support::{installed_module, test_app};
-    use kroma_module_manifest::{Declared, Dependency, ModuleManifest};
+    use crate::test_support::{installed_module, offered, test_app};
+    use kroma_module_manifest::Declared;
     use kroma_module_supervisor::{Accept, AsksForMore, Origin};
-
-    fn offered(version: &str) -> CatalogModule {
-        CatalogModule {
-            artifacts: vec![Artifact {
-                target: None,
-                url: "https://x/m.kmod".into(),
-                size: Some(10),
-                sha256: Some("00".into()),
-                signature: None,
-            }],
-            ..catalog::test_module("tv.kroma.torrents", version)
-        }
-    }
-
-    fn module(id: &str, deps: &[(&str, Option<&str>)]) -> ModuleManifest {
-        let mut m = ModuleManifest::new(id, id, "1.0.0");
-        m.dependencies = deps
-            .iter()
-            .map(|(dep, range)| Dependency {
-                id: (*dep).to_string(),
-                version: range.map(str::to_string),
-            })
-            .collect();
-        m
-    }
-
-    #[test]
-    fn a_peer_moving_past_a_dependents_range_strands_it() {
-        let installed = [
-            module("tv.kroma.torrents", &[]),
-            module(
-                "tv.kroma.acquisition",
-                &[("tv.kroma.torrents", Some("^0.3.0"))],
-            ),
-        ];
-
-        let stranded = stranded_dependents(&installed, &|_| true, "tv.kroma.torrents", "0.6.6");
-
-        assert_eq!(stranded, ["tv.kroma.acquisition"]);
-    }
-
-    #[test]
-    fn a_floor_the_candidate_clears_strands_nobody() {
-        let installed = [
-            module("tv.kroma.torrents", &[]),
-            module(
-                "tv.kroma.acquisition",
-                &[("tv.kroma.torrents", Some(">=0.3.0"))],
-            ),
-        ];
-
-        let stranded = stranded_dependents(&installed, &|_| true, "tv.kroma.torrents", "0.6.6");
-
-        assert!(stranded.is_empty());
-    }
-
-    #[test]
-    fn a_dependent_that_is_disabled_is_not_stranded() {
-        let installed = [
-            module("tv.kroma.torrents", &[]),
-            module(
-                "tv.kroma.acquisition",
-                &[("tv.kroma.torrents", Some("^0.3.0"))],
-            ),
-        ];
-
-        let stranded = stranded_dependents(&installed, &|_| false, "tv.kroma.torrents", "0.6.6");
-
-        assert!(stranded.is_empty());
-    }
-
-    #[test]
-    fn a_dependency_declared_with_no_range_accepts_every_version() {
-        let installed = [
-            module("tv.kroma.torrents", &[]),
-            module("tv.kroma.acquisition", &[("tv.kroma.torrents", None)]),
-        ];
-
-        let stranded = stranded_dependents(&installed, &|_| true, "tv.kroma.torrents", "9.9.9");
-
-        assert!(stranded.is_empty());
-    }
 
     #[tokio::test]
     async fn verified_bytes_that_are_not_a_bundle_install_nothing() {
@@ -555,35 +317,4 @@ mod tests {
         assert!(matches!(accepted, Accept::NoWider(Some(_))));
     }
 
-    #[test]
-    fn a_newer_version_this_server_can_take_is_updated_to() {
-        assert!(takes_update(&offered("0.7.0"), "0.6.6"));
-    }
-
-    #[test]
-    fn a_newer_version_this_server_is_too_old_for_is_skipped() {
-        let mut blocked = offered("0.7.0");
-        blocked.engines.insert("server".into(), ">=999.0.0".into());
-
-        assert!(!takes_update(&blocked, "0.6.6"));
-    }
-
-    #[test]
-    fn a_newer_version_that_needs_a_newer_core_schema_is_skipped() {
-        let mut blocked = offered("0.7.0");
-        let newer = crate::core_schema().version + 1;
-        blocked.engines.insert("core".into(), newer.to_string());
-
-        assert!(!takes_update(&blocked, "0.6.44"));
-    }
-
-    #[test]
-    fn a_newer_version_built_for_another_manifest_schema_is_skipped() {
-        let blocked = CatalogModule {
-            schema_version: 0,
-            ..offered("0.7.0")
-        };
-
-        assert!(!takes_update(&blocked, "0.6.6"));
-    }
 }

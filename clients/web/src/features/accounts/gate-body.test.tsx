@@ -59,6 +59,8 @@ function refusing(error: unknown): Partial<AuthValue> {
 const ENTERED: ActivateResult = { ok: true };
 const PIN_ASKED: ActivateResult = { ok: false, needsPin: true };
 const TURNED_AWAY: ActivateResult = { ok: false, needsPin: false };
+const UNANSWERED: ActivateResult = { ok: false, needsPin: false, unreachable: true };
+const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
 
 const locked: Partial<AuthValue> = {
   accounts: [remembered('ana')],
@@ -265,7 +267,6 @@ describe('a forgotten password', () => {
 });
 
 describe('a Kids profile picked', () => {
-  const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
   const enter = vi.fn();
 
   beforeEach(async () => {
@@ -382,6 +383,32 @@ describe('a profile picked', () => {
 
     await press('Back');
 
+    expect(kidsProfileAsked('max')).toBe(false);
+  });
+
+  it('stays on the profiles when the server does not answer, and enters on the next try', async () => {
+    const activate = vi.fn<AuthValue['activate']>();
+    activate.mockResolvedValueOnce(UNANSWERED).mockResolvedValueOnce(ENTERED);
+    await gate(LISTED, { accounts: [remembered('ana')], activate });
+
+    await press('ana');
+
+    expect(screen.getByText("Who's watching?")).toBeTruthy();
+    expect(screen.getByText(UNEXPECTED)).toBeTruthy();
+
+    await press('ana');
+
+    expect(activate).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(UNEXPECTED)).toBeNull();
+  });
+
+  it('says so too on the way to a Kids profile, and no longer asks for its form', async () => {
+    const max = remembered('max', ['users.manage']);
+    await gate(LISTED, { accounts: [max], activate: async () => UNANSWERED });
+
+    await press('Add a Kids profile');
+
+    expect(screen.getByText(UNEXPECTED)).toBeTruthy();
     expect(kidsProfileAsked('max')).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+use super::super::common::filled;
 use super::wire::{RawTranslationData, TranslationsResp};
 
 const LANGUAGE: &str = "en";
@@ -17,11 +18,7 @@ pub(super) fn english(translations: Option<TranslationsResp>) -> RawTranslationD
         .map(|t| t.data)
         .unwrap_or_default();
     RawTranslationData {
-        overview: written(data.overview),
-        tagline: written(data.tagline),
+        overview: filled(data.overview),
+        tagline: filled(data.tagline),
     }
-}
-
-pub(super) fn written(text: Option<String>) -> Option<String> {
-    text.filter(|s| !s.is_empty())
 }

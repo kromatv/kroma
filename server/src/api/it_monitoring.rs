@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{TestApp, get, seed_session, send, test_app};
+use crate::api::test_support::{TestApp, seed_session, test_app};
 use crate::db;
 use crate::model::{MinAvailability, MonitoredTitle, Permission, RequestKind};
 
@@ -65,7 +65,7 @@ async fn monitoring_is_for_library_managers_only() {
     let t = test_app();
     let token = viewer(&t);
 
-    let (status, _) = get(&t.app, "/api/monitoring", Some(&token)).await;
+    let (status, _) = t.signed_in(&token).get("/api/monitoring").await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
@@ -76,7 +76,7 @@ async fn the_list_tallies_each_monitored_title() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, body) = get(&t.app, "/api/monitoring", Some(&token)).await;
+    let (status, body) = t.signed_in(&token).get("/api/monitoring").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body[0]["title"], json!("Severance"));
@@ -91,7 +91,7 @@ async fn a_title_nobody_monitors_is_not_found() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = get(&t.app, "/api/monitoring/show/1", Some(&token)).await;
+    let (status, _) = t.signed_in(&token).get("/api/monitoring/show/1").await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -102,7 +102,7 @@ async fn a_monitored_title_is_read_back() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, body) = get(&t.app, "/api/monitoring/show/95396", Some(&token)).await;
+    let (status, body) = t.signed_in(&token).get("/api/monitoring/show/95396").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["monitorNewSeasons"], json!(true));
@@ -114,7 +114,7 @@ async fn an_unknown_kind_is_refused() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = get(&t.app, "/api/monitoring/album/1", Some(&token)).await;
+    let (status, _) = t.signed_in(&token).get("/api/monitoring/album/1").await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -125,23 +125,15 @@ async fn unmonitoring_drops_the_title_and_says_whether_it_was_there() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (_, first) = send(
-        &t.app,
-        "DELETE",
-        "/api/monitoring/show/95396",
-        Some(&token),
-        None,
-    )
-    .await;
-    let (_, second) = send(
-        &t.app,
-        "DELETE",
-        "/api/monitoring/show/95396",
-        Some(&token),
-        None,
-    )
-    .await;
-    let (_, list) = get(&t.app, "/api/monitoring", Some(&token)).await;
+    let (_, first) = t
+        .signed_in(&token)
+        .delete("/api/monitoring/show/95396")
+        .await;
+    let (_, second) = t
+        .signed_in(&token)
+        .delete("/api/monitoring/show/95396")
+        .await;
+    let (_, list) = t.signed_in(&token).get("/api/monitoring").await;
 
     assert_eq!(first["ok"], json!(true));
     assert_eq!(second["ok"], json!(false));
@@ -153,14 +145,13 @@ async fn a_movie_has_no_episodes_to_switch() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/monitoring/movie/603/episodes",
-        Some(&token),
-        Some(json!({ "episodes": [] })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .put(
+            "/api/monitoring/movie/603/episodes",
+            json!({ "episodes": [] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -170,14 +161,13 @@ async fn switching_episodes_of_an_unmonitored_show_is_refused() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, body) = send(
-        &t.app,
-        "PUT",
-        "/api/monitoring/show/1/episodes",
-        Some(&token),
-        Some(json!({ "seasons": [{ "season": 1, "monitored": true }] })),
-    )
-    .await;
+    let (status, body) = t
+        .signed_in(&token)
+        .put(
+            "/api/monitoring/show/1/episodes",
+            json!({ "seasons": [{ "season": 1, "monitored": true }] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(body.to_string().contains("not monitored"), "{body}");
@@ -191,14 +181,10 @@ async fn a_bulk_change_is_bounded() {
         .map(|n| json!({ "kind": "movie", "tmdbId": n }))
         .collect();
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/monitoring/bulk",
-        Some(&token),
-        Some(json!({ "titles": titles })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post("/api/monitoring/bulk", json!({ "titles": titles }))
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -208,14 +194,13 @@ async fn a_bulk_change_reports_each_title_it_could_not_set() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/monitoring/bulk",
-        Some(&token),
-        Some(json!({ "titles": [{ "kind": "movie", "tmdbId": 1 }], "preset": "all" })),
-    )
-    .await;
+    let (status, body) = t
+        .signed_in(&token)
+        .post(
+            "/api/monitoring/bulk",
+            json!({ "titles": [{ "kind": "movie", "tmdbId": 1 }], "preset": "all" }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["monitored"], json!(0));
@@ -226,18 +211,11 @@ async fn a_bulk_change_reports_each_title_it_could_not_set() {
 async fn the_library_index_lists_a_title_nothing_monitors() {
     let t = test_app();
     let token = admin(&t);
-    t.state
-        .db
-        .get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('l1','Films','movies','/m','now');
+    t.sql("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('l1','Films','movies','/m','now');
              INSERT INTO items (id,kind,title,year,container,library,added_at)
-                 VALUES ('m1','movie','Dune',2021,'mkv','l1','2026-01-01');",
-        )
-        .unwrap();
+                 VALUES ('m1','movie','Dune',2021,'mkv','l1','2026-01-01');");
 
-    let (status, body) = get(&t.app, "/api/monitoring/library", Some(&token)).await;
+    let (status, body) = t.signed_in(&token).get("/api/monitoring/library").await;
 
     assert_eq!(status, StatusCode::OK);
     let dune = body
@@ -251,20 +229,15 @@ async fn the_library_index_lists_a_title_nothing_monitors() {
     assert_eq!(dune["kind"], json!("movie"));
 }
 
-
 #[tokio::test]
 async fn monitoring_a_title_without_a_tmdb_key_is_refused() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/monitoring/show/95396",
-        Some(&token),
-        Some(json!({ "searchNow": true })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .put("/api/monitoring/show/95396", json!({ "searchNow": true }))
+        .await;
 
     assert_ne!(status, StatusCode::OK);
 }
@@ -275,14 +248,10 @@ async fn a_search_without_an_acquisition_module_says_so() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/monitoring/show/95396/search",
-        Some(&token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .signed_in(&token)
+        .post("/api/monitoring/show/95396/search", None)
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.to_string().contains("noModule"), "{body}");
@@ -294,14 +263,13 @@ async fn a_search_narrowed_to_units_still_asks() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/monitoring/show/95396/search",
-        Some(&token),
-        Some(json!({ "units": [{ "season": 1, "episode": 1 }] })),
-    )
-    .await;
+    let (status, body) = t
+        .signed_in(&token)
+        .post(
+            "/api/monitoring/show/95396/search",
+            json!({ "units": [{ "season": 1, "episode": 1 }] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.to_string().contains("noModule"), "{body}");
@@ -312,14 +280,10 @@ async fn a_search_for_an_unknown_kind_is_refused() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/monitoring/album/1/search",
-        Some(&token),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .post("/api/monitoring/album/1/search", None)
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
@@ -330,7 +294,10 @@ async fn a_ledger_without_a_tmdb_key_is_refused() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, _) = get(&t.app, "/api/monitoring/show/95396/ledger", Some(&token)).await;
+    let (status, _) = t
+        .signed_in(&token)
+        .get("/api/monitoring/show/95396/ledger")
+        .await;
 
     assert_ne!(status, StatusCode::OK);
 }
@@ -341,12 +308,10 @@ async fn a_season_ledger_without_a_tmdb_key_is_refused() {
     let token = admin(&t);
     seed_monitored(&t, 95396);
 
-    let (status, _) = get(
-        &t.app,
-        "/api/monitoring/show/95396/ledger/1",
-        Some(&token),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&token)
+        .get("/api/monitoring/show/95396/ledger/1")
+        .await;
 
     assert_ne!(status, StatusCode::OK);
 }
@@ -356,7 +321,10 @@ async fn a_season_ledger_for_an_unknown_kind_is_refused() {
     let t = test_app();
     let token = admin(&t);
 
-    let (status, _) = get(&t.app, "/api/monitoring/album/1/ledger/1", Some(&token)).await;
+    let (status, _) = t
+        .signed_in(&token)
+        .get("/api/monitoring/album/1/ledger/1")
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }

@@ -12,7 +12,6 @@ these:
 
 | Way | Needs | Good for |
 | --- | --- | --- |
-| [Remote access module](#with-the-remote-access-module) | a free Cloudflare account and a domain on Cloudflare | most people: no port to open on your router |
 | [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address, HTTPS turned on in KROMA | the fastest way: nothing between your device and the server |
 | [KROMA+](#with-kroma) | a KROMA+ licence, paid by the year or by the month | when your router cannot open a port, and you want nothing to set up |
 | [Your own reverse proxy](#behind-your-own-reverse-proxy) | a domain name, a reverse proxy such as Caddy or nginx, port 443 open on your router | people who already run one |
@@ -23,48 +22,17 @@ these:
 > password and your session in clear text across the internet. Use one of the
 > ways above, which all encrypt the connection.
 
-### With the remote access module
-
-The **Remote access** module publishes KROMA at an HTTPS address of your
-choice through a Cloudflare Tunnel, which needs no open port on your router.
-
-1. Create a tunnel in the Cloudflare dashboard and copy its connector token.
-   Cloudflare's
-   [tunnel guide](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/)
-   shows how. Point its public hostname, for example `kroma.example.com`, at
-   `http://localhost:4040`.
-2. In KROMA, open **Server** > **Modules** and install **Remote access**.
-3. Open **Server** > **Remote access**.
-4. In **Custom URL**, enter `https://kroma.example.com`.
-5. Under **Managed connector (Cloudflare Tunnel)**, turn on
-   **Enable remote access**, paste the token in **Tunnel token**, and select
-   **Save**.
-
-KROMA starts the connector and shows **Connected** once Cloudflare has accepted
-it. If it shows **Refused by Cloudflare**, the token no longer matches a tunnel
-of your account, for example because the tunnel was deleted or its token
-refreshed: copy the token again from the tunnel's page and paste it. If you
-already run a tunnel yourself, leave **Enable remote access** off and only fill
-**Custom URL**.
-
-> [!IMPORTANT]
-> Keep TLS 1.2 allowed on your domain. Samsung TVs from 2017 to 2020 run the
-> KROMA web app, and their built-in browser cannot use TLS 1.3. If Cloudflare
-> accepts only TLS 1.3, those TVs say **No server answered at this address**.
-> In the Cloudflare dashboard, open the **Edge Certificates** page of your
-> domain and set **Minimum TLS Version** to **TLS 1.2**, as in
-> [Cloudflare's guide](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/minimum-tls/).
-
 ### Through a port on your router
 
-The **Remote access** module can also ask your router to forward KROMA's HTTPS
-port to the server, over UPnP. Your devices then reach the server with nothing
-in between, which is the fastest way to watch from outside.
+The **Remote access** module can ask your router to forward KROMA's HTTPS port to
+the server, over UPnP. Your devices then reach the server with nothing in
+between, which is the fastest way to watch from outside.
 
-1. Open **Server** > **Network** > **Settings**, turn on
+1. Open **Server** > **Modules** and install **Remote access**.
+2. Open **Server** > **Network** > **Settings**, turn on
    **HTTPS (self-signed)**, and restart KROMA.
-2. Allow UPnP in your router's settings. Many routers allow it by default.
-3. Open **Server** > **Remote access**, and under **Direct connection (UPnP)**
+3. Allow UPnP in your router's settings. Many routers allow it by default.
+4. Open **Server** > **Remote access**, and under **Direct connection (UPnP)**
    turn on **Open a port on my router**.
 
 KROMA shows **Looking for your router…** first. Some routers only announce
@@ -73,15 +41,15 @@ certificate for your public address, and shows **Apps connect directly** with
 that address, such as `https://203.0.113.7`. KROMA renews the forward and the
 certificate while it runs, and closes the port when you turn the option off.
 
-An app that already reaches your server at another public address, a tunnel or
-your own domain, moves to this one by itself, videos included. It goes back to
-the first when this one stops answering. In an app that has no public address,
-enter this one. Your internet provider may change it from time to time, so keep
-the tunnel if you can: apps find the new address through it.
+An app that already reaches your server at another public address, a KROMA+
+address or your own domain, moves to this one by itself, videos included. It goes
+back to the first when this one stops answering. In an app that has no public
+address, enter this one. Your internet provider may change it from time to time.
+An app that also has the other address finds the new one through it.
 
 | KROMA shows | What to do |
 | --- | --- |
-| **HTTPS is off** | Do step 1. KROMA never opens its plain HTTP port. |
+| **HTTPS is off** | Do step 2. KROMA never opens its plain HTTP port. |
 | **No router found** | Turn on UPnP in your router's settings. |
 | **Port open** | Your router did not give KROMA port `443`, the only one a certificate can be checked on, often because another device has it. Apps cannot use this address. Delete that rule on the router, and KROMA takes the port within 15 minutes. |
 | **No certificate** | The reason is shown below the status, and KROMA tries again by itself. Check that your internet provider does not block port `443`. |
@@ -91,7 +59,8 @@ the tunnel if you can: apps find the new address through it.
 
 If KROMA also warns that your router's address is not public, another router
 or your internet provider stands in front of yours. The port is open on your
-router, but nothing from the internet reaches it. Use the tunnel instead.
+router, but nothing from the internet reaches it. Use [KROMA+](#with-kroma) or a
+VPN instead.
 
 > [!NOTE]
 > The certificate is free and comes from [Let's Encrypt](https://letsencrypt.org).
@@ -195,6 +164,25 @@ an hour. The old key stops working.
 > The licence service receives how much data went through the relay each day and how
 > long your server waits for each relay, never who watches or what. [Privacy](https://kroma.tv/privacy) says what it keeps
 > and for how long.
+
+### Replace the Cloudflare Tunnel
+
+The **Remote access** module used to run a Cloudflare Tunnel. KROMA no longer
+offers it to a server that has none, because Cloudflare's Free, Pro and Business
+plans
+[do not allow video](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/)
+through it. If your server already has one, it keeps working until a later
+version of KROMA removes it. Its settings are at the bottom of **Server** >
+**Remote access**.
+
+1. Set up [a port on your router](#through-a-port-on-your-router) or
+   [KROMA+](#with-kroma).
+2. Enter the new address in the apps you use away from home, and check that a
+   video plays.
+3. If **Custom URL** holds the tunnel's address, replace it with the new one and
+   select **Save**.
+4. Under **Managed connector (Cloudflare Tunnel)**, turn off **Enable remote
+   access**.
 
 ### Behind your own reverse proxy
 

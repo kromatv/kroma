@@ -11,9 +11,9 @@ use anyhow::{anyhow, Result};
 use kroma_module_host::HostStorage;
 
 use crate::db::{self, Pool};
-use crate::infra::metadata;
-use crate::infra::metadata::discover::{self, DiscoverRawDetail};
+use crate::infra::metadata::discover::DiscoverRawDetail;
 use crate::infra::metadata::title_detail::{keep_title_detail, TitleAsk};
+use crate::infra::metadata::Reader;
 use crate::services::jobs::now_ms;
 use crate::services::requests::today_ymd;
 
@@ -98,13 +98,14 @@ fn scan_one<S: HostStorage>(
     let present: HashSet<(u32, u32)> = db::episodes_present(&conn, show_id)?.into_iter().collect();
     drop(conn);
 
+    let reader = Reader::new(key, lang);
     let mut gaps: Vec<Gap> = Vec::new();
     // `detail.seasons` already excludes specials (season 0).
     for s in &detail.seasons {
         if season_on_disk(s.season, s.episode_count, &present) {
             continue;
         }
-        let data = metadata::season_episodes(key, lang, tmdb_id, s.season);
+        let data = reader.season(tmdb_id, s.season);
         for ep in data.episodes {
             let aired = ep.air_date.as_deref().is_some_and(|d| d <= today);
             if aired && !present.contains(&(s.season, ep.episode)) {
@@ -116,7 +117,8 @@ fn scan_one<S: HostStorage>(
 }
 
 fn read_show(pool: &Pool, ask: TitleAsk) -> Result<DiscoverRawDetail> {
-    let detail = discover::detail(&ask.api_key, &ask.language, ask.kind, ask.tmdb_id)
+    let detail = ask
+        .read()
         .map_err(|()| anyhow!("TMDB lookup failed"))?
         .ok_or_else(|| anyhow!("show not found on TMDB"))?;
     keep_title_detail(pool, &ask, &detail);

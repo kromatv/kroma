@@ -193,7 +193,9 @@ impl HostCtx for AppState {
             return Vec::new();
         };
         let lang = crate::services::settings::metadata_language(&self.settings, &self.config);
-        crate::infra::metadata::season_episodes(api_key, &lang, tmdb_id, season)
+        let reader = crate::infra::metadata::Reader::new(api_key, &lang);
+        reader
+            .season(tmdb_id, season)
             .episodes
             .into_iter()
             .map(|e| kroma_domain::metadata::EpisodeInfo {

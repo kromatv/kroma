@@ -28,19 +28,7 @@ impl Supervisor {
         let manifest: ModuleManifest =
             serde_json::from_str(&std::fs::read_to_string(staging.join("module.json"))?)?;
         let id = manifest.id.clone();
-        validate_id(&id)?;
-        if let Some(expected) = expected_id {
-            if expected != id {
-                anyhow::bail!(
-                    "bundle declares id '{id}' but it was offered as '{expected}'; refusing to install"
-                );
-            }
-        }
-        if self.cfg.reserved_ids.iter().any(|r| r == &id) {
-            anyhow::bail!(
-                "'{id}' is built into this server and can't be installed as a module (this build compiles it in)"
-            );
-        }
+        check_id(&id, expected_id)?;
         // After the id checks, which are the security ones: a bundle shipped
         // under someone else's id must be reported as that, whatever contract it
         // was built against.
@@ -82,18 +70,25 @@ impl Supervisor {
             let (id, manifest) = self.staged_manifest(&staging, expected_id)?;
             self.check_accepted(&id, &manifest, origin)?;
             self.stop(&id);
-            replace_installed(&staging, &self.installed_dir(&id))?;
             // Before `spawn` below, which reads the manifest again to build the
             // module's storage grant: from the cache it would build the grant
             // the PREVIOUS version declared.
-            self.invalidate_manifests();
+            self.swap_in(&staging, &id)?;
             self.write_origin(&id, origin)?;
             self.start_after_install(&id)?;
+            self.frontend(&id);
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
         self.invalidate_manifests();
         result
+    }
+
+    fn swap_in(&self, staging: &Path, id: &str) -> std::io::Result<()> {
+        let swapped = replace_installed(staging, &self.installed_dir(id));
+        self.invalidate_manifests();
+        self.forget_frontend(id);
+        swapped
     }
 
     /// Ask `enabled` before starting a module an install has just unpacked, so
@@ -172,15 +167,27 @@ impl Supervisor {
         remove_if_present(&self.own_dir(id))?;
         #[cfg(unix)]
         remove_if_present(&self.databases_dir(id))?;
-        std::fs::remove_dir_all(self.installed_dir(id))?;
+        let removed = std::fs::remove_dir_all(self.installed_dir(id));
         self.invalidate_manifests();
-        Ok(())
+        self.forget_frontend(id);
+        Ok(removed?)
     }
 
     fn staging_dir(&self) -> std::path::PathBuf {
         self.installed_root()
             .join(format!("{STAGING_PREFIX}{}", rand::random::<u32>()))
     }
+}
+
+fn check_id(id: &str, expected: Option<&str>) -> anyhow::Result<()> {
+    validate_id(id)?;
+    if let Some(expected) = expected {
+        anyhow::ensure!(
+            expected == id,
+            "bundle declares id '{id}' but it was offered as '{expected}'; refusing to install"
+        );
+    }
+    Ok(())
 }
 
 fn replace_installed(staging: &Path, dest: &Path) -> std::io::Result<()> {

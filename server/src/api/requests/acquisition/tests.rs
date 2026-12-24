@@ -3,9 +3,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    HeardCalls, TestApp, get, module_answering, seed_session, send, test_app,
-};
+use crate::api::test_support::{HeardCalls, TestApp, module_answering, seed_session, test_app};
 use crate::model::{Category, Permission};
 
 const MODULE: &str = "tv.kroma.finder";
@@ -36,7 +34,7 @@ fn asked(heard: &HeardCalls) -> Vec<(String, Value)> {
 }
 
 async fn post(t: &TestApp, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
-    send(&t.app, "POST", uri, Some(&t.token), body).await
+    t.owner().post(uri, body).await
 }
 
 #[tokio::test]
@@ -44,9 +42,7 @@ async fn with_no_module_to_find_releases_every_search_is_a_404() {
     let t = test_app();
     let grab = json!({ "guid": "g", "indexerId": "i" });
 
-    let searched = get(&t.app, "/api/requests/r1/search", Some(&t.token))
-        .await
-        .0;
+    let searched = t.owner().get("/api/requests/r1/search").await.0;
     let auto = post(&t, "/api/requests/r1/auto-search", None).await.0;
     let grabbed = post(&t, "/api/requests/r1/grab", Some(grab)).await.0;
     let all = post(&t, "/api/requests/search-missing", None).await.0;
@@ -59,7 +55,7 @@ async fn a_member_who_only_asks_for_titles_cannot_search_for_releases() {
     let (t, heard) = finding(json!({}));
     let (_, member) = seed_session(&t.state, "ana@t.dev", "ana", &[Permission::RequestsCreate]);
 
-    let (status, _) = get(&t.app, "/api/requests/r1/search", Some(&member)).await;
+    let (status, _) = t.signed_in(&member).get("/api/requests/r1/search").await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(asked(&heard), []);
@@ -71,7 +67,7 @@ async fn a_search_is_narrowed_to_what_the_admin_pointed_at_and_its_view_comes_ba
     let (t, heard) = finding(view.clone());
     let uri = "/api/requests/r1/search?scope=episode&season=3&episode=7";
 
-    let (status, body) = get(&t.app, uri, Some(&t.token)).await;
+    let (status, body) = t.owner().get(uri).await;
 
     assert_eq!((status, body), (StatusCode::OK, view));
     let scope = json!({ "kind": "episode", "season": 3, "episode": 7 });
@@ -83,12 +79,7 @@ async fn a_search_is_narrowed_to_what_the_admin_pointed_at_and_its_view_comes_ba
 async fn a_search_whose_scope_names_no_season_asks_the_module_nothing() {
     let (t, heard) = finding(json!({}));
 
-    let (status, body) = get(
-        &t.app,
-        "/api/requests/r1/search?scope=season",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t.owner().get("/api/requests/r1/search?scope=season").await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"], json!("a season scope needs a season"));

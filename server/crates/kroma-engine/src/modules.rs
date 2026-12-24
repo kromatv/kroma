@@ -1,7 +1,7 @@
 //! Per-module admin state: the enabled flag each module carries, persisted in
 //! the `moduleStates` settings blob (`{ id: { enabled } }`), and the values of
-//! the settings it declares. The registry of which modules exist lives in
-//! `kroma-module-kernel`.
+//! the settings it declares. Which modules are installed is
+//! `kroma-module-supervisor`'s to say.
 
 use serde_json::{json, Map, Value};
 

@@ -216,10 +216,13 @@ fn rows_left_out<S: HostStorage>(
     let conn = state.db().get()?;
     let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
     let held_open = rows_of_open_requests(&conn, &rows)?;
-    let left_out = rows.into_iter().filter(|row| {
-        let unit = (row.season.unwrap_or(0), row.episode.unwrap_or(0));
-        !chosen.contains(&unit) && !held_open.contains(&row.id)
-    });
+    let is_chosen = |row: &db::WantedRow| {
+        let unit = row.season.zip(row.episode);
+        unit.is_some_and(|unit| chosen.contains(&unit))
+    };
+    let left_out = rows
+        .into_iter()
+        .filter(|row| !is_chosen(row) && !held_open.contains(&row.id));
     Ok(left_out.map(|row| row.id).collect())
 }
 

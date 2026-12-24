@@ -144,7 +144,12 @@ fn start_modules(state: &SharedState, supervisor: &Arc<Supervisor>) {
     supervisor.spawn_watchdog();
     supervisor.spawn_hot_reload();
     spawn_module_auto_update(state, supervisor);
+    learn_public_address(state.clone());
     keep_ahead(state);
+}
+
+fn learn_public_address(state: SharedState) {
+    tokio::spawn(async move { state.direct.learn_public_address(&state.settings).await });
 }
 
 fn keep_ahead(state: &SharedState) {
@@ -162,7 +167,7 @@ fn spawn_module_auto_update(state: &SharedState, supervisor: &Arc<Supervisor>) {
     }
     let (state, supervisor) = (state.clone(), supervisor.clone());
     tokio::spawn(async move {
-        let updated = kroma_module_store::install::auto_update(&state, &supervisor).await;
+        let updated = kroma_module_store::update::auto_update(&state, &supervisor).await;
         if !updated.is_empty() {
             info!(count = updated.len(), "module auto-update: modules brought current");
         }

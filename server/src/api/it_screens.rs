@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::Router;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, seed_session, send, serve, test_app, EventSocket, TestApp};
+use crate::api::test_support::{seed_session, send, serve, test_app, EventSocket, TestApp};
 use crate::model::Permission;
 
 const SALON: &str = "tv-salon-01";
@@ -52,7 +52,7 @@ fn ask(app: &Router, token: &str, id: &str) -> tokio::task::JoinHandle<(StatusCo
 }
 
 async fn roster(t: &TestApp, token: &str) -> Vec<String> {
-    let (status, body) = get(&t.app, ROSTER, Some(token)).await;
+    let (status, body) = t.signed_in(token).get(ROSTER).await;
     assert_eq!(status, StatusCode::OK);
     body["screens"]
         .as_array()
@@ -91,7 +91,7 @@ async fn a_screen_that_says_hello_is_on_its_accounts_roster() {
 
     let _socket = listed(&t, SALON).await;
 
-    let (_, body) = get(&t.app, ROSTER, Some(&t.token)).await;
+    let (_, body) = t.owner().get(ROSTER).await;
     assert_eq!(
         body["screens"],
         json!([{ "id": SALON, "name": "Salon", "platform": "Tizen" }])
@@ -132,17 +132,12 @@ async fn another_account_neither_lists_nor_reaches_the_screen() {
 #[tokio::test]
 async fn an_account_without_an_admin_capability_is_refused() {
     let t = test_app();
-    let (_, member) = seed_session(
-        &t.state,
-        "member@test.dev",
-        "member",
-        &[Permission::Playback],
-    );
+    let (_, member) = t.member("member");
     let addr = serve(&t).await;
     let mut socket = EventSocket::open(addr, &member).await;
     socket.say_json(&hello(SALON)).await;
 
-    let (list, _) = get(&t.app, ROSTER, Some(&member)).await;
+    let (list, _) = t.signed_in(&member).get(ROSTER).await;
     let (read, _) = ask(&t.app, &member, SALON).await.expect("the call");
 
     assert_eq!(list, StatusCode::FORBIDDEN);

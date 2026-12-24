@@ -34,8 +34,10 @@ fn needs_refresh_skips_terminal_and_throttles() {
     let mut recent = req(RequestKind::Movie, RequestStatus::Approved);
     recent.last_refresh_at = Some(now - 1000);
     assert!(!needs_refresh(&recent, now));
+    recent.last_refresh_at = Some(now - REFRESH_MIN_INTERVAL_MS + 1);
+    assert!(!needs_refresh(&recent, now));
     let mut old = req(RequestKind::Movie, RequestStatus::Approved);
-    old.last_refresh_at = Some(now - REFRESH_MIN_INTERVAL_MS - 1);
+    old.last_refresh_at = Some(now - REFRESH_MIN_INTERVAL_MS);
     assert!(needs_refresh(&old, now));
 }
 
@@ -60,6 +62,21 @@ fn needs_refresh_movie_and_show_rules() {
         &req(RequestKind::Show, RequestStatus::Approved),
         now
     ));
+}
+
+#[test]
+fn a_title_can_be_searched_from_the_day_it_airs() {
+    let today = "2026-07-16";
+    let airs = |date| wanted("w1", "r1", Some(1), Some(1), date, "wanted");
+
+    assert!(is_searchable(&airs(None), today));
+    assert!(is_searchable(&airs(Some("2026-07-16")), today));
+    assert!(!is_searchable(&airs(Some("2026-07-17")), today));
+    assert_eq!(AirDate::of(Some("2026-07-16"), today).upcoming(), None);
+    assert_eq!(
+        AirDate::of(Some("2026-07-17"), today).upcoming(),
+        Some("2026-07-17")
+    );
 }
 
 #[test]

@@ -33,12 +33,12 @@ impl Cron {
             n => bail!("cron must have 5 or 6 fields, got {n}: {trimmed:?}"),
         };
 
-        let seconds = parse_field(sec_spec, 0, 59, NO_NAMES)?.0;
-        let (minutes, _) = parse_field(rest[0], 0, 59, NO_NAMES)?;
-        let (hours, _) = parse_field(rest[1], 0, 23, NO_NAMES)?;
-        let (dom, dom_star) = parse_field(rest[2], 1, 31, NO_NAMES)?;
-        let (months, _) = parse_field(rest[3], 1, 12, MONTH_NAMES)?;
-        let (mut dow, dow_star) = parse_field(rest[4], 0, 7, DOW_NAMES)?;
+        let seconds = SECONDS.parse(sec_spec)?.0;
+        let (minutes, _) = MINUTES.parse(rest[0])?;
+        let (hours, _) = HOURS.parse(rest[1])?;
+        let (dom, dom_star) = DAYS.parse(rest[2])?;
+        let (months, _) = MONTHS.parse(rest[3])?;
+        let (mut dow, dow_star) = WEEKDAYS.parse(rest[4])?;
         // Cron allows 7 for Sunday: fold it onto bit 0.
         if dow & (1 << 7) != 0 {
             dow = (dow & !(1 << 7)) | 1;
@@ -198,76 +198,106 @@ const DOW_NAMES: NameMap = &[
     ("sat", 6),
 ];
 
-// The returned flag is whether the field was a bare `*`, which the dom/dow
-// either-or rule needs.
-fn parse_field(spec: &str, min: u8, max: u8, names: NameMap) -> Result<(u64, bool)> {
-    let spec = spec.trim();
-    if spec.is_empty() {
-        bail!("empty cron field");
-    }
-    let is_star = spec == "*";
-    let mut mask = 0u64;
-    for part in spec.split(',') {
-        mask |= parse_part(part.trim(), min, max, names)?;
-    }
-    Ok((mask, is_star))
+/// The values a field of the spec may take, and the names it knows for them.
+struct Field {
+    min: u8,
+    max: u8,
+    names: NameMap,
 }
 
-fn parse_part(part: &str, min: u8, max: u8, names: NameMap) -> Result<u64> {
-    let (range, step) = match part.split_once('/') {
-        Some((r, s)) => {
-            let step: u8 = s
-                .parse()
-                .map_err(|_| anyhow::anyhow!("bad step {s:?} in {part:?}"))?;
-            if step == 0 {
-                bail!("step must be > 0 in {part:?}");
-            }
-            (r, step)
-        }
-        None => (part, 1),
-    };
+const SECONDS: Field = Field {
+    min: 0,
+    max: 59,
+    names: NO_NAMES,
+};
+const MINUTES: Field = SECONDS;
+const HOURS: Field = Field {
+    min: 0,
+    max: 23,
+    names: NO_NAMES,
+};
+const DAYS: Field = Field {
+    min: 1,
+    max: 31,
+    names: NO_NAMES,
+};
+const MONTHS: Field = Field {
+    min: 1,
+    max: 12,
+    names: MONTH_NAMES,
+};
+const WEEKDAYS: Field = Field {
+    min: 0,
+    max: 7,
+    names: DOW_NAMES,
+};
 
-    let (lo, hi) = if range == "*" {
-        (min, max)
-    } else if let Some((a, b)) = range.split_once('-') {
-        (resolve(a, names, min, max)?, resolve(b, names, min, max)?)
-    } else {
-        let v = resolve(range, names, min, max)?;
+impl Field {
+    // The returned flag is whether the field was a bare `*`, which the dom/dow
+    // either-or rule needs.
+    fn parse(&self, spec: &str) -> Result<(u64, bool)> {
+        let spec = spec.trim();
+        if spec.is_empty() {
+            bail!("empty cron field");
+        }
+        let mut mask = 0u64;
+        for part in spec.split(',') {
+            mask |= self.part(part.trim())?;
+        }
+        Ok((mask, spec == "*"))
+    }
+
+    fn part(&self, part: &str) -> Result<u64> {
+        let (range, step) = match part.split_once('/') {
+            Some((range, step)) => (range, step_of(step, part)?),
+            None => (part, 1),
+        };
+        let (lo, hi) = self.bounds(range, step)?;
+        if lo > hi {
+            bail!("range start {lo} > end {hi} in {part:?}");
+        }
+        Ok((lo..=hi).step_by(step).fold(0, |mask, v| mask | 1u64 << v))
+    }
+
+    fn bounds(&self, range: &str, step: usize) -> Result<(u8, u8)> {
+        if range == "*" {
+            return Ok((self.min, self.max));
+        }
+        if let Some((a, b)) = range.split_once('-') {
+            return Ok((self.value(a)?, self.value(b)?));
+        }
+        let v = self.value(range)?;
         // `a/n` (no `-`) means a..=max stepping by n; a bare `a` is just a.
-        if step > 1 {
-            (v, max)
-        } else {
-            (v, v)
-        }
-    };
+        Ok((v, if step > 1 { self.max } else { v }))
+    }
 
-    if lo > hi {
-        bail!("range start {lo} > end {hi} in {part:?}");
+    fn value(&self, tok: &str) -> Result<u8> {
+        let tok = tok.trim();
+        let named = self
+            .names
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(tok));
+        let v = match named {
+            Some(&(_, n)) => n,
+            None => tok
+                .parse()
+                .map_err(|_| anyhow::anyhow!("bad cron value {tok:?}"))?,
+        };
+        if !(self.min..=self.max).contains(&v) {
+            bail!("value {v} out of range {}-{}", self.min, self.max);
+        }
+        Ok(v)
     }
-    let mut mask = 0u64;
-    let mut v = lo;
-    while v <= hi {
-        mask |= 1u64 << v;
-        v += step;
-    }
-    Ok(mask)
 }
 
-fn resolve(tok: &str, names: NameMap, min: u8, max: u8) -> Result<u8> {
-    let tok = tok.trim();
-    let v = if let Some(&(_, n)) = names
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case(tok))
-    {
-        n
-    } else {
-        tok.parse::<u8>()
-            .map_err(|_| anyhow::anyhow!("bad cron value {tok:?}"))?
-    };
-    if v < min || v > max {
-        bail!("value {v} out of range {min}-{max}");
+fn step_of(step: &str, part: &str) -> Result<usize> {
+    let step: u8 = step
+        .parse()
+        .map_err(|_| anyhow::anyhow!("bad step {step:?} in {part:?}"))?;
+    if step == 0 {
+        bail!("step must be > 0 in {part:?}");
     }
-    Ok(v)
+    Ok(step.into())
 }
 
 fn expand_macro(expr: &str) -> String {

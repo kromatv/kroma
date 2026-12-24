@@ -177,12 +177,11 @@ pub fn walk_libraries(
     walk: LibrariesToWalk<'_>,
     after_batch: &mut AfterBatch<'_>,
 ) -> anyhow::Result<Scanned> {
-    let LibrariesToWalk { turn, db, defs } = walk;
-    if defs.is_empty() {
+    if walk.defs.is_empty() {
         info!("no libraries configured; seeding demo content");
-        return seed_demo(turn, db).map(|data| Scanned::Applied(Box::new(data)));
+        return seed_demo(walk.turn, walk.db).map(|data| Scanned::Applied(Box::new(data)));
     }
-    match sync_walk(turn, db, defs, after_batch)? {
+    match sync_walk(&walk, after_batch)? {
         Walked::Synced(data) => Ok(Scanned::Applied(data)),
         Walked::Stopped { dropped } => Ok(Scanned::Cancelled { dropped }),
         Walked::Empty {
@@ -190,7 +189,7 @@ pub fn walk_libraries(
             dropped,
         } => {
             warn!(
-                libraries = defs.len(),
+                libraries = walk.defs.len(),
                 unreadable,
                 libraries_removed = dropped,
                 "configured libraries produced no items; kept their stored titles and pruned none (mount offline?)"

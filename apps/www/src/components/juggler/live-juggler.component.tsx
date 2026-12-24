@@ -16,6 +16,8 @@ const NARROW: Orbit = { ...WIDE, wide: 0.86, deep: 0.75, high: 0.5, tilt: 0.62 }
 
 const TALL = 1.95;
 
+const STEP = { radius: 0.55, tall: 0.26 } as const;
+
 const orbitFor = (aspect: number) => (aspect > 1.25 ? WIDE : NARROW);
 
 const AT = new Vector3(0, 0.4, 0);
@@ -47,14 +49,14 @@ function Scene({ icons, onTurn, mood = 'joy', lamps = false }: Readonly<LiveJugg
   );
   return (
     <>
-      {lamps ? <Shafts /> : null}
-      <Podium radius={0.55} tall={0.26} color={WHEEL_COLORS[1]} />
+      {lamps ? <Shafts below={STEP.tall} /> : null}
+      <Podium {...STEP} color={WHEEL_COLORS[1]} />
       <Kromie.Set>
         <Kromie.Root who="pop" mood={mood} move="juggle">
           <Kromie.Halo />
           <Kromie.Juggled waits={waits} onTurn={onTurn}>
             {icons.map((icon) => (
-              <ModuleTile key={icon} icon={icon} />
+              <ModuleTile key={icon} icon={icon} isLit={lamps} />
             ))}
           </Kromie.Juggled>
         </Kromie.Root>

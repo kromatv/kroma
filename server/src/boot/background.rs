@@ -3,15 +3,13 @@
 //! that settles the rooms people watch together in, the job
 //! scheduler and the pipeline stages a restart cut short, the one-off upgrade
 //! tasks, the database kept in the kernel's cache, the artwork renditions
-//! already cut listed once, the modules' frontends hashed ahead of the first
-//! list, and bringing the installed modules up.
+//! already cut listed once, and the modules' frontends hashed ahead of the
+//! first list.
 
 use kroma_engine::{infra, services, state};
 
-/// Start everything that runs for the life of the process. Ordered only where
-/// it matters: the modules come up last, so the services they resolve are all
-/// already running.
-pub async fn spawn(state: &state::SharedState) {
+/// Start everything that runs for the life of the process.
+pub fn spawn(state: &state::SharedState) {
     infra::probe::spawn_probe_pass(infra::probe::Probing::of(state), state.activity.clone());
 
     services::search::spawn_reindex(state.clone());
@@ -36,14 +34,12 @@ pub async fn spawn(state: &state::SharedState) {
     super::warm_database::spawn(state.config.db_path());
     infra::image::hold_cut_renditions(state.config.data_dir.clone());
     spawn_frontend_hashes(state.clone());
-
-    kroma_module_kernel::apply_enabled_states(state).await;
 }
 
 fn spawn_frontend_hashes(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
         kroma_perf::job("modules.frontends", || {
-            kroma_module_kernel::hash_frontends(&state)
+            kroma_module_supervisor::installed::hash_frontends(&state)
         })
     });
 }

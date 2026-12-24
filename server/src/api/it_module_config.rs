@@ -3,11 +3,8 @@ mod uninstall;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    TestApp, get, installed_module, read_setting, seed_session, send, test_app,
-};
+use crate::api::test_support::{TestApp, get, installed_module, read_setting, test_app};
 use crate::db;
-use crate::model::Permission;
 
 const NOTES: &str = "com.example.notes";
 const FORM: &str = "/api/admin/modules/com.example.notes/config";
@@ -37,11 +34,11 @@ fn notes_installed(t: &TestApp) -> String {
 }
 
 async fn save(t: &TestApp, patch: Value) -> (StatusCode, Value) {
-    send(&t.app, "PUT", FORM, Some(&t.token), Some(patch)).await
+    t.owner().put(FORM, patch).await
 }
 
 async fn own_config(t: &TestApp, token: &str) -> (StatusCode, Value) {
-    get(&t.seam, "/api/_host/config", Some(token)).await
+    t.module(token).get("/api/_host/config").await
 }
 
 #[tokio::test]
@@ -49,7 +46,7 @@ async fn the_form_is_worded_in_the_admins_language_and_holds_the_defaults() {
     let t = test_app();
     notes_installed(&t);
 
-    let (status, form) = get(&t.app, FORM, Some(&t.token)).await;
+    let (status, form) = t.owner().get(FORM).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(form["fields"][0]["label"], "Notes par titre");
@@ -66,7 +63,7 @@ async fn a_saved_secret_is_never_sent_back_only_that_it_is_set() {
     notes_installed(&t);
 
     let (status, form) = save(&t, json!({ "limit": 25, "apiKey": "k-123" })).await;
-    let (_, read) = get(&t.app, FORM, Some(&t.token)).await;
+    let (_, read) = t.owner().get(FORM).await;
 
     assert_eq!(status, StatusCode::OK);
     for answer in [&form, &read] {
@@ -105,22 +102,10 @@ async fn a_value_its_setting_does_not_admit_is_refused() {
 async fn only_an_account_that_manages_settings_reads_or_saves_the_form() {
     let t = test_app();
     notes_installed(&t);
-    let (_, viewer) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (_, viewer) = t.member("viewer");
 
-    let (read, _) = get(&t.app, FORM, Some(&viewer)).await;
-    let (saved, _) = send(
-        &t.app,
-        "PUT",
-        FORM,
-        Some(&viewer),
-        Some(json!({ "limit": 2 })),
-    )
-    .await;
+    let (read, _) = t.signed_in(&viewer).get(FORM).await;
+    let (saved, _) = t.signed_in(&viewer).put(FORM, json!({ "limit": 2 })).await;
 
     assert_eq!(read, StatusCode::FORBIDDEN);
     assert_eq!(saved, StatusCode::FORBIDDEN);
@@ -131,7 +116,7 @@ async fn only_an_account_that_manages_settings_reads_or_saves_the_form() {
 async fn a_module_that_is_not_installed_has_no_form() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, FORM, Some(&t.token)).await;
+    let (status, _) = t.owner().get(FORM).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -182,14 +167,7 @@ async fn uninstalling_a_module_removes_the_values_it_held() {
     notes_installed(&t);
     save(&t, json!({ "limit": 25, "apiKey": "k-123" })).await;
 
-    let (status, _) = send(
-        &t.app,
-        "DELETE",
-        "/api/admin/store/com.example.notes",
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, _) = t.owner().delete("/api/admin/store/com.example.notes").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(t.state.settings.get("com.example.notes/limit"), Value::Null);

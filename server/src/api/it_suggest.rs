@@ -5,8 +5,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, get, household_where_the_viewer_only_sees_films, raw, test_app,
-    TestApp,
+    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, raw, test_app, TestApp,
 };
 use crate::db;
 
@@ -48,12 +47,11 @@ async fn a_cached_suggestion_drops_titles_from_libraries_the_caller_cannot_see()
     )
     .unwrap();
 
-    let (status, body) = get(
-        &h.app.app,
-        &format!("/api/items/{film}/ai-suggest"),
-        Some(&h.viewer),
-    )
-    .await;
+    let (status, body) = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{film}/ai-suggest"))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     let ids: Vec<&str> = body["items"]
@@ -83,12 +81,11 @@ async fn a_hidden_seed_answers_like_an_unknown_one() {
     )
     .unwrap();
 
-    let (status, body) = get(
-        &h.app.app,
-        &format!("/api/items/{hidden_show}/ai-suggest"),
-        Some(&h.viewer),
-    )
-    .await;
+    let (status, body) = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{hidden_show}/ai-suggest"))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["items"].as_array().map(Vec::len), Some(0));
@@ -98,8 +95,7 @@ async fn a_hidden_seed_answers_like_an_unknown_one() {
 async fn a_seed_the_catalogue_does_not_hold_is_terminal_and_caches_nothing() {
     let t = test_app();
 
-    let (status, body) =
-        get(&t.app, "/api/items/no-such-item/ai-suggest", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/items/no-such-item/ai-suggest").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["id"], "ai:suggest");
@@ -115,12 +111,7 @@ async fn a_seed_with_nothing_cached_yet_answers_null_so_the_client_keeps_polling
     configure_an_llm_nobody_answers_at(&t);
     let id = demo_item_id("The Matrix");
 
-    let (status, body) = get(
-        &t.app,
-        &format!("/api/items/{id}/ai-suggest"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t.owner().get(&format!("/api/items/{id}/ai-suggest")).await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.is_null(), "{body}");
@@ -131,12 +122,7 @@ async fn a_server_without_an_llm_answers_an_empty_section_instead_of_pending() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
 
-    let (status, body) = get(
-        &t.app,
-        &format!("/api/items/{id}/ai-suggest"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t.owner().get(&format!("/api/items/{id}/ai-suggest")).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["id"], "ai:suggest");

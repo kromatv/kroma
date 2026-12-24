@@ -59,7 +59,8 @@ preceded by its length in bytes as a 4-byte big-endian number.
 | `name` | a server, and only its core | the payload of a request about its name |
 | `plus` | a server | the payload of a request to the licence service |
 | `name` | a server, and only its core | the payload of a request about its name |
-| `relay` | a server | the relay's name, the relay's challenge |
+| `relay` | a server | the relay's name, the challenge of its connection |
+| `seal` | a relay | the relay's name, the challenge of the server's connection |
 | `visit` | a relay | the nonce of the server's connection, the visitor's address, the bytes they already sent |
 | `usage` | a relay | the payload of its report |
 
@@ -89,13 +90,15 @@ What the module gets back from the licence service goes in the setting
   "pass": "v1.<payload>.<signature>",
   "zone": "<the domain every server's name is under>",
   "host": "<the host its owner chose for this server, left out without one>",
-  "relays": [{ "name": "<the relay's name>", "address": "<host>:443", "key": "<its public key>" }],
+  "relays": [{ "name": "<the relay's name>", "address": "<host>:443", "key": "<its public key>", "sealed": true }],
   "names": "https://plus.kroma.tv/v1/name"
 }
 ```
 
 `null` closes them. The relay's challenge is signed by the core alone, so a
-module can neither answer one nor have one answered.
+module can neither answer one nor have one answered. `sealed` says that the relay
+[seals what it says to a server](relay.md#what-the-two-say-to-each-other), and is left out
+for one that does not.
 
 ## The server's name
 

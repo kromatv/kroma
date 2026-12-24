@@ -10,7 +10,6 @@ license.workspace = true
 kroma-db = { workspace = true }
 kroma-engine = { workspace = true }
 kroma-module-host = { workspace = true }
-kroma-module-kernel = { workspace = true }
 kroma-module-manifest = { workspace = true }
 kroma-module-supervisor = { workspace = true }
 

@@ -1,0 +1,341 @@
+---
+title: "How we made the Kromies"
+date: "2026-12-24"
+excerpt: "The six plush characters of kroma.tv are drawn live by your browser, hair by hair. Here is how the model, the fur, the face and the light work, with pieces you can play with."
+author: "KROMA"
+tags: ["Behind the scenes", "3D", "Engineering"]
+cover: "/blog/how-we-made-the-kromies/cover.jpg"
+---
+
+import { HouseScene } from '#site/components/house/house-scene.component';
+import { OfflineScene } from '#site/components/offline/offline-scene.component';
+import { DressingRoom } from '#site/components/workshop/dressing-room.component';
+import { Family } from '#site/components/workshop/family.component';
+import { FarAway } from '#site/components/workshop/far-away.component';
+import { FurBall } from '#site/components/workshop/fur-ball.component';
+import { Layers } from '#site/components/workshop/layers.component';
+import { Shown } from '#site/components/workshop/shown.component';
+
+Six small characters live on this site. They watch films on the sofa, fall
+asleep on a plane and juggle our modules. We call them the Kromies.
+
+They are not videos. Your browser draws them while you look, in 3D, one hair at
+a time. This post takes one apart to show how it works. The dark boxes are live,
+so move things and see what breaks.
+
+<Family
+  label="The six Kromies, each standing on a round black step"
+  caption="The six Kromies, live. With a mouse, you will see their eyes follow it."
+/>
+
+## Finding them
+
+KROMA is software. It runs on a computer in a cupboard, and a computer in a
+cupboard makes a dull picture. We wanted someone in there, watching the film.
+
+We started with smooth toys, a bear and a rabbit, in three finishes. They looked
+fine, and they could have been on the box of anything.
+
+<Shown caption="First try. Clean, and from nowhere in particular.">
+  <img
+    src="/blog/how-we-made-the-kromies/smooth.webp"
+    alt="Three pairs of smooth toy bears and rabbits, matte, satin and glossy"
+    width={1500}
+    height={430}
+    loading="lazy"
+  />
+</Shown>
+
+So we gave them fur, big eyes and a mouth with teeth. That got a reaction. Nobody
+wanted them in the living room after dark.
+
+<Shown caption="Second try. The fur was a good idea. The teeth were not.">
+  <img
+    src="/blog/how-we-made-the-kromies/with-fur.webp"
+    alt="Six furry animals in the colours of KROMA, with large round eyes and small teeth"
+    width={1600}
+    height={560}
+    loading="lazy"
+  />
+</Shown>
+
+The answer was in our logo. The O of KROMA is a ring in six colours, so we put a
+face in the middle of it. With a body underneath, it looked like a person in a
+costume. Without one, it looked like somebody new.
+
+<Shown caption="With a body on the left, without on the right. We kept the right.">
+  <img
+    src="/blog/how-we-made-the-kromies/with-or-without-a-body.webp"
+    alt="Three characters with a ring for a head and a body, beside three that are only a ring with arms and feet"
+    width={1500}
+    height={360}
+    loading="lazy"
+  />
+</Shown>
+
+Then we made the face larger and moved the eyes apart, which is most of what makes
+a drawing look young. All six wear the same ring. The colour of the arms and the
+feet tells them apart.
+
+<Shown caption="The same Kromie before and after its larger face.">
+  <img
+    src="/blog/how-we-made-the-kromies/a-larger-face.webp"
+    alt="A Kromie with a small face, beside one whose face is larger and has bigger eyes"
+    width={1500}
+    height={530}
+    loading="lazy"
+  />
+</Shown>
+
+## The model
+
+A Python script writes the body. Each part is a function that says where the
+surface is: the ring is a tube that gets thinner at every seam, the feet are
+balls pressed flat against the floor, the face is a stuffed cushion. The script
+sews them together and saves a file of 420 KB.
+
+There are 17,592 triangles in it and nine bones: one for the ring, two for each
+arm, one for each leg and one for each foot. One file does for all six, because
+the colours come later.
+
+Go through the layers. The first one is all that the file holds.
+
+<Layers
+  label="A blue Kromie that waves, shown layer by layer"
+  caption="The model, the skin painted on it, the fur, and the two lamps behind."
+  choice="How much of the Kromie to show"
+  names={{ mesh: 'Model', skin: 'Skin', fur: 'Fur', light: 'Light' }}
+/>
+
+It moves by itself, too. A move is a small function of time that says where the
+weight is, where the arms point and which foot is up. This is the wave, a little
+shortened:
+
+```ts
+export const wave: Move = {
+  seconds: 3,
+  pose: (time) => ({
+    aims: { ...hanging(), armR: raised(0.32 + 0.3 * sway(time, 0.75)) },
+    shift: 0.014, // the weight goes to the left foot
+    tilt: -4 - 2.5 * sway(time, 1.5),
+    eyes: blink(time, 3),
+  }),
+};
+```
+
+The legs are not in there. The code works out how far each knee has to bend for
+the foot to stay where it is. Our first Kromies did not quite touch the floor, and
+it was the only thing you saw. Today a test fails when both feet leave the ground.
+
+## The fur
+
+There are two common ways to draw fur live. The older one stacks see-through
+copies of the skin, each a little larger, with dots that line up into hairs. It
+is called [shells](https://hhoppe.com/proj/fur/), and it is clever, but the
+graphics card paints the same pixel again for every copy. That is what a phone
+is worst at.
+
+We draw the hairs. Each one is a ribbon of two triangles that always turns its
+flat side to you. We describe one ribbon, hand the graphics card a list of
+90,000 places, and it draws them all in a single call.
+
+Here is a ball with the same kind of fur. Take almost all the hairs away, then
+bring them back.
+
+<FurBall
+  label="A furry ball in the six colours of KROMA"
+  caption="Up to 60,000 hairs. With no tufts it is a brush. With tufts it is a plush."
+  names={{ hairs: 'Hairs', long: 'Length', tufts: 'Tufts', comb: 'Combed down' }}
+/>
+
+Tufts matter more than we thought. In a real plush the hairs stick together in
+small groups, with a shadow between them. When every hair stands on its own, the
+eye sees a brush, or static. So each hair knows the middle of the nearest tuft and
+leans towards it, and the ones in the middle are a little lighter.
+
+This is the shader that grows the hairs of that ball, without the lines that only
+declare its dials. It runs four times for each hair, once for each corner of its
+ribbon:
+
+```glsl
+attribute vec3 root;   // where the hair grows
+attribute vec4 wild;   // its own way to lean, and its length
+attribute vec4 tuft;   // the way to the middle of its tuft
+
+void main() {
+  float tip = position.y;  // 0 at the root, 1 at the end
+
+  vec3 bend = 0.4 * wild.xyz + uTufts * tuft.xyz + wind;
+  bend.y -= uComb;
+  bend -= root * dot(bend, root);  // never into the skin
+
+  vec3 along = root + bend * tip;
+  float reach = uLong * mix(0.7, 1.0, wild.w) * tip;
+  vec3 at = root + reach * normalize(along);
+
+  // Give it a width, on the side that faces the eye.
+  vec4 seen = modelViewMatrix * vec4(at, 1.0);
+  vec3 side = cross((modelViewMatrix * vec4(along, 0.0)).xyz, seen.xyz);
+  seen.xyz += normalize(side) * position.x * uWide * (1.0 - 0.65 * tip);
+  gl_Position = projectionMatrix * seen;
+}
+```
+
+The colour takes three more lines. Hairs are dark at the root, because their
+neighbours shade them. Light goes through them, so the side away from the lamp is
+never black. And their ends catch the light that comes from behind:
+
+```glsl
+float lamp = max(0.0, (dot(vNormal, LAMP) + 0.4) / 1.4);
+vec3 color = vColor * mix(0.3, 1.0, vTip) * (0.25 + lamp);
+color += (0.4 + vColor) * 0.6 * edge * vTip;
+```
+
+A Kromie has the same fur with more care. The hairs are shorter around the face,
+follow the nine bones, and swing a little late when the body moves. Under them,
+the skin is painted with streaks as fine as hairs, so you see no bald spot when
+one parts from the next.
+
+## Fewer hairs from far away
+
+A Kromie is about 60 cm tall in its world, and one of its hairs is two millimetres
+wide. Across the room that is less than a pixel, and then the hair flickers: a
+pixel catches it on one frame and misses it on the next.
+
+So we never draw a hair thinner than about a pixel. But hairs that wide cover each
+other, and most of them would be drawn for nothing. We draw fewer. Walk away from
+this one and watch the count.
+
+<FarAway
+  label="A violet Kromie that dances, seen from closer or from farther"
+  caption="How much of it your graphics card draws at this distance."
+  names={{ away: 'Distance', hairs: 'hairs', triangles: 'triangles' }}
+/>
+
+You should not see it happen. The hairs are planted in an order where any first
+part of the list is spread evenly over the body, so leaving some out is a change
+to one number:
+
+```ts
+// a hair is one triangle from far away, two up close
+const long = (material.long * scale) / pixel;
+const { start, count } = long < 7 ? PLAIN : BENT;
+geometry.setDrawRange(start, count);
+
+const kept = Math.min(1, material.wide / pixel / 0.5);
+geometry.instanceCount = Math.ceil(planted * kept);
+```
+
+Up close a Kromie is 197,592 triangles. At the size of a thumb it is under
+50,000. [Games](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
+do the same with the hair of their heroes.
+
+## The face
+
+The face has no picture on it. The shader draws the eyes, the mouth and the
+cheeks for each pixel, by asking how far that pixel is from a shape. The edge
+stays sharp however close you come.
+
+```glsl
+float oval(vec2 at, vec2 radius) {
+  return (length(at / radius) - 1.0) * min(radius.x, radius.y);
+}
+
+float shape = 1.0 - smoothstep(-pixel, pixel, oval(at, radius));
+```
+
+It also makes feelings cheap. A mood is 17 numbers: how open each eye is, how far
+the mouth goes up at the corners, how much the brows lean. Here is what sad
+changes:
+
+```ts
+sad: {
+  ...CALM,
+  size: 1.14, // larger eyes
+  look: [0, -0.004],
+  brow: 1,
+  browLean: 0.42,
+  browLift: 0.004,
+  mouthWidth: 0.0164,
+  smile: -0.011,
+  mouthLift: -0.004,
+  tear: 1,
+}
+```
+
+To go from sad to happy, the numbers slide from one list to the other in a third
+of a second. Nobody draws the faces in between.
+
+## A component like any other
+
+The site is made with React, and so are they, with
+[React Three Fiber](https://r3f.docs.pmnd.rs). A Kromie is a component. What it
+wears and what it holds are children, and a new mood grows out of the last one
+when the prop changes. Dress one, and copy the code under it.
+
+<DressingRoom
+  label="A Kromie in what you chose for it"
+  caption="Each hat and each thing to hold is a file of its own, fetched the first time it is worn."
+  names={{
+    who: 'Colour',
+    mood: 'Mood',
+    move: 'Move',
+    head: 'On its head',
+    face: 'On its face',
+    hand: 'In its hand',
+    nothing: 'nothing',
+    surprise: 'Surprise me',
+  }}
+/>
+
+Several of them share one canvas, and any scene can invite them in:
+
+```tsx
+<Canvas flat>
+  <Kromie.Lights />
+  <Sofa />
+  <Kromie.Set lamps={0.7}>
+    <Kromie.Root who="vio" mood="laugh" move="sit">
+      <Kromie.Popcorn />
+    </Kromie.Root>
+  </Kromie.Set>
+</Canvas>
+```
+
+## Light from the screen
+
+In a dark room, the television is the lamp. On this site it is one too. The film
+is drawn again on the wall and on the floor, small and out of focus, so a red
+corner of the picture reddens its own corner of the wall. Those who watch get a
+light in the mean colour of the film at that second.
+
+<Shown caption="The house of our home page. Drag it to turn it.">
+  <HouseScene />
+</Shown>
+
+Some light is too heavy to work out on a phone. For the cabin of our plane we let
+Blender do it once, for a quarter of an hour, from the seat you are looking from.
+The page lays that picture back on the real shapes, so it holds when the camera
+moves a little. The clouds outside are live.
+
+<Shown caption="A flight with KROMA Airlines. Each passenger has a face and a move of its own.">
+  <OfflineScene />
+</Shown>
+
+## What it costs
+
+Three.js and the body weigh about 1.2 MB before compression. The page does not
+wait for them: you get the text and a still picture first, and a scene is fetched
+when you come close to it. When it leaves the screen it stops, and when you are
+past it, its memory goes back.
+
+If your device has no graphics card, or you asked it for less motion, you only see
+the pictures. If it is too slow for a scene, the scene gets a little less sharp,
+and then gives up.
+
+One thing we cannot tell you is how many frames a second your phone gets. We
+counted triangles, pixels and megabytes, but we have not timed enough phones to
+promise a number. If a scene stutters on yours, [tell us which one](/support).
+
+All of it is open source, in
+[`packages/kromies`](https://github.com/kromatv/kroma/tree/main/packages/kromies).

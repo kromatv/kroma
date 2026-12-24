@@ -63,7 +63,7 @@ server/
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
     kroma-tls/          what the HTTPS listener shows: its own certificate to the house,
                         one an authority signed to the internet
-    kroma-module-*/     the module host: kernel, manifest, macros, sdk, runtime, host,
+    kroma-module-*/     the module host: manifest, macros, sdk, runtime, host,
                         supervisor, store
     kroma-pass/ kroma-tunnel/ kroma-relay/   KROMA+: what is signed, a server's way to
                         a relay, and the relay (a program of its own, Linux only)
@@ -79,7 +79,7 @@ a WebAssembly component the supervisor runs.
 kroma-server(bin) → kroma-engine → { kroma-db, kroma-requests, kroma-media, kroma-http,
                                     kroma-push, kroma-module-host }
 kroma-server(bin) → kroma-module-supervisor → { kroma-wasm-host, kroma-egress, kroma-db }
-kroma-server(bin) → kroma-module-store → { kroma-module-kernel, kroma-module-supervisor, kroma-engine }
+kroma-server(bin) → kroma-module-store → { kroma-module-supervisor, kroma-engine }
        kroma-db → kroma-sqlite, kroma-domain, kroma-primitives
 ```
 

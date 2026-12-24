@@ -2,12 +2,12 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use super::creating::create_kids;
-use crate::api::test_support::{PASSWORD, TestApp, get, seed_session_pw, send, test_app};
+use crate::api::test_support::{PASSWORD, TestApp, seed_session_pw, test_app};
 use crate::model::Permission;
 
 async fn restrictions(t: &TestApp, admin: &str, id: &str) -> Value {
     let uri = format!("/api/admin/users/{id}/restrictions");
-    let (status, read) = get(&t.app, &uri, Some(admin)).await;
+    let (status, read) = t.signed_in(admin).get(&uri).await;
     assert_eq!(status, StatusCode::OK, "{read}");
     read
 }
@@ -15,7 +15,7 @@ async fn restrictions(t: &TestApp, admin: &str, id: &str) -> Value {
 async fn put_country(t: &TestApp, admin: &str, (id, password): (&str, &str)) -> StatusCode {
     let uri = format!("/api/admin/users/{id}/restrictions/country");
     let body = json!({ "country": "GB", "password": password });
-    send(&t.app, "PUT", &uri, Some(admin), Some(body)).await.0
+    t.signed_in(admin).put(&uri, body).await.0
 }
 
 async fn made(t: &TestApp, body: Value) -> String {
@@ -28,14 +28,7 @@ async fn made(t: &TestApp, body: Value) -> String {
 async fn a_kids_profile_takes_the_ratings_country_of_the_admin_who_creates_it() {
     let t = test_app();
     let mine = json!({ "country": "CH" });
-    send(
-        &t.app,
-        "PUT",
-        "/api/auth/me/ratings",
-        Some(&t.token),
-        Some(mine),
-    )
-    .await;
+    t.owner().put("/api/auth/me/ratings", mine).await;
 
     let id = made(&t, json!({ "username": "Léo", "level": 10 })).await;
 
@@ -49,14 +42,7 @@ async fn a_kids_profile_takes_the_ratings_country_of_the_admin_who_creates_it() 
 async fn an_admin_with_no_country_of_their_own_gives_the_households() {
     let t = test_app();
     let swiss = json!({ "ratingsCountry": "CH" });
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(swiss),
-    )
-    .await;
+    t.owner().put("/api/admin/settings", swiss).await;
 
     let id = made(&t, json!({ "username": "Léo", "level": 10 })).await;
 

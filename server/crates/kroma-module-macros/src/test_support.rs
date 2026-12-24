@@ -9,10 +9,6 @@ impl Scratch {
         scratch
     }
 
-    pub(crate) fn write(&self, name: &str, bytes: &[u8]) {
-        std::fs::write(self.0.path().join(name), bytes).expect("write");
-    }
-
     pub(crate) fn write_locale(&self, name: &str, bytes: &[u8]) {
         let path = self.locale(name);
         std::fs::create_dir_all(path.parent().expect("a file under locales")).expect("locales dir");
@@ -28,10 +24,6 @@ impl Scratch {
             "({code:?}, include_str!({:?}))",
             self.locale(name).to_string_lossy()
         )
-    }
-
-    pub(crate) fn expand(&self) -> String {
-        crate::expansion(Some(self.server_dir()))
     }
 
     pub(crate) fn write_migration(&self, name: &str, sql: &str) {

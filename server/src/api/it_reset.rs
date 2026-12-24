@@ -5,12 +5,11 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{
-    get, raw, seed_session, seed_session_pw, send, test_app, TestApp,
-};
+use crate::api::test_support::{TestApp, raw, test_app};
 use crate::db;
-use crate::model::Permission;
 use crate::services::auth;
+
+mod faults;
 
 const FUTURE: i64 = 9_999_999_999;
 const PAST: i64 = 1;
@@ -25,15 +24,6 @@ fn mint(t: &TestApp, token: &str, user_id: &str, code: &str, expires_at: i64) {
         expires_at,
     )
     .expect("mint a reset");
-}
-
-fn sql(t: &TestApp, script: &str) {
-    t.state
-        .db
-        .get()
-        .expect("a connection")
-        .execute_batch(script)
-        .expect("reshape the schema");
 }
 
 // The request throttle is process-wide, so every test claims its own source.
@@ -51,21 +41,23 @@ async fn request(t: &TestApp, ip: &str, identifier: &str) -> StatusCode {
 }
 
 async fn redeem(t: &TestApp, token: &str, code: &str, password: &str) -> (StatusCode, String) {
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/auth/reset",
-        None,
-        Some(json!({ "token": token, "code": code, "password": password })),
+    let (status, body) = t
+        .signed_out()
+        .post(
+            "/api/auth/reset",
+            json!({ "token": token, "code": code, "password": password }),
+        )
+        .await;
+    (
+        status,
+        body["error"].as_str().unwrap_or_default().to_string(),
     )
-    .await;
-    (status, body["error"].as_str().unwrap_or_default().to_string())
 }
 
 #[tokio::test]
 async fn a_request_answers_the_same_whether_or_not_the_account_exists() {
     let t = test_app();
-    seed_session(&t.state, "gwen@test.dev", "gwen", &[Permission::Playback]);
+    t.member("gwen");
 
     assert_eq!(
         request(&t, "10.1.0.1", "gwen@test.dev").await,
@@ -81,10 +73,10 @@ async fn a_request_answers_the_same_whether_or_not_the_account_exists() {
 #[tokio::test]
 async fn a_matching_request_marks_the_member_until_the_owner_mints() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "may@test.dev", "may", &[Permission::Playback]);
+    let (uid, _) = t.member("may");
 
     request(&t, "10.1.1.1", "may").await;
-    let (status, body) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/users").await;
     assert_eq!(status, StatusCode::OK);
     let marked = |b: &serde_json::Value| {
         b["users"]
@@ -98,7 +90,7 @@ async fn a_matching_request_marks_the_member_until_the_owner_mints() {
     assert!(marked(&body));
 
     mint(&t, "minted", &uid, "CODE1234", FUTURE);
-    let (_, body) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/users").await;
     assert!(!marked(&body));
 }
 
@@ -121,51 +113,42 @@ async fn a_source_that_keeps_asking_is_throttled() {
 #[tokio::test]
 async fn the_check_greets_the_user_by_name_only_while_the_link_is_good() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "ben@test.dev", "ben", &[Permission::Playback]);
-    let (other, _) = seed_session(&t.state, "cal@test.dev", "cal", &[Permission::Playback]);
+    let (uid, _) = t.member("ben");
+    let (other, _) = t.member("cal");
     mint(&t, "good", &uid, "CODE1234", FUTURE);
     mint(&t, "stale", &other, "CODE1234", PAST);
 
-    let (status, body) = get(&t.app, "/api/auth/reset/good", None).await;
+    let (status, body) = t.signed_out().get("/api/auth/reset/good").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["valid"], json!(true));
     assert_eq!(body["username"], json!("ben"));
 
-    let (_, body) = get(&t.app, "/api/auth/reset/stale", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/reset/stale").await;
     assert_eq!(body["valid"], json!(false));
     assert_eq!(body["username"], json!(null));
 
-    let (_, body) = get(&t.app, "/api/auth/reset/never-minted", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/reset/never-minted").await;
     assert_eq!(body["valid"], json!(false));
 }
 
 #[tokio::test]
 async fn the_check_reports_a_locked_link_as_invalid() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "kate@test.dev", "kate", &[Permission::Playback]);
+    let (uid, _) = t.member("kate");
     mint(&t, "locked", &uid, "CODE1234", FUTURE);
-    sql(
-        &t,
-        &format!(
-            "UPDATE credential_resets SET attempts = {} WHERE token = 'locked'",
-            db::MAX_RESET_ATTEMPTS
-        ),
-    );
+    t.sql(&format!(
+        "UPDATE credential_resets SET attempts = {} WHERE token = 'locked'",
+        db::MAX_RESET_ATTEMPTS
+    ));
 
-    let (_, body) = get(&t.app, "/api/auth/reset/locked", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/reset/locked").await;
     assert_eq!(body["valid"], json!(false));
 }
 
 #[tokio::test]
 async fn a_redeem_needs_the_code_the_owner_read_out() {
     let t = test_app();
-    let (uid, _) = seed_session_pw(
-        &t.state,
-        "otto@test.dev",
-        "otto",
-        "old-password",
-        &[Permission::Playback],
-    );
+    let (uid, _) = t.member_with("otto", "old-password");
     mint(&t, "tok", &uid, "CODE1234", FUTURE);
 
     let (status, error) = redeem(&t, "tok", "WRONG123", "a-new-password").await;
@@ -186,19 +169,13 @@ async fn a_redeem_needs_the_code_the_owner_read_out() {
 #[tokio::test]
 async fn a_completed_reset_sets_the_password_and_ends_every_session() {
     let t = test_app();
-    let (uid, session) = seed_session_pw(
-        &t.state,
-        "nick@test.dev",
-        "nick",
-        "old-password",
-        &[Permission::Playback],
-    );
+    let (uid, session) = t.member_with("nick", "old-password");
     mint(&t, "tok", &uid, "CODE1234", FUTURE);
 
     let (status, _) = redeem(&t, "tok", "CODE1234", "a-new-password").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    let (status, _) = get(&t.app, "/api/auth/me/sessions", Some(&session)).await;
+    let (status, _) = t.signed_in(&session).get("/api/auth/me/sessions").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let (status, _h, body) = raw(
         &t.app,
@@ -216,7 +193,7 @@ async fn a_completed_reset_sets_the_password_and_ends_every_session() {
 #[tokio::test]
 async fn a_redeem_refuses_a_short_password_an_unknown_link_and_a_stale_one() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "sam@test.dev", "sam", &[Permission::Playback]);
+    let (uid, _) = t.member("sam");
     mint(&t, "stale", &uid, "CODE1234", PAST);
 
     for (token, code, password) in [
@@ -233,13 +210,7 @@ async fn a_redeem_refuses_a_short_password_an_unknown_link_and_a_stale_one() {
 #[tokio::test]
 async fn a_used_link_cannot_be_redeemed_twice() {
     let t = test_app();
-    let (uid, _) = seed_session_pw(
-        &t.state,
-        "vic@test.dev",
-        "vic",
-        "old-password",
-        &[Permission::Playback],
-    );
+    let (uid, _) = t.member_with("vic", "old-password");
     mint(&t, "tok", &uid, "CODE1234", FUTURE);
 
     assert_eq!(
@@ -255,13 +226,7 @@ async fn a_used_link_cannot_be_redeemed_twice() {
 #[tokio::test]
 async fn five_wrong_codes_lock_the_link_for_good() {
     let t = test_app();
-    let (uid, _) = seed_session_pw(
-        &t.state,
-        "lin@test.dev",
-        "lin",
-        "old-password",
-        &[Permission::Playback],
-    );
+    let (uid, _) = t.member_with("lin", "old-password");
     mint(&t, "tok", &uid, "CODE1234", FUTURE);
 
     for _ in 0..db::MAX_RESET_ATTEMPTS {

@@ -61,10 +61,11 @@ async fn a_search_now_reaches_the_module_and_brings_its_answer_back() {
     let host = host().with_point("acquisition", None, &base, "t");
     wants_an_episode(&host);
 
-    let answer = tokio::task::spawn_blocking(move || search_now(&host, RequestKind::Show, SHOW, &[]))
-    .await
-    .unwrap()
-    .unwrap();
+    let answer =
+        tokio::task::spawn_blocking(move || search_now(&host, RequestKind::Show, SHOW, &[]))
+            .await
+            .unwrap()
+            .unwrap();
 
     assert!(answer.started);
     assert_eq!(answer.units, 2);
@@ -73,15 +74,15 @@ async fn a_search_now_reaches_the_module_and_brings_its_answer_back() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_module_that_refuses_hands_its_reason_to_the_caller() {
-    let (base, _asked) =
-        fake_acquisition(json!({ "started": false, "reason": "noIndexer" })).await;
+    let (base, _asked) = fake_acquisition(json!({ "started": false, "reason": "noIndexer" })).await;
     let host = host().with_point("acquisition", None, &base, "t");
     wants_an_episode(&host);
 
-    let answer = tokio::task::spawn_blocking(move || search_now(&host, RequestKind::Show, SHOW, &[]))
-    .await
-    .unwrap()
-    .unwrap();
+    let answer =
+        tokio::task::spawn_blocking(move || search_now(&host, RequestKind::Show, SHOW, &[]))
+            .await
+            .unwrap()
+            .unwrap();
 
     assert!(!answer.started);
     assert_eq!(answer.reason.as_deref(), Some("noIndexer"));
@@ -98,20 +99,45 @@ fn a_module_that_cannot_be_reached_is_reported_as_failed() {
     assert_eq!(answer.reason.as_deref(), Some("failed"));
 }
 
-#[test]
-fn naming_units_leaves_a_film_row_out_of_the_search() {
+fn next_search_after(units: &[EpisodeRef], status: &str) -> Option<i64> {
     let _tmdb = tmdb();
     let host = host();
-    monitor(&host, RequestKind::Movie, MOVIE, &MonitorBody::default(), None).unwrap();
-    exec(&host, "UPDATE wanted SET last_search_at = 99");
-    let units = [EpisodeRef {
-        season: 1,
-        episode: 1,
-    }];
+    monitor(
+        &host,
+        RequestKind::Movie,
+        MOVIE,
+        &MonitorBody::default(),
+        None,
+    )
+    .unwrap();
+    exec(
+        &host,
+        &format!("UPDATE wanted SET status = '{status}', next_search_at = 99"),
+    );
 
-    search_now(&host, RequestKind::Movie, MOVIE, &units).unwrap();
+    search_now(&host, RequestKind::Movie, MOVIE, units).unwrap();
 
     let conn = host.db().get().unwrap();
-    let rows = db::wanted_for_title(&conn, RequestKind::Movie, MOVIE).unwrap();
-    assert_eq!(rows[0].last_search_at, Some(99));
+    conn.query_row("SELECT next_search_at FROM wanted", [], |r| r.get(0))
+        .unwrap()
+}
+
+#[test]
+fn a_search_that_names_no_unit_puts_the_film_back_at_the_front() {
+    assert_eq!(next_search_after(&[], "wanted"), None);
+}
+
+#[test]
+fn a_film_already_on_its_way_keeps_its_place() {
+    assert_eq!(next_search_after(&[], "grabbed"), Some(99));
+}
+
+#[test]
+fn naming_units_leaves_a_film_row_out_of_the_search() {
+    let pilot = EpisodeRef {
+        season: 1,
+        episode: 1,
+    };
+
+    assert_eq!(next_search_after(&[pilot], "wanted"), Some(99));
 }

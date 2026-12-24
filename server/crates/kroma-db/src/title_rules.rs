@@ -60,31 +60,26 @@ pub fn set_title_rule(
 /// Every title ruled for `user_id`, named, newest rule first. A rule on a
 /// title the library no longer holds is left out.
 pub fn ruled_titles(pool: &Pool, user_id: &str) -> Result<Vec<RuledTitle>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    let ruled: Vec<Option<RuledTitle>> = pool.query_map(
         "SELECT r.title_id, COALESCE(i.title, s.title), s.id IS NOT NULL, r.rule \
          FROM profile_title_rules r \
          LEFT JOIN items i ON i.id = r.title_id AND i.kind != 'episode' \
          LEFT JOIN shows s ON s.id = r.title_id \
          WHERE r.user_id = ?1 AND (i.id IS NOT NULL OR s.id IS NOT NULL) \
          ORDER BY r.created_at DESC, r.title_id",
-    )?;
-    let rows = stmt.query_map(params![user_id], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get::<_, String>(3)?))
-    })?;
-    let mut out = Vec::new();
-    for row in rows {
-        let (id, name, show, stored) = row?;
-        if let Some(rule) = read_rule(&stored) {
-            out.push(RuledTitle {
+        params![user_id],
+        |r| {
+            let (id, name, show) = (r.get(0)?, r.get(1)?, r.get(2)?);
+            let stored: String = r.get(3)?;
+            Ok(read_rule(&stored).map(|rule| RuledTitle {
                 id,
                 name,
                 show,
                 rule,
-            });
-        }
-    }
-    Ok(out)
+            }))
+        },
+    )?;
+    Ok(ruled.into_iter().flatten().collect())
 }
 
 fn stored_rule(rule: TitleRule) -> String {

@@ -27,7 +27,8 @@ Films/
 The year in parentheses is the one KROMA trusts, so `Blade Runner 2049 (2017)`
 is the film *Blade Runner 2049* from 2017. KROMA ignores quality and release
 tags such as `1080p`, `BluRay` or `x265`. A flat folder of files such as
-`The.Matrix.1999.1080p.mkv` also works.
+`The.Matrix.1999.1080p.mkv` also works. When such a name holds two years, KROMA
+takes the last one, so `1917.2019.1080p.mkv` is *1917*, from 2019.
 
 ### Series
 
@@ -48,9 +49,9 @@ Series/
 - The episode number is the part KROMA must find: `S01E02`, `S01 E02`, `s1e2`,
   `1x02`, or `S01E02-E03` for a file that holds two episodes. The text after it
   becomes the episode title.
-- A folder named `Season 01`, `Saison 1` or `Specials` tells KROMA that the
-  folder above it is the series. KROMA then uses that folder's name for the
-  series, whatever the files inside are called.
+- A folder named `Season 01`, `Saison 1`, `Staffel 1`, `Temporada 1` or
+  `Specials` tells KROMA that the folder above it is the series. KROMA then uses
+  that folder's name for the series, whatever the files inside are called.
 - Without season folders, KROMA takes the series name from each file name, so
   `Breaking.Bad.S01E01.mkv` and `The.Office.S01E01.mkv` in the same folder are
   two series.

@@ -39,6 +39,15 @@ function fadeOutAndStop(a: HTMLAudioElement, ms: number): void {
   }, 50);
 }
 
+function playThen(a: HTMLAudioElement, then: () => void): void {
+  const playing: Promise<void> | undefined = a.play();
+  if (playing === undefined) {
+    then();
+    return;
+  }
+  playing.then(then).catch(() => undefined);
+}
+
 /** Same shape as the native half, so callers need no platform branch. */
 export interface ThemeAudio {
   /** Whether a theme is available gates whether the mute toggle renders. */
@@ -105,12 +114,11 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
       if (readThemeMuted(storage)) {
         return;
       }
-      const p = a.play();
-      if (p != null && typeof p.then === 'function') {
-        p.then(() => fadeTo(TARGET_VOLUME, FADE_IN_MS)).catch(() => undefined);
-      } else {
-        fadeTo(TARGET_VOLUME, FADE_IN_MS);
-      }
+      playThen(a, () => {
+        if (audioRef.current === a) {
+          fadeTo(TARGET_VOLUME, FADE_IN_MS);
+        }
+      });
     };
 
     // Autoplay-with-sound may still be blocked; unblock on the first gesture.

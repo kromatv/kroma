@@ -5,10 +5,9 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
 
-use crate::api::test_support::{TestApp, demo_item_id, seed_session, send, test_app};
+use crate::api::test_support::{TestApp, demo_item_id, test_app};
 use crate::db;
 use crate::infra::events::Envelope;
-use crate::model::Permission;
 
 fn viewings_heard(rx: &mut Receiver<Envelope>) -> Vec<Value> {
     std::iter::from_fn(|| rx.try_recv().ok())
@@ -23,27 +22,13 @@ fn viewings_heard(rx: &mut Receiver<Envelope>) -> Vec<Value> {
 }
 
 async fn beat(t: &TestApp, body: Value) {
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/playback/ping",
-        Some(&t.token),
-        Some(body),
-    )
-    .await;
+    let (status, _) = t.owner().post("/api/playback/ping", body).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
 async fn stop(t: &TestApp, session_id: &str) {
     let body = json!({ "sessionId": session_id });
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/playback/stop",
-        Some(&t.token),
-        Some(body),
-    )
-    .await;
+    let (status, _) = t.owner().post("/api/playback/stop", body).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
@@ -94,7 +79,7 @@ async fn a_viewing_stopped_past_the_played_share_is_told_as_ended() {
 async fn another_account_cannot_end_a_viewing_it_does_not_own() {
     let t = test_app();
     let item = demo_item_id("The Matrix");
-    let (_, other) = seed_session(&t.state, "other@test.dev", "other", &[Permission::Playback]);
+    let (_, other) = t.member("other");
     let mut rx = t.state.events.subscribe();
     beat(
         &t,
@@ -103,14 +88,7 @@ async fn another_account_cannot_end_a_viewing_it_does_not_own() {
     .await;
 
     let body = json!({ "sessionId": "s1" });
-    send(
-        &t.app,
-        "POST",
-        "/api/playback/stop",
-        Some(&other),
-        Some(body),
-    )
-    .await;
+    t.signed_in(&other).post("/api/playback/stop", body).await;
 
     let topics: Vec<Value> = viewings_heard(&mut rx)
         .into_iter()

@@ -4,7 +4,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, raw, test_app};
+use crate::api::test_support::{raw, test_app};
 use serde_json::Value;
 
 #[tokio::test]
@@ -12,7 +12,7 @@ async fn health_and_status_are_public_and_report_the_demo_counts() {
     let t = test_app();
 
     // /health is unauthenticated (the TV polls it before login) and counts the seed.
-    let (status, body) = get(&t.app, "/api/health", None).await;
+    let (status, body) = t.signed_out().get("/api/health").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], json!("ok"));
     assert_eq!(body["items"], json!(10));
@@ -24,7 +24,7 @@ async fn health_and_status_are_public_and_report_the_demo_counts() {
     assert_eq!(body["minClient"], json!(crate::model::MIN_CLIENT));
 
     // /status is the public scan/enrichment snapshot (idle in the test app).
-    let (status, snap) = get(&t.app, "/api/status", None).await;
+    let (status, snap) = t.signed_out().get("/api/status").await;
     assert_eq!(status, StatusCode::OK);
     assert!(snap.is_object());
 }
@@ -32,7 +32,7 @@ async fn health_and_status_are_public_and_report_the_demo_counts() {
 #[tokio::test]
 async fn a_health_probe_answers_from_the_counts_it_last_read() {
     let t = test_app();
-    get(&t.app, "/api/health", None).await;
+    t.signed_out().get("/api/health").await;
     t.state
         .db
         .get()
@@ -44,7 +44,7 @@ async fn a_health_probe_answers_from_the_counts_it_last_read() {
         )
         .unwrap();
 
-    let (_, body) = get(&t.app, "/api/health", None).await;
+    let (_, body) = t.signed_out().get("/api/health").await;
 
     assert_eq!(body["libraries"], json!(2));
 }
@@ -68,7 +68,7 @@ async fn the_clock_tells_a_signed_in_caller_the_time_in_unix_milliseconds_and_is
 async fn the_clock_is_not_read_without_a_session() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/server/time", None).await;
+    let (status, _) = t.signed_out().get("/api/server/time").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -119,8 +119,7 @@ async fn a_log_file_that_cannot_be_read_as_text_still_answers_an_empty_body() {
 #[tokio::test]
 async fn a_manual_scan_goes_through_the_tracked_job_so_it_cannot_race_a_watcher() {
     let t = test_app();
-    let (status, body) =
-        crate::api::test_support::send(&t.app, "POST", "/api/scan", Some(&t.token), None).await;
+    let (status, body) = t.owner().post("/api/scan", None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
         body["runId"].as_str().is_some_and(|id| !id.is_empty()),
@@ -135,11 +134,9 @@ async fn a_second_manual_scan_is_refused_while_the_first_still_holds_the_slot() 
     held.execute_batch("BEGIN IMMEDIATE")
         .expect("take the write lock");
 
-    let (status, _) =
-        crate::api::test_support::send(&t.app, "POST", "/api/scan", Some(&t.token), None).await;
+    let (status, _) = t.owner().post("/api/scan", None).await;
     assert_eq!(status, StatusCode::OK);
-    let (status, body) =
-        crate::api::test_support::send(&t.app, "POST", "/api/scan", Some(&t.token), None).await;
+    let (status, body) = t.owner().post("/api/scan", None).await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(body["error"], json!("a scan is already running"));
 

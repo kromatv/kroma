@@ -6,8 +6,8 @@ use axum::{Json, Router};
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_show_id, get, household_where_the_viewer_only_sees_films,
-    installed_module, seed_session, send, test_app,
+    TestApp, demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films,
+    installed_module, seed_session, test_app,
 };
 use crate::db;
 use crate::model::Permission;
@@ -78,7 +78,7 @@ fn call(kind: &str, id: &str) -> Value {
 
 async fn run(t: &TestApp, (token, action): (&str, &str), body: Value) -> (StatusCode, Value) {
     let uri = format!("/api/ui/actions/{SUBS}/{action}");
-    send(&t.app, "POST", &uri, Some(token), Some(body)).await
+    t.signed_in(token).post(&uri, body).await
 }
 
 fn ids_of(listed: &Value) -> Vec<&str> {
@@ -96,7 +96,7 @@ async fn the_list_holds_every_action_of_a_running_module_with_its_label_translat
     in_english(&t);
     module_answering(&t, StatusCode::OK, json!({ "refresh": true }));
 
-    let (status, body) = get(&t.app, "/api/ui/actions", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/ui/actions").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -121,7 +121,7 @@ async fn a_label_the_module_has_not_translated_reads_in_english() {
     db::set_user_language(&t.state.db, &t.user_id, Some("fr")).unwrap();
     module_answering(&t, StatusCode::OK, json!({ "refresh": true }));
 
-    let (_, body) = get(&t.app, "/api/ui/actions", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/ui/actions").await;
 
     assert_eq!(body["actions"][0]["label"], "Chercher des sous-titres");
     assert_eq!(body["actions"][1]["label"], "Report a problem");
@@ -133,7 +133,7 @@ async fn an_action_the_viewer_lacks_the_permission_for_is_left_out_of_the_list()
     let (_, viewer) = seed_session(&t.state, "v@test.dev", "viewer", &[Permission::Playback]);
     module_answering(&t, StatusCode::OK, json!({ "refresh": true }));
 
-    let (_, body) = get(&t.app, "/api/ui/actions", Some(&viewer)).await;
+    let (_, body) = t.signed_in(&viewer).get("/api/ui/actions").await;
 
     assert_eq!(ids_of(&body), ["report"]);
 }
@@ -143,9 +143,9 @@ async fn an_action_of_a_module_the_admin_hid_from_the_menu_is_left_out() {
     let t = test_app();
     module_answering(&t, StatusCode::OK, json!({ "refresh": true }));
     let hidden = json!({ "places": { "title.actions": { "order": [], "hidden": [SUBS] } } });
-    send(&t.app, "PUT", "/api/admin/modules/places", Some(&t.token), Some(hidden)).await;
+    t.owner().put("/api/admin/modules/places", hidden).await;
 
-    let (_, body) = get(&t.app, "/api/ui/actions", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/ui/actions").await;
 
     assert_eq!(body, json!({ "actions": [] }));
 }
@@ -155,7 +155,7 @@ async fn a_module_that_is_not_running_lists_no_action() {
     let t = test_app();
     installed_module(&t, SUBS, UI);
 
-    let (status, body) = get(&t.app, "/api/ui/actions", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/ui/actions").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "actions": [] }));

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{IMPORTER, TestApp, importer_answering, on_disk, send, test_app};
+use crate::api::test_support::{IMPORTER, TestApp, importer_answering, on_disk, test_app};
 
 fn typed() -> String {
     crate::services::auth::random_token()
@@ -9,7 +9,7 @@ fn typed() -> String {
 
 async fn ask(t: &TestApp, path: &str, body: Value) -> (StatusCode, Value) {
     let uri = format!("/api/admin/importers/{IMPORTER}/{path}");
-    send(&t.app, "POST", &uri, Some(&t.token), Some(body)).await
+    t.owner().post(&uri, body).await
 }
 
 #[tokio::test]
@@ -189,7 +189,7 @@ async fn discover_lists_the_servers_the_importer_found_on_the_network() {
     }}));
     let uri = format!("/api/admin/importers/{IMPORTER}/discover");
 
-    let (status, body) = send(&t.app, "GET", &uri, Some(&t.token), None).await;
+    let (status, body) = t.owner().get(&uri).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(

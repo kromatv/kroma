@@ -8,6 +8,21 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
+/** A shape that knows where each of its points is, before it is put in its place: `vPlace`. */
+export const PLACED_VERTEX = /* glsl */ `
+varying vec3 vPlace;
+void main() {
+  vPlace = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+/** For what only adds light to what is behind it. `asLight` gives its colour. */
+export const ONLY_LIGHT = {
+  transparent: true,
+  premultipliedAlpha: true,
+  depthWrite: false,
+} as const;
+
 export interface AirSource {
   /** GLSL that says where a vertex is on the air, for `vAt`. */
   at: string;
@@ -21,9 +36,7 @@ export interface AirSource {
 export function airOf({ at, names, light }: AirSource) {
   const shared = 'varying vec2 vAt;\nvarying float vHigh;';
   return {
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
+    ...ONLY_LIGHT,
     vertexShader: /* glsl */ `
 ${shared}
 void main() {

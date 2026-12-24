@@ -31,12 +31,12 @@ pub(super) fn completed(row: &DownloadRow, about: &About) -> NotificationSpec {
 
 #[cfg(test)]
 mod tests {
-    use kroma_module_sdk::{EmbeddedModule, Module};
+    use kroma_module_sdk::ModuleManifest;
 
     use super::*;
     use crate::db::test_support::download;
 
-    const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();
+    const MANIFEST: &str = include_str!("../../../../module.json");
     const EN: &str = include_str!("../../../../locales/en.json");
     const FR: &str = include_str!("../../../../locales/fr.json");
 
@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn the_type_it_sends_is_declared_with_wording_in_every_catalog() {
-        let manifest = MODULE.manifest();
+        let manifest: ModuleManifest = serde_json::from_str(MANIFEST).unwrap();
         let declared = manifest
             .notifications
             .iter()

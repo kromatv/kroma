@@ -2,9 +2,9 @@
 //! (`src/api/sso/identities.rs`): linking, claiming, listing and unlinking.
 
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::api::test_support::{at_provider, get, seed_session, send, ProviderRound};
+use crate::api::test_support::{ProviderRound, at_provider, seed_session, send};
 use crate::db;
 use crate::model::Permission;
 use crate::services::settings::{self, NewPeople, SignIn};
@@ -19,7 +19,11 @@ fn member(round: &ProviderRound, email: &str, username: &str) -> (String, String
 
 async fn link(round: &ProviderRound, token: &str, claims: Value) -> Value {
     let (status, started) = round
-        .begin("/api/auth/me/identities", Some(token), json!({ "provider": "p0" }))
+        .begin(
+            "/api/auth/me/identities",
+            Some(token),
+            json!({ "provider": "p0" }),
+        )
         .await;
     assert_eq!(status, StatusCode::OK, "{started}");
     let returned = round.through(&started, claims).await;
@@ -27,7 +31,12 @@ async fn link(round: &ProviderRound, token: &str, claims: Value) -> Value {
 }
 
 async fn identities(round: &ProviderRound, token: &str) -> Value {
-    get(&round.t.app, "/api/auth/me/identities", Some(token)).await.1
+    round
+        .t
+        .signed_in(token)
+        .get("/api/auth/me/identities")
+        .await
+        .1
 }
 
 #[tokio::test]
@@ -73,14 +82,11 @@ async fn a_link_flow_someone_else_went_through_links_nothing_until_its_starter_c
 
     let returned = round.through(&started, lea()).await;
     let without_the_code = json!({ "flowId": returned.flow_id, "secret": returned.secret });
-    let (pending, _) = send(
-        &round.t.app,
-        "POST",
-        "/api/auth/sso/finish",
-        None,
-        Some(without_the_code),
-    )
-    .await;
+    let (pending, _) = round
+        .t
+        .signed_out()
+        .post("/api/auth/sso/finish", without_the_code)
+        .await;
     let listed = identities(&round, &starter).await;
     let signed_in = round.sign_in(lea()).await;
 
@@ -118,14 +124,11 @@ async fn an_email_already_in_use_never_links_until_its_owner_claims_the_identity
     assert_eq!(waiting, json!({ "status": "emailTaken" }));
     assert_eq!(identities(&round, &token).await, json!([]));
 
-    let (claimed, _) = send(
-        &round.t.app,
-        "POST",
-        "/api/auth/sso/claim",
-        Some(&token),
-        Some(returned.keys()),
-    )
-    .await;
+    let (claimed, _) = round
+        .t
+        .signed_in(&token)
+        .post("/api/auth/sso/claim", returned.keys())
+        .await;
     let signed_in = round.sign_in(lea()).await;
 
     assert_eq!(claimed, StatusCode::NO_CONTENT);
@@ -143,13 +146,24 @@ async fn a_claim_needs_a_session_and_a_flow_that_left_an_identity_waiting() {
     let signed_in = round.through(&started, lea()).await;
     let claim = |token: Option<&'static str>, keys: Value| {
         let app = round.t.app.clone();
-        async move { send(&app, "POST", "/api/auth/sso/claim", token, Some(keys)).await.0 }
+        async move {
+            send(&app, "POST", "/api/auth/sso/claim", token, Some(keys))
+                .await
+                .0
+        }
     };
     let token: &'static str = Box::leak(token.into_boxed_str());
 
-    assert_eq!(claim(None, signed_in.keys()).await, StatusCode::UNAUTHORIZED);
     assert_eq!(
-        claim(Some(token), json!({ "flowId": "x", "secret": "y", "code": "z" })).await,
+        claim(None, signed_in.keys()).await,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        claim(
+            Some(token),
+            json!({ "flowId": "x", "secret": "y", "code": "z" })
+        )
+        .await,
         StatusCode::NOT_FOUND
     );
     assert_eq!(
@@ -166,18 +180,18 @@ async fn a_claimed_join_request_leaves_the_admins_list() {
         .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
         .await;
     let returned = round.through(&started, lea()).await;
-    assert_eq!(round.finish(&returned).await.1, json!({ "status": "requested" }));
+    assert_eq!(
+        round.finish(&returned).await.1,
+        json!({ "status": "requested" })
+    );
 
-    send(
-        &round.t.app,
-        "POST",
-        "/api/auth/sso/claim",
-        Some(&token),
-        Some(returned.keys()),
-    )
-    .await;
+    round
+        .t
+        .signed_in(&token)
+        .post("/api/auth/sso/claim", returned.keys())
+        .await;
 
-    let (_, requests) = get(&round.t.app, "/api/admin/join-requests", Some(&round.t.token)).await;
+    let (_, requests) = round.t.owner().get("/api/admin/join-requests").await;
     assert_eq!(requests["waiting"], json!([]));
 }
 
@@ -193,8 +207,8 @@ async fn an_account_with_a_password_may_unlink_and_a_stranger_may_not() {
         .to_string();
     let uri = format!("/api/auth/me/identities/{id}");
 
-    let (theirs, _) = send(&round.t.app, "DELETE", &uri, Some(&stranger), None).await;
-    let (own, _) = send(&round.t.app, "DELETE", &uri, Some(&token), None).await;
+    let (theirs, _) = round.t.signed_in(&stranger).delete(&uri).await;
+    let (own, _) = round.t.signed_in(&token).delete(&uri).await;
 
     assert_eq!(theirs, StatusCode::NOT_FOUND);
     assert_eq!(own, StatusCode::NO_CONTENT);
@@ -213,20 +227,17 @@ async fn an_account_cannot_remove_its_last_way_in() {
         .to_string();
     let identity_uri = format!("/api/auth/me/identities/{identity}");
 
-    let (only_way, body) = send(&round.t.app, "DELETE", &identity_uri, Some(token), None).await;
+    let (only_way, body) = round.t.signed_in(token).delete(&identity_uri).await;
     assert_eq!(only_way, StatusCode::CONFLICT);
     assert_eq!(body["code"], json!("sso.lastWayIn"));
 
     db::insert_passkey(&round.t.state.db, "pk1", user_id, "Phone", "{}").unwrap();
-    let (with_passkey, _) = send(&round.t.app, "DELETE", &identity_uri, Some(token), None).await;
-    let (last_passkey, body) = send(
-        &round.t.app,
-        "DELETE",
-        "/api/auth/me/passkeys/pk1",
-        Some(token),
-        None,
-    )
-    .await;
+    let (with_passkey, _) = round.t.signed_in(token).delete(&identity_uri).await;
+    let (last_passkey, body) = round
+        .t
+        .signed_in(token)
+        .delete("/api/auth/me/passkeys/pk1")
+        .await;
 
     assert_eq!(with_passkey, StatusCode::NO_CONTENT);
     assert_eq!(last_passkey, StatusCode::CONFLICT);
@@ -249,14 +260,11 @@ async fn an_identity_at_a_provider_the_server_no_longer_has_is_no_way_in() {
     .unwrap();
 
     let listed = identities(&round, token).await;
-    let (last_passkey, body) = send(
-        &round.t.app,
-        "DELETE",
-        "/api/auth/me/passkeys/pk1",
-        Some(token),
-        None,
-    )
-    .await;
+    let (last_passkey, body) = round
+        .t
+        .signed_in(token)
+        .delete("/api/auth/me/passkeys/pk1")
+        .await;
 
     assert_eq!(listed[0]["providerId"], Value::Null);
     assert_eq!(last_passkey, StatusCode::CONFLICT);

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use kroma_module_host::HostStorage;
 
 use crate::model::{MediaRequest, RequestStatus};
-use crate::tmdb::test_override;
+use crate::tmdb::{test_override, Reader};
 
 /// The notification a request's transition raises, through `state`'s own delivery.
 pub fn notify_requester<S: HostStorage>(
@@ -15,6 +15,11 @@ pub fn notify_requester<S: HostStorage>(
     link: &str,
 ) {
     crate::lifecycle::notify_requester(state, req, status, link);
+}
+
+/// TMDB as a test reads it, in `language`.
+pub fn reader(language: &str) -> Reader<'_> {
+    Reader::new("key", language)
 }
 
 /// A fake TMDB, for the services that go through it.

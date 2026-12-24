@@ -24,3 +24,22 @@ export function handOverAt(seconds: number): number {
 export function doneAt(seconds: number): number {
   return 0.34 + 0.3 * ((seconds % (4 * PERIOD)) / (4 * PERIOD));
 }
+
+/** How bright the screen is that the film is not on. */
+const DARK = 0.05;
+
+/** A film on its way from a television to a phone and back. */
+export class HandOver {
+  /** How bright each screen is, from 0 to 1. */
+  readonly on = { television: 1, phone: DARK };
+  #seconds = 0;
+
+  /** Goes on, and says how much of the film is behind. */
+  step(seconds: number): number {
+    this.#seconds += seconds;
+    const over = handOverAt(this.#seconds);
+    this.on.television = MathUtils.lerp(1, DARK, over);
+    this.on.phone = MathUtils.lerp(DARK, 1, over);
+    return doneAt(this.#seconds);
+  }
+}

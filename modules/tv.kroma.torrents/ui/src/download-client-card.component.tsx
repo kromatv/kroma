@@ -94,7 +94,7 @@ function EngineState({ client }: Readonly<{ client: DownloadClientView }>) {
       {client.state === 'starting' ? <Spinner size={12} /> : null}
       <Text
         variant="meta"
-        color={minutes === null ? STATE_TONE[client.state] : 'warning'}
+        color={minutes === null ? STATE_TONE[client.state] : 'accentText'}
         lines={1}
       >
         {minutes === null

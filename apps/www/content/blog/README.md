@@ -56,6 +56,17 @@ anchored headings (`rehype-slug`), Shiki-highlighted code blocks in the charcoal
 theme, and React components (it is MDX). Article styling comes from the
 `.prose-kroma` wrapper, so just write the content.
 
+## Something to look at or to play with
+
+Wrap what is wider than the text in `<Shown caption="…">`, from
+[`src/components/workshop/`](../../src/components/workshop). It is a dark room, in both
+themes. A picture goes in `public/blog/my-post/`.
+
+`Exhibit`, in the same folder, is a `Shown` for a live 3D scene: it takes the name of its
+still picture and the controls that the reader moves. A post is loaded with every other post,
+so an exhibit fetches its scene with `lazy`. Its words are props, because a post has two
+languages. `how-we-made-the-kromies.mdx` has five of them.
+
 ## Preview
 
 ```bash

@@ -1,15 +1,14 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, seed_session, send, test_app, test_app_with_releases};
-use crate::model::Permission;
+use crate::api::test_support::{store_settings, stub_service, test_app, test_app_with_releases};
 use crate::services::updates::STATUS_KEY;
 
 #[tokio::test]
 async fn a_server_that_never_checked_says_so_and_offers_nothing() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/admin/updates", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/updates").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["channel"], json!("Stable"));
@@ -35,7 +34,7 @@ async fn a_stored_newer_release_is_offered_on_its_channel() {
         )
         .unwrap();
 
-    let (_, body) = get(&t.app, "/api/admin/updates", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/updates").await;
 
     assert_eq!(body["available"], json!(true));
     assert_eq!(body["latest"]["version"], json!("999.0.0"));
@@ -45,35 +44,36 @@ async fn a_stored_newer_release_is_offered_on_its_channel() {
 #[tokio::test]
 async fn a_member_cannot_read_or_run_the_check() {
     let t = test_app();
-    let ana = seed_session(&t.state, "ana@test.dev", "ana", &[Permission::Playback]).1;
+    let ana = t.member("ana").1;
 
-    let (read, _) = get(&t.app, "/api/admin/updates", Some(&ana)).await;
-    let (run, _) = send(&t.app, "POST", "/api/admin/updates/check", Some(&ana), None).await;
+    let (read, _) = t.signed_in(&ana).get("/api/admin/updates").await;
+    let (run, _) = t
+        .signed_in(&ana)
+        .post("/api/admin/updates/check", None)
+        .await;
 
     assert_eq!(read, StatusCode::FORBIDDEN);
     assert_eq!(run, StatusCode::FORBIDDEN);
-    let (install, _) = send(
-        &t.app,
-        "POST",
-        "/api/admin/updates/install",
-        Some(&ana),
-        Some(json!({"channel":"Stable", "version":"999.0.0", "build":1})),
-    )
-    .await;
+    let (install, _) = t
+        .signed_in(&ana)
+        .post(
+            "/api/admin/updates/install",
+            json!({"channel":"Stable", "version":"999.0.0", "build":1}),
+        )
+        .await;
     assert_eq!(install, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
 async fn an_install_without_a_host_updater_explains_the_conflict() {
     let t = test_app();
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/admin/updates/install",
-        Some(&t.token),
-        Some(json!({"channel":"Stable", "version":"999.0.0", "build":1})),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(
+            "/api/admin/updates/install",
+            json!({"channel":"Stable", "version":"999.0.0", "build":1}),
+        )
+        .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert!(body["error"].as_str().unwrap().contains("host updater"));
 }
@@ -91,26 +91,14 @@ async fn spawn_feed() -> String {
             async move { axum::Json(release) }
         }),
     );
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
-    format!("http://{addr}")
+    stub_service(app).await
 }
 
 #[tokio::test]
 async fn an_owner_can_ask_the_feed_now() {
     let t = test_app_with_releases(&spawn_feed().await);
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/admin/updates/check",
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t.owner().post("/api/admin/updates/check", None).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["latest"]["version"], json!("999.0.0"));
@@ -121,19 +109,15 @@ async fn an_owner_can_ask_the_feed_now() {
 async fn changing_the_channel_checks_the_new_one() {
     let t = test_app();
 
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(json!({ "updateChannel": "Canary" })),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .put("/api/admin/settings", json!({ "updateChannel": "Canary" }))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     let mut checked = None;
     for _ in 0..50 {
-        let (_, body) = get(&t.app, "/api/admin/updates", Some(&t.token)).await;
+        let (_, body) = t.owner().get("/api/admin/updates").await;
         if !body["checkedAt"].is_null() {
             checked = Some(body);
             break;
@@ -148,12 +132,9 @@ async fn changing_the_channel_checks_the_new_one() {
 #[tokio::test]
 async fn health_names_the_channel_a_desktop_app_should_follow() {
     let t = test_app();
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("updateChannel".to_string(), json!("Canary"))].into(),
-    );
+    store_settings(&t, &[("updateChannel", json!("Canary"))]);
 
-    let (_, body) = get(&t.app, "/api/health", None).await;
+    let (_, body) = t.signed_out().get("/api/health").await;
 
     assert_eq!(body["updateChannel"], json!("Canary"));
 }
@@ -161,26 +142,17 @@ async fn health_names_the_channel_a_desktop_app_should_follow() {
 #[tokio::test]
 async fn automatic_installation_enables_checks_and_disabling_checks_revokes_it() {
     let t = test_app();
-    let (code, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(json!({"autoInstallUpdates": true})),
-    )
-    .await;
+    let (code, _) = t
+        .owner()
+        .put("/api/admin/settings", json!({"autoInstallUpdates": true}))
+        .await;
     assert_eq!(code, StatusCode::OK);
-    let (_, body) = get(&t.app, "/api/admin/updates", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/updates").await;
     assert_eq!(body["autoInstall"], json!(true));
     assert_eq!(body["auto"], json!(true));
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(json!({"autoUpdate": false})),
-    )
-    .await;
-    let (_, body) = get(&t.app, "/api/admin/updates", Some(&t.token)).await;
+    t.owner()
+        .put("/api/admin/settings", json!({"autoUpdate": false}))
+        .await;
+    let (_, body) = t.owner().get("/api/admin/updates").await;
     assert_eq!(body["autoInstall"], json!(false));
 }

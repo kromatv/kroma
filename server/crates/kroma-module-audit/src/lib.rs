@@ -111,7 +111,6 @@ pub fn audit(module_dir: &Path, component: &Path) -> anyhow::Result<Report> {
         host_token: "audit".into(),
         db_path: data_dir.join("kroma.db"),
         data_dir: data_dir.clone(),
-        reserved_ids: Vec::new(),
         server_version: "0.0.0".into(),
         core_schema: Default::default(),
         log_line: None,

@@ -78,7 +78,7 @@ async fn register(
     caller: DevCaller,
     Json(body): Json<DevEntryBody>,
 ) -> Result<StatusCode, Response> {
-    let known = kroma_module_kernel::manifests(&state)
+    let known = kroma_module_supervisor::installed::manifests(&state)
         .iter()
         .any(|m| m.id == caller.id);
     if !known {

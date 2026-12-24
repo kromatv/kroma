@@ -1,6 +1,7 @@
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
-import { glowMaterial, rimMaterial, shaftMaterial } from './stage-light';
+import { SHAFTS } from './shafts';
+import { glowMaterial, poolMaterial, rimMaterial, shaftMaterial } from './stage-light';
 import { TIME } from './time';
 
 describe('the light of a stage', () => {
@@ -29,5 +30,14 @@ describe('the light of a stage', () => {
 
     expect(uColor?.value.r).toBeCloseTo(new Color('#ff0000').r * 0.3);
     expect(uPhase?.value).toBe(3);
+  });
+
+  it('leaves a pool under each lamp, wider on a lower ground', () => {
+    const { uniforms: stage } = poolMaterial(SHAFTS, 0);
+    const { uniforms: ground } = poolMaterial(SHAFTS, -0.5);
+
+    expect(stage.uColors?.value).toHaveLength(6);
+    expect(stage.uAcross?.value).toHaveLength(6);
+    expect(ground.uWide?.value).toBeGreaterThan(stage.uWide?.value);
   });
 });

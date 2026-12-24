@@ -2,14 +2,14 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    FILM, HeldHousehold, get, household_where_the_viewer_is_held_at_ten, rate_item, raw,
-    seed_playable_item, send, ticketed,
+    FILM, HeldHousehold, household_where_the_viewer_is_held_at_ten, rate_item, raw,
+    seed_playable_item, ticketed,
 };
 
 async fn rated(h: &HeldHousehold, id: &str, rating: &str) {
     let uri = format!("/api/edits/item/{id}");
     let body = json!({ "contentRating": rating });
-    let (status, _) = send(&h.app.app, "PUT", &uri, Some(&h.app.token), Some(body)).await;
+    let (status, _) = h.app.owner().put(&uri, body).await;
     assert_eq!(status, StatusCode::OK, "{rating}");
 }
 
@@ -27,8 +27,12 @@ async fn an_age_rating_written_for_a_film_is_the_one_its_ceiling_weighs() {
     rated(&h, &lowered, "Rated G").await;
     rated(&h, &raised, "US-R").await;
 
-    let (_, movies) = get(&h.app.app, "/api/movies", Some(&h.viewer)).await;
-    let (opened, _) = get(&h.app.app, &format!("/api/items/{raised}"), Some(&h.viewer)).await;
+    let (_, movies) = h.app.signed_in(&h.viewer).get("/api/movies").await;
+    let (opened, _) = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{raised}"))
+        .await;
 
     let listed: Vec<&str> = movies
         .as_array()

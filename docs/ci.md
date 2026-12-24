@@ -532,6 +532,14 @@ the page offers **stable only**. The data is there (`canary` from
 needs a channel switch the way the archive already has one, and a "last
 canary, built N hours ago" line under each platform.
 
+### The Synology package source
+
+`repo-worker.yml` deploys `apps/packages` (packages.kroma.tv) on a change to
+its sources, and from Deploy's `site` job as soon as a stable Release is
+published. The Worker reads GitHub live, but GitHub refuses many of its
+requests, so it also carries the stable package of its last deploy. Without
+that dispatch, a NAS could go on being offered the release before for days.
+
 ### The status page
 
 status.kroma.tv is the one site that does not run on Cloudflare, so that it

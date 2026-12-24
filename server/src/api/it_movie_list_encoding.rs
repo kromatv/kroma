@@ -3,10 +3,8 @@ use std::io::Read;
 use axum::http::{StatusCode, header};
 use serde_json::Value;
 
-use crate::api::test_support::{
-    TestApp, demo_item_id, fetch, hold_at, rate_item, seed_session, test_app,
-};
-use crate::model::{MaturityLevel, Permission};
+use crate::api::test_support::{TestApp, demo_item_id, fetch, hold_at, rate_item, test_app};
+use crate::model::MaturityLevel;
 
 const LIST: &str = "/api/movies?view=card";
 
@@ -99,7 +97,7 @@ async fn a_revisit_holding_the_tag_of_the_compressed_list_is_answered_without_a_
 #[tokio::test]
 async fn a_profile_held_to_a_ceiling_still_gets_its_own_cards_compressed() {
     let t = test_app();
-    let (kid_id, kid) = seed_session(&t.state, "kid@test.dev", "kid", &[Permission::Playback]);
+    let (kid_id, kid) = t.member("kid");
     hold_at(&t.state.db, &kid_id, MaturityLevel::Seven);
     rate_item(&t.state.db, &demo_item_id("Spirited Away"), &[("US", "G")]);
     let whole: Value = serde_json::from_slice(&as_it_is(&t, &t.token).await).unwrap();

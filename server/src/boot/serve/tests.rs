@@ -5,7 +5,9 @@ use tokio::sync::oneshot;
 use tower::ServiceExt;
 
 use super::*;
-use crate::api::test_support::{TestApp, store_settings, test_app};
+use crate::api::test_support::{
+    TestApp, echo_answering, store_settings, test_app, test_app_served_at,
+};
 
 fn quiet_app() -> TestApp {
     let t = test_app();
@@ -84,6 +86,26 @@ async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
     assert!(ended.is_ok());
     assert!(status_of(health).await.is_err());
     assert!(!t.supervisor.host_socket().exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_starts_learns_its_public_address_before_anyone_asks() {
+    let t = test_app_served_at(None, Some(&echo_answering("203.0.113.7\n").await));
+    store_settings(&t, &[("moduleAutoUpdate", json!(false))]);
+    let at_home = || {
+        let house = t.state.direct.household(&t.state.settings);
+        house.holds("203.0.113.7")
+    };
+
+    start_modules(&t.state, &t.supervisor);
+    let learned = tokio::time::timeout(Duration::from_secs(10), async {
+        while !at_home() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+
+    assert!(learned.is_ok());
 }
 
 #[tokio::test]

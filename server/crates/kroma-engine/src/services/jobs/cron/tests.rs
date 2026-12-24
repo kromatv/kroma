@@ -124,6 +124,17 @@ fn open_ended_step_form() {
 }
 
 #[test]
+fn a_step_past_the_end_of_the_field_keeps_only_its_start() {
+    let from = datetime!(2026-01-01 00:00 UTC);
+
+    let first = next("59/250 * * * *", from);
+    let second = next("59/250 * * * *", first);
+
+    assert_eq!(first, datetime!(2026-01-01 00:59 UTC));
+    assert_eq!(second, datetime!(2026-01-01 01:59 UTC));
+}
+
+#[test]
 fn rejects_garbage() {
     assert!(Cron::parse("").is_err());
     assert!(Cron::parse("* * *").is_err());

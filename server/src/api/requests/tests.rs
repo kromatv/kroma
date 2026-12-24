@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, seed_session, send, test_app, TestApp};
+use crate::api::test_support::{seed_session, test_app, TestApp};
 use crate::db;
 use crate::model::{Permission, RequestKind, RequestStatus};
 
@@ -29,7 +29,7 @@ fn asked_for(t: &TestApp, user_id: &str, (id, status): (&str, RequestStatus)) {
 
 async fn withdraw(t: &TestApp, token: &str, id: &str) -> (StatusCode, Value) {
     let uri = format!("/api/requests/{id}");
-    send(&t.app, "DELETE", &uri, Some(token), None).await
+    t.signed_in(token).delete(&uri).await
 }
 
 fn ids(view: &Value) -> Vec<&str> {
@@ -47,7 +47,7 @@ async fn a_requester_withdraws_their_own_request_while_it_waits() {
 
     let answer = withdraw(&t, &token, "r1").await;
 
-    let (_, left) = get(&t.app, "/api/requests", Some(&token)).await;
+    let (_, left) = t.signed_in(&token).get("/api/requests").await;
     assert_eq!(answer, (StatusCode::OK, json!({ "ok": true })));
     assert_eq!(left["requests"], json!([]));
 }
@@ -102,9 +102,9 @@ async fn the_queue_shows_a_requester_their_own_and_a_manager_everyones() {
     asked_for(&t, &ana, ("anas", RequestStatus::Pending));
     asked_for(&t, &ben, ("bens", RequestStatus::Denied));
 
-    let (_, own) = get(&t.app, "/api/requests", Some(&token)).await;
-    let (_, everyones) = get(&t.app, "/api/requests", Some(&t.token)).await;
-    let (_, managers_own) = get(&t.app, "/api/requests?mine=true", Some(&t.token)).await;
+    let (_, own) = t.signed_in(&token).get("/api/requests").await;
+    let (_, everyones) = t.owner().get("/api/requests").await;
+    let (_, managers_own) = t.owner().get("/api/requests?mine=true").await;
 
     assert_eq!(ids(&own), ["anas"]);
     assert_eq!(ids(&everyones), ["anas", "bens"]);
@@ -125,7 +125,7 @@ async fn the_queue_counts_every_outcome() {
         asked_for(&t, &t.user_id, (id, status));
     }
 
-    let (status, view) = get(&t.app, "/api/requests", Some(&t.token)).await;
+    let (status, view) = t.owner().get("/api/requests").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(

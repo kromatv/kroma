@@ -105,8 +105,9 @@ something on a screen, and no device carries its logo or the one of its maker.
 
 A scene is drawn while the reader looks at it. `SceneView` is the room for one. It holds a
 still picture, fetches the live scene when the reader comes within half a screen of it, and
-gives back its memory once they are far away. The picture stays for a reader who asked for
-less motion and on a device that cannot draw the scene:
+gives back its memory once they have gone past. A scene that they fly past is not fetched,
+and [`travel.ts`](./src/lib/travel.ts) says where they are going. The picture stays for a
+reader who asked for less motion and on a device that cannot draw the scene:
 [`device.ts`](./src/lib/device.ts) looks for a graphics card, and remembers a scene that was
 still too slow at half its sharpness. It is `<name>.webp` in
 [`src/assets/home/`](./src/assets/home), and `<name>-tall.webp` on a phone: take both again
@@ -120,7 +121,9 @@ when the scene changes.
 | `usePicture`, `usePictures`, `useSlides` | the pictures a scene is dressed in, on the graphics card and nowhere else. `useSlides` is for a screen that shows one after the other, and holds three at most |
 | `useStart` | plays a film for as long as the scene is seen |
 | `MirrorFloor` | the polished floor. All that stands on it is seen again in it, drawn for every second picture |
-| [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows |
+| [`components/devices/`](./src/components/devices) | a television, a laptop, a tablet, a phone and the machine KROMA runs on, to their real sizes, in metres. A `Screen` is what one shows, under a glass that reflects the lamps of [`studio.ts`](./src/lib/scene/studio.ts) |
+| `Television` | a television and all that its film does around it: its colours on the wall and on the floor, the shadows of what stands `before` it, and a light on those who watch |
+| `ScreenLight`, `ScreenGlow` | the light of a small screen: on the keys of its laptop, and around it |
 | [`components/things/`](./src/components/things) | what several scenes share: lamps, coloured air, a thread of light |
 
 | Live scene | What happens in it |
@@ -136,6 +139,14 @@ when the scene changes.
 | `TogetherScene` | the same film at the same second in two homes, and the thread between them |
 | `JugglerScene` | a Kromie juggles the icons of the modules in the catalog, on the home page and at the top of the modules page |
 | `MachinesScene` | the machines that KROMA runs on |
+
+A screen is a lamp. On the wall and on the floor its light is the film itself, drawn small and
+read out of focus, so the red side of a picture reddens its own side of the wall. A light of
+three.js has one colour, so `useReelLight(film)` gives it the mean colour of the film at the
+second it is at. [`reel-light.ts`](./src/lib/reel-light.ts) holds five of them for each second,
+and `vivid` makes such a colour what the eye makes of it. When the reel changes, take them
+again: `ffmpeg -vf fps=5,scale=32:18` gives the frames, and a colour is the mean of
+one in linear light, written as sRGB.
 
 A scene costs memory for each pixel of its canvas first, then for its pictures, and hardly
 anything for its shapes. So a canvas has two pixels for one of the page at most and 3.4

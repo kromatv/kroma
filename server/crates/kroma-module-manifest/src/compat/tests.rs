@@ -147,6 +147,13 @@ fn ranges_and_wildcards_work() {
 }
 
 #[test]
+fn a_wildcard_takes_a_prerelease_too() {
+    assert!(version_satisfies(Some("*"), "0.2.0-rc.1"));
+    assert!(range_matches("*", "0.2.0-rc.1"));
+    assert!(range_matches(" ", "0.2.0-rc.1"));
+}
+
+#[test]
 fn unparseable_declarations_never_block() {
     assert!(version_satisfies(Some("not-a-version"), "0.1.4"));
     assert!(version_satisfies(Some("1.0.0"), "not-a-version"));

@@ -84,11 +84,11 @@ pub fn slug_eq(raw: &str, slug: &str) -> bool {
     want.next().is_none()
 }
 
-fn is_combining_mark(ch: char) -> bool {
+pub(crate) fn is_combining_mark(ch: char) -> bool {
     matches!(ch, '\u{0300}'..='\u{036F}')
 }
 
-fn base_letter(ch: char) -> Option<char> {
+pub(crate) fn base_letter(ch: char) -> Option<char> {
     if ch.is_ascii_alphanumeric() {
         return Some(ch);
     }
@@ -145,6 +145,7 @@ mod tests {
         assert!(slug_eq("Sammy Davis Jr.", "sammy-davis-jr"));
         assert!(slug_eq("  Michelle Yeoh  ", "michelle-yeoh"));
         assert!(!slug_eq("Ana de Armas", "ana--de-armas"));
+        assert!(!slug_eq("Ana de Armas", "anadearmas"));
         assert!(!slug_eq("Sammy Davis Jr.", "sammy-davis-jr-"));
     }
 

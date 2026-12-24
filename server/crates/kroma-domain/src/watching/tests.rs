@@ -70,6 +70,33 @@ fn this_server_wins_a_tie() {
 }
 
 #[test]
+fn the_flag_already_here_takes_no_resume_point_away() {
+    let here = watched_and_stopped(TODAY, 3_000_000, YESTERDAY);
+
+    let merged = here.merged_with(&watched(TODAY));
+
+    assert_eq!(merged, here);
+}
+
+#[test]
+fn a_state_with_any_part_is_not_empty() {
+    let favourite = Watching {
+        listed: true,
+        ..Watching::default()
+    };
+
+    let empty = [
+        Watching::default(),
+        watched(TODAY),
+        stopped(3_000_000, TODAY),
+        favourite,
+    ]
+    .map(|state| state.is_empty());
+
+    assert_eq!(empty, [true, false, false, false]);
+}
+
+#[test]
 fn a_resume_point_older_than_the_watched_flag_here_does_not_come_back() {
     let here = watched(TODAY);
     let brought = stopped(1_200_000, YESTERDAY);
@@ -258,12 +285,12 @@ fn a_favourite_with_no_time_of_its_own_stays_removed() {
         listed: true,
         ..Default::default()
     };
-    let unlisted = Removed {
-        listed: Some(YESTERDAY),
+    let unlisted = |at: i64| Removed {
+        listed: Some(at),
         ..Removed::default()
     };
 
-    let kept = favourite.newer_than(&unlisted);
+    let kept = [0, YESTERDAY].map(|at| favourite.newer_than(&unlisted(at)));
 
-    assert_eq!(kept, Watching::default());
+    assert_eq!(kept, [Watching::default(); 2]);
 }

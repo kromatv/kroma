@@ -5,10 +5,9 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, demo_show_id, get, hold_at, seed_session, test_app,
-    test_app_with_tmdb,
+    demo_item_id, demo_library_ids, demo_show_id, hold_at, test_app, test_app_with_tmdb,
 };
-use crate::model::{MaturityLevel, Permission};
+use crate::model::MaturityLevel;
 use crate::services::remote_art;
 use serde_json::Value;
 
@@ -17,12 +16,8 @@ async fn people_lookup_accepts_a_library_scope() {
     let t = test_app();
     // Demo carries no cast, so this is an empty-but-200 envelope; it exercises the
     // library-scoped query path.
-    let (status, body): (StatusCode, Value) = get(
-        &t.app,
-        "/api/people?name=Nobody&library=ghost",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body): (StatusCode, Value) =
+        t.owner().get("/api/people?name=Nobody&library=ghost").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Nobody"));
     assert_eq!(body["results"].as_array().map(Vec::len), Some(0));
@@ -32,7 +27,7 @@ async fn people_lookup_accepts_a_library_scope() {
 async fn people_lookup_with_a_blank_name_is_an_empty_envelope() {
     let t = test_app();
     // No `name` -> short-circuits to an empty result set before any query.
-    let (status, body): (StatusCode, Value) = get(&t.app, "/api/people", Some(&t.token)).await;
+    let (status, body): (StatusCode, Value) = t.owner().get("/api/people").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!(""));
     assert_eq!(body["results"].as_array().map(Vec::len), Some(0));
@@ -62,7 +57,7 @@ async fn people_lookup_merges_movie_and_show_credits() {
     }
 
     let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people?name=Ada%20Lovelace", Some(&t.token)).await;
+        t.owner().get("/api/people?name=Ada%20Lovelace").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Ada Lovelace"));
     let results = body["results"].as_array().expect("results");
@@ -71,12 +66,12 @@ async fn people_lookup_merges_movie_and_show_credits() {
     assert!(results.iter().any(|r| r["type"] == json!("show")));
 
     let matrix_lib = demo_library_ids().0;
-    let (_, scoped): (StatusCode, Value) = get(
-        &t.app,
-        &format!("/api/people?name=Ada%20Lovelace&library={matrix_lib}"),
-        Some(&t.token),
-    )
-    .await;
+    let (_, scoped): (StatusCode, Value) = t
+        .owner()
+        .get(&format!(
+            "/api/people?name=Ada%20Lovelace&library={matrix_lib}"
+        ))
+        .await;
     assert_eq!(scoped["results"].as_array().map(Vec::len), Some(1));
     assert_eq!(scoped["results"][0]["type"], json!("movie"));
 }
@@ -96,7 +91,7 @@ async fn a_person_slug_resolves_to_the_credit_it_was_folded_from() {
     }
 
     let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people?name=timothee-chalamet", Some(&t.token)).await;
+        t.owner().get("/api/people?name=timothee-chalamet").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Timothée Chalamet"));
@@ -118,8 +113,7 @@ async fn a_person_id_answers_ahead_of_any_name() {
         .unwrap();
     }
 
-    let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people?name=6384", Some(&t.token)).await;
+    let (status, body): (StatusCode, Value) = t.owner().get("/api/people?name=6384").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Keanu Reeves"));
@@ -129,12 +123,10 @@ async fn a_person_id_answers_ahead_of_any_name() {
 #[tokio::test]
 async fn person_details_are_a_soft_miss_without_a_provider() {
     let t = test_app(); // no TMDB key configured
-    let (status, body): (StatusCode, Value) = get(
-        &t.app,
-        "/api/people/details?name=Ada%20Lovelace",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body): (StatusCode, Value) = t
+        .owner()
+        .get("/api/people/details?name=Ada%20Lovelace")
+        .await;
     // A biography nobody can fetch is not an error: the page still has a
     // filmography to render, so the envelope comes back with a null person.
     assert_eq!(status, StatusCode::OK);
@@ -145,8 +137,7 @@ async fn person_details_are_a_soft_miss_without_a_provider() {
 #[tokio::test]
 async fn person_details_with_a_blank_name_never_reaches_the_provider() {
     let t = test_app_with_tmdb();
-    let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people/details", Some(&t.token)).await;
+    let (status, body): (StatusCode, Value) = t.owner().get("/api/people/details").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!(""));
     assert_eq!(body["person"], Value::Null);
@@ -175,8 +166,7 @@ async fn two_spellings_of_one_slug_answer_with_the_first_and_keep_its_titles() {
         r#"{"tmdbId":2,"tmdbUrl":"","genres":[],"cast":[{"name":"José García"}]}"#,
     );
 
-    let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people?name=jose-garcia", Some(&t.token)).await;
+    let (status, body): (StatusCode, Value) = t.owner().get("/api/people?name=jose-garcia").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Jose Garcia"));
@@ -193,12 +183,8 @@ async fn person_details_ask_the_provider_for_the_id_the_credits_hold() {
         r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace","tmdbId":4242}]}"#,
     );
 
-    let (status, body): (StatusCode, Value) = get(
-        &t.app,
-        "/api/people/details?name=ada-lovelace",
-        Some(&t.token),
-    )
-    .await;
+    let (status, body): (StatusCode, Value) =
+        t.owner().get("/api/people/details?name=ada-lovelace").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Ada Lovelace"));
@@ -239,8 +225,8 @@ async fn person_details_bring_the_person_and_their_filmography_in_one_ask() {
     credit_ada(&t, 4343);
     let path = "/api/people/details?name=ada-lovelace";
 
-    let (status, body): (StatusCode, Value) = get(&t.app, path, Some(&t.token)).await;
-    let (_, again): (StatusCode, Value) = get(&t.app, path, Some(&t.token)).await;
+    let (status, body): (StatusCode, Value) = t.owner().get(path).await;
+    let (_, again): (StatusCode, Value) = t.owner().get(path).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["person"]["tmdbId"], json!(4343));
@@ -257,12 +243,8 @@ async fn a_person_s_portrait_is_named_by_this_server_and_not_fetched_with_the_pa
     let _tmdb = person_with_one_credit(4545);
     credit_ada(&t, 4545);
 
-    let (_, body): (StatusCode, Value) = get(
-        &t.app,
-        "/api/people/details?name=ada-lovelace",
-        Some(&t.token),
-    )
-    .await;
+    let (_, body): (StatusCode, Value) =
+        t.owner().get("/api/people/details?name=ada-lovelace").await;
 
     assert_eq!(
         body["person"]["profileUrl"].as_str(),
@@ -279,11 +261,13 @@ async fn a_held_viewer_s_person_details_leave_the_filmography_out() {
     let t = test_app_with_tmdb();
     let _tmdb = person_with_one_credit(4444);
     credit_ada(&t, 4444);
-    let (kid_id, kid) = seed_session(&t.state, "kid@test.dev", "kid", &[Permission::Playback]);
+    let (kid_id, kid) = t.member("kid");
     hold_at(&t.state.db, &kid_id, MaturityLevel::Ten);
 
-    let (status, body): (StatusCode, Value) =
-        get(&t.app, "/api/people/details?name=ada-lovelace", Some(&kid)).await;
+    let (status, body): (StatusCode, Value) = t
+        .signed_in(&kid)
+        .get("/api/people/details?name=ada-lovelace")
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["person"]["tmdbId"], json!(4444));

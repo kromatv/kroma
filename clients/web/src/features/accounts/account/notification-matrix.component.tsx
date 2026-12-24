@@ -25,6 +25,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CHANNELS, ChannelToggles } from '#web/features/accounts/account/channel-toggles.component';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
 import { useNotificationPrefs } from '#web/features/accounts/account/use-notification-prefs.hook';
 
 const ROW = CONTROL.md;
@@ -67,11 +68,15 @@ export function NotificationMatrix() {
   const t = useT();
   const { prefs: data, save: send } = useNotificationPrefs();
   const [saving, setSaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const save = async (key: string, update: PrefsUpdate) => {
     setSaving(key);
+    setFailed(false);
     try {
       await send(update);
+    } catch {
+      setFailed(true);
     } finally {
       setSaving(null);
     }
@@ -94,6 +99,7 @@ export function NotificationMatrix() {
         <ListRow.Label>{t('notifications.settings')}</ListRow.Label>
         <ListRow.Hint>{t('notifications.settingsHint')}</ListRow.Hint>
       </ListRow.Root>
+      {failed ? <NoteRow color="danger" text={t('account.saveFailed')} /> : null}
       {prefsSections(data).map((section) => (
         <Category key={section.category.category} section={section} saving={saving} save={save} />
       ))}

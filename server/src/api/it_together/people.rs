@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use super::{household, names};
-use crate::api::test_support::{demo_item_id, get, hold_at, rate_item, seed_waiting};
+use crate::api::test_support::{demo_item_id, hold_at, rate_item, seed_waiting};
 use crate::model::MaturityLevel;
 
 fn people_of(item: &str) -> String {
@@ -17,7 +17,7 @@ async fn the_people_are_every_other_account_that_may_see_the_title_sorted_by_nam
     h.member("Ana");
     seed_waiting(&h.t.state, "waits", None);
 
-    let (status, people) = get(&h.t.app, &people_of(&film), Some(&h.t.token)).await;
+    let (status, people) = h.t.owner().get(&people_of(&film)).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(names(&people), ["Ana", "zoe"]);
@@ -30,7 +30,7 @@ async fn someone_whose_libraries_leave_the_title_out_is_not_among_the_people() {
     h.member("ana");
     h.film_watcher("bob");
 
-    let (_, people) = get(&h.t.app, &people_of(&episode), Some(&h.t.token)).await;
+    let (_, people) = h.t.owner().get(&people_of(&episode)).await;
 
     assert_eq!(names(&people), ["ana"]);
 }
@@ -47,8 +47,8 @@ async fn someone_held_below_the_title_s_rating_is_not_among_the_people() {
     let kid = h.member("kid");
     hold_at(&h.t.state.db, &kid.id, MaturityLevel::Ten);
 
-    let (_, for_old) = get(&h.t.app, &people_of(&old), Some(&h.t.token)).await;
-    let (_, for_young) = get(&h.t.app, &people_of(&young), Some(&h.t.token)).await;
+    let (_, for_old) = h.t.owner().get(&people_of(&old)).await;
+    let (_, for_young) = h.t.owner().get(&people_of(&young)).await;
 
     assert_eq!(names(&for_old), Vec::<&str>::new());
     assert_eq!(names(&for_young), ["kid"]);
@@ -61,7 +61,7 @@ async fn a_kids_profile_is_among_the_people_for_a_title_under_its_ceiling_and_sa
     rate_item(&h.t.state.db, &film, &[("US", "G")]);
     let kid = h.kids("Léo");
 
-    let (_, people) = get(&h.t.app, &people_of(&film), Some(&h.t.token)).await;
+    let (_, people) = h.t.owner().get(&people_of(&film)).await;
 
     assert_eq!(
         people,
@@ -75,7 +75,7 @@ async fn a_caller_who_may_not_see_the_title_is_told_it_does_not_exist() {
     let h = household();
     let bob = h.film_watcher("bob");
 
-    let (status, _) = get(&h.t.app, &people_of(&episode), Some(&bob.token)).await;
+    let (status, _) = h.t.signed_in(&bob.token).get(&people_of(&episode)).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }

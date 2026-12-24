@@ -16,7 +16,7 @@ use super::title::{
 };
 use super::RosterEpisode;
 
-const REFRESH_MIN_INTERVAL_MS: i64 = 6 * 60 * 60 * 1000;
+pub(super) const REFRESH_MIN_INTERVAL_MS: i64 = 6 * 60 * 60 * 1000;
 
 /// Re-reads every monitored title from TMDB: a show's monitored seasons take
 /// the episodes announced since, a season announced above the last one joins
@@ -55,7 +55,7 @@ fn due_titles<S: HostStorage>(state: &S, now: i64) -> Result<Vec<MonitoredTitle>
     Ok(titles)
 }
 
-fn needs_refresh(title: &MonitoredTitle, now: i64) -> bool {
+pub(super) fn needs_refresh(title: &MonitoredTitle, now: i64) -> bool {
     let recent = title
         .refreshed_at
         .is_some_and(|at| now - at < REFRESH_MIN_INTERVAL_MS);

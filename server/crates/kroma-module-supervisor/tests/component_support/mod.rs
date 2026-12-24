@@ -127,7 +127,6 @@ impl Server {
             host_token: "fabric".into(),
             db_path: data_dir.join("kroma.db"),
             data_dir: data_dir.clone(),
-            reserved_ids: Vec::new(),
             server_version: "0.1.4".into(),
             core_schema: Default::default(),
             log_line: Some(Arc::new(move |_, line| {

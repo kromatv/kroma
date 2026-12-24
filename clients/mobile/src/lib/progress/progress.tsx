@@ -123,6 +123,7 @@ function useReplay(client: KromaClient | null, serverUrl: string | null, userId:
       if (!live) {
         return;
       }
+      stopTimer();
       failures = report && report.kept > 0 ? failures + 1 : 0;
       if (failures > 0) {
         timer.current = setTimeout(() => void pass(), replayBackoffMs(failures));

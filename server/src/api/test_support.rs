@@ -104,7 +104,6 @@ fn test_supervisor(data_dir: &Path) -> Arc<kroma_module_supervisor::Supervisor> 
         host_token: "test-host-token".into(),
         db_path: data_dir.join("kroma.db"),
         data_dir: data_dir.to_path_buf(),
-        reserved_ids: Vec::new(),
         server_version: "0.0.0-test".into(),
         core_schema: kroma_module_store::core_schema().clone(),
         log_line: None,
@@ -247,15 +246,6 @@ fn build_app_answering(
     let data_dir = tmp.path().to_path_buf();
     let db = db::init(&data_dir.join("kroma.db")).expect("init db");
 
-    // Mirrors `main::apply_module_schema` so module-owned tables a read path
-    // touches (e.g. acquisition tables) exist.
-    {
-        let conn = db.get().expect("db conn");
-        for migration in kroma_module_kernel::module_migrations() {
-            db::apply_migrations(&conn, migration).expect("apply module schema");
-        }
-    }
-
     let mut config = test_config(data_dir.clone());
     config.tmdb_api_key = tmdb_api_key.map(str::to_string);
     configure(&mut config);
@@ -321,26 +311,9 @@ pub fn seed_session(
     username: &str,
     perms: &[Permission],
 ) -> (String, String) {
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
     let user =
         db::create_user(&state.db, email, username, "test-hash", perms).expect("create user");
-    let access = format!("access-{}-{n}", std::process::id());
-    db::create_access_token(
-        &state.db,
-        &access,
-        &user.id,
-        FUTURE,
-        true,
-        &db::DeviceHints {
-            user_agent: Some("integration-test".to_string()),
-            language: Some("fr".to_string()),
-            ..Default::default()
-        },
-    )
-    .expect("create access token");
-    let token = format!("session-{}-{n}", std::process::id());
-    db::create_session(&state.db, &token, &user.id, FUTURE, Some(&access)).expect("create session");
-    (user.id, token)
+    signed_in_once(state, user.id)
 }
 
 /// Like [`seed_session`] but stores a real PBKDF2 hash of `password`, so
@@ -353,26 +326,48 @@ pub fn seed_session_pw(
     password: &str,
     perms: &[Permission],
 ) -> (String, String) {
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
     let hash = crate::services::auth::hash_password(password);
     let user = db::create_user(&state.db, email, username, &hash, perms).expect("create user");
+    signed_in_once(state, user.id)
+}
+
+fn signed_in_once(state: &SharedState, user_id: String) -> (String, String) {
+    let n = SEQ.fetch_add(1, Ordering::Relaxed);
     let access = format!("access-{}-{n}", std::process::id());
-    db::create_access_token(
-        &state.db,
-        &access,
-        &user.id,
-        FUTURE,
-        true,
-        &db::DeviceHints {
-            user_agent: Some("integration-test".to_string()),
-            language: Some("fr".to_string()),
-            ..Default::default()
-        },
-    )
-    .expect("create access token");
+    let device = db::DeviceHints {
+        user_agent: Some("integration-test".to_string()),
+        language: Some("fr".to_string()),
+        ..Default::default()
+    };
+    db::create_access_token(&state.db, &access, &user_id, FUTURE, true, &device)
+        .expect("create access token");
     let token = format!("session-{}-{n}", std::process::id());
-    db::create_session(&state.db, &token, &user.id, FUTURE, Some(&access)).expect("create session");
-    (user.id, token)
+    db::create_session(&state.db, &token, &user_id, FUTURE, Some(&access)).expect("create session");
+    (user_id, token)
+}
+
+impl TestApp {
+    /// Runs `script` on the live database, to reshape it out from under the app.
+    pub fn sql(&self, script: &str) {
+        let conn = self.state.db.get().expect("a connection");
+        conn.execute_batch(script).expect("reshape the database");
+    }
+
+    /// An account that may only watch, signed in: its id and its session.
+    pub fn member(&self, name: &str) -> (String, String) {
+        self.account(name, &[Permission::Playback])
+    }
+
+    /// Like [`TestApp::member`], with a password it can sign in with.
+    pub fn member_with(&self, name: &str, password: &str) -> (String, String) {
+        let email = format!("{name}@test.dev");
+        seed_session_pw(&self.state, &email, name, password, &[Permission::Playback])
+    }
+
+    /// An account holding `rights`, signed in: its id and its session.
+    pub fn account(&self, name: &str, rights: &[Permission]) -> (String, String) {
+        seed_session(&self.state, &format!("{name}@test.dev"), name, rights)
+    }
 }
 
 /// A title backed by real bytes on disk, alongside the demo catalogue, so the
@@ -527,10 +522,17 @@ pub fn demo_show_id(title: &str) -> String {
 /// way the one behind `KROMA_PUBLIC_IP_URL` names a house's public address.
 pub async fn echo_answering(address: &'static str) -> String {
     let app = axum::Router::new().route("/", axum::routing::get(move || async move { address }));
+    let base = stub_service(app).await;
+    format!("{base}/")
+}
+
+/// Another service the server talks to, `app` answering on loopback. Returns the
+/// address it is reached at, with no path.
+pub async fn stub_service(app: Router) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    format!("http://{addr}/")
+    format!("http://{addr}")
 }

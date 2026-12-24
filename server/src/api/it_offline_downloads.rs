@@ -4,10 +4,8 @@ use axum::http::StatusCode;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, get, grant_libraries, raw, seed_playable_item, seed_session,
-    send, test_app, TestApp,
+    demo_item_id, demo_library_ids, grant_libraries, raw, seed_playable_item, test_app, TestApp,
 };
-use crate::model::Permission;
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
 
@@ -47,7 +45,7 @@ pub(in crate::api) fn clip_with(audio_tracks: usize, subtitles: usize) -> Vec<u8
 
 async fn playable(t: &TestApp) -> String {
     let stand_in = seed_playable_item(&t.state, "Heat", b"");
-    let (_, item) = get(&t.app, &format!("/api/items/{stand_in}"), Some(&t.token)).await;
+    let (_, item) = t.owner().get(&format!("/api/items/{stand_in}")).await;
     let tracks = item["audioTracks"].as_array().map_or(0, Vec::len);
     seed_playable_item(&t.state, "Heat", &clip(tracks))
 }
@@ -60,7 +58,7 @@ async fn prepared_with(t: &TestApp, item: &str, query: &str) -> Value {
     let uri = format!("/api/items/{item}/download/prepare?{query}");
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
-        let (status, body) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
+        let (status, body) = t.owner().post(&uri, None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         if body["status"] != "preparing" || Instant::now() > deadline {
             return body;
@@ -138,7 +136,7 @@ fn made_ahead(t: &TestApp) -> Vec<usize> {
 async fn a_download_keeps_only_the_audio_tracks_it_names() {
     let t = test_app();
     let item = playable(&t).await;
-    let (_, title) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let (_, title) = t.owner().get(&format!("/api/items/{item}")).await;
     let tracks = title["audioTracks"].as_array().map_or(0, Vec::len);
     let first = title["audioTracks"][0]["index"].as_u64().unwrap_or(0);
 
@@ -180,12 +178,10 @@ async fn a_title_that_cannot_be_made_ahead_is_left_to_the_streamed_download() {
     let item = seed_playable_item(&t.state, "Heat", b"not a film");
 
     let made = prepared(&t, &item).await;
-    let (status, _) = get(
-        &t.app,
-        &format!("/api/items/{item}/download?video=h264"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .get(&format!("/api/items/{item}/download?video=h264"))
+        .await;
 
     assert_eq!(made, serde_json::json!({ "status": "stream" }));
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -199,12 +195,10 @@ async fn a_streamed_download_waits_its_turn_while_every_slot_is_taken() {
     let slots = u32::try_from(streamed.available_permits()).unwrap();
     let _held = streamed.acquire_many_owned(slots).await.unwrap();
 
-    let (status, body) = get(
-        &t.app,
-        &format!("/api/items/{item}/download?video=h264"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .get(&format!("/api/items/{item}/download?video=h264"))
+        .await;
 
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
 }
@@ -215,14 +209,10 @@ async fn a_title_whose_file_went_away_cannot_be_prepared() {
     let item = seed_playable_item(&t.state, "Heat", b"bytes");
     std::fs::remove_file(t.state.config.data_dir.join("Heat.mp4")).unwrap();
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        &format!("/api/items/{item}/download/prepare"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(&format!("/api/items/{item}/download/prepare"), None)
+        .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
 }
@@ -230,22 +220,16 @@ async fn a_title_whose_file_went_away_cannot_be_prepared() {
 #[tokio::test]
 async fn a_title_outside_the_grant_cannot_be_prepared() {
     let t = test_app();
-    let (viewer_id, viewer) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (viewer_id, viewer) = t.member("viewer");
     grant_libraries(&t.state, &viewer_id, &[demo_library_ids().0]);
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &format!("/api/items/{}/download/prepare", demo_item_id("Islands")),
-        Some(&viewer),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&viewer)
+        .post(
+            &format!("/api/items/{}/download/prepare", demo_item_id("Islands")),
+            None,
+        )
+        .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -255,7 +239,7 @@ async fn a_download_carries_its_own_text_subtitles_then_the_file_beside_it_as_tr
     let t = test_app();
     std::fs::write(t.state.config.data_dir.join("Heat.fr.srt"), SRT).unwrap();
     let stand_in = seed_playable_item(&t.state, "Heat", b"");
-    let (_, title) = get(&t.app, &format!("/api/items/{stand_in}"), Some(&t.token)).await;
+    let (_, title) = t.owner().get(&format!("/api/items/{stand_in}")).await;
     let audio = title["audioTracks"].as_array().map_or(0, Vec::len);
     let listed = title["subtitles"].as_array().cloned().unwrap_or_default();
     let own = listed.len() - 1;

@@ -1,8 +1,4 @@
-use super::{
-    demo_item_id, demo_library_ids, grant_libraries, media_ticket_for, seed_session, test_app,
-    TestApp,
-};
-use crate::model::Permission;
+use super::{demo_item_id, demo_library_ids, grant_libraries, media_ticket_for, test_app, TestApp};
 
 pub const FILM: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 
@@ -15,12 +11,7 @@ pub struct Household {
 
 pub fn household_where_the_viewer_only_sees_films() -> Household {
     let app = test_app();
-    let (viewer_id, viewer) = seed_session(
-        &app.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (viewer_id, viewer) = app.member("viewer");
     let (movies_lib, _shows_lib) = demo_library_ids();
     grant_libraries(&app.state, &viewer_id, &[movies_lib]);
     let ticket = media_ticket_for(&app.state, &viewer);

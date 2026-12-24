@@ -81,8 +81,7 @@ pub struct ModuleManifest {
 }
 
 impl ModuleManifest {
-    /// Start a manifest with the required fields; chain the builder methods for
-    /// the rest.
+    /// A manifest with the required fields, and nothing else.
     pub fn new(
         id: impl Into<String>,
         name: impl Into<String>,
@@ -95,15 +94,5 @@ impl ModuleManifest {
             version: version.into(),
             ..Self::default()
         }
-    }
-
-    pub fn describe(mut self, description: impl Into<String>) -> Self {
-        self.description = description.into();
-        self
-    }
-
-    pub fn needs(mut self, module_id: impl Into<String>) -> Self {
-        self.dependencies.push(Dependency::new(module_id));
-        self
     }
 }

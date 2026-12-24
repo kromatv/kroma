@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, installed_module, raw, test_app};
+use crate::api::test_support::{installed_module, raw, test_app};
 
 fn install_frontend(t: &crate::api::test_support::TestApp) {
     let fe = t
@@ -118,7 +118,7 @@ fn listed(body: &serde_json::Value, id: &str) -> serde_json::Value {
 }
 
 async fn revision_of(t: &crate::api::test_support::TestApp, id: &str) -> String {
-    let (_, body) = get(&t.app, "/api/modules", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/modules").await;
     listed(&body, id)["frontend"]["revision"]
         .as_str()
         .unwrap()
@@ -138,7 +138,7 @@ async fn the_module_list_names_the_frontend_and_what_its_entry_reads() {
         .join("tv.kroma.notes/fe");
     std::fs::write(fe.join("shared.json"), r#"{ "react": ["*"] }"#).unwrap();
 
-    let (status, body) = get(&t.app, "/api/modules", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/modules").await;
 
     assert_eq!(status, StatusCode::OK);
     let notes = listed(&body, "tv.kroma.notes");
@@ -152,7 +152,7 @@ async fn a_module_whose_bundle_carries_no_entry_lists_no_frontend() {
     let t = test_app();
     installed_module(&t, "tv.kroma.parser", FE_REMOTE);
 
-    let (_, body) = get(&t.app, "/api/modules", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/modules").await;
 
     let parser = listed(&body, "tv.kroma.parser");
     assert!(parser.get("feRemote").is_none(), "{parser}");
