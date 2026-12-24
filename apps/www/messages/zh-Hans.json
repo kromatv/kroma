@@ -621,7 +621,7 @@
   "plus_moment_share_title": "一个许可证，大家都能用",
   "plus_moment_share_body": "家人和朋友在自己家里，用已有的账户观看，无需付费。",
   "plus_moment_direct_title": "能直连就直连",
-  "plus_moment_direct_body": "KROMA 会向路由器请求直连，并在直连更好时使用。这种方式免费、没有限制，也不计入方案流量。你可以随时关闭。",
+  "plus_moment_direct_body": "KROMA 会向路由器请求直连，并在直连更好时使用。这种方式免费、没有限制，也不计入方案流量。你可以随时关闭。使用 KROMA 0.1.40 时，请先在“服务器 > 网络”中开启 HTTPS。",
   "plus_moment_screens_title": "在每一块屏幕上",
   "plus_moment_screens_body": "手机、平板、浏览器、电脑和电视。从上次停下的地方继续观看。",
   "plus_know_yours": "你看到的",

@@ -624,7 +624,7 @@
   "plus_moment_share_title": "Eine Lizenz für alle",
   "plus_moment_share_body": "Familie und Freunde schauen bei sich zu Hause, mit dem Konto, das sie schon haben. Sie zahlen nichts.",
   "plus_moment_direct_title": "Direkt zu deinem Server, wenn es geht",
-  "plus_moment_direct_body": "KROMA fragt deinen Router nach einem direkten Weg und nimmt ihn, wenn er der bessere ist. Das ist kostenlos, unbegrenzt und zählt nie zu deinem Angebot. Du kannst es ausschalten.",
+  "plus_moment_direct_body": "KROMA fragt deinen Router nach einem direkten Weg und nimmt ihn, wenn er der bessere ist. Das ist kostenlos, unbegrenzt und zählt nie zu deinem Angebot. Du kannst es ausschalten. Schalte bei KROMA 0.1.40 zuerst HTTPS unter Server > Netzwerk ein.",
   "plus_moment_screens_title": "Auf jedem Bildschirm",
   "plus_moment_screens_body": "Smartphone, Tablet, Browser, Computer und Fernseher. Der Film geht dort weiter, wo du aufgehört hast.",
   "plus_know_yours": "Was du siehst",
