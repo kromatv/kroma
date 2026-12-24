@@ -22,9 +22,12 @@ export function useSheetMinHeight(): number {
   return Math.min(MIN_HEIGHT, Math.round(height * MIN_SHARE));
 }
 
-/** True inside a sheet a wide window draws as a centered dialog: its parts
- *  leave the bottom sheet's own lists, fields and floor out there. */
-export const SheetInDialog = createContext(false);
+/** What draws the sheet around its parts: our own drawer, the system's sheet,
+ *  or the dialog of a wide window. Only the drawer needs lists, fields and a
+ *  floor of its own. */
+export type SheetFrame = 'drawer' | 'system' | 'dialog';
+
+export const SheetFrameContext = createContext<SheetFrame>('drawer');
 
 export function SheetBackdrop(props: Readonly<BottomSheetBackdropProps>) {
   return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.6} />;
@@ -36,7 +39,18 @@ export function SheetBackdrop(props: Readonly<BottomSheetBackdropProps>) {
  * the caller's `style` override.
  */
 export function SheetBody(props: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
-  return use(SheetInDialog) ? <DialogBody {...props} /> : <DrawerBody {...props} />;
+  const Body = BODIES[use(SheetFrameContext)];
+  return <Body {...props} />;
+}
+
+const BODIES = { drawer: DrawerBody, system: SystemBody, dialog: DialogBody };
+
+function SystemBody({
+  children,
+  style,
+}: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
+  const s = useStyles(sDefinition);
+  return <Box style={[s.body, s.underGrabber, style]}>{children}</Box>;
 }
 
 function DialogBody({
@@ -73,6 +87,7 @@ const sDefinition = styles({
   surface: { bg: 'surface2', borderTopStartRadius: radius.xl, borderTopEndRadius: radius.xl },
   grabber: { w: 40, bg: 'textDim' },
   body: { px: spacing.md, pt: spacing.sm },
+  underGrabber: { pt: spacing.lg, pb: spacing.sm },
   title: { ...type.title, mb: spacing.md, color: 'text' },
 });
 
