@@ -1,9 +1,8 @@
 import type { PerfSegmentRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { type SortColumn, Table } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { PerfFlags } from '#admin/features/performance/performance-flags.component';
 import {
   figuresLine,
   figuresOf,
@@ -19,15 +18,15 @@ import {
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
+import { PerfName } from '#admin/features/performance/performance-name.component';
 
 const COLUMNS: readonly PerfColumn[] = [
-  { column: 'label', labelKey: 'perf.colStatement', flex: 3, min: 260 },
+  { column: 'label', labelKey: 'perf.colStatement', flex: 1, min: 260 },
   { column: 'count', labelKey: 'perf.colCalls', width: 84, align: 'end' },
   { column: 'total', labelKey: 'perf.colTotal', width: 96, align: 'end' },
   { column: 'p95', labelKey: 'perf.colP95', width: 92, align: 'end' },
   { column: 'max', labelKey: 'perf.colMax', width: 92, align: 'end' },
   { column: 'rows', labelKey: 'perf.colRowsPerCall', width: 120, align: 'end' },
-  { labelKey: 'perf.colFlags', flex: 1.4, min: 160 },
 ];
 
 function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
@@ -36,23 +35,13 @@ function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
   return (
     <PerfRow open={{ segment: row.key }} name={label} meta={figuresLine(row, t)} flags={row.flags}>
       <Table.Cell>
-        <Box minW={0}>
-          <Text variant="meta" font="mono" lines={1}>
-            {label}
-          </Text>
-          <Text variant="meta" color="textDim" lines={1}>
-            {row.origin ?? row.kind}
-          </Text>
-        </Box>
+        <PerfName name={label} origin={row.origin ?? row.kind} flags={row.flags} />
       </Table.Cell>
       {figuresOf(row, SEGMENT_FIGURES).map(([column, value]) => (
         <Table.Cell key={column}>
           <PerfNumber>{value}</PerfNumber>
         </Table.Cell>
       ))}
-      <Table.Cell>
-        <PerfFlags flags={row.flags} />
-      </Table.Cell>
     </PerfRow>
   );
 }
