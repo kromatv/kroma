@@ -1,4 +1,5 @@
 import type { Catalog } from '@kromatv/i18n';
+import catalogFiles from 'virtual:kroma-catalog-files';
 import localeNames from 'virtual:kroma-locale-names';
 
 // The Vite half; `catalogs.ts` beside it is Metro's. No catalog ships up front.
@@ -12,4 +13,12 @@ export const names: Readonly<Record<string, string>> | undefined = localeNames;
 
 export const deferred: Record<string, () => Catalog> = {};
 
-export const lazy = () => import('./catalog-files').then((files) => files.sources);
+const fetched = (file: string, locale: string) => async (): Promise<Catalog> => {
+  const { sources } = await import('./catalog-files');
+  return sources[file]?.[locale]?.() ?? {};
+};
+
+const inEachLanguage = (file: string) =>
+  Object.fromEntries(Object.keys(localeNames).map((locale) => [locale, fetched(file, locale)]));
+
+export const lazy = Object.fromEntries(catalogFiles.map((file) => [file, inEachLanguage(file)]));

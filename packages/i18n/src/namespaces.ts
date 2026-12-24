@@ -25,12 +25,6 @@ export interface Reach {
   whole(locale: string): boolean;
 }
 
-/** Catalog files nothing announced, by file: at hand, or a loader that fetches
- *  the list. */
-export type OfferedCatalogs = OfferedList | (() => Promise<OfferedList>);
-
-type OfferedList = Readonly<Record<string, NamespaceCatalogs>>;
-
 const ALONE: Reach = { chain: (locale) => [locale], whole: () => true };
 
 /** Where a landed catalog goes, and how a view hears that a locale is whole. */
@@ -44,9 +38,8 @@ export interface CatalogSink {
  * have landed. A file is a file, or one of the files a file is split
  * into. One a chunk announced is `needed`: its catalog for every warmed locale
  * is fetched at once. One only the folder glob offered is fetched when a key
- * of its file misses. The list of those may itself be a loader, called with the
- * first key the announced files do not answer. A view is told once per locale,
- * when the last fetch in flight for it lands, rather than once per file.
+ * of its file misses. A view is told once per locale, when the last fetch
+ * in flight for it lands, rather than once per file.
  *
  * A locale that is not complete in a file is fetched together with the
  * locales it falls back to, down to the first complete one, so an unfinished
@@ -59,7 +52,6 @@ export class Namespaces {
   private readonly warmed = new Set<string>();
   private readonly inFlight = new Map<string, Set<Promise<void>>>();
   private readonly pendingByLocale = new Map<string, Promise<void>>();
-  private list: (() => Promise<OfferedList>) | null = null;
 
   constructor(
     private readonly sink: CatalogSink,
@@ -109,17 +101,6 @@ export class Namespaces {
     return false;
   }
 
-  /** Files a key may turn out to need, fetched when one of theirs misses. */
-  offer(offered: OfferedCatalogs): void {
-    if (typeof offered === 'function') {
-      this.list = offered;
-      return;
-    }
-    for (const [file, catalogs] of Object.entries(offered)) {
-      this.announce(file, catalogs, false);
-    }
-  }
-
   /** From now on, fetch every needed catalog for `locale`. */
   warm(locale: string): void {
     if (this.warmed.has(locale)) {
@@ -163,27 +144,12 @@ export class Namespaces {
     return this.pending(locale) ?? LANDED;
   }
 
-  /** A key nothing answered in `locale`: fetch every file of its namespace
-   *  for that locale, leaving alone a catalog whose fetch already failed, and
-   *  the list of the other files once nothing announced is on its way. */
+  /** A key nothing answered in `locale`: fetch every file of its file
+   *  for that locale, leaving alone a catalog whose fetch already failed. */
   missed(key: string, locale: string): void {
     for (const file of this.byNamespace.get(namespaceOf(key)) ?? []) {
       this.want(file, locale, false);
     }
-    const { list } = this;
-    if (!list || this.inFlight.get(locale)?.size) {
-      return;
-    }
-    this.list = null;
-    const flight: Promise<void> = list().then(
-      (offered) => {
-        this.offer(offered);
-        this.missed(key, locale);
-        this.landed(flight);
-      },
-      () => this.landed(flight),
-    );
-    this.flying(locale).add(flight);
   }
 
   private want(file: string, rendered: string, retry = true): void {

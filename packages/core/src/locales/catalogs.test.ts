@@ -1,5 +1,7 @@
 import {
+  type AnyI18n,
   type Catalog,
+  createI18n,
   hasUnresolvedRef,
   LABEL_NAMESPACE,
   type Locale,
@@ -8,8 +10,7 @@ import {
 } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
 import { i18n } from '../i18n';
-import { sources } from './catalog-files';
-import { catalogs, names } from './catalogs';
+import { catalogs, lazy, names } from './catalogs';
 
 interface GlobHost {
   glob(pattern: string, options: { eager: true; import: 'default' }): Record<string, Catalog>;
@@ -45,15 +46,37 @@ describe('the discovered catalogs', () => {
     expect(names?.[i18n.defaultLocale]).toBe(
       fileOf(LABEL_NAMESPACE, i18n.defaultLocale)[`lang.${i18n.defaultLocale}`],
     );
-    expect(Object.keys(sources).sort()).toEqual(
-      [...new Set(files.map((file) => file.file))].sort(),
-    );
+    expect(Object.keys(lazy).sort()).toEqual([...new Set(files.map((file) => file.file))].sort());
   });
 
   it('fetch a file one locale at a time', async () => {
-    const nav = await sources.nav?.[i18n.defaultLocale]?.();
+    const nav = await lazy.nav?.[i18n.defaultLocale]?.();
 
     expect(nav).toEqual(fileOf('nav', i18n.defaultLocale));
+  });
+
+  it('read as empty in a language that has not started the file', async () => {
+    const without = files.flatMap(({ file }) =>
+      locales
+        .filter((locale) => !files.some((own) => own.file === file && own.locale === locale))
+        .map((locale) => ({ file, locale })),
+    );
+    const fetches = without.flatMap(({ file, locale }) => lazy[file]?.[locale] ?? []);
+
+    const read = await Promise.all(fetches.map((fetchIt) => fetchIt()));
+
+    expect(read).toEqual(without.map(() => ({})));
+  });
+
+  it('keep a screen waiting for a key of theirs, and never for words that are not a key', () => {
+    const fresh: AnyI18n = createI18n({ catalogs, lazy, defaultLocale: 'en' });
+    fresh.warm('en');
+
+    fresh.translator('en')('Downloads');
+    expect(fresh.pending('en')).toBeNull();
+
+    fresh.translator('en')('nav.home');
+    expect(fresh.pending('en')).not.toBeNull();
   });
 
   it('resolve every $t() reference they write', () => {

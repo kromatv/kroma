@@ -66,11 +66,6 @@ export const { i18n, translate, LOCALES, DEFAULT_LOCALE, detectLocale } = define
 });
 ```
 
-`lazy` also takes a function that returns that list, called with the first key
-no fetched catalog answers. With many files and languages the list is long:
-`lazy: () => import('./catalog-files').then((files) => files.sources)` keeps it
-out of the first chunk.
-
 **The Vite plugin.** It writes the declaration the reference above points at,
 and it bundles each catalog file with the code that reads it (see below):
 
