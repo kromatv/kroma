@@ -1039,3 +1039,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
 - **SURF-65** (SHIPPED) - A device that decodes AV1 can ask for a **smaller download** instead:
 - **SURF-66** (SHIPPED) - The server makes smaller downloads only while nobody watches or
+- **SURF-67** (SHIPPED) - On a phone and a tablet, a long press on the app's icon offers to

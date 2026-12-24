@@ -184,6 +184,9 @@ web is where the pointer model lives.
 - **SURF-24** (SHIPPED) - **Touch**, on mobile, means targets sized for a thumb, gestures for
   scrub and dismiss, no hover state to depend on, and layouts that reflow to a held phone.
   Anything that only works with a cursor is redesigned, not shrunk.
+- **SURF-67** (SHIPPED) - On a phone and a tablet, a long press on the app's icon offers to
+  go on with the title last watched, and opens search, the viewer's list or the downloads,
+  each in one press. A device no one is signed in on offers none of them.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
