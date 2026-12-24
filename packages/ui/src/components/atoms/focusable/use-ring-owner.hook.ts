@@ -1,8 +1,9 @@
-import { type RefObject, useCallback, useMemo, useState } from 'react';
+import { type RefObject, useMemo, useState, useSyncExternalStore } from 'react';
 import { type StyleScope, sharedStyle } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { Radius } from '#ui/core/tokens/layout';
 import type { FocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import { createRingParts } from '#ui/lib/focus-ring/ring-parts';
 import { type RingPlacement, ringOf, useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { useRingShapeCheck } from '#ui/lib/focus-ring/ring-shape-check.hook';
 
@@ -22,6 +23,16 @@ const cornerOf = (placement: RingPlacement, corner: Radius | undefined, scope: S
   placement !== 'inside' || corner === undefined
     ? null
     : sharedStyle(`ring-scope:corner:${corner}`, { radius: corner }, scope);
+
+const nobody = () => false;
+
+/** Whether a <FocusRing> inside has taken the ring, asked only while the ring
+ *  is `lit`: a part that mounts in the dark draws the control no second time. */
+function useRingParts({ lit }: Readonly<{ lit: boolean }>) {
+  const [parts] = useState(createRingParts);
+  const taken = useSyncExternalStore(parts.subscribe, lit ? parts.taken : nobody, nobody);
+  return { claim: parts.claim, taken };
+}
 
 interface RingOwnerInput {
   ring: boolean | RingPlacement;
@@ -49,16 +60,12 @@ export function useRingOwner({
   const lit = hovered && !inert;
   const ringToken = ringOf(placement);
   const corner = cornerOf(placement, scoped?.corner, style);
-  const [parts, setParts] = useState(0);
-  const claim = useCallback(() => {
-    setParts((count) => count + 1);
-    return () => setParts((count) => count - 1);
-  }, []);
+  const { claim, taken } = useRingParts({ lit: visible || lit });
   const part = useMemo<FocusRingPart>(
     () => ({ visible, hovered: lit, token: ring === false ? null : ringToken, claim }),
     [visible, lit, ring, ringToken, claim],
   );
-  const showRing = ring !== false && parts === 0;
+  const showRing = ring !== false && !taken;
   useRingShapeCheck({ box, label, showRing, visible, hovered: lit });
   return { ringToken, showRing, part, corner };
 }

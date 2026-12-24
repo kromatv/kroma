@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { Profiler, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { activeTheme } from '#ui/core';
@@ -129,6 +129,40 @@ describe('the ring a part wears', () => {
     fireEvent.pointerEnter(painted('Tuile'));
 
     expect(wearsRing(art())).toBe(false);
+  });
+});
+
+const around = (part: ReactNode) => (
+  <FocusScope>
+    <FocusRegion>
+      <Focusable autoFocus label="Tuile">
+        {part}
+      </Focusable>
+    </FocusRegion>
+  </FocusScope>
+);
+
+describe('a part that takes the ring as it mounts', () => {
+  it('does not draw the control a second time', () => {
+    const drawn = vi.fn();
+
+    render(
+      <Profiler id="tile" onRender={drawn}>
+        <Tile />
+      </Profiler>,
+    );
+
+    expect(drawn).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes it from a control that wears it, and gives it back as it leaves', () => {
+    const { rerender } = render(around(null));
+    const before = wearsRing(painted('Tuile'));
+    rerender(around(<FocusRing />));
+    const during = wearsRing(painted('Tuile'));
+    rerender(around(null));
+
+    expect([before, during, wearsRing(painted('Tuile'))]).toEqual([true, false, true]);
   });
 });
 
