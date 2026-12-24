@@ -15,7 +15,10 @@
     "android": {
       "package": "tv.kroma.kit"
     },
-    "plugins": [["@react-native-tvos/config-tv", { "showVerboseWarnings": false }]],
+    "plugins": [
+      ["@react-native-tvos/config-tv", { "showVerboseWarnings": false }],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ],
     "experiments": {
       "tsconfigPaths": true
     }

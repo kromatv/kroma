@@ -1,0 +1,80 @@
+# UI performance
+
+`bun run perf:ui` says what each component of the kit costs, and what a branch
+changed. It builds the kit for production, mounts every story as its page opens
+it, and reports two times for each component:
+
+- **Appears**: from the first line React runs for it to the page laid out.
+- **Renders again**: the same tree drawn once more with nothing changed, which
+  is what a parent's update costs.
+
+```bash
+bun run perf:ui                                # the 15 costliest, on each screen
+bun run perf:ui --against main                 # what this branch changed
+bun run perf:ui --only card,row --on tv        # some components, on one screen
+bun run perf:ui --out report.md                # keep the report
+```
+
+A run takes about 15 seconds. Five are made on each screen and the middle one
+counts, so a report on the three screens takes four minutes, and seven with
+`--against`, which measures two builds. The other commit is checked out apart,
+in the computer's temporary folder, and the runs of the two builds alternate.
+
+A computer changes speed from one second to the next, so every measurement is
+counted against a fixed piece of work timed beside it
+(`src/bench/yardstick.ts`), then written in milliseconds at the best speed seen.
+Two reports on the same build give totals within 3% of each other. A component
+is listed as moved when all its runs in one build are quicker than all its runs
+in the other. Chance does that about once in a hundred components, so measure a
+short list again, with `--only`, before you act on it.
+
+## Where it runs
+
+| `--on` | What |
+| --- | --- |
+| `desktop` | A 1440x900 window of Chromium |
+| `phone` | A 390x844 window. The times are four times this computer's, as a phone would take |
+| `tv` | A 1920x1080 window. The times are six times this computer's |
+| `browser` | The browser of any device on the network: open the address the command prints, on an iPhone, a Samsung television, or anything else |
+| `android` | The KROMA Kit app on the phone or television `adb` is connected to |
+
+The first three run without `--on`. `CHROMIUM_PATH` names a Chromium to use in
+place of Playwright's.
+
+The web screens and the browsers run react-native-web, as the web client and
+the Samsung, LG and desktop shells do. The Android app runs Hermes and React
+Native's own views, as the phone and Android TV apps do. Install it once, as a
+release build, and measure it as often as needed:
+
+```bash
+bun run --filter '@kromatv/kit' android --variant release
+bun run perf:ui --on android --save before.json
+# change something, install again
+bun run perf:ui --on android --against before.json
+```
+
+An installed app has no other build beside it, so it is compared with a file
+that `--save` wrote. Compare a device only with itself.
+
+## Which tool answers what
+
+| Question | Command |
+| --- | --- |
+| Which component is slow, and did this branch help? | `bun run perf:ui` |
+| What does one press rebuild for nothing? | `bun run kit:perf` |
+| Which elements paint nothing? | `bun run kit:dom` |
+| What is allocated in every row of a list? | `bun run kit:fanout` |
+| Which `useMemo` does the compiler make useless? | `bun run kit:memo` |
+| Which files hold a known mistake? | `bun run perf:scan` |
+| How does the television app feel under the remote? | `bun clients/tv-build/perf-bench.ts` |
+| Where does that time go? | `bun clients/tv-build/perf-profile.ts` |
+
+[The kit audit](../packages/ui/audit/README.md) says what each of the `kit:`
+commands reads.
+
+## How it is built
+
+The page is `apps/kit/src/bench/`: `KitBench` mounts the stories and times them,
+the same way in a browser and in the app. The command is
+`apps/kit/scripts/bench/`: it builds the page, serves it, opens it on each
+surface and compares what comes back.

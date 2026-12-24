@@ -5,5 +5,12 @@
     "types": ["node", "react", "react-dom", "vite/client"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "index.js", "vite.config.ts", "app.config.ts"]
+  "include": [
+    "src",
+    "scripts",
+    "index.js",
+    "vite.config.ts",
+    "vite.bench.config.ts",
+    "app.config.ts"
+  ]
 }
