@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import type { DrawnGlyphProps } from './drawn-glyph-types';
 import { STROKE_PROP } from './stroke-prop';
@@ -18,7 +19,14 @@ function fade(opacity: number | string): ViewStyle {
 }
 
 /** Draws a glyph; a translucent one fades through a wrapper, since Tabler's native build spreads extra props onto every path. */
-function DrawnGlyph({ Glyph, size, color, opacity, thickness, mirror }: Readonly<DrawnGlyphProps>) {
+export function drawnGlyph({
+  Glyph,
+  size,
+  color,
+  opacity,
+  thickness,
+  mirror,
+}: Readonly<DrawnGlyphProps>): ReactElement {
   const drawn = { [STROKE_PROP]: thickness, ...(mirror ? MIRROR : null) };
   if (opacity === 1) {
     return <Glyph size={size} color={color} {...drawn} />;
@@ -29,5 +37,3 @@ function DrawnGlyph({ Glyph, size, color, opacity, thickness, mirror }: Readonly
     </View>
   );
 }
-
-export { DrawnGlyph };

@@ -426,6 +426,139 @@ index 6e0cd63b8a5894383fb972af63b9003010cc7fc0..1024a1383da6085853a2f0c1a2134b89
    },
    caretHidden: {
      caretColor: 'transparent'
+diff --git a/dist/cjs/exports/View/index.js b/dist/cjs/exports/View/index.js
+index 4c185d725bea637f8b395eea5cf862e4d399be5f..bbaf4893c2be963b5ae6b42b5fcf6c7f857123f0 100644
+--- a/dist/cjs/exports/View/index.js
++++ b/dist/cjs/exports/View/index.js
+@@ -15,19 +15,16 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
+ var _interopRequireWildcard = require("@babel/runtime/helpers/interopRequireWildcard").default;
+ exports.__esModule = true;
+ exports.default = void 0;
+-var _objectWithoutPropertiesLoose2 = _interopRequireDefault(require("@babel/runtime/helpers/objectWithoutPropertiesLoose"));
+ var React = _interopRequireWildcard(require("react"));
+ var _createElement = _interopRequireDefault(require("../createElement"));
+ var forwardedProps = _interopRequireWildcard(require("../../modules/forwardedProps"));
+ var _pick = _interopRequireDefault(require("../../modules/pick"));
+ var _useElementLayout = _interopRequireDefault(require("../../modules/useElementLayout"));
+-var _useMergeRefs = _interopRequireDefault(require("../../modules/useMergeRefs"));
+ var _usePlatformMethods = _interopRequireDefault(require("../../modules/usePlatformMethods"));
+ var _useResponderEvents = _interopRequireDefault(require("../../modules/useResponderEvents"));
+ var _StyleSheet = _interopRequireDefault(require("../StyleSheet"));
+ var _TextAncestorContext = _interopRequireDefault(require("../Text/TextAncestorContext"));
+ var _useLocale = require("../../modules/useLocale");
+-var _excluded = ["hrefAttrs", "onLayout", "onMoveShouldSetResponder", "onMoveShouldSetResponderCapture", "onResponderEnd", "onResponderGrant", "onResponderMove", "onResponderReject", "onResponderRelease", "onResponderStart", "onResponderTerminate", "onResponderTerminationRequest", "onScrollShouldSetResponder", "onScrollShouldSetResponderCapture", "onSelectionChangeShouldSetResponder", "onSelectionChangeShouldSetResponderCapture", "onStartShouldSetResponder", "onStartShouldSetResponderCapture"];
+ var forwardPropsList = Object.assign({}, forwardedProps.defaultProps, forwardedProps.accessibilityProps, forwardedProps.clickProps, forwardedProps.focusProps, forwardedProps.keyboardProps, forwardedProps.mouseProps, forwardedProps.touchProps, forwardedProps.styleProps, {
+   href: true,
+   lang: true,
+@@ -36,26 +33,41 @@ var forwardPropsList = Object.assign({}, forwardedProps.defaultProps, forwardedP
+   pointerEvents: true
+ });
+ var pickProps = props => (0, _pick.default)(props, forwardPropsList);
++// KROMA: most views answer no gesture, and they all share this.
++var noResponders = {};
++var responderProps = {
++  onMoveShouldSetResponder: true,
++  onMoveShouldSetResponderCapture: true,
++  onResponderEnd: true,
++  onResponderGrant: true,
++  onResponderMove: true,
++  onResponderReject: true,
++  onResponderRelease: true,
++  onResponderStart: true,
++  onResponderTerminate: true,
++  onResponderTerminationRequest: true,
++  onScrollShouldSetResponder: true,
++  onScrollShouldSetResponderCapture: true,
++  onSelectionChangeShouldSetResponder: true,
++  onSelectionChangeShouldSetResponderCapture: true,
++  onStartShouldSetResponder: true,
++  onStartShouldSetResponderCapture: true
++};
++function respondersOf(props) {
++  var responders = noResponders;
++  for (var key in props) {
++    if (responderProps[key] === true && props[key] != null) {
++      if (responders === noResponders) {
++        responders = {};
++      }
++      responders[key] = props[key];
++    }
++  }
++  return responders;
++}
+ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+   var hrefAttrs = props.hrefAttrs,
+-    onLayout = props.onLayout,
+-    onMoveShouldSetResponder = props.onMoveShouldSetResponder,
+-    onMoveShouldSetResponderCapture = props.onMoveShouldSetResponderCapture,
+-    onResponderEnd = props.onResponderEnd,
+-    onResponderGrant = props.onResponderGrant,
+-    onResponderMove = props.onResponderMove,
+-    onResponderReject = props.onResponderReject,
+-    onResponderRelease = props.onResponderRelease,
+-    onResponderStart = props.onResponderStart,
+-    onResponderTerminate = props.onResponderTerminate,
+-    onResponderTerminationRequest = props.onResponderTerminationRequest,
+-    onScrollShouldSetResponder = props.onScrollShouldSetResponder,
+-    onScrollShouldSetResponderCapture = props.onScrollShouldSetResponderCapture,
+-    onSelectionChangeShouldSetResponder = props.onSelectionChangeShouldSetResponder,
+-    onSelectionChangeShouldSetResponderCapture = props.onSelectionChangeShouldSetResponderCapture,
+-    onStartShouldSetResponder = props.onStartShouldSetResponder,
+-    onStartShouldSetResponderCapture = props.onStartShouldSetResponderCapture,
+-    rest = (0, _objectWithoutPropertiesLoose2.default)(props, _excluded);
++    onLayout = props.onLayout;
+   if (process.env.NODE_ENV !== 'production') {
+     React.Children.toArray(props.children).forEach(item => {
+       if (typeof item === 'string') {
+@@ -68,29 +80,12 @@ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+   var _useLocaleContext = (0, _useLocale.useLocaleContext)(),
+     contextDirection = _useLocaleContext.direction;
+   (0, _useElementLayout.default)(hostRef, onLayout);
+-  (0, _useResponderEvents.default)(hostRef, {
+-    onMoveShouldSetResponder,
+-    onMoveShouldSetResponderCapture,
+-    onResponderEnd,
+-    onResponderGrant,
+-    onResponderMove,
+-    onResponderReject,
+-    onResponderRelease,
+-    onResponderStart,
+-    onResponderTerminate,
+-    onResponderTerminationRequest,
+-    onScrollShouldSetResponder,
+-    onScrollShouldSetResponderCapture,
+-    onSelectionChangeShouldSetResponder,
+-    onSelectionChangeShouldSetResponderCapture,
+-    onStartShouldSetResponder,
+-    onStartShouldSetResponderCapture
+-  });
++  (0, _useResponderEvents.default)(hostRef, respondersOf(props));
+   var component = 'div';
+   var langDirection = props.lang != null ? (0, _useLocale.getLocaleDirection)(props.lang) : null;
+   var componentDirection = props.dir || langDirection;
+   var writingDirection = componentDirection || contextDirection;
+-  var supportedProps = pickProps(rest);
++  var supportedProps = pickProps(props);
+   supportedProps.dir = componentDirection;
+   supportedProps.style = [styles.view$raw, hasTextAncestor && styles.inline, props.style];
+   if (props.href != null) {
+@@ -111,7 +106,15 @@ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+     }
+   }
+   var platformMethodsRef = (0, _usePlatformMethods.default)(supportedProps);
+-  var setRef = (0, _useMergeRefs.default)(hostRef, platformMethodsRef, forwardedRef);
++  var setRef = React.useCallback(node => {
++    hostRef.current = node;
++    platformMethodsRef(node);
++    if (typeof forwardedRef === 'function') {
++      forwardedRef(node);
++    } else if (forwardedRef != null) {
++      forwardedRef.current = node;
++    }
++  }, [forwardedRef, platformMethodsRef]);
+   supportedProps.ref = setRef;
+   return (0, _createElement.default)(component, supportedProps, {
+     writingDirection
 diff --git a/dist/cjs/index.js b/dist/cjs/index.js
 index b5bdcc5e88cf80928d2644b039bea9197cc261a2..9c8b35b428870db8d5187c12f621f4e52e1b4b68 100644
 --- a/dist/cjs/index.js
@@ -439,6 +572,455 @@ index b5bdcc5e88cf80928d2644b039bea9197cc261a2..9c8b35b428870db8d5187c12f621f4e5
  var _TextInput = _interopRequireDefault(require("./exports/TextInput"));
  exports.TextInput = _TextInput.default;
  var _Touchable = _interopRequireDefault(require("./exports/Touchable"));
+diff --git a/dist/cjs/modules/createDOMProps/index.js b/dist/cjs/modules/createDOMProps/index.js
+index 2b1a10e80361818f74eb026571a43adabf9cdd7e..a9dba2817c681b5e9d837d9cf0f8bd39fdf7a607 100644
+--- a/dist/cjs/modules/createDOMProps/index.js
++++ b/dist/cjs/modules/createDOMProps/index.js
+@@ -4,10 +4,8 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
+ exports.__esModule = true;
+ exports.default = void 0;
+ var _objectSpread2 = _interopRequireDefault(require("@babel/runtime/helpers/objectSpread2"));
+-var _objectWithoutPropertiesLoose2 = _interopRequireDefault(require("@babel/runtime/helpers/objectWithoutPropertiesLoose"));
+ var _AccessibilityUtil = _interopRequireDefault(require("../AccessibilityUtil"));
+ var _StyleSheet2 = _interopRequireDefault(require("../../exports/StyleSheet"));
+-var _excluded = ["aria-activedescendant", "accessibilityActiveDescendant", "aria-atomic", "accessibilityAtomic", "aria-autocomplete", "accessibilityAutoComplete", "aria-busy", "accessibilityBusy", "aria-checked", "accessibilityChecked", "aria-colcount", "accessibilityColumnCount", "aria-colindex", "accessibilityColumnIndex", "aria-colspan", "accessibilityColumnSpan", "aria-controls", "accessibilityControls", "aria-current", "accessibilityCurrent", "aria-describedby", "accessibilityDescribedBy", "aria-details", "accessibilityDetails", "aria-disabled", "accessibilityDisabled", "aria-errormessage", "accessibilityErrorMessage", "aria-expanded", "accessibilityExpanded", "aria-flowto", "accessibilityFlowTo", "aria-haspopup", "accessibilityHasPopup", "aria-hidden", "accessibilityHidden", "aria-invalid", "accessibilityInvalid", "aria-keyshortcuts", "accessibilityKeyShortcuts", "aria-label", "accessibilityLabel", "aria-labelledby", "accessibilityLabelledBy", "aria-level", "accessibilityLevel", "aria-live", "accessibilityLiveRegion", "aria-modal", "accessibilityModal", "aria-multiline", "accessibilityMultiline", "aria-multiselectable", "accessibilityMultiSelectable", "aria-orientation", "accessibilityOrientation", "aria-owns", "accessibilityOwns", "aria-placeholder", "accessibilityPlaceholder", "aria-posinset", "accessibilityPosInSet", "aria-pressed", "accessibilityPressed", "aria-readonly", "accessibilityReadOnly", "aria-required", "accessibilityRequired", "role", "accessibilityRole", "aria-roledescription", "accessibilityRoleDescription", "aria-rowcount", "accessibilityRowCount", "aria-rowindex", "accessibilityRowIndex", "aria-rowspan", "accessibilityRowSpan", "aria-selected", "accessibilitySelected", "aria-setsize", "accessibilitySetSize", "aria-sort", "accessibilitySort", "aria-valuemax", "accessibilityValueMax", "aria-valuemin", "accessibilityValueMin", "aria-valuenow", "accessibilityValueNow", "aria-valuetext", "accessibilityValueText", "dataSet", "focusable", "id", "nativeID", "pointerEvents", "style", "tabIndex", "testID"];
+ /**
+  * Copyright (c) Nicolas Gallagher.
+  *
+@@ -43,103 +41,89 @@ var pointerEventsStyles = _StyleSheet2.default.create({
+     pointerEvents: 'none'
+   }
+ });
++// KROMA: an element is read for the props it has, not for the hundred it could
++// have. What each prop writes: itself when it is not here, nothing when null.
++var attributes = {
++  accessibilityActiveDescendant: 'aria-activedescendant',
++  accessibilityAtomic: 'aria-atomic',
++  accessibilityAutoComplete: 'aria-autocomplete',
++  accessibilityBusy: 'aria-busy',
++  accessibilityChecked: 'aria-checked',
++  accessibilityColumnCount: 'aria-colcount',
++  accessibilityColumnIndex: 'aria-colindex',
++  accessibilityColumnSpan: 'aria-colspan',
++  accessibilityControls: 'aria-controls',
++  accessibilityCurrent: 'aria-current',
++  accessibilityDescribedBy: 'aria-describedby',
++  accessibilityDetails: 'aria-details',
++  accessibilityErrorMessage: 'aria-errormessage',
++  accessibilityExpanded: 'aria-expanded',
++  accessibilityFlowTo: 'aria-flowto',
++  accessibilityHasPopup: 'aria-haspopup',
++  accessibilityInvalid: 'aria-invalid',
++  accessibilityKeyShortcuts: 'aria-keyshortcuts',
++  accessibilityLabel: 'aria-label',
++  accessibilityLabelledBy: 'aria-labelledby',
++  accessibilityLevel: 'aria-level',
++  accessibilityLiveRegion: 'aria-live',
++  accessibilityModal: 'aria-modal',
++  accessibilityMultiline: 'aria-multiline',
++  accessibilityMultiSelectable: 'aria-multiselectable',
++  accessibilityOrientation: 'aria-orientation',
++  accessibilityOwns: 'aria-owns',
++  accessibilityPlaceholder: 'aria-placeholder',
++  accessibilityPosInSet: 'aria-posinset',
++  accessibilityPressed: 'aria-pressed',
++  accessibilityReadOnly: 'aria-readonly',
++  accessibilityRequired: 'aria-required',
++  accessibilityRoleDescription: 'aria-roledescription',
++  accessibilityRowCount: 'aria-rowcount',
++  accessibilityRowIndex: 'aria-rowindex',
++  accessibilityRowSpan: 'aria-rowspan',
++  accessibilitySelected: 'aria-selected',
++  accessibilitySetSize: 'aria-setsize',
++  accessibilitySort: 'aria-sort',
++  accessibilityValueMax: 'aria-valuemax',
++  accessibilityValueMin: 'aria-valuemin',
++  accessibilityValueNow: 'aria-valuenow',
++  accessibilityValueText: 'aria-valuetext'
++};
++Object.keys(attributes).forEach(key => {
++  attributes[attributes[key]] = attributes[key];
++});
++['aria-disabled', 'accessibilityDisabled', 'aria-hidden', 'accessibilityHidden', 'role', 'accessibilityRole', 'dataSet', 'focusable', 'id', 'nativeID', 'pointerEvents', 'style', 'tabIndex', 'testID'].forEach(key => {
++  attributes[key] = null;
++});
++var idRefLists = {
++  'aria-controls': true,
++  'aria-describedby': true,
++  'aria-flowto': true,
++  'aria-keyshortcuts': true,
++  'aria-labelledby': true,
++  'aria-owns': true
++};
++function writtenProps(props) {
++  var domProps = {};
++  for (var key in props) {
++    var value = props[key];
++    var attribute = attributes[key];
++    if (attribute === undefined) {
++      domProps[key] = value;
++    } else if (attribute !== null && value != null && (attribute === key || props[attribute] == null)) {
++      domProps[attribute] = idRefLists[attribute] === true ? processIDRefList(value) : value;
++    }
++  }
++  return domProps;
++}
+ var createDOMProps = (elementType, props, options) => {
+   if (!props) {
+     props = emptyObject;
+   }
+   var _props = props,
+-    ariaActiveDescendant = _props['aria-activedescendant'],
+-    accessibilityActiveDescendant = _props.accessibilityActiveDescendant,
+-    ariaAtomic = _props['aria-atomic'],
+-    accessibilityAtomic = _props.accessibilityAtomic,
+-    ariaAutoComplete = _props['aria-autocomplete'],
+-    accessibilityAutoComplete = _props.accessibilityAutoComplete,
+-    ariaBusy = _props['aria-busy'],
+-    accessibilityBusy = _props.accessibilityBusy,
+-    ariaChecked = _props['aria-checked'],
+-    accessibilityChecked = _props.accessibilityChecked,
+-    ariaColumnCount = _props['aria-colcount'],
+-    accessibilityColumnCount = _props.accessibilityColumnCount,
+-    ariaColumnIndex = _props['aria-colindex'],
+-    accessibilityColumnIndex = _props.accessibilityColumnIndex,
+-    ariaColumnSpan = _props['aria-colspan'],
+-    accessibilityColumnSpan = _props.accessibilityColumnSpan,
+-    ariaControls = _props['aria-controls'],
+-    accessibilityControls = _props.accessibilityControls,
+-    ariaCurrent = _props['aria-current'],
+-    accessibilityCurrent = _props.accessibilityCurrent,
+-    ariaDescribedBy = _props['aria-describedby'],
+-    accessibilityDescribedBy = _props.accessibilityDescribedBy,
+-    ariaDetails = _props['aria-details'],
+-    accessibilityDetails = _props.accessibilityDetails,
+     ariaDisabled = _props['aria-disabled'],
+     accessibilityDisabled = _props.accessibilityDisabled,
+-    ariaErrorMessage = _props['aria-errormessage'],
+-    accessibilityErrorMessage = _props.accessibilityErrorMessage,
+-    ariaExpanded = _props['aria-expanded'],
+-    accessibilityExpanded = _props.accessibilityExpanded,
+-    ariaFlowTo = _props['aria-flowto'],
+-    accessibilityFlowTo = _props.accessibilityFlowTo,
+-    ariaHasPopup = _props['aria-haspopup'],
+-    accessibilityHasPopup = _props.accessibilityHasPopup,
+     ariaHidden = _props['aria-hidden'],
+     accessibilityHidden = _props.accessibilityHidden,
+-    ariaInvalid = _props['aria-invalid'],
+-    accessibilityInvalid = _props.accessibilityInvalid,
+-    ariaKeyShortcuts = _props['aria-keyshortcuts'],
+-    accessibilityKeyShortcuts = _props.accessibilityKeyShortcuts,
+-    ariaLabel = _props['aria-label'],
+-    accessibilityLabel = _props.accessibilityLabel,
+-    ariaLabelledBy = _props['aria-labelledby'],
+-    accessibilityLabelledBy = _props.accessibilityLabelledBy,
+-    ariaLevel = _props['aria-level'],
+-    accessibilityLevel = _props.accessibilityLevel,
+-    ariaLive = _props['aria-live'],
+-    accessibilityLiveRegion = _props.accessibilityLiveRegion,
+-    ariaModal = _props['aria-modal'],
+-    accessibilityModal = _props.accessibilityModal,
+-    ariaMultiline = _props['aria-multiline'],
+-    accessibilityMultiline = _props.accessibilityMultiline,
+-    ariaMultiSelectable = _props['aria-multiselectable'],
+-    accessibilityMultiSelectable = _props.accessibilityMultiSelectable,
+-    ariaOrientation = _props['aria-orientation'],
+-    accessibilityOrientation = _props.accessibilityOrientation,
+-    ariaOwns = _props['aria-owns'],
+-    accessibilityOwns = _props.accessibilityOwns,
+-    ariaPlaceholder = _props['aria-placeholder'],
+-    accessibilityPlaceholder = _props.accessibilityPlaceholder,
+-    ariaPosInSet = _props['aria-posinset'],
+-    accessibilityPosInSet = _props.accessibilityPosInSet,
+-    ariaPressed = _props['aria-pressed'],
+-    accessibilityPressed = _props.accessibilityPressed,
+-    ariaReadOnly = _props['aria-readonly'],
+-    accessibilityReadOnly = _props.accessibilityReadOnly,
+-    ariaRequired = _props['aria-required'],
+-    accessibilityRequired = _props.accessibilityRequired,
+-    ariaRole = _props.role,
+-    accessibilityRole = _props.accessibilityRole,
+-    ariaRoleDescription = _props['aria-roledescription'],
+-    accessibilityRoleDescription = _props.accessibilityRoleDescription,
+-    ariaRowCount = _props['aria-rowcount'],
+-    accessibilityRowCount = _props.accessibilityRowCount,
+-    ariaRowIndex = _props['aria-rowindex'],
+-    accessibilityRowIndex = _props.accessibilityRowIndex,
+-    ariaRowSpan = _props['aria-rowspan'],
+-    accessibilityRowSpan = _props.accessibilityRowSpan,
+-    ariaSelected = _props['aria-selected'],
+-    accessibilitySelected = _props.accessibilitySelected,
+-    ariaSetSize = _props['aria-setsize'],
+-    accessibilitySetSize = _props.accessibilitySetSize,
+-    ariaSort = _props['aria-sort'],
+-    accessibilitySort = _props.accessibilitySort,
+-    ariaValueMax = _props['aria-valuemax'],
+-    accessibilityValueMax = _props.accessibilityValueMax,
+-    ariaValueMin = _props['aria-valuemin'],
+-    accessibilityValueMin = _props.accessibilityValueMin,
+-    ariaValueNow = _props['aria-valuenow'],
+-    accessibilityValueNow = _props.accessibilityValueNow,
+-    ariaValueText = _props['aria-valuetext'],
+-    accessibilityValueText = _props.accessibilityValueText,
+     dataSet = _props.dataSet,
+     focusable = _props.focusable,
+     id = _props.id,
+@@ -148,206 +132,35 @@ var createDOMProps = (elementType, props, options) => {
+     style = _props.style,
+     tabIndex = _props.tabIndex,
+     testID = _props.testID,
+-    domProps = (0, _objectWithoutPropertiesLoose2.default)(_props, _excluded);
++    domProps = writtenProps(_props);
++  var isField = elementType === 'input' || elementType === 'select' || elementType === 'textarea';
+   var disabled = ariaDisabled || accessibilityDisabled;
+   var role = _AccessibilityUtil.default.propsToAriaRole(props);
+ 
+   // ACCESSIBILITY
+-  var _ariaActiveDescendant = ariaActiveDescendant != null ? ariaActiveDescendant : accessibilityActiveDescendant;
+-  if (_ariaActiveDescendant != null) {
+-    domProps['aria-activedescendant'] = _ariaActiveDescendant;
+-  }
+-  var _ariaAtomic = ariaAtomic != null ? ariaActiveDescendant : accessibilityAtomic;
+-  if (_ariaAtomic != null) {
+-    domProps['aria-atomic'] = _ariaAtomic;
+-  }
+-  var _ariaAutoComplete = ariaAutoComplete != null ? ariaAutoComplete : accessibilityAutoComplete;
+-  if (_ariaAutoComplete != null) {
+-    domProps['aria-autocomplete'] = _ariaAutoComplete;
+-  }
+-  var _ariaBusy = ariaBusy != null ? ariaBusy : accessibilityBusy;
+-  if (_ariaBusy != null) {
+-    domProps['aria-busy'] = _ariaBusy;
+-  }
+-  var _ariaChecked = ariaChecked != null ? ariaChecked : accessibilityChecked;
+-  if (_ariaChecked != null) {
+-    domProps['aria-checked'] = _ariaChecked;
+-  }
+-  var _ariaColumnCount = ariaColumnCount != null ? ariaColumnCount : accessibilityColumnCount;
+-  if (_ariaColumnCount != null) {
+-    domProps['aria-colcount'] = _ariaColumnCount;
+-  }
+-  var _ariaColumnIndex = ariaColumnIndex != null ? ariaColumnIndex : accessibilityColumnIndex;
+-  if (_ariaColumnIndex != null) {
+-    domProps['aria-colindex'] = _ariaColumnIndex;
+-  }
+-  var _ariaColumnSpan = ariaColumnSpan != null ? ariaColumnSpan : accessibilityColumnSpan;
+-  if (_ariaColumnSpan != null) {
+-    domProps['aria-colspan'] = _ariaColumnSpan;
+-  }
+-  var _ariaControls = ariaControls != null ? ariaControls : accessibilityControls;
+-  if (_ariaControls != null) {
+-    domProps['aria-controls'] = processIDRefList(_ariaControls);
+-  }
+-  var _ariaCurrent = ariaCurrent != null ? ariaCurrent : accessibilityCurrent;
+-  if (_ariaCurrent != null) {
+-    domProps['aria-current'] = _ariaCurrent;
+-  }
+-  var _ariaDescribedBy = ariaDescribedBy != null ? ariaDescribedBy : accessibilityDescribedBy;
+-  if (_ariaDescribedBy != null) {
+-    domProps['aria-describedby'] = processIDRefList(_ariaDescribedBy);
+-  }
+-  var _ariaDetails = ariaDetails != null ? ariaDetails : accessibilityDetails;
+-  if (_ariaDetails != null) {
+-    domProps['aria-details'] = _ariaDetails;
+-  }
+   if (disabled === true) {
+     domProps['aria-disabled'] = true;
+     // Enhance with native semantics
+-    if (elementType === 'button' || elementType === 'form' || elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
++    if (elementType === 'button' || elementType === 'form' || isField) {
+       domProps.disabled = true;
+     }
+   }
+-  var _ariaErrorMessage = ariaErrorMessage != null ? ariaErrorMessage : accessibilityErrorMessage;
+-  if (_ariaErrorMessage != null) {
+-    domProps['aria-errormessage'] = _ariaErrorMessage;
+-  }
+-  var _ariaExpanded = ariaExpanded != null ? ariaExpanded : accessibilityExpanded;
+-  if (_ariaExpanded != null) {
+-    domProps['aria-expanded'] = _ariaExpanded;
+-  }
+-  var _ariaFlowTo = ariaFlowTo != null ? ariaFlowTo : accessibilityFlowTo;
+-  if (_ariaFlowTo != null) {
+-    domProps['aria-flowto'] = processIDRefList(_ariaFlowTo);
+-  }
+-  var _ariaHasPopup = ariaHasPopup != null ? ariaHasPopup : accessibilityHasPopup;
+-  if (_ariaHasPopup != null) {
+-    domProps['aria-haspopup'] = _ariaHasPopup;
+-  }
+-  var _ariaHidden = ariaHidden != null ? ariaHidden : accessibilityHidden;
+-  if (_ariaHidden === true) {
+-    domProps['aria-hidden'] = _ariaHidden;
+-  }
+-  var _ariaInvalid = ariaInvalid != null ? ariaInvalid : accessibilityInvalid;
+-  if (_ariaInvalid != null) {
+-    domProps['aria-invalid'] = _ariaInvalid;
+-  }
+-  var _ariaKeyShortcuts = ariaKeyShortcuts != null ? ariaKeyShortcuts : accessibilityKeyShortcuts;
+-  if (_ariaKeyShortcuts != null) {
+-    domProps['aria-keyshortcuts'] = processIDRefList(_ariaKeyShortcuts);
++  if ((ariaHidden != null ? ariaHidden : accessibilityHidden) === true) {
++    domProps['aria-hidden'] = true;
+   }
+-  var _ariaLabel = ariaLabel != null ? ariaLabel : accessibilityLabel;
+-  if (_ariaLabel != null) {
+-    domProps['aria-label'] = _ariaLabel;
++  if (domProps['aria-live'] === 'none') {
++    domProps['aria-live'] = 'off';
+   }
+-  var _ariaLabelledBy = ariaLabelledBy != null ? ariaLabelledBy : accessibilityLabelledBy;
+-  if (_ariaLabelledBy != null) {
+-    domProps['aria-labelledby'] = processIDRefList(_ariaLabelledBy);
++  if (isField && domProps['aria-readonly'] != null) {
++    domProps.readOnly = true;
+   }
+-  var _ariaLevel = ariaLevel != null ? ariaLevel : accessibilityLevel;
+-  if (_ariaLevel != null) {
+-    domProps['aria-level'] = _ariaLevel;
+-  }
+-  var _ariaLive = ariaLive != null ? ariaLive : accessibilityLiveRegion;
+-  if (_ariaLive != null) {
+-    domProps['aria-live'] = _ariaLive === 'none' ? 'off' : _ariaLive;
+-  }
+-  var _ariaModal = ariaModal != null ? ariaModal : accessibilityModal;
+-  if (_ariaModal != null) {
+-    domProps['aria-modal'] = _ariaModal;
+-  }
+-  var _ariaMultiline = ariaMultiline != null ? ariaMultiline : accessibilityMultiline;
+-  if (_ariaMultiline != null) {
+-    domProps['aria-multiline'] = _ariaMultiline;
+-  }
+-  var _ariaMultiSelectable = ariaMultiSelectable != null ? ariaMultiSelectable : accessibilityMultiSelectable;
+-  if (_ariaMultiSelectable != null) {
+-    domProps['aria-multiselectable'] = _ariaMultiSelectable;
+-  }
+-  var _ariaOrientation = ariaOrientation != null ? ariaOrientation : accessibilityOrientation;
+-  if (_ariaOrientation != null) {
+-    domProps['aria-orientation'] = _ariaOrientation;
+-  }
+-  var _ariaOwns = ariaOwns != null ? ariaOwns : accessibilityOwns;
+-  if (_ariaOwns != null) {
+-    domProps['aria-owns'] = processIDRefList(_ariaOwns);
+-  }
+-  var _ariaPlaceholder = ariaPlaceholder != null ? ariaPlaceholder : accessibilityPlaceholder;
+-  if (_ariaPlaceholder != null) {
+-    domProps['aria-placeholder'] = _ariaPlaceholder;
+-  }
+-  var _ariaPosInSet = ariaPosInSet != null ? ariaPosInSet : accessibilityPosInSet;
+-  if (_ariaPosInSet != null) {
+-    domProps['aria-posinset'] = _ariaPosInSet;
+-  }
+-  var _ariaPressed = ariaPressed != null ? ariaPressed : accessibilityPressed;
+-  if (_ariaPressed != null) {
+-    domProps['aria-pressed'] = _ariaPressed;
+-  }
+-  var _ariaReadOnly = ariaReadOnly != null ? ariaReadOnly : accessibilityReadOnly;
+-  if (_ariaReadOnly != null) {
+-    domProps['aria-readonly'] = _ariaReadOnly;
+-    // Enhance with native semantics
+-    if (elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
+-      domProps.readOnly = true;
+-    }
+-  }
+-  var _ariaRequired = ariaRequired != null ? ariaRequired : accessibilityRequired;
+-  if (_ariaRequired != null) {
+-    domProps['aria-required'] = _ariaRequired;
+-    // Enhance with native semantics
+-    if (elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
+-      domProps.required = accessibilityRequired;
+-    }
++  if (isField && domProps['aria-required'] != null) {
++    domProps.required = _props.accessibilityRequired;
+   }
+   if (role != null) {
+     // 'presentation' synonym has wider browser support
+     domProps['role'] = role === 'none' ? 'presentation' : role;
+   }
+-  var _ariaRoleDescription = ariaRoleDescription != null ? ariaRoleDescription : accessibilityRoleDescription;
+-  if (_ariaRoleDescription != null) {
+-    domProps['aria-roledescription'] = _ariaRoleDescription;
+-  }
+-  var _ariaRowCount = ariaRowCount != null ? ariaRowCount : accessibilityRowCount;
+-  if (_ariaRowCount != null) {
+-    domProps['aria-rowcount'] = _ariaRowCount;
+-  }
+-  var _ariaRowIndex = ariaRowIndex != null ? ariaRowIndex : accessibilityRowIndex;
+-  if (_ariaRowIndex != null) {
+-    domProps['aria-rowindex'] = _ariaRowIndex;
+-  }
+-  var _ariaRowSpan = ariaRowSpan != null ? ariaRowSpan : accessibilityRowSpan;
+-  if (_ariaRowSpan != null) {
+-    domProps['aria-rowspan'] = _ariaRowSpan;
+-  }
+-  var _ariaSelected = ariaSelected != null ? ariaSelected : accessibilitySelected;
+-  if (_ariaSelected != null) {
+-    domProps['aria-selected'] = _ariaSelected;
+-  }
+-  var _ariaSetSize = ariaSetSize != null ? ariaSetSize : accessibilitySetSize;
+-  if (_ariaSetSize != null) {
+-    domProps['aria-setsize'] = _ariaSetSize;
+-  }
+-  var _ariaSort = ariaSort != null ? ariaSort : accessibilitySort;
+-  if (_ariaSort != null) {
+-    domProps['aria-sort'] = _ariaSort;
+-  }
+-  var _ariaValueMax = ariaValueMax != null ? ariaValueMax : accessibilityValueMax;
+-  if (_ariaValueMax != null) {
+-    domProps['aria-valuemax'] = _ariaValueMax;
+-  }
+-  var _ariaValueMin = ariaValueMin != null ? ariaValueMin : accessibilityValueMin;
+-  if (_ariaValueMin != null) {
+-    domProps['aria-valuemin'] = _ariaValueMin;
+-  }
+-  var _ariaValueNow = ariaValueNow != null ? ariaValueNow : accessibilityValueNow;
+-  if (_ariaValueNow != null) {
+-    domProps['aria-valuenow'] = _ariaValueNow;
+-  }
+-  var _ariaValueText = ariaValueText != null ? ariaValueText : accessibilityValueText;
+-  if (_ariaValueText != null) {
+-    domProps['aria-valuetext'] = _ariaValueText;
+-  }
+ 
+   // "dataSet" replaced with "data-*"
+   if (dataSet != null) {
+@@ -391,7 +204,7 @@ var createDOMProps = (elementType, props, options) => {
+   }
+ 
+   // Resolve styles
+-  var _StyleSheet = (0, _StyleSheet2.default)([style, pointerEvents && pointerEventsStyles[pointerEvents]], (0, _objectSpread2.default)({
++  var _StyleSheet = (0, _StyleSheet2.default)(pointerEvents ? [style, pointerEventsStyles[pointerEvents]] : style, options != null && options.writingDirection !== undefined ? options : (0, _objectSpread2.default)({
+       writingDirection: 'ltr'
+     }, options)),
+     className = _StyleSheet[0],
+diff --git a/dist/cjs/modules/useElementLayout/index.js b/dist/cjs/modules/useElementLayout/index.js
+index f30287042926a3e682df6fd34fb2c13f5bf38e73..ea976a6bb9176a3cbfdab31416f18bf47a0eed30 100644
+--- a/dist/cjs/modules/useElementLayout/index.js
++++ b/dist/cjs/modules/useElementLayout/index.js
+@@ -74,18 +74,12 @@ function useElementLayout(ref, onLayout) {
+   // when 'onLayout' changes.
+   (0, _useLayoutEffect.default)(() => {
+     var node = ref.current;
+-    if (node != null && observer != null) {
+-      if (typeof node[DOM_LAYOUT_HANDLER_NAME] === 'function') {
+-        observer.observe(node);
+-      } else {
+-        observer.unobserve(node);
+-      }
++    // KROMA: a view that never listens is never handed to the observer.
++    if (node == null || observer == null || typeof node[DOM_LAYOUT_HANDLER_NAME] !== 'function') {
++      return undefined;
+     }
+-    return () => {
+-      if (node != null && observer != null) {
+-        observer.unobserve(node);
+-      }
+-    };
++    observer.observe(node);
++    return () => observer.unobserve(node);
+   }, [ref, observer]);
+ }
+ module.exports = exports.default;
+\ No newline at end of file
 diff --git a/dist/exports/Modal/ModalPortal.js b/dist/exports/Modal/ModalPortal.js
 index df3bcbbd4dee13c614466ca30af52f10bf20398c..320adbb723af18ce36b514123d8bc5853fc19f94 100644
 --- a/dist/exports/Modal/ModalPortal.js
@@ -858,6 +1440,134 @@ index e9912ae60bc441eaf68051c7df27d95979e88f13..5abc94e5a588643952640eeb6e1f35f2
    },
    caretHidden: {
      caretColor: 'transparent'
+diff --git a/dist/exports/View/index.js b/dist/exports/View/index.js
+index 45343e5973cd3768dc86194d3719b1f5428a7c04..b0f045c280d3b44449e929118cbc299fb30ad6c6 100644
+--- a/dist/exports/View/index.js
++++ b/dist/exports/View/index.js
+@@ -10,14 +10,11 @@
+ 
+ 'use client';
+ 
+-import _objectWithoutPropertiesLoose from "@babel/runtime/helpers/objectWithoutPropertiesLoose";
+-var _excluded = ["hrefAttrs", "onLayout", "onMoveShouldSetResponder", "onMoveShouldSetResponderCapture", "onResponderEnd", "onResponderGrant", "onResponderMove", "onResponderReject", "onResponderRelease", "onResponderStart", "onResponderTerminate", "onResponderTerminationRequest", "onScrollShouldSetResponder", "onScrollShouldSetResponderCapture", "onSelectionChangeShouldSetResponder", "onSelectionChangeShouldSetResponderCapture", "onStartShouldSetResponder", "onStartShouldSetResponderCapture"];
+ import * as React from 'react';
+ import createElement from '../createElement';
+ import * as forwardedProps from '../../modules/forwardedProps';
+ import pick from '../../modules/pick';
+ import useElementLayout from '../../modules/useElementLayout';
+-import useMergeRefs from '../../modules/useMergeRefs';
+ import usePlatformMethods from '../../modules/usePlatformMethods';
+ import useResponderEvents from '../../modules/useResponderEvents';
+ import StyleSheet from '../StyleSheet';
+@@ -31,26 +28,41 @@ var forwardPropsList = Object.assign({}, forwardedProps.defaultProps, forwardedP
+   pointerEvents: true
+ });
+ var pickProps = props => pick(props, forwardPropsList);
++// KROMA: most views answer no gesture, and they all share this.
++var noResponders = {};
++var responderProps = {
++  onMoveShouldSetResponder: true,
++  onMoveShouldSetResponderCapture: true,
++  onResponderEnd: true,
++  onResponderGrant: true,
++  onResponderMove: true,
++  onResponderReject: true,
++  onResponderRelease: true,
++  onResponderStart: true,
++  onResponderTerminate: true,
++  onResponderTerminationRequest: true,
++  onScrollShouldSetResponder: true,
++  onScrollShouldSetResponderCapture: true,
++  onSelectionChangeShouldSetResponder: true,
++  onSelectionChangeShouldSetResponderCapture: true,
++  onStartShouldSetResponder: true,
++  onStartShouldSetResponderCapture: true
++};
++function respondersOf(props) {
++  var responders = noResponders;
++  for (var key in props) {
++    if (responderProps[key] === true && props[key] != null) {
++      if (responders === noResponders) {
++        responders = {};
++      }
++      responders[key] = props[key];
++    }
++  }
++  return responders;
++}
+ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+   var hrefAttrs = props.hrefAttrs,
+-    onLayout = props.onLayout,
+-    onMoveShouldSetResponder = props.onMoveShouldSetResponder,
+-    onMoveShouldSetResponderCapture = props.onMoveShouldSetResponderCapture,
+-    onResponderEnd = props.onResponderEnd,
+-    onResponderGrant = props.onResponderGrant,
+-    onResponderMove = props.onResponderMove,
+-    onResponderReject = props.onResponderReject,
+-    onResponderRelease = props.onResponderRelease,
+-    onResponderStart = props.onResponderStart,
+-    onResponderTerminate = props.onResponderTerminate,
+-    onResponderTerminationRequest = props.onResponderTerminationRequest,
+-    onScrollShouldSetResponder = props.onScrollShouldSetResponder,
+-    onScrollShouldSetResponderCapture = props.onScrollShouldSetResponderCapture,
+-    onSelectionChangeShouldSetResponder = props.onSelectionChangeShouldSetResponder,
+-    onSelectionChangeShouldSetResponderCapture = props.onSelectionChangeShouldSetResponderCapture,
+-    onStartShouldSetResponder = props.onStartShouldSetResponder,
+-    onStartShouldSetResponderCapture = props.onStartShouldSetResponderCapture,
+-    rest = _objectWithoutPropertiesLoose(props, _excluded);
++    onLayout = props.onLayout;
+   if (process.env.NODE_ENV !== 'production') {
+     React.Children.toArray(props.children).forEach(item => {
+       if (typeof item === 'string') {
+@@ -63,29 +75,12 @@ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+   var _useLocaleContext = useLocaleContext(),
+     contextDirection = _useLocaleContext.direction;
+   useElementLayout(hostRef, onLayout);
+-  useResponderEvents(hostRef, {
+-    onMoveShouldSetResponder,
+-    onMoveShouldSetResponderCapture,
+-    onResponderEnd,
+-    onResponderGrant,
+-    onResponderMove,
+-    onResponderReject,
+-    onResponderRelease,
+-    onResponderStart,
+-    onResponderTerminate,
+-    onResponderTerminationRequest,
+-    onScrollShouldSetResponder,
+-    onScrollShouldSetResponderCapture,
+-    onSelectionChangeShouldSetResponder,
+-    onSelectionChangeShouldSetResponderCapture,
+-    onStartShouldSetResponder,
+-    onStartShouldSetResponderCapture
+-  });
++  useResponderEvents(hostRef, respondersOf(props));
+   var component = 'div';
+   var langDirection = props.lang != null ? getLocaleDirection(props.lang) : null;
+   var componentDirection = props.dir || langDirection;
+   var writingDirection = componentDirection || contextDirection;
+-  var supportedProps = pickProps(rest);
++  var supportedProps = pickProps(props);
+   supportedProps.dir = componentDirection;
+   supportedProps.style = [styles.view$raw, hasTextAncestor && styles.inline, props.style];
+   if (props.href != null) {
+@@ -106,7 +101,15 @@ var View = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+     }
+   }
+   var platformMethodsRef = usePlatformMethods(supportedProps);
+-  var setRef = useMergeRefs(hostRef, platformMethodsRef, forwardedRef);
++  var setRef = React.useCallback(node => {
++    hostRef.current = node;
++    platformMethodsRef(node);
++    if (typeof forwardedRef === 'function') {
++      forwardedRef(node);
++    } else if (forwardedRef != null) {
++      forwardedRef.current = node;
++    }
++  }, [forwardedRef, platformMethodsRef]);
+   supportedProps.ref = setRef;
+   return createElement(component, supportedProps, {
+     writingDirection
 diff --git a/dist/index.js b/dist/index.js
 index f35466cd5af27dc8e309373abcc5ea6e16e07a3d..a379b9fac3296b2119783856fb1be09a79c60f88 100644
 --- a/dist/index.js
@@ -870,3 +1580,447 @@ index f35466cd5af27dc8e309373abcc5ea6e16e07a3d..a379b9fac3296b2119783856fb1be09a
  export { default as TextInput } from './exports/TextInput';
  export { default as Touchable } from './exports/Touchable';
  export { default as TouchableHighlight } from './exports/TouchableHighlight';
+diff --git a/dist/modules/createDOMProps/index.js b/dist/modules/createDOMProps/index.js
+index c64d29258efcf413276c26512b813c61533f20f6..066471f9dc861e967877e6ab63a056ff626c91ec 100644
+--- a/dist/modules/createDOMProps/index.js
++++ b/dist/modules/createDOMProps/index.js
+@@ -1,6 +1,4 @@
+ import _objectSpread from "@babel/runtime/helpers/objectSpread2";
+-import _objectWithoutPropertiesLoose from "@babel/runtime/helpers/objectWithoutPropertiesLoose";
+-var _excluded = ["aria-activedescendant", "accessibilityActiveDescendant", "aria-atomic", "accessibilityAtomic", "aria-autocomplete", "accessibilityAutoComplete", "aria-busy", "accessibilityBusy", "aria-checked", "accessibilityChecked", "aria-colcount", "accessibilityColumnCount", "aria-colindex", "accessibilityColumnIndex", "aria-colspan", "accessibilityColumnSpan", "aria-controls", "accessibilityControls", "aria-current", "accessibilityCurrent", "aria-describedby", "accessibilityDescribedBy", "aria-details", "accessibilityDetails", "aria-disabled", "accessibilityDisabled", "aria-errormessage", "accessibilityErrorMessage", "aria-expanded", "accessibilityExpanded", "aria-flowto", "accessibilityFlowTo", "aria-haspopup", "accessibilityHasPopup", "aria-hidden", "accessibilityHidden", "aria-invalid", "accessibilityInvalid", "aria-keyshortcuts", "accessibilityKeyShortcuts", "aria-label", "accessibilityLabel", "aria-labelledby", "accessibilityLabelledBy", "aria-level", "accessibilityLevel", "aria-live", "accessibilityLiveRegion", "aria-modal", "accessibilityModal", "aria-multiline", "accessibilityMultiline", "aria-multiselectable", "accessibilityMultiSelectable", "aria-orientation", "accessibilityOrientation", "aria-owns", "accessibilityOwns", "aria-placeholder", "accessibilityPlaceholder", "aria-posinset", "accessibilityPosInSet", "aria-pressed", "accessibilityPressed", "aria-readonly", "accessibilityReadOnly", "aria-required", "accessibilityRequired", "role", "accessibilityRole", "aria-roledescription", "accessibilityRoleDescription", "aria-rowcount", "accessibilityRowCount", "aria-rowindex", "accessibilityRowIndex", "aria-rowspan", "accessibilityRowSpan", "aria-selected", "accessibilitySelected", "aria-setsize", "accessibilitySetSize", "aria-sort", "accessibilitySort", "aria-valuemax", "accessibilityValueMax", "aria-valuemin", "accessibilityValueMin", "aria-valuenow", "accessibilityValueNow", "aria-valuetext", "accessibilityValueText", "dataSet", "focusable", "id", "nativeID", "pointerEvents", "style", "tabIndex", "testID"];
+ /**
+  * Copyright (c) Nicolas Gallagher.
+  *
+@@ -39,103 +37,89 @@ var pointerEventsStyles = StyleSheet.create({
+     pointerEvents: 'none'
+   }
+ });
++// KROMA: an element is read for the props it has, not for the hundred it could
++// have. What each prop writes: itself when it is not here, nothing when null.
++var attributes = {
++  accessibilityActiveDescendant: 'aria-activedescendant',
++  accessibilityAtomic: 'aria-atomic',
++  accessibilityAutoComplete: 'aria-autocomplete',
++  accessibilityBusy: 'aria-busy',
++  accessibilityChecked: 'aria-checked',
++  accessibilityColumnCount: 'aria-colcount',
++  accessibilityColumnIndex: 'aria-colindex',
++  accessibilityColumnSpan: 'aria-colspan',
++  accessibilityControls: 'aria-controls',
++  accessibilityCurrent: 'aria-current',
++  accessibilityDescribedBy: 'aria-describedby',
++  accessibilityDetails: 'aria-details',
++  accessibilityErrorMessage: 'aria-errormessage',
++  accessibilityExpanded: 'aria-expanded',
++  accessibilityFlowTo: 'aria-flowto',
++  accessibilityHasPopup: 'aria-haspopup',
++  accessibilityInvalid: 'aria-invalid',
++  accessibilityKeyShortcuts: 'aria-keyshortcuts',
++  accessibilityLabel: 'aria-label',
++  accessibilityLabelledBy: 'aria-labelledby',
++  accessibilityLevel: 'aria-level',
++  accessibilityLiveRegion: 'aria-live',
++  accessibilityModal: 'aria-modal',
++  accessibilityMultiline: 'aria-multiline',
++  accessibilityMultiSelectable: 'aria-multiselectable',
++  accessibilityOrientation: 'aria-orientation',
++  accessibilityOwns: 'aria-owns',
++  accessibilityPlaceholder: 'aria-placeholder',
++  accessibilityPosInSet: 'aria-posinset',
++  accessibilityPressed: 'aria-pressed',
++  accessibilityReadOnly: 'aria-readonly',
++  accessibilityRequired: 'aria-required',
++  accessibilityRoleDescription: 'aria-roledescription',
++  accessibilityRowCount: 'aria-rowcount',
++  accessibilityRowIndex: 'aria-rowindex',
++  accessibilityRowSpan: 'aria-rowspan',
++  accessibilitySelected: 'aria-selected',
++  accessibilitySetSize: 'aria-setsize',
++  accessibilitySort: 'aria-sort',
++  accessibilityValueMax: 'aria-valuemax',
++  accessibilityValueMin: 'aria-valuemin',
++  accessibilityValueNow: 'aria-valuenow',
++  accessibilityValueText: 'aria-valuetext'
++};
++Object.keys(attributes).forEach(key => {
++  attributes[attributes[key]] = attributes[key];
++});
++['aria-disabled', 'accessibilityDisabled', 'aria-hidden', 'accessibilityHidden', 'role', 'accessibilityRole', 'dataSet', 'focusable', 'id', 'nativeID', 'pointerEvents', 'style', 'tabIndex', 'testID'].forEach(key => {
++  attributes[key] = null;
++});
++var idRefLists = {
++  'aria-controls': true,
++  'aria-describedby': true,
++  'aria-flowto': true,
++  'aria-keyshortcuts': true,
++  'aria-labelledby': true,
++  'aria-owns': true
++};
++function writtenProps(props) {
++  var domProps = {};
++  for (var key in props) {
++    var value = props[key];
++    var attribute = attributes[key];
++    if (attribute === undefined) {
++      domProps[key] = value;
++    } else if (attribute !== null && value != null && (attribute === key || props[attribute] == null)) {
++      domProps[attribute] = idRefLists[attribute] === true ? processIDRefList(value) : value;
++    }
++  }
++  return domProps;
++}
+ var createDOMProps = (elementType, props, options) => {
+   if (!props) {
+     props = emptyObject;
+   }
+   var _props = props,
+-    ariaActiveDescendant = _props['aria-activedescendant'],
+-    accessibilityActiveDescendant = _props.accessibilityActiveDescendant,
+-    ariaAtomic = _props['aria-atomic'],
+-    accessibilityAtomic = _props.accessibilityAtomic,
+-    ariaAutoComplete = _props['aria-autocomplete'],
+-    accessibilityAutoComplete = _props.accessibilityAutoComplete,
+-    ariaBusy = _props['aria-busy'],
+-    accessibilityBusy = _props.accessibilityBusy,
+-    ariaChecked = _props['aria-checked'],
+-    accessibilityChecked = _props.accessibilityChecked,
+-    ariaColumnCount = _props['aria-colcount'],
+-    accessibilityColumnCount = _props.accessibilityColumnCount,
+-    ariaColumnIndex = _props['aria-colindex'],
+-    accessibilityColumnIndex = _props.accessibilityColumnIndex,
+-    ariaColumnSpan = _props['aria-colspan'],
+-    accessibilityColumnSpan = _props.accessibilityColumnSpan,
+-    ariaControls = _props['aria-controls'],
+-    accessibilityControls = _props.accessibilityControls,
+-    ariaCurrent = _props['aria-current'],
+-    accessibilityCurrent = _props.accessibilityCurrent,
+-    ariaDescribedBy = _props['aria-describedby'],
+-    accessibilityDescribedBy = _props.accessibilityDescribedBy,
+-    ariaDetails = _props['aria-details'],
+-    accessibilityDetails = _props.accessibilityDetails,
+     ariaDisabled = _props['aria-disabled'],
+     accessibilityDisabled = _props.accessibilityDisabled,
+-    ariaErrorMessage = _props['aria-errormessage'],
+-    accessibilityErrorMessage = _props.accessibilityErrorMessage,
+-    ariaExpanded = _props['aria-expanded'],
+-    accessibilityExpanded = _props.accessibilityExpanded,
+-    ariaFlowTo = _props['aria-flowto'],
+-    accessibilityFlowTo = _props.accessibilityFlowTo,
+-    ariaHasPopup = _props['aria-haspopup'],
+-    accessibilityHasPopup = _props.accessibilityHasPopup,
+     ariaHidden = _props['aria-hidden'],
+     accessibilityHidden = _props.accessibilityHidden,
+-    ariaInvalid = _props['aria-invalid'],
+-    accessibilityInvalid = _props.accessibilityInvalid,
+-    ariaKeyShortcuts = _props['aria-keyshortcuts'],
+-    accessibilityKeyShortcuts = _props.accessibilityKeyShortcuts,
+-    ariaLabel = _props['aria-label'],
+-    accessibilityLabel = _props.accessibilityLabel,
+-    ariaLabelledBy = _props['aria-labelledby'],
+-    accessibilityLabelledBy = _props.accessibilityLabelledBy,
+-    ariaLevel = _props['aria-level'],
+-    accessibilityLevel = _props.accessibilityLevel,
+-    ariaLive = _props['aria-live'],
+-    accessibilityLiveRegion = _props.accessibilityLiveRegion,
+-    ariaModal = _props['aria-modal'],
+-    accessibilityModal = _props.accessibilityModal,
+-    ariaMultiline = _props['aria-multiline'],
+-    accessibilityMultiline = _props.accessibilityMultiline,
+-    ariaMultiSelectable = _props['aria-multiselectable'],
+-    accessibilityMultiSelectable = _props.accessibilityMultiSelectable,
+-    ariaOrientation = _props['aria-orientation'],
+-    accessibilityOrientation = _props.accessibilityOrientation,
+-    ariaOwns = _props['aria-owns'],
+-    accessibilityOwns = _props.accessibilityOwns,
+-    ariaPlaceholder = _props['aria-placeholder'],
+-    accessibilityPlaceholder = _props.accessibilityPlaceholder,
+-    ariaPosInSet = _props['aria-posinset'],
+-    accessibilityPosInSet = _props.accessibilityPosInSet,
+-    ariaPressed = _props['aria-pressed'],
+-    accessibilityPressed = _props.accessibilityPressed,
+-    ariaReadOnly = _props['aria-readonly'],
+-    accessibilityReadOnly = _props.accessibilityReadOnly,
+-    ariaRequired = _props['aria-required'],
+-    accessibilityRequired = _props.accessibilityRequired,
+-    ariaRole = _props.role,
+-    accessibilityRole = _props.accessibilityRole,
+-    ariaRoleDescription = _props['aria-roledescription'],
+-    accessibilityRoleDescription = _props.accessibilityRoleDescription,
+-    ariaRowCount = _props['aria-rowcount'],
+-    accessibilityRowCount = _props.accessibilityRowCount,
+-    ariaRowIndex = _props['aria-rowindex'],
+-    accessibilityRowIndex = _props.accessibilityRowIndex,
+-    ariaRowSpan = _props['aria-rowspan'],
+-    accessibilityRowSpan = _props.accessibilityRowSpan,
+-    ariaSelected = _props['aria-selected'],
+-    accessibilitySelected = _props.accessibilitySelected,
+-    ariaSetSize = _props['aria-setsize'],
+-    accessibilitySetSize = _props.accessibilitySetSize,
+-    ariaSort = _props['aria-sort'],
+-    accessibilitySort = _props.accessibilitySort,
+-    ariaValueMax = _props['aria-valuemax'],
+-    accessibilityValueMax = _props.accessibilityValueMax,
+-    ariaValueMin = _props['aria-valuemin'],
+-    accessibilityValueMin = _props.accessibilityValueMin,
+-    ariaValueNow = _props['aria-valuenow'],
+-    accessibilityValueNow = _props.accessibilityValueNow,
+-    ariaValueText = _props['aria-valuetext'],
+-    accessibilityValueText = _props.accessibilityValueText,
+     dataSet = _props.dataSet,
+     focusable = _props.focusable,
+     id = _props.id,
+@@ -144,206 +128,35 @@ var createDOMProps = (elementType, props, options) => {
+     style = _props.style,
+     tabIndex = _props.tabIndex,
+     testID = _props.testID,
+-    domProps = _objectWithoutPropertiesLoose(_props, _excluded);
++    domProps = writtenProps(_props);
++  var isField = elementType === 'input' || elementType === 'select' || elementType === 'textarea';
+   var disabled = ariaDisabled || accessibilityDisabled;
+   var role = AccessibilityUtil.propsToAriaRole(props);
+ 
+   // ACCESSIBILITY
+-  var _ariaActiveDescendant = ariaActiveDescendant != null ? ariaActiveDescendant : accessibilityActiveDescendant;
+-  if (_ariaActiveDescendant != null) {
+-    domProps['aria-activedescendant'] = _ariaActiveDescendant;
+-  }
+-  var _ariaAtomic = ariaAtomic != null ? ariaActiveDescendant : accessibilityAtomic;
+-  if (_ariaAtomic != null) {
+-    domProps['aria-atomic'] = _ariaAtomic;
+-  }
+-  var _ariaAutoComplete = ariaAutoComplete != null ? ariaAutoComplete : accessibilityAutoComplete;
+-  if (_ariaAutoComplete != null) {
+-    domProps['aria-autocomplete'] = _ariaAutoComplete;
+-  }
+-  var _ariaBusy = ariaBusy != null ? ariaBusy : accessibilityBusy;
+-  if (_ariaBusy != null) {
+-    domProps['aria-busy'] = _ariaBusy;
+-  }
+-  var _ariaChecked = ariaChecked != null ? ariaChecked : accessibilityChecked;
+-  if (_ariaChecked != null) {
+-    domProps['aria-checked'] = _ariaChecked;
+-  }
+-  var _ariaColumnCount = ariaColumnCount != null ? ariaColumnCount : accessibilityColumnCount;
+-  if (_ariaColumnCount != null) {
+-    domProps['aria-colcount'] = _ariaColumnCount;
+-  }
+-  var _ariaColumnIndex = ariaColumnIndex != null ? ariaColumnIndex : accessibilityColumnIndex;
+-  if (_ariaColumnIndex != null) {
+-    domProps['aria-colindex'] = _ariaColumnIndex;
+-  }
+-  var _ariaColumnSpan = ariaColumnSpan != null ? ariaColumnSpan : accessibilityColumnSpan;
+-  if (_ariaColumnSpan != null) {
+-    domProps['aria-colspan'] = _ariaColumnSpan;
+-  }
+-  var _ariaControls = ariaControls != null ? ariaControls : accessibilityControls;
+-  if (_ariaControls != null) {
+-    domProps['aria-controls'] = processIDRefList(_ariaControls);
+-  }
+-  var _ariaCurrent = ariaCurrent != null ? ariaCurrent : accessibilityCurrent;
+-  if (_ariaCurrent != null) {
+-    domProps['aria-current'] = _ariaCurrent;
+-  }
+-  var _ariaDescribedBy = ariaDescribedBy != null ? ariaDescribedBy : accessibilityDescribedBy;
+-  if (_ariaDescribedBy != null) {
+-    domProps['aria-describedby'] = processIDRefList(_ariaDescribedBy);
+-  }
+-  var _ariaDetails = ariaDetails != null ? ariaDetails : accessibilityDetails;
+-  if (_ariaDetails != null) {
+-    domProps['aria-details'] = _ariaDetails;
+-  }
+   if (disabled === true) {
+     domProps['aria-disabled'] = true;
+     // Enhance with native semantics
+-    if (elementType === 'button' || elementType === 'form' || elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
++    if (elementType === 'button' || elementType === 'form' || isField) {
+       domProps.disabled = true;
+     }
+   }
+-  var _ariaErrorMessage = ariaErrorMessage != null ? ariaErrorMessage : accessibilityErrorMessage;
+-  if (_ariaErrorMessage != null) {
+-    domProps['aria-errormessage'] = _ariaErrorMessage;
+-  }
+-  var _ariaExpanded = ariaExpanded != null ? ariaExpanded : accessibilityExpanded;
+-  if (_ariaExpanded != null) {
+-    domProps['aria-expanded'] = _ariaExpanded;
+-  }
+-  var _ariaFlowTo = ariaFlowTo != null ? ariaFlowTo : accessibilityFlowTo;
+-  if (_ariaFlowTo != null) {
+-    domProps['aria-flowto'] = processIDRefList(_ariaFlowTo);
+-  }
+-  var _ariaHasPopup = ariaHasPopup != null ? ariaHasPopup : accessibilityHasPopup;
+-  if (_ariaHasPopup != null) {
+-    domProps['aria-haspopup'] = _ariaHasPopup;
+-  }
+-  var _ariaHidden = ariaHidden != null ? ariaHidden : accessibilityHidden;
+-  if (_ariaHidden === true) {
+-    domProps['aria-hidden'] = _ariaHidden;
+-  }
+-  var _ariaInvalid = ariaInvalid != null ? ariaInvalid : accessibilityInvalid;
+-  if (_ariaInvalid != null) {
+-    domProps['aria-invalid'] = _ariaInvalid;
+-  }
+-  var _ariaKeyShortcuts = ariaKeyShortcuts != null ? ariaKeyShortcuts : accessibilityKeyShortcuts;
+-  if (_ariaKeyShortcuts != null) {
+-    domProps['aria-keyshortcuts'] = processIDRefList(_ariaKeyShortcuts);
++  if ((ariaHidden != null ? ariaHidden : accessibilityHidden) === true) {
++    domProps['aria-hidden'] = true;
+   }
+-  var _ariaLabel = ariaLabel != null ? ariaLabel : accessibilityLabel;
+-  if (_ariaLabel != null) {
+-    domProps['aria-label'] = _ariaLabel;
++  if (domProps['aria-live'] === 'none') {
++    domProps['aria-live'] = 'off';
+   }
+-  var _ariaLabelledBy = ariaLabelledBy != null ? ariaLabelledBy : accessibilityLabelledBy;
+-  if (_ariaLabelledBy != null) {
+-    domProps['aria-labelledby'] = processIDRefList(_ariaLabelledBy);
++  if (isField && domProps['aria-readonly'] != null) {
++    domProps.readOnly = true;
+   }
+-  var _ariaLevel = ariaLevel != null ? ariaLevel : accessibilityLevel;
+-  if (_ariaLevel != null) {
+-    domProps['aria-level'] = _ariaLevel;
+-  }
+-  var _ariaLive = ariaLive != null ? ariaLive : accessibilityLiveRegion;
+-  if (_ariaLive != null) {
+-    domProps['aria-live'] = _ariaLive === 'none' ? 'off' : _ariaLive;
+-  }
+-  var _ariaModal = ariaModal != null ? ariaModal : accessibilityModal;
+-  if (_ariaModal != null) {
+-    domProps['aria-modal'] = _ariaModal;
+-  }
+-  var _ariaMultiline = ariaMultiline != null ? ariaMultiline : accessibilityMultiline;
+-  if (_ariaMultiline != null) {
+-    domProps['aria-multiline'] = _ariaMultiline;
+-  }
+-  var _ariaMultiSelectable = ariaMultiSelectable != null ? ariaMultiSelectable : accessibilityMultiSelectable;
+-  if (_ariaMultiSelectable != null) {
+-    domProps['aria-multiselectable'] = _ariaMultiSelectable;
+-  }
+-  var _ariaOrientation = ariaOrientation != null ? ariaOrientation : accessibilityOrientation;
+-  if (_ariaOrientation != null) {
+-    domProps['aria-orientation'] = _ariaOrientation;
+-  }
+-  var _ariaOwns = ariaOwns != null ? ariaOwns : accessibilityOwns;
+-  if (_ariaOwns != null) {
+-    domProps['aria-owns'] = processIDRefList(_ariaOwns);
+-  }
+-  var _ariaPlaceholder = ariaPlaceholder != null ? ariaPlaceholder : accessibilityPlaceholder;
+-  if (_ariaPlaceholder != null) {
+-    domProps['aria-placeholder'] = _ariaPlaceholder;
+-  }
+-  var _ariaPosInSet = ariaPosInSet != null ? ariaPosInSet : accessibilityPosInSet;
+-  if (_ariaPosInSet != null) {
+-    domProps['aria-posinset'] = _ariaPosInSet;
+-  }
+-  var _ariaPressed = ariaPressed != null ? ariaPressed : accessibilityPressed;
+-  if (_ariaPressed != null) {
+-    domProps['aria-pressed'] = _ariaPressed;
+-  }
+-  var _ariaReadOnly = ariaReadOnly != null ? ariaReadOnly : accessibilityReadOnly;
+-  if (_ariaReadOnly != null) {
+-    domProps['aria-readonly'] = _ariaReadOnly;
+-    // Enhance with native semantics
+-    if (elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
+-      domProps.readOnly = true;
+-    }
+-  }
+-  var _ariaRequired = ariaRequired != null ? ariaRequired : accessibilityRequired;
+-  if (_ariaRequired != null) {
+-    domProps['aria-required'] = _ariaRequired;
+-    // Enhance with native semantics
+-    if (elementType === 'input' || elementType === 'select' || elementType === 'textarea') {
+-      domProps.required = accessibilityRequired;
+-    }
++  if (isField && domProps['aria-required'] != null) {
++    domProps.required = _props.accessibilityRequired;
+   }
+   if (role != null) {
+     // 'presentation' synonym has wider browser support
+     domProps['role'] = role === 'none' ? 'presentation' : role;
+   }
+-  var _ariaRoleDescription = ariaRoleDescription != null ? ariaRoleDescription : accessibilityRoleDescription;
+-  if (_ariaRoleDescription != null) {
+-    domProps['aria-roledescription'] = _ariaRoleDescription;
+-  }
+-  var _ariaRowCount = ariaRowCount != null ? ariaRowCount : accessibilityRowCount;
+-  if (_ariaRowCount != null) {
+-    domProps['aria-rowcount'] = _ariaRowCount;
+-  }
+-  var _ariaRowIndex = ariaRowIndex != null ? ariaRowIndex : accessibilityRowIndex;
+-  if (_ariaRowIndex != null) {
+-    domProps['aria-rowindex'] = _ariaRowIndex;
+-  }
+-  var _ariaRowSpan = ariaRowSpan != null ? ariaRowSpan : accessibilityRowSpan;
+-  if (_ariaRowSpan != null) {
+-    domProps['aria-rowspan'] = _ariaRowSpan;
+-  }
+-  var _ariaSelected = ariaSelected != null ? ariaSelected : accessibilitySelected;
+-  if (_ariaSelected != null) {
+-    domProps['aria-selected'] = _ariaSelected;
+-  }
+-  var _ariaSetSize = ariaSetSize != null ? ariaSetSize : accessibilitySetSize;
+-  if (_ariaSetSize != null) {
+-    domProps['aria-setsize'] = _ariaSetSize;
+-  }
+-  var _ariaSort = ariaSort != null ? ariaSort : accessibilitySort;
+-  if (_ariaSort != null) {
+-    domProps['aria-sort'] = _ariaSort;
+-  }
+-  var _ariaValueMax = ariaValueMax != null ? ariaValueMax : accessibilityValueMax;
+-  if (_ariaValueMax != null) {
+-    domProps['aria-valuemax'] = _ariaValueMax;
+-  }
+-  var _ariaValueMin = ariaValueMin != null ? ariaValueMin : accessibilityValueMin;
+-  if (_ariaValueMin != null) {
+-    domProps['aria-valuemin'] = _ariaValueMin;
+-  }
+-  var _ariaValueNow = ariaValueNow != null ? ariaValueNow : accessibilityValueNow;
+-  if (_ariaValueNow != null) {
+-    domProps['aria-valuenow'] = _ariaValueNow;
+-  }
+-  var _ariaValueText = ariaValueText != null ? ariaValueText : accessibilityValueText;
+-  if (_ariaValueText != null) {
+-    domProps['aria-valuetext'] = _ariaValueText;
+-  }
+ 
+   // "dataSet" replaced with "data-*"
+   if (dataSet != null) {
+@@ -387,7 +200,7 @@ var createDOMProps = (elementType, props, options) => {
+   }
+ 
+   // Resolve styles
+-  var _StyleSheet = StyleSheet([style, pointerEvents && pointerEventsStyles[pointerEvents]], _objectSpread({
++  var _StyleSheet = StyleSheet(pointerEvents ? [style, pointerEventsStyles[pointerEvents]] : style, options != null && options.writingDirection !== undefined ? options : _objectSpread({
+       writingDirection: 'ltr'
+     }, options)),
+     className = _StyleSheet[0],
+diff --git a/dist/modules/useElementLayout/index.js b/dist/modules/useElementLayout/index.js
+index cd75e40a824821325baccaee6482af5ef0663839..523c746bbf87cea24c90ec9d63ffb15d4849f10c 100644
+--- a/dist/modules/useElementLayout/index.js
++++ b/dist/modules/useElementLayout/index.js
+@@ -69,17 +69,11 @@ export default function useElementLayout(ref, onLayout) {
+   // when 'onLayout' changes.
+   useLayoutEffect(() => {
+     var node = ref.current;
+-    if (node != null && observer != null) {
+-      if (typeof node[DOM_LAYOUT_HANDLER_NAME] === 'function') {
+-        observer.observe(node);
+-      } else {
+-        observer.unobserve(node);
+-      }
++    // KROMA: a view that never listens is never handed to the observer.
++    if (node == null || observer == null || typeof node[DOM_LAYOUT_HANDLER_NAME] !== 'function') {
++      return undefined;
+     }
+-    return () => {
+-      if (node != null && observer != null) {
+-        observer.unobserve(node);
+-      }
+-    };
++    observer.observe(node);
++    return () => observer.unobserve(node);
+   }, [ref, observer]);
+ }
+\ No newline at end of file
