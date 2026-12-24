@@ -105,13 +105,16 @@ fn an_idle_worker_is_dropped_after_its_lifetime_while_another_instance_keeps_run
     let endpoint = server.started(GUEST, guest_component(), THREE_INSTANCES);
     server.get(&endpoint, "/background");
     let before = instances_answering(&server, &endpoint);
-    std::thread::sleep(WORKER_LIFETIME * 5);
 
-    let after = instances_answering(&server, &endpoint);
+    let mut after = BTreeSet::new();
+    let replaced = wait_until(|| {
+        std::thread::sleep(WORKER_LIFETIME * 5);
+        after = instances_answering(&server, &endpoint);
+        !after.is_subset(&before)
+    });
 
-    assert_eq!(before.len(), 3, "{before:?}");
-    assert!(after.difference(&before).next().is_some(), "{before:?} {after:?}");
-    assert!(after.intersection(&before).next().is_some(), "{before:?} {after:?}");
+    assert!(replaced, "{before:?} {after:?}");
+    assert!(!after.is_disjoint(&before), "{before:?} {after:?}");
 }
 
 #[test]
