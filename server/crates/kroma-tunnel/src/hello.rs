@@ -1,18 +1,22 @@
-//! How a server and a relay meet: the server shows its pass, the relay asks it
-//! to sign a challenge, and each step ends with the relay's verdict.
+//! How a server and a relay meet: the server shows its pass and signs a
+//! challenge, and the relay gives its verdict. A server that seals does both at
+//! once, after the two have agreed on keys. One that does not is asked for each.
 
 use std::io;
 
-use kroma_pass::Identity;
+use kroma_pass::{Identity, PublicKey};
 use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
+use crate::seal::{self, Seal};
 use crate::text::{invalid, read_text, sized};
-use crate::{nonce, Nonce};
+use crate::visit::LONGEST_INTRODUCTION;
+use crate::{nonce, Introduction, Nonce, Relay};
 
 const GREETING: [u8; 8] = *b"KROMA/T1";
 const LONGEST_PASS: usize = 1024;
 const LONGEST_SIGNATURE: usize = 128;
+const LONGEST_PROOF: usize = 2 + LONGEST_PASS + 2 + LONGEST_SIGNATURE;
 const WELCOME: u8 = 0;
 
 /// What a server's connection starts with. A visitor's starts with a TLS
@@ -51,36 +55,80 @@ pub(crate) enum Unmet {
     Lost(#[from] io::Error),
 }
 
-/// The server's half. `relay` is the name the answer is worth something to.
-/// The nonce is what the relay signs a visitor's introduction for.
+/// A server the relay took, waiting for a visitor.
+pub(crate) struct Met {
+    nonce: Nonce,
+    seal: Option<Seal>,
+}
+
+/// The server's half. Whether it seals is for `relay` to say and for nobody on
+/// the way: it does not try again in the open.
 pub(crate) async fn meet<S>(
+    stream: &mut S,
+    relay: &Relay,
+    credentials: (&Identity, &str),
+) -> Result<Met, Unmet>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    if relay.sealed {
+        meet_sealed(stream, relay, credentials).await
+    } else {
+        meet_open(stream, &relay.name, credentials).await
+    }
+}
+
+async fn meet_sealed<S>(
+    stream: &mut S,
+    relay: &Relay,
+    (identity, pass): (&Identity, &str),
+) -> Result<Met, Unmet>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let (mut seal, nonce) = Seal::offer(stream, (&relay.name, &relay.key)).await?;
+    let answer = identity.answer(&relay.name, &nonce);
+    let proof = [sized(pass.as_bytes())?, sized(answer.as_bytes())?].concat();
+    seal.say(stream, &proof).await?;
+    let verdict = seal.hear(stream, 1).await?;
+    accepted(&mut &verdict[..]).await?;
+    Ok(Met {
+        nonce,
+        seal: Some(seal),
+    })
+}
+
+async fn meet_open<S>(
     stream: &mut S,
     relay: &str,
     (identity, pass): (&Identity, &str),
-) -> Result<Nonce, Unmet>
+) -> Result<Met, Unmet>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let ours = nonce()?;
     let hello = [&GREETING[..], &ours, &sized(pass.as_bytes())?].concat();
     stream.write_all(&hello).await?;
-    verdict(stream).await?;
+    accepted(stream).await?;
     prove(stream, relay, identity).await?;
-    Ok(ours)
+    accepted(stream).await?;
+    Ok(Met {
+        nonce: ours,
+        seal: None,
+    })
 }
 
-async fn prove<S>(stream: &mut S, relay: &str, identity: &Identity) -> Result<(), Unmet>
+async fn prove<S>(stream: &mut S, relay: &str, identity: &Identity) -> io::Result<()>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let mut challenge = Nonce::default();
     stream.read_exact(&mut challenge).await?;
     let answer = identity.answer(relay, &challenge);
-    stream.write_all(&sized(answer.as_bytes())?).await?;
-    verdict(stream).await
+    stream.write_all(&sized(answer.as_bytes())?).await
 }
 
-async fn verdict<S: AsyncRead + Unpin>(stream: &mut S) -> Result<(), Unmet> {
+async fn accepted<S: AsyncRead + Unpin>(stream: &mut S) -> Result<(), Unmet> {
     match stream.read_u8().await? {
         WELCOME => Ok(()),
         code => Err(Refusal::of(code).map_or_else(
@@ -90,32 +138,88 @@ async fn verdict<S: AsyncRead + Unpin>(stream: &mut S) -> Result<(), Unmet> {
     }
 }
 
+impl Met {
+    /// Waits for the relay, whose key is `key`, to bring a visitor.
+    pub(crate) async fn visitor<S>(
+        self,
+        stream: &mut S,
+        key: &PublicKey,
+    ) -> io::Result<Introduction>
+    where
+        S: AsyncRead + Unpin,
+    {
+        match self.seal {
+            None => Introduction::read(stream, key, &self.nonce).await,
+            Some(mut seal) => {
+                let said = seal.hear(stream, LONGEST_INTRODUCTION).await?;
+                Introduction::read(&mut &said[..], key, &self.nonce).await
+            }
+        }
+    }
+}
+
 /// A server at a relay's door: what it showed, before the relay believes it.
-#[derive(Debug)]
 pub struct Knock {
     pub pass: String,
-    pub nonce: Nonce,
+    nonce: Nonce,
+    sealed: Option<Sealed>,
+}
+
+struct Sealed {
+    seal: Seal,
+    answer: String,
 }
 
 impl Knock {
-    /// Reads what the server says first.
-    pub async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> io::Result<Self> {
-        let mut greeting = <[u8; GREETING.len()]>::default();
-        stream.read_exact(&mut greeting).await?;
-        if greeting != GREETING {
-            return Err(invalid("this is not a KROMA server"));
-        }
-        let mut nonce = Nonce::default();
-        stream.read_exact(&mut nonce).await?;
-        let pass = read_text(stream, LONGEST_PASS).await?;
-        Ok(Self { pass, nonce })
-    }
-
-    /// Sends a challenge, and returns it with the server's signature of it.
-    pub async fn challenge<S>(stream: &mut S) -> io::Result<(Nonce, String)>
+    /// Reads what the server says first, to the relay of this name and key.
+    pub async fn read<S>(stream: &mut S, relay: (&str, &Identity)) -> io::Result<Self>
     where
         S: AsyncRead + AsyncWrite + Unpin,
     {
+        let mut greeting = <[u8; GREETING.len()]>::default();
+        stream.read_exact(&mut greeting).await?;
+        match greeting {
+            GREETING => Self::open(stream).await,
+            seal::GREETING => Self::sealed(stream, relay).await,
+            _ => Err(invalid("this is not a KROMA server")),
+        }
+    }
+
+    async fn open<S: AsyncRead + Unpin>(stream: &mut S) -> io::Result<Self> {
+        let mut nonce = Nonce::default();
+        stream.read_exact(&mut nonce).await?;
+        Ok(Self {
+            pass: read_text(stream, LONGEST_PASS).await?,
+            nonce,
+            sealed: None,
+        })
+    }
+
+    async fn sealed<S>(stream: &mut S, relay: (&str, &Identity)) -> io::Result<Self>
+    where
+        S: AsyncRead + AsyncWrite + Unpin,
+    {
+        let (mut seal, nonce) = Seal::answer(stream, relay).await?;
+        let proof = seal.hear(stream, LONGEST_PROOF).await?;
+        let proof = &mut &proof[..];
+        Ok(Self {
+            pass: read_text(proof, LONGEST_PASS).await?,
+            nonce,
+            sealed: Some(Sealed {
+                answer: read_text(proof, LONGEST_SIGNATURE).await?,
+                seal,
+            }),
+        })
+    }
+
+    /// The challenge of this connection, and the server's signature of it.
+    pub async fn proof<S>(&self, stream: &mut S) -> io::Result<(Nonce, String)>
+    where
+        S: AsyncRead + AsyncWrite + Unpin,
+    {
+        if let Some(Sealed { answer, .. }) = &self.sealed {
+            return Ok((self.nonce, answer.clone()));
+        }
         let challenge = nonce()?;
         stream
             .write_all(&[&[WELCOME][..], &challenge].concat())
@@ -125,90 +229,39 @@ impl Knock {
     }
 
     /// Tells the server its connection now waits for a visitor.
-    pub async fn welcome<S: AsyncWrite + Unpin>(stream: &mut S) -> io::Result<()> {
-        stream.write_all(&[WELCOME]).await
+    pub async fn welcome<S: AsyncWrite + Unpin>(&mut self, stream: &mut S) -> io::Result<()> {
+        self.say(stream, &[WELCOME]).await
     }
 
     /// Tells the server why its connection is about to close.
-    pub async fn refuse<S>(stream: &mut S, refusal: Refusal) -> io::Result<()>
+    pub async fn refuse<S>(&mut self, stream: &mut S, refusal: Refusal) -> io::Result<()>
     where
         S: AsyncWrite + Unpin,
     {
-        stream.write_all(&[refusal as u8]).await?;
+        self.say(stream, &[refusal as u8]).await?;
         stream.shutdown().await
+    }
+
+    /// Brings the server a visitor, in the name of the relay whose key is
+    /// `key`. What follows on the connection is the visitor's.
+    pub async fn introduce<S>(
+        &mut self,
+        stream: &mut S,
+        (visitor, key): (&Introduction, &Identity),
+    ) -> io::Result<()>
+    where
+        S: AsyncWrite + Unpin,
+    {
+        self.say(stream, &visitor.signed(key, &self.nonce)?).await
+    }
+
+    async fn say<S: AsyncWrite + Unpin>(&mut self, stream: &mut S, said: &[u8]) -> io::Result<()> {
+        match &mut self.sealed {
+            Some(Sealed { seal, .. }) => seal.say(stream, said).await,
+            None => stream.write_all(said).await,
+        }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use kroma_pass::Purpose;
-    use tokio::io::duplex;
-
-    const RELAY: &str = "eu1.example.net";
-
-    fn identity() -> Identity {
-        Identity::from_seed(&[3; 32]).unwrap()
-    }
-
-    #[tokio::test]
-    async fn a_server_shows_its_pass_and_signs_the_challenge_for_this_relay() {
-        let (mut server, mut relay) = duplex(4096);
-        let key = identity();
-
-        let met = async {
-            let knock = Knock::read(&mut relay).await.unwrap();
-            let (challenge, signature) = Knock::challenge(&mut relay).await.unwrap();
-            Knock::welcome(&mut relay).await.unwrap();
-            (knock, challenge, signature)
-        };
-        let credentials = (&key, "a pass");
-        let (nonce, (knock, challenge, signature)) =
-            tokio::join!(meet(&mut server, RELAY, credentials), met);
-
-        assert_eq!(knock.pass, "a pass");
-        assert_eq!(knock.nonce, nonce.unwrap());
-        assert_ne!(knock.nonce, challenge);
-        key.public()
-            .verify(Purpose::Relay, &[RELAY.as_bytes(), &challenge], &signature)
-            .unwrap();
-    }
-
-    #[tokio::test]
-    async fn every_refusal_reaches_the_server_as_it_was_given() {
-        for refusal in [Refusal::Pass, Refusal::Key, Refusal::Blocked, Refusal::Full] {
-            let (mut server, mut relay) = duplex(4096);
-            Knock::refuse(&mut relay, refusal).await.unwrap();
-
-            let met = meet(&mut server, RELAY, (&identity(), "a pass")).await;
-
-            assert!(matches!(met, Err(Unmet::Refused(told)) if told == refusal));
-        }
-    }
-
-    #[tokio::test]
-    async fn an_answer_nobody_knows_and_a_relay_that_hangs_up_are_told_apart_from_a_refusal() {
-        let (mut server, mut relay) = duplex(4096);
-        relay.write_all(&[99]).await.unwrap();
-        let unknown = meet(&mut server, RELAY, (&identity(), "a pass")).await;
-        drop(relay);
-        let gone = meet(&mut server, RELAY, (&identity(), "a pass")).await;
-
-        assert!(matches!(unknown, Err(Unmet::Lost(_))));
-        assert!(matches!(gone, Err(Unmet::Lost(_))));
-    }
-
-    #[tokio::test]
-    async fn a_stranger_and_a_pass_too_long_are_turned_away() {
-        let stranger = [b'K'; 64];
-        let long = [
-            &GREETING[..],
-            &[0; 32],
-            &sized(&[b'a'; LONGEST_PASS + 1]).unwrap(),
-        ]
-        .concat();
-
-        assert!(Knock::read(&mut &stranger[..]).await.is_err());
-        assert!(Knock::read(&mut &long[..]).await.is_err());
-    }
-}
+mod tests;

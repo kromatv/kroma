@@ -5,7 +5,7 @@ use std::task::{Context, Poll};
 
 use bytes::{Buf, Bytes};
 use kroma_pass::{Identity, PublicKey, Purpose};
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, ReadBuf};
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::TcpStream;
 
 use crate::text::{invalid, read_sized, read_text, sized};
@@ -14,6 +14,8 @@ use crate::Nonce;
 const LONGEST_ADDRESS: usize = 64;
 const LONGEST_SIGNATURE: usize = 128;
 const MOST_FIRST_BYTES: usize = 32 * 1024;
+pub(crate) const LONGEST_INTRODUCTION: usize =
+    2 + LONGEST_ADDRESS + 2 + LONGEST_SIGNATURE + 2 + MOST_FIRST_BYTES;
 
 /// What a relay says of the visitor it brings: the address they connect from
 /// and the bytes they already sent. The relay signs both for one connection,
@@ -26,20 +28,17 @@ pub struct Introduction {
 }
 
 impl Introduction {
-    /// Sends the introduction over the connection `nonce` was made for.
-    pub async fn send<S>(&self, stream: &mut S, key: &Identity, nonce: &Nonce) -> io::Result<()>
-    where
-        S: AsyncWrite + Unpin,
-    {
+    /// What the relay whose key is `key` says of the visitor, over the
+    /// connection `nonce` was made for.
+    pub(crate) fn signed(&self, key: &Identity, nonce: &Nonce) -> io::Result<Vec<u8>> {
         let from = self.from.to_string();
         let signature = key.sign(Purpose::Visit, &[nonce, from.as_bytes(), &self.first]);
-        let said = [
+        Ok([
             sized(from.as_bytes())?,
             sized(signature.as_bytes())?,
             sized(&self.first)?,
         ]
-        .concat();
-        stream.write_all(&said).await
+        .concat())
     }
 
     pub(crate) async fn read<S>(stream: &mut S, key: &PublicKey, nonce: &Nonce) -> io::Result<Self>
@@ -133,7 +132,7 @@ impl AsyncWrite for Visit {
 )]
 mod tests {
     use super::*;
-    use tokio::io::AsyncReadExt;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
     const NONCE: Nonce = [7; 32];
@@ -149,18 +148,13 @@ mod tests {
         }
     }
 
-    async fn sent() -> Vec<u8> {
-        let mut said = Vec::new();
-        introduction()
-            .send(&mut said, &relay(), &NONCE)
-            .await
-            .unwrap();
-        said
+    fn sent() -> Vec<u8> {
+        introduction().signed(&relay(), &NONCE).unwrap()
     }
 
     #[tokio::test]
     async fn the_server_reads_the_visitor_the_relay_introduced() {
-        let said = sent().await;
+        let said = sent();
 
         let read = Introduction::read(&mut &said[..], &relay().public(), &NONCE).await;
 
@@ -169,7 +163,7 @@ mod tests {
 
     #[tokio::test]
     async fn another_address_other_bytes_another_connection_or_another_relay_is_refused() {
-        let said = sent().await;
+        let said = sent();
         let key = relay().public();
         let changed = |at: usize| {
             let mut said = said.clone();

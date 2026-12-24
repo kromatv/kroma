@@ -48,6 +48,7 @@ async fn fixture(pass: &str) -> Fixture {
             name: NAME.into(),
             address: relay.local_addr().unwrap().to_string(),
             key: key.public(),
+            sealed: true,
         },
         identity: Arc::new(Identity::from_seed(&[3; 32]).unwrap()),
         pass: shown_there,
@@ -67,14 +68,14 @@ async fn fixture(pass: &str) -> Fixture {
 impl Fixture {
     async fn knock(&self) -> (TcpStream, Knock) {
         let (mut stream, _) = timeout(SOON, self.relay.accept()).await.unwrap().unwrap();
-        let knock = Knock::read(&mut stream).await.unwrap();
+        let knock = Knock::read(&mut stream, (NAME, &self.key)).await.unwrap();
         (stream, knock)
     }
 
     async fn welcomed(&self) -> (TcpStream, Knock) {
-        let (mut stream, knock) = self.knock().await;
-        Knock::challenge(&mut stream).await.unwrap();
-        Knock::welcome(&mut stream).await.unwrap();
+        let (mut stream, mut knock) = self.knock().await;
+        knock.proof(&mut stream).await.unwrap();
+        knock.welcome(&mut stream).await.unwrap();
         (stream, knock)
     }
 
@@ -106,7 +107,7 @@ async fn connections_wait_ahead_and_a_visitor_comes_through_one() {
     assert!(!f.dials().await);
 
     let (stream, knock) = &mut lines[3];
-    visitor().send(stream, &f.key, &knock.nonce).await.unwrap();
+    knock.introduce(stream, (&visitor(), &f.key)).await.unwrap();
     let mut visit = timeout(SOON, f.visits.recv()).await.unwrap().unwrap();
     let mut first = [0; 5];
     visit.read_exact(&mut first).await.unwrap();
@@ -123,11 +124,11 @@ async fn connections_wait_ahead_and_a_visitor_comes_through_one() {
 #[tokio::test]
 async fn a_visitor_the_relay_did_not_sign_for_is_dropped_and_the_line_dialled_again() {
     let mut f = fixture("a pass").await;
-    let (mut stream, knock) = f.welcomed().await;
+    let (mut stream, mut knock) = f.welcomed().await;
     let stranger = Identity::from_seed(&[9; 32]).unwrap();
 
-    visitor()
-        .send(&mut stream, &stranger, &knock.nonce)
+    knock
+        .introduce(&mut stream, (&visitor(), &stranger))
         .await
         .unwrap();
 
@@ -166,8 +167,8 @@ async fn nothing_is_dialled_without_a_pass_and_everything_closes_when_it_goes() 
 async fn a_refusal_is_told_and_a_new_pass_is_shown_at_once() {
     let mut f = fixture("an old pass").await;
     for _ in 0..AHEAD {
-        let (mut stream, _) = f.knock().await;
-        Knock::refuse(&mut stream, Refusal::Pass).await.unwrap();
+        let (mut stream, mut knock) = f.knock().await;
+        knock.refuse(&mut stream, Refusal::Pass).await.unwrap();
     }
     f.stands(Standing::Refused(Refusal::Pass)).await;
     assert!(!f.dials().await);
@@ -198,11 +199,11 @@ async fn a_relay_that_hangs_up_is_dialled_again() {
 #[tokio::test]
 async fn it_stops_once_nobody_takes_the_visitors() {
     let mut f = fixture("a pass").await;
-    let (mut stream, knock) = f.welcomed().await;
+    let (mut stream, mut knock) = f.welcomed().await;
     f.visits.close();
 
-    visitor()
-        .send(&mut stream, &f.key, &knock.nonce)
+    knock
+        .introduce(&mut stream, (&visitor(), &f.key))
         .await
         .unwrap();
 

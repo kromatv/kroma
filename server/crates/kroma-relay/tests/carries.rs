@@ -9,7 +9,7 @@ use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
-use world::{echoed, first_words, identity, pass, relay, server, SOON};
+use world::{echoed, first_words, identity, pass, relay, server, server_that, SOON};
 
 fn film(bytes: usize) -> Vec<u8> {
     (0..bytes).map(|at| (at * 31 % 251) as u8).collect()
@@ -29,6 +29,18 @@ async fn a_visitor_speaks_to_the_server_itself_and_every_byte_arrives() {
 
     assert!(heard == film);
     assert_eq!(server.came_from.recv().await, Some(from));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_from_before_the_seal_is_served_as_well() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let shown = pass(&key, json!({}));
+    let server = server_that(false, relay.at, (key, shown)).await;
+
+    let mut session = server.visited(relay.at).await.unwrap();
+
+    assert_eq!(echoed(&mut session, b"hello").await, b"hello");
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { Group, type Object3D, Vector3 } from 'three';
+import { Group, Mesh, type Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HEEL, PIVOT_TO_BOTTOM, PIVOT_TO_GROUND, TOE } from '../anatomy/anatomy';
@@ -176,6 +176,19 @@ describe('Body', () => {
     const after = darknessOf(body);
     expect(after[1]).toBeCloseTo((0.85 * 4) / 9, 5);
     expect(after[2]).toBe(before[2]);
+  });
+
+  it('lets the ends of its hairs come after it when it moves', () => {
+    const body = new Body(model, 'coco');
+    const pose = stanceOf({ aims: hanging() });
+    body.show({ pose, feeling: MOODS.calm }, 0.016);
+    const hairs = body.figure.getObjectByName('hairs');
+    const { material } = hairs instanceof Mesh ? hairs : expect.unreachable('it has no hair');
+    expect(material.sway.length()).toBe(0);
+
+    body.show({ pose: { ...pose, shift: 0.02 }, feeling: MOODS.calm }, 0.016);
+
+    expect(material.sway.x).toBeLessThan(0);
   });
 
   it('gives each Kromie bones of its own', () => {

@@ -154,6 +154,15 @@ pub fn certified(host: &str) -> (CertificateDer<'static>, TlsAcceptor) {
 }
 
 pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) -> Server {
+    server_that(true, relay, (identity, pass)).await
+}
+
+/// A server that seals what it says to the relay, or an older one.
+pub async fn server_that(
+    seals: bool,
+    relay: SocketAddr,
+    (identity, pass): (Arc<Identity>, String),
+) -> Server {
     let host = ServerName::of(&identity.public()).host(ZONE);
     let (certificate, acceptor) = certified(&host);
     let (visits, mut visitors) = mpsc::channel(16);
@@ -166,6 +175,7 @@ pub async fn server(relay: SocketAddr, identity: Arc<Identity>, pass: String) ->
             name: NAME.into(),
             address: relay.to_string(),
             key: relay_key().public(),
+            sealed: seals,
         },
         identity,
         pass: shown,

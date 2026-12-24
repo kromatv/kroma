@@ -22,17 +22,16 @@ There is one kind of connection and no control channel. A server keeps eight
 connections open to the relay, each one ready for a visitor. When one is used,
 the server opens another.
 
-1. **The server connects**, over plain TCP. It sends `KROMA/T1`, a random nonce
-   and its pass. The relay checks the pass, sends a random challenge, and the
-   server signs it with its own key. The relay answers one byte: welcome, or why
-   not.
+1. **The server connects**, and the two [agree on keys](#what-the-two-say-to-each-other)
+   for this connection. The server shows its pass and signs a challenge with its own
+   key. The relay checks both and answers one byte: welcome, or why not.
 2. **A visitor connects** to `<name>.<zone>`, on the same port. The first message
    of a TLS session names the host it is for in the clear, so the relay reads
    the name there and answers nothing. A name nobody holds gets the TLS alert
    `unrecognized_name`.
 3. **The relay introduces the visitor** on one of the server's waiting
-   connections: the address they come from and the bytes they already sent, both
-   signed with the relay's key for that connection's nonce.
+   connections: the address they come from and the bytes they already sent, sealed
+   for that connection and signed with the relay's key.
 4. **The kernel copies the rest.** The relay moves bytes from one socket to the
    other with `splice(2)`, through a pipe, without ever taking them into its own
    memory. A question and its answer pass as they come. Once one side streams,
@@ -41,6 +40,37 @@ the server opens another.
 
 The visitor waits for no round trip between the relay and the server, because
 the connection is already there.
+
+### What the two say to each other
+
+Before a visitor's bytes come, everything on a server's connection is sealed. It takes
+as many round trips as it did in the open.
+
+1. The server sends `KROMA/T2` and an offer: the public half of an X-Wing key (X25519
+   and ML-KEM-768 together) that it made for this connection.
+2. The relay answers the offer. Both ends now hold one secret. HKDF-SHA256 (salt
+   `kroma.tunnel.v2`), over the hash of all that went by, makes an AES-256 key for each
+   direction out of it, and the challenge, which is the nonce of the connection too. The
+   relay signs its name and the challenge with the key the server knows it by, and that
+   signature is the first sealed message.
+3. The server checks the signature. A stranger in the relay's place is shown nothing
+   but the offer. Then it sends its pass and its own signature of the same challenge.
+4. The verdict, and later the introduction, come back the same way.
+
+Each message is numbered by its nonce, and padded with zeroes to a multiple of 256
+bytes. Neither end keeps the secret, so a relay's key that is stolen one day opens
+nothing that was recorded before.
+
+A server seals when the relay's entry in its [setting](kroma-plus.md#the-servers-key)
+says `sealed`, and then never tries in the open, so nobody on the way can make it. A
+server from before that sends `KROMA/T1`, a random nonce and its pass as they are, and
+signs a random challenge the relay sends back. The relay takes both.
+
+Somebody on the way still sees the addresses of the server and of the relay, when bytes
+go by and how many. Between the visitor and the relay, they see the name the visitor asks
+for, as with every site.
+
+### The name of a server
 
 A server's name is the first 20 letters, in base32, of the SHA-256 of its public
 key. It is not chosen and cannot be taken: a server gets the name of the key it
@@ -134,6 +164,8 @@ What a dishonest relay, or anyone on the way, could try:
 | --- | --- |
 | Read or change what is carried | TLS ends in the server, with a key that never leaves it |
 | Pretend to be the server | It has no certificate for the name |
+| On the way: read which server or licence it is, or who comes to it | [All of it is sealed](#what-the-two-say-to-each-other) from the server to the relay |
+| On the way: pretend to be the relay | It cannot sign what the server's connection was opened with |
 | Have a certificate signed for the name | The name's DNS record names the one account that may, and the relay has no hand in the records |
 | On the way: put another address on a visitor, or send other bytes under theirs | The introduction is signed, for one connection |
 | As the relay: say a visitor is a device of the house | An address inside the house is refused. The house's public address is believed, as it is from anyone who shares it, and opens [nothing by itself](tv-pairing.md#what-the-same-network-means) |

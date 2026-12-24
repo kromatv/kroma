@@ -5,15 +5,18 @@ import type { D1Database } from '../database';
 export const SILENT_SECS = 10 * 60;
 
 const Relay = z.object({ name: z.string(), address: z.string(), key: z.string() });
-/** A relay as a server is told of it: where it connects, and the key the relay signs with. */
-export type Relay = z.infer<typeof Relay>;
+/** A relay as a server is told of it: where it connects, the key the relay signs with, and
+ *  whether the two seal what they say. */
+export type Relay = z.infer<typeof Relay> & { sealed?: true };
 
 const Placed = Relay.extend({
   place: z.string(),
   bps: z.number(),
   isThere: z.number().transform(Boolean),
+  isSealed: z.number().transform(Boolean),
 });
-/** A relay in use, where it is, what it carries, and whether it is there just now. */
+/** A relay in use, where it is, what it carries, whether it is there just now, and whether it
+ *  seals what it says to a server. */
 export type Placed = z.infer<typeof Placed>;
 
 const Keys = z.array(Relay.pick({ key: true }));
@@ -52,7 +55,7 @@ export interface RelayStore {
   heard: (name: string, bytes: number, now: number) => Promise<void>;
 }
 
-const IN_USE = `WITH ${THERE} SELECT name, address, key, place, bps,
+const IN_USE = `WITH ${THERE} SELECT name, address, key, place, bps, sealed AS isSealed,
     name IN (SELECT name FROM there) AS isThere FROM used ORDER BY name`;
 
 /** The statements over `relays`. */
