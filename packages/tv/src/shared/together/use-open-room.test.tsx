@@ -69,7 +69,7 @@ describe('useOpenRoom', () => {
 
   it('takes the place of the player already open', async () => {
     television(async () => heldRoom());
-    act(() => nav.go('player', { item: movie('other') }));
+    await act(async () => nav.go('player', { item: movie('other') }));
 
     await enter();
 

@@ -1,7 +1,8 @@
 import type { SpatialNavigator } from '@kromatv/spatial-nav';
 
 interface FocusQueue {
-  request: (id: string) => void;
+  /** Focuses the first of `ids` the navigator can reach, now or once it can. */
+  request: (...ids: string[]) => void;
   claim: (id: string) => void;
   flush: () => void;
 }
@@ -14,30 +15,31 @@ interface FocusQueue {
  * the tree can have become whole, and after its own renders.
  */
 function focusQueue(navigator: SpatialNavigator): FocusQueue {
-  let pending: string | null = null;
+  let pending: readonly string[] = [];
   let requested = false;
+  const focusFirst = (ids: readonly string[]) => ids.some((id) => navigator.focus(id));
 
   return {
-    request(id) {
-      if (navigator.focus(id)) {
+    request(...ids) {
+      if (focusFirst(ids)) {
         return;
       }
-      pending = id;
+      pending = ids;
       requested = true;
     },
     claim(id) {
-      if (navigator.focusedId || pending || navigator.focus(id)) {
+      if (navigator.focusedId || pending.length > 0 || navigator.focus(id)) {
         return;
       }
-      pending = id;
+      pending = [id];
     },
     flush() {
-      if (pending === null) {
+      if (pending.length === 0) {
         return;
       }
       const overtaken = !requested && navigator.focusedId !== null;
-      if (overtaken || navigator.focus(pending)) {
-        pending = null;
+      if (overtaken || focusFirst(pending)) {
+        pending = [];
         requested = false;
       }
     },

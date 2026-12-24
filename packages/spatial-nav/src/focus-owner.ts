@@ -56,7 +56,16 @@ export class FocusOwner {
     this.focused = next;
     this.branch = branch;
     this.tree.remember(next);
+    this.reportPath(next);
     next.config.onFocus?.();
+  }
+
+  private reportPath(next: TreeNode): void {
+    const path = [next.id];
+    for (const ancestor of this.tree.ancestorsOf(next)) {
+      ancestor.config.onFocusInside?.([...path]);
+      path.push(ancestor.id);
+    }
   }
 
   private leaveBranch(previous: TreeNode | null, shared: number): void {

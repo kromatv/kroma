@@ -38,7 +38,7 @@
     "packages/tv/src/shared/health/health-monitor.ts": 1,
     "packages/tv/src/shared/health/use-server-health.hook.ts": 1,
     "packages/tv/src/shared/health/use-servers-health.hook.ts": 1,
-    "packages/tv/src/shared/navigation/router.tsx": 2,
+    "packages/tv/src/shared/navigation/router.tsx": 1,
     "packages/tv/src/shared/preview/deeplink.ts": 1,
     "packages/tv/src/shared/preview/service.ts": 3,
     "packages/tv/src/shared/search/search-request.ts": 1

@@ -128,6 +128,8 @@ export { usePlatformFocus } from './lib/focus/focus-platform';
 export { useHardwareKeys } from './lib/focus/focus-remote.hook';
 export type { FocusScopeProps, ScreenScopeProps } from './lib/focus/focus-scope.component';
 export { FocusColumn, FocusRegion, FocusScope } from './lib/focus/focus-scope.component';
+export type { FocusScreenProps } from './lib/focus/focus-screen.component';
+export { FocusScreen } from './lib/focus/focus-screen.component';
 export type { FocusScrollProps } from './lib/scroll/focus-scroll.component';
 export { FocusLine, FocusRail, FocusScroll, FocusSlot } from './lib/scroll/focus-scroll.component';
 export { useFocusServices } from './lib/focus/focus-services-context';

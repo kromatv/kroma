@@ -1,6 +1,7 @@
 import type { Direction, NodeConfig, Orientation, Rect } from '@kromatv/spatial-nav';
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigator, useNodeHost } from './navigator-context';
+import { useResumeFocus } from './resume-focus.hook';
 
 interface NodeState {
   active: boolean;
@@ -20,6 +21,9 @@ interface NodeProps {
   rect?: () => Rect | null;
   /** Where a move into the parent lands: see `NodeConfig.preferred`. */
   preferred?: boolean;
+  /** Takes the focus back where it last was inside this node when the node
+   *  registers again, after an `<Activity>` hid it. */
+  resumes?: boolean;
   index?: number;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -84,7 +88,7 @@ function changesFrom(latest: Latest, { setFocused, setActive }: StateSetters): N
   };
 }
 
-function shapeOf({
+function useShape({
   focusable = false,
   orientation = 'vertical',
   alignInGrid = false,
@@ -92,7 +96,10 @@ function shapeOf({
   spatial = false,
   index,
 }: NodeProps) {
-  return { focusable, orientation, alignInGrid, rightToLeft, spatial, index };
+  return useMemo(
+    () => ({ focusable, orientation, alignInGrid, rightToLeft, spatial, index }),
+    [focusable, orientation, alignInGrid, rightToLeft, spatial, index],
+  );
 }
 
 const answersFrom = (latest: Latest): NodeConfig => ({
@@ -109,7 +116,8 @@ function useNodeRegistration(props: WatchedProps): { id: string; state: ItemStat
   const id = `${parentId}${useId()}`;
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(false);
-  const { focusable, orientation, alignInGrid, rightToLeft, spatial, index } = shapeOf(props);
+  const shape = useShape(props);
+  const { onFocusInside, resume } = useResumeFocus({ resumes: props.resumes === true });
 
   const latest = useRef(props);
   useEffect(() => {
@@ -117,19 +125,12 @@ function useNodeRegistration(props: WatchedProps): { id: string; state: ItemStat
   });
 
   useEffect(() => {
-    const shape = {
-      parent: parentId,
-      focusable,
-      orientation,
-      alignInGrid,
-      rightToLeft,
-      spatial,
-      index,
-    };
     const changes = changesFrom(latest, { setFocused, setActive });
-    navigator.registerNode(id, { ...shape, ...answersFrom(latest), ...changes });
+    const place = { ...shape, parent: parentId, onFocusInside };
+    resume(id);
+    navigator.registerNode(id, { ...place, ...answersFrom(latest), ...changes });
     return () => navigator.unregisterNode(id);
-  }, [navigator, id, parentId, focusable, orientation, alignInGrid, rightToLeft, spatial, index]);
+  }, [navigator, id, parentId, shape, onFocusInside, resume]);
 
   return { id, state: { focused, active } };
 }
