@@ -1,4 +1,4 @@
-import { Box, Img, styles, Text, useDirection, useStyles, useTypeScale } from '@kromatv/ui/kit';
+import { Box, Img, styles, Text, useDirection, useTypeScale } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
@@ -30,7 +30,6 @@ function useCopyColumn(): number {
 }
 
 function HeroTitleText({ title }: Readonly<{ title: string }>) {
-  const s = useStyles(sDefinition);
   const set = heroTitle(title, useCopyColumn() / useTypeScale('body', HERO_TITLE_SMALLEST));
   const size = { fontSize: set.size, lineHeight: Math.round(set.size * TITLE_LEADING) };
 
@@ -46,7 +45,6 @@ function HeroLogo({
   logo,
   onError,
 }: Readonly<{ title: string; logo: string; onError: () => void }>) {
-  const s = useStyles(sDefinition);
   const rtl = useDirection() === 'rtl';
 
   return (
@@ -76,7 +74,6 @@ function HeroCopy({
   context,
   meta,
 }: Readonly<Pick<DetailHeroProps, 'title' | 'logo' | 'context' | 'meta'>>) {
-  const s = useStyles(sDefinition);
   const gutters = useGutters();
   const column = { maxWidth: COPY_MAX + gutters.left + gutters.right };
 
@@ -98,7 +95,6 @@ function HeroCopy({
  *  over it and `meta` under it standing on the fade. Given `scrollY`, the artwork
  *  stretches elastically on pull-down. */
 export function DetailHero({ art, seed, scrollY, ...copy }: Readonly<DetailHeroProps>) {
-  const s = useStyles(sDefinition);
   const height = heroHeight(useWindowDimensions());
 
   return (
@@ -111,7 +107,7 @@ export function DetailHero({ art, seed, scrollY, ...copy }: Readonly<DetailHeroP
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   fade: { absolute: true, start: 0, end: 0, bottom: 0 },
   copy: { gap: 8, pb: spacing.sm },
   context: { ...type.caption, color: 'accentText', fontWeight: '700' },

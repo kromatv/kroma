@@ -4,7 +4,6 @@ import { Frost } from '#ui/components/atoms/frost';
 import { ReactionFace, type ReactionFaceKind } from '#ui/components/atoms/reaction-face';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { ease } from '#ui/lib/motion/ease';
 import { GlideView } from '#ui/lib/motion/glide-view.component';
 
@@ -36,7 +35,7 @@ const SPARKS = [
   { x: 30, y: -70 },
 ] as const;
 
-const sDefinition = styles({
+const s = styles({
   float: { position: 'absolute', bottom: 0 },
   spark: { position: 'absolute' },
 });
@@ -118,7 +117,6 @@ interface FloatProps {
 }
 
 function Float({ reaction, scale }: Readonly<FloatProps>) {
-  const s = useStyles(sDefinition);
   const phase = usePhase();
   const lane = LANES[reaction.id % LANES.length] ?? FIRST_LANE;
   const moving = phase !== 'still';
@@ -161,7 +159,6 @@ function Face({ kind, scale, phase }: Readonly<FaceProps>) {
 }
 
 function Spark({ kind, to, scale, phase }: Readonly<FaceProps & { to: (typeof SPARKS)[number] }>) {
-  const s = useStyles(sDefinition);
   const out = phase !== 'still';
   const at = ((DRAWN_AT - SPARK) / 2) * scale;
   return (

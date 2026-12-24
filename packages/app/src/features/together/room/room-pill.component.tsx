@@ -11,8 +11,6 @@ import {
   Text,
   useBreakpoint,
   useFrostCoat,
-  useStyles,
-  useSv,
 } from '@kromatv/ui/kit';
 import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { HeardRing } from '@kromatv/room-call';
@@ -73,7 +71,7 @@ const pill = sv({
   defaults: { narrow: false, bare: false, open: false },
 });
 
-const sDefinition = styles({
+const s = styles({
   rule: { w: 1, h: 18, opacity: 0.22 },
   dot: {
     position: 'absolute',
@@ -109,7 +107,7 @@ function Pill({ session, room, kids, look }: Readonly<RoomPillProps & { room: Ro
   const panel = useRoomPanel();
   const bare = look?.variant === 'ghost';
   const vars = { narrow, bare, open: panel.open };
-  const frost = useFrostCoat(useSv(pill)(vars).root, { on: panel.open || !bare });
+  const frost = useFrostCoat(pill(vars).root, { on: panel.open || !bare });
   const unread = useRoomChat(session).unread > 0;
   return (
     <Focusable
@@ -169,7 +167,6 @@ function HeardFace({ person, size }: Readonly<RoomFaceProps<Watcher>>) {
 }
 
 function ChatGlyph({ ink, unread }: Readonly<{ ink: ColorValue; unread: boolean }>) {
-  const s = useStyles(sDefinition);
   return (
     <>
       <Box bg={ink} style={s.rule} />

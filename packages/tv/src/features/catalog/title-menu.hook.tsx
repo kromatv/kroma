@@ -1,12 +1,5 @@
 import type { MediaCard, MediaItem, Show } from '@kromatv/client/media';
-import {
-  Drawer,
-  FocusColumn,
-  type FocusNavHandlers,
-  ListRow,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Drawer, FocusColumn, type FocusNavHandlers, ListRow, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { TitleMenuHeader } from '#tv/features/catalog/title-menu-header.component';
 import { useTitleActions } from '#tv/features/catalog/use-title-actions.hook';
@@ -28,8 +21,6 @@ interface TitleMenuProps {
 }
 
 function TitleMenu({ title, open, onClose }: Readonly<TitleMenuProps>) {
-  const s = useStyles(sDefinition);
-
   const actions = useTitleActions(title);
   return (
     <Drawer.Root open={open} onClose={onClose} title={title.item.title} width="md" floating>
@@ -60,7 +51,7 @@ function TitleMenu({ title, open, onClose }: Readonly<TitleMenuProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   actions: { gap: 12 },
 });
 

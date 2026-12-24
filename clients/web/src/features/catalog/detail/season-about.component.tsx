@@ -1,6 +1,6 @@
 import { seasonTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Text } from '@kromatv/ui/kit';
 
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { page } from '#web/shared/ui';
@@ -11,13 +11,12 @@ const READABLE = 760;
  * its own. */
 export function SeasonAbout({ season }: Readonly<{ season: TitleSeason }>) {
   const t = useT();
-  const pageScoped = useStyles(page);
   if (!season.ownName && !season.overview) {
     return null;
   }
   const { title, number } = seasonTitle(t, { number: season.number, name: season.ownName });
   return (
-    <div className={classes(pageScoped.gutter)}>
+    <div className={classes(page.gutter)}>
       <Box gap={6} mt={16} mb={8} maxW={READABLE}>
         {number ? (
           <Text variant="overline" color="white/55">

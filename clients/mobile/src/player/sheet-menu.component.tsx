@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { useT } from '#mobile/lib/i18n';
 import { OutsideRoom } from '#mobile/player/room/room-chrome.component';
 import { MenuRow } from '#mobile/player/track-sheet-rows.component';
@@ -28,8 +28,6 @@ export function SheetMenu(
     onReport(): void;
   }>,
 ) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.menuList}>
       <MenuRow
@@ -86,6 +84,6 @@ export function SheetMenu(
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   menuList: { gap: 2 },
 });

@@ -1,18 +1,8 @@
 import type { KNOWN_NOTIFICATION_EVENTS, NotificationEvent } from '@kromatv/client/notifications';
-import {
-  Box,
-  type ColorToken,
-  Icon,
-  type IconName,
-  Img,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, type ColorToken, Icon, type IconName, Img, Row, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   tile: { width: 48, height: 48, me: 12 },
 });
 
@@ -49,7 +39,6 @@ function NotificationTile({
   event,
   src,
 }: Readonly<{ event: NotificationEvent; src?: string | null }>) {
-  const s = useStyles(sDefinition);
   if (src) {
     return <Img src={src} alt="" radius="sm" style={s.tile} />;
   }

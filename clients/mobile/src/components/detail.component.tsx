@@ -7,7 +7,7 @@ import {
   sizedImageUrl,
   type TitleGenres,
 } from '@kromatv/core';
-import { Box, Chip, PersonCard, styles, tintGradient, useStyles } from '@kromatv/ui/kit';
+import { Box, Chip, PersonCard, styles, tintGradient } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
@@ -17,7 +17,6 @@ import { useClient } from '#mobile/lib/session';
 const MAX_GENRE_CHIPS = 4;
 
 export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undefined }>) {
-  const s = useStyles(sDefinition);
   const router = useRouter();
   const t = useT();
   const slugs = genreSlugs(meta).slice(0, MAX_GENRE_CHIPS);
@@ -40,7 +39,6 @@ export function GenreChips({ meta }: Readonly<{ meta: TitleGenres | null | undef
 
 /** Circular cast photos; tapping a member opens their credits page. */
 export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
-  const s = useStyles(sDefinition);
   const client = useClient();
   const router = useRouter();
   const gutters = useGutters();
@@ -65,7 +63,7 @@ export function CastRail({ cast }: Readonly<{ cast: CastMember[] }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   genreRow: { row: true, wrap: true, gap: 8 },
   castRail: { gap: 12 },
 });

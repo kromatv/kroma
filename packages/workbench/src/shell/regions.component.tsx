@@ -1,4 +1,4 @@
-import { Box, Focusable, Resizable, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, Resizable, styles } from '@kromatv/ui/kit';
 import { DOCK_COLLAPSED, MIN_CANVAS, REGION_MIN } from '../layout';
 import { Panel } from '../panel/panel.component';
 import { Sidebar } from '../sidebar/sidebar.component';
@@ -102,7 +102,6 @@ function ComponentList({ bench, onClose }: Readonly<RegionProps & { onClose?: ()
 
 /** The component list over the canvas, shut by the sliver of canvas beside it. */
 function ListDrawer({ bench }: Readonly<RegionProps>) {
-  const s = useStyles(sDefinition);
   const { close } = bench.drawer;
   return (
     // Above the toolbar (30) and below the palette (40). A box around the list
@@ -114,6 +113,6 @@ function ListDrawer({ bench }: Readonly<RegionProps>) {
   );
 }
 
-const sDefinition = styles({ scrim: { flex: true, bg: 'bg/60' } });
+const s = styles({ scrim: { flex: true, bg: 'bg/60' } });
 
 export { ListDrawer, Regions };

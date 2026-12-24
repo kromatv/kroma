@@ -7,7 +7,7 @@
 //
 //   VITE_KROMA_SERVER=http://your-server:4040 bun run build:webos
 //   (cd clients/webos && bunx vite preview --port 4173 --strictPort) &
-//   bun clients/tv-build/store-shots.ts 4173 clients/webos/store/shots
+//   bun clients/tv-build/store-shots.ts 4173 .store-shots
 //
 // The TV router is a MEMORY history ("a TV has no address bar" - see
 // packages/tv/src/shared/navigation/router.tsx), so a screen is reached by pressing the keys a

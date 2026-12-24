@@ -1,4 +1,4 @@
-import { Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Icon, styles, Text } from '@kromatv/ui/kit';
 
 // Audio / subtitle picker for the remote.
 //
@@ -29,8 +29,6 @@ export function TrackPickerSheet({
   onPick,
   ref,
 }: Readonly<TrackPickerSheetProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <SheetModal ref={ref} title={title}>
       <SheetBody>
@@ -65,8 +63,6 @@ function Row({
   selected,
   onPress,
 }: Readonly<{ label: string; selected: boolean; onPress(): void }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Pressable
       onPress={onPress}
@@ -82,7 +78,7 @@ function Row({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   list: { maxH: 380 },
   row: { row: true, align: 'center', gap: spacing.sm, minH: 52, px: spacing.sm, radius: radius.md },
   rowLabel: { ...type.body, flex: true, color: 'text' },

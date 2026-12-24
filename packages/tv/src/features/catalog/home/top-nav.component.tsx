@@ -13,7 +13,6 @@ import {
   NavPill,
   style,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -64,8 +63,6 @@ const AVATAR = style({ radius: cornerRadius.control });
  * what deep screens (detail / person) want. `scrim={false}` leaves the
  * darkening to a screen that draws `topBarRamp` in its own ground. */
 export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; scrim?: boolean }>) {
-  const s = useStyles(sDefinition);
-
   const nav = useNav();
   const t = useT();
   const { user } = useAuth();
@@ -138,6 +135,6 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   band: { w: '100%', align: 'center', justify: 'space-between' },
 });

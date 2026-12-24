@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { type CornerValue, sharedStyle, type StyleScope, useStyleScope, useSv } from '#ui/core';
+import { type CornerValue, sharedStyle, type StyleScope, useStyleScope } from '#ui/core';
 import { delegateOf, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { useFrostCoat } from '#ui/components/atoms/frost';
 import type { IconName } from '#ui/components/atoms/icon';
@@ -69,7 +69,7 @@ interface Worn extends Pick<ButtonProps, 'radius' | 'style'> {
 
 function useCoat(look: ReturnType<typeof useLook>, { radius, style, disabled, group }: Worn) {
   const { variant } = look;
-  const { root } = useSv(buttonVariants)(look, { disabled });
+  const { root } = buttonVariants(look, { disabled });
   const corner = cornerOf(radius, useStyleScope());
   const asked = [corner, group.style, style];
   const frost = useFrostCoat([root, asked], {

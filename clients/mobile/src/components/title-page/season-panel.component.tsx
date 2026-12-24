@@ -1,6 +1,6 @@
 import type { Season } from '@kromatv/client/media';
 import { seasonLabel } from '@kromatv/core';
-import { Box, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { StyleSheet } from 'react-native';
 import { SeasonOverview } from '#mobile/components/season-overview.component';
 import { EpisodeRow } from '#mobile/components/show-episodes.component';
@@ -15,7 +15,6 @@ import type { SeenEpisodes } from './show-page.hook';
 type SeasonsProps = Readonly<{ seasons: ChosenSeason<Season> }>;
 
 function EpisodesTab() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const gutters = useGutters();
   return (
@@ -28,7 +27,6 @@ function EpisodesTab() {
 }
 
 function SeasonHeader({ seasons, season }: SeasonsProps & Readonly<{ season: Season }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const gutters = useGutters();
   return (
@@ -51,7 +49,6 @@ function SeasonHeader({ seasons, season }: SeasonsProps & Readonly<{ season: Sea
 /** The episodes of a series, one season at a time, or nothing for a series
  *  with no season. */
 export function SeasonPanel({ seasons, seen }: SeasonsProps & Readonly<{ seen: SeenEpisodes }>) {
-  const s = useStyles(sDefinition);
   const gutters = useGutters();
   const wide = useIsWide();
   const { season } = seasons;
@@ -77,7 +74,7 @@ export function SeasonPanel({ seasons, seen }: SeasonsProps & Readonly<{ seen: S
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   tabs: {
     row: true,
     mt: spacing.lg,

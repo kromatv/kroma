@@ -7,13 +7,12 @@ import {
 import { clamp01, sliderToVolume, volumeToSlider } from '#ui/components/organisms/player/lib/fmt';
 import { CONTROL_SIZE, type Px, VOLUME_RAIL } from '#ui/components/organisms/player/lib/metrics';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { a11yValue } from '#ui/lib/a11y/a11y';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { GESTURE_SURFACE } from '#ui/lib/pointer/gesture-surface';
 import { useTrackGesture } from '../track-gesture.hook';
 
-const sDefinition = styles({ inert: { pointerEvents: 'none' } });
+const s = styles({ inert: { pointerEvents: 'none' } });
 
 function railBox(px: Px, scope: StyleScope) {
   const [height, width, paddingEnd] = [px(CONTROL_SIZE.volume), px(VOLUME_RAIL), px(20)];
@@ -69,7 +68,6 @@ interface RailLevelProps extends Pick<VolumeRailProps, 'max' | 'px'> {
 // mint a shared style per level.
 function RailLevel({ track, position, max, px }: Readonly<RailLevelProps>) {
   const { ref, onLayout } = track;
-  const s = useStyles(sDefinition);
   const thumb = px(13);
   const fill = { width: pct(position) };
   return (

@@ -11,11 +11,10 @@ import {
 } from '#ui/components/organisms/player/lib/metrics';
 import { type ControlId, controlSlot } from '#ui/components/organisms/player/lib/nav';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { ClusterControl } from './cluster-control.component';
 
-const sDefinition = styles({ row: { row: true, align: 'center' } });
+const s = styles({ row: { row: true, align: 'center' } });
 
 export interface ControlClusterProps {
   playing: boolean;
@@ -54,7 +53,6 @@ export interface ControlClusterProps {
  * ~4 Hz timeupdate re-renders the rest of the chrome makes.
  */
 export const ControlCluster = memo(function ControlCluster(props: Readonly<ControlClusterProps>) {
-  const s = useStyles(sDefinition);
   const { scale, controls, clusterWidth } = props.metrics;
   const px = scaler(scale);
   const draw = (id: ControlId) => (

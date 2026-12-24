@@ -7,7 +7,6 @@ import {
   Spinner,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,7 +30,6 @@ export function PlayerStatusScreen({
   onBack(): void;
   onRetry?(): void;
 }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const insets = useSafeAreaInsets();
 
@@ -79,7 +77,7 @@ export function PlayerStatusScreen({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   stage: { flex: true, bg: 'bg' },
   header: { py: spacing.sm, align: 'flex-start' },
   body: { flex: true },

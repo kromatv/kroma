@@ -11,7 +11,6 @@ import {
   styles,
   Text,
   typeSpec as textRoles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { Platform, Pressable, type TextStyle } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
@@ -68,8 +67,6 @@ export function CueLine({
   bottom,
   appearance,
 }: Readonly<{ cue: string; bottom: number; appearance: SubtitleAppearance }>) {
-  const s = useStyles(sDefinition);
-
   if (!cue) {
     return null;
   }
@@ -84,8 +81,6 @@ export function SkipIntroButton({
   onPress,
   bottom,
 }: Readonly<{ onPress(): void; bottom: number }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   return (
     <Button
@@ -107,8 +102,6 @@ export function UpNextCard({
   onPlayNext(): void;
   bottom: number;
 }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const client = useClient();
   const thumb = sizedImageUrl(
@@ -129,7 +122,7 @@ export function UpNextCard({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   cueBox: { absolute: true, end: 40, start: 40, align: 'center' },
   cueText: {
     px: 10,

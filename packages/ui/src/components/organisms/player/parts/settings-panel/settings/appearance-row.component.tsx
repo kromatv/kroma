@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { useStyles } from '#ui/core';
 import { panel, VALUE_ROW_FOCUS } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
@@ -24,7 +23,6 @@ export function AppearanceRow({
   onStep,
   children,
 }: Readonly<AppearanceRowProps>) {
-  const s = useStyles(panel);
   const text = usePanelText();
 
   return (
@@ -35,7 +33,7 @@ export function AppearanceRow({
       autoFocus={autoFocus}
       onKey={stepKeys(onStep)}
       states={VALUE_ROW_FOCUS}
-      style={s.valueRow}
+      style={panel.valueRow}
     >
       {({ focused }) => (
         <>

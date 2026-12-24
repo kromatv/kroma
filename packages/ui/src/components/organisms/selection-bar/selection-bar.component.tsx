@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, type View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { BOTTOM_DOCK } from '#ui/lib/layout/bottom-dock';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
@@ -81,7 +81,6 @@ function useBarState({ size, onClear }: Pick<Asked, 'size' | 'onClear'>) {
 }
 
 function Arranged({ clear, middle, actions }: Readonly<Omit<Sorted, 'status'>>) {
-  const s = useStyles(sDefinition);
   const { compact } = useSelectionBar('Root');
   return (
     <>
@@ -93,7 +92,6 @@ function Arranged({ clear, middle, actions }: Readonly<Omit<Sorted, 'status'>>) 
 }
 
 function Root({ label, placement = 'floating', ...asked }: Asked) {
-  const s = useStyles(sDefinition);
   const { shown, parts } = useDrawn(asked);
   const { state, measure } = useBarState(asked);
   const fade = useFadeRise(shown);
@@ -127,7 +125,7 @@ function Root({ label, placement = 'floating', ...asked }: Asked) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dock: { align: 'center', pt: 12 },
   inline: { self: 'stretch' },
   bar: {

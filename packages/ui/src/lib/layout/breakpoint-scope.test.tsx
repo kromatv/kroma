@@ -6,16 +6,15 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { KitProvider } from '#ui/configure';
 import { sv, useSv } from '#ui/core/recipe';
-import { styles, useStyles } from '#ui/core/styles';
+import { styles } from '#ui/core/styles';
 import { createTheme } from '#ui/core/theme';
 import { useBreakpoint } from '#ui/core/use-breakpoint.hook';
 import { layout, measuring } from '#ui/testing';
 import { BreakpointScope } from './breakpoint-scope.component';
 
-const PANE = styles({ pane: { px: { base: 8, md: 24, lg: 32 } } });
+const s = styles({ pane: { px: { base: 8, md: 24, lg: 32 } } });
 
 function Probe() {
-  const s = useStyles(PANE);
   return (
     <Box testID="probe" style={s.pane}>
       <Text>{useBreakpoint()}</Text>

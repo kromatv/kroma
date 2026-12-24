@@ -4,7 +4,7 @@ import { Frost } from '#ui/components/atoms/frost';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { CONTROL_SIZE, type Px } from '#ui/components/organisms/player/lib/metrics';
 import { VolumeGlyph } from '#ui/components/organisms/player/parts/volume-glyph.component';
-import { sv, useSv } from '#ui/core';
+import { sv } from '#ui/core';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { VolumeRail } from './volume-rail.component';
 
@@ -61,7 +61,7 @@ export function VolumeControl(props: Readonly<VolumeControlProps>) {
 
 function Pill(props: Readonly<VolumeControlProps & { focused: boolean }>) {
   const { muted, volume, max, px, focused, onToggle, onVolume, label, muteLabel } = props;
-  const pill = useSv(volumePill)(undefined, { focus: focused }).root;
+  const pill = volumePill(undefined, { focus: focused }).root;
   const size = px(CONTROL_SIZE.volume);
   const level = muted ? 0 : volume;
   return (

@@ -1,14 +1,5 @@
 import { useT } from '@kromatv/ui';
-import {
-  BackButton,
-  Box,
-  FocusColumn,
-  FocusRegion,
-  shade,
-  styles,
-  useStyles,
-  Veil,
-} from '@kromatv/ui/kit';
+import { BackButton, Box, FocusColumn, FocusRegion, shade, styles, Veil } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { groupAvailable } from '#tv/shared/settings/groups';
 import { useNav } from '#tv/shared/navigation/router';
@@ -38,7 +29,6 @@ function shown(pane: SettingsPane): boolean {
 /** The two-pane settings screen: groups and actions on the left, and on the
  * right the rows of whichever one holds the focus, reached with Right or OK and left with Left or Back. */
 export function SettingsPanes({ header, sections }: Readonly<SettingsPanesProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const nav = useNav();
   const visible = sections.map((section) => section.filter(shown)).filter((x) => x.length > 0);
@@ -67,7 +57,7 @@ export function SettingsPanes({ header, sections }: Readonly<SettingsPanesProps>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, row: true },
   side: { w: '38%', ps: 96, pe: 40, pt: 56, pb: 48, bg: 'surface1' },
   back: { mb: 24, align: 'flex-start' },

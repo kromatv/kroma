@@ -11,7 +11,6 @@ import {
   Switch,
   Text,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { Outline } from '../live';
 import { Chord, chordName, HOLD } from './chord.component';
@@ -61,7 +60,6 @@ export function Panel({
   outlineKey,
   panelKey,
 }: Readonly<PanelProps>) {
-  const s = useStyles(panelStyles);
   const [options, setOptions] = useState(false);
   return (
     <Surface tone="raised" pad="none" p={16} elevated gap={14} style={s.panel}>
@@ -158,7 +156,7 @@ export function Panel({
   );
 }
 
-const panelStyles = styles({
+const s = styles({
   panel: {
     w: 320,
     maxWidth: 'calc(100vw - 32px)',

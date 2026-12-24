@@ -1,11 +1,7 @@
 {
   "overrides": [
     {
-      "files": [
-        "clients/tv-build/perf-profile.ts",
-        "clients/tv-build/play-store-art.ts",
-        "clients/tv-build/store-art.ts"
-      ],
+      "files": ["clients/tv-build/perf-profile.ts", "clients/tv-build/store-art.ts"],
       "rules": {
         "eslint/max-params": "off"
       }
@@ -15,7 +11,6 @@
         "clients/tv-build/perf-bench.ts",
         "clients/tv-build/perf-profile.ts",
         "clients/tv-build/perf-tv.ts",
-        "clients/tv-build/play-store-art.ts",
         "clients/tv-build/store-shots.ts"
       ],
       "rules": {

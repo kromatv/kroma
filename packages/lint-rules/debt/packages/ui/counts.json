@@ -95,7 +95,6 @@
     "packages/ui/src/components/organisms/rail/rail-row.component.tsx": 1,
     "packages/ui/src/components/organisms/rail/rail.fixtures.tsx": 1,
     "packages/ui/src/components/organisms/resizable/resizable-seam.component.tsx": 1,
-    "packages/ui/src/components/organisms/select/select-item.tsx": 1,
     "packages/ui/src/components/organisms/select/select-options.component.tsx": 1,
     "packages/ui/src/components/organisms/select/select.component.tsx": 2,
     "packages/ui/src/components/organisms/select/select.fixtures.tsx": 1,

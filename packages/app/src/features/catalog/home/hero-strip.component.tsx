@@ -1,14 +1,6 @@
 import { entryBackdrop, entryId, entryTitle, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Focusable,
-  Img,
-  styles,
-  tintGradient,
-  useBreakpoint,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Focusable, Img, styles, tintGradient, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
@@ -18,7 +10,7 @@ import { TURN_EVERY_MS } from './use-hero-pager.hook';
 const THUMB_W = 132;
 const ROOMY = new Set(['lg', 'tv']);
 
-const sDefinition = styles({
+const s = styles({
   stops: { row: true, align: 'center', gap: 10 },
   thumb: { w: THUMB_W, aspect: 16 / 9, radius: 'md', overflow: 'hidden', opacity: 0.55 },
   thumbUp: { opacity: 1 },
@@ -28,7 +20,6 @@ const sDefinition = styles({
 });
 
 function TurnFill({ turning }: Readonly<{ turning: boolean }>) {
-  const s = useStyles(sDefinition);
   const [run] = useState(() => new Animated.Value(turning ? 0 : 1));
 
   useEffect(() => {
@@ -49,7 +40,6 @@ function TurnFill({ turning }: Readonly<{ turning: boolean }>) {
 }
 
 function StopThumb({ entry, children }: Readonly<{ entry: HomeEntry; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const { client, imageUrl } = useAppPlatform();
 
   return (
@@ -72,7 +62,6 @@ interface StopProps {
 }
 
 function Stop({ entry, up, turning, onSelect }: Readonly<StopProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const roomy = ROOMY.has(useBreakpoint());
   const fill = up ? <TurnFill key={String(turning)} turning={turning} /> : null;
@@ -99,8 +88,6 @@ interface HeroStripProps {
 
 /** The hero's titles to turn to, thumbnails where there is room, the one in view filling as its turn runs out. */
 export function HeroStrip({ entries, page, turning, onSelect }: Readonly<HeroStripProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.stops} accessibilityRole="tablist">
       {entries.map(({ entry }, index) => (

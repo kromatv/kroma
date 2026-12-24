@@ -1,14 +1,14 @@
 import { usePageWidth } from '@kromatv/app';
 import { originalLanguageName, originCountryName } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, DataField, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, DataField, styles, useBreakpoint } from '@kromatv/ui/kit';
 import type { DimensionValue } from 'react-native';
 import { HERO_TEXT_END } from '#web/features/catalog/detail/hero-backdrop.component';
 import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
 const FIELD_GAP = { base: 24, md: 40, lg: 40, tv: 40 } as const;
 const FIELD_MIN = 132;
-const sDefinition = styles({
+const s = styles({
   rule: { borderTopWidth: 1, borderTopColor: 'white/8' },
 });
 
@@ -92,7 +92,6 @@ export function HeroFields({
   subtitles,
   ...facts
 }: Readonly<{ audio?: string; subtitles?: string } & Facts>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const fields = [
     { label: t('content.fieldAudio'), value: audio },

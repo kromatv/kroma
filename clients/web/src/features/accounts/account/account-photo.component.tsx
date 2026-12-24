@@ -1,6 +1,6 @@
 import type { User } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import { Box, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, IconButton, styles } from '@kromatv/ui/kit';
 import { type ChangeEvent, useRef } from 'react';
 import { AvatarDialog } from '#web/features/accounts/account/avatar-dialog.component';
 import { usePickedPhoto } from '#web/features/accounts/account/use-picked-photo.hook';
@@ -8,7 +8,7 @@ import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
 export const AVATAR = 104;
 
-const sDefinition = styles({
+const s = styles({
   ring: { borderWidth: 4, borderColor: 'bg', bg: 'bg' },
 });
 
@@ -16,7 +16,6 @@ const sDefinition = styles({
  *  to be framed before it is sent. */
 export function AccountPhoto({ user }: Readonly<{ user: User }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const fileRef = useRef<HTMLInputElement>(null);
   const { picked, pick, close } = usePickedPhoto();
 

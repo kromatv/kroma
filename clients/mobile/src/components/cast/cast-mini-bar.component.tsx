@@ -2,7 +2,7 @@ import type { CastNowPlaying, CastReceiver } from '@kromatv/client/cast';
 import { entryTitle } from '@kromatv/core';
 import { useCallNow } from '@kromatv/core/react';
 import { useCast, useCastPosition } from '@kromatv/ui';
-import { Box, growth, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, growth, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -15,7 +15,6 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 /** The strip above the tab bar while this phone is driving a television: a
  *  press opens the remote. */
 export function CastMiniBar() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
   const { active } = useCast();
@@ -50,7 +49,6 @@ export function CastMiniBar() {
 }
 
 function Poster({ receiver }: Readonly<{ receiver: CastReceiver }>) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   const poster = receiver.nowPlaying ? artwork.posterFor(receiver.nowPlaying.item) : null;
 
@@ -104,7 +102,6 @@ interface StripButtonProps extends Pick<
 }
 
 function StripButton(props: Readonly<StripButtonProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Pressable
       {...props}
@@ -116,7 +113,6 @@ function StripButton(props: Readonly<StripButtonProps>) {
 }
 
 function Progress({ durationMs }: Readonly<{ durationMs: number }>) {
-  const s = useStyles(sDefinition);
   const positionMs = useCastPosition();
   const progress = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
 
@@ -127,7 +123,7 @@ function Progress({ durationMs }: Readonly<{ durationMs: number }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   bar: {
     row: true,
     align: 'center',

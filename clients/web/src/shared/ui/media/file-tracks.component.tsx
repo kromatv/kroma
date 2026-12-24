@@ -1,6 +1,6 @@
 import type { MediaFile } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { Chip } from '#web/shared/ui/media/chip.component';
 import {
@@ -11,7 +11,7 @@ import {
   videoLine,
 } from '#web/shared/ui/media/file-lines';
 
-const sDefinition = styles({
+const s = styles({
   rule: { borderBottomWidth: 1, borderBottomColor: 'white/6' },
 });
 
@@ -23,7 +23,6 @@ interface SectionProps {
 }
 
 function Section({ label, empty = '-', last = false, children }: Readonly<SectionProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box px={16} py={12} style={last ? undefined : s.rule}>
       <Text variant="overline" color="white/35" mb={6}>

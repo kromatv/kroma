@@ -1,6 +1,6 @@
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { LANG_OFF } from '@kromatv/core';
-import { Icon, lineBox, styles, Text, useStyles, useTypeScale } from '@kromatv/ui/kit';
+import { Icon, lineBox, styles, Text, useTypeScale } from '@kromatv/ui/kit';
 import type { Ref } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +23,6 @@ interface LangListProps {
 /** The languages of a sheet, the stored one ticked, on rows of one height so
  *  the list can scroll straight to any of them. */
 export function LangList({ ref, choices, stored, onPick }: Readonly<LangListProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const insets = useSafeAreaInsets();
   const length = useRowHeight();
@@ -60,7 +59,6 @@ interface LangRowProps {
 }
 
 function LangRow({ choice, active, ruled, height, onPress }: Readonly<LangRowProps>) {
-  const s = useStyles(sDefinition);
   const code = choice.code ? <Text style={s.code}>{choice.code.toUpperCase()}</Text> : null;
   return (
     <Pressable
@@ -77,7 +75,7 @@ function LangRow({ choice, active, ruled, height, onPress }: Readonly<LangRowPro
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   // @gorhom applies its own flex on Android only; on iOS the list overflows the sheet without it.
   box: { flex: true },
   list: { px: spacing.sm },

@@ -1,5 +1,5 @@
 import { formatTimecode } from '@kromatv/ui/intl';
-import { Box, styles, Text, fontSizes, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text, fontSizes } from '@kromatv/ui/kit';
 import type { ComponentProps } from 'react';
 import type { Transport } from '#mobile/player/engine';
 import { ScrubBar } from '#mobile/player/scrub-bar.component';
@@ -20,7 +20,6 @@ export function PlayerScrubRow({
     hold?: () => () => void;
   }
 >) {
-  const s = useStyles(definition);
   const scrub = useControlsHold(hold);
   const { cur, dur, buffered } = engine;
   return (
@@ -42,7 +41,7 @@ export function PlayerScrubRow({
   );
 }
 
-const definition = styles({
+const s = styles({
   timeRow: { row: true, between: true, align: 'center', mt: 2 },
   time: { color: 'text/50', fontSize: fontSizes.caption, fontVariant: ['tabular-nums'] },
 });

@@ -1,7 +1,7 @@
 import { tmdbKindOf } from '@kromatv/client/discovery';
 import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { classes, type HostElement, useStyles } from '@kromatv/ui/kit';
+import { classes, type HostElement } from '@kromatv/ui/kit';
 import { RailSection } from '#web/features/catalog/detail/rails/rail-section.component';
 import type { SimilarTarget } from '#web/shared/lib/catalog/title-view';
 import { Poster, PosterRail, page } from '#web/shared/ui';
@@ -42,14 +42,13 @@ function SimilarPoster({ target }: Readonly<{ target: SimilarTarget }>) {
 /** Titles like the one on screen, each leading to its page in the library, or
  * to its TMDB one while it is not on disk. */
 export function SimilarRail({ targets }: Readonly<{ targets: readonly SimilarTarget[] }>) {
-  const pageScoped = useStyles(page);
   const t = useT();
   if (targets.length === 0) {
     return null;
   }
   return (
     <RailSection title={t('content.similarTitles')} titleGap={16}>
-      <div className={classes(pageScoped.gutter)}>
+      <div className={classes(page.gutter)}>
         <PosterRail data={targets} renderItem={(target) => <SimilarPoster target={target} />} />
       </div>
     </RailSection>

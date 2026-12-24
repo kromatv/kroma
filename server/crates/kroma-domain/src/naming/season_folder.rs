@@ -19,12 +19,14 @@ const SEASON: [&str; 13] = [
 // The words that make a title of it: "Season of the Witch", "Temporada de caza".
 const OF: [&str; 5] = ["of ", "de ", "des ", "du ", "di "];
 
+const CHINESE_NUMBERS: &str = "零一二三四五六七八九十";
+
 const SEPARATORS: [char; 4] = [' ', '.', '_', '-'];
 
 /// "Season 01", "Saison 1", "Specials", "S01": a season folder, not a show.
 pub fn is_season_folder(name: &str) -> bool {
     let name = name.trim().to_lowercase();
-    name == "specials" || numbered(&name).is_some()
+    name == "specials" || numbered(&name).is_some() || chinese(&name).is_some()
 }
 
 /// The season a folder names, 0 for the specials.
@@ -33,11 +35,21 @@ pub(super) fn folder_season(name: &str) -> Option<u32> {
     if name == "specials" {
         return Some(0);
     }
-    let digits: String = numbered(&name)?
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect();
+    let Some(rest) = numbered(&name) else {
+        return chinese(&name);
+    };
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
     digits.parse().ok()
+}
+
+// "第2季", "第二季".
+fn chinese(name: &str) -> Option<u32> {
+    let number = name.strip_prefix('第')?.split_once('季')?.0.trim();
+    number.parse().ok().or_else(|| {
+        (0..)
+            .zip(CHINESE_NUMBERS.chars())
+            .find_map(|(value, letter)| (number.chars().eq([letter])).then_some(value))
+    })
 }
 
 // What follows the word for a season, or the `s` of "S01".
@@ -94,6 +106,19 @@ mod tests {
         ] {
             assert!(is_season_folder(name), "{name}");
             assert_eq!(folder_season(name), Some(2), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_season_is_read_in_chinese() {
+        let names = ["第2季", "第 3 季", "第二季", "第十季", "第1季 (2008)"];
+
+        let seasons: Vec<_> = names.into_iter().filter_map(folder_season).collect();
+
+        assert_eq!(seasons, [2, 3, 2, 10, 1]);
+        assert!(is_season_folder("第二季"));
+        for name in ["第季", "第二部", "第百季", "四季", "季"] {
+            assert!(!is_season_folder(name), "{name}");
         }
     }
 

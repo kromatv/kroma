@@ -1,6 +1,6 @@
 import type { Room } from '@kromatv/client/together';
 import { useT } from '@kromatv/ui';
-import { Box, Focusable, Icon, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { RoomFaceStack } from '#app/features/together/room/room-face.component';
 import { RoomCamera } from '#app/features/together/room/room-camera.component';
 import { RoomMic } from '#app/features/together/room/room-mic.component';
@@ -10,7 +10,7 @@ import { useTightBar } from '#app/features/together/room/use-tight-bar.hook';
 const FACE = 30;
 const BUTTON = 40;
 
-const sDefinition = styles({
+const s = styles({
   bar: { border: 'border', borderWidth: 0, borderBottomWidth: 1 },
   title: { flex: 1, minW: 0 },
 });
@@ -26,7 +26,6 @@ interface RoomPanelHeaderProps {
  *  the player's bar has no room for them, Invite and Close. */
 export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanelHeaderProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
       <Faces room={room} onPress={onPeople} />
@@ -53,7 +52,6 @@ function Devices() {
 
 function Faces({ room, onPress }: Readonly<{ room: Room; onPress: () => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <Box align="flex-start" style={s.title}>
       <Focusable label={t('together.watching', { count: room.members.length })} onPress={onPress}>
@@ -76,7 +74,6 @@ interface RoomPanelSubHeaderProps {
  *  title, and Close. */
 export function RoomPanelSubHeader({ title, hint, onBack }: Readonly<RoomPanelSubHeaderProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <Box row align="center" gap={8} px={16} pt={16} pb={12} style={s.bar}>
       {onBack ? (

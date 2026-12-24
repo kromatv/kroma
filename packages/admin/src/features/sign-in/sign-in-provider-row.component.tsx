@@ -12,7 +12,6 @@ import {
   Text,
   useBreakpoint,
   useControlMetrics,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { SignInDraft, SignInState } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
@@ -20,7 +19,7 @@ import { MoveButtons, type Place } from '#admin/shared/sign-in/sign-in-methods.c
 import { markOf } from '#admin/shared/sign-in/sign-in-presets';
 import { ProviderSwitch } from '#admin/features/sign-in/sign-in-provider-switch.component';
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, align: 'center', gap: 12, py: 16 },
 });
 
@@ -72,7 +71,6 @@ interface OpenerProps {
 }
 
 function RowOpener({ provider: p, name, mark, onOpen }: Readonly<OpenerProps>) {
-  const s = useStyles(sDefinition);
   const { px } = useControlMetrics();
   return (
     <Focusable style={[s.header, { paddingHorizontal: px }]} label={name} onPress={onOpen}>

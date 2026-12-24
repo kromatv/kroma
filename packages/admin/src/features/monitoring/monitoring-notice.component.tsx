@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, Portal, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Portal, Row, styles, Text } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useState } from 'react';
 
 const STAY_MS = 6000;
@@ -53,7 +53,6 @@ export function MonitoringNotice({
   on,
   lifted = false,
 }: Readonly<Pick<MonitoringNoticeState, 'notice' | 'on'> & { lifted?: boolean }>) {
-  const s = useStyles(sDefinition);
   return (
     <Portal>
       <Box
@@ -68,7 +67,7 @@ export function MonitoringNotice({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   bar: {
     position: 'absolute',
     bottom: 24,

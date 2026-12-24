@@ -11,7 +11,6 @@ import {
   tintGradient,
   useBreakpoint,
   useLineKeys,
-  useStyles,
   useTheme,
   Veil,
 } from '@kromatv/ui/kit';
@@ -28,7 +27,7 @@ import { useAutoTurn, useHold, usePause, useTurns } from './use-hero-pager.hook'
 
 const BACKDROP_W = 1600;
 
-const sDefinition = styles({
+const s = styles({
   stage: { justify: 'flex-end', overflow: 'hidden', mb: 8, pb: 28 },
   foot: { row: true, align: 'center', gap: 10, mt: 28 },
   spacer: { grow: 1 },
@@ -49,7 +48,6 @@ function useStageFrame() {
 }
 
 function Stage({ children, ...box }: Readonly<BoxProps>) {
-  const s = useStyles(sDefinition);
   const frame = useStageFrame();
   const { PageGutters } = useAppPlatform();
 
@@ -89,8 +87,6 @@ interface StageFootProps {
 }
 
 function StageFoot({ entries, turns }: Readonly<StageFootProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.foot}>
       <HeroStrip

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, classes, Focusable, styles, sv, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Focusable, styles, sv, Text } from '@kromatv/ui/kit';
 import {
   episodesLabel,
   isPartial,
@@ -9,7 +9,7 @@ import { SeasonCardBadge } from '#web/features/catalog/detail/seasons/season-car
 import type { ViewedSeason } from '#web/features/catalog/detail/seasons/season-rows';
 import { page } from '#web/shared/ui';
 
-const sDefinition = styles({ bold: { fontWeight: '700' } });
+const s = styles({ bold: { fontWeight: '700' } });
 
 const seasonCard = sv({
   base: {
@@ -44,7 +44,6 @@ const seasonCard = sv({
 });
 
 function SeasonWords({ season, name }: Readonly<Pick<ViewedSeason, 'season'> & { name: string }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box minW={0} flex>
@@ -65,12 +64,11 @@ export function SeasonRequestCard({
   canRequest,
   onPick,
 }: Readonly<ViewedSeason & { onPick: () => void }>) {
-  const pageScoped = useStyles(page);
   const t = useT();
   const tone = seasonCardTone({ season, canRequest });
   const name = season.name ?? t('discover.seasonN', { n: String(season.number) });
   return (
-    <div className={classes(pageScoped.gutter)}>
+    <div className={classes(page.gutter)}>
       <Focusable
         sv={seasonCard}
         vars={{ tone }}

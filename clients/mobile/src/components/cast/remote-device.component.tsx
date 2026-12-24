@@ -1,6 +1,6 @@
 import type { CastReceiver } from '@kromatv/client/cast';
 import { useCast } from '@kromatv/ui';
-import { Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Icon, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable } from 'react-native';
@@ -14,7 +14,6 @@ import { receiverOwner } from './receiver-face';
 /** Which television the remote drives and whose it is. A press picks another,
  *  or lets go of it for this phone, which closes the remote. */
 export function RemoteDevice({ device }: Readonly<{ device: CastReceiver }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
   const { select } = useCast();
@@ -45,7 +44,7 @@ export function RemoteDevice({ device }: Readonly<{ device: CastReceiver }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: spacing.xs, py: spacing.xs, mb: spacing.sm },
   name: { ...type.caption, flex: true, color: 'accentText' },
   nameIdle: { color: 'textMuted' },

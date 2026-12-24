@@ -3,7 +3,7 @@ import type { View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type FocusHandle, Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import { type StyleDecl, svFor, useSv } from '#ui/core';
+import { type StyleDecl, svFor } from '#ui/core';
 import { typeSpec } from '#ui/core/tokens';
 import { bySize } from '#ui/lib/field/field-shell';
 import { type DayLook, useCalendarDays } from './calendar-context';
@@ -97,7 +97,7 @@ function CalendarDay({ date, look, today, unavailable, tabbable, autoFocus }: Re
 
 function OutsideDay({ date, drawn }: Readonly<{ date: string; drawn: boolean }>) {
   const { size, names } = useCalendarDays('Day');
-  const slots = useSv(calendarDayVariants)({ size, look: 'outside' });
+  const slots = calendarDayVariants({ size, look: 'outside' });
   return (
     <Box aria-hidden style={slots.root}>
       {drawn ? <Text style={slots.label}>{names.dayNumber(date)}</Text> : null}

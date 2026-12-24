@@ -7,7 +7,6 @@ import { createContext, type ReactNode, useContext } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 
-import { useStyles } from '#ui/core/styles';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { SurfaceBand } from '#ui/lib/surface/surface-band.component';
 import { DIALOG_PAD } from '#ui/lib/surface/surface-shell';
@@ -59,8 +58,6 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
 /** The scrolling middle, and the only part of the panel that scrolls. */
 function Panel({ children }: Readonly<{ children: ReactNode }>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   const { pad, hasHeader, hasFooter } = useShell();
   const gap = pad > 0 ? GAP : 0;
@@ -115,7 +112,6 @@ const MEDIA_GLYPH = 32;
  *  child of the Root it heads the header the Root draws; inside a
  *  <Dialog.Header> of your own it sits where it is written. */
 function Media({ name, tone = 'neutral', children }: Readonly<DialogMediaProps>) {
-  const s = useStyles(sDefinition);
   const danger = tone === 'danger';
   return (
     <Box style={[s.media, danger ? s.mediaDanger : null]}>
@@ -124,7 +120,7 @@ function Media({ name, tone = 'neutral', children }: Readonly<DialogMediaProps>)
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   panel: { shrink: 1 },
   media: { center: true, w: 64, h: 64, radius: 'md', bg: 'tint/5', mb: 8 },
   mediaDanger: { bg: 'danger/10' },

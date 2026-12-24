@@ -1,4 +1,4 @@
-import { styles, sv, useSv } from '#ui/core';
+import { styles, sv } from '#ui/core';
 // One option, in both presentations: a row of the D-pad dialog, and a row of
 // the pointer's anchored listbox. Which one it renders is the surface's
 // decision, handed down through the row context.
@@ -11,7 +11,6 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
-import { useStyles } from '#ui/core/styles';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { sortParts } from '#ui/lib/parts/parts';
 import {
@@ -22,7 +21,7 @@ import {
   useSelectRow,
 } from './select-context';
 
-const optionVariants = sv({
+const optionVariantsScoped = sv({
   slots: {
     root: {
       row: true,
@@ -103,8 +102,6 @@ interface OptionProps {
 }
 
 function PanelOption({ option, chosen, onPick, children }: Readonly<OptionProps>) {
-  const optionVariantsScoped = useSv(optionVariants);
-  const s = useStyles(sDefinition);
   const row = useSelectRow();
   const slots = optionVariantsScoped({ chosen });
   return (
@@ -144,7 +141,7 @@ function DialogOption({ option, chosen, onPick, children }: Readonly<OptionProps
       label={option.label}
       disabled={option.disabled}
       onPress={onPick}
-      sv={optionVariants}
+      sv={optionVariantsScoped}
       vars={{ chosen }}
     >
       {(focus) => children(focus.slots.ink)}
@@ -232,7 +229,7 @@ function Indicator() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { radius: CONTROL.sm.radius },
   active: { bg: 'tint/8' },
   keyed: { ring: 'focusInside' },

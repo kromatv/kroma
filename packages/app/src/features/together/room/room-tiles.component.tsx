@@ -4,7 +4,7 @@ import type { RoomPresence } from '@kromatv/core';
 import { useCallNow, useLiveRoom } from '@kromatv/core/react';
 import { FaceTile } from '@kromatv/room-call';
 import { usePlayerClearance, useT } from '@kromatv/ui';
-import { Box, ease, Focusable, GlideView, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, ease, Focusable, GlideView, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { clearOf, FACE_GAP, type PixelBox } from '#app/features/together/room/face-corner';
@@ -14,7 +14,7 @@ import { useAppPlatform } from '#app/shared/platform/app-platform';
 
 const SETTLE_MS = 320;
 
-const sDefinition = styles({
+const s = styles({
   stage: { z: 25, pointerEvents: 'box-none' },
   row: { position: 'absolute', top: 0, start: 0 },
 });
@@ -37,7 +37,6 @@ function onCamera(room: Room | null, viewer: UserId | null): RoomMember[] {
  *  while those show. Nothing without a face, and nothing on a shell that draws
  *  none. */
 export function RoomTiles({ session, viewer }: Readonly<RoomTilesProps>) {
-  const s = useStyles(sDefinition);
   const { FacePicture } = useAppPlatform();
   const [stage, setStage] = useState<PixelBox | null>(null);
   const members = onCamera(useLiveRoom(session), viewer);
@@ -60,7 +59,6 @@ interface FaceRowProps {
 
 function FaceRow({ members, viewer, stage }: Readonly<FaceRowProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const { FacePicture } = useAppPlatform();
   const { faces } = useCallNow().state;
   const clear = clearOf(usePlayerClearance(), stage);

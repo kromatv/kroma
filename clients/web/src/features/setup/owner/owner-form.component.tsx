@@ -1,6 +1,6 @@
 import { StepFailure } from '@kromatv/admin';
 import { useT } from '@kromatv/ui';
-import { classes, GuidedFlow, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, GuidedFlow, styles } from '@kromatv/ui/kit';
 import { type SyntheticEvent, useState } from 'react';
 import { AccountFields } from '#web/features/setup/owner/account-fields.component';
 import {
@@ -12,7 +12,7 @@ import { useOwnerAccount } from '#web/features/setup/owner/use-owner-account.hoo
 import { StepFooter } from '#web/features/setup/step-footer.component';
 import { StepHeader } from '#web/features/setup/step-header.component';
 
-const sDefinition = styles({
+const s = styles({
   form: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 },
 });
 
@@ -35,7 +35,6 @@ export function OwnerForm({
   onCreated,
 }: Readonly<{ onBack: () => void; onCreated: () => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const { account, change, ready, busy, error, submit } = useOwnerForm(onCreated);
   const send = (event: SyntheticEvent) => {
     event.preventDefault();

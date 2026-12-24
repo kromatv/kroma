@@ -11,7 +11,6 @@ import {
   Toaster,
   useBreakpoint,
   useStyleScope,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import { useMemo } from 'react';
@@ -47,7 +46,6 @@ function useDetailInsets() {
 }
 
 function ConsoleFrame({ serverUrl }: Readonly<{ serverUrl: string }>) {
-  const s = useStyles(sDefinition);
   const split = useConsoleLayout() === 'split';
   const insets = useDetailInsets();
   return (
@@ -102,7 +100,7 @@ export default function AdminLayout() {
   return <Console />;
 }
 
-const sDefinition = styles({
+const s = styles({
   frame: { flex: 1, row: true },
   detail: { flex: 1, minW: 0 },
 });

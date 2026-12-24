@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { useRise } from '#ui/lib/player/rise.hook';
@@ -48,7 +47,7 @@ const ART_FILL = 'linear-gradient(135deg, rgba(244,182,66,0.14), rgba(12,12,16,0
 // The copy sits at the foot of the left half, so the art is darkened from that
 // corner outwards rather than evenly: a flat scrim over a whole frame reads as
 // a dimmed picture instead of a picture with something written on it.
-const sDefinition = styles({
+const s = styles({
   art: { fill: true },
   inert: { pointerEvents: 'none' },
   scrim: gradient(
@@ -67,7 +66,6 @@ const sDefinition = styles({
  * remote can reach while it is up.
  */
 export function PostPlay({ item, finished, stageWidth, onPlay, onHome }: Readonly<PostPlayProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const tier = tierOf({ stageWidth, tv: useEntryDefaults().size === 'tv' });
   const rise = useRise();

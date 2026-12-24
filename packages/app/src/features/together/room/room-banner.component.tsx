@@ -2,7 +2,7 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { formatTimecodeMs } from '@kromatv/ui/intl';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { type RoomBannerShown, useRoomBanner } from '@kromatv/core/react';
 import { RoomGlass } from '#app/features/together/room/room-glass.component';
 import { RoomNotice } from '#app/features/together/room/room-notice.component';
@@ -11,7 +11,7 @@ import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 const AVATAR_SIZE = 28;
 const BELOW_TOP_BAR = 96;
 
-const sDefinition = styles({
+const s = styles({
   lane: {
     position: 'absolute',
     start: 0,
@@ -42,7 +42,6 @@ export function RoomBanner({
   kids,
   top = BELOW_TOP_BAR,
 }: Readonly<RoomBannerProps>) {
-  const s = useStyles(sDefinition);
   const shown = useRoomBanner(session, viewer);
   if (!session) {
     return null;

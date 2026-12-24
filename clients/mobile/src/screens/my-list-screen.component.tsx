@@ -1,5 +1,5 @@
 import type { HomeEntry } from '@kromatv/core';
-import { Box, styles, Text, typeSpec, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text, typeSpec } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,7 +50,6 @@ interface ListedTitlesProps {
 }
 
 function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
   const { gutters, cardW } = usePosterPage();
@@ -82,7 +81,6 @@ function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
 }
 
 function Heading({ count }: Readonly<{ count: number }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { top } = useSafeAreaInsets();
   const gutters = useGutters();
@@ -97,7 +95,7 @@ function Heading({ count }: Readonly<{ count: number }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   heading: { gap: 2, mb: spacing.md },
   title: { ...type.display, fontSize: typeSpec.heading.size },

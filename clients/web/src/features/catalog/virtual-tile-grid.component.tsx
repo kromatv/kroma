@@ -1,4 +1,4 @@
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import {
   Fragment,
   memo,
@@ -40,7 +40,7 @@ const NO_INSERTS: readonly GridInsert[] = [];
 // size, which is exactly what mounting a row is. Left on, its compensation
 // fires the scroll listener, which mounts another row, which compensates again:
 // the page runs away to the end.
-const sDefinition = styles({
+const s = styles({
   box: { position: 'relative', overflowAnchor: 'none' },
   row: { position: 'absolute', start: 0, end: 0, display: 'flex', gap: TILE_GAP },
 });
@@ -143,8 +143,6 @@ const GridRow = memo(function GridRow<T>({
   keyOf,
   renderItem,
 }: Readonly<GridRowProps<T>>) {
-  const s = useStyles(sDefinition);
-
   return (
     <div className={classes(s.row)} style={{ top }}>
       {data.slice(from, to).map((item) => (
@@ -167,7 +165,6 @@ export interface VirtualTileGridProps<T> {
  * to reach for where the whole list fits a screen or two. */
 export function VirtualTileGrid<T>(props: Readonly<VirtualTileGridProps<T>>) {
   const { data, keyOf, renderItem } = props;
-  const s = useStyles(sDefinition);
   const box = useRef<HTMLDivElement>(null);
   const { shape, breaks, laid, rows } = useGridLayout(box, data.length, props.inserts);
 

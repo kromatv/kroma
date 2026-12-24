@@ -1,4 +1,4 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import type { WorkbenchLayout } from '../layout';
 
 interface StoryHeadingProps {
@@ -11,7 +11,6 @@ interface StoryHeadingProps {
  * `Story`, because the index knows both before the module that draws it has
  * been fetched. */
 function StoryHeading({ name, group, layout }: Readonly<StoryHeadingProps>) {
-  const s = useStyles(sDefinition);
   const compact = layout.mode === 'compact';
 
   return (
@@ -26,6 +25,6 @@ function StoryHeading({ name, group, layout }: Readonly<StoryHeadingProps>) {
   );
 }
 
-const sDefinition = styles({ title: { fontSize: 24 }, titleCompact: { fontSize: 20 } });
+const s = styles({ title: { fontSize: 24 }, titleCompact: { fontSize: 20 } });
 
 export { StoryHeading };

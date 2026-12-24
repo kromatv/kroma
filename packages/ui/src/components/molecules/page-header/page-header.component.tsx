@@ -4,7 +4,6 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text, type TextProps } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
 import { styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useNameBar, useTitleInBar } from './page-bar.hook';
 import { Action } from './page-header-action.component';
 import { type HeaderParts, headerParts, tag } from './page-header-parts';
@@ -16,7 +15,6 @@ interface PageHeaderRootProps extends Omit<BoxProps, 'children'> {
 }
 
 function Wide({ parts, box }: Readonly<LayoutProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box row align="center" justify="space-between" gap={24} wrap {...box}>
       <Box row align="center" gap={BACK_GAP} shrink={1} style={s.minW}>
@@ -85,7 +83,6 @@ interface PageHeaderTitleProps extends Pick<TextProps, 'lines'> {
 }
 
 function Heading({ suffix, icon, lines, children }: Readonly<PageHeaderTitleProps>) {
-  const s = useStyles(sDefinition);
   const heading = (
     <Text variant="h1" lines={lines} accessibilityRole="header">
       {children}
@@ -120,8 +117,6 @@ function Title(props: Readonly<PageHeaderTitleProps>) {
 
 /** The line under the title: what the page holds, in one sentence. */
 function Subtitle({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Text variant="body" color="textDim" style={s.subtitle}>
       {children}
@@ -154,8 +149,6 @@ function Back({ label, onPress, asChild, children }: Readonly<PageHeaderBackProp
 /** The page-level controls, at the far end of the title's line. Where a phone
  *  has no room for them there they start a line of their own under it. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box row wrap shrink={1} align="center" gap={12} ms={PUSH} style={s.minW}>
       {children}
@@ -163,7 +156,7 @@ function Actions({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   minW: { minWidth: 0 },
   quiet: { fontWeight: '400' },
   subtitle: { mt: 6 },

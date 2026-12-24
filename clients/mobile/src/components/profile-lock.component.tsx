@@ -1,4 +1,4 @@
-import { Box, Button, Keypad, OtpField, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Keypad, OtpField, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { PIN_LENGTH } from '#mobile/lib/profile-lock';
 import { spacing, type } from '#mobile/lib/theme';
@@ -44,7 +44,6 @@ interface PinWizardProps extends PinPadProps {
 
 /** One masked PIN entry step; the parent advances on the last digit. */
 export function PinWizard({ subtitle, error, onCancel, ...pad }: Readonly<PinWizardProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.wizard}>
@@ -61,7 +60,7 @@ export function PinWizard({ subtitle, error, onCancel, ...pad }: Readonly<PinWiz
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   wizard: { gap: spacing.lg, p: spacing.md, pt: spacing.xl },
   wizardSub: { ...type.body, textAlign: 'center', color: 'textMuted' },
 });

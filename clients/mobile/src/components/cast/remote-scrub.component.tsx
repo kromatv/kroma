@@ -3,7 +3,7 @@
 
 import { useCastPosition } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { type } from '#mobile/lib/theme';
 import { ScrubBar } from '#mobile/player/scrub-bar.component';
 
@@ -14,7 +14,6 @@ interface RemoteScrubProps {
 }
 
 export function RemoteScrub({ durationMs, bufferedMs, onSeek }: Readonly<RemoteScrubProps>) {
-  const s = useStyles(sDefinition);
   const positionMs = useCastPosition();
   const left = Math.max(0, (durationMs - positionMs) / 1000);
   return (
@@ -33,7 +32,7 @@ export function RemoteScrub({ durationMs, bufferedMs, onSeek }: Readonly<RemoteS
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scrub: { gap: 6 },
   times: { row: true, between: true },
   time: { ...type.small, color: 'textMuted', fontVariant: ['tabular-nums'] },

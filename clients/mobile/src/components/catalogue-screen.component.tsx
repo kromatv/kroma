@@ -1,5 +1,5 @@
 import { AlphabetRail, RAIL_RESERVE } from '@kromatv/app';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useWindowDimensions } from 'react-native';
 import { EmptyPage } from '#mobile/components/empty-page.component';
@@ -81,7 +81,6 @@ interface CatalogueProps extends Page {
 function Catalogue(props: Readonly<CatalogueProps>) {
   const { entries, watched, refreshing, onRefresh, ...heading } = props;
   const t = useT();
-  const s = useStyles(sDefinition);
   const view = useCatalogueView(entries);
   const { fade } = useBarFade(TITLE_GONE);
   const { railed, reserve, gutters, cardW } = useRailRoom(view);
@@ -108,6 +107,6 @@ function Catalogue(props: Readonly<CatalogueProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
 });

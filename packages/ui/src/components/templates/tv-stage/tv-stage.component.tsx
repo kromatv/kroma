@@ -8,7 +8,6 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { useStyles } from '#ui/core/styles';
 import { CANVAS } from '#ui/core/tokens';
 
 interface TvStageProps {
@@ -19,8 +18,6 @@ const scaleOf = (scale: number, scope: StyleScope) =>
   sharedStyle(`tv-stage:scale:${scale}`, { transform: [{ scale }] }, scope);
 function TvStage({ children }: Readonly<TvStageProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   const { width, height } = useWindowDimensions();
   // Contain, never cover: a cropped stage loses the overscan-safe gutters.
@@ -37,7 +34,7 @@ function TvStage({ children }: Readonly<TvStageProps>) {
 
 const STAGE_CONFIG = Object.freeze({ designWidth: CANVAS.width });
 
-const sDefinition = styles({
+const s = styles({
   viewport: { flex: true, center: true, overflow: 'hidden' },
   ground: { bg: 'bg' },
   canvas: { w: CANVAS.width, h: CANVAS.height, bg: 'bg', overflow: 'hidden' },

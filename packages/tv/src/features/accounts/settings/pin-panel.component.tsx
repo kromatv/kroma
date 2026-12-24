@@ -1,7 +1,7 @@
 import type { User } from '@kromatv/client/accounts';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, type FocusHandle, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, type FocusHandle, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { type RefObject, useEffect } from 'react';
 import { useAuth } from '#tv/shared/providers/auth';
 import { PinEntry } from '../pin-entry.component';
@@ -40,7 +40,6 @@ interface PinMenuProps {
 }
 
 function PinMenu({ user, entry, onChoose }: Readonly<PinMenuProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <>
@@ -84,6 +83,6 @@ function PinQuestion({ step, onSubmit }: Readonly<PinQuestionProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   description: { maxW: 720, mb: 24 },
 });

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { FocusColumn, type IconName, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { FocusColumn, type IconName, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { type ReleaseRow, rowLabel } from '#tv/features/releases/release-rows';
 
 export const ROW_ICON = {
@@ -8,7 +8,7 @@ export const ROW_ICON = {
   owner: 'server',
 } as const satisfies Record<ReleaseRow['kind'], IconName>;
 
-const sDefinition = styles({ rows: { gap: 12, mt: 36 } });
+const s = styles({ rows: { gap: 12, mt: 36 } });
 
 interface ReleaseRowItemProps {
   row: ReleaseRow;
@@ -48,7 +48,6 @@ interface ReleaseRowListProps extends Pick<ReleaseRowItemProps, 'picked' | 'onPi
 
 /** Focusing a row is what picks it. */
 export function ReleaseRowList({ rows, ...choice }: Readonly<ReleaseRowListProps>) {
-  const s = useStyles(sDefinition);
   return (
     <FocusColumn style={s.rows}>
       {rows.map((row, at) => (

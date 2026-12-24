@@ -1,4 +1,4 @@
-import { Box, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, type IconName, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -17,8 +17,6 @@ interface DeviceRowProps {
  *  row whose control is drawn over it. */
 export function DeviceRow(props: Readonly<DeviceRowProps>) {
   const { icon, name, detail, selected, trailing, onPress } = props;
-  const s = useStyles(sDefinition);
-
   return (
     <Pressable
       onPress={onPress}
@@ -41,7 +39,7 @@ export function DeviceRow(props: Readonly<DeviceRowProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: spacing.sm, minH: 56, px: spacing.sm, radius: radius.md },
   rowText: { flex: true },
   rowName: { ...type.body, color: 'text', fontWeight: '600' },

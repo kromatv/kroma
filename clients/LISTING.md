@@ -13,7 +13,8 @@ viewer runs. Every sentence here is true of the thing being submitted, which is
 what makes it defensible when a reviewer reads it next to the binary.
 
 So: no "torrent", no "indexer", no "download", no "VPN", and no naming of any
-title, studio or service anywhere in the listing or the screenshots.
+title, studio or service anywhere in the listing. A screenshot shows only
+Blender's open films.
 
 ---
 

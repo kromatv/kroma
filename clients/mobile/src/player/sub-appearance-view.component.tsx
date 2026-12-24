@@ -1,6 +1,6 @@
 import { SUB_COLORS, type SubtitleAppearance } from '@kromatv/ui';
 
-import { Box, Chip, radius as cornerRadius, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Chip, radius as cornerRadius, styles } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import type { useT } from '#mobile/lib/i18n';
 import { ChipGroup, SubHeader } from './track-sheet-rows.component';
@@ -23,8 +23,6 @@ export function SubAppearanceView({
   onAppearance(next: Partial<SubtitleAppearance>): void;
   onBack(): void;
 }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box>
       <SubHeader title={t('player.subAppearance')} onBack={onBack} />
@@ -69,7 +67,7 @@ export function SubAppearanceView({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   swatch: { w: 30, h: 30, radius: cornerRadius.photo, border: 'transparent', borderWidth: 2 },
   swatchOn: { borderColor: 'accent' },
 });

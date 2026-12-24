@@ -1,7 +1,6 @@
 import { Animated } from 'react-native';
 import { Img } from '#ui/components/atoms/img';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { GRADE, useDrift } from '#ui/lib/motion/splash-motion.hook';
 import type { Size } from '#ui/lib/layout/size';
 
@@ -31,7 +30,6 @@ interface SplashArtProps {
 
 /** The artwork of one cover, drifting slowly under the grade. */
 export function SplashArt({ url, box, ms, fadeMs }: Readonly<SplashArtProps>) {
-  const s = useStyles(sDefinition);
   const share = travelShare(box, ms);
   const drift = useDrift({ x: PAN_X * share, y: PAN_Y * share, zoom: ZOOM, ms, ...box });
   return (
@@ -41,6 +39,6 @@ export function SplashArt({ url, box, ms, fadeMs }: Readonly<SplashArtProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   art: { absolute: true, top: 0, end: 0, bottom: 0, start: 0 },
 });

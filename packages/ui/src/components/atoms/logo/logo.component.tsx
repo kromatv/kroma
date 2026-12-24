@@ -4,7 +4,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Wheel } from '#ui/components/atoms/wheel';
-import { styles, useStyles, useTheme } from '#ui/core';
+import { styles, useTheme } from '#ui/core';
 import { KROMA_KR_PATH, KROMA_LOCKUP, KROMA_MA_PATH } from '#ui/lib/brand/lockup-paths';
 import { Path, Svg } from '#ui/lib/host/svg.component';
 import type { WheelSpin } from '#ui/lib/brand/wheel-paths';
@@ -60,21 +60,21 @@ function Wordmark({
   spin,
   fill,
 }: Readonly<{ size: number; spin?: WheelSpin; fill: string }>) {
-  const s = size / KROMA_LOCKUP.height;
+  const scale = size / KROMA_LOCKUP.height;
   return (
     <>
       <Svg
-        width={KROMA_LOCKUP.krWidth * s}
+        width={KROMA_LOCKUP.krWidth * scale}
         height={size}
         viewBox={`0 0 ${KROMA_LOCKUP.krWidth} ${KROMA_LOCKUP.height}`}
       >
         <Path d={KROMA_KR_PATH} fill={fill} />
       </Svg>
-      <Box ms={KROMA_LOCKUP.gapLeft * s} me={KROMA_LOCKUP.gapRight * s}>
+      <Box ms={KROMA_LOCKUP.gapLeft * scale} me={KROMA_LOCKUP.gapRight * scale}>
         <Wheel size={size} spin={spin} />
       </Box>
       <Svg
-        width={KROMA_LOCKUP.maWidth * s}
+        width={KROMA_LOCKUP.maWidth * scale}
         height={size}
         viewBox={`${KROMA_LOCKUP.maX} 0 ${KROMA_LOCKUP.maWidth} ${KROMA_LOCKUP.height}`}
       >
@@ -84,12 +84,11 @@ function Wordmark({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   word: { font: 'display', fontWeight: '800', color: 'accentInk' },
 });
 
 function KidsTag({ size }: Readonly<{ size: number }>) {
-  const s = useStyles(sDefinition);
   const scale = { fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.7) };
   return (
     <Box mt={Math.round(size * 0.16)} px={Math.round(size * 0.32)} radius="pill" bg="accent">

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { classes, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { classes, styles, Text } from '@kromatv/ui/kit';
 import type { SetupStep } from '#web/features/setup/setup-steps';
 
 const STAGE_LINE = {
@@ -15,7 +15,7 @@ const STAGE_LINE = {
   done: 'setup.stageDone',
 } as const satisfies Record<SetupStep, string>;
 
-const sDefinition = styles({
+const s = styles({
   words: {
     position: 'absolute',
     end: 64,
@@ -37,7 +37,6 @@ const sDefinition = styles({
 /** One line over the wall, on a wide screen, that says what the step beside
  * it is for. */
 export function SetupStage({ step }: Readonly<{ step: SetupStep }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <div key={step} className={classes(s.words)}>

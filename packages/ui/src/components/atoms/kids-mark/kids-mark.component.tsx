@@ -1,7 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Wheel } from '#ui/components/atoms/wheel';
-import { sv, useSv, type Variant } from '#ui/core';
+import { sv, type Variant } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 
 const kidsMarkVariants = sv({
@@ -38,8 +38,7 @@ interface KidsMarkProps {
  * it reads over any avatar. A brand name, so the word is never translated.
  */
 function KidsMark({ size = 'sm' }: Readonly<KidsMarkProps>) {
-  const scoped = useSv(kidsMarkVariants);
-  const s = scoped({ size });
+  const s = kidsMarkVariants({ size });
   return (
     <Box style={s.root} accessibilityRole="image" accessibilityLabel="KROMA Kids">
       <Wheel size={WHEEL[size]} />

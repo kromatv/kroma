@@ -1,4 +1,4 @@
-import { Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
@@ -7,7 +7,6 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 /** What follows the televisions listed: that more may still appear, or that
  *  there are none yet. */
 export function RosterEnd({ listed }: Readonly<{ listed: number }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   if (listed > 0) {
@@ -30,7 +29,6 @@ export function RosterEnd({ listed }: Readonly<{ listed: number }>) {
 }
 
 function Searching() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const [pulse] = useState(() => new Animated.Value(0.35));
 
@@ -53,7 +51,7 @@ function Searching() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   empty: { align: 'center', gap: 6, pt: spacing.md, pb: spacing.lg },
   searchingRow: { align: 'center' },
   emptyDisc: {

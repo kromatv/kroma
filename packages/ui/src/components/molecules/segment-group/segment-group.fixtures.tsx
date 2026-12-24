@@ -4,7 +4,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 
 import type { ControlSize } from '#ui/lib/field/field-shell';
 
@@ -94,7 +93,7 @@ const WEIGHTS = [
   { value: 'bold', label: 'Bold' },
 ] as const;
 
-const weightDefinition = styles({
+const sample = styles({
   light: { fontWeight: '300' },
   normal: { fontWeight: '400' },
   medium: { fontWeight: '500' },
@@ -102,7 +101,6 @@ const weightDefinition = styles({
 });
 
 export function FontWeight() {
-  const sample = useStyles(weightDefinition);
   const [weight, setWeight] = useState('normal');
   return (
     <Field.Root label="Font Weight">

@@ -13,7 +13,6 @@
     "packages/workbench/src/panel/controls.component.tsx": 2,
     "packages/workbench/src/panel/interactions.component.tsx": 1,
     "packages/workbench/src/panel/panel.component.tsx": 2,
-    "packages/workbench/src/panel/prop-table.component.tsx": 1,
     "packages/workbench/src/router/tanstack.ts": 1,
     "packages/workbench/src/sidebar/sidebar-rows.component.tsx": 2,
     "packages/workbench/src/sidebar/sidebar.component.tsx": 1,

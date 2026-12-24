@@ -1,6 +1,6 @@
 import { NearbyTvs } from '@kromatv/app';
 import { useT } from '@kromatv/ui';
-import { Box, classes, SegmentGroup, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, SegmentGroup, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CodeEntry } from '#web/features/accounts/code-entry.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -36,12 +36,11 @@ function useRoadHint(road: Road): string {
  * of the reader; the code one shows works from anywhere, and leads when the
  * link carries it. */
 export function ConnectPage({ code }: Readonly<{ code?: string }>) {
-  const s = useStyles(page);
   const t = useT();
   const [road, setRoad] = useState<Road>(code ? 'code' : 'network');
   const hint = useRoadHint(road);
   return (
-    <main className={classes(s.screen)}>
+    <main className={classes(page.screen)}>
       <Box flex center px={24} py={64}>
         <Box w="100%" maxW={440} radius="xl" border="border" bg="surface1" p={32} gap={20}>
           <Text variant="subheading" accessibilityRole="header" textAlign="center">

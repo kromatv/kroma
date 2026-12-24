@@ -1,7 +1,7 @@
 import type { CastMember } from '@kromatv/client/media';
 import { personSegment, sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Focusable, FocusRing, styles, sv, Text, useStyles } from '@kromatv/ui/kit';
+import { Focusable, FocusRing, styles, sv, Text } from '@kromatv/ui/kit';
 import { CastInitials } from '#web/features/catalog/detail/rails/cast-initials.component';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { Image } from '#web/shared/ui';
@@ -9,7 +9,7 @@ import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const WIDTH = 112;
 
-const sDefinition = styles({
+const s = styles({
   avatar: { w: '100%', aspectRatio: 1, radius: 'circle', mb: 11 },
 });
 
@@ -18,7 +18,6 @@ const castTile = sv({ base: { shrink: 0, align: 'center', w: { base: 96, md: WID
 type Person = Readonly<{ person: CastMember }>;
 
 function Portrait({ person }: Person) {
-  const s = useStyles(sDefinition);
   const face = <CastInitials name={person.name} />;
   return (
     <FocusRing asChild>

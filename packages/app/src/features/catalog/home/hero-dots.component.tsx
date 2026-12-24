@@ -1,11 +1,11 @@
 import { entryId, entryTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Focusable, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, styles } from '@kromatv/ui/kit';
 import type { RowEntry } from './row-entry';
 
 const DOT = 6;
 
-const sDefinition = styles({
+const s = styles({
   dots: { row: true, center: true, gap: DOT },
   dot: { w: DOT, h: DOT, bg: 'text/30', radius: 'indicator' },
   current: { w: DOT * 3, bg: 'text' },
@@ -19,7 +19,6 @@ interface HeroDotsProps {
 
 /** One dot a title under the hero, the page in view drawn long; a dot turns to its title. */
 export function HeroDots({ entries, page, onSelect }: Readonly<HeroDotsProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (

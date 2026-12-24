@@ -8,12 +8,12 @@ import {
   synopsisLead,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { AgeRating, Badge, Box, qualityTone, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { AgeRating, Badge, Box, qualityTone, styles, Text } from '@kromatv/ui/kit';
 import { CinematicActions } from './cinematic-actions.component';
 
 const SYNOPSIS_BUDGET = 240;
 
-const sDefinition = styles({
+const s = styles({
   copy: { maxW: 640 },
   facts: { row: true, wrap: true, align: 'center', gap: 12, mb: 14 },
   synopsis: { maxW: 560, mb: 22 },
@@ -23,7 +23,6 @@ const qualityOf = (entry: HomeEntry) =>
   qualityBadgeForVideo(entry.type === 'show' ? entry.show.video : entry.item.video);
 
 function CinematicFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const rating = entryMetadata(entry)?.rating;
   const meta = entryMetaLine(t, entry);
@@ -52,7 +51,6 @@ interface CopyProps {
 
 /** The title in view: its note, name, facts, synopsis and the ways into it. */
 export function CinematicCopy({ entry, note, progress, position }: Readonly<CopyProps>) {
-  const s = useStyles(sDefinition);
   const synopsis = synopsisLead(entryMetadata(entry)?.overview, SYNOPSIS_BUDGET);
 
   return (

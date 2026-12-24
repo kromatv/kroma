@@ -41,6 +41,22 @@ fn a_folder_that_is_a_year_does_not_name_the_film() {
 }
 
 #[test]
+fn a_shelf_of_one_year_does_not_name_its_films() {
+    for shelf in ["Movies 2010", "Films (2010)", "Películas 2010", "电影 2010"] {
+        let film = Parsed::Movie {
+            title: "Inception".into(),
+            year: None,
+        };
+
+        assert_eq!(
+            p("/m", &format!("/m/{shelf}/Inception.mkv")),
+            film,
+            "{shelf}"
+        );
+    }
+}
+
+#[test]
 fn movie_in_year_folder() {
     assert_eq!(
         p(

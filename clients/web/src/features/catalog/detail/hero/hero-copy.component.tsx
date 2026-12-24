@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { classes, styles, Text, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { classes, styles, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import { DirectPlayNotice } from '#web/features/catalog/detail/hero/direct-play-notice.component';
 import { DirectorsLine } from '#web/features/catalog/detail/hero/directors-line.component';
@@ -19,7 +19,7 @@ const PHONE_OVERVIEW_LINES = 4;
 // inline`, and three of them in a row then run together as one paragraph with
 // their margins dropped, which is what put the director, the tagline and the
 // overview on the same line.
-const sDefinition = styles({
+const s = styles({
   text: {
     display: 'flex',
     flexDirection: 'column',
@@ -31,7 +31,6 @@ const sDefinition = styles({
 });
 
 function Story({ view }: Readonly<{ view: TitleView }>) {
-  const s = useStyles(sDefinition);
   const wide = useBreakpoint() !== 'base';
   return (
     <>
@@ -57,7 +56,6 @@ function Story({ view }: Readonly<{ view: TitleView }>) {
 
 /** The hero's text column: what the title is, then what can be done with it. */
 export function HeroCopy(props: HeroActionsProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { view } = props;
   const held = heldTitle(view);

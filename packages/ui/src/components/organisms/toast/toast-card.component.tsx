@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 // One notice, drawn. The column it belongs to and the timer's length are the
 // host's business (see toast.tsx); this file is the card and its motion.
@@ -57,7 +56,6 @@ function ToastCard({ entry, size, stay, from, onDone }: Readonly<ToastCardProps>
 }
 
 function ToastFace({ entry, size }: Readonly<ToastFaceProps>) {
-  const s = useStyles(sDefinition);
   const { gap, px, py } = SIZES[size];
   const tv = size === 'tv';
   return (
@@ -84,7 +82,6 @@ function ToastFace({ entry, size }: Readonly<ToastFaceProps>) {
 // A NAMED glyph gets the kit's well; anything else (an avatar) is already a
 // finished round thing and is drawn as it comes.
 function Well({ entry, size }: Readonly<ToastFaceProps>) {
-  const s = useStyles(sDefinition);
   const { icon, tone } = entry;
   const { well, glyph } = SIZES[size];
   const named = typeof icon === 'string';
@@ -103,7 +100,7 @@ function wellTone(tone: ToastOptions['tone']): ColorToken {
   return tone === undefined || tone === 'plain' ? 'text' : tone;
 }
 
-const sDefinition = styles({
+const s = styles({
   card: {
     bg: 'overlay',
     border: 'border',

@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
@@ -31,7 +30,6 @@ interface KbdProps {
  * ```
  */
 function Kbd({ icon, children, style }: Readonly<KbdProps>) {
-  const s = useStyles(sDefinition);
   const spelled = typeof children === 'string' || typeof children === 'number';
 
   return (
@@ -59,7 +57,7 @@ function Kbd({ icon, children, style }: Readonly<KbdProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   cap: { border: 'border', borderBottomWidth: 2, borderBottomColor: 'borderStrong' },
   ink: { fontSize: textSizes.overlineRaised, fontWeight: '600', lineHeight: GLYPH },
 });

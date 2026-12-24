@@ -1,4 +1,4 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { colors } from '@kromatv/ui/tokens';
 import type { ReactNode } from 'react';
 import type { Args, MatrixRow } from '../story/derive';
@@ -33,7 +33,6 @@ function VariantRow({
   args,
   render,
 }: Readonly<Omit<MatrixProps, 'rows'> & { row: MatrixRow }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box gap={14}>
       <Box row align="center" gap={12}>
@@ -56,6 +55,6 @@ function VariantRow({
   );
 }
 
-const sDefinition = styles({ cellLabel: { fontSize: 11.5 } });
+const s = styles({ cellLabel: { fontSize: 11.5 } });
 
 export { Matrix };

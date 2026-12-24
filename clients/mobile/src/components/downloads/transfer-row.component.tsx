@@ -1,5 +1,5 @@
 import { continueLabel } from '@kromatv/core';
-import { Box, Icon, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles } from '@kromatv/ui/kit';
 import { Alert, type AlertButton, Pressable } from 'react-native';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { useDownloads } from '#mobile/lib/downloads';
@@ -29,7 +29,6 @@ function useMenu({ item, mode }: Transfer): () => void {
 }
 
 export function TransferRow({ transfer }: Readonly<{ transfer: Transfer }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { artwork } = useClient().media;
   const openMenu = useMenu(transfer);
@@ -55,7 +54,7 @@ export function TransferRow({ transfer }: Readonly<{ transfer: Transfer }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
   ring: { me: 4 },
   pausedGlyph: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },

@@ -13,7 +13,6 @@ import {
   styles,
   Text,
   useBreakpoint,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type AdminModule, canUpdate, matchesQuery } from '#admin/shared/module-api/module-api';
 import { type ModuleToggle, useModuleToggle } from '#admin/features/modules/module-data.hook';
@@ -29,7 +28,7 @@ import { pointLabel } from '#admin/features/modules/module-points';
 
 const COLUMNS: TableColumn[] = [{}, { width: 260, from: 'md' }, { width: 132 }, { width: 44 }];
 
-const sDefinition = styles({ stateLabel: { flex: true, textAlign: 'end' } });
+const s = styles({ stateLabel: { flex: true, textAlign: 'end' } });
 
 function Identity({ m, ...flags }: Readonly<FlagsProps>) {
   const t = useT();
@@ -53,7 +52,6 @@ function Identity({ m, ...flags }: Readonly<FlagsProps>) {
 }
 
 function StateCell({ m, toggler }: Readonly<{ m: AdminModule; toggler: ModuleToggle }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { name } = moduleWords(m, useLocale());
   const stalled = m.enabled && m.hasSidecar && !m.running;

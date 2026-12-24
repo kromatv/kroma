@@ -1,12 +1,12 @@
 import type { Watcher } from '@kromatv/client/together';
 import type { CallPicture, FacePictureProps } from '@kromatv/core';
 import { useSpeaking } from '@kromatv/core/react';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ComponentType, ReactNode } from 'react';
 
 const RING = 3;
 
-const sDefinition = styles({
+const s = styles({
   tile: { overflow: 'hidden', bg: 'black', borderWidth: RING },
   picture: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 },
 });
@@ -32,7 +32,6 @@ export function FaceTile({
   Face,
   children,
 }: Readonly<FaceTileProps>) {
-  const s = useStyles(sDefinition);
   const heard = useSpeaking(person.userId);
   return (
     <Box

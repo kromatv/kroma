@@ -1,12 +1,11 @@
 import { SSO_CALLBACK_PATH } from '@kromatv/client/sso';
 import { useT } from '@kromatv/ui';
-import { Box, Callout, CopyButton, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Callout, CopyButton, Row, styles, Text } from '@kromatv/ui/kit';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 
-const sDefinition = styles({ mono: { fontFamily: 'monospace' } });
+const s = styles({ mono: { fontFamily: 'monospace' } });
 
 function UriRow({ uri }: Readonly<{ uri: string }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Row gap={10}>

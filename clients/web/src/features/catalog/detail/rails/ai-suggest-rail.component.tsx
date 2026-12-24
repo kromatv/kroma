@@ -1,6 +1,6 @@
 import type { ItemId, Section } from '@kromatv/client/media';
 import { useAiSuggest, useEstimatedProgress, useT } from '@kromatv/ui';
-import { Box, classes, ProgressRing, Row, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, ProgressRing, Row, Text } from '@kromatv/ui/kit';
 import { SectionPoster } from '#web/features/catalog/cards.component';
 import { RailSection } from '#web/features/catalog/detail/rails/rail-section.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -14,11 +14,10 @@ function PendingRing() {
 }
 
 function SuggestionsPending() {
-  const pageScoped = useStyles(page);
   const t = useT();
   return (
     <RailSection title={t('content.aiSuggestions')} titleGap={TITLE_GAP}>
-      <div className={classes(pageScoped.gutter)}>
+      <div className={classes(page.gutter)}>
         <Row gap={12} mt={12}>
           <PendingRing />
           <Text variant="meta" color="white/40">
@@ -31,11 +30,10 @@ function SuggestionsPending() {
 }
 
 function Suggestions({ section }: Readonly<{ section: Section }>) {
-  const pageScoped = useStyles(page);
   return (
     <RailSection title={section.title} titleGap={TITLE_GAP}>
       {section.reason ? (
-        <div className={classes(pageScoped.gutter)}>
+        <div className={classes(page.gutter)}>
           <Text variant="meta" color="white/45" mb={16}>
             {section.reason}
           </Text>
@@ -43,7 +41,7 @@ function Suggestions({ section }: Readonly<{ section: Section }>) {
       ) : (
         <Box mb={12} />
       )}
-      <div className={classes(pageScoped.gutter)}>
+      <div className={classes(page.gutter)}>
         <PosterRail data={section.items} renderItem={(entry) => <SectionPoster entry={entry} />} />
       </div>
     </RailSection>

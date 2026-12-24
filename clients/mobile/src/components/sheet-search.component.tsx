@@ -5,7 +5,6 @@ import {
   Icon,
   styles,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
@@ -21,7 +20,6 @@ interface SheetSearchProps {
 
 /** The search field over a sheet's list, with a button that empties it. */
 export function SheetSearch({ value, placeholder, onSearch }: Readonly<SheetSearchProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const hint = useHintColor();
   return (
@@ -57,7 +55,7 @@ function useHintColor(): string {
   return color('textDim', activeTheme(scope.theme));
 }
 
-const sDefinition = styles({
+const s = styles({
   box: {
     row: true,
     align: 'center',

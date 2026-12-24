@@ -1,7 +1,7 @@
 import type { Room, Watcher } from '@kromatv/client/together';
 import type { RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { RoomComposer } from '#app/features/together/room/room-composer.component';
 import { RoomConversation } from '#app/features/together/room/room-conversation.component';
 import { RoomMembers } from '#app/features/together/room/room-members.component';
@@ -17,7 +17,7 @@ interface RoomChatViewProps {
   onInvite: () => void;
 }
 
-const sDefinition = styles({ foot: { border: 'border', borderWidth: 0, borderTopWidth: 1 } });
+const s = styles({ foot: { border: 'border', borderWidth: 0, borderTopWidth: 1 } });
 
 /** The first view of a room's panel: its head, the conversation, then the
  *  reactions and the composer. A Kids profile sees who is here instead of the
@@ -30,7 +30,6 @@ export function RoomChatView({
   onPeople,
   onInvite,
 }: Readonly<RoomChatViewProps>) {
-  const s = useStyles(sDefinition);
   return (
     <>
       <RoomPanelHeader room={room} onPeople={onPeople} onInvite={onInvite} />

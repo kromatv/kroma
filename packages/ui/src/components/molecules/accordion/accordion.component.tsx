@@ -3,7 +3,6 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import {
   DisclosureRegion,
   DisclosureRow,
@@ -103,7 +102,6 @@ function Trigger({ children, label }: Readonly<AccordionTriggerProps>) {
 /** What the trigger opens. A string is set in the body role; anything else is
  *  drawn as it was written. Unmounted while closed. */
 function Panel({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   useItem('Panel');
   return (
     <DisclosureRegion style={s.panel}>
@@ -114,7 +112,7 @@ function Panel({ children }: Readonly<{ children: ReactNode }>) {
 
 const PARTS = { trigger: Trigger, panel: Panel };
 
-const sDefinition = styles({ panel: { pb: 16 } });
+const s = styles({ panel: { pb: 16 } });
 
 /**
  * A stack of sections, one open at a time or, under `multiple`, several. Each

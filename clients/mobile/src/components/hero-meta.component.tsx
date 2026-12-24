@@ -1,5 +1,5 @@
 import type { AgeRating as AgeRatingValue } from '@kromatv/client/media';
-import { AgeRating, Box, radius as cornerRadius, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { AgeRating, Box, radius as cornerRadius, styles, Text } from '@kromatv/ui/kit';
 import { FACT_SEPARATOR, heroFacts } from '#mobile/lib/hero-meta';
 import { type } from '#mobile/lib/theme';
 
@@ -11,8 +11,6 @@ export interface HeroMetaProps {
 }
 
 function RatingFact({ rating, lead }: Readonly<{ rating: number; lead: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <>
       {lead}
@@ -25,7 +23,6 @@ function RatingFact({ rating, lead }: Readonly<{ rating: number; lead: string }>
 /** A title page's meta line: its facts on one line, then its rating out of ten,
  *  its age rating and a quality badge, each left out where the title has none. */
 export function HeroMeta({ facts, rating, ageRating, badge }: Readonly<HeroMetaProps>) {
-  const s = useStyles(sDefinition);
   const line = heroFacts(facts);
 
   return (
@@ -44,7 +41,7 @@ export function HeroMeta({ facts, rating, ageRating, badge }: Readonly<HeroMetaP
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 10 },
   facts: { ...type.caption, color: 'text', fontWeight: '600', shrink: 1 },
   star: { color: 'accentText' },

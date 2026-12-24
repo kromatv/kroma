@@ -1,4 +1,4 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { MEASURE } from '../mdx/mdx.component';
 
@@ -12,8 +12,6 @@ interface DocHeaderProps {
 /** An article's overline, title and summary, ruled off from the body so the three read as one
  *  block rather than as its first paragraphs. */
 function DocHeader({ overline, title, summary, compact }: Readonly<DocHeaderProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box
       gap={compact ? space[1] : space[2]}
@@ -34,7 +32,7 @@ function DocHeader({ overline, title, summary, compact }: Readonly<DocHeaderProp
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { borderBottomWidth: 1, borderBottomColor: 'border' },
 });
 

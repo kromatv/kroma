@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { clipStyles } from '#ui/components/organisms/virtual/clip';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { RING_ROOM } from '#ui/core/tokens';
 import { scrollerBleeds } from '#ui/lib/input/input-kind';
 import { useDirection } from '#ui/lib/language/direction';
@@ -25,7 +24,7 @@ interface RailScrollerProps {
   children: ReactNode;
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center' },
 });
 
@@ -74,9 +73,8 @@ export function RailScroller({
   children,
 }: Readonly<RailScrollerProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
-  const clip = useStyles(clipStyles);
   const frame = frameOf(edge + startInset(contentStyle, useDirection()), pull, scope);
+  const strip = rangeOf(range + edge * 2, scope);
 
   return (
     <ScrollView
@@ -87,10 +85,10 @@ export function RailScroller({
       scrollEventThrottle={16}
       snapToInterval={pitch}
       decelerationRate="fast"
-      style={[frame, scrollerBleeds() && clip.scroller]}
+      style={[frame, scrollerBleeds() && clipStyles.scroller]}
       // The full row's width from the first frame: the scroll RANGE must not
       // grow with the mounted window, or a hard fling bounces off its end.
-      contentContainerStyle={[s.row, clip.through, contentStyle, rangeOf(range + edge * 2, scope)]}
+      contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}
     >
       <View style={[s.row, edgeOf(edge, scope)]}>{children}</View>
     </ScrollView>

@@ -1,6 +1,6 @@
 import type { PersonHit } from '@kromatv/client/media';
 import { posterColors } from '@kromatv/core';
-import { Box, PersonCard, styles, tintGradient, useStyles } from '@kromatv/ui/kit';
+import { Box, PersonCard, styles, tintGradient } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { SectionTitle } from '#mobile/components/ui';
@@ -30,8 +30,6 @@ function PersonLink({ person }: Readonly<{ person: PersonHit }>) {
 /** The people a search matched by name, each opening their credits page.
  *  Nothing is drawn for a search that matched nobody. */
 export function PeopleStrip({ people }: Readonly<{ people: readonly PersonHit[] }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const gutters = useGutters();
   if (people.length === 0) {
@@ -54,6 +52,6 @@ export function PeopleStrip({ people }: Readonly<{ people: readonly PersonHit[] 
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   strip: { gap: 12 },
 });

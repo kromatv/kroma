@@ -1,12 +1,11 @@
 import { formatTimecode } from '@kromatv/ui/intl';
-import { Box, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { Image } from 'expo-image';
 import { radius } from '#mobile/lib/theme';
 import { PREVIEW_WIDTH, previewPicture } from './scrub-geometry';
 import type { StoryboardTile } from './storyboard-tile';
 
 function PreviewPicture({ tile }: Readonly<{ tile: StoryboardTile }>) {
-  const s = useStyles(definition);
   const { height, sheet } = previewPicture(tile);
   return (
     <Box style={[s.picture, { height }]}>
@@ -32,7 +31,6 @@ export function ScrubPreview({
   chapter?: string | null;
   tile?: StoryboardTile | null;
 }>) {
-  const s = useStyles(definition);
   return (
     <Box style={[s.preview, { start }]}>
       {tile ? <PreviewPicture tile={tile} /> : null}
@@ -48,7 +46,7 @@ export function ScrubPreview({
   );
 }
 
-const definition = styles({
+const s = styles({
   preview: { absolute: true, bottom: 38, align: 'center', gap: 6, w: PREVIEW_WIDTH },
   picture: {
     w: PREVIEW_WIDTH,

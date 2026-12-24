@@ -2,7 +2,7 @@
 // Long-press (or tap when done) removes the download.
 
 import type { MediaItem } from '@kromatv/client/media';
-import { Box, Icon, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, IconButton, styles } from '@kromatv/ui/kit';
 import type { DownloadState } from '#mobile/lib/downloads';
 import { useDownloadAction } from './download-action.hook';
 import { ProgressRing } from './progress-ring.component';
@@ -12,7 +12,6 @@ const RING = 34;
 type Drawn = Readonly<{ state: DownloadState; size: number }>;
 
 function PausedGlyph({ progress }: Readonly<{ progress: number }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.pausedBox}>
       <ProgressRing progress={Math.max(0.02, progress)} />
@@ -24,7 +23,6 @@ function PausedGlyph({ progress }: Readonly<{ progress: number }>) {
 }
 
 function DoneGlyph({ size }: Readonly<{ size: number }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.doneBadge}>
       <Icon name="check" size={size - 6} thickness={2.4} color="accentInk" />
@@ -61,7 +59,7 @@ export function DownloadButton({ item, size = 22 }: Readonly<{ item: MediaItem; 
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   pausedBox: { center: true },
   pausedGlyph: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },
   doneBadge: { center: true, w: RING - 6, h: RING - 6, bg: 'accent', radius: (RING - 6) / 2 },

@@ -10,7 +10,6 @@ import {
   Row,
   styles,
   useBreakpoint,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminHost } from '@kromatv/module-sdk';
@@ -19,7 +18,7 @@ import { InvitationMailDialog } from '#admin/features/users/invitation-mail.comp
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { useHandOver } from '#admin/shared/platform/use-hand-over.hook';
 
-const sDefinition = styles({
+const s = styles({
   dashed: { borderWidth: 1, borderColor: 'text/25', borderStyle: 'dashed' },
 });
 
@@ -79,7 +78,6 @@ function PendingActions({ inv, onChange, control }: Readonly<PendingActionsProps
  * lets its account do, when it lapses, and the owner's ways to hand it over or
  * take it back. */
 export function PendingInvite({ inv, onChange }: Readonly<{ inv: Invite; onChange: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const locale = useLocale();
   const phone = useBreakpoint() === 'base';

@@ -1,18 +1,9 @@
 import { useT } from '@kromatv/ui';
-import {
-  Button,
-  classes,
-  IconButton,
-  Row,
-  Surface,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Button, classes, IconButton, Row, Surface, styles, Text } from '@kromatv/ui/kit';
 import type { TitleRequestState } from '#web/features/catalog/detail/use-title-request.hook';
 import { page } from '#web/shared/ui';
 
-const sDefinition = styles({
+const s = styles({
   sticky: { position: 'sticky', bottom: 16, zIndex: 3, mt: 20 },
 });
 
@@ -44,13 +35,11 @@ function PickedEpisodes({ request }: Readonly<{ request: TitleRequestState }>) {
 
 /** Follows the list while episodes are picked, to ask for them all at once. */
 export function RequestBar({ request }: Readonly<{ request: TitleRequestState }>) {
-  const pageScoped = useStyles(page);
-  const s = useStyles(sDefinition);
   if (!request.view.canRequest || request.selected.size === 0) {
     return null;
   }
   return (
-    <div className={classes(s.sticky, pageScoped.gutter)}>
+    <div className={classes(s.sticky, page.gutter)}>
       <Surface elevated radius="xl" pad="md">
         <PickedEpisodes request={request} />
       </Surface>

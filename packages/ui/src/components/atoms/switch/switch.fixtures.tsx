@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { ListRow, type ListRowRootProps, type RowGround } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { SwitchFace, type SwitchSize } from './switch.component';
 
 const SWITCH: ListRowRootProps['role'] = 'switch';
@@ -28,7 +27,6 @@ export function SwitchRow({
   invalid,
   ...row
 }: Readonly<SwitchRowProps>) {
-  const s = useStyles(sDefinition);
   const [on, setOn] = useState(defaultChecked);
   const mark = <SwitchFace checked={on} size={size} invalid={invalid} />;
   return (
@@ -94,6 +92,6 @@ export function Sizes() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   faded: { opacity: 0.5 },
 });

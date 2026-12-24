@@ -6,7 +6,6 @@ import {
   sharedStyle,
   styles,
   useStyleScope,
-  useStyles,
   useThemeVersion,
   VirtualRail,
 } from '@kromatv/ui/kit';
@@ -15,7 +14,7 @@ import type { ReactElement } from 'react';
 const RAIL_GAP = rhythm.rowGap;
 const RAIL_PAD = 12;
 
-const railDefinition = styles({ content: { py: RAIL_PAD } });
+const rail = styles({ content: { py: RAIL_PAD } });
 
 const railHeight = (height: number, scope: StyleScope) =>
   sharedStyle(`poster-rail:${height}`, { height }, scope);
@@ -36,7 +35,6 @@ export function PosterRail<T>({
   const scope = useStyleScope();
   useThemeVersion();
 
-  const rail = useStyles(railDefinition);
   const tile = posterWidth(usePageWidth());
 
   return (

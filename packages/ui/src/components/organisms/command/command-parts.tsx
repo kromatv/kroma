@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 // The palette's parts: the field, the list, the face when nothing matches, and
 // the row of hints under it.
@@ -38,8 +37,6 @@ function useListHeight(): number {
 /** The one thing a palette can be typed into, after the way back out of a row's own
  *  list while one is shown. */
 function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<CommandInputProps>) {
-  const s = useStyles(sDefinition);
-
   const { query, setQuery, sections, choose, page } = useCommand('Input');
   return (
     <Box row align="center" gap={10} px={GUTTER} style={s.rule}>
@@ -71,7 +68,6 @@ function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<Comm
 }
 
 function Back({ page }: Readonly<{ page: CommandItem }>) {
-  const s = useStyles(sDefinition);
   const { back, backLabel } = useCommand('Input');
   return (
     <Focusable label={backLabel} ring={false} onPress={back} sv={backChip}>
@@ -91,8 +87,6 @@ function firstOf(sections: readonly CommandSection[]): CommandItem | undefined {
  * put while typing. Renders nothing while the query matches nothing, which is when a
  * `<Command.Empty>` beside it takes the same space. */
 function List() {
-  const s = useStyles(sDefinition);
-
   const { sections, query, cursor, selected, point, choose, scroll, shown } = useCommand('List');
   const scroller = useCursorScroll(scroll, METRICS.maxHeight);
   const height = useListHeight();
@@ -155,8 +149,6 @@ function Empty({ children }: Readonly<{ children?: ReactNode }>) {
  * `<Kbd>` and `<Text>`; `useCommandResults()` is how something inside it reads
  * how many rows are showing. */
 function Footer({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box row align="center" gap={16} h={FOOTER_HEIGHT} ps={GUTTER} pe={8} style={s.ruleTop}>
       {children}
@@ -183,7 +175,7 @@ const backChip = sv({
   },
 });
 
-const sDefinition = styles({
+const s = styles({
   rule: { borderBottomWidth: 1, borderBottomColor: 'border' },
   ruleTop: { borderTopWidth: 1, borderTopColor: 'border' },
   listBody: { p: METRICS.pad },

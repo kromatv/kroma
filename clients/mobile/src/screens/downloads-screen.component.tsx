@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ReactElement } from 'react';
 import { FlatList } from 'react-native';
 import { useClearWatchedAction } from '#mobile/components/clear-watched-action.hook';
@@ -44,8 +44,6 @@ function DownloadList({
   entries,
   unfinished,
 }: Readonly<{ entries: DownloadEntry[]; unfinished: ReactElement[] }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <FlatList
       {...useUnderBar()}
@@ -61,7 +59,7 @@ function DownloadList({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   list: { gap: 4, px: spacing.md, pb: spacing.xl, ...boxed(contentWidth.reading) },
   unfinished: { gap: 4, mb: spacing.sm },
 });

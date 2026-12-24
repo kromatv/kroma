@@ -11,18 +11,14 @@ import {
   Field,
   fontSizes,
   Row,
-  resolveStyles,
   styles,
   Text,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { cronInWords } from '#admin/features/jobs/jobs-cron';
 
-const sDefinition = styles({
+const s = styles({
   mono: { font: 'mono' },
   resetLabel: { fontSize: fontSizes.caption, fontWeight: '600' },
 });
@@ -54,7 +50,6 @@ function Presets({ onPick }: Readonly<{ onPick: (expr: string) => void }>) {
 }
 
 function ResetDefault({ schedule, onReset }: Readonly<{ schedule: string; onReset: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const wordsOf = useScheduleWords();
   return (
@@ -92,9 +87,7 @@ function CronField({
   onChange,
 }: Readonly<{ value: string; onChange: (v: string) => void }>) {
   const t = useT();
-  const scope = useStyleScope();
   const reading = useScheduleWords()(value);
-  useThemeVersion();
   return (
     <Field.Root label={t('jobs.cronExpr')}>
       <Field.Input
@@ -102,7 +95,7 @@ function CronField({
         value={value}
         onValueChange={onChange}
         placeholder="0 4 * * *"
-        textStyle={resolveStyles(sDefinition, scope).mono}
+        textStyle={s.mono}
       />
       {reading ? <Field.Hint>{reading}</Field.Hint> : null}
     </Field.Root>

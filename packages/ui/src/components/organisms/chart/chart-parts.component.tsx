@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 // The chrome around a plot: the ruled ground, the two scales, the key and the
 // readout. None of it is drawn into the SVG - it is laid out and painted with
@@ -74,7 +73,6 @@ interface ChartAxisProps {
 }
 
 function BottomLabel({ name, spot }: Readonly<{ name: string; spot: ChartLabelSpot }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box absolute top={AXIS_GAP / 2} start={px(spot.start)} w={LABEL_ROOM} align={spot.align}>
       <Text variant="meta" color="textDim" style={s.tick} lines={1}>
@@ -89,7 +87,6 @@ function LeftAxis({
   band,
   format,
 }: Readonly<{ ticks: number; band: number; format?: (value: number) => string }>) {
-  const s = useStyles(sDefinition);
   const state = useChart('Axis');
   const write = format ?? state.format;
   return (
@@ -175,7 +172,7 @@ function ChartFooter({ children }: Readonly<ChartFooterProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   tick: { font: 'ui', fontSize: textRoles.overline.size, fontWeight: '500' },
 });
 

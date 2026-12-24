@@ -13,7 +13,6 @@ import {
   TableSkeleton,
   Text,
   useBreakpoint,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { canUpdate, matchesQuery } from '#admin/shared/module-api/module-api';
 import { ModuleIcon } from '#admin/features/modules/module-icon.component';
@@ -92,7 +91,6 @@ function Notes({ m, description }: Readonly<{ m: StoreModule; description: strin
 
 function StoreCard(props: Readonly<StoreItemProps>) {
   const { m, onOpen } = props;
-  const s = useStyles(sDefinition);
   const words = moduleWords(m, useLocale());
   const dimmed = !m.compatible && (!m.installedVersion || refusedAsInstalled(m));
   return (
@@ -210,6 +208,6 @@ export function StoreGrid({ catalog, query, active, ...on }: Readonly<StoreGridP
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: { row: true, align: 'flex-start', gap: 12, p: 16, radius: 'xl', flex: true },
 });

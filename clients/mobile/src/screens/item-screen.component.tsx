@@ -1,7 +1,7 @@
 import { posterWidth } from '@kromatv/app';
 import type { ItemId, MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { ageRatingOf, qualityBadge, resumeSeconds, titleRuntime } from '@kromatv/core';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { MediaRail, movieCard } from '#mobile/components/cards';
@@ -82,7 +82,6 @@ function SimilarSection({ titles }: Readonly<{ titles: MediaItem[] }>) {
 }
 
 function ItemPage({ media, similar, ...page }: ItemPageProps) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   const gutters = useGutters();
   const title = media.metadata?.title ?? media.title;
@@ -115,6 +114,6 @@ export function ItemScreen({ id }: Readonly<{ id: ItemId }>) {
   return <ItemPage {...page} media={media} />;
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, pt: spacing.md },
 });

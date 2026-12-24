@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
-import { classes, Field, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, Field, IconButton, styles } from '@kromatv/ui/kit';
 import type { CandidateSearch } from '#web/features/catalog/rematch/use-candidates.hook';
 
-const sDefinition = styles({
+const s = styles({
   form: { display: 'flex', flexShrink: 0, gap: 8 },
   box: { width: 220, maxWidth: '42vw' },
 });
@@ -16,7 +16,6 @@ export interface RematchSearchProps {
  * the dialog. */
 export function RematchSearch({ search, onClose }: Readonly<RematchSearchProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <form
       className={classes(s.form)}

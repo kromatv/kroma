@@ -1,15 +1,7 @@
 import type { ElementCounts, ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { Table, useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  styles,
-  type TableColumn,
-  useBreakpoint,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Callout, styles, type TableColumn, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
 import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component';
@@ -47,7 +39,7 @@ const COLUMNS: readonly TableColumn[] = [
   { width: 64, from: 'md' },
 ];
 
-const sDefinition = styles({ resumeFill: { bg: 'success/14', borderColor: 'success/40' } });
+const s = styles({ resumeFill: { bg: 'success/14', borderColor: 'success/40' } });
 
 type ElementActions = ReturnType<typeof useElementActions>;
 
@@ -203,7 +195,6 @@ function PipelineSearch({
 }
 
 function PauseButton({ paused, onToggle }: Readonly<{ paused: boolean; onToggle: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Button

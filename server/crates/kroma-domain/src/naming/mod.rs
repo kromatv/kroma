@@ -69,6 +69,21 @@ pub fn parse_episode(root: &Path, path: &Path) -> Option<Parsed> {
     Some(file.episode(&marker))
 }
 
+const SHELVES: [&str; 8] = [
+    "movies",
+    "films",
+    "filme",
+    "filmes",
+    "filmy",
+    "películas",
+    "фильмы",
+    "电影",
+];
+
+fn is_shelf(title: &str) -> bool {
+    SHELVES.contains(&title.to_lowercase().as_str())
+}
+
 struct Located<'a> {
     root: &'a Path,
     stem: &'a str,
@@ -109,12 +124,12 @@ impl<'a> Located<'a> {
     }
 
     // The folder names the film when it carries the year and the file does not:
-    // "Inception (2010)/movie.mkv".
+    // "Inception (2010)/movie.mkv", but not "Movies 2010/Inception.mkv".
     fn movie(&self) -> Parsed {
         let own = title_and_year(self.stem);
         let folder = self.dirs.last().map(|dir| title_and_year(dir));
         let (title, year) = folder
-            .filter(|(_, year)| own.1.is_none() && year.is_some())
+            .filter(|(title, year)| own.1.is_none() && year.is_some() && !is_shelf(title))
             .unwrap_or(own);
         Parsed::Movie { title, year }
     }

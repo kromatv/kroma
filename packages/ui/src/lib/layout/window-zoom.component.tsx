@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useWindowZoom, WindowZoomContext } from './window-zoom';
 
 interface WindowZoomProps {
@@ -12,7 +11,6 @@ interface WindowZoomProps {
 }
 
 function ZoomCanvas({ zoom, children }: Readonly<{ zoom: number; children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const { width, height } = useWindowDimensions();
   const canvas = sharedStyle(
@@ -37,7 +35,7 @@ export function WindowZoom({ by, children }: Readonly<WindowZoomProps>) {
   return <WindowZoomContext value={zoom}>{content}</WindowZoomContext>;
 }
 
-const sDefinition = styles({
+const s = styles({
   viewport: { flex: true, center: true, overflow: 'hidden' },
 });
 

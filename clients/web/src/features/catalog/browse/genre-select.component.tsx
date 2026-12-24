@@ -1,11 +1,11 @@
 import { type GenreCount, genreLabel, genreOfSegment, genreSegment } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { genreIcon, Select, styles, useStyles } from '@kromatv/ui/kit';
+import { genreIcon, Select, styles } from '@kromatv/ui/kit';
 
 // The "no genre picked" sentinel: Select treats '' as nothing-picked.
 const ALL_GENRES = '*';
 
-const sDefinition = styles({
+const s = styles({
   trigger: {
     grow: { base: 1, md: 0 },
     shrink: 1,
@@ -24,7 +24,6 @@ export interface GenreSelectProps {
  * until one is picked. */
 export function GenreSelect({ genres, genre, onGenre }: Readonly<GenreSelectProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const active = genre ? genreOfSegment(genre) : undefined;
   return (
     <Select.Root

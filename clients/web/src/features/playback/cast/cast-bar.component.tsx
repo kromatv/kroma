@@ -6,18 +6,7 @@
 import type { CastReceiver } from '@kromatv/client/cast';
 import type { MediaItem } from '@kromatv/client/media';
 import { type Cast, castRowState, useCast, useT } from '@kromatv/ui';
-import {
-  Box,
-  breakpoint,
-  Button,
-  classes,
-  Img,
-  Row,
-  Spinner,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, breakpoint, Button, classes, Img, Row, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { lazy, Suspense } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -32,7 +21,6 @@ const CastRemote = lazy(() =>
 /** `inset` is the width the app's rail takes at the start, which the bar stays
  * clear of. Default 0. */
 export function CastBar({ inset = 0 }: Readonly<{ inset?: number }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const cast = useCast();
   const { active, send, select } = cast;
@@ -151,7 +139,7 @@ function DeviceButton({ name, onSelect }: Readonly<{ name: string; onSelect: Cas
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   bar: {
     position: 'fixed',
     end: 0,

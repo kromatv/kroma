@@ -2,7 +2,7 @@ import { hasPermission } from '@kromatv/client/accounts';
 import { type DiscoverDetail, type TmdbKind, tmdbKindOf } from '@kromatv/client/discovery';
 import { formatRuntime } from '@kromatv/core';
 import { useAskForTitle } from '@kromatv/core/react';
-import { Box, Button, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, styles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { DiscoverEpisodes } from '#mobile/components/discover-episodes.component';
@@ -48,7 +48,6 @@ function DiscoverMeta({ detail }: DetailProps) {
 }
 
 function DiscoverBody({ detail }: DetailProps) {
-  const s = useStyles(sDefinition);
   const gutters = useGutters();
   const { user } = useSession();
   return (
@@ -98,7 +97,7 @@ export function DiscoverScreen({ kind, tmdbId }: Readonly<{ kind: TmdbKind; tmdb
   return <DiscoverPage detail={detail} />;
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { pt: spacing.md },
   column: { gap: spacing.md, maxW: contentWidth.reading },
 });

@@ -2,7 +2,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 
 export interface SeekBarLabelsProps {
   elapsed: string;
@@ -22,7 +22,6 @@ export function SeekBarLabels({
   onChapters,
   scale = 1,
 }: Readonly<SeekBarLabelsProps>) {
-  const s = useStyles(sDefinition);
   const time = useChromeText(scale)('time');
   const px = scaler(scale);
 
@@ -46,7 +45,7 @@ export function SeekBarLabels({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   time: { font: 'ui', fontWeight: '600', color: 'text', fontVariant: ['tabular-nums'] },
   muted: { fontWeight: '500' },
   shrink: { shrink: 1 },

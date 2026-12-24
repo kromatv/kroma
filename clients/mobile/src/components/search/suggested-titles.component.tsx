@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
@@ -34,7 +34,6 @@ export function SuggestedTitles() {
 }
 
 function SuggestedRow({ item }: Readonly<{ item: MediaItem }>) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   const router = useRouter();
   const gutters = useGutters();
@@ -55,7 +54,6 @@ function SuggestedRow({ item }: Readonly<{ item: MediaItem }>) {
 }
 
 function PlayButton({ item }: Readonly<{ item: MediaItem }>) {
-  const s = useStyles(sDefinition);
   const { play } = usePlay();
 
   return (
@@ -69,7 +67,7 @@ function PlayButton({ item }: Readonly<{ item: MediaItem }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 12, py: 6 },
   rowPressed: { bg: 'surface1' },
   thumb: { w: 130, h: 73 },

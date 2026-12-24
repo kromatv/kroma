@@ -1,4 +1,4 @@
-import { sv, useSv } from '#ui/core';
+import { sv } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 
@@ -89,9 +89,7 @@ interface RadioFaceProps {
 
 /** The radio's visuals alone, for a row that is itself the control. */
 function RadioFace({ checked, size = 'sm', invalid = false }: Readonly<RadioFaceProps>) {
-  const radioVariantsScoped = useSv(radioVariants);
-
-  const s = radioVariantsScoped({ size, checked, invalid });
+  const s = radioVariants({ size, checked, invalid });
   return <Box style={s.root}>{checked ? <Box style={s.dot} /> : null}</Box>;
 }
 

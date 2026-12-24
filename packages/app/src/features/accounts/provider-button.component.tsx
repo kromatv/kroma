@@ -10,11 +10,10 @@ import {
   typeSpec as textRoles,
   useGround,
   useStyleScope,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
-const sDefinition = styles({ label: { fontSize: textRoles.body.size, fontWeight: '700' } });
+const s = styles({ label: { fontSize: textRoles.body.size, fontWeight: '700' } });
 
 interface Press {
   disabled?: boolean;
@@ -55,7 +54,6 @@ function BrandedButton({
   press,
   brand,
 }: Readonly<FaceProps & { brand: ButtonBrand }>) {
-  const s = useStyles(sDefinition);
   const { imageUrl } = useAppPlatform();
   const look = useButtonLook(brand);
   return (
@@ -74,7 +72,6 @@ function OwnButton({
   press,
   primary,
 }: Readonly<FaceProps & { primary: boolean }>) {
-  const s = useStyles(sDefinition);
   const { imageUrl } = useAppPlatform();
   const mark = provider.image ? imageUrl(provider.image) : null;
   const variant = primary ? 'primary' : 'glass';

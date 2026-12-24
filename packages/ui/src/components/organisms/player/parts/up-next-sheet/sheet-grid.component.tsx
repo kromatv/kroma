@@ -11,7 +11,6 @@ import {
   UpNextLine,
 } from '#ui/components/organisms/player/parts/up-next-card';
 import { RING_ROOM, styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
 import { maskImage } from '#ui/lib/style/css';
@@ -24,7 +23,7 @@ const TOP_FADE = maskImage('linear-gradient(180deg, transparent 0, #000 40px)');
 
 const GROUP_GAP = 26;
 
-const sDefinition = styles({
+const s = styles({
   list: { flex: true, minH: 0 },
   grid: { gap: { base: 24, md: 32 } },
   group: { gap: { base: 14, md: GROUP_GAP } },
@@ -55,7 +54,6 @@ interface SheetGridProps {
  * parked sheet shows. */
 export function SheetGrid({ sections, gutter, rowWidth, ...group }: Readonly<SheetGridProps>) {
   const drawn = group.live ? sections : peekOf(sections);
-  const s = useStyles(sDefinition);
   const width = rowWidth > 0 ? cellWidth(rowWidth, UP_NEXT_COLUMNS, UP_NEXT_GAP) : undefined;
   const headroom = headroomFor(width);
   return (
@@ -93,8 +91,7 @@ interface SheetGroupProps extends Omit<SheetRowProps, 'row'>, Pick<SheetGridProp
 }
 
 function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<SheetGroupProps>) {
-  const s = useStyles(sDefinition);
-  const { eyebrow } = useStyles(playerStyle);
+  const { eyebrow } = playerStyle;
   const sized = useChromeText();
   const t = useT();
   return (
@@ -116,7 +113,6 @@ function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<S
 }
 
 function SheetRow({ row, width, first, live, onPlay }: Readonly<SheetRowProps>) {
-  const s = useStyles(sDefinition);
   const phone = useBreakpoint() === 'base';
   return (
     <FocusRegion style={s.row}>

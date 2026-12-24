@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, classes, Icon, OtpField, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, classes, Icon, OtpField, styles, Text } from '@kromatv/ui/kit';
 import { type CodeEntryState, useCodeEntry } from './use-code-entry.hook';
 
 const CODE_LENGTH = 4;
@@ -10,7 +10,6 @@ export function CodeEntry({ initial }: Readonly<{ initial: string }>) {
 }
 
 function CodeForm({ entry }: Readonly<{ entry: CodeEntryState }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { code, status, busy, submit } = entry;
   return (
@@ -81,6 +80,6 @@ function Connected() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   form: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 },
 });

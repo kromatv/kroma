@@ -1,6 +1,6 @@
 import { ageRatingOf, entryMetadata, entryMetaLine, entryTitle, synopsisLead } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { TitleFacts } from '#tv/features/catalog/detail/title-facts.component';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
 
@@ -9,7 +9,6 @@ const SYNOPSIS_BUDGET = 220;
 /** The words of a hero entry: why it is there, its name, its facts on one line
  * and the start of its synopsis. */
 export function HeroCopy({ slide }: Readonly<{ slide: HeroSlide }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { entry, note, badge } = slide;
   const metadata = entryMetadata(entry);
@@ -39,6 +38,6 @@ export function HeroCopy({ slide }: Readonly<{ slide: HeroSlide }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   note: { fontSize: textRoles.metaTv.size },
 });

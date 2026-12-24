@@ -1,13 +1,12 @@
 import { Children, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 
 const GAP = 12;
 const HALF = '45%';
 
-const sDefinition = styles({
+const s = styles({
   across: { row: true, gap: GAP, flexWrap: 'wrap-reverse' },
   end: { row: true, align: 'center', justify: 'flex-end', gap: GAP },
 });
@@ -37,7 +36,6 @@ const share = (action: ReactNode) => (
  * ```
  */
 function ActionRow({ children }: Readonly<ActionRowProps>) {
-  const s = useStyles(sDefinition);
   const phone = useBreakpoint() === 'base';
   const actions = Children.toArray(children);
   if (actions.length === 0) {

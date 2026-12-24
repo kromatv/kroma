@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { Box, Button, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Icon, styles, Text } from '@kromatv/ui/kit';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
@@ -39,7 +39,6 @@ function SeasonTransfer({ episodes, done }: Readonly<{ episodes: MediaItem[]; do
 /** Downloads a season: a press starts every episode, and while some transfer
  *  it counts those done and a press cancels the rest. */
 export function SeasonDownload({ episodes }: Readonly<{ episodes: MediaItem[] }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { stateFor } = useDownloads();
   const done = episodes.filter(({ id }) => stateFor(id).status === 'done').length;
@@ -57,7 +56,7 @@ export function SeasonDownload({ episodes }: Readonly<{ episodes: MediaItem[] }>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   done: { row: true, align: 'center', gap: 8 },
   doneLabel: { ...type.caption, color: 'accentText', fontWeight: '600' },
 });

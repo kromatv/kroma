@@ -1,4 +1,4 @@
-import { Box, Focusable, Icon, styles, sv, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, styles, sv, Text } from '@kromatv/ui/kit';
 import { TAB } from '../chrome';
 import type { Tab } from './tabs';
 
@@ -9,7 +9,6 @@ interface TabButtonProps {
 }
 
 function TabButton({ tab, active, onPress }: Readonly<TabButtonProps>) {
-  const s = useStyles(sDefinition);
   const ink = active ? 'accent' : 'textDim';
 
   return (
@@ -31,7 +30,7 @@ function TabButton({ tab, active, onPress }: Readonly<TabButtonProps>) {
   );
 }
 
-const sDefinition = styles({ badge: { fontSize: 10.5, font: 'mono', lineHeight: 16 } });
+const s = styles({ badge: { fontSize: 10.5, font: 'mono', lineHeight: 16 } });
 
 // `minW: 0` is what lets the label truncate; without it a flex item refuses to
 // shrink below its content and the row spills.

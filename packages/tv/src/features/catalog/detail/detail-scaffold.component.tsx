@@ -8,7 +8,6 @@ import {
   styles,
   tintGradient,
   TopFade,
-  useStyles,
   Veil,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
@@ -69,7 +68,6 @@ export function TvDetailScaffold({
   children,
   ...header
 }: Readonly<TvDetailScaffoldProps>) {
-  const s = useStyles(sDefinition);
   const image = { id, src: backdrop };
   return (
     <FrostSource
@@ -92,7 +90,7 @@ export function TvDetailScaffold({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   frame: { fill: true, overflow: 'hidden' },
   scroll: { fill: true },
   content: { px: 64, pt: 244, pb: 64 },

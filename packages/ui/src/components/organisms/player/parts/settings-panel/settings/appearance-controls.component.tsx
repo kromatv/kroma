@@ -7,7 +7,7 @@ import {
   SUB_SIZES,
   type SubSize,
 } from '#ui/components/organisms/player/lib/subtitle-appearance';
-import { type StyleScope, sharedStyle, styles, useStyleScope, useStyles, useTheme } from '#ui/core';
+import { type StyleScope, sharedStyle, styles, useStyleScope, useTheme } from '#ui/core';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { panel } from './panel-style';
@@ -21,11 +21,10 @@ interface PickProps<V> {
 const SIZE_LABEL: Record<SubSize, string> = { sm: 'S', md: 'M', lg: 'L', xl: 'XL' };
 
 export function Choice({ label }: Readonly<{ label: string }>) {
-  const s = useStyles(panel);
   const text = usePanelText();
 
   return (
-    <Box row align="center" center px={14} style={s.pill} accessibilityRole="text">
+    <Box row align="center" center px={14} style={panel.pill} accessibilityRole="text">
       <Text style={text.note} color="text/92">
         {label}
       </Text>
@@ -44,8 +43,6 @@ export function Sizes({ value, onPick }: Readonly<PickProps<SubSize>>) {
 }
 
 function SizeCell({ value, on, onPick }: Readonly<PickProps<SubSize> & { on: boolean }>) {
-  const pill = useStyles(panel);
-  const s = useStyles(definition);
   const text = usePanelText();
   const label = SIZE_LABEL[value];
 
@@ -56,7 +53,7 @@ function SizeCell({ value, on, onPick }: Readonly<PickProps<SubSize> & { on: boo
       accessibilityRole="button"
       accessibilityLabel={label}
       {...a11yState({ selected: on })}
-      style={[pill.pill, s.size, on ? s.sizeOn : null]}
+      style={[panel.pill, s.size, on ? s.sizeOn : null]}
     >
       <Text style={text.note} color={on ? 'accentInk' : 'text/70'}>
         {label}
@@ -103,7 +100,6 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
 }
 
 export function Meter({ value }: Readonly<{ value: number }>) {
-  const s = useStyles(definition);
   const text = usePanelText();
 
   return (
@@ -116,7 +112,7 @@ export function Meter({ value }: Readonly<{ value: number }>) {
   );
 }
 
-const definition = styles({
+const s = styles({
   percent: { minW: 52, textAlign: 'end', fontVariant: ['tabular-nums'] },
   size: { flex: 1, align: 'center' },
   sizeOn: { bg: 'accent' },

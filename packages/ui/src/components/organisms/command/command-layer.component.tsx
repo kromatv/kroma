@@ -3,7 +3,6 @@ import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { webDocument } from '#ui/lib/dom/dom';
 import { Modal } from '#ui/lib/overlay/modal.component';
 import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
@@ -23,7 +22,6 @@ interface CommandLayerProps {
 
 /** The scrim, what closes the palette when pressed, and the sheet over them. */
 function CommandLayer({ closeLabel, onClose, animated, children }: Readonly<CommandLayerProps>) {
-  const s = useStyles(sDefinition);
   const scrim = useFadeRise(true, 0);
   const sheet = useFadeRise(true);
 
@@ -65,7 +63,7 @@ function CommandModal({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   layer: {
     position: 'absolute',
     top: 0,
