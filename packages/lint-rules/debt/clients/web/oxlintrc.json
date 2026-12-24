@@ -27,7 +27,6 @@
         "clients/web/src/features/playback/controller/use-web-controller.hook.ts",
         "clients/web/src/features/playback/player.component.tsx",
         "clients/web/src/features/playback/stream/use-resume-anchor.hook.ts",
-        "clients/web/src/features/playback/stream/use-stream-probe.hook.ts",
         "clients/web/src/features/playback/subtitles/use-web-subtitles.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",
@@ -114,7 +113,6 @@
         "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
         "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts",
         "clients/web/src/features/catalog/saved/use-saved-titles.test.tsx",
-        "clients/web/src/features/playback/controller/use-video-playback.fixture.ts",
         "clients/web/src/modules/host.fixture.ts",
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/connection/direct-offer.ts",
@@ -136,10 +134,7 @@
       }
     },
     {
-      "files": [
-        "clients/web/src/features/playback/stream/use-stream-probe.hook.ts",
-        "clients/web/src/modules/module-host-provider.component.tsx"
-      ],
+      "files": ["clients/web/src/modules/module-host-provider.component.tsx"],
       "rules": {
         "react-hooks/exhaustive-deps": "off"
       }

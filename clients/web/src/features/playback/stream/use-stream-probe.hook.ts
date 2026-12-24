@@ -102,6 +102,15 @@ async function openStream(
   }
 }
 
+function useStreamUrls(choice: StreamChoice): () => StreamUrls {
+  const { itemId, decision, throughShaka, anchor, audioIndex } = choice;
+  const { media } = useWebRuntime().client;
+  return useCallback(
+    () => streamUrls(media, { itemId, decision, throughShaka, anchor, audioIndex }),
+    [media, itemId, decision, throughShaka, anchor, audioIndex],
+  );
+}
+
 /**
  * Asks the server for the anchored master before anything is attached.
  * `-noaccurate_seek` cuts it at the keyframe at or before the anchor, so where
@@ -111,8 +120,8 @@ async function openStream(
  * asks again from `resumeAt` when the refusal came mid-film.
  */
 export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe {
-  const { itemId, decision, throughShaka, anchor, audioIndex, booted, openings } = input;
-  const { media } = useWebRuntime().client;
+  const { decision, anchor, booted, openings } = input;
+  const urls = useStreamUrls(input);
   const { failure, setFailure, renewals, refused, accepted } = useStreamRefusal(restartAt);
   const { start, startOver, ...answered } = useAnsweredStream(decision);
 
@@ -128,25 +137,11 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     }
     const asking = new AbortController();
     const { signal } = asking;
-    const choice = { itemId, decision, throughShaka, anchor, audioIndex };
-    const listener = { anchor, refused, accepted, start };
-    openStream(streamUrls(media, choice), signal, listener).catch(
+    openStream(urls(), signal, { anchor, refused, accepted, start }).catch(
       () => !signal.aborted && start({ baseSec: anchor, durationSec: null }, null),
     );
     return () => asking.abort();
-  }, [
-    itemId,
-    decision,
-    throughShaka,
-    anchor,
-    audioIndex,
-    booted,
-    openings,
-    renewals,
-    refused,
-    accepted,
-    start,
-  ]);
+  }, [urls, decision, anchor, booted, openings, renewals, refused, accepted, start]);
 
   return { ...answered, failure, refused, fail: setFailure };
 }
