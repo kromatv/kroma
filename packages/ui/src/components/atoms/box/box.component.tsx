@@ -8,7 +8,7 @@ import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#
 import { sharedBoxStyle } from '#ui/lib/style/box-style';
 import { directionStyle, inDirection } from '#ui/lib/language/direction';
 import { Slot } from '#ui/lib/parts/slot.component';
-import { isStaticHost, StaticView } from '#ui/lib/host/static-view.component';
+import { isStaticHost, StaticView, staticView, useHostDirection } from '#ui/lib/host/static-view';
 
 interface BoxProps extends BoxStyleProps, Omit<ViewProps, 'style'> {
   children?: ReactNode;
@@ -43,6 +43,7 @@ const HIT = styles({
  *  `style` always wins, for the genuinely one-off cases. */
 function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonly<BoxProps>) {
   const scope = useStyleScope();
+  const direction = useHostDirection();
 
   const split = splitShorthand(props);
   const plain = ref == null && isStaticHost(split.rest);
@@ -68,11 +69,7 @@ function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonl
     );
   }
   if (plain) {
-    return (
-      <StaticView {...split.rest} style={hostStyle}>
-        {children}
-      </StaticView>
-    );
+    return staticView({ ...split.rest, style: hostStyle, children }, direction);
   }
   return inDirection(
     props.dir,

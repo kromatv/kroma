@@ -85,7 +85,7 @@ those of a style compiled at runtime, the first time an element wears it: a
 module that loads pays for none of its styles. No rule is written, because the
 sheet already holds them.
 
-The patch on react-native-web carries eleven changes, each a few lines:
+The patch on react-native-web carries fourteen changes, most of them a few lines:
 
 - A `$$static` style is compiled when an element first wears it, to its class
   names alone. `StyleSheet.create` passes it by.
@@ -94,6 +94,13 @@ The patch on react-native-web carries eleven changes, each a few lines:
   and joins nothing. A list holding an inline style is resolved every time.
 - One resolver per writing direction serves every element, where upstream made
   one per element per render.
+- `createDOMProps` walks the props an element has and looks up what each one
+  writes, where upstream read the hundred props it could have, one by one, for
+  every element of every render.
+- `<View>` reads its props once, and a view that answers no gesture shares one
+  empty set of responders, so its effect does not run again at each render.
+- A view with no `onLayout` is never handed to the `ResizeObserver`, which
+  upstream asked twice to forget it.
 - The class name is the hash alone, six characters, on a dev server as in a
   build.
 - The ordered sheet, when it is created, reads every atomic-shaped selector
@@ -109,8 +116,8 @@ The patch on react-native-web carries eleven changes, each a few lines:
   its base step on a dev server.
 - `<Text numberOfLines>` clamps with a registered style per line count rather
   than an inline declaration.
-- The package exports `unstable_TextAncestorContext`, so `<StaticText>`
-  (`lib/host/static-text.component.web.tsx`) can tell it is inside another Text from the very
+- The package exports `unstable_TextAncestorContext`, so `staticText`
+  (`lib/host/static-text.web.tsx`) can tell it is inside another Text from the very
   context react-native-web's Text provides, whichever build resolved.
 - `ModalPortal` puts its container back into the document when React
   reconnects its effect. React disconnects the effects of a tree it hides

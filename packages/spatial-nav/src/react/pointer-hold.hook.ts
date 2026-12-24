@@ -1,5 +1,5 @@
 import { HOLD_MS } from '@kromatv/spatial-nav';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { PointerEvent } from 'react-native';
 
 interface PointerHold {
@@ -8,42 +8,42 @@ interface PointerHold {
   tookClick: () => boolean;
 }
 
+interface Held {
+  timer?: ReturnType<typeof setTimeout>;
+  took: boolean;
+  onLongSelect?: () => void;
+}
+
 /** A pointer held on an item for {@link HOLD_MS} long-selects it, and the click
  *  its release produces is the hold's, not a select. */
 function usePointerHold(onLongSelect: (() => void) | undefined): PointerHold {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const held = useRef(false);
-  const latest = useRef(onLongSelect);
+  const held = useRef<Held>({ took: false });
   useEffect(() => {
-    latest.current = onLongSelect;
+    held.current.onLongSelect = onLongSelect;
   });
-
-  const end = useCallback(() => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = null;
+  useEffect(() => {
+    const { current } = held;
+    return () => clearTimeout(current.timer);
   }, []);
 
-  useEffect(() => end, [end]);
-
+  const end = () => clearTimeout(held.current.timer);
   return {
     down: (event) => {
-      held.current = false;
       end();
+      const { current } = held;
+      current.took = false;
       if (event.nativeEvent.button !== 0) {
         return;
       }
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        held.current = true;
-        latest.current?.();
+      current.timer = setTimeout(() => {
+        current.took = true;
+        current.onLongSelect?.();
       }, HOLD_MS);
     },
     end,
     tookClick: () => {
-      const took = held.current;
-      held.current = false;
+      const { took } = held.current;
+      held.current.took = false;
       return took;
     },
   };

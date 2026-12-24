@@ -27,7 +27,7 @@ import {
 import { useStyleScope } from '#ui/core/style-context';
 import type { StyleScope } from '#ui/core/style-scope';
 import { languageProps } from '#ui/lib/language/language-props';
-import { isStaticText, StaticText } from '#ui/lib/host/static-text.component';
+import { isStaticText, staticText, type TextHost, useTextHost } from '#ui/lib/host/static-text';
 import { sizeFix } from './text-size-fix';
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps {
@@ -66,6 +66,7 @@ function Text({
   ...props
 }: Readonly<TextProps>) {
   const scope = useStyleScope();
+  const host = useTextHost();
   const split = splitShorthand(
     lang ? { ...props, ...languageProps(lang) } : props,
     TEXT_STYLE_PROPS,
@@ -74,7 +75,11 @@ function Text({
   const paint = { variant, color, font, style, lines, onArt, grow, split };
   // Only a string stating a value per breakpoint follows the design width, and
   // only it pays for a subscription; see <Box>.
-  return split.breakpoints === 0 ? paintedText(paint, 0, scope) : <FluidText {...paint} />;
+  return split.breakpoints === 0 ? (
+    paintedText(paint, { step: 0, scope, host })
+  ) : (
+    <FluidText {...paint} />
+  );
 }
 
 interface TextPaint extends Pick<TextProps, 'font' | 'style' | 'lines' | 'onArt'> {
@@ -86,20 +91,35 @@ interface TextPaint extends Pick<TextProps, 'font' | 'style' | 'lines' | 'onArt'
 
 function FluidText(paint: Readonly<TextPaint>) {
   const scope = useStyleScope();
+  const host = useTextHost();
   const step = useBreakpointStep(paint.split.breakpoints);
-  return paintedText(paint, step, scope);
+  return paintedText(paint, { step, scope, host });
 }
 
-function paintedText(paint: Readonly<TextPaint>, step: number, scope: StyleScope) {
+interface TextPlace {
+  step: number;
+  scope: StyleScope;
+  host: TextHost;
+}
+
+function paintedText(paint: Readonly<TextPaint>, { step, scope, host }: TextPlace) {
   const { variant, style, lines, split } = paint;
   const stated = style ? StyleSheet.flatten(style) : undefined;
   const spec = activeTheme(scope.theme).typeSpec[variant];
-  return hostText({
-    rest: split.rest,
-    style: [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)],
-    lines,
-    grow: paint.grow ?? growthCap(spec, stated?.fontSize),
-  });
+  const { rest } = split;
+  const painted = [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)];
+  if (isStaticText(rest, host)) {
+    return staticText({ ...rest, style: painted, lines }, host);
+  }
+  return (
+    <RNText
+      lineBreakStrategyIOS="hangul-word"
+      maxFontSizeMultiplier={paint.grow ?? growthCap(spec, stated?.fontSize)}
+      {...rest}
+      numberOfLines={lines}
+      style={painted}
+    />
+  );
 }
 
 function typeStyle(
@@ -121,29 +141,6 @@ function typeStyle(
       ...split.shorthand,
     },
     scope,
-  );
-}
-
-interface HostTextProps {
-  rest: TextPaint['split']['rest'];
-  style: StyleProp<TextStyle>;
-  lines?: number;
-  grow: number;
-}
-
-function hostText({ rest, style, lines, grow }: Readonly<HostTextProps>) {
-  return isStaticText(rest) ? (
-    <StaticText style={style} lines={lines} grow={grow} testID={rest.testID}>
-      {rest.children}
-    </StaticText>
-  ) : (
-    <RNText
-      lineBreakStrategyIOS="hangul-word"
-      maxFontSizeMultiplier={grow}
-      {...rest}
-      numberOfLines={lines}
-      style={style}
-    />
   );
 }
 

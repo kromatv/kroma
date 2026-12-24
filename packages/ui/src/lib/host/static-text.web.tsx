@@ -1,8 +1,14 @@
-import { createContext, type ReactNode, useContext } from 'react';
-import { type StyleProp, StyleSheet, Text, type TextStyle } from 'react-native';
+import { createContext, type ReactElement, useContext } from 'react';
+import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 import * as ReactNativeWeb from 'react-native-web';
+import type { TextHost } from './static-text';
 
 const TextAncestorContext = ReactNativeWeb.unstable_TextAncestorContext ?? createContext(false);
+
+export function useTextHost(): TextHost {
+  const { direction } = ReactNativeWeb.useLocaleContext();
+  return { direction, insideText: useContext(TextAncestorContext) };
+}
 
 type Resolver = (
   styles: unknown,
@@ -60,43 +66,44 @@ const PASS = new Set(['children', 'testID']);
 const plain = (child: unknown): child is string | number =>
   typeof child === 'string' || typeof child === 'number';
 
-type StaticRest = { children?: string | number | Array<string | number>; testID?: string };
+const isWords = (children: unknown) =>
+  children == null || plain(children) || (Array.isArray(children) && children.every(plain));
+
+type StaticChildren = string | number | Array<string | number>;
+
+type StaticRest = { children?: StaticChildren; testID?: string };
 
 /** Whether a string can skip react-native-web's Text: nothing beside its
- *  children and `testID`, and children that are only strings and numbers. */
-export function isStaticText(rest: Readonly<Record<string, unknown>>): rest is StaticRest {
+ *  children and `testID`, children that are only strings and numbers, and no
+ *  Text around it, whose span it would be. */
+export function isStaticText(
+  rest: Readonly<Record<string, unknown>>,
+  { insideText }: TextHost,
+): rest is StaticRest {
+  if (insideText) {
+    return false;
+  }
   for (const key in rest) {
     if (!PASS.has(key)) {
       return false;
     }
   }
   const { children, testID } = rest;
-  if (testID !== undefined && typeof testID !== 'string') {
-    return false;
-  }
-  return children == null || plain(children) || (Array.isArray(children) && children.every(plain));
+  return (testID === undefined || typeof testID === 'string') && isWords(children);
 }
 
-interface StaticTextProps {
+interface StaticTextProps extends StaticRest {
   style?: StyleProp<TextStyle>;
   lines?: number;
-  grow?: number;
-  children?: ReactNode;
-  testID?: string;
 }
 
 /** The `<div>` a react-native-web Text renders, for a string that needs nothing
- *  else from it. Inside another Text it is that Text's span, as before. A
- *  browser has no system text size to follow, so `grow` changes nothing. */
-export function StaticText({ style, lines, children, testID }: Readonly<StaticTextProps>) {
-  const { direction } = ReactNativeWeb.useLocaleContext();
-  if (useContext(TextAncestorContext)) {
-    return (
-      <Text numberOfLines={lines} style={style} testID={testID}>
-        {children}
-      </Text>
-    );
-  }
+ *  else from it. A component returns it as its own element, so the string is one
+ *  component and not two. */
+export function staticText(
+  { style, lines, children, testID }: Readonly<StaticTextProps>,
+  { direction }: TextHost,
+): ReactElement {
   const many = lines != null && lines > 1;
   const [className, inline] = resolve(
     [

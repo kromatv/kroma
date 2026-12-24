@@ -136,12 +136,12 @@ describe('the text half of the vocabulary', () => {
 });
 
 describe('splitShorthand keys', () => {
-  it('answers the same key whatever order the props were written in', () => {
-    const { key } = splitShorthand({ gap: 4, mt: 2, row: true });
+  it('answers one key per set of values', () => {
+    const { key } = splitShorthand({ gap: 4, px: { base: 8, md: 12 }, onPress: 1 });
 
-    expect(splitShorthand({ row: true, gap: 4, mt: 2 }).key).toBe(key);
-    expect(splitShorthand({ mt: 2, row: true, gap: 4 }).key).toBe(key);
-    expect(splitShorthand({ row: true, mt: 2, gap: 4 }).key).toBe(key);
+    expect(splitShorthand({ gap: 4, px: { base: 8, md: 12 } }).key).toBe(key);
+    expect(splitShorthand({ gap: 4, px: { base: 8, md: 16 } }).key).not.toBe(key);
+    expect(splitShorthand({ gap: 4 }).key).not.toBe(key);
   });
 
   it('answers an empty key when nothing needs resolving', () => {

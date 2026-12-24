@@ -1,5 +1,5 @@
 import { Platform, type PointerEvent } from 'react-native';
-import { useNodeHost } from './navigator-context';
+import type { NavigatorHost } from './navigator-context';
 import { usePointerDevice } from './pointer-device';
 import { type PointerHold, usePointerHold } from './pointer-hold.hook';
 
@@ -15,8 +15,14 @@ interface PointerProps {
 }
 
 interface ItemActions {
-  onSelect: (() => void) | undefined;
-  onLongSelect: (() => void) | undefined;
+  onSelect?: () => void;
+  onLongSelect?: () => void;
+}
+
+/** The node an item is, and the navigator it is in. */
+interface ItemPlace {
+  host: NavigatorHost;
+  id: string;
 }
 
 function holdHandlers(hold: PointerHold, own: PointerProps): PointerProps {
@@ -37,11 +43,11 @@ function holdHandlers(hold: PointerHold, own: PointerProps): PointerProps {
   };
 }
 
-/** What a mouse does to the item it is over, after the item's `own` handlers.
- *  Null where the platform has no pointer to answer. */
-function useItemPointer(own: PointerProps, actions: ItemActions): PointerProps | null {
-  const { onSelect, onLongSelect } = actions;
-  const { host, parentId: id } = useNodeHost();
+function usePointerOver(
+  { host, id }: ItemPlace,
+  own: PointerProps,
+  { onSelect, onLongSelect }: ItemActions,
+): PointerProps {
   const device = usePointerDevice();
   const hold = usePointerHold(
     onLongSelect &&
@@ -51,9 +57,6 @@ function useItemPointer(own: PointerProps, actions: ItemActions): PointerProps |
       }),
   );
 
-  if (!WEB) {
-    return null;
-  }
   return {
     onMouseEnter: () => {
       own.onMouseEnter?.();
@@ -70,5 +73,11 @@ function useItemPointer(own: PointerProps, actions: ItemActions): PointerProps |
   };
 }
 
-export type { ItemActions, PointerProps };
+const useNoPointer = (..._item: Parameters<typeof usePointerOver>): PointerProps | null => null;
+
+/** What a mouse does to the item it is over, after the item's `own` handlers.
+ *  Null where the platform has no pointer to answer. */
+const useItemPointer = WEB ? usePointerOver : useNoPointer;
+
+export type { ItemPlace, PointerProps };
 export { useItemPointer };

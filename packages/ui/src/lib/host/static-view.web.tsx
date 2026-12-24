@@ -3,13 +3,15 @@
 // no platform methods, no merged refs. The same reset class and the same compiled
 // classes, so the element paints identically.
 
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { useLocaleContext } from 'react-native-web';
 
+type HostDirection = 'ltr' | 'rtl';
+
 type Resolver = (
   styles: unknown,
-  options: { writingDirection: 'ltr' | 'rtl' },
+  options: { writingDirection: HostDirection },
 ) => [string, Record<string, unknown> | undefined];
 
 const resolve = StyleSheet as unknown as Resolver;
@@ -58,10 +60,16 @@ interface StaticViewProps {
   dataSet?: Record<string, string | number | undefined>;
 }
 
+/** The way the elements around a component are laid out. */
+export const useHostDirection = (): HostDirection => useLocaleContext().direction;
+
 /** The `<div>` a react-native-web View renders, for a box that needs nothing
- *  else from it. */
-export function StaticView({ style, children, testID, dataSet }: Readonly<StaticViewProps>) {
-  const { direction } = useLocaleContext();
+ *  else from it. A component returns it as its own element, so the box is one
+ *  component and not two. */
+export function staticView(
+  { style, children, testID, dataSet }: Readonly<StaticViewProps>,
+  direction: HostDirection,
+): ReactElement {
   const [className, inline] = resolve([reset.view$raw, style], { writingDirection: direction });
   const data: Record<string, string | number> = {};
   if (dataSet) {
@@ -76,4 +84,9 @@ export function StaticView({ style, children, testID, dataSet }: Readonly<Static
       {children}
     </div>
   );
+}
+
+/** `staticView` where a component is asked for. */
+export function StaticView(props: Readonly<StaticViewProps>) {
+  return staticView(props, useHostDirection());
 }

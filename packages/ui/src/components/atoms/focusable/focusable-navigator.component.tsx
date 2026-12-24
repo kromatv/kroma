@@ -2,8 +2,8 @@ import { DefaultFocus } from '@kromatv/spatial-nav/react';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
-import { GROUNDED, LIFTED } from '#ui/lib/focus/focus-lift';
-import { faceLift, NavigatorItemHost } from '#ui/lib/focus/navigator-item-host.component';
+import { faceLift } from '#ui/lib/focus/focus-lift';
+import { useNavigatorItem } from '#ui/lib/focus/navigator-item.hook';
 import { PointerFace } from '#ui/lib/press/pointer-face.component';
 import { contentOf, type Draw } from './focusable-content';
 import { TouchPressable } from './touch-pressable.component';
@@ -58,7 +58,7 @@ function useNavigatorCoats({ focus, look, pointer }: ControlAt) {
   const { dressed, layers } = look.paint;
   return useCoatStack(look, {
     base: layers ? layers.face : dressed,
-    lift: faceLift(focus.focused) ? LIFTED : GROUNDED,
+    lift: faceLift(focus),
     hovered: pointer.hovered,
     pressed: pointer.pressed,
   });
@@ -68,25 +68,25 @@ function NavigatorForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
   const { focus, look, pointer, press } = at;
   const painted = useNavigatorCoats(at);
   const mirror = useMirroredFocus(at.host.setBox, focus.take, at.mirror);
-  const node = (
-    <NavigatorItemHost
-      entry={press.entry}
-      onSelect={press.press}
-      onLongSelect={press.longSelect}
-      onKey={at.onKey}
-      preferred={at.preferred}
-      onFocus={mirror.focus}
-      onBlur={focus.lose}
-      painted={painted}
-      layers={look.paint.layers}
-      focused={focus.focused}
-      pressed={pointer.pressed}
-      viewProps={{ ...hostProps(at), ref: mirror.ref }}
-      pointer={pointer}
-      render={(focused, pressed) => contentOf(at, { focused, pressed })}
-      renderFace={(focused, face) => <NavigatorFace at={at} focused={focused} painted={face} />}
-    />
-  );
+  const node = useNavigatorItem({
+    node: {
+      ref: press.entry,
+      onSelect: press.press,
+      onLongSelect: press.longSelect,
+      onKey: at.onKey,
+      preferred: at.preferred,
+      onFocus: mirror.focus,
+      onBlur: focus.lose,
+    },
+    painted,
+    layers: look.paint.layers,
+    focused: focus.focused,
+    pressed: pointer.pressed,
+    viewProps: { ...hostProps(at), ref: mirror.ref },
+    pointer,
+    render: (focused, pressed) => contentOf(at, { focused, pressed }),
+    renderFace: (focused, face) => <NavigatorFace at={at} focused={focused} painted={face} />,
+  });
   return press.isEntry ? <DefaultFocus>{node}</DefaultFocus> : node;
 }
 
