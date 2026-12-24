@@ -111,7 +111,7 @@ function Root({
 
   return (
     <AlphabetRailContext value={context}>
-      <Frost on={onGlass}>
+      <Frost on={onGlass} kind="bar">
         <Box
           ref={rail}
           {...panHandlers}

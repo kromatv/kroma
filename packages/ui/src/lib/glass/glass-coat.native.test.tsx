@@ -3,15 +3,15 @@
 import { render } from '@testing-library/react';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import type { GlassBackdropProps } from '#ui/components/atoms/frost';
+import type { GlassBackdropProps, GlassKind } from '#ui/components/atoms/frost';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
 import { glassCoat } from './glass-coat';
 
 const DANGER = '#E8536A';
 
-function coated(surface: ViewStyle, painted: ViewStyle | null = null) {
+function coated(surface: ViewStyle, painted: ViewStyle | null = null, kind: GlassKind = 'pane') {
   const drawn = vi.fn((_props: GlassBackdropProps) => null);
-  const coat = glassCoat(surface, drawn, DEFAULT_STYLE_SCOPE);
+  const coat = glassCoat(surface, drawn, { kind, scope: DEFAULT_STYLE_SCOPE });
 
   const { container } = render(painted ? coat.layerFor(painted) : coat.layer);
 
@@ -41,6 +41,12 @@ describe('a glass coat', () => {
     const { glass } = coated(rest, { backgroundColor: 'rgba(255, 255, 255, 0.22)' });
 
     expect(glass?.wash).toBe('rgba(113, 113, 115, 0.55)');
+  });
+
+  it('washes a lens with its fill as it is, over the glass it stands on', () => {
+    const { glass } = coated({ backgroundColor: 'rgba(255, 255, 255, 0.12)' }, null, 'lens');
+
+    expect(glass).toMatchObject({ kind: 'lens', wash: 'rgba(255, 255, 255, 0.12)', tint: 'dark' });
   });
 
   it('covers the whole box, border included, and clips nothing', () => {
