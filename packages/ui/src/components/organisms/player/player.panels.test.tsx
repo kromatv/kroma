@@ -101,6 +101,17 @@ describe('<Player.Root> and the overlays it owns', () => {
 
     expect(onPlayNext).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the up-next peek from under the pointer on its way to the credits card', () => {
+    const controller = fakeController({ cur: 9835 });
+    const next = { onPlayNext: vi.fn(), nextTitle: { title: 'Blade Runner' } };
+    render(player(media, { controller, upNext: UP_NEXT, ...next }));
+
+    fireEvent.pointerMove(stage(), { clientX: 40, clientY: 40 });
+
+    expect(screen.getByLabelText('Play now')).toBeTruthy();
+    expect(screen.queryByLabelText('Up next', { selector: 'button:empty' })).toBeNull();
+  });
 });
 
 describe('<Player.Panel>, which takes the stage over', () => {
