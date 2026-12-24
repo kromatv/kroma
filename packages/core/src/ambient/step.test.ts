@@ -31,10 +31,10 @@ describe('ambientStep', () => {
   });
 
   it('eases toward a small change by the time between frames', () => {
-    const red = ambientStep(null, { frame: SCOPE, at: 0 }, OPTIONS);
+    const red = ambientStep(null, { frame: SCOPE, at: 60_000 }, OPTIONS);
     const redder = letterboxed(9, [230, 30, 30]);
 
-    const next = ambientStep(red, { frame: redder, at: 50 }, OPTIONS);
+    const next = ambientStep(red, { frame: redder, at: 60_050 }, OPTIONS);
 
     expect(next.colors[0]?.[0]).toBeGreaterThan(red.colors[0]?.[0] ?? 1);
     expect(next.colors[0]?.[0]).toBeLessThan(next.seen[0]?.[0] ?? 0);

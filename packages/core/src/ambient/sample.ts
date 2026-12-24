@@ -20,17 +20,16 @@ interface Sum {
   pixels: number;
 }
 
+function pixelSpan(from: number, to: number, size: number): [number, number] {
+  return [Math.min(Math.floor(from * size), size - 1), Math.min(Math.ceil(to * size), size)];
+}
+
 function pixelBox(frame: AmbientFrame, picture: AmbientRect, zone: AmbientRect): PixelBox {
-  const left = Math.floor((picture.x + zone.x * picture.w) * frame.width);
-  const top = Math.floor((picture.y + zone.y * picture.h) * frame.height);
-  const right = Math.ceil((picture.x + (zone.x + zone.w) * picture.w) * frame.width);
-  const bottom = Math.ceil((picture.y + (zone.y + zone.h) * picture.h) * frame.height);
-  return {
-    left: Math.min(Math.max(left, 0), frame.width - 1),
-    top: Math.min(Math.max(top, 0), frame.height - 1),
-    right: Math.min(Math.max(right, left + 1), frame.width),
-    bottom: Math.min(Math.max(bottom, top + 1), frame.height),
-  };
+  const across = (x: number) => picture.x + x * picture.w;
+  const down = (y: number) => picture.y + y * picture.h;
+  const [left, right] = pixelSpan(across(zone.x), across(zone.x + zone.w), frame.width);
+  const [top, bottom] = pixelSpan(down(zone.y), down(zone.y + zone.h), frame.height);
+  return { left, top, right, bottom };
 }
 
 function addPixel(sum: Sum, data: AmbientFrame['data'], i: number): void {
@@ -62,9 +61,6 @@ function boxColor(frame: AmbientFrame, box: PixelBox): LinearRgb {
     for (let x = box.left; x < box.right; x += 1) {
       addPixel(sum, frame.data, (y * frame.width + x) * 4);
     }
-  }
-  if (sum.pixels === 0) {
-    return BLACK;
   }
   return atLevel(
     [sum.r / sum.weight, sum.g / sum.weight, sum.b / sum.weight],

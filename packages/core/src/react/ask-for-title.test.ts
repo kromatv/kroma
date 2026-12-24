@@ -42,6 +42,31 @@ describe('asking this server for a title it has not got', () => {
     expect(result.current.status).toBeNull();
   });
 
+  it('is asking until the server answers, and forgets an earlier refusal', async () => {
+    const refusals: ((reason: Error) => void)[] = [];
+    const { client } = stub(() => new Promise((_resolve, reject) => refusals.push(reject)));
+    const { result } = renderHook(() => useAskForTitle(client, SINTEL));
+    expect(result.current).toMatchObject({ asking: false, failed: false });
+
+    act(() => result.current.ask());
+    expect(result.current).toMatchObject({ asking: true, failed: false });
+
+    await act(async () => refusals[0]?.(new Error('denied')));
+    expect(result.current).toMatchObject({ asking: false, failed: true });
+
+    act(() => result.current.ask());
+    expect(result.current).toMatchObject({ asking: true, failed: false });
+  });
+
+  it('stops asking once the server has said yes', async () => {
+    const { client } = stub(async () => ({ status: 'pending' }));
+    const { result } = renderHook(() => useAskForTitle(client, SINTEL));
+
+    await act(async () => result.current.ask());
+
+    expect(result.current).toMatchObject({ asking: false, status: 'pending' });
+  });
+
   it('asks nothing before a server has been reached', () => {
     const { result } = renderHook(() => useAskForTitle(null, SINTEL));
     act(() => result.current.ask());

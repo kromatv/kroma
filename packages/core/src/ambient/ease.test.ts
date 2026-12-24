@@ -50,4 +50,17 @@ describe('easeColors', () => {
       BLUE,
     ]);
   });
+
+  it('moves every channel by the same share', () => {
+    const [eased = []] = easeColors([[0.2, 0.4, 0.6]], [[0.6, 0.2, 0.9]], {
+      elapsedMs: 40,
+      intensity: 'high',
+    });
+    const [r = 0, g = 0, b = 0] = eased;
+    const share = (r - 0.2) / 0.4;
+
+    expect(share).toBeGreaterThan(0);
+    expect((g - 0.4) / -0.2).toBeCloseTo(share);
+    expect((b - 0.6) / 0.3).toBeCloseTo(share);
+  });
 });

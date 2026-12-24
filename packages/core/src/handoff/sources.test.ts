@@ -85,10 +85,10 @@ describe('the published record', () => {
   it('strips what a name could otherwise forge in someone else s picker', () => {
     const forged = parseBeaconTxt({
       ...beaconTxt(RECORD),
-      name: '  Salon\nAdministrateur  ',
+      name: '  Le Salon\nAdministrateur\u007f  ',
       platform: 'tv\u0007OS',
     });
-    expect(forged?.name).toBe('SalonAdministrateur');
+    expect(forged?.name).toBe('Le SalonAdministrateur');
     expect(forged?.platform).toBe('tvOS');
   });
 

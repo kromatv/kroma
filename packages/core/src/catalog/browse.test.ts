@@ -149,8 +149,8 @@ describe('comparator tiebreaks', () => {
 
   it('files an undated title after a dated one, whichever side it is on', () => {
     const release = compareTitles('release');
-    const dated = title({ title: 'Alien', releaseDate: '1979-05-25' });
-    const undated = title({ title: 'Brazil' });
+    const dated = title({ title: 'Brazil', releaseDate: '1985-02-20' });
+    const undated = title({ title: 'Alien' });
     expect(release(dated, undated)).toBe(-1);
     expect(release(undated, dated)).toBe(1);
   });
@@ -160,6 +160,14 @@ describe('comparator tiebreaks', () => {
     expect(release(title({ title: 'Alien' }), title({ title: 'Brazil' }))).toBeLessThan(0);
     const sameDay = (t: string) => title({ title: t, releaseDate: '2010-06-01' });
     expect(release(sameDay('Alien'), sameDay('Brazil'))).toBeLessThan(0);
+  });
+
+  it('files a title known by its year alone on the first day of it', () => {
+    const release = compareTitles('release');
+    const yearOnly = title({ title: 'Brazil', year: 1985 });
+    const on = (releaseDate: string) => title({ title: 'Alien', releaseDate });
+    expect(release(yearOnly, on('1985-01-02'))).toBeGreaterThan(0);
+    expect(release(yearOnly, on('1984-12-31'))).toBeLessThan(0);
   });
 
   it('falls back to the year when the release date is unparseable', () => {
@@ -261,6 +269,7 @@ describe('hasGenre', () => {
   it('does not match an absent genre or a title without metadata', () => {
     expect(hasGenre(item, 'Horror')).toBe(false);
     expect(hasGenre(title({ title: 'b' }), 'Action')).toBe(false);
+    expect(hasGenre(title({ title: 'b', genres: ['Drama'] }), ' ')).toBe(false);
   });
 });
 
@@ -274,6 +283,8 @@ describe('titleLetter', () => {
   it('buckets digit-led titles under #', () => {
     expect(titleLetter('24 heures chrono')).toBe('#');
     expect(titleLetter("'71")).toBe('#');
+    expect(titleLetter('007 Spectre')).toBe('#');
+    expect(titleLetter('9 to 5')).toBe('#');
   });
 
   it('skips leading punctuation, like localeCompare does', () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { synopsisLead } from './synopsis';
 
 const DUNE =
@@ -6,21 +6,7 @@ const DUNE =
   "Devant choisir entre l'amour de sa vie et le destin de l'univers, il fera tout pour empêcher un terrible futur. " +
   'Lui seul peut le prévoir.';
 
-describe.each(['the platform segmenter', 'the punctuation rule'])('synopsisLead with %s', (how) => {
-  const segmenter = Object.getOwnPropertyDescriptor(Intl, 'Segmenter');
-
-  beforeEach(() => {
-    if (how === 'the punctuation rule') {
-      Object.defineProperty(Intl, 'Segmenter', { value: undefined, configurable: true });
-    }
-  });
-
-  afterEach(() => {
-    if (segmenter) {
-      Object.defineProperty(Intl, 'Segmenter', segmenter);
-    }
-  });
-
+describe('the opening of a synopsis', () => {
   it('keeps a synopsis that fits as it is', () => {
     expect(synopsisLead('A crew of thieves. One last job.', 200)).toBe(
       'A crew of thieves. One last job.',
@@ -54,7 +40,19 @@ describe.each(['the platform segmenter', 'the punctuation rule'])('synopsisLead 
   it('does not take an initial or a title for the end of a sentence', () => {
     const text = `Dr. Strange meets J. K. Simmons in Paris. ${'They talk for a long while about everything. '.repeat(6)}`;
 
-    expect(synopsisLead(text, 50)).toBe('Dr. Strange meets J. K. Simmons in Paris.');
+    expect(synopsisLead(text, 10)).toBe('Dr. Strange meets J. K. Simmons in Paris.');
+  });
+
+  it('never stops on a title in the middle of a sentence', () => {
+    const text = 'He runs. One day he meets Dr. Strange in Paris, and they talk for a long while.';
+
+    expect(synopsisLead(text, 40)).toBe('He runs.');
+  });
+
+  it('reads on past dots a small letter follows', () => {
+    const text = 'He was... alone in the house. Or so he thought, until the lights went out.';
+
+    expect(synopsisLead(text, 10)).toBe('He was... alone in the house.');
   });
 
   it('ends a sentence on a question, an exclamation or a closing quote', () => {
@@ -62,6 +60,36 @@ describe.each(['the platform segmenter', 'the punctuation rule'])('synopsisLead 
 
     expect(synopsisLead(text, 20)).toBe('Who killed him?');
     expect(synopsisLead(text, 40)).toBe('Who killed him? "Nobody knows."');
+  });
+
+  it.each([
+    { on: 'dots', first: 'And then...' },
+    { on: 'an Arabic question mark', first: 'من قتله؟' },
+    { on: 'a one-letter word', first: 'It was only a.' },
+    { on: 'a year', first: 'It began in 1999.' },
+  ])('ends a sentence on $on', ({ first }) => {
+    const text = `${first} ${'The town keeps its secrets well. '.repeat(3)}`;
+
+    expect(synopsisLead(text, 20)).toBe(first);
+  });
+
+  it('reads a number with decimals as one word', () => {
+    const text = `A quake of 7.5 on the scale. ${'The town rebuilds itself. '.repeat(4)}`;
+
+    expect(synopsisLead(text, 10)).toBe('A quake of 7.5 on the scale.');
+  });
+
+  it('keeps a text that ends on an abbreviation', () => {
+    const text = 'The case of the missing Dr.';
+
+    expect(synopsisLead(text, 10)).toBe(text);
+  });
+
+  it('takes a second sentence that fits to the character', () => {
+    const text = 'One line here. Two lines. Three lines more.';
+
+    expect(synopsisLead(text, 25)).toBe('One line here. Two lines.');
+    expect(synopsisLead(text, 24)).toBe('One line here.');
   });
 
   it('ends a sentence on a full-width stop, which no space follows', () => {
