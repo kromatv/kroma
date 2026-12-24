@@ -59,4 +59,4 @@ export function PhoneSheet({
   );
 }
 
-const sDefinition = styles({ solid: { bg: 'surface2' }, glass: { bg: 'surface2/80' } });
+const sDefinition = styles({ solid: { bg: 'surface2' }, glass: { bg: 'surface2/88' } });
