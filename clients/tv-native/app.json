@@ -43,10 +43,10 @@
               "iconSmall": "./assets/tv/apple-icon-small.png",
               "iconSmall2x": "./assets/tv/apple-icon-small-2x.png",
               "icon": "./assets/tv/apple-icon.png",
-              "topShelf": "./assets/tv/apple-top-shelf.png",
-              "topShelf2x": "./assets/tv/apple-top-shelf-2x.png",
-              "topShelfWide": "./assets/tv/apple-top-shelf-wide.png",
-              "topShelfWide2x": "./assets/tv/apple-top-shelf-wide-2x.png"
+              "topShelf": "./assets/tv/apple-top-shelf.jpg",
+              "topShelf2x": "./assets/tv/apple-top-shelf-2x.jpg",
+              "topShelfWide": "./assets/tv/apple-top-shelf-wide.jpg",
+              "topShelfWide2x": "./assets/tv/apple-top-shelf-wide-2x.jpg"
             }
           },
           "tizen": { "label": "KROMA", "preview": { "refreshMinutes": 30 } },

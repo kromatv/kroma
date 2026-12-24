@@ -79,13 +79,15 @@ groups.
 | --- | --- | --- |
 | In-package icon | `public/icon.png` | 512×512 RGBA |
 | Store logo layer | `store/logo-1920.png` | 1920×1080, transparent 32-bit RGBA, ≤300 kB |
-| Store background layer | `store/bg-1920.png` | 1920×1080, 24-bit RGB, ≤300 kB |
+| Store background layer | `store/bg-1920.jpg` | 1920×1080 JPG, ≤300 kB |
 | Store icon | `store/icon-512x423.png` | 512×423 PNG, ≤300 kB |
-| Screenshots | `store/shots/` | **exactly 4**, 1920×1080 JPG ≤500 kB; not yet captured, see §6 |
+| Screenshots | `store/shots/en/`, `store/shots/fr/` | **exactly 4** a language, 1920×1080 JPG ≤500 kB |
 
-Regenerate the derived art with `bun run store:art`. Samsung composites its own
-16:9 and 1:1 tiles from the logo + background pair, which is why the logo layer
-is transparent and the background carries no text.
+Regenerate the logo layer and the store icon with `bun run store:art`. The
+background is rendered in [kroma-art](https://github.com/kromatv/kroma-art), in
+`brand/`. Samsung composites its own 16:9 and 1:1 tiles from the logo +
+background pair, which is why the logo layer is transparent and narrow enough
+for a square, and the background carries no text.
 
 The app icon **cannot be changed while certification is in progress**.
 
@@ -187,12 +189,15 @@ request. Before submitting you need:
 - **test account credentials** for every model group requested
 - if anything is geo-restricted, declare it and allowlist Samsung's tester IPs
 
-Screenshots are captured from the real build:
+The listing's screenshots are in `store/shots/`, one folder a language, numbered
+in the order to upload them. They are frames of the real interface and show only
+Blender's open films (© Blender Foundation, CC BY 4.0). To photograph a screen
+again:
 
 ```bash
 VITE_KROMA_SERVER=http://your-server:4040 bun run build:tizen
 (cd clients/tizen && bunx vite preview --port 4173 --strictPort) &
-bun clients/tv-build/store-shots.ts 4173 clients/tizen/store/shots
+bun clients/tv-build/store-shots.ts 4173 .store-shots
 ```
 
 The tool is verified driving the app's signed-out screens; the screens worth

@@ -8,11 +8,11 @@ Deliverables (sizes are the stores' own, not ours):
                                                  canvas carries a real gradient.
   clients/webos/store/icon-512.png     512x512   Seller Lounge app icon (min 400x400).
   clients/tizen/store/logo-1920.png   1920x1080  transparent 32-bit RGBA, <=300kB.
-  clients/tizen/store/bg-1920.png     1920x1080  24-bit RGB backdrop, <=300kB.
   clients/tizen/store/icon-512x423.png 512x423   <=300kB.
 
-Samsung composites its own 16:9 and 1:1 tiles from the logo+background pair, which
-is why the logo must be transparent and the background must carry no text.
+Samsung composites its own 16:9 and 1:1 tiles from the logo and
+clients/tizen/store/bg-1920.jpg, a rendered picture this script does not draw. The
+logo must be transparent and must survive the square crop with a margin.
 
 Run through `bun run store:art` (which rasterises the lockup first).
 """
@@ -95,15 +95,12 @@ save(icon.convert("RGB"), REPO / "clients/webos/store/icon-512.png")
 # --- Samsung --------------------------------------------------------------
 # Logo layer: transparent, so Samsung can lay it over its own tile shapes.
 logo = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
-centred(logo, lockup, 0.34)
+centred(logo, lockup, 0.46)
 save(logo, REPO / "clients/tizen/store/logo-1920.png", limit_kb=300)
-
-# Background layer: the same canvas, with no mark on it.
-save(backdrop(1920, 1080), REPO / "clients/tizen/store/bg-1920.png", limit_kb=300)
 
 # 512x423 icon: the wheel letterboxed to the odd aspect. FLAT #0A0A0C, not the
 # bloom - the source icon carries its own opaque brand background, and over a
 # gradient that square reads as a seam around the artwork.
 tile = Image.new("RGB", (512, 423), BG)
-centred(tile, icon, 0.62)
+centred(tile, icon, 0.76)
 save(tile, REPO / "clients/tizen/store/icon-512x423.png", limit_kb=300)
