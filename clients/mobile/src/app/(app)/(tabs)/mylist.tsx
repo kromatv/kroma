@@ -1,1 +1,5 @@
-export { default } from '../../../screens/my-list-screen.component.tsx';
+import { LabPage } from '#mobile/components/lab-page.component';
+
+export default function Page() {
+  return <LabPage name="mylist" />;
+}

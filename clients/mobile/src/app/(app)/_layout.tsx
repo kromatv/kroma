@@ -1,94 +1,46 @@
-import { color, useTheme } from '@kromatv/ui/kit';
-import { Redirect, Stack } from 'expo-router';
-import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
-import type { ComponentProps } from 'react';
-import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
-import { CompatGate } from '#mobile/components/compat-gate.component';
-import { APP_ZOOM } from '#mobile/lib/app-zoom';
-import { useT } from '#mobile/lib/i18n';
-import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
-import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
-import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
-import { appEntry } from '#mobile/lib/offline/app-entry';
-import { useKeptReadsReady } from '#mobile/lib/offline/offline';
-import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
-import { useSession } from '#mobile/lib/session';
-import { tabTitle } from '#mobile/lib/tab-destinations';
-import { useTopBar } from '#mobile/lib/top-bar.hook';
-import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
-import { WidgetsPublisher } from '#mobile/lib/widgets';
+import { ContinueItem } from '@kromatv/client/media';
+import { createTranslator } from '@kromatv/core';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { episodeOf } from '#mobile/lib/downloads/media-item.fixture';
+import { answerShortcut, shortcutList } from '#mobile/lib/icon-shortcuts/shortcut-list';
+import { answerIconShortcuts, setIconShortcuts } from '../../../modules/icon-shortcuts';
 
-const PLAYER_SCREEN = {
-  dangerouslySingular: true,
-  listeners: {
-    transitionEnd: ({ data }) => {
-      if (data.closing) {
-        lockUpright();
-      }
-    },
-  },
-  options: {
-    headerShown: false,
-    autoHideHomeIndicator: true,
-    animation: 'fade',
-    gestureEnabled: false,
-    presentation: APP_ZOOM === 1 ? 'fullScreenModal' : 'card',
-  },
-} satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
+const ITEMS = [
+  ContinueItem.parse({
+    item: { ...episodeOf('s1'), showTitle: 'The Bear' },
+    positionMs: 600_000,
+    durationMs: 1_800_000,
+    updatedAt: '2026-12-24T10:00:00Z',
+  }),
+];
 
-const NO_BAR = { headerShown: false };
-
-function AppStack() {
-  const t = useT();
-  const theme = useTheme();
-  const topBar = useTopBar();
-  const upright = useUprightOrientation();
-
-  return (
-    <Stack
-      screenOptions={(bar) => ({
-        ...topBar(bar),
-        contentStyle: { backgroundColor: color('bg', theme) },
-        orientation: upright,
-      })}
-    >
-      <Stack.Screen
-        name="(tabs)"
-        options={({ route }) => ({
-          ...NO_BAR,
-          title: t(tabTitle(getFocusedRouteNameFromRoute(route))),
-        })}
-      />
-      <Stack.Screen name="admin" options={NO_BAR} />
-      <Stack.Screen name="cast" options={NO_BAR} />
-      <Stack.Screen name="together/[roomId]" options={NO_BAR} />
-      <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
-      <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
-    </Stack>
+function Shortcuts() {
+  const router = useRouter();
+  useEffect(() => void setIconShortcuts(shortcutList(ITEMS, createTranslator('en'))), []);
+  useEffect(
+    () =>
+      answerIconShortcuts((target) =>
+        answerShortcut(target, {
+          play: (id) => router.push(`/player/${id}` as never),
+          open: (page) =>
+            page === 'downloads'
+              ? router.navigate('/downloads' as never)
+              : router.dismissTo(`/${page}` as never),
+        }),
+      ),
+    [router],
   );
+  return null;
 }
 
-/** Everything behind the auth gate: tabs, detail pages, the players. */
 export default function AppLayout() {
-  const { serverUrl, status } = useSession();
-  const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
-  useKidsRoutes();
-  if (entry === 'wait') {
-    return null;
-  }
-  if (entry === 'signedOut') {
-    return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
-  }
   return (
-    <CompatGate>
-      <AppModuleHost>
-        <SystemIntents />
-        <WidgetsPublisher />
-        <IconShortcuts />
-        <SteeredRoom>
-          <AppStack />
-        </SteeredRoom>
-      </AppModuleHost>
-    </CompatGate>
+    <>
+      <Shortcuts />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="player/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+      </Stack>
+    </>
   );
 }

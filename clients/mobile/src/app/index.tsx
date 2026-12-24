@@ -1,2 +1,5 @@
-export * from '../screens/entry-screen.component.tsx';
-export { default } from '../screens/entry-screen.component.tsx';
+import { Redirect } from 'expo-router';
+
+export default function Index() {
+  return <Redirect href="/(app)/(tabs)" />;
+}

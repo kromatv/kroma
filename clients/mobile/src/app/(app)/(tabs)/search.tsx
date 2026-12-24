@@ -1,1 +1,5 @@
-export { default } from '../../../screens/search-screen.component.tsx';
+import { LabPage } from '#mobile/components/lab-page.component';
+
+export default function Page() {
+  return <LabPage name="search" />;
+}
