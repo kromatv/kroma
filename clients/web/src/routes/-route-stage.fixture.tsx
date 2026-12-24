@@ -1,3 +1,5 @@
+import { AppPlatformContext } from '@kromatv/app';
+import { testPlatform } from '@kromatv/app/test';
 import { type AnyRoute, RouterProvider } from '@tanstack/react-router';
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -23,10 +25,13 @@ export async function visitRoute(route: AnyRoute, { client = {}, auth, ...addres
   vi.spyOn(window, 'scrollTo').mockImplementation(nothing);
   const runtime = createWebTestRuntime(client);
   const router = await routerAt(route, address, runtime);
+  const platform = testPlatform({ client: runtime.client });
   await act(() => {
     pageHost.render(
       <PageProviders runtime={runtime} auth={auth}>
-        <RouterProvider router={router} />
+        <AppPlatformContext value={platform}>
+          <RouterProvider router={router} />
+        </AppPlatformContext>
       </PageProviders>,
     );
     return settled();

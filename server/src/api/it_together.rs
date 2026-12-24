@@ -61,6 +61,11 @@ impl Household {
         }
     }
 
+    fn picture_of(&self, member: &Member) -> Option<String> {
+        let user = db::user_by_id(&self.t.state.db, &member.id).unwrap();
+        user.and_then(|person| person.avatar_url)
+    }
+
     async fn call(
         &self,
         (method, uri): (&str, &str),

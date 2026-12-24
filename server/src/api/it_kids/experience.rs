@@ -75,14 +75,16 @@ async fn a_kids_session_is_refused_the_admin_the_store_requests_discovery_and_it
 }
 
 #[tokio::test]
-async fn a_kids_session_keeps_its_player_languages_but_not_its_name() {
+async fn a_kids_session_keeps_its_player_languages_but_not_its_name_or_picture() {
     let t = test_app();
     let (_, session) = kids_session(&t).await;
 
     let rename = patch_me(&t, &session, json!({ "username": "Captain" })).await;
+    let dress = patch_me(&t, &session, json!({ "avatar": "hero" })).await;
     let languages = patch_me(&t, &session, json!({ "subtitleLanguage": "fr" })).await;
 
     assert_eq!(rename, StatusCode::FORBIDDEN);
+    assert_eq!(dress, StatusCode::FORBIDDEN);
     assert_eq!(languages, StatusCode::OK);
 }
 

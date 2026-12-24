@@ -26,32 +26,48 @@ function centreAcross(rect: Rect, move: Move): number {
 interface Distance {
   readonly gap: number;
   readonly offCentre: number;
+  /** How far ahead of the origin the rect starts and ends. */
+  readonly near: number;
+  readonly far: number;
 }
-
-const UNKNOWN: Distance = { gap: Infinity, offCentre: Infinity };
 
 const rectOf = (node: TreeNode): Rect | null => node.config.rect?.() ?? null;
 
-function distanceTo(node: TreeNode, origin: Rect, move: Move): Distance {
-  const rect = rectOf(node);
-  if (rect === null) {
-    return UNKNOWN;
-  }
-  return {
-    gap: gapAcross(origin, rect, move),
-    offCentre: Math.abs(centreAcross(origin, move) - centreAcross(rect, move)),
-  };
+function spanAhead(rect: Rect, origin: Rect, move: Move): Pick<Distance, 'near' | 'far'> {
+  const [start, size, from, extent] =
+    move.orientation === 'vertical'
+      ? [rect.y, rect.height, origin.y, origin.height]
+      : [rect.x, rect.width, origin.x, origin.width];
+  return move.forward
+    ? { near: start - from - extent, far: start + size - from - extent }
+    : { near: from - start - size, far: from - start };
 }
 
-const isCloser = (one: Distance, other: Distance): boolean =>
-  one.gap < other.gap || (one.gap === other.gap && one.offCentre < other.offCentre);
+const distanceTo = (rect: Rect, origin: Rect, move: Move): Distance => ({
+  gap: gapAcross(origin, rect, move),
+  offCentre: Math.abs(centreAcross(origin, move) - centreAcross(rect, move)),
+  ...spanAhead(rect, origin, move),
+});
+
+function lineOrder(one: Distance, other: Distance): number {
+  if (one.near < other.near && one.far <= other.near) {
+    return -1;
+  }
+  return other.near < one.near && other.far <= one.near ? 1 : 0;
+}
+
+function isCloser(one: Distance, other: Distance): boolean {
+  const order = one.gap - other.gap || lineOrder(one, other) || one.offCentre - other.offCentre;
+  return order < 0;
+}
 
 function closestTo(origin: Rect, candidates: readonly TreeNode[], move: Move): TreeNode | null {
   let closest: TreeNode | null = null;
-  let best = UNKNOWN;
+  let best: Distance | null = null;
   for (const candidate of candidates) {
-    const distance = distanceTo(candidate, origin, move);
-    if (isCloser(distance, best)) {
+    const rect = rectOf(candidate);
+    const distance = rect && distanceTo(rect, origin, move);
+    if (distance && (best === null || isCloser(distance, best))) {
       closest = candidate;
       best = distance;
     }
@@ -61,9 +77,10 @@ function closestTo(origin: Rect, candidates: readonly TreeNode[], move: Move): T
 
 /**
  * The focusable under the first of `ahead` that holds any, nearest on screen to
- * `from` across the move: the one facing it, and among several the one whose
- * centre is closest. Null when `from` or every candidate cannot say where it
- * is, so the caller falls back on the order of the tree.
+ * `from` across the move: the one facing it, among several the one on the
+ * closest line, and on that line the one whose centre is closest. Null when
+ * `from` or every candidate cannot say where it is, so the caller falls back on
+ * the order of the tree.
  */
 export function nearestAmong(
   tree: FocusTree,

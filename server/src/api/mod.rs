@@ -11,6 +11,7 @@ pub mod poster;
 pub mod ws;
 
 mod accounts;
+mod avatars;
 mod cast;
 mod chapters;
 mod diagnostics;
@@ -81,6 +82,8 @@ mod it_admin;
 mod it_admin_manage;
 #[cfg(test)]
 mod it_auth;
+#[cfg(test)]
+mod it_avatars;
 #[cfg(test)]
 mod it_backup;
 #[cfg(test)]

@@ -8,6 +8,7 @@
 pub use crate::domain::accounts::*;
 pub use crate::domain::admin::*;
 pub use crate::domain::app_version::*;
+pub use crate::domain::avatars::*;
 pub use crate::domain::cast::*;
 pub use crate::domain::cast_wake::*;
 pub use crate::domain::crash::*;

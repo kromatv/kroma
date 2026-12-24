@@ -93,6 +93,7 @@ export function kromaClientParts(options: KromaClientOptions): {
     route,
     fetchFn: options.userAgent ? withUserAgent(base, options.userAgent) : base,
     token: session.sessionToken,
+    opening: session.exchangeUnderway,
     locale: () => locale,
     app: options.app ? appVersionHeader(options.app) : undefined,
     artworkScale: options.artworkScale,

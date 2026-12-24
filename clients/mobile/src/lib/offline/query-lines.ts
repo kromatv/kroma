@@ -1,4 +1,5 @@
-import { hashKey, type QueryKey } from '@tanstack/react-query';
+import type { KeptQuery } from '@kromatv/client/query';
+import { hashKey } from '@tanstack/react-query';
 import { z } from 'zod';
 
 const MAX_KEPT = 2000;
@@ -6,13 +7,6 @@ const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const RETIRED = new Set([hashKey(['genreCatalogue'])]);
 
 const KeptKey = z.array(z.unknown());
-
-/** One answer the phone keeps, and when it came. */
-export interface KeptQuery {
-  key: QueryKey;
-  data: unknown;
-  at: number;
-}
 
 /** A kept answer as a line of text. An empty `body` says the answer already
  *  held still stood at `at`. */

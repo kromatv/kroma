@@ -1,7 +1,9 @@
 //! What a user chose: their avatar and their languages.
 
+use std::collections::HashSet;
+
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 
 use crate::Pool;
 
@@ -11,6 +13,16 @@ const AVATARS: &str = "SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL
 /// so the cleanup job uses this to spare them — they can't be re-downloaded.
 pub fn avatar_urls(pool: &Pool) -> Result<Vec<String>> {
     pool.query_map(AVATARS, [], |r| r.get(0))
+}
+
+/// The picture an account being made starts with: a drawn one that no other
+/// account wears, while there is one left.
+pub(crate) fn unworn_avatar(conn: &Connection, user_id: &str) -> rusqlite::Result<String> {
+    let worn = conn
+        .prepare_cached(AVATARS)?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<HashSet<String>>>()?;
+    Ok(kroma_domain::first_avatar_url(user_id, &worn))
 }
 
 const SET_AVATAR: &str = "UPDATE users SET avatar_url = ?2 WHERE id = ?1";
@@ -61,13 +73,40 @@ pub fn set_whats_new_seen(pool: &Pool, user_id: &str, version: &str) -> Result<(
 mod tests {
     use super::*;
     use crate::accounts::test_support::*;
-    use crate::accounts::user_by_id;
+    use crate::accounts::{create_owner_if_first, user_by_id};
+
+    #[test]
+    fn every_kind_of_account_starts_with_an_avatar_of_its_own() {
+        let p = pool();
+        let owner = create_owner_if_first(&p, "o@b.c", "owner", "hash")
+            .unwrap()
+            .expect("the first account");
+        let kid = crate::NewKidsProfile {
+            username: "Léo",
+            level: kroma_domain::MaturityLevel::Seven,
+            libraries: &kroma_domain::LibraryScope::All,
+        };
+
+        let accounts = [
+            owner,
+            mk_user(&p, "a@b.c", "alice"),
+            waiting(&p, "ben", None),
+            crate::create_kids_profile(&p, &kid).unwrap(),
+        ];
+
+        let mut worn = accounts.map(|user| user.avatar_url.expect("an avatar"));
+        worn.sort();
+        let mut stored = avatar_urls(&p).unwrap();
+        stored.sort();
+        assert_eq!(stored, worn);
+        stored.dedup();
+        assert_eq!(stored.len(), 4);
+    }
 
     #[test]
     fn avatar_get_set_and_urls() {
         let p = pool();
         let u = mk_user(&p, "a@b.c", "alice");
-        assert!(avatar_urls(&p).unwrap().is_empty());
         set_user_avatar(&p, &u.id, Some("/api/images/av.webp")).unwrap();
         assert_eq!(
             avatar_urls(&p).unwrap(),

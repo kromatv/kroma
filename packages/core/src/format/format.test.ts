@@ -116,6 +116,10 @@ describe('sizedImageUrl', () => {
     expect(sizedImageUrl('/api/images/abc.webp', 200)).toBe('/api/images/abc.webp?w=240');
   });
 
+  it('sizes an avatar of the server like the rest of its pictures', () => {
+    expect(sizedImageUrl('/api/avatars/wave.webp', 72)).toBe('/api/avatars/wave.webp?w=160');
+  });
+
   it('asks for 2x on a retina screen', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     expect(sizedImageUrl('/api/images/abc.webp', 200)).toBe('/api/images/abc.webp?w=480');

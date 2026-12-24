@@ -1,15 +1,9 @@
+import type { KeptQuery } from '@kromatv/client/query';
 import { hashKey } from '@tanstack/react-query';
 import { accountFolder, type OfflineOwner } from './account-folder';
 import { type LogFile, logFile } from './log-file';
 import { dropOldQueries, readOldQueries } from './old-queries';
-import {
-  type KeptQuery,
-  newestLines,
-  type QueryLine,
-  queryLine,
-  readLine,
-  writeLines,
-} from './query-lines';
+import { newestLines, type QueryLine, queryLine, readLine, writeLines } from './query-lines';
 
 const TRIM_AFTER = 8 * 1024 * 1024;
 

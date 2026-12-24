@@ -36,7 +36,7 @@ function ResumeCard({ player, title }: Readonly<PlayerCardsProps>) {
 }
 
 function NextCard({ player }: Readonly<{ player: PlayerView }>) {
-  const { slots, layout } = player;
+  const { slots, layout, chrome } = player;
   const { show, secondsLeft, total, cancel } = player.ending.credits;
   const { next, onPlay } = slots.credits;
   if (!show || !next) {
@@ -48,6 +48,8 @@ function NextCard({ player }: Readonly<{ player: PlayerView }>) {
       secondsLeft={secondsLeft}
       total={total}
       scale={layout.metrics.scale}
+      lift={chrome.introLift}
+      stageHeight={layout.stageSize.height}
       onPlay={() => onPlay?.()}
       onCancel={cancel}
     />

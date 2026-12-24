@@ -185,6 +185,8 @@ own line, and it asks first in a dialog that names what goes.
   on screen.
 - What changes without a press (saved, failed, three results) is announced.
 - The focus ring is never hidden, by a bar or by a card's edge.
+- On a television, a press sinks the control a few pixels and changes no colour: the
+  focus has already lit it, and a darker fill reads as a control that went out.
 - Motion follows the reader's setting.
 
 ## Widths

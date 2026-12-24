@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { RequestContext } from '../../core/client';
 import { adoptMediaTicket } from '../../core/http';
 import type { InviteToken, SessionId } from './ids';
+import { AvatarCatalogue } from './avatars';
 import { kidsApi } from './kids';
 import { ratingsApi } from './maturity';
 import { passkeysApi } from './passkeys';
@@ -117,6 +118,10 @@ export default function accountsApi(ctx: RequestContext) {
     /** Clear a forgotten PIN, proving who is asking with the account's password. */
     clearPinWithPassword: (password: string) =>
       ctx.delete('/auth/me/pin', Me, { body: { password } }),
+
+    /** Every avatar an account can wear. Public: a person picks one before their
+     * account exists. */
+    avatars: () => ctx.get('/avatars', AvatarCatalogue, { auth: 'public' }),
 
     /** Upload the current user's avatar (raw image bytes). */
     uploadAvatar: (file: Blob) => ctx.upload('/users/avatar', file, AvatarUploaded),

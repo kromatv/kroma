@@ -33,6 +33,8 @@ function NavigatorFace({ at, focused, painted }: Readonly<FaceProps>) {
           onPress={at.press.pointerPress}
           onLongPress={at.onLongPress}
           delayLongPress={at.delayLongPress}
+          onPressIn={at.pointer.onPointerDown}
+          onPressOut={at.pointer.onPointerUp}
           hitSlop={at.hitSlop}
           role={at.host.role}
           a11yState={at.host.a11yState}

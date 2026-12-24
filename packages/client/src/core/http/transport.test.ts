@@ -147,3 +147,42 @@ it('sends no locale and no bearer when it has none', async () => {
 
   expect([...new Headers(sent[0]?.init.headers).keys()]).toEqual(['x-one']);
 });
+
+describe('a request made while the sign-in is under way', () => {
+  it('waits for the bearer instead of going out without one', async () => {
+    let bearer: string | undefined;
+    let signedIn: (() => void) | undefined;
+    const signIn = new Promise<void>((resolve) => {
+      signedIn = resolve;
+    });
+    const { transport, sent } = sending({ token: () => bearer, opening: () => signIn });
+
+    const answer = transport.send('/home', {});
+    const before = sent.length;
+    bearer = 'tok';
+    signedIn?.();
+    await answer;
+
+    expect(before).toBe(0);
+    expect(new Headers(sent[0]?.init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+
+  it('goes out at once when it needs no bearer, as the sign-in itself does', async () => {
+    const { transport, sent } = sending({
+      token: () => undefined,
+      opening: () => new Promise(() => undefined),
+    });
+
+    await transport.send('/auth/token', { method: 'POST' }, { auth: 'public' });
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it('goes out at once with the bearer it has', async () => {
+    const { transport, sent } = sending({ opening: () => new Promise(() => undefined) });
+
+    await transport.send('/home', {});
+
+    expect(sent).toHaveLength(1);
+  });
+});

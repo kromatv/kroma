@@ -21,7 +21,9 @@ export function formatRuntime(t: Translate, durationMs: number | null | undefine
   return t('format.runtimeHours', { hours, minutes: minutes.toString().padStart(2, '0') });
 }
 
-/** Requests a downscaled rendition of locally-cached artwork (`?w=`, snapped to
+const SIZED = ['/api/images/', '/api/avatars/'];
+
+/** Requests a downscaled rendition of the server's own artwork (`?w=`, snapped to
  * a server-side bucket) for the given DISPLAY width, through the same
  * {@link artworkWidth} the client's own art helpers use. Remote (TMDB fallback)
  * and non-image URLs pass through untouched. */
@@ -33,7 +35,7 @@ export function sizedImageUrl(
   if (!url) {
     return null;
   }
-  if (!url.includes('/api/images/') || url.includes('?')) {
+  if (!SIZED.some((path) => url.includes(path)) || url.includes('?')) {
     return url;
   }
   return `${url}?w=${artworkWidth(displayWidth, scale)}`;

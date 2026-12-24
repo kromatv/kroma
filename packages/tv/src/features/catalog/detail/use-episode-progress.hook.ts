@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { ItemId, ShowId } from '@kromatv/client/media';
 import { useState } from 'react';
 import { watchedPercents } from '#tv/features/catalog/detail/watched-percents';
-import { useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { useAnswer } from '#tv/shared/use-answer.hook';
 import { useWatched } from '#tv/shared/providers/watched.component';
 
 export interface EpisodeProgress {

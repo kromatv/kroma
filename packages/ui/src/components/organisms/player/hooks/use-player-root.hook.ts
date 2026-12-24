@@ -47,7 +47,9 @@ export function usePlayerRoot({ active, ...host }: PlayerFilmOptions & { active?
   const [statsOn, setStatsOn] = useState(false);
   useRemote({ active, film, controls, cards, panelRef });
 
-  const chrome = chromeState({ nav, upNext: slots.upNext.data, over: cards.ending.over, layout });
+  const { over, credits } = cards.ending;
+  const upNext = slots.upNext.data;
+  const chrome = chromeState({ nav, upNext, over, nextCard: credits.show, layout });
   return {
     ...film,
     ...controls,

@@ -137,3 +137,18 @@ describe('currentExchange', () => {
     expect(exchange).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('exchangeUnderway', () => {
+  it('settles with the exchange whether it is answered or refused, and is gone after', async () => {
+    const scope = createSessionScope();
+    const before = scope.exchangeUnderway();
+
+    const refused = scope.sharedTokenExchange('ada', () => Promise.reject(new Error('refused')));
+    const underway = scope.exchangeUnderway();
+
+    expect(before).toBeUndefined();
+    await expect(refused).rejects.toThrow('refused');
+    await expect(underway).resolves.toBeUndefined();
+    expect(scope.exchangeUnderway()).toBeUndefined();
+  });
+});

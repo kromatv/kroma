@@ -18,6 +18,19 @@ export function pressScaleFor(longest: number): number {
   return Math.max(motion.pressScale, 1 - DIP_PX / longest);
 }
 
+/** The scale of a control nothing holds down. */
+export const UNPRESSED = 1;
+
+interface Measurable {
+  getBoundingClientRect?: () => { width: number; height: number };
+}
+
+/** How deep a press sinks `host`, read off the host as it is pressed. */
+export function pressScaleOf(host: Measurable | null): number {
+  const box = host?.getBoundingClientRect?.();
+  return pressScaleFor(box ? Math.max(box.width, box.height) : 0);
+}
+
 export function longestSideOf(event: LayoutChangeEvent): number {
   const { width, height } = event.nativeEvent.layout;
   return Math.max(width, height);

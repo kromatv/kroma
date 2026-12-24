@@ -88,3 +88,59 @@ describe.each(AXES)('the nearest tile of a move $direction', (axis) => {
     expect(landing(axis, null, [{ first: [500, 100], under: [100, 100] }])).toBe('first');
   });
 });
+
+/** Two blocks one under the other, each of two lines of three tiles named by
+ *  block, line and column. */
+function blocks(tile = 100) {
+  const nav = new SpatialNavigator();
+  nav.registerNode('page', { orientation: 'vertical', spatial: true });
+  for (const [at, block] of ['a', 'b'].entries()) {
+    nav.registerNode(block, { parent: 'page', orientation: 'vertical', alignInGrid: true });
+    for (const line of [1, 2]) {
+      nav.registerNode(`${block}${line}`, { parent: block, orientation: 'horizontal' });
+      for (const column of [1, 2, 3]) {
+        const rect = {
+          x: column * tile,
+          y: (at * 2 + line) * tile,
+          width: tile,
+          height: tile,
+        };
+        nav.registerNode(`${block}${line}${column}`, {
+          parent: `${block}${line}`,
+          focusable: true,
+          rect: () => rect,
+        });
+      }
+    }
+  }
+  return nav;
+}
+
+describe('a block of several lines', () => {
+  it('is entered on its first line from above', () => {
+    const nav = blocks();
+    nav.focus('a22');
+
+    nav.handle('down');
+
+    expect(nav.focusedId).toBe('b12');
+  });
+
+  it('is entered on its last line from below', () => {
+    const nav = blocks();
+    nav.focus('b13');
+
+    nav.handle('up');
+
+    expect(nav.focusedId).toBe('a23');
+  });
+
+  it('is entered on its first tile while nothing is laid out', () => {
+    const nav = blocks(0);
+    nav.focus('a22');
+
+    nav.handle('down');
+
+    expect(nav.focusedId).toBe('b11');
+  });
+});

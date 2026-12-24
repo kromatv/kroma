@@ -8,11 +8,13 @@ import {
   isComplete,
   type NewAccount,
 } from '#web/features/accounts/join/new-account';
+import { useSuggestedAvatar } from '#web/features/accounts/join/use-suggested-avatar.hook';
 import { useAttempt } from '#web/features/accounts/use-attempt.hook';
 import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
-/** An account being made with `invite`: what is typed so far, `create`, which
+/** An account being made with `invite`: what is typed so far, the avatar it
+ * starts with unless another picture is picked, `create`, which
  * signs its owner in and opens the home, and `through`, which leaves for a
  * provider with the invitation in hand. */
 export function useJoin(invite: InviteToken) {
@@ -22,6 +24,7 @@ export function useJoin(invite: InviteToken) {
   const flows = useAuthFlows();
   const [account, setAccount] = useState(EMPTY_ACCOUNT);
   const { busy, error, run } = useAttempt();
+  const suggested = useSuggestedAvatar();
   const ready = isComplete(account);
 
   const change = (typed: Partial<NewAccount>) => setAccount((now) => ({ ...now, ...typed }));
@@ -29,10 +32,10 @@ export function useJoin(invite: InviteToken) {
     if (!ready) {
       return;
     }
-    const { email, username, password, photo } = account;
+    const { email, username, password, picture } = account;
     await run(
       async () => {
-        await register(email.trim(), username.trim(), password, photo, invite);
+        await register(email.trim(), username.trim(), password, picture ?? suggested, invite);
         void navigate({ to: '/' });
       },
       (reason) => apiErrorText(reason, t('auth.registerFailed')),
@@ -44,5 +47,5 @@ export function useJoin(invite: InviteToken) {
       (reason) => apiErrorText(reason, t('auth.providerFailed', { provider: label })),
     );
 
-  return { account, change, ready, busy, error, create, through };
+  return { account, suggested, change, ready, busy, error, create, through };
 }

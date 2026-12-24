@@ -8,9 +8,9 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use kroma_domain::{LibraryScope, Permission, User};
 
 use super::identities::{sign_in_as, ProviderIdentity};
+use super::passwordless::{insert_passwordless, Passwordless};
 use super::taken::{address_in_use, name_in_use};
-use super::{minted_user, permissions_json, user_by_id};
-use crate::rows::stored_library_scope;
+use super::{minted_user, user_by_id, with_avatar};
 use crate::{now_or_blank, Pool};
 
 /// What an account that waits starts with. A blank `email` is no address.
@@ -57,21 +57,15 @@ pub(crate) fn insert_waiting_account(
             return Ok(Awaited::EmailTaken);
         }
     }
-    let mut user = minted_user(email.unwrap_or_default(), username, &[Permission::Playback]);
-    user.libraries = account.libraries.clone();
-    conn.execute(
-        "INSERT INTO users \
-         (id,email,username,password_hash,avatar_url,permissions,created_at,libraries,waiting) \
-         VALUES (?1,?2,?3,'',NULL,?4,?5,?6,1)",
-        params![
-            user.id,
-            email,
-            user.username,
-            permissions_json(&user.permissions),
-            user.created_at,
-            stored_library_scope(account.libraries)?
-        ],
-    )?;
+    let mut minted = minted_user(email.unwrap_or_default(), username, &[Permission::Playback]);
+    minted.libraries = account.libraries.clone();
+    let user = with_avatar(conn, minted)?;
+    let row = Passwordless {
+        user: &user,
+        email,
+        waiting: true,
+    };
+    insert_passwordless(conn, &row)?;
     Ok(Awaited::Account(Box::new(user)))
 }
 

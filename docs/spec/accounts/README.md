@@ -83,6 +83,27 @@ signs in to, and says whether its invitation still works, has expired, or was ne
 A waiting account is not a profile (ACCT-4). It is a real account whose owner has not
 arrived yet, and once they arrive nothing tells it apart from any other.
 
+### The picture of an account
+
+Status: **SHIPPED**
+
+The server draws a set of avatars, the Kromies in many moods and moves, so nobody starts as
+two letters on a coloured square.
+
+**ACCT-205** (SHIPPED) - A new account wears an avatar, one nobody else on the server wears
+while there is one left. An account that had a photo or its initials before keeps them.
+
+**ACCT-206** (SHIPPED) - A person picks another avatar in their account's settings, from rows
+of avatars that go together. On the web and the phone they can put a photo of their own in
+its place. A television offers the avatars alone.
+
+**ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as
+they make their account, and starts from one already chosen for them.
+
+**ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the
+one being chosen keeps moving. It holds still for a person whose device asks for less
+movement.
+
 ## Authentication
 
 Status: **SHIPPED**
