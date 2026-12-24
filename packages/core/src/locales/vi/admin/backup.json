@@ -10,7 +10,7 @@
   "admin.backupFile": "Tệp",
   "admin.backupFolderMissing": "Không tìm thấy thư mục này. Hãy chọn lại trong danh sách.",
   "admin.backupFolderOutside": "Thư mục này nằm ngoài các thư mục máy chủ được phép dùng.",
-  "admin.backupImportDesc": "Khôi phục tài khoản, cài đặt và lịch sử từ tệp sao lưu, rồi quét thư viện. Cài đặt nào máy chủ này cũng có sẽ lấy giá trị trong bản sao lưu. Thư viện trong bản sao lưu được thêm vào thư viện của máy chủ này, không thư viện nào bị xóa.",
+  "admin.backupImportDesc": "Khôi phục tài khoản, cài đặt và lịch sử từ một tệp, rồi thêm các thư viện trong đó vào thư viện của bạn. Cài đặt trùng nhau sẽ lấy theo bản sao lưu.",
   "admin.backupImportFailed": "Không thể nhập. Đây có phải là tệp sao lưu KROMA hợp lệ không?",
   "admin.backupImportTitle": "Nhập bản sao lưu",
   "admin.backupImported": "Đã nhập bản sao lưu ({users} tài khoản) và bắt đầu quét lại. Nếu đường dẫn tệp khác trước, hãy cập nhật thư mục thư viện rồi quét lại.",

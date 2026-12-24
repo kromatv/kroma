@@ -1,7 +1,7 @@
 {
   "admin.email": "E-mail",
   "admin.emailDelivery": "Envoi",
-  "admin.emailDeliveryHint": "Manuel : vous copiez le lien vous-même. Serveur SMTP : votre propre serveur de messagerie, configuré ci-dessous. Relais kroma.tv : envoie les e-mails de ce serveur une fois que vous l'y avez autorisé.",
+  "admin.emailDeliveryHint": "Manuel : vous copiez le lien. SMTP : votre serveur de messagerie. Relais kroma.tv : une fois que vous l'avez autorisé.",
   "admin.emailDeliveryManual": "Manuel",
   "admin.emailDeliveryRelay": "Relais kroma.tv",
   "admin.emailDeliverySmtp": "Serveur SMTP",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "Le relais répond et ce serveur y est enregistré. Personne ne l'a encore autorisé à envoyer : le relais a écrit à {email} pour le demander. Ouvrez cet e-mail, vérifiez l'hôte et l'IP du serveur, cliquez sur Autoriser, puis relancez le test pour recevoir un envoi.",
   "admin.relayTestDisabled": "Choisissez d'abord le relais kroma.tv ci-dessus.",
   "admin.relayTestFailed": "Le test a échoué",
-  "admin.relayTestHint": "Enregistre ce serveur auprès du relais et envoie un e-mail de test à votre propre adresse. La première fois, vous recevez à la place une demande d'autorisation du relais : autorisez ce serveur, puis relancez le test.",
+  "admin.relayTestHint": "Envoie un e-mail de test à votre adresse. La première fois, le relais vous demande d'abord d'autoriser ce serveur.",
   "admin.relayTestNoAddress": "Renseignez d'abord une adresse publique (Accès distant) : le relais y rattache ce serveur.",
   "admin.relayTestOk": "E-mail de test envoyé à {email}.",
   "admin.relayTestRun": "Envoyer un e-mail de test",

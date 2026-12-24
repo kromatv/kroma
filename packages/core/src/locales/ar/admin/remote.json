@@ -8,7 +8,7 @@
   "admin.remoteGetToken": "الحصول على رمز مميز من Cloudflare",
   "admin.remoteLogs": "سجلات الموصل",
   "admin.remoteManaged": "موصل مُدار (Cloudflare Tunnel)",
-  "admin.remoteManagedHint": "اختياري. إذا لم يكن لدى خادمك نفق بعد، يمكن أن يشغّل KROMA برنامج cloudflared ويراقبه لتوفير عنوان HTTPS عام دون إعادة توجيه المنافذ. إذا كان لديك نفق يعمل بالفعل (حاوية مشتركة، أو خدمة نظام)، فاترك هذا الخيار متوقفًا وعيّن عنوان URL العام فقط.",
+  "admin.remoteManagedHint": "يشغّل KROMA أداة cloudflared ويراقبها دون توجيه منافذ. اتركه متوقفًا إن كان لديك نفق بالفعل.",
   "admin.remoteNoLogs": "لا توجد سجلات بعد.",
   "admin.remoteSaved": "تم الحفظ",
   "admin.remoteSince": "منذ",
