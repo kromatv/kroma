@@ -12,7 +12,9 @@ function spyStore() {
   const saves: (readonly KeptQuery[])[] = [];
   const listeners = new Set<() => void>();
   const store: KeptStore = {
-    save: (answered) => void saves.push(answered),
+    save: (answered) => {
+      saves.push(answered);
+    },
     onLeaving(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
