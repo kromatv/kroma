@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it } from 'vitest';
 import { motion } from '#ui/core/tokens';
-import { longestSideOf, pressScaleFor, useFlatPress } from './press-dip';
+import { longestSideOf, pressScaleFor, pressScaleOf, useFlatPress } from './press-dip';
 
 describe('the press dip', () => {
   it('falls back to the design floor while unmeasured', () => {
@@ -46,6 +46,18 @@ describe('the measured side', () => {
 
   it('feeds straight into the scale, so an unmeasured control gets the floor', () => {
     expect(pressScaleFor(longestSideOf(layout(0, 0)))).toBe(motion.pressScale);
+  });
+});
+
+describe('the dip of a control read as it is pressed', () => {
+  it('follows the longest side of its host', () => {
+    const host = { getBoundingClientRect: () => ({ width: 60, height: 600 }) };
+
+    expect(pressScaleOf(host)).toBe(pressScaleFor(600));
+  });
+
+  it('is the design floor where there is no host to read', () => {
+    expect(pressScaleOf(null)).toBe(motion.pressScale);
   });
 });
 

@@ -1,16 +1,24 @@
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
+import type { View } from 'react-native';
 import { canHover, type HoverEvent } from '#ui/lib/pointer/use-hover.hook';
+import { pressScaleOf, UNPRESSED } from '#ui/lib/press/press-dip';
 
-/** Whether a pointer is over the control and holding it down, with the
- *  handlers that track both. The navigator path renders a plain view rather
- *  than a <Pressable>, so it has no onPressIn and leans on the pointer events
- *  react-native-web forwards. A finger is never over anything. */
-export function usePointerHover(onHoverIn?: () => void, onHoverOut?: () => void) {
+interface Hovering {
+  onHoverIn?: () => void;
+  onHoverOut?: () => void;
+}
+
+/** Whether a pointer is over the control and holding it down, and how deep that
+ *  sinks it, with the handlers that track them. The navigator path renders a
+ *  plain view rather than a <Pressable>, so it has no onPressIn and leans on the
+ *  pointer events react-native-web forwards. A finger is never over anything. */
+export function usePointerHover(box: RefObject<View | null>, { onHoverIn, onHoverOut }: Hovering) {
   const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
+  const [dip, setDip] = useState(UNPRESSED);
   return {
     hovered,
-    pressed,
+    pressed: dip !== UNPRESSED,
+    dip,
     onHoverIn: (event?: HoverEvent) => {
       if (!canHover(event)) {
         return;
@@ -19,14 +27,14 @@ export function usePointerHover(onHoverIn?: () => void, onHoverOut?: () => void)
       onHoverIn?.();
     },
     onHoverOut: (event?: HoverEvent) => {
-      setPressed(false);
+      setDip(UNPRESSED);
       if (!canHover(event)) {
         return;
       }
       setHovered(false);
       onHoverOut?.();
     },
-    onPointerDown: () => setPressed(true),
-    onPointerUp: () => setPressed(false),
+    onPointerDown: () => setDip(pressScaleOf(box.current)),
+    onPointerUp: () => setDip(UNPRESSED),
   };
 }

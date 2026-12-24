@@ -17,10 +17,10 @@ export function useControl<R extends AnySv>(props: Readonly<FocusableProps<R>>) 
   const host = useControlHost(props, box);
   const focus = useControlFocus(props, services, box);
   const press = useControlPress(props, host.role, services.mirror);
-  const pointer = usePointerHover(props.onHoverIn, props.onHoverOut);
+  const pointer = usePointerHover(box, props);
   const { focused } = focus;
-  const { hovered } = pointer;
-  const look = useControlLook(props, { focused, hovered, source: services.source, box });
+  const { hovered, dip } = pointer;
+  const look = useControlLook(props, { focused, hovered, dip, source: services.source, box });
   const { children, onLongPress, delayLongPress, onKey, preferred, hitSlop } = props;
   return {
     host,
