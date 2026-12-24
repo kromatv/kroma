@@ -62,7 +62,7 @@ managed there and the variables are ignored.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `KROMA_HTTPS` | `0` | `1` also serves HTTPS, with a certificate KROMA makes. See [HTTPS on your home network](network.md#turn-on-https-on-your-home-network). |
+| `KROMA_HTTPS` | off | `1` also serves HTTPS, with a certificate KROMA makes. See [HTTPS on your home network](network.md#turn-on-https-on-your-home-network). Set to `0`, it also stops [a port on your router](network.md#through-a-port-on-your-router) from working. |
 | `KROMA_HTTPS_PORT` | `4443` | The HTTPS port. |
 | `KROMA_TLS_SANS` | none | Extra addresses and names for the certificate, such as `192.168.1.50,nas.home`. Needed in Docker. |
 | `KROMA_ACME_DIRECTORY` | Let's Encrypt | The ACME directory of the authority that signs the certificate of your public address. See [a port on your router](network.md#through-a-port-on-your-router). |
@@ -113,7 +113,7 @@ in **Admin → Sign-in** need none of them.
 | Port | What it serves |
 | --- | --- |
 | `4040` | the web app, the API and the video streams, over HTTP |
-| `4443` | the same over HTTPS, when `KROMA_HTTPS=1` |
+| `4443` | the same over HTTPS, when `KROMA_HTTPS=1` or while **Open a port on my router** is on |
 
 | Folder | What it holds |
 | --- | --- |

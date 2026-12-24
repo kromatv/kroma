@@ -28,8 +28,9 @@ export interface PlusActs {
 }
 
 /** What an administrator can do about the licence, one act at a time. A page
- *  the licence service answers with is opened by the shell. */
-export function usePlusActs(): PlusActs {
+ *  the licence service answers with is opened by the shell. A licence that comes
+ *  turns the direct connection on too when `direct` is set. */
+export function usePlusActs({ direct }: Readonly<{ direct: boolean }>): PlusActs {
   const t = useT();
   const { openShop } = useAdminHost();
   const [told, setTold] = useState<Told>({ key: null, problem: null });
@@ -48,10 +49,10 @@ export function usePlusActs(): PlusActs {
   return {
     told,
     busy: [activate, newKey, release, buy, manage].some((act) => act.busy),
-    activate: (key) => tell(activate.run({ key })),
+    activate: (key) => tell(activate.run({ key, direct })),
     newKey: () => tell(newKey.run()),
     release: () => tell(release.run()),
-    buy: (plan, every) => tell(buy.run({ plan, every })),
+    buy: (plan, every) => tell(buy.run({ plan, every, direct })),
     manage: () => tell(manage.run()),
   };
 }

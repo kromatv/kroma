@@ -8,9 +8,10 @@ switches to that address, and goes back to the public one when it stops
 answering. No certificate is involved: that route is plain http to a private
 address.
 
-Away from home there is a second one, off until the operator turns it on: the
-server's own public address, over https, once the router forwards port 443 to it
-and an authority has signed a certificate for that address. See
+Away from home there is a second one: the server's own public address, over
+https, once the router forwards port 443 to it and an authority has signed a
+certificate for that address. The operator turns it on, by itself or along with
+KROMA+, whose [relay](relay.md) is then the backup. See
 [the public address](#the-public-address).
 
 ## The offer
@@ -81,6 +82,18 @@ host can send one, so the proof answers with the secret instead.
 
 ## The public address
 
+The setting is `remoteDirect`, off by default. Entering a KROMA+ licence or
+paying for one turns it on, unless the operator switches **Connect directly when
+possible** off first. The module writes it once, when the licence arrives: a
+server that already had a licence keeps what it had, and turning the setting off
+later leaves it off.
+
+While it is on, a server whose own HTTPS is off binds a second listener on
+`httpsPort` (4443), with no restart (`server/src/boot/door.rs`). It is there for
+the router alone: `httpsEnabled`, the redirect and the address shown to the admin
+do not change, and it closes when the setting goes off. `KROMA_HTTPS=0` forbids
+it. A server that already serves HTTPS uses that listener.
+
 `tv.kroma.remote` asks the router over UPnP to forward port 443 to the HTTPS
 listener, or, when the router refuses that port, the listener's own. It writes
 the address and the port in `remoteDirectAddress` and clears it when the forward
@@ -95,9 +108,10 @@ goes away. The core then looks after the certificate
 3. The authority connects to port 443 and checks the answer the listener shows
    to the `acme-tls/1` protocol ([RFC 8737](https://www.rfc-editor.org/rfc/rfc8737),
    [RFC 8738](https://www.rfc-editor.org/rfc/rfc8738)). Nothing listens on port 80.
-4. The route opens: the listener shows the signed certificate to a public
-   address and its self-signed one to a private one, and the offer names
-   `https://<address>`.
+4. The route opens, and the offer names `https://<address>`. The listener of a
+   server whose HTTPS is off shows the signed certificate to everyone. The one
+   that also serves the house shows it to a public address, and its self-signed
+   one to a private address, where people have already trusted it.
 
 A certificate is renewed after 72 hours and withdrawn after 156. A failure is
 tried again after 15 minutes, then twice as long each time, up to 6 hours, which
@@ -210,5 +224,6 @@ Narrower limits:
   person had a certificate signed for the address in the meantime. The server
   stops offering the old address at the router's next renewal, within 5 minutes.
 - a router, or a Docker bridge, that rewrites the source of forwarded traffic
-  makes every caller look private: the listener then shows its self-signed
-  certificate, and apps stay on their usual address.
+  makes every caller look private. On a server that also serves HTTPS to the
+  house, the listener then shows its self-signed certificate, and apps stay on
+  their usual address.

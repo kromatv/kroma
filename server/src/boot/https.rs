@@ -20,11 +20,21 @@ use crate::api::direct::OverHttps;
 /// Where a device fetches the self-signed certificate, to trust it.
 pub const CERT_ROUTE: &str = "/api/tls/cert.pem";
 
+const HTTPS_PORT: u16 = 4443;
+
 pub struct Https {
     pub cert_pem: Arc<String>,
     pub shown: Arc<Shown>,
     pub socket: SocketAddr,
     acceptor: ByPeer,
+}
+
+impl Https {
+    /// The same listener, with the signed certificate for every caller.
+    pub fn signed_for_all(self) -> anyhow::Result<Self> {
+        let acceptor = ByPeer::signed_for_all(&self.shown)?;
+        Ok(Self { acceptor, ..self })
+    }
 }
 
 pub fn spawn_https_listener(https: &Https, app: &axum::Router, handle: Handle<SocketAddr>) {
@@ -100,7 +110,8 @@ pub fn build_https(state: &state::SharedState) -> Option<Https> {
     }
 }
 
-fn prepared(state: &state::SharedState, port: u16) -> anyhow::Result<Https> {
+/// The listener on `port` and the certificates it shows, not serving yet.
+pub fn prepared(state: &state::SharedState, port: u16) -> anyhow::Result<Https> {
     let config = &state.config;
     // The rustls crypto provider must be installed before any TLS config is built.
     kroma_tls::install_crypto_provider();
@@ -132,11 +143,14 @@ pub fn redirects(state: &state::SharedState) -> bool {
 
 /// The port the HTTPS listener binds, `None` while HTTPS is off.
 pub fn https_port(state: &state::SharedState) -> Option<u16> {
-    if !state.setting_bool("httpsEnabled", false) {
-        return None;
-    }
-    let port = state.setting_i64("httpsPort", 4443).clamp(1, 65535);
-    u16::try_from(port).ok()
+    let is_on = state.setting_bool("httpsEnabled", false);
+    is_on.then(|| port_for_https(state))
+}
+
+/// The port an HTTPS listener binds when there is one.
+pub fn port_for_https(state: &state::SharedState) -> u16 {
+    let port = u16::try_from(state.setting_i64("httpsPort", HTTPS_PORT.into()));
+    port.ok().filter(|port| *port > 0).unwrap_or(HTTPS_PORT)
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ import { useModuleMutation, useModuleQuery } from '@kromatv/module-sdk';
 import { z } from 'zod';
 
 export const Activation = z.object({
+  direct: z.boolean(),
   key: z.string(),
 });
 export type Activation = z.infer<typeof Activation>;
@@ -125,6 +126,7 @@ export const PriceList = z.object({
 export type PriceList = z.infer<typeof PriceList>;
 
 export const Purchase = z.object({
+  direct: z.boolean(),
   every: Every,
   plan: z.string(),
 });

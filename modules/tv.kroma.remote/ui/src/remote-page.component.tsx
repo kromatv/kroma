@@ -1,12 +1,12 @@
 import { useT } from '@kromatv/module-sdk';
 import { PageHeader } from '@kromatv/ui/kit';
-import { useState } from 'react';
 import { AddressSection } from './address-section.component';
-import { useSave, useStatus } from './api.gen';
+import { useStatus } from './api.gen';
 import { DirectSection } from './direct-section.component';
 import { PlusPlace } from './plus-place.component';
 import { TunnelSection } from './tunnel-section.component';
 import { TunnelBadge, TunnelStatus } from './tunnel-status.component';
+import { useDirectSwitch } from './use-direct-switch.hook';
 import { useRefetchEvery } from './use-refetch-every.hook';
 
 const POLL_MS = 4000;
@@ -14,14 +14,9 @@ const POLL_MS = 4000;
 export default function RemotePage() {
   const t = useT();
   const view = useStatus();
-  const save = useSave();
+  const direct = useDirectSwitch(view);
   useRefetchEvery('/remote', POLL_MS);
-  const [direct, setDirect] = useState(view.direct);
   const hasTunnel = view.hasToken || view.enabled;
-  const toggleDirect = (isOn: boolean) => {
-    setDirect(isOn);
-    void save.run({ enabled: view.enabled, url: view.url, direct: isOn });
-  };
   return (
     <>
       <PageHeader.Root>
@@ -33,7 +28,7 @@ export default function RemotePage() {
       </PageHeader.Root>
       <PlusPlace at="top" />
       <AddressSection view={view} />
-      <DirectSection enabled={direct} status={view.directStatus} onEnabledChange={toggleDirect} />
+      <DirectSection {...direct} status={view.directStatus} />
       <PlusPlace at="middle" />
       {hasTunnel ? <TunnelSection view={view} /> : null}
       {hasTunnel ? <TunnelStatus status={view.status} /> : null}

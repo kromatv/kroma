@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -394,6 +395,59 @@ async fn a_purchase_that_was_refused_waits_for_nothing() {
     let outcome: Value = answer.expect(200).json();
     assert_eq!(outcome["problem"], "notOnSale");
     assert_eq!(outcome["view"]["isBuying"], false);
+}
+
+fn turned_direct_on(host: &StubHost) -> usize {
+    let written = host.settings_written();
+    let is_on = |patch: &&_| BTreeMap::get(*patch, DIRECT_SETTING) == Some(&json!(true));
+    written.iter().filter(is_on).count()
+}
+
+#[kroma::test]
+async fn a_key_turns_the_direct_way_in_on_only_when_asked_to() {
+    for (sent, turned_on) in [
+        (json!({ "key": KEY }), 0),
+        (json!({ "key": KEY, "direct": false }), 0),
+        (json!({ "key": KEY, "direct": true }), 1),
+    ] {
+        let service = answering(|_| admitted());
+        let app = app(&service, server());
+
+        app.put("/plus/key", sent).await.expect(200);
+
+        assert_eq!(turned_direct_on(app.host()), turned_on);
+    }
+}
+
+#[kroma::test]
+async fn a_key_that_was_refused_opens_nothing() {
+    let service = answering(|_| (404, json!({ "error": "unknown-key" }).to_string()));
+    let app = app(&service, server());
+
+    app.put("/plus/key", json!({ "key": KEY, "direct": true }))
+        .await
+        .expect(200);
+
+    assert!(app.host().settings_written().is_empty());
+}
+
+#[kroma::test]
+async fn a_purchase_turns_the_direct_way_in_on_once_when_its_licence_arrives() {
+    let service = answering(|asked| match asked["act"].as_str() {
+        Some("buy") => json!({ "url": "https://pay.test/1" }),
+        _ => admitted(),
+    });
+    let app = app(&service, server());
+    let wanted = json!({ "plan": "plus-home", "every": "year", "direct": true });
+
+    app.post("/plus/purchase", wanted).await.expect(200);
+    let before = turned_direct_on(app.host());
+    let (ctx, plus) = (ctx(app.host().clone()), plus_of(app.host()));
+    plus.refresh(&ctx).await.unwrap();
+    plus.refresh(&ctx).await.unwrap();
+
+    assert_eq!(before, 0);
+    assert_eq!(turned_direct_on(app.host()), 1);
 }
 
 #[kroma::test]

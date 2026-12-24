@@ -3,6 +3,7 @@ import { Badge, Box, Row, Text } from '@kromatv/ui/kit';
 import type { LicenceState } from './api.gen';
 import { PlusMeter } from './plus-meter.component';
 import { PlusNotes, type PlusNotesProps } from './plus-notes.component';
+import { PlusWay } from './plus-way.component';
 import { useDay } from './use-day.hook';
 import { useSize } from './use-size.hook';
 
@@ -16,9 +17,11 @@ const STATE = {
 export function PlusLicence(props: Readonly<PlusNotesProps>) {
   const { licence, isUnpaid } = props;
   const t = useT();
-  const { tone, label } = STATE[licence.standing.state];
+  const { state } = licence.standing;
+  const { tone, label } = STATE[state];
   const size = useSize();
   const { included } = licence.traffic;
+  const isCarried = state === 'active' || state === 'slowed';
   return (
     <Box gap={18}>
       <Row between gap={16}>
@@ -34,6 +37,7 @@ export function PlusLicence(props: Readonly<PlusNotesProps>) {
       </Row>
       <PlusNotes {...props} />
       <PlusMeter traffic={licence.traffic} />
+      {isCarried ? <PlusWay /> : null}
     </Box>
   );
 }

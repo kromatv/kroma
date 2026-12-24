@@ -2,7 +2,9 @@
 
 KROMA+ is a licence for KROMA's hosted relay, paid by the year or by the month. The
 relay reaches a server that cannot be reached directly from outside. Everything in the server, the direct
-connection included, stays free and stays open source.
+connection included, stays free and stays open source. When a licence arrives, the server also
+turns the [direct connection](direct-connection.md#the-public-address) on, unless the owner said no:
+apps then go straight to it where the router allows it, and through the relay everywhere else.
 
 The server is AGPL, so a check inside it could be removed by anyone. Nothing in
 the server decides whether a licence is valid. The relay does, because the relay

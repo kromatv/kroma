@@ -1,8 +1,7 @@
 import type { PublicRoute } from '@kromatv/client/network';
-import { useAdminHost, useFormat, usePoll, useT } from '@kromatv/module-sdk';
+import { useFormat, useT } from '@kromatv/module-sdk';
 import { Note, ProgressLine } from './progress-line.component';
-
-const POLL_MS = 4000;
+import { usePublicRoute } from './use-public-route.hook';
 
 const TONE = {
   closed: 'warning',
@@ -12,15 +11,10 @@ const TONE = {
 } as const satisfies Record<PublicRoute['state'], unknown>;
 
 export function PublicRouteProgress({ address }: Readonly<{ address?: string | null }>) {
-  const { client } = useAdminHost();
-  const { data } = usePoll(
-    ['admin', 'network', 'public-route'],
-    () => client.network.publicRoute(),
-    POLL_MS,
-  );
-  const words = useWords(data ?? { state: 'asking' });
+  const route = usePublicRoute() ?? { state: 'asking' };
+  const words = useWords(route);
   return (
-    <ProgressLine tone={TONE[data?.state ?? 'asking']} label={words.label} address={address}>
+    <ProgressLine tone={TONE[route.state]} label={words.label} address={address}>
       {words.notes.map((note) => (
         <Note key={note}>{note}</Note>
       ))}

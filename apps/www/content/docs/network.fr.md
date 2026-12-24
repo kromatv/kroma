@@ -12,8 +12,8 @@ choisissez l'une de ces solutions :
 
 | Solution | Prérequis | Idéale pour |
 | --- | --- | --- |
-| [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique, HTTPS activé dans KROMA | la solution la plus rapide : rien entre votre appareil et le serveur |
-| [KROMA+](#avec-kroma) | une licence KROMA+, payée à l'année ou au mois | les routeurs qui ne peuvent pas ouvrir de port, sans rien à configurer |
+| [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique | la solution la plus rapide : rien entre votre appareil et le serveur |
+| [KROMA+](#avec-kroma) | une licence KROMA+, payée à l'année ou au mois | ne rien configurer : KROMA ouvre un port si votre routeur le permet, et le relais fait le reste |
 | [Votre propre reverse proxy](#derrière-votre-propre-reverse-proxy) | un nom de domaine, un reverse proxy comme Caddy ou nginx, le port 443 ouvert sur votre routeur | ceux qui en utilisent déjà un |
 | Un VPN vers votre domicile, comme WireGuard ou Tailscale | l'app VPN sur chaque appareil | ceux qui ne veulent pas du tout de KROMA sur Internet |
 
@@ -25,17 +25,18 @@ choisissez l'une de ces solutions :
 ### Par un port sur votre routeur
 
 Le module **Accès distant** peut demander à votre routeur, en UPnP, de
-rediriger le port HTTPS de KROMA vers le serveur. Vos appareils joignent alors
+rediriger un port HTTPS vers le serveur. Vos appareils joignent alors
 le serveur sans intermédiaire : c'est la solution la plus rapide pour regarder
 hors de chez vous.
 
 1. Ouvrez **Serveur** > **Modules** et installez **Accès distant**.
-2. Ouvrez **Serveur** > **Réseau** > **Réglages**, activez
-   **HTTPS (auto-signé)** et redémarrez KROMA.
-3. Autorisez l'UPnP dans les réglages de votre routeur. Beaucoup de routeurs
+2. Autorisez l'UPnP dans les réglages de votre routeur. Beaucoup de routeurs
    l'autorisent déjà.
-4. Ouvrez **Serveur** > **Accès distant** et, sous **Connexion directe (UPnP)**,
+3. Ouvrez **Serveur** > **Accès distant** et, sous **Connexion directe (UPnP)**,
    activez **Ouvrir un port sur mon routeur**.
+
+Jusqu'à la version 0.1.40, il faut aussi activer **HTTPS (auto-signé)** dans
+**Serveur** > **Réseau** > **Réglages**, puis redémarrer KROMA.
 
 KROMA affiche d'abord **Recherche de votre routeur…**. Certains routeurs ne se
 signalent que toutes les quelques minutes : comptez jusqu'à dix minutes. KROMA
@@ -52,7 +53,7 @@ temps en temps : une app qui connaît aussi l'autre adresse y trouve la nouvelle
 
 | KROMA affiche | Que faire |
 | --- | --- |
-| **HTTPS est désactivé** | Suivez l'étape 2. KROMA n'ouvre jamais son port HTTP non chiffré. |
+| **HTTPS est désactivé** | Jusqu'à la version 0.1.40, activez HTTPS comme indiqué ci-dessus. Avec une version plus récente, un autre programme utilise le port HTTPS : choisissez un autre **Port HTTPS** dans **Serveur** > **Réseau** > **Réglages**. KROMA n'ouvre jamais son port HTTP non chiffré. |
 | **Aucun routeur trouvé** | Activez l'UPnP dans les réglages de votre routeur. |
 | **Port ouvert** | Votre routeur n'a pas donné à KROMA le port `443`, le seul sur lequel un certificat peut être vérifié, souvent parce qu'un autre appareil l'occupe. Les apps ne peuvent pas utiliser cette adresse. Supprimez cette règle sur le routeur, et KROMA prendra le port dans les 15 minutes. |
 | **Pas de certificat** | La raison s'affiche sous l'état, et KROMA réessaie tout seul. Vérifiez que votre fournisseur d'accès ne bloque pas le port `443`. |
@@ -70,8 +71,9 @@ plutôt [KROMA+](#avec-kroma) ou un VPN.
 > En activant l'option, vous acceptez ses
 > [conditions d'utilisation](https://letsencrypt.org/repository/). Votre adresse
 > publique figure alors dans les registres publics de certificats, et toute
-> personne ayant un compte sur votre serveur peut la voir. Chez vous,
-> `https://192.168.1.50:4443` garde le certificat créé par KROMA.
+> personne ayant un compte sur votre serveur peut la voir. Si vous avez activé
+> HTTPS sur votre réseau local, `https://192.168.1.50:4443` garde le certificat
+> créé par KROMA.
 
 ### Avec KROMA+
 
@@ -80,6 +82,18 @@ mois. Votre serveur se connecte au relais, et vos apps le joignent par là : auc
 port à ouvrir et aucun domaine à acheter. La connexion est chiffrée de l'app
 jusqu'à votre serveur : le relais la transporte sans pouvoir la lire. Tout le
 reste de KROMA est gratuit, y compris la connexion directe ci-dessus.
+
+Le relais est la solution de secours. Quand vous achetez une offre ou saisissez une
+licence, KROMA active aussi la [connexion directe](#par-un-port-sur-votre-routeur) :
+il demande à votre routeur d'ouvrir un port et, si cela fonctionne, vos apps joignent
+le serveur sans intermédiaire. Si votre routeur refuse, tout passe par le relais, et
+vous n'avez rien à faire.
+
+Avec une connexion directe, l'adresse publique de votre domicile figure dans les
+registres publics de certificats, et toute personne ayant un compte sur votre serveur
+peut la voir. Pour n'utiliser que le relais, désactivez **Se connecter directement
+quand c'est possible** avant de payer ou de saisir la licence, ou **Ouvrir un port sur
+mon routeur** à tout moment.
 
 KROMA+ demande KROMA 0.1.40 ou une version plus récente sur le serveur.
 
@@ -137,8 +151,9 @@ licence reste valable jusqu'au dernier jour payé.
 
 Une offre comprend un volume de trafic par mois et une vitesse maximale, partagés
 entre tous ceux qui regardent par le relais. Le nombre de comptes de votre serveur
-n'a pas d'importance. La page affiche le trafic déjà utilisé. Ce que vous regardez à
-la maison, ou par une connexion directe, ne compte pas.
+n'a pas d'importance. La page affiche le trafic déjà utilisé, et si les apps peuvent
+se connecter directement. Ce que vous regardez à la maison, ou par une connexion
+directe, ne compte pas.
 
 | KROMA affiche | Ce que cela signifie |
 | --- | --- |

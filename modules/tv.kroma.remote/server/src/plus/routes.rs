@@ -29,6 +29,8 @@ pub struct PlusOutcome {
 #[kroma::dto]
 pub struct Activation {
     key: String,
+    /// Whether to turn the direct way in on with the licence.
+    direct: bool,
 }
 
 #[kroma::dto]
@@ -53,6 +55,8 @@ pub struct Settling {
 pub struct Purchase {
     plan: String,
     every: Every,
+    /// Whether to turn the direct way in on with the licence.
+    direct: bool,
 }
 
 fn held(ctx: &Ctx) -> Result<Arc<Plus>> {
@@ -88,6 +92,7 @@ async fn plans(ctx: Ctx) -> Result<PriceList> {
 
 #[kroma::put("/plus/key", requires = "settings.manage")]
 async fn activate(ctx: Ctx, asked: Activation) -> Result<PlusOutcome> {
+    held(&ctx)?.goes_direct(asked.direct);
     admitted(&ctx, json!({ "act": "activate", "key": asked.key.trim() })).await
 }
 
@@ -146,6 +151,7 @@ async fn buy(ctx: Ctx, asked: Purchase) -> Result<PlusOutcome> {
     let act = json!({ "act": "buy", "plan": asked.plan, "every": asked.every });
     let answered = plus.ask::<Page>(&ctx, act).await?;
     if answered.is_ok() {
+        plus.goes_direct(asked.direct);
         plus.is_bought();
     }
     Ok(opening(&ctx, &plus, answered))

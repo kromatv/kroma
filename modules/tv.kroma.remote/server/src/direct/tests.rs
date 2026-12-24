@@ -41,6 +41,7 @@ fn quick() -> Pace {
         retry: Duration::ZERO,
         search_every: Duration::from_secs(60),
         patience: Duration::from_secs(600),
+        https_patience: Duration::ZERO,
     }
 }
 
@@ -172,6 +173,23 @@ fn https_turned_off_closes_the_port_and_says_why() {
         Some("DeletePortMapping")
     );
     assert_eq!(direct.status().state, DirectState::HttpsOff);
+}
+
+#[test]
+fn a_server_that_is_starting_its_https_is_not_told_off_for_it() {
+    let gateway = gateway_answering("203.0.113.7");
+    let pace = Pace {
+        https_patience: Duration::from_secs(60),
+        ..quick()
+    };
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), pace);
+
+    direct.step(Wish::HttpsOff);
+    let starting = direct.status().state;
+    direct.step(Wish::Open(4443));
+
+    assert_eq!(starting, DirectState::Searching);
+    assert_eq!(direct.status().state, DirectState::Open);
 }
 
 #[test]
