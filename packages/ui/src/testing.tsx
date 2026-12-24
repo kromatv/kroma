@@ -143,6 +143,8 @@ export function layout(node: Element, box: Partial<LayoutRectangle>): void {
 
 export { createInputTestHost } from './testing-input';
 
+export { sizedBy } from './testing-sizes';
+
 export { createStyleTestHost } from './testing-style';
 
 /** The first product node beneath any root styling hosts. */
