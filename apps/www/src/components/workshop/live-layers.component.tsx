@@ -5,6 +5,7 @@ import type { Group } from 'three';
 import { Podium } from '#site/components/scene/podium.component';
 import { StageCanvas } from '#site/components/scene/stage-canvas.component';
 import type { Framings } from '#site/lib/scene/stage-view';
+import { showBones } from '#site/lib/workshop/bones';
 import { type Layer, undress } from '#site/lib/workshop/layers';
 
 const FRAMINGS: Framings = {
@@ -20,9 +21,11 @@ function Undressed({ upTo }: Readonly<LiveLayersProps>) {
   const kromie = useRef<Group>(null);
   const lamps = upTo === 'light' ? 1 : 0;
   useEffect(() => {
-    if (kromie.current) {
-      undress(kromie.current, upTo);
+    if (!kromie.current) {
+      return undefined;
     }
+    undress(kromie.current, upTo);
+    return upTo === 'bones' ? showBones(kromie.current) : undefined;
   }, [upTo]);
   return (
     <Kromie.Set lamps={lamps}>

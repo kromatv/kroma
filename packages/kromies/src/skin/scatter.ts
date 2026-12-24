@@ -1,4 +1,5 @@
 import { type BufferGeometry, Triangle } from 'three';
+import { finest } from './levels';
 
 /** Points of a surface. Each has the three corners around it, and how much of each it is. */
 export interface Spots {
@@ -15,9 +16,10 @@ const STEP = 0.618033988749895;
 
 const FACE = new Triangle();
 
-function cornersOf({ index, attributes }: BufferGeometry): Uint32Array {
-  const count = index?.count ?? attributes.position?.count ?? 0;
-  return Uint32Array.from({ length: count }, (_, at) => index?.getX(at) ?? at);
+function cornersOf(body: BufferGeometry): Uint32Array {
+  const { index } = body;
+  const { start, count } = finest(body);
+  return Uint32Array.from({ length: count }, (_, at) => index?.getX(start + at) ?? at);
 }
 
 /** How much is wanted on each face and on all the ones before it. */

@@ -12,6 +12,7 @@ import { Body } from '../rig/body';
 import { LookContext } from '../skin/look.context';
 import { PlaceContext } from '../stage/place.context';
 import { useRefit } from '../stage/refit.context';
+import { unpacked } from '../stage/unpacked';
 import { usePointer } from '../stage/use-pointer.hook';
 import { BodyContext } from './body.context';
 
@@ -25,7 +26,7 @@ interface FigureProps {
 }
 
 function useBody(who: KromieName): Body {
-  const { scene } = useLoader(GLTFLoader, model);
+  const { scene } = useLoader(GLTFLoader, model, unpacked);
   const look = use(LookContext);
   const body = useMemo(() => new Body(scene, who, look), [scene, who, look]);
   useEffect(() => () => body.dispose(), [body]);

@@ -1,10 +1,11 @@
 import { DoubleSide, type IUniform, MeshStandardMaterial, Vector3 } from 'three';
 import { BEHIND } from './behind';
 import { GROW, LEAN, PAINT, RIM, SHADED, VARYINGS } from './hair.glsl';
+import { HEIGHT } from './pixel';
 import { THROUGH } from './through';
 
 /** What tells one fur from another. */
-interface Fur {
+export interface Fur {
   name: string;
   /** Metres. */
   length: number;
@@ -14,9 +15,6 @@ interface Fur {
   /** GLSL that declares `vec3 dye(vec3 rest, float onRing)`. */
   dye: string;
 }
-
-/** Pixels from the top of the picture to its bottom. */
-export const HEIGHT = { value: 1000 };
 
 /** The hairs of a body that `groomed` planted. */
 export class FurMaterial extends MeshStandardMaterial {

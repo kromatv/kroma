@@ -8,7 +8,7 @@ export interface ChoiceProps<T extends string> {
   onChoose: (value: T) => void;
 }
 
-/** Two or three short answers in one pill, one of them taken. */
+/** A few short answers in one pill, one of them taken. */
 export function Choice<T extends string>({
   name,
   options,
@@ -16,13 +16,14 @@ export function Choice<T extends string>({
   onChoose,
 }: Readonly<ChoiceProps<T>>) {
   const group = useId();
+  const room = options.length > 3 ? 'px-2.5 sm:px-5' : 'px-5';
   return (
     <fieldset className="inline-flex rounded-full bg-white/[0.07] p-1">
       <legend className="sr-only">{name}</legend>
       {options.map((option) => (
         <label
           key={option.value}
-          className="cursor-pointer rounded-full px-5 py-2.5 text-center text-sm font-semibold text-muted transition-colors duration-200 hover:text-text has-checked:bg-white has-checked:text-black has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white"
+          className={`cursor-pointer rounded-full py-2.5 text-center text-sm font-semibold text-muted transition-colors duration-200 hover:text-text has-checked:bg-white has-checked:text-black has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white ${room}`}
         >
           <input
             type="radio"

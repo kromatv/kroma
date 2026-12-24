@@ -12,12 +12,18 @@ function lines(of?: Mesh): boolean {
   return of?.material instanceof MeshStandardMaterial && of.material.wireframe;
 }
 
+function isFaint(of?: Mesh): boolean {
+  const material = of?.material;
+  return material instanceof MeshStandardMaterial && material.transparent && material.opacity < 0.5;
+}
+
 function dressed() {
   const [fur, face, hairs, hat] = ['fur', 'face', 'hairs', 'Cap'].map(part);
   const parts = { fur, face, hairs, hat };
   const kromie = new Group().add(...Object.values(parts).filter((each) => each !== undefined));
   return {
     kromie,
+    faint: () => [fur, face, hat].map(isFaint),
     seen: () => ({
       lines: [lines(fur), lines(face)],
       hairs: hairs?.visible,
@@ -28,6 +34,7 @@ function dressed() {
 
 describe('undress', () => {
   it.each([
+    ['bones', true, false],
     ['mesh', true, false],
     ['skin', false, false],
     ['fur', false, true],
@@ -38,6 +45,16 @@ describe('undress', () => {
     undress(kromie, upTo);
 
     expect(seen()).toEqual({ lines: [isLines, isLines], hairs: hasHairs, hat: [false, true] });
+  });
+
+  it('leaves the model faint around the bones, and only there', () => {
+    const { kromie, faint } = dressed();
+
+    undress(kromie, 'bones');
+    expect(faint()).toEqual([true, true, false]);
+
+    undress(kromie, 'mesh');
+    expect(faint()).toEqual([false, false, false]);
   });
 
   it('puts everything back on the way up again', () => {
