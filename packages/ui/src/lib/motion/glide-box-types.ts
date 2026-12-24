@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Where a glide box stands, in its parent's coordinates. */
@@ -17,4 +18,6 @@ export interface GlideBoxProps {
   /** Only x and width travel, x on the compositor; y and height are taken as given. */
   slideX?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Drawn inside the box, which carries it along. */
+  children?: ReactNode;
 }

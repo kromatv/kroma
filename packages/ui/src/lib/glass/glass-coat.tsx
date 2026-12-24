@@ -2,9 +2,9 @@ import type { ComponentType } from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { resolveStyles, type StyleScope, sharedStyle, styles } from '#ui/core';
 import type { GlassBackdropProps } from '#ui/components/atoms/frost';
-import type { FrostCoat } from '#ui/lib/surface/frost-coat-types';
+import type { FrostCoat, FrostLook } from '#ui/lib/surface/frost-coat-types';
 import { cornerOf, edgeStyle, uniformEdge } from '#ui/lib/surface/frost-edge';
-import { type GlassWash, glassWash, isPlainEdge } from './glass-wash';
+import { type GlassWash, glassWash, isPlainEdge, lensWash } from './glass-wash';
 
 const sDefinition = styles({
   bare: { bg: 'transparent', borderColor: 'transparent' },
@@ -54,14 +54,16 @@ function edgeOver(flat: ViewStyle, { tint }: GlassWash, scope: StyleScope) {
 export function glassCoat(
   surface: StyleProp<ViewStyle>,
   Glass: ComponentType<GlassBackdropProps>,
-  scope: StyleScope,
+  look: Pick<FrostLook, 'kind' | 'scope'>,
 ): FrostCoat {
+  const { kind, scope } = look;
+  const wash = kind === 'lens' ? lensWash : glassWash;
   const layerFor = (painted: StyleProp<ViewStyle>) => {
     const flat = StyleSheet.flatten([surface, painted]) ?? {};
-    const washed = glassWash(flat.backgroundColor, scope);
+    const washed = wash(flat.backgroundColor, look);
     return (
       <>
-        <Glass {...washed} style={[wholeBox(flat, scope), cornersOf(flat)]} />
+        <Glass kind={kind} {...washed} style={[wholeBox(flat, scope), cornersOf(flat)]} />
         {edgeOver(flat, washed, scope)}
       </>
     );

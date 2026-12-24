@@ -12,7 +12,7 @@ export function Backdrop({ amount = 16 }: Readonly<{ amount?: number }>) {
   // at the capsule's corner. On the capsule it also cropped the rings of the
   // items inside it.
   return (
-    <Frost amount={amount}>
+    <Frost amount={amount} kind="bar">
       <Box
         absolute
         top={-1}
