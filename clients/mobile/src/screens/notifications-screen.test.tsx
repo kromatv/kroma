@@ -7,6 +7,10 @@ import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone
 
 const page = vi.hoisted(() => ({ focused: true }));
 
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('expo-router', async () => ({
   ...(await import('./signed-in-phone.fixture')).routerStub,
   useIsFocused: () => page.focused,

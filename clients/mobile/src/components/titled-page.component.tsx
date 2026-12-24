@@ -1,12 +1,12 @@
 import { type PageBar, PageBarContext } from '@kromatv/ui/kit';
 import { Stack } from 'expo-router';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, use, useMemo, useState } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 import { Screen } from '#mobile/components/ui';
-import { barItemOptions } from '#mobile/lib/bar-item-options';
 import { useBarItems } from '#mobile/lib/bar-items.hook';
-import { useBarRoom, useUnderBar } from '#mobile/lib/bar-room.hook';
-import { useLateTitle } from '#mobile/lib/late-title.hook';
+import { barOptions } from '#mobile/lib/bar-options';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
+import { ScrolledContext } from '#mobile/lib/scrolled-context';
 
 const TITLE_FOOT = 48;
 
@@ -27,20 +27,13 @@ export function TitledPage({ children, title: at, ...scroller }: Readonly<Titled
   const [title, setTitle] = useState('');
   const { hold, items } = useBarItems();
   const bar = useMemo(() => ({ name: setTitle, title: at, hold }), [at, hold]);
-  const room = useBarRoom();
-  const late = useLateTitle(title, TITLE_FOOT - room.bar);
+  const scrollY = use(ScrolledContext);
+  const fade = at === 'page' && scrollY ? { scrollY, after: TITLE_FOOT } : undefined;
 
   return (
     <Screen padded={false} scrolls>
-      <Stack.Screen
-        options={{ ...(at === 'bar' ? { title } : late.options), ...barItemOptions(items) }}
-      />
-      <ScrollView
-        {...useUnderBar()}
-        {...scroller}
-        onScroll={at === 'bar' ? undefined : late.onScroll}
-        scrollEventThrottle={16}
-      >
+      <Stack.Screen options={barOptions({ title, fade, items })} />
+      <ScrollView {...useUnderBar()} {...scroller}>
         <PageBarContext value={bar}>{children}</PageBarContext>
       </ScrollView>
     </Screen>
