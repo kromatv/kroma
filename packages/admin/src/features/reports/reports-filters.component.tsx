@@ -57,7 +57,6 @@ function CategoryChips({ reports, filter, onNarrow }: Readonly<Omit<FiltersProps
       <Chip
         label={t('reports.filterAll')}
         on={filter.category === 'all'}
-        tone="blue"
         onClick={() => onNarrow({ category: 'all' })}
       />
       {CATEGORIES.map((category) => (
@@ -65,7 +64,6 @@ function CategoryChips({ reports, filter, onNarrow }: Readonly<Omit<FiltersProps
           key={category}
           label={t(categoryMeta(category).labelKey)}
           count={tally(category)}
-          tone="blue"
           on={filter.category === category}
           onClick={() => onNarrow({ category })}
         />

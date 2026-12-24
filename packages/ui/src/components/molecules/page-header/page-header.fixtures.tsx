@@ -1,5 +1,3 @@
-import { Button } from '#ui/components/atoms/button';
-
 import { Chip } from '#ui/components/atoms/chip';
 
 import { PageHeader } from './page-header.component';
@@ -11,7 +9,7 @@ export function Parts() {
       <PageHeader.Subtitle>Accounts and invitations</PageHeader.Subtitle>
       <PageHeader.Actions>
         <Chip variant="subtle" label="Live" />
-        <Button variant="primary" size="sm" icon="plus" label="Invite" />
+        <PageHeader.Action icon="plus" label="Invite" />
       </PageHeader.Actions>
     </PageHeader.Root>
   );

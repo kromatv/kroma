@@ -41,6 +41,7 @@ import type { SelectPresentation } from './select-surface';
 // The trigger IS a field: same well, same metrics table, so a select and an
 // entry on one row are the same shape and height (see lib/field-shell).
 const PLAIN_INSET = 10;
+const PLAIN_REACH = 8;
 const PLAIN_GAP = 4;
 
 const triggerVariants = sv({
@@ -76,7 +77,18 @@ const triggerVariants = sv({
     block: { true: { root: { self: 'stretch' } } },
   },
   compound: [
-    { when: { variant: 'plain' }, style: { root: { px: PLAIN_INSET, gap: PLAIN_GAP } } },
+    {
+      when: { variant: 'plain' },
+      style: {
+        root: {
+          px: PLAIN_INSET,
+          py: PLAIN_REACH,
+          mx: -PLAIN_INSET,
+          my: -PLAIN_REACH,
+          gap: PLAIN_GAP,
+        },
+      },
+    },
     { when: { variant: 'plain', filled: true }, style: { ink: { color: 'textMuted' } } },
   ],
   defaults: { variant: 'field', size: 'md', invalid: false, filled: false, block: false },
@@ -172,7 +184,8 @@ interface SelectTriggerProps extends Omit<
 > {
   /** `field` (the default) wears the control shell's well, beside the entries
    *  of a form; `plain` is the value at the end of a list row: no well, no
-   *  edge, the pick in a quieter ink, the same height and focus ring. */
+   *  edge, the pick in a quieter ink. It takes the room of its words alone, so
+   *  its chevron ends where a switch does; the press reaches further. */
   variant?: SelectTriggerVariant;
   /** The control shell's size; see <TextField>. */
   size?: ControlSize;

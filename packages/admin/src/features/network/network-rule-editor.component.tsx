@@ -5,7 +5,7 @@ import type {
   RulesUpdate,
   RulesView,
 } from '@kromatv/client/network';
-import { useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { SaveBar, useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Button, CardSkeleton, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
@@ -25,7 +25,6 @@ import {
   type RuleDraft,
 } from '#admin/shared/network/network-rules';
 import { useRulesDraft } from '#admin/features/network/network-rules-draft.hook';
-import { RulesSaveBar } from '#admin/features/network/network-rules-save-bar.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 const RULES_POLL_MS = 60000;
@@ -161,7 +160,14 @@ function RulesForm({ view, reload, onDirtyChange }: Readonly<RulesFormProps>) {
         onEdit={startEdit}
         onRemove={(index) => void list.remove(index)}
       />
-      <RulesSaveBar list={list} />
+      <SaveBar
+        changed={list.dirty}
+        busy={list.busy}
+        saved={list.saved}
+        error={list.error}
+        onSave={() => void list.save()}
+        onCancel={list.discard}
+      />
       <RuleEditing
         editing={editing}
         rules={current.rules}

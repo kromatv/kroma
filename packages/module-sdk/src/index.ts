@@ -14,6 +14,7 @@ export type { MessageKey } from '@kromatv/i18n';
 export { useFormat, useLocale } from '@kromatv/ui';
 export type { AdminHostValue } from './admin/context';
 export { AdminHostProvider, useAdminHost } from './admin/context';
+export { DeleteLine } from './admin/delete-line.component';
 export { Denied } from './admin/denied.component';
 export { AddEngineHost, useAddEngine } from './admin/add-engine';
 export type { AddEngineOptions } from './admin/add-engine-dialog.component';
@@ -29,6 +30,7 @@ export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/h
 export type { ModuleMutation, MutationRoute, QueryRoute, RouteParams } from './admin/module-route';
 export { routePath, useModuleMutation, useModuleQuery } from './admin/module-route';
 export { ModuleFailed, ModuleLoading, ModuleUnavailable } from './admin/page-states.component';
+export { SaveBar } from './admin/save-bar.component';
 export { SettingHint, SettingLine } from './admin/setting-line.component';
 export { SettingsView } from './admin/settings.component';
 export type { EventBus, EventKey } from './bus';

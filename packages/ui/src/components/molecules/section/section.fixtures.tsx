@@ -24,7 +24,7 @@ export function Parts() {
 export function Untitled() {
   return (
     <Section.Root>
-      <Text color="textMuted">A band with no header carries no rule either</Text>
+      <Text color="textMuted">A band with no header is its content alone</Text>
     </Section.Root>
   );
 }

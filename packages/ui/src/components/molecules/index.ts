@@ -6,6 +6,8 @@ export type {
   AccordionTriggerProps,
 } from './accordion';
 export { Accordion } from './accordion';
+export type { ActionRowProps } from './action-row';
+export { ActionRow } from './action-row';
 export type { AddTileProps, AddTileSize } from './add-tile';
 export { AddTile, addTileVariants } from './add-tile';
 export type {
@@ -122,7 +124,11 @@ export {
   REGEXP_ONLY_DIGITS_AND_CHARS,
   useOtpSlot,
 } from './otp-field';
-export type { PageHeaderRootProps, PageHeaderTitleProps } from './page-header';
+export type {
+  PageHeaderActionProps,
+  PageHeaderRootProps,
+  PageHeaderTitleProps,
+} from './page-header';
 export { PageHeader } from './page-header';
 export type {
   PageSlot,
