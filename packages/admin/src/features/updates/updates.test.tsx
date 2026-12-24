@@ -183,6 +183,19 @@ it('shows backup creation directly in the main update view', () => {
   expect(screen.queryByText('An update is ready.')).toBeNull();
 });
 
+it.each([
+  { width: 390, direction: 'column' },
+  { width: 1280, direction: 'row' },
+])('stands its actions in a $direction at $width px', ({ width, direction }) => {
+  windowWidth(width);
+  patchData({ available: true });
+
+  show();
+
+  const actions = screen.getByRole('button', { name: 'Update server' }).parentElement;
+  expect(actions && getComputedStyle(actions).flexDirection).toBe(direction);
+});
+
 it('does not request updates when the viewer cannot manage settings', () => {
   mocks.allowed = false;
   show();

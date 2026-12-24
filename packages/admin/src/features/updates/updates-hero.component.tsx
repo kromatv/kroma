@@ -174,10 +174,11 @@ function InstallButton({ data, busy, onInstall }: Readonly<InstallProps>) {
 
 function UpdateActions(install: Readonly<InstallProps>) {
   const t = useT();
+  const beside = useBreakpoint() !== 'base';
   const { data } = install;
   const { latest } = data;
   return (
-    <Row wrap gap={10}>
+    <Box row={beside} wrap={beside} gap={10}>
       {data.available ? <InstallButton {...install} /> : null}
       {latest ? (
         <Button
@@ -190,7 +191,7 @@ function UpdateActions(install: Readonly<InstallProps>) {
       <AdminLink to="/admin/backup">
         <Button variant="glass" icon="archive" label={t('admin.updateBackup')} />
       </AdminLink>
-    </Row>
+    </Box>
   );
 }
 
