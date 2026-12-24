@@ -41,7 +41,9 @@ with `bunx kroma login` and its address.
 [Write your first module](../docs/modules/first-module.md) walks through it
 step by step: the page, the component, the generated client, the tests, and
 the bundle. To start from a complete module instead, with settings, a daily
-task, notifications and a row on the home page, add `--example tonight`.
+task, notifications and a row on the home page, add `--example tonight`. Five
+smaller ones do one thing each and are in
+[`packages/cli/examples`](../packages/cli/examples).
 
 Inside this repository, every command is `bun run kroma`, run from the root.
 `bun run kroma create tv.kroma.notes` puts the module under `modules/`, and

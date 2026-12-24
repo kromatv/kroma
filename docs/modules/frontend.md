@@ -241,6 +241,7 @@ differently there:
 
 - `react-dom` is not there. A page that imports it fails to load in the app.
 - `@tanstack/react-router` offers `useNavigate` and `Link` and nothing else.
+  Add it to your `devDependencies` for its types: the host brings the code.
   They take the same targets as on the web. An address the app has a screen
   for opens that screen, a page a module registered opens in the app, and
   anything else opens the server's web page in the in-app browser.

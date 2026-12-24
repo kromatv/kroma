@@ -1,0 +1,26 @@
+{
+  "name": "tv.acme.bedtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Finds a film for the time you have left",
+  "scripts": {
+    "dev": "kroma dev",
+    "build": "kroma build",
+    "check": "kroma check",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kromatv/sdk": "^0.1.40",
+    "zod": "^4.5.4"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "react": "^19.3.0",
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,59 +1,118 @@
+import type { ReactNode } from 'react';
+import { CopyCommand } from '#site/components/developers/copy-command.component';
 import { Printout } from '#site/components/developers/printout.component';
 import { StoreEntry } from '#site/components/developers/store-entry.component';
 import { Rich } from '#site/components/rich.component';
 import { Section } from '#site/components/section.component';
+import { CodeLine } from '#site/components/terminal/code-line.component';
+import { CodeWindow } from '#site/components/terminal/code-window.component';
 import { textLink } from '#site/components/text-link';
-import { guide } from '#site/lib/developers/guides';
-import { OUTPUTS } from '#site/lib/developers/outputs';
+import { codeWords } from '#site/lib/code-words';
+import { appWords } from '#site/lib/developers/example';
+import { COMMUNITY_LIST, guide } from '#site/lib/developers/guides';
+import { COMMUNITY_ENTRY, OUTPUTS } from '#site/lib/developers/outputs';
 import { m } from '#site/paraglide/messages';
 
-const FACTS = [
-  { id: 'signed', title: m.dev_publish_signed, body: m.dev_publish_signed_body },
-  { id: 'file', title: m.dev_publish_file, body: m.dev_publish_file_body },
-  { id: 'list', title: m.dev_publish_list, body: m.dev_publish_list_body },
-  { id: 'version', title: m.dev_publish_version, body: m.dev_publish_version_body },
-] as const;
+interface Step {
+  title: () => string;
+  body: () => string;
+  shows: () => ReactNode;
+}
 
-function Facts() {
+const registries = () => `${appWords('modules')} › ${appWords('registries')}`;
+
+const commands =
+  (...lines: readonly string[]) =>
+  () => (
+    <div className="flex flex-col items-start gap-3">
+      {lines.map((line) => (
+        <CopyCommand key={line} command={line} />
+      ))}
+    </div>
+  );
+
+function Entry() {
   return (
-    <div>
-      <dl className="space-y-8">
-        {FACTS.map(({ id, title, body }) => (
-          <div key={id}>
-            <dt className="font-display text-2xl font-bold tracking-[-0.025em]">{title()}</dt>
-            <dd className="mt-2 text-pretty leading-relaxed text-muted">
-              <Rich>{body()}</Rich>
-            </dd>
-          </div>
+    <CodeWindow title="apps/modules/community.json" code={COMMUNITY_ENTRY}>
+      {codeWords(COMMUNITY_ENTRY, 'yaml').map((words, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- lines of code keep their order
+        <CodeLine key={index} words={words} />
+      ))}
+    </CodeWindow>
+  );
+}
+
+const STEPS: readonly Step[] = [
+  {
+    title: m.dev_pub_check,
+    body: m.dev_pub_check_body,
+    shows: commands('bunx kroma check', 'bunx kroma audit'),
+  },
+  {
+    title: m.dev_pub_repo,
+    body: m.dev_pub_repo_body,
+    shows: commands(
+      'git add --all && git commit -m "First version"',
+      'gh repo create tonight --public --source . --push',
+    ),
+  },
+  {
+    title: m.dev_pub_release,
+    body: m.dev_pub_release_body,
+    shows: () => (
+      <Printout title={m.dev_start_window()} command="bunx kroma publish" lines={OUTPUTS.publish} />
+    ),
+  },
+  {
+    title: m.dev_pub_install,
+    body: () => m.dev_pub_install_body({ path: registries() }),
+    shows: () => <StoreEntry />,
+  },
+  {
+    title: m.dev_pub_fix,
+    body: m.dev_pub_fix_body,
+    shows: commands('bunx kroma publish'),
+  },
+  {
+    title: m.dev_pub_list,
+    body: m.dev_pub_list_body,
+    shows: () => <Entry />,
+  },
+];
+
+/** From a folder on a computer to a catalog any server can add. */
+export function Publish() {
+  return (
+    <Section id="publish" title={m.dev_publish_title()} lead={m.dev_publish_lead()}>
+      <ol>
+        {STEPS.map(({ title, body, shows }, index) => (
+          <li
+            key={title()}
+            className="grid gap-x-20 gap-y-6 border-t border-border py-10 lg:grid-cols-2"
+          >
+            <div className="flex gap-6">
+              <span aria-hidden className="w-5 flex-none font-display text-2xl font-bold">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-2xl font-bold tracking-[-0.025em]">{title()}</h3>
+                <p className="mt-2 text-pretty text-lg leading-relaxed text-muted">
+                  <Rich to={COMMUNITY_LIST}>{body()}</Rich>
+                </p>
+              </div>
+            </div>
+            <div className="min-w-0">{shows()}</div>
+          </li>
         ))}
-      </dl>
+      </ol>
       <a
         href={guide('publishing.md')}
         target="_blank"
         rel="noreferrer noopener"
-        className={`mt-8 inline-block ${textLink}`}
+        className={`inline-block ${textLink}`}
       >
         {m.dev_guide()}
       </a>
-    </div>
-  );
-}
-
-/** From a repository on GitHub to a catalog any server can add. */
-export function Publish() {
-  return (
-    <Section id="publish" title={m.dev_publish_title()} lead={m.dev_publish_lead()}>
-      <div className="grid items-start gap-x-20 gap-y-12 lg:grid-cols-2">
-        <div className="min-w-0">
-          <Printout
-            title={m.dev_start_window()}
-            command="bunx kroma publish"
-            lines={OUTPUTS.publish}
-          />
-          <StoreEntry />
-        </div>
-        <Facts />
-      </div>
     </Section>
   );
 }

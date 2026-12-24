@@ -1,0 +1,5 @@
+{
+  "actions.next": "When is the next episode?",
+  "next.airs": "{title} is back on {date}",
+  "next.unknown": "No date yet for {title}"
+}

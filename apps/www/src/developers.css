@@ -148,28 +148,131 @@
   animation: rise 0.35s var(--ease-out);
 }
 
-.dev-picker {
-  display: grid;
-  gap: 1.75rem;
-}
-
-.dev-picker-files .dev-tab {
-  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.875rem;
-  font-weight: 500;
+.dev-walkthrough > .dev-tabs {
+  margin-bottom: 2rem;
 }
 
 @media (width >= 64rem) {
-  .dev-picker {
-    grid-template-columns: 19rem minmax(0, 1fr);
-    gap: 3.5rem;
+  .dev-walkthrough > .dev-tabs {
+    flex-wrap: wrap;
+    margin-inline-start: -1.125rem;
   }
+}
 
-  .dev-picker > .dev-tabs {
-    flex-direction: column;
-    gap: 0.125rem;
-    overflow: visible;
+.dev-walk {
+  display: grid;
+  grid-template: 'text' 'code' 'notes' / minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+@media (width >= 64rem) {
+  .dev-walk {
+    grid-template: 'text code' auto 'notes code' 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1.5rem 3.5rem;
   }
+}
+
+.dev-walk-text {
+  grid-area: text;
+}
+
+.dev-walk-code {
+  grid-area: code;
+  min-width: 0;
+}
+
+.dev-walk-notes {
+  grid-area: notes;
+}
+
+.dev-walk-picture {
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  margin-top: 1.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  object-fit: cover;
+}
+
+.dev-notes {
+  margin-inline: -0.875rem;
+}
+
+.dev-note {
+  display: flex;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+  text-align: start;
+  text-wrap: pretty;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.dev-note:hover {
+  color: var(--color-text);
+}
+
+.dev-note[aria-pressed='true'] {
+  color: var(--color-text);
+  background: #1b1b20;
+}
+
+.dev-note:focus-visible {
+  outline-offset: -2px;
+}
+
+.dev-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: #3b3b42;
+  user-select: none;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.dev-note[aria-pressed='true'] .dev-number,
+.dev-line-lit .dev-number {
+  color: #0d0d10;
+  background: #fff;
+}
+
+.dev-walk .dev-source-text {
+  position: relative;
+  padding-inline-start: 3rem;
+}
+
+.dev-line {
+  position: relative;
+  display: block;
+}
+
+.dev-line .dev-number {
+  position: absolute;
+  top: 0.15rem;
+  left: -2.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.6875rem;
+}
+
+.dev-line-lit .code-line {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: -0.5rem 0 0 rgb(255 255 255 / 0.1);
 }
 
 .dev-save {
@@ -256,5 +359,11 @@
   .code-ran .code-line,
   .dev-status-answered {
     animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dev-walk .dev-source-text {
+    scroll-behavior: smooth;
   }
 }

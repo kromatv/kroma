@@ -20,8 +20,19 @@ export const EXAMPLE_FILES = [
 
 export type ExamplePath = (typeof EXAMPLE_FILES)[number];
 
+/** The files the page shows of each smaller example, by the name of its folder. */
+export const SMALL_FILES = {
+  dim: ['server/src/lib.rs', 'server/src/tests.rs'],
+  week: ['server/src/lib.rs', 'module.json'],
+  next: ['server/src/lib.rs', 'module.json'],
+  diary: ['server/src/lib.rs', 'ui/src/DiaryPage.tsx', 'migrations/0001_seen.sql'],
+  bedtime: ['ui/src/BedtimePage.tsx'],
+} as const;
+
+export type SmallName = keyof typeof SMALL_FILES;
+
 export interface SourceFile {
-  path: ExamplePath;
+  path: string;
   code: string;
   lines: CodeWord[][];
 }

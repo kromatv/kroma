@@ -6,11 +6,13 @@ import { m } from '#site/paraglide/messages';
 
 const PARTS = [
   { id: 'try', label: m.dev_nav_try },
+  { id: 'inside', label: m.dev_nav_inside },
   { id: 'create', label: m.dev_nav_create },
+  { id: 'build', label: m.dev_nav_build },
   { id: 'examples', label: m.dev_nav_examples },
   { id: 'test', label: m.dev_nav_test },
   { id: 'publish', label: m.dev_nav_publish },
-  { id: 'commands', label: m.dev_nav_commands },
+  { id: 'help', label: m.dev_nav_help },
 ] as const;
 
 /** The top of the developer page: the command that starts a module, and what is under it. */

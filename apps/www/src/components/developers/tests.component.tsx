@@ -1,8 +1,11 @@
 import { useId, useState } from 'react';
+import { CodeRows } from '#site/components/developers/code-rows.component';
 import { Printout } from '#site/components/developers/printout.component';
 import { SourceWindow } from '#site/components/developers/source-window.component';
 import { TabList } from '#site/components/developers/tab-list.component';
+import { Rich } from '#site/components/rich.component';
 import { Section } from '#site/components/section.component';
+import { PanelTitle } from '#site/components/title.component';
 import { OUTPUTS } from '#site/lib/developers/outputs';
 import { sourceOf } from '#site/lib/developers/scenes';
 import { m } from '#site/paraglide/messages';
@@ -43,7 +46,30 @@ type TestId = keyof typeof TESTS;
 
 const IDS = ['route', 'server', 'event', 'audit'] as const satisfies readonly TestId[];
 
-/** The tests of the example, and what they print. */
+const KIT = [
+  { code: '.signed_in(user)', says: m.dev_test_signed },
+  { code: '.anonymous()', says: m.dev_test_anonymous },
+  { code: '.with_settings(json)', says: m.dev_test_settings },
+  { code: '.with_core_rows("items", json)', says: m.dev_test_rows },
+  { code: '.run_job("tonight.pick")', says: m.dev_test_job },
+  { code: '.emit("viewing.ended", json)', says: m.dev_test_emit },
+  { code: 'FakeUpstream::new()', says: m.dev_test_upstream },
+  { code: '.host().notifications()', says: m.dev_test_notices },
+] as const;
+
+function Kit() {
+  return (
+    <div className="mt-20">
+      <PanelTitle className="mb-6">{m.dev_test_kit()}</PanelTitle>
+      <CodeRows rows={KIT.map(({ code, says }) => ({ code, says: says() }))} />
+      <p className="mt-8 max-w-[42rem] text-pretty text-lg leading-relaxed text-muted">
+        <Rich>{m.dev_test_ci()}</Rich>
+      </p>
+    </div>
+  );
+}
+
+/** The tests of the example, what they print, and what a test can call. */
 export function Tests() {
   const [chosen, setChosen] = useState<TestId>('route');
   const panel = useId();
@@ -66,6 +92,7 @@ export function Tests() {
           <Printout title={m.dev_start_window()} command={command} lines={prints} />
         </div>
       </div>
+      <Kit />
     </Section>
   );
 }

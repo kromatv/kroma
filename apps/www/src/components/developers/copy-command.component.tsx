@@ -26,8 +26,9 @@ export function CopyCommand({ command = 'bunx @kromatv/sdk create' }: Readonly<C
         $
       </span>
       <span className="flex min-w-0 flex-wrap gap-x-[1ch]">
-        {command.split(' ').map((word) => (
-          <span key={word}>{word}</span>
+        {command.split(' ').map((word, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- words of a command keep their order
+          <span key={index}>{word}</span>
         ))}
       </span>
       <Icon size={18} stroke={1.75} aria-hidden className="flex-none" />

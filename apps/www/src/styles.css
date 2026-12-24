@@ -61,7 +61,7 @@
   z-index: 1;
 }
 
-html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, pre *, code *)) {
+html:lang(ar) .font-mono:not(:is(pre, code, kbd, samp, bdi, pre *, code *)) {
   font-family: var(--font-sans);
 }
 

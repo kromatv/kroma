@@ -1,0 +1,5 @@
+{
+  "notice.label": "Les nouveautés de la semaine",
+  "notice.title": "Nouveaux films pour le week-end : {count}",
+  "notice.body": "{title} est le dernier arrivé."
+}

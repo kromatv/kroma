@@ -187,4 +187,11 @@ The `.kmod` file is the whole module. It installs from **Admin** >
   button on each film, a row on the home page, settings, a daily task, a
   notification and a webhook, in
   [`packages/cli/examples/tonight`](../../packages/cli/examples/tonight).
+  [kroma.tv/developers](https://kroma.tv/developers) explains its code line by
+  line.
+- Five small modules, one idea in each, under
+  [`packages/cli/examples`](../../packages/cli/examples): `dim` turns the lamps
+  down when a film starts, `week` tells everyone each Friday what is new, `next`
+  finds the date of the next episode, `diary` keeps a diary for each person, and
+  `bedtime` is a page with no Rust.
 - [All the module guides](../../modules/README.md).

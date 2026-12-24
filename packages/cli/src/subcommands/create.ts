@@ -23,7 +23,7 @@ export const create = defineCommand({
     },
     example: {
       type: 'string',
-      valueHint: 'tonight',
+      valueHint: 'tonight|bedtime|diary|dim|next|week',
       description: 'Start from a complete example instead of the questions',
     },
     storage: { type: 'boolean', description: 'The component keeps its own database' },

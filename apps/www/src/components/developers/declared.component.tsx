@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { CodeRows } from '#site/components/developers/code-rows.component';
 import { ModuleReach } from '#site/components/developers/module-reach.component';
 import { Printout } from '#site/components/developers/printout.component';
 import { Section } from '#site/components/section.component';
+import { PanelTitle } from '#site/components/title.component';
 import { CodeLine } from '#site/components/terminal/code-line.component';
 import { OUTPUTS } from '#site/lib/developers/outputs';
 import { sourceOf } from '#site/lib/developers/scenes';
@@ -42,6 +44,13 @@ function Declaration({ isDeclared, onDeclare }: Readonly<DeclarationProps>) {
   );
 }
 
+const PLACES = [
+  { code: '"api.tvmaze.com"', says: m.dev_reach_host },
+  { code: '"setting:webhook"', says: m.dev_reach_setting },
+  { code: '"lan"', says: m.dev_reach_lan },
+  { code: '"public"', says: m.dev_reach_public },
+] as const;
+
 /** What a module may reach, with its line in the manifest and without it. */
 export function Declared() {
   const [isDeclared, setIsDeclared] = useState(true);
@@ -58,6 +67,8 @@ export function Declared() {
           <ModuleReach isOnline={isDeclared} />
         </div>
       </div>
+      <PanelTitle className="mb-6 mt-20">{m.dev_reach_title()}</PanelTitle>
+      <CodeRows rows={PLACES.map(({ code, says }) => ({ code, says: says() }))} />
     </Section>
   );
 }
