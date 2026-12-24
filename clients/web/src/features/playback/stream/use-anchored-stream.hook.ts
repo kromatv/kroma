@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   type AudioChoice,
   useAudioChoice,
@@ -21,6 +21,8 @@ export interface AnchoredStream extends AudioChoice, EngineChoice, StreamProbe {
   /** Null until it is known where the viewing opens. */
   bootAnchor: number | null;
   restartAt: (absSec: number) => void;
+  /** Opens the stream again, even where it was last opened. */
+  reopenAt: (absSec: number) => void;
   /** Names the `<video>` this stream plays in: a new value is a new element. */
   mounted: string;
 }
@@ -32,13 +34,14 @@ export function useAnchoredStream(item: MovieView, held?: HeldStart): AnchoredSt
   const { anchor, setAnchor, bootAnchor } = useResumeAnchor(item, client, resumeFrom(held, user));
   const audio = useAudioChoice(item);
   const engine = useEngineDecision(item);
-  const restartAt = useCallback((absSec: number) => setAnchor(Math.max(0, absSec)), [setAnchor]);
+  const { restartAt, reopenAt, openings } = useOpenings(setAnchor);
   const probe = useStreamProbe({
     itemId: item.id,
     decision: engine.decision,
     anchor,
     audioIndex: audio.audioIndex,
     booted: bootAnchor !== null,
+    openings,
     restartAt,
   });
   return {
@@ -48,6 +51,20 @@ export function useAnchoredStream(item: MovieView, held?: HeldStart): AnchoredSt
     anchor,
     bootAnchor,
     restartAt,
-    mounted: `${item.id}:${anchor}:${audio.audioIndex}`,
+    reopenAt,
+    mounted: `${item.id}:${anchor}:${audio.audioIndex}:${openings}`,
   };
+}
+
+function useOpenings(setAnchor: (absSec: number) => void) {
+  const [openings, setOpenings] = useState(0);
+  const restartAt = useCallback((absSec: number) => setAnchor(Math.max(0, absSec)), [setAnchor]);
+  const reopenAt = useCallback(
+    (absSec: number) => {
+      restartAt(absSec);
+      setOpenings((count) => count + 1);
+    },
+    [restartAt],
+  );
+  return { restartAt, reopenAt, openings };
 }

@@ -72,6 +72,7 @@ export function useMediaSource(options: MediaSourceOptions): MediaSource {
   const hlsRef = useRef<HlsInstance | null>(null);
   const shakaRef = useRef<ShakaPlayerLike | null>(null);
 
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `mounted` is the trigger; the <video> is keyed by it.
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !source) {
@@ -81,7 +82,7 @@ export function useMediaSource(options: MediaSourceOptions): MediaSource {
       { v, ...source, hlsRef, shakaRef, setUseHls, setReady, ...routeFailures() },
       webRuntime,
     );
-  }, [webRuntime, videoRef, source, setReady, routeFailures]);
+  }, [webRuntime, videoRef, source, stream.mounted, setReady, routeFailures]);
 
   return { hlsRef, shakaRef, useHls };
 }

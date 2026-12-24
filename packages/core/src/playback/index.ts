@@ -9,3 +9,4 @@ export * from './resume';
 export * from './shaka-master';
 export * from './stall-watch';
 export * from './stream-rescue';
+export * from './stream-route';

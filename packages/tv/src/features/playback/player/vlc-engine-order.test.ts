@@ -6,10 +6,10 @@ import { VlcEngine } from './vlc-engine';
 
 const client = fakeClient({ media: { streamUrl: () => 'file' } });
 
-function opened() {
+function opened(from = client) {
   const journal: string[] = [];
   const engine = new VlcEngine({
-    client,
+    client: from,
     item: movie('m1'),
     durationSec: 360,
     initialRendition: 0,
@@ -98,6 +98,38 @@ describe('VlcEngine reports', () => {
 
     expect(read(journal)).toEqual(['onTime 200']);
     expect(engine.viewState.seekMs).toBe(200_000);
+  });
+
+  it('opens the address in use for a restart once the server is reached at another one', () => {
+    let address = 'https://81.2.69.160/file';
+    const moving = fakeClient({ media: { streamUrl: () => address } });
+    const { engine, journal } = opened(moving);
+    read(journal);
+
+    address = 'https://home.kroma.example/file';
+    engine.restart(200.4);
+
+    expect(read(journal)).toEqual(['onSurfaceChange']);
+    expect(engine.source).toEqual({ uri: 'https://home.kroma.example/file', startMs: 200_400 });
+  });
+
+  it('opens the address in use where nobody draws its surface', () => {
+    let address = 'https://81.2.69.160/file';
+    const moving = fakeClient({ media: { streamUrl: () => address } });
+    const engine = new VlcEngine({
+      client: moving,
+      item: movie('m1'),
+      durationSec: 360,
+      initialRendition: 0,
+      startSec: 30,
+      direct: true,
+      listeners: { ...listenersInto([]), onSurfaceChange: undefined },
+    });
+
+    address = 'https://home.kroma.example/file';
+    engine.restart(0);
+
+    expect(engine.source).toEqual({ uri: 'https://home.kroma.example/file', startMs: 0 });
   });
 
   it('says it failed at once, and nothing at all once it is closed', () => {

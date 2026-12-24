@@ -133,7 +133,9 @@ direct base once one is in use. API requests go to the direct base; a request
 there that fails before an answer, or is still waiting when the route is dropped,
 drops the route and is sent again on the configured base when it is idempotent
 (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`). A `POST` is not sent twice: the
-server may already have acted on it.
+server may already have acted on it. A connection that dies in silence fails no
+request for minutes, so one that has waited four seconds asks `/api/health` on
+both bases, and the route is dropped when only the configured one answers.
 
 Media URLs (streams, artwork) follow a direct route at home only when the client
 was built with `directMedia`. A stream follows the public address in every
@@ -151,6 +153,13 @@ when to try: on sign-in, when told the network is back, on coming back to the
 foreground after a minute away, and every five minutes while on the configured
 base. Signing out drops the route. `useDirectConnection` in `@kromatv/ui` binds
 it to React with the engine's foreground and `online` signals.
+
+A film that is playing survives the loss of the route. Shaka and hls.js ask for
+it piece by piece, so each piece goes to the base in use at that moment
+(`streamAddresses`). A player that holds the one URL it was given (a file in a
+`<video>`, AVPlay, ExoPlayer, AVPlayer, VLC) keeps it while it answers; once it
+is dead and the base in use answers, the title is opened again where it stands
+(`reopenOnLostRoute`). What was buffered plays meanwhile.
 
 ## What each shell does
 
@@ -202,9 +211,9 @@ Narrower limits:
   address makes a request from the internet look private. A relay would then
   pass the proof, provided it also sits on the client's network at the route's
   address. Do not forward the server's port with source NAT.
-- a media URL built while direct keeps the LAN address. A film started at home
-  stops if the phone leaves the network mid-play; the next one is built on the
-  public base.
+- a film that loses its route stops for a few seconds when little of it was
+  buffered: the time to notice, and for a player that holds one URL, to open the
+  title again.
 - when the internet provider hands the address to someone else, a client already
   on it fails the handshake and goes back to its configured base, unless that
   person had a certificate signed for the address in the meantime. The server

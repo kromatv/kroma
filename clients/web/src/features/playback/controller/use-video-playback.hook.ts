@@ -9,6 +9,7 @@ import {
   useAnchoredStream,
 } from '#web/features/playback/stream/use-anchored-stream.hook';
 import { useDirectRescue } from '#web/features/playback/engine/use-direct-rescue.hook';
+import { useLostRoute } from '#web/features/playback/engine/use-lost-route.hook';
 import { useElementState } from '#web/features/playback/element/use-element-state.hook';
 import { useFullscreenState } from '#web/features/playback/element/use-fullscreen-state.hook';
 import { useMediaSource } from '#web/features/playback/engine/use-media-source.hook';
@@ -122,6 +123,7 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
   });
   const fs = useFullscreenState();
   useDirectRescue(videoRef, stream);
+  useLostRoute(source, stream.reopenAt, getPosition);
 
   const mode = modeOf(decision);
   return {
@@ -140,6 +142,7 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
     audioTracks: stream.audioTracks,
     audioIndex: stream.audioIndex,
     anchor,
+    mounted,
     baseSec,
   };
 }

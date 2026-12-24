@@ -12,6 +12,8 @@ interface ProbeInput {
   anchor: number;
   audioIndex: number;
   booted: boolean;
+  /** Moves each time the stream is wanted again as it is. */
+  openings: number;
   restartAt: (absSec: number) => void;
 }
 
@@ -34,6 +36,7 @@ const PROBE_FIELDS = [
   'decision',
   'anchor',
   'audioIndex',
+  'openings',
   'renewals',
 ] as const satisfies readonly (keyof Probe)[];
 
@@ -78,7 +81,7 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
  * asks again from `resumeAt` when the refusal came mid-film.
  */
 export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe {
-  const { itemId, decision, anchor, audioIndex, booted } = input;
+  const { itemId, decision, anchor, audioIndex, booted, openings } = input;
   const { media } = useWebRuntime().client;
   const { failure, setFailure, renewals, refused, accepted } = useStreamRefusal(restartAt);
   const { start, startOver, ...answered } = useAnsweredStream(decision);
@@ -88,7 +91,7 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     setFailure(null);
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `renewals` is the retry trigger.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `renewals` and `openings` are the retry triggers.
   useEffect(() => {
     if (!booted || decision.kind === 'direct') {
       return undefined;
@@ -113,7 +116,7 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     return () => {
       cancelled = true;
     };
-  }, [itemId, decision, anchor, audioIndex, booted, renewals, refused, accepted, start]);
+  }, [itemId, decision, anchor, audioIndex, booted, openings, renewals, refused, accepted, start]);
 
   return { ...answered, failure, refused, fail: setFailure };
 }

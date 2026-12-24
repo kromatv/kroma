@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createRequestContext } from './request-context';
-import { createRoute, type Route } from './route';
+import { type Answers, createRoute, type Route } from './route';
 
 const CANONICAL = 'https://kroma.example';
 const LAN = 'http://192.168.1.2:4040';
@@ -47,6 +47,20 @@ const unreachableLan: Reply = async (url) => {
   }
   return answer();
 };
+
+const silentLan: Reply = (url, init) =>
+  url.startsWith(LAN)
+    ? new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')));
+      })
+    : Promise.resolve(answer());
+
+const alive =
+  (...bases: string[]): Answers =>
+  async (base) =>
+    bases.includes(base);
+
+afterEach(() => vi.useRealTimers());
 
 describe('the route', () => {
   it('starts on the canonical base and switches to a direct one', () => {
@@ -130,6 +144,33 @@ describe('the route', () => {
   });
 });
 
+describe('verifying the direct route', () => {
+  it.each([
+    { found: 'nobody there and somebody at the canonical base', at: [CANONICAL], kept: undefined },
+    { found: 'nobody anywhere', at: [], kept: LAN },
+    { found: 'somebody there', at: [LAN, CANONICAL], kept: LAN },
+  ])('leaves it on $kept when it finds $found', async ({ at, kept }) => {
+    const route = createRoute(CANONICAL);
+    route.useDirect(LAN);
+
+    await route.verify(LAN, alive(...at));
+
+    expect(route.direct()).toBe(kept);
+  });
+
+  it('asks once for everything that waits on it, and again later', async () => {
+    const route = createRoute(CANONICAL);
+    route.useDirect(LAN);
+    const answers = vi.fn(alive(LAN));
+
+    await Promise.all([route.verify(LAN, answers), route.verify(LAN, answers)]);
+    expect(answers.mock.calls).toEqual([[LAN], [CANONICAL]]);
+    await route.verify(LAN, answers);
+
+    expect(answers).toHaveBeenCalledTimes(4);
+  });
+});
+
 describe('a request on the direct route', () => {
   it('goes to the direct base, and URLs for a player follow the media base', async () => {
     const route = createRoute(CANONICAL, { directMedia: true });
@@ -199,14 +240,7 @@ describe('a request on the direct route', () => {
   it('moves to the canonical base when the route is dropped while it waits', async () => {
     const route = createRoute(CANONICAL);
     route.useDirect(LAN);
-    const { ctx, urls } = over(route, (url, init) => {
-      if (!url.startsWith(LAN)) {
-        return Promise.resolve(answer());
-      }
-      return new Promise((_, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')));
-      });
-    });
+    const { ctx, urls } = over(route, silentLan);
 
     const pending = ctx.get('/items/:id', Item, { params: { id: 'i1' } });
     await Promise.resolve();
@@ -214,6 +248,39 @@ describe('a request on the direct route', () => {
 
     await expect(pending).resolves.toEqual({ id: 'i1' });
     expect(urls).toEqual([`${LAN}/api/items/i1`, `${CANONICAL}/api/items/i1`]);
+  });
+
+  it('has the route verified once it has waited four seconds, and leaves a silent one', async () => {
+    vi.useFakeTimers();
+    const route = createRoute(CANONICAL);
+    route.useDirect(LAN);
+    const { ctx, urls } = over(route, silentLan);
+
+    const pending = ctx.get('/items/:id', Item, { params: { id: 'i1' } });
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(urls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5001);
+
+    await expect(pending).resolves.toEqual({ id: 'i1' });
+    expect(urls).toEqual([
+      `${LAN}/api/items/i1`,
+      `${LAN}/api/health`,
+      `${CANONICAL}/api/health`,
+      `${CANONICAL}/api/items/i1`,
+    ]);
+    expect(route.direct()).toBeUndefined();
+  });
+
+  it('has nothing verified once it was answered', async () => {
+    vi.useFakeTimers();
+    const route = createRoute(CANONICAL);
+    route.useDirect(LAN);
+    const { ctx, urls } = over(route, async () => answer());
+
+    await ctx.get('/items/:id', Item, { params: { id: 'i1' } });
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(urls).toEqual([`${LAN}/api/items/i1`]);
   });
 
   it('is never taken by a request pinned to the canonical base', async () => {

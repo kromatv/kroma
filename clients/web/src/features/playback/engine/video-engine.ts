@@ -5,6 +5,7 @@ import {
   type EngineDecision,
   type FailureRoute,
   itemBufferPlan,
+  streamAddresses,
   type WaitReason,
 } from '@kromatv/core';
 import type { WebEnginePref } from '#web/features/playback/engine/engine-pref';
@@ -49,6 +50,8 @@ export interface VideoPlayback {
   audioIndex: number;
   setAudio: (index: number) => void;
   anchor: number;
+  /** Names the `<video>` the stream plays in: a new value is a new element. */
+  mounted: string;
   /** Where the element's clock starts on the title's: the keyframe the server
    * cut at, which is at or before the `anchor` that was asked for. */
   baseSec: number;
@@ -114,7 +117,7 @@ export function attachMediaSource(
   webRuntime: Pick<WebRuntime, 'client'>,
 ): () => void {
   const { v, item, decision, startSec } = opts;
-  const { media } = webRuntime.client;
+  const { media, route } = webRuntime.client;
   const direct = decision.kind === 'direct';
   opts.setReady(false);
   opts.setUseHls(!direct);
@@ -128,13 +131,14 @@ export function attachMediaSource(
   // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
   // asks a remux for gigabytes, and the browser answers by evicting all film.
   const plan = itemBufferPlan(item);
+  const addresses = streamAddresses(route);
   const url = media.hlsMasterUrl(item.id, decision.aacMaster, startSec, opts.audioRel, {
     videoCodecs: decodableVideoCodecs(),
   });
   // Checked before `useNativeHls`: an explicit Shaka override wins, so the choice
   // is honoured even on Safari, where native HLS would otherwise take it.
   if (opts.useShaka) {
-    return attachShaka({ ...opts, url, plan });
+    return attachShaka({ ...opts, url, plan, addresses });
   }
-  return opts.useNativeHls ? playUrl(v, url) : attachHls({ ...opts, url, plan });
+  return opts.useNativeHls ? playUrl(v, url) : attachHls({ ...opts, url, plan, addresses });
 }

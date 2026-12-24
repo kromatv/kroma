@@ -3,6 +3,7 @@ import {
   type FailureRoute,
   type ShakaPlayable,
   startShakaMaster,
+  type StreamAddresses,
 } from '@kromatv/core';
 import { z } from 'zod';
 import { clearSource } from '#web/features/playback/engine/media-source';
@@ -41,6 +42,7 @@ export interface ShakaAttachment extends FailureRoute {
   v: HTMLVideoElement;
   url: string;
   plan: BufferPlan;
+  addresses: StreamAddresses;
   shakaRef: { current: ShakaPlayerLike | null };
 }
 
@@ -56,7 +58,7 @@ async function startShaka(
   attachment: ShakaAttachment,
   { stale, onMediaError }: { stale: () => boolean; onMediaError: () => void },
 ): Promise<void> {
-  const { v, url, plan, shakaRef } = attachment;
+  const { v, url, shakaRef } = attachment;
   shaka.polyfill.installAll();
   if (!shaka.Player.isBrowserSupported()) {
     v.src = url;
@@ -66,7 +68,13 @@ async function startShaka(
   shakaRef.current = player;
   v.addEventListener('error', onMediaError);
   // Shaka reports the same relative clock as hls.js, so it starts from 0 too.
-  await startShakaMaster(player, { media: v, url, startSec: 0, plan, route: attachment, stale });
+  await startShakaMaster(player, {
+    ...attachment,
+    media: v,
+    startSec: 0,
+    route: attachment,
+    stale,
+  });
 }
 
 /** Plays an anchored master through Shaka, or through the element in a browser
