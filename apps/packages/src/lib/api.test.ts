@@ -240,6 +240,17 @@ describe('the DSM feed at the root', () => {
     }
   });
 
+  it('sends an app drawing a link preview to /browse', async () => {
+    ghServing([release()]);
+
+    const preview = await machine('/', {
+      headers: { accept: '*/*', 'user-agent': 'WhatsApp/2.23.20.0 A' },
+    });
+
+    expect(preview.status).toBe(302);
+    expect(preview.headers.get('location')).toBe('https://packages.kroma.tv/browse');
+  });
+
   it('reads the arch and channel off an urlencoded POST body', async () => {
     ghServing([release()]);
     const res = await machine('/', {
