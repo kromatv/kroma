@@ -46,7 +46,13 @@ type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;
 // packages disagree on its name, so it rides in through `STROKE_PROP` instead.
 // `style` is loose for the same reason: the DOM build takes CSSProperties, the
 // native one react-native-svg's style, and both spread it onto their root.
-type Glyph = ComponentType<{ size?: number; color?: string; style?: object; className?: string }>;
+type Glyph = ComponentType<{
+  size?: number;
+  color?: string;
+  opacity?: number | string;
+  style?: object;
+  className?: string;
+}>;
 
 /** Glyphs keyed by Tabler's own export name (`IconWaveSine`): a namespace of the
  * package, or any part of one. */

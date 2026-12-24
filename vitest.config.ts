@@ -187,6 +187,10 @@ const nativeAlias = [
     find: /^(?:#ui|\.)\/lib\/host\/svg\.component$/,
     replacement: dir('./packages/ui/src/lib/host/svg.component.web.tsx'),
   },
+  {
+    find: /^#ui\/lib\/icons\/path-glyph$/,
+    replacement: dir('./packages/ui/src/lib/icons/path-glyph.web.tsx'),
+  },
   // The platform's own view and text, which only a device has.
   {
     find: /^#ui\/lib\/host\/native-host$/,

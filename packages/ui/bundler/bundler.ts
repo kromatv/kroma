@@ -1,7 +1,5 @@
 // Icon imports resolve by name, so no bundler can tree-shake them; the source is
 // scanned and only the names it mentions are kept.
-// Single file, no relative imports: required from both CommonJS and ESM, which
-// disagree about the `.ts` extension.
 
 import {
   type Dirent,
@@ -13,8 +11,11 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, sep } from 'node:path';
+import { drawingCall } from './drawings.ts';
 
-const GLYPH_SOURCE = join('packages', 'ui', 'src', 'lib', 'icons', 'glyph-source.ts');
+const ICONS = join('packages', 'ui', 'src', 'lib', 'icons');
+const GLYPH_SOURCE = join(ICONS, 'glyph-source.ts');
+const PATH_GLYPH = join(ICONS, 'path-glyph');
 
 type TablerPkg = '@tabler/icons-react' | '@tabler/icons-react-native';
 
@@ -242,15 +243,18 @@ export function iconPass(repoRoot: string): SourcePass | null {
   return scanPass(iconScan(repoRoot, '@tabler/icons-react'));
 }
 
-function emit(scan: IconScan): Subset {
+function emit(repoRoot: string, scan: IconScan): Subset {
   const names = [...scan.used].sort(byCodeUnit);
-  // Per-icon default imports, so the result does not depend on Tabler's barrel
-  // being shakeable.
+  const drawings = names.map(
+    (name) => `  ${name}: ${drawingCall(scan.available.get(name) ?? '')},`,
+  );
   return {
     code: [
-      ...names.map((n) => `import ${n} from ${JSON.stringify(scan.available.get(n))};`),
-      `export const EXPORTS = { ${names.join(', ')} };`,
-      'export const FALLBACK = IconHelpCircle;',
+      `import { filled, outline } from ${JSON.stringify(join(repoRoot, PATH_GLYPH))};`,
+      'export const EXPORTS = {',
+      ...drawings,
+      '};',
+      'export const FALLBACK = EXPORTS.IconHelpCircle;',
     ].join('\n'),
     note: `[kroma-ui] ${names.length} of ${scan.available.size} Tabler icons kept`,
   };
@@ -262,7 +266,7 @@ function iconSubset(repoRoot: string, pkg: TablerPkg): Subset {
   if (pass) {
     walkSources(sourceRoots(repoRoot), [pass]);
   }
-  scan.subset ??= emit(scan);
+  scan.subset ??= emit(repoRoot, scan);
   return scan.subset;
 }
 
