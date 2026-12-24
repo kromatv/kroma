@@ -21,7 +21,20 @@ sysctl --quiet --load /etc/sysctl.d/90-kroma-relay.conf
 card=$(ip -4 route show default | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)
 [ -z "$card" ] || tc qdisc replace dev "$card" root fq
 
+far=kroma-relay-far.service
+wanted=$(systemctl is-enabled "$far" 2>/dev/null || true)
+[ -f "$here/kroma_far.o" ] || wanted=disabled
+if [ "$wanted" != disabled ]; then
+  install -D -m 755 "$here/far" /usr/local/lib/kroma-relay/far
+  install -D -m 644 "$here/kroma_far.o" /usr/local/lib/kroma-relay/kroma_far.o
+  install -m 644 "$here/$far" "/etc/systemd/system/$far"
+fi
+
 systemctl daemon-reload
+if [ "$wanted" != disabled ]; then
+  systemctl --quiet enable "$far"
+  systemctl restart "$far" || echo "visitors far away get the kernel's own BBR" >&2
+fi
 running=$(systemctl list-units --plain --no-legend --state=active 'kroma-relay@*' | cut -d ' ' -f 1 | head -n 1)
 next=kroma-relay@blue.service
 [ "$running" != "$next" ] || next=kroma-relay@green.service

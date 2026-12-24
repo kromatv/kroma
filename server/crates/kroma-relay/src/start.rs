@@ -15,6 +15,7 @@ use tokio::signal::unix::{signal, SignalKind};
 use tracing_subscriber::EnvFilter;
 
 const BACKLOG: i32 = 4096;
+const FAR: &[u8] = b"kroma_far";
 const PATIENCE: Duration = Duration::from_secs(3600);
 const REPORTED_EVERY: Duration = Duration::from_secs(60);
 
@@ -62,6 +63,9 @@ fn listener(at: SocketAddr) -> Result<TcpListener> {
     socket
         .bind(&at.into())
         .with_context(|| format!("{at} cannot be listened on"))?;
+    if socket.set_tcp_congestion(FAR).is_err() {
+        tracing::info!("visitors far away get what this machine sends with to everybody");
+    }
     socket.listen(BACKLOG)?;
     Ok(TcpListener::from_std(socket.into())?)
 }

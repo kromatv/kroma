@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
  * kroma_far: the kernel's own BBR, for a visitor who is far away and on a radio.
  *
@@ -86,6 +86,8 @@ struct bbr___kernel {
 	__u32 full_bw;
 } __attribute__((preserve_access_index));
 
+enum { TCP_CONG_NON_RESTRICTED = 1 };
+
 struct tcp_congestion_ops {
 	void (*init)(struct sock *sk);
 	void (*cong_control)(struct sock *sk);
@@ -95,6 +97,7 @@ struct tcp_congestion_ops {
 	__u32 (*ssthresh)(struct sock *sk);
 	__u32 (*min_tso_segs)(struct sock *sk);
 	void (*set_state)(struct sock *sk);
+	__u32 flags;
 	char name[16];
 };
 
@@ -282,5 +285,6 @@ struct tcp_congestion_ops kroma_far = {
 	.ssthresh = (void *)far_ssthresh,
 	.min_tso_segs = (void *)far_min_tso_segs,
 	.set_state = (void *)far_set_state,
+	.flags = TCP_CONG_NON_RESTRICTED,
 	.name = "kroma_far",
 };

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /* Puts kroma_far into the running kernel, or takes it out: far load FILE, far unload. */
 #include <errno.h>
 #include <stdio.h>
