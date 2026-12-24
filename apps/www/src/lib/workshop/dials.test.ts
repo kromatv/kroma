@@ -13,6 +13,10 @@ describe('groomedBy', () => {
     expect(Number(some) / Number(few)).toBeCloseTo(Number(many) / Number(some), 1);
   });
 
+  it('lets them grow to almost half of the ball', () => {
+    expect(groomedBy({ ...START, long: 1 }).long).toBeCloseTo(0.45);
+  });
+
   it('leaves the hairs short, loose and straight with every dial down', () => {
     expect(groomedBy({ hairs: 0, long: 0, tufts: 0, comb: 0 })).toEqual({
       hairs: 60,

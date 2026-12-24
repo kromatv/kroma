@@ -149,6 +149,7 @@ describe('FarAway', () => {
   it('goes as far as the reader sends it', async () => {
     open(FAR);
     await screen.findByText(/metres/);
+    expect(screen.getByText('2.5 m')).toBeDefined();
 
     turn('Distance', 1);
 

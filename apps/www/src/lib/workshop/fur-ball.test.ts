@@ -60,6 +60,35 @@ describe('planted', () => {
     expect(Math.min(...nears)).toBeLessThan(0.3);
   });
 
+  it('draws a hair as a ribbon that starts and ends in a point', () => {
+    const { index, attributes } = planted(1);
+
+    expect(rows(attributes.position ?? expect.unreachable('it has no shape'))).toEqual(
+      [
+        [0, 0],
+        [-1, Math.fround(0.4)],
+        [1, Math.fround(0.4)],
+        [0, 1],
+      ].map(([x, y]) => new Vector3(x, y, 0)),
+    );
+    expect([...(index?.array ?? [])]).toEqual([0, 1, 2, 2, 1, 3]);
+  });
+
+  it('lets them lean every way, as far as each other, and grow to every length', () => {
+    const wild = planted(MANY).getAttribute('wild');
+    const lean = rows(wild);
+    const long = lean.map((_, at) => wild.getW(at));
+
+    for (const way of ['x', 'y', 'z'] as const) {
+      const leans = lean.map((each) => each[way]);
+      expect(Math.min(...leans)).toBeCloseTo(-1, 1);
+      expect(Math.max(...leans)).toBeCloseTo(1, 1);
+    }
+    expect(middleOf(lean)).toBeLessThan(0.1);
+    expect(Math.min(...long)).toBeCloseTo(0, 1);
+    expect(Math.max(...long)).toBeCloseTo(1, 1);
+  });
+
   it('plants the same hairs each time, and no two alike', () => {
     const [once, again] = [planted(MANY), planted(MANY)].map((hairs) =>
       [...hairs.getAttribute('wild').array].map((number) => number.toFixed(5)),
@@ -98,10 +127,19 @@ describe('FurBall', () => {
     }
   });
 
-  it('wears the six colours of the ring', () => {
+  it('wears the six colours of the ring, on a skin that the hairs grow from', () => {
     const [skin] = partsOf(new FurBall(MANY));
 
+    skin?.geometry.computeBoundingSphere();
+
     expect(skin?.material.uniforms.uColors?.value).toHaveLength(6);
+    expect(skin?.geometry.boundingSphere?.radius).toBeCloseTo(1);
+  });
+
+  it('is drawn whole when its middle is out of the picture', () => {
+    const [, hairs] = new FurBall(MANY).children;
+
+    expect(hairs?.frustumCulled).toBe(false);
   });
 
   it('gives back the memory of all that it drew', () => {

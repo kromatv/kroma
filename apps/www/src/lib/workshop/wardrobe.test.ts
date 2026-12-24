@@ -17,6 +17,12 @@ describe('written', () => {
     );
   });
 
+  it('writes the only thing it wears inside it too', () => {
+    expect(written({ ...BARE, head: 'Bow' })).toBe(
+      '<Kromie.Root who="coco" mood="joy" move="wave">\n  <Kromie.Bow />\n</Kromie.Root>',
+    );
+  });
+
   it('closes itself when it wears nothing', () => {
     expect(written(BARE)).toBe('<Kromie.Root who="coco" mood="joy" move="wave" />');
   });

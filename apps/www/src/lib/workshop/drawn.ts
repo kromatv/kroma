@@ -17,7 +17,7 @@ export function watchHairs(kromie: Object3D, onDrawn: (drawn: Drawn) => void): (
     return () => undefined;
   }
   const { geometry } = hairs;
-  let before = 0;
+  let before: number | undefined;
   hairs.onAfterRender = () => {
     const triangles = BODY + (geometry.instanceCount * geometry.drawRange.count) / 3;
     if (triangles !== before) {

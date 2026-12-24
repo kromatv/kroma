@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
-import { InstancedBufferGeometry, type Object3D, type Vector3 } from 'three';
+import { InstancedBufferGeometry, type Object3D, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { perform } from '#site/components/scene/theatre.fixture';
 import { groomedBy, START } from '#site/lib/workshop/dials';
@@ -73,6 +73,16 @@ describe('LiveFamily', () => {
 
     expect(six.map((kromie) => kromie.parent?.position.y)).toEqual(heights);
   });
+
+  it('stands every step on one floor', async () => {
+    const { state } = await perform(<LiveFamily />, WIDE);
+
+    const feet = state.scene.children
+      .flatMap(({ children }) => children)
+      .map(({ position, children: [step] }) => position.y + (step?.children[1]?.position.y ?? 0));
+
+    expect(feet.map((height) => height.toFixed(3))).toEqual(Array(6).fill('-0.055'));
+  });
 });
 
 describe('LiveLayers', () => {
@@ -117,7 +127,10 @@ describe('LiveFarAway', () => {
   it('walks to where the reader sends it, and does not jump there', async () => {
     const onDrawn = vi.fn();
     const { show } = await perform(<LiveFarAway away={2} onDrawn={onDrawn} />);
-    expect(view?.(1, 0).from.z).toBe(2);
+    expect(view?.(1, 0)).toEqual({
+      from: new Vector3(0, 0.33 + 0.16, 2),
+      at: new Vector3(0, 0.33, 0),
+    });
 
     await show(<LiveFarAway away={10} onDrawn={onDrawn} />);
     const [soon, later] = [view?.(1, 0.1).from.z, view?.(1, 60).from.z];
