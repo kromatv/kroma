@@ -11,15 +11,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HEADER_BUTTON } from '#mobile/player/header-button';
 import { PlayerRoomContext } from '#mobile/player/room/player-room';
 import { playerRoom } from '#mobile/player/room/room.fixture';
 
 const account = vi.hoisted(() => ({ user: { id: 'u-max', kids: false } }));
 
 vi.mock('#mobile/lib/session', () => ({ useSession: () => account }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { OutsideRoom, RoomActions, RoomBeside, RoomFaces, RoomInstead, RoomOverlay, RoomSight } =
   await import('#mobile/player/room/room-chrome.component');
+const { PortraitHeader } = await import('#mobile/player/portrait-header.component');
 
 const ANA = { userId: 'u-ana', name: 'Ana' };
 const MAX = { userId: 'u-max', name: 'Max' };
@@ -152,6 +155,23 @@ describe('the room buttons of a phone player', () => {
     const { container } = render(onScreen(<RoomActions />));
 
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('the top of an upright player in a room', () => {
+  it('draws the room buttons the way it draws its own', () => {
+    inRoom(
+      <PortraitHeader onBack={vi.fn()} onCast={vi.fn()} onSettings={vi.fn()}>
+        <RoomActions look={HEADER_BUTTON} />
+      </PortraitHeader>,
+    );
+
+    const fills = screen
+      .getAllByRole('button')
+      .map((button) => getComputedStyle(button).backgroundColor);
+
+    expect(fills).toHaveLength(5);
+    expect(new Set(fills)).toEqual(new Set(['rgba(0, 0, 0, 0)']));
   });
 });
 

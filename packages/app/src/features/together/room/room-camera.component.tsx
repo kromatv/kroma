@@ -1,6 +1,7 @@
 import { useCallNow } from '@kromatv/core/react';
 import { CallButton } from '#app/features/together/room/call-button.component';
 import { cameraNotice } from '#app/features/together/room/call-notice';
+import type { RoomButtonLook } from '#app/features/together/room/room-button-look';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
 const ICONS = { on: 'video', off: 'video-off' } as const;
@@ -10,7 +11,7 @@ const ICONS = { on: 'video', off: 'video-off' } as const;
  *  stayed off: the device refused it (PLAY-158), or the room has as many as it
  *  takes (PLAY-150). Nothing until the server takes calls in the room, and
  *  nothing on a shell that draws no faces. */
-export function RoomCamera({ diameter }: Readonly<{ diameter?: number }>) {
+export function RoomCamera({ look }: Readonly<{ look?: RoomButtonLook }>) {
   const { FacePicture } = useAppPlatform();
   const { call, state } = useCallNow();
   if (!call || !state.open || !FacePicture) {
@@ -24,7 +25,7 @@ export function RoomCamera({ diameter }: Readonly<{ diameter?: number }>) {
     <CallButton
       label="together.camera.label"
       icons={ICONS}
-      diameter={diameter}
+      look={look}
       state={state.camera}
       turnOn={show}
       turnOff={() => call.hide()}

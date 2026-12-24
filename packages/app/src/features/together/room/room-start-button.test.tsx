@@ -14,6 +14,7 @@ import {
   stubServer,
 } from '#app/features/together/start-flow.fixture';
 import { STAGED_MEMBERS, VIEWER } from '#app/features/together/room/room-chrome.fixture';
+import type { RoomButtonLook } from '#app/features/together/room/room-button-look';
 import type { RoomStartOffer } from '#app/features/together/room/room-panel-state';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
 import { RoomStartButton } from '#app/features/together/room/room-start-button.component';
@@ -42,13 +43,15 @@ function offered(): RoomStartOffer & { onStarted: ReturnType<typeof vi.fn<(room:
 function player({
   session = null,
   offer,
+  look,
 }: {
   session?: RoomSession | null;
   offer?: RoomStartOffer;
+  look?: RoomButtonLook;
 }) {
   onTitlePage(
     <RoomStage session={session} offer={offer} viewer={VIEWER} kids={false} title="Dune">
-      <RoomStartButton />
+      <RoomStartButton look={look} />
     </RoomStage>,
   );
 }
@@ -72,6 +75,15 @@ describe("a player's Watch together button", () => {
     player({ offer: offered() });
 
     expect(await button()).toBeTruthy();
+  });
+
+  it('is drawn as the bar it stands in asks', async () => {
+    stubServer(SERVER);
+
+    player({ offer: offered(), look: { variant: 'ghost', diameter: 40 } });
+
+    const { backgroundColor, width } = getComputedStyle(await button());
+    expect([backgroundColor, width]).toEqual(['rgba(0, 0, 0, 0)', '40px']);
   });
 
   it('opens the panel on the people who may watch, titled with what plays', async () => {

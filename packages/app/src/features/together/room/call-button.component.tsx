@@ -5,6 +5,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Button, Icon, IconButton, type IconName, Popover, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { CallNotice } from '#app/features/together/room/call-notice';
+import type { RoomButtonLook } from '#app/features/together/room/room-button-look';
 import { ControlsUp } from '#app/features/together/room/controls-up.component';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 
@@ -14,7 +15,7 @@ const SHOWN_MS = 6000;
 interface CallButtonProps {
   label: MessageKey;
   icons: { on: IconName; off: IconName };
-  diameter?: number;
+  look?: RoomButtonLook;
   state: DeviceState;
   /** Turns the device on, and gives what to say once it answered. */
   turnOn: () => Promise<CallNotice | null>;
@@ -41,7 +42,7 @@ function useSwitch({ state, turnOn, turnOff }: Readonly<CallButtonProps>) {
  *  hold the answer. What the settings do not hold goes by itself after a few
  *  seconds. */
 export function CallButton(props: Readonly<CallButtonProps>) {
-  const { label, icons, state, diameter = DIAMETER } = props;
+  const { label, icons, state, look } = props;
   const t = useT();
   const { shown, on, press, dismiss } = useSwitch(props);
   return (
@@ -49,7 +50,8 @@ export function CallButton(props: Readonly<CallButtonProps>) {
       <Popover.Trigger asChild>
         <IconButton
           icon={on ? icons.on : icons.off}
-          diameter={diameter}
+          diameter={DIAMETER}
+          {...look}
           active={on}
           pressed={on}
           disabled={state === 'opening'}
