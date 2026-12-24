@@ -11,6 +11,7 @@ mod reach;
 mod routes;
 
 use std::net::{IpAddr, Ipv4Addr};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 
 pub use challenge::Challenge;
@@ -30,6 +31,11 @@ use crate::services::settings::Settings;
 /// The admin switch, on by default. Off, no route inside the house is offered
 /// and the public address is never asked for.
 pub const ENABLED_KEY: &str = "directConnections";
+
+/// The admin switch of the way in from the internet, off by default. It is the
+/// remote access module's page that turns it on, and the module that has the
+/// router forward the port.
+pub const FROM_OUTSIDE_KEY: &str = "remoteDirect";
 
 /// Why the core asks an echo service for its public address.
 pub const PURPOSE: &str = "address";
@@ -78,6 +84,7 @@ pub struct Direct {
     origins: Arc<PublicOrigins>,
     proofs: Throttle,
     public_route: RwLock<PublicRoute>,
+    door: AtomicBool,
 }
 
 impl Direct {
@@ -88,6 +95,7 @@ impl Direct {
             origins: Arc::default(),
             proofs: Throttle::new(PROOFS_PER_MINUTE, 60),
             public_route: RwLock::default(),
+            door: AtomicBool::default(),
         }
     }
 
@@ -107,6 +115,16 @@ impl Direct {
             .public_route
             .write()
             .unwrap_or_else(PoisonError::into_inner) = route;
+    }
+
+    /// Whether this server listens for HTTPS because the way in from the internet
+    /// needs it, on a server whose own HTTPS is off.
+    pub fn has_door(&self) -> bool {
+        self.door.load(Ordering::Relaxed)
+    }
+
+    pub fn set_door(&self, is_open: bool) {
+        self.door.store(is_open, Ordering::Relaxed);
     }
 
     pub async fn offer(&self, settings: &Settings, asker: Asker) -> Offer {

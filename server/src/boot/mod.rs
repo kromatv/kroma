@@ -4,6 +4,7 @@
 #[cfg(target_os = "linux")]
 pub mod allocator;
 pub mod background;
+pub mod door;
 #[cfg(unix)]
 pub mod folders;
 #[cfg(feature = "hotpatch")]

@@ -12,8 +12,8 @@ these:
 
 | Way | Needs | Good for |
 | --- | --- | --- |
-| [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address, HTTPS turned on in KROMA | the fastest way: nothing between your device and the server |
-| [KROMA+](#with-kroma) | a KROMA+ licence, paid by the year or by the month | when your router cannot open a port, and you want nothing to set up |
+| [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address | the fastest way: nothing between your device and the server |
+| [KROMA+](#with-kroma) | a KROMA+ licence, paid by the year or by the month | when you want nothing to set up: KROMA opens a port when your router lets it, and the relay does the rest |
 | [Your own reverse proxy](#behind-your-own-reverse-proxy) | a domain name, a reverse proxy such as Caddy or nginx, port 443 open on your router | people who already run one |
 | A VPN to your home, such as WireGuard or Tailscale | the VPN app on each device | people who do not want KROMA on the internet at all |
 
@@ -24,16 +24,17 @@ these:
 
 ### Through a port on your router
 
-The **Remote access** module can ask your router to forward KROMA's HTTPS port to
-the server, over UPnP. Your devices then reach the server with nothing in
+The **Remote access** module can ask your router to forward an HTTPS port to the
+server, over UPnP. Your devices then reach the server with nothing in
 between, which is the fastest way to watch from outside.
 
 1. Open **Server** > **Modules** and install **Remote access**.
-2. Open **Server** > **Network** > **Settings**, turn on
-   **HTTPS (self-signed)**, and restart KROMA.
-3. Allow UPnP in your router's settings. Many routers allow it by default.
-4. Open **Server** > **Remote access**, and under **Direct connection (UPnP)**
+2. Allow UPnP in your router's settings. Many routers allow it by default.
+3. Open **Server** > **Remote access**, and under **Direct connection (UPnP)**
    turn on **Open a port on my router**.
+
+KROMA 0.1.40 and earlier also need **HTTPS (self-signed)** turned on in **Server** >
+**Network** > **Settings**, and a restart.
 
 KROMA shows **Looking for your router…** first. Some routers only announce
 themselves every few minutes, so this can take up to ten minutes. It then gets a
@@ -43,13 +44,14 @@ certificate while it runs, and closes the port when you turn the option off.
 
 An app that already reaches your server at another public address, a KROMA+
 address or your own domain, moves to this one by itself, videos included. It goes
-back to the first when this one stops answering. In an app that has no public
+back to the first when this one stops answering. Very far from home, an app keeps
+the first address when that is the better way. In an app that has no public
 address, enter this one. Your internet provider may change it from time to time.
 An app that also has the other address finds the new one through it.
 
 | KROMA shows | What to do |
 | --- | --- |
-| **HTTPS is off** | Do step 2. KROMA never opens its plain HTTP port. |
+| **HTTPS is off** | On KROMA 0.1.40 or earlier, turn on HTTPS as above. On a later version, another program uses the HTTPS port: choose another **HTTPS port** in **Server** > **Network** > **Settings**. KROMA never opens its plain HTTP port. |
 | **No router found** | Turn on UPnP in your router's settings. |
 | **Port open** | Your router did not give KROMA port `443`, the only one a certificate can be checked on, often because another device has it. Apps cannot use this address. Delete that rule on the router, and KROMA takes the port within 15 minutes. |
 | **No certificate** | The reason is shown below the status, and KROMA tries again by itself. Check that your internet provider does not block port `443`. |
@@ -67,8 +69,8 @@ VPN instead.
 > Turning the option on accepts its
 > [terms of service](https://letsencrypt.org/repository/). Your public address
 > then appears in public certificate logs, and everyone with an account on your
-> server can see it. At home, `https://192.168.1.50:4443` keeps the certificate
-> KROMA makes itself.
+> server can see it. If you turned on HTTPS for your home network,
+> `https://192.168.1.50:4443` keeps the certificate KROMA makes itself.
 
 ### With KROMA+
 
@@ -77,6 +79,16 @@ server connects to the relay, and your apps reach the server through it, so ther
 is no port to open and no domain to buy. The connection is encrypted between the
 app and your server: the relay carries it without being able to read it. Everything
 else in KROMA stays free, the direct connection above included.
+
+The relay is the backup. When you buy a plan or enter a licence, KROMA also turns on
+the [direct connection](#through-a-port-on-your-router): it asks your router to open a
+port, and if that works, your apps reach the server with nothing in between. If your
+router says no, everything goes through the relay, and you have nothing to do.
+
+With a direct connection, your home's public address appears in public certificate
+logs, and everyone with an account on your server can see it. To use the relay only,
+turn off **Connect directly when possible** before you pay or enter the licence, or
+**Open a port on my router** at any time.
 
 KROMA+ needs KROMA 0.1.40 or later on the server.
 
@@ -130,8 +142,8 @@ last day you paid for.
 
 A plan includes an amount of traffic a month and a top speed, shared by everyone
 who watches through the relay. The number of accounts on your server does not
-matter. The page shows how much traffic is used. What you watch at home, or over
-a direct connection, does not count.
+matter. The page shows how much traffic is used, and whether apps can connect
+directly. What you watch at home, or over a direct connection, does not count.
 
 | KROMA shows | What it means |
 | --- | --- |

@@ -23,6 +23,7 @@ pub(super) struct Opening {
     pub(super) router: Option<Router>,
     pub(super) held: Option<Held>,
     pub(super) looking_since: Option<Instant>,
+    pub(super) https_awaited_since: Option<Instant>,
     pub(super) searched: Option<Instant>,
     pub(super) next_try: Option<Instant>,
 }

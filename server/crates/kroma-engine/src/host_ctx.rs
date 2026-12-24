@@ -73,8 +73,9 @@ impl HostCtx for AppState {
     }
 
     fn setting_bool(&self, key: &str, default: bool) -> bool {
-        let forced = self.config.https_override.filter(|_| key == "httpsEnabled");
-        forced.unwrap_or_else(|| self.settings.get_bool(key, default))
+        let serving = || self.config.https_override.or(self.direct.has_door().then_some(true));
+        let known = (key == "httpsEnabled").then(serving).flatten();
+        known.unwrap_or_else(|| self.settings.get_bool(key, default))
     }
 
     fn setting_i64(&self, key: &str, default: i64) -> i64 {
@@ -311,6 +312,18 @@ mod tests {
         assert_eq!(state.setting_i64("httpsPort", 4443), 8443);
         assert!(!state.setting_bool("httpsRedirect", false));
         assert_eq!(state.setting_i64("cacheLimitDays", 7), 7);
+    }
+
+    #[test]
+    fn https_served_for_the_way_in_from_the_internet_is_on_to_a_module() {
+        let state = test_state();
+        let before = state.setting_bool("httpsEnabled", false);
+
+        state.direct.set_door(true);
+
+        assert!(!before);
+        assert!(state.setting_bool("httpsEnabled", false));
+        assert!(!state.setting_bool("httpsRedirect", false));
     }
 
     #[test]

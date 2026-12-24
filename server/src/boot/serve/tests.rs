@@ -1,5 +1,6 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
 use serde_json::json;
 use tokio::sync::oneshot;
 use tower::ServiceExt;
@@ -86,6 +87,31 @@ async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
     assert!(ended.is_ok());
     assert!(status_of(health).await.is_err());
     assert!(!t.supervisor.host_socket().exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_way_in_from_the_internet_opens_beside_a_server_whose_own_https_is_off() {
+    let t = quiet_app();
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = free.local_addr().unwrap().port().to_string();
+    drop(free);
+    store_settings(&t, &[(FROM_OUTSIDE_KEY, json!(true)), ("httpsPort", json!(port))]);
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let (stop, asked) = oneshot::channel::<()>();
+    let served = tokio::spawn(serving(&t).until(listener, async move {
+        let _ = asked.await;
+    }));
+
+    let opened = tokio::time::timeout(Duration::from_secs(10), async {
+        while !t.state.direct.has_door() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    stop.send(()).unwrap();
+
+    assert!(opened.is_ok());
+    assert!(served.await.unwrap().is_ok());
 }
 
 #[tokio::test(flavor = "multi_thread")]

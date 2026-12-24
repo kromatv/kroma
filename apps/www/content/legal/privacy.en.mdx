@@ -149,6 +149,17 @@ else, and looks again if you ask.
 internet show it, with the name you chose if you chose one. So is a domain of your own you
 attach to it. The address says nothing of who you are unless the name or the domain does.
 
+**With a direct connection, the IP address of your home is public too.** When you start a
+licence on a server, KROMA asks your router to open a port, so that films go straight from
+your home to your apps. If that works, your server gets a certificate from
+[Let's Encrypt](https://letsencrypt.org) for the public IP address of your home. The same
+registers show that address, and each new one your internet provider gives you, and they
+keep it for good. Everyone with an account on your server can see it too. The certificate
+does not pass through us. You can turn the direct connection off on the Remote access page
+of your server, before you start the licence or at any time after. Your server then closes
+the port and asks for no more certificates, but the registers keep what they already show.
+Without a licence, the same is true if you turn the direct connection on yourself.
+
 **A look from outside.** To see that the relay carries KROMA and nothing else, the licence
 service may open your server's address once a day, and the domain you attached, as any
 visitor would and without signing in. It keeps the result and nothing of the page.

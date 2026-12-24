@@ -14,11 +14,13 @@ export const OFFER: DirectOffer = {
   sameNetwork: true,
 };
 
-/** What one host on the network answers: its health, and its proofs by nonce. */
+/** What one host on the network answers: its health, and its proofs by nonce. It
+ * answers at once, unless `roundTripMs` says how far it is. */
 export interface Host {
   instanceId?: string;
   proofs?: Record<string, string>;
   hangs?: boolean;
+  roundTripMs?: number;
 }
 
 function answerOf(host: Host, url: string): object | undefined {
@@ -46,6 +48,9 @@ export function network(hosts: Record<string, Host>) {
       return new Promise<Response>((_, reject) => {
         init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
       });
+    }
+    if (host.roundTripMs !== undefined) {
+      await new Promise((arrive) => setTimeout(arrive, host.roundTripMs));
     }
     const body = answerOf(host, url);
     const text = body ? JSON.stringify(body) : '';

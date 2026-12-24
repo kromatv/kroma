@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import type { Answers } from '@kromatv/module-sdk/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Licence } from './api.gen';
-import { LICENCE, mount } from './plus.fixture';
+import { LICENCE, mount, VIEW } from './plus.fixture';
 import { PlusLicence } from './plus-licence.component';
 import type { PlusNotesProps } from './plus-notes.component';
 
@@ -10,7 +11,15 @@ const { traffic } = LICENCE;
 const TERABYTE = 1024 ** 4;
 const RESET = 'January 15, 2100';
 
-const show = (changed: Partial<Licence> = {}, known: Partial<PlusNotesProps> = {}) =>
+const DIRECT = { ...VIEW, direct: true };
+const OPEN = { state: 'open', ip: '203.0.113.7', untilMs: 0 };
+const PUBLIC_ROUTE = 'GET /admin/network/public-route';
+
+const show = (
+  changed: Partial<Licence> = {},
+  known: Partial<PlusNotesProps> = {},
+  answers: Answers = {},
+) =>
   mount(
     <PlusLicence
       licence={{ ...LICENCE, ...changed }}
@@ -18,7 +27,7 @@ const show = (changed: Partial<Licence> = {}, known: Partial<PlusNotesProps> = {
       isUnpaid={false}
       {...known}
     />,
-    {},
+    answers,
   );
 
 afterEach(cleanup);
@@ -96,5 +105,30 @@ describe('PlusLicence', () => {
     await show({}, { isStale: true });
 
     expect(screen.getByText('admin.plusStale')).toBeTruthy();
+  });
+
+  it.each([
+    ['goes through the relay while direct is off', { 'GET /remote': VIEW }, 'admin.plusMeterRelay'],
+    [
+      'goes through the relay until direct is ready',
+      { 'GET /remote': DIRECT, [PUBLIC_ROUTE]: { state: 'asking' } },
+      'admin.plusMeterWaiting',
+    ],
+    [
+      'goes straight to the apps once it is',
+      { 'GET /remote': DIRECT, [PUBLIC_ROUTE]: OPEN },
+      'admin.plusMeterDirect',
+    ],
+  ])('says that what is watched %s', async (_, answers, said) => {
+    await show({}, {}, answers);
+
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.getAllByText(/admin\.plusMeter/)).toHaveLength(1);
+  });
+
+  it.each(['blocked', 'ended'] as const)('says nothing of a way in once %s', async (state) => {
+    await show({ standing: { state } });
+
+    expect(screen.queryByText(/admin\.plusMeter/)).toBeNull();
   });
 });

@@ -44,6 +44,52 @@ describe('connectDirect', () => {
     expect(client.route.media()).toBe(PUBLIC);
   });
 
+  it.each([
+    { from: 'near by', direct: 100, usual: 20, outcome: { kind: 'direct', route: PUBLIC } },
+    { from: 'far away', direct: 101, usual: 150, outcome: { kind: 'canonical', reason: 'far' } },
+    { from: 'far from both', direct: 200, usual: 301, outcome: { kind: 'direct', route: PUBLIC } },
+  ])(
+    'measures the public address $from: $direct ms against $usual ms',
+    async ({ direct, usual, outcome }) => {
+      vi.useFakeTimers();
+      const { client } = clientOffering({ ...OFFER, routes: [PUBLIC], sameNetwork: false });
+      client.route.useDirect(PUBLIC);
+      const { fetch } = network({
+        [PUBLIC]: { ...OUR_SERVER, roundTripMs: direct },
+        [CANONICAL]: { roundTripMs: usual },
+      });
+
+      const attempt = connectDirect(client, { fetch });
+      await vi.advanceTimersByTimeAsync(5000);
+
+      await expect(attempt).resolves.toEqual(outcome);
+      expect(client.route.direct()).toBe(outcome.route);
+    },
+  );
+
+  it('takes a far public address when the usual one does not answer', async () => {
+    vi.useFakeTimers();
+    const { client } = clientOffering({ ...OFFER, routes: [PUBLIC], sameNetwork: false });
+    const { fetch } = network({ [PUBLIC]: { ...OUR_SERVER, roundTripMs: 300 } });
+
+    const attempt = connectDirect(client, { fetch });
+    await vi.advanceTimersByTimeAsync(5000);
+
+    await expect(attempt).resolves.toEqual({ kind: 'direct', route: PUBLIC });
+  });
+
+  it('never measures an address in the house', async () => {
+    vi.useFakeTimers();
+    const { client } = clientOffering(OFFER);
+    const { fetch, seen } = network({ [LAN]: { ...OUR_SERVER, roundTripMs: 400 } });
+
+    const attempt = connectDirect(client, { fetch });
+    await vi.advanceTimersByTimeAsync(1500);
+
+    await expect(attempt).resolves.toEqual({ kind: 'direct', route: LAN });
+    expect(seen).toHaveLength(2);
+  });
+
   it('probes only the side it is told to', async () => {
     const { client } = clientOffering({ ...OFFER, routes: [LAN, PUBLIC] });
     const house = network({});

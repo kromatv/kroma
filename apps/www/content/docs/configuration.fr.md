@@ -65,7 +65,7 @@ Ensuite, les bibliothèques se gèrent là, et les variables sont ignorées.
 
 | Variable | Valeur par défaut | Rôle |
 | --- | --- | --- |
-| `KROMA_HTTPS` | `0` | `1` sert aussi HTTPS, avec un certificat créé par KROMA. Consultez [HTTPS sur votre réseau local](network.md#activer-https-sur-votre-réseau-local). |
+| `KROMA_HTTPS` | désactivé | `1` sert aussi HTTPS, avec un certificat créé par KROMA. Consultez [HTTPS sur votre réseau local](network.md#activer-https-sur-votre-réseau-local). Réglé sur `0`, il empêche aussi [un port sur votre routeur](network.md#par-un-port-sur-votre-routeur) de fonctionner. |
 | `KROMA_HTTPS_PORT` | `4443` | Le port HTTPS. |
 | `KROMA_TLS_SANS` | aucune | Adresses et noms supplémentaires pour le certificat, comme `192.168.1.50,nas.home`. Nécessaire dans Docker. |
 | `KROMA_ACME_DIRECTORY` | Let's Encrypt | L'annuaire ACME de l'autorité qui signe le certificat de votre adresse publique. Consultez [un port sur votre routeur](network.md#par-un-port-sur-votre-routeur). |
@@ -102,7 +102,7 @@ Ensuite, les bibliothèques se gèrent là, et les variables sont ignorées.
 | Port | Ce qu'il sert |
 | --- | --- |
 | `4040` | l'application web, l'API et les flux vidéo, en HTTP |
-| `4443` | la même chose en HTTPS, quand `KROMA_HTTPS=1` |
+| `4443` | la même chose en HTTPS, quand `KROMA_HTTPS=1` ou tant que **Ouvrir un port sur mon routeur** est activé |
 
 | Dossier | Ce qu'il contient |
 | --- | --- |

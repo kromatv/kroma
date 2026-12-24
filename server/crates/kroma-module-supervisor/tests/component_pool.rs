@@ -126,6 +126,15 @@ fn a_worker_used_within_its_lifetime_is_kept() {
     assert_eq!(after, before);
 }
 
+fn dropped_once_idle(server: &Server) -> bool {
+    let mut empty = 0;
+    wait_until(|| {
+        let kept: usize = server.supervisor.memory().iter().map(|module| module.instances).sum();
+        empty = if kept == 0 { empty + 1 } else { 0 };
+        empty == 3
+    })
+}
+
 fn primary_once_quiet(server: &Server, threshold: usize, declares: &str) -> (Endpoint, String) {
     server.supervisor.keep_idle_workers_for(WORKER_LIFETIME / 2);
     server.supervisor.keep_idle_primaries_for(PRIMARY_LIFETIME, threshold);
@@ -140,10 +149,11 @@ fn primary_once_quiet(server: &Server, threshold: usize, declares: &str) -> (End
 fn the_idle_primary_of_a_module_running_more_than_one_instance_is_dropped_and_the_next_call_starts_another() {
     let server = Server::new("component-primary-dropped", NetworkAction::Direct);
     let (endpoint, before) = primary_once_quiet(&server, 1, TWO_INSTANCES);
-    std::thread::sleep(PRIMARY_LIFETIME * 3);
 
+    let dropped = dropped_once_idle(&server);
     let after = server.get(&endpoint, "/who").text();
 
+    assert!(dropped);
     assert_ne!(after, before);
 }
 
@@ -151,14 +161,26 @@ fn the_idle_primary_of_a_module_running_more_than_one_instance_is_dropped_and_th
 fn a_primary_started_again_after_a_drop_is_dropped_again_once_idle() {
     let server = Server::new("component-primary-dropped-twice", NetworkAction::Direct);
     let (endpoint, first) = primary_once_quiet(&server, 1, TWO_INSTANCES);
-    std::thread::sleep(PRIMARY_LIFETIME * 3);
+    let dropped = dropped_once_idle(&server);
     let second = server.get(&endpoint, "/who").text();
-    std::thread::sleep(PRIMARY_LIFETIME * 3);
 
+    let dropped_again = dropped_once_idle(&server);
     let third = server.get(&endpoint, "/who").text();
 
+    assert!(dropped && dropped_again);
     assert_ne!(second, first);
     assert_ne!(third, second);
+}
+
+#[test]
+fn an_instance_that_took_a_while_to_answer_is_still_dropped_once_idle() {
+    let server = Server::new("component-slow-dropped", NetworkAction::Direct);
+    let (endpoint, _) = primary_once_quiet(&server, 1, TWO_INSTANCES);
+    server.get(&endpoint, "/slow");
+
+    let dropped = dropped_once_idle(&server);
+
+    assert!(dropped, "{:?}", server.supervisor.memory());
 }
 
 #[test]

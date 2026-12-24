@@ -10,6 +10,7 @@ mod service;
 #[cfg(test)]
 mod tests;
 
+use std::mem::take;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -27,6 +28,7 @@ pub(crate) use licence::Licence;
 pub(crate) use routes::routes;
 use service::{now, Admission, Problem};
 
+use crate::direct::DIRECT_SETTING;
 use crate::kept;
 
 /// Where the core reads what it opens the relay with, `null` to close it.
@@ -39,6 +41,8 @@ struct Known {
     licence: Option<Licence>,
     problem: Option<Problem>,
     clock: Clock,
+    /// The next licence that runs turns the direct way in on.
+    goes_direct: bool,
 }
 
 /// KROMA+ for the admin page.
@@ -112,6 +116,11 @@ impl Plus {
         self.known().clock.read = now();
     }
 
+    /// Whether the licence that comes next turns the direct way in on too.
+    pub(crate) fn goes_direct(&self, is_wanted: bool) {
+        self.known().goes_direct = is_wanted;
+    }
+
     pub(crate) fn is_bought(&self) {
         self.known().clock.buying = Some(now());
     }
@@ -152,6 +161,9 @@ impl Plus {
         let mut known = self.known();
         if licence.as_ref().is_some_and(Licence::is_running) {
             known.clock.buying = None;
+            if take(&mut known.goes_direct) {
+                host.set_settings([(DIRECT_SETTING.to_string(), json!(true))].into());
+            }
         }
         known.licence = licence;
         known.problem = None;
