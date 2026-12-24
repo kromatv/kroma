@@ -1,0 +1,44 @@
+name: App Store listing
+
+# Sends the App Store page of the version not submitted yet, texts and pictures,
+# from fastlane/metadata/apple to App Store Connect. It never submits a version
+# and never touches a page Apple already published.
+#
+#   gh workflow run app-store.yml
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fastlane/metadata/apple/**'
+      - '.github/workflows/app-store.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: app-store-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    name: Send the listing
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      deployment: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
+      - run: bun run ci app-store send
