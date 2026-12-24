@@ -117,10 +117,10 @@ async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
     assert!(matches!(closed, Ok(0) | Err(_)));
 }
 
-async fn let_in(server: &Server, relay: SocketAddr) -> TlsStream<TcpStream> {
+async fn let_in(server: &Server, tail: u8, relay: SocketAddr) -> TlsStream<TcpStream> {
     let asked = async {
         loop {
-            match server.visited(relay).await {
+            match server.visited_from(tail, relay).await {
                 Ok(session) => return session,
                 Err(_) => sleep(Duration::from_millis(20)).await,
             }
@@ -135,12 +135,13 @@ async fn one_address_takes_so_many_places_and_the_servers_connections_none() {
     let key = identity(3);
     let server = server(relay.at, key.clone(), pass(&key, json!({}))).await;
 
-    let mut first = let_in(&server, relay.at).await;
-    let second = let_in(&server, relay.at).await;
+    let mut first = let_in(&server, 2, relay.at).await;
+    let second = let_in(&server, 2, relay.at).await;
 
-    assert!(server.visited(relay.at).await.is_err());
+    assert!(server.visited_from(2, relay.at).await.is_err());
+    let _elsewhere = let_in(&server, 3, relay.at).await;
     drop(second);
-    let_in(&server, relay.at).await;
+    let_in(&server, 2, relay.at).await;
     assert_eq!(echoed(&mut first, b"hello").await, b"hello");
 }
 
@@ -152,13 +153,13 @@ async fn one_server_takes_so_many_visitors_and_leaves_room_for_the_others() {
     let quiet = pass(&other, json!({ "lic": "two" }));
     let quiet = server(relay.at, other.clone(), quiet).await;
 
-    let mut first = let_in(&crowded, relay.at).await;
-    let second = let_in(&crowded, relay.at).await;
+    let mut first = let_in(&crowded, 2, relay.at).await;
+    let second = let_in(&crowded, 2, relay.at).await;
 
     assert!(crowded.visited(relay.at).await.is_err());
     assert!(quiet.visited(relay.at).await.is_ok());
     drop(second);
-    let_in(&crowded, relay.at).await;
+    let_in(&crowded, 2, relay.at).await;
     assert_eq!(echoed(&mut first, b"hello").await, b"hello");
 }
 
