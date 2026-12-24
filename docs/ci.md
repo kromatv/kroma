@@ -26,7 +26,7 @@ bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds th
 ## ci.yml: the gate
 
 ```
-lanes ─┬─ checks (typecheck + lint + kit audit)         code
+lanes ─┬─ checks (typecheck + lint)                     code
        ├─ test 1..4 ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android

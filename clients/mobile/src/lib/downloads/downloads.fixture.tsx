@@ -199,7 +199,10 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </DownloadsProvider>
 );
 
-export const flush = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+export const flush = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
 
 export const mount = () => renderHook(() => useDownloads(), { wrapper });
 

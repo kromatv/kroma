@@ -28,8 +28,10 @@ export function nextSegment(
     return undefined;
   }
   const others = [...order.slice(at + 1), ...order.slice(0, at)];
-  const ahead = delta === 1 ? others : others.reverse();
-  return ahead.find((value) => !off.has(value));
+  if (delta === -1) {
+    others.reverse();
+  }
+  return others.find((value) => !off.has(value));
 }
 
 /** The one segment Tab stops at: the selected one, else the first it can. */

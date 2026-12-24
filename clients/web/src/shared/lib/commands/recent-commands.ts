@@ -82,7 +82,8 @@ export function restoredCommands(
 ): readonly CommandDef[] {
   const named = new Set(live.map(({ label }) => label));
   const missing = recent.filter(({ params, label }) => params && !named.has(label));
-  return missing.map((title) => Object.assign({ group }, title));
+  const listed = (title: RecentCommand): CommandDef => ({ group, ...title });
+  return missing.map((title) => listed(title));
 }
 
 /** `items` with what the viewer went to recently lifted under `group`, below what the

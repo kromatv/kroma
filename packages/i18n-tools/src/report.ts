@@ -31,7 +31,12 @@ function aligned(rows: readonly Row[], numeric: readonly number[]): string[] {
   const widths = columnWidths(rows);
   const padded = (cell: string, at: number) =>
     numeric.includes(at) ? cell.padStart(widths[at] ?? 0) : cell.padEnd(widths[at] ?? 0);
-  return rows.map((row) => row.map(padded).join('  ').trimEnd());
+  return rows.map((row) =>
+    row
+      .map((cell, at) => padded(cell, at))
+      .join('  ')
+      .trimEnd(),
+  );
 }
 
 function markdown(rows: readonly Row[], numeric: readonly number[]): string[] {

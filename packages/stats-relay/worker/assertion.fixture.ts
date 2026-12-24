@@ -35,11 +35,13 @@ export function claims(nowMs: number, overrides: Record<string, unknown> = {}) {
   };
 }
 
+const SIGNED_BY_KID = { alg: 'RS256', kid: KID, typ: 'JWT' };
+
 /** `said` under `header`, signed by `pair`. */
 export async function assertionOf(
   pair: CryptoKeyPair,
   said: unknown,
-  header: unknown = { alg: 'RS256', kid: KID, typ: 'JWT' },
+  header: unknown = SIGNED_BY_KID,
 ) {
   const signed = `${b64url(encoded(header))}.${b64url(encoded(said))}`;
   const signature = await crypto.subtle.sign(

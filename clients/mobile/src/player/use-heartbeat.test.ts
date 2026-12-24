@@ -117,13 +117,17 @@ describe('telling the server what plays', () => {
 });
 
 describe('a phone that slept past the session', () => {
-  it('stays quiet until the title moved', async () => {
+  it.each([
+    { what: 'stays quiet until the title moved', asleep: 30_000, after: 10_000, heardOf: 1 },
+    { what: 'opens it again at the next beat', asleep: 30_000, after: 20_000, heardOf: 2 },
+    { what: 'keeps it when its last beat is recent', asleep: 20_000, after: 10_000, heardOf: 2 },
+  ])('$what', async ({ asleep, after, heardOf }) => {
     watch();
-    sleep(30_000);
+    sleep(asleep);
 
-    await later(10_000);
+    await later(after);
 
-    expect(beats).toHaveLength(1);
+    expect(beats).toHaveLength(heardOf);
   });
 
   it('opens it again once the title moved, under the same name', async () => {
@@ -137,15 +141,6 @@ describe('a phone that slept past the session', () => {
     expect(beats[1]?.sessionId).toBe(beats[0]?.sessionId);
   });
 
-  it('opens it again at the next beat when it stood still at the first', async () => {
-    watch();
-    sleep(30_000);
-
-    await later(20_000);
-
-    expect(beats).toHaveLength(2);
-  });
-
   it('does not open it again while the title is paused', async () => {
     watch();
     sleep(30_000);
@@ -154,15 +149,6 @@ describe('a phone that slept past the session', () => {
     await later(20_000);
 
     expect(beats).toHaveLength(1);
-  });
-
-  it('keeps a session whose last beat is thirty seconds old', async () => {
-    watch();
-    sleep(20_000);
-
-    await later(10_000);
-
-    expect(beats).toHaveLength(2);
   });
 
   it('has nothing to stop until it is open again', async () => {
