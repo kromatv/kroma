@@ -109,6 +109,16 @@ function propsOf(child: ReactElement): AnyProps {
   return el.ref !== undefined && !('ref' in el.props) ? { ...el.props, ref: el.ref } : el.props;
 }
 
+/** The one child with the slot's props on it: what a component that takes
+ *  `asChild` returns, with no `<Slot>` drawn between the two. */
+function slotted(children: ReactNode, slotProps: AnyProps): ReactElement {
+  const child = Children.only(children);
+  if (!isValidElement(child)) {
+    throw new Error('<Slot> needs exactly one element child');
+  }
+  return cloneElement(child as ReactElement<AnyProps>, mergeSlotProps(slotProps, propsOf(child)));
+}
+
 /**
  * Renders its props onto its one child. The building block behind every
  * `asChild` prop in the kit: `<Box asChild>` is `<Slot {...boxProps}>`.
@@ -121,11 +131,7 @@ function propsOf(child: ReactElement): AnyProps {
  * ```
  */
 function Slot({ children, ...slotProps }: Readonly<SlotProps>) {
-  const child = Children.only(children);
-  if (!isValidElement(child)) {
-    throw new Error('<Slot> needs exactly one element child');
-  }
-  return cloneElement(child as ReactElement<AnyProps>, mergeSlotProps(slotProps, propsOf(child)));
+  return slotted(children, slotProps);
 }
 
 /**
@@ -146,4 +152,4 @@ function cloneHost(host: ReactElement, props: AnyProps): ReactElement {
 }
 
 export type { SlotProps };
-export { cloneHost, mergeSlotProps, setRef, Slot };
+export { cloneHost, mergeSlotProps, setRef, Slot, slotted };

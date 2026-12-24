@@ -7,7 +7,7 @@ import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-nati
 import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#ui/core';
 import { sharedBoxStyle } from '#ui/lib/style/box-style';
 import { directionStyle, inDirection } from '#ui/lib/language/direction';
-import { Slot } from '#ui/lib/parts/slot.component';
+import { Slot, slotted } from '#ui/lib/parts/slot.component';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
 import { HOLDS_REF, isStaticHost, StaticView, staticView } from '#ui/lib/host/static-view';
 
@@ -64,6 +64,9 @@ function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonl
   const hostStyle = [layoutOf(split, 0, scope), ...tail];
   if (host === 'static' && ref == null) {
     return staticView({ ...split.rest, style: hostStyle, children }, place);
+  }
+  if (host === 'slot' && ref == null) {
+    return inDirection(props.dir, slotted(children, { ...split.rest, style: hostStyle }));
   }
   return inDirection(
     props.dir,
