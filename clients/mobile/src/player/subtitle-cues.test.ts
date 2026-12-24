@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const device = vi.hoisted(() => ({ readAsStringAsync: vi.fn() }));
 vi.mock('expo-file-system/legacy', () => device);
 
-const { cueReader, readCues } = await import('./subtitle-cues');
+const { readCues } = await import('./subtitle-cues');
 
 const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n';
 const LIMIT = 8 * 1024 * 1024;
@@ -52,22 +52,5 @@ describe('reading the cues of a subtitle', () => {
 
     await expect(readCues('https://kroma.test/1.vtt')).rejects.toThrow('no cue');
     await expect(readCues('https://kroma.test/2.vtt')).rejects.toThrow('404');
-  });
-});
-
-describe('following the cues', () => {
-  const CUES = [
-    { start: 1, end: 3, text: 'One' },
-    { start: 5, end: 7, text: 'Two' },
-  ];
-
-  it('gives the line of each moment, ahead and back, and none between two', () => {
-    const lineAt = cueReader(CUES);
-
-    expect([0, 2, 4, 6, 2, 9].map(lineAt)).toEqual(['', 'One', '', 'Two', 'One', '']);
-  });
-
-  it('says nothing before the cues arrive', () => {
-    expect(cueReader(null)(2)).toBe('');
   });
 });

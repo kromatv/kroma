@@ -67,60 +67,11 @@ export function parseVtt(raw: string): Cue[] {
     .sort((x, y) => x.start - y.start);
 }
 
-type CueHit = { text: string; index: number };
+const MAX_CUES_AT_ONCE = 2;
 
-function walkForwardCue(cues: Cue[], t: number, hint: number): CueHit | null {
-  for (let i = hint + 1; i < cues.length && i <= hint + 3; i++) {
-    const c = cues[i];
-    if (!c) {
-      continue;
-    }
-    if (t < c.start) {
-      return { text: '', index: hint };
-    }
-    if (t <= c.end) {
-      return { text: c.text, index: i };
-    }
-  }
-  return null;
-}
-
-function binarySearchCue(cues: Cue[], t: number): CueHit {
-  let lo = 0;
-  let hi = cues.length - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const c = cues[mid];
-    if (!c) {
-      break;
-    }
-    if (t < c.start) {
-      hi = mid - 1;
-    } else if (t > c.end) {
-      lo = mid + 1;
-    } else {
-      return { text: c.text, index: mid };
-    }
-  }
-  return { text: '', index: Math.max(0, lo - 1) };
-}
-
-/** `hint` is the index this returned last time; passing it back keeps normal
- *  playback O(1) amortised, and a seek re-syncs with a binary search. */
-export function activeCueText(cues: Cue[], t: number, hint: number): CueHit {
-  if (cues.length === 0) {
-    return { text: '', index: 0 };
-  }
-
-  const cur = cues[hint];
-  if (cur && t >= cur.start && t <= cur.end) {
-    return { text: cur.text, index: hint };
-  }
-  if (cur && t > cur.end) {
-    const forward = walkForwardCue(cues, t, hint);
-    if (forward) {
-      return forward;
-    }
-  }
-  return binarySearchCue(cues, t);
+/** What to draw `t` seconds in, empty between two cues. Of the cues on screen at
+ *  once the two that began first are drawn, the later one on top. */
+export function cueTextAt(cues: Cue[], t: number): string {
+  const running = cues.filter(({ start, end }) => start <= t && t < end).map(({ text }) => text);
+  return [...new Set(running)].slice(0, MAX_CUES_AT_ONCE).reverse().join('\n');
 }

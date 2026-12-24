@@ -188,6 +188,13 @@ describe('starting a title', () => {
     expect(bridge.load).not.toHaveBeenCalled();
   });
 
+  it('says so too when the session cannot be opened', async () => {
+    const { session, bridge } = setup();
+    bridge.connect.mockRejectedValueOnce(new Error('CHANNEL_ERROR'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.notChosen');
+  });
+
   it('says the title is gone when the catalog answers 404', async () => {
     const { session, client } = setup();
     vi.mocked(client.media.item).mockRejectedValueOnce(new KromaApiError(404, 'gone'));
@@ -197,8 +204,11 @@ describe('starting a title', () => {
 
   it('fails plainly when the catalog cannot be reached', async () => {
     const { session, client } = setup();
-    vi.mocked(client.media.item).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(client.media.item)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new KromaApiError(503, 'busy'));
 
+    expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.failed');
     expect(await session.play(CHOOSER, FILM, 0)).toBe('cast.failed');
   });
 
@@ -209,8 +219,37 @@ describe('starting a title', () => {
 
     expect(refreshSession).toHaveBeenCalled();
     expect(lastLoad(bridge)).toMatchObject({ itemId: 'it1', startSec: 30, hls: false });
+    expect(bridge.pause).not.toHaveBeenCalled();
     expect(session.receivers()[0]?.nowPlaying?.item.id).toBe('it1');
   });
+
+  it('waits at the start asked for, playing, while the title is on its way', async () => {
+    const { session, bridge } = setup();
+    bridge.load.mockReturnValue(new Promise(() => undefined));
+    void session.play(CHOOSER, FILM, 30_000);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    await session.send({ type: 'togglePlay' });
+
+    expect(session.position()).toBe(30_000);
+    expect(session.receivers()[0]?.nowPlaying?.state).toBe('buffering');
+  });
+
+  it.each([
+    ['another title', { type: 'play', itemId: ItemId.parse('it2'), positionMs: 0 }, 'it2'],
+    ['a stop', { type: 'stop' }, undefined],
+  ] satisfies [string, CastCommand, string | undefined][])(
+    'forgets a title still on its way once %s replaces it',
+    async (_name, command, shown) => {
+      const { session, bridge } = setup({ items: [castItem(), castItem({ id: 'it2' })] });
+      bridge.load.mockImplementationOnce(async () => {
+        await session.send(command);
+      });
+
+      expect(await session.play(CHOOSER, FILM, 0)).toBeNull();
+      expect(session.receivers()[0]?.nowPlaying?.item.id).toBe(shown);
+    },
+  );
 });
 
 describe('stepping down', () => {
@@ -226,7 +265,7 @@ describe('stepping down', () => {
     expect(await session.play(CHOOSER, FILM, 0)).toBeNull();
 
     expect(bridge.load).toHaveBeenCalledTimes(2);
-    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9&maxw=1920');
   });
 
   it('fails once every rung refused', async () => {
@@ -240,13 +279,24 @@ describe('stepping down', () => {
 
   it('reloads on the next rung when the TV errors right after the load', async () => {
     const { session, bridge, set } = setup({ items: [UHD] });
-    await session.play(CHOOSER, FILM, 0);
+    await session.play(CHOOSER, FILM, 60_000);
 
     set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
     await vi.advanceTimersByTimeAsync(0);
 
     expect(bridge.load).toHaveBeenCalledTimes(2);
-    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+    expect(lastLoad(bridge).url).toMatch(/copy\/60\/1\/.*video=hevc,h264,vp9&maxw=1920/);
+    expect(bridge.pause).not.toHaveBeenCalled();
+  });
+
+  it('has no rung left when the TV errors on the last one', async () => {
+    const { session, bridge, set, onFailure } = setup({ items: [UHD] });
+    bridge.load.mockRejectedValueOnce(new Error()).mockRejectedValueOnce(new Error());
+    await session.play(CHOOSER, FILM, 0);
+
+    set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
+
+    expect(onFailure).toHaveBeenCalledWith('cast.failed');
   });
 
   it('keeps the rung that worked for the next title on that device', async () => {
@@ -257,7 +307,7 @@ describe('stepping down', () => {
     await session.play(CHOOSER, FILM, 0);
 
     expect(bridge.load).toHaveBeenCalledTimes(3);
-    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9');
+    expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9&maxw=1920');
   });
 
   it('gives up on an error long after the load, and says so', async () => {
@@ -323,6 +373,17 @@ describe('transport orders', () => {
 
     expect(await send(ctx, { type: 'togglePlay' })).toBeNull();
     expect(ctx.bridge.play).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(ctx.session.position()).toBe(13_000);
+  });
+
+  it('pauses a title the TV is still buffering', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ state: 'buffering' }) });
+
+    await send(ctx, { type: 'togglePlay' });
+
+    expect(ctx.bridge.pause).toHaveBeenCalled();
   });
 
   it('fails an order the TV did not take', async () => {
@@ -330,6 +391,20 @@ describe('transport orders', () => {
     ctx.bridge.pause.mockRejectedValueOnce(new Error('TIMEOUT'));
 
     expect(await send(ctx, { type: 'pause' })).toBe('cast.failed');
+  });
+
+  it.each([
+    ['a remux paused a moment', REMUX, 10_000],
+    ['a file, however long it was paused', castItem(), 151_000],
+  ])('resumes %s where it is', async (_name, item, pausedFor) => {
+    const ctx = await casting([item], 60_000);
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
+    await vi.advanceTimersByTimeAsync(pausedFor);
+
+    await send(ctx, { type: 'resume' });
+
+    expect(ctx.bridge.play).toHaveBeenCalled();
+    expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
   });
 
   it('reloads a remux paused past the reap instead of resuming it', async () => {
@@ -340,6 +415,7 @@ describe('transport orders', () => {
     expect(await send(ctx, { type: 'resume' })).toBeNull();
 
     expect(ctx.bridge.play).not.toHaveBeenCalled();
+    expect(ctx.bridge.pause).not.toHaveBeenCalled();
     expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/600/1/');
   });
 
@@ -352,13 +428,17 @@ describe('transport orders', () => {
     expect(ctx.session.position()).toBe(40_000);
   });
 
-  it('skips from where the playhead is, never past the end', async () => {
+  it.each([
+    [10_000, 60],
+    [60_000, 100],
+    [-60_000, 0],
+  ])('skips %i ms from where the playhead is, inside the title', async (deltaMs, to) => {
     const ctx = await casting();
-    ctx.set({ media: mediaStatus({ positionSec: 95 }) });
+    ctx.set({ media: mediaStatus({ positionSec: 50 }) });
 
-    await send(ctx, { type: 'skip', deltaMs: 10_000 });
+    await send(ctx, { type: 'skip', deltaMs });
 
-    expect(ctx.bridge.seek).toHaveBeenCalledWith(100);
+    expect(ctx.bridge.seek).toHaveBeenCalledWith(to);
   });
 
   it('seeks a remux by reloading at a new anchor', async () => {
@@ -378,6 +458,17 @@ describe('transport orders', () => {
     await send(ctx, { type: 'seek', positionMs: 1_200_000 });
 
     expect(ctx.bridge.pause).toHaveBeenCalled();
+  });
+
+  it('stays paused through two seeks in a row', async () => {
+    const ctx = await casting([REMUX], 600_000);
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
+
+    void send(ctx, { type: 'seek', positionMs: 1_200_000 });
+    await send(ctx, { type: 'seek', positionMs: 1_800_000 });
+
+    expect(ctx.bridge.pause).toHaveBeenCalled();
+    expect(ctx.session.position()).toBe(1_800_000);
   });
 
   it('plays the next episode from the top', async () => {
@@ -446,6 +537,16 @@ describe('track orders', () => {
 
     expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/600/2/');
     expect(ctx.session.receivers()[0]?.nowPlaying?.audioIndex).toBe(2);
+    expect(ctx.bridge.pause).not.toHaveBeenCalled();
+  });
+
+  it('keeps the audio track chosen a moment before a subtitle', async () => {
+    const ctx = await casting([DUBBED], 600_000);
+
+    void send(ctx, { type: 'setAudio', index: 2 });
+    await send(ctx, { type: 'setSubtitle', index: 1 });
+
+    expect(lastLoad(ctx.bridge).url).toMatch(/copy\/600\/2\/.*subtitle=1/);
   });
 
   it('does nothing for the audio track already playing', async () => {
@@ -478,6 +579,7 @@ describe('track orders', () => {
     const text = { id: 4, kind: 'text' as const, name: null, language: 'fr' };
     ctx.set({ media: mediaStatus({ positionSec: 2.5, tracks: [text] }) });
     expect(ctx.bridge.setActiveTracks).toHaveBeenCalledWith([4]);
+    expect(ctx.bridge.pause).not.toHaveBeenCalled();
   });
 
   it('hides and shows the subtitle a remux already carries without a reload', async () => {

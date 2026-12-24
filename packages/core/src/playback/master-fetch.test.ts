@@ -107,7 +107,7 @@ describe('resolveMasterStart', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     expect(await resolveMasterStart('http://x/master.m3u8', 0)).toBe(0);
-    expect(await resolveMasterStart('http://x/master.m3u8', 0.4)).toBe(0);
+    expect(await resolveMasterStart('http://x/master.m3u8', 0.5)).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

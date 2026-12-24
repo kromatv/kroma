@@ -36,8 +36,10 @@ const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 async function fetchItem(client: KromaClient, id: ItemId): Promise<MediaItem | GoogleCastFailure> {
   try {
     return await client.media.item(id);
-  } catch (e) {
-    return e instanceof KromaApiError && e.status === 404 ? 'cast.titleGone' : 'cast.failed';
+  } catch (error) {
+    return error instanceof KromaApiError && error.status === 404
+      ? 'cast.titleGone'
+      : 'cast.failed';
   }
 }
 
@@ -211,8 +213,10 @@ export class GoogleCastSession {
       return;
     }
     const { item, choice, rung } = casting;
-    const intent = { item, choice, atSec: this.state.position() / 1000, rung: rung + 1 };
-    void this.put(intent, { paused: false }).then((failure) => failure && this.onFailure(failure));
+    const atSec = this.state.position() / 1000;
+    void this.put({ item, choice, atSec, rung: rung + 1, paused: false }).then(
+      (failure) => failure && this.onFailure(failure),
+    );
   }
 
   private canStepDown(casting: Casting): boolean {
@@ -245,7 +249,7 @@ export class GoogleCastSession {
     }
   }
 
-  private async put(intent: LoadIntent, after: { paused: boolean }): Outcome {
+  private async put(intent: LoadIntent): Outcome {
     this.loads += 1;
     const load = this.loads;
     this.state.pending = intent;
@@ -258,10 +262,10 @@ export class GoogleCastSession {
       return null;
     }
     this.state.pending = null;
-    return this.settle(loaded, after);
+    return this.settle(loaded, intent);
   }
 
-  private async settle(loaded: Casting | null, after: { paused: boolean }): Outcome {
+  private async settle(loaded: Casting | null, { paused }: LoadIntent): Outcome {
     this.setCasting(loaded);
     const device = this.state.snapshot.connected?.id;
     if (loaded && device) {
@@ -272,20 +276,20 @@ export class GoogleCastSession {
     if (!loaded) {
       return 'cast.failed';
     }
-    if (after.paused) {
+    if (paused) {
       await this.bridge.pause().catch(() => undefined);
     }
     return null;
   }
 
-  private reload(change: GoogleCastReload): Outcome {
-    const casting = this.state.casting;
-    if (!casting) {
+  private reload({ atMs, choice, paused = !this.state.playing() }: GoogleCastReload): Outcome {
+    const from = this.state.pending ?? this.state.casting;
+    if (!from) {
       return NOTHING_CAST;
     }
-    const choice = { ...casting.choice, ...change.choice };
-    const intent = { item: casting.item, choice, atSec: change.atMs / 1000, rung: casting.rung };
-    return this.put(intent, { paused: change.paused });
+    const { item, rung } = from;
+    const chosen = { ...from.choice, ...choice };
+    return this.put({ item, rung, choice: chosen, atSec: atMs / 1000, paused });
   }
 
   private async start(itemId: ItemId, startMs: number): Outcome {
@@ -296,7 +300,7 @@ export class GoogleCastSession {
     this.saveAt(this.state.position());
     const rung = this.rungs.get(this.state.snapshot.connected?.id ?? '') ?? 0;
     const choice = await openingChoice(this.client, item);
-    return this.put({ item, choice, atSec: startMs / 1000, rung }, { paused: false });
+    return this.put({ item, choice, atSec: startMs / 1000, rung, paused: false });
   }
 
   private async next(): Outcome {

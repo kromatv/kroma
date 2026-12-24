@@ -65,8 +65,8 @@ describe('stallWatch', () => {
     expect(stalled).toBe(true);
   });
 
-  it('counts a second of buffer as enough to play on, and less than half as too little', () => {
-    expect(stalledWith(101)).toBe(true);
+  it('counts half a second of buffer as enough to play on, and less as too little', () => {
+    expect(stalledWith(100.5)).toBe(true);
     expect(stalledWith(100.4)).toBe(false);
   });
 
@@ -93,25 +93,29 @@ describe('stallWatch', () => {
   it('does not read the jump a nudge itself makes as a recovery', () => {
     const watch = stallWatch();
     watch.observe(playing(), 0);
-    expect(hold(watch, { polls: 4 }).steps).toEqual(['nudge']);
+    expect(hold(watch, { polls: 8 }).steps).toEqual(['nudge', 'nudge']);
 
-    watch.observe(playing({ currentTime: 100.1 }), 2500);
-    const { steps } = hold(watch, { from: 2500, polls: 5, at: 100.1 });
+    const jump = watch.observe(playing({ currentTime: 100.1 }), 4500);
+    const { steps } = hold(watch, { from: 4500, polls: 5, at: 100.1 });
 
-    expect(steps).toEqual(['nudge']);
+    expect(jump).toEqual({ step: null, stalled: false });
+    expect(steps).toEqual(['recover']);
   });
 
   it('clears the ladder once the playhead keeps moving', () => {
     const watch = stallWatch();
     watch.observe(playing(), 0);
-    hold(watch, { polls: 4 });
+    hold(watch, { polls: 8 });
 
-    watch.observe(playing({ currentTime: 100.1 }), 2500);
-    watch.observe(playing({ currentTime: 100.6 }), 3000);
-    const { steps, stalled } = hold(watch, { from: 3000, polls: 5, at: 100.6 });
+    watch.observe(playing({ currentTime: 100.1 }), 4500);
+    watch.observe(playing({ currentTime: 100.6 }), 5000);
 
-    expect(steps).toEqual(['nudge']);
-    expect(stalled).toBe(true);
+    expect(hold(watch, { from: 5000, polls: 1, at: 100.6 }).stalled).toBe(false);
+    expect(hold(watch, { from: 5500, polls: 12, at: 100.6 }).steps).toEqual([
+      'nudge',
+      'nudge',
+      'recover',
+    ]);
   });
 
   it('leaves a playhead that has genuinely run out to the engine', () => {
@@ -140,6 +144,8 @@ describe('stallWatch', () => {
       );
 
       expect(verdicts.every((v) => v.step === null && !v.stalled)).toBe(true);
+      watch.observe(playing(), 6000);
+      expect(hold(watch, { from: 6000, polls: 8 }).steps).toEqual(['nudge', 'nudge']);
     }
   });
 });

@@ -70,6 +70,11 @@ the page's one edge. What is inside a card starts on the card's.
 - A desktop draws the same single list as a phone, wider. It does not go back to a card
   per item.
 - Cards of one row are the same height.
+- **What is in a card is as far from its curve as from its straight side.** So the room
+  at the side is at least the card's corner radius: with 17 px beside a 28 px corner, the
+  first word of a table stood 9 px from the curve, and looked pushed into it. A hairline
+  starts under that first word. Take the radius from the theme, never a number: the
+  phone's corners are rounder than the browser's.
 - A card is not a way to add space. A section title and 28 px do that.
 
 ## Lists on a phone

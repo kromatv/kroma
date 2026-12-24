@@ -16,6 +16,7 @@ const at = (patch: Partial<WaitSample>): WaitSample => ({ ...PLAYING, ...patch }
 describe('waitReason', () => {
   it('waits for nothing while a film plays with data ahead', () => {
     expect(waitReason(PLAYING)).toBeNull();
+    expect(waitReason(at({ readyState: 3 }))).toBeNull();
   });
 
   it('waits for nothing on a paused film with a frame to show', () => {
@@ -63,8 +64,12 @@ describe('playheadWatch', () => {
 
     watch.observe(5.5, true, 0);
 
-    expect(watch.observe(5.5, true, 500)).toBe(false);
-    expect(watch.observe(5.5, true, 800)).toBe(true);
+    expect(watch.observe(5.5, true, 749)).toBe(false);
+    expect(watch.observe(5.5, true, 750)).toBe(true);
+  });
+
+  it('counts from its first look at a clock, not from zero', () => {
+    expect(playheadWatch().observe(0, true, 10_000)).toBe(false);
   });
 
   it('never calls a moving clock frozen', () => {
@@ -78,8 +83,8 @@ describe('playheadWatch', () => {
   it('starts the count over from the moment a paused film plays again', () => {
     const watch = playheadWatch();
     watch.observe(5.5, true, 0);
-    watch.observe(5.5, false, 800);
 
+    expect(watch.observe(5.5, false, 800)).toBe(false);
     expect(watch.observe(5.5, true, 1000)).toBe(false);
     expect(watch.observe(5.5, true, 1500)).toBe(false);
     expect(watch.observe(5.5, true, 1800)).toBe(true);
