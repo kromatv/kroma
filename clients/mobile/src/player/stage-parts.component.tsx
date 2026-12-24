@@ -2,6 +2,7 @@ import type { Chapter } from '@kromatv/ui';
 import type { Ref } from 'react';
 import { CastPanel } from '#mobile/components/cast/cast-panel.component';
 import { useT } from '#mobile/lib/i18n';
+import { HEADER_BUTTON } from './header-button';
 import { pipSubtitle } from './native-subtitle';
 import { PlayerDetails } from './player-details.component';
 import { PlayerVideo } from './player-video.component';
@@ -43,7 +44,7 @@ export function StageHeader({ stage: { exits, panels, casting } }: StagePart) {
       onCast={panels.openCast}
       onSettings={() => panels.openSheet()}
     >
-      <RoomActions />
+      <RoomActions look={HEADER_BUTTON} />
     </PortraitHeader>
   );
 }

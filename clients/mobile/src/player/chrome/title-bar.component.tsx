@@ -51,7 +51,7 @@ export function TitleBar({
   };
   return (
     <Box style={[s.bar, clear]} pointerEvents="box-none">
-      <BackButton diameter={42} onPress={onBack} label={t('common.back')} />
+      <BackButton variant="glass" onPress={onBack} label={t('common.back')} />
       <Titles {...named} />
       {children}
     </Box>

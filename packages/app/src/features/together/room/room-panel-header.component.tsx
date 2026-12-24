@@ -45,8 +45,8 @@ export function RoomPanelHeader({ room, onPeople, onInvite }: Readonly<RoomPanel
 function Devices() {
   return useTightBar() ? (
     <>
-      <RoomMic diameter={BUTTON} />
-      <RoomCamera diameter={BUTTON} />
+      <RoomMic look={{ diameter: BUTTON }} />
+      <RoomCamera look={{ diameter: BUTTON }} />
     </>
   ) : null;
 }

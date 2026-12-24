@@ -3,6 +3,7 @@ import {
   HoldControlsContext,
   RoomBanner,
   RoomBar,
+  type RoomButtonLook,
   RoomDock,
   RoomPanel,
   RoomReactionFloat,
@@ -19,12 +20,15 @@ import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 /** The room's controls in a player's bar, the microphone, the camera, the
  *  reactions and the pill that opens the room's panel, or outside a room the
  *  button that starts one. A bar that goes by itself is kept up by `hold` while
- *  one of them has something open. */
-export function RoomActions({ hold = null }: Readonly<{ hold?: HoldControls | null }>) {
+ *  one of them has something open, and draws them with `look`. */
+export function RoomActions({
+  hold = null,
+  look,
+}: Readonly<{ hold?: HoldControls | null; look?: RoomButtonLook }>) {
   const { session, kids } = useRoomViewer();
   return (
     <HoldControlsContext value={hold}>
-      <RoomBar session={session} kids={kids} />
+      <RoomBar session={session} kids={kids} look={look} />
     </HoldControlsContext>
   );
 }

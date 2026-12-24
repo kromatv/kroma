@@ -16,6 +16,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { HeardRing } from '@kromatv/room-call';
+import type { RoomButtonLook } from '#app/features/together/room/room-button-look';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
 import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
@@ -41,6 +42,14 @@ const pill = sv({
   },
   variants: {
     narrow: { true: { gap: 4, ps: 4, pe: 8 } },
+    bare: {
+      true: {
+        bg: 'transparent',
+        border: 'transparent',
+        _hover: { bg: 'tint/6' },
+        _press: { bg: 'tint/8' },
+      },
+    },
     open: {
       true: {
         bg: 'white/95',
@@ -50,7 +59,18 @@ const pill = sv({
       },
     },
   },
-  defaults: { narrow: false, open: false },
+  compound: [
+    {
+      when: { bare: true, open: true },
+      style: {
+        bg: 'accentSoft',
+        border: 'accentWash/45',
+        _hover: { bg: 'accentSoftHover' },
+        _press: { bg: 'accentSoftHover' },
+      },
+    },
+  ],
+  defaults: { narrow: false, bare: false, open: false },
 });
 
 const sDefinition = styles({
@@ -69,24 +89,27 @@ const sDefinition = styles({
 interface RoomPillProps {
   session: RoomPresence | null;
   kids: boolean;
+  look?: RoomButtonLook;
 }
 
 /** The room pill of a player in a room: up to three faces, one on a phone held
  *  upright so the player's other buttons keep their room, how many watch and,
  *  but to a Kids profile, the chat glyph with a dot once someone else wrote
  *  since the person last read. It opens the room panel and closes it again.
- *  Nothing without a room, once it is over, and once the person left it. */
-export function RoomPill({ session, kids }: Readonly<RoomPillProps>) {
+ *  Nothing without a room, once it is over, and once the person left it.
+ *  Bare as the buttons beside it when `look` is a ghost. */
+export function RoomPill({ session, kids, look }: Readonly<RoomPillProps>) {
   const room = useLiveRoom(session);
-  return room ? <Pill session={session} room={room} kids={kids} /> : null;
+  return room ? <Pill session={session} room={room} kids={kids} look={look} /> : null;
 }
 
-function Pill({ session, room, kids }: Readonly<RoomPillProps & { room: Room }>) {
+function Pill({ session, room, kids, look }: Readonly<RoomPillProps & { room: Room }>) {
   const t = useT();
   const narrow = useBreakpoint() === 'base';
   const panel = useRoomPanel();
-  const vars = { narrow, open: panel.open };
-  const frost = useFrostCoat(useSv(pill)(vars).root);
+  const bare = look?.variant === 'ghost';
+  const vars = { narrow, bare, open: panel.open };
+  const frost = useFrostCoat(useSv(pill)(vars).root, { on: panel.open || !bare });
   const unread = useRoomChat(session).unread > 0;
   return (
     <Focusable
@@ -111,12 +134,20 @@ interface PillContentsProps {
   people: readonly Watcher[];
   chat: { kids: boolean; unread: boolean };
   narrow: boolean;
+  bare: boolean;
   open: boolean;
 }
 
-function PillContents({ people, chat, narrow, open }: Readonly<PillContentsProps>) {
-  const ink: ColorValue = open ? 'accentInk' : 'white';
-  const ring: ColorValue = open ? 'white' : 'black/46';
+const PAINT: Record<
+  'glass' | 'bare',
+  Record<'shut' | 'open', { ink: ColorValue; ring: ColorValue }>
+> = {
+  glass: { shut: { ink: 'white', ring: 'black/46' }, open: { ink: 'accentInk', ring: 'white' } },
+  bare: { shut: { ink: 'text', ring: 'bg' }, open: { ink: 'accentText', ring: 'bg' } },
+};
+
+function PillContents({ people, chat, narrow, bare, open }: Readonly<PillContentsProps>) {
+  const { ink, ring } = PAINT[bare ? 'bare' : 'glass'][open ? 'open' : 'shut'];
   const most = narrow ? FACES.narrow : FACES.wide;
   return (
     <>

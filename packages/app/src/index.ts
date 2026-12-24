@@ -51,6 +51,7 @@ export { HoldControlsContext } from './features/together/room/controls-up.compon
 export { OwnFace } from './features/together/room/own-face.component';
 export { RoomBar } from './features/together/room/room-bar.component';
 export { RoomBanner } from './features/together/room/room-banner.component';
+export type { RoomButtonLook } from './features/together/room/room-button-look';
 export { RoomCamera } from './features/together/room/room-camera.component';
 export { RoomDock } from './features/together/room/room-dock.component';
 export { RoomMic } from './features/together/room/room-mic.component';
