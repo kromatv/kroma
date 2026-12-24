@@ -60,6 +60,11 @@ const sDefinition = styles({
   fill: { flex: true, minH: 0 },
 });
 
+function useSections(data: UpNextData) {
+  const columns = useBreakpoint() === 'base' ? 1 : UP_NEXT_COLUMNS;
+  return upNextSections(data, columns);
+}
+
 /** One sliding sheet with two positions: parked as a non-focusable peek, or
  * risen over a scrim into a scrollable grid the D-pad walks as one flat list. */
 function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
@@ -70,10 +75,8 @@ function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
   // Called out here so it locks the scope the sheet sits IN, not the one it opens.
   useLockFocusBehind(open);
 
-  const columns = useBreakpoint() === 'base' ? 1 : UP_NEXT_COLUMNS;
-  const sections = upNextSections(props.data, columns);
-  const shown = open || live || (props.revealed && sections.length > 0);
-  if (!shown) {
+  const sections = useSections(props.data);
+  if (!open && !live && !(props.revealed && sections.length > 0)) {
     return null;
   }
 
