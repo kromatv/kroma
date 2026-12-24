@@ -1,37 +1,48 @@
-import { Box, ListRow, PageHeader, Section, Text } from '@kromatv/ui/kit';
-import { Stack, useLocalSearchParams, type NativeStackNavigationOptions } from 'expo-router';
+import { Box, ListRow, PageHeader, Section, Text, useInPageBar } from '@kromatv/ui/kit';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { TitledPage } from '#mobile/components/titled-page.component';
 
-type Items = NonNullable<NativeStackNavigationOptions['unstable_headerRightItems']>;
 const press = () => {};
-const plus = { type: 'button', label: '', accessibilityLabel: 'Ajouter', icon: { type: 'sfSymbol', name: 'plus' }, onPress: press } as const;
-const check = { ...plus, icon: { type: 'sfSymbol', name: 'arrow.clockwise' } } as const;
-const ITEMS: Record<string, Items | undefined> = {
-  none: undefined,
-  plain: () => [plus],
-  prominent: () => [{ ...plus, variant: 'prominent', tintColor: '#F5B642' }],
-  two: () => [check, { ...plus, variant: 'prominent', tintColor: '#F5B642' }],
-  pair: () => [check, { ...check, icon: { type: 'sfSymbol', name: 'power' } }],
-};
+
+function More() {
+  useInPageBar({
+    icon: 'dots',
+    label: "Plus d'actions",
+    menu: [
+      { label: 'Ajouter un profil enfant', icon: 'mood-kid', onPress: press },
+      { label: 'Choisir', icon: 'checkbox', onPress: press },
+      { label: 'Importer', icon: 'upload', disabled: true, onPress: press },
+    ],
+  });
+  return null;
+}
+
+function Items({ items }: { items: string }) {
+  if (items === 'one') return <PageHeader.Action icon="plus" label="Ajouter" onPress={press} />;
+  if (items === 'pair') return (<><PageHeader.Action icon="refresh" label="Chercher" onPress={press} /><PageHeader.Action icon="power" label="Redémarrer" onPress={press} /></>);
+  if (items === 'menu') return (<><More /><PageHeader.Action icon="plus" label="Ajouter" onPress={press} /></>);
+  if (items === 'busy') return (<><PageHeader.Action icon="refresh" label="Chercher" loading onPress={press} /><PageHeader.Action icon="power" label="Redémarrer" disabled onPress={press} /></>);
+  return null;
+}
 
 export default function LabScreen() {
-  const { refresh = '0', edge = 'hard', items = 'none' } = useLocalSearchParams<Record<string, string>>();
-  const top = edge as 'hard';
+  const { at = 'bar', edge = 'hard', items = 'none', name = 'Serveur' } = useLocalSearchParams<Record<string, string>>();
   return (
     <>
       <TitledPage
-        title="bar"
+        title={at as 'bar'}
         contentContainerStyle={{ padding: 16, gap: 28 }}
-        refreshControl={refresh === '1' ? <RefreshControl refreshing={false} onRefresh={press} /> : undefined}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={press} />}
       >
         <PageHeader.Root>
-          <PageHeader.Title>Serveur</PageHeader.Title>
-          <PageHeader.Subtitle>{`${edge} · refresh ${refresh}`}</PageHeader.Subtitle>
+          <PageHeader.Title>{name}</PageHeader.Title>
+          <PageHeader.Subtitle>{`${edge} · ${at}`}</PageHeader.Subtitle>
+          <PageHeader.Actions><Items items={items} /></PageHeader.Actions>
         </PageHeader.Root>
-        {['Gestion', 'Médias', 'Acquisition', 'Système'].map((name) => (
-          <Section.Root key={name}>
-            <Section.Title>{name}</Section.Title>
+        {['Gestion', 'Médias', 'Acquisition', 'Système'].map((section) => (
+          <Section.Root key={section}>
+            <Section.Title>{section}</Section.Title>
             <ListRow.Group>
               {['Utilisateurs', 'Historique de lecture', 'Signalements', 'Transcodage'].map((row) => (
                 <ListRow.Root key={row} onPress={press}>
@@ -45,8 +56,7 @@ export default function LabScreen() {
       </TitledPage>
       <Stack.Screen
         options={{
-          scrollEdgeEffects: { top, bottom: 'automatic', left: 'automatic', right: 'automatic' },
-          unstable_headerRightItems: ITEMS[items],
+          scrollEdgeEffects: { top: edge as 'hard', bottom: 'automatic', left: 'automatic', right: 'automatic' },
         }}
       />
     </>

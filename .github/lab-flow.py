@@ -1,18 +1,23 @@
-SCENES = [('menu', '/admin')]
-for place, base in (('out', '/lab'), ('in', '/admin/lab')):
-    for refresh in '01':
-        SCENES.append((f'{place}-r{refresh}-hard', f'{base}?refresh={refresh}&edge=hard'))
-SCENES += [
-    ('out-r0-soft', '/lab?edge=soft&items=plain'),
-    ('out-r0-automatic', '/lab?edge=automatic&items=prominent'),
-    ('in-r1-soft', '/admin/lab?refresh=1&edge=soft&items=two'),
-    ('in-r1-automatic', '/admin/lab?refresh=1&edge=automatic&items=pair'),
-    ('settings', '/settings'),
+from urllib.parse import quote
+
+SCENES = [
+    ('first', '/admin'),
+    ('first-page', '/admin?at=page'),
+    ('in-page', '/admin/lab?at=page'),
+    ('out-page', '/lab?at=page'),
+    ('one', '/admin/lab?items=one'),
+    ('pair', '/admin/lab?items=pair&name=Mises%20à%20jour%20du%20serveur'),
+    ('busy', '/admin/lab?items=busy&name=Mises%20à%20jour%20du%20serveur'),
+    ('menu', '/admin/lab?items=menu&name=Utilisateurs'),
+    ('edge-soft', '/admin/lab?edge=soft&items=one'),
+    ('edge-auto', '/admin/lab?edge=automatic&items=one'),
+    ('light-one', '/admin/lab?items=one'),
+    ('light-page', '/admin/lab?at=page'),
 ]
 
 
 def order(command):
-    quoted = command.replace(' ', '%20').replace('?', '%3F').replace('&', '%26').replace('=', '%3D')
+    quoted = quote(command, safe='')
     return f"- evalScript: ${{http.get('http://localhost:9191/set?{quoted}')}}"
 
 
@@ -24,6 +29,8 @@ def lines():
     yield 'appId: tv.kroma.app'
     yield '---'
     for name, path in SCENES:
+        if name == 'light-one':
+            yield "- evalScript: ${http.get('http://localhost:9191/look?light')}"
         yield order('tab /profile')
         yield order(f'go {path}')
         yield '- waitForAnimationToEnd:\n    timeout: 3000'
@@ -34,6 +41,11 @@ def lines():
         yield '- swipe:\n    start: "50%,70%"\n    end: "50%,61%"\n    duration: 700'
         yield '- waitForAnimationToEnd:\n    timeout: 1500'
         yield shot(f'{name}-scrolled')
+        if name == 'menu':
+            yield '- tapOn: "Plus d.actions"'
+            yield '- waitForAnimationToEnd:\n    timeout: 1500'
+            yield shot('menu-open-scrolled')
+            yield '- tapOn:\n    point: "50%,85%"'
 
 
 print('\n'.join(lines()))

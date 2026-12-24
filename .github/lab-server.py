@@ -13,6 +13,9 @@ class Lab(BaseHTTPRequestHandler):
             count = int(now[0].split(' ', 1)[0]) + 1
             now[0] = f'{count} {unquote(query)}'
             time.sleep(2.5)
+        if path == '/look':
+            subprocess.run(['xcrun', 'simctl', 'ui', 'booted', 'appearance', query])
+            time.sleep(2)
         if path == '/shoot':
             subprocess.Popen(['bash', '-c', f'for n in 01 02 03 04 05 06 07 08 09 10 11 12; do xcrun simctl io booted screenshot /tmp/lab-out/flow/{query}-hold$n.png; done'])
         body = now[0].encode()

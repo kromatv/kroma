@@ -1,7 +1,7 @@
 name: iOS top bar lab
 on:
   push:
-    branches: [ci/ios-top-bar-lab]
+    branches: [ci/ios-top-bar-lab-2]
 concurrency:
   group: ios-top-bar-lab-${{ github.ref }}
   cancel-in-progress: true
