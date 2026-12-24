@@ -77,6 +77,25 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
   return { baseSec, srcReady, serverDurSec, master, start, startOver };
 }
 
+interface Listener extends Pick<AnsweredStream, 'start'> {
+  anchor: number;
+  refused: (status: number) => void;
+  accepted: () => void;
+}
+
+async function openMaster(url: string, signal: AbortSignal, listener: Listener): Promise<void> {
+  const response = await fetch(url, { signal });
+  if (!signal.aborted && streamRefusal(response.status)) {
+    listener.refused(response.status);
+    return;
+  }
+  const master = response.ok ? { url, from: response.url, text: await response.text() } : null;
+  if (!signal.aborted) {
+    listener.accepted();
+    listener.start(streamClock(response.headers, listener.anchor), master);
+  }
+}
+
 /**
  * Asks the server for the anchored master before anything is attached.
  * `-noaccurate_seek` cuts it at the keyframe at or before the anchor, so where
@@ -101,31 +120,15 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     if (!booted || decision.kind === 'direct') {
       return undefined;
     }
-    let cancelled = false;
+    const asking = new AbortController();
+    const { signal } = asking;
     const url = media.hlsMasterUrl(itemId, decision.aacMaster, anchor, audioIndex, {
       videoCodecs: decodableVideoCodecs(),
     });
-    fetch(url)
-      .then(async (response) => {
-        if (cancelled) {
-          return;
-        }
-        if (streamRefusal(response.status)) {
-          refused(response.status);
-          return;
-        }
-        const master = response.ok
-          ? { url, from: response.url, text: await response.text() }
-          : null;
-        if (!cancelled) {
-          accepted();
-          start(streamClock(response.headers, anchor), master);
-        }
-      })
-      .catch(() => !cancelled && start({ baseSec: anchor, durationSec: null }, null));
-    return () => {
-      cancelled = true;
-    };
+    openMaster(url, signal, { anchor, refused, accepted, start }).catch(
+      () => !signal.aborted && start({ baseSec: anchor, durationSec: null }, null),
+    );
+    return () => asking.abort();
   }, [itemId, decision, anchor, audioIndex, booted, openings, renewals, refused, accepted, start]);
 
   return { ...answered, failure, refused, fail: setFailure };
