@@ -2,7 +2,8 @@ import { type PageBar, PageBarContext } from '@kromatv/ui/kit';
 import { Stack } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import type { ScrollViewProps } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedReaction } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { titleOnScroll } from '#mobile/components/title-on-scroll';
 import { Screen } from '#mobile/components/ui';
 import { useBarFade } from '#mobile/lib/bar-fade.hook';
@@ -32,11 +33,22 @@ export function TitledPage({ children, title: at, ...scroller }: Readonly<Titled
   const room = useBarRoom();
   const { fade, onScroll } = useBarFade(TITLE_FOOT - room.bar);
 
+  const [late, setLate] = useState(false);
+  useAnimatedReaction(
+    () => fade.scrollY.get() > fade.after,
+    (past, before) => {
+      if (past !== before) {
+        scheduleOnRN(setLate, past);
+      }
+    },
+  );
+  const lateTitle = { title: late ? title : '' };
+
   return (
     <Screen padded={false} scrolls>
       <Stack.Screen
         options={{
-          ...(at === 'bar' ? { title } : titleOnScroll(title, fade)),
+          ...((at as string) === 'late' ? lateTitle : at === 'bar' ? { title } : titleOnScroll(title, fade)),
           ...barItemOptions(items),
         }}
       />

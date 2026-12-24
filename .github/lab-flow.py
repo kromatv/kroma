@@ -5,6 +5,8 @@ SCENES = [
     ('first-page', '/admin?at=page'),
     ('in-page', '/admin/lab?at=page'),
     ('out-page', '/lab?at=page'),
+    ('in-late', '/admin/lab?at=late'),
+    ('out-late', '/lab?at=late'),
     ('one', '/admin/lab?items=one'),
     ('pair', '/admin/lab?items=pair&name=Mises%20à%20jour%20du%20serveur'),
     ('busy', '/admin/lab?items=busy&name=Mises%20à%20jour%20du%20serveur'),
@@ -13,6 +15,7 @@ SCENES = [
     ('edge-auto', '/admin/lab?edge=automatic&items=one'),
     ('light-one', '/admin/lab?items=one'),
     ('light-page', '/admin/lab?at=page'),
+    ('light-late', '/admin/lab?at=late'),
 ]
 
 
