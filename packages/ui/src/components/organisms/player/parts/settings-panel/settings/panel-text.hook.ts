@@ -1,12 +1,13 @@
 import { styles, useStyles } from '#ui/core';
 import { typeSpec } from '#ui/core/tokens';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import { ROW_INSET } from './panel-style';
 
 const ROW = { fontSize: typeSpec.cardTitle.size, lineHeight: 22 } as const;
 const UNDER = { fontSize: typeSpec.label.size, lineHeight: 21 } as const;
 const VALUE = { mt: 2, color: 'text/50' } as const;
-const HINT = { mt: 12, mx: 2, color: 'text/50' } as const;
-const EMPTY = { px: 2, py: 4, color: 'textDim' } as const;
+const HINT = { mt: 12, mx: ROW_INSET, color: 'text/50' } as const;
+const EMPTY = { px: ROW_INSET, py: 4, color: 'textDim' } as const;
 
 const near = styles({
   heading: { text: 'subheading' },

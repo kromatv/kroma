@@ -11,6 +11,7 @@ import { gradient } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 import { AppearanceRow } from './appearance-row.component';
 import { APPEARANCE_SETTINGS, type AppearanceSetting } from './appearance-settings';
+import { ROW_INSET } from './panel-style';
 
 interface SubtitleAppearancePanelProps {
   appearance: SubtitleAppearance;
@@ -76,6 +77,7 @@ function Preview({ appearance }: Readonly<{ appearance: SubtitleAppearance }>) {
 
   return (
     <Box
+      mx={ROW_INSET}
       minH={92}
       center
       radius="xl"

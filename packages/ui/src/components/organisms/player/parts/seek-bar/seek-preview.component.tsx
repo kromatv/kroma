@@ -1,13 +1,13 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { StoryboardThumb } from '#ui/components/organisms/player/parts/storyboard-thumb';
-import { sharedStyle, styles, useStyleScope } from '#ui/core';
+import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 
-const STAMP_SIZE = 14;
 const PREVIEW_MIN_W = 200;
 
 const sDefinition = styles({
@@ -67,10 +67,9 @@ function Caption({
   name,
   scale,
 }: Readonly<{ sec: number; name?: string | null; scale: number }>) {
-  const scope = useStyleScope();
   const s = useStyles(sDefinition);
   const px = scaler(scale);
-  const size = sharedStyle(`seek:stamp:${scale}`, { fontSize: px(STAMP_SIZE) }, scope);
+  const size = useChromeText(scale)('stamp');
   return (
     <Box radius="sm" bg="black/80" px={px(12)} py={px(4)} align="center" maxW="100%">
       {name ? (

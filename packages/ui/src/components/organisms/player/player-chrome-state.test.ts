@@ -14,6 +14,7 @@ interface Setup {
   width: number;
   height: number;
   transportHeight: number;
+  tv: boolean;
   upNext: UpNextData;
 }
 
@@ -24,19 +25,20 @@ const WATCHING: Setup = {
   width: 1920,
   height: 1080,
   transportHeight: 140,
+  tv: false,
   upNext: { nextEpisodes: ONE, recommendations: [] },
 };
 
 function state(setup: Partial<Setup> = {}) {
   const now = { ...WATCHING, ...setup };
-  const { width, height, transportHeight, upNext, over } = now;
+  const { width, height, tv, transportHeight, upNext, over } = now;
   return chromeState({
     nav: now,
     upNext,
     over,
     layout: {
       stageSize: { width, height },
-      metrics: chromeMetrics(['play'], width, height),
+      metrics: chromeMetrics(['play'], { width, height, tv }),
       panel: panelGeometry(width),
       transportHeight,
     },
@@ -60,6 +62,10 @@ describe('the controls and the up-next peek', () => {
       introLift: PEEK_HEIGHT + 140 + 24,
       cueClearance: PEEK_HEIGHT + 140 + 24,
     });
+  });
+
+  it('stand on a peek as much taller as the chrome is on a television', () => {
+    expect(state({ tv: true }).peek).toBe(195);
   });
 
   it('stand on the foot of the stage with nothing up next', () => {

@@ -1,7 +1,7 @@
 import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { RESUME_WINDOW } from '#ui/components/organisms/player/hooks/use-resume-notice.hook';
-import { GUTTER, scaler, shortStage } from '#ui/components/organisms/player/lib/metrics';
+import { shortStage, sideGutter } from '#ui/components/organisms/player/lib/metrics';
 import {
   CountdownCard,
   type CountdownCardAction,
@@ -29,7 +29,7 @@ export interface ResumePromptProps {
   /** The remote moved to starting over: the viewer is deciding, so the
    *  countdown stops. */
   onHold?: () => void;
-  /** The chrome's scale (see ../../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../../lib/metrics). */
   scale?: number;
   /** How high it sits above the bottom edge, in real pixels (already scaled). */
   lift: number;
@@ -46,7 +46,7 @@ export interface ResumePromptProps {
 export function ResumePrompt(props: Readonly<ResumePromptProps>) {
   const { shown, scale = 1, lift } = props;
   const s = useStyles(sDefinition);
-  const px = scaler(scale);
+  const gutter = sideGutter(scale);
   const fade = useFadeRise(shown);
   if (!fade.mounted) {
     return null;
@@ -55,8 +55,8 @@ export function ResumePrompt(props: Readonly<ResumePromptProps>) {
     <Box
       absolute
       bottom={lift}
-      start={px(GUTTER)}
-      end={px(GUTTER)}
+      start={gutter}
+      end={gutter}
       align="flex-end"
       z={30}
       pointerEvents={shown ? 'box-none' : 'none'}

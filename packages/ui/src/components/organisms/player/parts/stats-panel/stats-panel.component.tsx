@@ -3,10 +3,10 @@ import { Box } from '#ui/components/atoms/box';
 import { Ground } from '#ui/components/atoms/ground';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import type { PlayerController, PlayerMeter } from '#ui/components/organisms/player/types';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { typeSpec as textRoles } from '#ui/core/tokens';
 import { useT } from '#ui/services/i18n';
 import { useLiveStats } from './live-stats.hook';
 import { StatsChart } from './stats-chart.component';
@@ -18,7 +18,6 @@ import { StatsGroups, StatsSummary } from './stats-text.component';
 const sDefinition = styles({
   title: {
     font: 'ui',
-    fontSize: textRoles.overline.size,
     fontWeight: '700',
     letterSpacing: 1.76,
     textTransform: 'uppercase',
@@ -78,9 +77,10 @@ export function StatsPanel(props: Readonly<StatsPanelProps>) {
 function PanelHead({ onClose }: Readonly<{ onClose: () => void }>) {
   const s = useStyles(sDefinition);
   const t = useT();
+  const sized = useChromeText();
   return (
     <Box row align="center" between gap={24}>
-      <Text style={s.title} color="text/50">
+      <Text style={[s.title, sized('cardEyebrow')]} color="text/50">
         {t('stats.title')}
       </Text>
       {/* Pointer-only: `focused={false}` keeps this out of the focus navigator. */}

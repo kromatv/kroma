@@ -21,7 +21,7 @@ export interface CreditsCardProps {
   secondsLeft: number;
   /** Countdown length the ring drains against (e.g. 5). */
   total: number;
-  /** The chrome's scale (see ../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
   onPlay: () => void;
   onCancel: () => void;

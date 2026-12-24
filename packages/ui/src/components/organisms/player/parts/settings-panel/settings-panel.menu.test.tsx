@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, fakeController } from '#ui/components/organisms/player/player.fixture';
-import { declared, onScreen } from '#ui/testing';
+import { declared, onScreen, writtenSize } from '#ui/testing';
 import { SettingsPanel } from './settings-panel.component';
 import { controller, panelProps } from './settings-panel.fixture';
 
@@ -19,8 +19,20 @@ const rows = () =>
     .map((row) => row.getAttribute('aria-label'))
     .filter((name) => name !== 'Close');
 
+const lengthOf = (el: Element, property: string) =>
+  Number.parseFloat(declared(el, property) ?? '') || 0;
+
+const startOf = (el: Element | null): number =>
+  el === null
+    ? 0
+    : lengthOf(el, 'padding-left') + lengthOf(el, 'margin-left') + startOf(el.parentElement);
+
 const open = (over: Parameters<typeof panelProps>[0]) =>
   render(onScreen(<SettingsPanel {...panelProps(over)} />));
+
+function scrolls(el: Element | null): boolean {
+  return el !== null && (declared(el, 'overflow-y') === 'auto' || scrolls(el.parentElement));
+}
 
 describe('the menu of the player settings', () => {
   it('lists every setting in the order it is read', () => {
@@ -44,6 +56,32 @@ describe('the menu of the player settings', () => {
       'Statistics',
       'Report a problem',
     ]);
+  });
+
+  it('keeps its title out of what scrolls', () => {
+    open({});
+
+    expect([scrolls(screen.getByText('Settings')), scrolls(screen.getByText('Quality'))]).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('names a page that a row opened in smaller letters than the menu, over two lines at most', () => {
+    open({});
+    const menu = writtenSize(screen.getByText('Settings'));
+
+    fireEvent.click(screen.getByLabelText('Subtitle appearance'));
+    const page = screen.getByText('Subtitle appearance');
+
+    expect([menu, writtenSize(page)]).toEqual([38, 28]);
+    expect(declared(page, '-webkit-line-clamp')).toBe('2');
+  });
+
+  it('starts its rows on the line of its title', () => {
+    open({});
+
+    expect(startOf(screen.getByLabelText('Quality'))).toBe(startOf(screen.getByText('Settings')));
   });
 
   it('keeps to what every player has when nothing else is offered', () => {

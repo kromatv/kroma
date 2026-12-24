@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
-import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
+import { sideGutter } from '#ui/components/organisms/player/lib/metrics';
 import { sv, useSv } from '#ui/core';
 import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
@@ -21,7 +21,7 @@ const skipPill = sv({ base: { _focus: { border: 'accent' } } });
  */
 export interface SkipIntroButtonProps {
   visible: boolean;
-  /** The chrome's scale (see ../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
   /**
    * How high the pill sits above the bottom edge, in real pixels (already
@@ -52,7 +52,7 @@ export function SkipIntroButton(props: Readonly<SkipIntroButtonProps>) {
   // Scaled off the SAME constant as the row beneath it: unscaled, the two right
   // edges would disagree below the design width.
   return (
-    <Box absolute bottom={lift} end={scaler(scale)(GUTTER)} z={30}>
+    <Box absolute bottom={lift} end={sideGutter(scale)} z={30}>
       <Button
         variant={within.focused ? 'primary' : 'scrim'}
         focusHandle={handle}
