@@ -54,14 +54,13 @@ interface FiltersProps {
  *  then what kind of title it is, each with how many there are. */
 export function PipelineFilters({ facets, tally, onNarrow }: Readonly<FiltersProps>) {
   const t = useT();
-  const chip = (facet: keyof PipelineFacets, tone: 'accent' | 'blue', choice: Facet) => (
+  const chip = (facet: keyof PipelineFacets, choice: Facet) => (
     <Chip
       key={`${facet}-${choice.value}`}
       label={t(choice.label)}
       count={tally[choice.count]}
       dot={choice.dot}
       on={facets[facet] === choice.value}
-      tone={tone}
       onClick={() => onNarrow({ [facet]: choice.value })}
     />
   );
@@ -70,12 +69,12 @@ export function PipelineFilters({ facets, tally, onNarrow }: Readonly<FiltersPro
     <ConsoleFilters.Root active={narrowedBy(facets)} onReset={reset} stacked>
       <ConsoleFilters.Item label={t('pipeline.colStatus')}>
         <Row wrap gap={10}>
-          {STATUSES.map((choice) => chip('status', 'accent', choice))}
+          {STATUSES.map((choice) => chip('status', choice))}
         </Row>
       </ConsoleFilters.Item>
       <ConsoleFilters.Item label={t('admin.colType')}>
         <Row wrap gap={8}>
-          {KINDS.map((choice) => chip('kind', 'blue', choice))}
+          {KINDS.map((choice) => chip('kind', choice))}
         </Row>
       </ConsoleFilters.Item>
     </ConsoleFilters.Root>

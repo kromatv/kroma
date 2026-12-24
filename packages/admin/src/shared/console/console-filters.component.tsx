@@ -1,5 +1,6 @@
 import { useT } from '@kromatv/ui';
 import {
+  ActionRow,
   Box,
   Button,
   Drawer,
@@ -18,6 +19,7 @@ type Placement = 'inline' | 'sheet';
 const PlacementContext = createContext<Placement>('inline');
 
 const GLYPH = 'adjustments-horizontal';
+const HEADER_SHAPE = { diameter: 44, glyph: 20 };
 
 interface ConsoleFiltersRootProps {
   active: number;
@@ -45,11 +47,12 @@ interface OpenerProps {
 function GlyphOpener({ active, onPress }: Readonly<OpenerProps>) {
   const t = useT();
   const { size } = useEntryDefaults();
+  const shape = useToolbarRoom() === 'header' ? HEADER_SHAPE : { control: size };
   return (
     <Box shrink={0}>
       <IconButton
         variant="glass"
-        control={size}
+        {...shape}
         icon={GLYPH}
         active={active > 0}
         label={
@@ -72,7 +75,7 @@ function Opener({ active, onPress }: Readonly<OpenerProps>) {
   const t = useT();
   const { size } = useEntryDefaults();
   const phone = useBreakpoint() === 'base';
-  if (useToolbarRoom() === 'tight') {
+  if (useToolbarRoom() !== 'roomy') {
     return <GlyphOpener active={active} onPress={onPress} />;
   }
   return (
@@ -108,17 +111,15 @@ function FilterSheet({ open, onClose, active, onReset, children }: Readonly<Shee
         <Box gap={22}>{children}</Box>
       </PlacementContext>
       <Drawer.Footer>
-        <Row gap={12}>
+        <ActionRow>
           <Button
-            variant="glass"
+            variant="ghost"
             label={t('admin.toolbar.reset')}
             disabled={active === 0}
             onPress={onReset}
           />
-          <Box grow={1}>
-            <Button block label={t('common.done')} onPress={onClose} />
-          </Box>
-        </Row>
+          <Button label={t('common.done')} onPress={onClose} />
+        </ActionRow>
       </Drawer.Footer>
     </Drawer.Root>
   );

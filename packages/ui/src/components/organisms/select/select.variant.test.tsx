@@ -34,8 +34,16 @@ describe('a plain trigger', () => {
       const field = selectTriggerVariants({ variant: 'field', size }).root;
 
       expect(plain.minHeight).toBe(field.minHeight);
-      expect(plain.paddingTop).toBe(field.paddingTop);
       expect(plain.borderWidth).toBe(field.borderWidth);
+    }
+  });
+
+  it('takes none of its own reach from the row it stands in', () => {
+    for (const size of SIZES) {
+      const plain = selectTriggerVariants({ variant: 'plain', size }).root;
+
+      expect(Number(plain.marginTop) + Number(plain.paddingTop)).toBe(0);
+      expect(Number(plain.marginBottom) + Number(plain.paddingBottom)).toBe(0);
     }
   });
 

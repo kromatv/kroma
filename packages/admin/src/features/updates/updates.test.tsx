@@ -138,7 +138,7 @@ it('disables installation while the host updater is offline', () => {
 
 it('switches channel and checks its feed without installing', async () => {
   show();
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to Canary' }));
+  fireEvent.click(screen.getByRole('radio', { name: /Canary/ }));
   await waitFor(() => expect(mocks.settings).toHaveBeenCalledWith({ updateChannel: 'Canary' }));
   await waitFor(() => expect(mocks.check).toHaveBeenCalled());
   expect(mocks.install).not.toHaveBeenCalled();
@@ -253,7 +253,7 @@ it('lays both builds out on a phone', () => {
 
   expect(screen.getByText('v0.1.41')).toBeTruthy();
   expect(screen.getByText('v0.1.42')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Switch to Canary' })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: /Canary/ })).toBeTruthy();
 });
 
 it.each([

@@ -2,7 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import type { BackupSchedule, BackupScheduleChange } from '@kromatv/client/admin';
 import { JobKey } from '@kromatv/client/jobs';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Button, Callout, ListRow, NumberField, Section, Switch, Text } from '@kromatv/ui/kit';
+import { Box, Callout, ListRow, NumberField, Section, Switch } from '@kromatv/ui/kit';
 import { SettingLine, useAdminHost } from '@kromatv/module-sdk';
 import { useQuery } from '@tanstack/react-query';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
@@ -20,6 +20,17 @@ const KEEP_WIDTH = 112;
 interface RowsProps {
   schedule: BackupSchedule;
   onChange: (patch: BackupScheduleChange) => void;
+}
+
+function ScheduleWhenLink() {
+  const t = useT();
+  return (
+    <AdminLink to="/admin/jobs">
+      <ListRow.Root>
+        <ListRow.Label>{t('admin.backupScheduleWhen')}</ListRow.Label>
+      </ListRow.Root>
+    </AdminLink>
+  );
 }
 
 function ScheduleRows({ schedule, onChange }: Readonly<RowsProps>) {
@@ -46,6 +57,7 @@ function ScheduleRows({ schedule, onChange }: Readonly<RowsProps>) {
           />
         </Box>
       </SettingLine>
+      <ScheduleWhenLink />
     </ListRow.Group>
   );
 }
@@ -84,20 +96,15 @@ function FailedBackup({ at, error }: Readonly<{ at: number; error: string | null
   );
 }
 
-function LastBackupLine() {
+function useLastBackupNote(last: LastBackup): string | null {
   const t = useT();
   const fmt = useFormat();
-  const last = useLastBackup();
   if (last.kind === 'failed') {
-    return <FailedBackup at={last.at} error={last.error} />;
+    return null;
   }
-  return (
-    <Text variant="meta" color="textDim">
-      {last.kind === 'saved'
-        ? t('admin.backupScheduleLast', { when: fmt.elapsed(last.at) })
-        : t('admin.backupScheduleNone')}
-    </Text>
-  );
+  return last.kind === 'saved'
+    ? t('admin.backupScheduleLast', { when: fmt.elapsed(last.at) })
+    : t('admin.backupScheduleNone');
 }
 
 function ScheduleRefusal({ refusal }: Readonly<{ refusal: BackupRefusal | null }>) {
@@ -112,21 +119,14 @@ function ScheduleRefusal({ refusal }: Readonly<{ refusal: BackupRefusal | null }
   );
 }
 
-function ScheduleWhenLink() {
-  const t = useT();
-  return (
-    <AdminLink to="/admin/jobs">
-      <Button variant="ghost" size="sm" label={t('admin.backupScheduleWhen')} />
-    </AdminLink>
-  );
-}
-
 /** The backups the server saves by itself: the switch, the folder they go to,
  * how many it keeps, and how the last one went. */
 export function BackupScheduleSection() {
   const t = useT();
   const { client } = useAdminHost();
   const { schedule, refusal, change } = useBackupSchedule(client);
+  const last = useLastBackup();
+  const note = useLastBackupNote(last);
   if (!schedule) {
     return null;
   }
@@ -135,16 +135,14 @@ export function BackupScheduleSection() {
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('admin.backupScheduleTitle')}</Section.Title>
-        <Section.Actions>
-          <ScheduleWhenLink />
-        </Section.Actions>
       </Section.Header>
       <Box gap={12}>
         <ScheduleRows schedule={schedule} onChange={save} />
         <ScheduleFolder schedule={schedule} onChange={save} />
         <ScheduleRefusal refusal={refusal} />
-        <LastBackupLine />
+        {last.kind === 'failed' ? <FailedBackup at={last.at} error={last.error} /> : null}
       </Box>
+      {note ? <Section.Footer>{note}</Section.Footer> : null}
     </Section.Root>
   );
 }

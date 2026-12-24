@@ -1,19 +1,7 @@
 import type { FlowResult, ProviderId } from '@kromatv/client/sso';
-import type { MessageKey } from '@kromatv/i18n';
-import { Denied, useCap } from '@kromatv/module-sdk';
+import { Denied, SaveBar, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  type ColorToken,
-  Icon,
-  type IconName,
-  PageHeader,
-  Row,
-  Section,
-  Text,
-  useConfirm,
-} from '@kromatv/ui/kit';
+import { Box, PageHeader, Section, Text, useConfirm } from '@kromatv/ui/kit';
 import { type ComponentType, useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import {
@@ -31,67 +19,9 @@ import {
 } from '#admin/features/sign-in/sign-in-preview.component';
 import { ProviderCard } from '#admin/features/sign-in/sign-in-provider-card.component';
 
-interface Note {
-  icon: IconName;
-  tint: ColorToken;
-  color: ColorToken;
-  key: MessageKey;
-}
-
-const NOTES: Readonly<Record<'saved' | 'unsaved', Note>> = {
-  saved: { icon: 'check', tint: 'success', color: 'success', key: 'admin.saved' },
-  unsaved: { icon: 'point-filled', tint: 'accent', color: 'textMuted', key: 'common.unsaved' },
-};
-
 interface PageProps {
   state: SignInState;
   draft: SignInDraft;
-}
-
-function noteOf({ status, unsaved }: Pick<SignInDraft, 'status' | 'unsaved'>): Note | null {
-  if (status === 'saved') {
-    return NOTES.saved;
-  }
-  return unsaved ? NOTES.unsaved : null;
-}
-
-function SaveNote({ draft }: Readonly<{ draft: SignInDraft }>) {
-  const t = useT();
-  if (draft.status === 'error') {
-    return (
-      <Text variant="meta" color="danger">
-        {draft.error}
-      </Text>
-    );
-  }
-  const note = noteOf(draft);
-  return note ? (
-    <Row gap={8} grow={1} shrink={1} minW={0}>
-      <Icon name={note.icon} size={16} thickness={2.4} color={note.tint} />
-      <Text variant="meta" color={note.color}>
-        {t(note.key)}
-      </Text>
-    </Row>
-  ) : null;
-}
-
-function SaveRow({ state, draft }: Readonly<PageProps>) {
-  const t = useT();
-  const saving = draft.status === 'saving';
-  const idle = !draft.unsaved || saving;
-  return (
-    <Row wrap gap={12} mt={24}>
-      <Button
-        icon="device-floppy"
-        label={saving ? t('common.saving') : t('common.save')}
-        onPress={() => void draft.save(state.form)}
-        loading={saving}
-        disabled={idle}
-      />
-      <Button variant="glass" label={t('common.cancel')} onPress={draft.cancel} disabled={idle} />
-      <SaveNote draft={draft} />
-    </Row>
-  );
 }
 
 interface ItemProps extends PageProps {
@@ -130,44 +60,57 @@ function MethodList({ state, draft }: Readonly<PageProps>) {
 
 type Preview = ComponentType<SignInPreviewProps>;
 
-function MethodsHeader({
-  onPreview,
-  onAdd,
-}: Readonly<{ onPreview: () => void; onAdd: () => void }>) {
+function MethodsSection({ state, draft }: Readonly<PageProps>) {
   const t = useT();
-  return (
-    <Section.Header>
-      <Section.Title>{t('admin.signInMethods')}</Section.Title>
-      <Section.Actions>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="eye"
-          label={t('admin.signInPreview')}
-          onPress={onPreview}
-        />
-        <Button
-          variant="glass"
-          size="sm"
-          icon="plus"
-          label={t('admin.signInAddProvider')}
-          onPress={onAdd}
-        />
-      </Section.Actions>
-    </Section.Header>
-  );
-}
-
-function MethodsSection({ state, draft, Preview }: Readonly<PageProps & { Preview: Preview }>) {
-  const t = useT();
-  const [previewing, setPreviewing] = useState(false);
   return (
     <Section.Root mt={24}>
-      <MethodsHeader onPreview={() => setPreviewing(true)} onAdd={draft.addProvider} />
+      <Section.Header>
+        <Section.Title>{t('admin.signInMethods')}</Section.Title>
+      </Section.Header>
       <Text variant="meta" color="textDim" mt={-8} mb={16}>
         {t('admin.signInMethodsHint')}
       </Text>
       <MethodList state={state} draft={draft} />
+    </Section.Root>
+  );
+}
+
+interface HeaderActionsProps {
+  onPreview: () => void;
+  onAdd: () => void;
+}
+
+function HeaderActions({ onPreview, onAdd }: Readonly<HeaderActionsProps>) {
+  const t = useT();
+  return (
+    <>
+      <PageHeader.Action
+        variant="glass"
+        icon="eye"
+        label={t('admin.signInPreview')}
+        onPress={onPreview}
+      />
+      <PageHeader.Action icon="plus" label={t('admin.signInAddProvider')} onPress={onAdd} />
+    </>
+  );
+}
+
+interface HeaderProps extends PageProps {
+  Preview: Preview;
+}
+
+function SignInHeader({ state, draft, Preview }: Readonly<HeaderProps>) {
+  const t = useT();
+  const [previewing, setPreviewing] = useState(false);
+  return (
+    <>
+      <PageHeader.Root>
+        <PageHeader.Title>{t('admin.signInTitle')}</PageHeader.Title>
+        <PageHeader.Subtitle>{t('admin.signInSub')}</PageHeader.Subtitle>
+        <PageHeader.Actions>
+          <HeaderActions onPreview={() => setPreviewing(true)} onAdd={draft.addProvider} />
+        </PageHeader.Actions>
+      </PageHeader.Root>
       {previewing ? (
         <SignInPreview
           form={state.form}
@@ -176,7 +119,7 @@ function MethodsSection({ state, draft, Preview }: Readonly<PageProps & { Previe
           onClose={() => setPreviewing(false)}
         />
       ) : null}
-    </Section.Root>
+    </>
   );
 }
 
@@ -209,7 +152,6 @@ export interface SignInScreenProps {
  *  password form, the passkey button and the OpenID Connect providers people
  *  can sign in through. Backed by `/api/admin/sign-in*`. */
 export function SignInScreen({ testSignIn, arrived = null, Preview }: Readonly<SignInScreenProps>) {
-  const t = useT();
   const allowed = useCap('settings.manage');
   const draft = useSignInDraft({ load: allowed, testSignIn, arrived });
   if (!allowed) {
@@ -218,12 +160,16 @@ export function SignInScreen({ testSignIn, arrived = null, Preview }: Readonly<S
   const { state } = draft;
   return state ? (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('admin.signInTitle')}</PageHeader.Title>
-        <PageHeader.Subtitle>{t('admin.signInSub')}</PageHeader.Subtitle>
-      </PageHeader.Root>
-      <MethodsSection state={state} draft={draft} Preview={Preview} />
-      <SaveRow state={state} draft={draft} />
+      <SignInHeader state={state} draft={draft} Preview={Preview} />
+      <MethodsSection state={state} draft={draft} />
+      <SaveBar
+        changed={draft.unsaved}
+        busy={draft.status === 'saving'}
+        saved={draft.status === 'saved'}
+        error={draft.status === 'error' ? draft.error : null}
+        onSave={() => void draft.save(state.form)}
+        onCancel={draft.cancel}
+      />
       <LeaveHold unsaved={draft.unsaved} />
     </>
   ) : null;

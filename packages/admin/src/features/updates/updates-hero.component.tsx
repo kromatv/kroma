@@ -188,7 +188,7 @@ function UpdateActions(install: Readonly<InstallProps>) {
         />
       ) : null}
       <AdminLink to="/admin/backup">
-        <Button variant="outline" icon="archive" label={t('admin.updateBackup')} />
+        <Button variant="glass" icon="archive" label={t('admin.updateBackup')} />
       </AdminLink>
     </Row>
   );

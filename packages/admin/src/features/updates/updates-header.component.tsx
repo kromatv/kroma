@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Button, PageHeader } from '@kromatv/ui/kit';
+import { PageHeader } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ServerRestartDialog } from '#admin/features/updates/server-restart-dialog.component';
 
@@ -40,9 +40,8 @@ function RestartAction({
   return (
     <>
       {offered ? (
-        <Button
-          variant="outline"
-          size="sm"
+        <PageHeader.Action
+          variant="glass"
           icon="power"
           label={t('admin.serverRestart')}
           disabled={disabled}
@@ -72,9 +71,8 @@ export function UpdatesHeader(header: Readonly<HeaderProps>) {
       <PageHeader.Title>{t('admin.updatesTitle')}</PageHeader.Title>
       <PageHeader.Subtitle>{t('admin.updatesSubtitle')}</PageHeader.Subtitle>
       <PageHeader.Actions>
-        <Button
-          variant="outline"
-          size="sm"
+        <PageHeader.Action
+          variant="glass"
           icon="refresh"
           label={t('admin.updatesCheck')}
           loading={busy}

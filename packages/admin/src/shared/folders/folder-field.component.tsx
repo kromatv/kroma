@@ -11,35 +11,29 @@ interface FolderRowProps {
   onRemove?: () => void;
 }
 
-function RowAction({
-  icon,
-  label,
-  onPress,
-}: Readonly<{ icon: 'pencil' | 'x'; label: string; onPress: () => void }>) {
-  return (
-    <IconButton
-      variant="ghost"
-      diameter={32}
-      glyph={16}
-      icon={icon}
-      label={label}
-      onPress={onPress}
-    />
-  );
-}
-
 function FolderRow({ path, browsing, onEdit, onRemove }: Readonly<FolderRowProps>) {
   const t = useT();
   return (
-    <ListRow.Root icon="folder" label={path} selected={browsing || undefined}>
+    <ListRow.Root
+      icon="folder"
+      label={`${path}. ${t('admin.changeFolder')}`}
+      selected={browsing || undefined}
+      onPress={onEdit}
+    >
       <ListRow.Label>{folderName(path)}</ListRow.Label>
       <ListRow.Hint>{path}</ListRow.Hint>
-      <ListRow.Trailing>
-        <RowAction icon="pencil" label={t('admin.changeFolder')} onPress={onEdit} />
-        {onRemove ? (
-          <RowAction icon="x" label={t('admin.removeFolder')} onPress={onRemove} />
-        ) : null}
-      </ListRow.Trailing>
+      {onRemove ? (
+        <ListRow.Trailing>
+          <IconButton
+            variant="ghost"
+            diameter={36}
+            glyph={18}
+            icon="x"
+            label={t('admin.removeFolder')}
+            onPress={onRemove}
+          />
+        </ListRow.Trailing>
+      ) : null}
     </ListRow.Root>
   );
 }

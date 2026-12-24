@@ -1,78 +1,60 @@
-// <PageHeader>: a page's opening line. Yoga has no `order`, so the Root sorts
-// its children once and the actions end up at the far end whatever order they
-// were written in.
-
-import { Children, isValidElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
-import { styles } from '#ui/core';
+import { styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { Action } from './page-header-action.component';
+import { type HeaderParts, headerParts, tag } from './page-header-parts';
 
 interface PageHeaderRootProps extends Omit<BoxProps, 'children'> {
-  /** A `<PageHeader.Actions>` must be a DIRECT child to be pinned to the far
-   *  end; every other child joins the title column. */
+  /** The parts, in any order. Only a DIRECT child is sorted into its place;
+   *  every other child joins the title column where it was written. */
   children?: ReactNode;
 }
 
-interface Buckets {
-  back: ReactNode[];
-  column: ReactNode[];
-  actions: ReactNode[];
-}
-
-// Parts are matched by a tag, not by function identity: a hot reload swaps this
-// module for a new one while the pages that built the elements still hold the
-// old functions, and an identity check then sorts every part into the title
-// column. `Symbol.for` is looked up in the global registry, so both copies
-// agree.
-const PART = Symbol.for('kroma.pageHeader.part');
-
-type Part = 'back' | 'actions';
-
-function tag<T extends object>(component: T, part: Part): T {
-  return Object.assign(component, { [PART]: part });
-}
-
-function partOf(child: ReactNode): Part | null {
-  if (!isValidElement(child)) {
-    return null;
-  }
-  const type = child.type as { [PART]?: Part } | undefined;
-  return type?.[PART] ?? null;
-}
-
-function sort(children: ReactNode): Buckets {
-  const at: Buckets = { back: [], column: [], actions: [] };
-  for (const child of Children.toArray(children)) {
-    const part = partOf(child);
-    if (part === 'actions') {
-      at.actions.push(child);
-    } else if (part === 'back') {
-      at.back.push(child);
-    } else {
-      at.column.push(child);
-    }
-  }
-  return at;
-}
-
-function Root({ children, ...box }: Readonly<PageHeaderRootProps>) {
+function Wide({ parts, box }: Readonly<LayoutProps>) {
   const s = useStyles(sDefinition);
-
-  const at = sort(children);
   return (
     <Box row align="center" justify="space-between" gap={24} wrap {...box}>
       <Box row align="center" gap={BACK_GAP} shrink={1} style={s.minW}>
-        {at.back}
+        {parts.back}
         <Box shrink={1} style={s.minW}>
-          {at.column}
+          {parts.over}
+          {parts.title}
+          {parts.under}
         </Box>
       </Box>
-      {at.actions}
+      {parts.actions}
     </Box>
   );
+}
+
+function Phone({ parts, box }: Readonly<LayoutProps>) {
+  return (
+    <Box {...box}>
+      {parts.over}
+      <Box row wrap align="center" gapX={BACK_GAP} gapY={12}>
+        {parts.back}
+        <Box grow={1} shrink={1} basis={0} minW={TITLE_ROOM}>
+          {parts.title}
+        </Box>
+        {parts.actions}
+      </Box>
+      {parts.under}
+    </Box>
+  );
+}
+
+interface LayoutProps {
+  parts: HeaderParts;
+  box: Omit<BoxProps, 'children'>;
+}
+
+function Root({ children, ...box }: Readonly<PageHeaderRootProps>) {
+  const Layout = useBreakpoint() === 'base' ? Phone : Wide;
+  return <Layout parts={headerParts(children)} box={box} />;
 }
 
 interface PageHeaderTitleProps {
@@ -145,9 +127,8 @@ function Back({ label, onPress, asChild, children }: Readonly<PageHeaderBackProp
   );
 }
 
-/** The page-level controls, pinned to the far end of the header. On a phone,
- *  where they wrap under the heading, they start that line instead of being
- *  left alone at its far end. */
+/** The page-level controls, at the far end of the title's line. Where a phone
+ *  has no room for them there they start a line of their own under it. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   const s = useStyles(sDefinition);
 
@@ -164,6 +145,7 @@ const sDefinition = styles({
   subtitle: { mt: 6 },
 });
 const PUSH = { base: 0, md: 'auto' } as const;
+const TITLE_ROOM = 220;
 const BACK_GAP = 14;
 const GLYPH_GAP = 10;
 const GLYPH_SIZE = 26;
@@ -182,7 +164,7 @@ const GLYPH_SIZE = 26;
  *   <PageHeader.Back label="Modules" onPress={toList} />
  *   <PageHeader.Title icon="flame">Tendances</PageHeader.Title>
  *   <PageHeader.Actions>
- *     <Button variant="primary" label="Ajouter" onPress={add} />
+ *     <PageHeader.Action icon="plus" label="Ajouter" onPress={add} />
  *   </PageHeader.Actions>
  * </PageHeader.Root>
  * ```
@@ -190,10 +172,12 @@ const GLYPH_SIZE = 26;
 const PageHeader = {
   Root,
   Back: tag(Back, 'back'),
-  Title,
+  Title: tag(Title, 'title'),
   Subtitle,
   Actions: tag(Actions, 'actions'),
+  Action,
 };
 
+export type { PageHeaderActionProps } from './page-header-action.component';
 export type { PageHeaderBackProps, PageHeaderRootProps, PageHeaderTitleProps };
 export { PageHeader };

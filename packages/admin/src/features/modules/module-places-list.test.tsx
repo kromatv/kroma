@@ -82,6 +82,7 @@ it('saves a moved module in its new place, keeping the rank of one switched off'
   const arrange = drawn({ 'home-row': { order: ['tv.x.off'], hidden: [] } });
   await screen.findByText('Rows on the home page');
 
+  press('More actions');
   press('Move Picks down');
 
   await waitFor(() =>
