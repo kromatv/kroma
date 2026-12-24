@@ -10,7 +10,8 @@ import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/download')({
   staticData: { stage: true },
-  head: () => seo({ lang: getLocale(), title: m.download_head_title(), path: '/download' }),
+  head: () =>
+    seo({ lang: getLocale(), title: m.download_head_title(), path: '/download', card: 'download' }),
   component: Download,
 });
 

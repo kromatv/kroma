@@ -21,6 +21,7 @@ export const Route = createFileRoute('/download_/archive')({
       title: m.archive_head_title(),
       description: m.archive_hero_lead(),
       path: '/download/archive',
+      card: 'download',
     }),
   component: ArchivePage,
 });

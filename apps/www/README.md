@@ -47,7 +47,11 @@ Other scripts (run with `bun run --filter '@kromatv/site' <script>`):
 | `typecheck` | `paraglide` + `tsc --noEmit` |
 | `deploy` | Build, then `wrangler deploy` |
 
-The social cards are not a script: `ogPlugin()` redraws them during `build`.
+The social cards are not a script: `ogPlugin()` redraws them during `build`, one per page in English
+and in French, at `/cards/<page>.jpg` and `/cards/<page>.fr.jpg`. The scenes are in `vite/cards/`, made
+without words in [kroma-art](https://github.com/kromatv/kroma-art) (`brand/`), and the words are in
+`src/lib/share-cards.ts`. A page picks its card with `seo({ card })`. The other KROMA sites show the same
+cards by their address, so a card is never renamed.
 
 ## How a page looks
 

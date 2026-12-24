@@ -20,6 +20,7 @@ export const Route = createFileRoute('/docs/')({
           title: loaderData.meta.title,
           description: loaderData.meta.description,
           path: loaderData.meta.path,
+          card: 'docs',
           markdown: loaderData.meta.markdown,
         })
       : {},

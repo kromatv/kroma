@@ -6,11 +6,11 @@ import { lockupSvg } from '@kromatv/ui/lockup';
 import { render } from 'takumi-js';
 import { Renderer } from 'takumi-js/node';
 import type { Plugin } from 'vite';
+import { SHARE_CARDS, type ShareCardFile } from '../src/lib/share-cards.ts';
 import { OgCard } from './og-card.component.tsx';
-import { OG_CARDS, type OgCardSpec } from './og-cards.ts';
 
-// The Open Graph social cards, one PNG per locale, emitted into `dist/client`
-// by the client build and served from memory in dev. JSX -> PNG with Takumi
+// The Open Graph social cards, one JPEG per page and locale, emitted into `dist/client`
+// by the client build and served from memory in dev. JSX -> JPEG with Takumi
 // (a Rust renderer) in this process: no browser, no network, no subprocess.
 
 // Resolved through the package name rather than by walking up out of this
@@ -43,10 +43,9 @@ const dataUrl = (type: string, data: Buffer) => `data:${type};base64,${data.toSt
 
 const LOCKUP = dataUrl('image/svg+xml', Buffer.from(lockupSvg(colors.text)));
 
-async function renderCard(card: OgCardSpec, renderer: Renderer, root: string): Promise<Buffer> {
-  const beams = dataUrl('image/jpeg', await readFile(join(root, 'vite/og-beams.jpg')));
-  const node = <OgCard title={card.title} sub={card.sub} beams={beams} lockup={LOCKUP} />;
-  const png = await render(node, {
+async function renderCard(card: ShareCardFile, renderer: Renderer, root: string): Promise<Buffer> {
+  const scene = dataUrl('image/jpeg', await readFile(join(root, `vite/cards/${card.scene}.jpg`)));
+  const picture = await render(<OgCard card={card} scene={scene} lockup={LOCKUP} />, {
     renderer,
     // `width`/`height` are the OUTPUT pixels and `devicePixelRatio` scales the layout into
     // them: the 1200x630 design rasterized @2x. Passing 1200x630 with a ratio of 2 would
@@ -54,10 +53,12 @@ async function renderCard(card: OgCardSpec, renderer: Renderer, root: string): P
     width: 2400,
     height: 1260,
     devicePixelRatio: 2,
-    // PNG rather than the smaller WebP: not every social scraper decodes WebP.
-    format: 'png',
+    // JPEG because a chat app drops a preview heavier than about 600 KB, and not every
+    // social scraper decodes WebP.
+    format: 'jpeg',
+    quality: 82,
   });
-  return Buffer.from(png);
+  return Buffer.from(picture);
 }
 
 export function ogPlugin(): Plugin {
@@ -65,18 +66,12 @@ export function ogPlugin(): Plugin {
   const getRenderer = rendererFactory(() => root);
 
   // One render per card per process, shared by the dev middleware and the build.
-  const cache = new Map<string, Promise<Buffer>>();
-  const cardFor = (file: string) => {
-    const card = Object.values(OG_CARDS).find((c) => c.file === file);
-    if (!card) {
-      return undefined;
-    }
-    let png = cache.get(file);
-    if (!png) {
-      png = getRenderer().then((renderer) => renderCard(card, renderer, root));
-      cache.set(file, png);
-    }
-    return png;
+  const drawn = new Map<string, Promise<Buffer>>();
+  const draw = (card: ShareCardFile) => {
+    const picture =
+      drawn.get(card.file) ?? getRenderer().then((renderer) => renderCard(card, renderer, root));
+    drawn.set(card.file, picture);
+    return picture;
   };
 
   return {
@@ -90,14 +85,14 @@ export function ogPlugin(): Plugin {
     // pointed at `bun run dev` sees the real image rather than a 404.
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const file = req.url?.split('?')[0]?.replace(/^\//, '') ?? '';
-        const png = cardFor(file);
-        if (!png) {
+        const file = req.url?.split('?')[0]?.replace(/^\//, '');
+        const card = SHARE_CARDS.find((c) => c.file === file);
+        if (!card) {
           return next();
         }
-        png
+        draw(card)
           .then((body) => {
-            res.setHeader('content-type', 'image/png');
+            res.setHeader('content-type', 'image/jpeg');
             res.setHeader('cache-control', 'no-cache');
             res.end(body);
           })
@@ -111,14 +106,11 @@ export function ogPlugin(): Plugin {
       if (this.environment?.name !== 'client') {
         return;
       }
-      const rendered = await Promise.all(
-        Object.values(OG_CARDS).map(async (card) => ({ card, png: await cardFor(card.file) })),
+      const pictures = await Promise.all(
+        SHARE_CARDS.map(async (card) => ({ fileName: card.file, source: await draw(card) })),
       );
-      for (const { card, png } of rendered) {
-        if (!png) {
-          continue;
-        }
-        this.emitFile({ type: 'asset', fileName: card.file, source: png });
+      for (const picture of pictures) {
+        this.emitFile({ type: 'asset', ...picture });
       }
     },
   };

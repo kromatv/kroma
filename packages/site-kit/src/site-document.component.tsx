@@ -1,3 +1,4 @@
+import { type ShareCard, shareCardUrl, site } from '@kromatv/site-meta';
 import { KitProvider } from '@kromatv/ui/kit';
 import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
@@ -11,21 +12,37 @@ const SITE_KIT = { formFactor: 'browser', entry: { size: 'md' } } as const;
 
 const unchanging = () => () => {};
 
+interface SharedLink {
+  title: string;
+  description: string;
+  card: ShareCard;
+}
+
+const sharedLink = ({ title, description, card }: SharedLink) => [
+  { property: 'og:type', content: 'website' },
+  { property: 'og:site_name', content: site.name },
+  { property: 'og:title', content: title },
+  { property: 'og:description', content: description },
+  { property: 'og:image', content: shareCardUrl(card) },
+  { name: 'twitter:card', content: 'summary_large_image' },
+];
+
 /**
- * The `<head>` every KROMA site shares - font preloads, stylesheet and favicon -
- * around this site's own `title`, `description` and any extra `links`.
+ * The `<head>` every KROMA site shares - font preloads, stylesheet, favicon and what a shared
+ * link shows - around this site's own `title`, `description`, `card` and any extra `links`.
  */
 export function siteHead({
   title,
   description,
+  card,
   appCss,
   links = [],
-}: Readonly<{
-  title: string;
-  description: string;
-  appCss: string;
-  links?: readonly JSX.IntrinsicElements['link'][];
-}>) {
+}: Readonly<
+  SharedLink & {
+    appCss: string;
+    links?: readonly JSX.IntrinsicElements['link'][];
+  }
+>) {
   return {
     meta: [
       { charSet: 'utf-8' },
@@ -33,6 +50,7 @@ export function siteHead({
       { name: 'theme-color', content: '#0A0A0C' },
       { title },
       { name: 'description', content: description },
+      ...sharedLink({ title, description, card }),
     ],
     links: [
       // The faces are preloaded from <SiteDocument> instead, which is the only

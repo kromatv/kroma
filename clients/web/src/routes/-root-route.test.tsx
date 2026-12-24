@@ -55,6 +55,10 @@ describe('the document the server prerenders', () => {
     expect(places).toEqual([...places].sort((one, other) => one - other));
   });
 
+  it('shows the KROMA picture where its link is shared', () => {
+    expect(html).toContain('<meta property="og:image" content="https://kroma.tv/cards/home.jpg"/>');
+  });
+
   it('can be installed, and fills a phone to its edges', () => {
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest"/>');
     expect(html).toContain('viewport-fit=cover');

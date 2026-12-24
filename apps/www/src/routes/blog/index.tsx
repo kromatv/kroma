@@ -18,6 +18,7 @@ export const Route = createFileRoute('/blog/')({
       title: m.blog_head_title(),
       description: m.blog_head_description(),
       path: '/blog',
+      card: 'blog',
     }),
   component: BlogIndex,
 });

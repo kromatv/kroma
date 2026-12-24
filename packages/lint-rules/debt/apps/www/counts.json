@@ -51,7 +51,6 @@
     "apps/www/src/server/downloads.ts": 2,
     "apps/www/vite/doc-markdown.ts": 2,
     "apps/www/vite/llms.ts": 1,
-    "apps/www/vite/og-card.component.tsx": 1,
     "apps/www/vite/og.tsx": 1,
     "apps/www/vite/releases.ts": 1,
     "apps/www/worker.ts": 1

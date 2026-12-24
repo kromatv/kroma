@@ -19,6 +19,7 @@ export const Route = createFileRoute('/modules')({
       lang: getLocale(),
       title: m.modules_head_title(),
       path: '/modules',
+      card: 'modules',
       description: m.modules_hero_lead(),
     }),
   component: Modules,
