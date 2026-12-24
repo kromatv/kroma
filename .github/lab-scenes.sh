@@ -22,3 +22,18 @@ quiet "picture:kit" 4
 swipe bar "110 804 330 804"
 swipe rail "376 200 376 420"
 swipe side "44 230 44 380"
+
+record() {
+  xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/$1.mov" >/dev/null 2>&1 &
+  local recorder=$!
+  sleep 2
+  shift
+  for step in "$@"; do $IDB ui $step --udid "$DEVICE" >> "$OUT/idb.txt" 2>&1; sleep 1.5; done
+  kill -INT "$recorder"
+  ( sleep 10; kill -9 "$recorder" ) >/dev/null 2>&1 &
+  wait "$recorder"
+}
+quiet "dark:kit" 4
+record film-dark "tap 230 804" "tap 50 804" "swipe --duration 2 50 804 300 804" "swipe --duration 2 376 200 376 420"
+quiet "picture:kit" 4
+record film-picture "tap 230 804" "tap 50 804" "swipe --duration 2 50 804 300 804" "swipe --duration 2 376 200 376 420"
