@@ -57,7 +57,6 @@
         "clients/mobile/src/player/use-chrome-reveal.hook.ts",
         "clients/mobile/src/player/use-sub-appearance.hook.ts",
         "clients/mobile/src/player/video-surface.component.tsx",
-        "clients/mobile/src/screens/home-screen.component.tsx",
         "clients/mobile/src/screens/settings-screen.component.tsx"
       ],
       "rules": {

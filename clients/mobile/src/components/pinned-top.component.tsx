@@ -1,33 +1,17 @@
-import { Box, styles, Text, useStyles, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BarGround } from '#mobile/components/bar-ground.component';
 import { type BarFade, faded } from '#mobile/lib/bar-fade';
 import { useGutters } from '#mobile/lib/layout';
-import { groundAt, type } from '#mobile/lib/theme';
+import { type } from '#mobile/lib/theme';
 
 const BAR = 52;
-const TAIL = 24;
-const STOPS = [0, 0.7, 1] as const;
 
 /** How far down a tab the top that stays reaches, the status bar included. */
 export function usePinnedRoom(): number {
   return useSafeAreaInsets().top + BAR;
-}
-
-function Veil() {
-  const scope = useStyleScope();
-  useThemeVersion();
-
-  return (
-    <LinearGradient
-      colors={[groundAt(scope, 1), groundAt(scope, 0.96), groundAt(scope, 0)]}
-      locations={STOPS}
-      style={StyleSheet.absoluteFill}
-    />
-  );
 }
 
 export type PinnedTopProps = Readonly<{ fade: BarFade }> &
@@ -47,12 +31,7 @@ export function PinnedTop({ fade, title, children }: PinnedTopProps) {
 
   return (
     <Box pointerEvents="box-none" style={s.top}>
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { bottom: -TAIL }, shown]}
-      >
-        <Veil />
-      </Animated.View>
+      <BarGround height={top + BAR} fade={fade} />
       <Box pointerEvents="box-none" style={[s.bar, gutters.style, { marginTop: top }]}>
         {children ?? (
           <Animated.View pointerEvents="none" style={shown}>

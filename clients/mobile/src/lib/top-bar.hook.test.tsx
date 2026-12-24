@@ -64,4 +64,13 @@ describe('the bar over a page', () => {
     expect(barOver('person').headerStyle).toHaveProperty('backgroundColor');
     expect(barOver('person', () => null).headerStyle).toBeUndefined();
   });
+
+  it('asks the system for a crisp edge under its title, at the top alone', () => {
+    expect(barOver('person').scrollEdgeEffects).toEqual({
+      top: 'hard',
+      bottom: 'automatic',
+      left: 'automatic',
+      right: 'automatic',
+    });
+  });
 });

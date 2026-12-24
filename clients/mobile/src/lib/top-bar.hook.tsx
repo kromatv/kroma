@@ -6,6 +6,12 @@ import { type } from '#mobile/lib/theme';
 
 const { fontFamily, fontSize, fontWeight } = type.section;
 const TITLE = { fontFamily, fontSize, fontWeight };
+const EDGES: NativeStackNavigationOptions['scrollEdgeEffects'] = {
+  top: 'hard',
+  bottom: 'automatic',
+  left: 'automatic',
+  right: 'automatic',
+};
 
 interface Page {
   route: { key?: string };
@@ -38,8 +44,8 @@ function drawnBack({ label, leave }: WayBack): NativeStackNavigationOptions {
 }
 
 /** The bar every page of a stack stands under: the system's own, so it stays
- *  while the page scrolls and its way back opens the pages behind it on a long
- *  press. The first page of a stack, which the system gives no way back, is
+ *  while the page scrolls, a crisp edge under its title, and its way back opens
+ *  the pages behind it on a long press. The first page of a stack, which the system gives no way back, is
  *  given one that leaves the stack. */
 export function useTopBar(): (page: Page) => NativeStackNavigationOptions {
   const t = useT();
@@ -55,6 +61,7 @@ export function useTopBar(): (page: Page) => NativeStackNavigationOptions {
     headerBackButtonDisplayMode: 'minimal',
     headerTitleAlign: 'center',
     headerTitleStyle: TITLE,
+    scrollEdgeEffects: EDGES,
     ...ground,
     ...(opensItsStack(page) ? back : null),
   });

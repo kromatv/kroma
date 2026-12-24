@@ -52,9 +52,7 @@ export function TitlePage({ art, children, ...hero }: TitlePageProps) {
         />
         {children}
       </Animated.ScrollView>
-      {bar.glass ? null : (
-        <BarGround height={bar.height} fade={{ ...fade, after: fade.after - HERO_COPY }} />
-      )}
+      <BarGround height={bar.height} fade={{ ...fade, after: fade.after - HERO_COPY }} />
     </Box>
   );
 }
