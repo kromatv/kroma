@@ -6,7 +6,10 @@ import { useKeepAwake } from 'expo-keep-awake';
 import type { ReactNode } from 'react';
 import { LogBox, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBenchLink } from './bench/bench-link.hook';
+import { DeviceBench } from './bench/device-bench.component';
 import { Kit } from './config.component';
+import { STORIES } from './stories';
 
 LogBox.ignoreAllLogs(true);
 
@@ -41,16 +44,15 @@ function SafeFrame({ children }: Readonly<{ children: ReactNode }>) {
 export function App() {
   useKeepAwake();
   const [fontsLoaded, fontError] = useFonts(KIT_FONTS);
-  const ready = fontsLoaded || fontError !== null;
+  const bench = useBenchLink();
+  const ready = (fontsLoaded || fontError !== null) && bench !== undefined;
   return (
     // The provider wraps the font gate, not the reverse: it measures the window
     // on mount, so gating it would render the first frame with insets at zero.
     <SafeAreaProvider style={styles.frame}>
       {ready ? (
         <ThemeProvider>
-          <Stage>
-            <Kit />
-          </Stage>
+          <Stage>{bench ? <DeviceBench link={bench} stories={STORIES} /> : <Kit />}</Stage>
         </ThemeProvider>
       ) : null}
     </SafeAreaProvider>

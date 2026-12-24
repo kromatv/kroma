@@ -57,6 +57,13 @@ text, so there is no `?raw` half. A demo renders without its code panel and the
 Props tab is empty, rather than either carrying a hand-written copy that has
 drifted from the file it claims to be.
 
+## Measuring it
+
+`bun run perf:ui` at the root mounts every story of a production build and says
+what each component costs, on a simulated desktop, phone and television, on a
+real browser, or in the Android app. See
+[UI performance](../../docs/ui-performance.md).
+
 ## Deploying the site
 
 `bun run deploy` builds and pushes to Cloudflare (`wrangler.jsonc`). CI does the

@@ -782,6 +782,7 @@
         "**/src/main.tsx",
         "**/src/main.ts",
         "**/src/main.*.ts",
+        "apps/kit/src/bench/main.tsx",
         "packages/bundler/src/polyfills/polyfills-legacy.ts",
         "**/*.d.ts"
       ],
