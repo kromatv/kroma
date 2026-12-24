@@ -71,10 +71,10 @@ function createDetails(reason: string, source: ChangeSource): ChangeDetails {
 
 function createStore(definition: AnyDefinition, first: object) {
   const controlled = controlledKeys(definition, first);
-  const { subscribe, notify } = createListeners();
   let props = first;
   let own = initialState(definition, first);
   return {
+    ...createListeners(),
     own: () => own,
     props: () => props,
     state: () => stateOf(own, props, controlled),
@@ -83,13 +83,10 @@ function createStore(definition: AnyDefinition, first: object) {
       props = next;
     },
     write: (key: string, next: unknown) => {
-      if (controlled.has(key)) {
-        return;
+      if (!controlled.has(key)) {
+        own = { ...own, [key]: next };
       }
-      own = { ...own, [key]: next };
-      notify();
     },
-    subscribe,
   };
 }
 
@@ -113,28 +110,34 @@ function createView(actions: AnyActions) {
   };
 }
 
-type Change = (key: string, next: unknown, reason: string) => boolean;
+type Cause = { reason: string; isShown?: boolean };
 
-function apply(patch: object, change: Change, reason: string): boolean {
+type Change = (key: string, next: unknown, cause: Cause) => boolean;
+
+function apply(patch: object, change: Change, cause: Cause): boolean {
   let changed = false;
   for (const [key, next] of Object.entries(patch)) {
-    changed = change(key, next, reason) || changed;
+    changed = change(key, next, cause) || changed;
   }
   return changed;
 }
 
-function reasonOf(why: unknown): string {
-  const reason = typeof why === 'object' && why !== null ? propOf(why, 'reason') : why;
-  return typeof reason === 'string' ? reason : 'set';
+function causeOf(why: unknown): Cause {
+  const given = typeof why === 'object' && why !== null ? why : { reason: why };
+  const reason = propOf(given, 'reason');
+  return {
+    reason: typeof reason === 'string' ? reason : 'set',
+    isShown: propOf(given, 'isShown') === true,
+  };
 }
 
 function bind(definition: AnyDefinition, change: Change, now: () => Bag): AnyActions {
   const actions: Record<string, (...args: readonly unknown[]) => boolean> = {};
   for (const { key, setter } of definition.keys) {
-    actions[setter] = (next, why) => change(key, next, reasonOf(why));
+    actions[setter] = (next, why) => change(key, next, causeOf(why));
   }
   for (const [name, action] of Object.entries(definition.actions)) {
-    actions[name] = (...args) => apply(action(now(), ...args), change, name);
+    actions[name] = (...args) => apply(action(now(), ...args), change, { reason: name });
   }
   return actions;
 }
@@ -142,7 +145,7 @@ function bind(definition: AnyDefinition, change: Change, now: () => Bag): AnyAct
 type Wiring = { definition: AnyDefinition; store: Store; engine: ControlEngine };
 
 function createChange({ definition, store, engine }: Wiring, self: () => Control): Change {
-  return (key, next, reason) => {
+  return (key, next, { reason, isShown }) => {
     const names = definition.keyOf.get(key);
     const previous = store.state()[key];
     if (!names || Object.is(previous, next)) {
@@ -154,6 +157,9 @@ function createChange({ definition, store, engine }: Wiring, self: () => Control
       return false;
     }
     store.write(key, next);
+    if (!isShown) {
+      store.notify();
+    }
     engine.report({ control: self(), key, previous, next, details });
     return true;
   };
