@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type GridGeometry, lettersOnScreen, rowOffset, visibleItems } from './grid-scroll';
+import {
+  lettersOnScreen,
+  rowOffset,
+  sameEnds,
+  type GridGeometry,
+  visibleItems,
+} from './grid-scroll';
 
 const grid: GridGeometry = { header: 300, gap: 16, rowH: 170, cols: 3, count: 20 };
 
@@ -48,5 +54,22 @@ describe('lettersOnScreen', () => {
 
   it('is undefined when the list has no marks', () => {
     expect(lettersOnScreen([], 20, { first: 0, last: 2 })).toBeUndefined();
+  });
+});
+
+describe('sameEnds', () => {
+  it.each([
+    ['two stretches alike', { first: 1, last: 4 }, { first: 1, last: 4 }],
+    ['nothing twice', null, undefined],
+  ])('holds for %s', (_what, a, b) => {
+    expect(sameEnds(a, b)).toBe(true);
+  });
+
+  it.each([
+    ['another start', { first: 0, last: 4 }],
+    ['another end', { first: 1, last: 5 }],
+    ['nothing', null],
+  ])('does not hold for %s', (_what, other) => {
+    expect(sameEnds({ first: 1, last: 4 }, other)).toBe(false);
   });
 });

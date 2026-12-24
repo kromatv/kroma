@@ -17,6 +17,16 @@ export interface ItemRange {
   last: number;
 }
 
+interface Ends<T> {
+  first: T;
+  last: T;
+}
+
+/** Whether two stretches, of items or of letters, start and end alike. */
+export function sameEnds<T>(a: Ends<T> | null | undefined, b: Ends<T> | null | undefined) {
+  return a?.first === b?.first && a?.last === b?.last;
+}
+
 const pitch = (g: GridGeometry) => g.rowH + g.gap;
 
 /** The content offset of a row's top edge. */

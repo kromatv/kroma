@@ -15,20 +15,24 @@ interface RailProps {
 }
 
 const recheck = vi.hoisted(() => vi.fn());
+const railDrawn = vi.hoisted(() => vi.fn());
 
 vi.mock('@shopify/flash-list', async () => (await import('./flash-list.fixture')).flashListStub);
 vi.mock('@kromatv/app', () => ({
   RAIL_RESERVE: 40,
   posterWidth: () => 120,
-  AlphabetRail: ({ available, range, onJump }: Readonly<RailProps>) => (
-    <nav data-range={range && `${range.first}-${range.last}`}>
-      {[...available].map((letter) => (
-        <button key={letter} type="button" onClick={() => onJump(letter)}>
-          {letter}
-        </button>
-      ))}
-    </nav>
-  ),
+  AlphabetRail: ({ available, range, onJump }: Readonly<RailProps>) => {
+    railDrawn();
+    return (
+      <nav data-range={range && `${range.first}-${range.last}`}>
+        {[...available].map((letter) => (
+          <button key={letter} type="button" onClick={() => onJump(letter)}>
+            {letter}
+          </button>
+        ))}
+      </nav>
+    );
+  },
 }));
 vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
@@ -123,6 +127,11 @@ const alphabet = () =>
     Object.assign(film(`m${letter}`, `${letter} film`), {
       addedAt: `2026-01-${String(day + 1).padStart(2, '0')}T00:00:00Z`,
     }),
+  );
+
+const manyFilms = (letter: string, count: number, genres: string[] = []) =>
+  Array.from({ length: count }, (_, at) =>
+    film(`m${letter}${at}`, `${letter} ${at} film`, { genres }),
   );
 
 const rail = () => screen.queryByRole('navigation');
@@ -313,5 +322,45 @@ describe('the alphabet beside a catalogue', () => {
 
     await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('A-I'));
     expect(before).toBeNull();
+  });
+
+  it('stays as drawn while the rows of titles in no letter order go by', () => {
+    films(alphabet());
+    scrollList(0, 500);
+    railDrawn.mockClear();
+
+    scrollList(900, 500);
+    scrollList(1800, 500);
+
+    expect(railDrawn).not.toHaveBeenCalled();
+  });
+
+  it('is drawn again only where the letters on screen change', async () => {
+    films(ALPHABET.flatMap((letter) => manyFilms(letter, 30)));
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('A'));
+    scrollList(0, 500);
+    await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('A-A'));
+    railDrawn.mockClear();
+
+    scrollList(600, 500);
+    const sameLetters = railDrawn.mock.calls.length;
+    scrollList(4000, 500);
+
+    expect(sameLetters).toBe(0);
+    expect(rail()?.getAttribute('data-range')).not.toBe('A-A');
+  });
+
+  it('follows the titles a filter leaves under the same rows', async () => {
+    const crimes = new Set(ALPHABET.filter((_, at) => at % 2 === 1));
+    films(
+      ALPHABET.flatMap((letter) => manyFilms(letter, 4, [crimes.has(letter) ? 'Crime' : 'Drama'])),
+    );
+    scrollList(0, 500);
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('A'));
+    await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('A-C'));
+
+    fireEvent.click(screen.getByText('genre.crime'));
+
+    await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('B-F'));
   });
 });

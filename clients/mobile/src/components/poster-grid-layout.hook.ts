@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type GridGeometry, type ItemRange, visibleItems } from '#mobile/lib/grid-scroll';
+import { type GridGeometry, type ItemRange, sameEnds, visibleItems } from '#mobile/lib/grid-scroll';
 import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
 import { usePosterLabelHeight } from '#mobile/lib/poster-label';
 import { spacing } from '#mobile/lib/theme';
@@ -22,9 +22,6 @@ interface PosterGridOptions {
 
 const PAGE_GUTTERS: Gutters = { left: spacing.md, right: spacing.md };
 
-const sameRange = (a: ItemRange | null, b: ItemRange | null) =>
-  a?.first === b?.first && a?.last === b?.last;
-
 function useVisibleItems(
   geometry: GridGeometry,
   report: PosterGridOptions['onVisibleItems'],
@@ -35,7 +32,7 @@ function useVisibleItems(
   const tell = useCallback(() => {
     const { y, height } = view.current;
     const items = visibleItems(geometry, y + top, y + height);
-    if (report && !sameRange(items, reported.current)) {
+    if (report && !sameEnds(items, reported.current)) {
       reported.current = items;
       report(items);
     }

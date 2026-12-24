@@ -1,5 +1,7 @@
-import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { type ItemRange, lettersOnScreen } from '#mobile/lib/grid-scroll';
+import type { LetterMark } from '@kromatv/core';
+import type { LetterRange } from '@kromatv/ui/kit';
+import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type ItemRange, lettersOnScreen, sameEnds } from '#mobile/lib/grid-scroll';
 import type { CatalogueView } from './catalogue-view.hook';
 import type { PosterGridHandle } from './poster-grid.component';
 
@@ -7,10 +9,24 @@ import type { PosterGridHandle } from './poster-grid.component';
  *  jump to the titles of one. From another order the titles are put in theirs
  *  first, and the jump lands once the grid has drawn it. */
 export function useLetterRail(view: CatalogueView, count: number) {
-  const [visible, setVisible] = useState<ItemRange | null>(null);
   const grid = useRef<PosterGridHandle>(null);
   const jump = useLetterJump(view, grid);
-  return { grid, jump, setVisible, range: lettersOnScreen(view.marks, count, visible) };
+  return { grid, jump, ...useLettersOnScreen(view.marks, count) };
+}
+
+function useLettersOnScreen(marks: readonly LetterMark[], count: number) {
+  const [range, setRange] = useState<LetterRange>();
+  const visible = useRef<ItemRange | null>(null);
+  const read = useCallback(() => {
+    const next = lettersOnScreen(marks, count, visible.current);
+    setRange((was) => (sameEnds(was, next) ? was : next));
+  }, [marks, count]);
+  useEffect(read, [read]);
+  const setVisible = (items: ItemRange | null) => {
+    visible.current = items;
+    read();
+  };
+  return { range, setVisible };
 }
 
 function useLetterJump(
