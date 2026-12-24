@@ -1,12 +1,15 @@
+import { foldAlphas } from './alpha-scan.ts';
 import {
   baseCss,
   type FontDisplay,
   fontsCss,
+  KNOWN_COLOR_NAMES,
   kromaCss,
   languageCss,
   motionCss,
   pageCss,
   resetCss,
+  SOURCE_ROOTS,
   themeCss,
   tokensCss,
   tvCss,
@@ -78,3 +81,7 @@ export function expandDirectives(code: string, display: FontDisplay): string | n
   const expanded = code.replace(DIRECTIVE, (_, part: string = AGGREGATE) => partCss(part, display));
   return expanded === code ? null : expanded;
 }
+
+/** Whether `file` names a step of a colour no stylesheet carries yet. */
+export const namesNewStep = (file: string, read: () => string | Promise<string>) =>
+  foldAlphas(SOURCE_ROOTS, KNOWN_COLOR_NAMES, file, read);

@@ -43,6 +43,25 @@ export interface ThemeRuntime {
   attach: (host: HTMLElement, id: string) => () => void;
 }
 
+function createRestyler() {
+  const { subscribe, notify } = createListeners();
+  let count = 0;
+  return {
+    subscribe,
+    count: () => count,
+    restyle: () => {
+      count += 1;
+      notify();
+    },
+  };
+}
+
+const restyler = createRestyler();
+
+/** Has every styling root on the page resolve its styles again. For a dev
+ *  server, after a declaration changed. */
+export const restyle = restyler.restyle;
+
 function createThemeStore(initial: Theme) {
   const { subscribe, notify } = createListeners();
   let active = initial;
@@ -54,8 +73,15 @@ function createThemeStore(initial: Theme) {
       notify();
     },
     activeTheme: () => active,
-    themeVersion: () => version,
-    onThemeChange: subscribe,
+    themeVersion: () => version + restyler.count(),
+    onThemeChange: (listener: () => void) => {
+      const stops = [subscribe(listener), restyler.subscribe(listener)];
+      return () => {
+        for (const stop of stops) {
+          stop();
+        }
+      };
+    },
   };
 }
 

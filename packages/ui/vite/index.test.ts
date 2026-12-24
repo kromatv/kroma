@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('kromaUI', () => {
-  it('is the scan, the icon subset, the tokens, the font preload, the names and the compiler, in order', () => {
+  it('is the scan, the icon subset, the tokens, the font preload, the names, the compiler and the refresh, in order', () => {
     expect(kromaUI().map((p) => p.name)).toEqual([
       'kroma-scan',
       'kroma-ui',
@@ -31,6 +31,7 @@ describe('kromaUI', () => {
       'kroma-font-preload',
       'kroma-names',
       'kroma-atomic',
+      'kroma-style-refresh',
     ]);
   });
 
@@ -48,7 +49,7 @@ describe('kromaUI', () => {
     const { alphaPass } = await import('./alpha-scan.ts');
     const bundler = await import('../bundler/index.ts');
     const scan = kit.kromaUI().find((plugin) => plugin.name === 'kroma-scan');
-    if (!scan || !('apply' in scan)) {
+    if (!scan || !('apply' in scan && 'buildStart' in scan)) {
       throw new Error('kromaUI() lost its scan');
     }
     expect(scan.apply).toBe('build');
@@ -74,7 +75,7 @@ describe('kromaUI', () => {
   it('skips the icon scan entirely when every glyph is wanted', () => {
     const plugins = kromaUI({ icons: 'full', repoRoot: '/no/such/workspace' });
     const scan = plugins.find((plugin) => plugin.name === 'kroma-scan');
-    if (!scan || !('apply' in scan)) {
+    if (!scan || !('apply' in scan && 'buildStart' in scan)) {
       throw new Error('kromaUI() lost its scan');
     }
 

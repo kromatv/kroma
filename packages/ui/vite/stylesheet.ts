@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { foldAlphas } from './alpha-scan.ts';
+import { type DevEnvironment, reloadSheets } from './dev-sheets.ts';
 import { claim, isServed, servedPart, servedUrl, wantsUrl } from './stylesheet-id.ts';
-import { expandDirectives, partCss } from './stylesheet-part.ts';
-import { type FontDisplay, KNOWN_COLOR_NAMES, SOURCE_ROOTS } from './tokens.ts';
+import { SheetSource } from './sheet-source.ts';
+import type { FontDisplay } from './tokens.ts';
 
 interface BundleFile {
   type: string;
@@ -14,17 +14,9 @@ interface PluginContext {
   addWatchFile?: (id: string) => void;
 }
 
-interface DevModule {
-  id: string | null;
-}
-
-interface DevEnvironment {
-  moduleGraph: { getModuleById(id: string): DevModule | undefined };
-  reloadModule?(module: DevModule): unknown;
-}
-
 interface FileChange {
   file: string;
+  timestamp: number;
   read: () => string | Promise<string>;
 }
 
@@ -41,7 +33,7 @@ interface CssPlugin {
   resolveId(source: string): string | null;
   load(this: PluginContext, id: string): string | null;
   transform(this: PluginContext, code: string, id: string): { code: string; map: null } | null;
-  hotUpdate(this: { environment?: DevEnvironment }, change: FileChange): Promise<void>;
+  hotUpdate(this: { environment?: DevEnvironment }, change: FileChange): Promise<[] | undefined>;
   generateBundle(options: unknown, bundle: Record<string, BundleFile>): void;
 }
 
@@ -80,26 +72,17 @@ function watchSources(context: PluginContext): void {
   }
 }
 
-async function reload(
-  environment: DevEnvironment | undefined,
-  ids: Iterable<string>,
-): Promise<void> {
-  if (!environment?.reloadModule) {
-    return;
-  }
-  const served = [...ids]
-    .map((id) => environment.moduleGraph.getModuleById(id))
-    .filter((module) => module !== undefined);
-  await Promise.all(served.map((module) => environment.reloadModule?.(module)));
-}
-
-function expandAssets(bundle: Record<string, BundleFile>, display: FontDisplay): void {
+function expandAssets(
+  bundle: Record<string, BundleFile>,
+  source: SheetSource,
+  display: FontDisplay,
+): void {
   for (const file of Object.values(bundle)) {
     if (file.type !== 'asset' || !file.fileName.endsWith('.css')) {
       continue;
     }
     if (typeof file.source === 'string') {
-      file.source = expandDirectives(file.source, display) ?? file.source;
+      file.source = source.expand(file.source, display) ?? file.source;
     }
   }
 }
@@ -117,6 +100,7 @@ function expandAssets(bundle: Record<string, BundleFile>, display: FontDisplay):
  */
 export function kromaTokens(): CssPlugin {
   const expanded = new Set<string>();
+  const source = new SheetSource();
   const dev = { base: '/', isServing: false };
   const display = (): FontDisplay => (dev.isServing ? 'swap' : 'optional');
   const track = (context: PluginContext, id: string) => {
@@ -130,7 +114,7 @@ export function kromaTokens(): CssPlugin {
       Object.assign(dev, { base, isServing: command === 'serve' });
       requireBeforeTailwind(plugins);
     },
-    resolveId: (source) => (isServed(source) ? source : claim(source)),
+    resolveId: (asked) => (isServed(asked) ? asked : claim(asked)),
     load(id) {
       if (!isServed(id)) {
         return null;
@@ -142,24 +126,29 @@ export function kromaTokens(): CssPlugin {
       if (wantsUrl(id)) {
         return dev.isServing ? `export default ${JSON.stringify(servedUrl(dev.base, id))};` : null;
       }
-      const css = partCss(servedPart(id), display());
+      const css = source.part(servedPart(id), display());
       track(this, id);
       return css;
     },
     transform(code, id) {
-      const css = id.includes('.css') ? expandDirectives(code, display()) : null;
+      const css = id.includes('.css') ? source.expand(code, display()) : null;
       if (css === null) {
         return null;
       }
       track(this, id);
       return { code: css, map: null };
     },
-    async hotUpdate({ file, read }) {
-      const isNew = await foldAlphas(SOURCE_ROOTS, KNOWN_COLOR_NAMES, file, read);
-      if (isNew) {
-        await reload(this.environment, expanded);
+    async hotUpdate({ file, read, timestamp }) {
+      if (SOURCES.includes(file)) {
+        const isRestated = await source.readAgain(timestamp);
+        await reloadSheets(this.environment, expanded, dev.base);
+        return isRestated ? [] : undefined;
       }
+      if (await source.namesNewStep(file, read)) {
+        await reloadSheets(this.environment, expanded, dev.base);
+      }
+      return undefined;
     },
-    generateBundle: (_options, bundle) => expandAssets(bundle, display()),
+    generateBundle: (_options, bundle) => expandAssets(bundle, source, display()),
   };
 }

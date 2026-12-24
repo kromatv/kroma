@@ -72,6 +72,9 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
         ssr: { noExternal: [...KROMA_SOURCE_PACKAGES, ...RNW_SSR_NO_EXTERNAL] },
         optimizeDeps: RNW_OPTIMIZE_DEPS,
         server: { fs: { allow: [REPO_ROOT] } },
+        // The first page runs the whole app on the server too, a file at a time:
+        // have each one's imports ready by then.
+        environments: { ssr: { dev: { preTransformRequests: true } } },
       };
     },
   };
