@@ -21,6 +21,7 @@ export const RELAY_ADDRESS = 'fsn-1.relay.test:443';
 export const RELAY_IP = '192.0.2.7';
 
 const MIGRATIONS = new URL('migrations/', import.meta.url);
+const MOST_PATTERN_BYTES = 50;
 const Bound = z.array(z.union([z.string(), z.number(), z.null()]));
 const Pair = z.object({ seed: z.string(), public: z.string() });
 const Vectors = z.object({
@@ -42,10 +43,25 @@ export const VECTORS = Vectors.parse(
   ),
 );
 
+const Matched = z.object({ matched: z.number() });
+
+function refuseLongPatterns(sqlite: DatabaseSync): void {
+  const plain = new DatabaseSync(':memory:');
+  const like = plain.prepare('SELECT CAST(?2 AS TEXT) LIKE ?1 AS matched');
+  sqlite.function('like', (pattern, text) => {
+    if (Buffer.byteLength(String(pattern)) > MOST_PATTERN_BYTES) {
+      throw new Error('LIKE or GLOB pattern too complex');
+    }
+    return Matched.parse(like.get(String(pattern), String(text))).matched;
+  });
+}
+
 /** The Worker's own schema and statements over a real SQLite, shaped like D1: an
- *  answer takes a while to come back, so requests made together overlap. */
+ *  answer takes a while to come back, so requests made together overlap, and a
+ *  pattern of more than fifty bytes is refused. */
 export function database(): D1Database {
   const sqlite = new DatabaseSync(':memory:');
+  refuseLongPatterns(sqlite);
   for (const name of readdirSync(MIGRATIONS).sort((a, b) => a.localeCompare(b))) {
     sqlite.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
   }
