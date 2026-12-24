@@ -153,10 +153,10 @@ impl Pool {
     // started, nothing else.
     pub(super) fn call(&self, request: &Request) -> Result<kroma_wasm_host::Response, String> {
         let mut parked = self.instance()?;
-        self.awake.store(true, Ordering::Relaxed);
         match parked.instance.handle(request) {
             Ok(response) => {
                 self.park(parked.used(true));
+                self.awake.store(true, Ordering::Release);
                 Ok(response)
             }
             Err(error) => Err(self.lost(parked.role, &error)),
@@ -168,7 +168,11 @@ impl Pool {
     // call that arrives meanwhile finds another idle, so the pool never grows past
     // its slots. An instance with nothing left running costs nothing until the next
     // call wakes it.
+    //
+    // The pool falls asleep before the turns, not after: a call that ends during
+    // them wakes it again.
     fn tick(&self) {
+        self.awake.swap(false, Ordering::AcqRel);
         let turns = self.idle.lock().unwrap_or_else(PoisonError::into_inner).len();
         let mut still_running = false;
         for _ in 0..turns {
@@ -194,8 +198,8 @@ impl Pool {
                 }
             }
         }
-        if !still_running {
-            self.awake.store(false, Ordering::Relaxed);
+        if still_running {
+            self.awake.store(true, Ordering::Release);
         }
     }
 
