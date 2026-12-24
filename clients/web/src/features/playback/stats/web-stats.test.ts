@@ -49,7 +49,7 @@ describe('buildWebStats', () => {
     expect(s.mode).toBe('HLS · copy');
     expect(s.resolution).toBe('3840×2160');
     expect(s.videoCodec).toBe('HEVC 10-bit HDR');
-    expect(s.audioFormat).toBe('EAC3 6.0 (fr)');
+    expect(s.audioFormat).toBe('EAC3 5.1 (fr)');
     expect(s.dropped).toBe('0 / 0');
   });
 
@@ -84,7 +84,7 @@ describe('buildWebStats', () => {
 
   it('selects the audio track by index, falling back to the first', () => {
     expect(buildWebStats(input({ audioIndex: 1 })).audioFormat).toBe('AAC 2.0 (en)');
-    expect(buildWebStats(input({ audioIndex: 99 })).audioFormat).toBe('EAC3 6.0 (fr)');
+    expect(buildWebStats(input({ audioIndex: 99 })).audioFormat).toBe('EAC3 5.1 (fr)');
   });
 
   it('includes an anchor diagnostics row only for HLS', () => {

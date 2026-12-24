@@ -1,5 +1,5 @@
 import type { AudioTrack } from '@kromatv/client/media';
-import { pictureFormat } from '@kromatv/core';
+import { channelLabel, pictureFormat } from '@kromatv/core';
 import type { PlayerStats } from '@kromatv/ui';
 import { dimensions } from '#web/features/playback/stats/stats-format';
 import {
@@ -24,8 +24,8 @@ function resolution({ item }: WebStatsInput, v: ElementFacts): string | undefine
 }
 
 function trackDetails({ channels, language }: AudioTrack): string {
-  const layout = channels ? ` ${channels}.0` : '';
-  return language ? `${layout} (${language})` : layout;
+  const layout = channelLabel(channels);
+  return [layout && ` ${layout}`, language && ` (${language})`].filter(Boolean).join('');
 }
 
 function audioFormat({ item, audioTracks, audioIndex }: WebStatsInput): string {
