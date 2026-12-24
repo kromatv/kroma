@@ -9,9 +9,12 @@ mkdir -p "$OUT" /tmp/page
     --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
 ) || exit 1
 DEVICE=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
-rows = [(r, d) for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds]
-rows.sort(key=lambda row: [int(n) for n in row[0].split("iOS-")[1].split("-")])
+import json, re, sys
+def version(name):
+    found = re.search(r"iOS-(\d+)-(\d+)$", name)
+    return [int(n) for n in found.groups()] if found else None
+rows = [(r, d) for r, ds in json.load(sys.stdin)["devices"].items() if version(r) for d in ds]
+rows.sort(key=lambda row: version(row[0]))
 newest = rows[-1][0]
 rows = [d for r, d in rows if r == newest]
 print("on", newest, [d["name"] for d in rows], file=sys.stderr)
@@ -22,6 +25,8 @@ defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl ui "$DEVICE" appearance dark
+xcrun simctl spawn "$DEVICE" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 echo before:idle > /tmp/page/page
 (cd /tmp/page && python3 -m http.server 9191 >/dev/null 2>&1 &)
 xcrun simctl install "$DEVICE" "$APP"

@@ -50,12 +50,7 @@ function SystemBody({
   style,
 }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
   const s = useStyles(sDefinition);
-  const insets = useSafeAreaInsets();
-  return (
-    <Box style={[s.body, s.underGrabber, { paddingBottom: insets.bottom + spacing.sm }, style]}>
-      {children}
-    </Box>
-  );
+  return <Box style={[s.body, s.underGrabber, style]}>{children}</Box>;
 }
 
 function DialogBody({
@@ -92,7 +87,7 @@ const sDefinition = styles({
   surface: { bg: 'surface2', borderTopStartRadius: radius.xl, borderTopEndRadius: radius.xl },
   grabber: { w: 40, bg: 'textDim' },
   body: { px: spacing.md, pt: spacing.sm },
-  underGrabber: { pt: spacing.lg },
+  underGrabber: { pt: spacing.lg, pb: spacing.sm },
   title: { ...type.title, mb: spacing.md, color: 'text' },
 });
 

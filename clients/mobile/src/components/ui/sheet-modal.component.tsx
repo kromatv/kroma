@@ -1,34 +1,14 @@
 import {
   BottomSheetFlatList,
   type BottomSheetFlatListMethods,
-  BottomSheetModal,
   BottomSheetTextInput,
 } from '@gorhom/bottom-sheet';
-import {
-  Box,
-  Dialog,
-  Modal,
-  OverlayHost,
-  styles,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-  WindowZoom,
-} from '@kromatv/ui/kit';
+import { Box, Dialog, Modal, OverlayHost, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
 import { breakpoint } from '@kromatv/ui/tokens';
-import {
-  Children,
-  isValidElement,
-  type ReactNode,
-  type Ref,
-  use,
-  useImperativeHandle,
-  useRef,
-} from 'react';
+import { Children, isValidElement, type ReactNode, type Ref, use } from 'react';
 import {
   FlatList,
   type FlatListProps,
-  Platform,
   type StyleProp,
   TextInput,
   type TextInputProps,
@@ -36,83 +16,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { spacing } from '#mobile/lib/theme';
-import { SheetFrameContext, sheetChrome } from './sheet';
+import { PhoneSheet } from './phone-sheet.component';
+import { SheetFrameContext } from './sheet';
 import { useSheetHandle } from './sheet-handle.hook';
-import type { SheetHandle, SheetModalProps } from './sheet-props';
-import { SystemSheet } from './system-sheet.component';
+import type { SheetModalProps } from './sheet-props';
 
 function useSheetsAsDialogs(): boolean {
   return useWindowDimensions().width >= breakpoint.md;
 }
-
-const PhoneSheet = Platform.OS === 'ios' ? SystemSheet : DrawerSheet;
 
 /** A sheet of choices: raised from the bottom edge on a phone, by the system
  *  itself on an iPhone, and centered as a dialog on a wide window, where a
  *  sheet across the whole width reads as a phone stretched. */
 export function SheetModal(props: Readonly<SheetModalProps>) {
   return useSheetsAsDialogs() ? <DialogSheet {...props} /> : <PhoneSheet {...props} />;
-}
-
-function keyboardProps(keyboard: SheetModalProps['keyboard']) {
-  if (!keyboard) {
-    return {};
-  }
-  return {
-    keyboardBehavior: keyboard,
-    keyboardBlurBehavior: 'restore',
-    android_keyboardInputMode: 'adjustResize',
-  } as const;
-}
-
-function snapProps(share: SheetModalProps['share']) {
-  return share
-    ? { snapPoints: [share], enableDynamicSizing: false }
-    : { enableDynamicSizing: true };
-}
-
-function onShown(onPresent: SheetModalProps['onPresent']) {
-  return (index: number) => {
-    if (index >= 0) {
-      onPresent?.();
-    }
-  };
-}
-
-function useDrawerHandle(ref: Ref<SheetHandle> | undefined) {
-  const sheet = useRef<BottomSheetModal>(null);
-  useImperativeHandle(ref, () => ({
-    present: () => sheet.current?.present(),
-    dismiss: (then) => {
-      sheet.current?.dismiss();
-      then?.();
-    },
-  }));
-  return sheet;
-}
-
-function DrawerSheet({
-  ref,
-  share,
-  keyboard,
-  onPresent,
-  onDismiss,
-  children,
-}: Readonly<SheetModalProps>) {
-  const scope = useStyleScope();
-  useThemeVersion();
-  return (
-    <BottomSheetModal
-      ref={useDrawerHandle(ref)}
-      {...sheetChrome(scope)}
-      {...snapProps(share)}
-      onChange={onShown(onPresent)}
-      onDismiss={onDismiss}
-      {...keyboardProps(keyboard)}
-    >
-      {children}
-    </BottomSheetModal>
-  );
 }
 
 function DialogSheet({
@@ -179,8 +96,11 @@ export function SheetFlatList<T>({ ref, style, ...list }: Readonly<SheetFlatList
   if (frame === 'dialog') {
     return <FlatList {...list} scrollEnabled={false} initialNumToRender={list.data?.length} />;
   }
-  const List = frame === 'system' ? FlatList : BottomSheetFlatList;
-  return <List ref={ref} style={style} {...list} />;
+  const onSystemSheet = frame === 'system';
+  const List = onSystemSheet ? FlatList : BottomSheetFlatList;
+  return (
+    <List ref={ref} style={style} automaticallyAdjustKeyboardInsets={onSystemSheet} {...list} />
+  );
 }
 
 /** A sheet's text field, which a bottom sheet lifts above the keyboard. */

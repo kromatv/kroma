@@ -11,27 +11,35 @@ function restingHeights(share: SheetModalProps['share']) {
   return share ? [Number.parseFloat(share) / 100, FULL_HEIGHT] : 'fitToContents';
 }
 
-/** The system's own sheet: iOS draws its edges, its grabber and what the page
- *  behind does while it is up. A sheet with a `share` rests there and pulls up
- *  to the full height. */
-export function SystemSheet({
-  ref,
-  share,
-  onPresent,
-  onDismiss,
-  children,
-}: Readonly<SheetModalProps>) {
+function usePresence({ ref, onDismiss }: Pick<SheetModalProps, 'ref' | 'onDismiss'>) {
   const { open, close, gone } = useSheetHandle({ ref, onDismiss });
   const [drawn, setDrawn] = useState(false);
-  const scope = useStyleScope();
-  useThemeVersion();
+  if (open && !drawn) {
+    setDrawn(true);
+  }
   const left = () => {
     setDrawn(false);
     gone();
   };
-  if (open && !drawn) {
-    setDrawn(true);
-  }
+  const swipedAway = () => {
+    close();
+    left();
+  };
+  return { open, drawn, left, swipedAway };
+}
+
+/** The system's own sheet: iOS draws its edges, its grabber and what the page
+ *  behind does while it is up. A sheet with a `share` rests there and pulls up
+ *  to the full height. */
+export function PhoneSheet({
+  share,
+  onPresent,
+  children,
+  ...handle
+}: Readonly<Omit<SheetModalProps, 'title' | 'width' | 'keyboard'>>) {
+  const { open, drawn, left, swipedAway } = usePresence(handle);
+  const scope = useStyleScope();
+  useThemeVersion();
   return (
     <FormSheet
       isOpen={open}
@@ -40,10 +48,7 @@ export function SystemSheet({
       nativeContainerStyle={resolveStyles(sDefinition, scope).ground}
       onWillAppear={onPresent}
       onDismiss={left}
-      onNativeDismiss={() => {
-        close();
-        left();
-      }}
+      onNativeDismiss={swipedAway}
     >
       <SheetFrameContext value="system">{drawn ? children : null}</SheetFrameContext>
     </FormSheet>

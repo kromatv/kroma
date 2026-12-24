@@ -5,7 +5,8 @@ import { expoImageBackend } from '@kromatv/ui/expo-image';
 import { BlurView } from 'expo-blur';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { useLab } from '#mobile/lib/lab';
@@ -21,7 +22,9 @@ export default function RootLayout() {
     }),
   );
   const [look = ''] = useLab().split(':');
-  const theme = look.includes('light') ? MOBILE_LIGHT : MOBILE;
+  const light = look.includes('light');
+  const theme = light ? MOBILE_LIGHT : MOBILE;
+  useEffect(() => Appearance.setColorScheme(light ? 'light' : 'dark'), [light]);
   return (
     <KitProvider config={config}>
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
