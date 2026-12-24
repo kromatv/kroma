@@ -50,7 +50,7 @@ function BlurRow() {
 export function PreferencesCard() {
   const save = useSave();
   return (
-    <ListRow.Group size="md">
+    <ListRow.Group>
       <InterfaceLanguageRow />
       <BlurRow />
       <TrackLanguageRow track="audioLanguage" save={save} />

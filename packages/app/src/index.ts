@@ -25,6 +25,7 @@ export { ProviderButton } from './features/accounts/provider-button.component';
 export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';
 export { posterWidth } from './shared/layout/poster-width';
+export { SettingsSection } from './shared/layout/settings-section.component';
 export { ContinueRail } from './features/catalog/home/continue-rail.component';
 export type { LandscapeTile } from './shared/layout/landscape-tile';
 export { landscapeWidth } from './shared/layout/landscape-tile';

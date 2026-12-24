@@ -73,7 +73,6 @@
   "account.pinSubSet": "يلزم إدخال رمز PIN قبل فتح هذا الملف الشخصي على جهاز مشترك.",
   "account.preferences": "التفضيلات",
   "account.profile": "الملف الشخصي",
-  "account.profileInfoDesc": "الاسم الذي يراه الآخرون، والبريد الإلكتروني الذي تسجّل الدخول به.",
   "account.profileInfoHint": "يظهر اسمك على طلباتك وبلاغاتك.",
   "account.profileLock": "قفل الملف الشخصي",
   "account.profileSaved": "تم حفظ الملف الشخصي",

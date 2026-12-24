@@ -73,7 +73,6 @@
   "account.pinSubSet": "Se pide un PIN antes de abrir este perfil en un dispositivo compartido.",
   "account.preferences": "Preferencias",
   "account.profile": "Perfil",
-  "account.profileInfoDesc": "El nombre que ven los demás y la dirección con la que inicias sesión.",
   "account.profileInfoHint": "Tu nombre aparece en tus solicitudes y en los problemas que notifiques.",
   "account.profileLock": "Bloqueo del perfil",
   "account.profileSaved": "Perfil guardado",

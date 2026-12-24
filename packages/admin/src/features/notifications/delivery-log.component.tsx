@@ -34,7 +34,7 @@ export function DeliveryLog({ deliveries, pending = false }: Readonly<DeliveryLo
   }
 
   return (
-    <ListRow.Group size="md">
+    <ListRow.Group>
       {(all ? deliveries : deliveries.slice(0, SHOWN_AT_FIRST)).map((delivery) => (
         <DeliveryRow key={delivery.id} delivery={delivery} />
       ))}

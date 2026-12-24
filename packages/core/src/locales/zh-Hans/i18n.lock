@@ -3,7 +3,6 @@
   "messages": {
     "about.app": "bd1f700c 6f10b231 mt",
     "about.appVersion": "b6cf525c 9906bfa0 mt",
-    "about.appWeb": "ab4969ea 3c1ee914 mt",
     "about.branch": "6835577b 7f917ab0 mt",
     "about.build": "b78ec798 2915bb2d mt",
     "about.buildDate": "487c014c 21c27bf8 mt",
@@ -106,7 +105,6 @@
     "account.pinSubSet": "7e412bc0 8696362e mt",
     "account.preferences": "f08ec262 affd89a6 mt",
     "account.profile": "7140b2f6 bd90f837 mt",
-    "account.profileInfoDesc": "9ffefdda d6f4c64e mt",
     "account.profileInfoHint": "a1852b0c c66978d0 mt",
     "account.profileLock": "b84f6ca8 9fcbf747 mt",
     "account.profileSaved": "a7c2db35 5ad2bb8c mt",

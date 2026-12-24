@@ -70,7 +70,7 @@ async function mount() {
       </WebRuntimeProvider>
     </QueryClientProvider>,
   );
-  await screen.findByText('Den');
+  await screen.findByText('This server · Den');
 }
 
 describe('the About page', () => {

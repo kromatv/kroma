@@ -1,9 +1,10 @@
 import { PUSH_BLOCKER_LABEL } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Button, Callout, Switch, Text } from '@kromatv/ui/kit';
+import { Button, ListRow, Switch, Text } from '@kromatv/ui/kit';
+import { NoteRow } from '#web/features/accounts/account/note-row.component';
+import { PrefRow } from '#web/features/accounts/account/ui';
 import { usePushSettings } from '#web/features/accounts/account/use-push-settings.hook';
-import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 
 function testWords(delivered: number | null): MessageKey {
   if (delivered === null) {
@@ -15,19 +16,21 @@ function testWords(delivered: number | null): MessageKey {
 function PushTest({ push }: Readonly<{ push: ReturnType<typeof usePushSettings> }>) {
   const t = useT();
   return (
-    <>
-      <Text variant="meta" color="textMuted" flex minW={160}>
+    <ListRow.Root>
+      <Text variant="meta" color="textMuted">
         {t(testWords(push.delivered))}
       </Text>
-      <Button
-        variant="glass"
-        size="sm"
-        icon="send"
-        label={t('push.sendTest')}
-        onPress={() => void push.sendTest()}
-        loading={push.busy}
-      />
-    </>
+      <ListRow.Trailing>
+        <Button
+          variant="glass"
+          size="sm"
+          icon="send"
+          label={t('push.sendTest')}
+          onPress={() => void push.sendTest()}
+          loading={push.busy}
+        />
+      </ListRow.Trailing>
+    </ListRow.Root>
   );
 }
 
@@ -46,23 +49,16 @@ export function PushCard() {
     />
   );
   return (
-    <SettingCard
-      icon={subscribed ? 'bell-ringing' : 'bell-off'}
-      title={t('push.title')}
-      description={t('push.description')}
-      aside={blocker ? undefined : toggle}
-      footer={subscribed && !blocker ? <PushTest push={push} /> : undefined}
-    >
-      {blocker ? (
-        <Callout.Root size="sm">
-          <Callout.Title>{t(PUSH_BLOCKER_LABEL[blocker])}</Callout.Title>
-        </Callout.Root>
-      ) : null}
-      {error ? (
-        <Text variant="meta" color="danger">
-          {error}
-        </Text>
-      ) : null}
-    </SettingCard>
+    <ListRow.Group>
+      <PrefRow
+        icon={subscribed ? 'bell-ringing' : 'bell-off'}
+        label={t('push.title')}
+        desc={t('push.description')}
+        control={blocker ? null : toggle}
+      />
+      {blocker ? <NoteRow text={t(PUSH_BLOCKER_LABEL[blocker])} /> : null}
+      {error ? <NoteRow text={error} color="danger" /> : null}
+      {subscribed && !blocker ? <PushTest push={push} /> : null}
+    </ListRow.Group>
   );
 }
