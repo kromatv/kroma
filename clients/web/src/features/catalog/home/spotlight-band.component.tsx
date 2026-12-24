@@ -1,5 +1,5 @@
 import { usePageWidth } from '@kromatv/app';
-import { Box, classes, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles, useBreakpoint } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useContext } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Image } from '#web/shared/ui';
@@ -9,7 +9,7 @@ const INSET_X = { base: 20, md: 20, lg: 40, tv: 40 } as const;
 const BESIDE_ROOM = 760;
 const VEIL = 'color-mix(in srgb, var(--kroma-bg) 78%, transparent)';
 
-const sDefinition = styles({
+const s = styles({
   band: { position: 'relative', overflow: 'hidden' },
   bleed: {
     marginStart: 'calc(var(--gutter-web) * -1)',
@@ -80,7 +80,6 @@ export function SpotlightBand({
   contentStyle,
   children,
 }: Readonly<SpotlightBandProps>) {
-  const s = useStyles(sDefinition);
   const inset = useSpotlightInset();
 
   return (

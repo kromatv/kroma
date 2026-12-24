@@ -1,4 +1,4 @@
-import { activeTheme, color, styles, useStyleScope, useStyles } from '@kromatv/ui/kit';
+import { activeTheme, color, styles, useStyleScope } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { RefreshControl } from 'react-native';
@@ -28,7 +28,6 @@ interface ConsoleScreenProps extends Partial<Pick<TitledPageProps, 'title'>> {
  *  screen keeps it in the `page`, as one about a single thing does, whose name
  *  can be long. Beside the menu it always stands in the page. */
 export function ConsoleScreen({ children, title = 'bar' }: Readonly<ConsoleScreenProps>) {
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const pull = useConsolePull();
   const split = useConsoleLayout() === 'split';
@@ -51,7 +50,7 @@ export function ConsoleScreen({ children, title = 'bar' }: Readonly<ConsoleScree
 
 const PAGE_WIDTH = 960;
 
-const sDefinition = styles({
+const s = styles({
   body: {
     w: '100%',
     maxW: PAGE_WIDTH,

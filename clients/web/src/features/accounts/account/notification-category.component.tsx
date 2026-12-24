@@ -20,7 +20,6 @@ import {
   styles,
   sv,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CHANNELS, ChannelToggles } from '#web/features/accounts/account/channel-toggles.component';
@@ -49,7 +48,7 @@ const cover = sv({
   },
 });
 
-const sDefinition = styles({
+const s = styles({
   line: { rowGap: 10, columnGap: 14 },
   words: { minWidth: 150, flexGrow: 1, flexBasis: 150 },
   name: { fontSize: ROW.fontSize, lineHeight: ROW.line, fontWeight: '700' },
@@ -76,7 +75,6 @@ const setIndividually = (section: PrefsSection) =>
 
 function CategoryWords({ section, name }: Readonly<{ section: PrefsSection; name: string }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const count = section.types.length;
   const kinds = setIndividually(section) ? 'notifications.kindsMixed' : 'notifications.kinds';
   return (
@@ -116,7 +114,6 @@ function CategoryRow({
   opener,
 }: Readonly<{ category: CategoryProps; opener: Opener | null }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const { category } = section.category;
   const name = t(NOTIFICATION_CATEGORY_LABEL[category]);
   return (
@@ -140,7 +137,6 @@ function CategoryRow({
 }
 
 function CategoryKinds({ section, saving, save }: Readonly<CategoryProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box
       px={ROW.px}

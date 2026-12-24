@@ -1,4 +1,4 @@
-import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, IconButton, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
@@ -18,7 +18,6 @@ export function PortraitHeader({
   onSettings?(): void;
   children?: ReactNode;
 }>) {
-  const s = useStyles(definition);
   const t = useT();
   return (
     <Box style={s.header}>
@@ -58,7 +57,7 @@ export function PortraitHeader({
   );
 }
 
-const definition = styles({
+const s = styles({
   header: { row: true, align: 'center', px: spacing.xs, pb: spacing.xs },
   context: { flex: true },
   label: { ...type.caption, color: 'textMuted' },

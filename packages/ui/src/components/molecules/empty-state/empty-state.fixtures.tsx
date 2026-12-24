@@ -2,12 +2,10 @@ import type { ReactNode } from 'react';
 import { Avatar } from '#ui/components/atoms/avatar';
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 
 const TEAM = ['Colin Nguyen', 'Lee Robinson', 'Evan Reyes'];
 
 export function Dashed({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box radius="xl" px={24} style={s.dashed}>
       {children}
@@ -16,7 +14,6 @@ export function Dashed({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 export function Team() {
-  const s = useStyles(sDefinition);
   return (
     <Box row>
       {TEAM.map((name, at) => (
@@ -28,7 +25,7 @@ export function Team() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dashed: { borderStyle: 'dashed', borderWidth: 1, border: 'borderStrong' },
   ring: { borderWidth: 2, border: 'bg' },
 });

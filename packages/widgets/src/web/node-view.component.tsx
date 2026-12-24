@@ -1,4 +1,4 @@
-import { gradient, style, styles, useStyles } from '@kromatv/ui/kit';
+import { gradient, style, styles } from '@kromatv/ui/kit';
 import { Wheel } from '@kromatv/ui/kit/atoms/wheel';
 import type { ReactElement } from 'react';
 import {
@@ -25,7 +25,7 @@ type Placed<T> = { node: T; paint: Paint; place: StyleProp<ViewStyle> };
 
 type Keyed = Placed<ResolvedNode> & { at: string };
 
-const layoutDefinition = styles({
+const layout = styles({
   row: { flexDirection: 'row' },
   column: { flexDirection: 'column' },
   layer: { flexDirection: 'column' },
@@ -39,7 +39,7 @@ const layoutDefinition = styles({
   'justify-between': { justifyContent: 'space-between' },
 });
 
-const textDefinition = styles({
+const text = styles({
   start: { textAlign: 'auto' },
   center: { textAlign: 'center' },
   end: { textAlign: 'right' },
@@ -77,7 +77,6 @@ function element({ at, ...props }: Keyed): ReactElement {
 }
 
 function Stack({ node, paint, place }: Readonly<Placed<ResolvedStack>>) {
-  const layout = useStyles(layoutDefinition);
   const shape = [
     layout[node.axis],
     layout[`align-${node.align ?? 'start'}`],
@@ -103,7 +102,6 @@ function typeStyle(node: ResolvedText, paint: Paint): TextStyle {
 }
 
 function Words({ node, paint, place }: Readonly<Placed<ResolvedText>>) {
-  const text = useStyles(textDefinition);
   const upper = paint.tokens.type[node.role].uppercase ? text.upper : null;
   return (
     <Text

@@ -9,7 +9,6 @@ import {
   Text,
   typeSpec as textRoles,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 // Shared scaffold for the onboarding/login surfaces. The lockup is the one
@@ -52,8 +51,6 @@ export function OnboardingScreen({
 }>) {
   const scope = useStyleScope();
   useThemeVersion();
-
-  const s = useStyles(sDefinition);
 
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -114,8 +111,6 @@ export function OnboardingScreen({
  * centred with a fixed minHeight when wide, so the headline lands at the same y
  * on every phase either way. */
 export function OnboardingBox({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   const wide = useIsWide();
   return <Box style={wide ? s.boxWide : s.box}>{children}</Box>;
 }
@@ -124,8 +119,6 @@ export function OnboardingTitle({
   title,
   subtitle,
 }: Readonly<{ title: string; subtitle?: string | null }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.titleBlock}>
       <Text style={s.headline}>{title}</Text>
@@ -134,7 +127,7 @@ export function OnboardingTitle({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   wash: { absolute: true, top: 0, end: 0, start: 0, h: '40%' },
   // Above the wash and outside the keyboard-avoiding column, so it neither

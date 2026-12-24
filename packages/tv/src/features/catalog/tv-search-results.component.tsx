@@ -9,7 +9,6 @@ import {
   styles,
   Text,
   TopFade,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
@@ -52,8 +51,6 @@ export function TvSearchResults({
   width,
   header,
 }: Readonly<TvSearchResultsProps>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   // Read out here, not in the branch below: inside it `query` joins the grid's
   // own cache guard, and then every keystroke rebuilds every poster.
@@ -120,7 +117,7 @@ export function TvSearchResults({
 const GAP = 24;
 const MIN_POSTER_W = 250;
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true, minH: 0 },
   content: { px: 20 },
 });

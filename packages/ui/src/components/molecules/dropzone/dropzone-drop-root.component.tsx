@@ -2,14 +2,13 @@ import type { ComponentProps, Ref } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Spinner } from '#ui/components/atoms/spinner';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { classes } from '#ui/lib/style/classed';
 import { type DropzoneRootProps, SURFACE_SHAPE } from './dropzone-parts.component';
 import { handOver } from './dropzone-sift';
 import { useDropTarget } from './use-drop-target.hook';
 import { useFilePicker } from './use-file-picker.hook';
 
-const sDefinition = styles({
+const s = styles({
   surface: {
     display: 'flex',
     width: '100%',
@@ -38,7 +37,6 @@ interface DropSurfaceProps extends ComponentProps<'button'> {
 }
 
 function DropSurface({ over, dim, ...button }: Readonly<DropSurfaceProps>) {
-  const s = useStyles(sDefinition);
   return (
     <button
       {...button}
@@ -61,7 +59,6 @@ interface PickerProps extends Pick<DropzoneRootProps, 'label' | 'accept' | 'mult
 }
 
 function Picker({ label, onPick, ...input }: Readonly<PickerProps>) {
-  const s = useStyles(sDefinition);
   return (
     <input
       {...input}

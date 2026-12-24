@@ -1,7 +1,7 @@
-import { classes, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { classes, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode, SyntheticEvent } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   form: {
     display: 'flex',
     width: '100%',
@@ -29,7 +29,6 @@ export function PublicForm({
   actions,
   children,
 }: Readonly<PublicFormProps>) {
-  const s = useStyles(sDefinition);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     onSubmit();

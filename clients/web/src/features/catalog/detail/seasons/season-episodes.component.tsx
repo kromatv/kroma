@@ -1,6 +1,6 @@
 import type { ItemId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles, Text } from '@kromatv/ui/kit';
 import { EpisodeRow, MissingEpisodeRow } from '#web/features/catalog/detail/episode-row.component';
 import { epKey } from '#web/features/catalog/detail/episode-selection';
 import { countedEpisodes, type SeasonRow } from '#web/features/catalog/detail/seasons/season-rows';
@@ -10,7 +10,7 @@ import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { useWatched } from '#web/shared/lib/providers/watched';
 import { page } from '#web/shared/ui';
 
-const sDefinition = styles({ countRoom: { pt: 16 } });
+const s = styles({ countRoom: { pt: 16 } });
 
 type Props = Readonly<{
   season: TitleSeason;
@@ -20,14 +20,12 @@ type Props = Readonly<{
 }>;
 
 function EpisodeCount({ season, request }: Omit<Props, 'rows' | 'onPlay'>) {
-  const pageScoped = useStyles(page);
-  const s = useStyles(sDefinition);
   const t = useT();
   const { canRequest, seasons } = request.view;
   const count = countedEpisodes({ season, canRequest });
   const onPoster = seasons.length > 1 && count === season.episodeCount;
   return (
-    <div className={classes(pageScoped.gutter, s.countRoom)}>
+    <div className={classes(page.gutter, s.countRoom)}>
       {onPoster ? null : (
         <Text variant="meta" color="white/45" mb={20}>
           {t('content.episodeCount', { count })}
@@ -57,13 +55,12 @@ function GapRow({
 /** The episodes of the season on screen: those on disk to play, and between
  * them the ones it lacks, to pick for the request bar. */
 export function SeasonEpisodes({ season, rows, request, onPlay }: Props) {
-  const pageScoped = useStyles(page);
   const { isWatched, toggleWatched } = useWatched();
   const watchedShare = useWatchedShares({ enabled: request.view.localId !== null });
   return (
     <>
       <EpisodeCount season={season} request={request} />
-      <div className={classes(pageScoped.gutter)}>
+      <div className={classes(page.gutter)}>
         <Box gap={14}>
           {rows.map(({ number, held }) =>
             held ? (

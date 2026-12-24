@@ -15,7 +15,6 @@ import {
 
 import { Animated, type StyleProp, View, type ViewStyle } from 'react-native';
 
-import { useStyles } from '#ui/core/styles';
 import { motion, type TypeRole, type TypeSpec } from '#ui/core/tokens';
 import { useLoop } from '#ui/lib/motion/loop.hook';
 
@@ -57,7 +56,7 @@ const barOf = (height: number, scope: StyleScope) =>
 // An avatar, which is what a circular placeholder almost always stands in for.
 const CIRCLE = 40;
 
-const sDefinition = styles({
+const s = styles({
   wash: { bg: 'wash' },
   line: { bg: 'wash', radius: 'pill' },
   block: { radius: 'sm' },
@@ -74,8 +73,6 @@ function Skeleton({
   ...box
 }: Readonly<SkeletonProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   const theme = useTheme();
   const pulse = useLoop('pulse', PULSE_MS);

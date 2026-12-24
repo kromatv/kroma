@@ -1,7 +1,7 @@
-import { Box, Rail, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Rail, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   overline: { color: 'accentText', mb: -10 },
   reason: { color: 'textDim', mt: -10 },
 });
@@ -17,8 +17,6 @@ interface HomeRowProps {
  * and above its title the line that features it, when the page does. Its
  * child is the row's `<Rail.List>`. */
 export function HomeRow({ title, reason, overline, children }: Readonly<HomeRowProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box mb={8} mt={overline ? 34 : 18}>
       <Rail.Root>

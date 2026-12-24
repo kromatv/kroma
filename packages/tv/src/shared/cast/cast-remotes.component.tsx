@@ -10,15 +10,12 @@ import {
   styles,
   sv,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useCastControllerStore, useCastControllers } from '#tv/shared/cast/controllers';
 
 export function CastRemotes() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { client } = useConnection();
   const controllers = useCastControllers();
@@ -110,7 +107,7 @@ const chip = sv({
   },
 });
 
-const sDefinition = styles({
+const s = styles({
   count: { fontVariant: ['tabular-nums'] },
   list: { gap: 8 },
 });

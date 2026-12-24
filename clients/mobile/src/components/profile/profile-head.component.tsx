@@ -1,4 +1,4 @@
-import { Box, radius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, radius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { Avatar } from '#mobile/components/avatar.component';
@@ -8,7 +8,6 @@ import { spacing, type } from '#mobile/lib/theme';
 
 /** Who is signed in, and the way to edit it where the profile may. */
 export function ProfileHead({ identity }: Readonly<{ identity: ProfileIdentity }>) {
-  const s = useStyles(sDefinition);
   const router = useRouter();
   const { artwork } = useClient().media;
   const { name, addresses, avatarPath, editable } = identity;
@@ -37,7 +36,7 @@ export function ProfileHead({ identity }: Readonly<{ identity: ProfileIdentity }
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   head: { align: 'center', gap: 3, mb: spacing.md },
   pressed: { opacity: 0.85 },
   badge: {

@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
-import { styles, sv, useSv } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { styles, sv } from '#ui/core';
 import type { FocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
 import type { SeekBarProps } from './seek-bar.component';
 
 const seekFocus = sv({ base: { _focus: { ring: 'focusWash' } } });
 
-const sDefinition = styles({ bar: { row: true, align: 'center', radius: 'pill' } });
+const s = styles({ bar: { row: true, align: 'center', radius: 'pill' } });
 
 const NUDGES: Partial<Record<string, -1 | 1>> = { left: -1, right: 1 };
 
@@ -24,8 +23,7 @@ interface SeekStopProps extends Pick<SeekBarProps, 'dur' | 'elapsed' | 'onActiva
  * with ◀ and ▶. */
 export function SeekStop(props: Readonly<SeekStopProps>) {
   const { dur, shown, scale, within, onNudge } = props;
-  const s = useStyles(sDefinition);
-  const lit = useSv(seekFocus)(undefined, { focus: within.focused }).root;
+  const lit = seekFocus(undefined, { focus: within.focused }).root;
   const t = useT();
   const px = scaler(scale);
   return (

@@ -1,14 +1,4 @@
-import {
-  Box,
-  CodeBlock,
-  CopyButton,
-  Focusable,
-  Icon,
-  styles,
-  sv,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, CodeBlock, CopyButton, Focusable, Icon, styles, sv, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { RULE_TOP } from '../chrome';
 import type { WorkbenchLayout } from '../layout';
@@ -21,7 +11,6 @@ interface CodeBarProps {
 
 /** The drawer under the stage that holds the code of the view on it. */
 function CodeBar({ code, defaultOpen, layout }: Readonly<CodeBarProps>) {
-  const s = useStyles(sDefinition);
   const [open, setOpen] = useState(defaultOpen);
 
   return (
@@ -65,7 +54,7 @@ function Sample({ code, layout }: Readonly<Omit<CodeBarProps, 'defaultOpen'>>) {
   );
 }
 
-const sDefinition = styles({ codeBar: { maxH: 320 } });
+const s = styles({ codeBar: { maxH: 320 } });
 const codeToggle = sv({ base: { py: 12, _focus: { bg: 'white/6' } } });
 
 export { CodeBar };

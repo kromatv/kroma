@@ -3,7 +3,7 @@ import {
   type BottomSheetFlatListMethods,
   BottomSheetTextInput,
 } from '@gorhom/bottom-sheet';
-import { Box, Dialog, Modal, OverlayHost, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
+import { Box, Dialog, Modal, OverlayHost, styles, WindowZoom } from '@kromatv/ui/kit';
 import { breakpoint } from '@kromatv/ui/tokens';
 import { Children, isValidElement, type ReactNode, type Ref, use } from 'react';
 import {
@@ -70,7 +70,6 @@ interface SheetHeaderProps {
 
 /** What stays put above a sheet's scrolling content: its title, a search. */
 export function SheetHeader({ style, children }: Readonly<SheetHeaderProps>) {
-  const s = useStyles(sDefinition);
   const frame = use(SheetFrameContext);
   return <Box style={[style, frame === 'system' && s.underGrabber]}>{children}</Box>;
 }
@@ -109,4 +108,4 @@ export function SheetTextInput(props: Readonly<TextInputProps>) {
   return <Field {...props} />;
 }
 
-const sDefinition = styles({ underGrabber: { pt: spacing.lg } });
+const s = styles({ underGrabber: { pt: spacing.lg } });

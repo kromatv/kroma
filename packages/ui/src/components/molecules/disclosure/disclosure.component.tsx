@@ -2,7 +2,6 @@ import { type ReactNode, useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { DisclosureRegion, DisclosureRow, DisclosureSection } from './disclosure-section.component';
@@ -60,13 +59,12 @@ function Trigger({ children, label }: Readonly<DisclosureTriggerProps>) {
 /** The region the trigger swaps in. It is unmounted while closed, so nothing
  *  inside it is reachable by a pointer, a screen reader or a D-pad. */
 function Panel({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return <DisclosureRegion style={s.panel}>{children}</DisclosureRegion>;
 }
 
 const PARTS = { trigger: Trigger, panel: Panel };
 
-const sDefinition = styles({ panel: { pt: 4 } });
+const s = styles({ panel: { pt: 4 } });
 
 /**
  * A collapsible section behind a divider header.

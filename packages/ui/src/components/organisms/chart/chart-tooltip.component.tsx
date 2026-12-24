@@ -1,7 +1,6 @@
 import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 import { type ChartSeries, type ChartState, useChart } from './chart-context';
 import { px, sampleX } from './chart-scale';
@@ -11,7 +10,6 @@ const READOUT_MAX = 200;
 const DOT = 7;
 
 function Reading({ entry, value }: Readonly<{ entry: ChartSeries; value: string }>) {
-  const s = useStyles(sDefinition);
   return (
     <Row between gap={12}>
       <Row gap={7}>
@@ -80,7 +78,7 @@ export function ChartTooltip() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   readout: {
     font: 'ui',
     fontSize: textSizes.caption,

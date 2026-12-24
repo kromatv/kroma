@@ -2,7 +2,7 @@ import { hasPermission } from '@kromatv/client/accounts';
 import { type DiscoverEntry, tmdbKindOf } from '@kromatv/client/discovery';
 import { useAskForTitle } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
-import { Button, FocusRegion, styles, toast, useStyles } from '@kromatv/ui/kit';
+import { Button, FocusRegion, styles, toast } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
 import { useClient } from '#tv/shared/navigation/router';
@@ -42,7 +42,6 @@ interface DiscoverActionsProps {
  * may, and to watch its trailer. The first one there takes the focus. `asked`
  * is the entry as last read, with the request this account made of it. */
 export function DiscoverActions({ entry, asked }: Readonly<DiscoverActionsProps>) {
-  const s = useStyles(sDefinition);
   const { user } = useAuth();
   const canAsk = user != null && hasPermission(user, 'requests.create');
   return (
@@ -58,6 +57,6 @@ export function DiscoverActions({ entry, asked }: Readonly<DiscoverActionsProps>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 16 },
 });

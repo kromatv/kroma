@@ -1,16 +1,6 @@
 import type { ElementRow, Treatment } from '@kromatv/client/pipeline';
 import { useFormat, useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  Drawer,
-  IconButton,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Callout, Drawer, IconButton, Row, styles, Text } from '@kromatv/ui/kit';
 import { createCallable } from 'react-call';
 import { Pill, PillDot } from '#admin/shared/pills/pill.component';
 import { elementFacts, kindMeta, statusMeta } from '#admin/shared/pills/pipeline-meta';
@@ -28,7 +18,6 @@ interface DrawerProps {
  *  open sheet follows the page's reloads through `PipelineDrawer.update`. */
 export const PipelineDrawer = createCallable<Readonly<DrawerProps>>(
   ({ call, el, busy, onReprocess, onRetryStage }) => {
-    const s = useStyles(sDefinition);
     const t = useT();
     const close = () => call.end();
     return (
@@ -195,4 +184,4 @@ function EpisodeTally({ el }: Readonly<{ el: ElementRow }>) {
   );
 }
 
-const sDefinition = styles({ drawerFill: { bg: 'bg' } });
+const s = styles({ drawerFill: { bg: 'bg' } });

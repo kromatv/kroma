@@ -10,7 +10,6 @@ import {
   styles,
   sv,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useVersionCopy } from '#web/app/use-version-copy.hook';
@@ -23,7 +22,7 @@ import {
 } from '#web/shared/lib/device/version-stamp';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-const sDefinition = styles({
+const s = styles({
   tabular: { fontVariant: ['tabular-nums'] },
 });
 
@@ -50,7 +49,6 @@ const COPY: Record<CopyState, { icon: IconName; says: MessageKey }> = {
 const spoken = ({ side, text }: StampLine) => (side ? `${side} ${text}` : text);
 
 function BuildLine({ line: { side, text } }: Readonly<{ line: StampLine }>) {
-  const s = useStyles(sDefinition);
   return (
     <Row gap={8}>
       {side ? (

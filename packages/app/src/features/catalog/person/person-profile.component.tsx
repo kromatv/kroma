@@ -1,7 +1,7 @@
 import type { PersonDetail } from '@kromatv/client/media';
 import { type PersonFact, personFacts, posterColors, sizedImageUrl } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { Avatar, Box, Row, styles, tintGradient, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Avatar, Box, Row, styles, tintGradient, useBreakpoint } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { Biography, FactList, RoleLine } from './person-about.component';
@@ -9,7 +9,7 @@ import { Biography, FactList, RoleLine } from './person-about.component';
 const COMPACT_PORTRAIT = 92;
 const WIDE_PORTRAIT = 104;
 
-const sDefinition = styles({ rule: { borderBottomWidth: 1, borderBottomColor: 'border' } });
+const s = styles({ rule: { borderBottomWidth: 1, borderBottomColor: 'border' } });
 
 /** `heading` names the page where the shell's own chrome does not. */
 export interface PersonProfileProps {
@@ -64,8 +64,6 @@ function CompactProfile({
 }
 
 function WideAbout({ facts, biography }: Readonly<Known>) {
-  const s = useStyles(sDefinition);
-
   if (facts.length === 0 && !biography) {
     return null;
   }

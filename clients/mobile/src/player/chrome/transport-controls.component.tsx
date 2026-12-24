@@ -1,5 +1,5 @@
 import { SKIP_BACK_ICON, SKIP_FORWARD_ICON } from '@kromatv/ui';
-import { Box, Icon, IconButton, Spinner, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, IconButton, Spinner, styles } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { colors } from '#mobile/lib/theme';
 import type { Transport } from '#mobile/player/engine';
@@ -43,7 +43,6 @@ export function TransportControls({
   poke,
   compact,
 }: Readonly<{ engine: Playing; poke(): void; compact: boolean }>) {
-  const s = useStyles(definition);
   const t = useT();
   const size = compact ? COMPACT : FULL;
   const pressed = (act: () => void) => () => {
@@ -76,7 +75,7 @@ export function TransportControls({
   );
 }
 
-const definition = styles({
+const s = styles({
   row: { flex: true, row: true, center: true, gap: 40 },
   compactRow: { gap: 24 },
 });

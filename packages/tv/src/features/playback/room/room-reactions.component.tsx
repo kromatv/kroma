@@ -1,13 +1,6 @@
 import { useRoomReactions } from '@kromatv/core/react';
 import { usePlayerClearance, useT } from '@kromatv/ui';
-import {
-  ease,
-  GlideView,
-  REACTION_FLOAT_MS,
-  ReactionFloat,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { ease, GlideView, REACTION_FLOAT_MS, ReactionFloat, styles } from '@kromatv/ui/kit';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
 import { useAuth } from '#tv/shared/providers/auth';
 
@@ -15,7 +8,7 @@ const SIZE = 96;
 const EDGE = 64;
 const SETTLE_MS = 320;
 
-const sDefinition = styles({
+const s = styles({
   corner: { position: 'absolute', end: EDGE, bottom: 0, z: 25, pointerEvents: 'none' },
 });
 
@@ -24,7 +17,6 @@ const sDefinition = styles({
  *  Nothing outside a room. */
 export function RoomReactions() {
   const t = useT();
-  const s = useStyles(sDefinition);
   const viewer = useAuth().user?.id ?? null;
   const { bottom } = usePlayerClearance();
   const session = usePlayerRoom()?.session ?? null;

@@ -6,7 +6,6 @@ import { type StyleScope, sharedStyle, style, styles, useStyleScope } from '#ui/
 
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { useStyles } from '#ui/core/styles';
 import { motion } from '#ui/core/tokens';
 import { useDirection } from '#ui/lib/language/direction';
 import { ease } from '#ui/lib/motion/ease';
@@ -68,7 +67,6 @@ interface SlidePanelProps {
 function SlidePanel({ shown, side, distance, inset, children }: Readonly<SlidePanelProps>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
   const away = (distance + 2 * inset) * 1.05 * awaySign(side, useDirection());
   const holder = [s[HOLDER[side]], inset ? frame(inset, scope) : null];
   const offset = shown ? 0 : away;
@@ -107,7 +105,7 @@ const FADE = style({
 const frame = (inset: number, scope: StyleScope) =>
   sharedStyle(`drawer:frame:${inset}`, { padding: inset, pointerEvents: 'box-none' }, scope);
 
-const sDefinition = styles({
+const s = styles({
   holderEnd: { absolute: true, top: 0, bottom: 0, end: 0, maxW: '100%' },
   holderStart: { absolute: true, top: 0, bottom: 0, start: 0, maxW: '100%' },
   holderTop: { absolute: true, top: 0, start: 0, end: 0, maxH: '100%' },

@@ -1,7 +1,7 @@
 // Whole-surface states: what a screen shows instead of content while it is
 // loading, empty, or broken, plus the inline error banner forms use.
 
-import { Box, Button, EmptyState, Icon, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, EmptyState, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
@@ -10,8 +10,6 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 /** Tinted banner with a shake on message change; renders nothing while
  * `message` is null. */
 export function ErrorBanner({ message }: Readonly<{ message: string | null }>) {
-  const s = useStyles(sDefinition);
-
   const [shake] = useState(() => new Animated.Value(0));
   const [fade] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -41,8 +39,6 @@ export function ErrorBanner({ message }: Readonly<{ message: string | null }>) {
 }
 
 export function Loading({ label }: Readonly<{ label?: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.center}>
       <Spinner size={36} color="textMuted" />
@@ -77,7 +73,7 @@ export function ErrorView({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   box: {
     row: true,
     align: 'center',

@@ -1,6 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
 import { type CornerValue, color, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 
 type ArtScrimVariant = 'soft' | 'deep';
@@ -26,7 +25,7 @@ const POSTER_SCRIM = [
   `${color('black/0')} 78%)`,
 ].join(' ');
 
-const rampDefinition = styles({ soft: gradient(CARD_SCRIM), deep: gradient(POSTER_SCRIM) });
+const ramp = styles({ soft: gradient(CARD_SCRIM), deep: gradient(POSTER_SCRIM) });
 
 interface ArtScrimProps {
   /** How far up the dark reaches. `soft` leaves the artwork alone until the
@@ -42,13 +41,10 @@ interface ArtScrimProps {
  *  named for how far the dark reaches rather than for the tile that wanted one,
  *  because the ramps are the design's and the tiles only pick one. */
 function ArtScrim({ variant = 'soft', radius = 0 }: Readonly<ArtScrimProps>) {
-  const ramp = useStyles(rampDefinition);
-  const s = useStyles(sDefinition);
-
   return <Box radius={radius} style={[s.layer, ramp[variant]]} />;
 }
 
-const sDefinition = styles({ layer: { fill: true, pointerEvents: 'none' } });
+const s = styles({ layer: { fill: true, pointerEvents: 'none' } });
 
 export type { ArtScrimProps, ArtScrimVariant };
 export { ArtScrim, CARD_SCRIM, POSTER_SCRIM };

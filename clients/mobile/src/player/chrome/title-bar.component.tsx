@@ -6,7 +6,6 @@ import {
   Text,
   typeSpec as textRoles,
   fontSizes as textSizes,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -19,7 +18,6 @@ interface Named {
 }
 
 function Titles({ title, subtitle }: Readonly<Named>) {
-  const s = useStyles(definition);
   return (
     <Box style={s.titles}>
       <Text lines={1} style={s.title}>
@@ -42,7 +40,6 @@ export function TitleBar({
   children,
   ...named
 }: Readonly<Named & { insets: EdgeInsets; onBack: () => void; children?: ReactNode }>) {
-  const s = useStyles(definition);
   const t = useT();
   const clear = {
     paddingTop: insets.top + 6,
@@ -58,7 +55,7 @@ export function TitleBar({
   );
 }
 
-const definition = styles({
+const s = styles({
   bar: { row: true, align: 'center', gap: 12 },
   titles: { flex: true, minW: 0 },
   title: {

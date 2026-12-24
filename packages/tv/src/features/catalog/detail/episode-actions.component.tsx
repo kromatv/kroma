@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Button, radius as cornerRadius, Row, styles, useStyles } from '@kromatv/ui/kit';
+import { Button, radius as cornerRadius, Row, styles } from '@kromatv/ui/kit';
 import type { ComponentProps } from 'react';
 import { type EpisodeSeen, percentUnderWay } from '#tv/features/catalog/detail/episode-facts';
 import type { FocusWatch } from '#tv/features/catalog/detail/use-focus-holder.hook';
@@ -18,7 +18,6 @@ interface EpisodeActionsProps {
 type RowButtonProps = Omit<ComponentProps<typeof Button>, 'variant' | 'style'>;
 
 function RowButton(button: Readonly<RowButtonProps>) {
-  const s = useStyles(sDefinition);
   return <Button {...button} variant="outline" style={s.button} />;
 }
 
@@ -53,6 +52,6 @@ export function EpisodeActions({ seen, watch, ...on }: Readonly<EpisodeActionsPr
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   button: { py: 12, px: 19, radius: cornerRadius.control },
 });

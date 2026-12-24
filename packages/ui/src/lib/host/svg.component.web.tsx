@@ -10,7 +10,6 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
 import type { SVGProps } from 'react';
 
-import { useStyles } from '#ui/core/styles';
 import { classes } from '#ui/lib/style/classed';
 
 type El<T> = (props: SVGProps<T>) => React.ReactElement;
@@ -45,7 +44,7 @@ export const Stop: El<SVGStopElement> = (props) => <stop {...props} />;
  * from a trusted server URL plus a server-issued code or bundled at build
  * time, never user input. */
 
-const sDefinition = styles({ box: { display: 'flex' } });
+const s = styles({ box: { display: 'flex' } });
 
 const UNSIZED_ROOT = /(<svg)(?=[\s>])(?![^>]*\s(?:width|height)=)/;
 
@@ -60,8 +59,6 @@ export function SvgXml({
   height,
 }: Readonly<{ xml: string | null; width?: number | string; height?: number | string }>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   if (!xml) {
     return null;

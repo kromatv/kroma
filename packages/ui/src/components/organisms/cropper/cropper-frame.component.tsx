@@ -3,7 +3,6 @@ import type { ImageStyle, LayoutChangeEvent, StyleProp, View, ViewStyle } from '
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { activeTheme, color, styles, sv, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { type CropPlacement, type PixelSize, placeImage } from '#ui/lib/crop/crop-geometry';
 import { useCropKeys } from '#ui/lib/crop/crop-keys.hook';
 import { GESTURE_SURFACE } from '#ui/lib/pointer/gesture-surface';
@@ -17,7 +16,7 @@ const NUDGE = 0.02;
 const ZOOM_STEP = 0.1;
 const WHEEL_ZOOM = 0.001;
 
-const sDefinition = styles({
+const s = styles({
   still: { touchAction: 'none', userSelect: 'none', cursor: 'grab' },
   dragging: { touchAction: 'none', userSelect: 'none', cursor: 'grabbing' },
 });
@@ -101,7 +100,6 @@ interface CropperFrameProps {
  * to take the arrow keys and plus and minus, press it again to give them back.
  */
 function Frame({ label = 'Crop', style }: Readonly<CropperFrameProps>) {
-  const s = useStyles(sDefinition);
   const cropper = useCropperPart('Frame');
   const { panBy, zoomBy } = cropper;
 

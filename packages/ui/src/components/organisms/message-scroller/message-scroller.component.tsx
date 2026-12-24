@@ -2,7 +2,6 @@ import { type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { partContext } from '#ui/lib/parts/part-context';
 import { partsOf, sortParts } from '#ui/lib/parts/parts';
@@ -39,7 +38,6 @@ interface LogProps extends Pick<ReturnType<typeof useFollow>, 'scrollRef' | 'onE
 }
 
 function Log({ label, busy, scrollRef, onExtent, children }: Readonly<LogProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box flex minH={0} role="log" accessibilityLabel={label} aria-busy={busy}>
       <FocusScrollView scrollRef={scrollRef} onExtent={onExtent} style={s.view}>
@@ -117,7 +115,7 @@ function Jump() {
   );
 }
 
-const sDefinition = styles({ view: { flex: 1 } });
+const s = styles({ view: { flex: 1 } });
 
 /**
  * The scrolling transcript of a conversation. It opens on the newest row, keeps

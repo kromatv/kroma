@@ -1,8 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { Animated, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { resolveStyles, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { radius as cornerRadius } from '#ui/core/tokens';
 import { AmbientGlow } from '#ui/lib/ambient-glow/ambient-glow.component';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
@@ -26,7 +25,7 @@ export { PICTURE_ID, STAGE_ID } from './stage-ids';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const sDefinition = styles({
+const s = styles({
   stage: { fill: true, z: 2, overflow: 'hidden' },
   picture: { fill: true, overflow: 'hidden' },
   maskSurround: { boxShadow: '0 0 0 100vmax #000', pointerEvents: 'none' },
@@ -60,12 +59,11 @@ export interface StageProps {
 export function Stage(props: Readonly<StageProps>) {
   const { stageSize, settingsShrink, elsewhere } = props;
   const { aspect, surface, setPlaneRect } = props.controller;
-  const whole = resolveStyles(sDefinition, useStyleScope()).picture;
   const shrink = surfaceShrink(surface);
   const hold = settingsShrink ? shrink : null;
   const card = useStageCard(stageSize, aspect);
   const { zoom, zoomed } = useCardZoom(shrink, card, props);
-  const boxes = stageBoxes(card, hold, whole);
+  const boxes = stageBoxes(card, hold, s.picture);
   usePlaneOnCard(hold, card, setPlaneRect);
   useEffect(injectStageStyles, []);
 
@@ -96,7 +94,6 @@ type StagePressProps = Readonly<
 >;
 
 function StagePress({ controller, onPress, onLongPress, zoomed, children }: StagePressProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <AnimatedPressable
@@ -139,7 +136,6 @@ function StagePicture({ box, hold, zoom, children }: Readonly<StagePictureProps>
 // Static geometry with only the opacity animated, so the surround shadow
 // rasterizes once instead of repainting every frame.
 function PlaneMask({ card, shown }: Readonly<{ card: StageCard; shown: boolean }>) {
-  const s = useStyles(sDefinition);
   const { start, top, width, height } = boxAt(cardRect(card));
   return (
     <Box

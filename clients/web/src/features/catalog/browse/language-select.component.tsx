@@ -6,13 +6,13 @@ import {
   languageChoices,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { type IconName, Select, styles, useStyles } from '@kromatv/ui/kit';
+import { type IconName, Select, styles } from '@kromatv/ui/kit';
 
 import { CompactTrigger } from '#web/shared/ui/select/compact-trigger.component';
 
 const ICON: Record<LanguageStream, IconName> = { audio: 'volume', subtitles: 'badge-cc' };
 
-const sDefinition = styles({
+const s = styles({
   trigger: { shrink: 0, minW: 150 },
 });
 
@@ -33,7 +33,6 @@ export function LanguageSelect({
   onValueChange,
 }: Readonly<LanguageSelectProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   if (languages.length === 0) {
     return null;
   }

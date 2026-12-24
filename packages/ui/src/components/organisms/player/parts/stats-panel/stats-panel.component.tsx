@@ -6,7 +6,6 @@ import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import type { PlayerController, PlayerMeter } from '#ui/components/organisms/player/types';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useT } from '#ui/services/i18n';
 import { useLiveStats } from './live-stats.hook';
 import { StatsChart } from './stats-chart.component';
@@ -15,7 +14,7 @@ import { statGroups, summaryPairs } from './stats-rows';
 import { chartGroups, type SampleHistory } from './stats-series';
 import { StatsGroups, StatsSummary } from './stats-text.component';
 
-const sDefinition = styles({
+const s = styles({
   title: {
     font: 'ui',
     fontWeight: '700',
@@ -42,7 +41,6 @@ interface StatsPanelProps {
  */
 export function StatsPanel(props: Readonly<StatsPanelProps>) {
   const { controller, onClose, top = 100, start = 34, width = PANEL_WIDTH, maxHeight } = props;
-  const s = useStyles(sDefinition);
   const t = useT();
   const { stats, history } = useLiveStats(controller);
   const meters = stats.meters ?? [];
@@ -75,7 +73,6 @@ export function StatsPanel(props: Readonly<StatsPanelProps>) {
 }
 
 function PanelHead({ onClose }: Readonly<{ onClose: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const sized = useChromeText();
   return (
@@ -105,7 +102,6 @@ interface ChartsProps {
 }
 
 function Charts({ meters, history, panelWidth }: Readonly<ChartsProps>) {
-  const s = useStyles(sDefinition);
   const groups = chartGroups(meters);
   if (groups.length === 0) {
     return null;

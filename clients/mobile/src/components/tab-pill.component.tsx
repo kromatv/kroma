@@ -4,7 +4,6 @@ import {
   NavPill,
   type NavPillOrientation,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
@@ -55,7 +54,6 @@ function tabItems({ state, descriptors, emitter, navigateToTab }: TabBarTabs) {
 /** The tabs as a capsule of icons over a shadow, laid in a row that spans
  *  its dock or in a column beside the page. */
 export function TabPill({ orientation, ...bar }: Readonly<TabPillProps>) {
-  const s = useStyles(sDefinition);
   return (
     // Unclipped wrapper: the pill itself clips the blur.
     <Box style={[s.shadow, orientation !== 'vertical' && s.span]}>
@@ -73,7 +71,7 @@ export function TabPill({ orientation, ...bar }: Readonly<TabPillProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   shadow: {
     radius: cornerRadius.pill,
     shadowColor: 'black',

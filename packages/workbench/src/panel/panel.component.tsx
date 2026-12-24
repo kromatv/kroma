@@ -1,4 +1,4 @@
-import { Box, Icon, IconButton, styles, Text, useResizablePanel, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, IconButton, styles, Text, useResizablePanel } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { RULE, RULE_TOP } from '../chrome';
@@ -33,7 +33,6 @@ function useDock({ mode }: WorkbenchLayout) {
 /** The inspector: what a story says about itself, and what a reader can change.
  * Under a phone's canvas it shuts to its tab row. */
 function Panel(props: Readonly<PanelProps>) {
-  const s = useStyles(sDefinition);
   const docked = props.layout.panel === 'below';
   const dock = useDock(props.layout);
   const [wanted, setWanted] = useState<TabId>('adjust');
@@ -101,8 +100,6 @@ function PanelBody({
 }
 
 function Handle({ open, onPress }: Readonly<{ open: boolean; onPress: () => void }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <IconButton
       variant="ghost"
@@ -119,7 +116,7 @@ function Handle({ open, onPress }: Readonly<{ open: boolean; onPress: () => void
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true },
   side: { borderStartWidth: 1, borderStartColor: 'border' },
   sideBody: { p: 16, pb: 56 },

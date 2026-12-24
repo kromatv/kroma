@@ -11,7 +11,6 @@ import {
   Row,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
@@ -155,7 +154,6 @@ const STEPS: Record<ReportStatus, readonly Step[]> = {
 
 function Moves({ status, busy, move }: Readonly<MovesProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return STEPS[status].map((step) => (
     <Button
       key={step.next}
@@ -212,7 +210,6 @@ export const ReportDrawer = createCallable<{
   canManage: boolean;
   actions: ReportActions;
 }>(({ call, report: initial, canManage, actions }) => {
-  const s = useStyles(sDefinition);
   const close = () => call.end();
   const { report, busy, move, remove } = useTriage(initial, actions, close);
   return (
@@ -241,4 +238,4 @@ export const ReportDrawer = createCallable<{
   );
 }, 400);
 
-const sDefinition = styles({ drawerFill: { bg: 'bg' }, flex1: { flex: true } });
+const s = styles({ drawerFill: { bg: 'bg' }, flex1: { flex: true } });

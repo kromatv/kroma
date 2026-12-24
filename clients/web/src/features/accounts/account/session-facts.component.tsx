@@ -1,7 +1,7 @@
 import type { SessionInfo, SessionVia } from '@kromatv/client/accounts';
 import type { MessageKey } from '@kromatv/i18n';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, DataField, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, DataField, styles, Text } from '@kromatv/ui/kit';
 
 const VIA: Record<SessionVia, MessageKey> = {
   lan: 'network.viaLan',
@@ -10,7 +10,7 @@ const VIA: Record<SessionVia, MessageKey> = {
   internet: 'network.viaInternet',
 };
 
-const sDefinition = styles({
+const s = styles({
   facts: { rowGap: 16, columnGap: 28 },
   fact: { minWidth: 140, flexGrow: 1, flexBasis: 140 },
   agent: { wordBreak: 'break-all' },
@@ -39,7 +39,6 @@ function useFacts({ session, device }: FactsProps): [MessageKey, string | null |
  *  what it does not. */
 export function SessionFacts({ session, device }: Readonly<FactsProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const facts = useFacts({ session, device });
   const unknown = t('account.sessionUnknown');
   return (

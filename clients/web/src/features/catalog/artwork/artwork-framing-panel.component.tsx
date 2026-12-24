@@ -1,20 +1,11 @@
 import type { ArtRole } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Cropper,
-  type CropOutput,
-  Dialog,
-  styles,
-  Text,
-  useCropper,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Cropper, type CropOutput, Dialog, styles, Text, useCropper } from '@kromatv/ui/kit';
 import { useState } from 'react';
 
 import type { ArtworkFraming } from '#web/features/catalog/artwork/use-artwork-framing.hook';
 
-const sDefinition = styles({
+const s = styles({
   poster: { width: 260, maxWidth: '100%', alignSelf: 'center' },
   backdrop: { width: '100%' },
 });
@@ -47,7 +38,6 @@ interface Band {
  * and reset tools. It renders inside the `Cropper.Root` holding the picture. */
 export function ArtworkFramingPanel({ role }: Readonly<{ role: ArtRole }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <Box gap={16}>
       <Text variant="meta" color="white/55">

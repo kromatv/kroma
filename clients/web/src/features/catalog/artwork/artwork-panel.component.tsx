@@ -12,7 +12,6 @@ import {
   Row,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type ChangeEvent, useRef, useState } from 'react';
 
@@ -29,7 +28,7 @@ import { type Slots, useChosenArt } from '#web/features/catalog/artwork/use-chos
 import { useAuth } from '#web/shared/lib/providers/auth';
 import type { DialogProps } from '#web/shared/ui/dialog/dialog-on-demand';
 
-const sDefinition = styles({
+const s = styles({
   hidden: { display: 'none' },
   slot: { flexGrow: 1, flexBasis: 0, minWidth: 180 },
   poster: { width: '100%', maxWidth: 180, aspectRatio: 2 / 3 },
@@ -59,7 +58,6 @@ function ArtPreview({
   shown,
 }: Readonly<{ role: ArtRole; chosen: string | null; shown: string | null }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const { client } = useAuth();
   const width = role === 'poster' ? 360 : 640;
   const src = chosen ? client.media.artwork.resolve(chosen, width) : shown;
@@ -96,7 +94,6 @@ function PickButton({
   onFile,
 }: Readonly<{ busy: boolean; disabled: boolean; onFile: (file: File) => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -187,7 +184,6 @@ function useSlotLink(role: ArtRole, slots: Slots) {
 
 function ArtSlot({ role, slots, shown, onPick }: SlotProps) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const { linking, link, toggle } = useSlotLink(role, slots);
   const chosen = slots.chosen?.[role] ?? null;
   return (

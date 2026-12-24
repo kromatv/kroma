@@ -1,15 +1,5 @@
 import { useFormat, useT } from '@kromatv/ui';
-import {
-  Box,
-  Icon,
-  Logo,
-  Row,
-  Sidebar,
-  styles,
-  Text,
-  useSidebar,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Icon, Logo, Row, Sidebar, styles, Text, useSidebar } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { PillDot, useAdmin } from '@kromatv/admin';
 import { AdminSidebarNav } from '#web/features/admin/sidebar-nav.component';
@@ -19,7 +9,7 @@ import { useNavActions } from '#web/shared/ui/navigation/nav-actions';
 import { NavHeader } from '#web/shared/ui/navigation/nav-header.component';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
-const sDefinition = styles({ room: { height: '100%' } });
+const s = styles({ room: { height: '100%' } });
 
 function AdminBrand() {
   const t = useT();
@@ -90,7 +80,6 @@ function ServerStatusCard() {
 /** The console's navigation, and the page beside it: a column on a desktop,
  *  folded to its icons on a tablet, a sheet the top bar opens on a phone. */
 export function AdminSidebar({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Sidebar.Root collapsible="icon" {...useSidebarOpen()} style={s.room}>
       <Sidebar.Aside>

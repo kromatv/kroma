@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { directChildren, sortParts } from '#ui/lib/parts/parts';
@@ -25,7 +24,7 @@ import {
 } from './sidebar-context';
 import { GUTTER } from './sidebar-variants';
 
-const sDefinition = styles({
+const s = styles({
   outer: { shrink: 0, minH: 0, zIndex: 1 },
   column: { flex: 1, minH: 0 },
   scroll: { flex: 1, minH: 0 },
@@ -71,7 +70,6 @@ function ColumnBody({ label, look, children }: Readonly<ColumnProps>) {
 }
 
 function Column({ label, look, children }: Readonly<ColumnProps>) {
-  const s = useStyles(sDefinition);
   const { side } = useSidebarRoot('Aside');
   const line = <Box w={1} bg="border" />;
   return (
@@ -120,17 +118,15 @@ function SheetTop({ sidebar, headers }: Readonly<{ sidebar: SidebarState; header
 }
 
 function useBands({ label, sidebar, children }: BandsInput): ReactNode[] {
-  const s = useStyles(sDefinition);
-  const safe = useStyles(safeArea);
   const [headers, rest] = sortParts(children, Header);
   const [footers, panels] = sortParts(rest, Footer);
   const footer = (
-    <Drawer.Footer key="footer" style={[s.flush, safe.bottom]}>
+    <Drawer.Footer key="footer" style={[s.flush, safeArea.bottom]}>
       <Carry sidebar={sidebar}>{footers}</Carry>
     </Drawer.Footer>
   );
   return [
-    <Drawer.Header key="header" style={[s.flush, safe.top]}>
+    <Drawer.Header key="header" style={[s.flush, safeArea.top]}>
       <SheetTop sidebar={sidebar} headers={headers} />
     </Drawer.Header>,
     <Drawer.Panel key="panel">
@@ -183,8 +179,7 @@ function Body({ label, children }: Readonly<SidebarAsideProps & { label: string 
 /** The sidebar itself: a column beside the page where the room is wide enough,
  *  folded or slid away by `open`, and a sheet from the same edge where it is not. */
 function Aside({ label, children }: Readonly<SidebarAsideProps>) {
-  const s = useStyles(sDefinition);
-  const { pin } = useStyles(viewportPin);
+  const { pin } = viewportPin;
   const t = useTDefault();
   return (
     <FocusColumn style={[s.outer, pin]}>
@@ -237,7 +232,6 @@ const panelOf = (gutter: number, scope: ReturnType<typeof useStyleScope>) =>
 
 /** The scrolling middle between the header and the footer: the groups. */
 function Panel({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const { size } = useSidebarRoot('Panel');
   const { sheet, rail } = useSidebarAside('Panel');

@@ -1,15 +1,7 @@
 import { commitLabel, formatBuildDate, repoLabel } from '@kromatv/core';
 import { intlLocale, type Translate } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Dialog,
-  type FocusHandle,
-  ListRow,
-  monoFont,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Dialog, type FocusHandle, ListRow, monoFont, styles, Text } from '@kromatv/ui/kit';
 import { type RefObject, useState } from 'react';
 import { buildInfo } from '#tv/shared/device/client-build';
 import { type ClientHardware, clientHardware } from '#tv/shared/device/client-hardware';
@@ -96,8 +88,6 @@ function Fact({
   value,
   mono,
 }: Readonly<{ label: string; value: string | null; mono?: boolean }>) {
-  const s = useStyles(sDefinition);
-
   if (!value) {
     return null;
   }
@@ -144,6 +134,6 @@ function PrivacyRow({ handle }: Readonly<{ handle?: RefObject<FocusHandle | null
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   mono: { fontFamily: monoFont() },
 });

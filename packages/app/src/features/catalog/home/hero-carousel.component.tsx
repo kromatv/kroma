@@ -1,6 +1,6 @@
 import type { ContinueItem } from '@kromatv/client/media';
 import { entryId, entryProgress } from '@kromatv/core';
-import { Box, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useBreakpoint } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { CinematicHero, CinematicSkeleton } from './cinematic-hero.component';
@@ -12,7 +12,7 @@ import { useAutoTurn, useHeroPager, useHold, usePause } from './use-hero-pager.h
 
 const PAUSE_D = 28;
 
-const sDefinition = styles({
+const s = styles({
   pages: { align: 'center' },
   turns: { row: true, center: true, gap: 12, mt: 12 },
 });
@@ -37,7 +37,6 @@ interface HeroPagesProps extends HeroCarouselProps {
 }
 
 function HeroPages({ entries, title, resumable, pager, hold }: Readonly<HeroPagesProps>) {
-  const s = useStyles(sDefinition);
   const { PageGutters } = useAppPlatform();
 
   return (
@@ -71,7 +70,6 @@ function HeroPages({ entries, title, resumable, pager, hold }: Readonly<HeroPage
 type LayoutProps = HeroCarouselProps & { inFront: boolean };
 
 function CompactCarousel({ inFront, ...pages }: Readonly<LayoutProps>) {
-  const s = useStyles(sDefinition);
   const count = pages.entries.length;
   const pager = useHeroPager(count);
   const hold = useHold();

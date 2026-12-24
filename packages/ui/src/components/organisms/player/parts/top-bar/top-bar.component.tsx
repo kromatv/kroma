@@ -10,7 +10,6 @@ import {
   TOP_BAR_PADDING,
 } from '#ui/components/organisms/player/lib/metrics';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
@@ -44,7 +43,6 @@ const SCRIM = 'linear-gradient(180deg, rgba(0,0,0,0.65), transparent)';
  * ~4 Hz timeupdate re-renders of the surrounding chrome. */
 export const TopBar = memo(function TopBar(props: Readonly<TopBarProps>) {
   const { onBack, onBackFocus, onBackBlur, scale = 1 } = props;
-  const s = useStyles(sDefinition);
   const t = useT();
   const px = scaler(scale);
   return (
@@ -77,7 +75,6 @@ type Part<Name extends keyof TopBarProps> = Readonly<Pick<TopBarProps, Name> & {
 // the host's own actions off the right edge of a narrow window.
 function Titles({ title, subtitle, scale }: Part<'title' | 'subtitle'>) {
   const sized = useChromeText(scale);
-  const s = useStyles(sDefinition);
   return (
     <Box shrink={1} minW={0}>
       <Text lines={1} style={[s.title, sized('title')]}>
@@ -98,7 +95,6 @@ function Titles({ title, subtitle, scale }: Part<'title' | 'subtitle'>) {
 function RightEdge({ warn, actions, scale }: Part<'warn' | 'actions'>) {
   const sized = useChromeText(scale);
   const px = scaler(scale);
-  const s = useStyles(sDefinition);
   if (!warn && !actions) {
     return null;
   }
@@ -116,7 +112,7 @@ function RightEdge({ warn, actions, scale }: Part<'warn' | 'actions'>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   bar: { absolute: true, start: 0, end: 0, top: 0, pointerEvents: 'box-none' },
   title: { font: 'display', fontWeight: '700', color: 'white' },
   subtitle: { font: 'ui', fontWeight: '500' },

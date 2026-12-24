@@ -4,7 +4,7 @@ import { Box, Row } from '#ui/components/atoms/box';
 import { delegateOf, Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { type StyleDecl, svFor, useSv } from '#ui/core';
+import { type StyleDecl, svFor } from '#ui/core';
 import { currentMark } from '#ui/lib/a11y/control-role';
 import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
@@ -148,7 +148,7 @@ function Link({ children, label, expanded, asChild, ...link }: Readonly<Breadcru
  *  pressable: a link to where the reader already is goes nowhere. */
 function Page({ children }: Readonly<{ children: ReactNode }>) {
   const size = useBreadcrumb('Page');
-  const slots = useSv(breadcrumbVariants)({ size, current: true });
+  const slots = breadcrumbVariants({ size, current: true });
   return (
     <Box style={slots.root}>
       <Text {...currentMark('page')} style={slots.label}>

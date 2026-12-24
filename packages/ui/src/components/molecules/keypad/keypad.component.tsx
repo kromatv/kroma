@@ -5,7 +5,6 @@ import {
   styles,
   svFor,
   useStyleScope,
-  useSv,
 } from '#ui/core';
 
 // <Keypad>: the remote's half of <PinField>. Nine digits, a zero and a
@@ -30,7 +29,6 @@ import { useFrostCoat } from '#ui/components/atoms/frost';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
-import { useStyles } from '#ui/core/styles';
 import { HAND } from '#ui/lib/pointer/cursor';
 import { keyFace } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
@@ -117,8 +115,6 @@ function Keypad({
 }: Readonly<KeypadProps>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
-
   const t = useTDefault();
   const gap = GAP[size];
   const padRow = [s.padRow, { gap }];
@@ -194,9 +190,7 @@ function PadKey({
   focusHandle,
   onPress,
 }: Readonly<PadKeyProps>) {
-  const keypadVariantsScoped = useSv(keypadVariants);
-
-  const frost = useFrostCoat(keypadVariantsScoped({ kind, size }).root);
+  const frost = useFrostCoat(keypadVariants({ kind, size }).root);
   return (
     <Focusable
       onPress={() => onPress(value)}
@@ -231,7 +225,7 @@ function PadSpacer({ size }: Readonly<{ size: KeypadSize }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   pad: {},
   padRow: { row: true },
 });

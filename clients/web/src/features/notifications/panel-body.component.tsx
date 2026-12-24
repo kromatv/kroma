@@ -1,17 +1,7 @@
 import type { Notification } from '@kromatv/client/notifications';
 import { groupNotificationsByDay, NOTIFICATION_DAY_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  classes,
-  EmptyState,
-  ListRow,
-  Row,
-  Skeleton,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, classes, EmptyState, ListRow, Row, Skeleton, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { NotificationEntry } from '#web/features/notifications/notification-row.component';
@@ -65,7 +55,6 @@ export function PanelBody({
 }
 
 function DaySection({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <section>
       {/* h3, not h2: the panel header renders the h2. */}
@@ -81,7 +70,7 @@ function DaySection({ label, children }: Readonly<{ label: string; children: Rea
   );
 }
 
-const sDefinition = styles({ dayLabel: { position: 'sticky', top: 0, zIndex: 10, m: 0 } });
+const s = styles({ dayLabel: { position: 'sticky', top: 0, zIndex: 10, m: 0 } });
 
 const EMPTY = {
   archived: ['archive', 'notifications.emptyArchived', 'notifications.emptyArchivedHint'],

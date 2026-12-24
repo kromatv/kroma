@@ -1,6 +1,6 @@
 import type { TorrentFileView } from '@kromatv/module-acquisition/schemas';
 import { useFormat } from '@kromatv/module-sdk';
-import { Badge, Box, Icon, Img, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Badge, Box, Icon, Img, Row, styles, Text } from '@kromatv/ui/kit';
 import { ContentsCheckbox } from './contents-checkbox.component';
 import { type ContentsSelection, fileNameOf } from './contents-files';
 import { ContentsSize } from './contents-size.component';
@@ -9,7 +9,7 @@ import type { EpisodeInfo } from './schemas';
 const STILL_WIDTH = 64;
 const STILL_HEIGHT = 36;
 
-const sDefinition = styles({ tabular: { fontVariant: ['tabular-nums'] } });
+const s = styles({ tabular: { fontVariant: ['tabular-nums'] } });
 
 const episodeTag = (episode: number) => `E${String(episode).padStart(2, '0')}`;
 
@@ -89,7 +89,6 @@ function FileTitle({ file, name }: Readonly<{ file: TorrentFileView; name: strin
 }
 
 function AirDate({ at }: Readonly<{ at: string }>) {
-  const s = useStyles(sDefinition);
   const fmt = useFormat();
   return (
     <Text variant="meta" color="text/20" style={s.tabular}>

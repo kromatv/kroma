@@ -1,4 +1,4 @@
-import { Box, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Text } from '@kromatv/ui/kit';
 import { episodeRowStyles } from '#web/features/catalog/detail/episode-row-styles';
 
 type Props = Readonly<{
@@ -11,11 +11,10 @@ type Props = Readonly<{
 /** The words of an episode's row: its name, a few facts beside it, and what
  * happens in it. */
 export function EpisodeText({ name, tone, facts, overview }: Props) {
-  const s = useStyles(episodeRowStyles);
   return (
     <Box minW={0} flex>
       <Box row align="center" gap={10} mb={6}>
-        <Text variant="label" lines={1} color={tone} style={s.bold}>
+        <Text variant="label" lines={1} color={tone} style={episodeRowStyles.bold}>
           {name}
         </Text>
         {facts ? (

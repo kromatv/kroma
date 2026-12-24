@@ -1,4 +1,4 @@
-import { ConfirmHost, classes, KitProvider, styles, Toaster, useStyles } from '@kromatv/ui/kit';
+import { ConfirmHost, classes, KitProvider, styles, Toaster } from '@kromatv/ui/kit';
 import hankenLatin from '@kromatv/ui/src/assets/fonts/hanken-grotesk-latin.woff2?url';
 import schibstedLatin from '@kromatv/ui/src/assets/fonts/schibsted-grotesk-latin.woff2?url';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +19,7 @@ const ReactQueryDevtools = import.meta.env.DEV
 
 const BROWSER_KIT = { formFactor: 'browser', ground: 'dark', copyText } as const;
 
-const sDefinition = styles({
+const s = styles({
   toasts: { position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none' },
 });
 
@@ -43,7 +43,6 @@ interface RootDocumentProps {
 /** The whole page: the document the server prerenders, the app around the
  * routes, and what is drawn over them. */
 export function RootDocument({ runtime, children }: Readonly<RootDocumentProps>) {
-  const s = useStyles(sDefinition);
   preloadFonts();
   return (
     // `lang` is the SSR default; LocaleProvider updates it client-side to match

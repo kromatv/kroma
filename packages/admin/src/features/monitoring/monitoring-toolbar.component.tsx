@@ -1,6 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Focusable, Icon, Row, SegmentGroup, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, Row, SegmentGroup, styles, Text } from '@kromatv/ui/kit';
 import { ChoiceBar } from '#admin/shared/console/choice-bar.component';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import type {
@@ -16,7 +16,7 @@ import {
   type RowColumns,
 } from '#admin/features/monitoring/monitoring-title-row.component';
 
-const sDefinition = styles({
+const s = styles({
   head: { row: true, align: 'center', gap: 8, px: 10, py: 8, mx: -10, my: -8 },
 });
 
@@ -169,7 +169,6 @@ function SortName({
   label: string;
   onPress: (sort: LibrarySort) => void;
 }>) {
-  const s = useStyles(sDefinition);
   const on = filter.sort === sort;
   return (
     <Focusable label={label} onPress={() => onPress(sort)} style={s.head}>

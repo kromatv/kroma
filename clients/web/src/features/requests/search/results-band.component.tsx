@@ -1,7 +1,7 @@
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   band: {
     mb: 36,
     animationKeyframes: 'fade-in',
@@ -19,7 +19,6 @@ interface ResultsBandProps {
 
 /** One part of what a search found, under its heading. */
 export function ResultsBand({ heading, label, children }: Readonly<ResultsBandProps>) {
-  const s = useStyles(sDefinition);
   return (
     <section className={classes(s.band)} aria-label={label}>
       {/* Still an <h2>: <Text accessibilityRole="header"> can only render an h1. */}

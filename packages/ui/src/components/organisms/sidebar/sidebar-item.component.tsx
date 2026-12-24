@@ -6,7 +6,6 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { Tooltip } from '#ui/components/molecules/tooltip';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { sortParts } from '#ui/lib/parts/parts';
@@ -62,7 +61,7 @@ interface RowProps extends SidebarItemProps {
   closesSheet: boolean;
 }
 
-const sDefinition = styles({
+const s = styles({
   line: { row: true, align: 'center', gap: 2 },
   grow: { flex: 1, minW: 0 },
 });
@@ -201,7 +200,6 @@ interface PlacedProps {
 }
 
 function Placed({ placement, name, actions, children }: Readonly<PlacedProps>) {
-  const s = useStyles(sDefinition);
   if (placement === 'tipped') {
     return <Tipped name={name}>{children}</Tipped>;
   }
@@ -217,7 +215,6 @@ function Placed({ placement, name, actions, children }: Readonly<PlacedProps>) {
 }
 
 function Row({ children, label, ...row }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
   const delegate = delegateOf(row.asChild, children);
   const [actions, faces] = sortParts(delegate.content, Actions);
   const name = label ?? nameOf(faces);

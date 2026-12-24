@@ -1,5 +1,4 @@
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { classes } from '../style/classed';
 import { gradient } from '../style/css';
 import { useLineGradient } from '../language/direction';
@@ -7,7 +6,7 @@ import { useKitSettings } from '../kit-settings';
 import { StaticView } from '../host/static-view.component';
 import { veilBitmap } from './veil-bitmap';
 
-const sDefinition = styles({
+const s = styles({
   layer: { fill: true, pointerEvents: 'none' },
   clip: { overflow: 'hidden' },
   bitmap: {
@@ -28,7 +27,6 @@ const sDefinition = styles({
 export function VeilLayer({ ramp: written }: Readonly<{ ramp: string }>) {
   const ramp = useLineGradient(written);
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const { veilBitmap: drawsBitmap } = useKitSettings();
   const bitmap = drawsBitmap ? veilBitmap(ramp) : null;
   if (!bitmap) {

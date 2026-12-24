@@ -3,13 +3,12 @@ import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import type { PostPlayItem, PostPlayProps } from './post-play.component';
 import type { PostPlayTier } from './post-play-tiers';
 
-const sDefinition = styles({ actions: { row: true, gap: 14 } });
+const s = styles({ actions: { row: true, gap: 14 } });
 
 const copyOf = (tier: PostPlayTier, scope: StyleScope) =>
   sharedStyle(
@@ -81,7 +80,6 @@ function Facts({ item, tier }: Readonly<{ item: PostPlayItem; tier: PostPlayTier
 }
 
 function Actions({ item, tier, onPlay, onHome }: Readonly<PostPlayCopyProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <FocusScope bridge={false} entryKey={item.id}>

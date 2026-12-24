@@ -1,5 +1,4 @@
 import { activeTheme, radiusValue, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { type ReactNode, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 
@@ -59,7 +58,7 @@ export interface ImgProps {
 
 export const IMG_FADE_MS = 400;
 
-const sDefinition = styles({ clip: { overflow: 'hidden' }, fill: { fill: true } });
+const s = styles({ clip: { overflow: 'hidden' }, fill: { fill: true } });
 
 const shownAs = ({
   alt = '',
@@ -103,7 +102,6 @@ function useCovered({ background, noCrossFade, opaque }: Readonly<ImgProps>, src
 
 function useSurface({ fill, style }: Readonly<ImgProps>, radius?: Radius, background?: string) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   return [
     fill ? s.fill : null,
     s.clip,
@@ -119,7 +117,6 @@ function useSurface({ fill, style }: Readonly<ImgProps>, radius?: Radius, backgr
  *  `background` shows instantly as the fallback, so the surface is never blank. */
 function Img(props: Readonly<ImgProps>) {
   const { placeholder, fallback, background, onLoad, onError } = props;
-  const s = useStyles(sDefinition);
   const src = safeImageUrl(props.src);
   const { failed, waiting, markErrored, ...fade } = useFade(props, src);
   const { covers, onCovered } = useCovered(props, src);

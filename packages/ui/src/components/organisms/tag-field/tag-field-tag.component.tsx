@@ -7,7 +7,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { markCorner } from '#ui/components/organisms/suggestions/entry-metrics';
 import { MediaPlaceContext } from '#ui/components/organisms/suggestions/suggestion-context';
-import { sharedStyle, sv, useStyleScope, useSv } from '#ui/core';
+import { sharedStyle, sv, useStyleScope } from '#ui/core';
 import { nestedRadius, type Radius } from '#ui/core/tokens';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useTDefault } from '#ui/services/i18n';
@@ -63,7 +63,7 @@ function useTagBox({ field, face }: Readonly<TagLook>) {
 type FaceProps = Readonly<{ look: TagLook; ink: StyleProp<TextStyle>; corner: Radius }>;
 
 function TagFace({ look, ink, corner }: FaceProps) {
-  const slots = useSv(tagVariants)({ stop: false });
+  const slots = tagVariants({ stop: false });
   const size = look.field.metrics.markMedia;
   const place = useMemo(() => ({ name: look.value, size, corner }), [look.value, size, corner]);
   return (
@@ -98,7 +98,7 @@ function TagStop(look: Readonly<TagLook>) {
 
 function TagPill(look: Readonly<TagLook>) {
   const t = useTDefault();
-  const slots = useSv(tagVariants)({ stop: false });
+  const slots = tagVariants({ stop: false });
   const { box, ink, removal, glyph, mediaCorner, removalCorner } = useTagBox(look);
   return (
     <Box style={[slots.root, box]}>

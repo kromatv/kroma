@@ -1,7 +1,7 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { RoomMessage, RoomPresence } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Focusable, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Focusable, styles, Text } from '@kromatv/ui/kit';
 import { useBriefly, useRoomMessage } from '@kromatv/core/react';
 import { RoomGlass } from '#app/features/together/room/room-glass.component';
 import { useRoomPanel } from '#app/features/together/room/room-panel-state';
@@ -11,7 +11,7 @@ const SHOWN_MS = 5000;
 const WIDTH = 344;
 const AVATAR_SIZE = 36;
 
-const sDefinition = styles({ start: { self: 'flex-start', maxW: '100%' } });
+const s = styles({ start: { self: 'flex-start', maxW: '100%' } });
 
 interface RoomNoticeProps {
   session: RoomPresence;
@@ -33,7 +33,6 @@ export function RoomNotice({ session, viewer, kids }: Readonly<RoomNoticeProps>)
 
 function Notice({ message, onOpen }: Readonly<{ message: RoomMessage; onOpen: () => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <Focusable
       style={s.start}

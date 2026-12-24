@@ -9,7 +9,6 @@ import {
   styles,
   Text,
   typeSpec as textRoles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import {
@@ -30,7 +29,6 @@ interface ShelfProps {
 }
 
 function Shelf({ title, reason, children }: Readonly<ShelfProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box mt={40} gap={16}>
       <Text style={s.label}>{title}</Text>
@@ -96,7 +94,7 @@ export function TvAiSuggestRow({ id }: Readonly<{ id: ItemId }>) {
   return pending ? <SuggestionsPending /> : null;
 }
 
-const sDefinition = styles({
+const s = styles({
   label: {
     fontWeight: '700',
     fontSize: textRoles.sectionTv.size,

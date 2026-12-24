@@ -1,6 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import type { PlayerView } from './hooks/use-player-root.hook';
@@ -44,7 +43,6 @@ function barActions(player: PlayerView) {
 }
 
 function TopEdge({ player }: Readonly<PlayerControlsProps>) {
-  const s = useStyles(sDefinition);
   const { slots, layout, nav, chrome, close } = player;
   return (
     <Box
@@ -116,7 +114,6 @@ function useWaiting({ notice, ending }: PlayerView): boolean {
 /** The column the remote walks: the top bar, the skip pill, the seek bar and the row
  *  of controls. */
 export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
-  const s = useStyles(sDefinition);
   const waiting = useWaiting(player);
   return (
     <Box style={[s.layer, waiting && s.waiting]}>
@@ -129,7 +126,7 @@ export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   layer: { fill: true, z: 20, pointerEvents: 'box-none' },
   column: { fill: true, pointerEvents: 'box-none' },
   waiting: { opacity: 0.4 },

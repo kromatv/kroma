@@ -5,7 +5,6 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { NaturalWidth } from '#ui/lib/layout/natural-width.component';
 import { CellText } from './table-cell-text.component';
 import type { TableColumn } from './table-columns';
@@ -59,8 +58,6 @@ function SortCell({
   onHeadingWidth,
   children,
 }: Readonly<SortCellProps>) {
-  const s = useStyles(sDefinition);
-
   const place = sortPlace(sort.columns, column);
   const press = sort.press;
   const face = (
@@ -97,7 +94,7 @@ const HEAD_STATES = { hover: { bg: 'tint/10' }, press: { bg: 'tint/18' } } as co
 
 const GAP = 6;
 
-const sDefinition = styles({
+const s = styles({
   head: { flex: true, row: true, align: 'center', justify: 'flex-start', gap: GAP, minW: 0 },
   face: { gap: GAP },
   end: { justify: 'flex-end' },

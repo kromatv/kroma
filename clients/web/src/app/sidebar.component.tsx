@@ -11,7 +11,6 @@ import {
   styles,
   useHasGlyph,
   useSidebar,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -36,7 +35,7 @@ const ADMIN_CAPS: readonly Permission[] = [
   'requests.manage',
 ];
 
-const sDefinition = styles({
+const s = styles({
   room: { minHeight: '100%', overflowX: 'clip' },
   topbar: {
     position: 'sticky',
@@ -63,7 +62,6 @@ const sDefinition = styles({
  *  folded to its icons on a tablet, a sheet the top bar opens on a phone, and
  *  nothing while the player fills the window. */
 export function AppSidebar({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const kids = useKidsSession();
   const playing = usePlayerShown();
   return (
@@ -124,7 +122,6 @@ function SidebarNav() {
 /** The phone's pinned bar: the trigger that opens the navigation sheet, the
  *  logo home, and the controls every navigation band carries. */
 export function MobileTopbar() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const actions = useNavActions();
   const kids = useKidsSession();

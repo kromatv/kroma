@@ -1,4 +1,4 @@
-import { styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -8,7 +8,6 @@ import { type } from '#mobile/lib/theme';
 const BUTTONS_ROOM = 144;
 
 function BarTitle({ title, fade }: Readonly<{ title: string; fade: BarFade }>) {
-  const s = useStyles(sDefinition);
   const { width } = useWindowDimensions();
   const shown = useAnimatedStyle(() => ({ opacity: faded(fade) }));
 
@@ -28,4 +27,4 @@ export function titleOnScroll(title: string, fade: BarFade): NativeStackNavigati
   return { title, headerTitle: () => <BarTitle title={title} fade={fade} /> };
 }
 
-const sDefinition = styles({ title: { ...type.section } });
+const s = styles({ title: { ...type.section } });

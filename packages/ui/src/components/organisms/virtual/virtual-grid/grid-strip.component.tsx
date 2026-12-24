@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import type { ViewStyle } from 'react-native';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { GridGeometry } from './grid-geometry';
 import { GridHeader } from './grid-header.component';
 import { GridRow } from './grid-row.component';
@@ -29,20 +28,16 @@ interface StripBox extends Pick<GridStripProps<unknown>, 'gap' | 'px' | 'pt'> {
 
 // Every row is placed at its own offset down the strip, so only the mounted
 // ones have to exist and they still land where the whole list would put them.
-const boxesDefinition = styles({
+const boxes = styles({
   row: { position: 'absolute', start: 0 },
 });
 
 function useStripStyles({ px, pt, gap, height }: StripBox): Record<'content' | 'row', ViewStyle> {
-  const boxes = useStyles(boxesDefinition);
   const content = useMemo<ViewStyle>(
     () => ({ paddingHorizontal: px, paddingTop: pt, height }),
     [px, pt, height],
   );
-  const row = useMemo<ViewStyle>(
-    () => ({ ...boxes.row, flexDirection: 'row', gap }),
-    [gap, boxes.row],
-  );
+  const row = useMemo<ViewStyle>(() => ({ ...boxes.row, flexDirection: 'row', gap }), [gap]);
   return { content, row };
 }
 

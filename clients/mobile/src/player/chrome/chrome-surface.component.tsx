@@ -1,11 +1,4 @@
-import {
-  Box,
-  radius as cornerRadius,
-  styles,
-  Text,
-  fontSizes as textSizes,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, styles, Text, fontSizes as textSizes } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -32,7 +25,6 @@ export interface ChromeFrame extends Pick<ChromeReveal, 'poke' | 'hold'> {
 }
 
 function PictureNote({ note, top }: Readonly<{ note: string; top: number }>) {
-  const s = useStyles(definition);
   return (
     <Box style={[s.note, { top }]} pointerEvents="none">
       <Text style={s.noteText}>{note}</Text>
@@ -103,7 +95,7 @@ export function ChromeSurface({
   );
 }
 
-const definition = styles({
+const s = styles({
   note: {
     absolute: true,
     self: 'center',

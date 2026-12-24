@@ -1,4 +1,4 @@
-import { Box, Keypad, OtpField, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Keypad, OtpField, styles } from '@kromatv/ui/kit';
 import { CODE_LENGTH, useDeviceCode } from '#mobile/components/connect/device-code.hook';
 import { Viewfinder } from '#mobile/components/connect/viewfinder.component';
 import { ErrorBanner } from '#mobile/components/ui';
@@ -10,7 +10,6 @@ import { spacing } from '#mobile/lib/theme';
  *  number field that no prop removes. Only the viewfinder gives, so the pad's
  *  last row is on screen on the shortest phone. */
 export function ScanCode({ onConnected }: Readonly<{ onConnected: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { code, state, enter, scan } = useDeviceCode(onConnected);
   const busy = state === 'busy';
@@ -38,6 +37,6 @@ export function ScanCode({ onConnected }: Readonly<{ onConnected: () => void }>)
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scan: { flex: true, align: 'center', gap: spacing.md, pt: spacing.sm, pb: spacing.sm },
 });

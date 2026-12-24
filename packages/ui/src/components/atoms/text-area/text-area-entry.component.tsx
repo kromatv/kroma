@@ -3,7 +3,6 @@ import { type StyleProp, TextInput, type TextInputProps, type TextStyle } from '
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme, color, sharedStyle, styles, useStyleScope, useTheme } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { Caret } from '#ui/lib/field/caret.component';
 import { useContentHeight } from '#ui/lib/field/content-height.hook';
 import { CONTROL, NO_OUTLINE, PLACEHOLDER, useEntryFontSize } from '#ui/lib/field/field-shell';
@@ -44,7 +43,6 @@ interface TypedAreaProps extends TextInputProps, Rows {
  *  unless `autoSize` is off. */
 export function TypedArea(props: Readonly<TypedAreaProps>) {
   const { input, fontSize, rows, maxRows, autoSize = true, textStyle, ...told } = props;
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const theme = useTheme();
   const bounds = boundsOf({ rows, maxRows });
@@ -75,7 +73,6 @@ interface SoftAreaProps extends Rows {
 /** What is written, on a television: a display, so nothing can summon the
  *  platform's own keyboard. */
 export function SoftArea({ value, placeholder = '', textStyle, ...rows }: Readonly<SoftAreaProps>) {
-  const s = useStyles(sDefinition);
   const { lines, min } = boundsOf(rows);
   return (
     <Box row align="flex-end" gap={2} flex minH={min}>
@@ -87,7 +84,7 @@ export function SoftArea({ value, placeholder = '', textStyle, ...rows }: Readon
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   entry: {
     flex: true,
     w: '100%',

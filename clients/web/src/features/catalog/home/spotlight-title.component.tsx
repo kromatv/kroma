@@ -8,7 +8,7 @@ import {
   synopsisLead,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Row, shade, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Row, shade, styles, Text } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { entryFacts, entryLogo } from '#web/features/catalog/home/entries';
 import { EntryActions } from '#web/features/catalog/home/entry-actions.component';
@@ -24,7 +24,7 @@ const BACKDROP_W = 1280;
 const LOGO_W = 500;
 const SYNOPSIS_BUDGET = 220;
 
-const sDefinition = styles({
+const s = styles({
   stacked: { gap: 24 },
   beside: { row: true, align: 'center', gap: 56 },
   copyBeside: { basis: '38%', shrink: 0, minW: 340, maxW: 520 },
@@ -57,7 +57,6 @@ interface SpotlightStillProps {
 }
 
 function SpotlightStill({ entry, fallback, style }: Readonly<SpotlightStillProps>) {
-  const s = useStyles(sDefinition);
   const { client } = useAuth();
   const logo = entryLogo(client, entry, LOGO_W);
 
@@ -150,7 +149,6 @@ export interface SpotlightTitleProps {
 /** One title across the page: what it is and the ways into it on the band's
  * plain ground, its still framed beside them rather than under them. */
 export function SpotlightTitle({ entry, title, note }: Readonly<SpotlightTitleProps>) {
-  const s = useStyles(sDefinition);
   const { client } = useAuth();
   const beside = useSpotlightBeside();
   const art = entryBackdrop(client, entry, BACKDROP_W);

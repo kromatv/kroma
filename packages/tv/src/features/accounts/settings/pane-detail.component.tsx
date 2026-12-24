@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, FocusColumn, type FocusHandle, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, FocusColumn, type FocusHandle, styles, Text } from '@kromatv/ui/kit';
 import type { RefObject } from 'react';
 import { SettingsRows } from '../settings-rows.component';
 import type { SettingsPane } from './panes';
@@ -11,7 +11,6 @@ export function PaneDetail({
   entry,
   visit,
 }: Readonly<{ pane: SettingsPane; entry: RefObject<FocusHandle | null>; visit: number }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const title = pane.kind === 'group' ? pane.group.label : pane.label;
   return (
@@ -38,7 +37,7 @@ export function PaneDetail({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   pane: { flex: true, ps: 72, pe: 120, pt: 136 },
   rows: { gap: 12, maxW: 920 },
   description: { maxW: 720 },

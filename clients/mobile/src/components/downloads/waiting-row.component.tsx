@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { Box, Icon, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { useDownloadAction } from '#mobile/components/download-action.hook';
 import { useClient } from '#mobile/lib/session';
@@ -8,7 +8,6 @@ import { DownloadFace } from './download-face.component';
 
 /** A title whose smaller version the server is still making. */
 export function WaitingRow({ item }: Readonly<{ item: MediaItem }>) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   const { label, icon, onPress } = useDownloadAction(item);
 
@@ -26,7 +25,7 @@ export function WaitingRow({ item }: Readonly<{ item: MediaItem }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
   glyph: { center: true, w: 36, me: 4 },
 });

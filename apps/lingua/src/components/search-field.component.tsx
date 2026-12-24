@@ -1,7 +1,7 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { TextField } from '@kromatv/ui/kit/atoms/text-field';
 
-const sDefinition = styles({ entry: { font: 'ui' } });
+const s = styles({ entry: { font: 'ui' } });
 
 /** A search box in Lingua's type: the kit's field, its text in the UI face rather than the browser's. */
 export function SearchField({
@@ -17,7 +17,6 @@ export function SearchField({
   onValueChange: (next: string) => void;
   autoFocus?: boolean;
 }>) {
-  const s = useStyles(sDefinition);
   return (
     <TextField
       type="search"

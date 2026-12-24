@@ -1,4 +1,4 @@
-import { Box, resolveStyles, type StyleScope, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, resolveStyles, type StyleScope, styles, Text } from '@kromatv/ui/kit';
 
 // The chrome every drawer in the app is drawn in.
 
@@ -49,7 +49,6 @@ function SystemBody({
   children,
   style,
 }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
-  const s = useStyles(sDefinition);
   return <Box style={[s.body, s.underGrabber, style]}>{children}</Box>;
 }
 
@@ -57,7 +56,6 @@ function DialogBody({
   children,
   style,
 }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
-  const s = useStyles(sDefinition);
   return <Box style={[s.body, style]}>{children}</Box>;
 }
 
@@ -65,25 +63,21 @@ function DrawerBody({
   children,
   style,
 }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
-  const s = useStyles(sDefinition);
-
   const insets = useSafeAreaInsets();
   const minHeight = useSheetMinHeight();
   const body = useMemo(
     () =>
       StyleSheet.flatten([s.body, { minHeight, paddingBottom: insets.bottom + spacing.md }, style]),
-    [minHeight, insets.bottom, style, s.body],
+    [minHeight, insets.bottom, style],
   );
   return <BottomSheetView style={body}>{children}</BottomSheetView>;
 }
 
 export function SheetTitle({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return <Text style={s.title}>{children}</Text>;
 }
 
-const sDefinition = styles({
+const s = styles({
   surface: { bg: 'surface2', borderTopStartRadius: radius.xl, borderTopEndRadius: radius.xl },
   grabber: { w: 40, bg: 'textDim' },
   body: { px: spacing.md, pt: spacing.sm },
@@ -96,7 +90,7 @@ const sDefinition = styles({
 export function sheetChrome(scope: StyleScope) {
   return {
     backdropComponent: SheetBackdrop,
-    backgroundStyle: resolveStyles(sDefinition, scope).surface,
-    handleIndicatorStyle: resolveStyles(sDefinition, scope).grabber,
+    backgroundStyle: resolveStyles(s, scope).surface,
+    handleIndicatorStyle: resolveStyles(s, scope).grabber,
   };
 }

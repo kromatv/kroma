@@ -1,16 +1,7 @@
 import type { BuildInfo } from 'virtual:build-info';
 import { LOCALES } from '@kromatv/core';
 import { useLocale, useSetLocale, useT } from '@kromatv/ui';
-import {
-  classes,
-  Divider,
-  IconButton,
-  LanguagePicker,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { classes, Divider, IconButton, LanguagePicker, Row, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ClientReport, ServerReport } from '#web/features/accounts/login/build-report.component';
@@ -18,7 +9,7 @@ import { SettingsSheet } from '#web/features/accounts/login/settings-sheet.compo
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { CapabilityChip } from '#web/shared/ui/media/capability-chip.component';
 
-const sDefinition = styles({
+const s = styles({
   gear: { position: 'absolute', end: 16, top: 'max(1rem, env(safe-area-inset-top))', zIndex: 20 },
 });
 
@@ -60,7 +51,6 @@ function DeviceRow() {
 }
 
 function Gear({ onPress }: Readonly<{ onPress: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <div className={classes(s.gear)}>

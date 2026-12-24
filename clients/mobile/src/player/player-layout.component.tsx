@@ -1,4 +1,4 @@
-import { Box, styles, useDirection, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useDirection } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,6 @@ export function PlayerLayout({
   details: ReactNode;
   children?: ReactNode;
 }>) {
-  const s = useStyles(definition);
   const panes = stagePanes({
     fullscreen,
     fold,
@@ -50,7 +49,7 @@ export function PlayerLayout({
   );
 }
 
-const definition = styles({
+const s = styles({
   stage: { flex: true, bg: 'bg' },
   video: { w: '100%', bg: 'black' },
   paneBody: { flex: true },

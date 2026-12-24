@@ -1,4 +1,4 @@
-import { styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { styles, useBreakpoint } from '@kromatv/ui/kit';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import type { ReactNode } from 'react';
 import { SearchField } from '#site/components/search-field.component';
@@ -8,7 +8,7 @@ import { messageFilters } from '#site/lib/filter-choices';
 import type { RowFilter } from '#site/lib/row-filter';
 import { useHeaderHeight } from '#site/lib/use-header-height.hook';
 
-const sDefinition = styles({
+const s = styles({
   pinned: { position: 'sticky', zIndex: 9 },
 });
 
@@ -22,7 +22,6 @@ export interface MessageQuery {
 }
 
 function Bar({ pinned, children }: Readonly<{ pinned: boolean; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const top = useHeaderHeight();
   return (
     <Box style={pinned ? [s.pinned, { top }] : undefined} bg="bg" py={10}>

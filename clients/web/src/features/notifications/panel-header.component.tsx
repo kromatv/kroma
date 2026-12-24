@@ -13,7 +13,6 @@ import {
   Spinner,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -30,7 +29,6 @@ type FilterProps = Readonly<{
 /** The drawer's fixed half: what the panel is, what it is showing, and the
  * things that act on the whole of it. */
 export function PanelHeader(filtering: FilterProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box gap={10}>
@@ -85,7 +83,6 @@ type InboxActionProps = Readonly<{
 }>;
 
 function InboxAction({ label, icon, idle, run }: InboxActionProps) {
-  const s = useStyles(sDefinition);
   const [busy, setBusy] = useState(false);
   const off = idle || busy;
   const press = () => {
@@ -138,4 +135,4 @@ function FilterChoice({ filter, onFilterChange }: FilterProps) {
   );
 }
 
-const sDefinition = styles({ heading: { m: 0 }, off: { opacity: 0.3 } });
+const s = styles({ heading: { m: 0 }, off: { opacity: 0.3 } });

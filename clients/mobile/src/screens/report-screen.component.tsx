@@ -1,4 +1,4 @@
-import { Box, Icon, radius, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, radius, styles, Text } from '@kromatv/ui/kit';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ProblemForm } from '#mobile/components/report/problem-form.component';
 import { Screen } from '#mobile/components/ui';
@@ -11,7 +11,6 @@ export function ReportScreen({
   subject,
   title,
 }: Readonly<{ subject: ReportedTitle; title: string | undefined }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const report = useProblemReport(subject);
   return (
@@ -31,7 +30,7 @@ export function ReportScreen({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   sent: { flex: true, center: true, gap: spacing.md },
   badge: { center: true, w: 68, h: 68, bg: 'accent', radius: radius.success },
   thanks: { ...type.section, textAlign: 'center' },

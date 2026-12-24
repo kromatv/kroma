@@ -11,7 +11,6 @@ import {
   Table,
   type TextProps,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 // The block half of the element map: the paragraphs, headings, lists, tables
@@ -47,7 +46,7 @@ const FIGURE_ABOVE = { base: space[1], md: space[2] };
 const FIGURE_BELOW = { base: space[4], md: space[6] };
 const SECTION_ABOVE = { base: space[6], md: space[10] };
 
-const sDefinition = styles({
+const s = styles({
   block: { maxW: MEASURE.prose, mb: BLOCK },
   // A section opens on a rule the width of the column it heads, with the
   // heading hung under it.
@@ -105,8 +104,6 @@ function DocFigure({
   children,
   onLayout,
 }: Readonly<{ children?: ReactNode; onLayout?: BoxProps['onLayout'] }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.figure} onLayout={onLayout}>
       {children}
@@ -115,8 +112,6 @@ function DocFigure({
 }
 
 function Paragraph({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Prose variant={BODY.variant} color={BODY.color} style={s.block}>
       {children}
@@ -130,12 +125,12 @@ function Paragraph({ children }: Readonly<{ children?: ReactNode }>) {
 // them.
 function frameFor(level: number, scope: StyleScope) {
   if (level <= 1) {
-    return resolveStyles(sDefinition, scope).h1;
+    return resolveStyles(s, scope).h1;
   }
   if (level === 2) {
-    return resolveStyles(sDefinition, scope).h2;
+    return resolveStyles(s, scope).h2;
   }
-  return level === 3 ? resolveStyles(sDefinition, scope).h3 : resolveStyles(sDefinition, scope).h4;
+  return level === 3 ? resolveStyles(s, scope).h3 : resolveStyles(s, scope).h4;
 }
 
 // A heading reports itself to the article's outline as it lays out, which is
@@ -167,8 +162,6 @@ function heading(level: number, variant: TextProps['variant'], color: TextProps[
 }
 
 function BulletList({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   // Inside a guidance card the items draw their own markers and the card owns
   // the rhythm, so the list is a plain column: <List.Root>'s bullets and its
   // block margin would both be a second opinion.
@@ -184,8 +177,6 @@ function BulletList({ children }: Readonly<{ children?: ReactNode }>) {
 }
 
 function OrderedList({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.list}>
       <List.Root ordered>{children}</List.Root>
@@ -235,8 +226,6 @@ function ListItem({ children }: Readonly<{ children?: ReactNode }>) {
 }
 
 function Quote({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box row style={s.quote}>
       <Box bg="accent" style={s.quoteRule} />
@@ -246,8 +235,6 @@ function Quote({ children }: Readonly<{ children?: ReactNode }>) {
 }
 
 function Rule() {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.rule}>
       <Divider />
@@ -310,8 +297,6 @@ function HeadCell({ children }: Readonly<{ children?: ReactNode }>) {
 
 // GFM puts the footnote list in a <section>.
 function Aside({ children }: Readonly<{ children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   return <Box style={s.footnotes}>{children}</Box>;
 }
 

@@ -1,4 +1,4 @@
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { typeSpec } from '#ui/core/tokens';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { ROW_INSET } from './panel-style';
@@ -36,5 +36,5 @@ const far = styles({
 /** The type of every line of the settings panel: read from a sofa on a television,
  * from the hand or the desk everywhere else. */
 export function usePanelText() {
-  return useStyles(useEntryDefaults().size === 'tv' ? far : near);
+  return useEntryDefaults().size === 'tv' ? far : near;
 }

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Button, Icon, Row, Surface, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Icon, Row, Surface, styles, Text } from '@kromatv/ui/kit';
 import type { CSSProperties } from 'react';
 import type { OrganizeMove, OrganizePlan } from './api.gen';
 
@@ -26,7 +26,7 @@ const PATH: CSSProperties = {
 const FROM: CSSProperties = { ...PATH, color: 'var(--kroma-text-dim)' };
 const TO: CSSProperties = { ...PATH, color: 'var(--kroma-info)' };
 
-const sDefinition = styles({
+const s = styles({
   rule: { borderBottomWidth: 1, borderBottomColor: 'tint/4' },
 });
 
@@ -92,7 +92,6 @@ function Moves({ moves, busy, onApply }: Readonly<MovesProps>) {
 }
 
 function MoveRow({ move, last }: Readonly<{ move: OrganizeMove; last: boolean }>) {
-  const s = useStyles(sDefinition);
   return (
     <Row gap={8} px={12} py={8} style={last ? undefined : s.rule}>
       <code title={move.from} style={FROM}>

@@ -13,7 +13,6 @@ import {
   tintGradient,
   typeSpec,
   useHover,
-  useStyles,
   VirtualRail,
 } from '@kromatv/ui/kit';
 import { type LandscapeTile, landscapeWidth } from '#app/shared/layout/landscape-tile';
@@ -26,7 +25,7 @@ const GAP = 12;
 const TITLE_GAP = 6;
 const LINE = Math.round(typeSpec.meta.size * typeSpec.meta.ratio);
 
-const sDefinition = styles({
+const s = styles({
   hit: { w: '100%' },
   art: {
     aspect: 16 / 9,
@@ -40,8 +39,6 @@ const sDefinition = styles({
 });
 
 function LandscapeFace({ tile, hovered }: Readonly<{ tile: LandscapeTile; hovered: boolean }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box>
       <FocusRing lit={hovered} style={[s.art, hovered ? s.lifted : null]}>
@@ -80,7 +77,6 @@ function linkOf(
 }
 
 function LandscapeCard({ tile, height }: Readonly<{ tile: LandscapeTile; height: number }>) {
-  const s = useStyles(sDefinition);
   const platform = useAppPlatform();
   const { hovered, hoverProps } = useHover();
   const face = <LandscapeFace tile={tile} hovered={hovered} />;

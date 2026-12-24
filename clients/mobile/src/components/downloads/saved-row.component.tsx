@@ -1,6 +1,6 @@
 import { continueLabel, titleRuntime } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
-import { Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Icon, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable } from 'react-native';
@@ -35,7 +35,6 @@ export function SavedRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
 }
 
 function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const fmt = useFormat();
   const router = useRouter();
@@ -57,7 +56,6 @@ function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
 }
 
 function DeleteAction({ onPress }: Readonly<{ onPress(): void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -68,7 +66,7 @@ function DeleteAction({ onPress }: Readonly<{ onPress(): void }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
   rowPressed: { bg: 'surface1' },
   deleteAction: { center: true, gap: 4, w: 92, ms: 8, bg: 'danger', radius: radius.md },

@@ -1,7 +1,7 @@
 import type { MediaItem, Season } from '@kromatv/client/media';
 import { episodeTag } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Row, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Box, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
 import { sectionLabel } from '#tv/features/catalog/detail/section-label';
@@ -45,13 +45,11 @@ export function SeasonEpisodes(page: Readonly<SeasonEpisodesProps>) {
 }
 
 function EpisodesHeader({ episodes }: Readonly<{ episodes: readonly MediaItem[] }>) {
-  const caps = useStyles(sectionLabel);
-  const s = useStyles(sDefinition);
   const t = useT();
   const { has } = useWatched();
   return (
     <Row gap={18} wrap>
-      <Text style={caps.label} color="text/55">
+      <Text style={sectionLabel.label} color="text/55">
         {t('content.episodesHeader')}
       </Text>
       <Text style={s.watched} color="text/34">
@@ -64,6 +62,6 @@ function EpisodesHeader({ episodes }: Readonly<{ episodes: readonly MediaItem[] 
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   watched: { fontSize: textRoles.metaTv.size, fontWeight: '500' },
 });

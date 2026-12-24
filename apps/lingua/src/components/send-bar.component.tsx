@@ -1,4 +1,4 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Button } from '@kromatv/ui/kit/atoms/button';
 import { IconWell } from '@kromatv/ui/kit/atoms/icon-well';
@@ -13,12 +13,11 @@ import {
   worthShowing,
 } from '#site/lib/send-status';
 
-const sDefinition = styles({
+const s = styles({
   dock: { position: 'sticky', bottom: 0, zIndex: 10, paddingBottom: 12, paddingTop: 4 },
 });
 
 function Dock({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.dock}>
       <Row

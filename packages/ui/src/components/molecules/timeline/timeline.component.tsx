@@ -23,7 +23,6 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 
-import { useStyles } from '#ui/core/styles';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { partContext } from '#ui/lib/parts/part-context';
 
@@ -131,8 +130,6 @@ function Item({
 }: Readonly<TimelineItemProps>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
-
   const { shape, last } = useTimeline('Item');
   const body = (
     <>
@@ -202,7 +199,7 @@ function Node({ tone, size }: Readonly<{ tone: TimelineTone; size: number }>) {
   return <Box w={size} h={size} radius="pill" bg={INK[tone]} />;
 }
 
-const sDefinition = styles({ title: { fontWeight: '600' } });
+const s = styles({ title: { fontWeight: '600' } });
 
 const timelineEntry = sv({
   base: {

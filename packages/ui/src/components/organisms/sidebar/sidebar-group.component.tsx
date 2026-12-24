@@ -5,7 +5,6 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text, type TextProps } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
@@ -36,7 +35,7 @@ const HEADING: Pick<TextProps, 'variant' | 'color' | 'lines'> = {
   lines: 1,
 };
 
-const sDefinition = styles({
+const s = styles({
   line: { row: true, align: 'center', gap: 2 },
   grow: { flex: 1, minW: 0 },
 });
@@ -57,7 +56,6 @@ interface SidebarGroupProps {
 }
 
 function LabelLine({ labels, actions }: Readonly<{ labels: ReactNode; actions: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const { beside } = useSidebarGroup('GroupLabel');
   const { icons } = useSidebarAside('Group');
   if (icons) {
@@ -118,7 +116,6 @@ function Folding({
 }
 
 function GroupToggle({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const group = useSidebarGroup('GroupLabel');
   const { size } = useSidebarRoot('GroupLabel');
   return (

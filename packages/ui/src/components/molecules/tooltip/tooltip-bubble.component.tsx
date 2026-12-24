@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 
 import type { TextDirection } from '@kromatv/i18n';
@@ -65,7 +64,7 @@ function spotBeside(rect: DOMRect, side: AnchorSide, direction: TextDirection): 
   return SPOTS[edgeOf(rect, side, direction)](rect);
 }
 
-const sDefinition = styles({
+const s = styles({
   wrap: { display: 'inline-flex' },
   tip: {
     position: 'fixed',
@@ -109,7 +108,6 @@ function useFollowedSpot(place: (() => Spot | null) | null): Spot | null {
 }
 
 function TooltipBubble({ label, side = 'top', shortcut, children }: Readonly<TooltipProps>) {
-  const s = useStyles(sDefinition);
   const direction = useDirection();
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
@@ -137,8 +135,6 @@ function Bubble({
   shortcut,
   spot,
 }: Readonly<{ id: string; label: string; shortcut: ReactNode; spot: Spot }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Portal>
       <span

@@ -5,7 +5,6 @@ import { Divider } from '#ui/components/atoms/divider';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { partContext } from '#ui/lib/parts/part-context';
 import { sortParts } from '#ui/lib/parts/parts';
 
@@ -61,7 +60,6 @@ interface DisclosureRowProps {
 /** The row that opens the section: one D-pad stop that says whether it is
  *  expanded, with the chevron as a face rather than a second target. */
 function DisclosureRow({ label, ruled = true, children }: Readonly<DisclosureRowProps>) {
-  const s = useStyles(sDefinition);
   const { open, disabled, toggle } = useDisclosure('Trigger');
   return (
     <>
@@ -97,7 +95,7 @@ function DisclosureRegion({
 
 const TRIGGER_STATES = { hover: { opacity: 0.85 }, disabled: { opacity: 0.4 } } as const;
 
-const sDefinition = styles({
+const s = styles({
   trigger: {
     row: true,
     align: 'center',

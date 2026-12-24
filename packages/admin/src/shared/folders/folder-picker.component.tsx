@@ -11,7 +11,6 @@ import {
   Spinner,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -133,7 +132,6 @@ function Choose({ path, value, onChange, onCancel }: Readonly<PickerProps & { pa
  *  committed path, where browsing starts; `onChange` fires on "use this
  *  folder", and `onCancel` adds a button that closes it. */
 export function FolderPicker({ value, onChange, onCancel }: Readonly<PickerProps>) {
-  const s = useStyles(sDefinition);
   const [path, setPath] = useState(value || '');
   const at = useFolder(path);
   return (
@@ -147,4 +145,4 @@ export function FolderPicker({ value, onChange, onCancel }: Readonly<PickerProps
   );
 }
 
-const sDefinition = styles({ pane: { maxH: 232 } });
+const s = styles({ pane: { maxH: 232 } });

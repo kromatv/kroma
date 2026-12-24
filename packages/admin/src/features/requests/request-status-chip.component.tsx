@@ -10,7 +10,6 @@ import {
   useLoop,
   useReducedMotion,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { Animated } from 'react-native';
@@ -26,7 +25,7 @@ const SHAPE = {
   hero: { dot: 'heroDot', ring: 16, thickness: 2.5, gap: 8, px: 16, py: 8, text: 'label' },
 } as const;
 
-const sDefinition = styles({
+const s = styles({
   cardDot: { w: 4, h: 4, shrink: 0, radius: 'circle' },
   rowDot: { w: 6, h: 6, shrink: 0, radius: 'circle' },
   heroDot: { w: 8, h: 8, shrink: 0, radius: 'circle' },
@@ -45,7 +44,6 @@ const percentOf = (share: number) => `${Math.round(share * 100)}%`;
 
 function Lead({ status, share, variant }: Readonly<PartProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const reduced = useReducedMotion();
   const meta = requestStatusMeta(status);
   const shape = SHAPE[variant];
@@ -66,7 +64,6 @@ function Lead({ status, share, variant }: Readonly<PartProps>) {
 }
 
 function CardChip({ status, share }: Readonly<Omit<PartProps, 'variant'>>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const meta = requestStatusMeta(status);
   const shape = SHAPE.card;
@@ -90,7 +87,6 @@ function CardChip({ status, share }: Readonly<Omit<PartProps, 'variant'>>) {
 
 function PillChip({ status, share, variant }: Readonly<PartProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const t = useT();
   const meta = requestStatusMeta(status);
   const shape = SHAPE[variant];

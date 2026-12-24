@@ -2,7 +2,6 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
 import { Animated, View } from 'react-native';
 
-import { useStyles } from '#ui/core/styles';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { useLoop } from '#ui/lib/motion/loop.hook';
 
@@ -24,7 +23,7 @@ const TRACK_OPACITY = 0.3;
 
 const MIN_THICKNESS = 2.5;
 
-const sDefinition = styles({
+const s = styles({
   track: { fill: true, radius: 'circle', opacity: TRACK_OPACITY },
   arc: {
     fill: true,
@@ -51,8 +50,6 @@ const arcOf = (arc: number, paint: string, scope: StyleScope) =>
  *  borders instead of SVG so it costs no per-frame path work. */
 function Spinner({ size = 28, thickness, color, label }: Readonly<SpinnerProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   // Off the JS thread on every platform.
   const spin = useLoop('spin', SPIN_MS);

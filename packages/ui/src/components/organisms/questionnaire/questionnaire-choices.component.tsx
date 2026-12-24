@@ -7,7 +7,6 @@ import { RadioFace } from '#ui/components/atoms/radio';
 import { TextField } from '#ui/components/atoms/text-field';
 import { ListRow } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { partsOf } from '#ui/lib/parts/parts';
 import {
@@ -96,7 +95,6 @@ interface QuestionnaireChoiceProps {
 /** One answer. The whole row is the control, one D-pad stop, and the radio or
  *  checkbox at its start is a face. */
 function Choice({ value, disabled, children }: Readonly<QuestionnaireChoiceProps>) {
-  const s = useStyles(sDefinition);
   const { answers, size, answer, toggle } = useQuestionnairePart('Choice');
   const { name, multiple } = useItemPart('Choice');
   const handle = useLanding(value);
@@ -160,7 +158,7 @@ function Input({ label, placeholder }: Readonly<QuestionnaireInputProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   chosen: { bg: 'accentSoft', border: 'accent' },
 });
 

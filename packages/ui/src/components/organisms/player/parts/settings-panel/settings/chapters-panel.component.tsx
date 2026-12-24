@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
@@ -41,11 +40,10 @@ function thumbSec(chapter: Chapter): number {
 /** Every chapter of the film, with the frame it opens on and the time it starts
  *  at. The list opens on the one playing, and picking one goes there. */
 export function ChaptersPanel({ chapters, cur, tileAt, onSelect }: Readonly<ChaptersPanelProps>) {
-  const panelScoped = useStyles(panel);
   const playing = currentChapterIndex(chapters, cur * 1000);
 
   return (
-    <FocusColumn style={panelScoped.panelList}>
+    <FocusColumn style={panel.panelList}>
       {chapters.map((chapter, at) => {
         const tile = resized(tileAt(thumbSec(chapter)));
         return (

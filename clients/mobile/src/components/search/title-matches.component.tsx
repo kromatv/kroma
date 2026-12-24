@@ -1,5 +1,5 @@
 import { apiErrorText } from '@kromatv/client';
-import { Box, Callout, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Callout, styles } from '@kromatv/ui/kit';
 import { type CardModel, PosterCard } from '#mobile/components/cards';
 import { EmptyPage } from '#mobile/components/empty-page.component';
 import { PeopleStrip } from '#mobile/components/people-strip.component';
@@ -69,7 +69,6 @@ function MatchGrid({ search: { library, elsewhere, people, error } }: Readonly<T
 }
 
 function BeyondLibrary({ cards }: Readonly<{ cards: readonly CardModel[] }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { gutters, cardW } = usePosterPage();
 
@@ -85,6 +84,6 @@ function BeyondLibrary({ cards }: Readonly<{ cards: readonly CardModel[] }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   posters: { row: true, wrap: true, gap: 12 },
 });

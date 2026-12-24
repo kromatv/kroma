@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { episodeTag, sizedImageUrl } from '@kromatv/core';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable, ScrollView } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { useT } from '#mobile/lib/i18n';
@@ -13,7 +13,6 @@ const MOST_SHOWN = 8;
 type RelatedProps = Readonly<{ item: MediaItem; onPlay: (item: MediaItem) => void }>;
 
 function NextEpisode({ item, onPlay }: RelatedProps) {
-  const s = useStyles(definition);
   const t = useT();
   const client = useClient();
   return (
@@ -44,7 +43,6 @@ function NextEpisode({ item, onPlay }: RelatedProps) {
 }
 
 function SimilarCard({ item, onPlay }: RelatedProps) {
-  const s = useStyles(definition);
   const t = useT();
   const client = useClient();
   const title = ownTitle(item);
@@ -80,7 +78,6 @@ export function PlayerRelated({
   similar: MediaItem[];
   onPlay: (item: MediaItem) => void;
 }>) {
-  const s = useStyles(definition);
   const t = useT();
   if (next) {
     return <NextEpisode item={next} onPlay={onPlay} />;
@@ -100,7 +97,7 @@ export function PlayerRelated({
   );
 }
 
-const definition = styles({
+const s = styles({
   section: { gap: spacing.sm + spacing.xs },
   sectionTitle: { ...type.section },
   inset: { px: spacing.md },

@@ -15,7 +15,6 @@ import {
   Spinner,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -23,7 +22,7 @@ import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { folderName } from '#admin/shared/folders/folder-name';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
-const sDefinition = styles({
+const s = styles({
   tile: { minW: 0 },
   thumb: { width: 20, height: 20 },
   art: { width: '100%', aspectRatio: 16 / 9 },
@@ -36,7 +35,6 @@ type Pick = (url: string) => void;
 type ImageList = Readonly<{ url: string; name: string }>[];
 
 function ImageGrid({ images, onPick }: Readonly<{ images: ImageList; onPick: Pick }>) {
-  const s = useStyles(sDefinition);
   const { client } = useAdminHost();
   return (
     <Grid min={140} gap={12}>
@@ -159,7 +157,6 @@ interface ImageFieldProps {
 }
 
 function ImageThumb({ value, onOpen }: Readonly<{ value: string; onOpen: () => void }>) {
-  const s = useStyles(sDefinition);
   const { client } = useAdminHost();
   return (
     <InputGroup.Addon onPress={onOpen}>

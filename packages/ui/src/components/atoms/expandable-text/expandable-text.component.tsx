@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Text, type TextProps } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { HeightGlide } from '#ui/lib/motion/height-glide.component';
 import { GROW_MS, useExpansion } from './use-expansion.hook';
 
@@ -35,7 +34,6 @@ function ExpandableText({
   style,
   animate = true,
 }: Readonly<ExpandableTextProps>) {
-  const s = useStyles(sDefinition);
   const [hovered, setHovered] = useState(false);
   const { press, clamped, offered, height, onShown, onFull } = useExpansion({ animate });
 
@@ -77,7 +75,7 @@ function ExpandableText({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   ghost: { absolute: true, start: 0, end: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   more: { fontWeight: '700', mt: 2 },
 });

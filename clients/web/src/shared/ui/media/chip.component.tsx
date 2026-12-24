@@ -1,6 +1,6 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 
-const sDefinition = styles({ noCaps: { textTransform: 'none' } });
+const s = styles({ noCaps: { textTransform: 'none' } });
 
 const TONES = {
   quiet: { bg: 'white/8', ink: 'white/50' },
@@ -13,7 +13,6 @@ interface ChipProps {
 }
 
 export function Chip({ tone = 'quiet', children }: Readonly<ChipProps>) {
-  const s = useStyles(sDefinition);
   const { bg, ink } = TONES[tone];
   return (
     <Box radius="pill" px={6} py={2} bg={bg}>

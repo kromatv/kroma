@@ -1,21 +1,14 @@
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import {
-  type StyleDecl,
-  type StyleScope,
-  sharedStyle,
-  svFor,
-  useStyleScope,
-  useSv,
-} from '#ui/core';
+import { type StyleDecl, type StyleScope, sharedStyle, svFor, useStyleScope } from '#ui/core';
 import { ROW_W, useAlphabetRail } from './alphabet-rail-context';
 
 // The lens is the solid accent fill, so a dimmed letter under it keeps its
 // ink but drops presence.
 const INK_DIM = 'rgba(10, 10, 12, 0.4)';
 
-const letterVariants = svFor<{ root: StyleDecl; label: StyleDecl }>()({
+const letterVariantsScoped = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   slots: {
     root: { align: 'center', justify: 'center', radius: 'pill' },
     label: { font: 'ui', fontWeight: '600' },
@@ -67,8 +60,6 @@ interface AlphabetItemProps {
 
 /** One letter of the rail. */
 function Item({ value, disabled = false, label }: Readonly<AlphabetItemProps>) {
-  const letterVariantsScoped = useSv(letterVariants);
-
   const scope = useStyleScope();
 
   const { indexOf, lit, onGlass, rowH, fontSize, jump } = useAlphabetRail('Item');
@@ -93,7 +84,7 @@ function Item({ value, disabled = false, label }: Readonly<AlphabetItemProps>) {
     <Focusable
       label={label ?? value}
       onPress={() => jump(value)}
-      sv={letterVariants}
+      sv={letterVariantsScoped}
       vars={{ tone }}
       style={box}
     >

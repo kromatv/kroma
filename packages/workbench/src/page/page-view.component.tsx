@@ -11,7 +11,7 @@
 // line readable lives on the elements themselves (see `MEASURE` in
 // `mdx-blocks.tsx`), so a wide page spends its width on what asked for it.
 
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
@@ -58,8 +58,6 @@ function landing(page: string, at: Section, top: number): string {
 /** A whole `.page.mdx`, with its own heading. Scrolls itself, so it is given a
  * region to fill rather than a height. */
 function PageView({ page, layout, section, onSection }: Readonly<PageViewProps>) {
-  const s = useStyles(sDefinition);
-
   const outline = useOutline(page.id);
   const scroller = useRef<ScrollView>(null);
   const [active, setActive] = useState<string | undefined>(undefined);
@@ -180,7 +178,7 @@ const Article = memo(function Article({ page, layout }: Readonly<ArticleProps>) 
   );
 });
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true },
   // The column is centred by the scroller rather than by a margin: a margin
   // would leave the scroll bar hugging the text instead of the region.

@@ -6,7 +6,6 @@ import {
   HAND,
   type IconName,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { StageView } from '../canvas/stage-view.hook';
@@ -95,7 +94,6 @@ function Toolbar({ stage, lenses, layout, onMenu }: Readonly<ToolbarProps>) {
 // Outside the menu it closes, because it covers the whole canvas. A `Focusable`
 // so a remote can close the menu too.
 function Scrim({ height, onPress }: Readonly<{ height: number; onPress: () => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Focusable
       label="Close menu"
@@ -177,7 +175,7 @@ function FullTool({ stage }: Readonly<{ stage: StageView }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   // `end: 0` keeps the scrim inside the canvas column, which must never scroll
   // sideways.
   scrim: { absolute: true, top: 0, end: 0, start: 0, z: 1 },

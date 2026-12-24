@@ -5,7 +5,6 @@ import {
   sharedStyle,
   styles,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { imageUrl } from '#web/shared/lib/connection/api';
@@ -20,7 +19,7 @@ export { gradientFor as avatarGradient, initialsOf as initials } from '@kromatv/
  * Avatar handles the swap, so SSR shows initials and the photo fades in).
  */
 
-const sDefinition = styles({ block: { display: 'block' } });
+const s = styles({ block: { display: 'block' } });
 
 /** The corner every account avatar takes at a given size: the KROMA rounded
  *  square is a proportion of the box, so a small one is as square as a large. */
@@ -51,8 +50,6 @@ export function UserAvatar({
 }>) {
   const scope = useStyleScope();
   useThemeVersion();
-
-  const s = useStyles(sDefinition);
 
   const corner = radius ?? avatarCorner(size);
   return (

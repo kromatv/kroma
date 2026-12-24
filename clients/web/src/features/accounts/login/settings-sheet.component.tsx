@@ -1,9 +1,9 @@
 import { useT } from '@kromatv/ui';
-import { Box, classes, Divider, IconButton, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Divider, IconButton, Row, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { MODAL_SCRIM } from '#web/shared/ui';
 
-const sDefinition = styles({
+const s = styles({
   layer: {
     position: 'fixed',
     inset: 0,
@@ -24,7 +24,6 @@ interface SheetProps {
 }
 
 function Panel({ onClose, children }: Readonly<SheetProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box
@@ -51,7 +50,6 @@ function Panel({ onClose, children }: Readonly<SheetProps>) {
 /** A panel over the page, closed from its cross or by pressing the page behind
  * it. */
 export function SettingsSheet({ onClose, children }: Readonly<SheetProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <>

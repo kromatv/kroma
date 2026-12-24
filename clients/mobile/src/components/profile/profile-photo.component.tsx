@@ -1,12 +1,4 @@
-import {
-  Box,
-  radius as cornerRadius,
-  Icon,
-  Spinner,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { Avatar } from '#mobile/components/avatar.component';
 import { type Note, ProfileNote } from '#mobile/components/profile/profile-note.component';
@@ -17,7 +9,6 @@ import { useClient, useSession } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
 
 export function ProfilePhoto() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { user } = useSession();
   const avatar = useClient().media.artwork.resolve(user?.avatarUrl);
@@ -75,7 +66,7 @@ function usePhotoUpload() {
   return { busy, note, pickPhoto };
 }
 
-const sDefinition = styles({
+const s = styles({
   identity: { align: 'center', gap: spacing.xs, mt: spacing.xs },
   editBadge: {
     absolute: true,

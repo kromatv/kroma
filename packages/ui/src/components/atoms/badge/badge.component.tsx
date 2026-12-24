@@ -1,4 +1,4 @@
-import { type StyleDecl, svFor, useSv, type Variant } from '#ui/core';
+import { type StyleDecl, svFor, type Variant } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
@@ -123,12 +123,10 @@ function Badge({
   loading = false,
   children,
 }: Readonly<BadgeProps>) {
-  const badgeVariantsScoped = useSv(badgeVariants);
-
   // The catalogue can hand over a quality string the design never named;
   // anything unrecognised gets the neutral treatment.
   const known = badgeVariants.options.tone.includes(tone) ? tone : 'neutral';
-  const s = badgeVariantsScoped({ tone: known, size, variant });
+  const s = badgeVariants({ tone: known, size, variant });
   return (
     <Box style={s.root}>
       <BadgeGlyph icon={icon} loading={loading} glyph={s.glyph} />

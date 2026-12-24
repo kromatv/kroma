@@ -1,5 +1,5 @@
 import type { MediaCard, Show } from '@kromatv/client/media';
-import { styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
@@ -17,7 +17,6 @@ const NO_SHOWS: Show[] = [];
 /** What `query` finds among the films and shows the phone kept, for a search
  *  made with the server out of reach. */
 export function KeptSearchResults({ query }: Readonly<{ query: string }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
   const { gutters, cardW } = usePosterPage();
@@ -40,6 +39,6 @@ export function KeptSearchResults({ query }: Readonly<{ query: string }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   note: { ...type.small, pb: spacing.sm },
 });

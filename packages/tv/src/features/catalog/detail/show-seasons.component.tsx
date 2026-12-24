@@ -1,6 +1,6 @@
 import type { Show } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { FocusSlot, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { FocusSlot, styles, Text } from '@kromatv/ui/kit';
 import { creditsOnScreen } from '#tv/features/catalog/detail/billing';
 import { CastRow } from '#tv/features/catalog/detail/cast-row.component';
 import { SeasonEpisodes } from '#tv/features/catalog/detail/season-episodes.component';
@@ -15,7 +15,6 @@ interface ShowSeasonsProps {
 }
 
 function LoadStatus({ detail, error }: Readonly<Pick<ShowDetailState, 'detail' | 'error'>>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (detail) {
     return null;
@@ -73,6 +72,6 @@ export function ShowSeasons({ show, page, backdrop }: Readonly<ShowSeasonsProps>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   status: { mt: 24, fontWeight: '400' },
 });

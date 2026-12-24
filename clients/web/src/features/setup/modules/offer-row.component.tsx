@@ -1,12 +1,12 @@
 import { useLocale } from '@kromatv/ui';
-import { Box, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { offerWords } from '#web/features/setup/module-offer-words';
 import { canChoose, isTaken, type Offer, type OfferState } from '#web/features/setup/module-offers';
 import { PickMark } from '#web/features/setup/modules/pick-mark.component';
 import { useOfferFacts, useOfferNotes } from '#web/features/setup/modules/use-offer-lines.hook';
 import { Image } from '#web/shared/ui';
 
-const sDefinition = styles({
+const s = styles({
   picked: { bg: 'accentSoft', borderColor: 'accent' },
 });
 
@@ -41,7 +41,6 @@ function OfferNotes({ offer }: Readonly<{ offer: Offer }>) {
 /** One module on offer. The whole row selects it, unless there is no choice
  * to make. */
 export function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
-  const s = useStyles(sDefinition);
   const words = offerWords(offer, useLocale());
   const facts = useOfferFacts(offer, state);
   return (

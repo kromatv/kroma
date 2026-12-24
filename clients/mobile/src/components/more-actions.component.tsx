@@ -1,4 +1,4 @@
-import { Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Icon, type IconName, styles, Text } from '@kromatv/ui/kit';
 import { type ReactNode, type RefObject, useRef } from 'react';
 import { Pressable } from 'react-native';
 import { RoundAction } from '#mobile/components/secondary-actions.component';
@@ -19,7 +19,6 @@ function applies(entry: MoreEntry | null): entry is MoreEntry {
 }
 
 function EntryRow({ entry, onPress }: Readonly<{ entry: MoreEntry; onPress(): void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Pressable
       accessibilityRole="button"
@@ -78,7 +77,7 @@ export function MoreActions({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: spacing.md, minH: 52, px: spacing.sm, radius: radius.md },
   pressed: { bg: 'surface3' },
   rowLabel: { ...type.body, flex: true },

@@ -11,7 +11,6 @@ import {
   styles,
   Text,
   tintGradient,
-  useStyles,
   Veil,
 } from '@kromatv/ui/kit';
 import { useClient } from '#tv/shared/navigation/router';
@@ -23,7 +22,7 @@ const SYNOPSIS_BUDGET = 170;
 const SPOTLIGHT_ART_W = 1280;
 const SPOTLIGHT_VEIL = `linear-gradient(90deg, ${colors.bg} 8%, transparent 72%)`;
 
-const sDefinition = styles({
+const s = styles({
   band: { radius: '2xl' },
   frame: {
     minH: SPOTLIGHT_HEIGHT,
@@ -42,7 +41,6 @@ interface SpotlightCopyProps {
 }
 
 function SpotlightCopy({ heading, title, note, synopsis }: Readonly<SpotlightCopyProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -103,8 +101,6 @@ interface SpotlightBandProps {
 /** A home section that is one title given the width of the page: its art, why
  * it was picked and what it is about, as a single control. */
 export function SpotlightBand({ section, onHold }: Readonly<SpotlightBandProps>) {
-  const s = useStyles(sDefinition);
-
   const tileOf = useHomeTile(onHold);
   const entry = section.items[0];
   if (!entry) {

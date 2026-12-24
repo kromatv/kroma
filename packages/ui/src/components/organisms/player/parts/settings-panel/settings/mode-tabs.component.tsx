@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerSubCapabilities } from '#ui/components/organisms/player/media-types';
-import { type ColorValue, styles, useStyles } from '#ui/core';
+import { type ColorValue, styles } from '#ui/core';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { useT } from '#ui/services/i18n';
@@ -30,7 +30,6 @@ interface ModeTabsProps {
 
 /** The two ways to make a subtitle: ◀▶ turns between them, a press picks directly. */
 export function ModeTabs({ mode, caps, onPick, onTurn }: Readonly<ModeTabsProps>) {
-  const s = useStyles(definition);
   const t = useT();
 
   return (
@@ -64,7 +63,6 @@ interface ModeTabProps {
 }
 
 function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabProps>) {
-  const s = useStyles(definition);
   const text = usePanelText();
   const picked: Look = on ? 'on' : 'off';
   const look = offered ? picked : 'disabled';
@@ -89,7 +87,7 @@ function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabPro
   );
 }
 
-const definition = styles({
+const s = styles({
   tabs: { row: true, gap: 10, mb: 14, radius: 'xl' },
   tab: { flex: 1, radius: 'xl', px: 18, py: 14 },
   hint: { opacity: 0.75 },

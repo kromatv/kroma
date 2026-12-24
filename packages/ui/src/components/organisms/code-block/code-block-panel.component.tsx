@@ -2,7 +2,6 @@ import { type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import { useCodeBlock } from './code-block-context';
 import { Line } from './code-block-line.component';
@@ -60,7 +59,6 @@ function Panel({
   wrap = false,
   maxHeight,
 }: Readonly<CodeBlockPanelProps>) {
-  const s = useStyles(sDefinition);
   const { size, tone, floating } = useCodeBlock('Panel');
   const drawn = useDrawn(children, language);
   const numbers = lineNumbers ? numberLabels(startLine, drawn.length) : null;
@@ -78,7 +76,7 @@ function Panel({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scrollY: { grow: 0 },
   bodyMd: { py: 14 },
   bodySm: { py: 10 },

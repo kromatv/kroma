@@ -2,11 +2,11 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { RoomPresence } from '@kromatv/core';
 import { useRoomReactions } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
-import { Box, REACTION_FLOAT_MS, ReactionFloat, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, REACTION_FLOAT_MS, ReactionFloat, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
-const sDefinition = styles({
+const s = styles({
   corner: {
     position: 'absolute',
     top: 12,
@@ -29,7 +29,6 @@ export function RoomReactionFloat({
   viewer,
 }: Readonly<{ session: RoomPresence | null; viewer: UserId | null }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const [height, setHeight] = useState<number>();
   const measure = ({ nativeEvent }: LayoutChangeEvent) => setHeight(nativeEvent.layout.height);
   const reactions = useRoomReactions(session, { viewer, shownMs: REACTION_FLOAT_MS, t });

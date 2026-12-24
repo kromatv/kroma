@@ -3,7 +3,7 @@ import { datedDayLabel, episodeTag, resolveImageUrl, sizedImageUrl } from '@krom
 import type { MessageKey } from '@kromatv/i18n';
 import { ModuleSlot, useAdminHost } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { Badge, Box, Icon, Img, Row, styles, Table, Text, useStyles } from '@kromatv/ui/kit';
+import { Badge, Box, Icon, Img, Row, styles, Table, Text } from '@kromatv/ui/kit';
 import { FollowToggle } from '#admin/features/monitoring/monitoring-follow-toggle.component';
 import {
   type EpisodeState,
@@ -43,7 +43,7 @@ const HEADINGS: readonly (MessageKey | null)[] = [
   null,
 ];
 
-const sDefinition = styles({
+const s = styles({
   tag: { fontVariant: ['tabular-nums'] },
   unnamed: { fontStyle: 'italic' },
 });
@@ -129,7 +129,6 @@ function StillCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
 }
 
 function NameCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (!episode.name) {
     return (
@@ -150,7 +149,6 @@ function NameCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
 }
 
 function TagCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Table.Cell>
       <Text variant="meta" font="mono" color="textDim" style={s.tag}>

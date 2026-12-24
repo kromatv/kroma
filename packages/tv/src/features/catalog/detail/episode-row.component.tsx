@@ -1,13 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import {
-  Box,
-  Frost,
-  promote,
-  radius as cornerRadius,
-  Row,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Frost, promote, radius as cornerRadius, Row, styles } from '@kromatv/ui/kit';
 import {
   type EpisodeAction,
   EpisodeActions,
@@ -36,7 +28,6 @@ export function EpisodeRow({
   onFocus,
   ...on
 }: Readonly<EpisodeRowProps>) {
-  const s = useStyles(sDefinition);
   const { holder, watch } = useFocusHolder<EpisodeAction>(onFocus);
   const seen = { watched, progress };
   const lit = holder !== null;
@@ -56,7 +47,7 @@ export function EpisodeRow({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { p: 18, radius: cornerRadius.row, bg: 'tint/2.5', border: 'tint/5', ...promote() },
   rowLit: { bg: 'tint/6', borderColor: 'tint/12' },
   rowWatched: { borderColor: 'accentWash/22' },
