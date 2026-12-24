@@ -27,6 +27,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   beats children, the controlled/uncontrolled signature, prop naming, and what
   `asChild` means here (`<Slot>`, with a written-down merge). Read it before
   adding a component or changing one's props.
+- [`packages/ui/src/components/SCREENS.md`](packages/ui/src/components/SCREENS.md) for
+  **how a screen is laid out**: what gets a card, which button goes where, how a form
+  and a setting are written, what a long text does. Read it before changing a screen.
 - [`modules/README.md`](modules/README.md) for authoring a module.
 - [`docs/command-menu.md`](docs/command-menu.md) for adding a page or an action to the
   web client's `⌘K` / `Ctrl+K` menu.

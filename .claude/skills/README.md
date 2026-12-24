@@ -34,6 +34,12 @@ For this repository that means [`CLAUDE.md`](../../CLAUDE.md),
 | `no-comments` | Runs the comment hunter over a diff and acts on what it finds. Slash-only, it never fires on its own. |
 | `add-dependency` | The checks before a package is added, updated or removed: need, security history, maintenance, install scripts, age, licence, the tree it brings, and where it is declared. |
 
+## Interface
+
+| Skill | What it does |
+|-------|--------------|
+| `interface-design` | Designing, reviewing or fixing a screen: look at it drawn, name each defect with the rule it breaks, fix it in the shared part, prove it with pictures. `references/conventions.md` holds what Apple, Google and WCAG ask for, with a link to each page. |
+
 ## Tests and the gate
 
 | Skill | What it does |
@@ -50,6 +56,7 @@ For this repository that means [`CLAUDE.md`](../../CLAUDE.md),
 | Agent | What it does |
 |-------|--------------|
 | [`house-style`](../agents/house-style.md) | Does the work with the writing, naming and structure skills loaded first, picks up the language and test ones the task needs, and hunts its own comments before handing back. |
+| [`ui-ux`](../agents/ui-ux.md) | Looks at real screens at every width, names each defect with its rule, fixes it in the shared component and shows before and after. Reads this repository's `SCREENS.md`. |
 | [`comment-hunter`](../agents/comment-hunter.md) | Hunts comments that narrate code, spares the few that carry a reason, edits comment lines only. |
 | [`spec-reviewer`](../agents/spec-reviewer.md) | Reviews `docs/spec` for readability, status and ID nomenclature, architecture leakage, and whether a requirement is atomic enough to become work. |
 
@@ -65,8 +72,8 @@ name or a threshold that only exists in this repo.
 Three of them assume a tool rather than a repo, and that is the honest limit of the
 genericness: `sonar-loop` wants SonarCloud and the `gh` CLI, `ticket-writing`
 wants GitHub issues, and `release-notes` wants release tags and `gh` to read the
-pull requests. `spec-reviewer` is the one agent that stays specific, because
-it reviews this repo's `docs/spec` layout.
+pull requests. Two agents stay specific: `spec-reviewer` reviews this repo's
+`docs/spec` layout, and `ui-ux` reads this repo's rules for a screen.
 
 Where a project states a threshold of its own, the project wins. A skill that
 names a default says so at the point it names it.
