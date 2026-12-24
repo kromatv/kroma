@@ -1,3 +1,58 @@
+diff --git a/Libraries/Components/View/View.js b/Libraries/Components/View/View.js
+index 6565c95db235da034a47e7a7ce13f22c46be0c6f..0718cdeef8ca0156c63a55b41b016be709bd0876 100644
+--- a/Libraries/Components/View/View.js
++++ b/Libraries/Components/View/View.js
+@@ -21,19 +21,7 @@ import {use} from 'react';
+ 
+ export type ViewInstance = HostInstance;
+ 
+-/**
+- * The most fundamental component for building a UI. `View` is a container that
+- * supports layout with flexbox, style, some touch handling, and accessibility
+- * controls. `View` maps directly to the native view equivalent on whatever
+- * platform React Native is running on, whether that is a `UIView`, `<div>`,
+- * `android.view`, etc. `View` is designed to be nested inside other views and
+- * can have 0 to many children of any type.
+- *
+- * @see https://reactnative.dev/docs/view
+- */
+-component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
+-  const hasTextAncestor = use(TextAncestorContext);
+-
++function useTVFocusRef(ref: ?React.RefSetter<ViewInstance>) {
+   const viewRef = React.useRef<?React.ElementRef<typeof View>>(null);
+ 
+   const requestTVFocus = React.useCallback(() => {
+@@ -58,7 +46,28 @@ component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
+     [requestTVFocus],
+   );
+ 
+-  const mergedRef = useMergeRefs(setLocalRef, ref);
++  return useMergeRefs(setLocalRef, ref);
++}
++
++// Only a television asks a view for `requestTVFocus`.
++const useViewRef = Platform.isTV
++  ? useTVFocusRef
++  : (ref: ?React.RefSetter<ViewInstance>) => ref;
++
++/**
++ * The most fundamental component for building a UI. `View` is a container that
++ * supports layout with flexbox, style, some touch handling, and accessibility
++ * controls. `View` maps directly to the native view equivalent on whatever
++ * platform React Native is running on, whether that is a `UIView`, `<div>`,
++ * `android.view`, etc. `View` is designed to be nested inside other views and
++ * can have 0 to many children of any type.
++ *
++ * @see https://reactnative.dev/docs/view
++ */
++component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
++  const hasTextAncestor = use(TextAncestorContext);
++
++  const mergedRef = useViewRef(ref);
+ 
+   const {
+     accessibilityState,
 diff --git a/Libraries/Renderer/implementations/ReactFabric-dev.js b/Libraries/Renderer/implementations/ReactFabric-dev.js
 index ffa8c39b136d0a6272a73d6c41bd541b93bdc050..8d627083949c7147613bd9da6050b98a520e9417 100644
 --- a/Libraries/Renderer/implementations/ReactFabric-dev.js
@@ -56,7 +111,7 @@ index ffa8c39b136d0a6272a73d6c41bd541b93bdc050..8d627083949c7147613bd9da6050b98a
        return null !== current;
      }
 diff --git a/Libraries/Renderer/implementations/ReactFabric-prod.js b/Libraries/Renderer/implementations/ReactFabric-prod.js
-index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad1eee13d5 100644
+index 97526fd2a9bf935ef965253d04720bba83df30e7..935f8f06ea10695c8ffa120af24eebaad37393e1 100644
 --- a/Libraries/Renderer/implementations/ReactFabric-prod.js
 +++ b/Libraries/Renderer/implementations/ReactFabric-prod.js
 @@ -2017,7 +2017,9 @@ function upgradeHydrationErrorsToRecoverable() {
@@ -108,7 +163,46 @@ index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad
    workInProgress.flags |= 262144;
    return null !== current;
  }
-@@ -10210,7 +10223,7 @@ function resetWorkInProgressStack() {
+@@ -4036,6 +4049,13 @@ function use(usable) {
+   }
+   throw Error("An unsupported type was passed to use(): " + String(usable));
+ }
++var emptyMemoCaches = [];
++function emptyMemoCache(size) {
++  return (
++    emptyMemoCaches[size] ||
++    (emptyMemoCaches[size] = Array(size).fill(REACT_MEMO_CACHE_SENTINEL))
++  ).concat();
++}
+ function useMemoCache(size) {
+   var memoCache = null,
+     updateQueue = currentlyRenderingFiber.updateQueue;
+@@ -4049,7 +4069,7 @@ function useMemoCache(size) {
+         null != current &&
+           (memoCache = {
+             data: current.data.map(function (array) {
+-              return array.slice();
++              return array.concat();
+             }),
+             index: 0
+           })));
+@@ -4060,13 +4080,8 @@ function useMemoCache(size) {
+     (currentlyRenderingFiber.updateQueue = updateQueue));
+   updateQueue.memoCache = memoCache;
+   updateQueue = memoCache.data[memoCache.index];
+-  if (void 0 === updateQueue)
+-    for (
+-      updateQueue = memoCache.data[memoCache.index] = Array(size), current = 0;
+-      current < size;
+-      current++
+-    )
+-      updateQueue[current] = REACT_MEMO_CACHE_SENTINEL;
++  void 0 === updateQueue &&
++    (updateQueue = memoCache.data[memoCache.index] = emptyMemoCache(size));
+   memoCache.index++;
+   return updateQueue;
+ }
+@@ -10210,7 +10225,7 @@ function resetWorkInProgressStack() {
        var interruptedWork = workInProgress.return;
      else
        (interruptedWork = workInProgress),
@@ -117,7 +211,7 @@ index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad
          resetHooksOnUnwind(interruptedWork),
          (thenableState$1 = null),
          (thenableIndexCounter$1 = 0),
-@@ -10355,7 +10368,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
+@@ -10355,7 +10370,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
      }
    while (1);
    lanes && root.shellSuspendCounter++;
@@ -126,7 +220,7 @@ index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad
    executionContext = prevExecutionContext;
    ReactSharedInternals.H = prevDispatcher;
    ReactSharedInternals.A = prevAsyncDispatcher;
-@@ -10470,7 +10483,7 @@ function renderRootConcurrent(root, lanes) {
+@@ -10470,7 +10485,7 @@ function renderRootConcurrent(root, lanes) {
        handleThrow(root, thrownValue$137);
      }
    while (1);
@@ -135,7 +229,7 @@ index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad
    ReactSharedInternals.H = prevDispatcher;
    ReactSharedInternals.A = prevAsyncDispatcher;
    executionContext = prevExecutionContext;
-@@ -10531,7 +10544,7 @@ function throwAndUnwindWorkLoop(
+@@ -10531,7 +10546,7 @@ function throwAndUnwindWorkLoop(
    thrownValue,
    suspendedReason
  ) {
@@ -145,7 +239,7 @@ index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad
    thenableState$1 = null;
    thenableIndexCounter$1 = 0;
 diff --git a/Libraries/Renderer/implementations/ReactFabric-profiling.js b/Libraries/Renderer/implementations/ReactFabric-profiling.js
-index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c077d0c10ec 100644
+index dbffa3aca64f09d2d750e6194086e94f09970aab..6de5666b1105a64172c24ee660b9f33ad6f89015 100644
 --- a/Libraries/Renderer/implementations/ReactFabric-profiling.js
 +++ b/Libraries/Renderer/implementations/ReactFabric-profiling.js
 @@ -2306,7 +2306,9 @@ function upgradeHydrationErrorsToRecoverable() {
@@ -197,7 +291,46 @@ index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c07
    workInProgress.flags |= 262144;
    return null !== current;
  }
-@@ -11597,7 +11610,7 @@ function resetWorkInProgressStack() {
+@@ -4503,6 +4516,13 @@ function use(usable) {
+   }
+   throw Error("An unsupported type was passed to use(): " + String(usable));
+ }
++var emptyMemoCaches = [];
++function emptyMemoCache(size) {
++  return (
++    emptyMemoCaches[size] ||
++    (emptyMemoCaches[size] = Array(size).fill(REACT_MEMO_CACHE_SENTINEL))
++  ).concat();
++}
+ function useMemoCache(size) {
+   var memoCache = null,
+     updateQueue = currentlyRenderingFiber.updateQueue;
+@@ -4516,7 +4536,7 @@ function useMemoCache(size) {
+         null != current &&
+           (memoCache = {
+             data: current.data.map(function (array) {
+-              return array.slice();
++              return array.concat();
+             }),
+             index: 0
+           })));
+@@ -4527,13 +4547,8 @@ function useMemoCache(size) {
+     (currentlyRenderingFiber.updateQueue = updateQueue));
+   updateQueue.memoCache = memoCache;
+   updateQueue = memoCache.data[memoCache.index];
+-  if (void 0 === updateQueue)
+-    for (
+-      updateQueue = memoCache.data[memoCache.index] = Array(size), current = 0;
+-      current < size;
+-      current++
+-    )
+-      updateQueue[current] = REACT_MEMO_CACHE_SENTINEL;
++  void 0 === updateQueue &&
++    (updateQueue = memoCache.data[memoCache.index] = emptyMemoCache(size));
+   memoCache.index++;
+   return updateQueue;
+ }
+@@ -11597,7 +11612,7 @@ function resetWorkInProgressStack() {
        var interruptedWork = workInProgress.return;
      else
        (interruptedWork = workInProgress),
@@ -206,7 +339,7 @@ index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c07
          resetHooksOnUnwind(interruptedWork),
          (thenableState$1 = null),
          (thenableIndexCounter$1 = 0),
-@@ -11995,7 +12008,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
+@@ -11995,7 +12010,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
      }
    while (1);
    lanes && root.shellSuspendCounter++;
@@ -215,7 +348,7 @@ index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c07
    executionContext = prevExecutionContext;
    ReactSharedInternals.H = prevDispatcher;
    ReactSharedInternals.A = prevAsyncDispatcher;
-@@ -12116,7 +12129,7 @@ function renderRootConcurrent(root, lanes) {
+@@ -12116,7 +12131,7 @@ function renderRootConcurrent(root, lanes) {
        handleThrow(root, thrownValue$178);
      }
    while (1);
@@ -224,7 +357,7 @@ index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c07
    ReactSharedInternals.H = prevDispatcher;
    ReactSharedInternals.A = prevAsyncDispatcher;
    executionContext = prevExecutionContext;
-@@ -12188,7 +12201,7 @@ function throwAndUnwindWorkLoop(
+@@ -12188,7 +12203,7 @@ function throwAndUnwindWorkLoop(
    thrownValue,
    suspendedReason
  ) {
