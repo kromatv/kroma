@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KROMA_LIGHT } from '#ui/core';
 import { createStyleRuntime } from '#ui/core/style-runtime';
-import { glassWash, isPlainEdge } from './glass-wash';
+import { glassWash, isPlainEdge, lensWash } from './glass-wash';
 
 const DARK = createStyleRuntime({ ground: 'dark' });
 const LIGHT = createStyleRuntime({ theme: KROMA_LIGHT });
@@ -36,6 +36,24 @@ describe('the wash of a glass', () => {
   it('stays as solid as a fill that hides what is behind it', () => {
     expect(glassWash('#F4B642', DARK)).toEqual({ wash: 'rgba(244, 182, 66, 1)', tint: 'light' });
     expect(glassWash('rgba(255, 255, 255, 0.95)', DARK).wash).toBe('rgba(255, 255, 255, 0.95)');
+  });
+});
+
+describe('the wash of a lens', () => {
+  it('is the fill it was given, however thin', () => {
+    expect(lensWash('rgba(255, 255, 255, 0.12)', DARK)).toEqual({
+      wash: 'rgba(255, 255, 255, 0.12)',
+      tint: 'dark',
+    });
+    expect(lensWash('rgba(10, 10, 12, 0.12)', LIGHT).tint).toBe('light');
+  });
+
+  it('reads as light once its colour covers the ground', () => {
+    expect(lensWash('rgba(244, 182, 66, 0.8)', DARK).tint).toBe('light');
+  });
+
+  it('is nothing at all for a surface that paints no fill', () => {
+    expect(lensWash('transparent', DARK)).toEqual({ wash: 'rgba(18, 18, 22, 0)', tint: 'dark' });
   });
 });
 

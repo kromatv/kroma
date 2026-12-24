@@ -36,7 +36,13 @@ function useLastRect(rect: GlideRect | null) {
 }
 
 /** A box that travels to each rect it is given and fades out on null. */
-export function GlideBox({ rect, durationMs, slideX = false, style }: Readonly<GlideBoxProps>) {
+export function GlideBox({
+  rect,
+  durationMs,
+  slideX = false,
+  style,
+  children,
+}: Readonly<GlideBoxProps>) {
   const scope = useStyleScope();
   const { box, entering } = useLastRect(rect);
   if (!box) {
@@ -45,5 +51,5 @@ export function GlideBox({ rect, durationMs, slideX = false, style }: Readonly<G
   const motion = travelStyle({ entering, slideX, durationMs }, scope);
   const place: ViewStyle = slideX ? { transform: `translateX(${box.x}px)` } : { left: box.x };
   const size = { top: box.y, width: box.width, height: box.height, opacity: rect ? 1 : 0 };
-  return <View style={[style, MEASURED_ORIGIN, motion, place, size]} />;
+  return <View style={[style, MEASURED_ORIGIN, motion, place, size]}>{children}</View>;
 }
