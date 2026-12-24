@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "可以观看了",
   "push.channel.requestReview": "待审核的请求",
   "push.description": "即使 KROMA 已关闭也能收到通知。此设置仅对本设备有效；下面的类别适用于你的整个账户。",
-  "push.disable": "停用",
-  "push.enable": "启用",
   "push.failed": "无法启用推送通知。",
   "push.sendTest": "发送测试通知",
   "push.testFailed": "没有送达任何通知。",

@@ -160,6 +160,7 @@ describe('the name and the address of a profile', () => {
     account.update.mockRejectedValue(error);
     openScreen(<EditProfile />);
 
+    type('auth.username', 'Anna');
     fireEvent.click(screen.getByText('common.save'));
 
     expect(await screen.findByText(said)).toBeTruthy();

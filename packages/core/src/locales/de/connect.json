@@ -12,7 +12,7 @@
   "connect.localServers": "Lokale Server",
   "connect.mode.code": "Mit Code",
   "connect.mode.network": "In diesem Netzwerk",
-  "connect.mode.scan": "Scannen oder Code eingeben",
+  "connect.mode.scan": "Scan oder Code",
   "connect.orInAppPrefix": "oder gib in der KROMA-App unter ",
   "connect.orInAppSuffix": " diesen Code ein:",
   "connect.quickConnect": "Schnellverbindung",

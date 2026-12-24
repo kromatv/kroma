@@ -373,6 +373,21 @@ describe('the plugin', () => {
     });
   });
 
+  it('serves the name of every file once, whichever languages hold it', () => {
+    const dir = folder({
+      'i18n.json': { source: 'fr' },
+      'fr/lang.json': { 'lang.fr': 'Français' },
+      'fr/admin/users.json': { 'admin.users.title': 'Comptes' },
+      'de/lang.json': { 'lang.de': 'Deutsch' },
+    });
+    const hooks = plugin(dir);
+    hooks.configResolved.call(null);
+
+    const id = hooks.resolveId.call(null, 'virtual:kroma-catalog-files') ?? '';
+
+    expect(hooks.load.call(null, id)).toBe('export default ["lang","admin/users"];\n');
+  });
+
   it('rescans when a namespace appears and when one is deleted', () => {
     const dir = folder(TWO);
     const hooks = plugin(dir);
@@ -397,10 +412,12 @@ describe('the plugin', () => {
     const dir = folder({ ...TWO, 'fr/lang.json': { 'lang.fr': 'Français' } });
     const hooks = plugin(dir);
     hooks.configResolved.call(null);
+    const list = '\0kroma-catalog-files';
     const names = '\0kroma-locale-names';
     const { fire, stale } = watched(hooks, [
       '\0kroma-catalog:admin',
       '\0kroma-catalog:lang',
+      list,
       names,
     ]);
 
@@ -408,7 +425,7 @@ describe('the plugin', () => {
     fire('change', join(dir, 'fr/about.json'));
     fire('unlink', join(dir, 'fr/lang.json'));
 
-    expect(stale).toEqual(['\0kroma-catalog:admin', '\0kroma-catalog:lang', names]);
+    expect(stale).toEqual(['\0kroma-catalog:admin', '\0kroma-catalog:lang', names, list]);
   });
 
   it('reads the source language again when the project file is saved, and tells nobody', () => {

@@ -52,8 +52,15 @@ const pushKey = (subscribed: 'subscribed' | 'not subscribed') => {
   };
 };
 
-const enable = () => screen.findByText('push.enable');
-const switches = () => screen.findAllByRole('switch');
+const PUSH = 'push.title';
+const phoneSwitch = () => screen.findByRole('switch', { name: PUSH });
+const switches = async () => {
+  await screen.findByText('notifications.category.media');
+  return screen.getAllByRole('switch').filter((one) => one.getAttribute('aria-label') !== PUSH);
+};
+
+const isOn = async (on: 'true' | 'false') =>
+  waitFor(async () => expect((await phoneSwitch()).getAttribute('aria-checked')).toBe(on));
 
 beforeEach(() => {
   resetSignedInPhone();
@@ -66,45 +73,45 @@ beforeEach(() => {
 });
 
 describe('push on this phone', () => {
-  it('turns on, then offers to turn off', async () => {
+  it('turns on with one switch', async () => {
     openScreen(<NotificationSettings />);
-    const turnOn = await enable();
+    await isOn('false');
     await waitFor(() => expect(signedInPhone.asked).toContain('/push/key'));
     pushKey('subscribed');
 
-    fireEvent.click(turnOn);
+    fireEvent.click(await phoneSwitch());
 
-    expect(await screen.findByText('push.disable')).toBeTruthy();
+    await isOn('true');
     expect(push.subscribe).toHaveBeenCalledTimes(1);
     expect(signedInPhone.asked).toContain('/push/subscribe');
   });
 
-  it('turns off, then offers to turn on', async () => {
+  it('turns off with the same switch', async () => {
     pushKey('subscribed');
     openScreen(<NotificationSettings />);
-    const turnOff = await screen.findByText('push.disable');
+    await isOn('true');
     pushKey('not subscribed');
 
-    fireEvent.click(turnOff);
+    fireEvent.click(await phoneSwitch());
 
-    expect(await enable()).toBeTruthy();
+    await isOn('false');
     expect(push.unsubscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('says why this phone cannot have it, and offers no button', async () => {
+  it('says why this phone cannot have it, and locks the switch', async () => {
     push.blocker.current = 'needs-rebuild';
 
     openScreen(<NotificationSettings />);
 
     expect(await screen.findByText('push.blocked.needsRebuild')).toBeTruthy();
-    expect(screen.queryByText('push.enable')).toBeNull();
+    expect((await phoneSwitch()).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says why the phone refused once it was asked', async () => {
     push.subscribe.mockRejectedValue(new Error('denied'));
     openScreen(<NotificationSettings />);
 
-    fireEvent.click(await enable());
+    fireEvent.click(await phoneSwitch());
 
     expect(await screen.findByText('push.blocked.denied')).toBeTruthy();
   });
@@ -113,14 +120,14 @@ describe('push on this phone', () => {
     Reflect.deleteProperty(signedInPhone.answers, '/push/subscribe');
     openScreen(<NotificationSettings />);
 
-    fireEvent.click(await enable());
+    fireEvent.click(await phoneSwitch());
 
     expect(await screen.findByText('push.failed')).toBeTruthy();
   });
 
   it('says that the phone blocks it once turning it on showed so', async () => {
     openScreen(<NotificationSettings />);
-    const turnOn = await enable();
+    const turnOn = await phoneSwitch();
     push.subscribe.mockImplementation(async () => {
       push.blocker.current = 'denied';
       return { transport: 'relay', endpoint: 'grant-1' };
@@ -129,19 +136,19 @@ describe('push on this phone', () => {
     fireEvent.click(turnOn);
 
     expect(await screen.findByText('push.blocked.denied')).toBeTruthy();
-    expect(screen.queryByText('push.enable')).toBeNull();
+    expect((await phoneSwitch()).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('forgets the last failure once push is on', async () => {
     push.subscribe.mockRejectedValueOnce(new Error('denied'));
     openScreen(<NotificationSettings />);
-    fireEvent.click(await enable());
+    fireEvent.click(await phoneSwitch());
     await screen.findByText('push.blocked.denied');
     pushKey('subscribed');
 
-    fireEvent.click(await enable());
+    fireEvent.click(await phoneSwitch());
 
-    expect(await screen.findByText('push.disable')).toBeTruthy();
+    await isOn('true');
     expect(screen.queryByText('push.blocked.denied')).toBeNull();
   });
 });
@@ -163,10 +170,10 @@ describe('what an account is told about', () => {
     expect(screen.getAllByText('notifications.categoryHint')).toHaveLength(1);
   });
 
-  it('shows no switch until the server answers', () => {
+  it('shows only the switch of this phone until the server answers', () => {
     openScreen(<NotificationSettings />);
 
-    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
   });
 
   it('gives a category and a kind one switch in the app and one for push', async () => {
@@ -199,7 +206,7 @@ describe('what an account is told about', () => {
 
     fireEvent.click((await switches())[0] ?? document.body);
 
-    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    await waitFor(async () => expect(await switches()).toHaveLength(2));
     expect(signedInPhone.asked.filter((path) => path === '/notifications/prefs')).toHaveLength(1);
   });
 });

@@ -108,7 +108,7 @@ describe('a styling root inside another', () => {
     expect(inner.styleScope().breakpoints).toBe(inner.breakpoints);
   });
 
-  it('states a theme of its own and starts from the ground around it', () => {
+  it('states a theme of its own and leaves the ground to the root around it', () => {
     const outer = createStyleRuntime({ ground: 'light' });
     const inner = createStyleRuntime({ theme: RED }, outer);
 
@@ -116,7 +116,7 @@ describe('a styling root inside another', () => {
 
     expect(inner.theme.activeTheme()).toBe(RED);
     expect(inner.breakpoints).toBe(outer.breakpoints);
-    expect([outer.mode(), inner.mode(), inner.serverMode()]).toEqual(['light', 'dark', 'light']);
+    expect([outer.mode(), inner.mode(), inner.serverMode()]).toEqual(['dark', 'dark', 'light']);
   });
 
   it('states a ground of its own, and the root around it keeps its own', () => {

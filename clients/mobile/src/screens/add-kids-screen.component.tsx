@@ -2,6 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import { type KidsForm, kidsDraft } from '@kromatv/core';
 import { type KidsCountry, useCreateKids, useKidsCountry } from '@kromatv/core/react';
 import {
+  ActionRow,
   Button,
   Field,
   KidsCountryChoice,
@@ -77,12 +78,14 @@ function KidsFields({ form, onForm, onCountry, onCreated }: Readonly<KidsFieldsP
       <KidsLevelChoice value={form.level} onValueChange={(level) => onForm({ ...form, level })} />
       <KidsCountryRow country={form.country ?? null} onPress={onCountry} />
       <ErrorBanner message={error} />
-      <Button
-        label={t('admin.addKidsConfirm')}
-        loading={busy}
-        disabled={kidsDraft(form) === null}
-        onPress={() => void create(form)}
-      />
+      <ActionRow>
+        <Button
+          label={t('admin.addKidsConfirm')}
+          loading={busy}
+          disabled={kidsDraft(form) === null}
+          onPress={() => void create(form)}
+        />
+      </ActionRow>
     </KidsScreen>
   );
 }
@@ -113,8 +116,10 @@ function KidsPinOffer({ onSet, onSkip }: Readonly<{ onSet: () => void; onSkip: (
   const t = useT();
   return (
     <KidsScreen title={t('admin.kidsPinOfferTitle')} lead={t('admin.kidsPinOfferBody')}>
-      <Button label={t('admin.kidsPinOfferSet')} onPress={onSet} />
-      <Button variant="glass" label={t('admin.kidsPinOfferSkip')} onPress={onSkip} />
+      <ActionRow>
+        <Button variant="ghost" label={t('admin.kidsPinOfferSkip')} onPress={onSkip} />
+        <Button label={t('admin.kidsPinOfferSet')} onPress={onSet} />
+      </ActionRow>
     </KidsScreen>
   );
 }

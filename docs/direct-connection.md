@@ -160,7 +160,6 @@ At home:
 | --- | --- | --- | --- |
 | web, on a public https origin | yes | no | Chrome's `local-network` permission is `granted`; on `prompt`, an offer whose button runs the probe |
 | web, served on a private address or `.local` | already direct | already direct | nothing to do |
-| tv-web (`https://tv.kroma.tv`) | yes | no | only once `local-network` is `granted`; no offer on a television |
 | Tizen, webOS (packaged, loaded off the set) | yes | yes | always |
 | desktop (Tauri) | yes | yes | always |
 | tv-native (Apple TV, Android TV) | yes | yes | always |

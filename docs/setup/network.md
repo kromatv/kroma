@@ -13,7 +13,7 @@ these:
 | Way | Needs | Good for |
 | --- | --- | --- |
 | [A port on your router](#through-a-port-on-your-router) | a router that allows UPnP, a public IPv4 address, HTTPS turned on in KROMA | the fastest way: nothing between your device and the server |
-| [KROMA+](#with-kroma) | a KROMA+ licence, paid yearly | when your router cannot open a port, and you want nothing to set up |
+| [KROMA+](#with-kroma) | a KROMA+ licence, paid by the year or by the month | when your router cannot open a port, and you want nothing to set up |
 | [Your own reverse proxy](#behind-your-own-reverse-proxy) | a domain name, a reverse proxy such as Caddy or nginx, port 443 open on your router | people who already run one |
 | A VPN to your home, such as WireGuard or Tailscale | the VPN app on each device | people who do not want KROMA on the internet at all |
 
@@ -72,22 +72,24 @@ VPN instead.
 
 ### With KROMA+
 
-KROMA+ is a yearly licence for KROMA's own relay. Your server connects to the
-relay, and your apps reach the server through it, so there is no port to open and
-no domain to buy. The connection is encrypted between the app and your server:
-the relay carries it without being able to read it. Everything else in KROMA
-stays free, the direct connection above included.
+KROMA+ is a licence for KROMA's own relay, paid by the year or by the month. Your
+server connects to the relay, and your apps reach the server through it, so there
+is no port to open and no domain to buy. The connection is encrypted between the
+app and your server: the relay carries it without being able to read it. Everything
+else in KROMA stays free, the direct connection above included.
+
+KROMA+ needs KROMA 0.1.40 or later on the server.
 
 1. Open **Server** > **Modules** and install **Remote access**.
 2. Open **Server** > **Remote access**. Under **KROMA+**, select **See the
-   plans**, then choose one. The payment page opens in your browser.
+   plans**, choose **By the year** or **By the month**, then select the price of a
+   plan. The payment page opens in your browser.
 3. Pay, then come back to KROMA. The licence appears by itself.
 4. Under **Address of this server**, wait for **Reachable**, usually less than a
    minute. Copy the address, open it in a browser or enter it in the apps, and
    give it to the people you share your server with.
 5. The address starts with letters nobody can remember. To replace them, select
-   **Choose a name**, enter one, for example `max`, and select **Save**. The
-   button needs a KROMA that knows chosen names, so update KROMA if it is missing.
+   **Choose a name**, enter one, for example `max`, and select **Save**.
 
 Choose the name before you share the address. The old address stops working, so
 everyone signs in again at the new one. Anyone can see the name, because
@@ -108,8 +110,7 @@ changes, the domain has to point to the new address and be attached again.
    again later.
 4. Under **Your own domain**, wait for **Reachable**.
 
-The first address keeps working, so nobody has to sign in again. The button needs
-a KROMA that knows attached domains, so update KROMA if it is missing.
+The first address keeps working, so nobody has to sign in again.
 
 Once KROMA+ has relays in more than one country, **Relay location** appears under
 the address. On **Automatic**, your server goes through the relay it reaches
@@ -121,6 +122,11 @@ anywhere else is refunded in full, and no licence appears.
 
 If you already have a licence, enter its key in **Licence key** and select **Use
 this licence** instead.
+
+To change plan, to go from the year to the month or back, or to cancel, select
+**Manage the subscription**. A change starts at once, and what is left of your last
+payment is taken off the new price. After you cancel, the licence runs until the
+last day you paid for.
 
 A plan includes an amount of traffic a month and a top speed, shared by everyone
 who watches through the relay. The number of accounts on your server does not
@@ -284,9 +290,9 @@ off if you use a TV app.
 ## Serve the web app from another address
 
 A browser only lets a page read KROMA's answers if the page comes from an
-address KROMA trusts: KROMA itself, your home network, `tv.kroma.tv`, the
-address in `KROMA_WEB_URL`, and the HTTPS address a trusted proxy serves KROMA
-at. The apps for phones, TVs and computers are not affected.
+address KROMA trusts: KROMA itself, your home network, the address in
+`KROMA_WEB_URL`, and the HTTPS address a trusted proxy serves KROMA at. The apps
+for phones, TVs and computers are not affected.
 
 If you host a KROMA web client yourself at another address, add it:
 

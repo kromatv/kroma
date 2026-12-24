@@ -129,14 +129,12 @@
     "clients/mobile/src/player/use-storyboard.test.ts": 4,
     "clients/mobile/src/player/use-sub-appearance.test.ts": 1,
     "clients/mobile/src/player/use-subtitles.test.ts": 2,
-    "clients/mobile/src/player/use-visible-playback.test.ts": 9,
-    "clients/mobile/src/screens/settings-screen.component.tsx": 2
+    "clients/mobile/src/player/use-visible-playback.test.ts": 9
   },
   "typescript/no-unnecessary-type-assertion": {
     "clients/mobile/src/components/sign-in-hooks.test.ts": 4,
     "clients/mobile/src/lib/notifications/push.test.ts": 2,
-    "clients/mobile/src/lib/notifications/use-push.test.ts": 1,
-    "clients/mobile/src/screens/settings-screen.component.tsx": 2
+    "clients/mobile/src/lib/notifications/use-push.test.ts": 1
   },
   "typescript/no-unnecessary-type-conversion": {
     "clients/mobile/src/lib/notifications/push.ts": 2,
@@ -174,7 +172,6 @@
     "clients/mobile/src/player/use-pip-subtitles.test.ts": 1,
     "clients/mobile/src/player/use-storyboard.test.ts": 3,
     "clients/mobile/src/player/use-subtitles.test.ts": 2,
-    "clients/mobile/src/player/use-visible-playback.test.ts": 4,
-    "clients/mobile/src/screens/settings-screen.component.tsx": 2
+    "clients/mobile/src/player/use-visible-playback.test.ts": 4
   }
 }

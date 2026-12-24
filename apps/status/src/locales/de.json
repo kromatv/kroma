@@ -26,7 +26,7 @@
   "service_mail_about": "Neue Passwörter und Adressbestätigungen, wenn ein Server sie über KROMA verschickt.",
   "service_packages_name": "Synology-Pakete",
   "service_packages_about": "Hier findet eine Synology KROMA und seine Updates.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "Die TV-App, im Browser geöffnet.",
   "service_licences_name": "Lizenzen",
   "service_licences_about": "Eine Lizenz kaufen und auf einem Server aktivieren. Ein aktivierter Server läuft zwölf Stunden ohne diesen Dienst weiter.",

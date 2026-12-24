@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "視聴可能になった作品",
   "push.channel.requestReview": "確認待ちのリクエスト",
   "push.description": "KROMAを閉じていても通知を受け取れます。この設定はデバイスごとですが、下のカテゴリはアカウント全体に適用されます。",
-  "push.disable": "オフにする",
-  "push.enable": "オンにする",
   "push.failed": "プッシュ通知をオンにできませんでした。",
   "push.sendTest": "テストを送信",
   "push.testFailed": "通知は届きませんでした。",

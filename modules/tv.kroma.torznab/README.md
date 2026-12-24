@@ -11,7 +11,9 @@ API key, categories, and the proxy to take when indexers go through the VPN.
   call.
 - `search` tries the strongest query the endpoint supports first (a TMDB id,
   then an IMDb id, then a `tvsearch` by season and episode, then free text) and
-  moves to the next one when an attempt finds nothing or fails.
+  moves to the next one when an attempt finds nothing or the endpoint refuses
+  it. An endpoint that does not answer at all (no connection, or nothing within
+  40 seconds) is not asked again for that search.
 
 Layout: `server/` (Rust backend), `module.json` (manifest), and
 `points/tv.kroma.indexer.json`, the pinned contract `server/src/port.rs`

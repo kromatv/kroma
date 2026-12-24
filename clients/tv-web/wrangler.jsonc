@@ -1,4 +1,5 @@
-// KROMA on the web — the 10-foot TV experience as a static site on tv.kroma.tv.
+// The public demo of KROMA: the 10-foot TV experience in a browser, on films
+// anyone may show.
 //
 // An assets-only Worker (no `main`): Cloudflare serves clients/tv-web/dist
 // straight from the edge, so there is no script to run and nothing to keep warm.
@@ -10,8 +11,8 @@
   "name": "kroma-tv",
   "compatibility_date": "2026-07-01",
   "observability": { "enabled": true },
-  // Keep the <name>.workers.dev URL alongside the custom domain (fallback +
-  // while the tv.kroma.tv cert provisions).
+  // https://demo.kroma.tv is the demo's own server, which answers /api itself and
+  // takes everything else from this Worker's workers.dev address.
   "workers_dev": true,
   "assets": {
     "directory": "./dist",
@@ -22,8 +23,4 @@
     // 404, and it opens at home.
     "not_found_handling": "single-page-application",
   },
-  // Served at https://tv.kroma.tv/. Requires the kroma.tv zone on this
-  // Cloudflare account; wrangler provisions the custom domain + DNS record on
-  // deploy.
-  "routes": [{ "pattern": "tv.kroma.tv", "custom_domain": true }],
 }

@@ -26,7 +26,7 @@
   "service_mail_about": "رسائل كلمات المرور الجديدة والتحقّق من العناوين، لخادم يرسلها عبر KROMA.",
   "service_packages_name": "حزم Synology",
   "service_packages_about": "حيث يجد جهاز Synology تطبيق KROMA وتحديثاته.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "تطبيق التلفزيون مفتوحًا في متصفح.",
   "service_licences_name": "التراخيص",
   "service_licences_about": "شراء ترخيص وتفعيله على خادم. الخادم المفعَّل يعمل اثنتي عشرة ساعة من دون هذه الخدمة.",

@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "متاح الآن",
   "push.channel.requestReview": "طلبات بانتظار المراجعة",
   "push.description": "تصلك الإشعارات حتى عندما يكون KROMA مغلقًا. هذا الإعداد خاص بكل جهاز؛ أما الفئات أدناه فتنطبق على حسابك بالكامل.",
-  "push.disable": "تعطيل",
-  "push.enable": "تفعيل",
   "push.failed": "تعذّر تفعيل الإشعارات الفورية.",
   "push.sendTest": "إرسال إشعار تجريبي",
   "push.testFailed": "لم يصل أي شيء.",

@@ -1,6 +1,7 @@
-import { Box, Button, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { SettingLine } from '@kromatv/module-sdk';
+import { Box, ListRow, styles, Switch, Text, useStyles } from '@kromatv/ui/kit';
 import { Platform } from 'react-native';
-import { BioSwitchRow, LockCard } from '#mobile/components/profile-lock.component';
+import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
@@ -10,42 +11,42 @@ import type { ProfileLock } from './use-profile-lock.hook';
 
 type LockProps = Readonly<{ lock: ProfileLock; hasPin: boolean }>;
 
-function PinButtons({ lock, hasPin }: LockProps) {
-  const s = useStyles(sDefinition);
-  const t = useT();
-  if (!hasPin) {
-    return <Button label={t('account.setPin')} onPress={() => lock.begin({ kind: 'new' })} />;
-  }
+function ActRow({ label, onPress }: Readonly<{ label: string; onPress: () => void }>) {
   return (
-    <Box style={s.buttons}>
-      <Button
-        label={t('account.changePin')}
-        onPress={() => lock.begin({ kind: 'current', goal: 'change' })}
-      />
-      <Button
-        variant="glass"
-        label={t('account.removePin')}
-        onPress={() => lock.begin({ kind: 'current', goal: 'remove' })}
-      />
-    </Box>
+    <ListRow.Root onPress={onPress}>
+      <ListRow.Label>{label}</ListRow.Label>
+    </ListRow.Root>
   );
 }
 
-function BiometricCard({ lock, hasPin }: LockProps) {
+function BiometricLine({ lock, hasPin }: LockProps) {
   const t = useT();
   const label = t(Platform.OS === 'ios' ? 'account.biometricUnlockIos' : 'account.biometricUnlock');
+  const hint = t(hasPin ? 'account.biometricUnlockSub' : 'account.biometricLockSub');
   return (
-    <LockCard
-      title={label}
-      sub={t(hasPin ? 'account.biometricUnlockSub' : 'account.biometricLockSub')}
-    >
-      <BioSwitchRow
+    <SettingLine label={label} hint={hint}>
+      <Switch
         label={label}
-        value={lock.biometric}
+        checked={lock.biometric}
         disabled={lock.busy}
-        onChange={lock.toggleBiometric}
+        onCheckedChange={lock.toggleBiometric}
       />
-    </LockCard>
+    </SettingLine>
+  );
+}
+
+function LockRows({ lock, hasPin }: LockProps) {
+  const t = useT();
+  const ask = (goal: 'change' | 'remove') => () => lock.begin({ kind: 'current', goal });
+  return (
+    <ListRow.Group>
+      {hasPin ? null : (
+        <ActRow label={t('account.setPin')} onPress={() => lock.begin({ kind: 'new' })} />
+      )}
+      {hasPin ? <ActRow label={t('account.changePin')} onPress={ask('change')} /> : null}
+      {hasPin ? <ActRow label={t('account.removePin')} onPress={ask('remove')} /> : null}
+      {canStoreBiometricPin() ? <BiometricLine lock={lock} hasPin={hasPin} /> : null}
+    </ListRow.Group>
   );
 }
 
@@ -55,10 +56,12 @@ export function LockMenu({ lock, hasPin }: LockProps) {
   const t = useT();
   return (
     <Box style={s.body}>
-      <LockCard title={t('account.pin')} sub={t(hasPin ? 'account.pinSubSet' : 'account.pinSub')}>
-        <PinButtons lock={lock} hasPin={hasPin} />
-      </LockCard>
-      {canStoreBiometricPin() ? <BiometricCard lock={lock} hasPin={hasPin} /> : null}
+      <SettingsSection
+        title={t('account.pin')}
+        note={t(hasPin ? 'account.pinSubSet' : 'account.pinSub')}
+      >
+        <LockRows lock={lock} hasPin={hasPin} />
+      </SettingsSection>
       {lock.saved ? <Text style={s.saved}>{t('account.profileSaved')}</Text> : null}
       <ErrorBanner message={lock.error} />
     </Box>
@@ -67,6 +70,5 @@ export function LockMenu({ lock, hasPin }: LockProps) {
 
 const sDefinition = styles({
   body: { gap: spacing.lg, p: spacing.md, ...boxed(contentWidth.form) },
-  buttons: { gap: 10 },
   saved: { ...type.caption, color: 'accentText', textAlign: 'center' },
 });

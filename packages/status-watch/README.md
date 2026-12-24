@@ -12,8 +12,8 @@ and then says nothing. So each stands on the ground of the other's services:
 
 | Watcher | Runs on | Believed about | Serves |
 |---|---|---|---|
-| `edge` | a Cloudflare Worker with a D1 database | the relay, the downloads on GitHub | `https://status-edge.kroma.tv/feed.json` |
-| `host` | a small program on a server of its own | everything on Cloudflare: the site, the licence service, the module catalog, push, mail, packages, the TV app | `https://status-host.kroma.tv/feed.json` |
+| `edge` | a Cloudflare Worker with a D1 database | the relay, the downloads on GitHub, the TV demo | `https://status-edge.kroma.tv/feed.json` |
+| `host` | a small program on a server of its own | everything on Cloudflare: the site, the licence service, the module catalog, push, mail, packages | `https://status-host.kroma.tv/feed.json` |
 
 Both ask about everything. The page believes the one that stands elsewhere
 (`outside` in [`src/services.ts`](src/services.ts)), and falls back on the other

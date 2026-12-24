@@ -26,7 +26,7 @@
   "service_mail_about": "Contraseñas nuevas y comprobación de direcciones, para un servidor que los envía a través de KROMA.",
   "service_packages_name": "Paquetes de Synology",
   "service_packages_about": "Donde un Synology encuentra KROMA y sus actualizaciones.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "La aplicación de TV, abierta en un navegador.",
   "service_licences_name": "Licencias",
   "service_licences_about": "Comprar una licencia y activarla en un servidor. Un servidor ya activado aguanta doce horas sin este servicio.",

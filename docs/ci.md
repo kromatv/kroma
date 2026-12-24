@@ -353,7 +353,9 @@ not acquired by Runner of type hosted even after multiple attempts". On
 2026-12-22 one Mac job in four ended that way, and no run built the iPhone app
 between 14:00 and 17:00 UTC. A push that waits behind the run builds what is
 missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
-the run's lost jobs again, three times at most.
+the run's lost jobs again, three times at most. It does the same for CI and
+Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
+CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
 `server/build.rs`. A local build cannot ask GitHub which tags are prereleases,

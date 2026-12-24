@@ -4,6 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { provideEntryShared, provideShared } from './shared-scope';
 
 const SCOPES: Record<string, [() => Promise<object>, () => Promise<object>]> = {
+  'react-native': [() => import('./scope/react-native'), () => import('react-native')],
+  '@tanstack/react-query': [
+    () => import('./scope/react-query'),
+    () => import('@tanstack/react-query'),
+  ],
+  '@tanstack/react-router': [
+    () => import('./scope/react-router'),
+    () => import('@tanstack/react-router'),
+  ],
   '@kromatv/ui': [() => import('./scope/ui'), () => import('@kromatv/ui')],
   '@kromatv/ui/kit': [() => import('./scope/ui-kit'), () => import('@kromatv/ui/kit')],
   '@kromatv/ui/tokens': [() => import('./scope/ui-tokens'), () => import('@kromatv/ui/tokens')],
@@ -21,7 +30,7 @@ const SCOPES: Record<string, [() => Promise<object>, () => Promise<object>]> = {
 
 const keys = (ns: object) =>
   Object.keys(ns)
-    .filter((k) => k !== 'default')
+    .filter((k) => k !== 'default' && k !== '__esModule')
     .sort();
 
 describe('the scope a runtime module receives', () => {

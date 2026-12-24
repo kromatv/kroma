@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AuthProvider } from '#tv/shared/providers/auth';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { connectionWith } from '#tv/shared/providers/connection.fixture';
+import { type Demo, DemoProvider } from '#tv/shared/providers/demo';
 import {
   TvClientProvider,
   type TvNav,
@@ -108,6 +109,7 @@ interface Stage {
   client?: KromaClient;
   accounts?: readonly StoredSession[];
   signedIn?: StoredSession | null;
+  demo?: Demo;
 }
 
 function Entrance({ enter }: Readonly<{ enter: (nav: TvNav) => void }>) {
@@ -147,7 +149,9 @@ function Television({ stage, connection, setActiveServer }: Readonly<TelevisionP
         >
           <TvClientProvider client={client}>
             {enter ? <Entrance enter={enter} /> : null}
-            <TvOutlet />
+            <DemoProvider value={stage.demo}>
+              <TvOutlet />
+            </DemoProvider>
           </TvClientProvider>
         </AuthProvider>
       </ConnectionProvider>

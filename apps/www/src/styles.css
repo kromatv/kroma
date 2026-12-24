@@ -17,6 +17,8 @@
 @import "./stage.css";
 @import "./home.css";
 @import "./terminal.css";
+@import "./developers.css";
+@import "./developers-app.css";
 @import "./workshop.css";
 
 /* Tailwind v4 scans this app's own sources automatically; nothing outside

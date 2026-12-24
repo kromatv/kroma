@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "시청 가능",
   "push.channel.requestReview": "검토할 요청",
   "push.description": "KROMA가 꺼져 있어도 알림을 받습니다. 이 설정은 기기별로 적용되며, 아래 카테고리는 계정 전체에 적용됩니다.",
-  "push.disable": "사용 안 함",
-  "push.enable": "사용",
   "push.failed": "푸시 알림을 활성화하지 못했습니다.",
   "push.sendTest": "테스트 전송",
   "push.testFailed": "전송된 알림이 없습니다.",

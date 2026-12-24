@@ -7,19 +7,33 @@ import { useSaving } from '#mobile/components/profile/saving.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useClient, useSession } from '#mobile/lib/session';
 
+interface Identity {
+  username: string;
+  email: string;
+}
+
+function identityOf(user: Partial<Identity> | null): Identity {
+  return { username: user?.username ?? '', email: user?.email ?? '' };
+}
+
+function canSave(typed: Identity, kept: Identity): boolean {
+  const changed = typed.username !== kept.username || typed.email !== kept.email;
+  return changed && typed.username !== '' && typed.email !== '';
+}
+
 export function IdentityForm() {
   const t = useT();
   const saving = useSaving();
-  const { user } = useSession();
-  const [username, setUsername] = useState(user?.username ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const kept = identityOf(useSession().user);
+  const [username, setUsername] = useState(kept.username);
+  const [email, setEmail] = useState(kept.email);
   const identity = { username: username.trim(), email: email.trim() };
   const save = useSaveIdentity(identity);
 
   return (
     <ProfileForm
       label={t('common.save')}
-      disabled={!identity.username || !identity.email}
+      disabled={!canSave(identity, kept)}
       saving={saving}
       onSave={() => void saving.run(save)}
     >
@@ -33,7 +47,7 @@ export function IdentityForm() {
   );
 }
 
-function useSaveIdentity(identity: { username: string; email: string }) {
+function useSaveIdentity(identity: Identity) {
   const t = useT();
   const client = useClient();
   const { setUser } = useSession();

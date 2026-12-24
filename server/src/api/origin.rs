@@ -21,10 +21,6 @@ use crate::state::SharedState;
 
 mod ticketed;
 
-// KROMA's own televisions-in-a-browser client. An ordinary page on the web, and
-// trusted for one reason: this project publishes it.
-const OFFICIAL_CLIENTS: &[&str] = &["https://tv.kroma.tv"];
-
 // Chromium caps a cached preflight at two hours; without one, every request a
 // page sends with its bearer pays a second round trip first.
 const PREFLIGHT_MAX_AGE: Duration = Duration::from_secs(7200);
@@ -158,12 +154,8 @@ fn may_read(origin: &str, named: &[String]) -> bool {
 // in `KROMA_ALLOWED_ORIGINS` has taken that risk back and it is placed like any
 // other name.
 fn may_announce(origin: &str, named: &[String]) -> Placement {
-    let placed = named_by_operator(origin, named)
-        || OFFICIAL_CLIENTS
-            .iter()
-            .any(|client| client.eq_ignore_ascii_case(origin))
-        || from_a_device(origin)
-        || on_this_network(origin);
+    let placed =
+        named_by_operator(origin, named) || from_a_device(origin) || on_this_network(origin);
     match (placed, origin) {
         (true, _) => Placement::Placed,
         (false, "null") => Placement::Unplaceable,
@@ -239,7 +231,7 @@ mod tests {
         for origin in [
             "https://evil.example",
             "http://evil.example:8080",
-            "https://tv.kroma.tv.evil.example",
+            "https://demo.kroma.tv",
         ] {
             assert!(!read(origin), "{origin} could read");
             assert!(refused(origin), "{origin} could announce");
@@ -288,12 +280,6 @@ mod tests {
     fn a_public_address_is_not_this_network() {
         assert!(refused("http://203.0.113.7:4040"));
         assert!(refused("http://[2001:db8::1]:4040"));
-    }
-
-    #[test]
-    fn the_official_client_is_trusted_where_a_lookalike_is_not() {
-        assert!(placed("https://tv.kroma.tv"));
-        assert!(refused("http://tv.kroma.tv"));
     }
 
     #[test]

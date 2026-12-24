@@ -79,6 +79,22 @@ describe('the settings of a signed-in profile', () => {
     expect(localStorage.getItem('kroma.accounts')).toContain('Ana');
   });
 
+  it('leaves out signing out and switching profile on the public demo', async () => {
+    await openStage({
+      screens: { profileMenu: TvProfileMenu },
+      enter: (nav) => nav.go('profileMenu'),
+      client,
+      signedIn: ANA,
+      connection: { activeServerUrl: NAS },
+      demo: { reopen: vi.fn() },
+    });
+
+    expect(screen.getByText('Ana')).toBeTruthy();
+    expect(screen.queryByText('Sign out')).toBeNull();
+    expect(screen.queryByText('Switch profile')).toBeNull();
+    expect(screen.queryByText('PIN')).toBeNull();
+  });
+
   it('shows nothing once nobody is signed in', async () => {
     await open({ activeServerUrl: NAS }, null);
 

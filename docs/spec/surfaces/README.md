@@ -28,7 +28,8 @@ looking for the code and is not part of the requirement; the mapping lives in
 | Web | `clients/web` | The reference implementation |
 | Samsung TV | `clients/tizen` | 10-foot UI, remote-only input |
 | LG TV | `clients/webos` | 10-foot UI, remote-only input |
-| Other TV | `clients/tv-web`, `clients/tv-native` | Apple TV / Android TV native; generic web fallback |
+| Other TV | `clients/tv-native` | Apple TV / Android TV native |
+| Public demo | `clients/tv-web` | The 10-foot UI at demo.kroma.tv, on one shared account; it reaches no other server |
 | Mobile | `clients/mobile` | Offline downloads |
 | Desktop | `clients/desktop` | 10-foot UI, gamepad or remote; auto-update |
 | NAS | `clients/synology` | Packaging, not a client |

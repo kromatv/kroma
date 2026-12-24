@@ -26,7 +26,7 @@
   "service_mail_about": "KROMA経由でメールを送るサーバーの、パスワード再設定とアドレス確認のメール。",
   "service_packages_name": "Synologyパッケージ",
   "service_packages_about": "SynologyがKROMAとそのアップデートを取得する場所。",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "ブラウザーで開くテレビ向けアプリ。",
   "service_licences_name": "ライセンス",
   "service_licences_about": "ライセンスの購入と、サーバーでの有効化。有効化済みのサーバーは、このサービスが止まっても12時間は使えます。",

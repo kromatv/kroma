@@ -3,10 +3,10 @@ import type { Catalog } from '../src/types.ts';
 import type { CatalogIndex } from './catalog-index.ts';
 import { SAVED_EVENT } from './catalog-module.ts';
 import { readCatalog } from './folder.ts';
-import { modulesReading } from './virtual-modules.ts';
+import { modulesNaming, modulesReading } from './virtual-modules.ts';
 
-function forget(server: ViteDevServer, file: string): void {
-  for (const id of modulesReading(file)) {
+function forget(server: ViteDevServer, ids: readonly string[]): void {
+  for (const id of ids) {
     const served = server.moduleGraph.getModuleById(id);
     if (served) {
       server.moduleGraph.invalidateModule(served);
@@ -26,7 +26,7 @@ function onMoved(file: string, server: ViteDevServer, { index, onSave }: Catalog
   index.rescan();
   const at = index.catalogAt(file);
   if (at) {
-    forget(server, at.file);
+    forget(server, modulesNaming(at.file));
   }
   onSave();
 }
@@ -38,7 +38,7 @@ function onChanged(file: string, server: ViteDevServer, { index, onSave }: Catal
   }
   const at = index.catalogAt(file);
   if (at) {
-    forget(server, at.file);
+    forget(server, modulesReading(at.file));
     index.reread(at);
     onSave();
   }
