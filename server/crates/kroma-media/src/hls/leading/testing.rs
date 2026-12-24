@@ -2,9 +2,9 @@ use super::super::boxes::{children, read_u32, top};
 use super::super::retime::testing::{full, mp4};
 use super::{samples, tracks};
 
-const MOOF_BASED: u32 = 0x02_0000;
-const KEY: u32 = 0x0200_0000;
-const NOT_KEY: u32 = 0x0101_0000;
+pub(in crate::hls) const MOOF_BASED: u32 = 0x02_0000;
+pub(in crate::hls) const KEY: u32 = 0x0200_0000;
+pub(in crate::hls) const NOT_KEY: u32 = 0x0101_0000;
 pub(super) const PICTURE_BYTES: usize = 8;
 const SOUND_BYTES: usize = 4;
 const SOUNDS: u8 = 3;
@@ -155,7 +155,7 @@ fn run(version: u8, flags: u32, fields: &[u8]) -> Vec<u8> {
     flagged(b"trun", (version, flags), fields)
 }
 
-pub(super) fn flagged(kind: &[u8; 4], (version, flags): (u8, u32), fields: &[u8]) -> Vec<u8> {
+pub(in crate::hls) fn flagged(kind: &[u8; 4], (version, flags): (u8, u32), fields: &[u8]) -> Vec<u8> {
     mp4(
         kind,
         &[[version].as_slice(), &flags.to_be_bytes()[1..], fields].concat(),
