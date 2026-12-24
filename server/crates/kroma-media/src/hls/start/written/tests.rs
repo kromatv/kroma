@@ -152,6 +152,14 @@ fn a_time_between_two_ticks_is_told_to_the_microsecond() {
 }
 
 #[test]
+fn a_picture_shown_at_the_very_start_begins_at_zero() {
+    let init = filmed(&[(0, 8_000)]);
+    let segment = picture(EVERY_FIELD, &[4_560, 504, 107_590, 33_554_432, 8_000]);
+
+    assert_eq!(begins(&init, &segment), Some(0.0));
+}
+
+#[test]
 fn a_picture_trimmed_past_its_own_start_has_no_beginning_to_tell() {
     let init = filmed(&[(0, 16_000)]);
     let segment = picture(EVERY_FIELD, &[4_560, 504, 107_590, 33_554_432, 8_000]);
