@@ -50,4 +50,24 @@ describe('a styling root where there is no stylesheet to repaint', () => {
 
     expect(outer.theme.activeTheme()).toBe(KROMA_LIGHT);
   });
+
+  it('hands a ground picked under a theme of its own to the root around it', () => {
+    const outer = createStyleRuntime({ ground: 'dark' });
+    const inner = createStyleRuntime({ theme: RED }, outer);
+
+    inner.setMode('light');
+
+    expect(outer.theme.activeTheme()).toBe(KROMA_LIGHT);
+    expect(inner.theme.activeTheme()).toBe(RED);
+    expect(inner.mode()).toBe('light');
+  });
+
+  it('keeps a ground stated beside its theme to itself', () => {
+    const outer = createStyleRuntime({ ground: 'dark' });
+    const inner = createStyleRuntime({ theme: RED, ground: 'light' }, outer);
+
+    inner.setMode('system');
+
+    expect(outer.mode()).toBe('dark');
+  });
 });

@@ -50,6 +50,7 @@ import { useUprightScene } from '#mobile/lib/orientation';
 import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
+import { useSystemLook } from '#mobile/lib/system-look.hook';
 import { MOBILE, mobileTheme } from '#mobile/lib/theme';
 import { tvReach } from '#mobile/lib/tv-reach';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
@@ -186,6 +187,7 @@ export default function RootLayout() {
 function RootShell() {
   const s = useStyles(sDefinition);
   useSystemGround();
+  useSystemLook();
   useKeyboardEscape(closeNewestModal);
   const paper = onPaper(useTheme());
   return (
