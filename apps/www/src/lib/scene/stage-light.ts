@@ -35,10 +35,12 @@ void main() {
 
 const CONE = /* glsl */ `
 varying vec2 vAt;
+varying float vWide;
 void main() {
-  vAt = uv;
+  vWide = mix(1.0, 0.012, uv.y);
+  vAt = vec2((uv.x - 0.5) * vWide, uv.y);
   vec3 at = position;
-  at.x *= mix(1.0, 0.012, uv.y);
+  at.x *= vWide;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
 }`;
 
@@ -48,8 +50,9 @@ uniform vec3 uColor;
 uniform float uTime;
 uniform float uPhase;
 varying vec2 vAt;
+varying float vWide;
 void main() {
-  float core = pow(max(0.0, 1.0 - 2.0 * abs(vAt.x - 0.5)), 2.6);
+  float core = pow(max(0.0, 1.0 - 2.0 * abs(vAt.x / vWide)), 2.6);
   float along = smoothstep(0.02, 0.45, vAt.y);
   float breath = 0.8 + 0.2 * sin(uTime * 0.7 + uPhase * 2.1);
   gl_FragColor = vec4(uColor * core * along * breath, 1.0);

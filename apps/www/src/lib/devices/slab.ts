@@ -14,8 +14,8 @@ export function slabOf(outline: Outline, thick: number): ExtrudeGeometry {
     depth: thick - 2 * edge,
     bevelThickness: edge,
     bevelSize: edge,
-    bevelSegments: 4,
-    curveSegments: 10,
+    bevelSegments: 2,
+    curveSegments: 8,
   });
   slab.translate(0, 0, edge);
   return slab;

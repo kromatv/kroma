@@ -6,7 +6,7 @@ import { HANGS, SHAFTS } from '#site/lib/scene/shafts';
 const LONG = 4.2;
 const WIDE = 1.7;
 
-const SHAFT = new PlaneGeometry(WIDE, LONG, 12, 24).translate(0, -LONG / 2, 0);
+const SHAFT = new PlaneGeometry(WIDE, LONG).translate(0, -LONG / 2, 0);
 const FLOOR = new PlaneGeometry(6.4, 3).rotateX(-Math.PI / 2);
 
 const LAMPS = SHAFTS.map((shaft, index) => ({
