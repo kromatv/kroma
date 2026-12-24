@@ -44,7 +44,7 @@ function Bubble({ letter, y }: Readonly<{ letter: string; y: number }>) {
       radius="xl"
       style={[s.bubble, { top: y - BUBBLE / 2 }]}
     >
-      <Text selectable={false} variant="subheadingTv" color="accentInk">
+      <Text selectable={false} variant="subheading" color="accentInk">
         {letter}
       </Text>
     </Box>

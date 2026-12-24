@@ -4,6 +4,7 @@ import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { useRise } from '#ui/lib/player/rise.hook';
 import { gradient } from '#ui/lib/style/css';
@@ -34,8 +35,7 @@ export interface PostPlayProps {
   /** The film that just ended, named at the top so the screen says where the
    *  viewer is before it says where they could go. */
   finished: string;
-  /** The stage's width, which is what picks the type tier: this is a page
-   *  rather than chrome, so it is typed for three metres or for a desk. */
+  /** The stage's width, which gives a wide window a larger title. */
   stageWidth: number;
   onPlay: () => void;
   onHome: () => void;
@@ -69,7 +69,7 @@ const sDefinition = styles({
 export function PostPlay({ item, finished, stageWidth, onPlay, onHome }: Readonly<PostPlayProps>) {
   const s = useStyles(sDefinition);
   const t = useT();
-  const tier = tierOf(stageWidth);
+  const tier = tierOf({ stageWidth, tv: useEntryDefaults().size === 'tv' });
   const rise = useRise();
   useLockFocusBehind(true);
   return (

@@ -6,6 +6,7 @@ import type { PlayerSubtitleGeneration } from '#ui/components/organisms/player/m
 import { styles, useStyles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 import { AiBadge } from './ai-badge.component';
+import { usePanelText } from './panel-text.hook';
 import { TrashButton } from './trash-button.component';
 
 const RUNNING_INK = '#9A8FF0';
@@ -20,11 +21,12 @@ export function GenerationRow({
   onCancel,
 }: Readonly<GenerationProps & { onCancel: (id: string) => void }>) {
   const s = useStyles(definition);
+  const text = usePanelText();
 
   return (
     <Box radius="xl" borderWidth={1} border="rgba(124, 92, 255, 0.4)" bg="ai/6" p={16}>
       <Box row align="center" gap={14}>
-        <Text style={s.lang}>{generation.lang ?? ''}</Text>
+        <Text style={[text.label, s.lang]}>{generation.lang ?? ''}</Text>
         <AiBadge />
         <TrashButton label="player.subGenCancel" onPress={() => onCancel(generation.id)} />
       </Box>
@@ -38,13 +40,13 @@ export function GenerationRow({
 }
 
 function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
-  const s = useStyles(definition);
+  const text = usePanelText();
   const t = useT();
 
   return (
     <Box row align="center" mt={8}>
       <Box row align="center">
-        <Text style={s.footnote} color="danger">
+        <Text style={text.note} color="danger">
           {error ?? t(subtitleStageKey(stage))}
         </Text>
       </Box>
@@ -54,6 +56,7 @@ function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
 
 function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<GenerationProps>) {
   const s = useStyles(definition);
+  const text = usePanelText();
   const t = useT();
   const engine = mode === 'translate' ? t('player.subAiBadge') : 'Whisper';
 
@@ -62,11 +65,11 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
       <Box row align="center" between mt={8}>
         <Box row align="center" gap={8}>
           <Box w={6} h={6} radius="circle" bg="aiIndicator" />
-          <Text style={s.footnote} color={RUNNING_INK}>
+          <Text style={text.note} color={RUNNING_INK}>
             {`${engine} · ${t(subtitleStageKey(stage))}`}
           </Text>
         </Box>
-        <Text style={s.percent} color="aiText">
+        <Text style={[text.note, s.percent]} color="aiText">
           {`${Math.round(progress * 100)} %`}
         </Text>
       </Box>
@@ -74,7 +77,7 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
         <Progress value={progress} color="aiProgress" trackColor="white/10" rounded />
       </Box>
       {etaSec === null ? null : (
-        <Text style={s.eta} color="white/40">
+        <Text style={[text.note, s.eta]} color="white/40">
           {t('player.subEta', { time: subtitleEtaTime(etaSec) })}
         </Text>
       )}
@@ -83,8 +86,7 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
 }
 
 const definition = styles({
-  lang: { flex: 1, text: 'labelTv' },
-  footnote: { text: 'footnoteTv' },
-  percent: { text: 'footnoteTv', fontVariant: ['tabular-nums'] },
-  eta: { text: 'footnoteTv', mt: 6 },
+  lang: { flex: 1 },
+  percent: { fontVariant: ['tabular-nums'] },
+  eta: { mt: 6 },
 });

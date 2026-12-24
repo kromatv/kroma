@@ -21,19 +21,10 @@ export const panel = styles({
   panelList: { gap: 10 },
 
   selectRow: { ...ROW_BASE, gap: 16 },
-  selectLabel: { text: 'labelTv', color: 'text' },
-  selectSub: { text: 'metaTv', mt: 2, color: 'text/50' },
 
   menuRow: { ...ROW_BASE, gap: 18 },
-  menuLabel: { text: 'strongTv', color: 'text' },
-  menuValue: { text: 'metaTv', mt: 2, color: 'text/50' },
 
   valueRow: { radius: 'xl', px: 22, py: 16 },
-  valueLabel: { text: 'sectionTv', color: 'text' },
-
-  panelHint: { mt: 12, mx: 2, text: 'captionTv', color: 'text/50' },
-  panelEmpty: { px: 2, py: 4, text: 'captionTv', color: 'textDim' },
 
   pill: { radius: 'sm', py: 9, bg: 'tint/6' },
-  pillLabel: { text: 'footnoteTv' },
 });
