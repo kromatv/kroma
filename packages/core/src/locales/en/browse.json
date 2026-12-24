@@ -15,5 +15,6 @@
   "browse.sort.release": "Release date",
   "browse.sort.title": "Title (A-Z)",
   "browse.sortBy": "Sort by",
-  "browse.subtitleLanguage": "Subtitles"
+  "browse.subtitleLanguage": "Subtitles",
+  "browse.widenFilters": "Widen the filters to see more titles."
 }

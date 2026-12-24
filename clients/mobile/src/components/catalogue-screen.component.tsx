@@ -96,7 +96,9 @@ function Catalogue(props: Readonly<CatalogueProps>) {
         gutters={gutters}
         header={<CatalogueMasthead {...heading} view={view} insetRight={reserve} />}
         onVisibleItems={setVisible}
-        empty={<EmptyPage icon="movie" title={t('search.noResults')} />}
+        empty={
+          <EmptyPage icon="movie" title={t('search.noResults')} hint={t('browse.widenFilters')} />
+        }
         refreshing={refreshing}
         onRefresh={onRefresh}
       />

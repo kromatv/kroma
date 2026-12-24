@@ -13,5 +13,6 @@
   "browse.sort.release": "公開日順",
   "browse.sort.title": "タイトル順",
   "browse.sortBy": "並べ替え",
-  "browse.subtitleLanguage": "字幕"
+  "browse.subtitleLanguage": "字幕",
+  "browse.widenFilters": "フィルターを広げると、さらに多くの作品が表示されます。"
 }
