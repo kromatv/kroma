@@ -1,4 +1,4 @@
-use super::super::naming::session_dir;
+use super::super::naming::{seg_name, session_dir};
 use super::super::session::testing::{fill, keys, registry, registry_with_budget, LIVE};
 use super::*;
 
@@ -243,6 +243,29 @@ async fn eviction_reports_the_bytes_it_frees() {
     };
 
     assert_eq!(freed, 300);
+}
+
+#[tokio::test]
+async fn a_round_takes_the_film_well_behind_the_reader_and_refuses_it_from_then_on() {
+    let key = "itA:copy:0:a0";
+    let (s, _dir) = registry("round", 2, &[(key, LIVE)]).await;
+    let dir = s.root.join(session_dir(key));
+    let mut playlist = String::from("#EXTM3U\n");
+    for idx in 0..60 {
+        let name = seg_name(idx);
+        playlist.push_str(&format!("#EXTINF:10.0,\n{name}\n"));
+        std::fs::write(dir.join(name), b"x").expect("a segment");
+    }
+    std::fs::write(dir.join("index.m3u8"), playlist).expect("the playlist");
+    s.file(key, &seg_name(40)).await.expect("a segment read");
+
+    s.reap_once().await;
+
+    let session = s.inner.lock().await[key].clone();
+    assert!(!dir.join(seg_name(12)).exists());
+    assert!(session.window.is_pruned(12));
+    assert!(dir.join(seg_name(13)).exists());
+    assert!(!session.window.is_pruned(13));
 }
 
 #[tokio::test]

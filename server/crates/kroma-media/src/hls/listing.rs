@@ -1,0 +1,98 @@
+//! The playlist a player reads, out of the one ffmpeg writes. ffmpeg cuts
+//! [`PIECE_SECONDS`] pieces: the opening is listed piece by piece, so a player
+//! far from the server shows a picture after two seconds of film rather than
+//! six, and the rest [`GROUP_SECONDS`] at a time, so it asks no more often.
+
+use super::cut::{Segment, segments_of};
+use super::naming::{MOST_JOINED, joined_name};
+
+pub(super) const PIECE_SECONDS: u32 = 2;
+pub(super) const GROUP_SECONDS: u32 = 6;
+
+const TARGET: &str = "#EXT-X-TARGETDURATION:";
+const END: &str = "#EXT-X-ENDLIST";
+
+struct Group<'a> {
+    pieces: Vec<&'a Segment<'a>>,
+}
+
+impl Group<'_> {
+    fn seconds(&self) -> f64 {
+        self.pieces.iter().map(|piece| piece.seconds).sum()
+    }
+
+    fn whole(&self) -> bool {
+        self.pieces.first().is_some_and(|piece| piece.opens())
+            || self.seconds() >= f64::from(GROUP_SECONDS)
+            || self.pieces.len() == MOST_JOINED
+    }
+
+    fn entry(&self) -> Option<String> {
+        let (first, last) = (self.pieces.first()?, self.pieces.last()?);
+        let name = joined_name(first.name, last.name);
+        Some(format!("#EXTINF:{:.6},\n{name}\n", self.seconds()))
+    }
+}
+
+impl Segment<'_> {
+    fn opens(&self) -> bool {
+        self.ends_at - self.seconds < f64::from(GROUP_SECONDS)
+    }
+}
+
+/// `written` as a player is told of it. A group still being written is left
+/// out, so an entry never changes once it is listed.
+pub(super) fn listed(written: &str) -> String {
+    let segments = segments_of(written);
+    let ended = written.contains(END);
+    let mut groups = groups_of(&segments);
+    groups.retain(|group| ended || group.whole());
+    let entries: String = groups.iter().filter_map(Group::entry).collect();
+    let end = if ended { "#EXT-X-ENDLIST\n" } else { "" };
+    format!("{}{entries}{end}", header(written, &groups))
+}
+
+/// Whether the whole opening is there to be listed, or all there will ever be.
+pub(super) fn has_its_opening(written: &str) -> bool {
+    segments_of(written)
+        .last()
+        .is_some_and(|last| last.ends_at >= f64::from(GROUP_SECONDS))
+        || written.contains(END)
+}
+
+fn groups_of<'a>(segments: &'a [Segment<'a>]) -> Vec<Group<'a>> {
+    let mut groups: Vec<Group<'a>> = Vec::new();
+    for segment in segments {
+        match groups.last_mut().filter(|group| !group.whole()) {
+            Some(growing) => growing.pieces.push(segment),
+            None => groups.push(Group {
+                pieces: vec![segment],
+            }),
+        }
+    }
+    groups
+}
+
+fn header(written: &str, groups: &[Group<'_>]) -> String {
+    let longest = groups
+        .iter()
+        .map(Group::seconds)
+        .fold(f64::from(GROUP_SECONDS), f64::max);
+    written
+        .lines()
+        .take_while(|line| !line.starts_with("#EXTINF:") && *line != END)
+        .map(|line| match line.strip_prefix(TARGET) {
+            Some(target) => format!("{TARGET}{}\n", lasting(target, longest)),
+            None => format!("{line}\n"),
+        })
+        .collect()
+}
+
+fn lasting(target: &str, longest: f64) -> u64 {
+    let longest = longest.ceil() as u64;
+    let written = target.trim().parse().unwrap_or(longest);
+    written.max(longest)
+}
+
+#[cfg(test)]
+mod tests;
