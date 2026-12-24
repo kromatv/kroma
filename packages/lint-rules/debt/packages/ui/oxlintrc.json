@@ -37,7 +37,6 @@
         "packages/ui/audit/source-scan.ts",
         "packages/ui/audit/sweep.ts",
         "packages/ui/bundler/bundler.ts",
-        "packages/ui/src/components/atoms/box/box.component.tsx",
         "packages/ui/src/components/atoms/button/button.component.tsx",
         "packages/ui/src/components/atoms/button/button.detail-actions.demo.tsx",
         "packages/ui/src/components/atoms/checkbox/checkbox.fixtures.tsx",
@@ -274,7 +273,6 @@
     {
       "files": [
         "packages/ui/audit/perf-scan.ts",
-        "packages/ui/src/components/atoms/box/box.component.tsx",
         "packages/ui/src/components/atoms/focusable/focusable-delegate.ts",
         "packages/ui/src/components/atoms/focusable/focusable-paint.ts",
         "packages/ui/src/components/atoms/focusable/use-entry-focus.hook.ts",
@@ -605,7 +603,6 @@
         "packages/ui/src/lib/gl-frost/frost-source.component.web.tsx",
         "packages/ui/src/lib/host/static-text.web.tsx",
         "packages/ui/src/lib/host/static-view.web.tsx",
-        "packages/ui/src/lib/icons/drawn-glyph.tsx",
         "packages/ui/src/lib/icons/drawn-glyph.web.tsx",
         "packages/ui/src/lib/icons/glyph.test.tsx",
         "packages/ui/src/lib/icons/glyphs.ts",
@@ -886,7 +883,6 @@
         "packages/ui/src/lib/gl-frost/frost-source.component.web.tsx",
         "packages/ui/src/lib/host/static-text.web.tsx",
         "packages/ui/src/lib/host/static-view.web.tsx",
-        "packages/ui/src/lib/icons/drawn-glyph.tsx",
         "packages/ui/src/lib/icons/drawn-glyph.web.tsx",
         "packages/ui/src/lib/icons/glyph.test.tsx",
         "packages/ui/src/lib/icons/glyphs.ts",

@@ -192,7 +192,11 @@ const nativeAlias = [
     find: /^#ui\/lib\/host\/native-host$/,
     replacement: dir('./packages/ui/src/lib/host/native-host.web.ts'),
   },
-  // React Native ships it as Flow source, past the `react-native` alias.
+  // React Native ships both as Flow source, past the `react-native` alias.
+  {
+    find: /^#ui\/lib\/press\/press-host\.hook$/,
+    replacement: dir('./packages/ui/test/press-host.hook.tsx'),
+  },
   {
     find: /^react-native\/Libraries\/Animated\/createAnimatedComponent$/,
     replacement: dir('./packages/ui/test/create-animated-component.ts'),

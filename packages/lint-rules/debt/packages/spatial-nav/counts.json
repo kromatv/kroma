@@ -3,7 +3,6 @@
     "packages/spatial-nav/src/spatial-navigator.ts": 1
   },
   "eslint/max-lines-per-function": {
-    "packages/spatial-nav/src/react/navigator-item.component.tsx": 1,
     "packages/spatial-nav/src/react/navigator-root.component.tsx": 1,
     "packages/spatial-nav/src/react/pointer-hold.hook.ts": 1
   },

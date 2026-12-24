@@ -8,9 +8,8 @@ import {
 } from 'react-native';
 import { useControlDip } from '#ui/lib/press/control-platform';
 import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
-import { UNFOCUSABLE } from '#ui/lib/focus/focus-types';
 import type { PressScale } from '#ui/lib/press/press-dip';
-import { PressHost } from '#ui/lib/press/press-host';
+import { usePressHost } from '#ui/lib/press/press-host.hook';
 import type { A11yState, FocusRole, WebKeys } from './focusable-types';
 import { useFingerTarget } from './use-finger-target.hook';
 import { useLatestPress } from './use-latest-press.hook';
@@ -74,30 +73,28 @@ function TouchPressable({
   const dip = useControlDip();
   const target = useFingerTarget(hitSlop, boxLayout(dip, onLayout));
   const press = useLatestPress(onPress);
-  return (
-    <PressHost
-      ref={boxRef}
-      {...(unfocusable ? UNFOCUSABLE : (webKeys ?? null))}
-      accessibilityRole={platformRole(role)}
-      {...linkProps(href, role)}
-      {...a11yState}
-      accessibilityLabel={label}
-      onPress={press}
-      onLongPress={onLongPress}
-      delayLongPress={delayLongPress}
-      onHoverIn={onHoverIn}
-      onHoverOut={onHoverOut}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      hitSlop={target.hitSlop}
-      onLayout={target.onLayout}
-      onPressIn={dip.onPressIn}
-      onPressOut={dip.onPressOut}
-      style={[...base, dip.pressed ? pressedStyle : null, dip.style]}
-    >
-      {children(dip.pressed)}
-    </PressHost>
-  );
+  return usePressHost({
+    ref: boxRef,
+    unfocusable,
+    ...(unfocusable ? null : webKeys),
+    accessibilityRole: platformRole(role),
+    ...linkProps(href, role),
+    ...a11yState,
+    accessibilityLabel: label,
+    onPress: press,
+    onLongPress,
+    delayLongPress,
+    onHoverIn,
+    onHoverOut,
+    onFocus,
+    onBlur,
+    hitSlop: target.hitSlop,
+    onLayout: target.onLayout,
+    onPressIn: dip.onPressIn,
+    onPressOut: dip.onPressOut,
+    style: [...base, dip.pressed ? pressedStyle : null, dip.style],
+    children: children(dip.pressed),
+  });
 }
 
 export { TouchPressable };

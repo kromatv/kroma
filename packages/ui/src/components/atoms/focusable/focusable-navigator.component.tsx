@@ -1,10 +1,9 @@
-import { DefaultFocus } from '@kromatv/spatial-nav/react';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { linkProps, platformRole } from '#ui/lib/a11y/control-role';
 import { faceLift } from '#ui/lib/focus/focus-lift';
-import { useNavigatorItem } from '#ui/lib/focus/navigator-item.hook';
-import { PointerFace } from '#ui/lib/press/pointer-face.component';
+import { useControlItem } from '#ui/lib/focus/control-item.hook';
+import { pointerFace } from '#ui/lib/press/pointer-face';
 import { contentOf, type Draw } from './focusable-content';
 import { TouchPressable } from './touch-pressable.component';
 import { useCoatStack } from './use-coat-stack.hook';
@@ -20,29 +19,27 @@ interface FaceProps {
 // On a television the Pressable must be `unfocusable`: a view the platform can
 // focus swallows the directional presses and the remote goes dead (see
 // lib/focus-root).
-function NavigatorFace({ at, focused, painted }: Readonly<FaceProps>) {
+function faceOf({ at, focused, painted }: Readonly<FaceProps>) {
   const draw: Draw = (pressed) => contentOf(at, { focused, pressed });
-  return (
-    <PointerFace
-      style={painted}
-      render={draw}
-      renderTouch={(unfocusable) => (
-        <TouchPressable
-          base={painted}
-          pressedStyle={at.look.paint.paintedPressed}
-          onPress={at.press.pointerPress}
-          onLongPress={at.onLongPress}
-          delayLongPress={at.delayLongPress}
-          hitSlop={at.hitSlop}
-          role={at.host.role}
-          a11yState={at.host.a11yState}
-          unfocusable={unfocusable}
-        >
-          {draw}
-        </TouchPressable>
-      )}
-    />
-  );
+  return pointerFace({
+    style: painted,
+    render: draw,
+    renderTouch: (unfocusable) => (
+      <TouchPressable
+        base={painted}
+        pressedStyle={at.look.paint.paintedPressed}
+        onPress={at.press.pointerPress}
+        onLongPress={at.onLongPress}
+        delayLongPress={at.delayLongPress}
+        hitSlop={at.hitSlop}
+        role={at.host.role}
+        a11yState={at.host.a11yState}
+        unfocusable={unfocusable}
+      >
+        {draw}
+      </TouchPressable>
+    ),
+  });
 }
 
 const hostProps = ({ host, press }: ControlAt) => ({
@@ -68,9 +65,10 @@ function NavigatorForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
   const { focus, look, pointer, press } = at;
   const painted = useNavigatorCoats(at);
   const mirror = useMirroredFocus(at.host.setBox, focus.take, at.mirror);
-  const node = useNavigatorItem({
+  return useControlItem({
     node: {
       ref: press.entry,
+      autoFocus: press.isEntry,
       onSelect: press.press,
       onLongSelect: press.longSelect,
       onKey: at.onKey,
@@ -85,9 +83,8 @@ function NavigatorForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
     viewProps: { ...hostProps(at), ref: mirror.ref },
     pointer,
     render: (focused, pressed) => contentOf(at, { focused, pressed }),
-    renderFace: (focused, face) => <NavigatorFace at={at} focused={focused} painted={face} />,
+    renderFace: (focused, face) => faceOf({ at, focused, painted: face }),
   });
-  return press.isEntry ? <DefaultFocus>{node}</DefaultFocus> : node;
 }
 
 export { NavigatorForm };

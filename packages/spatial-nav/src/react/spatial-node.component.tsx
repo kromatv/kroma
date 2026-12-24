@@ -15,6 +15,8 @@ interface SpatialNodeProps extends NodeProps {
 interface RegisteredProps extends NodeProps {
   /** Whether anything draws the state. */
   watched: boolean;
+  /** Claims the focus as it mounts, as inside a `<DefaultFocus>`. */
+  autoFocus?: boolean;
   ref?: Ref<NodeHandle>;
 }
 
@@ -27,10 +29,11 @@ interface SpatialNodeAt {
 /** The node a component is: registered while it is mounted, claiming the focus
  *  where it is asked to, and driven through `ref`. What it draws goes under
  *  `<ParentIdContext.Provider value={id}>`, so the nodes inside find it. */
-function useSpatialNode({ ref, ...node }: RegisteredProps): SpatialNodeAt {
+function useSpatialNode({ ref, autoFocus = false, ...node }: RegisteredProps): SpatialNodeAt {
   const { host } = useNodeHost();
   const { id, state } = useNodeRegistration(node);
-  const claimsFocus = useDefaultFocus() && node.focusable === true;
+  const opensHere = useDefaultFocus() || autoFocus;
+  const claimsFocus = opensHere && node.focusable === true;
 
   useImperativeHandle(ref, () => ({ focus: () => host.requestFocus(id) }), [host, id]);
 
@@ -52,5 +55,5 @@ function SpatialNode({ children, ...node }: Readonly<SpatialNodeProps>) {
   );
 }
 
-export type { NodeHandle, SpatialNodeProps };
+export type { NodeHandle, SpatialNodeAt, SpatialNodeProps };
 export { SpatialNode, useSpatialNode };

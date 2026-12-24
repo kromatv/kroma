@@ -49,6 +49,22 @@ describe('<NavigatorItem>', () => {
     quiet.mockRestore();
   });
 
+  it('opens on the item that asks for the focus itself', () => {
+    render(
+      <NavigatorRoot>
+        <NavigatorView direction="horizontal">
+          <NavigatorItem>{({ focused }) => <View testID={focused ? 'lit' : 'a'} />}</NavigatorItem>
+          <NavigatorItem autoFocus>
+            {({ focused }) => <View testID={focused ? 'lit' : 'b'} />}
+          </NavigatorItem>
+        </NavigatorView>
+      </NavigatorRoot>,
+    );
+
+    expect(screen.queryByTestId('a')).not.toBeNull();
+    expect(screen.queryByTestId('lit')).not.toBeNull();
+  });
+
   it('selects on a click', () => {
     const onSelect = vi.fn();
     render(
