@@ -5,24 +5,30 @@ import { LANG_ALIAS, type LangCode, PREF_LANGS } from './lang-table';
 
 export { type LangCode, PREF_LANGS } from './lang-table';
 
+const BASES = new Map<string, string | null>();
+
+function readBase(code: string): string | null {
+  const [base] = code.trim().toLowerCase().split(/[-_]/);
+  return base ? (LANG_ALIAS[base] ?? base) : null;
+}
+
 /**
  * Canonical base for a language code: `"eng"` → `"en"`, `"pt-BR"` → `"pt"`.
  * An unknown three-letter code is returned unchanged rather than truncated -
- * chopping `"swe"` to `"sw"` would claim Swedish is Swahili.
+ * chopping `"swe"` to `"sw"` would claim Swedish is Swahili. Each spelling is
+ * worked out once: a browse screen asks for thousands.
  */
 export function langBase(code?: string | null): string | null {
   if (!code) {
     return null;
   }
-  const raw = code.trim().toLowerCase();
-  if (!raw) {
-    return null;
+  const known = BASES.get(code);
+  if (known !== undefined) {
+    return known;
   }
-  const base = raw.split(/[-_]/)[0] ?? raw;
-  if (!base) {
-    return null;
-  }
-  return LANG_ALIAS[base] ?? base;
+  const base = readBase(code);
+  BASES.set(code, base);
+  return base;
 }
 
 export function matchesLang(pref: string | null | undefined, code?: string | null): boolean {

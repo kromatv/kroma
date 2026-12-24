@@ -42,13 +42,13 @@ export interface LanguageFilter {
   subtitles?: string;
 }
 
-function languagesOf(item: Spoken, stream: LanguageStream): Set<string> {
+function languagesOf(item: Spoken, stream: LanguageStream): string[] {
   const listed = stream === 'audio' ? item.audioLanguages : item.subtitleLanguages;
-  const codes = new Set<string>();
+  const codes: string[] = [];
   for (const code of listed ?? []) {
     const base = langBase(code);
-    if (base) {
-      codes.add(base);
+    if (base && !codes.includes(base)) {
+      codes.push(base);
     }
   }
   return codes;
@@ -92,7 +92,7 @@ export function languagesByStream(items: readonly Spoken[]): StreamLanguages[] {
  * spelling of it. */
 export function hasLanguage(item: Spoken, stream: LanguageStream, code: string): boolean {
   const want = langBase(code);
-  return want !== null && languagesOf(item, stream).has(want);
+  return want !== null && languagesOf(item, stream).includes(want);
 }
 
 function hasEvery(item: Spoken, filter: LanguageFilter): boolean {
