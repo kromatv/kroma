@@ -142,14 +142,12 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 42,
-            imdb_id: None,
             title: "T".into(),
-            year: None,
             season: Some(season),
             episode: Some(episode),
             air_date: Some("2020-01-01".into()),
             status: status.into(),
-            last_search_at: None,
+            ..db::WantedRow::default()
         };
         db::claim_wanted(
             host.db(),

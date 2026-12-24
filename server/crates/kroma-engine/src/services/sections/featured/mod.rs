@@ -89,8 +89,7 @@ mod tests {
     use crate::test_support;
 
     fn seed_movie(pool: &Pool, id: &str, m: &Metadata) {
-        let conn = pool.get().unwrap();
-        conn.execute(
+        pool.execute(
             "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
             [],
         )
@@ -99,7 +98,7 @@ mod tests {
         // rusqlite dependency for parameter binding.
         let json = serde_json::to_string(m).unwrap();
         let now = kroma_primitives::now_iso8601();
-        conn.execute(
+        pool.execute(
             &format!(
                 "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
                  VALUES ('{id}','movie','Title {id}','mkv','lib','{now}','{json}')"
@@ -155,8 +154,6 @@ mod tests {
         seed_user(&state, "u1");
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                  VALUES ('h1','u1','seen','movie','Title seen',1,2)",

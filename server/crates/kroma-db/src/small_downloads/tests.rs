@@ -5,16 +5,13 @@ use crate::testing::{temp_pool, TempPool};
 
 fn cinema(tag: &str) -> TempPool {
     let pool = temp_pool(tag);
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id, name, path, kind, added_at) \
+    pool.sql(
+        "INSERT INTO libraries (id, name, path, kind, added_at) \
                  VALUES ('films', 'Films', '/films', 'movies', 't'); \
              INSERT INTO items (id, title, kind, container, library, added_at) \
                  VALUES ('dune', 'Dune', 'movie', 'mkv', 'films', 't'), \
                         ('heat', 'Heat', 'movie', 'mkv', 'films', 't');",
-        )
-        .unwrap();
+    );
     pool
 }
 
@@ -26,13 +23,11 @@ fn viewer(pool: &Pool, name: &str) -> String {
 }
 
 fn asked_at(pool: &Pool, item_id: &str, at: i64) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "UPDATE small_downloads SET at = ?2 WHERE item_id = ?1",
-            params![item_id, at],
-        )
-        .unwrap();
+    pool.execute(
+        "UPDATE small_downloads SET at = ?2 WHERE item_id = ?1",
+        params![item_id, at],
+    )
+    .unwrap();
 }
 
 #[test]

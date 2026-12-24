@@ -74,13 +74,7 @@ fn a_saved_list_that_cannot_be_read_never_falls_back_to_the_environment() {
 #[test]
 fn a_saved_list_whose_row_is_not_json_cannot_be_read() {
     let pool = pool();
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO settings (key,value,updated_at) VALUES ('libraries','[{','now')",
-            [],
-        )
-        .unwrap();
+    pool.sql("INSERT INTO settings (key,value,updated_at) VALUES ('libraries','[{','now')");
     let settings = Settings::load(&pool);
 
     let read = library_defs(&settings, &environment_naming_a_folder());
@@ -91,10 +85,7 @@ fn a_saved_list_whose_row_is_not_json_cannot_be_read() {
 #[test]
 fn a_settings_table_that_did_not_read_leaves_the_list_unknown() {
     let pool = pool();
-    pool.get()
-        .unwrap()
-        .execute_batch("DROP TABLE settings")
-        .unwrap();
+    pool.sql("DROP TABLE settings");
     let settings = Settings::load(&pool);
 
     let read = stored_library_defs(&settings);
@@ -119,18 +110,10 @@ fn a_list_the_table_holds_is_read_once_the_table_reads_again() {
     let pool = pool();
     let list = json!([{ "id": "lib-1", "name": "Films", "folders": ["/a"] }]);
     crate::db::settings_set(&pool, LIBRARIES_KEY, &list).unwrap();
-    pool.get()
-        .unwrap()
-        .execute_batch("ALTER TABLE settings RENAME TO settings_away")
-        .unwrap();
+    pool.sql("ALTER TABLE settings RENAME TO settings_away");
     let settings = Settings::load(&pool);
-    pool.get()
-        .unwrap()
-        .execute_batch("ALTER TABLE settings_away RENAME TO settings")
-        .unwrap();
+    pool.sql("ALTER TABLE settings_away RENAME TO settings");
     let stored: String = pool
-        .get()
-        .unwrap()
         .query_row(
             "SELECT value FROM settings WHERE key = 'libraries'",
             [],
@@ -149,19 +132,13 @@ fn a_null_saved_while_the_table_does_not_read_does_not_hide_the_list_it_holds() 
     let pool = pool();
     let list = json!([{ "id": "lib-1", "name": "Films", "folders": ["/a"] }]);
     crate::db::settings_set(&pool, LIBRARIES_KEY, &list).unwrap();
-    pool.get()
-        .unwrap()
-        .execute_batch("ALTER TABLE settings RENAME TO settings_away")
-        .unwrap();
+    pool.sql("ALTER TABLE settings RENAME TO settings_away");
     let settings = Settings::load(&pool);
     settings.set_patch(
         &pool,
         BTreeMap::from([(LIBRARIES_KEY.to_string(), Value::Null)]),
     );
-    pool.get()
-        .unwrap()
-        .execute_batch("ALTER TABLE settings_away RENAME TO settings")
-        .unwrap();
+    pool.sql("ALTER TABLE settings_away RENAME TO settings");
 
     let read = library_defs(&settings, &environment_naming_a_folder());
 

@@ -49,13 +49,12 @@ mod tests {
         let p = pool();
         let conn = p.get().unwrap();
         seed(&conn);
-        conn.execute_batch(
+        p.sql(
             "UPDATE files SET external_subtitle_languages = '[\"en\",\"fr\"]' WHERE id = 'f1'; \
              INSERT INTO downloaded_subtitles (id,item_id,language,label,provider,path,created_at) \
              VALUES ('s1','m1','fr','French','whisper','/s1.vtt','t'), \
                     ('s2','m2',NULL,'Unknown','whisper','/s2.vtt','t');",
-        )
-        .unwrap();
+        );
 
         let mut languages = subtitle_file_languages(&p).unwrap();
 

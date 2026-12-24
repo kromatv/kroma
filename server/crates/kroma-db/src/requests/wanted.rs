@@ -13,7 +13,7 @@ use crate::{Pool, Statements};
 
 /// One wanted unit: a movie, or one episode of a monitored show. `request_id`
 /// is the request it answers to, if any.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct WantedRow {
     pub id: String,
     pub request_id: Option<String>,
@@ -404,14 +404,12 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 1396,
-            imdb_id: None,
             title: "T".into(),
-            year: None,
             season: Some(1),
             episode: Some(episode),
             air_date: air.map(str::to_string),
             status: status.into(),
-            last_search_at: None,
+            ..WantedRow::default()
         };
         claim_wanted(
             &p,
@@ -451,13 +449,12 @@ mod tests {
         let conn = pool.get().unwrap();
         seed_library(&conn);
         insert_request(&pool, &new_req("r-1", RequestKind::Show, 1396, None), 1_000).unwrap();
-        conn.execute_batch(
+        pool.sql(
             "CREATE TRIGGER no_wanted BEFORE INSERT ON wanted \
              BEGIN SELECT RAISE(ABORT, 'refused'); END;
              CREATE TRIGGER no_gaps BEFORE INSERT ON library_gaps \
              BEGIN SELECT RAISE(ABORT, 'refused'); END",
-        )
-        .unwrap();
+        );
         drop(conn);
 
         let rows = vec![wanted_row("w-1", "r-1", Some("2030-01-01"), "wanted")];

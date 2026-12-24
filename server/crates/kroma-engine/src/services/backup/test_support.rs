@@ -15,14 +15,12 @@ pub(super) fn fresh(tag: &str) -> (Pool, TempDir) {
 
 pub(super) fn seed_user_with_avatar(pool: &Pool, data_dir: &Path) {
     std::fs::write(images_dir(data_dir).join("av99.webp"), b"AVATAR").unwrap();
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
+    pool.execute(
+        "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
              VALUES ('u1','a@b.c','Al','ph','/api/images/av99.webp','t')",
-            [],
-        )
-        .unwrap();
+        [],
+    )
+    .unwrap();
 }
 
 pub(super) fn seed_subtitle(pool: &Pool, data_dir: &Path, id: &str, vtt: &[u8]) {
@@ -48,19 +46,15 @@ pub(super) fn seed_subtitle(pool: &Pool, data_dir: &Path, id: &str, vtt: &[u8]) 
 }
 
 pub(super) fn user_count(pool: &Pool) -> i64 {
-    pool.get()
-        .unwrap()
-        .query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))
+    pool.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))
         .unwrap()
 }
 
 pub(super) fn subtitle_path(pool: &Pool, id: &str) -> Option<String> {
-    pool.get()
-        .unwrap()
-        .query_row(
-            "SELECT path FROM downloaded_subtitles WHERE id = ?1",
-            [id],
-            |r| r.get(0),
-        )
-        .ok()
+    pool.query_row(
+        "SELECT path FROM downloaded_subtitles WHERE id = ?1",
+        [id],
+        |r| r.get(0),
+    )
+    .ok()
 }

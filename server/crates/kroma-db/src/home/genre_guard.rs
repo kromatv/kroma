@@ -180,14 +180,10 @@ mod tests {
     #[test]
     fn a_translation_holding_one_genre_as_a_name_is_still_kept_by_it() {
         let p = seeded();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
+        p.sql(
+            "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
                  VALUES ('item','c2','en','tmdb','{\"genres\":\"Horror\"}',1)",
-                [],
-            )
-            .unwrap();
+        );
 
         let kept = ids_with_genres(&p, &["c2".to_string()], &["Horror".to_string()], &["item"]);
 

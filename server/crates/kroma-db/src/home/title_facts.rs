@@ -173,9 +173,7 @@ mod tests {
     #[test]
     fn a_movie_reads_its_genres_people_and_stamps() {
         let pool = seeded();
-        pool.get()
-            .unwrap()
-            .execute(
+        pool.execute(
                 "INSERT INTO items (id,kind,title,year,duration_ms,container,library,added_at,metadata) \
                  VALUES ('heat','movie','Heat',1995,10200000,'mkv','lib','2026-01-02T00:00:00Z',?1)",
                 params![serde_json::json!({
@@ -204,9 +202,7 @@ mod tests {
     #[test]
     fn a_movie_reads_what_tmdb_keeps_for_the_recommender_and_its_first_two_studios() {
         let pool = seeded();
-        pool.get()
-            .unwrap()
-            .execute(
+        pool.execute(
                 "INSERT INTO items (id,kind,title,year,duration_ms,container,library,added_at,metadata) \
                  VALUES ('dune','movie','Dune',2021,9300000,'mkv','lib','2026-01-02T00:00:00Z',?1)",
                 params![serde_json::json!({

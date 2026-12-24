@@ -14,7 +14,7 @@ pub use rollup::*;
 pub use sort::*;
 pub use write::*;
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct DownloadRow {
     pub id: String,
     pub client_id: String,

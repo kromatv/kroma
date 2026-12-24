@@ -36,6 +36,11 @@ impl TempPool {
         (self.pool, self.dir)
     }
 
+    /// Runs `script`, one statement or several, to put a test's rows in place.
+    pub fn sql(&self, script: &str) {
+        self.pool.get().unwrap().execute_batch(script).unwrap();
+    }
+
     /// A second pool over the SAME database, scoped to `grant` the way the
     /// supervisor scopes the one it hands a module's process.
     pub fn scoped(&self, module_id: &str, grant: &crate::Grant) -> Pool {

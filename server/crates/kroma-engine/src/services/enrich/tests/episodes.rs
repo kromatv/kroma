@@ -24,11 +24,10 @@ fn enrich_episodes_stores_text_in_every_language_and_the_guide() {
 
     enrich_show(&state, &langs);
 
-    let stale = db::translations::any_stale(&state.db, "episode", &[EPISODE_ID], &langs).unwrap();
-    assert!(!stale);
+    assert!(stale_langs(&state, "episode", EPISODE_ID, &langs).is_empty());
     assert!(!db::episode_guide_stale(&state.db, SHOW_ID, 1).unwrap());
     assert_eq!(db::season_casts(&state.db, SHOW_ID).unwrap()[&1].len(), 1);
-    assert!(!db::translations::any_stale(&state.db, SEASON, &["s1:1"], &langs).unwrap());
+    assert!(stale_langs(&state, SEASON, "s1:1", &langs).is_empty());
 }
 
 #[test]
@@ -38,9 +37,9 @@ fn a_script_locale_is_asked_under_the_tag_tmdb_knows_and_stored_under_its_own() 
 
     enrich_show(&state, &["zh-Hant"]);
 
-    let stored = db::translations::languages_for(&state.db, "episode", EPISODE_ID).unwrap();
+    let stored = db::translations::load_all(&state.db, "episode", &[EPISODE_ID]).unwrap();
     let asked = tmdb.requests();
-    assert_eq!(stored, ["zh-Hant"]);
+    assert!(stored[EPISODE_ID].keys().eq(["zh-Hant"]));
     assert!(asked.iter().any(|r| r.contains("language=zh-TW")));
     assert!(asked.iter().all(|r| !r.contains("Hant")));
 }
@@ -138,9 +137,8 @@ fn a_language_added_since_gets_its_text_its_gaps_and_the_season_s_characters() {
     enrich_show(&state, &["en", "fr"]);
 
     let cast = db::translations::resolve_one(&state.db, "season_cast", "s1:1", "fr").unwrap();
-    let stale = db::translations::any_stale(&state.db, "episode", &[EPISODE_ID], &["en", "fr"]);
-    let gap = db::translations::languages_for(&state.db, "episode_guide", "s1:1:2").unwrap();
+    let gap = db::translations::load_all(&state.db, "episode_guide", &["s1:1:2"]).unwrap();
     assert_eq!(cast.unwrap().characters, [Some("Walter".to_string())]);
-    assert!(!stale.unwrap());
-    assert!(gap.contains(&"fr".to_string()), "{gap:?}");
+    assert!(stale_langs(&state, "episode", EPISODE_ID, &["en", "fr"]).is_empty());
+    assert!(gap["s1:1:2"].contains_key("fr"), "{gap:?}");
 }

@@ -190,12 +190,10 @@ mod tests {
         );
         assert_eq!(movie_item_by_tmdb(&conn, 604).unwrap(), None);
         // An item with no metadata_core row has no tmdb_id to seek.
-        conn.execute(
+        p.sql(
             "INSERT INTO items (id, kind, title, container, library, added_at) \
              VALUES ('m2','movie','U','mkv','lib1','now')",
-            [],
-        )
-        .unwrap();
+        );
         assert_eq!(movie_item_by_tmdb(&conn, 0).unwrap(), None);
     }
 
@@ -305,12 +303,10 @@ mod tests {
         let conn = p.get().unwrap();
         seed_library(&conn);
         insert_movie_item(&conn, "m1", 603);
-        conn.execute(
+        p.sql(
             "INSERT INTO files (id,item_id,abs_path,container,edition,probed) \
              VALUES ('f1','m1','/media/m1.mkv','mkv','Extended',1)",
-            [],
-        )
-        .unwrap();
+        );
 
         let found = movie_files_by_tmdb(&conn, 603, None).unwrap();
 

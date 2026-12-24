@@ -61,11 +61,7 @@ fn a_subject_that_cannot_be_settled_settles_nothing_rather_than_failing() {
         &Audience::permission(Permission::RequestsManage),
         &asked_to_decide("req-7"),
     );
-    host.db()
-        .get()
-        .unwrap()
-        .execute("DROP TABLE notifications", [])
-        .unwrap();
+    host.db().execute("DROP TABLE notifications", []).unwrap();
 
     let settled = resolve(
         &host,

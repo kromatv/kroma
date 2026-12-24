@@ -170,16 +170,10 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,year,added_at) VALUES ('s1','lib','Severance',2022,'t')",
-                [],
-            )
-            .unwrap();
+            p.sql(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+                 INSERT INTO shows (id,library,title,year,added_at) VALUES ('s1','lib','Severance',2022,'t')",
+            );
             for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 2, 1)] {
                 conn.execute(
                     "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
@@ -204,13 +198,12 @@ mod tests {
     fn a_show_is_headed_by_the_widest_file_of_any_of_its_episodes() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
              INSERT INTO shows (id,library,title,year,added_at) VALUES ('s1','lib','Dark',2017,'t'); \
              INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
                VALUES ('e1','episode','Ep','mkv','lib','s1',1,1,'t'), ('e2','episode','Ep','mkv','lib','s1',1,2,'t');",
-        )
-        .unwrap();
+        );
         seed_probed_file(&conn, "f-e1", "e1", "/media/e1.mkv", 1920);
         seed_probed_file(&conn, "f-e2", "e2", "/media/e2.mkv", 3840);
         drop(conn);
@@ -226,7 +219,7 @@ mod tests {
     fn a_shows_headline_stream_errors_when_the_file_table_is_gone() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch("DROP TABLE files").unwrap();
+        p.sql("DROP TABLE files");
 
         assert!(representative_video(&conn, "s1").is_err());
     }

@@ -18,51 +18,14 @@ pub fn set_user_libraries(pool: &Pool, user_id: &str, scope: &LibraryScope) -> R
     )
 }
 
-const ITEM_LIBRARY: &str = "SELECT library FROM items WHERE id = ?1";
-
-pub fn item_library(pool: &Pool, item_id: &str) -> Result<Option<String>> {
-    pool.query_optional(ITEM_LIBRARY, params![item_id], |r| r.get(0))
-}
-
-const SHOW_LIBRARY: &str = "SELECT library FROM shows WHERE id = ?1";
-
-pub fn show_library(pool: &Pool, show_id: &str) -> Result<Option<String>> {
-    pool.query_optional(SHOW_LIBRARY, params![show_id], |r| r.get(0))
-}
-
-/// The library of the item `subject_id` names, or of the show when no item does.
-pub fn subject_library(pool: &Pool, subject_id: &str) -> Result<Option<String>> {
-    match item_library(pool, subject_id)? {
-        Some(library) => Ok(Some(library)),
-        None => show_library(pool, subject_id),
-    }
-}
-
 /// The library of each named item, skipping ids nothing matches.
 pub fn item_libraries(pool: &Pool, item_ids: &[String]) -> Result<HashMap<String, String>> {
-    libraries_of(pool, &["items"], item_ids)
-}
-
-/// The library of each named item or show, skipping ids nothing matches. An id
-/// that names both answers with the item's library, as [`subject_library`] does.
-pub fn subject_libraries(pool: &Pool, subject_ids: &[String]) -> Result<HashMap<String, String>> {
-    libraries_of(pool, &["items", "shows"], subject_ids)
-}
-
-fn libraries_of(pool: &Pool, tables: &[&str], ids: &[String]) -> Result<HashMap<String, String>> {
-    let conn = pool.get()?;
-    let mut out = HashMap::with_capacity(ids.len());
-    for table in tables {
-        let rows: Vec<(String, String)> = conn.query_in(
-            ids,
-            |ph| format!("SELECT id,library FROM {table} WHERE id IN ({ph})"),
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
-        for (id, library) in rows {
-            out.entry(id).or_insert(library);
-        }
-    }
-    Ok(out)
+    let rows: HashMap<String, String> = pool.get()?.query_in(
+        item_ids,
+        |ph| format!("SELECT id,library FROM items WHERE id IN ({ph})"),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(rows)
 }
 
 /// Every catalogue row matched to `tmdb_id`, as `(id, library)`: movie and video
@@ -108,34 +71,15 @@ mod tests {
 
     fn seeded() -> crate::testing::TempPool {
         let pool = temp_pool("visibility");
-        let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t');\
              INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('series','Series','shows','/s','t');\
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','A','mkv','films','t');\
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('e1','episode','B','mkv','series','t');\
              INSERT INTO shows (id,title,library,added_at) VALUES ('s1','S','series','t');\
              INSERT INTO users (id,email,username,password_hash,permissions,created_at) VALUES ('u1','a@b.c','alice','h','[\"playback\"]','t');",
-        )
-        .unwrap();
+        );
         pool
-    }
-
-    #[test]
-    fn a_title_reports_the_library_it_was_scanned_into() {
-        let pool = seeded();
-
-        assert_eq!(item_library(&pool, "m1").unwrap().as_deref(), Some("films"));
-        assert_eq!(
-            item_library(&pool, "e1").unwrap().as_deref(),
-            Some("series")
-        );
-        assert_eq!(
-            show_library(&pool, "s1").unwrap().as_deref(),
-            Some("series")
-        );
-        assert!(item_library(&pool, "ghost").unwrap().is_none());
-        assert!(show_library(&pool, "ghost").unwrap().is_none());
     }
 
     #[test]
@@ -151,35 +95,13 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_subject_reports_the_library_of_its_item_or_its_show() {
-        let pool = seeded();
-
-        let found =
-            subject_libraries(&pool, &["m1".into(), "s1".into(), "tmdb:603".into()]).unwrap();
-
-        assert_eq!(found.len(), 2);
-        assert_eq!(found.get("m1").map(String::as_str), Some("films"));
-        assert_eq!(found.get("s1").map(String::as_str), Some("series"));
-        assert_eq!(
-            subject_library(&pool, "m1").unwrap().as_deref(),
-            Some("films")
-        );
-        assert_eq!(
-            subject_library(&pool, "s1").unwrap().as_deref(),
-            Some("series")
-        );
-        assert!(subject_library(&pool, "tmdb:603").unwrap().is_none());
-    }
-
-    #[test]
     fn a_title_matched_in_two_libraries_answers_from_both() {
         let pool = seeded();
         let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m2','movie','A','mkv','series','t');\
              INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('item','m1',603,0),('item','m2',603,0),('item','e1',603,0),('show','s1',603,0);",
-        )
-        .unwrap();
+        );
 
         let mut movies = titles_by_tmdb(&conn, RequestKind::Movie, 603).unwrap();
         let shows = titles_by_tmdb(&conn, RequestKind::Show, 603).unwrap();

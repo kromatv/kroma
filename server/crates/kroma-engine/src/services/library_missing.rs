@@ -158,8 +158,6 @@ mod tests {
     fn gap_rows(state: &crate::state::SharedState) -> i64 {
         state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT COUNT(*) FROM library_gaps", [], |r| r.get(0))
             .unwrap()
     }
@@ -275,8 +273,6 @@ mod tests {
         meta.tmdb_id = tmdb_id;
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!(
                     "UPDATE shows SET metadata = json('{}') WHERE id = '{show_id}'",

@@ -21,15 +21,13 @@ fn rated(tmdb: u64, title: &str) -> Metadata {
     }
 }
 
-fn seed(p: &crate::Pool) {
-    let conn = p.get().unwrap();
-    conn.execute_batch(
+fn seed(p: &crate::testing::TempPool) {
+    p.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
          INSERT INTO items (id,kind,title,container,library,added_at)
            VALUES ('m1','movie','Dune','mkv','lib','t');
          INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-    )
-    .unwrap();
+    );
 }
 
 #[test]

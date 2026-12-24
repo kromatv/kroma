@@ -95,14 +95,12 @@ mod tests {
         let user = seeded_user(&pool);
         crate::upsert_progress(&pool, &user, "c1", 7_000_000, Some(7_200_000)).unwrap();
         crate::upsert_progress(&pool, &user, "c2", 600_000, Some(7_200_000)).unwrap();
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+        pool.execute(
+            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                  VALUES ('p1',?1,'e1','episode','T',100,200)",
-                params![user],
-            )
-            .unwrap();
+            params![user],
+        )
+        .unwrap();
 
         let events = viewing_events(&pool, 90).unwrap();
 
@@ -117,9 +115,7 @@ mod tests {
     fn a_title_saved_to_the_list_comes_back_as_saved_at_its_date() {
         let pool = seeded();
         let user = seeded_user(&pool);
-        pool.get()
-            .unwrap()
-            .execute(
+        pool.execute(
                 "INSERT INTO my_list (user_id,item_id,added_at) VALUES (?1,'c1','2026-01-02T00:00:00Z')",
                 params![user],
             )

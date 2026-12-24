@@ -42,17 +42,11 @@ mod tests {
         let rows: Vec<crate::db::WantedRow> = (0..count)
             .map(|n| crate::db::WantedRow {
                 id: format!("m{n}"),
-                request_id: None,
                 kind: "movie".into(),
                 tmdb_id: 1000 + n,
-                imdb_id: None,
                 title: "M".into(),
-                year: None,
-                season: None,
-                episode: None,
-                air_date: None,
                 status: "available".into(),
-                last_search_at: None,
+                ..crate::db::WantedRow::default()
             })
             .collect();
         crate::db::insert_wanted(&state.db, &rows, 0).unwrap();

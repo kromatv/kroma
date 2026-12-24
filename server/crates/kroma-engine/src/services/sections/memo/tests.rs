@@ -20,8 +20,6 @@ fn viewer(state: &SharedState, name: &str) -> String {
 fn retitle_silently(state: &SharedState, id: &str, title: &str) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!("UPDATE items SET title = '{title}' WHERE id = '{id}'"),
             [],
@@ -310,8 +308,6 @@ fn a_viewer_whose_watch_state_moved_where_no_stamp_sees_is_built_again() {
 fn someone_else_played(state: &SharedState) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
              VALUES ('p1','someone-else','m1','movie','T',0,100)",

@@ -29,17 +29,14 @@ async fn fake_acquisition(answer: serde_json::Value) -> (String, Asked) {
 fn wants_an_episode(host: &StubHost) {
     let row = db::WantedRow {
         id: db::unit_id("episode", SHOW, Some(1), Some(1)),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id: SHOW,
-        imdb_id: None,
         title: "Show".into(),
-        year: None,
         season: Some(1),
         episode: Some(1),
         air_date: Some("2020-01-01".into()),
         status: "wanted".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     };
     db::insert_wanted(host.db(), &[row], 1).unwrap();
 }
@@ -102,14 +99,7 @@ fn a_module_that_cannot_be_reached_is_reported_as_failed() {
 fn next_search_after(units: &[EpisodeRef], status: &str) -> Option<i64> {
     let _tmdb = tmdb();
     let host = host();
-    monitor(
-        &host,
-        RequestKind::Movie,
-        MOVIE,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    monitor_movie(&host, &MonitorBody::default());
     exec(
         &host,
         &format!("UPDATE wanted SET status = '{status}', next_search_at = 99"),

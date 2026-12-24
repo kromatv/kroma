@@ -75,10 +75,7 @@ fn reload_picks_up_direct_db_writes() {
 fn a_store_that_cannot_be_read_falls_back_to_the_built_in_defaults() {
     let pool = test_pool();
     crate::db::settings_set(&pool, "serverName", &json!("Stored")).unwrap();
-    pool.get()
-        .unwrap()
-        .execute_batch("DROP TABLE settings")
-        .unwrap();
+    pool.sql("DROP TABLE settings");
 
     let s = Settings::load(&pool);
     assert_eq!(s.get("serverName"), json!("KROMA"));
@@ -90,10 +87,7 @@ fn a_store_that_cannot_be_read_falls_back_to_the_built_in_defaults() {
 #[test]
 fn a_write_that_fails_reads_no_key_of_a_table_that_did_not_read() {
     let pool = test_pool();
-    pool.get()
-        .unwrap()
-        .execute_batch("DROP TABLE settings")
-        .unwrap();
+    pool.sql("DROP TABLE settings");
     let s = Settings::load(&pool);
 
     let before = s.stored("libraries");
@@ -111,13 +105,10 @@ fn a_write_that_fails_reads_no_key_of_a_table_that_did_not_read() {
 fn a_table_that_reads_again_is_read_the_next_time_a_key_is_asked_for() {
     let pool = test_pool();
     crate::db::settings_set(&pool, "serverName", &json!("Stored")).unwrap();
-    let conn = pool.get().unwrap();
-    conn.execute_batch("ALTER TABLE settings RENAME TO settings_away")
-        .unwrap();
+    pool.sql("ALTER TABLE settings RENAME TO settings_away");
     let s = Settings::load(&pool);
     let during = (s.stored("serverName"), s.get("serverName"));
-    conn.execute_batch("ALTER TABLE settings_away RENAME TO settings")
-        .unwrap();
+    pool.sql("ALTER TABLE settings_away RENAME TO settings");
 
     let after = (s.get("serverName"), s.stored("serverName"));
 
@@ -128,13 +119,7 @@ fn a_table_that_reads_again_is_read_the_next_time_a_key_is_asked_for() {
 #[test]
 fn a_stored_value_that_is_not_json_is_unread_until_it_is_written_again() {
     let pool = test_pool();
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO settings (key,value,updated_at) VALUES ('serverName','{','now')",
-            [],
-        )
-        .unwrap();
+    pool.sql("INSERT INTO settings (key,value,updated_at) VALUES ('serverName','{','now')");
     let s = Settings::load(&pool);
 
     let read = (s.stored("serverName"), s.stored("timezone").is_some());
@@ -163,14 +148,10 @@ fn cloned_handle_shares_the_same_map() {
 }
 
 fn holding_a_library(pool: &TempPool) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO libraries (id,name,kind,path,added_at) \
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) \
              VALUES ('lib-owner','Films','movies','/a','t')",
-            [],
-        )
-        .unwrap();
+    );
 }
 
 #[test]

@@ -95,9 +95,7 @@ fn an_identity_on_an_account_that_waits_does_not_sign_in_as_it() {
     let p = pool();
     let user = member(&p, "lea@test.dev", "lea");
     link(&p, &user, &lea()).unwrap();
-    p.get()
-        .unwrap()
-        .execute("UPDATE users SET waiting = 1 WHERE id = ?1", [&user])
+    p.execute("UPDATE users SET waiting = 1 WHERE id = ?1", [&user])
         .unwrap();
 
     let outcome = admitted(&p, &provider(), lea(), &Intent::SignIn { invite: None });

@@ -162,17 +162,15 @@ mod tests {
     fn wanted(id: &str, episode: u32, air: Option<&str>) -> WantedRow {
         WantedRow {
             id: id.into(),
-            request_id: None,
             kind: "episode".into(),
             tmdb_id: SEVERANCE,
-            imdb_id: None,
             title: "Severance".into(),
             year: Some(2022),
             season: Some(1),
             episode: Some(episode),
             air_date: air.map(str::to_string),
             status: "wanted".into(),
-            last_search_at: None,
+            ..WantedRow::default()
         }
     }
 
@@ -205,19 +203,13 @@ mod tests {
             tmdb_id,
             title: title.into(),
             year: Some(2022),
-            poster_url: None,
             seasons: vec![1],
             monitor_new_seasons: true,
             min_availability: MinAvailability::Released,
-            last_season: None,
-            added_by: None,
             added_at: 1,
             updated_at: 1,
-            original_language: None,
             air_status: Some("Returning Series".into()),
-            refreshed_at: None,
-            known_episodes: Default::default(),
-            aliases: Vec::new(),
+            ..MonitoredTitle::default()
         }
     }
 
@@ -246,11 +238,10 @@ mod tests {
         let p = pool();
         let conn = p.get().unwrap();
         seed(&conn);
-        conn.execute_batch(
+        p.sql(
             "UPDATE shows SET year = NULL WHERE id = 's1';
              UPDATE metadata_core SET release_date = '2022-02-17' WHERE subject_id = 's1';",
-        )
-        .unwrap();
+        );
 
         let rows = library_index(&conn, "2026-01-10").unwrap();
 

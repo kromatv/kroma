@@ -33,8 +33,6 @@ fn a_new_database_starts_with_the_pace_table() {
     kroma::db::migrate_store(&pool, "t", MIGRATIONS, STEPS).unwrap();
 
     let paced: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM indexer_pace", [], |r| r.get(0))
         .unwrap();
     assert_eq!(paced, 0);

@@ -38,15 +38,10 @@ pub(super) fn file(id: &str, abs: &str, probed: bool) -> MediaFile {
         container: "mkv".into(),
         duration_ms: if probed { Some(7_200_000) } else { None },
         video: if probed { Some(video()) } else { None },
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         size: Some(1000),
-        edition: None,
         probed,
-        unreadable: None,
-        edition_id: None,
         abs_path: Some(abs.into()),
+        ..MediaFile::default()
     }
 }
 
@@ -56,28 +51,10 @@ pub(super) fn movie(id: &str, title: &str, library: &str, files: Vec<MediaFile>)
         title: title.into(),
         kind: Kind::Movie,
         year: Some(2021),
-        duration_ms: None,
-        container: String::new(),
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         library: library.into(),
-        show_id: None,
-        show_title: None,
-        season: None,
-        episode: None,
-        episode_end: None,
-        episode_title: None,
-        rel_path: None,
         added_at: "t".into(),
-        metadata: None,
-        abs_path: None,
         files,
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     }
 }
 
@@ -95,7 +72,6 @@ pub(super) fn meta(tmdb: u64, title: &str) -> Metadata {
         tmdb_id: tmdb,
         imdb_id: Some("tt1".into()),
         title: Some(title.into()),
-        tagline: None,
         overview: Some("an overview".into()),
         release_date: Some("2021-01-01".into()),
         genres: vec!["Science Fiction".into()],
@@ -103,18 +79,12 @@ pub(super) fn meta(tmdb: u64, title: &str) -> Metadata {
         rating: Some(8.0),
         certification: Some("PG-13".into()),
         poster_url: Some("/api/images/p.webp".into()),
-        backdrop_url: None,
-        logo_url: None,
-        theme_url: None,
         cast: vec![CastMember {
             name: "Timothee".into(),
             tmdb_id: None,
             character: Some("Paul".into()),
             profile_url: None,
         }],
-        crew: vec![],
-        keywords: vec![],
-        tvdb_id: None,
         tmdb_url: "https://tmdb/1".into(),
         ..Metadata::blank()
     }
@@ -124,14 +94,9 @@ pub(super) fn show(id: &str, library: &str) -> Show {
     Show {
         id: id.into(),
         title: "Severance".into(),
-        year: None,
         library: library.into(),
-        season_count: 0,
-        episode_count: 0,
-        video: None,
         added_at: "t".into(),
-        metadata: None,
-        progress: None,
+        ..Show::default()
     }
 }
 

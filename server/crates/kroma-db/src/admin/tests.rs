@@ -19,13 +19,11 @@ fn settings_upsert_and_readback() {
 fn a_row_that_is_not_json_is_named_and_not_passed_over() {
     let p = pool();
     settings_set(&p, "serverName", &serde_json::json!("My KROMA")).unwrap();
-    p.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO settings (key,value,updated_at) VALUES ('libraries','[{',?1)",
-            params![now_or_blank()],
-        )
-        .unwrap();
+    p.execute(
+        "INSERT INTO settings (key,value,updated_at) VALUES ('libraries','[{',?1)",
+        params![now_or_blank()],
+    )
+    .unwrap();
 
     let stored = settings_all(&p).unwrap();
 
@@ -49,23 +47,23 @@ fn admin_users_roles_and_mutations() {
     assert!(owner_row.last_seen.is_none());
 
     assert_eq!(
-        get_user(&p, &member.id).unwrap().unwrap().username,
+        crate::user_by_id(&p, &member.id).unwrap().unwrap().username,
         "member"
     );
-    assert!(get_user(&p, "missing").unwrap().is_none());
+    assert!(crate::user_by_id(&p, "missing").unwrap().is_none());
     update_user_permissions(
         &p,
         &member.id,
         &[Permission::Playback, Permission::RequestsCreate],
     )
     .unwrap();
-    assert!(get_user(&p, &member.id)
+    assert!(crate::user_by_id(&p, &member.id)
         .unwrap()
         .unwrap()
         .can(Permission::RequestsCreate));
     set_user_username(&p, &member.id, "renamed").unwrap();
     assert_eq!(
-        get_user(&p, &member.id).unwrap().unwrap().username,
+        crate::user_by_id(&p, &member.id).unwrap().unwrap().username,
         "renamed"
     );
     touch_last_seen(&p, &member.id).unwrap();

@@ -160,14 +160,6 @@ pub fn set_season_cast(pool: &Pool, show_id: &str, season: u32, cast: &[CastMemb
     )
 }
 
-pub fn seasons_with_cast(pool: &Pool, show_id: &str) -> Result<std::collections::HashSet<u32>> {
-    pool.query_map(
-        "SELECT season FROM season_meta WHERE show_id = ?1",
-        params![show_id],
-        |r| r.get::<_, u32>(0),
-    )
-}
-
 pub fn season_casts(pool: &Pool, show_id: &str) -> Result<HashMap<u32, Vec<CastMember>>> {
     let conn = pool.get()?;
     let mut stmt = conn.prepare("SELECT season,casts FROM season_meta WHERE show_id = ?1")?;
@@ -252,19 +244,10 @@ mod tests {
     #[test]
     fn character_names_follow_the_person_when_the_cast_has_moved_on() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
+        );
         let mut core = meta(603, "Dune");
         core.cast = vec![cast_member("Chalamet"), cast_member("Ferguson")];
         store_localized(&p, metadata_core::ITEM, "m1", &core, &HashMap::new()).unwrap();
@@ -298,19 +281,10 @@ mod tests {
     #[test]
     fn a_language_that_was_not_asked_for_keeps_what_it_had() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
+        );
         let core = meta(603, "Dune");
         let mut both = HashMap::new();
         both.insert("en".to_string(), core.clone());
@@ -337,19 +311,10 @@ mod tests {
     #[test]
     fn a_language_tmdb_has_nothing_for_is_asked_once_and_not_again() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
+        );
         let core = meta(603, "Dune");
         let mut first = HashMap::new();
         first.insert("en".to_string(), core.clone());
@@ -380,19 +345,10 @@ mod tests {
     #[test]
     fn a_language_added_later_is_filled_without_moving_the_core() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
+        );
         let mut core = meta(603, "Dune");
         core.poster_url = Some("/en.webp".to_string());
         let mut first = HashMap::new();
@@ -420,24 +376,11 @@ mod tests {
     #[test]
     fn metadata_write_localized_and_reset() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
         set_item_metadata(&p, "m1", &meta(603, "Dune")).unwrap();
         set_show_metadata(&p, "s1", &meta(1396, "Show")).unwrap();
 
@@ -482,24 +425,11 @@ mod tests {
     #[test]
     fn set_item_and_show_title_rename_the_catalog_row() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','2001','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','2001','mkv','lib','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
         set_item_title(&p, "m1", "2001: A Space Odyssey").unwrap();
         set_show_title(&p, "s1", "Severance").unwrap();
         assert_eq!(
@@ -507,8 +437,6 @@ mod tests {
             "2001: A Space Odyssey"
         );
         let show_title: String = p
-            .get()
-            .unwrap()
             .query_row("SELECT title FROM shows WHERE id = 's1'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(show_title, "Severance");
@@ -517,25 +445,12 @@ mod tests {
     #[test]
     fn season_cast_and_clear_metadata() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
-        }
-        assert!(seasons_with_cast(&p, "s1").unwrap().is_empty());
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
+        assert!(season_casts(&p, "s1").unwrap().is_empty());
         let cast = vec![CastMember {
             name: "Adam".into(),
             tmdb_id: None,
@@ -545,11 +460,10 @@ mod tests {
         set_season_cast(&p, "s1", 1, &cast).unwrap();
         set_season_cast(&p, "s1", 2, &cast).unwrap();
         set_season_cast(&p, "s1", 1, &cast).unwrap(); // idempotent upsert
-        let mut seasons: Vec<u32> = seasons_with_cast(&p, "s1").unwrap().into_iter().collect();
+        let casts = season_casts(&p, "s1").unwrap();
+        let mut seasons: Vec<u32> = casts.keys().copied().collect();
         seasons.sort_unstable();
         assert_eq!(seasons, vec![1, 2]);
-        let casts = season_casts(&p, "s1").unwrap();
-        assert_eq!(casts.len(), 2);
         assert_eq!(casts[&1][0].name, "Adam");
 
         set_item_metadata(&p, "m1", &meta(603, "Dune")).unwrap();
@@ -580,7 +494,7 @@ mod tests {
             .unwrap()
             .is_none());
         assert!(!crate::has_vector(&p, "m1").unwrap());
-        assert!(seasons_with_cast(&p, "s1").unwrap().is_empty());
+        assert!(season_casts(&p, "s1").unwrap().is_empty());
     }
 
     #[test]

@@ -130,8 +130,6 @@ fn a_stored_list_whose_row_is_not_json_keeps_the_library() {
     let watched = a_film_the_viewer_stopped_in(&state, root.path());
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE settings SET value = '[{' WHERE key = 'libraries'",
             [],

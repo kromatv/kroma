@@ -69,8 +69,6 @@ fn a_write_to_another_table_keeps_the_session_in_memory() {
     username(&signed.cache);
     signed
         .pool
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO settings (key, value, updated_at) VALUES ('k', 'v', 't')",
             [],

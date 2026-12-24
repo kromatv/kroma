@@ -123,13 +123,10 @@ fn a_players_writes_during_many_merges_are_all_kept() {
 fn a_page_whose_second_state_fails_leaves_nothing_of_its_first_state() {
     let (pool, ana) = a_film_with_a_library_and_an_account();
     a_film(&pool, "ronin");
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TRIGGER no_list BEFORE INSERT ON my_list \
+    pool.sql(
+        "CREATE TRIGGER no_list BEFORE INSERT ON my_list \
              BEGIN SELECT RAISE(ABORT, 'the disk is full'); END",
-        )
-        .unwrap();
+    );
     let page = [
         (Place::Title("heat"), stopped(600_000, LAST_WEEK)),
         (Place::Title("ronin"), favourite()),

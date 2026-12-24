@@ -248,14 +248,12 @@ mod tests {
         let pool = seeded();
         let user = seeded_user(&pool);
         crate::upsert_progress(&pool, &user, "c1", 600_000, Some(7_200_000)).unwrap();
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+        pool.execute(
+            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                  VALUES ('p1',?1,'c1','movie','T',0,500)",
-                params![user],
-            )
-            .unwrap();
+            params![user],
+        )
+        .unwrap();
 
         let seen = engagements(&pool, &user, 90).unwrap();
 

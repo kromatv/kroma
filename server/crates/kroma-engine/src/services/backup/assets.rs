@@ -253,28 +253,24 @@ mod tests {
     fn an_avatar_that_is_not_a_cached_image_is_not_gathered() {
         let (pool, dir) = fresh("gather");
         seed_user_with_avatar(&pool, dir.path());
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
+        pool.execute(
+            "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
                  VALUES ('u2','b@b.c','Bo','ph','https://gravatar.example/x.png','t')",
-                [],
-            )
-            .unwrap();
+            [],
+        )
+        .unwrap();
 
         let mut doc = crate::db::export_portable(&pool, pool.path().parent().unwrap()).unwrap();
         let files = gather(&mut doc, dir.path());
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].name, "av99.webp");
 
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
+        pool.execute(
+            "INSERT INTO users (id,email,username,password_hash,avatar_url,created_at) \
                  VALUES ('u3','c@b.c','Cy','ph','/api/images/av99.webp','t')",
-                [],
-            )
-            .unwrap();
+            [],
+        )
+        .unwrap();
         let mut doc = crate::db::export_portable(&pool, pool.path().parent().unwrap()).unwrap();
         assert_eq!(gather(&mut doc, dir.path()).len(), 1);
     }

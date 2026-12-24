@@ -2,7 +2,7 @@
 //!
 //! One row per title (movie OR show) in `item_vectors`, stored L2-normalized so
 //! cosine similarity is a plain dot product. Past ~50k items, swap
-//! [`load_vectors`] for an ANN index; the public functions stay the same.
+//! [`load_vectors`] for an ANN index.
 
 use std::collections::HashSet;
 
@@ -10,14 +10,12 @@ use super::{now_or_blank, params, Pool, Result};
 
 mod phrases;
 mod recommendations;
-mod search;
 
 #[cfg(test)]
 mod test_support;
 
 pub use phrases::*;
 pub use recommendations::*;
-pub use search::*;
 
 /// Insert/replace one title's embedding. `vec` MUST already be L2-normalized.
 /// An empty `vec` is what an embedder that did not answer returns: it stores
@@ -90,6 +88,16 @@ pub fn load_vectors(pool: &Pool) -> Result<Vec<(String, Vec<f32>)>> {
             blob_to_vec(&r.get::<_, Vec<u8>>(1)?),
         ))
     })
+}
+
+const RECENTLY_WATCHED: &str = "SELECT item_id FROM play_history \
+    WHERE user_id = ?1 AND item_id IS NOT NULL \
+    GROUP BY item_id ORDER BY MAX(ended_at) DESC LIMIT 50";
+
+/// Most-recently-watched distinct item ids for one user (newest first, capped):
+/// the taste window for "For You" and the section generator.
+pub fn recent_watched_ids(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
+    pool.query_map(RECENTLY_WATCHED, params![user_id], |r| r.get(0))
 }
 
 fn vec_to_blob(v: &[f32]) -> Vec<u8> {

@@ -196,8 +196,6 @@ pub(crate) fn test_state_forcing_https(port: u16) -> SharedState {
 pub(crate) fn seed_library(state: &SharedState, id: &str, kind: &str) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) \
@@ -212,22 +210,13 @@ pub(crate) fn seed_library(state: &SharedState, id: &str, kind: &str) {
 /// (non-existent) file path so cache-invalidation paths have something to touch.
 pub(crate) fn seed_movie(state: &SharedState, id: &str) {
     seed_library(state, "lib-movies", "movies");
-    let conn = state.db.get().unwrap();
-    conn.execute(
-        &format!(
-            "INSERT INTO items (id,kind,title,container,library,abs_path,added_at) \
+    state.sql(&format!(
+        "INSERT INTO items (id,kind,title,container,library,abs_path,added_at) \
              VALUES ('{id}','movie','Title {id}','mkv','lib-movies','/media/{id}.mkv','t')"
-        ),
-        [],
-    )
-    .unwrap();
-    conn.execute(
-        &format!(
-            "INSERT INTO files (id,item_id,abs_path) VALUES ('{id}-f','{id}','/media/{id}.mkv')"
-        ),
-        [],
-    )
-    .unwrap();
+    ));
+    state.sql(&format!(
+        "INSERT INTO files (id,item_id,abs_path) VALUES ('{id}-f','{id}','/media/{id}.mkv')"
+    ));
 }
 
 /// Insert a show plus one episode under season 1 (creating a `shows` library if
@@ -238,27 +227,20 @@ pub(crate) fn seed_show_episode(
     ep_id: &str,
 ) -> (String, String) {
     seed_library(state, "lib-shows", "shows");
-    let conn = state.db.get().unwrap();
-    conn.execute(
+    state.sql(
         &format!(
             "INSERT INTO shows (id,library,title,added_at) VALUES ('{show_id}','lib-shows','Show {show_id}','t')"
         ),
-        [],
-    )
-    .unwrap();
-    conn.execute(
+    );
+    state.sql(
         &format!(
             "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,abs_path,added_at) \
              VALUES ('{ep_id}','episode','Ep {ep_id}','mkv','lib-shows','{show_id}',1,1,'/media/{ep_id}.mkv','t')"
         ),
-        [],
-    )
-    .unwrap();
-    conn.execute(
+    );
+    state.sql(
         &format!("INSERT INTO files (id,item_id,abs_path) VALUES ('{ep_id}-f','{ep_id}','/media/{ep_id}.mkv')"),
-        [],
-    )
-    .unwrap();
+    );
     (show_id.to_string(), ep_id.to_string())
 }
 
@@ -279,8 +261,6 @@ pub(crate) fn seed_task(
     };
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT INTO pipeline_tasks \
@@ -299,8 +279,6 @@ pub(crate) fn seed_play(state: &SharedState, user_id: &str, item_id: &str, ended
     let id = format!("h-{}", SEQ.fetch_add(1, Ordering::Relaxed));
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at,watched_ms) \
@@ -598,4 +576,10 @@ fn base64_standard(bytes: &[u8]) -> String {
         }
     }
     out
+}
+
+impl AppState {
+    pub(crate) fn sql(&self, script: &str) {
+        self.db.get().unwrap().execute_batch(script).unwrap();
+    }
 }

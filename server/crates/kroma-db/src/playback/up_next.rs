@@ -141,11 +141,9 @@ mod tests {
         let (pool, uid) = pool_with_user();
         {
             let conn = pool.get().unwrap();
-            conn.execute(
+            pool.sql(
                 "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            );
             for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 1, 3)] {
                 conn.execute(
                     "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
@@ -214,14 +212,10 @@ mod tests {
     fn a_resume_row_on_something_that_is_not_an_episode_falls_back_to_the_first() {
         let (pool, uid) = pool_with_user();
         seed_show(&pool, "s1", "e", 3);
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,show_id,added_at) \
+        pool.sql(
+            "INSERT INTO items (id,kind,title,container,library,show_id,added_at) \
                  VALUES ('extra','video','Behind the scenes','mkv','lib','s1','t')",
-                [],
-            )
-            .unwrap();
+        );
         upsert_progress(&pool, &uid, "extra", 60_000, Some(600_000)).unwrap();
 
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())

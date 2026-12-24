@@ -83,14 +83,10 @@ fn a_viewer_who_is_deleted_takes_their_reactions_with_them() {
     let ann = viewer(&pool, "ann");
     react(&pool, &ann, ("dune", Reaction::Love)).unwrap();
 
-    pool.get()
-        .unwrap()
-        .execute("DELETE FROM users WHERE id = ?1", params![ann])
+    pool.execute("DELETE FROM users WHERE id = ?1", params![ann])
         .unwrap();
 
     let left: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM reactions", [], |r| r.get(0))
         .unwrap();
     assert_eq!(left, 0);

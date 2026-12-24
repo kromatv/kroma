@@ -114,8 +114,7 @@ mod tests {
 
     fn seeded() -> crate::testing::TempPool {
         let pool = temp_pool("notif-subjects");
-        let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "INSERT INTO users (id,email,username,avatar_url,password_hash,permissions,created_at) \
                VALUES ('u1','a@b.c','ana','/api/images/ana.webp','h','[\"playback\"]','t'); \
              INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t'); \
@@ -127,8 +126,7 @@ mod tests {
                VALUES ('item-9','movie','Dune','mkv','films','t'); \
              INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) \
                VALUES ('item','item-9',42,0);",
-        )
-        .unwrap();
+        );
         pool
     }
 

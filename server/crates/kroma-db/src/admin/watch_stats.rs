@@ -260,14 +260,12 @@ mod tests {
     }
 
     fn seed_poster(pool: &Pool, subject_kind: &str, subject_id: &str, url: &str) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO metadata_core (subject_kind,subject_id,poster_url,updated_at) \
+        pool.execute(
+            "INSERT INTO metadata_core (subject_kind,subject_id,poster_url,updated_at) \
                  VALUES (?1,?2,?3,0)",
-                rusqlite::params![subject_kind, subject_id, url],
-            )
-            .unwrap();
+            rusqlite::params![subject_kind, subject_id, url],
+        )
+        .unwrap();
     }
 
     #[test]

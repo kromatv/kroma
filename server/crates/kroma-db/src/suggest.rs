@@ -193,13 +193,9 @@ mod tests {
     #[test]
     fn a_row_written_before_the_record_reads_as_asked_for_the_two_languages_that_existed() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO item_suggestions (item_id, item_ids, updated_at) VALUES ('m1', '[\"a\"]', 0)",
-                [],
-            )
-            .unwrap();
+        p.sql(
+            "INSERT INTO item_suggestions (item_id, item_ids, updated_at) VALUES ('m1', '[\"a\"]', 0)",
+        );
 
         let row = get_suggestion(&p, "m1").unwrap().unwrap();
 

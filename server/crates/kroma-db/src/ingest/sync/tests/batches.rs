@@ -39,12 +39,10 @@ fn write_batch(p: &Pool, library: &Library, items: &[MediaItem]) -> Result<usize
 }
 
 fn stored_kind(p: &Pool, library: &str) -> String {
-    p.get()
-        .unwrap()
-        .query_row("SELECT kind FROM libraries WHERE id = ?1", [library], |r| {
-            r.get(0)
-        })
-        .unwrap()
+    p.query_row("SELECT kind FROM libraries WHERE id = ?1", [library], |r| {
+        r.get(0)
+    })
+    .unwrap()
 }
 
 #[test]
@@ -133,8 +131,6 @@ fn a_batch_resets_a_file_that_was_sent_back_for_a_probe() {
 
     assert_eq!(written, 1);
     let duration: Option<i64> = p
-        .get()
-        .unwrap()
         .query_row("SELECT duration_ms FROM files WHERE id = 'f1'", [], |r| {
             r.get(0)
         })
@@ -145,13 +141,10 @@ fn a_batch_resets_a_file_that_was_sent_back_for_a_probe() {
 #[test]
 fn a_batch_that_cannot_write_a_file_leaves_none_of_its_rows() {
     let p = pool();
-    p.get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TRIGGER no_file_insert BEFORE INSERT ON files \
+    p.sql(
+        "CREATE TRIGGER no_file_insert BEFORE INSERT ON files \
              BEGIN SELECT RAISE(ABORT, 'refused'); END",
-        )
-        .unwrap();
+    );
 
     let refused = write_batch(&p, &lib("lib"), &[dune()]);
 

@@ -168,10 +168,7 @@ mod tests {
         m.register(&TEST_BUILTIN);
         m.update_schedule(&pool, JobKey("test.job"), None, Some(false))
             .unwrap();
-        pool.get()
-            .unwrap()
-            .execute("DELETE FROM job_schedules", [])
-            .unwrap();
+        pool.sql("DELETE FROM job_schedules");
 
         m.reload_schedules(&pool);
 
@@ -199,10 +196,7 @@ mod tests {
             None,
         )
         .unwrap();
-        pool.get()
-            .unwrap()
-            .execute("DELETE FROM job_schedules", [])
-            .unwrap();
+        pool.sql("DELETE FROM job_schedules");
 
         m.reload_schedules(&pool);
 
@@ -292,10 +286,7 @@ mod tests {
         let pool = test_pool();
         let mut m = JobManager::new();
         m.register(&TEST_BUILTIN);
-        pool.get()
-            .unwrap()
-            .execute("DROP TABLE job_schedules", [])
-            .unwrap();
+        pool.sql("DROP TABLE job_schedules");
 
         m.load_schedules(&pool);
         assert_eq!(

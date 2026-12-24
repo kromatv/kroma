@@ -50,8 +50,6 @@ mod tests {
         let after = finished(&pool).unwrap();
 
         let row: (i64, Option<String>) = pool
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT attempts, last_error FROM upgrade_tasks WHERE name = 'move_artwork'",
                 [],

@@ -14,14 +14,12 @@ fn renamed(title: &str) -> TitleEdit {
 
 fn catalog() -> TempPool {
     let pool = temp_pool("title-edits");
-    let conn = pool.get().unwrap();
-    conn.execute_batch(
+    pool.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
          INSERT INTO items (id,kind,title,year,container,library,added_at) \
              VALUES ('m1','movie','tape.03','2004','mkv','lib','t');
          INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-    )
-    .unwrap();
+    );
     pool
 }
 
@@ -155,21 +153,15 @@ fn read_beside(pool: &TempPool, files: Vec<(&'static str, &str, TitleEdit)>) {
 fn in_file() -> TitleEdit {
     TitleEdit {
         title: Some("Tape three".into()),
-        original_title: None,
-        sort_title: None,
-        tagline: None,
         overview: Some("Found in the attic.".into()),
         year: Some(2004),
-        released: None,
         genres: Some(vec!["Family".into()]),
-        directors: None,
-        content_rating: None,
-        cast: None,
         studios: Some(vec!["Home Video".into()]),
         countries: Some(vec!["GB".into()]),
         original_language: Some("en".into()),
         runtime: Some(42),
         tags: Some(vec!["Home videos".into()]),
+        ..TitleEdit::default()
     }
 }
 
@@ -212,13 +204,10 @@ fn the_file_beside_a_title_the_provider_matched_comes_before_the_provider() {
         &pool,
         vec![(ITEM, "m1", in_file()), (SHOW, "s1", renamed("Our show"))],
     );
-    let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO metadata_core (subject_kind, subject_id, tmdb_id, updated_at) \
          VALUES ('item', 'm1', 949, 0), ('show', 's1', NULL, 0)",
-        [],
-    )
-    .unwrap();
+    );
 
     let (items, shows) = crate::index_snapshot(&pool).unwrap();
 
@@ -229,12 +218,7 @@ fn the_file_beside_a_title_the_provider_matched_comes_before_the_provider() {
 #[test]
 fn a_stored_edit_that_cannot_be_read_is_passed_over() {
     let pool = catalog();
-    let conn = pool.get().unwrap();
-    conn.execute(
-        "INSERT INTO title_edits VALUES ('item', 'm1', 'not json', 0)",
-        [],
-    )
-    .unwrap();
+    pool.sql("INSERT INTO title_edits VALUES ('item', 'm1', 'not json', 0)");
 
     let (items, _) = crate::index_snapshot(&pool).unwrap();
 

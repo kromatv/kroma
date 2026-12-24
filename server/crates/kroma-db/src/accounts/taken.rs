@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn a_name_check_that_cannot_read_the_table_refuses_rather_than_reporting_free() {
         let p = pool();
-        p.get().unwrap().execute_batch("DROP TABLE users").unwrap();
+        p.sql("DROP TABLE users");
 
         assert!(username_taken(&p, "alice", None).is_err());
         assert!(username_taken(&p, "alice", Some("u1")).is_err());

@@ -3,17 +3,13 @@ use super::*;
 fn row(id: &str, season: Option<u32>, episode: Option<u32>, status: &str) -> WantedRow {
     WantedRow {
         id: id.into(),
-        request_id: None,
         kind: if season.is_some() { "episode" } else { "movie" }.into(),
         tmdb_id: 7,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season,
         episode,
-        air_date: None,
         status: status.into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 

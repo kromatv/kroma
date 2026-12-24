@@ -29,8 +29,6 @@ fn ana_unmarks_heat_a_day_after_she_watched_it(world: &World) {
     world
         .state
         .db
-        .get()
-        .unwrap()
         .execute("UPDATE watch_removals SET removed_at = ?1", [REMOVED_AT])
         .unwrap();
 }

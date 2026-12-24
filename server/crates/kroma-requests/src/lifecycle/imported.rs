@@ -84,7 +84,7 @@ fn settle_request<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
 mod tests {
     use super::*;
     use crate::lifecycle::test_fixtures::wanted;
-    use crate::lifecycle::test_support::{insert_req, status_of_req, test_host};
+    use crate::lifecycle::test_support::{claim, insert_req, status_of_req, test_host};
 
     fn movie(request_id: Option<&str>) -> Imported<'_> {
         Imported {
@@ -117,13 +117,7 @@ mod tests {
             100,
             RequestStatus::Approved,
         );
-        db::claim_wanted(
-            host.db(),
-            "r1",
-            &[wanted("w1", "r1", None, None, None, "grabbed")],
-            now_ms(),
-        )
-        .unwrap();
+        claim(&host, &[wanted("w1", "r1", None, None, None, "grabbed")]);
 
         on_download_imported(&host, &movie(Some("r1"))).unwrap();
 
@@ -145,16 +139,13 @@ mod tests {
     fn an_episode_import_flips_only_the_episodes_it_held() {
         let host = test_host();
         insert_req(&host, "r1", RequestKind::Show, 100, RequestStatus::Approved);
-        db::claim_wanted(
-            host.db(),
-            "r1",
+        claim(
+            &host,
             &[
                 wanted("w1", "r1", Some(1), Some(1), Some("2020-01-01"), "grabbed"),
                 wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), "grabbed"),
             ],
-            now_ms(),
-        )
-        .unwrap();
+        );
 
         on_download_imported(
             &host,
@@ -220,13 +211,10 @@ mod tests {
     fn an_import_of_another_season_leaves_the_request_waiting() {
         let host = test_host();
         insert_req(&host, "r1", RequestKind::Show, 100, RequestStatus::Approved);
-        db::claim_wanted(
-            host.db(),
-            "r1",
+        claim(
+            &host,
             &[wanted("w1", "r1", Some(1), Some(1), None, "wanted")],
-            now_ms(),
-        )
-        .unwrap();
+        );
 
         on_download_imported(
             &host,
@@ -255,13 +243,7 @@ mod tests {
             100,
             RequestStatus::Available,
         );
-        db::claim_wanted(
-            host.db(),
-            "r1",
-            &[wanted("w1", "r1", None, None, None, "available")],
-            now_ms(),
-        )
-        .unwrap();
+        claim(&host, &[wanted("w1", "r1", None, None, None, "available")]);
 
         on_download_imported(&host, &movie(Some("r1"))).unwrap();
 

@@ -125,12 +125,7 @@ async fn a_library_offered_again_before_it_was_recorded_makes_no_second_source()
     let state = importing_from(&household());
     import(&state, &Core, &films_at(&at(&disk, "films")));
     let made = source_ids(&state);
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("DELETE FROM import_records", [])
-        .unwrap();
+    state.db.execute("DELETE FROM import_records", []).unwrap();
 
     import(&state, &Core, &films_at(&at(&disk, "films")));
 

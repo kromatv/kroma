@@ -3,9 +3,7 @@ use super::*;
 const TODAY: i64 = YESTERDAY + 86_400;
 
 fn removed_yesterday(pool: &Pool) {
-    pool.get()
-        .unwrap()
-        .execute("UPDATE watch_removals SET removed_at = ?1", [YESTERDAY])
+    pool.execute("UPDATE watch_removals SET removed_at = ?1", [YESTERDAY])
         .unwrap();
 }
 

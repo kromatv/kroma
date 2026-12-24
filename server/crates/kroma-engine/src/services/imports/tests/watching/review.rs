@@ -27,8 +27,6 @@ fn known_to_tmdb_as(world: &World, kind: &str, subject: &str, tmdb: i64) {
     world
         .state
         .db
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,imdb_id,updated_at) \
              VALUES (?1,?2,CAST(?3 AS INTEGER),'tt' || ?3,0)",

@@ -264,8 +264,6 @@ mod tests {
         seed_history(&state, &user);
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
              VALUES ('item','itm-0','en','tmdb','{\"genres\":[\"Thriller\"]}',0)",

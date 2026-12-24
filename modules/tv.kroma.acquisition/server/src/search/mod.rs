@@ -158,14 +158,11 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 42,
-            imdb_id: None,
             title: "Show".into(),
-            year: None,
             season: Some(season),
             episode: Some(episode),
-            air_date: None,
             status: status.into(),
-            last_search_at: None,
+            ..WantedRow::default()
         }
     }
 

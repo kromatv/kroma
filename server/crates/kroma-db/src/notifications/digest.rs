@@ -121,7 +121,7 @@ mod tests {
     fn an_addition_carries_the_poster_the_notification_will_show() {
         let (p, _, _) = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) \
                VALUES ('lib','Films','movies','/x','2020-01-01T00:00:00Z'); \
              INSERT INTO shows (id,library,title,metadata,added_at) \
@@ -134,8 +134,7 @@ mod tests {
                VALUES ('e1','episode','Ep 4','mkv','lib','shw',1,4,'2026-01-04T00:00:00Z'); \
              INSERT INTO metadata_core (subject_kind,subject_id,poster_url,updated_at) \
                VALUES ('item','m1','/core/m1.webp',0);",
-        )
-        .unwrap();
+        );
 
         let added = items_added_since(&conn, "2026-01-01", 10).unwrap();
         let poster = |id: &str| {
@@ -157,7 +156,7 @@ mod tests {
     fn an_addition_carries_the_name_written_for_it_and_the_poster_kept_beside_it() {
         let (p, _, _) = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) \
                VALUES ('lib','Films','movies','/x','2020-01-01T00:00:00Z'); \
              INSERT INTO shows (id,library,title,added_at) \
@@ -168,8 +167,7 @@ mod tests {
                VALUES ('e1','episode','Ep 4','mkv','lib','shw','the.office',1,4,'2026-01-04T00:00:00Z'); \
              INSERT INTO metadata_core (subject_kind,subject_id,poster_url,updated_at) \
                VALUES ('item','m1','/core/m1.webp',0);",
-        )
-        .unwrap();
+        );
         name(&p, ITEM, "m1", "Summer Trip");
         name(&p, SHOW, "shw", "The Office");
         keep_beside(&p, &[(ITEM, "m1", POSTER), (SHOW, "shw", POSTER)]);
@@ -194,8 +192,7 @@ mod tests {
     fn the_digest_queries_report_a_missing_table_rather_than_an_empty_library() {
         let (p, _, _) = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch("DROP TABLE my_list; DROP TABLE items")
-            .unwrap();
+        p.sql("DROP TABLE my_list; DROP TABLE items");
 
         assert!(followers_of_show(&conn, "s1").is_err());
         assert!(items_added_since(&conn, "2020-01-01", 10).is_err());
@@ -222,13 +219,12 @@ mod tests {
     fn a_show_is_followed_by_who_listed_it_and_who_started_an_episode() {
         let (p, u1, u2) = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
              INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
                VALUES ('e1','episode','E','mkv','lib','t','s1',1,1);",
-        )
-        .unwrap();
+        );
         crate::add_to_list(&p, &u1, "s1").unwrap();
         assert_eq!(followers_of_show(&conn, "s1").unwrap(), [u1.as_str()]);
 

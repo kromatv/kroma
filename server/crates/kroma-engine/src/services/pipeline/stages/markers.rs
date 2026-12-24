@@ -110,29 +110,16 @@ mod tests {
             id: "e".into(),
             title: "E".into(),
             kind: Kind::Episode,
-            year: None,
             duration_ms,
             container: "mkv".into(),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
             library: "lib1".into(),
             show_id: Some("s1".into()),
             show_title: Some("Show".into()),
             season: Some(1),
             episode: Some(1),
-            episode_end: None,
-            episode_title: None,
-            rel_path: None,
             added_at: "now".into(),
-            metadata: None,
             abs_path: abs_path.map(str::to_string),
-            files: Vec::new(),
-            editions: Vec::new(),
-            default_file_id: None,
-            markers: Vec::new(),
-            audio_analysis: None,
+            ..MediaItem::default()
         }
     }
 
@@ -310,8 +297,6 @@ mod tests {
 
         let markers: i64 = state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT COUNT(*) FROM markers", [], |r| r.get(0))
             .unwrap();
         assert_eq!(markers, 0, "a single unreadable episode yields no marker");

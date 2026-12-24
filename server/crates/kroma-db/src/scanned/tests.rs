@@ -11,13 +11,7 @@ const THINGS: Table = Table {
 
 fn pool() -> TempPool {
     let pool = temp_pool("scanned");
-    pool.get()
-        .unwrap()
-        .execute(
-            "CREATE TABLE things (id TEXT PRIMARY KEY, library TEXT NOT NULL, value TEXT)",
-            [],
-        )
-        .unwrap();
+    pool.sql("CREATE TABLE things (id TEXT PRIMARY KEY, library TEXT NOT NULL, value TEXT)");
     pool
 }
 
@@ -99,20 +93,14 @@ fn a_key_found_twice_keeps_the_last_and_is_not_written_again_next_time() {
 #[test]
 fn a_write_committed_while_the_scan_stages_its_rows_does_not_fail_the_rewrite() {
     let pool = pool();
-    pool.get()
-        .unwrap()
-        .execute("INSERT INTO things VALUES ('a', 'lib', NULL)", [])
-        .unwrap();
+    pool.sql("INSERT INTO things VALUES ('a', 'lib', NULL)");
     let kept = HashSet::new();
     let table = Rewrite {
         table: &THINGS,
         kept: &kept,
     };
     let rows = [("a", "lib", Some("one"))].into_iter().inspect(|_| {
-        pool.get()
-            .unwrap()
-            .execute("INSERT INTO things VALUES ('z', 'lib', NULL)", [])
-            .unwrap();
+        pool.sql("INSERT INTO things VALUES ('z', 'lib', NULL)");
     });
 
     let written = rewrite(&pool, table, rows).unwrap();

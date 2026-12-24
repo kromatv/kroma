@@ -85,9 +85,7 @@ mod tests {
             rel_path: Some("Show/Season 01/Show - S01E01 - 1080p.mkv".into()),
             container: "mkv".into(),
             size: Some(2_000_000_000),
-            edition: None,
             probed: true,
-            unreadable: None,
             duration_ms: Some(2_700_000),
             abs_path: Some("/x/e1.mkv".into()),
             video: Some(VideoStream {
@@ -100,7 +98,6 @@ mod tests {
                 dolby_vision_profile: Some(8),
                 color: None,
             }),
-            audio: None,
             audio_tracks: vec![
                 AudioStream {
                     index: 0,
@@ -121,8 +118,7 @@ mod tests {
                     region: Some("CA".into()),
                 },
             ],
-            subtitles: Vec::new(),
-            edition_id: None,
+            ..MediaFile::default()
         }
     }
 

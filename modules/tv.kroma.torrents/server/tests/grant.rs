@@ -23,36 +23,17 @@ fn row(id: &str, request_id: Option<&str>) -> kroma_torrent::db::DownloadRow {
     kroma_torrent::db::DownloadRow {
         id: id.into(),
         client_id: "embedded".into(),
-        client_ref: String::new(),
         request_id: request_id.map(str::to_string),
         kind: "movie".into(),
         tmdb_id: Some(603),
         title: Some("The Matrix".into()),
         year: Some(1999),
-        season: None,
-        episodes: None,
         release_title: "The.Matrix.1999.1080p".into(),
-        indexer_id: None,
-        info_hash: None,
         magnet_or_url: "magnet:?xt=urn:btih:deadbeef".into(),
-        size_bytes: None,
-        score: None,
-        score_breakdown: None,
         status: "queued".into(),
-        progress: 0.0,
-        save_path: None,
-        imported_paths: None,
-        error: None,
         grabbed_at: 1,
-        completed_at: None,
-        imported_at: None,
-        details_url: None,
-        only_files: None,
-        upgrade: false,
-        lifetime_downloaded_bytes: 0,
-        lifetime_uploaded_bytes: 0,
-        match_source: None,
         protocol: "torrent".into(),
+        ..kroma_torrent::db::DownloadRow::default()
     }
 }
 
@@ -184,8 +165,6 @@ fn the_client_configs_are_read_from_this_modules_own_database() {
 
     // ...and the shared database has no such table to have written it into.
     let absent: i64 = core
-        .get()
-        .unwrap()
         .query_row(
             "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='download_clients'",
             [],
