@@ -1,4 +1,4 @@
-use super::converted;
+use super::{cache_path, converted};
 
 #[test]
 fn a_subtitle_file_is_converted_once_and_read_back_after_that() {
@@ -11,6 +11,7 @@ fn a_subtitle_file_is_converted_once_and_read_back_after_that() {
     let again = converted(dir.path(), &file).expect("the same conversion");
 
     assert_eq!(again, first);
+    assert_eq!(first, cache_path(dir.path(), &file.to_string_lossy(), 0));
     assert_eq!(
         std::fs::read_to_string(again).expect("the conversion"),
         "WEBVTT\n\nkept\n"
