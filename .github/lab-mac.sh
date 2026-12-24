@@ -5,8 +5,9 @@ OUT=$1
 WORK=$(mktemp -d /tmp/glass-lab.XXXX)
 APP=$WORK/app/KROMA.app
 mkdir -p "$OUT" "$WORK/page" "$WORK/app"
-gh run download 51513562146 --repo kromatv/kroma -n simulator-app-macos-26 -D "$WORK/zip" || exit 1
-ditto -x -k "$WORK/zip/KROMA.app.zip" "$WORK/app"
+ZIP=${LAB_APP:-/private/tmp/glass-lab-app}
+[ -f "$ZIP/KROMA.app.zip" ] || gh run download 51513562146 --repo kromatv/kroma -n simulator-app-macos-26 -D "$ZIP" || exit 1
+ditto -x -k "$ZIP/KROMA.app.zip" "$WORK/app"
 (
   cd clients/mobile
   ENTRY=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute)
@@ -36,8 +37,8 @@ xcrun simctl launch "$DEVICE" tv.kroma.app
 sleep 15
 show() { echo "$1" > "$WORK/page/page"; sleep "${2:-3}"; }
 shot() { xcrun simctl io "$DEVICE" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
-for ground in dark picture white light-picture light; do
-  show "$ground:kit"; shot "kit-$ground"
+for scene in ${LAB_SHOTS:-dark:tune picture:tune white:tune light-picture:tune light:tune}; do
+  show "$scene"; shot "${scene/:/-}"
 done
 film() {
   local ground=$1
@@ -52,6 +53,5 @@ film() {
   ( sleep 10; kill -9 "$recorder" ) >/dev/null 2>&1 &
   wait "$recorder"
 }
-film dark
-film picture
+for ground in ${LAB_FILMS:-}; do film "$ground"; done
 ls -la "$OUT"
