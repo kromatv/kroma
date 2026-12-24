@@ -2,48 +2,24 @@
 // time. A control that is in no row is its own row.
 
 import { NavigatorNode } from '@kromatv/spatial-nav/react';
-import {
-  type Context,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-} from 'react';
-import {
-  Animated,
-  type LayoutChangeEvent,
-  type ScrollView,
-  type StyleProp,
-  type View,
-  type ViewStyle,
-} from 'react-native';
-import { RING_ROOM } from '#ui/core/tokens';
+import { type Context, type ReactNode, type RefObject, useContext, useRef } from 'react';
+import type { StyleProp, View, ViewStyle } from 'react-native';
 import { FocusLiftView } from '#ui/lib/focus/focus-lift';
-import { useFrostGlide } from '#ui/lib/gl-frost/context';
-import { usePointerDriving } from '#ui/lib/input/input-source';
+import { ringRoom } from '#ui/lib/focus-ring/scroll-ring-room';
 import { WEB } from '#ui/lib/platform';
-import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
-import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
-import { type ScrollPosition, ScrollPositionContext } from '#ui/lib/scroll/scroll-position';
-import { flat } from '#ui/lib/style/flat-style';
+import { useAxisOffset } from '#ui/lib/scroll/axis-offset.hook';
+import { useAxisReveal } from '#ui/lib/scroll/axis-reveal.hook';
 import {
   type Anchor,
   PageScrollContext,
   RailScrollContext,
   RowContext,
 } from '#ui/lib/scroll/reveal-contexts';
-import { nearestOffset, pageOffset } from '#ui/lib/scroll/scroll-offsets';
-import { ringRoom } from '#ui/lib/focus-ring/scroll-ring-room';
-import { useScrollOffset } from '#ui/lib/scroll/use-scroll-offset.hook';
-
-type Reveal = 'start' | 'nearest';
-
-const leadOf = (content: ViewStyle | undefined): number => {
-  const value = content?.paddingTop ?? content?.paddingVertical ?? content?.padding;
-  return typeof value === 'number' ? value : 0;
-};
+import type { Reveal } from '#ui/lib/scroll/reveal-offset';
+import { ScrollPositionContext } from '#ui/lib/scroll/scroll-position';
+import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
+import type { ScrollAxis } from '#ui/lib/scroll/use-scroll-extent.hook';
+import { flat } from '#ui/lib/style/flat-style';
 
 interface FocusScrollProps {
   children: ReactNode;
@@ -61,186 +37,79 @@ interface FocusScrollProps {
   onScrolledChange?: (scrolled: boolean) => void;
 }
 
+interface AxisScrollProps extends FocusScrollProps {
+  axis: ScrollAxis;
+  context: Context<((anchor: Anchor) => void) | null>;
+}
+
+function leadOf(content: ViewStyle | undefined): number {
+  const padding = content?.paddingTop ?? content?.paddingVertical ?? content?.padding;
+  return typeof padding === 'number' ? padding : 0;
+}
+
+// A television has no wheel or trackpad, and a view that scrolls by itself there
+// is one more thing for the platform to try to focus.
+const QUIET = {
+  showsVerticalScrollIndicator: false,
+  showsHorizontalScrollIndicator: false,
+  scrollEventThrottle: 16,
+  scrollEnabled: WEB,
+};
+
+function useAxisScroller(
+  axis: ScrollAxis,
+  {
+    style,
+    contentStyle,
+    offsetFromStart = 0,
+    reveal: mode = 'start',
+    onScrolledChange,
+  }: Readonly<Omit<FocusScrollProps, 'children'>>,
+) {
+  const content = flat(contentStyle);
+  const { scroller, inner, extent, reveal, handlers } = useAxisReveal({
+    axis,
+    mode,
+    lead: leadOf(content),
+    offsetFromStart,
+  });
+  const { position, onScroll, Scroller } = useAxisOffset(axis, {
+    inner,
+    extentRef: extent,
+    onScrolledChange,
+  });
+  const room = ringRoom({ box: flat(style), content, horizontal: axis === 'x' });
+  return { scroller, inner, reveal, position, room, Scroller, handlers: { ...handlers, onScroll } };
+}
+
 function AxisScroll({
-  children,
-  style,
-  contentStyle,
-  offsetFromStart = 0,
-  reveal: mode = 'start',
-  onScrolledChange,
-  horizontal,
+  axis,
   context: RevealContext,
-}: Readonly<
-  FocusScrollProps & {
-    horizontal: boolean;
-    context: Context<((anchor: Anchor) => void) | null>;
-  }
->) {
-  const pointerDriving = usePointerDriving();
-  const scroller = useRef<ScrollView>(null);
-  // Must be the view itself: on the new architecture `getInnerViewNode()` answers
-  // with a legacy numeric tag that `measureLayout` accepts and silently ignores.
-  // react-native-web has no `innerViewRef`, hence the fallback.
-  const inner = useRef<View>(null);
-  const extent = useRef({ viewport: 0, content: 0 });
-  const current = useRef(0);
-  const wasScrolled = useRef(false);
-  const showing = useRef<Anchor | null>(null);
-  const reduced = useReducedMotion();
-  const frost = useFrostGlide();
-  const [position] = useState<ScrollPosition>(() => ({
-    offset: new Animated.Value(0),
-    content: inner,
-  }));
-  const nativeOffset = !WEB && !horizontal;
-
-  const reveal = useCallback(
-    (anchor: Anchor) => {
-      showing.current = anchor;
-      const target = anchor.current;
-      // The content view, not the scroller's box: only content coordinates are
-      // what a scroll offset is expressed in.
-      const measuredAgainst = inner.current ?? scroller.current?.getInnerViewNode();
-      if (!target || !measuredAgainst) {
-        return;
-      }
-      target.measureLayout(
-        measuredAgainst,
-        (left, top, width, height) => {
-          const offset = offsetFor({
-            mode,
-            horizontal,
-            box: { left, top, width, height },
-            current: current.current,
-            offsetFromStart,
-            contentStyle,
-            ...extent.current,
-          });
-          if (mode === 'nearest' && offset === current.current) {
-            return;
-          }
-          current.current = offset;
-          if (!reduced && frost?.glide(scroller.current, horizontal, offset)) {
-            return;
-          }
-          scroller.current?.scrollTo(
-            horizontal ? { x: offset, animated: !reduced } : { y: offset, animated: !reduced },
-          );
-        },
-        // Measuring a view on its way out fails, and that is not an error.
-        () => {},
-      );
-    },
-    [contentStyle, frost, horizontal, mode, offsetFromStart, reduced],
+  children,
+  ...props
+}: Readonly<AxisScrollProps>) {
+  const { scroller, inner, reveal, position, room, Scroller, handlers } = useAxisScroller(
+    axis,
+    props,
   );
-
-  const room = ringRoom({ box: flat(style), content: flat(contentStyle), horizontal });
-
-  const reportOffset = useCallback(
-    (offset: number) => {
-      current.current = offset;
-      if (!nativeOffset) {
-        position.offset.setValue(offset);
-      }
-      const scrolled = offset > 1;
-      if (scrolled === wasScrolled.current) {
-        return;
-      }
-      wasScrolled.current = scrolled;
-      onScrolledChange?.(scrolled);
-    },
-    [nativeOffset, position, onScrolledChange],
-  );
-  const { onScroll, Scroller } = useScrollOffset(
-    horizontal ? 'x' : 'y',
-    reportOffset,
-    nativeOffset ? position.offset : null,
-  );
-
   return (
     <RevealContext value={reveal}>
-      <ScrollPositionContext value={horizontal ? null : position}>
+      <ScrollPositionContext value={axis === 'y' ? position : null}>
         <Scroller
+          {...QUIET}
+          {...handlers}
           ref={scroller}
-          horizontal={horizontal}
           // React 19 types a ref as nullable; React Native's prop does not.
           innerViewRef={inner as RefObject<View>}
+          horizontal={axis === 'x'}
           style={room.box}
           contentContainerStyle={room.content}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-          onLayout={(e: LayoutChangeEvent) => {
-            const { width, height } = e.nativeEvent.layout;
-            extent.current.viewport = horizontal ? width : height;
-          }}
-          scrollEventThrottle={16}
-          onScroll={onScroll}
-          onContentSizeChange={(width: number, height: number) => {
-            extent.current.content = horizontal ? width : height;
-            // Re-reveal: the content may only now be long enough to bring the
-            // anchor where it belongs. Not under the pointer, where re-pinning the
-            // old anchor snatches the page back mid-scroll.
-            if (showing.current && !pointerDriving()) {
-              reveal(showing.current);
-            }
-          }}
-          // A television has no wheel or trackpad, and a scrollable view there is
-          // one more thing for the platform to try to focus.
-          scrollEnabled={WEB}
         >
           {children}
         </Scroller>
       </ScrollPositionContext>
     </RevealContext>
   );
-}
-
-interface OffsetRequest {
-  mode: Reveal;
-  horizontal: boolean;
-  box: { left: number; top: number; width: number; height: number };
-  current: number;
-  offsetFromStart: number;
-  contentStyle: StyleProp<ViewStyle>;
-  viewport: number;
-  content: number;
-}
-
-function offsetFor({
-  mode,
-  horizontal,
-  box,
-  current,
-  offsetFromStart,
-  contentStyle,
-  viewport,
-  content,
-}: OffsetRequest): number {
-  const top = horizontal ? box.left : box.top;
-  if (mode === 'nearest') {
-    return nearestOffset({
-      top,
-      size: horizontal ? box.width : box.height,
-      current,
-      margin: offsetFromStart + RING_ROOM,
-      viewport,
-      content,
-    });
-  }
-  if (horizontal) {
-    // The reach above is padding on the content, so every item measures that
-    // much further in: without it here the row would scroll the room back out
-    // from under the first tile's ring.
-    return pageOffset({ top, offsetFromStart: offsetFromStart + RING_ROOM, viewport, content });
-  }
-  return pageOffset({
-    top,
-    size: box.height,
-    lead: leadOf(flat(contentStyle)),
-    offsetFromStart,
-    viewport,
-    content,
-  });
 }
 
 function FocusScroll(props: Readonly<FocusScrollProps>) {
@@ -250,7 +119,7 @@ function FocusScroll(props: Readonly<FocusScrollProps>) {
       <AxisScroll
         {...props}
         onScrolledChange={props.onScrolledChange ?? report ?? undefined}
-        horizontal={false}
+        axis="y"
         context={PageScrollContext}
       >
         {/* Rails scroll each on their own, so the tile under the focus is the
@@ -266,7 +135,7 @@ function FocusScroll(props: Readonly<FocusScrollProps>) {
  * live at once, and a control asks both (see {@link useRevealOnFocus}).
  */
 function FocusRail(props: Readonly<FocusScrollProps>) {
-  return <AxisScroll {...props} horizontal context={RailScrollContext} />;
+  return <AxisScroll {...props} axis="x" context={RailScrollContext} />;
 }
 
 /**
@@ -306,5 +175,5 @@ function FocusLine({
   );
 }
 
-export type { FocusScrollProps, Reveal };
+export type { FocusScrollProps };
 export { FocusLine, FocusRail, FocusScroll, FocusSlot };

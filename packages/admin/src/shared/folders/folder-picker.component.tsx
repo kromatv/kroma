@@ -74,22 +74,29 @@ function Entries({ at, onOpen }: Readonly<{ at: Browsed; onOpen: (path: string) 
   ));
 }
 
+function Climb({ at, onOpen }: Readonly<{ at: Browsed; onOpen: (path: string) => void }>) {
+  const t = useT();
+  const parent = at.list?.parent ?? null;
+  return (
+    <IconButton
+      variant="ghost"
+      diameter={32}
+      glyph={17}
+      icon="arrow-up"
+      label={t('admin.parentFolder')}
+      onPress={() => parent !== null && onOpen(parent)}
+      disabled={parent === null}
+    />
+  );
+}
+
 function Crumb({ at, onOpen }: Readonly<{ at: Browsed; onOpen: (path: string) => void }>) {
   const t = useT();
   const atRoot = at.path === '';
-  const parent = at.list?.parent;
   const busy = at.loading && (at.list?.entries.length ?? 0) > 0;
   return (
     <Row gap={8} px={10} py={8}>
-      <IconButton
-        variant="ghost"
-        diameter={32}
-        glyph={17}
-        icon="arrow-up"
-        label={t('admin.parentFolder')}
-        onPress={() => parent != null && onOpen(parent)}
-        disabled={parent == null}
-      />
+      <Climb at={at} onOpen={onOpen} />
       <Icon name={atRoot ? 'server' : 'folder-open'} size={16} thickness={1.8} color="accent" />
       <Text variant="meta" color="textMuted" lines={1} flex={1} minW={0}>
         {atRoot ? t('admin.volumes') : at.path}

@@ -3,38 +3,10 @@ import {
   attachHlsRecovery,
   driveStallRecovery,
   type HlsClassLike,
-  STALL_POLL_MS,
-  type StallSample,
-  type StallStep,
-  type StallWatch,
-  stallWatch,
+  recoverMse,
   streamRefusal,
 } from './playback-stall';
-
-function playing(over: Partial<StallSample> = {}): StallSample {
-  return {
-    currentTime: 100,
-    bufferedEnd: 160,
-    paused: false,
-    ended: false,
-    seeking: false,
-    readyState: 4,
-    ...over,
-  };
-}
-
-function hold(watch: StallWatch, from: number, polls: number, at = 100) {
-  const steps: StallStep[] = [];
-  let stalled = false;
-  for (let i = 1; i <= polls; i += 1) {
-    const verdict = watch.observe(playing({ currentTime: at }), from + i * STALL_POLL_MS);
-    stalled = verdict.stalled;
-    if (verdict.step) {
-      steps.push(verdict.step);
-    }
-  }
-  return { steps, stalled };
-}
+import { STALL_POLL_MS } from './stall-watch';
 
 const HLS_CLASS: HlsClassLike = {
   Events: { ERROR: 'hlsError' },
@@ -61,101 +33,6 @@ function fakeHls() {
       listener('hlsError', { type, fatal, response: code === undefined ? undefined : { code } }),
   };
 }
-
-describe('stallWatch', () => {
-  it('asks for nothing while the picture is moving', () => {
-    const watch = stallWatch();
-
-    const verdicts = [0, 1, 2, 3, 4].map((i) =>
-      watch.observe(playing({ currentTime: 100 + i }), i * STALL_POLL_MS),
-    );
-
-    expect(verdicts.every((v) => v.step === null && !v.stalled)).toBe(true);
-  });
-
-  it('nudges a playhead that has stopped with buffer still ahead of it', () => {
-    const watch = stallWatch();
-    watch.observe(playing(), 0);
-
-    const { steps, stalled } = hold(watch, 0, 4);
-
-    expect(steps).toEqual(['nudge']);
-    expect(stalled).toBe(true);
-  });
-
-  it('climbs the ladder while the nudges do not take', () => {
-    const watch = stallWatch();
-    watch.observe(playing(), 0);
-
-    const { steps } = hold(watch, 0, 20);
-
-    expect(steps).toEqual(['nudge', 'nudge', 'recover', 'restart']);
-  });
-
-  it('stops climbing once the ladder runs out, and stays stalled', () => {
-    const watch = stallWatch();
-    watch.observe(playing(), 0);
-    hold(watch, 0, 20);
-
-    const { steps, stalled } = hold(watch, 20 * STALL_POLL_MS, 20);
-
-    expect(steps).toEqual([]);
-    expect(stalled).toBe(true);
-  });
-
-  it('does not read the jump a nudge itself makes as a recovery', () => {
-    const watch = stallWatch();
-    watch.observe(playing(), 0);
-    expect(hold(watch, 0, 4).steps).toEqual(['nudge']);
-
-    watch.observe(playing({ currentTime: 100.1 }), 2500);
-    const { steps } = hold(watch, 2500, 5, 100.1);
-
-    expect(steps).toEqual(['nudge']);
-  });
-
-  it('clears the ladder once the playhead keeps moving', () => {
-    const watch = stallWatch();
-    watch.observe(playing(), 0);
-    hold(watch, 0, 4);
-
-    watch.observe(playing({ currentTime: 100.1 }), 2500);
-    watch.observe(playing({ currentTime: 100.6 }), 3000);
-    const { steps, stalled } = hold(watch, 3000, 5, 100.6);
-
-    expect(steps).toEqual(['nudge']);
-    expect(stalled).toBe(true);
-  });
-
-  it('leaves a playhead that has genuinely run out to the engine', () => {
-    const watch = stallWatch();
-
-    const verdicts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
-      watch.observe(playing({ bufferedEnd: 100.2 }), i * STALL_POLL_MS),
-    );
-
-    expect(verdicts.every((v) => v.step === null && !v.stalled)).toBe(true);
-  });
-
-  it('is not a stall when nothing is meant to be playing', () => {
-    for (const over of [
-      { paused: true },
-      { ended: true },
-      { seeking: true },
-      { readyState: 2 },
-    ] satisfies Partial<StallSample>[]) {
-      const watch = stallWatch();
-      watch.observe(playing(), 0);
-      hold(watch, 0, 4);
-
-      const verdicts = [1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
-        watch.observe(playing(over), 2000 + i * STALL_POLL_MS),
-      );
-
-      expect(verdicts.every((v) => v.step === null && !v.stalled)).toBe(true);
-    }
-  });
-});
 
 describe('attachHlsRecovery', () => {
   it('reloads on a fatal network error and recovers a fatal media one', () => {
@@ -225,6 +102,38 @@ describe('attachHlsRecovery', () => {
     expect(giveUp).not.toHaveBeenCalled();
   });
 
+  it('reloads a refused request where the caller has no answer to a refusal', () => {
+    const { hls, fire } = fakeHls();
+    attachHlsRecovery(HLS_CLASS, hls, vi.fn());
+
+    fire('networkError', true, 401);
+
+    expect(hls.startLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts the recoveries of each class of failure on its own', () => {
+    const giveUp = vi.fn();
+    const { hls, fire } = fakeHls();
+    attachHlsRecovery(HLS_CLASS, hls, giveUp);
+
+    fire('networkError');
+    fire('networkError');
+    fire('mediaError');
+
+    expect(hls.recoverMediaError).toHaveBeenCalledTimes(1);
+    expect(giveUp).not.toHaveBeenCalled();
+  });
+
+  it('gives up at once on a fatal failure it has no recovery for', () => {
+    const giveUp = vi.fn();
+    const { hls, fire } = fakeHls();
+    attachHlsRecovery(HLS_CLASS, hls, giveUp);
+
+    fire('muxError');
+
+    expect(giveUp).toHaveBeenCalledTimes(1);
+  });
+
   it('still reloads a server error, which a retry may get past', () => {
     const refused = vi.fn();
     const { hls, fire } = fakeHls();
@@ -251,6 +160,31 @@ describe('streamRefusal', () => {
       null,
       null,
     ]);
+  });
+});
+
+describe('recoverMse', () => {
+  it('asks Shaka to retry its stream, and answers what Shaka did', () => {
+    const { hls } = fakeHls();
+    const shaka = { retryStreaming: vi.fn(() => false) };
+
+    const recovered = recoverMse(shaka, hls);
+
+    expect(recovered).toBe(false);
+    expect(hls.recoverMediaError).not.toHaveBeenCalled();
+  });
+
+  it('recovers the media error where only hls.js is attached', () => {
+    const { hls } = fakeHls();
+
+    const recovered = recoverMse(null, hls);
+
+    expect(recovered).toBe(true);
+    expect(hls.recoverMediaError).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the caller to start over where no engine is attached', () => {
+    expect(recoverMse(null, null)).toBe(false);
   });
 });
 

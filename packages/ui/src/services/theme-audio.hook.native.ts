@@ -11,6 +11,7 @@ import {
   TARGET_VOLUME,
   writeThemeMuted,
 } from '#ui/lib/theme-audio';
+import { fadeVolume } from './volume-fade';
 
 /** Same shape as the web half, so callers need no platform branch. */
 export interface ThemeAudio {
@@ -26,9 +27,9 @@ export interface ThemeAudio {
 // hook returned.
 
 function setLevel(player: VideoPlayer, level: RefObject<number>, value: number): void {
-  level.current = Math.min(1, Math.max(0, value));
+  level.current = value;
   try {
-    player.volume = level.current;
+    player.volume = value;
   } catch {
     // Released with the screen; the fade that is running will stop itself.
   }
@@ -51,34 +52,25 @@ function playQuietly(player: VideoPlayer): boolean {
   }
 }
 
-// This interval owns itself: the screen is going, so nothing else clears it.
-function fadeOutAlone(player: VideoPlayer, level: RefObject<number>): void {
-  const steps = Math.max(1, Math.round(FADE_OUT_MS / 50));
-  const from = level.current;
-  let i = 0;
-  const out = setInterval(() => {
-    i += 1;
-    level.current = Math.max(0, from * (1 - i / steps));
-    try {
-      player.volume = level.current;
-      if (i < steps) {
-        return;
-      }
-      player.pause();
-    } catch {
-      // Released before the fade finished; stop quietly.
-    }
-    if (i >= steps) {
-      clearInterval(out);
-    }
-  }, 50);
+function fadeOut(player: VideoPlayer, level: RefObject<number>, ms: number): () => void {
+  return fadeVolume(
+    { from: level.current, to: 0, ms },
+    (next) => setLevel(player, level, next),
+    () => pauseQuietly(player),
+  );
+}
+
+function fadeIn(player: VideoPlayer, level: RefObject<number>, ms: number): () => void {
+  return fadeVolume({ from: level.current, to: TARGET_VOLUME, ms }, (next) =>
+    setLevel(player, level, next),
+  );
 }
 
 /** Loops `themeUrl` quietly, fading in once it can play and out on the way out. */
 export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
   const storage = useDeviceStore();
   const [muted, setMuted] = useState(() => readThemeMuted(storage));
-  const fade = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const stopFade = useRef(() => {});
   // Nothing here may READ from the player (see the helpers above).
   const level = useRef(0);
 
@@ -87,28 +79,7 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     p.volume = 0;
   });
 
-  const fadeTo = useCallback(
-    (target: number, ms: number, thenPause = false) => {
-      clearInterval(fade.current);
-      const steps = Math.max(1, Math.round(ms / 50));
-      const from = level.current;
-      let i = 0;
-      fade.current = setInterval(() => {
-        i += 1;
-        setLevel(player, level, from + (target - from) * (i / steps));
-        if (i < steps) {
-          return;
-        }
-        clearInterval(fade.current);
-        if (thenPause) {
-          pauseQuietly(player);
-        }
-      }, 50);
-    },
-    [player],
-  );
-
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed on the theme and its player only. Re-running when `fadeTo` changes identity would restart the film's theme from the top on an unrelated render.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed on the theme and its player only: another reason to run again would restart the film's theme from the top.
   useEffect(() => {
     if (!themeUrl || readThemeMuted(storage)) {
       return undefined;
@@ -117,10 +88,11 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     if (!playQuietly(player)) {
       return undefined;
     }
-    fadeTo(TARGET_VOLUME, FADE_IN_MS);
+    stopFade.current();
+    stopFade.current = fadeIn(player, level, FADE_IN_MS);
     return () => {
-      clearInterval(fade.current);
-      fadeOutAlone(player, level);
+      stopFade.current();
+      fadeOut(player, level, FADE_OUT_MS);
     };
   }, [themeUrl, player]);
 
@@ -128,15 +100,11 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     const next = !readThemeMuted(storage);
     writeThemeMuted(next, storage);
     setMuted(next);
-    if (next) {
-      fadeTo(0, 250, true);
-      return;
+    if (next || playQuietly(player)) {
+      stopFade.current();
+      stopFade.current = next ? fadeOut(player, level, 250) : fadeIn(player, level, 400);
     }
-    if (!playQuietly(player)) {
-      return;
-    }
-    fadeTo(TARGET_VOLUME, 400);
-  }, [fadeTo, player, storage]);
+  }, [player, storage]);
 
   return { active: Boolean(themeUrl), muted, toggle };
 }

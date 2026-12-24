@@ -1,0 +1,109 @@
+{
+  "eslint/complexity": {
+    "packages/client/src/api/events/refresh.test.ts": 1,
+    "packages/client/src/api/events/socket.test.ts": 1,
+    "packages/client/src/kroma-client.fixture.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/client/src/api/accounts/client.ts": 1,
+    "packages/client/src/api/admin/client.ts": 1,
+    "packages/client/src/api/media/client.ts": 1,
+    "packages/client/src/api/notifications/client.ts": 1,
+    "packages/client/src/api/pipeline/client.ts": 1,
+    "packages/client/src/api/requests/client.ts": 1,
+    "packages/client/src/api/sso/client.ts": 1,
+    "packages/client/src/core/http/body.ts": 1,
+    "packages/client/src/core/session/token.ts": 1,
+    "packages/client/src/kroma-client.fixture.ts": 1,
+    "packages/client/src/kroma-client.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/client/src/api/accounts/client.ts": 1,
+    "packages/client/src/api/media/client.ts": 1,
+    "packages/client/src/api/modules/module-api.ts": 1,
+    "packages/client/src/core/http/request-context.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/client/src/core/http/body.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/client/src/api/admin/backup.ts": 1,
+    "packages/client/src/api/media/client.ts": 1,
+    "packages/client/src/api/pipeline/client.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/client/src/api/media/client.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/client/src/api/accounts/schemas.test.ts": 2,
+    "packages/client/src/api/discover.test.ts": 3,
+    "packages/client/src/api/discover.web.ts": 4,
+    "packages/client/src/api/events/refresh.test.ts": 2,
+    "packages/client/src/api/events/socket.fixture.ts": 2,
+    "packages/client/src/api/events/socket.test.ts": 17,
+    "packages/client/src/api/events/socket.ts": 1,
+    "packages/client/src/api/media/artwork-scale.ts": 1,
+    "packages/client/src/api/media/artwork.test.ts": 6,
+    "packages/client/src/api/modules/module-api.ts": 3,
+    "packages/client/src/api/notifications/data.test.ts": 2,
+    "packages/client/src/api/notifications/data.ts": 1,
+    "packages/client/src/core/client.ts": 2,
+    "packages/client/src/core/http/adopt-media-ticket.test.ts": 1,
+    "packages/client/src/core/http/api-error.test.ts": 1,
+    "packages/client/src/core/http/body.test.ts": 6,
+    "packages/client/src/core/http/concurrency.ts": 1,
+    "packages/client/src/core/http/request-context.test.ts": 5,
+    "packages/client/src/core/http/route.test.ts": 2,
+    "packages/client/src/core/session/storage.fixture.ts": 1,
+    "packages/client/src/core/session/storage.test.ts": 7,
+    "packages/client/src/core/session/token.test.ts": 5,
+    "packages/client/src/core/session/token.ts": 2,
+    "packages/client/src/kroma-client.fixture.ts": 6,
+    "packages/client/src/kroma-client.ts": 1,
+    "packages/client/src/query/index.test.ts": 2,
+    "packages/client/src/query/query.ts": 3
+  },
+  "typescript/no-extraneous-class": {
+    "packages/client/src/api/events/socket.test.ts": 1
+  },
+  "typescript/no-unnecessary-type-assertion": {
+    "packages/client/src/api/events/socket.test.ts": 1
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "packages/client/src/core/session/storage.fixture.ts": 1
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "packages/client/src/api/events/socket.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/client/src/api/accounts/schemas.test.ts": 1,
+    "packages/client/src/api/discover.test.ts": 2,
+    "packages/client/src/api/discover.web.ts": 2,
+    "packages/client/src/api/events/refresh.test.ts": 1,
+    "packages/client/src/api/events/socket.fixture.ts": 1,
+    "packages/client/src/api/events/socket.test.ts": 13,
+    "packages/client/src/api/events/socket.ts": 1,
+    "packages/client/src/api/media/artwork.test.ts": 6,
+    "packages/client/src/api/modules/module-api.ts": 3,
+    "packages/client/src/api/notifications/data.test.ts": 1,
+    "packages/client/src/api/notifications/data.ts": 1,
+    "packages/client/src/core/client.ts": 1,
+    "packages/client/src/core/http/adopt-media-ticket.test.ts": 1,
+    "packages/client/src/core/http/api-error.test.ts": 1,
+    "packages/client/src/core/http/body.test.ts": 3,
+    "packages/client/src/core/http/concurrency.ts": 1,
+    "packages/client/src/core/http/request-context.test.ts": 3,
+    "packages/client/src/core/http/route.test.ts": 1,
+    "packages/client/src/core/session/storage.fixture.ts": 1,
+    "packages/client/src/core/session/storage.test.ts": 1,
+    "packages/client/src/core/session/token.test.ts": 1,
+    "packages/client/src/core/session/token.ts": 2,
+    "packages/client/src/kroma-client.fixture.ts": 2,
+    "packages/client/src/kroma-client.ts": 1,
+    "packages/client/src/query/index.test.ts": 1,
+    "packages/client/src/query/query.ts": 3
+  },
+  "unicorn/prefer-add-event-listener": {
+    "packages/client/src/api/events/socket.ts": 4
+  }
+}

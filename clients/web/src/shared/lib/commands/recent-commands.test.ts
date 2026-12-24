@@ -20,7 +20,7 @@ const remembered = (viewer = VIEWER) => readRecentCommands(viewer).map(({ id }) 
 const item = (id: string, group: string): CommandItem => ({ id, label: id, group });
 
 const recentAt = (...ids: string[]): RecentCommand[] =>
-  ids.map((id) => ({ id, label: id, to: id }));
+  ids.map((id) => ({ id, label: id, to: '/' }));
 
 const lift = (items: readonly CommandItem[], recent: readonly RecentCommand[], current?: string) =>
   recentFirst(items, recent, { group: 'Recent', pageGroup: 'This page', current }).map(
@@ -164,7 +164,12 @@ describe('readRecentCommands', () => {
 
 describe('restoredCommands', () => {
   it('brings a title back, since only a search would list it otherwise', () => {
-    const title = { id: 'title:m1', label: 'Dune', to: '/movies/$id', params: { id: 'm1' } };
+    const title: RecentCommand = {
+      id: 'title:m1',
+      label: 'Dune',
+      to: '/movies/$id',
+      params: { id: 'm1' },
+    };
 
     expect(restoredCommands([title], 'Recent', [])).toMatchObject([
       { id: 'title:m1', label: 'Dune', group: 'Recent', params: { id: 'm1' } },
@@ -176,7 +181,12 @@ describe('restoredCommands', () => {
   });
 
   it('leaves out one the menu already lists under that name, so it is not there twice', () => {
-    const module = { id: 'module:roku', label: 'Roku', to: '/x/$id', params: { id: 'roku' } };
+    const module: RecentCommand = {
+      id: 'module:roku',
+      label: 'Roku',
+      to: '/admin/modules/$id',
+      params: { id: 'roku' },
+    };
     const live = page('/admin/roku', { label: 'Roku' });
 
     expect(restoredCommands([module], 'Recent', [live])).toEqual([]);

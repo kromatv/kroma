@@ -6,7 +6,71 @@ import { FadeImage } from '#mobile/components/fade-image.component';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
+import { ownTitle } from './title-lines';
 
+const MOST_SHOWN = 8;
+
+type RelatedProps = Readonly<{ item: MediaItem; onPlay: (item: MediaItem) => void }>;
+
+function NextEpisode({ item, onPlay }: RelatedProps) {
+  const s = useStyles(definition);
+  const t = useT();
+  const client = useClient();
+  return (
+    <Box style={s.nextSection}>
+      <Text style={s.sectionTitle}>{t('player.upNextTitle')}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('player.nextEpisode')}
+        onPress={() => onPlay(item)}
+        style={({ pressed }) => [s.next, pressed && s.pressed]}
+      >
+        <FadeImage
+          seed={item.id}
+          uri={sizedImageUrl(client.media.artwork.backdropFor(item), 320)}
+          style={s.nextArt}
+          radius={radius.sm}
+        />
+        <Box style={s.nextText}>
+          <Text style={s.episode}>{episodeTag(item)}</Text>
+          <Text lines={2} style={s.cardTitle}>
+            {ownTitle(item)}
+          </Text>
+        </Box>
+        <Icon name="player-play-filled" size={20} color="text" />
+      </Pressable>
+    </Box>
+  );
+}
+
+function SimilarCard({ item, onPlay }: RelatedProps) {
+  const s = useStyles(definition);
+  const t = useT();
+  const client = useClient();
+  const title = ownTitle(item);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('player.play')} ${title}`}
+      onPress={() => onPlay(item)}
+      style={s.card}
+    >
+      <FadeImage
+        seed={item.id}
+        uri={sizedImageUrl(client.media.artwork.posterFor(item), 240)}
+        style={s.poster}
+        radius={radius.sm}
+      />
+      <Text lines={2} style={s.cardTitle}>
+        {title}
+      </Text>
+      {item.year ? <Text style={s.year}>{item.year}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** What to watch after a title: the episode that follows it, else the titles
+ * like it. */
 export function PlayerRelated({
   next,
   similar,
@@ -14,64 +78,22 @@ export function PlayerRelated({
 }: Readonly<{
   next?: MediaItem | null;
   similar: MediaItem[];
-  onPlay(item: MediaItem): void;
+  onPlay: (item: MediaItem) => void;
 }>) {
   const s = useStyles(definition);
   const t = useT();
-  const client = useClient();
   if (next) {
-    return (
-      <Box style={s.nextSection}>
-        <Text style={s.sectionTitle}>{t('player.upNextTitle')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('player.nextEpisode')}
-          onPress={() => onPlay(next)}
-          style={({ pressed }) => [s.next, pressed && s.pressed]}
-        >
-          <FadeImage
-            seed={next.id}
-            uri={sizedImageUrl(client.media.artwork.backdropFor(next), 320)}
-            style={s.nextArt}
-            radius={radius.sm}
-          />
-          <Box style={s.nextText}>
-            <Text style={s.episode}>{episodeTag(next)}</Text>
-            <Text lines={2} style={s.cardTitle}>
-              {next.metadata?.title ?? next.title}
-            </Text>
-          </Box>
-          <Icon name="player-play-filled" size={20} color="text" />
-        </Pressable>
-      </Box>
-    );
+    return <NextEpisode item={next} onPlay={onPlay} />;
   }
-  if (!similar.length) {
+  if (similar.length === 0) {
     return null;
   }
   return (
     <Box style={s.section}>
       <Text style={[s.sectionTitle, s.inset]}>{t('content.similarTitles')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
-        {similar.slice(0, 8).map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('player.play')} ${item.metadata?.title ?? item.title}`}
-            onPress={() => onPlay(item)}
-            style={s.card}
-          >
-            <FadeImage
-              seed={item.id}
-              uri={sizedImageUrl(client.media.artwork.posterFor(item), 240)}
-              style={s.poster}
-              radius={radius.sm}
-            />
-            <Text lines={2} style={s.cardTitle}>
-              {item.metadata?.title ?? item.title}
-            </Text>
-            {item.year ? <Text style={s.year}>{item.year}</Text> : null}
-          </Pressable>
+        {similar.slice(0, MOST_SHOWN).map((item) => (
+          <SimilarCard key={item.id} item={item} onPlay={onPlay} />
         ))}
       </ScrollView>
     </Box>

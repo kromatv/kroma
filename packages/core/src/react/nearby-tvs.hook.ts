@@ -39,19 +39,14 @@ export interface NearbyTvs {
 
 const EMPTY_ROWS: DiscoveredTv[] = [];
 
-/** Watch for nearby TVs while the picker is open. */
-export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
-  const { client, lan } = opts;
-  const [heard, setHeard] = useState<DiscoveredTv[]>([]);
-  const [connecting, setConnecting] = useState<DiscoveredTv | null>(null);
-  // Which install this phone is signed in to. A television heard on the link
-  // may belong to a DIFFERENT server (a household with two, a laptop running
-  // one), and its handle means nothing to this one.
-  const [ourServerFor, setOurServerFor] = useState<{ client: typeof client; id: string | null }>({
+// Which install this phone is signed in to. A television heard on the link may
+// belong to a DIFFERENT server (a household with two, a laptop running one), and
+// its handle means nothing to this one.
+function useServerId(client: KromaClient | null): string | null {
+  const [known, setKnown] = useState<{ client: KromaClient | null; id: string | null }>({
     client,
     id: null,
   });
-  const ourServer = ourServerFor.client === client ? ourServerFor.id : null;
 
   useEffect(() => {
     if (!client) {
@@ -60,9 +55,9 @@ export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
     let cancelled = false;
     client.media
       .health()
-      .then((h) => {
+      .then((health) => {
         if (!cancelled) {
-          setOurServerFor({ client, id: h.instanceId ?? null });
+          setKnown({ client, id: health.instanceId ?? null });
         }
       })
       .catch(() => undefined);
@@ -70,6 +65,53 @@ export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
       cancelled = true;
     };
   }, [client]);
+
+  return known.client === client ? known.id : null;
+}
+
+type SetRows = (change: (rows: DiscoveredTv[]) => DiscoveredTv[]) => void;
+
+function useGrantOnce(client: KromaClient | null, setHeard: SetRows) {
+  const [connecting, setConnecting] = useState<DiscoveredTv | null>(null);
+
+  // A row stays pressable while its grant is in flight, so without this a
+  // double tap grants twice: the second either takes a second session or fails,
+  // and the picker then shows success and failure at once. Read through a ref
+  // rather than state, because two taps can land inside one render.
+  const inFlight = useRef(false);
+
+  const connect = useCallback(
+    async (device: DiscoveredTv, check?: string): Promise<GrantResult> => {
+      if (!client || inFlight.current) {
+        return 'dropped';
+      }
+      inFlight.current = true;
+      setConnecting(device);
+      try {
+        await client.handoff.grant(device.handle, { proof: device.proof, check });
+        // The beacon is consumed server-side; drop the row now rather than
+        // leaving a TV in the list that is already signing in.
+        setHeard((current) => current.filter((row) => row.handle !== device.handle));
+        return 'granted';
+      } catch (error) {
+        return grantRefusal(error);
+      } finally {
+        inFlight.current = false;
+        setConnecting(null);
+      }
+    },
+    [client, setHeard],
+  );
+
+  return { connecting, connect };
+}
+
+/** Watch for nearby TVs while the picker is open. */
+export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
+  const { client, lan } = opts;
+  const [heard, setHeard] = useState<DiscoveredTv[]>([]);
+  const { connecting, connect } = useGrantOnce(client, setHeard);
+  const ourServer = useServerId(client);
 
   const sources = useMemo(() => {
     if (!client) {
@@ -94,35 +136,6 @@ export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
   const devices = useMemo(
     () => rows.filter((row) => !row.server || !ourServer || row.server === ourServer),
     [rows, ourServer],
-  );
-
-  // A row stays pressable while its grant is in flight, so without this a
-  // double tap grants twice: the second either takes a second session or fails,
-  // and the picker then shows success and failure at once. Read through a ref
-  // rather than state, because two taps can land inside one render.
-  const inFlight = useRef(false);
-
-  const connect = useCallback(
-    async (device: DiscoveredTv, check?: string): Promise<GrantResult> => {
-      if (!client || inFlight.current) {
-        return 'dropped';
-      }
-      inFlight.current = true;
-      setConnecting(device);
-      try {
-        await client.handoff.grant(device.handle, { proof: device.proof, check });
-        // The beacon is consumed server-side; drop the row now rather than
-        // leaving a TV in the list that is already signing in.
-        setHeard((current) => current.filter((row) => row.handle !== device.handle));
-        return 'granted';
-      } catch (cause) {
-        return grantRefusal(cause);
-      } finally {
-        inFlight.current = false;
-        setConnecting(null);
-      }
-    },
-    [client],
   );
 
   return { devices, connecting, connect };

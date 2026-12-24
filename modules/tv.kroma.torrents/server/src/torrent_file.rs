@@ -187,6 +187,17 @@ fn is_padding(node: &Node<'_>) -> bool {
         .is_some_and(|attr| attr.contains(&b'p'))
 }
 
+fn check_path(components: &[&[u8]]) -> Result<()> {
+    if components.iter().all(|part| part.is_empty()) {
+        bail!("a file has no name");
+    }
+    let hostile = |part: &&[u8]| *part == b".." || part.contains(&b'/') || part.contains(&b'\\');
+    if components.iter().any(hostile) {
+        bail!("a file's path leaves the torrent's folder");
+    }
+    Ok(())
+}
+
 fn validated_files<'a>(info: &Node<'a>) -> Result<Vec<TorrentEntry<'a>>> {
     info.get(b"pieces").and_then(Node::bytes).context("the piece hashes are missing")?;
     let piece_length = info.get(b"piece length").and_then(Node::int);
@@ -200,22 +211,19 @@ fn validated_files<'a>(info: &Node<'a>) -> Result<Vec<TorrentEntry<'a>>> {
     if files.iter().map(|file| file.length).sum::<u64>() == 0 {
         bail!("there is nothing to download");
     }
+    check_paths(&files)?;
+    Ok(files)
+}
+
+fn check_paths(files: &[TorrentEntry<'_>]) -> Result<()> {
     let mut seen = HashSet::new();
-    for file in &files {
-        if file.components.is_empty() || file.components.iter().all(|part| part.is_empty()) {
-            bail!("a file has no name");
-        }
-        let hostile = |part: &&[u8]| {
-            *part == b".." || part.contains(&b'/') || part.contains(&b'\\')
-        };
-        if file.components.iter().any(hostile) {
-            bail!("a file's path leaves the torrent's folder");
-        }
-        if !file.padding && !seen.insert(file.components.clone()) {
+    for file in files {
+        check_path(&file.components)?;
+        if !file.padding && !seen.insert(&file.components) {
             bail!("two files share one path");
         }
     }
-    Ok(files)
+    Ok(())
 }
 
 /// Where an uploaded `.torrent` is kept, keyed by info hash so re-uploading the

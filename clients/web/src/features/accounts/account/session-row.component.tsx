@@ -1,21 +1,9 @@
-import type { SessionInfo, SessionVia } from '@kromatv/client/accounts';
-import type { MessageKey } from '@kromatv/i18n';
-import { useFormat, useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  Button,
-  DataField,
-  Icon,
-  type IconName,
-  ListRow,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { useState } from 'react';
+import type { SessionInfo } from '@kromatv/client/accounts';
 import { type DeviceKind, deviceInfo } from '@kromatv/core';
+import { useFormat, useT } from '@kromatv/ui';
+import { Badge, Box, Button, Icon, type IconName, ListRow, Row } from '@kromatv/ui/kit';
+import { useState } from 'react';
+import { SessionFacts } from '#web/features/accounts/account/session-facts.component';
 
 const DEVICE_ICON: Record<DeviceKind, IconName> = {
   tv: 'device-tv',
@@ -23,68 +11,79 @@ const DEVICE_ICON: Record<DeviceKind, IconName> = {
   desktop: 'device-desktop',
 };
 
-const VIA: Record<SessionVia, MessageKey> = {
-  lan: 'network.viaLan',
-  vpn: 'network.viaVpn',
-  tunnel: 'network.viaTunnel',
-  internet: 'network.viaInternet',
-};
+interface SessionProps {
+  session: SessionInfo;
+}
 
-const sDefinition = styles({
-  facts: { rowGap: 16, columnGap: 28 },
-  fact: { minWidth: 140, flexGrow: 1, flexBasis: 140 },
-  agent: { wordBreak: 'break-all' },
-});
+interface SessionRowProps extends SessionProps {
+  revoking: boolean;
+  onRevoke: () => void;
+}
 
-function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
-  const s = useStyles(sDefinition);
+function useSummary({ app, lastSeen, address }: SessionInfo): string {
+  const t = useT();
+  const fmt = useFormat();
+  const version = app
+    ? t('account.appVersion', { version: app.version })
+    : t('account.appVersionUnknown');
+  return [version, fmt.elapsed(lastSeen), address].filter(Boolean).join(' · ');
+}
+
+function DeviceIcon({ kind }: Readonly<{ kind: DeviceKind }>) {
   return (
-    <Box style={s.fact}>
-      <DataField.Root size="sm">
-        <DataField.Label>{label}</DataField.Label>
-        <DataField.Value>{value}</DataField.Value>
-      </DataField.Root>
+    <Box center w={38} h={38} radius="xs" border="border" bg="surface2">
+      <Icon name={DEVICE_ICON[kind]} size={19} thickness={1.7} color="textMuted" />
+    </Box>
+  );
+}
+
+function DeviceName({ session, device }: Readonly<SessionProps & { device: string }>) {
+  const t = useT();
+  return (
+    <Row wrap gap={8}>
+      <ListRow.Label>{device}</ListRow.Label>
+      {session.current ? <Badge tone="success">{t('account.thisDevice')}</Badge> : null}
+      {session.outdated ? <Badge tone="warning">{t('account.appOutdated')}</Badge> : null}
+    </Row>
+  );
+}
+
+function SignOut({ revoking, onRevoke }: Readonly<Omit<SessionRowProps, 'session'>>) {
+  const t = useT();
+  return (
+    <Box align="flex-start">
+      <Button
+        variant="dangerGhost"
+        size="sm"
+        icon="logout"
+        label={t('account.signOutThisDevice')}
+        onPress={onRevoke}
+        loading={revoking}
+      />
     </Box>
   );
 }
 
 /** One signed-in device. The row says which device and when; pressing it opens
  * everything the server knows about it, and the way to sign it out. */
-export function SessionRow({
-  session,
-  revoking,
-  onRevoke,
-}: Readonly<{ session: SessionInfo; revoking: boolean; onRevoke: () => void }>) {
-  const s = useStyles(sDefinition);
+export function SessionRow({ session, ...signOut }: Readonly<SessionRowProps>) {
   const t = useT();
-  const fmt = useFormat();
   const [open, setOpen] = useState(false);
-  const { label, kind } = deviceInfo(session.userAgent, t('account.unknownDevice'));
-  const unknown = t('account.sessionUnknown');
-  const version = session.app
-    ? t('account.appVersion', { version: session.app.version })
-    : t('account.appVersionUnknown');
-  const summary = [version, fmt.elapsed(session.lastSeen), session.address].filter(Boolean);
-
+  const { label: device, kind } = deviceInfo(session.userAgent, t('account.unknownDevice'));
+  const summary = useSummary(session);
   return (
     <>
       <ListRow.Root
-        label={t('account.sessionDetails', { device: label })}
+        label={t('account.sessionDetails', { device })}
         expanded={open}
         chevron={false}
         onPress={() => setOpen((was) => !was)}
       >
         <ListRow.Leading>
-          <Box center w={38} h={38} radius="xs" border="border" bg="surface2">
-            <Icon name={DEVICE_ICON[kind]} size={19} thickness={1.7} color="textMuted" />
-          </Box>
+          <DeviceIcon kind={kind} />
         </ListRow.Leading>
-        <Row wrap gap={8}>
-          <ListRow.Label>{label}</ListRow.Label>
-          {session.current ? <Badge tone="success">{t('account.thisDevice')}</Badge> : null}
-          {session.outdated ? <Badge tone="warning">{t('account.appOutdated')}</Badge> : null}
-        </Row>
-        <ListRow.Hint>{summary.join(' · ')}</ListRow.Hint>
+        <DeviceName session={session} device={device} />
+        <ListRow.Hint>{summary}</ListRow.Hint>
         <ListRow.Trailing>
           <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="textMuted" />
         </ListRow.Trailing>
@@ -92,46 +91,8 @@ export function SessionRow({
       {open ? (
         <ListRow.Root>
           <Box flex minW={0} gap={18} py={4}>
-            <Box row wrap style={s.facts}>
-              <Fact label={t('account.sessionDevice')} value={label} />
-              <Fact
-                label={t('account.sessionApp')}
-                value={session.app ? `${session.app.shell} ${session.app.version}` : unknown}
-              />
-              <Fact label={t('account.sessionAddress')} value={session.address ?? unknown} />
-              <Fact
-                label={t('account.sessionVia')}
-                value={session.via ? t(VIA[session.via]) : unknown}
-              />
-              <Fact
-                label={t('account.sessionSignedIn')}
-                value={fmt.stamp(session.createdAt) ?? unknown}
-              />
-              <Fact
-                label={t('account.sessionLastActive')}
-                value={fmt.stamp(session.lastSeen) ?? unknown}
-              />
-            </Box>
-            <Box gap={4}>
-              <Text variant="overline" color="textDim">
-                {t('account.sessionUserAgent')}
-              </Text>
-              <Text variant="meta" color="textMuted" selectable style={s.agent}>
-                {session.userAgent ?? unknown}
-              </Text>
-            </Box>
-            {session.current ? null : (
-              <Box align="flex-start">
-                <Button
-                  variant="dangerGhost"
-                  size="sm"
-                  icon="logout"
-                  label={t('account.signOutThisDevice')}
-                  onPress={onRevoke}
-                  loading={revoking}
-                />
-              </Box>
-            )}
+            <SessionFacts session={session} device={device} />
+            {session.current ? null : <SignOut {...signOut} />}
           </Box>
         </ListRow.Root>
       ) : null}

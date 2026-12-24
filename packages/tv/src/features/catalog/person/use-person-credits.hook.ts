@@ -23,6 +23,10 @@ interface Settled {
   titles: SearchHit[] | null;
 }
 
+function answerFor(client: KromaClient, name: string, settled: Settled | null): Settled | null {
+  return settled?.client === client && settled.name === name ? settled : null;
+}
+
 /** A person's library credits, with a way to ask again when the lookup fails. */
 export function usePersonCredits(name: string): PersonCredits {
   const client = useClient();
@@ -45,7 +49,7 @@ export function usePersonCredits(name: string): PersonCredits {
     };
   }, [client, name, attempt]);
 
-  const current = settled?.client === client && settled.name === name ? settled : null;
+  const current = answerFor(client, name, settled);
   return {
     titles: current?.titles ?? null,
     failed: current?.titles === null,

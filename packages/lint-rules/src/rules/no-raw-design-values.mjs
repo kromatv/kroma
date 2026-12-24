@@ -1,10 +1,65 @@
 import { defineRule } from '../define-rule.mjs';
 
+const COLOURS = new Set([
+  'bg',
+  'background',
+  'backgroundColor',
+  'color',
+  'borderColor',
+  'borderTopColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'borderRightColor',
+  'outlineColor',
+  'shadowColor',
+  'tintColor',
+  'fill',
+  'stroke',
+]);
+const RADII = new Set([
+  'radius',
+  'borderRadius',
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+]);
+const MEASURE = /^-?\d+(?:\.\d+)?(?:px|rem|em|%)?$/;
+
+const LITERALS = {
+  Literal: (node) => node.value,
+  TemplateLiteral: (node) => (node.expressions.length ? undefined : node.quasis[0].value.cooked),
+  UnaryExpression: ({ operator, argument }) =>
+    operator === '-' && argument.type === 'Literal' && typeof argument.value === 'number'
+      ? -argument.value
+      : undefined,
+};
+
+function literalOf(node) {
+  const value = node?.type === 'JSXExpressionContainer' ? node.expression : node;
+  return LITERALS[value?.type]?.(value);
+}
+
 function isColour(value) {
   if (value.startsWith('#')) {
     return [4, 5, 7, 9].includes(value.length) && /^#[0-9a-f]+$/i.test(value);
   }
   return /^(?:rgba?|hsla?)\(/i.test(value) && value.endsWith(')');
+}
+
+function isRawColour(name, literal) {
+  return COLOURS.has(name) && typeof literal === 'string' && isColour(literal.trim());
+}
+
+function isMeasure(literal) {
+  return typeof literal === 'number' || (typeof literal === 'string' && MEASURE.test(literal));
+}
+
+function isRawMetric(name, literal) {
+  if (RADII.has(name)) {
+    return isMeasure(literal) && Number.parseFloat(String(literal)) !== 0;
+  }
+  return name === 'fontSize' && isMeasure(literal);
 }
 
 export default defineRule(
@@ -31,54 +86,9 @@ export default defineRule(
       },
     },
     create(context) {
-      const colours = new Set([
-        'bg',
-        'background',
-        'backgroundColor',
-        'color',
-        'borderColor',
-        'borderTopColor',
-        'borderBottomColor',
-        'borderLeftColor',
-        'borderRightColor',
-        'outlineColor',
-        'shadowColor',
-        'tintColor',
-        'fill',
-        'stroke',
-      ]);
-      const radii = new Set([
-        'radius',
-        'borderRadius',
-        'borderTopLeftRadius',
-        'borderTopRightRadius',
-        'borderBottomLeftRadius',
-        'borderBottomRightRadius',
-      ]);
       function check(node, name, value) {
-        if (value?.type === 'JSXExpressionContainer') {
-          value = value.expression;
-        }
-        let literal = value?.type === 'Literal' ? value.value : undefined;
-        if (value?.type === 'TemplateLiteral' && !value.expressions.length) {
-          literal = value.quasis[0].value.cooked;
-        }
-        if (
-          value?.type === 'UnaryExpression' &&
-          value.operator === '-' &&
-          value.argument.type === 'Literal' &&
-          typeof value.argument.value === 'number'
-        ) {
-          literal = -value.argument.value;
-        }
-        const rawColour =
-          colours.has(name) && typeof literal === 'string' && isColour(literal.trim());
-        const rawMetric =
-          (name === 'fontSize' || radii.has(name)) &&
-          (typeof literal === 'number' ||
-            (typeof literal === 'string' && /^-?\d+(?:\.\d+)?(?:px|rem|em|%)?$/.test(literal))) &&
-          !(radii.has(name) && Number.parseFloat(String(literal)) === 0);
-        if (rawColour || rawMetric) {
+        const literal = literalOf(value);
+        if (isRawColour(name, literal) || isRawMetric(name, literal)) {
           context.report({ node, messageId: 'violation' });
         }
       }

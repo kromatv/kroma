@@ -1,4 +1,4 @@
-import type { AirPlay } from '#web/features/playback/use-airplay.hook';
+import type { AirPlay } from '#web/features/playback/cast/use-airplay.hook';
 import type { AirPlayChoice } from '#web/shared/ui/cast/airplay-row.component';
 
 /** What the player's one cast button offers: shown while a receiver or an

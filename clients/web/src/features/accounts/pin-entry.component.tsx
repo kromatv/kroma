@@ -40,31 +40,46 @@ function PinStatus({
   );
 }
 
-export function PinEntry({ account, onBack, onSubmit, onExpired }: Readonly<PinEntryProps>) {
+function LockedProfile({ user }: Readonly<Pick<StoredSession, 'user'>>) {
   const t = useT();
-  const entry = usePinCheck({ check: onSubmit, onExpired });
-  const shake = useShake(entry.refusals);
-  const { user } = account;
   return (
-    <Box w="100%" maxW={360} align="center" gap={24}>
+    <>
       <UserAvatar name={user.username} avatarUrl={user.avatarUrl} seed={user.id} size={96} />
       <Text variant="h2">{user.username}</Text>
       <Text variant="meta" color="textMuted">
         {t('pin.verifySubtitle')}
       </Text>
-      <Animated.View style={shake}>
-        <OtpField.Root
-          maxLength={4}
-          value={entry.pin}
-          onValueChange={entry.type}
-          onComplete={(value) => void entry.submit(value)}
-          mask
-          physicalKeyboard
-          autoFocus
-          disabled={entry.locked}
-          label={t('account.currentPin')}
-        />
-      </Animated.View>
+    </>
+  );
+}
+
+function PinField({ entry }: Readonly<{ entry: PinCheckState }>) {
+  const t = useT();
+  const shake = useShake(entry.refusals);
+  return (
+    <Animated.View style={shake}>
+      <OtpField.Root
+        maxLength={4}
+        value={entry.pin}
+        onValueChange={entry.type}
+        onComplete={(value) => void entry.submit(value)}
+        mask
+        physicalKeyboard
+        autoFocus
+        disabled={entry.locked}
+        label={t('account.currentPin')}
+      />
+    </Animated.View>
+  );
+}
+
+export function PinEntry({ account, onBack, onSubmit, onExpired }: Readonly<PinEntryProps>) {
+  const t = useT();
+  const entry = usePinCheck({ check: onSubmit, onExpired });
+  return (
+    <Box w="100%" maxW={360} align="center" gap={24}>
+      <LockedProfile user={account.user} />
+      <PinField entry={entry} />
       <Row h={20} gap={8}>
         <PinStatus busy={entry.busy} error={entry.error} cooldown={entry.cooldown} />
       </Row>

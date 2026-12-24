@@ -83,6 +83,39 @@ const washOf = (wash: string, scope: StyleScope) =>
 
 const widthOf = (width: number | string, scope: StyleScope) =>
   sharedStyle(`category:width:${width}`, { width }, scope);
+
+type Captioned = Pick<CategoryTileProps, 'label' | 'meta' | 'accent' | 'icon' | 'children'> & {
+  size: CategoryTileSize;
+};
+
+function Title({ label, icon, size }: Readonly<Pick<Captioned, 'label' | 'icon' | 'size'>>) {
+  const s = useSv(categoryTileVariants)({ size });
+  return (
+    <Box row align="center" gap={8}>
+      {icon ? <Icon name={icon} size={GLYPH[size]} color="white" /> : null}
+      <Text style={s.label} shrink={1} maxFontSizeMultiplier={growth.standard}>
+        {label}
+      </Text>
+    </Box>
+  );
+}
+
+function Caption({ meta, accent, size, children, ...title }: Readonly<Captioned>) {
+  const s = useSv(categoryTileVariants)({ size });
+  return (
+    <Box absolute start={INSET[size]} end={INSET[size]} bottom={16} gap={2}>
+      {accent ? <Box h={4} w={28} radius="pill" bg={accent} mb={8} /> : null}
+      <Title {...title} size={size} />
+      {meta ? (
+        <Text style={s.meta} maxFontSizeMultiplier={growth.standard}>
+          {meta}
+        </Text>
+      ) : null}
+      {children}
+    </Box>
+  );
+}
+
 function CategoryTile({
   label,
   meta,
@@ -99,11 +132,8 @@ function CategoryTile({
   focusScale = 1.04,
   ...focusProps
 }: Readonly<CategoryTileProps>) {
-  const categoryTileVariantsScoped = useSv(categoryTileVariants);
-
   const scope = useStyleScope();
-
-  const s = categoryTileVariantsScoped({ size });
+  const s = useSv(categoryTileVariants)({ size });
   return (
     <Focusable
       {...focusProps}
@@ -117,21 +147,9 @@ function CategoryTile({
       <Box aspect={aspect} radius="xl" overflow="hidden" bg="surface1">
         <Img src={art} background={background} position="50% 25%" fill />
         {wash ? <Box fill style={[NO_POINTER, washOf(wash, scope)]} /> : null}
-        <Box absolute start={INSET[size]} end={INSET[size]} bottom={16} gap={2}>
-          {accent ? <Box h={4} w={28} radius="pill" bg={accent} mb={8} /> : null}
-          <Box row align="center" gap={8}>
-            {icon ? <Icon name={icon} size={GLYPH[size]} color="white" /> : null}
-            <Text style={s.label} shrink={1} maxFontSizeMultiplier={growth.standard}>
-              {label}
-            </Text>
-          </Box>
-          {meta ? (
-            <Text style={s.meta} maxFontSizeMultiplier={growth.standard}>
-              {meta}
-            </Text>
-          ) : null}
+        <Caption label={label} meta={meta} accent={accent} icon={icon} size={size}>
           {children}
-        </Box>
+        </Caption>
       </Box>
     </Focusable>
   );

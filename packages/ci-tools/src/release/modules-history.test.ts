@@ -85,6 +85,23 @@ describe('missingReleases', () => {
     expect(missing).toEqual([]);
   });
 
+  it.each<VersionHistory['modules']>([{}, { 'tv.acme.notes': {} }])(
+    'describes a version the history has no line for, knowing %j',
+    (modules) => {
+      const releases = [release('tv.acme.notes@0.2.0', [kmod('tv.acme.notes.kmod')])];
+
+      expect(missingReleases(releases, { schema: 1, modules })).toEqual([notes]);
+    },
+  );
+
+  it('leaves out a bundle whose digest is not a sha256', () => {
+    const releases = [
+      release('tv.acme.notes@0.2.0', [kmod('tv.acme.notes.kmod', `md5:${'ab'.repeat(16)}`)]),
+    ];
+
+    expect(missingReleases(releases, null)).toEqual([]);
+  });
+
   it('leaves out a release whose bundle carries no digest', () => {
     const missing = missingReleases(
       [release('tv.acme.notes@0.2.0', [kmod('tv.acme.notes.kmod', null)])],

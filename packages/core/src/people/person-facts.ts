@@ -70,28 +70,27 @@ export function personFacts(
   if (!detail) {
     return [];
   }
-  const facts: PersonFact[] = [];
-  const born = formatDay(detail.birthday, locale);
-  const age = personAge(detail.birthday, detail.deathday);
-  if (born) {
-    // The age belongs to the birth line while they live, to the death line once
-    // they don't.
-    const value = age != null && !detail.deathday ? t('person.bornAge', { date: born, age }) : born;
-    facts.push({ key: 'born', label: t('person.born'), value });
-  }
-  const died = formatDay(detail.deathday, locale);
-  if (died) {
-    const value = age != null ? t('person.diedAge', { date: died, age }) : died;
-    facts.push({ key: 'died', label: t('person.died'), value });
-  }
-  if (detail.placeOfBirth) {
-    facts.push({ key: 'birthplace', label: t('person.birthplace'), value: detail.placeOfBirth });
-  }
-  const known = departmentLabel(t, detail.knownFor);
-  if (known) {
-    facts.push({ key: 'knownFor', label: t('person.knownFor'), value: known });
-  }
-  return facts;
+  const { birthday, deathday, placeOfBirth, knownFor } = detail;
+  const born = formatDay(birthday, locale);
+  const died = formatDay(deathday, locale);
+  const age = personAge(birthday, deathday);
+  // The age belongs to the birth line while they live, to the death line once
+  // they don't.
+  const lines: Array<Omit<PersonFact, 'value'> & { value: string | null | undefined }> = [
+    {
+      key: 'born',
+      label: t('person.born'),
+      value: born && age !== null && !deathday ? t('person.bornAge', { date: born, age }) : born,
+    },
+    {
+      key: 'died',
+      label: t('person.died'),
+      value: died && age !== null ? t('person.diedAge', { date: died, age }) : died,
+    },
+    { key: 'birthplace', label: t('person.birthplace'), value: placeOfBirth },
+    { key: 'knownFor', label: t('person.knownFor'), value: departmentLabel(t, knownFor) },
+  ];
+  return lines.filter((line): line is PersonFact => Boolean(line.value));
 }
 
 export interface PersonDetailFacts {

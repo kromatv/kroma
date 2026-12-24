@@ -43,52 +43,34 @@ function cmp(a: string, b: string): number {
 }
 
 function releaseValue(item: Sortable): number | null {
-  const iso = item.metadata?.releaseDate;
-  if (iso) {
-    const ms = Date.parse(iso);
-    if (!Number.isNaN(ms)) {
-      return ms;
-    }
+  const released = Date.parse(item.metadata?.releaseDate ?? '');
+  if (!Number.isNaN(released)) {
+    return released;
   }
-  if (item.year != null) {
-    return Date.UTC(item.year, 0, 1);
+  return item.year == null ? null : Date.UTC(item.year, 0, 1);
+}
+
+function highestFirst(a: number | null | undefined, b: number | null | undefined): number {
+  if (a == null && b == null) {
+    return 0;
   }
-  return null;
+  if (a == null) {
+    return 1;
+  }
+  return b == null ? -1 : b - a;
 }
 
 // Every comparator falls through to a deterministic tiebreak: legacy webOS
 // (Chromium 53) predates guaranteed stable sort. Missing values sort last.
 const byTitle = (a: Sortable, b: Sortable): number => sortName(a).localeCompare(sortName(b));
 
-function byRelease(a: Sortable, b: Sortable): number {
-  const av = releaseValue(a);
-  const bv = releaseValue(b);
-  if (av == null && bv == null) {
-    return byTitle(a, b);
-  }
-  if (av == null) {
-    return 1;
-  }
-  if (bv == null) {
-    return -1;
-  }
-  return bv - av || byTitle(a, b);
-}
+const byRelease = (a: Sortable, b: Sortable): number =>
+  highestFirst(releaseValue(a), releaseValue(b)) || byTitle(a, b);
 
-function byRating(a: Sortable, b: Sortable): number {
-  const av = a.metadata?.rating ?? null;
-  const bv = b.metadata?.rating ?? null;
-  if (av == null && bv == null) {
-    return (b.year ?? 0) - (a.year ?? 0) || byTitle(a, b);
-  }
-  if (av == null) {
-    return 1;
-  }
-  if (bv == null) {
-    return -1;
-  }
-  return bv - av || (b.year ?? 0) - (a.year ?? 0) || byTitle(a, b);
-}
+const byRating = (a: Sortable, b: Sortable): number =>
+  highestFirst(a.metadata?.rating, b.metadata?.rating) ||
+  highestFirst(a.year ?? 0, b.year ?? 0) ||
+  byTitle(a, b);
 
 const COMPARATORS: Record<SortMode, (a: Sortable, b: Sortable) => number> = {
   added: (a, b) => cmp(b.addedAt, a.addedAt) || byTitle(a, b),

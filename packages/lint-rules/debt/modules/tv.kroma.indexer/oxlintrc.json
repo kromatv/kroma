@@ -1,0 +1,28 @@
+{
+  "overrides": [
+    {
+      "files": ["modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["modules/tv.kroma.indexer/ui/src/definition-filter.test.ts"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    }
+  ]
+}

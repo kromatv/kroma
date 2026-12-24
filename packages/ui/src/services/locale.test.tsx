@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { saveLocalePref as persistLocale, type SessionStorage } from '@kromatv/client';
+import {
+  loadLocalePref,
+  saveLocalePref as persistLocale,
+  type SessionStorage,
+} from '@kromatv/client';
 import { createStyleTestHost } from '#ui/testing-style';
 
 //
@@ -11,9 +15,10 @@ import { createStyleTestHost } from '#ui/testing-style';
 // keeps the previous person's language, which is the kind of bug nobody reports
 // and everybody notices.
 
+import { act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLocale } from './i18n';
+import { useLocale, useSetLocale } from './i18n';
 import { LocaleProvider } from './locale.component';
 
 /** Prints the active locale, so an assertion can read it off the tree. */
@@ -211,5 +216,94 @@ describe('LocaleProvider', () => {
 
     expect(onAccountChange).not.toHaveBeenCalled();
     expect(client.accounts.updateLanguage).not.toHaveBeenCalled();
+  });
+
+  it('tells the client the language of the device before anything else on mount', () => {
+    saveLocalePref('en');
+    const client = fakeClient();
+    render(
+      <LocaleProvider client={client}>
+        <Probe />
+      </LocaleProvider>,
+    );
+
+    expect(client.setLocale.mock.calls).toEqual([['en'], ['en']]);
+  });
+
+  it('tells a client that arrives late the language on screen', () => {
+    saveLocalePref('en');
+    const client = fakeClient();
+    const { rerender } = render(
+      <LocaleProvider client={null}>
+        <Probe />
+      </LocaleProvider>,
+    );
+
+    rerender(
+      <LocaleProvider client={client}>
+        <Probe />
+      </LocaleProvider>,
+    );
+
+    expect(client.setLocale.mock.calls).toEqual([['en']]);
+  });
+});
+
+describe('a language the person picks', () => {
+  let pick: ReturnType<typeof useSetLocale>;
+  function Picker() {
+    const setLocale = useSetLocale();
+    useEffect(() => {
+      pick = setLocale;
+    });
+    return <Probe />;
+  }
+
+  it('is kept on the device, sent to the server and mirrored onto the page', () => {
+    saveLocalePref('en');
+    const client = fakeClient();
+    const { container } = render(
+      <LocaleProvider client={client} syncDocumentLanguage>
+        <Picker />
+      </LocaleProvider>,
+    );
+
+    act(() => pick('fr'));
+
+    expect(container.textContent).toBe('fr');
+    expect(loadLocalePref(deviceStore)).toBe('fr');
+    expect(client.setLocale).toHaveBeenLastCalledWith('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(client.accounts.updateLanguage).not.toHaveBeenCalled();
+  });
+
+  it('follows the account, even when the server does not answer', async () => {
+    const client = fakeClient();
+    client.accounts.updateLanguage.mockRejectedValue(new Error('down'));
+    const onAccountChange = vi.fn();
+    const { container } = render(
+      <LocaleProvider client={client} accountLanguage="en" onAccountChange={onAccountChange}>
+        <Picker />
+      </LocaleProvider>,
+    );
+
+    await act(async () => pick('fr'));
+
+    expect(container.textContent).toBe('fr');
+    expect(onAccountChange.mock.calls).toEqual([['fr']]);
+    expect(client.accounts.updateLanguage.mock.calls).toEqual([['fr']]);
+  });
+
+  it('is told to the account before a server is reached', () => {
+    const onAccountChange = vi.fn();
+    render(
+      <LocaleProvider client={null} accountLanguage="en" onAccountChange={onAccountChange}>
+        <Picker />
+      </LocaleProvider>,
+    );
+
+    act(() => pick('fr'));
+
+    expect(onAccountChange).toHaveBeenCalledWith('fr');
   });
 });

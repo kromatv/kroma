@@ -301,13 +301,15 @@ consumer needs it.
 ## The debt list
 
 The strict rules were switched on over code that predates them. `debt/` holds
-what that code still owes:
+what that code still owes, in one folder per package so that two branches that
+pay in two packages never touch the same file (`debt/clients/web/`, and
+`debt/root/` for a file of no package):
 
-- `debt/counts.json`: how many times each rule fires in each file. The record.
-- `debt/oxlintrc.json`: generated from the counts, one override per rule that
-  switches it off in the files that owe it. `.oxlintrc.json` extends it, so
-  `bun run lint` and the editor stay quiet about recorded debt and loud about
-  everything else.
+- `counts.json`: how many times each rule fires in each file. The record.
+- `oxlintrc.json`: generated from the counts, one override per rule that
+  switches it off in the files that owe it. `.oxlintrc.json` extends each of
+  them, so `bun run lint` and the editor stay quiet about recorded debt and loud
+  about everything else.
 
 `bun run lint:debt` lints the repository with the debt list ignored and compares
 what it finds with the record. It fails in three cases, and says which:
@@ -316,13 +318,15 @@ what it finds with the record. It fails in three cases, and says which:
 |---|---|---|
 | Worse than the recorded debt | A listed file gained a finding | Fix the new finding |
 | New findings in files that owed nothing | New code breaks a rule | Fix it |
-| Fixed | The record is behind the code | `bun run lint:debt --update`, commit both files |
+| Fixed | The record is behind the code | `bun run lint:debt --update`, commit what it rewrites |
 
 `--update` only ever lowers a count or removes an entry. `--baseline` rewrites
 the record from the code as it stands: use it once, in the commit that switches a
-new rule on, and never to make a failing check pass.
+new rule on, and never to make a failing check pass. When it adds the folder of a
+package, add its `oxlintrc.json` to the `extends` of `.oxlintrc.json`: a test
+compares the two.
 
-To pay debt down, pick a rule or a folder, read the entries in `counts.json`,
+To pay debt down, pick a rule or a folder, read the entries in its `counts.json`,
 fix them, and run `--update`. The entry for a file disappears when its count
 reaches zero, and from then on the rule guards that file like any new one.
 

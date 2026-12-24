@@ -1,0 +1,31 @@
+{
+  "eslint/max-params": {
+    "clients/tv-build/perf-profile.ts": 1,
+    "clients/tv-build/play-store-art.ts": 1,
+    "clients/tv-build/store-art.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "clients/tv-build/perf-bench.ts": 2,
+    "clients/tv-build/perf-profile.ts": 2,
+    "clients/tv-build/perf-tv.ts": 6,
+    "clients/tv-build/play-store-art.ts": 4,
+    "clients/tv-build/store-shots.ts": 5
+  },
+  "eslint/no-underscore-dangle": {
+    "clients/tv-build/perf-profile.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/tv-build/perf-bench.ts": 3,
+    "clients/tv-build/perf-profile.ts": 3,
+    "clients/tv-build/perf-session.ts": 1,
+    "clients/tv-build/perf-trace.ts": 1,
+    "clients/tv-build/perf-tv.ts": 4
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/tv-build/perf-bench.ts": 3,
+    "clients/tv-build/perf-profile.ts": 2,
+    "clients/tv-build/perf-session.ts": 1,
+    "clients/tv-build/perf-trace.ts": 1,
+    "clients/tv-build/perf-tv.ts": 4
+  }
+}

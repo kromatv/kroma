@@ -1,0 +1,22 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/workspace-tools/src/core/verify.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["packages/workspace-tools/src/core/verify.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/workspace-tools/src/io/load.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    }
+  ]
+}

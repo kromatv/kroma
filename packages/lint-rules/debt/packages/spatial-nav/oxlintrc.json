@@ -1,0 +1,56 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/spatial-nav/src/spatial-navigator.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/spatial-nav/src/react/navigator-item.component.tsx",
+        "packages/spatial-nav/src/react/navigator-root.component.tsx",
+        "packages/spatial-nav/src/react/pointer-hold.hook.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/spatial-nav/src/react/spatial-rows.test.tsx"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["packages/spatial-nav/src/tree.fixture.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/spatial-nav/src/react/navigator-root.component.tsx"],
+      "rules": {
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/spatial-nav/src/react/navigator-item.test.tsx",
+        "packages/spatial-nav/src/react/spatial-rows.test.tsx"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/spatial-nav/src/react/navigator-item.test.tsx",
+        "packages/spatial-nav/src/react/spatial-rows.test.tsx"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

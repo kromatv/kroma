@@ -1,0 +1,33 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/shots/src/sh.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["packages/shots/src/dom.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/shots/src/android.ts", "packages/shots/src/sh.ts"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/shots/src/android.ts",
+        "packages/shots/src/apple.ts",
+        "packages/shots/src/cli.ts",
+        "packages/shots/src/dom.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    }
+  ]
+}

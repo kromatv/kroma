@@ -1,0 +1,18 @@
+{
+  "eslint/max-lines-per-function": {
+    "clients/bench/main.tsx": 1,
+    "clients/bench/mount.tsx": 3
+  },
+  "eslint/max-params": {
+    "clients/bench/mount.tsx": 2
+  },
+  "kroma/no-boolean-flag-param": {
+    "clients/bench/mount.tsx": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/bench/mount.tsx": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/bench/mount.tsx": 1
+  }
+}

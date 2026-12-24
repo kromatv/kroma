@@ -1,7 +1,7 @@
 import { BREAKPOINT_ATTRIBUTE, LAST_BREAKPOINT } from '../../src/core/breakpoint-cascade.ts';
 import { BREAKPOINTS } from '../../src/core/tokens/layout.ts';
 import { type Carrier, type CompiledRule, carrierOf, cssValue, hashOf } from './compile.ts';
-import { Unstatic } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 
 const STEP_GROUP = 4;
 

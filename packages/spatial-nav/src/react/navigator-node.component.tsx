@@ -1,7 +1,8 @@
 import type { Direction, Orientation } from '@kromatv/spatial-nav';
 import type { ReactNode, Ref } from 'react';
 import { useNavigatorHost } from './navigator-context';
-import { type NodeHandle, type NodeState, SpatialNode } from './spatial-node.component';
+import type { NodeState } from './node-registration.hook';
+import { type NodeHandle, SpatialNode } from './spatial-node.component';
 
 const INERT: NodeState = { active: false };
 

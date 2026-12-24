@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { evaluate } from './evaluate.ts';
-import { ModuleLoader, parseModule, resolveModule, scopeOf, Unstatic } from './module-scope.ts';
+import { ModuleLoader, parseModule, resolveModule, scopeOf } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 
 const REPO = join(mkdtempSync(join(tmpdir(), 'kroma-atomic-')), 'repo');
 

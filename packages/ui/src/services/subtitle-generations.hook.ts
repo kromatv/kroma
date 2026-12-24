@@ -16,6 +16,13 @@ export interface SubtitleGenerationsResult {
   refresh: () => void;
 }
 
+const isLive = ({ status }: SubtitleGeneration) => status !== 'done' && status !== 'error';
+
+const newlyDone = (
+  { id, status, subId }: SubtitleGeneration,
+  seenDone: ReadonlySet<GenerationId>,
+) => (status === 'done' && !seenDone.has(id) ? subId : null);
+
 // Module-level: the try/catch is a construct the React Compiler cannot lower
 // inside a hook, and it would skip the whole poll loop over it.
 async function pollOnce(at: {
@@ -33,14 +40,14 @@ async function pollOnce(at: {
       return;
     }
     at.report(list);
-    for (const g of list) {
-      if (g.status === 'done' && g.subId && !at.seenDone.has(g.id)) {
-        at.seenDone.add(g.id);
-        at.complete(g.subId);
+    for (const generation of list) {
+      const subId = newlyDone(generation, at.seenDone);
+      if (subId) {
+        at.seenDone.add(generation.id);
+        at.complete(subId);
       }
     }
-    const live = list.some((g) => g.status !== 'done' && g.status !== 'error');
-    if (!live) {
+    if (!list.some(isLive)) {
       at.stop();
     }
   } catch {

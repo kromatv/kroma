@@ -47,23 +47,24 @@ const OSES: [RegExp, string][] = [
   [/linux/, 'Linux'],
 ];
 
+// A native UA names the hardware ("iPhone 17 Pro"), which tells two phones on
+// one account apart; its platform still goes through the table so it is spelled
+// like every other row.
+function namesIn(ua: string): (string | null | undefined)[] {
+  const [, model, platform = ''] = NATIVE_UA.exec(ua) ?? [];
+  return model === undefined
+    ? [match(ua.toLowerCase(), BROWSERS), match(ua.toLowerCase(), OSES)]
+    : [model.trim(), match(platform.toLowerCase(), OSES)];
+}
+
 /** Best-effort; falls back to `unknown` / `desktop` on an unrecognised UA. */
 export function deviceInfo(
   ua: string | null | undefined,
   unknown: string,
 ): { label: string; kind: DeviceKind } {
   const raw = (ua ?? '').trim();
-  if (!raw) {
-    return { label: unknown, kind: 'desktop' };
-  }
-  const s = raw.toLowerCase();
-  const kind = match(s, KINDS) ?? 'desktop';
-  // A native UA names the hardware ("iPhone 17 Pro"), which tells two phones on
-  // one account apart; its platform still goes through the table so it is
-  // spelled like every other row.
-  const native = NATIVE_UA.exec(raw);
-  const parts = native
-    ? [native[1]?.trim(), match(native[2]?.toLowerCase() ?? '', OSES)]
-    : [match(s, BROWSERS), match(s, OSES)];
-  return { label: parts.filter(Boolean).join(' · ') || unknown, kind };
+  return {
+    label: namesIn(raw).filter(Boolean).join(' · ') || unknown,
+    kind: match(raw.toLowerCase(), KINDS) ?? 'desktop',
+  };
 }

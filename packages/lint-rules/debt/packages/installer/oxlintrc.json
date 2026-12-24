@@ -1,0 +1,206 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/installer/src/cli/update.ts",
+        "packages/installer/src/discovery/ssdp.ts",
+        "packages/installer/src/install/download.ts",
+        "packages/installer/src/platforms/tizen/certificate/pkcs12.fixture.ts",
+        "packages/installer/src/platforms/tizen/certificate/widget-signature.ts",
+        "packages/installer/src/platforms/tizen/install.ts",
+        "packages/installer/src/platforms/tizen/sdb/device.ts",
+        "packages/installer/src/platforms/tizen/sdb/fake-device.fixture.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.ts",
+        "packages/installer/src/platforms/webos/devmode/session.ts",
+        "packages/installer/src/tui/discover.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/discovery/local-network.test.ts",
+        "packages/installer/src/discovery/mdns.ts",
+        "packages/installer/src/install/download.ts",
+        "packages/installer/src/install/release.test.ts",
+        "packages/installer/src/platforms/androidtv/adb/connection.ts",
+        "packages/installer/src/platforms/androidtv/adb/fake-adbd.fixture.ts",
+        "packages/installer/src/platforms/androidtv/adb/install-apk.ts",
+        "packages/installer/src/platforms/androidtv/adb/pairing/fake-pairing.fixture.ts",
+        "packages/installer/src/platforms/androidtv/adb/pairing/spake2.ts",
+        "packages/installer/src/platforms/androidtv/adb/sync.ts",
+        "packages/installer/src/platforms/androidtv/identify.ts",
+        "packages/installer/src/platforms/identify.ts",
+        "packages/installer/src/platforms/tizen/install.test.ts",
+        "packages/installer/src/platforms/tizen/native.ts",
+        "packages/installer/src/platforms/tizen/package-manifest.ts",
+        "packages/installer/src/platforms/tizen/sdb/connection.ts",
+        "packages/installer/src/platforms/tizen/sdb/fake-device.fixture.ts",
+        "packages/installer/src/platforms/tizen/sdb/stream.test.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.ts",
+        "packages/installer/src/platforms/webos/devmode/fake-sftp.fixture.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/cli/commands.ts",
+        "packages/installer/src/cli/update.ts",
+        "packages/installer/src/discovery/http.ts",
+        "packages/installer/src/discovery/local-network.ts",
+        "packages/installer/src/discovery/pool.ts",
+        "packages/installer/src/discovery/scan.ts",
+        "packages/installer/src/install/zip.ts",
+        "packages/installer/src/platforms/androidtv/adb/connection.ts",
+        "packages/installer/src/platforms/androidtv/adb/pairing/bytes.ts",
+        "packages/installer/src/platforms/androidtv/adb/stream.ts",
+        "packages/installer/src/platforms/androidtv/philips.ts",
+        "packages/installer/src/platforms/androidtv/prompt.ts",
+        "packages/installer/src/platforms/identify.ts",
+        "packages/installer/src/platforms/tizen/samsung/sign-in.ts",
+        "packages/installer/src/platforms/tizen/sdb/device.test.ts",
+        "packages/installer/src/platforms/tizen/sdb/device.ts",
+        "packages/installer/src/platforms/tizen/sdb/stream.test.ts",
+        "packages/installer/src/platforms/tizen/sdb/stream.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.test.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.ts",
+        "packages/installer/src/platforms/webos/prompt.ts",
+        "packages/installer/src/tui/choose.ts",
+        "packages/installer/src/tui/install-sets.ts",
+        "packages/installer/src/tui/terminal.fixture.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/installer/src/platforms/tizen/samsung/issuer.ts"],
+      "rules": {
+        "eslint/no-new": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/cli/commands.ts",
+        "packages/installer/src/cli/usage.ts",
+        "packages/installer/src/discovery/dns.ts",
+        "packages/installer/src/discovery/lan.test.ts",
+        "packages/installer/src/install/artifact.ts",
+        "packages/installer/src/platforms/androidtv/identify.ts",
+        "packages/installer/src/platforms/tizen/native.test.ts",
+        "packages/installer/src/platforms/tizen/signing.test.ts",
+        "packages/installer/src/platforms/webos/install.test.ts",
+        "packages/installer/src/shared/asn1.ts",
+        "packages/installer/src/shared/x509.ts",
+        "packages/installer/src/tui/ansi.test.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/platforms/appletv/install.test.ts",
+        "packages/installer/src/tui/choose.ts"
+      ],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/cli/cli.ts",
+        "packages/installer/src/cli/commands.test.ts",
+        "packages/installer/src/cli/exit-after.test.ts",
+        "packages/installer/src/cli/usage.ts",
+        "packages/installer/src/discovery/http.test.ts",
+        "packages/installer/src/discovery/mdns.test.ts",
+        "packages/installer/src/discovery/ssdp.test.ts",
+        "packages/installer/src/install/release.ts",
+        "packages/installer/src/platforms/androidtv/adb/install-apk.ts",
+        "packages/installer/src/platforms/androidtv/adb/sync.ts",
+        "packages/installer/src/platforms/androidtv/prompt.test.ts",
+        "packages/installer/src/platforms/tizen/certificate-command.test.ts",
+        "packages/installer/src/platforms/tizen/duid.test.ts",
+        "packages/installer/src/platforms/tizen/install.test.ts",
+        "packages/installer/src/platforms/tizen/probe-command.test.ts",
+        "packages/installer/src/platforms/tizen/reach.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/issuer.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/request.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/sign-in.ts",
+        "packages/installer/src/platforms/tizen/sdb/connection.ts",
+        "packages/installer/src/platforms/tizen/sdb/fake-device.fixture.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.ts",
+        "packages/installer/src/platforms/webos/devmode/fake-tv.fixture.ts",
+        "packages/installer/src/platforms/webos/devmode/luna.test.ts",
+        "packages/installer/src/platforms/webos/devmode/session.test.ts",
+        "packages/installer/src/shared/run.ts",
+        "packages/installer/src/shared/television.fixture.ts",
+        "packages/installer/src/tui/choose.test.ts",
+        "packages/installer/src/tui/choose.ts",
+        "packages/installer/src/tui/install-sets.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/cli/cli.ts",
+        "packages/installer/src/platforms/webos/devmode/fake-tv.fixture.ts",
+        "packages/installer/src/tui/ansi.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-boolean-literal-compare": "off"
+      }
+    },
+    {
+      "files": ["packages/installer/src/tui/choose.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/installer/src/cli/cli.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/installer/src/cli/cli.ts",
+        "packages/installer/src/cli/commands.test.ts",
+        "packages/installer/src/cli/exit-after.test.ts",
+        "packages/installer/src/cli/usage.ts",
+        "packages/installer/src/discovery/http.test.ts",
+        "packages/installer/src/discovery/ssdp.test.ts",
+        "packages/installer/src/install/release.ts",
+        "packages/installer/src/platforms/androidtv/adb/install-apk.ts",
+        "packages/installer/src/platforms/androidtv/adb/sync.ts",
+        "packages/installer/src/platforms/androidtv/prompt.test.ts",
+        "packages/installer/src/platforms/tizen/certificate-command.test.ts",
+        "packages/installer/src/platforms/tizen/duid.test.ts",
+        "packages/installer/src/platforms/tizen/install.test.ts",
+        "packages/installer/src/platforms/tizen/probe-command.test.ts",
+        "packages/installer/src/platforms/tizen/reach.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/issuer.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/request.test.ts",
+        "packages/installer/src/platforms/tizen/samsung/sign-in.ts",
+        "packages/installer/src/platforms/tizen/sdb/connection.ts",
+        "packages/installer/src/platforms/tizen/sdb/fake-device.fixture.ts",
+        "packages/installer/src/platforms/tizen/sdb/sync.ts",
+        "packages/installer/src/platforms/webos/devmode/fake-tv.fixture.ts",
+        "packages/installer/src/platforms/webos/devmode/luna.test.ts",
+        "packages/installer/src/platforms/webos/devmode/session.test.ts",
+        "packages/installer/src/shared/run.ts",
+        "packages/installer/src/shared/television.fixture.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

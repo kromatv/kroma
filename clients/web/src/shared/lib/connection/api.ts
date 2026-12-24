@@ -23,26 +23,19 @@ function stripTrailingSlashes(s: string): string {
   return s.slice(0, end);
 }
 
+function prerenderBase(): string {
+  if (import.meta.env?.DEV) {
+    return DEFAULT_BASE;
+  }
+  const configured = typeof process === 'undefined' ? undefined : process.env.KROMA_SERVER_URL;
+  return configured ?? DEFAULT_BASE;
+}
+
 /** The KROMA server origin (no trailing slash). */
 export function apiBase(): string {
-  const injected = globalThis.window?.__KROMA_API__;
-  if (injected) {
-    return stripTrailingSlashes(injected);
-  }
-  const envBase = import.meta.env?.VITE_KROMA_SERVER;
-  if (envBase) {
-    return stripTrailingSlashes(envBase);
-  }
-  if (import.meta.env?.DEV) {
-    return typeof window !== 'undefined'
-      ? stripTrailingSlashes(window.location.origin)
-      : DEFAULT_BASE;
-  }
-  if (typeof window !== 'undefined') {
-    return stripTrailingSlashes(window.location.origin);
-  }
-  const env = typeof process !== 'undefined' ? process.env.KROMA_SERVER_URL : undefined;
-  return stripTrailingSlashes(env ?? DEFAULT_BASE);
+  const page = globalThis.window;
+  const named = page?.__KROMA_API__ || import.meta.env?.VITE_KROMA_SERVER;
+  return stripTrailingSlashes(named || (page?.location.origin ?? prerenderBase()));
 }
 
 /** Whether an account is active on this device (has a stored access token).

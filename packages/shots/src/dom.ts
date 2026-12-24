@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import type { Screen } from './shot';
+import type { Capture, Screen } from './shot';
 import type { Target } from './targets';
 
 // The brand intro plays on a cold launch and is an OVERLAY over an app tree that
@@ -46,36 +46,32 @@ function navStack(screen: Screen): string {
   return JSON.stringify(stack);
 }
 
-export async function captureDom(
-  target: Target,
-  screen: Screen,
-  file: string,
-  seedPath: string | undefined,
-  portOverride: number | undefined,
-): Promise<void> {
+const sessionEntries = (target: Target, screen: Screen): Record<string, string> => ({
+  [INTRO_SEEN_KEY]: '1',
+  ...(target.routing === 'dev-nav' ? { [DEV_NAV_KEY]: navStack(screen) } : {}),
+});
+
+export async function captureDom({ target, screen, file, ...asked }: Capture): Promise<void> {
   const { viewport } = target;
-  const port = portOverride ?? target.port;
+  const port = asked.port ?? target.port;
   if (!port || !viewport) {
     throw new Error(`${target.id}: a dom target needs a port and a viewport`);
   }
   await assertServing(port, target);
 
-  const local = seedEntries(seedPath);
-  const session: Record<string, string> = { [INTRO_SEEN_KEY]: '1' };
-  if (target.routing === 'dev-nav') {
-    session[DEV_NAV_KEY] = navStack(screen);
-  }
+  const local = seedEntries(asked.seed);
+  const session = sessionEntries(target, screen);
 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
     page.on('pageerror', (error) => console.log(`  [pageerror] ${String(error).slice(0, 200)}`));
     await page.addInitScript(
-      ([localEntries, sessionEntries]) => {
-        for (const [key, value] of Object.entries(localEntries)) {
+      ([localItems, sessionItems]) => {
+        for (const [key, value] of Object.entries(localItems)) {
           localStorage.setItem(key, value);
         }
-        for (const [key, value] of Object.entries(sessionEntries)) {
+        for (const [key, value] of Object.entries(sessionItems)) {
           sessionStorage.setItem(key, value);
         }
       },

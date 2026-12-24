@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gradeOfNode, installHighlight, shows, walkGraded } from './highlight';
+import { gradeOfNode, walkGraded } from './graded-text';
+import { installHighlight, shows } from './highlight';
 import type { Grade } from './mark';
 import { forgetMarks, mark } from './mark';
 import { holdStatus, wantStatus } from './review';
@@ -165,15 +166,17 @@ describe('putting the overlay up', () => {
 
     const stop = installHighlight('all');
 
-    expect([...held.keys()].sort()).toEqual([
-      'kroma-i18n-catalog',
-      'kroma-i18n-fallback',
-      'kroma-i18n-missing',
-      'kroma-i18n-outdated',
-      'kroma-i18n-raw',
-      'kroma-i18n-unreviewed',
-      'kroma-i18n-vars',
-    ]);
+    expect(new Set(held.keys())).toEqual(
+      new Set([
+        'kroma-i18n-catalog',
+        'kroma-i18n-fallback',
+        'kroma-i18n-missing',
+        'kroma-i18n-outdated',
+        'kroma-i18n-raw',
+        'kroma-i18n-unreviewed',
+        'kroma-i18n-vars',
+      ]),
+    );
     expect(held.get('kroma-i18n-catalog')?.size).toBe(1);
     expect(held.get('kroma-i18n-raw')?.size).toBe(1);
 

@@ -19,6 +19,11 @@ describe('likelyRegion', () => {
     expect(likelyRegion('fil')).toBe('PH');
   });
 
+  it('names no country where Intl.Locale answers a region that is a number, or refuses the tag', () => {
+    expect(likelyRegion('qaa-Latn-419')).toBeNull();
+    expect(likelyRegion('')).toBeNull();
+  });
+
   it('names no country for a code that is not a language', () => {
     expect(likelyRegion('constructor')).toBeNull();
     expect(likelyRegion('qq')).toBeNull();

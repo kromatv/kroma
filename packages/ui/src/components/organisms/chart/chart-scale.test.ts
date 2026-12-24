@@ -8,6 +8,7 @@ import {
   indexAtX,
   labelSpot,
   px,
+  sampleX,
   spreadLabels,
   stackBase,
   ticksOf,
@@ -229,5 +230,19 @@ describe('a value the wire should never have sent', () => {
     const box = { width: 200, height: 50 };
     expect(yAt(Number.NaN, domain, box)).toBe(box.height);
     expect(yAt(Number.POSITIVE_INFINITY, domain, box)).toBe(box.height);
+  });
+});
+
+describe('sampleX', () => {
+  it('spreads the samples from edge to edge on a line', () => {
+    const plot = { band: false, count: 3, plot: BOX };
+
+    expect([0, 1, 2].map((at) => sampleX(plot, at))).toEqual([0, 50, 100]);
+  });
+
+  it('sits at the middle of each column on a bar chart', () => {
+    const plot = { band: true, count: 4, plot: BOX };
+
+    expect([0, 1, 3].map((at) => px(sampleX(plot, at)))).toEqual([12.5, 37.5, 87.5]);
   });
 });

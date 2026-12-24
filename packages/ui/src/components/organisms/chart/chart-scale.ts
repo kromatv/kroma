@@ -278,3 +278,16 @@ export function stackBase(below: readonly (readonly (number | null)[])[], count:
     below.reduce((sum, column) => sum + (column[at] ?? 0), 0),
   );
 }
+
+/** Where one sample sits along the plot: at the middle of its slice on a `band`
+ *  plot, and at its own x on any other. */
+export function sampleX(
+  { band, count, plot }: { band: boolean; count: number; plot: ChartBox },
+  index: number,
+): number {
+  if (!band) {
+    return xAt(index, count, plot.width);
+  }
+  const bar = bandAt(index, count, plot.width);
+  return bar.x + bar.width / 2;
+}

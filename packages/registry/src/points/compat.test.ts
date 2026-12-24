@@ -210,3 +210,37 @@ describe('compat', () => {
     expect(levels(changesOf(changes, 'client'))).toEqual(['breaking client/ping: became optional']);
   });
 });
+
+describe('a contract with little in it', () => {
+  it('reads a tag and an other that come from or go to nothing', () => {
+    const tagged = contract();
+    const bare = contract();
+    bare.types.Outcome = { union: { done: 'Ref', pending: 'unit', other: 'unit' } };
+    method(tagged, 'client', 'ping').answer = 'Outcome';
+    method(bare, 'client', 'ping').answer = 'Outcome';
+
+    expect(levels(compat(tagged, bare))).toEqual([
+      'breaking client/ping answer: tag status became none',
+      'breaking client/ping answer: other other became none',
+    ]);
+    expect(levels(compat(bare, tagged))).toEqual([
+      'breaking client/ping answer: tag none became status',
+      'breaking client/ping answer: other none became other',
+    ]);
+  });
+
+  it('reads a type that does not parse as no change', () => {
+    const next = contract();
+    method(next, 'client', 'ping').answer = '[[';
+
+    expect(compat(contract(), next)).toEqual([]);
+  });
+
+  it('reads a slot in a file that had none, and in one that has none left', () => {
+    const without = contract();
+    delete without.slots;
+
+    expect(levels(compat(without, contract()))).toEqual(['additive slot client.settings: added']);
+    expect(levels(compat(contract(), without))).toEqual(['breaking slot client.settings: removed']);
+  });
+});

@@ -42,20 +42,14 @@ describe('bun run ci test', () => {
     expect(shell.calls.map((call) => call.cwd)).toEqual([repo.path, repo.path]);
   });
 
-  it('runs the audit project alone', async () => {
-    await main(['--audit']);
-
-    expect(shell.commands()).toEqual([CODEGEN, `${VITEST} run --project audit`]);
-  });
-
-  it('measures one shard over the two resolution projects and leaves its blob', async () => {
+  it('measures one shard over every project and leaves its blob', async () => {
     await main(['--shard', '2/4']);
 
     expect(shell.commands()[1]).toBe(
       [
         `${VITEST} run --reporter=default --reporter=blob`,
         `--outputFile.blob=${REPORTS}/blob-2-4.json --shard=2/4`,
-        `--project web* --project native* ${COVERAGE} --testTimeout=15000`,
+        `${COVERAGE} --testTimeout=15000`,
       ].join(' '),
     );
   });

@@ -39,13 +39,13 @@ function useClosing() {
 // against a hidden, unclamped ghost by height (`onLayout`), since
 // react-native-web never fires `onTextLayout`. Overflow is a ghost taller than
 // the clamped copy, with a pixel of slack for sub-pixel line metrics.
-function useOverflow({ clamped }: Readonly<{ clamped: boolean }>) {
+function useOverflow({ clamped, expanded }: Readonly<{ clamped: boolean; expanded: boolean }>) {
   const [shown, setShown] = useState(0);
   const [full, setFull] = useState(0);
   return {
-    shown,
-    full,
     clampable: full > shown + 1,
+    height: expanded ? full : shown,
+    measured: shown > 0,
     onShown: (event: LayoutChangeEvent) => {
       if (clamped) {
         setShown(heightOf(event));
@@ -61,9 +61,8 @@ export function useExpansion({ animate }: Readonly<{ animate: boolean }>): Expan
   const [expanded, setExpanded] = useState(false);
   const [closing, setClosing] = useClosing();
   const clamped = !expanded && !closing;
-  const { shown, full, clampable, onShown, onFull } = useOverflow({ clamped });
-  const measured = animate && clampable && shown > 0;
-  const target = expanded ? full : shown;
+  const { clampable, measured, height, onShown, onFull } = useOverflow({ clamped, expanded });
+  const glides = animate && clampable && measured;
 
   const toggle = () => {
     setClosing(expanded && animate);
@@ -76,7 +75,7 @@ export function useExpansion({ animate }: Readonly<{ animate: boolean }>): Expan
       : {},
     clamped,
     offered: clampable && !expanded,
-    height: measured ? target : undefined,
+    height: glides ? height : undefined,
     onShown,
     onFull,
   };

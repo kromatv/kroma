@@ -5,13 +5,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseSync } from 'vite';
-
-export interface Node {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-}
+import { child, children, nameOf, type Node, optional } from './ast.ts';
+import { Unstatic } from './unstatic.ts';
 
 interface Program {
   body: Node[];
@@ -30,17 +25,6 @@ export interface ModuleScope {
   exportAll: string[];
 }
 
-/** Thrown for a value that cannot be known before the app runs; `reason` says
- *  what stopped it, for the build's report. */
-export class Unstatic extends Error {
-  readonly reason: string;
-
-  constructor(reason: string) {
-    super(`not static: ${reason}`);
-    this.reason = reason;
-  }
-}
-
 const MAX_MODULE_CHAIN = 6;
 
 const EXTENSIONS = ['.web.ts', '.web.tsx', '.ts', '.tsx', '/index.ts', '/index.tsx'];
@@ -49,68 +33,69 @@ const lang = (file: string) => (file.endsWith('.tsx') ? 'tsx' : 'ts');
 
 /** Parses a module the way the browser build will read it. */
 export function parseModule(code: string, file: string): Program {
-  return parseSync(file, code, { lang: lang(file) }).program as unknown as Program;
+  return { body: children(parseSync(file, code, { lang: lang(file) }).program, 'body') };
 }
 
-/** The name an identifier or a string key spells. */
-export function nameOf(node: Node): string {
-  return node.type === 'Identifier' ? (node.name as string) : String(node.value);
+/** The top-level `const`s of a declaration that are given a value. */
+function constants(declaration: Node): [name: string, init: Node][] {
+  if (declaration.type !== 'VariableDeclaration' || declaration.kind !== 'const') {
+    return [];
+  }
+  return children(declaration, 'declarations').flatMap((declarator) => {
+    const id = child(declarator, 'id');
+    const init = optional(declarator, 'init');
+    return id.type === 'Identifier' && init ? [[nameOf(id), init]] : [];
+  });
 }
 
-function bindDeclaration(scope: ModuleScope, decl: Node, exported: boolean): void {
-  if (decl.type !== 'VariableDeclaration' || decl.kind !== 'const') {
-    return;
-  }
-  for (const declarator of decl.declarations as Node[]) {
-    const id = declarator.id as Node;
-    const init = declarator.init as Node | null;
-    if (id.type !== 'Identifier' || !init) {
-      continue;
-    }
-    scope.consts.set(id.name as string, init);
-    if (exported) {
-      scope.exports.set(id.name as string, { local: id.name as string });
-    }
-  }
+const isTyped = (node: Node) => node.importKind === 'type' || node.exportKind === 'type';
+
+function sourceOf(statement: Node): string {
+  return nameOf(child(statement, 'source'));
 }
 
-function bindImport(scope: ModuleScope, stmt: Node): void {
-  if (stmt.importKind === 'type') {
-    return;
-  }
-  const source = (stmt.source as Node).value as string;
-  for (const spec of stmt.specifiers as Node[]) {
-    if (spec.importKind === 'type') {
-      continue;
-    }
-    const local = (spec.local as Node).name as string;
+function bindImport(scope: ModuleScope, statement: Node): void {
+  const source = sourceOf(statement);
+  for (const spec of children(statement, 'specifiers').filter((entry) => !isTyped(entry))) {
+    const local = nameOf(child(spec, 'local'));
     if (spec.type === 'ImportDefaultSpecifier') {
       scope.imports.set(local, { source, imported: 'default' });
     }
     if (spec.type === 'ImportSpecifier') {
-      scope.imports.set(local, { source, imported: nameOf(spec.imported as Node) });
+      scope.imports.set(local, { source, imported: nameOf(child(spec, 'imported')) });
     }
   }
 }
 
-function bindExport(scope: ModuleScope, stmt: Node): void {
-  if (stmt.exportKind === 'type') {
-    return;
-  }
-  if (stmt.declaration) {
-    bindDeclaration(scope, stmt.declaration as Node, true);
-    return;
-  }
-  const source = stmt.source ? ((stmt.source as Node).value as string) : null;
-  for (const spec of stmt.specifiers as Node[]) {
-    if (spec.exportKind === 'type') {
-      continue;
+function bindExport(scope: ModuleScope, statement: Node): void {
+  const declaration = optional(statement, 'declaration');
+  if (declaration) {
+    for (const [name, init] of constants(declaration)) {
+      scope.consts.set(name, init);
+      scope.exports.set(name, { local: name });
     }
-    const local = nameOf(spec.local as Node);
-    const exported = nameOf(spec.exported as Node);
+    return;
+  }
+  const source = statement.source ? sourceOf(statement) : null;
+  for (const spec of children(statement, 'specifiers').filter((entry) => !isTyped(entry))) {
+    const local = nameOf(child(spec, 'local'));
+    const exported = nameOf(child(spec, 'exported'));
     scope.exports.set(exported, source ? { source, imported: local } : { local });
   }
 }
+
+const BINDERS: Readonly<Record<string, (scope: ModuleScope, statement: Node) => void>> = {
+  VariableDeclaration: (scope, statement) => {
+    for (const [name, init] of constants(statement)) {
+      scope.consts.set(name, init);
+    }
+  },
+  ImportDeclaration: bindImport,
+  ExportNamedDeclaration: bindExport,
+  ExportAllDeclaration: (scope, statement) => {
+    scope.exportAll.push(sourceOf(statement));
+  },
+};
 
 /** Reads the bindings a static evaluation may reach. */
 export function scopeOf(program: Program, file: string): ModuleScope {
@@ -121,16 +106,8 @@ export function scopeOf(program: Program, file: string): ModuleScope {
     exports: new Map(),
     exportAll: [],
   };
-  for (const stmt of program.body) {
-    if (stmt.type === 'VariableDeclaration') {
-      bindDeclaration(scope, stmt, false);
-    } else if (stmt.type === 'ImportDeclaration') {
-      bindImport(scope, stmt);
-    } else if (stmt.type === 'ExportNamedDeclaration') {
-      bindExport(scope, stmt);
-    } else if (stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type') {
-      scope.exportAll.push((stmt.source as Node).value as string);
-    }
+  for (const statement of program.body.filter((entry) => !isTyped(entry))) {
+    BINDERS[statement.type]?.(scope, statement);
   }
   return scope;
 }

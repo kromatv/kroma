@@ -11,6 +11,11 @@ import { coverRect, parsePosition } from './cover-rect';
 import { useImageBackend } from './image-backend.hook';
 import { nativeLayers, type Size } from './native-layers';
 
+const isCentred = ({ x, y }: ReturnType<typeof parsePosition>) => x === 0.5 && y === 0.5;
+
+const sameSize = (held: Size | null, { width, height }: Size) =>
+  held?.width === width && held.height === height;
+
 /** Draws artwork through the image backend, placing a cover by its focal point. */
 export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const backend = useImageBackend();
@@ -19,7 +24,7 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const [opacity] = useState(() => new Animated.Value(0));
   const { src, fit } = input;
   const focal = parsePosition(input.position);
-  const placed = fit === 'cover' && (focal.x !== 0.5 || focal.y !== 0.5);
+  const placed = fit === 'cover' && !isCentred(focal);
 
   useLayoutEffect(() => {
     if (src) {
@@ -31,7 +36,7 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    setBox((prev) => (prev?.width === width && prev.height === height ? prev : { width, height }));
+    setBox((held) => (sameSize(held, { width, height }) ? held : { width, height }));
   };
 
   return {

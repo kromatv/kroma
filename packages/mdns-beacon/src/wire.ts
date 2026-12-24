@@ -53,47 +53,54 @@ function encodeName(name: string): Buffer {
   return Buffer.concat(out);
 }
 
+const isPointer = (length: number) => (length & 0xc0) === 0xc0;
+
+const pointerTarget = (buf: Buffer, at: number) =>
+  ((buf.readUInt8(at) & 0x3f) << 8) | (buf[at + 1] ?? 0);
+
 /** Reads a name at `offset`, following compression pointers; returns the name
  *  and where the reader should carry on in the ORIGINAL buffer. */
 function decodeName(buf: Buffer, offset: number): { name: string; next: number } {
   const parts: string[] = [];
   let at = offset;
-  let next = -1;
+  let next: number | null = null;
   // A malformed packet must not become an infinite loop: every jump has to move
   // backwards, and there are only so many bytes to jump into.
-  for (let guard = 0; guard < 128; guard += 1) {
-    if (at >= buf.length) {
-      break;
-    }
-    const len = buf[at] ?? 0;
-    if (len === 0) {
+  for (let guard = 0; guard < 128 && at < buf.length; guard += 1) {
+    const length = buf.readUInt8(at);
+    if (length === 0) {
       at += 1;
       break;
     }
-    if ((len & 0xc0) === 0xc0) {
-      const pointer = ((len & 0x3f) << 8) | (buf[at + 1] ?? 0);
-      if (next < 0) {
-        next = at + 2;
-      }
-      if (pointer >= at) {
+    if (isPointer(length)) {
+      next ??= at + 2;
+      const target = pointerTarget(buf, at);
+      if (target >= at) {
         break;
       }
-      at = pointer;
-      continue;
+      at = target;
+    } else {
+      parts.push(buf.toString('utf8', at + 1, at + 1 + length));
+      at += 1 + length;
     }
-    parts.push(buf.subarray(at + 1, at + 1 + len).toString('utf8'));
-    at += 1 + len;
   }
-  return { name: parts.join('.'), next: next < 0 ? at : next };
+  return { name: parts.join('.'), next: next ?? at };
 }
 
-function record(name: string, type: number, ttl: number, data: Buffer, flush: boolean): Buffer {
-  const head = Buffer.alloc(10);
-  head.writeUInt16BE(type, 0);
-  head.writeUInt16BE(flush ? CLASS_IN | FLUSH : CLASS_IN, 2);
-  head.writeUInt32BE(ttl, 4);
-  head.writeUInt16BE(data.length, 8);
-  return Buffer.concat([encodeName(name), head, data]);
+interface RecordHead {
+  name: string;
+  type: number;
+  class: number;
+  ttl: number;
+}
+
+function record(head: RecordHead, data: Buffer): Buffer {
+  const fields = Buffer.alloc(10);
+  fields.writeUInt16BE(head.type, 0);
+  fields.writeUInt16BE(head.class, 2);
+  fields.writeUInt32BE(head.ttl, 4);
+  fields.writeUInt16BE(data.length, 8);
+  return Buffer.concat([encodeName(head.name), fields, data]);
 }
 
 function txtData(txt: Readonly<Record<string, string>>): Buffer {
@@ -135,13 +142,15 @@ function aData(address: string): Buffer {
  * television that takes twice as long to appear.
  */
 export function answerPacket(service: ServiceRecord): Buffer {
-  const full = `${service.instance}.${service.type}`;
+  const { type, host, ttl } = service;
+  const full = `${service.instance}.${type}`;
+  const own = { class: CLASS_IN | FLUSH, ttl };
   const answers = [
-    record(service.type, TYPE.PTR, service.ttl, encodeName(full), false),
-    record(full, TYPE.SRV, service.ttl, srvData(service.port, service.host), true),
-    record(full, TYPE.TXT, service.ttl, txtData(service.txt), true),
+    record({ name: type, type: TYPE.PTR, class: CLASS_IN, ttl }, encodeName(full)),
+    record({ ...own, name: full, type: TYPE.SRV }, srvData(service.port, host)),
+    record({ ...own, name: full, type: TYPE.TXT }, txtData(service.txt)),
     ...service.addresses.map((address) =>
-      record(service.host, TYPE.A, service.ttl, aData(address), true),
+      record({ ...own, name: host, type: TYPE.A }, aData(address)),
     ),
   ];
   const header = Buffer.alloc(12);
@@ -178,22 +187,15 @@ export function readQuestions(buf: Buffer): Question[] {
   return out;
 }
 
+const ANSWERED: readonly number[] = Object.values(TYPE);
+
 /** Whether a question is asking about this service at all. */
 export function asksAbout(question: Question, service: ServiceRecord): boolean {
-  const full = `${service.instance}.${service.type}`;
-  const named =
-    question.name === service.type ||
-    question.name === full ||
-    question.name === service.host ||
-    question.name === '_services._dns-sd._udp.local';
-  if (!named) {
-    return false;
-  }
-  return (
-    question.type === TYPE.ANY ||
-    question.type === TYPE.PTR ||
-    question.type === TYPE.SRV ||
-    question.type === TYPE.TXT ||
-    question.type === TYPE.A
-  );
+  const names = [
+    service.type,
+    `${service.instance}.${service.type}`,
+    service.host,
+    '_services._dns-sd._udp.local',
+  ];
+  return names.includes(question.name) && ANSWERED.includes(question.type);
 }

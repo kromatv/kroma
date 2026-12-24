@@ -97,6 +97,12 @@ describe('goalOf', () => {
     expect(goalOf(many, FORMATS)).toMatchObject({ formats: { kind: 'score', score: 500 } });
   });
 
+  it('falls back to the score when more than two formats reach it alone', () => {
+    const three = profile({ ...VFF, formatScores: { hevc: 500, vff: 500, 'vo-vff': 500 } });
+
+    expect(goalOf(three, FORMATS)).toMatchObject({ formats: { kind: 'score', score: 500 } });
+  });
+
   it('asks for no format when the profile sets no upgrade-until score', () => {
     expect(goalOf(profile(), FORMATS)).toMatchObject({ formats: { kind: 'none' } });
   });
@@ -145,6 +151,22 @@ describe('shortfallsOf', () => {
   it('gives the score when the goal format is held and the score still falls short', () => {
     expect(shortfallsOf(goal, holding('webdl-1080p', ['vff'], 300))).toEqual([
       { kind: 'score', score: 300, need: 500 },
+    ]);
+  });
+
+  it('gives the score when the goal is a bare one', () => {
+    const many = profile({ ...VFF, formatScores: { hevc: 300, hdr10: 300, vff: 300 } });
+
+    expect(shortfallsOf(goalOf(many, FORMATS), holding('webdl-1080p', ['vff'], 300))).toEqual([
+      { kind: 'score', score: 300, need: 500 },
+    ]);
+  });
+
+  it('blames the quality of a file under a rung of one quality', () => {
+    const remux = goalOf(profile({ tiers: TIERS_1080P, cutoff: 'remux-1080p' }), FORMATS);
+
+    expect(shortfallsOf(remux, holding('webdl-1080p', [], 0))).toEqual([
+      { kind: 'lower', quality: 'webdl-1080p', byResolution: false },
     ]);
   });
 

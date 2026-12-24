@@ -55,16 +55,22 @@ function kindOf(path: BabelPath): Alloc['kind'] | null {
   return null;
 }
 
+const CALLBACK = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
+
+function isListCall(node: BabelPath['node'] | undefined): boolean {
+  return (
+    node?.type === 'CallExpression' &&
+    node.callee?.type === 'MemberExpression' &&
+    LIST.has(node.callee.property?.name ?? '')
+  );
+}
+
+const isListCallback = ({ node, parentPath }: BabelPath) =>
+  CALLBACK.has(node.type) && isListCall(parentPath?.node);
+
 function insideList(path: BabelPath): boolean {
   for (let at = path.parentPath; at; at = at.parentPath) {
-    const fn = at.node.type;
-    const call = at.parentPath?.node;
-    if (
-      (fn === 'ArrowFunctionExpression' || fn === 'FunctionExpression') &&
-      call?.type === 'CallExpression' &&
-      call.callee?.type === 'MemberExpression' &&
-      LIST.has(call.callee.property?.name ?? '')
-    ) {
+    if (isListCallback(at)) {
       return true;
     }
   }

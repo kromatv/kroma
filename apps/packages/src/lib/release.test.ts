@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entry, SpkInfo } from './catalog';
+import type { Entry, SpkInfo } from './catalog-entry';
 import { mb, newestOf, type Release, toRelease } from './release';
 
 const entry = (over: Partial<Entry> = {}): Entry => ({

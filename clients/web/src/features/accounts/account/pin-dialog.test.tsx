@@ -5,7 +5,8 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PinDialog, type PinTask } from './pin-dialog.component';
+import { PinDialog } from './pin-dialog.component';
+import type { PinTask } from './pin-task';
 
 const auth = vi.hoisted(() => ({
   setPin: vi.fn(),
@@ -157,5 +158,68 @@ describe('a forgotten PIN', () => {
 
     expect(await screen.findByText("Couldn't save")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+const step = (name: string) => screen.queryByText(name);
+
+describe('the steps of a PIN', () => {
+  it('counts the codes still to enter', async () => {
+    open('change');
+    expect(step('Step 1 of 3')).not.toBeNull();
+
+    enter('1111');
+
+    expect(await screen.findByText('Step 2 of 3')).toBeTruthy();
+  });
+
+  it('counts nothing when there is one code to enter', () => {
+    open('remove');
+
+    expect(step('Step 1 of 1')).toBeNull();
+  });
+
+  it('starts over at the current PIN when the server refuses the change', async () => {
+    auth.setPin.mockRejectedValue(new Error('nope'));
+    open('change');
+    enter('1111');
+    await screen.findByText('Choose a 4-digit PIN');
+    enter('2222');
+    await screen.findByText('Enter it once more');
+
+    enter('2222');
+
+    expect(await screen.findByText("Couldn't save")).toBeTruthy();
+    expect(step('Enter your current PIN')).not.toBeNull();
+  });
+
+  it('forgets what went wrong once the next code is entered', async () => {
+    open('set');
+    enter('1234');
+    await screen.findByText('Enter it once more');
+    enter('9999');
+    await screen.findByText("PINs don't match");
+
+    enter('1234');
+
+    await waitFor(() => expect(step("PINs don't match")).toBeNull());
+  });
+
+  it('closes on a cancel, but not while the PIN is being saved', async () => {
+    auth.clearPin.mockReturnValue(new Promise(() => {}));
+    open('remove');
+    press('Cancel');
+    expect(onClose).toHaveBeenCalledOnce();
+
+    enter('1111');
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cancel' }).getAttribute('aria-disabled')).toBe(
+        'true',
+      ),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Forgot your PIN?' }).getAttribute('aria-disabled'),
+    ).toBe('true');
   });
 });

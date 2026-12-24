@@ -1,15 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compare, overridesOf, report, shrink, sorted, tally } from '../src/debt.mjs';
+import { compare, report, shrink, sorted, tally } from '../src/debt.mjs';
+import { readDebt, writeDebt } from '../src/debt-store.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const root = process.env.KROMA_LINT_ROOT ?? repo;
 const CONFIG = join(root, '.oxlintrc.json');
 const STRICT = join(root, '.oxlintrc.strict.tmp.json');
-const COUNTS = join(root, 'packages/lint-rules/debt/counts.json');
-const OVERRIDES = join(root, 'packages/lint-rules/debt/oxlintrc.json');
 const OXLINT = join(repo, 'node_modules/oxlint/bin/oxlint');
 const TSGOLINT = join(repo, 'node_modules/.bin/tsgolint');
 const MAX_OUTPUT = 512 * 1024 * 1024;
@@ -38,23 +37,14 @@ function strictFindings() {
   }
 }
 
-function recordedDebt() {
-  return existsSync(COUNTS) ? JSON.parse(readFileSync(COUNTS, 'utf8')) : {};
-}
-
-function record(counts) {
-  writeFileSync(COUNTS, `${JSON.stringify(counts, null, 2)}\n`);
-  writeFileSync(OVERRIDES, `${JSON.stringify({ overrides: overridesOf(counts) }, null, 2)}\n`);
-}
-
 const mode = process.argv[2] ?? '--check';
 const actual = strictFindings();
-const recorded = mode === '--baseline' ? sorted(actual) : recordedDebt();
+const recorded = mode === '--baseline' ? sorted(actual) : readDebt(root);
 if (mode === '--baseline') {
-  record(recorded);
+  writeDebt(root, recorded);
 }
 if (mode === '--update') {
-  record(shrink(recorded, actual));
+  writeDebt(root, shrink(recorded, actual));
 }
 const gaps = compare(mode === '--update' ? shrink(recorded, actual) : recorded, actual);
 const text = report(gaps);

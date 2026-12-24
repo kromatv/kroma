@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useSession } from '#mobile/lib/session';
 import { keepsOnlyMyAudio, keptAudio, smallestAudio } from './audio-choice';
 import { isHeld } from './smaller/held';
-import type { TransferOrder } from './transfer';
+import type { TransferOrder } from './transfer-order';
 
 /** What a title is downloaded with, in the size it was asked for on this phone:
  * a full download keeps only the profile's audio language when the viewer asked

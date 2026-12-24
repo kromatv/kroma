@@ -33,6 +33,18 @@ describe('the source perf scan', () => {
     expect(found[0]?.note).toContain('width');
   });
 
+  it('reads a quoted property as the bare one, and a computed one as none', async () => {
+    const found = await scanText(
+      BABEL,
+      `
+      const eased = { 'useNativeDriver': false, [driver]: false, ['a' + 'b']: held };
+      const style = { 'height': motion.height, top: 4 };
+    `,
+    );
+
+    expect(found.map((f) => f.note)).toEqual(['layout bound here: height']);
+  });
+
   it('leaves an animation the native driver runs', async () => {
     const found = await rules(`
       Animated.timing(scale, { toValue: 1.08, useNativeDriver: true }).start();

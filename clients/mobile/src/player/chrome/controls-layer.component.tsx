@@ -1,135 +1,142 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { audioTracksOf, episodeTag } from '@kromatv/core';
-import type { EdgeInsets } from 'react-native-safe-area-context';
+import { audioTracksOf } from '@kromatv/core';
 import { useT } from '#mobile/lib/i18n';
 import type { Engine } from '#mobile/player/engine';
-import type { SheetView } from '#mobile/player/track-sheet.component';
 import { OutsideRoom, RoomActions } from '#mobile/player/room/room-chrome.component';
+import { episodeLine, headline } from '#mobile/player/title-lines';
+import type { SheetView } from '#mobile/player/track-sheet.component';
 import { usePlayerChapters } from '#mobile/player/use-player-chapters.hook';
-import type { StoryboardTile } from '#mobile/player/use-storyboard.hook';
-import { ControlsFrame, RowShortcut } from './controls-frame.component';
+import { ControlsFrame, type ControlsFrameProps } from './controls-frame.component';
+import { RowShortcut } from './row-shortcut.component';
 
-export function ControlsLayer({
+export interface FilmShortcuts {
+  next?: MediaItem | null;
+  onPlayNext?: () => void;
+  onPip?: () => void;
+  onCast?: () => void;
+  onFullscreen?: () => void;
+}
+
+export interface PlayedFilm {
+  engine: Omit<Engine, 'player'>;
+  item: MediaItem;
+}
+
+function TrackShortcuts({
   engine,
   item,
-  insets,
+  open,
+}: Readonly<PlayedFilm & { open: (view: SheetView) => void }>) {
+  const t = useT();
+  const { length: dubs } = engine.offline ? engine.localAudio : audioTracksOf(item);
+  return (
+    <>
+      {dubs > 1 ? (
+        <RowShortcut
+          icon="wave-sine"
+          label={t('player.audioTracks')}
+          onPress={() => open('audio')}
+        />
+      ) : null}
+      <RowShortcut
+        icon="badge-cc"
+        label={t('player.subtitles')}
+        onPress={() => open('subtitles')}
+      />
+      <OutsideRoom>
+        <RowShortcut icon="gauge" label={t('player.speed')} onPress={() => open('speed')} />
+      </OutsideRoom>
+    </>
+  );
+}
+
+function PictureShortcuts({
+  onCast,
+  onPip,
+  casting,
   poke,
-  hold,
-  onBack,
-  onOpenSheet,
-  tileFor,
+}: Readonly<Pick<FilmShortcuts, 'onCast' | 'onPip'> & { casting?: boolean; poke: () => void }>) {
+  const t = useT();
+  const pressed = (act: () => void) => () => {
+    act();
+    poke();
+  };
+  return (
+    <>
+      {onCast ? (
+        <RowShortcut
+          icon="cast"
+          label={t('cast.moveToTv')}
+          active={casting}
+          onPress={pressed(onCast)}
+        />
+      ) : null}
+      {onPip ? (
+        <RowShortcut icon="picture-in-picture" label={t('player.pip')} onPress={pressed(onPip)} />
+      ) : null}
+    </>
+  );
+}
+
+function PlayerShortcuts({
   next,
   onPlayNext,
-  onPip,
-  onCast,
-  casting,
   onFullscreen,
-  onBarLayout,
-}: Readonly<{
-  engine: Engine;
-  item: MediaItem;
-  insets: EdgeInsets;
-  poke(): void;
-  hold?(): () => void;
-  onBack(): void;
-  onOpenSheet(view?: SheetView): void;
-  tileFor?: (abs: number) => StoryboardTile | null;
-  next?: MediaItem | null;
-  onPlayNext?(): void;
-  onPip?(): void;
-  onCast?(): void;
-  casting?: boolean;
-  onFullscreen?(): void;
-  onBarLayout(height: number): void;
-}>) {
+  onSettings,
+  ...picture
+}: Readonly<FilmShortcuts & { casting?: boolean; poke: () => void; onSettings: () => void }>) {
   const t = useT();
-  const chapters = usePlayerChapters(item, { durSec: engine.dur, online: !engine.offline });
-  const title = item.showTitle ?? item.metadata?.title ?? item.title;
-  // For an episode the big line is the SHOW, so the subtitle carries both the
-  // tag and the episode's own name: "S1E2 · The Kingsroad", the way the TV
-  // player's top bar reads.
-  const tag = episodeTag(item);
-  const episodeName = item.showTitle ? (item.metadata?.title ?? item.title) : undefined;
-  const sub = [tag, episodeName].filter(Boolean).join(' · ') || undefined;
+  return (
+    <>
+      {next && onPlayNext ? (
+        <RowShortcut
+          icon="player-track-next"
+          label={t('player.nextEpisode')}
+          onPress={onPlayNext}
+        />
+      ) : null}
+      <PictureShortcuts {...picture} />
+      <RowShortcut icon="settings" label={t('player.settings')} onPress={onSettings} />
+      {onFullscreen ? (
+        <RowShortcut icon="minimize" label={t('player.exitFullscreen')} onPress={onFullscreen} />
+      ) : null}
+    </>
+  );
+}
 
+export type ControlsLayerProps = Readonly<
+  Pick<ControlsFrameProps, 'insets' | 'poke' | 'hold' | 'onBack' | 'tileFor' | 'onBarLayout'> &
+    PlayedFilm & {
+      shortcuts: FilmShortcuts;
+      casting?: boolean;
+      onOpenSheet: (view?: SheetView) => void;
+    }
+>;
+
+/** The full-screen controls of a film or an episode. */
+export function ControlsLayer({
+  item,
+  shortcuts,
+  casting,
+  onOpenSheet,
+  ...frame
+}: ControlsLayerProps) {
+  const { engine, poke, hold } = frame;
+  const chapters = usePlayerChapters(item, { durSec: engine.dur, online: !engine.offline });
   const open = (view?: SheetView) => {
     onOpenSheet(view);
     poke();
   };
-  // The audio shortcut earns its spot only when there is a choice to make.
-  const audioCount = engine.offline ? engine.localAudio.length : audioTracksOf(item).length;
-
   return (
     <ControlsFrame
-      engine={engine}
-      title={title}
-      subtitle={sub}
+      {...frame}
+      title={headline(item)}
+      subtitle={episodeLine(item)}
       chapters={chapters}
-      tileFor={tileFor}
-      insets={insets}
-      poke={poke}
-      hold={hold}
-      onBack={onBack}
-      onBarLayout={onBarLayout}
       actions={<RoomActions hold={hold} />}
-      start={
-        <>
-          {audioCount > 1 ? (
-            <RowShortcut
-              icon="wave-sine"
-              label={t('player.audioTracks')}
-              onPress={() => open('audio')}
-            />
-          ) : null}
-          <RowShortcut
-            icon="badge-cc"
-            label={t('player.subtitles')}
-            onPress={() => open('subtitles')}
-          />
-          <OutsideRoom>
-            <RowShortcut icon="gauge" label={t('player.speed')} onPress={() => open('speed')} />
-          </OutsideRoom>
-        </>
-      }
+      start={<TrackShortcuts engine={engine} item={item} open={open} />}
       end={
-        <>
-          {next && onPlayNext ? (
-            <RowShortcut
-              icon="player-track-next"
-              label={t('player.nextEpisode')}
-              onPress={onPlayNext}
-            />
-          ) : null}
-          {onCast ? (
-            <RowShortcut
-              icon="cast"
-              label={t('cast.moveToTv')}
-              active={casting}
-              onPress={() => {
-                onCast();
-                poke();
-              }}
-            />
-          ) : null}
-          {onPip ? (
-            <RowShortcut
-              icon="picture-in-picture"
-              label={t('player.pip')}
-              onPress={() => {
-                onPip();
-                poke();
-              }}
-            />
-          ) : null}
-          <RowShortcut icon="settings" label={t('player.settings')} onPress={() => open()} />
-          {onFullscreen ? (
-            <RowShortcut
-              icon="minimize"
-              label={t('player.exitFullscreen')}
-              onPress={onFullscreen}
-            />
-          ) : null}
-        </>
+        <PlayerShortcuts {...shortcuts} casting={casting} poke={poke} onSettings={() => open()} />
       }
     />
   );

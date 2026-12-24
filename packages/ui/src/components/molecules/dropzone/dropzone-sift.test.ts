@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { sift } from './dropzone-sift';
+import { describe, expect, it, vi } from 'vitest';
+import { handOver, sift } from './dropzone-sift';
 
 const file = (name: string, size: number, type = '') => {
   const made = new File(['x'], name, { type });
@@ -94,5 +94,38 @@ describe('what a zone takes and what it turns away', () => {
     const { taken } = sift([file('a.torrent', 10)], { accept: '.torrent,' });
 
     expect(taken).toHaveLength(1);
+  });
+});
+
+describe('what a zone hands to its owner', () => {
+  it('reports what it took and what it turned away, each to its own handler', () => {
+    const onDrop = vi.fn();
+    const onReject = vi.fn();
+
+    handOver([file('a.torrent', 10), file('b.png', 10)], { accept: '.torrent', onDrop, onReject });
+
+    expect(onDrop).toHaveBeenCalledWith([expect.objectContaining({ name: 'a.torrent' })]);
+    expect(onReject).toHaveBeenCalledWith([
+      { file: expect.objectContaining({ name: 'b.png' }), reason: 'type' },
+    ]);
+  });
+
+  it('says nothing about a half that is empty', () => {
+    const onDrop = vi.fn();
+    const onReject = vi.fn();
+
+    handOver([file('a.torrent', 10)], { onDrop, onReject });
+    handOver([file('b.png', 10)], { accept: '.torrent', onDrop, onReject });
+
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(onReject).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing when a picker closes with no file', () => {
+    const onDrop = vi.fn();
+
+    handOver(null, { onDrop });
+
+    expect(onDrop).not.toHaveBeenCalled();
   });
 });

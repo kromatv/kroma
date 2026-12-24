@@ -12,6 +12,33 @@ const isItemBytes = (url: string) => url.startsWith('/api/items/');
 const withParam = (url: string, name: string, value: string) =>
   `${url}${url.includes('?') ? '&' : '?'}${name}=${value}`;
 
+const isAbsolute = (url: string) => /^https?:\/\//.test(url);
+
+function sized(ctx: RequestContext, url: string, width?: number): string {
+  return width ? withParam(url, 'w', String(artworkWidth(width, ctx.artworkScale?.()))) : url;
+}
+
+function ticketed(ctx: RequestContext, url: string): string {
+  const held = ctx.mediaTicket();
+  return held && isItemBytes(url) ? withParam(url, 't', held) : url;
+}
+
+async function externalBlob(ctx: RequestContext, url: string): Promise<Blob> {
+  const res = await ctx.external(url);
+  if (!res.ok) {
+    throw new Error(`poster ${res.status}`);
+  }
+  return res.blob();
+}
+
+function posterBlob(ctx: RequestContext, item: Pick<MediaItem, 'id' | 'metadata'>): Promise<Blob> {
+  const stored = item.metadata?.posterUrl;
+  if (!stored) {
+    return ctx.blob('/items/:id/poster', { params: { id: item.id } });
+  }
+  return isAbsolute(stored) ? externalBlob(ctx, stored) : ctx.blob(stored.replace(/^\/api\b/, ''));
+}
+
 /** Artwork URLs: resolving stored art against the server, at the size it is drawn. */
 export function artworkApi(ctx: RequestContext) {
   /** Resolve a metadata image URL against the server origin, at the size it will
@@ -23,15 +50,7 @@ export function artworkApi(ctx: RequestContext) {
     if (!url) {
       return null;
     }
-    if (/^https?:\/\//.test(url)) {
-      return url;
-    }
-    let path = width ? withParam(url, 'w', String(artworkWidth(width, ctx.artworkScale?.()))) : url;
-    const held = ctx.mediaTicket();
-    if (held && isItemBytes(url)) {
-      path = withParam(path, 't', held);
-    }
-    return `${ctx.baseUrl}${path}`;
+    return isAbsolute(url) ? url : `${ctx.baseUrl}${ticketed(ctx, sized(ctx, url, width))}`;
   };
 
   /** Generated SVG poster URL for a movie/episode. */
@@ -65,19 +84,6 @@ export function artworkApi(ctx: RequestContext) {
     /** Real poster bytes (cached TMDB art) for the OS "Now Playing" artwork;
      * prefers a raster over the generated SVG placeholder, which NSImage cannot
      * render. */
-    posterBlob: async (item: Pick<MediaItem, 'id' | 'metadata'>): Promise<Blob> => {
-      const raw = item.metadata?.posterUrl;
-      if (raw && /^https?:\/\//.test(raw)) {
-        const res = await ctx.external(raw);
-        if (!res.ok) {
-          throw new Error(`poster ${res.status}`);
-        }
-        return res.blob();
-      }
-      if (raw) {
-        return ctx.blob(raw.replace(/^\/api\b/, ''));
-      }
-      return ctx.blob('/items/:id/poster', { params: { id: item.id } });
-    },
+    posterBlob: (item: Pick<MediaItem, 'id' | 'metadata'>) => posterBlob(ctx, item),
   };
 }

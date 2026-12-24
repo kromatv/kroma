@@ -3,6 +3,7 @@ import { domains } from '../api/discover';
 import type { Domains } from '../core/client';
 import { createRequestContext, type KromaClientOptions } from '../core/http';
 import { assembleClient, type KromaClient, kromaClientParts } from '../kroma-client';
+import { isNamespace, readAt } from './read-at';
 
 type Read = (...args: never[]) => Promise<unknown>;
 
@@ -28,9 +29,6 @@ type QueryFor<R> = ReturnType<typeof queryOptions<R, Error, R, readonly unknown[
 /** A client that also carries its reads as query options. */
 export type QueryClient = KromaClient & { query: Queries<Domains> };
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 const keyOf = (baseUrl: string, path: readonly string[], args: readonly unknown[]) =>
   ['kroma', baseUrl, ...path, ...args] as const;
 
@@ -41,25 +39,16 @@ export function readsKey(baseUrl: string, ...path: string[]): readonly unknown[]
   return keyOf(baseUrl, path, []);
 }
 
-function walk(
-  node: object,
-  path: readonly string[],
-  run: (path: readonly string[], args: readonly unknown[], signal: AbortSignal) => Promise<unknown>,
-  baseUrl: string,
-): Record<string, unknown> {
+type Ask = (path: readonly string[], args: readonly unknown[]) => object;
+
+function walk(node: object, path: readonly string[], ask: Ask): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [name, member] of Object.entries(node)) {
     const here = [...path, name];
     if (typeof member === 'function') {
-      out[name] = (...args: unknown[]) =>
-        queryOptions({
-          queryKey: keyOf(baseUrl, here, args),
-          queryFn: ({ signal }: { signal: AbortSignal }) => run(here, args, signal),
-        });
-      continue;
-    }
-    if (isPlainObject(member)) {
-      out[name] = walk(member, here, run, baseUrl);
+      out[name] = (...args: unknown[]) => ask(here, args);
+    } else if (isNamespace(member)) {
+      out[name] = walk(member, here, ask);
     }
   }
   return out;
@@ -80,31 +69,23 @@ function walk(
 export function createQueryClient(options: KromaClientOptions): QueryClient {
   const { config, controls } = kromaClientParts(options);
   const client = assembleClient(config, controls);
+  const baseUrl = config.route.canonical;
   const run = (path: readonly string[], args: readonly unknown[], signal: AbortSignal) => {
-    const [domain = '', ...rest] = path;
+    const [domain = ''] = path;
     const factory = domains[domain];
     if (!factory) {
       throw new Error(`no domain named ${domain}`);
     }
-    let node: unknown = factory(createRequestContext({ ...config, signal }));
-    for (const step of rest) {
-      if (!isPlainObject(node)) {
-        throw new Error(`${path.join('.')} is not callable`);
-      }
-      node = node[step];
-    }
-    if (typeof node !== 'function') {
-      throw new TypeError(`${path.join('.')} is not callable`);
-    }
-    return (node as (...a: unknown[]) => Promise<unknown>)(...args);
+    const tree = { [domain]: factory(createRequestContext({ ...config, signal })) };
+    return readAt(tree, path)(...args);
   };
-
-  const query = walk(
-    Object.fromEntries(Object.keys(domains).map((name) => [name, client[name as keyof Domains]])),
-    [],
-    run,
-    config.route.canonical,
-  ) as Queries<Domains>;
+  const ask: Ask = (path, args) =>
+    queryOptions({
+      queryKey: keyOf(baseUrl, path, args),
+      queryFn: ({ signal }: { signal: AbortSignal }) => run(path, args, signal),
+    });
+  const namespaces = Object.keys(domains).map((name) => [name, client[name as keyof Domains]]);
+  const query = walk(Object.fromEntries(namespaces), [], ask) as Queries<Domains>;
 
   return Object.defineProperty(client, 'query', { value: query, enumerable: true }) as QueryClient;
 }

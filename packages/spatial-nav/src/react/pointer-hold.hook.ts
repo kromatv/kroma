@@ -49,4 +49,5 @@ function usePointerHold(onLongSelect: (() => void) | undefined): PointerHold {
   };
 }
 
+export type { PointerHold };
 export { usePointerHold };

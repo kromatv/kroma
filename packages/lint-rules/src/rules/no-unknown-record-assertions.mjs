@@ -1,5 +1,22 @@
 import { defineRule } from '../define-rule.mjs';
 
+function isRecord(type) {
+  return (
+    type.type === 'TSTypeReference' &&
+    type.typeName.type === 'Identifier' &&
+    type.typeName.name === 'Record'
+  );
+}
+
+function isUnknownRecord(type) {
+  if (!isRecord(type)) {
+    return false;
+  }
+  const parameters = (type.typeArguments ?? type.typeParameters)?.params ?? [];
+  const kinds = parameters.map((parameter) => parameter.type);
+  return kinds.join() === 'TSStringKeyword,TSUnknownKeyword';
+}
+
 export default defineRule(
   'no-unknown-record-assertions',
   {
@@ -29,20 +46,7 @@ export default defineRule(
     },
     create(context) {
       function check(node) {
-        const type = node.typeAnnotation;
-        if (
-          type.type !== 'TSTypeReference' ||
-          type.typeName.type !== 'Identifier' ||
-          type.typeName.name !== 'Record'
-        ) {
-          return;
-        }
-        const parameters = (type.typeArguments ?? type.typeParameters)?.params;
-        if (
-          parameters?.length === 2 &&
-          parameters[0].type === 'TSStringKeyword' &&
-          parameters[1].type === 'TSUnknownKeyword'
-        ) {
+        if (isUnknownRecord(node.typeAnnotation)) {
           context.report({ node, messageId: 'violation' });
         }
       }

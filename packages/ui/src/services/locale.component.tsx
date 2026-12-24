@@ -11,10 +11,10 @@ import { useDeviceStore } from '#ui/lib/device/device-store';
 // reached), so even pre-auth copy is translated.
 
 import { type KromaClient, saveLocalePref } from '@kromatv/client';
-import { deviceLocale, normalizeLocale } from '@kromatv/core';
+import { normalizeLocale } from '@kromatv/core';
 import type { Locale } from '@kromatv/i18n';
-import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { setDocumentLanguage } from '#ui/lib/dom/dom';
+import { type ReactNode, type RefObject, useCallback, useEffect, useEffectEvent } from 'react';
+import { useActiveLocale } from './active-locale.hook';
 import { I18nProvider } from './i18n';
 
 export interface LocaleProviderProps {
@@ -31,22 +31,30 @@ export interface LocaleProviderProps {
   children: ReactNode;
 }
 
-function useDocumentLanguage(
-  locale: Locale,
-  { syncDocumentLanguage }: Pick<LocaleProviderProps, 'syncDocumentLanguage'>,
-): (next: Locale) => void {
-  const mirror = useCallback(
-    (next: Locale) => {
-      if (syncDocumentLanguage) {
-        setDocumentLanguage(next);
-      }
-    },
-    [syncDocumentLanguage],
-  );
+type Account = Pick<LocaleProviderProps, 'client' | 'onAccountChange'>;
+
+// Best effort: a choice the server does not hear still holds on this device.
+function tellAccount({ client, onAccountChange }: Account, locale: Locale): void {
+  if (onAccountChange) {
+    onAccountChange(locale);
+    client?.accounts.updateLanguage(locale).catch(() => {});
+  }
+}
+
+// A signed-in account with no language of its own takes the device's, so
+// server-rendered content (notifications, push) matches the UI. Keyed on the
+// sign-in rather than on mount: auth usually resolves after the first render.
+function useAccountWithoutLanguage(
+  account: Account,
+  { accountLocale, applied }: { accountLocale: Locale | null; applied: RefObject<Locale> },
+): void {
+  const tellApplied = useEffectEvent(() => tellAccount(account, applied.current));
+  const missing = account.onAccountChange !== undefined && !accountLocale;
   useEffect(() => {
-    mirror(locale);
-  }, [locale, mirror]);
-  return mirror;
+    if (missing) {
+      tellApplied();
+    }
+  }, [missing]);
 }
 
 export function LocaleProvider({
@@ -58,55 +66,13 @@ export function LocaleProvider({
 }: Readonly<LocaleProviderProps>) {
   const storage = useDeviceStore();
   const accountLocale = normalizeLocale(accountLanguage);
-
-  // The right locale from the first render: a catalog is fetched per locale
-  // rendered, so starting in the default and switching after hydration would
-  // download two languages. On the server there is no navigator or storage, so
-  // this resolves to the default there, and the prerendered shell carries no
-  // translated markup for the two to disagree on.
-  const [override, setOverride] = useState<Locale>(() => accountLocale ?? deviceLocale(storage));
-  const mirror = useDocumentLanguage(override, { syncDocumentLanguage });
-
-  // The client's Accept-Language moves in the same step as the state, never in a
-  // later effect: a consumer's own effect runs before this component's, and would
-  // refetch under the old header.
-  const applied = useRef<Locale>(override);
-  const apply = useCallback(
-    (next: Locale) => {
-      applied.current = next;
-      setOverride(next);
-      client?.setLocale(next);
-      mirror(next);
-    },
-    [client, mirror],
-  );
-
-  // On mount: hand the device locale to the client's Accept-Language, unless the
-  // signed-in account's preference already applies (handled by the effect
-  // below).
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- mount-only; account changes are handled separately.
-  useEffect(() => {
-    if (accountLocale) {
-      return;
-    }
-    const detected = deviceLocale(storage);
-    applied.current = detected;
-    client?.setLocale(detected);
-  }, []);
-
-  // A signed-in account with no language of its own takes the device's, so
-  // server-rendered content (notifications, push) matches the UI. Keyed on the
-  // sign-in rather than on mount: auth usually resolves after the first render.
-  const saveToAccount = useEffectEvent(() => {
-    onAccountChange?.(applied.current);
-    client?.accounts.updateLanguage(applied.current).catch(() => {});
+  const { locale, applied, apply } = useActiveLocale({
+    client,
+    accountLocale,
+    storage,
+    syncDocumentLanguage,
   });
-  const signedInWithoutLanguage = onAccountChange !== undefined && !accountLocale;
-  useEffect(() => {
-    if (signedInWithoutLanguage) {
-      saveToAccount();
-    }
-  }, [signedInWithoutLanguage]);
+  useAccountWithoutLanguage({ client, onAccountChange }, { accountLocale, applied });
 
   // The signed-in account's preference is authoritative: adopt it whenever it
   // becomes known or changes (sign-in, profile switch, or an `me()` refresh that
@@ -115,30 +81,22 @@ export function LocaleProvider({
   // accountLocale changes, so it leaves a signed-out device override alone.
   useEffect(() => {
     if (accountLocale) {
-      // oxlint-disable-next-line react-compiler/set-state-in-effect -- the header moves in this same step; a render-time adopt would let children's effects refetch under the old Accept-Language.
       apply(accountLocale);
       saveLocalePref(accountLocale, storage);
     }
   }, [accountLocale, apply, storage]);
 
-  const locale = override;
-
   // Catches the client arriving after the locale did (the TV reaches a server
-  // late). Reads the ref, never this render's `locale`, which on the commit that
-  // adopts a locale is still the previous one.
+  // late).
   useEffect(() => {
     client?.setLocale(applied.current);
-  }, [client]);
+  }, [client, applied]);
 
   const handleChange = useCallback(
     (next: Locale) => {
       apply(next);
       saveLocalePref(next, storage);
-      // Best-effort account sync so the choice follows the profile everywhere.
-      if (onAccountChange) {
-        onAccountChange(next);
-        client?.accounts.updateLanguage(next).catch(() => {});
-      }
+      tellAccount({ client, onAccountChange }, next);
     },
     [apply, client, onAccountChange, storage],
   );

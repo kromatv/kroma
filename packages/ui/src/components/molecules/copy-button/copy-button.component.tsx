@@ -31,6 +31,18 @@ const GLYPH_OF: Record<CopyState, IconName> = {
   failed: 'alert-triangle',
 };
 
+type Words = Pick<CopyButtonProps, 'label' | 'copiedLabel' | 'failedLabel'>;
+
+function useSaid(state: CopyState, { label, copiedLabel, failedLabel }: Words): string {
+  const t = useTDefault();
+  const words: Record<CopyState, string> = {
+    idle: label ?? t('common.copy'),
+    copied: copiedLabel ?? t('common.copied'),
+    failed: failedLabel ?? t('common.copyFailed'),
+  };
+  return words[state];
+}
+
 /** Copies `value` and confirms it on the control itself, rather than by toast.
  * Renders nothing where the platform has no clipboard: a television has neither
  * one nor anywhere to paste. */
@@ -44,20 +56,14 @@ export function CopyButton({
   iconOnly = false,
 }: Readonly<CopyButtonProps>) {
   const { available, state, copy } = useCopy();
-  const t = useTDefault();
+  // The glyph is the whole confirmation on the icon-only face, so the name has
+  // to carry it too or the press reads as having done nothing.
+  const said = useSaid(state, { label, copiedLabel, failedLabel });
   const onPress = () => copy(value);
 
   if (!available) {
     return null;
   }
-
-  // The glyph is the whole confirmation on the icon-only face, so the name has
-  // to carry it too or the press reads as having done nothing.
-  const said = {
-    idle: label ?? t('common.copy'),
-    copied: copiedLabel ?? t('common.copied'),
-    failed: failedLabel ?? t('common.copyFailed'),
-  }[state];
 
   if (iconOnly) {
     return (

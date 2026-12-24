@@ -1,11 +1,6 @@
 import { domainModules } from '@kromatv/client';
 import type { EntryReads } from '@kromatv/client/modules';
-import {
-  SHARED_GLOBAL,
-  SHARED_MODULES,
-  type SharedModule,
-  WHOLE_NAMESPACE,
-} from '@kromatv/module-sdk';
+import { SHARED_GLOBAL, type SharedModule, WHOLE_NAMESPACE } from '@kromatv/module-sdk';
 
 /** What the host hands a runtime-loaded module, by the specifier its source
  *  imported. Loaded on demand: a page with no module installed pays nothing.
@@ -48,8 +43,7 @@ const STAND_INS: Partial<Record<SharedModule, StandIn>> = {
 
 const CLIENT_DOMAIN = '@kromatv/client/';
 
-const isShared = (key: string): key is SharedModule =>
-  (SHARED_MODULES as readonly string[]).includes(key);
+const isShared = (key: string): key is SharedModule => Object.hasOwn(PROVIDERS, key);
 
 /** Everything a runtime module imports from the host, keyed by specifier. */
 export async function provideShared(): Promise<Record<string, unknown>> {
@@ -63,12 +57,12 @@ export async function provideShared(): Promise<Record<string, unknown>> {
   return shared;
 }
 
-async function provide(key: string, names: ReadonlySet<string>): Promise<unknown> {
+function provide(key: string, names: ReadonlySet<string>): Promise<unknown> {
   if (key.startsWith(CLIENT_DOMAIN)) {
-    return domainModules[key.slice(CLIENT_DOMAIN.length)];
+    return Promise.resolve(domainModules[key.slice(CLIENT_DOMAIN.length)]);
   }
   if (!isShared(key)) {
-    return undefined;
+    return Promise.resolve(undefined);
   }
   const standIn = STAND_INS[key];
   const light =
@@ -94,10 +88,17 @@ export async function provideEntryShared(
   return Object.fromEntries(loaded.filter(([, mod]) => mod !== undefined));
 }
 
-/** Put `entries` on the global a module bundle reads. A full set replaces what
- *  is there; a stand-in never displaces the real module. */
-export function installShared(entries: Record<string, unknown>, full: boolean): void {
-  const current: unknown = Reflect.get(globalThis, SHARED_GLOBAL);
-  const held = current !== null && typeof current === 'object' ? current : {};
-  Reflect.set(globalThis, SHARED_GLOBAL, full ? { ...held, ...entries } : { ...entries, ...held });
+function heldShared(): object {
+  const held: unknown = Reflect.get(globalThis, SHARED_GLOBAL);
+  return typeof held === 'object' && held !== null ? held : {};
+}
+
+/** Puts the full set on the global a module bundle reads, over what is there. */
+export function installShared(entries: Record<string, unknown>): void {
+  Reflect.set(globalThis, SHARED_GLOBAL, { ...heldShared(), ...entries });
+}
+
+/** Puts what an entry reads on that global; it never displaces a real module. */
+export function installStandIns(entries: Record<string, unknown>): void {
+  Reflect.set(globalThis, SHARED_GLOBAL, { ...entries, ...heldShared() });
 }

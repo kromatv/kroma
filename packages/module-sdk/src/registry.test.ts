@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { HostBase } from './host';
 import type { KromaModule } from './module';
-import { depEntries, ModuleRegistry } from './registry';
+import { ModuleRegistry } from './registry';
 import type { ModuleManifest } from './types';
 
 // A tiny module builder; only the fields a given test needs are set.
@@ -16,28 +16,6 @@ const baseHost: HostBase = {
   nav: { navigate: () => undefined },
   bus: { emit: () => undefined, on: () => () => undefined },
 };
-
-describe('depEntries', () => {
-  it('returns [] for undefined', () => {
-    expect(depEntries(undefined)).toEqual([]);
-  });
-
-  it('normalizes a package.json-style map, dropping "*" ranges', () => {
-    expect(depEntries({ a: '^1.0.0', b: '*' })).toEqual([
-      { id: 'a', version: '^1.0.0' },
-      { id: 'b', version: undefined },
-    ]);
-  });
-
-  it('treats an empty-string range as no constraint', () => {
-    expect(depEntries({ a: '' })).toEqual([{ id: 'a', version: undefined }]);
-  });
-
-  it('is empty for a manifest that declares none', () => {
-    expect(depEntries()).toEqual([]);
-    expect(depEntries({})).toEqual([]);
-  });
-});
 
 describe('ModuleRegistry register/unregister/has/ids', () => {
   it('registers and reports membership', () => {
@@ -131,9 +109,28 @@ describe('ModuleRegistry.start', () => {
   it('runs setup in dependency order, exactly once each, skipping skipSetup', async () => {
     const r = new ModuleRegistry();
     const calls: string[] = [];
-    r.register(mod('b', { dependencies: { a: '*' }, setup: () => void calls.push('b') }));
-    r.register(mod('a', { setup: () => void calls.push('a') }));
-    r.register(mod('c', { setup: () => void calls.push('c') }));
+    r.register(
+      mod('b', {
+        dependencies: { a: '*' },
+        setup: () => {
+          calls.push('b');
+        },
+      }),
+    );
+    r.register(
+      mod('a', {
+        setup: () => {
+          calls.push('a');
+        },
+      }),
+    );
+    r.register(
+      mod('c', {
+        setup: () => {
+          calls.push('c');
+        },
+      }),
+    );
 
     const host = await r.start(baseHost, new Set(['c']));
     expect(calls).toEqual(['a', 'b']); // c skipped

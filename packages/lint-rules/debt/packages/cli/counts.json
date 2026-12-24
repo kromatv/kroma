@@ -1,0 +1,70 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/cli/src/bundle/read.ts": 1,
+    "packages/cli/src/commands/check.ts": 1,
+    "packages/cli/src/commands/serve.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/cli/src/bundle/tar.ts": 1,
+    "packages/cli/src/cargo.ts": 2,
+    "packages/cli/src/commands/audit.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/cli/src/commands/audit.ts": 1,
+    "packages/cli/src/commands/build.ts": 1,
+    "packages/cli/src/commands/cargo.ts": 1,
+    "packages/cli/src/commands/check.ts": 1,
+    "packages/cli/src/commands/serve.test.ts": 2,
+    "packages/cli/src/fe/remote-plugin-shared.test.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/cli/src/bundle/tar.ts": 1,
+    "packages/cli/src/cargo.ts": 1,
+    "packages/cli/src/commands/cargo.test.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/cli/src/commands/build.test.ts": 1,
+    "packages/cli/src/commands/cargo.ts": 1,
+    "packages/cli/src/commands/check.test.ts": 1,
+    "packages/cli/src/commands/login.test.ts": 1,
+    "packages/cli/src/commands/registry.test.ts": 1,
+    "packages/cli/src/commands/release-command.test.ts": 1,
+    "packages/cli/src/commands/serve.test.ts": 6,
+    "packages/cli/src/exit-after.test.ts": 1,
+    "packages/cli/src/fe/remote-plugin-locales.test.ts": 2,
+    "packages/cli/src/fe/remote-plugin-rewrite.test.ts": 2,
+    "packages/cli/src/fe/remote-plugin-shared.test.ts": 3,
+    "packages/cli/src/fe/remote-plugin.test.ts": 4,
+    "packages/cli/src/project.ts": 1,
+    "packages/cli/src/subcommands/subcommands.test.ts": 1
+  },
+  "typescript/no-unnecessary-boolean-literal-compare": {
+    "packages/cli/src/style.ts": 1,
+    "packages/cli/src/subcommands/audit.ts": 1,
+    "packages/cli/src/subcommands/check.ts": 2,
+    "packages/cli/src/subcommands/create.ts": 2,
+    "packages/cli/src/subcommands/release.ts": 2
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "packages/cli/src/commands/registry.test.ts": 1,
+    "packages/cli/src/commands/release-command.test.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/cli/src/commands/build.test.ts": 1,
+    "packages/cli/src/commands/check.test.ts": 1,
+    "packages/cli/src/commands/login.test.ts": 1,
+    "packages/cli/src/commands/registry.test.ts": 1,
+    "packages/cli/src/commands/release-command.test.ts": 1,
+    "packages/cli/src/commands/serve.test.ts": 6,
+    "packages/cli/src/exit-after.test.ts": 1,
+    "packages/cli/src/fe/remote-plugin-locales.test.ts": 1,
+    "packages/cli/src/fe/remote-plugin-rewrite.test.ts": 1,
+    "packages/cli/src/fe/remote-plugin-shared.test.ts": 2,
+    "packages/cli/src/fe/remote-plugin.test.ts": 2,
+    "packages/cli/src/project.ts": 1,
+    "packages/cli/src/subcommands/subcommands.test.ts": 1
+  },
+  "unicorn/consistent-function-scoping": {
+    "packages/cli/src/commands/check.test.ts": 1
+  }
+}

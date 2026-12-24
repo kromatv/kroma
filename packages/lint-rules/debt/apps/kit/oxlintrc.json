@@ -1,0 +1,57 @@
+{
+  "overrides": [
+    {
+      "files": ["apps/kit/src/guides/icon-browser.component.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["apps/kit/src/build-info.web.ts"],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": ["apps/kit/src/guides/install-check.component.tsx"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["apps/kit/src/stories.smoke.test.tsx"],
+      "rules": {
+        "react/jsx-no-constructed-context-values": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/kit/src/build-info.native.test.ts",
+        "apps/kit/src/build-info.ts",
+        "apps/kit/src/guides/token-figures.component.tsx",
+        "apps/kit/src/kit.test.tsx",
+        "apps/kit/src/stories.smoke.test.tsx"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["apps/kit/src/stories.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-parameters": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/kit/src/build-info.ts",
+        "apps/kit/src/guides/token-figures.component.tsx",
+        "apps/kit/src/kit.test.tsx",
+        "apps/kit/src/stories.smoke.test.tsx"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

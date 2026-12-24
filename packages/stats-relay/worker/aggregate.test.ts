@@ -146,6 +146,18 @@ describe('aggregate', () => {
     expect(result.platforms).toEqual([{ key: 'wasm32', n: SOME }]);
   });
 
+  it('keeps a target that names a processor and a vendor alone', () => {
+    const result = aggregate(fleet(SOME, { target: 'x86_64-unknown' }), [], NOW);
+
+    expect(result.platforms).toEqual([{ key: 'x86_64-unknown', n: SOME }]);
+  });
+
+  it('counts nothing under a blank name', () => {
+    const result = aggregate(fleet(SOME, { version: '' }), [], NOW);
+
+    expect(result.versions).toEqual([]);
+  });
+
   it('publishes every breakdown from its first server', () => {
     const lone = settled({ id: 'nas', country: 'NZ', install: 'synology', version: '9.9.9' });
 

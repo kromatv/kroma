@@ -56,24 +56,25 @@ function artifactsOf(release: Release, id: string): ArtifactRef[] {
   });
 }
 
+function moduleRelease(release: Release): ModuleRelease | null {
+  const [, id, version] = TAG.exec(release.tag_name) ?? [];
+  if (release.draft || !id || !version) {
+    return null;
+  }
+  return { id, version, tag: release.tag_name, artifacts: artifactsOf(release, id) };
+}
+
 /** The module releases `history` does not describe yet. A release with no bundle
  *  GitHub vouches for has nothing to describe and is left out. */
 export function missingReleases(
   releases: readonly Release[],
   history: VersionHistory | null,
 ): ModuleRelease[] {
-  return releases.flatMap((release) => {
-    const match = release.draft ? null : TAG.exec(release.tag_name);
-    if (!match?.[1] || !match[2]) {
-      return [];
-    }
-    const [, id, version] = match;
-    if (history?.modules[id]?.[version]) {
-      return [];
-    }
-    const artifacts = artifactsOf(release, id);
-    return artifacts.length > 0 ? [{ id, version, tag: release.tag_name, artifacts }] : [];
-  });
+  return releases
+    .map(moduleRelease)
+    .filter((release) => release !== null)
+    .filter(({ artifacts }) => artifacts.length > 0)
+    .filter(({ id, version }) => !history?.modules[id]?.[version]);
 }
 
 /** Where a release's manifest sits in the repository at its tag. */

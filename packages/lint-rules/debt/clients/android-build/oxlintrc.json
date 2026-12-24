@@ -1,0 +1,10 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/android-build/plugin.test.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    }
+  ]
+}

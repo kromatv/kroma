@@ -70,35 +70,28 @@ export function fallbackChain(
   locale: string,
   exists: (locale: string) => boolean,
 ): string[] {
-  const chain: string[] = [];
+  const chain = new Set<string>();
   const visited = new Set<string>();
-  const push = (code: string | undefined) => {
-    if (code !== undefined && exists(code) && !chain.includes(code)) {
-      chain.push(code);
+  const add = (code: string) => {
+    if (exists(code)) {
+      chain.add(code);
     }
   };
-  const visit = (code: string) => {
-    if (visited.has(code)) {
+  const visit = (code: string | undefined) => {
+    if (code === undefined || visited.has(code)) {
       return;
     }
     visited.add(code);
-    push(code);
+    add(code);
     const named = project.locales?.[code]?.fallback;
     if (named === undefined) {
-      for (const parent of parentTags(code)) {
-        push(parent);
-      }
+      parentTags(code).forEach(add);
     } else {
       visit(named);
     }
   };
   visit(locale);
-  if (project.fallback !== undefined) {
-    visit(project.fallback);
-  }
-  push(project.source);
-  if (!chain.includes(locale)) {
-    chain.unshift(locale);
-  }
-  return chain;
+  visit(project.fallback);
+  add(project.source);
+  return chain.has(locale) ? [...chain] : [locale, ...chain];
 }

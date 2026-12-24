@@ -53,3 +53,21 @@ describe('writeTypes', () => {
     expect(writeTypes([set])).toEqual([]);
   });
 });
+
+describe('a module that has not written its source language yet', () => {
+  it('keeps no declaration', () => {
+    const set = moduleOf({ 'locales/fr.json': { 'nav.title': 'Notes' } });
+
+    expect(writeTypes([set])).toEqual([]);
+    expect(has(set, '../ui/src/messages.d.ts')).toBe(false);
+  });
+});
+
+describe('a declaration the app already has', () => {
+  it('is left as it is', () => {
+    const set = setOf({ 'i18n.json': { source: 'fr' }, 'fr/nav.json': { 'nav.home': 'Accueil' } });
+    writeTypes([set]);
+
+    expect(writeTypes([set])).toEqual([]);
+  });
+});

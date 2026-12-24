@@ -76,4 +76,38 @@ describe('useDirectConnection', () => {
 
     await waitFor(() => expect(result.current.route).toBe(LAN));
   });
+
+  it('connects when the person asks for it, and says what came of it', async () => {
+    const network = { up: false };
+    const client = serverAt(network);
+    const { result } = renderHook(() => useDirectConnection(client, true));
+    await act(() => Promise.resolve());
+
+    network.up = true;
+    const outcome = await act(() => result.current.connectNow());
+
+    expect(outcome).toMatchObject({ kind: 'direct' });
+    expect(result.current.route).toBe(LAN);
+  });
+
+  it('asks again when the shell says the server is back', async () => {
+    const network = { up: false };
+    const client = serverAt(network);
+    const { result } = renderHook(() => useDirectConnection(client, true));
+    await act(() => Promise.resolve());
+
+    network.up = true;
+    act(() => result.current.recheck());
+
+    await waitFor(() => expect(result.current.route).toBe(LAN));
+  });
+
+  it('has no route and no answer before there is a server', async () => {
+    const { result } = renderHook(() => useDirectConnection(null, false));
+
+    const outcome = await result.current.connectNow();
+
+    expect(result.current.route).toBeUndefined();
+    expect(outcome).toEqual({ kind: 'unknown' });
+  });
 });

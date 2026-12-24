@@ -1,0 +1,98 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/ci-tools/src/npm/registry.ts",
+        "packages/ci-tools/src/release/commits.ts",
+        "packages/ci-tools/src/release/history.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ci-tools/src/channels/canary-command.ts",
+        "packages/ci-tools/src/channels/desktop-feed-command.ts",
+        "packages/ci-tools/src/notes/notes-model.ts",
+        "packages/ci-tools/src/npm/npm-command.ts",
+        "packages/ci-tools/src/release/history.ts",
+        "packages/ci-tools/src/sdk/manifest.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ci-tools/src/channels/desktop-feed-command.ts",
+        "packages/ci-tools/src/channels/desktop-feed.ts",
+        "packages/ci-tools/src/channels/macos-staple.test.ts",
+        "packages/ci-tools/src/notes/notes-model.ts",
+        "packages/ci-tools/src/npm/tar.test.ts",
+        "packages/ci-tools/src/sdk/manifest.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ci-tools/src/channels/canary-command.ts",
+        "packages/ci-tools/src/checks/build.ts",
+        "packages/ci-tools/src/github/changed-files.ts",
+        "packages/ci-tools/src/npm/registry.ts",
+        "packages/ci-tools/src/runner/cache.ts",
+        "packages/ci-tools/src/runner/tools.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/ci-tools/src/notes/notes-model.ts"],
+      "rules": {
+        "import/no-named-as-default-member": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ci-tools/src/checks/build.ts",
+        "packages/ci-tools/src/lanes/lanes.ts",
+        "packages/ci-tools/src/npm/content-hash.ts",
+        "packages/ci-tools/src/npm/publish.test.ts",
+        "packages/ci-tools/src/npm/registry.test.ts",
+        "packages/ci-tools/src/npm/registry.ts",
+        "packages/ci-tools/src/sdk/manifest.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ci-tools/src/checks/build.ts",
+        "packages/ci-tools/src/lanes/lanes.ts",
+        "packages/ci-tools/src/npm/content-hash.ts",
+        "packages/ci-tools/src/npm/publish.test.ts",
+        "packages/ci-tools/src/npm/registry.test.ts",
+        "packages/ci-tools/src/sdk/manifest.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/ci-tools/src/npm/registry.test.ts"],
+      "rules": {
+        "unicorn/no-thenable": "off"
+      }
+    },
+    {
+      "files": ["packages/ci-tools/src/cli.ts"],
+      "rules": {
+        "unicorn/require-module-specifiers": "off"
+      }
+    }
+  ]
+}

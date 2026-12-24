@@ -54,76 +54,84 @@ export const lanBeacon: LanDiscoveryBridge | null = native ? bridge(native) : nu
  * must not take down its replacement.
  */
 function bridge(module: LanBeaconNativeModule): LanDiscoveryBridge {
-  const listeners = new Set<(services: LanService[]) => void>();
+  return { publish: recordSlot(module), browse: sharedBrowse(module) };
+}
+
+function recordSlot(module: LanBeaconNativeModule): (service: LanService) => () => void {
+  let published: symbol | null = null;
+
+  return (service) => {
+    const owner = Symbol('lan-beacon record');
+    published = owner;
+    try {
+      module.publish(service.name, service.txt);
+    } catch {
+      // No link to publish on: the server goes on carrying the beacon.
+    }
+    return () => {
+      if (published === owner) {
+        published = null;
+        module.unpublish();
+      }
+    };
+  };
+}
+
+type OnFound = (services: LanService[]) => void;
+
+function sharedBrowse(module: LanBeaconNativeModule): (onFound: OnFound) => () => void {
+  const listeners = new Set<OnFound>();
   let subscription: { remove: () => void } | null = null;
   // The last view, so a caller arriving mid-session is not left blank until the
   // link happens to change.
   let latest: LanService[] = [];
-  let published: symbol | null = null;
   // Names the browse the native side is running for us, and moves on whenever
   // one is started or stopped. A browse that has been told to stop can still
   // report (a worker parked in a resolve, a listener torn down mid-flight) and
   // the event channel is shared, so a report is only ours if it names this one.
   let epoch = 0;
 
-  return {
-    publish(service) {
-      const owner = Symbol('lan-beacon record');
-      published = owner;
-      try {
-        module.publish(service.name, service.txt);
-      } catch {
-        // No link to publish on: the server goes on carrying the beacon.
+  const start = () => {
+    subscription = module.addListener('lan-beacon:found', (event) => {
+      if (event.epoch === epoch) {
+        latest = event.services;
+        listeners.forEach((listener) => listener(latest));
       }
-      return () => {
-        // Someone else's record is up now; theirs is not ours to take down.
-        if (published !== owner) {
-          return;
-        }
-        published = null;
-        module.unpublish();
-      };
-    },
+    });
+    epoch += 1;
+    try {
+      module.startBrowse(epoch);
+    } catch {
+      // No link to browse: the server source still lists what it can place.
+    }
+  };
 
-    browse(onFound) {
-      listeners.add(onFound);
-      if (listeners.size === 1) {
-        const session = module.addListener('lan-beacon:found', (event) => {
-          if (event.epoch !== epoch) {
-            return;
-          }
-          latest = event.services;
-          for (const listener of listeners) {
-            listener(latest);
-          }
-        });
-        subscription = session;
-        epoch += 1;
-        try {
-          module.startBrowse(epoch);
-        } catch {
-          // No link to browse: the server source still lists what it can place.
-        }
-      } else {
-        onFound(latest);
+  const stop = () => {
+    subscription?.remove();
+    subscription = null;
+    latest = [];
+    epoch += 1;
+    module.stopBrowse();
+  };
+
+  return (onFound) => {
+    listeners.add(onFound);
+    if (listeners.size === 1) {
+      start();
+    } else {
+      onFound(latest);
+    }
+
+    let released = false;
+    return () => {
+      if (released) {
+        return;
       }
-
-      let released = false;
-      return () => {
-        if (released) {
-          return;
-        }
-        released = true;
-        listeners.delete(onFound);
-        if (listeners.size > 0) {
-          return;
-        }
-        subscription?.remove();
-        subscription = null;
-        latest = [];
-        epoch += 1;
-        module.stopBrowse();
-      };
-    },
+      released = true;
+      listeners.delete(onFound);
+      if (listeners.size === 0) {
+        stop();
+      }
+    };
   };
 }

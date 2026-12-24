@@ -1,0 +1,5 @@
+{
+  "typescript/consistent-type-assertions": {
+    "clients/android-build/plugin.test.ts": 1
+  }
+}

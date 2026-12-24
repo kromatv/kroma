@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, cleanup, renderHook as renderOwnedHook } from '@testing-library/react';
@@ -98,7 +99,7 @@ export const CLIENT = fakeClient({
 });
 
 export function open(startSec = 0) {
-  return renderHook(() => useKromaEngine(CLIENT, ITEM, startSec));
+  return renderHook(() => useFixtureEngine(CLIENT, ITEM, startSec));
 }
 
 export const player = () => P.box.current;
@@ -113,8 +114,18 @@ export async function playFor(sec: number) {
   );
 }
 
-export function useFixtureEngine(...args: Parameters<typeof useKromaEngine>) {
-  return useKromaEngine(...args);
+type FixtureRequest = [
+  client: KromaClient,
+  item: MediaItem,
+  startSec: number,
+  localUri?: string,
+  audioIndex?: number,
+  subtitle?: string | null,
+];
+
+export function useFixtureEngine(...request: FixtureRequest) {
+  const [client, item, startSec, localUri, audioIndex, subtitle] = request;
+  return useKromaEngine({ client, item, startSec, localUri, audioIndex, subtitle });
 }
 
 export function resetEngineFixture() {

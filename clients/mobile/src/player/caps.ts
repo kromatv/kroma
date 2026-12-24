@@ -6,7 +6,7 @@
 // direct attempt the decoder rejects falls back to the HLS master at the same
 // position (see engine.hook.ts).
 
-import type { MediaItem } from '@kromatv/client/media';
+import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import {
   audioTracksOf,
   canDecodeAudioCodec,
@@ -121,6 +121,19 @@ export function streamingVideoCodecs(): string[] {
   return decodableVideoCodecs(streamingCaps());
 }
 
+// The original's container and picture play as they are. Its sound is each
+// caller's business.
+function picturePlays(item: MediaItem, caps: PlaybackCapabilities): boolean {
+  const containers = Platform.OS === 'ios' ? IOS_CONTAINERS : ANDROID_CONTAINERS;
+  const container = (item.container ?? '').toLowerCase();
+  return containers.has(container) && canDirectPlay(item, caps).canDirectPlay;
+}
+
+// AVPlayer offers no choice of audio on a plain MP4.
+function offersItsAudio(tracks: readonly AudioTrack[]): boolean {
+  return Platform.OS !== 'ios' || tracks.length === 1;
+}
+
 /** Whether the ORIGINAL file can be downloaded raw (byte-identical, zero
  * server work) and still play FULLY offline. Stricter than {@link decideSource}
  * because offline has no master fallback. On iOS a multi-audio file still goes
@@ -128,49 +141,30 @@ export function streamingVideoCodecs(): string[] {
  * alternate-grouped tracks, which files in the wild do not guarantee. */
 export function canRawDownload(item: MediaItem): boolean {
   const caps = mobileCaps();
-  const containers = Platform.OS === 'ios' ? IOS_CONTAINERS : ANDROID_CONTAINERS;
-  if (!containers.has((item.container ?? '').toLowerCase())) {
-    return false;
-  }
-  if (!canDirectPlay(item, caps).canDirectPlay) {
-    return false;
-  }
   const tracks = audioTracksOf(item);
-  if (tracks.length === 0) {
+  if (tracks.length === 0 || !offersItsAudio(tracks) || !picturePlays(item, caps)) {
     return false;
   }
-  if (Platform.OS === 'ios' && tracks.length > 1) {
-    return false;
-  }
-  return tracks.every((t) => !!t.codec && decodableAudioCodecs(caps).has(t.codec));
+  const decodable = decodableAudioCodecs(caps);
+  return tracks.every(({ codec }) => decodable.has(codec));
 }
 
-export function decideSource(item: MediaItem): SourceDecision {
-  const caps = streamingCaps();
-  const containers = Platform.OS === 'ios' ? IOS_CONTAINERS : ANDROID_CONTAINERS;
-  const container = (item.container ?? '').toLowerCase();
-  const aacMaster = masterNeedsAac(item, caps);
-  if (!containers.has(container)) {
-    return { direct: false, aacMaster };
-  }
-  if (!canDirectPlay(item, caps).canDirectPlay) {
-    return { direct: false, aacMaster };
+function audioPlaysDirectly(item: MediaItem, caps: PlaybackCapabilities): boolean {
+  if (Platform.OS !== 'ios') {
+    return true;
   }
   const tracks = audioTracksOf(item);
-  if (Platform.OS === 'ios') {
-    // AVPlayer offers no in-place audio selection on plain MP4s, so only a
-    // single-audio file whose track decodes natively goes direct.
-    if (tracks.length !== 1) {
-      return { direct: false, aacMaster };
-    }
-    const def = tracks.find((t) => t.default) ?? tracks[0];
-    if (!canDecodeAudioCodec(def?.codec, caps)) {
-      return { direct: false, aacMaster };
-    }
-    return { direct: true, aacMaster };
-  }
-  // ExoPlayer: optimistic direct for any demuxable container whose video
-  // decodes; an undecodable audio track hits the error fallback into the
-  // AAC master.
-  return { direct: true, aacMaster };
+  return offersItsAudio(tracks) && canDecodeAudioCodec(tracks[0]?.codec, caps);
+}
+
+/** How this phone opens a title: the original as it is, or the server's HLS
+ * master, `aacMaster` when that one has to carry AAC. Android opens directly
+ * whatever the audio, and falls back to the AAC master on one it cannot
+ * decode. */
+export function decideSource(item: MediaItem): SourceDecision {
+  const caps = streamingCaps();
+  return {
+    direct: picturePlays(item, caps) && audioPlaysDirectly(item, caps),
+    aacMaster: masterNeedsAac(item, caps),
+  };
 }

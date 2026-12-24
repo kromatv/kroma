@@ -1,73 +1,58 @@
 import type { DeviceId, KromaClient } from '@kromatv/client';
-import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
-import type { KromaEvents } from '@kromatv/client/events';
+import type { CastCommand } from '@kromatv/client/cast';
 import type { WakeReach } from '@kromatv/core';
-import { type Dispatch, type RefObject, type SetStateAction, useCallback } from 'react';
-import type { Cast, CastFailure } from './cast-context';
+import { useCallback } from 'react';
+import { castFailureOf } from './cast-failure';
+import { type CastHeld, lettingGo } from './use-cast-held.hook';
+import type { CastRemote } from './cast-remote.hook';
 import { useCastWake } from './cast-wake.hook';
 
 type Play = Extract<CastCommand, { type: 'play' }>;
 
 interface BringBackOptions {
   client: KromaClient | null;
-  receivers: CastReceiver[];
+  held: CastHeld;
   reach: WakeReach;
-  socket: RefObject<KromaEvents | null>;
-  name: RefObject<string>;
-  setActiveId: Dispatch<SetStateAction<DeviceId | null>>;
-  setError: Dispatch<SetStateAction<Cast['error']>>;
-  failureOf: (e: unknown) => CastFailure;
+  remote: CastRemote;
 }
 
-function useArrival({
-  socket,
-  name,
-  setActiveId,
-  setError,
-}: Pick<BringBackOptions, 'socket' | 'name' | 'setActiveId' | 'setError'>) {
-  const arrived = useCallback(
+function useGivingUp({ set }: CastHeld) {
+  return useCallback(
     (receiverId: DeviceId) => {
-      socket.current?.send({ type: 'cast.control', receiverId, name: name.current });
+      set.activeId(lettingGo(receiverId));
+      set.error('cast.failed');
     },
-    [socket, name],
+    [set],
   );
-  const gaveUp = useCallback(
-    (receiverId: DeviceId) => {
-      setActiveId((id) => (id === receiverId ? null : id));
-      setError('cast.failed');
-    },
-    [setActiveId, setError],
-  );
-  return { arrived, gaveUp };
 }
 
 /** Bring a television that is off back, take the remote once it is on, and give
  * the selection up if it never comes. `bringBack` answers the failure, or null. */
-export function useBringBack(options: BringBackOptions) {
-  const { client, receivers, reach, setActiveId, setError, failureOf } = options;
-  const { arrived, gaveUp } = useArrival(options);
+export function useBringBack({ client, held, reach, remote }: BringBackOptions) {
+  const { receivers, set } = held;
+  const onGaveUp = useGivingUp(held);
   const { waking, needsPower, wake } = useCastWake({
     client,
     receivers,
     reach,
-    onArrived: arrived,
-    onGaveUp: gaveUp,
+    onArrived: remote.take,
+    onGaveUp,
   });
 
   const bringBack = useCallback(
     async (receiverId: DeviceId, play?: Play) => {
       try {
         await wake(receiverId, play);
-        setActiveId(receiverId);
-        setError(null);
+        set.activeId(receiverId);
+        set.error(null);
         return null;
-      } catch (e) {
-        const failure = failureOf(e);
-        setError(failure);
+      } catch (error) {
+        const failure = castFailureOf(error);
+        set.error(failure);
         return failure;
       }
     },
-    [wake, setActiveId, setError, failureOf],
+    [wake, set],
   );
 
   return { waking, needsPower, bringBack };

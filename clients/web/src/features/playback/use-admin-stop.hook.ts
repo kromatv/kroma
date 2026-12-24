@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
 import { usePlaybackSession } from '#web/features/playback/use-playback-session.hook';
-import type { WebController } from '#web/features/playback/use-web-controller.hook';
+import type { WebController } from '#web/features/playback/controller/use-web-controller.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
 function pauseQuietly(v: HTMLVideoElement | null): void {

@@ -1,0 +1,196 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "apps/www/src/components/archive/canary-runs.component.tsx",
+        "apps/www/src/components/download/download-button.component.tsx",
+        "apps/www/src/components/stats/bar-list.component.tsx",
+        "apps/www/src/components/stats/numbers.component.tsx",
+        "apps/www/src/components/stats/trend.component.tsx",
+        "apps/www/src/lib/blog.ts",
+        "apps/www/src/lib/channels.ts",
+        "apps/www/src/lib/docs.ts",
+        "apps/www/src/lib/server-address.ts",
+        "apps/www/vite/alerts.ts",
+        "apps/www/vite/doc-markdown.ts",
+        "apps/www/worker.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": ["apps/www/src/components/stats/scale.ts"],
+      "rules": {
+        "eslint/max-depth": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/www/src/components/archive/build-row.component.tsx",
+        "apps/www/src/components/archive/canary-runs.component.tsx",
+        "apps/www/src/components/docs/doc-actions.component.tsx",
+        "apps/www/src/components/docs/doc-page.component.tsx",
+        "apps/www/src/components/docs/docs-nav.component.tsx",
+        "apps/www/src/components/download/device-picker.component.tsx",
+        "apps/www/src/components/download/download-button.component.tsx",
+        "apps/www/src/components/download/families/desktop.component.tsx",
+        "apps/www/src/components/download/families/mobile.component.tsx",
+        "apps/www/src/components/download/families/nas.component.tsx",
+        "apps/www/src/components/download/families/tv.component.tsx",
+        "apps/www/src/components/download/platform-download.component.tsx",
+        "apps/www/src/components/download/server-address-form.component.tsx",
+        "apps/www/src/components/lang-switcher.component.tsx",
+        "apps/www/src/components/site-footer.component.tsx",
+        "apps/www/src/components/stats/bar-list.component.tsx",
+        "apps/www/src/components/stats/day-by-day.component.tsx",
+        "apps/www/src/components/stats/fleet.component.tsx",
+        "apps/www/src/components/stats/globe/globe.component.tsx",
+        "apps/www/src/components/stats/globe/label-projector.component.tsx",
+        "apps/www/src/components/stats/globe/labels.component.tsx",
+        "apps/www/src/components/stats/globe/pins.component.tsx",
+        "apps/www/src/components/stats/globe/use-drag.hook.ts",
+        "apps/www/src/components/stats/hero.component.tsx",
+        "apps/www/src/components/stats/numbers.component.tsx",
+        "apps/www/src/components/stats/trend.component.tsx",
+        "apps/www/src/components/theme-switcher.component.tsx",
+        "apps/www/src/lib/docs.ts",
+        "apps/www/src/lib/seo.ts",
+        "apps/www/src/routes/blog/$slug.tsx",
+        "apps/www/src/server/canary/canary.ts",
+        "apps/www/src/server/downloads.ts",
+        "apps/www/vite/doc-markdown.ts",
+        "apps/www/vite/llms.ts",
+        "apps/www/vite/og-card.component.tsx",
+        "apps/www/vite/og.tsx",
+        "apps/www/vite/releases.ts",
+        "apps/www/worker.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/www/src/components/stats/globe/label-projector.component.tsx",
+        "apps/www/src/components/stats/globe/motion.test.ts",
+        "apps/www/src/components/stats/globe/motion.ts",
+        "apps/www/src/server/canary/canary.ts",
+        "apps/www/vite/doc-markdown.ts",
+        "apps/www/worker.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["apps/www/src/server/downloads.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["apps/www/worker.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/www/src/lib/theme.test.ts"],
+      "rules": {
+        "eslint/no-new-func": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/www/src/components/stats/globe/globe.component.tsx",
+        "apps/www/src/components/stats/globe/use-reduced-motion.test.ts",
+        "apps/www/src/lib/canary.test.ts",
+        "apps/www/src/lib/use-canary-downloads.hook.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["apps/www/src/server/downloads.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/www/src/components/button.component.tsx",
+        "apps/www/src/components/docs/doc-actions.component.tsx",
+        "apps/www/src/components/docs/doc-anchor.component.tsx",
+        "apps/www/src/components/docs/docs-nav.component.tsx",
+        "apps/www/src/components/localized-link.tsx",
+        "apps/www/src/components/stats/globe/globe.component.tsx",
+        "apps/www/src/components/stats/globe/motion.test.ts",
+        "apps/www/src/components/stats/globe/use-drag.test.ts",
+        "apps/www/src/components/stats/scale.ts",
+        "apps/www/src/lib/blog.test.ts",
+        "apps/www/src/lib/build-file.ts",
+        "apps/www/src/lib/build-select.test.ts",
+        "apps/www/src/lib/docs.test.ts",
+        "apps/www/src/lib/docs.ts",
+        "apps/www/src/lib/ground.test.ts",
+        "apps/www/src/lib/i18n.ts",
+        "apps/www/src/lib/modules.ts",
+        "apps/www/src/lib/rich.ts",
+        "apps/www/src/lib/theme.ts",
+        "apps/www/src/server.test.ts",
+        "apps/www/src/server/canary/canary.ts",
+        "apps/www/vite/alerts.test.ts",
+        "apps/www/vite/alerts.ts",
+        "apps/www/vite/doc-markdown.ts",
+        "apps/www/vite/land.test.ts",
+        "apps/www/vite/llms.test.ts",
+        "apps/www/vite/mdx.ts",
+        "apps/www/vite/reading-time.test.ts",
+        "apps/www/worker.test.ts",
+        "apps/www/worker.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["apps/www/src/lib/theme.test.ts"],
+      "rules": {
+        "typescript/no-implied-eval": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/www/src/components/button.component.tsx",
+        "apps/www/src/components/docs/doc-actions.component.tsx",
+        "apps/www/src/components/docs/doc-anchor.component.tsx",
+        "apps/www/src/components/docs/docs-nav.component.tsx",
+        "apps/www/src/components/localized-link.tsx",
+        "apps/www/src/components/stats/globe/motion.test.ts",
+        "apps/www/src/components/stats/globe/use-drag.test.ts",
+        "apps/www/src/components/stats/scale.ts",
+        "apps/www/src/lib/blog.test.ts",
+        "apps/www/src/lib/build-file.ts",
+        "apps/www/src/lib/build-select.test.ts",
+        "apps/www/src/lib/docs.test.ts",
+        "apps/www/src/lib/ground.test.ts",
+        "apps/www/src/lib/i18n.ts",
+        "apps/www/src/lib/modules.ts",
+        "apps/www/src/lib/rich.ts",
+        "apps/www/vite/alerts.test.ts",
+        "apps/www/vite/alerts.ts",
+        "apps/www/vite/doc-markdown.ts",
+        "apps/www/vite/land.test.ts",
+        "apps/www/vite/llms.test.ts",
+        "apps/www/vite/reading-time.test.ts",
+        "apps/www/worker.test.ts",
+        "apps/www/worker.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controlsLift } from './controls-lift';
+import { controlsLift, controlsTop } from './controls-lift';
 
 const FULL = { visible: true, compact: false, barHeight: 0, bottomInset: 0 };
 
@@ -34,5 +34,15 @@ describe('controlsLift', () => {
 
   it('stays low in the inline player, which has no bottom bar', () => {
     expect(controlsLift({ ...FULL, compact: true, barHeight: 131 })).toBe(16);
+  });
+});
+
+describe('controlsTop', () => {
+  it.each([
+    ['the title bar', { visible: true, compact: false }, 84],
+    ['the controls of the inline player', { visible: true, compact: true }, 62],
+    ['the edge alone while they are hidden', { visible: false, compact: false }, 32],
+  ])('clears %s, under the notch', (_what, controls, top) => {
+    expect(controlsTop({ ...controls, topInset: 20 })).toBe(top);
   });
 });

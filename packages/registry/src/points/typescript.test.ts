@@ -21,6 +21,10 @@ describe('typeScriptOf', () => {
     );
   });
 
+  it('writes a field whose type does not read as unknown', () => {
+    expect(typeScriptOf({ Odd: { fields: { a: '[[' } } }, 'Odd')).toBe('{ a: unknown }');
+  });
+
   it('writes a union, and a name the file does not define, as unknown', () => {
     const { types } = contract();
 

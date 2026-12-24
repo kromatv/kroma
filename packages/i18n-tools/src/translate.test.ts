@@ -112,3 +112,13 @@ describe('a machine translation', () => {
     expect(inspectLocale(set, readSource(set), 'de').unreviewed).toEqual([]);
   });
 });
+
+describe('a language no runtime knows', () => {
+  it('is asked for in the two plural forms every language can answer', async () => {
+    const { translator, seen } = answering({});
+
+    await translate(setOf(FR), 'not_a_tag', translator);
+
+    expect(seen[0]?.categories).toEqual(['one', 'other']);
+  });
+});

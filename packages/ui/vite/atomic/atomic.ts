@@ -10,7 +10,8 @@ import {
   landRules,
   type NamedAsset,
 } from './token-sheet.ts';
-import { type Skip, transformModule } from './transform.ts';
+import type { Skip } from './rewrite.ts';
+import { transformModule } from './transform.ts';
 
 const SOURCE = /\.tsx?$/;
 

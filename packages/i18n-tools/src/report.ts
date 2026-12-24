@@ -21,13 +21,19 @@ function stageLabel(language: LanguageStatus): string {
 
 type Row = readonly string[];
 
+const columnWidths = (rows: readonly Row[]) =>
+  rows.reduce<number[]>(
+    (widest, row) => row.map((cell, at) => Math.max(cell.length, widest[at] ?? 0)),
+    [],
+  );
+
 function aligned(rows: readonly Row[], numeric: readonly number[]): string[] {
-  const widths = rows[0]?.map((_, at) => Math.max(...rows.map((row) => row[at]?.length ?? 0)));
+  const widths = columnWidths(rows);
+  const padded = (cell: string, at: number) =>
+    numeric.includes(at) ? cell.padStart(widths[at] ?? 0) : cell.padEnd(widths[at] ?? 0);
   return rows.map((row) =>
     row
-      .map((cell, at) =>
-        numeric.includes(at) ? cell.padStart(widths?.[at] ?? 0) : cell.padEnd(widths?.[at] ?? 0),
-      )
+      .map((cell, at) => padded(cell, at))
       .join('  ')
       .trimEnd(),
   );
@@ -63,12 +69,14 @@ function counts(tally: Tally): string[] {
   ];
 }
 
+const titled = (locale: string, names: Names) => `${locale}  ${names(locale)}`.trimEnd();
+
 /** One row per language, the source language first. */
 export function overview(languages: readonly LanguageStatus[], names: Names): string {
   const rows: Row[] = [
     [...HEAD, ''],
     ...languages.map((language) => [
-      `${language.locale}  ${names(language.locale)}`.trimEnd(),
+      titled(language.locale, names),
       stageLabel(language),
       ...counts(language.tally),
       bar(language.tally),
@@ -112,41 +120,30 @@ function keyList(title: string, keys: readonly string[], limit: number): string[
   return ['', `${title} (${keys.length})`, ...shown, ...rest];
 }
 
+const FILE_HEAD: Row = ['File', 'Messages', ...HEAD.slice(2)];
+const FILE_COUNTS = [1, ...COUNTS];
+
+function summary(language: LanguageStatus, names: Names): string {
+  const { locale, tally } = language;
+  const left = `${tally.outdated} outdated, ${tally.missing} missing, ${tally.unreviewed} unreviewed`;
+  return `${titled(locale, names)}: ${stageLabel(language)}, ${percent(tally)} of ${tally.total} messages (${left})`;
+}
+
 /** One language in full: every file with something left to do, then the keys. */
 export function detail(language: LanguageStatus, names: Names, limit: number): string {
-  const title = `${language.locale}  ${names(language.locale)}`.trimEnd();
-  const { tally } = language;
-  const summary = `${title}: ${stageLabel(language)}, ${percent(tally)} of ${tally.total} messages (${tally.outdated} outdated, ${tally.missing} missing, ${tally.unreviewed} unreviewed)`;
-  const rows = language.sets.flatMap(fileRows);
+  const { sets } = language;
+  const rows = sets.flatMap(fileRows);
   if (rows.length === 0) {
-    return `${summary}\nNothing left to translate.`;
+    return `${summary(language, names)}\nNothing left to translate.`;
   }
-  const table = aligned(
-    [
-      [
-        'File',
-        'Messages',
-        'Translated',
-        'Unreviewed',
-        'Inherited',
-        'Outdated',
-        'Missing',
-        'Coverage',
-      ],
-      ...rows,
-    ],
-    [1, 2, 3, 4, 5, 6, 7],
-  );
-  const outdated = language.sets.flatMap((status) => status.outdated);
-  const missing = language.sets.flatMap((status) => status.missing);
-  const unreviewed = language.sets.flatMap((status) => status.unreviewed);
+  const keys = (of: 'outdated' | 'missing' | 'unreviewed') => sets.flatMap((status) => status[of]);
   return [
-    summary,
+    summary(language, names),
     '',
-    ...table,
-    ...keyList('Outdated', outdated, limit),
-    ...keyList('Missing', missing, limit),
-    ...keyList('Unreviewed', unreviewed, limit),
+    ...aligned([FILE_HEAD, ...rows], FILE_COUNTS),
+    ...keyList('Outdated', keys('outdated'), limit),
+    ...keyList('Missing', keys('missing'), limit),
+    ...keyList('Unreviewed', keys('unreviewed'), limit),
   ].join('\n');
 }
 

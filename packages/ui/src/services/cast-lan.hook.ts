@@ -1,24 +1,10 @@
-// What the cast picker learns from this device's own link, kept out of
-// `cast.tsx` so the provider stays a wiring step.
-//
-// Two things, and only the second changes what the picker can DO:
-//
-// - a signed-in television heard here is already the server's to describe, so
-//   hearing it is worth exactly one thing: refetch the roster NOW rather than
-//   wait for the next beat. Commands still travel through the server, which is
-//   the only party that knows whose television it is.
-// - a signed-OUT television is invisible to the roster by definition, and is
-//   the reason a picker can read "no televisions available" with one sitting in
-//   the room. Those rows are worth showing, with the one action that helps.
-
 import type { DiscoveredTv, LanBeacons, LanDiscoveryBridge } from '@kromatv/core';
 import { watchLanBeacons } from '@kromatv/core';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useForeground } from '#ui/lib/device/use-foreground.hook';
 
-// Android reports `background` for any activity over the app, including the
-// permission prompt the browse itself raises. Tearing the browse down there
-// restarts it when the prompt closes, which asks again.
+// Android reports `background` for any activity over the app, the permission
+// prompt the browse itself raises included: stopping there would ask again.
 const DEPARTURE_GRACE_MS = 15_000;
 
 export interface LanCastOptions {
@@ -41,44 +27,33 @@ export interface LanCastOptions {
  * Listens only while the app is in front, give or take a short grace: the browse
  * is a multicast listener, and on Android a worker thread with it, so a phone in
  * a pocket would otherwise pay for it for the whole signed-in session. */
-export function useLanCast(opts: LanCastOptions): DiscoveredTv[] {
-  const { lan, enabled, onUnknownReceiver, knowsReceiver } = opts;
+export function useLanCast(options: LanCastOptions): DiscoveredTv[] {
+  const link = useLink(options);
   const [pairable, setPairable] = useState<DiscoveredTv[]>([]);
-  const inFront = useStaysInFront();
-
-  // An effect event: the browse outlives any particular roster, so what it
-  // needs from the provider is read at call time rather than captured in the
-  // effect's deps.
-  const report = useEffectEvent((beacons: LanBeacons) => {
-    // The same televisions keep the same array. This list is part of the cast
-    // context's value, so a fresh one per report re-renders every screen
-    // holding a cast button for a list that has not changed.
-    setPairable((held) => (sameTvs(held, beacons.pairable) ? held : beacons.pairable));
-    // One nudge per report, however many strangers it held: the refetch it
-    // triggers answers for all of them.
-    if (beacons.receivers.some((row) => !knowsReceiver(row.receiverId))) {
-      onUnknownReceiver();
-    }
-  });
-
-  const browsing = enabled && inFront && Boolean(lan?.browse);
-  const [wasBrowsing, setWasBrowsing] = useState(browsing);
-  if (wasBrowsing !== browsing) {
-    setWasBrowsing(browsing);
-    if (!browsing) {
+  const [wasOn, setWasOn] = useState(link);
+  if (wasOn !== link) {
+    setWasOn(link);
+    if (!link) {
       setPairable([]);
     }
   }
 
-  useEffect(() => {
-    if (!enabled || !inFront || !lan?.browse) {
-      return undefined;
+  // The same televisions keep the same array: the list is part of the cast
+  // context, so a new one would re-render every screen with a cast button.
+  const report = useEffectEvent(({ pairable: found, receivers }: LanBeacons) => {
+    setPairable((held) => (sameTvs(held, found) ? held : found));
+    if (receivers.some((row) => !options.knowsReceiver(row.receiverId))) {
+      options.onUnknownReceiver();
     }
-
-    return watchLanBeacons(lan, report);
-  }, [lan, enabled, inFront]);
+  });
+  useEffect(() => (link ? watchLanBeacons(link, report) : undefined), [link]);
 
   return pairable;
+}
+
+function useLink({ lan, enabled }: LanCastOptions): LanDiscoveryBridge | null {
+  const inFront = useStaysInFront();
+  return enabled && inFront && lan?.browse ? lan : null;
 }
 
 function useStaysInFront(): boolean {
@@ -99,20 +74,11 @@ function useStaysInFront(): boolean {
   return !departed;
 }
 
+const TV_FIELDS = ['handle', 'name', 'platform', 'check', 'proof', 'server'] as const;
+
 function sameTvs(held: readonly DiscoveredTv[], found: readonly DiscoveredTv[]): boolean {
   return (
     held.length === found.length &&
-    held.every((row, at) => {
-      const next = found[at];
-      return (
-        next !== undefined &&
-        row.handle === next.handle &&
-        row.name === next.name &&
-        row.platform === next.platform &&
-        row.check === next.check &&
-        row.proof === next.proof &&
-        row.server === next.server
-      );
-    })
+    held.every((row, at) => TV_FIELDS.every((field) => row[field] === found[at]?.[field]))
   );
 }

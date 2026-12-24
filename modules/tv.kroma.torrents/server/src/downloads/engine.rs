@@ -63,41 +63,19 @@ impl DownloadManager {
         if let Some(old) = retiring {
             old.shutdown().await;
         }
-        if let Ok(conn) = self.store().get() {
-            if let Ok(Some(c)) = db::get_download_client(&conn, db::EMBEDDED_CLIENT_ID) {
-                if !c.enabled {
-                    drop(conn);
-                    self.stop_rqbit();
-                    return;
-                }
-            }
+        if self.turned_off() {
+            self.stop_rqbit();
+            return;
         }
-        let proxy = active_proxy_url(host);
-        if proxy.is_none() && vpn_sealed_expected(host) {
-            if !self.start_deferred.swap(true, Ordering::Relaxed) {
-                tracing::warn!(
-                    "no network is up to carry the peers, and the VPN or the kill switch forbids \
-                     going direct; embedded engine start deferred (never runs unsealed)"
-                );
-            }
+        let sealed = active_proxy_url(host).is_some();
+        if !sealed && vpn_sealed_expected(host) {
+            self.defer_start();
             return;
         }
         self.start_deferred.store(false, Ordering::Relaxed);
-        let sealed = proxy.is_some();
         let utp = run_blocking(utp::wanted).await.ok().flatten().unwrap_or(false);
         let cfg = self.engine_config(host, sealed, utp);
-        *self.starting_since.lock().unwrap() = Some(now_ms());
-        let began = std::time::Instant::now();
-        let outcome = RqbitEngine::start(&cfg).await;
-        *self.starting_since.lock().unwrap() = None;
-        if began.elapsed() >= SLOW_START {
-            tracing::warn!(
-                seconds = began.elapsed().as_secs(),
-                "the rqbit helper took a long time to restore its session; a torrent with no \
-                 cached metadata blocks the restore until the DHT answers for it"
-            );
-        }
-        match outcome {
+        match self.start(&cfg).await {
             Ok(engine) => {
                 let utp = engine.dials_directly();
                 tracing::info!(sealed, utp, api_port = cfg.api_port, "rqbit helper started");
@@ -109,6 +87,38 @@ impl DownloadManager {
                 tracing::warn!(error = %format!("{e:#}"), "rqbit helper start failed");
             }
         }
+    }
+
+    fn turned_off(&self) -> bool {
+        let Ok(conn) = self.store().get() else {
+            return false;
+        };
+        let embedded = db::get_download_client(&conn, db::EMBEDDED_CLIENT_ID);
+        matches!(embedded, Ok(Some(client)) if !client.enabled)
+    }
+
+    fn defer_start(&self) {
+        if !self.start_deferred.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                "no network is up to carry the peers, and the VPN or the kill switch forbids \
+                 going direct; embedded engine start deferred (never runs unsealed)"
+            );
+        }
+    }
+
+    async fn start(&self, cfg: &RqbitConfig) -> anyhow::Result<Arc<RqbitEngine>> {
+        *self.starting_since.lock().unwrap() = Some(now_ms());
+        let began = std::time::Instant::now();
+        let outcome = RqbitEngine::start(cfg).await;
+        *self.starting_since.lock().unwrap() = None;
+        if began.elapsed() >= SLOW_START {
+            tracing::warn!(
+                seconds = began.elapsed().as_secs(),
+                "the rqbit helper took a long time to restore its session; a torrent with no \
+                 cached metadata blocks the restore until the DHT answers for it"
+            );
+        }
+        outcome
     }
 
     fn engine_config(&self, host: &dyn HostCtx, sealed: bool, utp: bool) -> RqbitConfig {

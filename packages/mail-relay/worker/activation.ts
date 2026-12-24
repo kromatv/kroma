@@ -50,8 +50,8 @@ export type Block = z.infer<typeof Block>;
 
 const blocks = sealedKind('kroma.mail.relay/block', Block);
 
-export function sealBlock(secret: string, address: string, origin: string, nowSecs: number) {
-  return blocks.seal(secret, { a: address, o: origin, e: nowSecs + BLOCK_TTL_SECS });
+export function sealBlock(secret: string, block: Omit<Block, 'e'>, nowSecs: number) {
+  return blocks.seal(secret, { ...block, e: nowSecs + BLOCK_TTL_SECS });
 }
 
 export const openBlock = blocks.open;
