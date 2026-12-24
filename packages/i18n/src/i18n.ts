@@ -1,7 +1,7 @@
 import type { NamespaceCatalogs } from './announce';
 import { boundTranslators } from './bound-translators';
 import { onOverridesChange } from './dev-overrides';
-import { Namespaces } from './namespaces';
+import { Namespaces, type OfferedCatalogs } from './namespaces';
 import { CatalogStore, type SCHEMA_KEY } from './store';
 import type { Catalog, Catalogs, PluralRule, TVars } from './types';
 import type { Templated, VarsOf } from './vars';
@@ -11,8 +11,9 @@ import type { Templated, VarsOf } from './vars';
 export type CatalogMessages<C> = Omit<C, typeof SCHEMA_KEY>;
 
 /** Catalog files offered for fetching: by file, then by locale. A file is a
- *  namespace (`nav`) or one of the files it is split into (`admin/users`). */
-export type LazyCatalogs = Readonly<Record<string, NamespaceCatalogs>>;
+ *  namespace (`nav`) or one of the files it is split into (`admin/users`). A
+ *  loader fetches that list with the first key nothing registered answers. */
+export type LazyCatalogs = OfferedCatalogs;
 
 /** A translator bound to one scope: the scope's own keys are not knowable from
  *  here, so any string is accepted while the base keys still autocomplete. */
@@ -137,9 +138,7 @@ export function createI18n<
     catalogs,
     chain && { chain, whole: whole ?? ((locale) => locale === defaultLocale) },
   );
-  for (const [file, sources] of Object.entries(lazy ?? {})) {
-    namespaces.announce(file, sources, false);
-  }
+  namespaces.offer(lazy ?? {});
   const { version, translator } = boundTranslators<L>({
     store,
     plural,

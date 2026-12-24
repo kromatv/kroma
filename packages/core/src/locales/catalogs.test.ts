@@ -8,7 +8,8 @@ import {
 } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
 import { i18n } from '../i18n';
-import { catalogs, lazy, names } from './catalogs';
+import { sources } from './catalog-files';
+import { catalogs, names } from './catalogs';
 
 interface GlobHost {
   glob(pattern: string, options: { eager: true; import: 'default' }): Record<string, Catalog>;
@@ -44,14 +45,12 @@ describe('the discovered catalogs', () => {
     expect(names?.[i18n.defaultLocale]).toBe(
       fileOf(LABEL_NAMESPACE, i18n.defaultLocale)[`lang.${i18n.defaultLocale}`],
     );
-    expect(Object.keys(lazy).sort()).toEqual([...new Set(files.map((file) => file.file))].sort());
+    expect(Object.keys(sources).sort()).toEqual(
+      [...new Set(files.map((file) => file.file))].sort(),
+    );
   });
 
   it('fetch a file one locale at a time', async () => {
-    // `lazy` is `{}` to the type checker: tsc reads the Metro half, which ships
-    // every namespace eagerly and offers none.
-    const sources = lazy as Record<string, Record<string, () => Promise<Catalog>>>;
-
     const nav = await sources.nav?.[i18n.defaultLocale]?.();
 
     expect(nav).toEqual(fileOf('nav', i18n.defaultLocale));

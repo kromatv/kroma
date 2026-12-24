@@ -13,7 +13,7 @@ export default defineConfig({
       start: { spa: { enabled: true } },
       precompress: true,
       bootMessages: 500,
-      bootScript: 1700,
+      bootScript: 1600,
     }),
     kromaModule(),
     standaloneScript(swScript),

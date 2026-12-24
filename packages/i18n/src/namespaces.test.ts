@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { createI18n } from './i18n';
+import { type AnyI18n, createI18n } from './i18n';
 import type { Catalog } from './types';
 
 const ADMIN = {
@@ -26,6 +26,19 @@ function build() {
     lazy: { admin: loads },
   });
   return { i18n, loads };
+}
+
+const adminList = () => Promise.resolve({ admin: { en: () => Promise.resolve(ADMIN.en) } });
+
+function listed(fetchList: () => ReturnType<typeof adminList> = adminList) {
+  const list = vi.fn(fetchList);
+  const i18n: AnyI18n = createI18n({
+    catalogs: { en: { greeting: 'Hi' } },
+    defaultLocale: 'en',
+    lazy: list,
+  });
+  i18n.warm('en');
+  return { i18n, list, read: (key: string) => i18n.translator('en')(key) };
 }
 
 describe('a namespace a chunk registers', () => {
@@ -140,6 +153,44 @@ describe('a namespace only the folder offers', () => {
     i18n.translate('en', 'admin.title' as 'greeting');
 
     expect(loader).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('files behind a list that is itself fetched', () => {
+  it('are found through the first key nothing answers', async () => {
+    const { i18n, read, list } = listed();
+    const heard = vi.fn();
+    i18n.subscribe(heard);
+    expect(i18n.pending('en')).toBeNull();
+
+    read('admin.title');
+    await i18n.pending('en');
+    await i18n.pending('en');
+
+    expect(read('admin.title')).toBe('Console');
+    expect([list.mock.calls.length, heard.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('are left alone while a registered file may still answer', async () => {
+    const { i18n, read, list } = listed();
+    i18n.register('nav', { en: () => Promise.resolve({ 'nav.home': 'Home' }) });
+
+    read('nav.home');
+    await i18n.pending('en');
+
+    expect(read('nav.home')).toBe('Home');
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('are given up on when the list cannot be fetched', async () => {
+    const { i18n, read, list } = listed(() => Promise.reject(new Error('offline')));
+
+    read('admin.title');
+    await i18n.pending('en');
+    read('admin.title');
+
+    expect(i18n.pending('en')).toBeNull();
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
 
