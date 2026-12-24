@@ -65,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('a position the server refused', () => {
@@ -118,6 +119,30 @@ describe('replaying what the device was holding', () => {
 
     await waitFor(() => expect(saved).toEqual([900_000]));
     await waitFor(() => expect(queued()).toEqual([]));
+  });
+
+  it('leaves nothing waiting once the account is gone, though the network came back meanwhile', async () => {
+    vi.useFakeTimers();
+    disk.held = JSON.stringify([
+      {
+        serverUrl: SERVER,
+        userId: 'usr-1',
+        itemId: ITEM,
+        positionMs: 900_000,
+        durationMs: 3_600_000,
+        reachedEnd: false,
+        capturedAt: Date.now(),
+        attempts: 0,
+      },
+    ]);
+    const screen = mounted(fakeClient(() => Promise.reject(new TypeError('unreachable'))));
+    network.listener?.({ isConnected: true });
+    network.listener?.({ isConnected: false });
+    await vi.advanceTimersByTimeAsync(0);
+
+    screen.unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('keeps it and tries again when the device says it is back online', async () => {

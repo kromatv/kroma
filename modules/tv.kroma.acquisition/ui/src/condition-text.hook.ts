@@ -24,8 +24,8 @@ function range(t: Translate, from: string | null, to: string | null): string {
   return t('acq.anyValue');
 }
 
-function amount(value: number | null | undefined, unit: string): string | null {
-  return value == null ? null : `${value} ${unit}`;
+function gigabytes(t: Translate, size: number | null | undefined): string | null {
+  return size == null ? null : t('format.size.gigabytes', { size });
 }
 
 function year(value: number | null | undefined): string | null {
@@ -64,7 +64,7 @@ function testedValue(t: Translate, condition: Condition): string {
     case 'audio':
       return audioValue(t, condition);
     case 'size':
-      return range(t, amount(condition.minGb, 'Go'), amount(condition.maxGb, 'Go'));
+      return range(t, gigabytes(t, condition.minGb), gigabytes(t, condition.maxGb));
     case 'year':
       return range(t, year(condition.min), year(condition.max));
   }
