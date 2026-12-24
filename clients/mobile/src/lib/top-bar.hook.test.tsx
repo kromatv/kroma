@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { color, KitProvider } from '@kromatv/ui/kit';
+import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { NativeStackNavigationOptions } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -9,6 +9,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const router = vi.hoisted(() => ({ back: vi.fn(), canGoBack: () => true, replace: vi.fn() }));
 
 vi.mock('expo-router', () => ({ useRouter: () => router }));
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { useTopBar } = await import('./top-bar.hook');
@@ -65,18 +69,27 @@ describe('the bar over a page', () => {
     expect(barOver('person', () => null).headerStyle).toBeUndefined();
   });
 
-  it("writes its title in the app's own ink, whichever ground the phone is on", () => {
-    const bar = barOver('person', () => null);
+  it('has the app draw the name of a page, since the system stands a band behind its own', () => {
+    const { headerTitle } = barOver('person', () => null);
 
-    expect(bar.headerTitleStyle).toHaveProperty('color', color('text'));
+    render(
+      <KitProvider config={{}}>
+        {typeof headerTitle === 'function' ? headerTitle({ children: 'Zendaya' }) : headerTitle}
+      </KitProvider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Zendaya' })).toBeTruthy();
   });
 
-  it('asks the system for a crisp edge under its title, at the top alone', () => {
-    expect(barOver('person').scrollEdgeEffects).toEqual({
-      top: 'hard',
+  it('asks the system for no band at the top, where it would end on a line', () => {
+    const bar = barOver('person', () => null);
+
+    expect(bar.scrollEdgeEffects).toEqual({
+      top: 'hidden',
       bottom: 'automatic',
       left: 'automatic',
       right: 'automatic',
     });
+    expect(bar.headerShadowVisible).toBe(false);
   });
 });

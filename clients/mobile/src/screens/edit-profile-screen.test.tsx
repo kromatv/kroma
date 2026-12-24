@@ -28,6 +28,10 @@ const account = vi.hoisted(() => {
   };
 });
 
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock(
   'react-native-safe-area-context',
