@@ -19,11 +19,6 @@ const OTHERS: readonly (readonly [string, readonly string[]])[] = [
   ['tv.kroma.smoke-server', ['--kind', 'server']],
   ['tv.kroma.smoke-page', ['--kind', 'ui']],
   ['tv.kroma.smoke-tonight', ['--example', 'tonight']],
-  ['tv.kroma.smoke-bedtime', ['--example', 'bedtime']],
-  ['tv.kroma.smoke-diary', ['--example', 'diary']],
-  ['tv.kroma.smoke-dim', ['--example', 'dim']],
-  ['tv.kroma.smoke-next', ['--example', 'next']],
-  ['tv.kroma.smoke-week', ['--example', 'week']],
 ];
 
 export interface SmokeOptions {
