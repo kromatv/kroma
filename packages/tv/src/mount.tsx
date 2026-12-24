@@ -37,7 +37,7 @@ export function mountTv({ demo, ...props }: MountOptions = {}): void {
           <Workbench />
         </Suspense>
       ) : (
-        <DemoProvider value={demo ?? null}>
+        <DemoProvider value={demo}>
           <TvApp {...props} playback={BROWSER_PLAYBACK} />
         </DemoProvider>
       )}

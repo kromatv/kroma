@@ -6,11 +6,11 @@ export interface Demo {
   reopen: () => void;
 }
 
-const DemoContext = createContext<Demo | null>(null);
+const DemoContext = createContext<Demo | undefined>(undefined);
 
 export const DemoProvider = DemoContext.Provider;
 
-/** The demo this app is, or null in an app of its own. */
-export function useDemo(): Demo | null {
+/** The demo this app is, or undefined in an app of its own. */
+export function useDemo(): Demo | undefined {
   return useContext(DemoContext);
 }

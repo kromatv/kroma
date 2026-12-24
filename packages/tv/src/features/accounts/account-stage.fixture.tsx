@@ -149,7 +149,7 @@ function Television({ stage, connection, setActiveServer }: Readonly<TelevisionP
         >
           <TvClientProvider client={client}>
             {enter ? <Entrance enter={enter} /> : null}
-            <DemoProvider value={stage.demo ?? null}>
+            <DemoProvider value={stage.demo}>
               <TvOutlet />
             </DemoProvider>
           </TvClientProvider>
