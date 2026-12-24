@@ -126,6 +126,7 @@ describe('the downloads on this phone', () => {
     openScreen(<Downloads />);
 
     expect(screen.getByText('offline.empty')).toBeTruthy();
+    expect(screen.getByText('offline.emptyHint')).toBeTruthy();
   });
 
   it('names a film with its length and its size', () => {

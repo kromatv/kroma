@@ -96,7 +96,7 @@ export function SectionTitle({
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
   expandable: { ...type.body, color: 'textMuted', lineHeight: 22 },
-  sectionHead: { gap: 2, mt: spacing.lg, mb: spacing.sm },
+  sectionHead: { gap: 2, mt: spacing.lg, mb: 12 },
   sectionTitle: { ...type.section },
   sectionReason: { ...type.caption },
 });

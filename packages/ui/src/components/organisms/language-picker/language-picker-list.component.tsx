@@ -96,7 +96,7 @@ function Rows({
 
 function Heading({ children, size }: Readonly<{ children: string; size: ControlSize }>) {
   return (
-    <Text variant={size === 'tv' ? 'overlineTv' : 'overline'} color="textDim" px={4}>
+    <Text variant={size === 'tv' ? 'overlineTv' : 'overline'} color="textDim">
       {children}
     </Text>
   );

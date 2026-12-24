@@ -58,7 +58,7 @@ function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watche
   return (
     <Box style={s.epText}>
       <Box style={s.epTitleRow}>
-        <Text lines={1} style={s.epTitle}>
+        <Text lines={2} style={s.epTitle}>
           {episodeName(episode)}
         </Text>
         {watched ? <Icon name="check" size={14} thickness={2.4} color="success" /> : null}
@@ -95,9 +95,9 @@ function EpisodeTile({
 }
 
 const sDefinition = styles({
-  episode: { row: true, align: 'center', gap: 12, p: 8, w: '100%', radius: radius.md },
+  episode: { row: true, align: 'center', gap: 12, p: 8, mx: -8, radius: radius.md },
   episodePressed: { bg: 'surface1' },
-  epThumb: { w: 140, h: 79 },
+  epThumb: { w: 128, h: 72 },
   epPlayBadge: { fill: true, center: true },
   epPlayCircle: { center: true, w: 34, h: 34, bg: 'bg/55', radius: cornerRadius.tile },
   epText: { flex: true, gap: 3 },
