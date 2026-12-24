@@ -1,8 +1,8 @@
 use serde_json::json;
 
-use super::{TestApp, demo_item_id, demo_show_id, media_ticket_for, seed_session, test_app};
+use super::{TestApp, demo_item_id, demo_show_id, media_ticket_for, test_app};
 use crate::db;
-use crate::model::{Ceiling, MaturityLevel, Metadata, Permission};
+use crate::model::{Ceiling, MaturityLevel, Metadata};
 
 /// A household whose viewer is held at 10+, on a server whose metadata
 /// country is the United States. Spirited Away is `PG` and Planet Earth II
@@ -24,8 +24,7 @@ pub struct HeldHousehold {
 
 pub fn household_where_the_viewer_is_held_at_ten() -> HeldHousehold {
     let app = test_app();
-    let (viewer_id, viewer) =
-        seed_session(&app.state, "kid@test.dev", "kid", &[Permission::Playback]);
+    let (viewer_id, viewer) = app.member("kid");
     let old_show = demo_show_id("The Office");
     rate_item(
         &app.state.db,

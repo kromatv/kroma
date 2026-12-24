@@ -44,4 +44,17 @@ mod tests {
         assert_eq!(i18n.t("es", "files", &[("count", "0")]), "0 archivos");
         assert_eq!(i18n.t("es", "files", &[("count", "1")]), "1 archivo");
     }
+    #[test]
+    fn a_language_no_catalog_is_in_reads_the_preferred_one_or_the_first() {
+        let both = [("ru", RU), ("es", ES)];
+        let read = |preferred: &str| {
+            from_catalogs(preferred, &both)
+                .unwrap()
+                .t("ja", "files", &[("count", "2")])
+        };
+
+        assert_eq!(read("es"), "2 archivos");
+        assert_eq!(read("ru"), "2 файла");
+        assert_eq!(read("de"), "2 файла");
+    }
 }

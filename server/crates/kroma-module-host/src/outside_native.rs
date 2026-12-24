@@ -2,17 +2,17 @@
 //! machine. A component never links this.
 
 use std::collections::HashMap;
-use std::io::{ErrorKind, Read};
+use std::io::Read;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::busy_program;
 use crate::outside::{CommandSpec, DecodeSpec, LanReply, LanService, Outside};
 
 const POLL: Duration = Duration::from_millis(10);
 const DRAIN_GRACE: Duration = Duration::from_millis(500);
-const MAX_BUSY: u32 = 20;
 const NO_SUCH_CHILD: &str = "no such child";
 const NO_LOCAL_NETWORK: &str = "no local network in a test";
 
@@ -86,16 +86,6 @@ fn command_of(spec: &CommandSpec) -> Command {
     command
 }
 
-fn started(command: &mut Command) -> std::io::Result<Child> {
-    for _ in 0..MAX_BUSY {
-        match command.spawn() {
-            Err(error) if error.kind() == ErrorKind::ExecutableFileBusy => std::thread::sleep(POLL),
-            spawned => return spawned,
-        }
-    }
-    command.spawn()
-}
-
 fn exit_code_of(child: u64) -> Result<Option<i32>, String> {
     let mut children = children();
     let running = children.get_mut(&child).ok_or(NO_SUCH_CHILD)?;
@@ -114,7 +104,7 @@ impl Outside for TheMachine {
     }
 
     fn spawn_program(&self, spec: CommandSpec) -> Result<u64, String> {
-        let mut child = started(&mut command_of(&spec))
+        let mut child = busy_program::start(&mut command_of(&spec))
             .map_err(|error| format!("spawn {}: {error}", spec.program))?;
         let stdout = child.stdout.take().map(collect).unwrap_or_default();
         let stderr = child.stderr.take().map(collect).unwrap_or_default();

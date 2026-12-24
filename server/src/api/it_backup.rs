@@ -1,9 +1,12 @@
 use axum::http::StatusCode;
 
-use crate::api::test_support::{get, seed_session, test_app, upload};
+use crate::api::test_support::{test_app, upload};
 use crate::db;
 use crate::model::Permission;
 use crate::services::jobs::JobKey;
+
+mod libraries;
+mod schedule;
 
 #[tokio::test]
 async fn a_cron_override_in_a_backup_is_in_force_as_soon_as_it_is_restored() {
@@ -34,9 +37,7 @@ async fn a_cron_override_in_a_backup_is_in_force_as_soon_as_it_is_restored() {
 #[tokio::test]
 async fn an_account_without_users_manage_can_neither_export_nor_restore_a_backup() {
     let t = test_app();
-    let (keeper_id, keeper) = seed_session(
-        &t.state,
-        "keeper@test.dev",
+    let (keeper_id, keeper) = t.account(
         "keeper",
         &[Permission::Playback, Permission::SettingsManage],
     );
@@ -45,7 +46,7 @@ async fn an_account_without_users_manage_can_neither_export_nor_restore_a_backup
         crate::services::backup::export(&t.state.db, &t.state.config.data_dir, None).unwrap();
     db::update_user_permissions(&t.state.db, &keeper_id, &[Permission::SettingsManage]).unwrap();
 
-    let (exported, _) = get(&t.app, "/api/admin/backup/export", Some(&keeper)).await;
+    let (exported, _) = t.signed_in(&keeper).get("/api/admin/backup/export").await;
     let restored = upload(&t.app, "/api/admin/backup/import", &keeper, backup).await;
 
     let after = db::user_by_id(&t.state.db, &keeper_id).unwrap().unwrap();

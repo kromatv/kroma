@@ -16,7 +16,7 @@ export interface PanelProps {
 export function Panel({ title, body, children, light, className = '' }: Readonly<PanelProps>) {
   return (
     <article className={`panel ${className}`.trimEnd()}>
-      {light && <span className="panel-light" style={{ backgroundColor: light }} aria-hidden />}
+      {light && <span className="panel-light" style={{ color: light }} aria-hidden />}
       <div className="relative max-w-[34rem] p-6 pb-0 sm:p-9 sm:pb-0">
         <PanelTitle>{title}</PanelTitle>
         <Lead className="mt-3">{body}</Lead>

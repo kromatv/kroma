@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    PASSWORD, TestApp, get, installed_module, seed_library, seed_session, send, test_app,
+    PASSWORD, TestApp, installed_module, seed_library, seed_session, test_app,
 };
 use crate::db;
 use crate::model::Permission;
@@ -17,23 +17,21 @@ async fn new_owner(t: &TestApp) -> String {
         .execute("DELETE FROM users", [])
         .unwrap();
     let body = json!({ "email": "owner@test.dev", "username": "owner", "password": PASSWORD });
-    let (_, answer) = send(&t.app, "POST", "/api/auth/register", None, Some(body)).await;
+    let (_, answer) = t.signed_out().post("/api/auth/register", body).await;
     answer["token"].as_str().unwrap().to_string()
 }
 
 async fn setup_of(t: &TestApp, token: &str) -> Value {
-    get(&t.app, "/api/admin/setup", Some(token)).await.1["setup"].clone()
+    t.signed_in(token).get("/api/admin/setup").await.1["setup"].clone()
 }
 
 async fn advance(t: &TestApp, token: &str, step: &str, start: &str) -> StatusCode {
     let body = json!({ "step": step, "start": start });
-    send(&t.app, "PUT", "/api/admin/setup", Some(token), Some(body))
-        .await
-        .0
+    t.signed_in(token).put("/api/admin/setup", body).await.0
 }
 
 async fn post(t: &TestApp, token: &str, path: &str) -> StatusCode {
-    send(&t.app, "POST", path, Some(token), None).await.0
+    t.signed_in(token).post(path, None).await.0
 }
 
 async fn ended_early(t: &TestApp, start: &str) -> String {
@@ -264,14 +262,9 @@ async fn scheduled_backups_switched_on_mark_the_backups_step_done() {
     let t = test_app();
     let token = ended_early(&t, "fresh").await;
 
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/backup/schedule",
-        Some(&token),
-        Some(json!({ "enabled": true })),
-    )
-    .await;
+    t.signed_in(&token)
+        .put("/api/admin/backup/schedule", json!({ "enabled": true }))
+        .await;
 
     let setup = setup_of(&t, &token).await;
     assert!(!checklist(&setup).contains(&"backups"));
@@ -281,7 +274,7 @@ async fn scheduled_backups_switched_on_mark_the_backups_step_done() {
 async fn a_visitor_who_is_not_signed_in_reads_no_setup() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/admin/setup", None).await;
+    let (status, _) = t.signed_out().get("/api/admin/setup").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

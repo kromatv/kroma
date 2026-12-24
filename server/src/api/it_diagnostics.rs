@@ -6,8 +6,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, raw, seed_session, send, test_app};
-use crate::model::Permission;
+use crate::api::test_support::{raw, test_app};
 
 fn crash(marker: &str) -> Value {
     json!({
@@ -30,18 +29,14 @@ fn find<'a>(crashes: &'a Value, marker: &str) -> Option<&'a Value> {
 #[tokio::test]
 async fn a_valid_crash_is_accepted_and_surfaces_in_the_admin_list() {
     let t = test_app();
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/diagnostics/crash",
-        None,
-        Some(crash("alpha")),
-    )
-    .await;
+    let (status, body) = t
+        .signed_out()
+        .post("/api/diagnostics/crash", crash("alpha"))
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
     assert_eq!(body["ok"], json!(true));
 
-    let (status, list) = get(&t.app, "/api/admin/diagnostics/crashes", Some(&t.token)).await;
+    let (status, list) = t.owner().get("/api/admin/diagnostics/crashes").await;
     assert_eq!(status, StatusCode::OK);
     let record = find(&list["crashes"], "alpha").expect("the crash we just posted");
     assert_eq!(record["platform"], json!("Android TV"));
@@ -54,26 +49,20 @@ async fn a_valid_crash_is_accepted_and_surfaces_in_the_admin_list() {
 #[tokio::test]
 async fn a_crash_needs_no_session_but_the_admin_list_does() {
     let t = test_app();
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/diagnostics/crash",
-        None,
-        Some(crash("beta")),
-    )
-    .await;
+    let (status, _) = t
+        .signed_out()
+        .post("/api/diagnostics/crash", crash("beta"))
+        .await;
     assert_eq!(status, StatusCode::ACCEPTED);
 
-    let (status, _) = get(&t.app, "/api/admin/diagnostics/crashes", None).await;
+    let (status, _) = t.signed_out().get("/api/admin/diagnostics/crashes").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    let (_id, member) = seed_session(
-        &t.state,
-        "peon-d@test.dev",
-        "peon-d",
-        &[Permission::Playback],
-    );
-    let (status, _) = get(&t.app, "/api/admin/diagnostics/crashes", Some(&member)).await;
+    let (_id, member) = t.member("peon-d");
+    let (status, _) = t
+        .signed_in(&member)
+        .get("/api/admin/diagnostics/crashes")
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
@@ -82,21 +71,20 @@ async fn an_empty_message_is_rejected() {
     let t = test_app();
     let mut body = crash("gamma");
     body["message"] = json!("   ");
-    let (status, _) = send(&t.app, "POST", "/api/diagnostics/crash", None, Some(body)).await;
+    let (status, _) = t.signed_out().post("/api/diagnostics/crash", body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
 async fn a_malformed_body_is_rejected() {
     let t = test_app();
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/diagnostics/crash",
-        None,
-        Some(json!({ "message": "no build or platform" })),
-    )
-    .await;
+    let (status, _) = t
+        .signed_out()
+        .post(
+            "/api/diagnostics/crash",
+            json!({ "message": "no build or platform" }),
+        )
+        .await;
     assert!(status.is_client_error(), "{status}");
 }
 
@@ -122,10 +110,10 @@ async fn a_crash_without_device_metadata_is_still_stored() {
     let t = test_app();
     let mut body = crash("epsilon");
     body.as_object_mut().unwrap().remove("device");
-    let (status, _) = send(&t.app, "POST", "/api/diagnostics/crash", None, Some(body)).await;
+    let (status, _) = t.signed_out().post("/api/diagnostics/crash", body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
 
-    let (_, list) = get(&t.app, "/api/admin/diagnostics/crashes", Some(&t.token)).await;
+    let (_, list) = t.owner().get("/api/admin/diagnostics/crashes").await;
     let record = find(&list["crashes"], "epsilon").expect("stored without device");
     assert_eq!(record["device"], json!(null));
 }

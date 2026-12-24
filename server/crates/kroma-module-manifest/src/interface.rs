@@ -56,6 +56,8 @@ mod tests {
     fn below_zero_point_one_only_the_same_version_runs() {
         assert!(interface_compatible("0.0.3", "0.0.3"));
         assert!(!interface_compatible("0.0.3", "0.0.4"));
+        assert!(!interface_compatible("0.0.0", "0.1.0"));
+        assert!(!interface_compatible("0.0.0", "1.0.0"));
     }
 
     #[test]

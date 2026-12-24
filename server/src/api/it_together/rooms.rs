@@ -1,9 +1,9 @@
 use axum::http::StatusCode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::household;
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, get, grant_libraries, hold_at, rate_item,
+    demo_item_id, demo_library_ids, grant_libraries, hold_at, rate_item,
 };
 use crate::model::MaturityLevel;
 
@@ -75,7 +75,10 @@ async fn a_room_nobody_opened_is_not_found_on_every_route() {
         .into_iter()
         .map(|(status, body)| (status, body["error"].clone()))
         .collect();
-    assert_eq!(errors, vec![(StatusCode::NOT_FOUND, json!("room not found")); 14]);
+    assert_eq!(
+        errors,
+        vec![(StatusCode::NOT_FOUND, json!("room not found")); 14]
+    );
 }
 
 #[tokio::test]
@@ -101,8 +104,8 @@ async fn a_start_leaves_out_without_a_word_whoever_may_not_see_the_title() {
 
     let room = h.start(&film, &[&ana, &kid]).await;
 
-    let (_, for_ana) = get(&h.t.app, "/api/together/rooms", Some(&ana.token)).await;
-    let (_, for_kid) = get(&h.t.app, "/api/together/rooms", Some(&kid.token)).await;
+    let (_, for_ana) = h.t.signed_in(&ana.token).get("/api/together/rooms").await;
+    let (_, for_kid) = h.t.signed_in(&kid.token).get("/api/together/rooms").await;
     assert_eq!(ids(&for_ana), [room["id"].as_str().unwrap()]);
     assert_eq!(ids(&for_kid), Vec::<&str>::new());
     assert_eq!(h.invitations_of(&kid).len(), 0);
@@ -114,9 +117,11 @@ async fn a_start_on_a_title_the_caller_may_not_see_opens_no_room() {
     let bob = h.film_watcher("bob");
     let body = json!({ "itemId": demo_item_id("Islands"), "invite": [] });
 
-    let (status, _) = h.call(("POST", "/api/together/rooms"), &bob, Some(body)).await;
+    let (status, _) = h
+        .call(("POST", "/api/together/rooms"), &bob, Some(body))
+        .await;
 
-    let (_, rooms) = get(&h.t.app, "/api/together/rooms", Some(&bob.token)).await;
+    let (_, rooms) = h.t.signed_in(&bob.token).get("/api/together/rooms").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(rooms, json!([]));
 }
@@ -128,7 +133,9 @@ async fn a_start_of_more_than_eight_people_is_refused() {
     let invite: Vec<&str> = crowd.iter().map(|m| m.id.as_str()).collect();
     let body = json!({ "itemId": demo_item_id("Big Buck Bunny"), "invite": invite });
 
-    let (status, _) = h.call(("POST", "/api/together/rooms"), &h.owner(), Some(body)).await;
+    let (status, _) = h
+        .call(("POST", "/api/together/rooms"), &h.owner(), Some(body))
+        .await;
 
     assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
 }
@@ -172,10 +179,13 @@ async fn someone_neither_in_a_room_nor_invited_cannot_read_or_join_it() {
     let room = h.start(&demo_item_id("Islands"), &[]).await;
     let uri = format!("/api/together/rooms/{}", room["id"].as_str().unwrap());
 
-    let (read, _) = get(&h.t.app, &uri, Some(&zoe.token)).await;
+    let (read, _) = h.t.signed_in(&zoe.token).get(&uri).await;
     let (joined, _) = h.on_room(&room, ("/join", &zoe), None).await;
 
-    assert_eq!((read, joined), (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND));
+    assert_eq!(
+        (read, joined),
+        (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND)
+    );
 }
 
 #[tokio::test]
@@ -222,12 +232,15 @@ async fn a_room_on_a_title_the_caller_may_no_longer_see_is_hidden() {
     grant_libraries(&h.t.state, &bob.id, &[demo_library_ids().0]);
     let uri = format!("/api/together/rooms/{}", room["id"].as_str().unwrap());
 
-    let (_, rooms) = get(&h.t.app, "/api/together/rooms", Some(&bob.token)).await;
-    let (read, _) = get(&h.t.app, &uri, Some(&bob.token)).await;
+    let (_, rooms) = h.t.signed_in(&bob.token).get("/api/together/rooms").await;
+    let (read, _) = h.t.signed_in(&bob.token).get(&uri).await;
     let (joined, _) = h.on_room(&room, ("/join", &bob), None).await;
 
     assert_eq!(rooms, json!([]));
-    assert_eq!((read, joined), (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND));
+    assert_eq!(
+        (read, joined),
+        (StatusCode::NOT_FOUND, StatusCode::NOT_FOUND)
+    );
 }
 
 #[tokio::test]
@@ -235,8 +248,8 @@ async fn a_path_that_is_not_a_room_id_is_a_bad_request() {
     let h = household();
     let long = format!("/api/together/rooms/{}", "r".repeat(65));
 
-    let (dotted, _) = get(&h.t.app, "/api/together/rooms/r.7", Some(&h.t.token)).await;
-    let (too_long, _) = get(&h.t.app, &long, Some(&h.t.token)).await;
+    let (dotted, _) = h.t.owner().get("/api/together/rooms/r.7").await;
+    let (too_long, _) = h.t.owner().get(&long).await;
 
     assert_eq!(
         (dotted, too_long),

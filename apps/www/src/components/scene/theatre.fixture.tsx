@@ -2,6 +2,7 @@ import { createRoot, extend, type RootState } from '@react-three/fiber';
 import { act, type ReactNode } from 'react';
 import {
   CylinderGeometry,
+  DirectionalLight,
   Group,
   type Material,
   Mesh,
@@ -24,6 +25,7 @@ const SQUARE = { width: 400, height: 400 };
 
 const PARTS = {
   CylinderGeometry,
+  DirectionalLight,
   Group,
   Mesh,
   MeshBasicMaterial,

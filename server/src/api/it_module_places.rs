@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, installed_module, seed_session, send, test_app};
+use crate::api::test_support::{installed_module, seed_session, test_app};
 use crate::model::Permission;
 
 const PLACES: &str = "/api/admin/modules/places";
@@ -17,9 +17,9 @@ fn arranged() -> Value {
 #[tokio::test]
 async fn the_admin_reads_back_the_arrangement_it_stored() {
     let t = test_app();
-    send(&t.app, "PUT", PLACES, Some(&t.token), Some(arranged())).await;
+    t.owner().put(PLACES, arranged()).await;
 
-    let (status, body) = get(&t.app, PLACES, Some(&t.token)).await;
+    let (status, body) = t.owner().get(PLACES).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, arranged());
@@ -29,7 +29,7 @@ async fn the_admin_reads_back_the_arrangement_it_stored() {
 async fn a_server_nobody_arranged_answers_no_place() {
     let t = test_app();
 
-    let (_, body) = get(&t.app, PLACES, Some(&t.token)).await;
+    let (_, body) = t.owner().get(PLACES).await;
 
     assert_eq!(body, json!({ "places": {} }));
 }
@@ -39,10 +39,10 @@ async fn only_an_admin_may_replace_the_arrangement() {
     let t = test_app();
     let (_, viewer) = seed_session(&t.state, "v@test.dev", "viewer", &[Permission::Playback]);
 
-    let (status, _) = send(&t.app, "PUT", PLACES, Some(&viewer), Some(arranged())).await;
+    let (status, _) = t.signed_in(&viewer).put(PLACES, arranged()).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
-    assert_eq!(get(&t.app, PLACES, Some(&t.token)).await.1, json!({ "places": {} }));
+    assert_eq!(t.owner().get(PLACES).await.1, json!({ "places": {} }));
 }
 
 #[tokio::test]
@@ -50,9 +50,9 @@ async fn every_signed_in_user_reads_where_the_admin_put_each_module() {
     let t = test_app();
     let (_, viewer) = seed_session(&t.state, "v@test.dev", "viewer", &[Permission::Playback]);
     installed_module(&t, SUBS, "");
-    send(&t.app, "PUT", PLACES, Some(&t.token), Some(arranged())).await;
+    t.owner().put(PLACES, arranged()).await;
 
-    let (_, body) = get(&t.app, "/api/modules", Some(&viewer)).await;
+    let (_, body) = t.signed_in(&viewer).get("/api/modules").await;
 
     let subs = body
         .as_array()

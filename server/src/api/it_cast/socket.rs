@@ -2,9 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::it_screens::roster_becomes;
-use crate::api::test_support::{
-    EventSocket, TestApp, demo_item_id, seed_session, send, serve, test_app,
-};
+use crate::api::test_support::{EventSocket, TestApp, demo_item_id, serve, test_app};
 use crate::model::Permission;
 
 const TELEVISION: &str = "tv-salon-01";
@@ -57,9 +55,7 @@ impl LivingRoom {
     async fn pause(&self) -> StatusCode {
         let uri = format!("/api/cast/receivers/{TELEVISION}/command");
         let pause = Some(json!({ "type": "pause" }));
-        send(&self.t.app, "POST", &uri, Some(&self.t.token), pause)
-            .await
-            .0
+        self.t.owner().post(&uri, pause).await.0
     }
 }
 
@@ -154,12 +150,7 @@ async fn a_command_the_television_acknowledged_is_not_given_to_it_again() {
 #[tokio::test]
 async fn an_account_that_may_not_cast_moves_nothing_from_its_socket() {
     let room = living_room().await;
-    let (_, token) = seed_session(
-        &room.t.state,
-        "guest@test.dev",
-        "guest",
-        &[Permission::UsersManage],
-    );
+    let (_, token) = room.t.account("guest", &[Permission::UsersManage]);
     let mut guest = EventSocket::open(serve(&room.t).await, &token).await;
 
     for message in [

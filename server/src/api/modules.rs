@@ -68,7 +68,7 @@ async fn list(
 }
 
 fn listed(state: &SharedState, dev_entry: impl Fn(&str) -> Option<String>) -> Vec<ListedModule> {
-    let all = kroma_module_kernel::manifests(state);
+    let all = kroma_module_supervisor::installed::manifests(state);
     let enabled_of = |id: &str| kroma_engine::modules::module_enabled(&state.settings, id);
     let answered = answered_by(&all, state);
     let places = kroma_engine::modules::arrangements(&state.settings);
@@ -78,7 +78,7 @@ fn listed(state: &SharedState, dev_entry: impl Fn(&str) -> Option<String>) -> Ve
             let frontend = m
                 .fe_remote
                 .as_ref()
-                .and_then(|_| kroma_module_kernel::frontend(state, &m.id));
+                .and_then(|_| kroma_module_supervisor::installed::frontend(state, &m.id));
             let mut manifest = m.clone();
             if frontend.is_none() {
                 manifest.fe_remote = None;
@@ -136,7 +136,7 @@ pub(crate) fn unmet_of(
 }
 
 async fn icon(State(state): State<SharedState>, Path(id): Path<String>) -> impl IntoResponse {
-    match kroma_module_kernel::icon(&state, &id) {
+    match kroma_module_supervisor::installed::icon(&state, &id) {
         Some((content_type, bytes)) => (
             [
                 (header::CONTENT_TYPE, content_type),

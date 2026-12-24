@@ -162,7 +162,7 @@ fn spawn_module_auto_update(state: &SharedState, supervisor: &Arc<Supervisor>) {
     }
     let (state, supervisor) = (state.clone(), supervisor.clone());
     tokio::spawn(async move {
-        let updated = kroma_module_store::install::auto_update(&state, &supervisor).await;
+        let updated = kroma_module_store::update::auto_update(&state, &supervisor).await;
         if !updated.is_empty() {
             info!(count = updated.len(), "module auto-update: modules brought current");
         }

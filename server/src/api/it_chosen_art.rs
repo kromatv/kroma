@@ -2,13 +2,11 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, get, raw, seed_playable_item, seed_session, send, test_app,
-    upload, TestApp,
+    TestApp, demo_item_id, demo_show_id, raw, seed_playable_item, test_app, upload,
 };
 use crate::db;
 use crate::db::art_beside::POSTER;
 use crate::db::metadata_core::ITEM;
-use crate::model::Permission;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x03\x08\x02\x00\x00\x00\x36\x88\x49\xd6\x00\x00\x00\x10IDAT\x78\x9c\x63\xf8\xcf\xc0\x00\x44\x0c\x28\x14\x00\x44\xd0\x05\xfb\xa4\xcf\xde\x80\x00\x00\x00\x00IEND\xae\x42\x60\x82";
 
@@ -59,10 +57,10 @@ async fn a_backdrop_an_admin_uploads_replaces_the_fetched_one_and_can_be_reset()
     let art = format!("/api/art/item/{film}/backdrop");
 
     upload(&t.app, &art, &t.token, PNG.to_vec()).await;
-    let (_, chosen) = get(&t.app, &format!("/api/art/item/{film}"), Some(&t.token)).await;
-    let (_, shown) = get(&t.app, &format!("/api/items/{film}"), Some(&t.token)).await;
+    let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
+    let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
     let (reset, _, _) = raw(&t.app, "DELETE", &art, Some(&t.token), None, &[]).await;
-    let (_, after) = get(&t.app, &format!("/api/items/{film}"), Some(&t.token)).await;
+    let (_, after) = t.owner().get(&format!("/api/items/{film}")).await;
 
     assert_eq!(chosen["poster"], json!(null));
     assert_eq!(shown["metadata"]["backdropUrl"], chosen["backdrop"]);
@@ -92,8 +90,8 @@ async fn a_logo_an_admin_uploads_replaces_the_fetched_one() {
     )
     .await;
 
-    let (_, chosen) = get(&t.app, &format!("/api/art/item/{film}"), Some(&t.token)).await;
-    let (_, shown) = get(&t.app, &format!("/api/items/{film}"), Some(&t.token)).await;
+    let (_, chosen) = t.owner().get(&format!("/api/art/item/{film}")).await;
+    let (_, shown) = t.owner().get(&format!("/api/items/{film}")).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
         chosen["logo"]
@@ -107,7 +105,7 @@ async fn a_logo_an_admin_uploads_replaces_the_fetched_one() {
 async fn a_thumbnail_an_admin_uploads_shows_on_the_episode() {
     let t = test_app();
     let show = format!("/api/shows/{}", demo_show_id("The Office"));
-    let (_, before) = get(&t.app, &show, Some(&t.token)).await;
+    let (_, before) = t.owner().get(&show).await;
     let episode = before["seasons"][0]["episodes"][0]["id"]
         .as_str()
         .expect("an episode")
@@ -121,8 +119,8 @@ async fn a_thumbnail_an_admin_uploads_shows_on_the_episode() {
     )
     .await;
 
-    let (_, chosen) = get(&t.app, &format!("/api/art/item/{episode}"), Some(&t.token)).await;
-    let (_, after) = get(&t.app, &show, Some(&t.token)).await;
+    let (_, chosen) = t.owner().get(&format!("/api/art/item/{episode}")).await;
+    let (_, after) = t.owner().get(&show).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(chosen["backdrop"], json!(null));
     assert!(
@@ -139,7 +137,7 @@ async fn a_thumbnail_an_admin_uploads_shows_on_the_episode() {
 async fn first_season(t: &TestApp) -> (String, String) {
     let id = demo_show_id("The Office");
     let show = format!("/api/shows/{id}");
-    let (_, detail) = get(&t.app, &show, Some(&t.token)).await;
+    let (_, detail) = t.owner().get(&show).await;
     let number = detail["seasons"][0]["number"].as_u64().expect("a season");
     (show, format!("/api/art/season/{id}:{number}"))
 }
@@ -151,8 +149,8 @@ async fn a_season_poster_an_admin_uploads_shows_on_the_season() {
 
     let status = upload(&t.app, &format!("{art}/poster"), &t.token, PNG.to_vec()).await;
 
-    let (_, chosen) = get(&t.app, &art, Some(&t.token)).await;
-    let (_, after) = get(&t.app, &show, Some(&t.token)).await;
+    let (_, chosen) = t.owner().get(&art).await;
+    let (_, after) = t.owner().get(&show).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
         chosen["poster"]
@@ -193,7 +191,7 @@ async fn a_season_takes_only_a_poster_and_only_with_an_episode_on_disk() {
 async fn a_member_who_cannot_manage_the_library_cannot_choose_art() {
     let t = test_app();
     let film = seed_playable_item(&t.state, "Heat", b"film");
-    let (_, member) = seed_session(&t.state, "ana@test.dev", "ana", &[Permission::Playback]);
+    let (_, member) = t.member("ana");
 
     let status = upload(
         &t.app,
@@ -255,15 +253,14 @@ async fn a_link_to_the_servers_own_network_is_never_fetched() {
     let film = seed_playable_item(&t.state, "Heat", b"film");
     let uri = format!("/api/art/item/{film}/poster/link");
 
-    let (local, said) = send(
-        &t.app,
-        "POST",
-        &uri,
-        Some(&t.token),
-        Some(json!({ "url": "http://127.0.0.1:4040/api/images/x.png" })),
-    )
-    .await;
-    let (garbled, _) = send(&t.app, "POST", &uri, Some(&t.token), Some(json!({}))).await;
+    let (local, said) = t
+        .owner()
+        .post(
+            &uri,
+            json!({ "url": "http://127.0.0.1:4040/api/images/x.png" }),
+        )
+        .await;
+    let (garbled, _) = t.owner().post(&uri, json!({})).await;
 
     assert_eq!(local, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(

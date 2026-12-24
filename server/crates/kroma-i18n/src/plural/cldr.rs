@@ -124,10 +124,9 @@ fn slovenian(n: u64) -> Category {
 }
 
 fn filipino(n: u64) -> Category {
-    if (1..=3).contains(&n) || !matches!(n % 10, 4 | 6 | 9) {
-        Category::One
-    } else {
-        Category::Other
+    match n % 10 {
+        4 | 6 | 9 => Category::Other,
+        _ => Category::One,
     }
 }
 

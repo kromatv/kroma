@@ -4,13 +4,14 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, raw, seed_access_token, seed_session, send, test_app};
-use crate::model::Permission;
+use crate::api::test_support::{raw, seed_access_token, store_settings, test_app};
+
+mod faults;
 
 #[tokio::test]
 async fn auth_config_reports_accounts_exist() {
     let t = test_app();
-    let (status, body) = get(&t.app, "/api/auth/config", None).await;
+    let (status, body) = t.signed_out().get("/api/auth/config").await;
     assert_eq!(status, StatusCode::OK);
     // The owner was seeded, so an account exists; the roster is private by default.
     assert_eq!(body["hasAccounts"], json!(true));
@@ -21,13 +22,13 @@ async fn auth_config_reports_accounts_exist() {
 async fn me_requires_a_valid_bearer() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/auth/me", None).await;
+    let (status, _) = t.signed_out().get("/api/auth/me").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "no token -> 401");
 
-    let (status, _) = get(&t.app, "/api/auth/me", Some("not-a-real-token")).await;
+    let (status, _) = t.signed_in("not-a-real-token").get("/api/auth/me").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "unknown token -> 401");
 
-    let (status, body) = get(&t.app, "/api/auth/me", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/auth/me").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["id"], json!(t.user_id));
     assert_eq!(body["user"]["username"], json!("owner"));
@@ -36,39 +37,31 @@ async fn me_requires_a_valid_bearer() {
 #[tokio::test]
 async fn patch_me_updates_the_display_name() {
     let t = test_app();
-    let (status, body) = send(
-        &t.app,
-        "PATCH",
-        "/api/auth/me",
-        Some(&t.token),
-        Some(json!({ "username": "Renamed" })),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .patch("/api/auth/me", json!({ "username": "Renamed" }))
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["username"], json!("Renamed"));
 
-    let (_, me) = get(&t.app, "/api/auth/me", Some(&t.token)).await;
+    let (_, me) = t.owner().get("/api/auth/me").await;
     assert_eq!(me["user"]["username"], json!("Renamed"));
 }
 
 #[tokio::test]
 async fn patch_me_rejects_an_empty_username() {
     let t = test_app();
-    let (status, _) = send(
-        &t.app,
-        "PATCH",
-        "/api/auth/me",
-        Some(&t.token),
-        Some(json!({ "username": "   " })),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .patch("/api/auth/me", json!({ "username": "   " }))
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
 async fn sessions_list_flags_the_current_device() {
     let t = test_app();
-    let (status, body) = get(&t.app, "/api/auth/me/sessions", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/auth/me/sessions").await;
     assert_eq!(status, StatusCode::OK);
     let sessions = body.as_array().expect("sessions array");
     // The owner session was minted from one access token -> exactly one device,
@@ -96,7 +89,7 @@ async fn exchanging_a_token_relabels_the_device() {
     .await;
     assert_eq!(status, StatusCode::OK);
 
-    let (_, sessions) = get(&t.app, "/api/auth/me/sessions", Some(&t.token)).await;
+    let (_, sessions) = t.owner().get("/api/auth/me/sessions").await;
     let rows = sessions.as_array().expect("sessions array");
     // Two devices now (the seeded session's, and the one just exchanged); only
     // the exchanged one was re-labelled.
@@ -115,7 +108,7 @@ async fn exchanging_a_token_relabels_the_device() {
 #[tokio::test]
 async fn sessions_list_requires_auth() {
     let t = test_app();
-    let (status, _) = get(&t.app, "/api/auth/me/sessions", None).await;
+    let (status, _) = t.signed_out().get("/api/auth/me/sessions").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
@@ -124,17 +117,12 @@ async fn user_roster_is_private_by_default_and_opens_with_the_setting() {
     let t = test_app();
 
     // Off by default: the roster is not enumerable (empty list, not every account).
-    let (status, body) = get(&t.app, "/api/users", None).await;
+    let (status, body) = t.signed_out().get("/api/users").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body.as_array().map(Vec::len), Some(0));
 
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("publicUserList".to_string(), json!(true))]
-            .into_iter()
-            .collect(),
-    );
-    let (status, body) = get(&t.app, "/api/users", None).await;
+    store_settings(&t, &[("publicUserList", json!(true))]);
+    let (status, body) = t.signed_out().get("/api/users").await;
     assert_eq!(status, StatusCode::OK);
     let users = body.as_array().expect("users array");
     assert_eq!(users.len(), 1);
@@ -146,20 +134,15 @@ async fn user_roster_is_private_by_default_and_opens_with_the_setting() {
 #[tokio::test]
 async fn logout_is_a_no_content_noop_without_a_token() {
     let t = test_app();
-    let (status, _) = send(&t.app, "POST", "/api/auth/logout", None, None).await;
+    let (status, _) = t.signed_out().post("/api/auth/logout", None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]
 async fn a_second_account_can_get_its_own_session() {
     let t = test_app();
-    let (uid, token) = seed_session(
-        &t.state,
-        "member@test.dev",
-        "member",
-        &[Permission::Playback],
-    );
-    let (status, body) = get(&t.app, "/api/auth/me", Some(&token)).await;
+    let (uid, token) = t.member("member");
+    let (status, body) = t.signed_in(&token).get("/api/auth/me").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["id"], json!(uid));
     assert_ne!(uid, t.user_id);
@@ -170,7 +153,7 @@ async fn a_login_with_a_32_kib_password_is_refused_before_it_is_hashed() {
     let t = test_app();
     let body = json!({ "email": "owner", "password": "a".repeat(32 * 1024) });
 
-    let (status, _) = send(&t.app, "POST", "/api/auth/login", None, Some(body)).await;
+    let (status, _) = t.signed_out().post("/api/auth/login", body).await;
 
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }

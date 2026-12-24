@@ -37,7 +37,6 @@ fn config(dir: &std::path::Path, server_version: &str) -> SupervisorConfig {
         host_token: "t".into(),
         db_path: dir.join("db.sqlite"),
         data_dir: dir.to_path_buf(),
-        reserved_ids: vec!["tv.kroma.reserved".into()],
         server_version: server_version.into(),
         core_schema: CoreSchema::default(),
         log_line: None,

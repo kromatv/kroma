@@ -1,5 +1,6 @@
 import { ShaderMaterial, type Texture, Vector3 } from 'three';
 import where from '#site/assets/plane/cabin.json';
+import { TABLET_GLSL, TABLET_LIGHT } from '#site/lib/offline/tablet';
 
 /** Where the cabin was drawn from: the light on it is right for a reader who is there. */
 export const READER = new Vector3(0, 2.34, 6.6);
@@ -25,15 +26,19 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uPicture;
+uniform vec3 uReader;
 uniform vec3 uAhead;
 uniform vec3 uUp;
 uniform vec4 uWhere;
 uniform vec2 uDrawn;
 varying vec3 vFrom;
+${TABLET_GLSL}
 void main() {
   vec2 at = vec2(vFrom.x, dot(vFrom, uUp)) / dot(vFrom, uAhead);
   at = clamp(at, -uDrawn, uDrawn);
-  gl_FragColor = vec4(texture2D(uPicture, uWhere.xy + uWhere.zw * (0.5 + at)).rgb, 1.0);
+  vec3 seen = texture2D(uPicture, uWhere.xy + uWhere.zw * (0.5 + at)).rgb;
+  seen += (0.25 + seen) * tabletOn(vFrom + uReader);
+  gl_FragColor = vec4(seen, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -52,6 +57,7 @@ export function cabinMaterial(picture: Texture, layer: Layer): ShaderMaterial {
       uUp: { value: new Vector3(1, 0, 0).cross(ahead) },
       uWhere: { value: [...offset, ...scale] },
       uDrawn: { value: DRAWN },
+      ...TABLET_LIGHT,
     },
   });
 }

@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use kroma_tunnel::Standing;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{get, module_answering, raw, seed_session, send, test_app};
+use crate::api::test_support::{module_answering, raw, test_app};
 use crate::model::Permission;
 use crate::services::relay::Signed;
 
@@ -33,27 +33,18 @@ fn rules_blocking(purpose: &str) -> Value {
 #[tokio::test]
 async fn an_admin_without_the_settings_capability_reaches_no_network_route() {
     let t = test_app();
-    let (_id, users_admin) = seed_session(
-        &t.state,
-        "users-admin@test.dev",
-        "users-admin",
-        &[Permission::UsersManage],
-    );
+    let (_id, users_admin) = t.account("users-admin", &[Permission::UsersManage]);
 
     for uri in READS {
-        let (status, _) = get(&t.app, uri, Some(&users_admin)).await;
+        let (status, _) = t.signed_in(&users_admin).get(uri).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
-        let (status, _) = get(&t.app, uri, None).await;
+        let (status, _) = t.signed_out().get(uri).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri}");
     }
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&users_admin),
-        Some(rules_blocking("stats")),
-    )
-    .await;
+    let (status, _) = t
+        .signed_in(&users_admin)
+        .put("/api/admin/network/rules", rules_blocking("stats"))
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
@@ -61,17 +52,13 @@ async fn an_admin_without_the_settings_capability_reaches_no_network_route() {
 async fn rules_written_read_back_with_the_purposes_the_page_can_offer() {
     let t = test_app();
 
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&t.token),
-        Some(rules_blocking("stats")),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .put("/api/admin/network/rules", rules_blocking("stats"))
+        .await;
 
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (status, body) = get(&t.app, "/api/admin/network/rules", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/network/rules").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["defaultAction"], json!("allow"));
     assert_eq!(body["rules"][0]["id"], json!("it-block"));
@@ -92,18 +79,11 @@ async fn invalid_rules_are_refused_with_a_code_and_change_nothing() {
         "rules": [{ "id": "r", "host": "not a host", "action": "block" }]
     });
 
-    let (status, body) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&t.token),
-        Some(bad_host),
-    )
-    .await;
+    let (status, body) = t.owner().put("/api/admin/network/rules", bad_host).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("invalid_host"));
-    let (_, stored) = get(&t.app, "/api/admin/network/rules", Some(&t.token)).await;
+    let (_, stored) = t.owner().get("/api/admin/network/rules").await;
     assert_eq!(stored["defaultAction"], json!("allow"));
     assert_eq!(stored["rules"], json!([]));
 }
@@ -112,14 +92,13 @@ async fn invalid_rules_are_refused_with_a_code_and_change_nothing() {
 async fn a_body_that_is_not_a_rules_document_is_refused() {
     let t = test_app();
 
-    let (status, body) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&t.token),
-        Some(json!({ "defaultAction": "sometimes", "rules": [] })),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .put(
+            "/api/admin/network/rules",
+            json!({ "defaultAction": "sometimes", "rules": [] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("invalid_body"));
@@ -130,14 +109,7 @@ async fn a_rules_body_past_the_size_bound_is_refused_unread() {
     let t = test_app();
     let huge = json!({ "defaultAction": "allow", "rules": [], "pad": "x".repeat(70_000) });
 
-    let (status, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&t.token),
-        Some(huge),
-    )
-    .await;
+    let (status, _) = t.owner().put("/api/admin/network/rules", huge).await;
 
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
@@ -146,14 +118,12 @@ async fn a_rules_body_past_the_size_bound_is_refused_unread() {
 async fn a_core_call_the_rules_block_shows_up_in_the_journal_and_the_summary() {
     let t = test_app();
     t.state.network.install().unwrap();
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/rules",
-        Some(&t.token),
-        Some(rules_blocking("it-network-blocked")),
-    )
-    .await;
+    t.owner()
+        .put(
+            "/api/admin/network/rules",
+            rules_blocking("it-network-blocked"),
+        )
+        .await;
 
     let refused = tokio::task::spawn_blocking(|| {
         kroma_http::Fetch::new()
@@ -166,7 +136,7 @@ async fn a_core_call_the_rules_block_shows_up_in_the_journal_and_the_summary() {
     let error = refused.unwrap_err().to_string();
     assert!(error.contains(kroma_http::egress::BLOCKED), "{error}");
     let uri = "/api/admin/network/flows?verdict=blocked&purpose=it-network-blocked";
-    let (status, body) = get(&t.app, uri, Some(&t.token)).await;
+    let (status, body) = t.owner().get(uri).await;
     assert_eq!(status, StatusCode::OK);
     let flow = &body["flows"][0];
     assert!(flow["id"].is_u64(), "{flow}");
@@ -176,7 +146,7 @@ async fn a_core_call_the_rules_block_shows_up_in_the_journal_and_the_summary() {
     assert_eq!(flow["route"], json!("blocked"));
     assert_eq!(flow["rule"], json!("it-block"));
     assert!(!flow.to_string().contains("s3cret"));
-    let (_, summary) = get(&t.app, "/api/admin/network/summary?days=1", Some(&t.token)).await;
+    let (_, summary) = t.owner().get("/api/admin/network/summary?days=1").await;
     assert!(summary["totals"]["blocked"].as_i64().unwrap() >= 1);
     assert!(
         summary["rows"]
@@ -214,7 +184,7 @@ async fn the_summary_for_one_module_holds_that_modules_flows_alone() {
     .unwrap();
 
     let uri = "/api/admin/network/summary?days=1&caller=tv.kroma.indexer";
-    let (status, summary) = get(&t.app, uri, Some(&t.token)).await;
+    let (status, summary) = t.owner().get(uri).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(summary["totals"]["flows"], json!(2));
@@ -240,14 +210,25 @@ fn phone_on_the_tunnel() -> [(&'static str, &'static str); 4] {
 async fn a_client_on_the_tunnel_is_tallied_with_its_address_and_device() {
     let t = test_app();
 
-    raw(&t.app, "GET", "/api/health", None, None, &phone_on_the_tunnel()).await;
+    raw(
+        &t.app,
+        "GET",
+        "/api/health",
+        None,
+        None,
+        &phone_on_the_tunnel(),
+    )
+    .await;
 
-    let (status, body) = get(&t.app, "/api/admin/network/inbound?days=1", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/network/inbound?days=1").await;
     assert_eq!(status, StatusCode::OK);
     let row = &body["rows"][0];
     assert_eq!(row["address"], json!("203.0.113.9"));
     assert_eq!(row["via"], json!("tunnel"));
-    assert_eq!(row["userAgent"], json!("Kroma/1.0 (iPhone 17 Pro; iOS 26.0)"));
+    assert_eq!(
+        row["userAgent"],
+        json!("Kroma/1.0 (iPhone 17 Pro; iOS 26.0)")
+    );
     assert_eq!(row["count"], json!(1));
     assert!(row["bytesOut"].as_i64().unwrap() > 0, "{row}");
 }
@@ -256,9 +237,9 @@ async fn a_client_on_the_tunnel_is_tallied_with_its_address_and_device() {
 async fn this_machine_talking_to_itself_is_not_a_client() {
     let t = test_app();
 
-    get(&t.app, "/api/health", None).await;
+    t.signed_out().get("/api/health").await;
 
-    let (_, body) = get(&t.app, "/api/admin/network/inbound?days=1", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/network/inbound?days=1").await;
     assert_eq!(body["totals"]["requests"], json!(0));
 }
 
@@ -276,9 +257,11 @@ async fn a_cf_ray_from_an_untrusted_peer_says_nothing_about_a_tunnel() {
             40000,
         ))));
 
-    tower::ServiceExt::oneshot(t.app.clone(), req).await.unwrap();
+    tower::ServiceExt::oneshot(t.app.clone(), req)
+        .await
+        .unwrap();
 
-    let (_, body) = get(&t.app, "/api/admin/network/inbound?days=1", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/network/inbound?days=1").await;
     assert_eq!(body["rows"][0]["via"], json!("lan"));
 }
 
@@ -305,7 +288,7 @@ async fn the_flows_route_pages_through_the_journal_and_counts_every_match() {
     }
 
     let uri = "/api/admin/network/flows?purpose=it-network-paged&limit=1&offset=1";
-    let (status, body) = get(&t.app, uri, Some(&t.token)).await;
+    let (status, body) = t.owner().get(uri).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["total"], json!(3));
@@ -317,7 +300,7 @@ async fn the_flows_route_pages_through_the_journal_and_counts_every_match() {
 async fn the_listeners_name_the_cores_own_socket_and_its_exposure() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/admin/network/listeners", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/network/listeners").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -334,7 +317,7 @@ async fn the_listeners_name_the_cores_own_socket_and_its_exposure() {
 async fn the_socket_modules_call_back_on_is_listed_as_this_machine_only() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/admin/network/listeners", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/network/listeners").await;
 
     assert_eq!(status, StatusCode::OK);
     assert!(
@@ -356,15 +339,8 @@ async fn the_middleware_order_an_admin_sets_is_the_one_read_back() {
         { "module": "tv.example.blocklist", "required": false }
     ] });
 
-    let (written, _) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/middleware",
-        Some(&t.token),
-        Some(order),
-    )
-    .await;
-    let (_, read) = get(&t.app, "/api/admin/network/middleware", Some(&t.token)).await;
+    let (written, _) = t.owner().put("/api/admin/network/middleware", order).await;
+    let (_, read) = t.owner().get("/api/admin/network/middleware").await;
 
     assert_eq!(written, StatusCode::NO_CONTENT);
     assert_eq!(
@@ -382,14 +358,13 @@ async fn the_middleware_order_an_admin_sets_is_the_one_read_back() {
 async fn a_middleware_order_that_is_not_one_is_refused_by_name() {
     let t = test_app();
 
-    let (status, body) = send(
-        &t.app,
-        "PUT",
-        "/api/admin/network/middleware",
-        Some(&t.token),
-        Some(json!({ "middleware": [{ "name": "tv.example.blocklist" }] })),
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .put(
+            "/api/admin/network/middleware",
+            json!({ "middleware": [{ "name": "tv.example.blocklist" }] }),
+        )
+        .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("invalid_body"));
@@ -401,11 +376,11 @@ async fn an_admin_reads_where_the_server_stands_with_its_relay() {
     let uri = "/api/admin/network/relay";
     let host = "abc.kroma.test";
 
-    let (_, off) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, off) = t.owner().get(uri).await;
     t.state.relay.stands(Some(host.into()), Standing::Open);
-    let (_, unsigned) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, unsigned) = t.owner().get(uri).await;
     t.state.relay.signed(Signed::Yes);
-    let (_, connected) = get(&t.app, uri, Some(&t.token)).await;
+    let (_, connected) = t.owner().get(uri).await;
 
     let address = format!("https://{host}");
     let told = |mut route: serde_json::Value| {
@@ -414,8 +389,14 @@ async fn an_admin_reads_where_the_server_stands_with_its_relay() {
         route
     };
     assert_eq!(off, told(json!({ "state": "off" })));
-    assert_eq!(unsigned, told(json!({ "state": "unsigned", "address": address, "why": null })));
-    assert_eq!(connected, told(json!({ "state": "connected", "address": address })));
+    assert_eq!(
+        unsigned,
+        told(json!({ "state": "unsigned", "address": address, "why": null }))
+    );
+    assert_eq!(
+        connected,
+        told(json!({ "state": "connected", "address": address }))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -436,7 +417,7 @@ async fn a_network_a_module_offers_is_listed_without_its_credentials() {
         }),
     );
 
-    let (status, body) = get(&t.app, "/api/admin/network/networks", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/network/networks").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(

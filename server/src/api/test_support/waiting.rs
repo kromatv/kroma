@@ -1,11 +1,11 @@
 //! An account that waits on an invitation, set up the way an import leaves it,
 //! and the two steps that end the wait.
 
-use axum::http::StatusCode;
 use axum::Router;
-use serde_json::{json, Value};
+use axum::http::StatusCode;
+use serde_json::{Value, json};
 
-use super::{demo_library_ids, send, TestApp, PASSWORD};
+use super::{PASSWORD, TestApp, demo_library_ids, send};
 use crate::db;
 use crate::model::LibraryScope;
 use crate::state::SharedState;
@@ -37,9 +37,12 @@ pub fn put_to_wait(state: &SharedState, user_id: &str) {
 /// The owner mints the account's invitation. Returns its token.
 pub async fn mint_invitation(t: &TestApp, user_id: &str) -> String {
     let uri = format!("/api/admin/users/{user_id}/invitation");
-    let (status, body) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
+    let (status, body) = t.owner().post(&uri, None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    body["token"].as_str().expect("invitation token").to_string()
+    body["token"]
+        .as_str()
+        .expect("invitation token")
+        .to_string()
 }
 
 /// The join form, sent with `invite` and the harness password.

@@ -1,9 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{
-    get, put_to_wait, raw, seed_session, seed_waiting, send, test_app, TestApp,
-};
+use crate::api::test_support::{put_to_wait, raw, seed_session, seed_waiting, test_app, TestApp};
 use crate::model::Permission;
 
 fn member(t: &TestApp, username: &str) -> String {
@@ -25,7 +23,7 @@ async fn forgot(t: &TestApp, identifier: &str, from: &str) -> StatusCode {
 }
 
 async fn reset_asked_for(t: &TestApp, user_id: &str) -> Value {
-    let (_, members) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (_, members) = t.owner().get("/api/admin/users").await;
     members["users"]
         .as_array()
         .expect("the member list")
@@ -37,7 +35,7 @@ async fn reset_asked_for(t: &TestApp, user_id: &str) -> Value {
 
 async fn mint_link(t: &TestApp, user_id: &str, link: &str) -> StatusCode {
     let uri = format!("/api/admin/users/{user_id}/{link}");
-    send(&t.app, "POST", &uri, Some(&t.token), None).await.0
+    t.owner().post(&uri, None).await.0
 }
 
 #[tokio::test]
@@ -72,19 +70,21 @@ async fn a_reset_minted_before_the_account_waited_gives_it_no_password() {
     let t = test_app();
     let ana = member(&t, "ana");
     let uri = format!("/api/admin/users/{ana}/reset");
-    let (_, minted) = send(&t.app, "POST", &uri, Some(&t.token), None).await;
+    let (_, minted) = t.owner().post(&uri, None).await;
     let token = minted["token"].as_str().expect("a reset token");
     put_to_wait(&t.state, &ana);
 
-    let (_, check) = get(&t.app, &format!("/api/auth/reset/{token}"), None).await;
-    let (redeem, _) = send(
-        &t.app,
-        "POST",
-        "/api/auth/reset",
-        None,
-        Some(json!({ "token": token, "code": minted["code"], "password": "another-password" })),
-    )
-    .await;
+    let (_, check) = t
+        .signed_out()
+        .get(&format!("/api/auth/reset/{token}"))
+        .await;
+    let (redeem, _) = t
+        .signed_out()
+        .post(
+            "/api/auth/reset",
+            json!({ "token": token, "code": minted["code"], "password": "another-password" }),
+        )
+        .await;
 
     assert_eq!(check, json!({ "valid": false }));
     assert_eq!(redeem, StatusCode::BAD_REQUEST);

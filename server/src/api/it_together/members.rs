@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use super::{heard, household};
-use crate::api::test_support::{demo_item_id, get};
+use crate::api::test_support::demo_item_id;
 
 #[tokio::test]
 async fn a_reaction_from_a_kids_session_reaches_the_others_as_it_was_sent() {
@@ -33,7 +33,11 @@ async fn a_kids_session_sends_no_message() {
     let room = h.watched_by(&kid).await;
 
     let (status, _) = h
-        .on_room(&room, ("/messages", &kid), Some(json!({ "text": "coucou" })))
+        .on_room(
+            &room,
+            ("/messages", &kid),
+            Some(json!({ "text": "coucou" })),
+        )
         .await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -47,7 +51,9 @@ async fn a_message_reaches_the_others_trimmed_and_stamped() {
     let mut seen = h.t.state.events.subscribe();
     let text = json!({ "text": "  Encore ?  " });
 
-    let (status, _) = h.on_room(&room, ("/messages", &h.owner()), Some(text)).await;
+    let (status, _) = h
+        .on_room(&room, ("/messages", &h.owner()), Some(text))
+        .await;
 
     let said = heard(&mut seen, &ana, "together.message").remove(0);
     assert_eq!(status, StatusCode::NO_CONTENT);
@@ -114,7 +120,7 @@ async fn declining_settles_the_invitation_and_keeps_the_room_in_sight() {
 
     let (status, _) = h.on_room(&room, ("/decline", &ana), None).await;
 
-    let (_, rooms) = get(&h.t.app, "/api/together/rooms", Some(&ana.token)).await;
+    let (_, rooms) = h.t.signed_in(&ana.token).get("/api/together/rooms").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(h.invitations_of(&ana)[0].resolved_by, Some(ana.id.clone()));
     assert_eq!(rooms[0]["id"], room["id"]);
@@ -138,7 +144,10 @@ async fn a_room_ends_once_its_last_member_leaves() {
     let (status, _) = h.on_room(&room, ("/leave", &h.owner()), None).await;
 
     let (after, _) = h.on_room(&room, ("/join", &h.owner()), None).await;
-    assert_eq!((status, after), (StatusCode::NO_CONTENT, StatusCode::NOT_FOUND));
+    assert_eq!(
+        (status, after),
+        (StatusCode::NO_CONTENT, StatusCode::NOT_FOUND)
+    );
 }
 
 #[tokio::test]

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use super::{TestApp, get, send};
+use super::{TestApp, stub_service};
 
 /// Install a stub module `id` whose `module.json` ends with `extra` (`""`, or
 /// `, "settings": {...}`), and the token its callbacks carry.
@@ -29,20 +29,13 @@ pub fn installed_module(t: &TestApp, id: &str, extra: &str) -> String {
 /// `GET /_host/setting` for `key` as a string, on the module socket.
 pub async fn read_setting(t: &TestApp, token: &str, key: &str) -> (StatusCode, Value) {
     let uri = format!("/api/_host/setting?key={key}&kind=str&default=");
-    get(&t.seam, &uri, Some(token)).await
+    t.module(token).get(&uri).await
 }
 
 /// `POST /_host/settings` with `patch`, on the module socket.
 pub async fn write_settings(t: &TestApp, token: &str, patch: Value) -> (StatusCode, Value) {
     let body = json!({ "patch": patch });
-    send(
-        &t.seam,
-        "POST",
-        "/api/_host/settings",
-        Some(token),
-        Some(body),
-    )
-    .await
+    t.module(token).post("/api/_host/settings", body).await
 }
 
 /// Store `values` the way an operator saving them would.
@@ -87,12 +80,8 @@ async fn serve_registry(index: Value, records: &[(&str, Value)], setup: Option<V
     for (id, record) in records {
         app = app.route(&format!("/m/{id}.json"), serve(record.clone()));
     }
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
-    format!("http://{addr}/registry.json")
+    let base = stub_service(app).await;
+    format!("{base}/registry.json")
 }
 
 /// Aim the Store's official registry at `url`.

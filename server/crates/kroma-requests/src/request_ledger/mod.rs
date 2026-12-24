@@ -240,7 +240,9 @@ fn fetch_detail<S: HostStorage>(
     language: &str,
 ) -> Result<discover::DiscoverRawDetail> {
     let key = tmdb_key(state)?;
-    discover::detail(&key, language, kind, tmdb_id)
+    let reader = tmdb::Reader::new(&key, language);
+    reader
+        .detail(kind, tmdb_id)
         .map_err(|()| anyhow!("TMDB lookup failed"))?
         .ok_or_else(|| anyhow!("title not found on TMDB"))
 }
@@ -252,7 +254,8 @@ fn season_episodes<S: HostStorage>(
     language: &str,
 ) -> Result<Vec<tmdb::EpisodeArt>> {
     let key = tmdb_key(state)?;
-    Ok(tmdb::season_episodes(&key, language, tmdb_id, season).episodes)
+    let reader = tmdb::Reader::new(&key, language);
+    Ok(reader.season(tmdb_id, season).episodes)
 }
 
 fn on_disk(conn: &db::PooledConn, kind: RequestKind, tmdb_id: u64) -> Result<OnDisk> {

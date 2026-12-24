@@ -31,4 +31,18 @@ describe('Import', () => {
       'tv.kroma.import.emby.svg',
     ]);
   });
+
+  it('sends a comet from each of them, in its own colour', () => {
+    const modules = ['tv.kroma.import.emby', 'tv.kroma.import.plex'].map(made);
+
+    const { container } = render(<Import modules={modules} />);
+
+    const ways = [...container.querySelectorAll('.import-way')];
+    const comets = [...container.querySelectorAll<HTMLElement>('.import-comet')];
+    expect(ways.map((way) => way.getAttribute('stroke'))).toEqual(['#5fbf8f', '#f4b642']);
+    expect(comets.map(({ style }) => style.color)).toEqual([
+      'rgb(95, 191, 143)',
+      'rgb(244, 182, 66)',
+    ]);
+  });
 });

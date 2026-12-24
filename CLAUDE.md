@@ -186,7 +186,7 @@ server/
     kroma-http kroma-i18n kroma-push kroma-egress
     kroma-tls         the HTTPS listener's certificates: its own for the house,
                       one an authority signed for the public address
-    kroma-module-*    the module host: kernel, manifest, macros, sdk, runtime,
+    kroma-module-*    the module host: manifest, macros, sdk, runtime,
                       host, supervisor, store, wire. It carries the
                       MECHANISM and never the meaning: nothing here names a
                       module's domain (see docs/module-plugin-model.md)

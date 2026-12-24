@@ -7,7 +7,7 @@ fn monitored_show(host: &StubHost, on_disk: &[(u32, u32)]) -> FakeTmdb {
     tmdb
 }
 
-fn grace_over(host: &StubHost) {
+pub(super) fn grace_over(host: &StubHost) {
     exec(host, "UPDATE wanted SET vanished_at = 0");
 }
 
@@ -96,77 +96,6 @@ fn a_show_the_catalogue_lost_entirely_keeps_its_episodes() {
     reconcile_pass(&host).unwrap();
 
     assert_eq!(status_of(&host, 1, 1), "available");
-}
-
-#[test]
-fn many_files_vanishing_at_once_are_held_back() {
-    let host = host();
-    exec(
-        &host,
-        "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('lib1','L','movies','/x','now')",
-    );
-    let rows: Vec<db::WantedRow> = (0..30)
-        .map(|n| db::WantedRow {
-            id: format!("m{n}"),
-            request_id: None,
-            kind: "movie".into(),
-            tmdb_id: 1000 + n,
-            imdb_id: None,
-            title: "M".into(),
-            year: None,
-            season: None,
-            episode: None,
-            air_date: None,
-            status: "available".into(),
-            last_search_at: None,
-        })
-        .collect();
-    db::insert_wanted(host.db(), &rows, 0).unwrap();
-    for n in 0..30 {
-        exec(
-            &host,
-            &format!(
-                "INSERT INTO monitored (kind,tmdb_id,title,added_at,updated_at) VALUES ('movie',{},'M',0,0)",
-                1000 + n
-            ),
-        );
-    }
-
-    let summary = reconcile_pass(&host).unwrap();
-
-    assert_eq!(summary.held_back, 30);
-    assert_eq!(summary.missing_again, 0);
-}
-
-#[test]
-fn one_title_losing_every_file_at_once_is_held_back_too() {
-    let host = host();
-    let _tmdb = tmdb();
-    seed_show_on_disk(&host, &[]);
-    let rows: Vec<db::WantedRow> = (1..=25)
-        .map(|episode| db::WantedRow {
-            id: db::unit_id("episode", SHOW, Some(1), Some(episode)),
-            request_id: None,
-            kind: "episode".into(),
-            tmdb_id: SHOW,
-            imdb_id: None,
-            title: "Show".into(),
-            year: None,
-            season: Some(1),
-            episode: Some(episode),
-            air_date: Some("2020-01-01".into()),
-            status: "available".into(),
-            last_search_at: None,
-        })
-        .collect();
-    db::insert_wanted(host.db(), &rows, 0).unwrap();
-    grace_over(&host);
-
-    crate::monitoring::reconcile::reconcile_title(&host, RequestKind::Show, SHOW).unwrap();
-
-    assert!(units(&host, RequestKind::Show, SHOW)
-        .iter()
-        .all(|(_, _, status)| status == "available"));
 }
 
 #[test]

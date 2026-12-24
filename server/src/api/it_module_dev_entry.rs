@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{TestApp, get, installed_module, seed_session, send, test_app};
+use crate::api::test_support::{TestApp, installed_module, test_app};
 use crate::model::Permission;
 
 const NOTES: &str = "tv.kroma.notes";
@@ -10,11 +10,11 @@ const ENTRY: &str = "http://192.168.1.20:5173/src/entry.ts";
 
 async fn register(t: &TestApp, token: &str, entry: &str) -> StatusCode {
     let body = json!({ "entry": entry });
-    send(&t.app, "PUT", URI, Some(token), Some(body)).await.0
+    t.signed_in(token).put(URI, body).await.0
 }
 
 async fn dev_entry_seen_by(t: &TestApp, token: &str) -> Value {
-    let (_, body) = get(&t.app, "/api/modules", Some(token)).await;
+    let (_, body) = t.signed_in(token).get("/api/modules").await;
     let notes = body
         .as_array()
         .unwrap()
@@ -27,7 +27,7 @@ async fn dev_entry_seen_by(t: &TestApp, token: &str) -> Value {
 
 fn second_admin(t: &TestApp) -> String {
     let perms = [Permission::SettingsManage];
-    seed_session(&t.state, "second@test.dev", "second", &perms).1
+    t.account("second", &perms).1
 }
 
 #[tokio::test]
@@ -58,8 +58,8 @@ async fn a_removed_entry_leaves_the_module_list_and_removing_again_still_succeed
     installed_module(&t, NOTES, "");
     register(&t, &t.token, ENTRY).await;
 
-    let (first, _) = send(&t.app, "DELETE", URI, Some(&t.token), None).await;
-    let (second, _) = send(&t.app, "DELETE", URI, Some(&t.token), None).await;
+    let (first, _) = t.owner().delete(URI).await;
+    let (second, _) = t.owner().delete(URI).await;
 
     assert_eq!(first, StatusCode::NO_CONTENT);
     assert_eq!(second, StatusCode::NO_CONTENT);
@@ -90,16 +90,10 @@ async fn an_entry_for_a_module_the_server_does_not_hold_is_not_found() {
 async fn a_member_without_settings_manage_can_neither_register_nor_remove() {
     let t = test_app();
     installed_module(&t, NOTES, "");
-    let member = seed_session(
-        &t.state,
-        "member@test.dev",
-        "member",
-        &[Permission::Playback],
-    )
-    .1;
+    let member = t.member("member").1;
 
     let registered = register(&t, &member, ENTRY).await;
-    let (removed, _) = send(&t.app, "DELETE", URI, Some(&member), None).await;
+    let (removed, _) = t.signed_in(&member).delete(URI).await;
 
     assert_eq!(registered, StatusCode::FORBIDDEN);
     assert_eq!(removed, StatusCode::FORBIDDEN);

@@ -110,7 +110,13 @@ mod tests {
     #[test]
     fn an_imported_movie_is_available_and_settles_its_request() {
         let host = test_host();
-        insert_req(&host, "r1", RequestKind::Movie, 100, RequestStatus::Approved);
+        insert_req(
+            &host,
+            "r1",
+            RequestKind::Movie,
+            100,
+            RequestStatus::Approved,
+        );
         db::claim_wanted(
             host.db(),
             "r1",
@@ -164,7 +170,10 @@ mod tests {
 
         assert_eq!(status(&host, "w1"), "available");
         assert_eq!(status(&host, "w2"), "grabbed");
-        assert_eq!(status_of_req(&host, "r1"), RequestStatus::PartiallyAvailable);
+        assert_eq!(
+            status_of_req(&host, "r1"),
+            RequestStatus::PartiallyAvailable
+        );
     }
 
     #[test]
@@ -208,9 +217,44 @@ mod tests {
     }
 
     #[test]
+    fn an_import_of_another_season_leaves_the_request_waiting() {
+        let host = test_host();
+        insert_req(&host, "r1", RequestKind::Show, 100, RequestStatus::Approved);
+        db::claim_wanted(
+            host.db(),
+            "r1",
+            &[wanted("w1", "r1", Some(1), Some(1), None, "wanted")],
+            now_ms(),
+        )
+        .unwrap();
+
+        on_download_imported(
+            &host,
+            &Imported {
+                kind: RequestKind::Show,
+                tmdb_id: 100,
+                season: Some(2),
+                episodes: None,
+                request_id: Some("r1"),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(status(&host, "w1"), "wanted");
+        assert_eq!(status_of_req(&host, "r1"), RequestStatus::Approved);
+        assert!(host.notifications().is_empty());
+    }
+
+    #[test]
     fn an_import_that_changes_nothing_notifies_nobody() {
         let host = test_host();
-        insert_req(&host, "r1", RequestKind::Movie, 100, RequestStatus::Available);
+        insert_req(
+            &host,
+            "r1",
+            RequestKind::Movie,
+            100,
+            RequestStatus::Available,
+        );
         db::claim_wanted(
             host.db(),
             "r1",

@@ -145,6 +145,7 @@ mod tests {
         assert!(slug_eq("Sammy Davis Jr.", "sammy-davis-jr"));
         assert!(slug_eq("  Michelle Yeoh  ", "michelle-yeoh"));
         assert!(!slug_eq("Ana de Armas", "ana--de-armas"));
+        assert!(!slug_eq("Ana de Armas", "anadearmas"));
         assert!(!slug_eq("Sammy Davis Jr.", "sammy-davis-jr-"));
     }
 

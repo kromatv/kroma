@@ -10,7 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
-use crate::infra::metadata::discover::{self, DiscoverHit, DiscoverPage, DiscoverScope};
+use crate::infra::metadata::discover::{DiscoverHit, DiscoverPage, DiscoverScope};
+use crate::infra::metadata::Reader;
 use crate::model::{RequestKind, SplashEntry};
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
@@ -151,7 +152,8 @@ fn cover(hit: DiscoverHit) -> Option<SplashEntry> {
 }
 
 fn fetch_scope(key: &str, scope: DiscoverScope) -> Vec<DiscoverHit> {
-    read_pages(|page| discover::trending(key, ANY_LANGUAGE, scope, page))
+    let reader = Reader::new(key, ANY_LANGUAGE);
+    read_pages(|page| reader.trending(scope, page))
 }
 
 fn read_pages(mut read: impl FnMut(u32) -> Result<DiscoverPage, ()>) -> Vec<DiscoverHit> {

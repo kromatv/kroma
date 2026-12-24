@@ -26,6 +26,8 @@ fn a_name_that_only_numbers_the_season_is_none() {
         "الموسم 2",
         "S01",
         "2. évad",
+        "Seizoenreeks 3",
+        "시즌 1 부",
         "3",
         "  ",
     ];

@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 
-use crate::api::test_support::{get, installed_module, raw, test_app, text, TestApp};
+use crate::api::test_support::{installed_module, raw, test_app, text, TestApp};
 
 const NOTES: &str = "tv.kroma.notes";
 const FE_REMOTE: &str = r#", "feRemote": { "module": "./remoteEntry.js" }"#;
@@ -22,7 +22,7 @@ fn install_frontend(t: &TestApp, files: &[(&str, &str)]) {
 }
 
 async fn listed_frontend(t: &TestApp) -> serde_json::Value {
-    let (_, body) = get(&t.app, "/api/modules", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/modules").await;
     let notes = body
         .as_array()
         .unwrap()

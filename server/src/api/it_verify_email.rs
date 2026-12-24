@@ -6,9 +6,8 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, seed_session, send, test_app, TestApp};
+use crate::api::test_support::{store_settings, test_app, TestApp};
 use crate::db;
-use crate::model::Permission;
 
 const FUTURE: i64 = 9_999_999_999;
 const PAST: i64 = 1;
@@ -19,34 +18,32 @@ fn mint(t: &TestApp, token: &str, user_id: &str, email: &str, expires_at: i64) {
 }
 
 async fn confirm(t: &TestApp, token: &str) -> StatusCode {
-    send(
-        &t.app,
-        "POST",
-        "/api/auth/verify-email",
-        None,
-        Some(json!({ "token": token })),
-    )
-    .await
-    .0
+    t.signed_out()
+        .post("/api/auth/verify-email", json!({ "token": token }))
+        .await
+        .0
 }
 
 #[tokio::test]
 async fn the_check_greets_the_user_only_while_the_link_still_holds() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "iris@test.dev", "iris", &[Permission::Playback]);
-    let (stale_uid, _) = seed_session(&t.state, "jo@test.dev", "jo", &[Permission::Playback]);
+    let (uid, _) = t.member("iris");
+    let (stale_uid, _) = t.member("jo");
     mint(&t, "good", &uid, "iris@test.dev", FUTURE);
     mint(&t, "stale", &stale_uid, "jo@test.dev", PAST);
 
-    let (status, body) = get(&t.app, "/api/auth/verify-email/good", None).await;
+    let (status, body) = t.signed_out().get("/api/auth/verify-email/good").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["valid"], json!(true));
     assert_eq!(body["username"], json!("iris"));
 
-    let (_, body) = get(&t.app, "/api/auth/verify-email/stale", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/verify-email/stale").await;
     assert_eq!(body["valid"], json!(false));
 
-    let (_, body) = get(&t.app, "/api/auth/verify-email/never-minted", None).await;
+    let (_, body) = t
+        .signed_out()
+        .get("/api/auth/verify-email/never-minted")
+        .await;
     assert_eq!(body["valid"], json!(false));
     assert_eq!(body["username"], json!(null));
 }
@@ -54,11 +51,11 @@ async fn the_check_greets_the_user_only_while_the_link_still_holds() {
 #[tokio::test]
 async fn a_link_minted_for_an_address_the_account_has_since_left_verifies_nothing() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "ada@test.dev", "ada", &[Permission::Playback]);
+    let (uid, _) = t.member("ada");
     mint(&t, "tok", &uid, "ada@test.dev", FUTURE);
     db::set_user_email(&t.state.db, &uid, "elsewhere@test.dev").expect("move the address");
 
-    let (_, body) = get(&t.app, "/api/auth/verify-email/tok", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/verify-email/tok").await;
     assert_eq!(body["valid"], json!(false));
     assert_eq!(confirm(&t, "tok").await, StatusCode::BAD_REQUEST);
 }
@@ -66,22 +63,22 @@ async fn a_link_minted_for_an_address_the_account_has_since_left_verifies_nothin
 #[tokio::test]
 async fn a_link_whose_account_is_gone_verifies_nothing() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "eve@test.dev", "eve", &[Permission::Playback]);
+    let (uid, _) = t.member("eve");
     mint(&t, "tok", &uid, "eve@test.dev", FUTURE);
     db::delete_user(&t.state.db, &uid).expect("remove the account");
 
-    let (_, body) = get(&t.app, "/api/auth/verify-email/tok", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/verify-email/tok").await;
     assert_eq!(body["valid"], json!(false));
 }
 
 #[tokio::test]
 async fn confirming_marks_the_address_verified_once_and_only_once() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "hal@test.dev", "hal", &[Permission::Playback]);
+    let (uid, _) = t.member("hal");
     mint(&t, "tok", &uid, "hal@test.dev", FUTURE);
 
     assert_eq!(confirm(&t, "tok").await, StatusCode::NO_CONTENT);
-    let (_, body) = get(&t.app, "/api/admin/users", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/users").await;
     let row = body["users"]
         .as_array()
         .expect("the member list")
@@ -96,14 +93,12 @@ async fn confirming_marks_the_address_verified_once_and_only_once() {
 }
 
 fn choose_relay(t: &TestApp) {
-    t.state.settings.set_patch(
-        &t.state.db,
-        [
-            ("emailDelivery".to_string(), json!("relay")),
-            ("remoteUrl".to_string(), json!("https://kroma.test")),
-        ]
-        .into_iter()
-        .collect(),
+    store_settings(
+        t,
+        &[
+            ("emailDelivery", json!("relay")),
+            ("remoteUrl", json!("https://kroma.test")),
+        ],
     );
 }
 
@@ -111,16 +106,12 @@ fn choose_relay(t: &TestApp) {
 async fn on_the_relay_an_unreachable_relay_leaves_the_owner_the_reset_link() {
     let t = test_app();
     choose_relay(&t);
-    let (uid, _) = seed_session(&t.state, "max@test.dev", "max", &[Permission::Playback]);
+    let (uid, _) = t.member("max");
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/reset"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/reset"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["delivered"], json!("manual"));
     assert!(body["url"]
@@ -133,20 +124,19 @@ async fn on_the_relay_an_unreachable_relay_leaves_the_owner_the_reset_link() {
 async fn on_the_relay_a_verification_asks_the_mailbox_and_an_unreachable_relay_leaves_the_link() {
     let t = test_app();
     choose_relay(&t);
-    let (uid, _) = seed_session(&t.state, "nia@test.dev", "nia", &[Permission::Playback]);
+    let (uid, _) = t.member("nia");
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/email-verification"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/email-verification"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["delivered"], json!("manual"));
     let token = body["token"].as_str().expect("a token");
-    let (_, check) = get(&t.app, &format!("/api/auth/verify-email/{token}"), None).await;
+    let (_, check) = t
+        .signed_out()
+        .get(&format!("/api/auth/verify-email/{token}"))
+        .await;
     assert_eq!(check["valid"], json!(true));
 }
 
@@ -154,33 +144,39 @@ async fn on_the_relay_a_verification_asks_the_mailbox_and_an_unreachable_relay_l
 async fn the_relay_challenge_is_answered_with_a_signature_under_this_servers_key() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/auth/config", None).await;
+    let (status, body) = t.signed_out().get("/api/auth/config").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.get("mailRelayUrl").is_none());
     assert!(body["serverName"].is_string());
 
-    let (status, body) = get(&t.app, "/api/mail/relay-challenge?nonce=abc-DEF_123", None).await;
+    let (status, body) = t
+        .signed_out()
+        .get("/api/mail/relay-challenge?nonce=abc-DEF_123")
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["nonce"], json!("abc-DEF_123"));
     assert_eq!(body["signature"].as_str().expect("a signature").len(), 86);
 
-    let (status, _) = get(&t.app, "/api/mail/relay-challenge?nonce=", None).await;
+    let (status, _) = t.signed_out().get("/api/mail/relay-challenge?nonce=").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    let (status, _) = get(&t.app, "/api/mail/relay-challenge?nonce=a%20b", None).await;
+    let (status, _) = t
+        .signed_out()
+        .get("/api/mail/relay-challenge?nonce=a%20b")
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     choose_relay(&t);
-    let (_, body) = get(&t.app, "/api/auth/config", None).await;
+    let (_, body) = t.signed_out().get("/api/auth/config").await;
     assert_eq!(body["mailRelayUrl"], json!("http://127.0.0.1:1"));
 }
 
 #[tokio::test]
 async fn a_bare_get_never_consumes_the_link() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "ivy@test.dev", "ivy", &[Permission::Playback]);
+    let (uid, _) = t.member("ivy");
     mint(&t, "tok", &uid, "ivy@test.dev", FUTURE);
 
-    get(&t.app, "/api/auth/verify-email/tok", None).await;
+    t.signed_out().get("/api/auth/verify-email/tok").await;
 
     assert!(db::get_verification(&t.state.db, "tok")
         .expect("read the verification")
@@ -193,16 +189,12 @@ async fn a_bare_get_never_consumes_the_link() {
 #[tokio::test]
 async fn minting_a_reset_returns_a_code_and_a_link_the_owner_can_carry() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "lee@test.dev", "lee", &[Permission::Playback]);
+    let (uid, _) = t.member("lee");
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/reset"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/reset"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["delivered"], json!("manual"));
     assert_eq!(body["url"], json!(null));
@@ -210,7 +202,10 @@ async fn minting_a_reset_returns_a_code_and_a_link_the_owner_can_carry() {
     assert!(body["expiresAt"].as_i64().expect("an expiry") > 0);
 
     let token = body["token"].as_str().expect("a token");
-    let (_, check) = get(&t.app, &format!("/api/auth/reset/{token}"), None).await;
+    let (_, check) = t
+        .signed_out()
+        .get(&format!("/api/auth/reset/{token}"))
+        .await;
     assert_eq!(check["valid"], json!(true));
     assert_eq!(check["username"], json!("lee"));
 }
@@ -218,16 +213,12 @@ async fn minting_a_reset_returns_a_code_and_a_link_the_owner_can_carry() {
 #[tokio::test]
 async fn minting_a_verification_returns_a_link_and_no_code() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "moe@test.dev", "moe", &[Permission::Playback]);
+    let (uid, _) = t.member("moe");
 
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/email-verification"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/email-verification"), None)
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["delivered"], json!("manual"));
     assert_eq!(body["code"], json!(null));
@@ -239,35 +230,22 @@ async fn minting_a_verification_returns_a_link_and_no_code() {
 #[tokio::test]
 async fn a_mint_builds_its_link_from_the_public_url_when_one_is_known() {
     let t = test_app();
-    let (uid, _) = seed_session(&t.state, "nan@test.dev", "nan", &[Permission::Playback]);
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("remoteUrl".to_string(), json!("https://home.example"))]
-            .into_iter()
-            .collect(),
-    );
+    let (uid, _) = t.member("nan");
+    store_settings(&t, &[("remoteUrl", json!("https://home.example"))]);
 
-    let (_, reset) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/reset"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (_, reset) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/reset"), None)
+        .await;
     assert!(reset["url"]
         .as_str()
         .expect("a url")
         .starts_with("https://home.example/reset?token="));
 
-    let (_, verify) = send(
-        &t.app,
-        "POST",
-        &format!("/api/admin/users/{uid}/email-verification"),
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (_, verify) = t
+        .owner()
+        .post(&format!("/api/admin/users/{uid}/email-verification"), None)
+        .await;
     assert!(verify["url"]
         .as_str()
         .expect("a url")
@@ -280,14 +258,10 @@ async fn minting_for_an_account_that_is_not_there_is_a_404() {
 
     for path in ["reset", "email-verification", "pin"] {
         let method = if path == "pin" { "DELETE" } else { "POST" };
-        let (status, _) = send(
-            &t.app,
-            method,
-            &format!("/api/admin/users/ghost/{path}"),
-            Some(&t.token),
-            None,
-        )
-        .await;
+        let (status, _) = t
+            .owner()
+            .send(method, &format!("/api/admin/users/ghost/{path}"), None)
+            .await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
     }
 }
@@ -295,17 +269,13 @@ async fn minting_for_an_account_that_is_not_there_is_a_404() {
 #[tokio::test]
 async fn a_member_without_the_manage_right_cannot_mint_anything() {
     let t = test_app();
-    let (uid, viewer) = seed_session(&t.state, "pat@test.dev", "pat", &[Permission::Playback]);
+    let (uid, viewer) = t.member("pat");
 
     for path in ["reset", "email-verification"] {
-        let (status, _) = send(
-            &t.app,
-            "POST",
-            &format!("/api/admin/users/{uid}/{path}"),
-            Some(&viewer),
-            None,
-        )
-        .await;
+        let (status, _) = t
+            .signed_in(&viewer)
+            .post(&format!("/api/admin/users/{uid}/{path}"), None)
+            .await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
     }
 }

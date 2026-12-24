@@ -21,8 +21,8 @@ impl DeclaredPurposes {
         }
     }
 
-    /// The `module.json` in the parent of `CARGO_MANIFEST_DIR`, where
-    /// `embedded_module!` finds it. `None` for a crate that is not a module's.
+    /// The `module.json` in the parent of `CARGO_MANIFEST_DIR`. `None` for a
+    /// crate that is not a module's.
     pub fn beside_this_crate() -> Option<Self> {
         Some(Self::of(&manifest_beside_this_crate()?))
     }

@@ -129,8 +129,7 @@ mod tests {
     use kroma_perf::Finished;
 
     use super::{Build, method_name, module_route, reads_the_cost, report, route_of};
-    use crate::api::test_support::{seed_session, test_app};
-    use crate::model::Permission;
+    use crate::api::test_support::test_app;
 
     fn finished() -> Finished {
         Finished {
@@ -196,7 +195,7 @@ mod tests {
     #[tokio::test]
     async fn a_release_build_tells_only_an_administrator_what_a_request_cost() {
         let t = test_app();
-        let (_, member) = seed_session(&t.state, "m@test.dev", "m", &[Permission::Playback]);
+        let (_, member) = t.member("m");
 
         let readers = [
             reads_the_cost(&t.state, Some(t.token.clone()), Build::Release).await,

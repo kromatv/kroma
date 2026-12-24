@@ -182,4 +182,25 @@ mod tests {
         assert_eq!(out["hi"], "Hello {name}");
         assert_eq!(out["odd"], "cost: $t( ) and $tx");
     }
+    #[test]
+    fn every_reference_of_a_message_is_replaced() {
+        let own = cat(&[
+            ("a", "A"),
+            ("b", "B"),
+            ("both", "$t(a), then $t(b) and $t(a)"),
+        ]);
+
+        let out = expand_refs(own, &HashMap::new());
+
+        assert_eq!(out["both"], "A, then B and A");
+    }
+
+    #[test]
+    fn a_reference_names_a_key_or_is_plain_text() {
+        assert!(has_unresolved_ref("$t(home.next_up-2)"));
+        assert!(has_unresolved_ref("$t( ) then $t(home)"));
+        assert!(!has_unresolved_ref("$t( )"));
+        assert!(!has_unresolved_ref("$t(two words)"));
+        assert!(!has_unresolved_ref("$t(open"));
+    }
 }

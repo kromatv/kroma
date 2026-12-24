@@ -5,20 +5,19 @@ use axum::http::StatusCode;
 use kroma_pass::{PublicKey, Purpose};
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    TestApp, get, installed_module, read_setting, send, test_app, write_settings,
-};
+use crate::api::test_support::{TestApp, installed_module, read_setting, test_app, write_settings};
 
 const REMOTE: &str = "com.example.remote";
-const DECLARED: &str = r#", "settings": { "read": ["remoteRelay", "serverKey"], "write": ["remoteRelay"] }"#;
+const DECLARED: &str =
+    r#", "settings": { "read": ["remoteRelay", "serverKey"], "write": ["remoteRelay"] }"#;
 
 async fn asked(t: &TestApp, token: &str) -> (StatusCode, Value) {
-    get(&t.seam, "/api/_host/identity", Some(token)).await
+    t.module(token).get("/api/_host/identity").await
 }
 
 async fn signed(t: &TestApp, token: &str, body: Value) -> (StatusCode, Value) {
     let path = "/api/_host/identity/sign";
-    send(&t.seam, "POST", path, Some(token), Some(body)).await
+    t.module(token).post(path, body).await
 }
 
 #[tokio::test]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doneAt, handOverAt } from './hand-over';
+import { doneAt, HandOver, handOverAt } from './hand-over';
 
 describe('handOverAt', () => {
   it('takes the film from the television to the phone, and back', () => {
@@ -18,5 +18,17 @@ describe('doneAt', () => {
     expect(doneAt(0)).toBe(0.34);
     expect(doneAt(26)).toBeCloseTo(0.49, 5);
     expect(doneAt(20)).toBeGreaterThan(doneAt(13));
+  });
+});
+
+describe('HandOver', () => {
+  it('dims the screen that the film leaves, and goes on with the film', () => {
+    const over = new HandOver();
+    expect(over.on).toEqual({ television: 1, phone: 0.05 });
+
+    const done = over.step(8);
+
+    expect(over.on).toEqual({ television: expect.closeTo(0.05), phone: expect.closeTo(1) });
+    expect(done).toBe(doneAt(8));
   });
 });

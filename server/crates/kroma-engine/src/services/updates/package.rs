@@ -2,8 +2,8 @@
 //! unpacked beside the package for its service script to start.
 
 use std::fs::File;
-use std::io::BufReader;
-use std::path::Path;
+use std::io::{BufReader, Read};
+use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
@@ -50,17 +50,7 @@ fn apply(state: &SharedState, op: &mut Operation) -> Result<()> {
         .context("The package has no folder for new builds.")?;
     let payload = dir.join(op.target.build.to_string());
     if !is_payload(&payload) {
-        let package = super::package_of(state, &op.target)?;
-        official(state.config.releases_url.as_deref(), &package.url)?;
-        let spk = dir.join(format!("{}.spk.partial", op.target.build));
-        download(&package.url, &spk)?;
-        let unpacked = verify(&spk, &package.sha256).and_then(|()| {
-            op.phase = "installing".into();
-            save_operation(state, op)?;
-            unpack(&spk, &dir.join(format!("{}.partial", op.target.build)))
-        });
-        let _ = std::fs::remove_file(&spk);
-        std::fs::rename(unpacked?, &payload)?;
+        prepare(state, op, &payload)?;
     }
     if !idle_for(state, op) {
         op.phase = "deferred".into();
@@ -69,6 +59,21 @@ fn apply(state: &SharedState, op: &mut Operation) -> Result<()> {
     op.phase = "restarting".into();
     save_operation(state, op)?;
     super::restart::request();
+    Ok(())
+}
+
+fn prepare(state: &SharedState, op: &mut Operation, payload: &Path) -> Result<()> {
+    let package = super::package_of(state, &op.target)?;
+    official(state.config.releases_url.as_deref(), &package.url)?;
+    let spk = payload.with_extension("spk.partial");
+    download(&package.url, &spk)?;
+    let unpacked = verify(&spk, &package.sha256).and_then(|()| {
+        op.phase = "installing".into();
+        save_operation(state, op)?;
+        unpack(&spk, &payload.with_extension("partial"))
+    });
+    let _ = std::fs::remove_file(&spk);
+    std::fs::rename(unpacked?, payload)?;
     Ok(())
 }
 
@@ -103,7 +108,7 @@ fn verify(spk: &Path, sha256: &str) -> Result<()> {
     Ok(())
 }
 
-fn unpack(spk: &Path, into: &Path) -> Result<std::path::PathBuf> {
+fn unpack(spk: &Path, into: &Path) -> Result<PathBuf> {
     if into.exists() {
         std::fs::remove_dir_all(into)?;
     }
@@ -111,17 +116,20 @@ fn unpack(spk: &Path, into: &Path) -> Result<std::path::PathBuf> {
     let mut package = tar::Archive::new(File::open(spk)?);
     for entry in package.entries()? {
         let entry = entry?;
-        if entry.path()? != Path::new("package.tgz") {
-            continue;
+        if entry.path()? == Path::new("package.tgz") {
+            return unpack_payload(entry, into);
         }
-        let payload = lzma_rust2::XzReader::new(BufReader::new(entry), false);
-        tar::Archive::new(payload).unpack(into)?;
-        if !is_payload(into) {
-            bail!("the package payload has no server or no web app");
-        }
-        return Ok(into.to_path_buf());
     }
     bail!("the package carries no payload")
+}
+
+fn unpack_payload(packed: impl Read, into: &Path) -> Result<PathBuf> {
+    let payload = lzma_rust2::XzReader::new(BufReader::new(packed), false);
+    tar::Archive::new(payload).unpack(into)?;
+    if !is_payload(into) {
+        bail!("the package payload has no server or no web app");
+    }
+    Ok(into.to_path_buf())
 }
 
 #[cfg(test)]

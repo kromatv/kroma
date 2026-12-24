@@ -7,10 +7,13 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, demo_show_id, get, raw, test_app};
+use crate::api::test_support::{demo_item_id, demo_show_id, raw, store_settings, test_app};
+
+mod bearer;
+mod ticket;
 
 async fn movies_library_id(t: &crate::api::test_support::TestApp) -> String {
-    let (_, libs) = get(&t.app, "/api/libraries", Some(&t.token)).await;
+    let (_, libs) = t.owner().get("/api/libraries").await;
     libs.as_array()
         .unwrap()
         .iter()
@@ -27,29 +30,22 @@ async fn items_and_movies_filter_by_library() {
     let movies = movies_library_id(&t).await;
 
     // All items = 6 movies + 4 episodes.
-    let (status, all) = get(&t.app, "/api/items", Some(&t.token)).await;
+    let (status, all) = t.owner().get("/api/items").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(all.as_array().map(Vec::len), Some(10));
 
-    let (status, scoped) = get(
-        &t.app,
-        &format!("/api/items?library={movies}"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, scoped) = t.owner().get(&format!("/api/items?library={movies}")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(scoped.as_array().map(Vec::len), Some(6));
 
-    let (_, m) = get(
-        &t.app,
-        &format!("/api/movies?library={movies}"),
-        Some(&t.token),
-    )
-    .await;
+    let (_, m) = t
+        .owner()
+        .get(&format!("/api/movies?library={movies}"))
+        .await;
     assert_eq!(m.as_array().map(Vec::len), Some(6));
 
     // An unknown library filters everything out (not an error).
-    let (status, none) = get(&t.app, "/api/items?library=ghost-lib", Some(&t.token)).await;
+    let (status, none) = t.owner().get("/api/items?library=ghost-lib").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(none.as_array().map(Vec::len), Some(0));
 }
@@ -58,7 +54,7 @@ async fn items_and_movies_filter_by_library() {
 async fn shows_list_carries_progress_for_an_authed_caller() {
     let t = test_app();
     // Authed + at least one show in scope exercises the per-show progress overlay.
-    let (status, shows) = get(&t.app, "/api/shows", Some(&t.token)).await;
+    let (status, shows) = t.owner().get("/api/shows").await;
     assert_eq!(status, StatusCode::OK);
     let shows = shows.as_array().expect("shows array");
     assert_eq!(shows.len(), 2, "both demo shows list");
@@ -72,12 +68,7 @@ async fn shows_list_carries_progress_for_an_authed_caller() {
 async fn shows_scoped_to_the_movies_library_is_empty() {
     let t = test_app();
     let movies = movies_library_id(&t).await;
-    let (status, shows) = get(
-        &t.app,
-        &format!("/api/shows?library={movies}"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, shows) = t.owner().get(&format!("/api/shows?library={movies}")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         shows.as_array().map(Vec::len),
@@ -90,7 +81,7 @@ async fn shows_scoped_to_the_movies_library_is_empty() {
 async fn search_honours_the_limit() {
     let t = test_app();
     // "the" matches several demo titles; limit=1 caps the result set.
-    let (status, body) = get(&t.app, "/api/search?q=the&limit=1", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/search?q=the&limit=1").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body["results"].as_array().map(Vec::len).unwrap_or(0) <= 1);
 }
@@ -101,20 +92,16 @@ async fn search_scoped_to_a_library_excludes_other_libraries() {
     let movies = movies_library_id(&t).await;
 
     // Matrix lives in the movies library, so scoping to it still finds the hit.
-    let (_, in_scope) = get(
-        &t.app,
-        &format!("/api/search?q=Matrix&library={movies}"),
-        Some(&t.token),
-    )
-    .await;
+    let (_, in_scope) = t
+        .owner()
+        .get(&format!("/api/search?q=Matrix&library={movies}"))
+        .await;
     assert!(in_scope["results"].as_array().map(Vec::len).unwrap_or(0) >= 1);
 
-    let (status, out) = get(
-        &t.app,
-        "/api/search?q=Matrix&library=ghost-lib",
-        Some(&t.token),
-    )
-    .await;
+    let (status, out) = t
+        .owner()
+        .get("/api/search?q=Matrix&library=ghost-lib")
+        .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(out["results"].as_array().map(Vec::len), Some(0));
 }
@@ -122,7 +109,7 @@ async fn search_scoped_to_a_library_excludes_other_libraries() {
 #[tokio::test]
 async fn search_surfaces_an_episode_hit_as_episode() {
     let t = test_app();
-    let (status, body) = get(&t.app, "/api/search?q=Dundies", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/search?q=Dundies").await;
     assert_eq!(status, StatusCode::OK);
     let results = body["results"].as_array().expect("results");
     assert!(
@@ -138,12 +125,12 @@ async fn search_surfaces_an_episode_hit_as_episode() {
 async fn themed_row_is_empty_for_a_blank_query_and_an_array_otherwise() {
     let t = test_app();
 
-    let (status, empty) = get(&t.app, "/api/themed?q=%20", Some(&t.token)).await;
+    let (status, empty) = t.owner().get("/api/themed?q=%20").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(empty.as_array().map(Vec::len), Some(0));
 
     // A real phrase returns a (possibly empty) array; the NoopEmbedder never errors.
-    let (status, row) = get(&t.app, "/api/themed?q=space%20opera", Some(&t.token)).await;
+    let (status, row) = t.owner().get("/api/themed?q=space%20opera").await;
     assert_eq!(status, StatusCode::OK);
     assert!(row.is_array());
 }
@@ -153,7 +140,7 @@ async fn show_metadata_is_unavailable_without_a_tmdb_key() {
     let t = test_app();
     let id = crate::api::test_support::demo_show_id("The Office");
     // No TMDB key in the test config -> 503 before any lookup.
-    let (status, _) = get(&t.app, &format!("/api/shows/{id}/metadata"), Some(&t.token)).await;
+    let (status, _) = t.owner().get(&format!("/api/shows/{id}/metadata")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }
 
@@ -161,24 +148,22 @@ async fn show_metadata_is_unavailable_without_a_tmdb_key() {
 async fn metadata_routes_require_a_session() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
-    let (status, _) = get(&t.app, &format!("/api/items/{id}/metadata"), None).await;
+    let (status, _) = t
+        .signed_out()
+        .get(&format!("/api/items/{id}/metadata"))
+        .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
 fn enable_theme_songs(t: &crate::api::test_support::TestApp) {
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("themeSongs".to_string(), json!(true))]
-            .into_iter()
-            .collect(),
-    );
+    store_settings(t, &[("themeSongs", json!(true))]);
 }
 
 #[tokio::test]
 async fn theme_endpoint_404s_when_the_feature_is_off() {
     let t = test_app();
     // themeSongs defaults off -> the endpoint is silent even for a plausible name.
-    let (status, _) = get(&t.app, "/api/themes/123.mp3", None).await;
+    let (status, _) = t.signed_out().get("/api/themes/123.mp3").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -188,11 +173,11 @@ async fn theme_endpoint_rejects_unsafe_names_then_404s_a_missing_file() {
     enable_theme_songs(&t);
 
     // A non-mp3 / traversal-ish name is a 400 before any disk access.
-    let (status, _) = get(&t.app, "/api/themes/evil.txt", None).await;
+    let (status, _) = t.signed_out().get("/api/themes/evil.txt").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     // A well-formed name whose cache file doesn't exist yet is a clean 404.
-    let (status, _) = get(&t.app, "/api/themes/424242.mp3", None).await;
+    let (status, _) = t.signed_out().get("/api/themes/424242.mp3").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -201,7 +186,7 @@ async fn splash_is_public_and_serves_only_backdrop_captions() {
     let t = test_app();
 
     // Nothing enriched yet: public, 200, empty.
-    let (status, body) = get(&t.app, "/api/splash", None).await;
+    let (status, body) = t.signed_out().get("/api/splash").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!([]));
 
@@ -228,7 +213,7 @@ async fn splash_is_public_and_serves_only_backdrop_captions() {
         .unwrap();
     }
 
-    let (status, body) = get(&t.app, "/api/splash", None).await;
+    let (status, body) = t.signed_out().get("/api/splash").await;
     assert_eq!(status, StatusCode::OK);
     let entries = body.as_array().unwrap();
     assert_eq!(entries.len(), 2);
@@ -264,7 +249,7 @@ async fn a_cached_theme_is_served_with_a_week_of_cache() {
 #[tokio::test]
 async fn search_surfaces_a_show_hit_as_show() {
     let t = test_app();
-    let (status, body) = get(&t.app, "/api/search?q=Office", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/search?q=Office").await;
     assert_eq!(status, StatusCode::OK);
     let results = body["results"].as_array().expect("results");
     let show = results
@@ -274,12 +259,10 @@ async fn search_surfaces_a_show_hit_as_show() {
     assert_eq!(show["show"]["title"], json!("The Office"));
 
     let movies = movies_library_id(&t).await;
-    let (_, scoped) = get(
-        &t.app,
-        &format!("/api/search?q=Office&library={movies}"),
-        Some(&t.token),
-    )
-    .await;
+    let (_, scoped) = t
+        .owner()
+        .get(&format!("/api/search?q=Office&library={movies}"))
+        .await;
     let results = scoped["results"].as_array().expect("results");
     assert!(
         !results.iter().any(|r| r["type"] == json!("show")),

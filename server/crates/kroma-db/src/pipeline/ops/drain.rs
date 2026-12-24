@@ -4,7 +4,7 @@ use anyhow::Result;
 use rusqlite::{params, TransactionBehavior};
 
 use super::{Subject, RETRY_BASE_MS};
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Claim up to `limit` pending tasks for a stage: pick the highest-priority /
 /// oldest, flip them to `running`, and return `(subject_id, input_sig)` for the
@@ -12,16 +12,12 @@ use crate::Pool;
 pub fn claim_batch(pool: &Pool, stage: &str, limit: usize, now: i64) -> Result<Vec<Subject>> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let picked: Vec<Subject> = {
-        let mut stmt = tx.prepare(
-            "SELECT subject_id, COALESCE(input_sig,'') FROM pipeline_tasks \
-             WHERE stage=?1 AND status='pending' ORDER BY priority DESC, enqueued_at LIMIT ?2",
-        )?;
-        let rows = stmt.query_map(params![stage, limit as i64], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
+    let picked: Vec<Subject> = tx.query_map(
+        "SELECT subject_id, COALESCE(input_sig,'') FROM pipeline_tasks \
+         WHERE stage=?1 AND status='pending' ORDER BY priority DESC, enqueued_at LIMIT ?2",
+        params![stage, limit as i64],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
     for (id, _) in &picked {
         tx.execute(
             "UPDATE pipeline_tasks SET status='running', started_at=?3, updated_at=?3 \

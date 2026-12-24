@@ -198,3 +198,4 @@ mod reconcile;
 mod refresh;
 mod requests;
 mod search;
+mod vanished;

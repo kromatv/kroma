@@ -83,9 +83,6 @@ pub(super) fn supervisor_config(config: &Config, host_token: String) -> Supervis
         host_token,
         db_path: config.db_path(),
         data_dir: config.data_dir.clone(),
-        // An in-core backend can't be shadowed by an installed `.kmod` of the
-        // same id (two live backends); installed-only modules are not reserved.
-        reserved_ids: kroma_module_kernel::backend_ids(),
         server_version: crate::VERSION.to_string(),
         core_schema: kroma_module_store::core_schema().clone(),
         log_line: Some(Arc::new(|id: &str, line: &str| {

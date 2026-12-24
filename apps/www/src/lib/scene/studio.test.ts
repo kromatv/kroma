@@ -2,7 +2,7 @@
 import { Mesh, PMREMGenerator, type Scene, WebGLRenderTarget } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rendererByHand } from './renderer.fixture';
-import { studio } from './studio';
+import { BOXES, studio } from './studio';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,7 +19,7 @@ describe('studio', () => {
     const seen = rendererByHand({ wide: 1, tall: 1 }).asked(studio);
 
     expect(seen).toBe(room);
-    expect(lamps).toHaveLength(5);
+    expect(lamps).toHaveLength(BOXES.length);
     for (const lamp of lamps) {
       const ahead = lamp.getWorldDirection(lamp.position.clone());
       expect(lamp).toBeInstanceOf(Mesh);

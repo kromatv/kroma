@@ -108,15 +108,16 @@ pub(super) fn package(release: &Release, target: &Target, arch: &str) -> Option<
     }
     let name = format!("kroma-{}.{}-{arch}.spk", target.version, target.build);
     let asset = release.assets.iter().find(|asset| asset.name == name)?;
-    let sha256 = asset.digest.as_deref()?.strip_prefix("sha256:")?;
-    let valid = sha256.len() == 64
-        && sha256
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     Some(Package {
         url: asset.browser_download_url.clone()?,
-        sha256: valid.then(|| sha256.to_owned())?,
+        sha256: sha256_of(asset)?.to_owned(),
     })
+}
+
+fn sha256_of(asset: &Asset) -> Option<&str> {
+    let sha256 = asset.digest.as_deref()?.strip_prefix("sha256:")?;
+    let is_lower_hex = |byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f');
+    (sha256.len() == 64 && sha256.bytes().all(is_lower_hex)).then_some(sha256)
 }
 
 fn server_package(name: &str) -> Option<(String, u64, &str)> {

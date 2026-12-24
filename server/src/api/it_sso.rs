@@ -593,7 +593,12 @@ async fn a_stranger_is_refused_while_the_waiting_list_is_full() {
             email: &format!("{subject}@id.test"),
             name: None,
         };
-        db::file_join_request(&round.t.state.db, &applicant, now, 0, 20).unwrap();
+        let list = db::WaitingList {
+            now,
+            expired_before: 0,
+            max_waiting: 20,
+        };
+        db::file_join_request(&round.t.state.db, &applicant, &list).unwrap();
     }
 
     let result = round.sign_in(lea()).await;

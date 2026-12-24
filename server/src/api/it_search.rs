@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use kroma_engine::point::Point;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, demo_show_id, get, grant_libraries, seed_session, test_app,
-    test_app_with_embedder, TestApp,
+    TestApp, demo_item_id, demo_library_ids, demo_show_id, grant_libraries, seed_session, test_app,
+    test_app_with_embedder,
 };
 use crate::db;
 use crate::model::Permission;
@@ -18,7 +18,10 @@ fn an_app_that_reads_meaning(floor: f32) -> TestApp {
         "embed" => Some(json!([1.0, 0.0])),
         _ => None,
     };
-    let t = test_app_with_embedder(Point::stubs("embedder", vec![("tv.x.vector", Arc::new(answer))]));
+    let t = test_app_with_embedder(Point::stubs(
+        "embedder",
+        vec![("tv.x.vector", Arc::new(answer))],
+    ));
     let near = [
         (demo_item_id("The Matrix"), [1.0, 0.0]),
         (demo_show_id("Planet Earth II"), [0.8, 0.6]),
@@ -48,21 +51,24 @@ fn hit(kind: &str, title: &str) -> (String, String) {
 async fn search_answers_cards_when_asked_and_whole_titles_otherwise() {
     let t = test_app();
 
-    let (_, whole) = get(&t.app, "/api/search?q=matrix", Some(&t.token)).await;
-    let (_, cards) = get(&t.app, "/api/search?q=matrix&view=card", Some(&t.token)).await;
+    let (_, whole) = t.owner().get("/api/search?q=matrix").await;
+    let (_, cards) = t.owner().get("/api/search?q=matrix&view=card").await;
 
     assert_eq!(whole["results"][0]["type"], json!("movie"));
     assert!(whole["results"][0]["item"]["files"].is_array());
     assert_eq!(cards["results"][0]["type"], json!("movie"));
     assert_eq!(cards["results"][0]["item"].get("files"), None);
-    assert_eq!(cards["results"][0]["item"]["id"], whole["results"][0]["item"]["id"]);
+    assert_eq!(
+        cards["results"][0]["item"]["id"],
+        whole["results"][0]["item"]["id"]
+    );
 }
 
 #[tokio::test]
 async fn a_blank_search_finds_nothing() {
     let t = test_app();
 
-    let (_, body) = get(&t.app, "/api/search?q=%20", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/search?q=%20").await;
 
     assert_eq!(body, json!({ "query": "", "results": [] }));
 }
@@ -71,16 +77,19 @@ async fn a_blank_search_finds_nothing() {
 async fn words_no_title_holds_find_the_titles_close_in_meaning_closest_first() {
     let t = an_app_that_reads_meaning(0.5);
 
-    let (_, body) = get(&t.app, BY_MEANING, Some(&t.token)).await;
+    let (_, body) = t.owner().get(BY_MEANING).await;
 
-    assert_eq!(found(&body), [hit("movie", "The Matrix"), hit("show", "Planet Earth II")]);
+    assert_eq!(
+        found(&body),
+        [hit("movie", "The Matrix"), hit("show", "Planet Earth II")]
+    );
 }
 
 #[tokio::test]
 async fn a_single_word_no_title_holds_is_not_searched_by_meaning() {
     let t = an_app_that_reads_meaning(0.5);
 
-    let (_, body) = get(&t.app, "/api/search?q=zzzzqqqq", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/search?q=zzzzqqqq").await;
 
     assert_eq!(found(&body), []);
 }
@@ -92,7 +101,7 @@ async fn a_title_in_a_library_the_viewer_cannot_see_is_not_found_by_its_meaning(
     let (_, shows) = demo_library_ids();
     grant_libraries(&t.state, &id, &[shows]);
 
-    let (_, body) = get(&t.app, BY_MEANING, Some(&viewer)).await;
+    let (_, body) = t.signed_in(&viewer).get(BY_MEANING).await;
 
     assert_eq!(found(&body), [hit("show", "Planet Earth II")]);
 }
@@ -101,7 +110,7 @@ async fn a_title_in_a_library_the_viewer_cannot_see_is_not_found_by_its_meaning(
 async fn without_a_module_that_reads_meaning_only_the_words_count() {
     let t = test_app();
 
-    let (_, body) = get(&t.app, BY_MEANING, Some(&t.token)).await;
+    let (_, body) = t.owner().get(BY_MEANING).await;
 
     assert_eq!(found(&body), []);
 }
