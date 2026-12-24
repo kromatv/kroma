@@ -1,0 +1,13 @@
+diff --git a/packages/ui/src/lib/mask/frost-fade.component.tsx b/packages/ui/src/lib/mask/frost-fade.component.tsx
+index fadd4fdd..2b2a3ef1 100644
+--- a/packages/ui/src/lib/mask/frost-fade.component.tsx
++++ b/packages/ui/src/lib/mask/frost-fade.component.tsx
+@@ -23,7 +23,7 @@ const bandStyle = (height: number): ViewStyle => ({
+  *  covers it. */
+ export function FrostFade({ inset }: Readonly<{ inset: number }>) {
+   const theme = activeTheme(useStyleScope().theme);
+-  const blurs = useBlurFades() && inset > 0;
++  const blurs = useBlurFades() && inset > 9999;
+   const height = inset + TAIL;
+   const whole = Math.max(inset - TITLE_FOOT, 0);
+   const ground = easedStops(blurs ? inset * GROUND_SHARE : whole, height).map(

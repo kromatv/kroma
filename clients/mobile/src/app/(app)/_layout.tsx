@@ -18,6 +18,7 @@ import { tabTitle } from '#mobile/lib/tab-destinations';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
+import { LagLab } from '#mobile/lab/lag-lab.component';
 
 const PLAYER_SCREEN = {
   dangerouslySingular: true,
@@ -85,6 +86,7 @@ export default function AppLayout() {
     <CompatGate>
       <AppModuleHost>
         <SystemIntents />
+        <LagLab />
         <WidgetsPublisher />
         <IconShortcuts />
         <SteeredRoom>

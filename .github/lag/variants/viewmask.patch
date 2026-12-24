@@ -1,0 +1,39 @@
+diff --git a/packages/ui/src/lib/mask/blur-fade.component.tsx b/packages/ui/src/lib/mask/blur-fade.component.tsx
+index 0fc8fea6..b6ef1fc0 100644
+--- a/packages/ui/src/lib/mask/blur-fade.component.tsx
++++ b/packages/ui/src/lib/mask/blur-fade.component.tsx
+@@ -1,11 +1,10 @@
+-import { StyleSheet } from 'react-native';
+-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
++import { StyleSheet, View } from 'react-native';
+ import { activeTheme, onPaper, useStyleScope } from '#ui/core';
+ import { useKitSettings } from '#ui/lib/kit-settings';
+ import { StableMaskedView } from '#ui/lib/mask/stable-masked-view.component';
++import { gradient } from '#ui/lib/style/css';
+ import { type EasedStop, easedStops } from './eased';
+ import { GPU_MASKS } from './gpu-masks';
+-import { MASK_OPAQUE } from './ramp';
+ 
+ const INTENSITY = 40;
+ 
+@@ -22,18 +21,8 @@ export function useBlurFades(): boolean {
+ }
+ 
+ function Ramp({ stops, height }: Readonly<{ stops: readonly EasedStop[]; height: number }>) {
+-  return (
+-    <Svg width="100%" height={height}>
+-      <Defs>
+-        <LinearGradient id="blur" x1="0" y1="0" x2="0" y2={height} gradientUnits="userSpaceOnUse">
+-          {stops.map(({ y, left }) => (
+-            <Stop key={y} offset={y / height} stopColor={MASK_OPAQUE} stopOpacity={left} />
+-          ))}
+-        </LinearGradient>
+-      </Defs>
+-      <Rect x="0" y="0" width="100%" height={height} fill="url(#blur)" />
+-    </Svg>
+-  );
++  const ramp = stops.map(({ y, left }) => `rgba(0, 0, 0, ${left}) ${y}px`);
++  return <View style={[{ height }, gradient(`linear-gradient(180deg, ${ramp.join(', ')})`)]} />;
+ }
+ 
+ /** A blur of what is behind it that thins out to nothing at `height`. */
