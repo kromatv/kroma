@@ -11,6 +11,7 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
+use crate::api::stream::convert_ahead;
 use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::api::{etag, sent};
@@ -240,6 +241,9 @@ pub async fn get_item(
     .await?
     .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
     let mut item = item;
+    if let Some(abs) = item.abs_path.clone() {
+        convert_ahead(&state, abs);
+    }
     viewer.relabel(item.metadata.as_mut());
     Ok(Json(item).into_response())
 }

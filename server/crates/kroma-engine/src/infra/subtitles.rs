@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use kroma_media::subtitles::{extract_vtt, is_text_codec, timeout_for};
 
@@ -48,6 +48,30 @@ pub fn extract_pending_locked(
         .map_err(|_| "subtitle extraction lock poisoned".to_string())?;
     let pending = pending_text_tracks(data_dir, abs, subs);
     extract_vtt(abs, &pending, timeout_for(abs), cancel).map(drop)
+}
+
+/// The WebVTT of the subtitle file at `source`, or `None` when it would not
+/// convert.
+///
+/// It is converted once and cached under its own path and mtime, so a replaced
+/// `.srt` is read again and a re-encoded video does not throw the conversion
+/// away. A caller that comes while another converts the same file waits for
+/// that one. Blocking; run it on a blocking thread.
+pub fn converted(data_dir: &Path, source: &Path) -> Option<PathBuf> {
+    let name = source.to_string_lossy();
+    let cache = cache_path(data_dir, &name, 0);
+    let lock = file_lock(&name);
+    let _guard = lock.lock().unwrap_or_else(PoisonError::into_inner);
+    if cache.is_file() {
+        return Some(cache);
+    }
+    match kroma_media::external_subtitles::to_vtt(source, &cache, &|| false) {
+        Ok(()) => Some(cache),
+        Err(reason) => {
+            tracing::warn!(file = %name, error = %reason, "a subtitle file would not convert");
+            None
+        }
+    }
 }
 
 /// `<data>/subs/<hash>.vtt`, keyed by file path + mtime + track index so a replaced
@@ -90,3 +114,6 @@ pub fn invalidate(data_dir: &Path, abs: &str, subs: &[SubtitleTrack]) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

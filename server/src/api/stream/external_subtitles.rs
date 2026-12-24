@@ -1,23 +1,34 @@
-use std::path::{Path, PathBuf};
+use std::collections::BTreeSet;
 
-use kroma_media::external_subtitles::ExternalSubtitle;
 use kroma_media::offline::Subtitle;
+use tokio::sync::Mutex;
 
-use crate::infra::subtitles;
+use crate::infra::subtitles::converted;
 use crate::state::SharedState;
+
+static LOOKED_AT: Mutex<BTreeSet<String>> = Mutex::const_new(BTreeSet::new());
+
+/// Converts every text subtitle file beside `abs` behind the request that is
+/// about to offer them, so the first one chosen is a file already written. One
+/// title at a time, and once per title since the server started.
+pub(crate) fn convert_ahead(state: &SharedState, abs: String) {
+    let state = state.clone();
+    tokio::spawn(async move {
+        let mut looked_at = LOOKED_AT.lock().await;
+        if looked_at.insert(abs.clone()) {
+            every_beside(&state, &abs).await;
+        }
+    });
+}
 
 /// The WebVTT of the `nth` text subtitle file beside `abs`, or `None` when there
 /// is no such file.
-///
-/// It is converted once and cached under the sidecar's own path and mtime, so a
-/// replaced `.srt` is read again and a re-encoded video does not throw the
-/// conversion away.
 pub(super) async fn nth_beside(state: &SharedState, abs: &str, nth: usize) -> Option<Vec<u8>> {
     let beside = state.external_subtitles.clone();
     let (abs, data_dir) = (abs.to_string(), state.config.data_dir.clone());
     tokio::task::spawn_blocking(move || {
         let found = beside.of(&abs).into_iter().nth(nth)?;
-        std::fs::read(converted(&found, &data_dir)?).ok()
+        std::fs::read(converted(&data_dir, &found.path)?).ok()
     })
     .await
     .ok()
@@ -35,7 +46,7 @@ pub(super) async fn every_beside(state: &SharedState, abs: &str) -> Vec<Subtitle
             .iter()
             .filter_map(|found| {
                 Some(Subtitle::File {
-                    path: converted(found, &data_dir)?,
+                    path: converted(&data_dir, &found.path)?,
                     language: found.language.map(str::to_owned),
                 })
             })
@@ -43,19 +54,4 @@ pub(super) async fn every_beside(state: &SharedState, abs: &str) -> Vec<Subtitle
     })
     .await
     .unwrap_or_default()
-}
-
-fn converted(found: &ExternalSubtitle, data_dir: &Path) -> Option<PathBuf> {
-    let source = found.path.to_string_lossy().into_owned();
-    let cache = subtitles::cache_path(data_dir, &source, 0);
-    if cache.is_file() {
-        return Some(cache);
-    }
-    match kroma_media::external_subtitles::to_vtt(&found.path, &cache, &|| false) {
-        Ok(()) => Some(cache),
-        Err(reason) => {
-            tracing::warn!(file = %source, error = %reason, "a subtitle file would not convert");
-            None
-        }
-    }
 }
