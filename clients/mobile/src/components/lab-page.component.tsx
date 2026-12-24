@@ -25,10 +25,10 @@ export function LabPage({ seed, name }: Readonly<{ seed: string; name: string }>
   );
 }
 
-export function SheetRows() {
+export function SheetRows({ bare = false }: Readonly<{ bare?: boolean }>) {
   return (
-    <Box px={18} pt={26} pb={34} gap={6}>
-      <Text variant="title">More</Text>
+    <Box px={bare ? 0 : 18} pt={bare ? 0 : 26} pb={bare ? 0 : 34} gap={6}>
+      {bare ? null : <Text variant="title">More</Text>}
       {(['download', 'bell', 'user', 'search', 'home'] as const).map((icon) => (
         <Box key={icon} row gap={14} h={52} style={{ alignItems: 'center' }}>
           <Icon name={icon} size={22} />

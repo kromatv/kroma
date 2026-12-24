@@ -18,6 +18,7 @@ print("on", newest, [d["name"] for d in rows], file=sys.stderr)
 pick = [d for d in rows if d["name"].endswith("Pro")] or [d for d in rows if d["name"].startswith("iPhone")]
 print("chose", pick[0]["name"], file=sys.stderr)
 print(pick[0]["udid"])')
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl ui "$DEVICE" appearance dark

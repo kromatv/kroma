@@ -1,46 +1,82 @@
-import { BottomSheet } from '@expo/ui/community/bottom-sheet';
-import { useStyleScope } from '@kromatv/ui/kit';
+import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
+import { Text, useStyleScope } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { FormSheet } from 'react-native-screens/experimental';
 import { LabPage, SheetRows } from '#mobile/components/lab-page.component';
-import { SheetBody, type SheetHandle, SheetModal } from '#mobile/components/ui';
+import {
+  SheetBody,
+  SheetFlatList,
+  type SheetHandle,
+  SheetHeader,
+  SheetModal,
+  SheetTextInput,
+  SheetTitle,
+  sheetChrome,
+} from '#mobile/components/ui';
 import { useLab } from '#mobile/lib/lab';
+
+const LANGUAGES = Array.from({ length: 60 }, (_, index) => `Language ${index + 1}`);
 
 export default function One() {
   const router = useRouter();
   const [, action = ''] = useLab().split(':');
-  const ours = useRef<SheetHandle>(null);
+  const drawer = useRef<BottomSheetModal>(null);
+  const fit = useRef<SheetHandle>(null);
+  const share = useRef<SheetHandle>(null);
+  const typed = useRef<SheetHandle>(null);
   const scope = useStyleScope();
   useEffect(() => {
     if (action.startsWith('go-')) router.push(`/${action.slice(3)}` as never);
     if (action === 'back') router.back();
-    if (action === 'ours') ours.current?.present();
-    else ours.current?.dismiss();
+    if (action === 'drawer') drawer.current?.present();
+    if (action === 'fit') fit.current?.present();
+    if (action === 'share') share.current?.present();
+    if (action === 'typed') typed.current?.present();
+    if (action === 'swap') fit.current?.dismiss(() => share.current?.present());
+    if (action === 'idle') {
+      drawer.current?.dismiss();
+      fit.current?.dismiss();
+      share.current?.dismiss();
+      typed.current?.dismiss();
+    }
   }, [action, router]);
-  void scope;
   return (
     <>
       <LabPage seed="kroma-still-4" name="The first page" />
-      <SheetModal ref={ours} title="More">
-        <SheetBody>
+      <BottomSheetModal ref={drawer} {...sheetChrome(scope)} enableDynamicSizing>
+        <BottomSheetView>
           <SheetRows />
+        </BottomSheetView>
+      </BottomSheetModal>
+      <SheetModal ref={fit} title="More">
+        <SheetBody>
+          <SheetTitle>More</SheetTitle>
+          <SheetRows bare />
         </SheetBody>
       </SheetModal>
-      <FormSheet isOpen={action === 'rns-fit'} detents="fitToContents" prefersGrabberVisible nativeContainerStyle={{ backgroundColor: '#1A1A20' }}>
+      {[share, typed].map((ref, index) => (
+        <SheetModal key={String(index)} ref={ref} title="Language" share={index ? '85%' : '70%'} keyboard="extend">
+          <SheetHeader style={{ paddingHorizontal: 18, paddingTop: 8 }}>
+            <SheetTitle>Language</SheetTitle>
+            {index ? (
+              <SheetTextInput autoFocus placeholder="Search" style={{ height: 44, color: 'white', backgroundColor: '#333', paddingHorizontal: 12 }} />
+            ) : null}
+          </SheetHeader>
+          <SheetFlatList
+            style={{ flex: 1 }}
+            data={LANGUAGES}
+            keyExtractor={(name) => name}
+            renderItem={({ item }) => <Text style={{ padding: 18 }}>{item}</Text>}
+          />
+        </SheetModal>
+      ))}
+      <FormSheet isOpen={action === 'glass'} detents="fitToContents" prefersGrabberVisible>
         <SheetRows />
       </FormSheet>
-      <FormSheet isOpen={action === 'rns-glass'} detents="fitToContents" prefersGrabberVisible>
+      <FormSheet isOpen={action === 'full'} detents={[0.5, 1]} initialDetentIndex={1} prefersGrabberVisible nativeContainerStyle={{ backgroundColor: '#1A1A20' }}>
         <SheetRows />
       </FormSheet>
-      <FormSheet isOpen={action === 'rns-large'} detents={[0.5, 1]} initialDetentIndex={1} prefersGrabberVisible nativeContainerStyle={{ backgroundColor: '#1A1A20' }}>
-        <SheetRows />
-      </FormSheet>
-      {action === 'expo-fit' ? (
-        <BottomSheet index={0} enablePanDownToClose backgroundStyle={{ backgroundColor: '#1A1A20' }}>
-          <SheetRows />
-        </BottomSheet>
-      ) : null}
     </>
   );
 }
