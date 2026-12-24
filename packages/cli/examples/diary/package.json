@@ -1,0 +1,25 @@
+{
+  "name": "tv.acme.diary",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A diary of films for each person at home",
+  "scripts": {
+    "dev": "kroma dev",
+    "build": "kroma build",
+    "check": "kroma check",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kromatv/sdk": "^0.1.40",
+    "zod": "^4.5.4"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.0",
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

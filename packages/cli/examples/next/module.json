@@ -1,0 +1,40 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.next",
+  "name": "Next episode",
+  "version": "0.1.0",
+  "tagline": "Says when a series comes back.",
+  "description": "Finds the date of the next episode, with data from TVmaze",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "ui": {
+    "title.actions": [
+      {
+        "id": "next",
+        "label": "actions.next",
+        "icon": "calendar",
+        "when": {
+          "kind": ["show"]
+        },
+        "call": "/next"
+      }
+    ]
+  },
+  "storage": {
+    "core": {
+      "read": ["shows.id", "shows.title"]
+    }
+  },
+  "permissions": {
+    "net": {
+      "connect": [
+        {
+          "purpose": "episodes",
+          "to": ["api.tvmaze.com"]
+        }
+      ]
+    }
+  }
+}

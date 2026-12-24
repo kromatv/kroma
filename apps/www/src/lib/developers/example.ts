@@ -1,16 +1,24 @@
-import { app, files, words } from 'virtual:kroma-example';
+import { app, files, small, words } from 'virtual:kroma-example';
 import type { AppWord } from '#site/lib/developers/app-words';
-import type { ExamplePath, SourceFile } from '#site/lib/developers/example-files';
+import type { ExamplePath, SmallName, SourceFile } from '#site/lib/developers/example-files';
 import { type Excerpt, excerpt } from '#site/lib/developers/excerpt';
 import { getLocale } from '#site/lib/i18n';
 
+function missing(path: string): never {
+  throw new Error(`The example has no ${path}`);
+}
+
+const fileAt = (among: readonly SourceFile[], path: string) =>
+  among.find((one) => one.path === path) ?? missing(path);
+
 /** A file of the example module, whole. */
 export function exampleFile(path: ExamplePath): SourceFile {
-  const file = files.find((one) => one.path === path);
-  if (!file) {
-    throw new Error(`The example has no ${path}`);
-  }
-  return file;
+  return fileAt(files, path);
+}
+
+/** A file of one of the smaller examples, whole. */
+export function smallFile(name: SmallName, path: string): SourceFile {
+  return fileAt(small[name], path);
 }
 
 /** The part of a file of the example that starts at `anchor`. */

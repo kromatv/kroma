@@ -1,0 +1,8 @@
+{
+  "nav.bedtime": "Bedtime",
+  "page.title": "Before you go to bed",
+  "page.timeLeft": "The time you have left",
+  "page.minutes": "{count} min",
+  "page.inTime_one": "{count} film ends in time",
+  "page.inTime_other": "{count} films end in time"
+}

@@ -63,3 +63,13 @@ export const OUTPUTS = {
     line('  signed with ed25519-s/Bh0rl/HMrMiNa/1oJEmAow…'),
   ],
 } as const satisfies Record<string, readonly Printed[]>;
+
+/** How a catalog is written in the community list. */
+export const COMMUNITY_ENTRY = `{
+  "id": "acme-tonight",
+  "name": "Tonight",
+  "author": "Acme",
+  "repo": "acme/tonight",
+  "url": "https://acme.github.io/tonight/registry.json",
+  "prefix": "tv.acme"
+}`;

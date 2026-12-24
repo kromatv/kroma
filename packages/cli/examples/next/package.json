@@ -1,0 +1,16 @@
+{
+  "name": "tv.acme.next",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Finds the date of the next episode, with data from TVmaze",
+  "scripts": {
+    "dev": "kroma dev",
+    "test": "kroma test",
+    "check": "kroma check",
+    "build": "kroma build"
+  },
+  "dependencies": {
+    "@kromatv/sdk": "^0.1.40"
+  }
+}

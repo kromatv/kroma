@@ -8,6 +8,8 @@ export const APP_WORDS = {
   notifications: ['notifications.json', 'notifications.title'],
   install: ['admin/modules.json', 'admin.modulesInstall'],
   installed: ['admin/modules.json', 'admin.modulesInstalled'],
+  modules: ['admin.json', 'admin.navModules'],
+  registries: ['admin/modules.json', 'admin.modulesRegistries'],
   canDo: ['modulePermissions.json', 'modulePermissions.canDo_one'],
   internet: ['modulePermissions.json', 'modulePermissions.lineInternet'],
   toSetting: ['modulePermissions.json', 'modulePermissions.toSetting'],

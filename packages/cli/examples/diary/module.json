@@ -1,0 +1,20 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.diary",
+  "name": "Diary",
+  "version": "0.1.0",
+  "tagline": "Remembers what you watched, and what you thought of it.",
+  "description": "A diary of films for each person at home",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "feRemote": {
+    "module": "./remoteEntry.js"
+  },
+  "storage": {
+    "core": {
+      "read": ["items.id", "items.title"]
+    }
+  }
+}

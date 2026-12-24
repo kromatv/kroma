@@ -1,0 +1,38 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.dim",
+  "name": "Dim",
+  "version": "0.1.0",
+  "tagline": "Turns the lamps down when a film starts.",
+  "description": "Calls a webhook when a film starts, and another when it stops",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "config": [
+    {
+      "key": "dark",
+      "label": "settings.dark",
+      "help": "settings.darkHelp",
+      "type": "string",
+      "secret": true
+    },
+    {
+      "key": "bright",
+      "label": "settings.bright",
+      "help": "settings.brightHelp",
+      "type": "string",
+      "secret": true
+    }
+  ],
+  "permissions": {
+    "net": {
+      "connect": [
+        {
+          "purpose": "lamps",
+          "to": ["setting:dark", "setting:bright"]
+        }
+      ]
+    }
+  }
+}

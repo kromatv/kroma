@@ -198,16 +198,26 @@ browser without H.264. `preload` is `none`, so nothing is fetched before a scene
 
 ### The developer page
 
-`/developers` shows one real module, `Tonight`, whose files are in
-[`packages/cli/examples/tonight`](../../packages/cli/examples/tonight). The build reads
-them ([`vite/example.ts`](./vite/example.ts)), colours them
-([`vite/highlight.ts`](./vite/highlight.ts)) and the page names the line where each
-excerpt starts, so no code is written twice. A line that is no longer in the example
-fails a test. The page also shows what the `kroma` commands print
-([`src/lib/developers/outputs.ts`](./src/lib/developers/outputs.ts)): run them on the
-example again when the CLI changes its words.
+`/developers` shows six real modules, `Tonight` and five small ones, whose files are in
+[`packages/cli/examples`](../../packages/cli/examples). The build reads them
+([`vite/example.ts`](./vite/example.ts)) and colours them
+([`vite/highlight.ts`](./vite/highlight.ts)), so no code is written twice. A line that is
+no longer in an example fails a test.
 
-Every line of the example has at most 72 characters, so it fits the window that shows it.
+- **Tonight, step by step** is [`src/lib/developers/lessons.ts`](./src/lib/developers/lessons.ts).
+  A lesson shows excerpts of its files, and each of its notes names the first and the last
+  line it is about. The note's text is the message with the same name.
+- **The small modules** are [`src/lib/developers/small-modules.ts`](./src/lib/developers/small-modules.ts),
+  in the same shape, with their files whole. To add one, put its folder in the examples,
+  name it in `SMALL_FILES`
+  ([`src/lib/developers/example-files.ts`](./src/lib/developers/example-files.ts)) and give
+  it a picture taken on a running server, in `src/assets/developers/`.
+- **What the `kroma` commands print** is [`src/lib/developers/outputs.ts`](./src/lib/developers/outputs.ts).
+  Run them on the example again when the CLI changes its words.
+
+Every line of an example has at most 72 characters, so it fits the window that shows it.
+The page goes live from `main` at once, but its reader has the last SDK published on npm:
+an example uses only what that SDK has.
 
 ## Add a page
 

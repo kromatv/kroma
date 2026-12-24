@@ -1,0 +1,16 @@
+{
+  "name": "tv.acme.dim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Calls a webhook when a film starts, and another when it stops",
+  "scripts": {
+    "dev": "kroma dev",
+    "test": "kroma test",
+    "check": "kroma check",
+    "build": "kroma build"
+  },
+  "dependencies": {
+    "@kromatv/sdk": "^0.1.40"
+  }
+}

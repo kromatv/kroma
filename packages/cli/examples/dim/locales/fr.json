@@ -1,0 +1,6 @@
+{
+  "settings.dark": "Quand un film démarre",
+  "settings.darkHelp": "Le webhook qui baisse les lampes.",
+  "settings.bright": "Quand il s'arrête",
+  "settings.brightHelp": "Le webhook qui les rallume."
+}

@@ -1,6 +1,6 @@
-import { app, files, icon, words } from 'virtual:kroma-example';
+import { app, files, icon, small, words } from 'virtual:kroma-example';
 import { describe, expect, it, vi } from 'vitest';
-import { EXAMPLE_FILES } from '../src/lib/developers/example-files';
+import { EXAMPLE_FILES, SMALL_FILES } from '../src/lib/developers/example-files';
 import { LOCALES } from '../src/lib/locales';
 import { examplePlugin } from './example';
 
@@ -22,7 +22,15 @@ describe('examplePlugin', () => {
 
     expect(source).toContain(`export const files = ${JSON.stringify(files)};`);
     expect(source).toContain(`export const app = ${JSON.stringify(app)};`);
-    expect(addWatchFile).toHaveBeenCalledTimes(EXAMPLE_FILES.length);
+    expect(addWatchFile).toHaveBeenCalledTimes(
+      EXAMPLE_FILES.length + Object.values(SMALL_FILES).flat().length,
+    );
+  });
+
+  it('serves the files of each smaller example', () => {
+    const paths = Object.entries(small).map(([name, own]) => [name, own.map(({ path }) => path)]);
+
+    expect(Object.fromEntries(paths)).toEqual(SMALL_FILES);
   });
 
   it('serves every file, coloured without losing a character', () => {

@@ -1,55 +1,75 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { appWords } from '#site/lib/developers/example';
-import { m } from '#site/paraglide/messages';
+import { appWords, exampleWords } from '#site/lib/developers/example';
+import { Abilities } from './abilities.component';
+import { Build, SmallModules } from './build.component';
 import { Commands } from './commands.component';
 import { Declared } from './declared.component';
-import { Files } from './files.component';
+import { Help, Questions } from './help.component';
+import { Inside } from './inside.component';
 import { Publish } from './publish.component';
-import { Recipes } from './recipes.component';
 import { Tests } from './tests.component';
 
 const tabs = () => screen.getAllByRole('tab');
+const outside = (part: HTMLElement) => part.querySelectorAll('.dev-walk-notes a');
 const online = () => screen.getByText(appWords('internet')).closest('li');
 const database = () => screen.getByText(appWords('database')).closest('li');
 
 afterEach(cleanup);
 
-describe('Files', () => {
-  it('opens each file of the example whole', () => {
-    const { container } = render(<Files />);
+describe.each([
+  ['Build', Build],
+  ['SmallModules', SmallModules],
+])('%s', (_, Walks) => {
+  it('explains every piece with code and a way to read more', () => {
+    const { container } = render(<Walks />);
+    const [pieces] = screen.getAllByRole('tablist');
 
-    for (const tab of tabs()) {
-      fireEvent.click(tab);
-      expect(container.querySelector('.code-window-bar')?.textContent).toContain(tab.textContent);
+    for (const piece of within(pieces ?? container).getAllByRole('tab')) {
+      fireEvent.click(piece);
+      expect(container.querySelector('pre .dev-line-lit')).not.toBeNull();
+      expect(outside(container).length).toBeGreaterThan(0);
     }
   });
 });
 
-describe('Recipes', () => {
-  it('has code and a guide for every answer', () => {
-    const { container } = render(<Recipes />);
-    const names = tabs()
-      .map(({ textContent }) => textContent ?? '')
-      .filter((name) => !name.includes('.'));
+describe('Inside', () => {
+  it('follows one press with the words of the example', () => {
+    const { container } = render(<Inside />);
 
-    for (const name of names) {
-      fireEvent.click(screen.getByRole('tab', { name }));
-      expect(container.querySelector('pre')?.textContent).not.toBe('');
-      expect(screen.getByRole('link', { name: m.dev_guide() }).getAttribute('href')).toMatch(
-        /docs\/modules\/[\w-]+\.md$/,
-      );
-    }
+    expect(container.textContent).toContain(exampleWords('actions.keep'));
+    expect(container.textContent).toContain(exampleWords('actions.kept', { title: 'Sintel' }));
   });
+});
 
-  it('opens the other file of an answer', () => {
-    const { container } = render(<Recipes />);
+describe('Abilities', () => {
+  it('leads each one to its guide', () => {
+    const { container } = render(<Abilities />);
+    const links = [...container.querySelectorAll('a')].map(({ href }) => href);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'server/src/kept.rs' }));
+    expect(links).toHaveLength(12);
+    expect(links.filter((href) => !/docs\/modules\/[\w-]+\.md$/.test(href))).toEqual([]);
+  });
+});
 
-    expect(container.querySelector('pre')?.textContent).toContain('pub async fn list');
+describe('Help', () => {
+  it('has an answer for every message', () => {
+    const { container } = render(<Help />);
+
+    expect(container.querySelectorAll('dt')).toHaveLength(7);
+    expect([...container.querySelectorAll('dd')].every(({ textContent }) => textContent)).toBe(
+      true,
+    );
+  });
+});
+
+describe('Questions', () => {
+  it('sends a question it does not answer to the issues', () => {
+    const { container } = render(<Questions />);
+
+    expect(container.querySelector('a')?.getAttribute('href')).toMatch(/\/issues$/);
   });
 });
 
