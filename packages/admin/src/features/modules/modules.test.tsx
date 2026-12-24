@@ -27,7 +27,7 @@ import {
   OWNER,
 } from '#admin/features/modules/module-store.fixture';
 import { RegistriesDrawer } from '#admin/features/modules/module-registries.component';
-import { OpProgress } from '#admin/features/modules/module-store.component';
+import { OpProgress } from '#admin/features/modules/module-store-action.component';
 import { UploadConsentModal } from '#admin/features/modules/module-upload-consent.component';
 import { ModulesScreen } from '#admin/features/modules/modules.component';
 
@@ -161,6 +161,80 @@ describe('the modules page on a phone', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Registries' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Upload .kmod' })).toBeTruthy();
+  });
+});
+
+async function onPhone(ask: Parameters<typeof show>[0] = {}) {
+  windowWidth(390);
+  show(ask);
+  await screen.findByText('Torrents');
+}
+
+describe('the catalog on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('says what stands in the way, and names a source that is not the official one', async () => {
+    await onPhone();
+
+    expect(screen.getByText('A native build, which this server no longer runs')).toBeTruthy();
+    expect(screen.getByText('Friends')).toBeTruthy();
+    expect(screen.getByText('v1.2.0 available')).toBeTruthy();
+    expect(screen.queryByText('Incompatible')).toBeNull();
+  });
+
+  it('says in one sentence what each module does', async () => {
+    await onPhone({
+      catalog: catalogOf([
+        catalogRow('tv.kroma.torrents', {
+          name: 'Torrents',
+          description: 'Fetches files. Slowly.',
+        }),
+        catalogRow('tv.x.board', { name: 'Board', description: 'A wall', tagline: 'Pin it.' }),
+      ]),
+    });
+
+    expect(screen.getByText('Fetches files.')).toBeTruthy();
+    expect(screen.getByText('Pin it.')).toBeTruthy();
+  });
+
+  it('keeps the install button out of the row that opens the module', async () => {
+    const opened: AdminTarget[] = [];
+    await onPhone({ opened });
+
+    const install = screen.getByRole('button', { name: 'Install' });
+    expect(install.parentElement?.closest('[role="button"]')).toBeNull();
+    press(screen.getByRole('button', { name: 'Trailers' }));
+
+    expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.kroma.trailers' } }]);
+  });
+
+  it('waits for the catalog with rows', async () => {
+    windowWidth(390);
+    show();
+    api.fetchStoreCatalog.mockReturnValue(new Promise(() => undefined));
+
+    expect(screen.queryByText('Torrents')).toBeNull();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+});
+
+describe('the installed modules on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('are rows that open their page, each with its switch beside it', async () => {
+    windowWidth(390);
+    show();
+    await screen.findByRole('combobox', { name: /^Modules/ });
+    fireEvent.click(screen.getByRole('combobox', { name: /^Modules/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /Installed/ }));
+
+    const [first] = await screen.findAllByRole('switch');
+    expect(first?.parentElement?.closest('[role="button"]')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });
 
