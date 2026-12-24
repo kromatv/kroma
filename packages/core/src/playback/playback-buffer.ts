@@ -62,9 +62,8 @@ function remuxedFile({ files, defaultFileId }: MediaItem) {
 
 function averageBitrateBps(item: MediaItem): number | undefined {
   const file = remuxedFile(item);
-  const size = file?.size ?? 0;
-  const durationMs = file?.durationMs ?? item.durationMs ?? 0;
-  return size > 0 && durationMs > 0 ? (size * 8) / (durationMs / 1000) : undefined;
+  const durationMs = file?.durationMs ?? item.durationMs;
+  return durationMs ? ((file?.size ?? 0) * 8) / (durationMs / 1000) : undefined;
 }
 
 /** The plan for the file of `item` that will play. */

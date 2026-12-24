@@ -15,7 +15,7 @@ const sleep = (ms: number) => new Promise((wake) => setTimeout(wake, ms));
  * is abandoned, so a master nobody is waiting for cannot retire the session of
  * the anchor that replaced it.
  */
-export async function fetchMaster(url: string, signal?: AbortSignal): Promise<Response> {
+export function fetchMaster(url: string, signal?: AbortSignal): Promise<Response> {
   const init = signal ? { signal } : undefined;
   const ask = async (asked: number, wait: number): Promise<Response> => {
     const answer = await fetch(url, init);
@@ -42,11 +42,7 @@ export async function resolveMasterStart(url: string, requested: number): Promis
     return 0;
   }
   try {
-    const r = await fetchMaster(url);
-    if (r.status >= 400) {
-      return requested;
-    }
-    const real = namedStart(r);
+    const real = namedStart(await fetchMaster(url));
     return Number.isFinite(real) ? real : requested;
   } catch {
     return requested;

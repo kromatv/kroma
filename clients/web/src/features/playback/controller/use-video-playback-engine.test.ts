@@ -9,6 +9,7 @@ import {
   movie,
   settle,
 } from '#web/features/playback/controller/use-video-playback.fixture';
+import { setWebEnginePref } from '#web/features/playback/engine/engine-pref';
 
 vi.mock('@kromatv/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core')>()),
@@ -27,6 +28,9 @@ vi.mock('#web/features/playback/element/media-events', () => ({
 vi.mock('#web/features/playback/engine/video-engine', () => ({
   attachMediaSource: vi.fn(() => () => {}),
 }));
+
+const prepareShaka = vi.hoisted(() => vi.fn());
+vi.mock('#web/features/playback/engine/shaka-engine', () => ({ prepareShaka }));
 
 vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
@@ -183,6 +187,28 @@ describe('useVideoPlayback engine override', () => {
     await settle();
     expect(lastAttach().useNativeHls).toBe(false);
     expect(lastAttach().useShaka).toBe(true);
+  });
+});
+
+describe('useVideoPlayback before the server has answered', () => {
+  it('fetches Shaka for a title it will remux', () => {
+    prepareShaka.mockClear();
+    H.decision = { kind: 'web-mse', aacMaster: false };
+
+    render();
+
+    expect(prepareShaka).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches no Shaka for a title it plays as it is, nor for hls.js', () => {
+    prepareShaka.mockClear();
+    H.decision = { kind: 'direct' };
+    render();
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    setWebEnginePref('remux');
+    render();
+
+    expect(prepareShaka).not.toHaveBeenCalled();
   });
 });
 

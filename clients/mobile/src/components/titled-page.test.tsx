@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
-import { color, PageHeader } from '@kromatv/ui/kit';
+import { PageHeader } from '@kromatv/ui/kit';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).movingStub,
+);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
@@ -12,6 +17,14 @@ vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { TitledPage } = await import('./titled-page.component');
+const { UnderBar } = await import('./under-bar.component');
+
+const renderPage = (page: ComponentProps<typeof TitledPage>) =>
+  render(
+    <UnderBar>
+      <TitledPage {...page} />
+    </UnderBar>,
+  );
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -34,6 +47,8 @@ const users = (
 
 const inBar = () => within(screen.getByRole('banner')).getByText('Users');
 
+const shown = () => inBar().parentElement?.style.opacity;
+
 const scroll = (page: Element | null | undefined, y: number) => {
   if (page) {
     page.scrollTop = y;
@@ -54,30 +69,30 @@ const usersWithInvite = (
 
 describe('a page named by the header it opens on', () => {
   it('shows its name in the bar from the start, and only there', () => {
-    render(<TitledPage title="bar">{users}</TitledPage>);
+    renderPage({ title: 'bar', children: users });
 
-    expect(inBar().style.color).toBe('');
+    expect(shown()).toBe('1');
     expect(screen.getAllByText('Users')).toHaveLength(1);
     expect(screen.getByText('Who may sign in')).toBeTruthy();
   });
 
   it.each([
-    [24, 0],
-    [36, 50],
-    [48, 100],
-    [400, 100],
-  ])('shows %i points down %i percent of a name that stands in the page', (y, percent) => {
-    const { container } = render(<TitledPage title="page">{users}</TitledPage>);
-    expect(inBar().style.color).toBe(color('text/0'));
+    [24, '0'],
+    [36, '0.5'],
+    [48, '1'],
+    [400, '1'],
+  ])('shows, %i points down, %s of a name that stands in the page', (y, share) => {
+    const { container } = renderPage({ title: 'page', children: users });
+    expect(shown()).toBe('0');
 
     scroll(container.querySelector('header')?.nextElementSibling, y);
 
-    expect(inBar().style.color).toBe(color(`text/${percent}`));
+    expect(shown()).toBe(share);
     expect(screen.getByRole('heading').textContent).toContain('Users');
   });
 
   it("puts the page's action in the bar that holds its name, and only there", () => {
-    render(<TitledPage title="bar">{usersWithInvite}</TitledPage>);
+    renderPage({ title: 'bar', children: usersWithInvite });
 
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Invite' }));
 
@@ -86,7 +101,7 @@ describe('a page named by the header it opens on', () => {
   });
 
   it('leaves the action in a page that keeps its name', () => {
-    render(<TitledPage title="page">{usersWithInvite}</TitledPage>);
+    renderPage({ title: 'page', children: usersWithInvite });
 
     expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
     expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();

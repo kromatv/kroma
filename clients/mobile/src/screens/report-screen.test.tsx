@@ -7,6 +7,10 @@ import { openPage, phone, resetPhone } from './title-screen.fixture';
 
 const create = vi.hoisted(() => vi.fn<(report: unknown) => Promise<unknown>>());
 
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('expo-router', async () => (await import('./title-screen.fixture')).routerStub);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),

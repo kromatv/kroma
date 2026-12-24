@@ -1,7 +1,9 @@
 import { useWearsGlass } from '@kromatv/ui/kit';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { use } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrolledContext } from '#mobile/lib/scrolled-context';
 
 /** What the bar over a page covers of it: `fixed` is the room a body that holds
  *  still leaves for it, `scrolling` the one a page leaves whose body scrolls
@@ -25,9 +27,21 @@ export function useBarRoom(): BarRoom {
   return { fixed: bar, scrolling: 0, bar };
 }
 
+type Scrolled = (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+
 /** What a scroller under the bar is given, so its content starts below the bar
- *  and passes under it. */
-export function useUnderBar() {
+ *  and passes under it, blurred. A page that follows its own scroller hands its
+ *  `onScroll` here. */
+export function useUnderBar(onScroll?: Scrolled) {
   const shown = use(HeaderShownContext);
-  return { contentInsetAdjustmentBehavior: shown ? 'automatic' : 'never' } as const;
+  const scrollY = use(ScrolledContext);
+  const { bar } = useBarRoom();
+  return {
+    contentInsetAdjustmentBehavior: shown ? 'automatic' : 'never',
+    scrollEventThrottle: 16,
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollY?.set(event.nativeEvent.contentOffset.y + bar);
+      onScroll?.(event);
+    },
+  } as const;
 }

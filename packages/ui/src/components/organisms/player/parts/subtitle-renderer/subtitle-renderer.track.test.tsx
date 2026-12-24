@@ -125,10 +125,10 @@ describe('the track SubtitleRenderer draws', () => {
   });
 
   it('follows a seek backwards', async () => {
-    const { show } = await mount({ positionSec: 35, seekNonce: 0 });
+    const { show } = await mount({ positionSec: 35 });
     expect(screen.getByText('en again')).toBeTruthy();
 
-    await show({ positionSec: 5, seekNonce: 1 });
+    await show({ positionSec: 5 });
 
     expect(screen.getByText('en')).toBeTruthy();
   });

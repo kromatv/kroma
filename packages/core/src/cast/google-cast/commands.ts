@@ -6,12 +6,12 @@ import type { GoogleCastChoice } from './plan';
 import { renditionTrack } from './status';
 import { castableSubtitles, textTrackId } from './tracks';
 
-/** A reload of the title at `atMs` of it, with part of the choice changed,
- *  paused after it loads when `paused`. */
+/** A reload of the title at `atMs` of it, with part of the choice changed. It
+ *  plays on or waits there as it did before, unless `paused` says. */
 export interface GoogleCastReload {
   atMs: number;
   choice?: Partial<GoogleCastChoice>;
-  paused: boolean;
+  paused?: boolean;
 }
 
 type Outcome = Promise<GoogleCastFailure | null>;
@@ -84,10 +84,10 @@ function seek(control: GoogleCastControl, positionMs: number): Outcome {
   const end = casting.item.durationMs ?? Number.POSITIVE_INFINITY;
   const atMs = Math.min(Math.max(0, positionMs), end);
   if (casting.stream.kind === 'remux') {
-    return control.reload({ atMs, paused: !control.playing() });
+    return control.reload({ atMs });
   }
   control.hold({ positionMs: atMs, playing: control.playing() });
-  return attempt(() => control.bridge.seek(atMs / 1000 - casting.originSec));
+  return attempt(() => control.bridge.seek(atMs / 1000));
 }
 
 function setAudio(control: GoogleCastControl, audioIndex: number): Outcome {
@@ -98,8 +98,7 @@ function setAudio(control: GoogleCastControl, audioIndex: number): Outcome {
   if (casting.choice.audioIndex === audioIndex) {
     return Promise.resolve(null);
   }
-  const paused = !control.playing();
-  return control.reload({ atMs: control.position(), choice: { audioIndex }, paused });
+  return control.reload({ atMs: control.position(), choice: { audioIndex } });
 }
 
 function showRendition(
@@ -110,8 +109,9 @@ function showRendition(
   const choice = { ...casting.choice, subtitleIndex: index };
   const media = control.media();
   const track = index === null || !media ? null : renditionTrack(media);
-  control.patch({ choice, textPending: index !== null && track === null });
-  if (index !== null && track === null) {
+  const textPending = index !== null && track === null;
+  control.patch({ choice, textPending });
+  if (textPending) {
     return Promise.resolve(null);
   }
   return attempt(() => control.bridge.setActiveTracks(track === null ? [] : [track]));
@@ -141,8 +141,7 @@ function setSubtitle(control: GoogleCastControl, index: number | null): Outcome 
   if (index === null || index === casting.rendition) {
     return showRendition(control, casting, index);
   }
-  const paused = !control.playing();
-  return control.reload({ atMs: control.position(), choice: { subtitleIndex: index }, paused });
+  return control.reload({ atMs: control.position(), choice: { subtitleIndex: index } });
 }
 
 type CommandType = CastCommand['type'];

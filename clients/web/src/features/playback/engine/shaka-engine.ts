@@ -7,6 +7,11 @@ import {
 } from '@kromatv/core';
 import { z } from 'zod';
 import { clearSource } from '#web/features/playback/engine/media-source';
+import {
+  answerFrom,
+  type ReadMaster,
+  type ShakaNetworking,
+} from '#web/features/playback/engine/read-master';
 
 /** The subset of Shaka's live `getStats()` snapshot the stats panel reads; bandwidth
  * is bits/s, times are seconds. */
@@ -24,6 +29,7 @@ export interface ShakaStatsLike {
 /** The slice of the Shaka Player API this engine touches, typed structurally
  * rather than pulling Shaka's generated namespace types into the hook. */
 export interface ShakaPlayerLike extends ShakaPlayable {
+  getNetworkingEngine(): ShakaNetworking | null;
   destroy(): Promise<void>;
   getStats(): ShakaStatsLike;
   retryStreaming(retryDelaySeconds?: number): boolean;
@@ -43,6 +49,8 @@ export interface ShakaAttachment extends FailureRoute {
   url: string;
   plan: BufferPlan;
   addresses: StreamAddresses;
+  /** The master at `url` where it has been read already. */
+  master?: ReadMaster | null;
   shakaRef: { current: ShakaPlayerLike | null };
 }
 
@@ -53,12 +61,17 @@ async function loadShaka(): Promise<ShakaStatic> {
   return ShakaModule.parse(module).default;
 }
 
+/** Fetches Shaka ahead of the stream it will play. */
+export function prepareShaka(): void {
+  loadShaka().catch(() => undefined);
+}
+
 async function startShaka(
   shaka: ShakaStatic,
   attachment: ShakaAttachment,
   { stale, onMediaError }: { stale: () => boolean; onMediaError: () => void },
 ): Promise<void> {
-  const { v, url, shakaRef } = attachment;
+  const { v, url, master, shakaRef } = attachment;
   shaka.polyfill.installAll();
   if (!shaka.Player.isBrowserSupported()) {
     v.src = url;
@@ -67,6 +80,9 @@ async function startShaka(
   const player = new shaka.Player();
   shakaRef.current = player;
   v.addEventListener('error', onMediaError);
+  if (master) {
+    answerFrom(player, master);
+  }
   // Shaka reports the same relative clock as hls.js, so it starts from 0 too.
   await startShakaMaster(player, {
     ...attachment,

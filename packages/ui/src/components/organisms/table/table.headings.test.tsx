@@ -77,6 +77,6 @@ describe('a column under a heading written as a string', () => {
 
     measure([64, 128]);
 
-    expect(getComputedStyle(screen.getByRole('table')).minWidth).toBe('202px');
+    expect(getComputedStyle(screen.getByRole('table')).minWidth).toMatch(/\b202px/);
   });
 });

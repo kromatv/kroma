@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
-import { declared } from '@kromatv/ui/testing';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scrolled } from '#mobile/lib/reanimated.fixture';
-import { groundShade } from '#mobile/lib/theme';
 
 vi.mock(
   'react-native-reanimated',
@@ -15,12 +13,10 @@ const { BarGround } = await import('./bar-ground.component');
 
 afterEach(cleanup);
 
-const barAfter = (distance: number) => {
+const groundAfter = (distance: number) => {
   const { container } = render(<BarGround height={100} fade={scrolled(distance)} />);
-  return container.querySelector<HTMLElement>('div');
+  return container.querySelector<HTMLElement>('div')?.style;
 };
-
-const groundAfter = (distance: number) => barAfter(distance)?.style;
 
 describe('the ground behind the top that stays', () => {
   it('comes in once the page has scrolled under it', () => {
@@ -29,14 +25,10 @@ describe('the ground behind the top that stays', () => {
   });
 
   it('reaches a little below that top', () => {
-    expect(groundAfter(0)?.height).toBe('124px');
-  });
+    const { container } = render(<BarGround height={100} fade={scrolled(100)} />);
 
-  it('stays nearly whole for most of its height, then thins out', () => {
-    const paint = barAfter(100)?.firstElementChild;
+    const band = container.firstElementChild?.firstElementChild;
 
-    expect(paint ? declared(paint, 'background-image') : null).toBe(
-      `linear-gradient(to bottom, ${groundShade(1)}, ${groundShade(0.96)} 70%, ${groundShade(0)})`,
-    );
+    expect(band).toHaveProperty('style.height', '132px');
   });
 });

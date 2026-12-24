@@ -43,6 +43,7 @@ const H = vi.hoisted(() => {
     destroy: ReturnType<typeof vi.fn>;
     configure: ReturnType<typeof vi.fn>;
     fail: (detail: unknown) => void;
+    asked: string[];
   }> = [];
   class FakeShakaPlayer {
     static supported = true;
@@ -51,12 +52,26 @@ const H = vi.hoisted(() => {
       return FakeShakaPlayer.supported;
     }
     attach = vi.fn(() => Promise.resolve());
-    load = vi.fn(() =>
-      FakeShakaPlayer.loadFails ? Promise.reject(new Error('manifest 404')) : Promise.resolve(),
-    );
+    asked: string[] = [];
+    load = vi.fn((url: string) => {
+      const request = { uris: [url] };
+      this.requestFilters.forEach((filter) => filter(0, request));
+      this.asked = request.uris;
+      return FakeShakaPlayer.loadFails
+        ? Promise.reject(new Error('manifest 404'))
+        : Promise.resolve();
+    });
     destroy = vi.fn(() => Promise.resolve());
     configure = vi.fn(() => true);
-    getNetworkingEngine = vi.fn(() => null);
+    requestFilters: Array<(type: number, request: { uris: string[] }) => void> = [];
+    getNetworkingEngine = () => ({
+      registerRequestFilter: (filter: (typeof this.requestFilters)[number]) => {
+        this.requestFilters.push(filter);
+      },
+      unregisterRequestFilter: vi.fn(),
+      registerResponseFilter: vi.fn(),
+      unregisterResponseFilter: vi.fn(),
+    });
     retryStreaming = vi.fn(() => true);
     errorListeners: Array<(event: { detail: unknown }) => void> = [];
     addEventListener = vi.fn((_type: string, listener: (event: { detail: unknown }) => void) => {
@@ -260,6 +275,23 @@ describe('attachMediaSource HLS master via Shaka', () => {
     expect(cfg?.streaming?.bufferingGoal).toBeGreaterThanOrEqual(60);
     cleanup();
     expect(inst?.destroy).toHaveBeenCalled();
+  });
+
+  it('answers Shaka with the master already read', async () => {
+    const url = 'hls:w1:true:600:2';
+    attachMediaSource(shakaOpts({ master: { url, from: url, text: '#EXTM3U' } }));
+
+    await tick();
+
+    expect(H.shakaInstances[0]?.asked).toEqual(['data:application/vnd.apple.mpegurl,%23EXTM3U']);
+  });
+
+  it('leaves Shaka to ask for a master nobody read', async () => {
+    attachMediaSource(shakaOpts());
+
+    await tick();
+
+    expect(H.shakaInstances[0]?.asked).toEqual(['hls:w1:true:600:2']);
   });
 
   it('uses Shaka even when useNativeHls is set', async () => {

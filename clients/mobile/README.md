@@ -42,7 +42,7 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
 - Failure ladder: direct falls back to the master once; a copy-audio master
   retries once as AAC; then the error surfaces.
 - Subtitles are fetched as WebVTT and rendered as an overlay with the shared
-  `parseVtt`/`activeCueText` from `@kromatv/core` (same as the TV client).
+  `parseVtt`/`cueTextAt` from `@kromatv/core` (same as the TV client).
   Selecting a streamed subtitle also exposes it as an HLS WebVTT rendition;
   PiP selects that native rendition while the main player keeps the appearance
   controls of the overlay. This requires the updated server. Offline sidecar

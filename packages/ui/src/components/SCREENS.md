@@ -39,8 +39,11 @@ every other screen gets the fix too.
   iPhone, none of them filled: gold stays with the form's Save. Two at most, the rest in
   the menu, so that the title keeps its room. `<PageHeader.Action>` goes there by itself.
 - What acts on a list (search, filters, sort, pause) stays with the list, not in the bar.
-- What scrolls under it blurs and fades, down to just below the title. That is the
-  system's own edge effect: no page draws a ground of its own behind the bar.
+- What scrolls under it blurs and fades out a little below the title, with no line where
+  it ends. The stack draws that over every page (`UnderBar`, with the kit's `FrostFade`),
+  and the app draws the title (`BarTitle`): behind a title of its own, iOS stands a flat
+  band that ends on a line, which no setting takes away. A page gives the bar its title
+  with `barOptions` and its scroller `useUnderBar()`, and draws nothing behind the bar.
 - It stays while the page scrolls. The first page of a tab has no bar: the tab's name,
   or the mark on Home, stays in place instead.
 - The way back is the system's button. On an iPhone it opens the pages behind it on a
@@ -67,6 +70,11 @@ the page's one edge. What is inside a card starts on the card's.
 - A desktop draws the same single list as a phone, wider. It does not go back to a card
   per item.
 - Cards of one row are the same height.
+- **What is in a card is as far from its curve as from its straight side.** So the room
+  at the side is at least the card's corner radius: with 17 px beside a 28 px corner, the
+  first word of a table stood 9 px from the curve, and looked pushed into it. A hairline
+  starts under that first word. Take the radius from the theme, never a number: the
+  phone's corners are rounder than the browser's.
 - A card is not a way to add space. A section title and 28 px do that.
 
 ## Lists on a phone

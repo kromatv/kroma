@@ -22,8 +22,8 @@ export function attachDirectPlay(
 
   video.src = client.media.streamUrl(item.id);
   video.preload = 'auto';
-  if (opts.startMs && opts.startMs > 0) {
-    const seekTo = opts.startMs / 1000;
+  const seekTo = (opts.startMs ?? 0) / 1000;
+  if (seekTo > 0) {
     const onLoaded = () => {
       try {
         video.currentTime = seekTo;
@@ -49,7 +49,6 @@ export function attachDirectPlay(
  * decoder's own size should report that instead and keep this as the seed.
  */
 export function declaredAspect(item: MediaItem): number | undefined {
-  const width = item.video?.width ?? 0;
-  const height = item.video?.height ?? 0;
-  return width > 0 && height > 0 ? width / height : undefined;
+  const { width, height } = item.video ?? {};
+  return width && height ? width / height : undefined;
 }

@@ -112,6 +112,14 @@ describe('the watch route', () => {
     });
   });
 
+  it('asks where the viewer left the title along with the title itself', async () => {
+    serve('m1', {});
+
+    await watch('/watch/m1');
+
+    expect(fetched.mock.calls.map(([input]) => pathOf(input))).toContain('/api/progress/m1');
+  });
+
   it('sends a signed-out visitor home before asking the server anything', async () => {
     clearSession();
 
@@ -128,6 +136,7 @@ describe('the watch route', () => {
     await watch('/watch/m1?room=room-1');
 
     expect(watching().room).toMatchObject({ id: 'room-1' });
+    expect(fetched.mock.calls.map(([input]) => pathOf(input))).not.toContain('/api/progress/m1');
   });
 
   it.each([

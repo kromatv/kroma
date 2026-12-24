@@ -1,10 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DownloadedSub } from '@kromatv/client/subtitles';
-import { type Cue, preferredSubIndex } from '@kromatv/core';
+import { type Cue, cueTextAt, preferredSubIndex } from '@kromatv/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DownloadEntry } from '#mobile/lib/downloads';
-import { cueReader, readCues } from './subtitle-cues';
+import { readCues } from './subtitle-cues';
 import { downloadedTracks, streamedTracks, type SubView } from './subtitle-tracks';
 
 export interface Subtitles {
@@ -98,7 +98,7 @@ export function useSubtitles({
   useEffect(() => (track ? readTrack(track, setSelection) : undefined), [track]);
 
   const cues = loaded?.index === active ? loaded.cues : null;
-  const cueAt = useMemo(() => cueReader(cues), [cues]);
+  const cueAt = useCallback((absSec: number) => cueTextAt(cues ?? [], absSec), [cues]);
   const pick = useCallback(
     (index: number | null) => setSelection((current) => ({ ...current, active: index })),
     [],

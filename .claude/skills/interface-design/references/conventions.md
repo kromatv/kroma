@@ -42,6 +42,10 @@ the two is the safe one for a size.
 - A card holds one subject. Do not force content into cards where a title and some
   room would do. [Google][g-cards]
 - Settings are grouped, not one card each. [Google][g-settings]
+- What is in a card keeps clear of its rounded corners: Android's card adds 30 % of the
+  radius on each side so that nothing is cut ([Google][g-card-view]), and iOS gives the
+  room each corner takes so that a title can be moved out of it
+  ([Apple][a-corner-insets]). That is a floor against a cut, not enough for the eye.
 - A row's text is short enough not to be cut. [Apple][a-lists]
 - A chevron means the row opens something. [Apple][a-lists]
 - A switch belongs in a row, whose text says what it changes. [Apple][a-toggles]
@@ -103,6 +107,7 @@ the two is the safe one for a size.
 [a-bars]: https://developer.apple.com/design/human-interface-guidelines/toolbars
 [a-back]: https://developer.apple.com/videos/play/wwdc2020/10052/
 [a-boxes]: https://developer.apple.com/design/human-interface-guidelines/boxes
+[a-corner-insets]: https://developer.apple.com/documentation/swiftui/geometryproxy/containercornerinsets
 [a-lists]: https://developer.apple.com/design/human-interface-guidelines/lists-and-tables
 [a-toggles]: https://developer.apple.com/design/human-interface-guidelines/toggles
 [a-fields]: https://developer.apple.com/design/human-interface-guidelines/text-fields
@@ -114,6 +119,7 @@ the two is the safe one for a size.
 [g-a11y]: https://developer.android.com/guide/topics/ui/accessibility/apps
 [g-bars]: https://developer.android.com/develop/ui/compose/components/app-bars
 [g-buttons]: https://m3.material.io/components/buttons/guidelines
+[g-card-view]: https://developer.android.com/reference/androidx/cardview/widget/CardView
 [g-cards]: https://m3.material.io/components/cards/guidelines
 [g-dialogs]: https://m3.material.io/components/dialogs/guidelines
 [g-settings]: https://developer.android.com/design/ui/mobile/guides/patterns/settings
