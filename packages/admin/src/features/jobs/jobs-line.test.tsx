@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
-import { JobCard } from '#admin/features/jobs/jobs-card.component';
+import { JobLine } from '#admin/features/jobs/jobs-line.component';
 
 afterEach(() => {
   cleanup();
@@ -45,14 +45,14 @@ function card(schedule: string) {
   inputHost.render(
     <ConsoleStage user={OWNER}>
       <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        <JobCard job={job} reload={() => undefined} />
+        <JobLine job={job} reload={() => undefined} />
         <ConsoleModalHosts />
       </KitProvider>
     </ConsoleStage>,
   );
 }
 
-describe('the schedule on a job card', () => {
+describe("the schedule on a job's line", () => {
   it('says when the job runs in words', () => {
     card('23 */6 * * *');
 
@@ -79,7 +79,7 @@ describe('the schedule on a job card', () => {
   });
 });
 
-describe('what a job card lets its reader do', () => {
+describe("what a job's line lets its reader do", () => {
   it('is at the end of the job where there is room', () => {
     windowWidth(1200);
 

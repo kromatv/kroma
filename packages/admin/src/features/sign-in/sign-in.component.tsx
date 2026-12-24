@@ -1,7 +1,7 @@
 import type { FlowResult, ProviderId } from '@kromatv/client/sso';
 import { Denied, SaveBar, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, PageHeader, Section, useConfirm } from '@kromatv/ui/kit';
+import { ListRow, PageHeader, Section, useConfirm } from '@kromatv/ui/kit';
 import { type ComponentType, useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import {
@@ -51,11 +51,11 @@ function MethodItem({ method, index, state, draft }: Readonly<ItemProps>) {
 
 function MethodList({ state, draft }: Readonly<PageProps>) {
   return (
-    <Box gap={12}>
+    <ListRow.Group>
       {state.form.methods.map((method, index) => (
         <MethodItem key={method.key} method={method} index={index} state={state} draft={draft} />
       ))}
-    </Box>
+    </ListRow.Group>
   );
 }
 

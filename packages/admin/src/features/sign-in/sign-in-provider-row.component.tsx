@@ -8,10 +8,10 @@ import {
   Icon,
   ProviderMark,
   Row,
-  Surface,
   styles,
   Text,
   useBreakpoint,
+  useControlMetrics,
   useStyles,
 } from '@kromatv/ui/kit';
 import type { SignInDraft, SignInState } from '#admin/features/sign-in/sign-in-draft.hook';
@@ -21,7 +21,7 @@ import { markOf } from '#admin/shared/sign-in/sign-in-presets';
 import { ProviderSwitch } from '#admin/features/sign-in/sign-in-provider-switch.component';
 
 const sDefinition = styles({
-  header: { row: true, align: 'center', gap: 12, px: { base: 16, md: 20 }, py: 16 },
+  header: { row: true, align: 'center', gap: 12, py: 16 },
 });
 
 interface RowProps {
@@ -73,8 +73,9 @@ interface OpenerProps {
 
 function RowOpener({ provider: p, name, mark, onOpen }: Readonly<OpenerProps>) {
   const s = useStyles(sDefinition);
+  const { px } = useControlMetrics();
   return (
-    <Focusable style={s.header} label={name} onPress={onOpen}>
+    <Focusable style={[s.header, { paddingHorizontal: px }]} label={name} onPress={onOpen}>
       <Box center w={38} h={38} shrink={0}>
         <ProviderMark icon={p.icon} src={mark} size={30} />
       </Box>
@@ -90,17 +91,16 @@ export function ProviderRow({ provider: p, state, draft, place }: Readonly<RowPr
   const t = useT();
   const { apiBase } = useAdminHost();
   const phone = useBreakpoint() === 'base';
+  const { px } = useControlMetrics();
   const name = p.label || t('admin.signInUntitled');
   const mark = resolveImageUrl(apiBase, markOf(state.catalog, p.preset));
   return (
-    <Surface members elevated radius="xl" border="border">
-      <Row gap={{ base: 4, md: 12 }} pe={{ base: 16, md: 20 }}>
-        <Box grow={1} shrink={1} minW={0}>
-          <RowOpener provider={p} name={name} mark={mark} onOpen={() => draft.open(p.key)} />
-        </Box>
-        <MoveButtons name={name} {...place} />
-        {phone ? null : <ProviderSwitch provider={p} draft={draft} />}
-      </Row>
-    </Surface>
+    <Row gap={{ base: 4, md: 12 }} pe={px}>
+      <Box grow={1} shrink={1} minW={0}>
+        <RowOpener provider={p} name={name} mark={mark} onOpen={() => draft.open(p.key)} />
+      </Box>
+      <MoveButtons name={name} {...place} />
+      {phone ? null : <ProviderSwitch provider={p} draft={draft} />}
+    </Row>
   );
 }

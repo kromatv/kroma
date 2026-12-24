@@ -6,7 +6,6 @@ import {
   Button,
   Callout,
   styles,
-  Surface,
   type TableColumn,
   useBreakpoint,
   useStyles,
@@ -276,9 +275,5 @@ function TableEnd({ data, list }: Readonly<Pick<TableProps, 'data' | 'list'>>) {
 }
 
 function NoMatch() {
-  return (
-    <Surface elevated pad="none" border="border" py={28}>
-      <EmptyNote size="sm" icon="inbox" title="pipeline.noMatch" />
-    </Surface>
-  );
+  return <EmptyNote size="sm" icon="inbox" title="pipeline.noMatch" />;
 }
