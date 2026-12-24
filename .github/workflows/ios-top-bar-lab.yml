@@ -1,7 +1,7 @@
 name: iOS top bar lab
 on:
   push:
-    branches: [ci/ios-top-bar-lab-3]
+    branches: [ci/ios-top-bar-lab-4]
 concurrency:
   group: ios-top-bar-lab-${{ github.ref }}
   cancel-in-progress: true
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27, macos-26]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/lab-app /tmp/lab-zip
-          gh run download 51513562146 -n simulator-app-${{ matrix.os }} -D /tmp/lab-zip
+          gh run download 51513562146 -n simulator-app-macos-26 -D /tmp/lab-zip
           ditto -x -k /tmp/lab-zip/KROMA.app.zip /tmp/lab-app
           ls /tmp/lab-app
       - name: Take the pictures
