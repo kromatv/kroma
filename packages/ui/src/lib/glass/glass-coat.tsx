@@ -54,12 +54,13 @@ function edgeOver(flat: ViewStyle, { tint }: GlassWash, scope: StyleScope) {
 export function glassCoat(
   surface: StyleProp<ViewStyle>,
   Glass: ComponentType<GlassBackdropProps>,
-  { kind, scope }: Pick<FrostLook, 'kind' | 'scope'>,
+  look: Pick<FrostLook, 'kind' | 'scope'>,
 ): FrostCoat {
+  const { kind, scope } = look;
   const wash = kind === 'lens' ? lensWash : glassWash;
   const layerFor = (painted: StyleProp<ViewStyle>) => {
     const flat = StyleSheet.flatten([surface, painted]) ?? {};
-    const washed = wash(flat.backgroundColor, scope);
+    const washed = wash(flat.backgroundColor, look);
     return (
       <>
         <Glass kind={kind} {...washed} style={[wholeBox(flat, scope), cornersOf(flat)]} />

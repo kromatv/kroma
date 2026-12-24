@@ -37,7 +37,7 @@ describe('the letter under a finger', () => {
       </KitProvider>,
     );
 
-    expect(getByText('K')).toBeTruthy();
+    expect(getComputedStyle(getByText('K')).userSelect).toBe('none');
     expect(glass.mock.calls.map(([{ kind }]) => kind)).toEqual(['bar', 'lens']);
   });
 });

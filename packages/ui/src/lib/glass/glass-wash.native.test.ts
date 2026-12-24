@@ -3,8 +3,8 @@ import { KROMA_LIGHT } from '#ui/core';
 import { createStyleRuntime } from '#ui/core/style-runtime';
 import { glassWash, isPlainEdge, lensWash } from './glass-wash';
 
-const DARK = createStyleRuntime({ ground: 'dark' });
-const LIGHT = createStyleRuntime({ theme: KROMA_LIGHT });
+const DARK = { kind: 'pane', scope: createStyleRuntime({ ground: 'dark' }) } as const;
+const LIGHT = { kind: 'pane', scope: createStyleRuntime({ theme: KROMA_LIGHT }) } as const;
 
 describe('the wash of a glass', () => {
   it('is the theme ground for a surface that paints no fill', () => {
@@ -15,11 +15,18 @@ describe('the wash of a glass', () => {
     expect(glassWash(undefined, DARK)).toEqual(glassWash('transparent', DARK));
   });
 
-  it('is the light ground on paper, for dark ink', () => {
+  it('is a pure white on paper, for dark ink, though the ground there is an off-white', () => {
     expect(glassWash('transparent', LIGHT)).toEqual({
-      wash: 'rgba(255, 254, 251, 0.55)',
+      wash: 'rgba(255, 255, 255, 0.55)',
       tint: 'light',
     });
+  });
+
+  it('is heavier on the clear glass of a bar on paper, and only there', () => {
+    expect(glassWash('transparent', { ...LIGHT, kind: 'bar' }).wash).toBe(
+      'rgba(255, 255, 255, 0.7)',
+    );
+    expect(glassWash('transparent', { ...DARK, kind: 'bar' }).wash).toBe('rgba(18, 18, 22, 0.55)');
   });
 
   it('tops a light fill up with the ground', () => {
