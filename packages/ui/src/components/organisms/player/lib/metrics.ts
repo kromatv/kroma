@@ -1,12 +1,13 @@
 // How the player chrome fits itself to the stage it is drawn on. Every number
 // below is at design scale; `chromeMetrics` returns the multiplier to draw at.
 
+import { breakpoint } from '#ui/core/tokens';
 import type { ControlId } from './nav';
 
 export const CONTROL_SIZE: Record<ControlId, number> = {
-  rewind: 62,
+  rewind: 56,
   play: 80,
-  forward: 62,
+  forward: 56,
   next: 56,
   volume: 56,
   subtitles: 56,
@@ -26,8 +27,10 @@ export const GUTTER = 34;
 export const TRANSPORT_HEIGHT = 164;
 export const ROW_GAP = 24;
 export const TOP_BAR_HEIGHT = 96;
-export const TOP_ROW_FOOT = 72;
+export const TOP_BAR_PADDING = 26;
 export const CONTROLS_FOOT = 28;
+/** The disc every button of the top bar is, at any scale: the smallest comfortable touch target. */
+export const BAR_BUTTON = 44;
 
 const TRANSPORT: ReadonlySet<ControlId> = new Set<ControlId>(['rewind', 'play', 'forward']);
 
@@ -46,6 +49,8 @@ export interface ChromeMetrics {
   controls: ControlId[];
   rail: boolean;
   overflow: ControlId[];
+  /** The settings stand in the top bar, on a stage too narrow for them in the row. */
+  settingsInBar: boolean;
   clusterWidth: number;
 }
 
@@ -62,10 +67,15 @@ const SHED: readonly (readonly ControlId[])[] = [
   ['rewind', 'forward'],
 ];
 
+type Clusters = 1 | 2;
+
 interface RowFit {
   controls: ControlId[];
   rail: boolean;
+  clusters: Clusters;
 }
+
+const isPhone = (stageWidth: number): boolean => stageWidth > 0 && stageWidth < breakpoint.md;
 
 function rowWidth(
   ids: readonly ControlId[],
@@ -78,7 +88,7 @@ function rowWidth(
   return controls + Math.max(0, ids.length - 1) * gap;
 }
 
-function clusterWidth({ controls, rail }: RowFit): number {
+function clusterWidth({ controls, rail }: Omit<RowFit, 'clusters'>): number {
   return rowWidth(
     controls.filter((id) => !isTransport(id)),
     { gap: CLUSTER_GAP, rail },
@@ -87,11 +97,11 @@ function clusterWidth({ controls, rail }: RowFit): number {
 
 // Every way this row can be drawn, widest first: the design, the rail
 // collapsed, then one SHED step after another.
-function rowFits(row: readonly ControlId[]): [RowFit, ...RowFit[]] {
+function rowFits(row: readonly ControlId[], clusters: Clusters): [RowFit, ...RowFit[]] {
   let controls = [...row];
-  const fits: [RowFit, ...RowFit[]] = [{ controls, rail: true }];
+  const fits: [RowFit, ...RowFit[]] = [{ controls, rail: true, clusters }];
   if (controls.includes('volume')) {
-    fits.push({ controls, rail: false });
+    fits.push({ controls, rail: false, clusters });
   }
   for (const shed of SHED) {
     const next = controls.filter((id) => !shed.includes(id));
@@ -99,8 +109,11 @@ function rowFits(row: readonly ControlId[]): [RowFit, ...RowFit[]] {
     if (next.length === controls.length) {
       continue;
     }
+    if (shed.some(isTransport)) {
+      fits.push({ controls, rail: false, clusters: 1 });
+    }
     controls = next;
-    fits.push({ controls, rail: false });
+    fits.push({ controls, rail: false, clusters });
   }
   return fits;
 }
@@ -112,7 +125,7 @@ function designWidth(fit: RowFit): number {
     gap: TRANSPORT_GAP,
     rail: fit.rail,
   });
-  return GUTTER * 2 + transport + ROW_GAP * 2 + clusterWidth(fit);
+  return GUTTER * 2 + transport + ROW_GAP * 2 + clusterWidth(fit) * fit.clusters;
 }
 
 // An unmeasured stage (0) is treated as roomy, so the first frame draws the
@@ -133,11 +146,15 @@ function heightScale(stageHeight: number): number {
   if (stageHeight <= 0) {
     return 1;
   }
-  const ratio = stageHeight / (TOP_ROW_FOOT + TRANSPORT_HEIGHT + CONTROLS_FOOT);
+  const ratio = (stageHeight - BAR_BUTTON) / (TOP_BAR_PADDING + TRANSPORT_HEIGHT + CONTROLS_FOOT);
   return Math.max(MIN_SCALE, Math.min(1, quantize(ratio)));
 }
 
-function measure(fit: RowFit, scale: number, row: readonly ControlId[]): ChromeMetrics {
+function measure(
+  fit: RowFit,
+  scale: number,
+  row: readonly ControlId[],
+): Omit<ChromeMetrics, 'settingsInBar'> {
   return {
     scale,
     controls: fit.controls,
@@ -158,28 +175,37 @@ function quantize(scale: number): number {
  * control and ask again. The row never wraps onto a second line. The returned
  * `controls` is both what is drawn and what the nav machine steps through, so
  * nothing focusable is ever off screen. A short `stageHeight` shrinks the row
- * too, down to the same floor.
+ * too, down to the same floor. On a phone's width the settings go to the top bar,
+ * so the transport stands in the middle of the stage.
  */
 export function chromeMetrics(
   row: readonly ControlId[],
   stageWidth: number,
   stageHeight = 0,
 ): ChromeMetrics {
-  const fits = rowFits(row);
+  const settingsInBar = isPhone(stageWidth);
+  const drawn = settingsInBar ? row.filter((id) => id !== 'settings') : row;
+  const fits = rowFits(drawn, settingsInBar ? 2 : 1);
   let last = fits[0];
   for (const fit of fits) {
     last = fit;
     const scale = scaleFor(fit, stageWidth);
     if (scale >= MIN_SCALE) {
-      return measure(fit, Math.min(scale, heightScale(stageHeight)), row);
+      const shown = Math.min(scale, heightScale(stageHeight));
+      return { ...measure(fit, shown, drawn), settingsInBar };
     }
   }
   // Narrower than even the last row: hold the floor rather than shed play itself.
-  return measure(last, MIN_SCALE, row);
+  return { ...measure(last, MIN_SCALE, drawn), settingsInBar };
 }
 
 export function px(scale: number, size: number): number {
   return Math.round(size * scale);
+}
+
+/** Where the buttons of the top bar end, which is where the picture has the stage to itself. */
+export function topRowFoot(scale: number): number {
+  return px(scale, TOP_BAR_PADDING) + BAR_BUTTON;
 }
 
 export type Px = (size: number) => number;

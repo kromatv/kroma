@@ -1,6 +1,7 @@
 import type { DimensionValue } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { GUTTER } from '#ui/components/organisms/player/lib/metrics';
 import { FOCUS_SCALE } from '#ui/components/organisms/player/lib/style';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
@@ -37,7 +38,7 @@ export const UP_NEXT_GAP = 26;
  * original: three full-size stills arrive and the rest of the sheet is still
  * downloading, which on a television looks exactly like art that never loads. */
 export const UP_NEXT_ART_W = Math.round(
-  (1920 - 56 * 2 - UP_NEXT_GAP * (UP_NEXT_COLUMNS - 1)) / UP_NEXT_COLUMNS,
+  (1920 - GUTTER * 2 - UP_NEXT_GAP * (UP_NEXT_COLUMNS - 1)) / UP_NEXT_COLUMNS,
 );
 
 const sDefinition = styles({ card: { aspect: 16 / 9, radius: 'xl' } });

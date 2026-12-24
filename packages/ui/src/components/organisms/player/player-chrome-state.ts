@@ -1,10 +1,12 @@
 import type { PlayerNav } from './hooks/use-player-nav.hook';
 import type { StageLayout } from './hooks/use-stage-layout.hook';
-import { CONTROLS_FOOT, scaler, TOP_ROW_FOOT, TRANSPORT_HEIGHT } from './lib/metrics';
-import { PEEK_HEIGHT, type UpNextData } from './parts/up-next-sheet';
+import { CONTROLS_FOOT, scaler, topRowFoot, TRANSPORT_HEIGHT } from './lib/metrics';
+import { PEEK_HEIGHT, PEEK_TITLE_HEIGHT, type UpNextData } from './parts/up-next-sheet';
 
 const SKIP_GAP = 24;
 const SKIP_REST = 56;
+
+const PICTURE_ROOM = 120;
 
 const QUICK_VIEWS = ['audio', 'subtitles', 'chapters'] as const;
 
@@ -20,28 +22,31 @@ function hasUpNext(data: UpNextData): boolean {
   return data.nextEpisodes.length + data.recommendations.length > 0;
 }
 
-function fitsHeight(needed: number, stageHeight: number): boolean {
-  return stageHeight <= 0 || needed <= stageHeight;
+function peekFor(free: number, stageHeight: number): number {
+  if (stageHeight <= 0 || free >= PEEK_HEIGHT + PICTURE_ROOM) {
+    return PEEK_HEIGHT;
+  }
+  return free >= PEEK_TITLE_HEIGHT ? PEEK_TITLE_HEIGHT : 0;
 }
 
 const showsControls = ({ nav, over }: ChromeNow): boolean => !over && nav.revealed && !nav.overlay;
 
 /** Whether the controls and the up-next peek show, and how far up from the foot of the
- *  stage the controls stand, the skip pill floats and the cues keep clear. The peek
- *  gives way on a stage too short to hold it under the transport and the top bar, as a
- *  phone's picture above a docked panel is. */
+ *  stage the controls stand, the skip pill floats and the cues keep clear. */
 function controlEdges(now: ChromeNow) {
   const { upNext, layout } = now;
-  const px = scaler(layout.metrics.scale);
+  const { scale } = layout.metrics;
+  const px = scaler(scale);
   const shown = showsControls(now);
   const transport = layout.transportHeight || px(TRANSPORT_HEIGHT);
-  const peekNeeds = PEEK_HEIGHT + transport + px(TOP_ROW_FOOT);
-  const peekVisible = shown && hasUpNext(upNext) && fitsHeight(peekNeeds, layout.stageSize.height);
-  const bottomInset = peekVisible ? PEEK_HEIGHT : px(CONTROLS_FOOT);
+  const { height } = layout.stageSize;
+  const free = height - transport - topRowFoot(scale);
+  const peek = shown && hasUpNext(upNext) ? peekFor(free, height) : 0;
+  const bottomInset = peek || px(CONTROLS_FOOT);
   const clearance = bottomInset + transport + px(SKIP_GAP);
   return {
     shown,
-    peekVisible,
+    peek,
     bottomInset,
     introLift: shown ? clearance : px(SKIP_REST),
     cueClearance: shown ? clearance : 0,

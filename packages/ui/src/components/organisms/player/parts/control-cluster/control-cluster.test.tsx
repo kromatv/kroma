@@ -14,7 +14,7 @@ afterEach(cleanup);
 const speaker = () => screen.getByLabelText('Mute').querySelector('svg')?.innerHTML;
 
 function narrowRow(over: Partial<ControlClusterProps> = {}) {
-  const metrics = chromeMetrics(controlOrder(WEB_FLAGS, true), 720);
+  const metrics = chromeMetrics(controlOrder(WEB_FLAGS, true), 660);
   const props: ControlClusterProps = {
     playing: true,
     muted: false,

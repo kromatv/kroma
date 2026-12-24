@@ -1,4 +1,5 @@
 import type { PlayerView } from './hooks/use-player-root.hook';
+import { GUTTER, px } from './lib/metrics';
 import type { ControlId } from './lib/nav';
 import { PostPlay } from './parts/post-play';
 import { SettingsPanel } from './parts/settings-panel';
@@ -9,14 +10,16 @@ interface PlayerSheetsProps {
 }
 
 function NextSheet({ player }: Readonly<PlayerSheetsProps>) {
-  const { slots, nav, chrome, panelRef } = player;
+  const { slots, layout, nav, chrome, panelRef } = player;
   const { data, onPlay } = slots.upNext;
   return (
     <UpNextSheet
       ref={chrome.sheetOpen ? panelRef : null}
       data={data}
       open={chrome.sheetOpen}
-      revealed={chrome.peekVisible || chrome.sheetOpen}
+      revealed={chrome.peek !== 0 || chrome.sheetOpen}
+      peek={chrome.peek}
+      gutter={px(layout.metrics.scale, GUTTER)}
       onOpen={() => nav.openOverlay('sheet')}
       onClose={nav.closeOverlay}
       onPlay={(item: UpNextItem) => onPlay?.(item)}
