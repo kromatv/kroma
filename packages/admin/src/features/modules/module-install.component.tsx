@@ -1,3 +1,4 @@
+import type { StorePlan } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
@@ -140,6 +141,11 @@ function useCatalogIcons() {
   return { installed: modules ?? [], icons };
 }
 
+function requestOf(plan: StorePlan | null, id: string) {
+  const requested = plan?.modules.find((m) => m.id === plan.requested);
+  return { name: requested?.name ?? id, updating: Boolean(requested?.installedVersion) };
+}
+
 function showsRows(stage: InstallStage, rows: readonly ProgressRow[]): boolean {
   return stage === 'running' || (stage === 'error' && rows.length > 0);
 }
@@ -156,8 +162,7 @@ export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id 
   const { stage } = install;
   const asked = useInstallPlan(id, stage);
   const { plan } = asked;
-  const requested = plan?.modules.find((m) => m.id === plan.requested);
-  const updating = Boolean(requested?.installedVersion);
+  const { name, updating } = requestOf(plan, id);
   const rows = runningRows(plan, install.op);
   const subtitle =
     stage === 'plan' && plan ? planSubtitle(plan, asked.optional, fmt.bytes, t) : undefined;
@@ -169,7 +174,7 @@ export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id 
   return (
     <Dialog.Root
       open
-      title={dialogTitle(stage, requested?.name ?? id, updating, t)}
+      title={dialogTitle(stage, name, updating, t)}
       description={subtitle}
       onClose={close}
       width="md"

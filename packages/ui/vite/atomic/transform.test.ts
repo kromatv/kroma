@@ -147,6 +147,25 @@ export const B = (props) => <Box row {...props} />;`);
     ]);
   });
 
+  it.each([
+    ['row style="wide"', 'a style that is no expression'],
+    ['row=<b />', 'a JSXElement attribute'],
+    ['row={}', 'an empty attribute'],
+  ])('leaves a box written %s, and says why', (attributes, reason) => {
+    const out = run(`import { Box } from '@kromatv/ui/kit';
+export const A = () => <Box ${attributes} />;`);
+
+    expect(out?.code).toBeNull();
+    expect(out?.skipped.map((skip) => skip.reason)).toEqual([reason]);
+  });
+
+  it('leaves a box with no layout of its own, a namespaced attribute or not', () => {
+    const out = run(`import { Box } from '@kromatv/ui/kit';
+export const A = () => <Box testID="a" xml:lang="en" />;`);
+
+    expect(out).toBeNull();
+  });
+
   it('leaves alone a box that is not the kit box', () => {
     const out = run(`import { Box } from 'some-layout-lib';
 export const A = () => <Box row gap={4} />;`);

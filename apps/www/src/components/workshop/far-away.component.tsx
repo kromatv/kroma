@@ -13,7 +13,7 @@ const LiveFarAway = lazy(() =>
 
 const [CLOSEST, FARTHEST] = [1.15, 24];
 
-const WHOLE: Drawn = { hairs: 90_000, triangles: 197_592 };
+const WHOLE: Drawn = { hairs: 90_000, triangles: 181_956 };
 
 const COUNTED = ['hairs', 'triangles'] as const satisfies readonly (keyof Drawn)[];
 

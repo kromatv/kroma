@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ActivatePayload, Address, isOrigin, Origin, PublicKey, SendPayload } from './schemas';
+import {
+  ActivatePayload,
+  Address,
+  isOrigin,
+  isPrivateHost,
+  Origin,
+  PublicKey,
+  SendPayload,
+} from './schemas';
 
 describe('an origin', () => {
   it('is https anywhere, exactly the origin and nothing more', () => {
@@ -116,5 +124,55 @@ describe('a send request', () => {
       SendPayload.safeParse({ ...base, attachments: [{ ...logo, content: 'not+base64url/' }] })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('a host nobody on the public internet can be sent to', () => {
+  it.each([
+    'localhost',
+    'LOCALHOST',
+    '[::1]',
+    '[fc00::1]',
+    '[fd12::1]',
+    '10.0.0.1',
+    '10.255.255.255',
+    '127.0.0.1',
+    '127.1.2.3',
+    '192.168.0.1',
+    '172.16.0.1',
+    '172.31.255.255',
+    'nas.local',
+    'NAS.LAN',
+    'kroma.home.arpa',
+  ])('is %s', (host) => {
+    expect(isPrivateHost(host)).toBe(true);
+  });
+
+  it.each([
+    'kroma.example',
+    'localhost.example',
+    '[2001:db8::1]',
+    '[fe80::1]',
+    '9.0.0.1',
+    '11.0.0.1',
+    '126.0.0.1',
+    '128.0.0.1',
+    '192.167.0.1',
+    '192.169.0.1',
+    '193.168.0.1',
+    '172.15.0.1',
+    '172.32.0.1',
+    '171.16.0.1',
+    '169.254.1.1',
+    '100.64.0.1',
+    '10.0.0',
+    '10.0.0.1.2',
+    '10.0.0.x',
+    '10.0.0.1234',
+    '10..0.1',
+    'local',
+    '',
+  ])('is not %s', (host) => {
+    expect(isPrivateHost(host)).toBe(false);
   });
 });

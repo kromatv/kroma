@@ -1,0 +1,34 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/bench/main.tsx", "clients/bench/mount.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["clients/bench/mount.tsx"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["clients/bench/mount.tsx"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["clients/bench/mount.tsx"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["clients/bench/mount.tsx"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

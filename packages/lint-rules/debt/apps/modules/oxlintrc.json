@@ -1,0 +1,73 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "apps/modules/src/components/module-card.component.tsx",
+        "apps/modules/src/routes/module.$id.tsx"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/modules/src/components/module-card.component.tsx",
+        "apps/modules/src/components/module-search.component.tsx",
+        "apps/modules/src/routes/index.tsx",
+        "apps/modules/src/routes/module.$id.tsx"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/modules/src/lib/api.test.ts",
+        "apps/modules/src/lib/get-module.test.ts",
+        "apps/modules/src/lib/icon.test.ts",
+        "apps/modules/src/lib/releases.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["apps/modules/src/lib/releases.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/modules/src/components/module-card.test.tsx",
+        "apps/modules/src/lib/api.test.ts",
+        "apps/modules/src/lib/get-module.test.ts",
+        "apps/modules/src/lib/registry.ts",
+        "apps/modules/src/lib/releases.ts",
+        "apps/modules/src/lib/source.ts",
+        "apps/modules/src/server.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["apps/modules/src/lib/registry.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/modules/src/components/module-card.test.tsx",
+        "apps/modules/src/lib/api.test.ts",
+        "apps/modules/src/lib/releases.ts",
+        "apps/modules/src/lib/source.ts",
+        "apps/modules/src/server.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

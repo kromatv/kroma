@@ -1,0 +1,11 @@
+{
+  "eslint/complexity": {
+    "packages/lan-beacon/index.test.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/lan-beacon/lan-beacon.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/lan-beacon/index.test.ts": 3
+  }
+}

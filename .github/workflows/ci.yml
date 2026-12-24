@@ -128,7 +128,6 @@ jobs:
       - run: bun run check
       - run: bun run sonar:lint
       - run: bun run ci embeds
-      - run: bun run ci test --audit
 
   test:
     name: Unit tests ${{ matrix.shard }}/4

@@ -8,8 +8,8 @@ const THICK = 0.075;
 const GAP = 0.003;
 
 const TURN = Math.PI / 3;
-const AROUND = 64;
-const ACROSS = 40;
+const AROUND = 16;
+const ACROSS = 24;
 
 /** How square the edge of the ring is: 1 is a half circle, 0 a box. */
 const SQUARE = 0.42;

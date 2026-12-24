@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { catalogsByLocale, namespaceOf, parseCatalogPath, sourcesByFile } from './layout';
 
 describe('parseCatalogPath', () => {
@@ -48,6 +48,14 @@ describe('catalogsByLocale', () => {
 });
 
 describe('sourcesByFile', () => {
+  it('leaves out a loader whose path is no catalog', () => {
+    const load = vi.fn(() => Promise.resolve({}));
+
+    expect(sourcesByFile({ './i18n.json': load, './en/nav.json': load })).toEqual({
+      nav: { en: load },
+    });
+  });
+
   it('regroups per-file loaders by catalog file, then by locale', async () => {
     const en = () => Promise.resolve({ 'admin.title': 'Console' });
     const fr = () => Promise.resolve({ 'admin.title': 'Console (fr)' });

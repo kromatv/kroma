@@ -4,7 +4,8 @@ use kroma::domain::{Kind, MediaFile, MediaItem, Show};
 use std::path::PathBuf;
 
 use super::files::current_abs;
-use super::naming::{self, NameContext, NamingTemplates};
+use super::naming::{self, NameContext};
+use super::OrganizeInputs;
 
 // Proper display title + year per show id, preferring the enriched TMDB
 // metadata over the parsed folder name (so a rename produces "Breaking Bad",
@@ -33,59 +34,66 @@ fn year_of(date: Option<&str>) -> Option<u32> {
     date.and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
 }
 
-// The naming context + display title for one library file, or `None` if it
-// can't be placed (loose video, missing episode numbers...).
-pub(super) fn expected_rel(
-    tpl: &NamingTemplates,
-    item: &MediaItem,
-    file: &MediaFile,
-    shows_by_id: &HashMap<String, (String, Option<u32>)>,
-) -> Option<(PathBuf, String)> {
-    let abs = current_abs(file)?;
-    let ext = abs.extension()?.to_str()?.to_string();
-    let parsed = kroma_scene::parse_release_name(abs.file_stem()?.to_str()?);
-    // The quality + MediaInfo fields shared by movies and episodes: resolution/
-    // codec/streams from the probe, source/group/proper from the current name.
-    let base = quality_ctx(file, &parsed);
-    let (imdb_id, tmdb_id) = item_ids(item);
+impl OrganizeInputs {
+    // The path under its library folder and the display title of one file, or
+    // `None` if it can't be placed (loose video, missing episode numbers...).
+    pub(super) fn expected(&self, item: &MediaItem, file: &MediaFile) -> Option<(PathBuf, String)> {
+        let abs = current_abs(file)?;
+        let ext = abs.extension()?.to_str()?;
+        let base = base_ctx(item, file, abs.file_stem()?.to_str()?);
+        match item.kind {
+            Kind::Movie | Kind::Video => Some(self.film(item, base, ext)),
+            Kind::Episode => self.episode(item, base, ext),
+        }
+    }
 
-    match item.kind {
-        Kind::Movie | Kind::Video => {
-            let title = movie_title(item);
-            let ctx = NameContext {
-                title: title.clone(),
-                year: item.year,
-                imdb_id,
-                tmdb_id,
-                ..base
-            };
-            Some((tpl.movie_rel_path(&ctx, &ext), title))
+    fn film(&self, item: &MediaItem, base: NameContext, ext: &str) -> (PathBuf, String) {
+        let ctx = NameContext {
+            title: movie_title(item),
+            year: item.year,
+            ..base
+        };
+        (self.tpl.movie_rel_path(&ctx, ext), ctx.title)
+    }
+
+    fn episode(&self, item: &MediaItem, base: NameContext, ext: &str) -> Option<(PathBuf, String)> {
+        let (season, episode) = (item.season?, item.episode?);
+        let (title, year) = self.show_of(item)?;
+        let ctx = NameContext {
+            title,
+            year,
+            season: Some(season),
+            episode: Some(episode),
+            episode_title: item.episode_title.clone(),
+            ..base
+        };
+        let named = format!("{} S{season:02}E{episode:02}", ctx.title);
+        Some((self.tpl.episode_rel_path(&ctx, ext), named))
+    }
+
+    // Proper show title + year from the enriched show, falling back to the
+    // episode item's own parsed show title.
+    fn show_of(&self, item: &MediaItem) -> Option<(String, Option<u32>)> {
+        let enriched = item
+            .show_id
+            .as_ref()
+            .and_then(|id| self.shows_by_id.get(id));
+        match enriched {
+            Some(show) => Some(show.clone()),
+            None => Some((item.show_title.clone()?, item.year)),
         }
-        Kind::Episode => {
-            let (season, episode) = (item.season?, item.episode?);
-            // Proper show title + year from the enriched show, falling back to
-            // the episode item's own parsed show title.
-            let (show_title, year) = item
-                .show_id
-                .as_ref()
-                .and_then(|id| shows_by_id.get(id))
-                .cloned()
-                .or_else(|| item.show_title.clone().map(|t| (t, item.year)))?;
-            let ctx = NameContext {
-                title: show_title.clone(),
-                year,
-                season: Some(season),
-                episode: Some(episode),
-                episode_title: item.episode_title.clone(),
-                imdb_id,
-                tmdb_id,
-                ..base
-            };
-            Some((
-                tpl.episode_rel_path(&ctx, &ext),
-                format!("{show_title} S{season:02}E{episode:02}"),
-            ))
-        }
+    }
+}
+
+// The ids, quality and MediaInfo fields films and episodes share: resolution,
+// codec and streams from the probe, source, group and proper from the name the
+// file has now.
+fn base_ctx(item: &MediaItem, file: &MediaFile, stem: &str) -> NameContext {
+    let (imdb_id, tmdb_id) = item_ids(item);
+    NameContext {
+        imdb_id,
+        tmdb_id,
+        ..quality_ctx(file, &kroma_scene::parse_release_name(stem))
     }
 }
 

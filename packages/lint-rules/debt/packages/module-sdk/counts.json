@@ -1,0 +1,67 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/module-sdk/src/admin/action-control.component.tsx": 1,
+    "packages/module-sdk/src/admin/control.component.tsx": 1,
+    "packages/module-sdk/src/admin/secret-input.component.tsx": 1,
+    "packages/module-sdk/src/use-sorted-table.hook.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/module-sdk/src/registry.ts": 1
+  },
+  "eslint/no-console": {
+    "packages/module-sdk/src/registry.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/module-sdk/src/admin/settings.test.tsx": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/module-sdk/src/registry.ts": 2
+  },
+  "react/jsx-no-constructed-context-values": {
+    "packages/module-sdk/src/scope.tsx": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/module-sdk/src/admin/hooks.test.tsx": 8,
+    "packages/module-sdk/src/admin/page-states.component.tsx": 2,
+    "packages/module-sdk/src/admin/setting-actions.test.ts": 5,
+    "packages/module-sdk/src/admin/settings.test.tsx": 12,
+    "packages/module-sdk/src/bus.ts": 1,
+    "packages/module-sdk/src/define.test.ts": 2,
+    "packages/module-sdk/src/registry.test.ts": 4,
+    "packages/module-sdk/src/registry.ts": 1,
+    "packages/module-sdk/src/scope.tsx": 2,
+    "packages/module-sdk/src/scope.types.test.ts": 1,
+    "packages/module-sdk/src/shared.ts": 1,
+    "packages/module-sdk/src/slot.test.tsx": 4,
+    "packages/module-sdk/src/slot.tsx": 1,
+    "packages/module-sdk/src/ui/table.test.tsx": 1,
+    "packages/module-sdk/vite.test.ts": 1
+  },
+  "typescript/no-generated-empty-object-type": {
+    "packages/module-sdk/src/module.ts": 1,
+    "packages/module-sdk/src/scope.tsx": 1,
+    "packages/module-sdk/src/scope.types.test.ts": 1
+  },
+  "typescript/no-unnecessary-type-assertion": {
+    "packages/module-sdk/src/admin/setting-actions.test.ts": 1,
+    "packages/module-sdk/src/scope.tsx": 1
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "packages/module-sdk/src/events.hook.tsx": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/module-sdk/src/admin/hooks.test.tsx": 5,
+    "packages/module-sdk/src/admin/page-states.component.tsx": 1,
+    "packages/module-sdk/src/admin/setting-actions.test.ts": 4,
+    "packages/module-sdk/src/admin/settings.test.tsx": 12,
+    "packages/module-sdk/src/define.test.ts": 1,
+    "packages/module-sdk/src/registry.test.ts": 3,
+    "packages/module-sdk/src/registry.ts": 1,
+    "packages/module-sdk/src/scope.tsx": 1,
+    "packages/module-sdk/src/scope.types.test.ts": 1,
+    "packages/module-sdk/src/slot.test.tsx": 3,
+    "packages/module-sdk/src/slot.tsx": 1,
+    "packages/module-sdk/src/ui/table.test.tsx": 1,
+    "packages/module-sdk/vite.test.ts": 1
+  }
+}

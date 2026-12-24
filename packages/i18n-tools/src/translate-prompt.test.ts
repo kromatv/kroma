@@ -35,3 +35,9 @@ describe('Answer', () => {
     expect(Answer.safeParse({ translations: [{ key: 'a' }] }).success).toBe(false);
   });
 });
+
+describe('a language with no English name', () => {
+  it('is named by its code alone', () => {
+    expect(task({ ...REQUEST, locale: 'qxx' })).toContain('Target language: qxx\n');
+  });
+});

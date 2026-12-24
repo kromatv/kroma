@@ -26,6 +26,17 @@ function ratioOf(stageId: string): number | null {
   return rect.height > 0 ? rect.width / rect.height : null;
 }
 
+function observe(node: Element | null | undefined, read: () => void): ResizeObserver | null {
+  if (!node || typeof ResizeObserver === 'undefined') {
+    return null;
+  }
+  const observer = new ResizeObserver(read);
+  observer.observe(node);
+  return observer;
+}
+
+const isSame = (a: number | null, b: number) => a !== null && Math.abs(a - b) < 1e-4;
+
 /** The stage's width / height, read off the element the chrome draws on. */
 export function useStageRatio(stageId: string, measured: number): number {
   const [ratio, setRatio] = useState<number | null>(null);
@@ -33,16 +44,13 @@ export function useStageRatio(stageId: string, measured: number): number {
     const win = webWindow();
     const read = () => {
       const next = ratioOf(stageId);
-      if (next != null) {
-        setRatio((prev) => (prev != null && Math.abs(prev - next) < 1e-4 ? prev : next));
+      if (next !== null) {
+        setRatio((prev) => (isSame(prev, next) ? prev : next));
       }
     };
     read();
     win?.addEventListener('resize', read);
-    const node = webDocument()?.getElementById(stageId);
-    const observer =
-      node && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null;
-    observer?.observe(node as Element);
+    const observer = observe(webDocument()?.getElementById(stageId), read);
     return () => {
       win?.removeEventListener('resize', read);
       observer?.disconnect();

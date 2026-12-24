@@ -9,6 +9,8 @@
 // The TV's dev shell points at this machine, so serve the production build on
 // :5174 first (bunx vite preview --host).
 
+import { bottomUp, type CpuProfile } from './perf-cpuprofile';
+
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string): string => {
   const at = args.indexOf(`--${name}`);
@@ -177,55 +179,6 @@ const SCENARIOS: Record<string, () => Promise<void>> = {
   },
   idle: () => wait(RECORD_MS),
 };
-
-interface CpuProfileNode {
-  id: number;
-  callFrame: { functionName: string; url: string; lineNumber: number };
-}
-interface CpuProfile {
-  nodes: CpuProfileNode[];
-  startTime: number;
-  endTime: number;
-  samples?: number[];
-  timeDeltas?: number[];
-}
-
-function bottomUp(profile: CpuProfile): { label: string; ms: number; pct: number }[] {
-  const byNode = new Map<number, CpuProfileNode>();
-  for (const n of profile.nodes) {
-    byNode.set(n.id, n);
-  }
-  const total = Math.max(1, profile.endTime - profile.startTime) / 1000;
-
-  const self = new Map<number, number>();
-  const samples = profile.samples ?? [];
-  const deltas = profile.timeDeltas ?? [];
-  for (let i = 0; i < samples.length; i += 1) {
-    const id = samples[i];
-    self.set(id, (self.get(id) ?? 0) + Math.max(0, (deltas[i] ?? 0) / 1000));
-  }
-
-  const merged = new Map<string, number>();
-  for (const [id, ms] of self) {
-    const frame = byNode.get(id)?.callFrame;
-    if (!frame) {
-      continue;
-    }
-    const where = frame.url ? frame.url.split('/').pop() : '';
-    const name = frame.functionName || '(anonymous)';
-    merged.set(
-      where ? `${name}  ${where}:${frame.lineNumber + 1}` : name,
-      (merged.get(where ? `${name}  ${where}:${frame.lineNumber + 1}` : name) ?? 0) + ms,
-    );
-  }
-  return [...merged]
-    .map(([label, ms]) => ({
-      label,
-      ms: Math.round(ms),
-      pct: Math.round((ms / total) * 1000) / 10,
-    }))
-    .sort((a, b) => b.ms - a.ms);
-}
 
 const scenario = SCENARIOS[SCENARIO];
 if (!scenario) {

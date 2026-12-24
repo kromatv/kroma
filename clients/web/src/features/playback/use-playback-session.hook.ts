@@ -1,6 +1,6 @@
 import { usePlaybackHeartbeat } from '@kromatv/ui';
 import type { RefObject } from 'react';
-import { type BrowserName, browserName } from '#web/features/playback/browser-name';
+import { type BrowserName, browserName } from '#web/features/playback/stats/browser-name';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { apiBase } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';

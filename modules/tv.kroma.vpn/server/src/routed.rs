@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -36,23 +37,9 @@ impl Vpn {
     /// config in the router, none for the default config, which the default
     /// bridge already carries, and none at all without a default tunnel.
     pub async fn apply_routed(self: &Arc<Self>, host: &dyn HostCtx) {
-        let default_config = host.setting_str("vpnWgConfig", "");
-        let wanted = if default_config.trim().is_empty() || self.stopping.load(Ordering::SeqCst) {
-            Vec::new()
-        } else {
-            wanted(&self.dir(), &default_config, base_port(host))
-        };
+        let wanted = self.wanted_routes(host);
         let mut routed = self.routed.lock().await;
-        let stale: Vec<String> = routed
-            .iter()
-            .filter(|(id, held)| !wanted.iter().any(|w| &w.id == *id && w.port == held.port))
-            .map(|(id, _)| id.clone())
-            .collect();
-        for id in stale {
-            if let Some(held) = routed.remove(&id) {
-                retire_routed(held).await;
-            }
-        }
+        retire_stale(&mut routed, &wanted).await;
         let missing: Vec<Wanted> = wanted
             .into_iter()
             .filter(|w| !routed.contains_key(&w.id))
@@ -60,23 +47,37 @@ impl Vpn {
         if missing.is_empty() {
             return;
         }
-        let bin = match provision::ensure(&self.data_dir).await {
-            Ok(bin) => bin,
-            Err(e) => {
-                tracing::warn!(error = %e, "wireguard bridge failed to start");
-                return;
+        match provision::ensure(&self.data_dir).await {
+            Ok(bin) => {
+                for one in missing {
+                    self.route(&mut routed, one, &bin).await;
+                }
             }
-        };
-        for Wanted { id, config, port } in missing {
-            let bridge = Bridge::new(self.dir().join("net").join(&id), self.dir());
-            let generation = bridge.retire().await;
-            match bridge.launch(generation, bin.clone(), config, port).await {
-                Ok(()) => {
-                    routed.insert(id, Routed { bridge, port });
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, port, "routed wireguard bridge failed to start")
-                }
+            Err(e) => tracing::warn!(error = %e, "wireguard bridge failed to start"),
+        }
+    }
+
+    fn wanted_routes(&self, host: &dyn HostCtx) -> Vec<Wanted> {
+        let default_config = host.setting_str("vpnWgConfig", "");
+        if default_config.trim().is_empty() || self.stopping.load(Ordering::SeqCst) {
+            return Vec::new();
+        }
+        wanted(&self.dir(), &default_config, base_port(host))
+    }
+
+    async fn route(&self, routed: &mut BTreeMap<String, Routed>, one: Wanted, bin: &str) {
+        let Wanted { id, config, port } = one;
+        let bridge = Bridge::new(self.dir().join("net").join(&id), self.dir());
+        let generation = bridge.retire().await;
+        match bridge
+            .launch(generation, bin.to_owned(), config, port)
+            .await
+        {
+            Ok(()) => {
+                routed.insert(id, Routed { bridge, port });
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, port, "routed wireguard bridge failed to start")
             }
         }
     }
@@ -94,6 +95,19 @@ impl Vpn {
     }
 }
 
+async fn retire_stale(routed: &mut BTreeMap<String, Routed>, wanted: &[Wanted]) {
+    let stale: Vec<String> = routed
+        .iter()
+        .filter(|(id, held)| !wanted.iter().any(|w| &w.id == *id && w.port == held.port))
+        .map(|(id, _)| id.clone())
+        .collect();
+    for id in stale {
+        if let Some(held) = routed.remove(&id) {
+            retire_routed(held).await;
+        }
+    }
+}
+
 pub(crate) async fn retire_routed(held: Routed) {
     held.bridge.retire().await;
     let dir = held.bridge.dir.clone();
@@ -107,8 +121,8 @@ fn drop_files(dir: &Path) -> std::io::Result<()> {
 #[cfg(all(test, unix))]
 mod tests {
     use crate::test_support::{configured_host, install_script, vpn_for, RUNNING};
-    use kroma::testing::StubHost;
     use kroma::host::HostCtx;
+    use kroma::testing::StubHost;
 
     fn other_config(server: &str) -> String {
         format!("[Interface]\nPrivateKey = OTHER\nAddress = 10.2.0.2/32\n[Peer]\n# {server}\nPublicKey = P\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.9:51820\n")

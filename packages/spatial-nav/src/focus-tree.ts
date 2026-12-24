@@ -101,27 +101,12 @@ export class FocusTree {
     if (this.nodes.has(id)) {
       return;
     }
-    const parent = config.parent ?? null;
-    const slot = this.slots.get(parent) ?? 0;
-    const index = config.index ?? slot;
-    this.slots.set(parent, Math.max(slot, index + 1));
-    this.sequence += 1;
-    const node: TreeNode = {
-      id,
-      parent,
-      index,
-      seq: this.sequence,
-      focusable: config.focusable ?? false,
-      orientation: config.orientation ?? null,
-      alignInGrid: config.alignInGrid ?? false,
-      config,
-      activeChild: null,
-    };
+    const node = this.nodeFor(id, config);
     this.nodes.set(id, node);
-    if (parent === null || this.nodes.has(parent)) {
+    if (node.parent === null || this.nodes.has(node.parent)) {
       this.link(node);
     } else {
-      this.hold(parent, node);
+      this.hold(node.parent, node);
     }
     this.attachHeld(id);
   }
@@ -174,6 +159,29 @@ export class FocusTree {
       parent.activeChild = child.id;
       child = parent;
     }
+  }
+
+  private nodeFor(id: string, config: NodeConfig): TreeNode {
+    const { parent = null, focusable = false, orientation = null, alignInGrid = false } = config;
+    this.sequence += 1;
+    return {
+      id,
+      parent,
+      index: this.takeSlot(parent, config.index),
+      seq: this.sequence,
+      focusable,
+      orientation,
+      alignInGrid,
+      config,
+      activeChild: null,
+    };
+  }
+
+  private takeSlot(parent: string | null, declared: number | undefined): number {
+    const free = this.slots.get(parent) ?? 0;
+    const index = declared ?? free;
+    this.slots.set(parent, Math.max(free, index + 1));
+    return index;
   }
 
   private parentOf(node: TreeNode): TreeNode | undefined {

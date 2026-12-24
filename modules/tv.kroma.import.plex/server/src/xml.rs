@@ -23,28 +23,29 @@ impl Element {
         let mut reader = Reader::from_str(text);
         let mut open: Vec<Element> = Vec::new();
         loop {
-            match reader.read_event()? {
-                Event::Start(tag) => {
-                    if open.len() >= MAX_DEPTH {
-                        bail!("the answer nests past {MAX_DEPTH} elements");
-                    }
-                    open.push(Self::opened(&tag));
-                }
-                Event::Empty(tag) => match open.last_mut() {
-                    Some(parent) => parent.children.push(Self::opened(&tag)),
-                    None => return Ok(Self::opened(&tag)),
-                },
-                Event::End(_) => {
-                    let closed = open.pop().ok_or_else(|| anyhow!("an unopened element"))?;
-                    match open.last_mut() {
-                        Some(parent) => parent.children.push(closed),
-                        None => return Ok(closed),
-                    }
-                }
-                Event::Eof => bail!("the answer holds no complete element"),
-                _ => {}
+            let Some(closed) = Self::closed_by(&reader.read_event()?, &mut open)? else {
+                continue;
+            };
+            match open.last_mut() {
+                Some(parent) => parent.children.push(closed),
+                None => return Ok(closed),
             }
         }
+    }
+
+    // The element `event` completes, when it completes one. One it opens joins `open`.
+    fn closed_by(event: &Event<'_>, open: &mut Vec<Self>) -> Result<Option<Self>> {
+        match event {
+            Event::Start(_) if open.len() == MAX_DEPTH => {
+                bail!("the answer nests past {MAX_DEPTH} elements")
+            }
+            Event::Start(tag) => open.push(Self::opened(tag)),
+            Event::Empty(tag) => return Ok(Some(Self::opened(tag))),
+            Event::End(_) => return Ok(open.pop()),
+            Event::Eof => bail!("the answer holds no complete element"),
+            _ => {}
+        }
+        Ok(None)
     }
 
     fn opened(tag: &BytesStart<'_>) -> Self {

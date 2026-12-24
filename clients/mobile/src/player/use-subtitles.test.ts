@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { MediaItem } from '@kromatv/client/media';
+import { DownloadedSub } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,23 @@ const client = fakeClient({
   },
   subtitles: { downloaded: async () => [] },
 });
+
+const generated = DownloadedSub.parse({
+  id: 'sub-1',
+  language: 'en',
+  label: 'English',
+  provider: 'whisper',
+  url: 'https://media.test/generated.vtt',
+});
+
+const listing = (downloaded: () => Promise<DownloadedSub[]>) =>
+  fakeClient({
+    media: {
+      subtitleUrl: () => 'https://media.test/track.vtt',
+      artwork: { resolve: (url) => url ?? null },
+    },
+    subtitles: { downloaded },
+  });
 
 const item = {
   id: 'film',
@@ -41,7 +59,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('subtitle selection on mobile', () => {
   it('prefers full dialogue and preserves source indices after removing image tracks', async () => {
-    const { result } = renderHook(() => useSubtitles(client, item, undefined, 'fr'));
+    const { result } = renderHook(() => useSubtitles({ client, item, preferredLanguage: 'fr' }));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.active).toBe(2);
     expect(result.current.tracks.map((track) => track.index)).toEqual([1, 2]);
@@ -55,7 +73,7 @@ describe('subtitle selection on mobile', () => {
       'fetch',
       vi.fn(async () => ({ ok: true, text: async () => 'WEBVTT\n\n' })),
     );
-    const { result } = renderHook(() => useSubtitles(client, item));
+    const { result } = renderHook(() => useSubtitles({ client, item }));
     act(() => result.current.pick(1));
     await waitFor(() => expect(result.current.failed.has(1)).toBe(true));
     expect(result.current.active).toBeNull();
@@ -70,7 +88,7 @@ describe('subtitle selection on mobile', () => {
       vi.fn(async () => ({ ok: true, text: async () => oversized })),
     );
 
-    const { result } = renderHook(() => useSubtitles(client, item));
+    const { result } = renderHook(() => useSubtitles({ client, item }));
     act(() => result.current.pick(1));
 
     await waitFor(() => expect(result.current.failed.has(1)).toBe(true));
@@ -84,11 +102,76 @@ describe('subtitle selection on mobile', () => {
         { index: 2, language: 'fr', title: 'SDH', path: 'file:///full.vtt' },
       ],
     } as DownloadEntry;
-    const { result } = renderHook(() => useSubtitles(client, item, offline, 'fr'));
+    const { result } = renderHook(() =>
+      useSubtitles({ client, item, offline, preferredLanguage: 'fr' }),
+    );
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.active).toBe(2);
     expect(result.current.tracks[1].title).toBe('SDH');
     expect(fetch).not.toHaveBeenCalled();
     expect(local.readAsStringAsync).toHaveBeenCalledWith('file:///full.vtt');
+  });
+
+  it('offers the generated tracks once the server lists them', async () => {
+    const withGenerated = listing(async () => [generated]);
+
+    const { result } = renderHook(() => useSubtitles({ client: withGenerated, item }));
+
+    await waitFor(() => expect(result.current.tracks).toHaveLength(3));
+  });
+
+  it('keeps the tracks of the title when the generated ones cannot be listed', async () => {
+    const downloaded = vi.fn(() => Promise.reject(new Error('offline')));
+    const unlisted = listing(downloaded);
+
+    const { result } = renderHook(() => useSubtitles({ client: unlisted, item }));
+
+    await waitFor(() => expect(downloaded).toHaveBeenCalledOnce());
+    expect(result.current.tracks.map(({ index }) => index)).toEqual([1, 2]);
+  });
+
+  it('marks a track the server refuses unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, text: async () => vtt })),
+    );
+
+    const { result } = renderHook(() => useSubtitles({ client, item, preferredLanguage: 'fr' }));
+
+    await waitFor(() => expect(result.current.failed.has(2)).toBe(true));
+    expect(result.current.active).toBeNull();
+  });
+
+  it('says nothing once subtitles are turned off', async () => {
+    const { result } = renderHook(() => useSubtitles({ client, item, preferredLanguage: 'fr' }));
+    await waitFor(() => expect(result.current.cueAt(2)).toBe('Hello'));
+
+    act(() => result.current.pick(null));
+
+    expect(result.current.active).toBeNull();
+    expect(result.current.cueAt(2)).toBe('');
+  });
+
+  it('opens on the track of the file, never on a generated one', async () => {
+    const offline: DownloadEntry = {
+      itemId: 'film',
+      item,
+      fileUri: 'file:///film.mp4',
+      posterUrl: null,
+      backdropUrl: null,
+      sizeBytes: 1,
+      downloadedAt: '2026-01-01T00:00:00Z',
+      subs: [
+        { index: 1000, language: 'fr', ai: true, path: 'file:///generated.vtt' },
+        { index: 2, language: 'fr', path: 'file:///full.vtt' },
+      ],
+    };
+
+    const { result } = renderHook(() =>
+      useSubtitles({ client, item, offline, preferredLanguage: 'fr' }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.active).toBe(2);
   });
 });

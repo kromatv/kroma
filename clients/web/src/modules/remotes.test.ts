@@ -1,6 +1,7 @@
 import { ModuleRegistry, SHARED_GLOBAL } from '@kromatv/module-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRuntimeRemotes, type RemoteLoaders } from './remotes';
+import type { RemoteLoaders } from './remote-loaders';
+import { createRuntimeRemotes } from './remotes';
 
 const WIN = { location: { origin: 'http://localhost:3000' } };
 

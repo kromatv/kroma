@@ -1,0 +1,14 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/mdns-beacon/src/mdns-beacon.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/mdns-beacon/src/index.test.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/mdns-beacon/src/index.test.ts": 6
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/mdns-beacon/src/index.test.ts": 5
+  }
+}

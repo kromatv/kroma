@@ -20,10 +20,14 @@ function accepts(file: File, accept: string | undefined): boolean {
     });
 }
 
-/** Split what arrived into what the zone takes and what it turns away. */
+type Rules = Pick<DropzoneRootProps, 'accept' | 'maxSize' | 'multiple'>;
+
+/** Split what arrived into what the zone takes and what it turns away. A
+ *  single-file zone takes the first and says nothing about the rest: no rule
+ *  turned them away, they were not asked for. */
 export function sift(
   files: readonly File[],
-  { accept, maxSize, multiple }: Pick<DropzoneRootProps, 'accept' | 'maxSize' | 'multiple'>,
+  { accept, maxSize, multiple }: Rules,
 ): { taken: File[]; turned: DropzoneRejection[] } {
   const taken: File[] = [];
   const turned: DropzoneRejection[] = [];
@@ -38,7 +42,19 @@ export function sift(
     }
     taken.push(file);
   }
-  // A single-file zone takes the first and says nothing about the rest: they
-  // were not rejected by a rule, they were simply not asked for.
   return { taken: multiple ? taken : taken.slice(0, 1), turned };
+}
+
+/** Sifts what arrived and reports each half, where there is one. */
+export function handOver(
+  files: Iterable<File> | null,
+  { onDrop, onReject, ...rules }: Rules & Pick<DropzoneRootProps, 'onDrop' | 'onReject'>,
+): void {
+  const { taken, turned } = sift([...(files ?? [])], rules);
+  if (turned.length > 0) {
+    onReject?.(turned);
+  }
+  if (taken.length > 0) {
+    onDrop?.(taken);
+  }
 }

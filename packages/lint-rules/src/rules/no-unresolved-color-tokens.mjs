@@ -1,15 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { defineRule } from '../define-rule.mjs';
+import { tokensIn } from './kit-colour-tokens.mjs';
 
-const PALETTE = new URL('../../../ui/src/core/tokens/colors.ts', import.meta.url);
 const RAW_SOURCES =
   /^(?:react-native|react-native-svg|react-native-web|#ui\/lib\/host\/svg(?:\.component)?)$/;
 const COLOUR_ATTRIBUTE = /^(?:color|fill|stroke|bgcolor)$|Color$|-color$/;
 const COLOUR_KEYS = new Set(['color', 'background', 'fill', 'stroke', 'boxShadow', 'textShadow']);
 const EDGE_KEY = /^(?:border|outline)(?:Top|Right|Bottom|Left|Block|Inline)?(?:Start|End)?$/;
 const CANVAS_PAINT = new Set(['fillStyle', 'strokeStyle', 'shadowColor']);
-const TOKEN_WORD = /^([A-Za-z][A-Za-z0-9]*)(\/\d+(?:\.\d+)?)?$/;
-const CSS_KEYWORDS = new Set(['text']);
 const WRAPPERS = new Set([
   'TSAsExpression',
   'TSSatisfiesExpression',
@@ -17,22 +14,6 @@ const WRAPPERS = new Set([
   'ParenthesizedExpression',
   'JSXExpressionContainer',
 ]);
-const palette = { names: null };
-
-/** Reads the kit's colour token names from the palette's source of truth. */
-export function paletteNames(source = readFileSync(PALETTE, 'utf8')) {
-  const block = /export const colors = \{([\s\S]*?)\n\} as const;/.exec(source)?.[1] ?? '';
-  const names = [...block.matchAll(/^ {2}([A-Za-z][A-Za-z0-9]*):/gm)].map((match) => match[1]);
-  if (!names.length) {
-    throw new Error(`no-unresolved-color-tokens: no colour token found in ${PALETTE.pathname}`);
-  }
-  return new Set(names);
-}
-
-function kitNames() {
-  palette.names ??= paletteNames();
-  return palette.names;
-}
 
 function isColourKey(key) {
   return COLOUR_KEYS.has(key) || key.endsWith('Color') || EDGE_KEY.test(key);
@@ -62,43 +43,6 @@ function branches(node) {
     return [node.consequent, node.alternate];
   }
   return node.type === 'LogicalExpression' ? [node.left, node.right] : [];
-}
-
-function splitWords(text) {
-  return text
-    .replaceAll(/url\([^)]*\)/g, ' ')
-    .split(/[\s,()]+/)
-    .filter(Boolean);
-}
-
-function quasiWords(quasi, index, last) {
-  const text = quasi.value.cooked ?? '';
-  const openStart = index > 0 && !/^[\s,()]/.test(text);
-  const openEnd = index < last && !/[\s,()]$/.test(text);
-  return splitWords(text).slice(openStart ? 1 : 0, openEnd ? -1 : undefined);
-}
-
-function wordsOf(node) {
-  if (node.type === 'Literal') {
-    return typeof node.value === 'string' ? splitWords(node.value) : [];
-  }
-  if (node.type !== 'TemplateLiteral') {
-    return [];
-  }
-  const last = node.quasis.length - 1;
-  return node.quasis.flatMap((quasi, index) => quasiWords(quasi, index, last));
-}
-
-function isWhole(node, words) {
-  return words.length === 1 && !(node.type === 'TemplateLiteral' && node.expressions.length);
-}
-
-function tokenOf(word, whole) {
-  const match = TOKEN_WORD.exec(word);
-  if (!match || !kitNames().has(match[1])) {
-    return undefined;
-  }
-  return whole || match[2] || !CSS_KEYWORDS.has(match[1]) ? word : undefined;
 }
 
 function lookup(context, identifier) {
@@ -152,9 +96,7 @@ function checkValue(scan, node) {
   for (const branch of branches(value)) {
     checkValue(scan, branch);
   }
-  const words = wordsOf(value);
-  const whole = isWhole(value, words);
-  for (const token of words.map((word) => tokenOf(word, whole)).filter(Boolean)) {
+  for (const token of tokensIn(value)) {
     report(scan, value, token);
   }
 }
@@ -237,6 +179,15 @@ function typedVisitors(scan) {
   };
 }
 
+function memberName(node) {
+  return node.type === 'MemberExpression' && !node.computed ? node.property.name : '';
+}
+
+function paints(target) {
+  const name = memberName(target);
+  return CANVAS_PAINT.has(name) || (isStyleOf(target.object) && isColourKey(name));
+}
+
 function setsStyle(callee) {
   return (
     callee.type === 'MemberExpression' &&
@@ -245,22 +196,22 @@ function setsStyle(callee) {
   );
 }
 
+function setsColour({ callee, arguments: [property] }) {
+  return (
+    setsStyle(callee) && property?.type === 'Literal' && isColourKey(camel(String(property.value)))
+  );
+}
+
 function scriptVisitors(scan) {
   return {
     AssignmentExpression(node) {
-      const target = node.left;
-      const name =
-        target.type === 'MemberExpression' && !target.computed ? target.property.name : '';
-      if (CANVAS_PAINT.has(name) || (isStyleOf(target.object) && isColourKey(name))) {
+      if (paints(node.left)) {
         checkValue(scan, node.right);
       }
     },
     CallExpression(node) {
-      const [property, value] = node.arguments;
-      if (setsStyle(node.callee) && property?.type === 'Literal' && value) {
-        if (isColourKey(camel(String(property.value)))) {
-          checkValue(scan, value);
-        }
+      if (setsColour(node)) {
+        checkValue(scan, node.arguments[1]);
       }
     },
   };

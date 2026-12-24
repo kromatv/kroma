@@ -15,18 +15,12 @@ export const BURST_LIMIT = 5;
 
 // Version, platform, install method and both size bands. Real installs differ
 // on at least one of these; a fleet minted from one image differs on none.
-function fingerprint(row: InstanceRow): string {
-  return [
-    Math.floor(row.firstSeen / BURST_WINDOW_SECS),
-    row.version,
-    row.target,
-    row.install,
-    row.users ?? '-',
-    row.titles ?? '-',
-    row.clients?.tv ?? '-',
-    row.clients?.mobile ?? '-',
-    row.clients?.desktop ?? '-',
-  ].join('|');
+function fingerprint({ firstSeen, version, target, install, ...row }: InstanceRow): string {
+  const minute = Math.floor(firstSeen / BURST_WINDOW_SECS);
+  const { tv, mobile, desktop } = row.clients ?? {};
+  return [minute, version, target, install, row.users, row.titles, tv, mobile, desktop]
+    .map((part) => part ?? '-')
+    .join('|');
 }
 
 /**
@@ -44,19 +38,13 @@ function fingerprint(row: InstanceRow): string {
 export function burstIds(rows: InstanceRow[], now: number, limit: number = BURST_LIMIT): string[] {
   const groups = new Map<string, string[]>();
   for (const row of rows) {
-    if (row.flagged) {
-      continue;
-    }
-    if (row.firstSeen > now - SETTLE_DAYS * DAY) {
+    if (row.flagged || row.firstSeen > now - SETTLE_DAYS * DAY) {
       continue;
     }
     const key = fingerprint(row);
-    const group = groups.get(key);
-    if (group) {
-      group.push(row.id);
-    } else {
-      groups.set(key, [row.id]);
-    }
+    const group = groups.get(key) ?? [];
+    group.push(row.id);
+    groups.set(key, group);
   }
   return [...groups.values()]
     .filter((ids) => ids.length >= limit)

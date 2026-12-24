@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { RuleTester } from 'oxlint/plugins-dev';
-import rule, { paletteNames } from './no-unresolved-color-tokens.mjs';
+import { paletteNames } from './kit-colour-tokens.mjs';
+import rule from './no-unresolved-color-tokens.mjs';
 
 RuleTester.describe = describe;
 RuleTester.it = (name, fn) => it(name, fn);

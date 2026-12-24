@@ -49,46 +49,48 @@ interface Pass {
   live: Set<Fiber>;
 }
 
-function readCommit(root: Root, previous: Set<Fiber>, deleted: Record<string, number>): Pass {
-  const work: Record<string, Work> = {};
+function tally(counts: Record<string, number>, name: string): void {
+  counts[name] = (counts[name] ?? 0) + 1;
+}
+
+function censusOf(fibers: Iterable<Fiber>): Pick<Commit, 'census' | 'hosts'> {
   const census: Record<string, number> = {};
   const hostsByType: Record<string, number> = {};
-  const live = new Set<Fiber>();
-  let touched = 0;
-
-  for (const fiber of walk(root)) {
-    live.add(fiber);
+  for (const fiber of fibers) {
     const name = nameOf(fiber);
     if (name) {
-      census[name] = (census[name] ?? 0) + 1;
-      if (isHost(fiber)) {
-        hostsByType[name] = (hostsByType[name] ?? 0) + 1;
-      }
+      tally(census, name);
     }
-
-    // Not written this commit: whatever its flags say is left over from whenever
-    // React last cloned it, which may be its original mount.
-    if (previous.has(fiber) || !performedWork(fiber)) {
-      continue;
-    }
-    touched += 1;
-    if (!name) {
-      continue;
-    }
-    work[name] ??= { mounted: 0, updated: 0 };
-    if (fiber.alternate == null) {
-      work[name].mounted += 1;
-    } else {
-      work[name].updated += 1;
+    if (name && isHost(fiber)) {
+      tally(hostsByType, name);
     }
   }
+  return { census, hosts: hostsByType };
+}
 
+function workOf(written: readonly Fiber[]): Record<string, Work> {
+  const work: Record<string, Work> = {};
+  for (const fiber of written) {
+    const name = nameOf(fiber);
+    if (name) {
+      work[name] ??= { mounted: 0, updated: 0 };
+      work[name][fiber.alternate === null ? 'mounted' : 'updated'] += 1;
+    }
+  }
+  return work;
+}
+
+// A fiber that was already in the previous tree was not written this commit:
+// whatever its flags say is left over from whenever React last cloned it, which
+// may be its original mount.
+function readCommit(root: Root, previous: Set<Fiber>, deleted: Record<string, number>): Pass {
+  const live = new Set(walk(root));
+  const written = [...live].filter((fiber) => !previous.has(fiber) && performedWork(fiber));
   return {
     commit: {
-      touched,
-      work,
-      census,
-      hosts: hostsByType,
+      touched: written.length,
+      work: workOf(written),
+      ...censusOf(live),
       deleted,
       ms: root.current.actualDuration ?? 0,
     },
@@ -129,7 +131,7 @@ function record(): { stop: () => Result } {
   const offUnmount = onUnmount((fiber) => {
     const name = nameOf(fiber);
     if (name) {
-      pending[name] = (pending[name] ?? 0) + 1;
+      tally(pending, name);
     }
   });
   const offCommit = onCommit((root) => {

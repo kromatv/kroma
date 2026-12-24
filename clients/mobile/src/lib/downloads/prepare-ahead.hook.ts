@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { useCallback, useRef } from 'react';
-import { prepareAhead, type TransferOrder } from './transfer';
+import { prepareAhead, type TransferOrder } from './transfer-order';
 
 /** Asks the server, once per title, to make the title at the head of `queue`
  * while the one before it downloads. */

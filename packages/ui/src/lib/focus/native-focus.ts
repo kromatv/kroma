@@ -62,23 +62,25 @@ export function useNativeFocusHost(shares: boolean): { held: boolean; host: Nati
   return { held, host };
 }
 
+const NO_HOST: NativeFocusHost = {
+  claim: () => {},
+  release: () => {},
+  holder: () => null,
+  subscribe: () => () => {},
+};
+
 /** Whether tvOS should focus this control now: it is focused, and its claim is the latest. */
 export function useNativeFocus(focused: boolean): boolean {
-  const host = useContext(NativeFocusContext);
-  const wants = NATIVE_FOCUS && focused && host !== null;
+  const host = useContext(NativeFocusContext) ?? NO_HOST;
+  const wants = NATIVE_FOCUS && focused;
   const claim = useId();
   useEffect(() => {
-    if (!wants || !host) {
+    if (!wants) {
       return undefined;
     }
     host.claim(claim);
     return () => host.release(claim);
   }, [wants, host, claim]);
-  const holder = useSyncExternalStore(
-    host?.subscribe ?? NO_SUBSCRIBE,
-    () => host?.holder() ?? null,
-  );
+  const holder = useSyncExternalStore(host.subscribe, host.holder);
   return wants && holder === claim;
 }
-
-const NO_SUBSCRIBE = () => () => {};

@@ -2,7 +2,8 @@ import { InviteToken } from '@kromatv/client/accounts';
 import { FlowId, ProviderId } from '@kromatv/client/sso';
 import { recordingClient } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
-import { createAuth, type FlowBrowser, memoryFlowStore } from './auth';
+import { createAuth, type FlowBrowser } from './auth';
+import { memoryFlowStore } from './provider-flow';
 
 const provider = ProviderId.parse('p0');
 

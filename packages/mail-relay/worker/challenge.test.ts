@@ -3,6 +3,7 @@ import { CHALLENGE_PATH, provesOrigin } from './challenge';
 import { keypair, sign } from './test-support';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -66,6 +67,50 @@ describe('proving an origin', () => {
       'fetch',
       vi.fn(() => Promise.reject(new Error('unreachable'))),
     );
+    expect(await provesOrigin('https://kroma.example', publicKey)).toBe(false);
+  });
+
+  it('refuses an answer with no body at all, and one a proxy redirects', async () => {
+    const { publicKey } = await keypair();
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null)));
+    expect(await provesOrigin('https://kroma.example', publicKey)).toBe(false);
+
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}', { status: 302 })));
+    expect(await provesOrigin('https://kroma.example', publicKey)).toBe(false);
+  });
+
+  it('takes an answer that arrives in pieces, up to its ceiling', async () => {
+    const { publicKey, privateKey } = await keypair();
+    const answer = async (url: string) => {
+      const nonce = new URL(url).searchParams.get('nonce') ?? '';
+      const text = JSON.stringify({ nonce, signature: await sign(privateKey, nonce) }).padEnd(1024);
+      return new Response(new Blob([text.slice(0, 40), text.slice(40)]).stream());
+    };
+    vi.stubGlobal('fetch', answer);
+
+    expect(await provesOrigin('https://kroma.example', publicKey)).toBe(true);
+  });
+
+  it('asks nothing when the key is no key', async () => {
+    const asked = vi.fn();
+    vi.stubGlobal('fetch', asked);
+
+    expect(await provesOrigin('https://kroma.example', 'A'.repeat(87))).toBe(false);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('gives up on an origin that does not answer in time', async () => {
+    const { publicKey } = await keypair();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, { signal }: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+          vi.advanceTimersByTime(5000);
+        }),
+    );
+
     expect(await provesOrigin('https://kroma.example', publicKey)).toBe(false);
   });
 });

@@ -1,0 +1,40 @@
+{
+  "eslint/max-lines-per-function": {
+    "clients/tv-native/plugins/with-top-shelf.ts": 1,
+    "clients/tv-native/src/app.component.tsx": 1,
+    "clients/tv-native/src/lib/native-launcher.tizen.ts": 1,
+    "clients/tv-native/src/lib/native-search.tsx": 1,
+    "clients/tv-native/src/lib/voice-search.hook.tizen.tsx": 1,
+    "clients/tv-native/src/lib/voice-search.hook.tsx": 2
+  },
+  "eslint/no-await-in-loop": {
+    "clients/tv-native/scripts/focus-probe.ts": 1
+  },
+  "eslint/no-console": {
+    "clients/tv-native/src/lib/native-launcher.tizen.ts": 1,
+    "clients/tv-native/src/lib/storage.test.ts": 2,
+    "clients/tv-native/src/lib/storage.ts": 2
+  },
+  "kroma/no-boolean-flag-param": {
+    "clients/tv-native/src/lib/native-launcher.test.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/tv-native/scripts/focus-probe.ts": 1,
+    "clients/tv-native/scripts/perf-androidtv.ts": 2,
+    "clients/tv-native/src/lib/launcher-links.test.ts": 2,
+    "clients/tv-native/src/lib/siri-search.test.ts": 4,
+    "clients/tv-native/src/lib/storage.test.ts": 4,
+    "clients/tv-native/src/lib/storage.ts": 1,
+    "clients/tv-native/src/lib/vlc-plane.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/tv-native/scripts/focus-probe.ts": 1,
+    "clients/tv-native/scripts/perf-androidtv.ts": 2,
+    "clients/tv-native/src/lib/storage.test.ts": 1,
+    "clients/tv-native/src/lib/storage.ts": 1,
+    "clients/tv-native/src/lib/vlc-plane.ts": 1
+  },
+  "unicorn/consistent-function-scoping": {
+    "clients/tv-native/src/lib/native-launcher.tizen.test.ts": 1
+  }
+}

@@ -4,22 +4,10 @@
 
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId } from '@kromatv/client/media';
-import {
-  createProgressQueue,
-  type ProgressAccount,
-  type ProgressTarget,
-  replayBackoffMs,
-} from '@kromatv/core';
+import { createProgressQueue, type ProgressAccount, type ProgressTarget } from '@kromatv/core';
 import * as Network from 'expo-network';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
+import { replayer } from './replayer';
 import { pendingProgressStore } from './store';
 
 const queue = createProgressQueue(pendingProgressStore());
@@ -54,6 +42,27 @@ function targetFor(client: KromaClient): ProgressTarget {
   };
 }
 
+function queueFor(account: ProgressAccount | null): ProgressQueueApi {
+  if (!account) {
+    return NOWHERE;
+  }
+  return {
+    remember: (itemId, positionMs, durationMs, reachedEnd) => {
+      void queue.remember({
+        ...account,
+        itemId,
+        positionMs: Math.max(0, Math.round(positionMs)),
+        durationMs: durationMs && durationMs > 0 ? Math.round(durationMs) : null,
+        reachedEnd,
+        capturedAt: Date.now(),
+      });
+    },
+    settle: (itemId) => {
+      void queue.settle({ ...account, itemId });
+    },
+  };
+}
+
 export function ProgressQueueProvider({
   client,
   userId,
@@ -63,85 +72,33 @@ export function ProgressQueueProvider({
   userId: string | null;
   children: ReactNode;
 }>) {
-  const account: ProgressAccount | null =
-    client && userId ? { serverUrl: client.baseUrl, userId } : null;
-  const serverUrl = account?.serverUrl ?? null;
-
-  const api = useMemo<ProgressQueueApi>(
-    () => ({
-      remember: (itemId, positionMs, durationMs, reachedEnd) => {
-        if (!serverUrl || !userId) {
-          return;
-        }
-        void queue.remember({
-          serverUrl,
-          userId,
-          itemId,
-          positionMs: Math.max(0, Math.round(positionMs)),
-          durationMs: durationMs && durationMs > 0 ? Math.round(durationMs) : null,
-          reachedEnd,
-          capturedAt: Date.now(),
-        });
-      },
-      settle: (itemId) => {
-        if (!serverUrl || !userId) {
-          return;
-        }
-        void queue.settle({ serverUrl, userId, itemId });
-      },
-    }),
+  const serverUrl = client?.baseUrl;
+  const account = useMemo(
+    () => (serverUrl && userId ? { serverUrl, userId } : null),
     [serverUrl, userId],
   );
+  const api = useMemo(() => queueFor(account), [account]);
 
-  useReplay(client, serverUrl, userId);
+  useReplay(client, account);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 
-function useReplay(client: KromaClient | null, serverUrl: string | null, userId: string | null) {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const run = useRef<() => void>(() => undefined);
-
-  const stopTimer = useCallback(() => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = null;
-  }, []);
-
+function useReplay(client: KromaClient | null, account: ProgressAccount | null) {
   useEffect(() => {
-    if (!client || !serverUrl || !userId) {
+    if (!client || !account) {
       return undefined;
     }
-    let live = true;
-    let failures = 0;
-    const account = { serverUrl, userId };
-    const target = targetFor(client);
-    const pass = async () => {
-      stopTimer();
-      const report = await queue.replay(account, target).catch(() => null);
-      if (!live) {
-        return;
+    const { restart, stop } = replayer(queue, account, targetFor(client));
+    restart();
+    const listener = Network.addNetworkStateListener(({ isConnected }) => {
+      if (isConnected) {
+        restart();
       }
-      stopTimer();
-      failures = report && report.kept > 0 ? failures + 1 : 0;
-      if (failures > 0) {
-        timer.current = setTimeout(() => void pass(), replayBackoffMs(failures));
-      }
-    };
-    run.current = () => void pass();
-    void pass();
-    const listener = Network.addNetworkStateListener((state) => {
-      if (!state.isConnected) {
-        return;
-      }
-      failures = 0;
-      run.current();
     });
     return () => {
-      live = false;
-      stopTimer();
+      stop();
       listener.remove();
     };
-  }, [client, serverUrl, userId, stopTimer]);
+  }, [client, account]);
 }

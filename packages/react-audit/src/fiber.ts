@@ -40,23 +40,25 @@ interface Root {
 
 type Named = { displayName?: string; name?: string; render?: Named };
 
-/** The name a person would recognise: the component's, or the element's. */
-function nameOf(fiber: Fiber): string | null {
-  const type = fiber.type;
+const isNamed = (type: unknown): type is Named =>
+  typeof type === 'function' || (typeof type === 'object' && type !== null);
+
+const ownName = ({ displayName, name }: Named): string | null => displayName ?? name ?? null;
+
+/** The name a person would recognise: the component's, or the element's. A
+ * wrapper (forwardRef) holds the component that has the name. */
+function nameOf({ type }: Fiber): string | null {
   if (typeof type === 'string') {
     return type;
   }
-  // A function is the component itself; an object is a wrapper (memo, forwardRef)
-  // holding the one that has the name.
-  if (typeof type === 'function') {
-    const fn = type as Named;
-    return fn.displayName ?? fn.name ?? null;
+  if (!isNamed(type)) {
+    return null;
   }
-  if (type && typeof type === 'object') {
-    const wrapper = type as Named;
-    return wrapper.displayName ?? wrapper.render?.displayName ?? wrapper.render?.name ?? null;
-  }
-  return null;
+  return typeof type === 'function' ? ownName(type) : wrapperName(type);
+}
+
+function wrapperName({ displayName, render }: Named): string | null {
+  return displayName ?? (render ? ownName(render) : null);
 }
 
 /** Whether this fiber is an element the platform draws: a `div` under react-dom,

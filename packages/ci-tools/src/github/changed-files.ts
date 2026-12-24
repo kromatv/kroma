@@ -16,6 +16,23 @@ const Compare = z.object({ files: FileList.default([]) });
 
 export type Changed = string[] | 'all';
 
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+type Answer = { body: unknown } | { failure: string; final: boolean };
+
+async function ask(url: string, headers: Record<string, string>): Promise<Answer> {
+  try {
+    const res = await fetch(url, { headers });
+    if (res.ok) {
+      return { body: await res.json() };
+    }
+    return { failure: `answered ${res.status}`, final: res.status !== 429 && res.status < 500 };
+  } catch (error) {
+    return { failure: reasonOf(error), final: false };
+  }
+}
+
 /** One GET on the repository's REST API, retried on a 429 or a 5xx. */
 export async function githubGet(repo: Repo, path: string): Promise<unknown> {
   const headers: Record<string, string> = {
@@ -31,17 +48,13 @@ export async function githubGet(repo: Repo, path: string): Promise<unknown> {
     if (attempt > 1) {
       await delay(BACKOFF_MS * 2 ** (attempt - 2));
     }
-    try {
-      const res = await fetch(`https://api.github.com/repos/${repo.slug}${path}`, { headers });
-      if (res.ok) {
-        return await res.json();
-      }
-      failure = `answered ${res.status}`;
-      if (res.status !== 429 && res.status < 500) {
-        break;
-      }
-    } catch (error) {
-      failure = error instanceof Error ? error.message : String(error);
+    const answer = await ask(`https://api.github.com/repos/${repo.slug}${path}`, headers);
+    if ('body' in answer) {
+      return answer.body;
+    }
+    failure = answer.failure;
+    if (answer.final) {
+      break;
     }
   }
   throw new Error(`GitHub ${path} ${failure}`);
@@ -52,8 +65,7 @@ export async function orAll(list: () => Promise<Changed>): Promise<Changed> {
   try {
     return await list();
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    warning(`${reason}; the change cannot be listed, so every lane runs`);
+    warning(`${reasonOf(error)}; the change cannot be listed, so every lane runs`);
     return 'all';
   }
 }
@@ -74,7 +86,7 @@ async function paged(
   return 'all';
 }
 
-async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
+function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
   return paged(repo, `/pulls/${number}/files?`, (body) =>
     FileList.parse(body).map((f) => f.filename),
   );
@@ -91,21 +103,12 @@ async function pushFiles(repo: Repo, before: string, after: string): Promise<Cha
   return files.map((f) => f.filename);
 }
 
+const lines = (output: string): string[] => output.split('\n').filter((line) => line !== '');
+
 async function localFiles(base: string): Promise<string[]> {
   const committed = await $`git diff --name-only ${base}...HEAD`.text();
   const pending = await $`git status --porcelain --untracked-files=all`.text();
-  const names = new Set<string>();
-  for (const line of committed.split('\n')) {
-    if (line) {
-      names.add(line);
-    }
-  }
-  for (const line of pending.split('\n')) {
-    if (line) {
-      names.add(line.slice(3).trim());
-    }
-  }
-  return [...names];
+  return [...new Set([...lines(committed), ...lines(pending).map((line) => line.slice(3).trim())])];
 }
 
 /**
@@ -118,14 +121,14 @@ export async function changedFiles(event: Event, repo: () => Repo, base: string)
   switch (event.kind) {
     case 'pull_request': {
       const from = repo();
-      return orAll(() => pullRequestFiles(from, event.number));
+      return await orAll(() => pullRequestFiles(from, event.number));
     }
     case 'push': {
       const from = repo();
-      return orAll(() => pushFiles(from, event.before, event.after));
+      return await orAll(() => pushFiles(from, event.before, event.after));
     }
     case 'local':
-      return localFiles(base);
+      return await localFiles(base);
     default:
       return 'all';
   }

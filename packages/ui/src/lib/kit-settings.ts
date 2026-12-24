@@ -8,7 +8,7 @@ import type { createMenuKeys } from './keys/menu-keys';
 import type { createScrollLock } from './overlay/scroll-lock';
 import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
-interface KitSettings {
+export interface KitSettings {
   deviceStore: DeviceStore | null | undefined;
   menuKeys: ReturnType<typeof createMenuKeys> | null;
   scrollLock: ReturnType<typeof createScrollLock> | null;

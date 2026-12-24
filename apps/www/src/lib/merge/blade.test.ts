@@ -21,14 +21,14 @@ describe('bladeOfTheRing', () => {
     const [first, second] = [cornersOf(0), cornersOf(1)];
 
     expect(first.every(({ x }) => x > 0)).toBe(true);
-    expect(first.at(-1)?.distanceTo(second[40] ?? new Vector3())).toBeLessThan(0.02);
+    expect(first.at(-1)?.distanceTo(second[24] ?? new Vector3())).toBeLessThan(0.02);
   });
 
   it('leaves the same small space to the next one, from the hole to the rim', () => {
     const [first, second] = [cornersOf(0), cornersOf(1)];
 
-    const spaces = [0, 20, 40].map((across) =>
-      first.at(across - 41)?.distanceTo(second[across] ?? new Vector3()),
+    const spaces = [0, 12, 24].map((across) =>
+      first.at(across - 25)?.distanceTo(second[across] ?? new Vector3()),
     );
 
     for (const space of spaces) {
@@ -40,10 +40,10 @@ describe('bladeOfTheRing', () => {
     const corners = cornersOf(3);
     const faces = bladeOfTheRing(3).getIndex();
 
-    expect(corners).toHaveLength(65 * 41);
-    expect(corners[20]?.z).toBeCloseTo(0.075, 5);
+    expect(corners).toHaveLength(17 * 25);
+    expect(corners[12]?.z).toBeCloseTo(0.075, 5);
     expect(new Set(faces?.array).size).toBe(corners.length);
-    expect(faces?.count).toBe(64 * 40 * 6);
+    expect(faces?.count).toBe(16 * 24 * 6);
   });
 
   it('faces the reader', () => {
@@ -51,7 +51,7 @@ describe('bladeOfTheRing', () => {
 
     const turned = Array.from({ length: normal.count }, (_, at) => normal.getZ(at));
 
-    expect(normal.getZ(20)).toBeGreaterThan(0.9);
+    expect(normal.getZ(12)).toBeGreaterThan(0.9);
     expect(Math.min(...turned)).toBeGreaterThan(-0.001);
   });
 });

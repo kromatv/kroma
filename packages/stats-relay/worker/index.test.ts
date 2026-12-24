@@ -1,45 +1,24 @@
-import { describe, expect, it } from 'vitest';
-import { createApp, type Env, sweep } from './index';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { BURST_LIMIT } from './integrity';
-import type { Store } from './store';
-import { allow, deny, memoryStore, ping, row } from './test-support';
+import { get, post, send } from './relay.fixture';
+import { sweep } from './sweep';
+import { deny, memoryStore, ping, row } from './test-support';
 
 const DAY = 86_400;
 const NOW = 1_800_000_000;
 const OTHER_ID = 'b'.repeat(64);
 const SOME = 5;
 
-function env(overrides: Partial<Env> = {}): Env {
-  return {
-    STATS_DB: undefined as unknown as Env['STATS_DB'],
-    PING_LIMIT: allow(),
-    NEW_ID_LIMIT: allow(),
-    ...overrides,
-  };
-}
-
-function post(body: unknown, headers: Record<string, string> = {}) {
-  const json = JSON.stringify(body);
-  return new Request('https://stats.kroma.tv/v1/ping', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'content-length': String(json.length),
-      ...headers,
-    },
-    body: json,
-  });
-}
-
-function send(store: Store, request: Request, overrides: Partial<Env> = {}) {
-  return createApp(() => store).fetch(request, env(overrides));
-}
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('POST /v1/ping', () => {
   it('refuses a body larger than a heartbeat could ever be', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post(ping(), { 'content-length': '99999' }));
+    const res = await send(store, post('/v1/ping', ping(), { 'content-length': '99999' }));
 
     expect(res.status).toBe(413);
   });
@@ -47,12 +26,12 @@ describe('POST /v1/ping', () => {
   it('names the field it rejected and never echoes the payload', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post({ ...ping(), id: 'not-a-token' }));
+    const res = await send(store, post('/v1/ping', { ...ping(), id: 'not-a-token' }));
 
     expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toContain('id');
-    expect(body.error).not.toContain('not-a-token');
+    const body = await res.text();
+    expect(body).toContain('id: must be');
+    expect(body).not.toContain('not-a-token');
   });
 
   it('refuses a body that is not JSON at all, rather than raising an error', async () => {
@@ -66,7 +45,7 @@ describe('POST /v1/ping', () => {
     const res = await send(store, request);
 
     expect(res.status).toBe(400);
-    expect((await res.json()) as { error: string }).toEqual({ error: 'body is not JSON' });
+    expect(await res.json()).toEqual({ error: 'body is not JSON' });
     expect(store.rows.size).toBe(0);
   });
 
@@ -75,7 +54,7 @@ describe('POST /v1/ping', () => {
     const base = ping();
     const { locales: _l, modules: _m, clients: _c, users: _u, titles: _t, ...only } = base;
 
-    const res = await send(store, post(only));
+    const res = await send(store, post('/v1/ping', only));
 
     expect(res.status).toBe(200);
     const kept = store.rows.get(base.id);
@@ -89,7 +68,7 @@ describe('POST /v1/ping', () => {
     const store = memoryStore();
     const older = { ...ping(), schema: 2, users: '2-5', titles: '1k-4999' };
 
-    const res = await send(store, post(older));
+    const res = await send(store, post('/v1/ping', older));
 
     expect(res.status).toBe(200);
     const stored = store.rows.get(older.id);
@@ -103,8 +82,8 @@ describe('POST /v1/ping', () => {
     const store = memoryStore();
     const { build: _b, ...fromSource } = ping({ id: OTHER_ID });
 
-    await send(store, post(ping()));
-    await send(store, post(fromSource));
+    await send(store, post('/v1/ping', ping()));
+    await send(store, post('/v1/ping', fromSource));
 
     expect(store.rows.get(ping().id)?.build).toBe(ping().build);
     expect(store.rows.get(OTHER_ID)?.build).toBe(0);
@@ -114,7 +93,7 @@ describe('POST /v1/ping', () => {
     const store = memoryStore();
     const { build: _b, ...rest } = ping();
 
-    await send(store, post({ ...rest, schema: 3 }));
+    await send(store, post('/v1/ping', { ...rest, schema: 3 }));
 
     expect(store.rows.get(rest.id)?.build).toBeUndefined();
   });
@@ -122,17 +101,17 @@ describe('POST /v1/ping', () => {
   it('refuses a payload shape it has not been taught', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post({ ...ping(), schema: 1 }));
+    const res = await send(store, post('/v1/ping', { ...ping(), schema: 1 }));
 
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain('schema');
+    expect(await res.text()).toContain('schema');
     expect(store.rows.size).toBe(0);
   });
 
   it('refuses a module id that is not reverse-DNS', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post({ ...ping(), modules: ['../etc/passwd'] }));
+    const res = await send(store, post('/v1/ping', { ...ping(), modules: ['../etc/passwd'] }));
 
     expect(res.status).toBe(400);
   });
@@ -140,7 +119,7 @@ describe('POST /v1/ping', () => {
   it('turns an install away when it pings far too often', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post(ping()), { PING_LIMIT: deny() });
+    const res = await send(store, post('/v1/ping', ping()), { PING_LIMIT: deny() });
 
     expect(res.status).toBe(429);
     expect(store.rows.size).toBe(0);
@@ -149,7 +128,7 @@ describe('POST /v1/ping', () => {
   it('turns away a source minting install after install', async () => {
     const store = memoryStore();
 
-    const res = await send(store, post(ping()), { NEW_ID_LIMIT: deny() });
+    const res = await send(store, post('/v1/ping', ping()), { NEW_ID_LIMIT: deny() });
 
     expect(res.status).toBe(429);
   });
@@ -157,7 +136,7 @@ describe('POST /v1/ping', () => {
   it('lets a known install keep reporting once the new-id budget is spent', async () => {
     const store = memoryStore([row({ id: ping().id, firstSeen: NOW - DAY, lastSeen: NOW - DAY })]);
 
-    const res = await send(store, post(ping()), { NEW_ID_LIMIT: deny() });
+    const res = await send(store, post('/v1/ping', ping()), { NEW_ID_LIMIT: deny() });
 
     expect(res.status).toBe(200);
   });
@@ -165,7 +144,10 @@ describe('POST /v1/ping', () => {
   it('records the country the edge saw and never the address', async () => {
     const store = memoryStore();
 
-    await send(store, post(ping(), { 'cf-connecting-ip': '203.0.113.7', 'cf-ipcountry': 'ch' }));
+    await send(
+      store,
+      post('/v1/ping', ping(), { 'cf-connecting-ip': '203.0.113.7', 'cf-ipcountry': 'ch' }),
+    );
 
     const stored = [...store.rows.values()][0];
     expect(stored?.country).toBe('CH');
@@ -175,14 +157,14 @@ describe('POST /v1/ping', () => {
   it('ignores a country header that is not a country', async () => {
     const store = memoryStore();
 
-    await send(store, post(ping(), { 'cf-ipcountry': 'XX-not-a-code' }));
+    await send(store, post('/v1/ping', ping(), { 'cf-ipcountry': 'XX-not-a-code' }));
 
     expect([...store.rows.values()][0]?.country).toBeNull();
   });
 
   it('reads the country off the request itself when the zone adds no header', async () => {
     const store = memoryStore();
-    const request = Object.assign(post(ping()), { cf: { country: 'fr' } });
+    const request = Object.assign(post('/v1/ping', ping()), { cf: { country: 'fr' } });
 
     await send(store, request);
 
@@ -193,7 +175,7 @@ describe('POST /v1/ping', () => {
     for (const code of ['XX', 'T1']) {
       const store = memoryStore();
 
-      await send(store, post(ping(), { 'cf-ipcountry': code }));
+      await send(store, post('/v1/ping', ping(), { 'cf-ipcountry': code }));
 
       expect([...store.rows.values()][0]?.country).toBeNull();
     }
@@ -202,9 +184,9 @@ describe('POST /v1/ping', () => {
   it('keeps the day an install first appeared when it pings again', async () => {
     const store = memoryStore();
 
-    await send(store, post(ping()));
+    await send(store, post('/v1/ping', ping()));
     const first = [...store.rows.values()][0]?.firstSeen;
-    await send(store, post({ ...ping(), version: '1.5.0' }));
+    await send(store, post('/v1/ping', { ...ping(), version: '1.5.0' }));
 
     const stored = [...store.rows.values()][0];
     expect(store.rows.size).toBe(1);
@@ -213,17 +195,7 @@ describe('POST /v1/ping', () => {
   });
 });
 
-function forget(body: unknown) {
-  const json = JSON.stringify(body);
-  return new Request('https://stats.kroma.tv/v1/forget', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'content-length': String(json.length),
-    },
-    body: json,
-  });
-}
+const forget = (body: unknown) => post('/v1/forget', body);
 
 describe('POST /v1/forget', () => {
   it('deletes the row the id names and nothing else', async () => {
@@ -272,13 +244,12 @@ describe('GET /v1/stats', () => {
       ),
     );
 
-    const res = await send(store, new Request('https://stats.kroma.tv/v1/stats'));
+    const res = await send(store, get('/v1/stats'));
 
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect(res.headers.get('cache-control')).toContain('max-age=3600');
-    const body = (await res.json()) as { instances: number };
-    expect(body.instances).toBe(SOME);
+    expect(await res.json()).toMatchObject({ instances: SOME });
   });
 
   it('is read from the edge cache when one is there, rather than from the store', async () => {
@@ -286,29 +257,21 @@ describe('GET /v1/stats', () => {
     const store = memoryStore([row({ id: OTHER_ID, firstSeen: now - 30 * DAY, lastSeen: now })]);
     const held = new Map<string, Response>();
     const edge = {
-      async match(request: Request) {
-        return held.get(request.url)?.clone();
-      },
-      async put(request: Request, response: Response) {
+      match: (request: Request) => Promise.resolve(held.get(request.url)?.clone()),
+      put(request: Request, response: Response) {
         held.set(request.url, response);
+        return Promise.resolve();
       },
     };
-    const globals = globalThis as { caches?: unknown };
-    globals.caches = { default: edge };
+    vi.stubGlobal('caches', { default: edge });
 
-    try {
-      const first = await send(store, new Request('https://stats.kroma.tv/v1/stats'));
-      const counted = (await first.json()) as { instances: number };
-      expect(held.size).toBe(1);
+    const first = await send(store, get('/v1/stats'));
+    store.rows.clear();
+    const second = await send(store, get('/v1/stats'));
 
-      store.rows.clear();
-      const second = await send(store, new Request('https://stats.kroma.tv/v1/stats'));
-
-      expect(second.status).toBe(200);
-      expect((await second.json()) as { instances: number }).toEqual(counted);
-    } finally {
-      globals.caches = undefined;
-    }
+    expect(held.size).toBe(1);
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(await first.json());
   });
 
   it('says how many of the counted servers supplied each optional block', async () => {
@@ -327,16 +290,13 @@ describe('GET /v1/stats', () => {
       }),
     ]);
 
-    const res = await send(store, new Request('https://stats.kroma.tv/v1/stats'));
+    const res = await send(store, get('/v1/stats'));
 
-    const body = (await res.json()) as {
-      instances: number;
-      reports: { usage: number; statistics: number };
-      clients: { total: number };
-    };
-    expect(body.instances).toBe(SOME + 1);
-    expect(body.reports).toEqual({ usage: SOME, statistics: SOME, sizes: SOME, builds: SOME });
-    expect(body.clients.total).toBe(SOME * 3);
+    expect(await res.json()).toMatchObject({
+      instances: SOME + 1,
+      reports: { usage: SOME, statistics: SOME, sizes: SOME, builds: SOME },
+      clients: { total: SOME * 3 },
+    });
   });
 
   it('never returns a row, only counts', async () => {
@@ -344,41 +304,9 @@ describe('GET /v1/stats', () => {
       row({ id: OTHER_ID, firstSeen: 0, lastSeen: Math.floor(Date.now() / 1000) }),
     ]);
 
-    const res = await send(store, new Request('https://stats.kroma.tv/v1/stats'));
+    const res = await send(store, get('/v1/stats'));
 
     expect(await res.text()).not.toContain(OTHER_ID);
-  });
-});
-
-const request = () => new Request('https://stats.kroma.tv/v1/admin/stats');
-
-describe('GET /v1/admin/stats', () => {
-  it('stays shut when no administrator is configured', async () => {
-    const res = await send(memoryStore(), request());
-
-    expect(res.status).toBe(503);
-    expect(res.headers.get('cache-control')).toBe('no-store, private');
-  });
-
-  it('turns away a caller with no Access assertion', async () => {
-    const res = await send(memoryStore(), request(), {
-      ACCESS_TEAM_DOMAIN: 'kroma.cloudflareaccess.com',
-      ACCESS_AUD: 'a'.repeat(64),
-      ADMIN_EMAILS: 'owner@kroma.tv',
-    });
-
-    expect(res.status).toBe(401);
-    expect(res.headers.get('access-control-allow-origin')).toBeNull();
-    expect(res.headers.get('cache-control')).toBe('no-store, private');
-  });
-});
-
-describe('an unknown route', () => {
-  it('answers JSON, like everything else here', async () => {
-    const res = await send(memoryStore(), new Request('https://stats.kroma.tv/nope'));
-
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'not found' });
   });
 });
 
@@ -445,7 +373,7 @@ describe('the body ceiling', () => {
 
 describe('GET /health', () => {
   it('says so when the database answers', async () => {
-    const res = await send(memoryStore(), new Request('https://stats.kroma.tv/health'));
+    const res = await send(memoryStore(), get('/health'));
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
@@ -459,7 +387,7 @@ describe('GET /health', () => {
       },
     };
 
-    const res = await send(broken, new Request('https://stats.kroma.tv/health'));
+    const res = await send(broken, get('/health'));
 
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ ok: false });

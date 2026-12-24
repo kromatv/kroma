@@ -2,7 +2,7 @@
 import { fakeVideo } from '@kromatv/core/test';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { movie } from '#web/features/playback/use-video-playback.fixture';
+import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 
 const itemProgress = vi.fn();
 const save = vi.fn((_id: string, _positionMs: number, _durationMs: number) =>

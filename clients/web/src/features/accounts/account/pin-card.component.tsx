@@ -4,7 +4,8 @@
 import { useT } from '@kromatv/ui';
 import { Button, Row, Switch } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { PinDialog, type PinTask } from '#web/features/accounts/account/pin-dialog.component';
+import { PinDialog } from '#web/features/accounts/account/pin-dialog.component';
+import type { PinTask } from '#web/features/accounts/account/pin-task';
 import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 

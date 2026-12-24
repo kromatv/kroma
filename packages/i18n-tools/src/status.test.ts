@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { syncSet } from './edit.ts';
 import { removeSets, setOf, write } from './fixture.ts';
-import { coverage, fileOf, inspectLocale, inspectWorkspace, readSource } from './status.ts';
+import {
+  coverage,
+  emptyTally,
+  fileOf,
+  inspectLocale,
+  inspectWorkspace,
+  readSource,
+  workspaceLocales,
+} from './status.ts';
 
 afterEach(removeSets);
 
@@ -163,5 +171,36 @@ describe('inspectWorkspace', () => {
       missing: 3,
     });
     expect(coverage(languages[1]!.tally)).toBeCloseTo(0.4);
+  });
+});
+
+describe('inspectWorkspace', () => {
+  it('is nothing when there is no set', () => {
+    expect(inspectWorkspace([])).toEqual([]);
+    expect(workspaceLocales([])).toEqual([]);
+  });
+
+  it('counts a set with no message as done', () => {
+    expect(coverage(emptyTally())).toBe(1);
+  });
+
+  it('keeps apart what the source, a region and a machine each account for', () => {
+    const set = setOf({
+      'fr/nav.json': { 'nav.home': 'Accueil', 'nav.back': 'Retour' },
+      'de/nav.json': { 'nav.home': 'Start' },
+      'de-CH/nav.json': { 'nav.home': '', 'nav.back': 'Zrugg' },
+    });
+
+    const tallies = inspectWorkspace([set]).map(({ locale, source, tally }) => ({
+      locale,
+      source,
+      tally,
+    }));
+
+    expect(tallies).toMatchObject([
+      { locale: 'fr', source: true, tally: { total: 2, translated: 2, missing: 0 } },
+      { locale: 'de', source: false, tally: { total: 2, translated: 1, missing: 1 } },
+      { locale: 'de-CH', source: false, tally: { total: 2, translated: 1, inherited: 1 } },
+    ]);
   });
 });

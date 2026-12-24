@@ -68,35 +68,28 @@ function borders(style: CSSStyleDeclaration): boolean {
   );
 }
 
-function paints(style: CSSStyleDeclaration): boolean {
-  if (!TRANSPARENT.has(style.backgroundColor)) {
-    return true;
-  }
-  if (declared(style.backgroundImage)) {
-    return true;
-  }
-  if (borders(style)) {
-    return true;
-  }
-  if (declared(style.boxShadow)) {
-    return true;
-  }
-  if (declared(style.transform)) {
-    return true;
-  }
-  if (declared(style.filter)) {
-    return true;
-  }
+const DRAWING_PROPS = ['backgroundImage', 'boxShadow', 'transform', 'filter'] as const;
+
+function fades(style: CSSStyleDeclaration): boolean {
   const opacity = Number.parseFloat(style.opacity || '1');
-  if (opacity > 0 && opacity < 1) {
-    return true;
-  }
-  if (clips(style) || positioned(style)) {
-    return true;
-  }
-  const zIndex = style.zIndex;
+  return opacity > 0 && opacity < 1;
+}
+
+function stacks({ zIndex }: CSSStyleDeclaration): boolean {
   return zIndex !== '' && zIndex !== 'auto' && Number.parseInt(zIndex, 10) !== 0;
 }
+
+const PAINTERS: readonly ((style: CSSStyleDeclaration) => boolean)[] = [
+  (style) => !TRANSPARENT.has(style.backgroundColor),
+  (style) => DRAWING_PROPS.some((prop) => declared(style[prop])),
+  borders,
+  fades,
+  clips,
+  positioned,
+  stacks,
+];
+
+const paints = (style: CSSStyleDeclaration) => PAINTERS.some((painted) => painted(style));
 
 // The spacing a box adds around what is inside it, edge by edge.
 function spacing(style: CSSStyleDeclaration): readonly string[] {
@@ -183,29 +176,35 @@ function factsOf(el: Element): Facts {
   };
 }
 
+type Issue = Omit<Smell, 'at'>;
+
+function emptySmell(facts: Facts): Issue | undefined {
+  return facts.layout.length > 0 || DRAWS_ITSELF.has(facts.tag)
+    ? undefined
+    : { kind: 'void', note: 'no children, no text, draws nothing' };
+}
+
+function wrapperSmell(el: Element, facts: Facts): Issue {
+  if (kidsOf(el).some((kid) => tagOf(kid) === 'svg')) {
+    return { kind: 'glyph-wrapper', note: 'wraps one glyph; style belongs on the svg' };
+  }
+  return facts.layout.length === 0
+    ? { kind: 'passthrough', note: 'one child, contributes nothing' }
+    : { kind: 'wrapper', note: `one child, only ${facts.layout.join(' ')}` };
+}
+
 /** Why this element could go, or nothing when it earns its place. A node with
  * one child that draws nothing, says nothing and shapes nothing is a
  * `passthrough`; one that only shapes is a `wrapper`, whose style a child can
  * usually take instead. The walk below says where. */
-function smellOf(el: Element, facts: Facts): Omit<Smell, 'at'> | undefined {
-  const structural = !facts.ownText && facts.semantic.length === 0 && !facts.paints;
+function smellOf(el: Element, facts: Facts): Issue | undefined {
   if (facts.hidden && facts.kids > 0) {
     return { kind: 'hidden-subtree', note: `${facts.kids} child branch mounted invisible` };
   }
-  if (facts.kids === 0 && structural && facts.layout.length === 0 && !DRAWS_ITSELF.has(facts.tag)) {
-    return { kind: 'void', note: 'no children, no text, draws nothing' };
-  }
-  if (facts.kids !== 1 || !structural) {
+  if (facts.ownText || facts.semantic.length > 0 || facts.paints || facts.kids > 1) {
     return undefined;
   }
-  const [child] = kidsOf(el);
-  if (child && tagOf(child) === 'svg') {
-    return { kind: 'glyph-wrapper', note: 'wraps one glyph; style belongs on the svg' };
-  }
-  if (facts.layout.length === 0) {
-    return { kind: 'passthrough', note: 'one child, contributes nothing' };
-  }
-  return { kind: 'wrapper', note: `one child, only ${facts.layout.join(' ')}` };
+  return facts.kids === 0 ? emptySmell(facts) : wrapperSmell(el, facts);
 }
 
 /** The DOM cost of everything under these roots, as one figure. Pass the roots

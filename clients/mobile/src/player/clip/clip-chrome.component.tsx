@@ -1,7 +1,8 @@
 import { useT } from '#mobile/lib/i18n';
 import { type ChromeFrame, ChromeSurface } from '#mobile/player/chrome/chrome-surface.component';
-import { ControlsFrame, RowShortcut } from '#mobile/player/chrome/controls-frame.component';
+import { ControlsFrame } from '#mobile/player/chrome/controls-frame.component';
 import { PortraitControls } from '#mobile/player/chrome/portrait-controls.component';
+import { RowShortcut } from '#mobile/player/chrome/row-shortcut.component';
 import type { Transport } from '#mobile/player/engine';
 
 /** The phone player's chrome over a clip: the film's surface, transport and

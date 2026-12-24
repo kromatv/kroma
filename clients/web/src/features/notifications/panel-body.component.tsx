@@ -21,6 +21,18 @@ import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const NO_ROWS: Notification[] = [];
 
+function useRows(filter: NotificationFilter) {
+  const { userQueries } = useWebRuntime().queries;
+  const { data, isPending } = useQuery(
+    filter === 'archived' ? userQueries.archivedNotifications() : userQueries.notifications(),
+  );
+  const all = data?.notifications ?? NO_ROWS;
+  const rows = useShownRows(all, filter);
+  const caughtUp = filter === 'archived' || all.length > 0;
+  const empty: NotificationFilter = caughtUp ? filter : 'all';
+  return { rows, isPending, empty };
+}
+
 /** The drawer's scrolling half: the rows the filter leaves, under the day they
  * last arrived. */
 export function PanelBody({
@@ -28,26 +40,25 @@ export function PanelBody({
   onNavigate,
 }: Readonly<{ filter: NotificationFilter; onNavigate: () => void }>) {
   const t = useT();
-  const { userQueries } = useWebRuntime().queries;
-  const archived = filter === 'archived';
-  const { data, isPending } = useQuery(
-    archived ? userQueries.archivedNotifications() : userQueries.notifications(),
-  );
-  const all = data?.notifications ?? NO_ROWS;
-  const rows = useShownRows(all, filter);
+  const { rows, isPending, empty } = useRows(filter);
 
   if (isPending) {
     return <PanelSkeleton />;
   }
   if (rows.length === 0) {
-    return <PanelEmpty filter={all.length === 0 && !archived ? 'all' : filter} />;
+    return <PanelEmpty filter={empty} />;
   }
   return groupNotificationsByDay(rows).map((group) => (
     // Keyed on the run's first row, not the day: an unsorted inbox can open a
     // second "Earlier" run, and two sections must not share a key.
     <DaySection key={group.items[0]?.id} label={t(NOTIFICATION_DAY_LABEL[group.day])}>
       {group.items.map((one) => (
-        <NotificationEntry key={one.id} one={one} archived={archived} onNavigate={onNavigate} />
+        <NotificationEntry
+          key={one.id}
+          one={one}
+          archived={filter === 'archived'}
+          onNavigate={onNavigate}
+        />
       ))}
     </DaySection>
   ));

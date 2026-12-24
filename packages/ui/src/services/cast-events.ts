@@ -1,72 +1,52 @@
 import type { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import type { ServerEvent } from '@kromatv/client/events';
-import type { Dispatch, SetStateAction } from 'react';
-import type { Cast } from './cast-context';
-import { baseOf, heardBase, type PositionBase } from './cast-position';
-
-/** The state a [`applyCastEvent`] fold writes through. Grouped rather than
- * passed positionally: four same-shaped setters in a row is an argument list
- * nobody can read, and two of them are only touched by one event. */
-interface CastEventSetters {
-  receivers: Dispatch<SetStateAction<CastReceiver[]>>;
-  activeId: Dispatch<SetStateAction<DeviceId | null>>;
-  error: Dispatch<SetStateAction<Cast['error']>>;
-  base: Dispatch<SetStateAction<PositionBase | null>>;
-  gone: () => void;
-}
-
-/** Fold one bus event into the roster / position state. `driving` is the
- * television this sender drives: the position base is its alone, so what
- * another television reports never moves this sender's playhead.
- *
- * At module scope rather than inside the effect: rows arrive whole (a play or
- * pause on one TV costs every sender a patch instead of a refetch), and keeping
- * the fold here means the effect stays a flat wiring step.
- */
-function applyCastEvent(e: ServerEvent, set: CastEventSetters, driving: DeviceId | null): void {
-  if (e.type === 'cast.receiver') {
-    set.receivers((list) => upsert(list, e.receiver));
-    if (e.receiver.id === driving) {
-      const said = baseOf(e.receiver);
-      set.base((base) => heardBase(base, said));
-    }
-  } else if (e.type === 'cast.receiver.gone') {
-    set.receivers((list) => list.filter((r) => r.id !== e.receiverId));
-    set.gone();
-  } else if (e.type === 'cast.kicked') {
-    // The television let this remote go. Stand down rather than keep showing a
-    // set we no longer drive.
-    set.activeId((id) => (id === e.receiverId ? null : id));
-    set.error('cast.kicked');
-  } else if (e.type === 'cast.position') {
-    set.receivers((list) => list.map((row) => (row.id === e.receiverId ? beaten(row, e) : row)));
-    if (e.receiverId === driving) {
-      const said = baseOf({ id: e.receiverId, nowPlaying: e });
-      set.base((base) => heardBase(base, said));
-    }
-  }
-}
+import { type CastSetters, lettingGo } from './use-cast-held.hook';
+import { baseOf, heardBase, type Positioned } from './cast-position';
 
 type PositionBeat = Extract<ServerEvent, { type: 'cast.position' }>;
 
-/** A row after a position beat: what the television is playing, where the
- * beat says it is. */
-function beaten(row: CastReceiver, beat: PositionBeat): CastReceiver {
-  if (!row.nowPlaying) {
-    return row;
+function beaten(row: CastReceiver, { positionMs, bufferedMs, state }: PositionBeat): CastReceiver {
+  return row.nowPlaying
+    ? { ...row, nowPlaying: { ...row.nowPlaying, positionMs, bufferedMs, state } }
+    : row;
+}
+
+/** The rows with `row` in place of the one it updates, or added, in the order
+ *  the server lists them: by name. */
+function upsert(rows: CastReceiver[], row: CastReceiver): CastReceiver[] {
+  const known = rows.some((other) => other.id === row.id);
+  const next = known ? rows.map((other) => (other.id === row.id ? row : other)) : [...rows, row];
+  return [...next].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function hearPosition(set: CastSetters, driving: DeviceId | null, said: Positioned): void {
+  if (said.id === driving) {
+    const heard = baseOf(said);
+    set.base((base) => heardBase(base, heard));
   }
-  const { positionMs, bufferedMs, state } = beat;
-  return { ...row, nowPlaying: { ...row.nowPlaying, positionMs, bufferedMs, state } };
 }
 
-/** Replace a receiver's row, or add it, keeping the list sorted by name (the
- * server's own order, so a patched list and a refetched one agree). */
-function upsert(list: CastReceiver[], row: CastReceiver): CastReceiver[] {
-  const next = list.some((r) => r.id === row.id)
-    ? list.map((r) => (r.id === row.id ? row : r))
-    : [...list, row];
-  return next.sort((a, b) => a.name.localeCompare(b.name));
+/** Folds one server event into what a sender holds. Only `driving`, the
+ *  television it drives, moves its playhead. `onGone` hears that one left the
+ *  list, which the server may still be able to bring back. */
+export function applyCastEvent(
+  event: ServerEvent,
+  { set, onGone }: { set: CastSetters; onGone: () => void },
+  driving: DeviceId | null,
+): void {
+  if (event.type === 'cast.receiver') {
+    set.receivers((rows) => upsert(rows, event.receiver));
+    hearPosition(set, driving, event.receiver);
+  } else if (event.type === 'cast.position') {
+    const { receiverId: id } = event;
+    set.receivers((rows) => rows.map((row) => (row.id === id ? beaten(row, event) : row)));
+    hearPosition(set, driving, { id, nowPlaying: event });
+  } else if (event.type === 'cast.receiver.gone') {
+    set.receivers((rows) => rows.filter((row) => row.id !== event.receiverId));
+    onGone();
+  } else if (event.type === 'cast.kicked') {
+    set.activeId(lettingGo(event.receiverId));
+    set.error('cast.kicked');
+  }
 }
-
-export { applyCastEvent };

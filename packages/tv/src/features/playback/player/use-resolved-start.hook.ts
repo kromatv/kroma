@@ -17,6 +17,8 @@ interface Spot {
 
 const WAITS_MS = 4000;
 
+const spotAt = (sec: number | null, id: string): Spot | null => (sec === null ? null : { id, sec });
+
 const secOf = (spot: Spot | null, id: string) => (spot?.id === id ? spot.sec : null);
 
 // Never lets a stalled progress fetch block playback forever.
@@ -47,9 +49,7 @@ export function useResolvedStart(client: KromaClient, item: MediaItem): Resolved
   // Resolved BEFORE the engine is built so it opens there; loading at 0 and re-seeking
   // reloads the whole stream. Keyed by id: an item swap leaves this stale for a render.
   const heldSec = usePlayerRoom()?.startSec ?? null;
-  const [resolved, setResolved] = useState<Spot | null>(
-    heldSec === null ? null : { id: item.id, sec: heldSec },
-  );
+  const [resolved, setResolved] = useState(() => spotAt(heldSec, item.id));
   const [resumed, setResumed] = useState<Spot | null>(null);
   useEffect(() => {
     if (!client.hasAuth || heldSec !== null) {

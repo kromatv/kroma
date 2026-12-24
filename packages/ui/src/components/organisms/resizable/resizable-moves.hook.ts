@@ -1,15 +1,13 @@
 import { useRef } from 'react';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { ResizableGroupState } from './resizable-context';
-import { adjust, FULL, type PanelLimit, resetSeam, resizePanel } from './resizable-layout';
+import { adjust, FULL, resetSeam, resizePanel } from './resizable-layout';
+import type { GroupRoom } from './resizable-room.hook';
 
 /** The group as it was last drawn, which is what a move measures against. */
-export type Frame = {
+export interface Frame extends GroupRoom {
   readonly layout: readonly number[];
-  readonly limits: readonly PanelLimit[];
-  readonly available: number;
-  readonly opened: readonly number[];
-};
+}
 
 type Moves = Pick<ResizableGroupState, 'begin' | 'drag' | 'reset' | 'resize'>;
 
@@ -20,7 +18,7 @@ const NOTHING: readonly number[] = [];
  *  changes identity between renders. */
 export function useMoves(
   frame: Frame,
-  commit: (next: readonly number[], committed: boolean) => void,
+  commit: (next: readonly number[], why: 'commit' | 'drag') => void,
 ): Moves {
   const from = useRef<readonly number[]>(NOTHING);
 
@@ -33,15 +31,16 @@ export function useMoves(
       return;
     }
     const base = from.current.length === frame.layout.length ? from.current : frame.layout;
-    commit(adjust(base, seam, (delta / frame.available) * FULL, frame.limits), committed);
+    const next = adjust(base, seam, (delta / frame.available) * FULL, frame.limits);
+    commit(next, committed ? 'commit' : 'drag');
   });
 
   const reset = useStableCallback((seam: number) => {
-    commit(resetSeam(frame.layout, seam, frame.opened, frame.limits), true);
+    commit(resetSeam(frame.layout, seam, frame.opened, frame.limits), 'commit');
   });
 
   const resize = useStableCallback((panel: number, size: number) => {
-    commit(resizePanel(frame.layout, panel, size, frame.limits), true);
+    commit(resizePanel(frame.layout, panel, size, frame.limits), 'commit');
   });
 
   return { begin, drag, reset, resize };

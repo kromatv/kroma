@@ -1,0 +1,17 @@
+{
+  "eslint/max-params": {
+    "packages/relay-grant/src/seal.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/relay-grant/src/seal.test.ts": 2
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/relay-grant/src/seal.test.ts": 1
+  },
+  "typescript/no-unnecessary-type-parameters": {
+    "packages/relay-grant/src/seal.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/relay-grant/src/seal.test.ts": 1
+  }
+}

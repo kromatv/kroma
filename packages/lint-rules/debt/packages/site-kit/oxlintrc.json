@@ -1,0 +1,35 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/site-kit/src/site-footer.component.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/site-kit/src/worker-env.test.ts",
+        "packages/site-kit/src/worker-env.ts",
+        "packages/site-kit/test/cloudflare-workers.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/site-kit/src/worker-env.test.ts",
+        "packages/site-kit/test/cloudflare-workers.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/site-kit/src/worker-env.ts"],
+      "rules": {
+        "typescript/triple-slash-reference": "off"
+      }
+    }
+  ]
+}

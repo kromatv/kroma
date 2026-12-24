@@ -1,0 +1,97 @@
+import {
+  type BufferPlan,
+  type FailureRoute,
+  type ShakaPlayable,
+  startShakaMaster,
+} from '@kromatv/core';
+import { z } from 'zod';
+import { clearSource } from '#web/features/playback/engine/media-source';
+
+/** The subset of Shaka's live `getStats()` snapshot the stats panel reads; bandwidth
+ * is bits/s, times are seconds. */
+export interface ShakaStatsLike {
+  streamBandwidth: number;
+  estimatedBandwidth: number;
+  stallsDetected: number;
+  bufferingTime: number;
+  bytesDownloaded: number;
+  currentCodecs: string;
+  droppedFrames: number;
+  decodedFrames: number;
+}
+
+/** The slice of the Shaka Player API this engine touches, typed structurally
+ * rather than pulling Shaka's generated namespace types into the hook. */
+export interface ShakaPlayerLike extends ShakaPlayable {
+  destroy(): Promise<void>;
+  getStats(): ShakaStatsLike;
+  retryStreaming(retryDelaySeconds?: number): boolean;
+}
+
+interface ShakaStatic {
+  Player: { new (): ShakaPlayerLike; isBrowserSupported(): boolean };
+  polyfill: { installAll(): void };
+}
+
+const ShakaModule = z.object({
+  default: z.custom<ShakaStatic>((shaka) => shaka instanceof Object),
+});
+
+export interface ShakaAttachment extends FailureRoute {
+  v: HTMLVideoElement;
+  url: string;
+  plan: BufferPlan;
+  shakaRef: { current: ShakaPlayerLike | null };
+}
+
+const MEDIA_ERR_ABORTED = 1;
+
+async function loadShaka(): Promise<ShakaStatic> {
+  const module = await import('shaka-player/dist/shaka-player.compiled.js');
+  return ShakaModule.parse(module).default;
+}
+
+async function startShaka(
+  shaka: ShakaStatic,
+  attachment: ShakaAttachment,
+  { stale, onMediaError }: { stale: () => boolean; onMediaError: () => void },
+): Promise<void> {
+  const { v, url, plan, shakaRef } = attachment;
+  shaka.polyfill.installAll();
+  if (!shaka.Player.isBrowserSupported()) {
+    v.src = url;
+    return;
+  }
+  const player = new shaka.Player();
+  shakaRef.current = player;
+  v.addEventListener('error', onMediaError);
+  // Shaka reports the same relative clock as hls.js, so it starts from 0 too.
+  await startShakaMaster(player, { media: v, url, startSec: 0, plan, route: attachment, stale });
+}
+
+/** Plays an anchored master through Shaka, or through the element in a browser
+ * Shaka does not support. The answer takes the engine off. */
+export function attachShaka(attachment: ShakaAttachment): () => void {
+  const { v, shakaRef, onGiveUp } = attachment;
+  let destroyed = false;
+  const stale = () => destroyed;
+  const onMediaError = () => {
+    if (!destroyed && v.error?.code !== MEDIA_ERR_ABORTED) {
+      onGiveUp();
+    }
+  };
+
+  void loadShaka().then(async (shaka) => {
+    if (!destroyed) {
+      await startShaka(shaka, attachment, { stale, onMediaError });
+    }
+  });
+
+  return () => {
+    destroyed = true;
+    v.removeEventListener('error', onMediaError);
+    void shakaRef.current?.destroy();
+    shakaRef.current = null;
+    clearSource(v);
+  };
+}

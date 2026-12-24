@@ -1,8 +1,8 @@
 import { firstFocusable, focusableIn } from './descent';
-import { type Direction, moveOf } from './directions';
+import { type Direction, type Move, moveOf } from './directions';
 import { fallbackFocus } from './fallback-focus';
 import { FocusOwner } from './focus-owner';
-import { FocusTree, type NodeConfig } from './focus-tree';
+import { FocusTree, type NodeConfig, type TreeNode } from './focus-tree';
 import { resolveMove } from './resolve-move';
 
 /** How long OK, or a pointer, stays down before a press is a hold. */
@@ -100,9 +100,10 @@ export class SpatialNavigator {
       return this.longSelect();
     }
     const move = moveOf(direction);
-    if (move === null) {
-      return this.select();
-    }
+    return move === null ? this.select() : this.step(direction, move);
+  }
+
+  private step(direction: Direction, move: Move): boolean {
     this.drop();
     const from = this.owner.focusedNode;
     const target = from === null ? firstFocusable(this.tree) : resolveMove(this.tree, from, move);
@@ -168,15 +169,12 @@ export class SpatialNavigator {
   }
 
   private longSelect(): boolean {
-    const press = this.press;
-    if (press?.timer) {
-      clearTimeout(press.timer);
+    this.stopTimer();
+    if (this.press) {
+      this.press.timer = null;
     }
     const focused = this.owner.focusedNode;
-    if (press) {
-      this.press = { id: press.id, timer: null };
-    }
-    if (this.locked || focused === null || (press && focused.id !== press.id)) {
+    if (this.locked || focused === null || this.pressedElsewhere(focused)) {
       return false;
     }
     if (focused.config.holds?.() === true) {
@@ -187,10 +185,18 @@ export class SpatialNavigator {
     return true;
   }
 
-  private drop(): void {
+  private pressedElsewhere(focused: TreeNode): boolean {
+    return this.press !== null && this.press.id !== focused.id;
+  }
+
+  private stopTimer(): void {
     if (this.press?.timer) {
       clearTimeout(this.press.timer);
     }
+  }
+
+  private drop(): void {
+    this.stopTimer();
     this.press = null;
   }
 }

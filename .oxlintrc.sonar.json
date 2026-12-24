@@ -296,7 +296,7 @@
       }
     },
     {
-      "files": ["clients/web/src/features/playback/use-video-playback.hook.ts"],
+      "files": ["clients/web/src/features/playback/controller/use-video-playback.hook.ts"],
       "rules": {
         "kroma/use-state-pair": "off"
       }

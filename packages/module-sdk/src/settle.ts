@@ -1,5 +1,6 @@
+import { depEntries } from './dependency-order';
 import type { KromaModule } from './module';
-import { depEntries, type ModuleRegistry } from './registry';
+import type { ModuleRegistry } from './registry';
 
 /** Hears each module `settleModules` lets go of, and why. */
 export type ModuleDropped = (id: string, why: string) => void;
@@ -37,8 +38,8 @@ function orderedOrDropped(
 ): string[] {
   try {
     registry.order();
-  } catch (err) {
-    const why = `dependency cycle (${err instanceof Error ? err.message : String(err)})`;
+  } catch (error) {
+    const why = `dependency cycle (${error instanceof Error ? error.message : String(error)})`;
     for (const module of kept) {
       registry.unregister(module.id);
       dropped(module.id, why);

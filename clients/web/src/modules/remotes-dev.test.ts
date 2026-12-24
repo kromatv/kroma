@@ -1,7 +1,8 @@
 import { ModuleInfo } from '@kromatv/client/modules';
 import { ModuleRegistry } from '@kromatv/module-sdk';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createRuntimeRemotes, type RemoteLoaders } from './remotes';
+import type { RemoteLoaders } from './remote-loaders';
+import { createRuntimeRemotes } from './remotes';
 
 const DEV_ENTRY = 'http://127.0.0.1:5199/src/module.tsx';
 
@@ -17,7 +18,7 @@ function loaders(importRemote: RemoteLoaders['importRemote']) {
   return {
     provideShared: vi.fn(async () => ({ react: { version: '19' } })),
     provideEntryShared: vi.fn(async () => ({})),
-    readDeclaration: async () => null,
+    readDeclaration: vi.fn(async () => null),
     importRemote,
   };
 }
@@ -39,6 +40,7 @@ it('loads a module from the entry kroma dev serves, handing it every shared modu
   expect(notes).toHaveBeenCalledWith(DEV_ENTRY);
   expect(given.provideShared).toHaveBeenCalled();
   expect(given.provideEntryShared).not.toHaveBeenCalled();
+  expect(given.readDeclaration).not.toHaveBeenCalled();
   expect(remotes.isDevRemote('tv.kroma.notes')).toBe(true);
 });
 

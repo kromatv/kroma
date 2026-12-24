@@ -47,6 +47,19 @@ interface ButtonGroupRootProps {
   children: ReactNode;
 }
 
+// The slot a surrounding group handed this one supplies the size and the
+// corner, and nothing else: a nested group SWALLOWS the position it was given
+// and hands its own children fresh ones, which is what keeps a cluster's own
+// ends rounded.
+function useGroupShell({ size, radius }: Pick<ButtonGroupRootProps, 'size' | 'radius'>) {
+  const scope = useStyleScope();
+  const entryDefaults = useEntryDefaults();
+  const outer = useGroupSlot();
+  const shell = size ?? outer?.size ?? entryDefaults.size;
+  const asked = radius ?? outer?.radius ?? CONTROL[shell].radius;
+  return { shell, corner: radiusValue(asked, undefined, activeTheme(scope.theme)) };
+}
+
 function Root({
   orientation = 'horizontal',
   label,
@@ -55,20 +68,7 @@ function Root({
   style,
   children,
 }: Readonly<ButtonGroupRootProps>) {
-  const scope = useStyleScope();
-
-  const entryDefaults = useEntryDefaults();
-  // The slot a surrounding group handed this one supplies the size and the
-  // corner, and nothing else: a nested group SWALLOWS the position it was given
-  // and hands its own children fresh ones, which is what keeps a cluster's own
-  // ends rounded.
-  const outer = useGroupSlot();
-  const shell = size ?? outer?.size ?? entryDefaults.size;
-  const corner = radiusValue(
-    radius ?? outer?.radius ?? CONTROL[shell].radius,
-    undefined,
-    activeTheme(scope.theme),
-  );
+  const { shell, corner } = useGroupShell({ size, radius });
   const items = Children.toArray(children);
   // A group inside a group is a cluster of its own: the outer group stops
   // collapsing borders and spaces the clusters instead, which is how a toolbar

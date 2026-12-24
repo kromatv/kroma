@@ -1,0 +1,45 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/synology-repo/src/gen-catalog.test.ts"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/synology-repo/src/backfill-info.ts",
+        "packages/synology-repo/src/gen-catalog.ts",
+        "packages/synology-repo/src/gen-spk-info.ts",
+        "packages/synology-repo/src/preview.ts"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["packages/synology-repo/src/render-landing.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/synology-repo/src/backfill-info.ts",
+        "packages/synology-repo/src/gen-catalog.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/synology-repo/src/backfill-info.ts",
+        "packages/synology-repo/src/gen-catalog.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

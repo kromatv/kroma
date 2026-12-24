@@ -11,7 +11,7 @@
 // neither side can drift from the other.
 
 import { createContext, type ReactNode, useContext, useSyncExternalStore } from 'react';
-import { useModuleEnabledCheck, usePlaceArrangement } from './admin/engines';
+import { useModuleEnabledCheck, usePlaceArrangement } from './admin/engines.hook';
 import { SlotFailed } from './admin/page-states.component';
 import { type ModuleFailure, ModuleFrame } from './module-frame.component';
 import type { SlotName, SlotProps } from './module';

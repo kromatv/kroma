@@ -14,10 +14,13 @@ function sharedLength(left: readonly string[], right: readonly string[]): number
  *  node taking the focus. A move between siblings is the focus alone, and losing
  *  the focus entirely deactivates nothing. */
 export class FocusOwner {
+  private readonly tree: FocusTree;
   private focused: TreeNode | null = null;
   private branch: string[] = [];
 
-  constructor(private readonly tree: FocusTree) {}
+  constructor(tree: FocusTree) {
+    this.tree = tree;
+  }
 
   get focusedNode(): TreeNode | null {
     return this.focused;
@@ -33,14 +36,16 @@ export class FocusOwner {
       this.focused = null;
       return;
     }
+    this.take(next, previous);
+  }
 
+  private take(next: TreeNode, previous: TreeNode | null): void {
     const branch = this.branchOf(next);
     const shared = sharedLength(this.branch, branch);
     const switched = shared < this.branch.length || shared < branch.length;
 
     if (switched) {
-      previous?.config.onInactive?.();
-      this.notify(this.branch.slice(shared).reverse(), 'onInactive');
+      this.leaveBranch(previous, shared);
     }
     previous?.config.onBlur?.();
     if (switched) {
@@ -52,6 +57,11 @@ export class FocusOwner {
     this.branch = branch;
     this.tree.remember(next);
     next.config.onFocus?.();
+  }
+
+  private leaveBranch(previous: TreeNode | null, shared: number): void {
+    previous?.config.onInactive?.();
+    this.notify(this.branch.slice(shared).reverse(), 'onInactive');
   }
 
   private branchOf(node: TreeNode): string[] {

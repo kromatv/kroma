@@ -73,4 +73,23 @@ describe('a signed request', () => {
     expect(await openSigned('another-secret', request, NOW)).toBeNull();
     expect(await openSigned(SECRET, { ...request, payload: 'not json' }, NOW)).toBeNull();
   });
+
+  it('is nothing when what the key vouched for is not JSON', async () => {
+    const server = await registered();
+    const payload = 'not json';
+    const signature = await sign(server.privateKey, payload);
+
+    const opened = await openSigned(SECRET, { instance: server.instance, payload, signature }, NOW);
+
+    expect(opened).toBeNull();
+  });
+
+  it('is nothing when the instance names a key that is no point, or the signature no bytes', async () => {
+    const server = await registered();
+    const request = await signed(server, {});
+    const instance = await sealInstance(SECRET, { o: ORIGIN, k: 'A'.repeat(87), e: NOW + 60 });
+
+    expect(await openSigned(SECRET, { ...request, instance }, NOW)).toBeNull();
+    expect(await openSigned(SECRET, { ...request, signature: '!' }, NOW)).toBeNull();
+  });
 });

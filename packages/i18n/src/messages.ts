@@ -113,6 +113,12 @@ export interface Grouped {
   readonly strays: string[];
 }
 
+function entry<T>(map: Map<string, T>, key: string, empty: () => T): T {
+  const held = map.get(key) ?? empty();
+  map.set(key, held);
+  return held;
+}
+
 /**
  * Fold a catalog's keys into messages. `bases` says which keys are messages:
  * the catalog's own by default, the source language's for a translation, so a
@@ -123,33 +129,22 @@ export function groupMessages(catalog: Catalog, bases: Set<string> = baseKeys(ca
   const forms = new Map<string, Record<string, string>>();
   const selectors = new Map<string, Set<string>>();
   const strays: string[] = [];
-  const formsOf = (base: string) => {
-    let own = forms.get(base);
-    if (!own) {
-      own = {};
-      forms.set(base, own);
-    }
-    return own;
-  };
-  for (const key of Object.keys(catalog)) {
-    if (bases.has(key)) {
-      formsOf(key)[key] = catalog[key] as string;
-    }
+  const formsOf = (base: string) => entry<Record<string, string>>(forms, base, () => ({}));
+  const templates = Object.entries(catalog);
+
+  for (const [key, template] of templates.filter(([name]) => bases.has(name))) {
+    formsOf(key)[key] = template;
   }
-  for (const [key, template] of Object.entries(catalog)) {
-    if (bases.has(key)) {
-      continue;
-    }
+  for (const [key, template] of templates.filter(([name]) => !bases.has(name))) {
     const variant = variantOf(key, bases);
-    if (!variant) {
+    if (variant) {
+      formsOf(variant.base)[key] = template;
+      entry(selectors, variant.base, () => new Set()).add(variant.selector);
+    } else {
       strays.push(key);
-      continue;
     }
-    formsOf(variant.base)[key] = template;
-    const own = selectors.get(variant.base) ?? new Set();
-    own.add(variant.selector);
-    selectors.set(variant.base, own);
   }
+
   const messages = new Map<string, Message>();
   for (const [key, own] of forms) {
     messages.set(key, { key, forms: own, selectors: [...(selectors.get(key) ?? [])] });

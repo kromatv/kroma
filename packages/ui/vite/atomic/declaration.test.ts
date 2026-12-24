@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { describe, expect, it } from 'vitest';
 import { type CompiledLeaf, compileDeclaration } from './declaration.ts';
-import { Unstatic } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 
 const css = (leaf: CompiledLeaf) => leaf.rules.map((rule) => rule.css);
 

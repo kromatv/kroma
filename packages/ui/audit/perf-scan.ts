@@ -78,42 +78,28 @@ const lineOf = (node: Node): number => node.loc?.start?.line ?? 0;
 // rather than a fault to be cleared.
 const LAYOUT = new Set(['left', 'top', 'right', 'bottom', 'width', 'height', 'strokeDashoffset']);
 
+const HELD = new Set(['Identifier', 'MemberExpression', 'CallExpression']);
+
+/** The name an object property is written under, empty for any other node. */
+function keyOf({ type, key = {} }: Node): string {
+  const written = key.name ?? key.value;
+  return type === 'ObjectProperty' && written ? written : '';
+}
+
 // Read per file, not per call: the driver flag and the style it ends up on are
 // written apart from each other (one `const eased` spread into every call), so
 // the question "could this have been native?" is only answerable file-wide.
 function layoutBound(node: Node): string | null {
-  if (node.type !== 'ObjectProperty') {
-    return null;
-  }
-  const key = node.key?.name ?? node.key?.value ?? '';
-  if (!LAYOUT.has(key)) {
-    return null;
-  }
-  const held = node.value?.type ?? '';
-  return held === 'Identifier' || held === 'MemberExpression' || held === 'CallExpression'
-    ? key
-    : null;
+  const key = keyOf(node);
+  return LAYOUT.has(key) && HELD.has(node.value?.type ?? '') ? key : null;
 }
 
 // The literal `false` is unambiguous, and it is how the codebase writes it: one
 // `const eased = { ..., useNativeDriver: false }` spread into every call in the
 // file. Resolving the spread would find the same lines and be able to be wrong.
-function nativeDriverOff(node: Node): boolean {
-  return (
-    node.type === 'ObjectProperty' &&
-    (node.key?.name ?? node.key?.value) === 'useNativeDriver' &&
-    node.value?.type === 'BooleanLiteral' &&
-    node.value.value === false
-  );
-}
-
-function nativeDriverOn(node: Node): boolean {
-  return (
-    node.type === 'ObjectProperty' &&
-    (node.key?.name ?? node.key?.value) === 'useNativeDriver' &&
-    node.value?.type === 'BooleanLiteral' &&
-    node.value.value === true
-  );
+function nativeDriver(node: Node): unknown {
+  const isLiteral = keyOf(node) === 'useNativeDriver' && node.value?.type === 'BooleanLiteral';
+  return isLiteral ? node.value?.value : undefined;
 }
 
 function identityMemo(node: Node): boolean {
@@ -146,22 +132,20 @@ function providerTag(tag: Tag, contexts: ReadonlySet<string>): boolean {
   );
 }
 
-function providerValue(node: Node, contexts: ReadonlySet<string>): Node | null {
-  const tag = node.openingElement?.name;
+const BUILT = /^(Object|Array|ArrowFunction|Function)Expression$/;
+
+function isBuiltHere({ value }: Node): boolean {
+  return value?.type === 'JSXExpressionContainer' && BUILT.test(value.expression?.type ?? '');
+}
+
+function providerValue(node: Node, contexts: ReadonlySet<string>): Node | undefined {
+  const { name: tag, attributes = [] } = node.openingElement ?? {};
   if (!tag || !providerTag(tag, contexts)) {
-    return null;
+    return undefined;
   }
-  for (const attr of node.openingElement?.attributes ?? []) {
-    if (attr.type !== 'JSXAttribute' || attr.name?.name !== 'value') {
-      continue;
-    }
-    const held = attr.value?.type === 'JSXExpressionContainer' ? attr.value.expression : null;
-    const kind = held?.type ?? '';
-    if (/^(Object|Array|ArrowFunction|Function)Expression$/.test(kind)) {
-      return attr;
-    }
-  }
-  return null;
+  return attributes.find(
+    (attr) => attr.type === 'JSXAttribute' && attr.name?.name === 'value' && isBuiltHere(attr),
+  );
 }
 
 interface FileFacts {
@@ -197,10 +181,10 @@ function collector(into: Finding[], file: string, { forked, contexts }: FileFact
     visitor: {
       ObjectProperty(path: BabelPath) {
         const node = path.node as unknown as Node;
-        if (nativeDriverOff(node)) {
+        if (nativeDriver(node) === false) {
           driven.push(lineOf(node));
         }
-        if (nativeDriverOn(node)) {
+        if (nativeDriver(node) === true) {
           native.push(lineOf(node));
         }
         const bound = layoutBound(node);

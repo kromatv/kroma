@@ -1,29 +1,8 @@
-// Everything the player chrome can ask of the engine: transport, audio track,
-// volume filter, speed, and the hard shutdown every exit path calls.
-
-import type { VideoPlayer } from 'expo-video';
 import { useCallback, useEffect } from 'react';
-import {
-  type AudioFilterMode,
-  type EngineCore,
-  NATIVE_SEEK_AHEAD,
-  patchCore,
-  patchPlayer,
-} from './types';
+import { nativePositionSec, seekTo, setAudio, setFilter } from './controls';
+import { togglePlay } from './native-clock';
 import { shutdownEngine } from './shutdown';
-
-export interface ControlDeps {
-  player: VideoPlayer;
-  core: EngineCore;
-  load: (absSec: number) => Promise<void>;
-  dur: number;
-  localUri?: string;
-  directPlayable: boolean;
-  setCur: (sec: number) => void;
-  setAudioIndex: (index: number) => void;
-  setFilterState: (mode: AudioFilterMode) => void;
-  setRateState: (rate: number) => void;
-}
+import { type AudioFilterMode, type EngineRig, isLive, patchPlayer, positionOf } from './types';
 
 export interface Controls {
   togglePlay: () => void;
@@ -36,145 +15,55 @@ export interface Controls {
   positionSec: () => number;
 }
 
-function nativePositionSec(core: EngineCore, player: VideoPlayer): number {
-  try {
-    return core.baseSec + player.currentTime;
-  } catch {
-    return core.baseSec + core.elSec;
-  }
+// With background playback + Now Playing enabled the native player can
+// outlive both the unmount and the modal dismissal, so every exit path
+// (back button, up-next, beforeRemove, unmount) calls this to silence it.
+function useShutdown({ player, core }: EngineRig): () => void {
+  const shutdown = useCallback(() => shutdownEngine(core, player), [player, core]);
+  useEffect(() => shutdown, [shutdown]);
+  return shutdown;
 }
 
-export function useEngineControls(deps: ControlDeps): Controls {
-  const {
-    player,
-    core,
-    load,
-    dur,
-    localUri,
-    directPlayable,
-    setCur,
-    setAudioIndex,
-    setFilterState,
-    setRateState,
-  } = deps;
-
-  // With background playback + Now Playing enabled the native player can
-  // outlive both the unmount and the modal dismissal, so every exit path
-  // (back button, up-next, beforeRemove, unmount) calls this to silence it.
-  const shutdown = useCallback(() => {
-    shutdownEngine(core, player);
-  }, [player, core]);
-
-  useEffect(() => {
-    return () => {
-      shutdown();
-    };
-  }, [shutdown]);
-
-  const seekTo = useCallback(
-    (abs: number) => {
-      if (!core.active || core.terminal) {
-        return;
-      }
-      const clamped = Math.max(0, Math.min(abs, dur > 0 ? dur - 1 : abs));
-      if (core.mode === 'direct') {
-        patchPlayer(player, { currentTime: clamped });
-        patchCore(core, { elSec: clamped });
-        setCur(clamped);
-        return;
-      }
-      const pos = core.baseSec + core.elSec;
-      if (clamped >= core.baseSec && clamped <= pos + NATIVE_SEEK_AHEAD) {
-        patchPlayer(player, { currentTime: clamped - core.baseSec });
-        patchCore(core, { elSec: clamped - core.baseSec });
-        setCur(clamped);
-        return;
-      }
-      void load(clamped);
-    },
-    [core, player, dur, load, setCur],
-  );
-
-  const togglePlay = useCallback(() => {
-    if (!core.active || core.terminal) {
-      return;
-    }
-    if (player.playing) {
-      player.pause();
-    } else {
-      player.play();
+function useTransport({ player, core, show }: EngineRig) {
+  const toggle = useCallback(() => {
+    if (isLive(core)) {
+      togglePlay(player);
     }
   }, [player, core]);
-
-  const skip = useCallback(
-    (delta: number) => seekTo(core.baseSec + core.elSec + delta),
-    [core, seekTo],
-  );
-
-  // Online, audio selection rides the master (path-param rendition),
-  // re-anchored in place; a direct file switches modes to do it. Offline the
-  // file carries every track, so selection is IN PLACE on the native player,
-  // no reload at all.
-  const setAudio = useCallback(
-    (index: number) => {
-      if (!core.active || core.terminal) {
-        return;
-      }
-      if (localUri) {
-        const target = player.availableAudioTracks[index];
-        if (!target) {
-          return;
-        }
-        patchPlayer(player, { audioTrack: target });
-        patchCore(core, { audioIndex: index });
-        setAudioIndex(index);
-        return;
-      }
-      if (index === core.audioIndex && core.mode === 'master') {
-        return;
-      }
-      patchCore(core, { audioIndex: index, mode: 'master' });
-      setAudioIndex(index);
-      void load(core.baseSec + core.elSec);
-    },
-    [core, load, localUri, player, setAudioIndex],
-  );
-
-  // The volume filter is server DSP, so any filter forces the master; turning
-  // it off returns to direct when the file is direct-playable.
-  const setFilter = useCallback(
-    (f: AudioFilterMode) => {
-      if (!core.active || core.terminal) {
-        return;
-      }
-      if (localUri || f === core.filter) {
-        return;
-      }
-      patchCore(core, { filter: f });
-      setFilterState(f);
-      patchCore(core, {
-        mode:
-          f === 'off' && directPlayable && !core.fellBack && core.audioIndex === 0 && !core.subtitle
-            ? 'direct'
-            : 'master',
-      });
-      void load(core.baseSec + core.elSec);
-    },
-    [core, load, directPlayable, localUri, setFilterState],
-  );
-
   const setRate = useCallback(
-    (r: number) => {
-      if (!core.active || core.terminal) {
-        return;
+    (rate: number) => {
+      if (isLive(core)) {
+        patchPlayer(player, { playbackRate: rate });
+        show({ rate });
       }
-      patchPlayer(player, { playbackRate: r });
-      setRateState(r);
     },
-    [player, core, setRateState],
+    [player, core, show],
   );
-
   const positionSec = useCallback(() => nativePositionSec(core, player), [core, player]);
+  return { togglePlay: toggle, setRate, positionSec };
+}
 
-  return { togglePlay, seekTo, skip, setAudio, setFilter, setRate, shutdown, positionSec };
+/** Everything the player's controls can ask of the engine, for a title of
+ * `durSec` seconds. */
+export function useEngineControls(
+  rig: EngineRig,
+  { durSec, directPlayable }: Readonly<{ durSec: number; directPlayable: boolean }>,
+): Controls {
+  const shutdown = useShutdown(rig);
+  const transport = useTransport(rig);
+  const seek = useCallback((abs: number) => seekTo(rig, durSec, abs), [rig, durSec]);
+  const skip = useCallback((delta: number) => seek(positionOf(rig.core) + delta), [rig, seek]);
+  const chooseAudio = useCallback((index: number) => setAudio(rig, index), [rig]);
+  const chooseFilter = useCallback(
+    (filter: AudioFilterMode) => setFilter(rig, filter, directPlayable),
+    [rig, directPlayable],
+  );
+  return {
+    ...transport,
+    seekTo: seek,
+    skip,
+    setAudio: chooseAudio,
+    setFilter: chooseFilter,
+    shutdown,
+  };
 }

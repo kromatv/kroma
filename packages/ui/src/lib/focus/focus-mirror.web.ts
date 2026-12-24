@@ -7,6 +7,27 @@ function isElement(view: unknown): view is HTMLElement {
 
 const isFocused = (element: HTMLElement) => element.ownerDocument.activeElement === element;
 
+type LegacyKeys = { keyCode: number; which: number };
+
+function copyOf(event: KeyboardEvent): KeyboardEvent {
+  const copy = new KeyboardEvent(event.type, {
+    key: event.key,
+    code: event.code,
+    location: event.location,
+    repeat: event.repeat,
+    ctrlKey: event.ctrlKey,
+    shiftKey: event.shiftKey,
+    altKey: event.altKey,
+    metaKey: event.metaKey,
+    bubbles: true,
+    cancelable: true,
+  });
+  const legacy = event as LegacyKeys;
+  Object.defineProperty(copy, 'keyCode', { value: legacy.keyCode });
+  Object.defineProperty(copy, 'which', { value: legacy.which });
+  return copy;
+}
+
 export function createFocusMirror(pointerDriving: () => boolean) {
   let mirrored: HTMLElement | null = null;
   let keepsScroll: boolean | undefined;
@@ -59,8 +80,6 @@ export function createFocusMirror(pointerDriving: () => boolean) {
     return element != null && element === mirrored;
   }
 
-  type LegacyKeys = { keyCode: number; which: number };
-
   /**
    * Delivers `event`, a key pressed on the control the document's focus was handed
    * to, from the page instead, where it arrived before the focus moved. For a
@@ -73,22 +92,7 @@ export function createFocusMirror(pointerDriving: () => boolean) {
       return;
     }
     event.stopImmediatePropagation();
-    const copy = new KeyboardEvent(event.type, {
-      key: event.key,
-      code: event.code,
-      location: event.location,
-      repeat: event.repeat,
-      ctrlKey: event.ctrlKey,
-      shiftKey: event.shiftKey,
-      altKey: event.altKey,
-      metaKey: event.metaKey,
-      bubbles: true,
-      cancelable: true,
-    });
-    const legacy = event as LegacyKeys;
-    Object.defineProperty(copy, 'keyCode', { value: legacy.keyCode });
-    Object.defineProperty(copy, 'which', { value: legacy.which });
-    if (!target.ownerDocument.body.dispatchEvent(copy)) {
+    if (!target.ownerDocument.body.dispatchEvent(copyOf(event))) {
       event.preventDefault();
     }
   }

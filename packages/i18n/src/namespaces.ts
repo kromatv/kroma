@@ -1,4 +1,4 @@
-import type { CatalogOrLoader, NamespaceCatalogs } from './announce';
+import type { CatalogLoader, CatalogOrLoader, NamespaceCatalogs } from './announce';
 import { namespaceOf, namespaceOfFile } from './layout';
 import type { Catalog } from './types';
 
@@ -8,7 +8,7 @@ const LANDED: Promise<void> = Object.assign(Promise.resolve(), {
 });
 
 interface Entry {
-  readonly sources: Map<string, CatalogOrLoader>;
+  readonly sources: Map<string, CatalogLoader>;
   readonly loaded: Set<string>;
   readonly loading: Map<string, Promise<void>>;
   readonly failed: Set<string>;
@@ -76,27 +76,29 @@ export class Namespaces {
     for (const locale of complete) {
       entry.complete.add(locale);
     }
-    let landed = false;
-    for (const [locale, source] of Object.entries(catalogs)) {
-      if (typeof source === 'function') {
-        if (!entry.loaded.has(locale)) {
-          entry.sources.set(locale, source);
-        }
-        continue;
-      }
-      this.sink.extend(locale, source);
-      this.settle(file, locale);
-      landed = true;
-    }
-    if (landed) {
+    const landed = Object.entries(catalogs).map(([locale, source]) =>
+      this.take(file, locale, source),
+    );
+    if (landed.includes(true)) {
       this.sink.changed();
     }
     entry.needed ||= needed;
     if (entry.needed) {
-      for (const locale of this.warmed) {
-        this.want(file, locale);
-      }
+      this.warmed.forEach((locale) => this.want(file, locale));
     }
+  }
+
+  private take(file: string, locale: string, source: CatalogOrLoader): boolean {
+    if (typeof source !== 'function') {
+      this.sink.extend(locale, source);
+      this.settle(file, locale);
+      return true;
+    }
+    const entry = this.entry(file);
+    if (!entry.loaded.has(locale)) {
+      entry.sources.set(locale, source);
+    }
+    return false;
   }
 
   /** From now on, fetch every needed catalog for `locale`. */
@@ -167,20 +169,15 @@ export class Namespaces {
 
   private ensure(file: string, locale: string): Promise<void> | null {
     const entry = this.entry(file);
-    if (entry.loaded.has(locale)) {
+    if (entry.loaded.has(locale) || this.shipped.get(locale)?.has(namespaceOfFile(file))) {
       return null;
-    }
-    if (this.shipped.get(locale)?.has(namespaceOfFile(file))) {
-      return null;
-    }
-    const started = entry.loading.get(locale);
-    if (started) {
-      return started;
     }
     const source = entry.sources.get(locale);
-    if (typeof source !== 'function') {
-      return null;
-    }
+    return entry.loading.get(locale) ?? (source ? this.fetch(file, locale, source) : null);
+  }
+
+  private fetch(file: string, locale: string, source: CatalogLoader): Promise<void> {
+    const entry = this.entry(file);
     entry.failed.delete(locale);
     const flight: Promise<void> = source().then(
       (catalog) => {

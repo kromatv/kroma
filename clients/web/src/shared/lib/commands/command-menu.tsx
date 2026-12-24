@@ -1,16 +1,9 @@
 import type { Permission } from '@kromatv/client/accounts';
-import {
-  type CommandItem,
-  type IconName,
-  useCommandKey,
-  useStableCallback,
-  webDocument,
-} from '@kromatv/ui/kit';
+import { type CommandItem, type IconName, useCommandKey, webDocument } from '@kromatv/ui/kit';
 import {
   type ComponentType,
   createContext,
   type ReactNode,
-  Suspense,
   useContext,
   useEffect,
   useId,
@@ -18,10 +11,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { WarmMenu } from '#web/shared/lib/commands/warm-menu.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import type { RoutePath } from '#web/shared/ui/navigation/route-link.component';
 
-const WARM_DELAY_MS = 2000;
 const NO_COMMANDS: readonly CommandDef[] = [];
 
 type CommandTarget =
@@ -138,6 +131,8 @@ function createCommandStore() {
   };
 }
 
+const warnNotLoaded = (error: unknown) => console.warn('[command-menu] failed to load', error);
+
 const CommandStore = createContext<ReturnType<typeof createCommandStore> | null>(null);
 
 function coveredByAnotherSurface(): boolean {
@@ -163,15 +158,8 @@ export function CommandMenuProvider({
   children,
 }: Readonly<{ load: () => Promise<ComponentType>; children: ReactNode }>) {
   const [store] = useState(createCommandStore);
-  const [Menu, setMenu] = useState<ComponentType | null>(null);
   const open = useSyncExternalStore(store.subscribe, store.isOpen, () => false);
   const signedIn = useAuth().user !== null;
-
-  const warm = useStableCallback(() => {
-    load()
-      .then((menu) => setMenu(() => menu))
-      .catch((error: unknown) => console.warn('[command-menu] failed to load', error));
-  });
 
   useCommandKey(() => {
     if (!store.isOpen() && !coveredByAnotherSurface()) {
@@ -179,28 +167,10 @@ export function CommandMenuProvider({
     }
   }, signedIn);
 
-  useEffect(() => {
-    if (!signedIn) {
-      return undefined;
-    }
-    const timer = setTimeout(warm, WARM_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [signedIn, warm]);
-
-  useEffect(() => {
-    if (open && !Menu) {
-      warm();
-    }
-  }, [open, Menu, warm]);
-
   return (
     <CommandStore.Provider value={store}>
       {children}
-      {open && signedIn && Menu ? (
-        <Suspense fallback={null}>
-          <Menu />
-        </Suspense>
-      ) : null}
+      <WarmMenu load={load} signedIn={signedIn} open={open} onFailed={warnNotLoaded} />
     </CommandStore.Provider>
   );
 }

@@ -185,6 +185,14 @@ describe('useLibrarySearchCommands', () => {
     expect(titles()[0]?.subtitle).toBe('');
   });
 
+  it('leaves out the year when not even its release date is known', async () => {
+    const undated = { type: 'show', show: { ...SHOW.show, year: null, metadata: {} } };
+
+    await typing('dark', undated);
+
+    expect(titles()[0]?.subtitle).toBe('content.series · content.seasonCount');
+  });
+
   it('says a title was already watched', async () => {
     mocks.watched = ['m1'];
 

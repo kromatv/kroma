@@ -2,6 +2,7 @@ import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
+import { HEADER_BUTTON } from './header-button';
 import { OutsideRoom } from './room/room-chrome.component';
 
 export function PortraitHeader({
@@ -22,8 +23,7 @@ export function PortraitHeader({
   return (
     <Box style={s.header}>
       <IconButton
-        variant="ghost"
-        diameter={44}
+        {...HEADER_BUTTON}
         icon="chevron-left"
         glyph={24}
         label={t('common.back')}
@@ -38,10 +38,8 @@ export function PortraitHeader({
         {children}
         {onCast ? (
           <IconButton
-            variant="ghost"
-            diameter={44}
+            {...HEADER_BUTTON}
             icon="cast"
-            glyph={21}
             active={casting}
             label={t('cast.moveToTv')}
             onPress={onCast}
@@ -49,10 +47,8 @@ export function PortraitHeader({
         ) : null}
         {onSettings ? (
           <IconButton
-            variant="ghost"
-            diameter={44}
+            {...HEADER_BUTTON}
             icon="settings"
-            glyph={21}
             label={t('player.settings')}
             onPress={onSettings}
           />

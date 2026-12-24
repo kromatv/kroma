@@ -1,9 +1,9 @@
 import { type BufferGeometry, LatheGeometry, PlaneGeometry, TorusGeometry, Vector2 } from 'three';
 
 const ROUNDED = 0.012;
-const CORNER = 8;
+const CORNER = 4;
 
-const AROUND = 128;
+const AROUND = 80;
 
 /** How far the light of the rim goes on the ground. */
 const REACH = 1.2;
@@ -25,7 +25,7 @@ export function podiumOf(
   const side = 2 * (radius + REACH);
   return {
     body: new LatheGeometry(profileOf(radius, tall), AROUND),
-    rim: new TorusGeometry(radius - 0.004, 0.012, 12, AROUND).rotateX(Math.PI / 2),
+    rim: new TorusGeometry(radius - 0.004, 0.012, 6, AROUND).rotateX(Math.PI / 2),
     glow: new PlaneGeometry(side, side).rotateX(-Math.PI / 2),
   };
 }

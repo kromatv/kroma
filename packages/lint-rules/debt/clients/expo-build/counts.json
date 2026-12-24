@@ -1,0 +1,13 @@
+{
+  "eslint/max-lines-per-function": {
+    "clients/expo-build/metro-workspace.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/expo-build/atlas-report.ts": 3,
+    "clients/expo-build/bundle-check.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/expo-build/atlas-report.ts": 3,
+    "clients/expo-build/bundle-check.ts": 1
+  }
+}

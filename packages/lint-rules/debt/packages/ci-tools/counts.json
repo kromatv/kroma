@@ -1,0 +1,57 @@
+{
+  "eslint/complexity": {
+    "packages/ci-tools/src/npm/registry.ts": 1,
+    "packages/ci-tools/src/release/commits.ts": 1,
+    "packages/ci-tools/src/release/history.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/ci-tools/src/channels/canary-command.ts": 1,
+    "packages/ci-tools/src/channels/desktop-feed-command.ts": 1,
+    "packages/ci-tools/src/notes/notes-model.ts": 1,
+    "packages/ci-tools/src/npm/npm-command.ts": 1,
+    "packages/ci-tools/src/release/history.ts": 1,
+    "packages/ci-tools/src/sdk/manifest.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/ci-tools/src/channels/desktop-feed-command.ts": 1,
+    "packages/ci-tools/src/channels/desktop-feed.ts": 1,
+    "packages/ci-tools/src/channels/macos-staple.test.ts": 1,
+    "packages/ci-tools/src/notes/notes-model.ts": 1,
+    "packages/ci-tools/src/npm/tar.test.ts": 1,
+    "packages/ci-tools/src/sdk/manifest.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/ci-tools/src/channels/canary-command.ts": 1,
+    "packages/ci-tools/src/checks/build.ts": 1,
+    "packages/ci-tools/src/github/changed-files.ts": 3,
+    "packages/ci-tools/src/npm/registry.ts": 2,
+    "packages/ci-tools/src/runner/cache.ts": 1,
+    "packages/ci-tools/src/runner/tools.ts": 3
+  },
+  "import/no-named-as-default-member": {
+    "packages/ci-tools/src/notes/notes-model.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/ci-tools/src/checks/build.ts": 1,
+    "packages/ci-tools/src/lanes/lanes.ts": 2,
+    "packages/ci-tools/src/npm/content-hash.ts": 2,
+    "packages/ci-tools/src/npm/publish.test.ts": 1,
+    "packages/ci-tools/src/npm/registry.test.ts": 4,
+    "packages/ci-tools/src/npm/registry.ts": 1,
+    "packages/ci-tools/src/sdk/manifest.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/ci-tools/src/checks/build.ts": 1,
+    "packages/ci-tools/src/lanes/lanes.ts": 2,
+    "packages/ci-tools/src/npm/content-hash.ts": 2,
+    "packages/ci-tools/src/npm/publish.test.ts": 1,
+    "packages/ci-tools/src/npm/registry.test.ts": 1,
+    "packages/ci-tools/src/sdk/manifest.ts": 1
+  },
+  "unicorn/no-thenable": {
+    "packages/ci-tools/src/npm/registry.test.ts": 2
+  },
+  "unicorn/require-module-specifiers": {
+    "packages/ci-tools/src/cli.ts": 1
+  }
+}

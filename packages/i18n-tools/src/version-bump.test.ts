@@ -126,3 +126,22 @@ describe('a set of messages that is no module', () => {
     );
   });
 });
+
+describe('a module whose version cannot be moved', () => {
+  it.each([
+    ['is not three numbers', MANIFEST.replace('0.3.4', '0.3.4-beta')],
+    ['is not there', '{ "id": "tv.acme.notes" }\n'],
+    ['cannot be read', 'not json\n'],
+  ])('keeps its manifest when the version %s', async (_, written) => {
+    const dir = project(written);
+
+    const { lines, manifest } = await runIn(
+      dir,
+      ['fill', 'fr', join(dir, 'answers.json')],
+      written,
+    );
+
+    expect(manifest).toBe(written);
+    expect(lines.join('\n')).not.toContain('->');
+  });
+});

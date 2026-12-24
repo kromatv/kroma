@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from 'react';
 import { style } from '#ui/core';
+import { sharedLease } from '#ui/core/shared-lease';
 import { classes } from '#ui/lib/style/classed';
 import { webDocument, webWindow } from '#ui/lib/dom/dom';
 import { useKitSettings } from '../kit-settings';
@@ -27,29 +28,7 @@ const ACTIVE = { passive: false } as const;
 
 /** One document host shares this lease across all overlays in its tree. */
 export function createScrollLock() {
-  let holds = 0;
-  let release = NOOP;
-  return {
-    hold() {
-      if (holds === 0) {
-        release = lockPage();
-      }
-      holds += 1;
-      let released = false;
-      return () => {
-        if (released) {
-          return;
-        }
-        released = true;
-        holds -= 1;
-        if (holds > 0) {
-          return;
-        }
-        release();
-        release = NOOP;
-      };
-    },
-  };
+  return { hold: sharedLease(lockPage) };
 }
 
 /** Freeze the host page until the last overlay releases its lease. */

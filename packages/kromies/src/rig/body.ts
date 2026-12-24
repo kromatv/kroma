@@ -6,6 +6,7 @@ import { ownColor } from '../skin/behind';
 import { FaceMaterial } from '../skin/face.material';
 import type { FurMaterial } from '../skin/fur.material';
 import { FULL, groomed } from '../skin/groom';
+import { lighten } from '../skin/levels';
 import { LOOK } from '../skin/look.context';
 import { plushOf } from '../skin/plush';
 import type { SkinMaterial } from '../skin/skin.material';
@@ -18,6 +19,7 @@ import { Sway } from './sway';
 function dress(part: Object3D, material: Material): void {
   if (part instanceof Mesh) {
     part.material = material;
+    lighten(part);
   }
 }
 

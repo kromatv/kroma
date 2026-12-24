@@ -1,0 +1,33 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/lint-rules/src/rules/index-reexports-only.mjs",
+        "packages/lint-rules/src/rules/no-platform-branch.mjs",
+        "packages/lint-rules/src/rules/no-react-forward-ref.mjs",
+        "packages/lint-rules/src/rules/no-relative-workspace-imports.mjs"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/lint-rules/src/rules/house-rules.test.mjs"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["packages/lint-rules/src/rules/no-relative-workspace-imports.mjs"],
+      "rules": {
+        "typescript/consistent-return": "off"
+      }
+    },
+    {
+      "files": ["packages/lint-rules/src/debt.mjs"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

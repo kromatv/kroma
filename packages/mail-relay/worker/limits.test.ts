@@ -9,18 +9,18 @@ describe('daily budgets', () => {
     const kv = memoryCounters();
     const now = 100 * DAY + 5;
 
-    expect(await takeDaily(kv, 'k', 2, now)).toBe(true);
-    expect(await takeDaily(kv, 'k', 2, now)).toBe(true);
-    expect(await takeDaily(kv, 'k', 2, now)).toBe(false);
-    expect(await takeDaily(kv, 'k', 2, now + DAY)).toBe(true);
+    expect(await takeDaily(kv, { key: 'k', limit: 2 }, now)).toBe(true);
+    expect(await takeDaily(kv, { key: 'k', limit: 2 }, now)).toBe(true);
+    expect(await takeDaily(kv, { key: 'k', limit: 2 }, now)).toBe(false);
+    expect(await takeDaily(kv, { key: 'k', limit: 2 }, now + DAY)).toBe(true);
   });
 
   it('keep one key’s budget apart from another’s', async () => {
     const kv = memoryCounters();
 
-    expect(await takeDaily(kv, 'a', 1, 0)).toBe(true);
-    expect(await takeDaily(kv, 'b', 1, 0)).toBe(true);
-    expect(await takeDaily(kv, 'a', 1, 0)).toBe(false);
+    expect(await takeDaily(kv, { key: 'a', limit: 1 }, 0)).toBe(true);
+    expect(await takeDaily(kv, { key: 'b', limit: 1 }, 0)).toBe(true);
+    expect(await takeDaily(kv, { key: 'a', limit: 1 }, 0)).toBe(false);
   });
 });
 

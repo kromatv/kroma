@@ -33,6 +33,47 @@ describe('startLocale', () => {
     });
   });
 
+  it('names the language in itself, in the source and in the stable languages only', () => {
+    const named = '{ "source": "en", "locales": { "fr": { "stage": "stable" }, "nl": {} } }';
+    const parsed = parsePolicy(named);
+    const shelf = shelfHolding({
+      'i18n.json': named,
+      'en/lang.json': '{ "lang.en": "English", "lang.fr": "French" }',
+      'fr/lang.json': '{ "lang.en": "Anglais" }',
+      'nl/lang.json': '{ "lang.en": "Engels" }',
+    });
+    const nameIn = (locale: string) =>
+      JSON.parse(shelf.files.get(`loc/${locale}/lang.json`) ?? '{}')['lang.de'];
+
+    const started = parsed.ok && startLocale(shelf, parsed.policy, 'de');
+
+    expect(started).toBe(true);
+    expect(['de', 'en', 'fr', 'nl'].map(nameIn)).toEqual([
+      'Deutsch',
+      'German',
+      'Allemand',
+      undefined,
+    ]);
+  });
+
+  it('keeps the name the source and a stable language already have for it', () => {
+    const named = '{ "source": "en", "locales": { "fr": { "stage": "stable" } } }';
+    const parsed = parsePolicy(named);
+    const english = '{ "lang.de": "High German", "lang.en": "English" }';
+    const french = '{ "lang.de": "Haut allemand" }';
+    const shelf = shelfHolding({
+      'i18n.json': named,
+      'en/lang.json': english,
+      'fr/lang.json': french,
+    });
+
+    const started = parsed.ok && startLocale(shelf, parsed.policy, 'de');
+
+    expect(started).toBe(true);
+    expect(shelf.files.get('loc/en/lang.json')).toBe(english);
+    expect(shelf.files.get('loc/fr/lang.json')).toBe(french);
+  });
+
   it('starts nothing for a language the project has, or without an i18n.json', () => {
     const listed = startLocale(shelfHolding({ 'i18n.json': POLICY }), policy(), 'fr');
     const unread = startLocale(shelfHolding({}), policy(), 'de');

@@ -36,6 +36,19 @@ async function boundedText(response: Response): Promise<string | null> {
   );
 }
 
+async function signedBy(key: CryptoKey, challenge: string, response: Response): Promise<boolean> {
+  const text = response.status === 200 ? await boundedText(response) : null;
+  if (text === null) {
+    return false;
+  }
+  const answer = ChallengeAnswer.safeParse(JSON.parse(text));
+  return (
+    answer.success &&
+    answer.data.nonce === challenge &&
+    verify(key, challenge, answer.data.signature)
+  );
+}
+
 /**
  * Whether the server at `origin` holds the private half of `publicKey`: it is
  * asked to sign a fresh nonce at a fixed path, over the public internet, and
@@ -60,18 +73,7 @@ export async function provesOrigin(origin: string, publicKey: string): Promise<b
       signal: controller.signal,
       headers: { accept: 'application/json' },
     });
-    if (response.status !== 200) {
-      return false;
-    }
-    const text = await boundedText(response);
-    if (text === null) {
-      return false;
-    }
-    const answer = ChallengeAnswer.safeParse(JSON.parse(text));
-    if (!answer.success || answer.data.nonce !== challenge) {
-      return false;
-    }
-    return verify(key, challenge, answer.data.signature);
+    return await signedBy(key, challenge, response);
   } catch {
     return false;
   } finally {

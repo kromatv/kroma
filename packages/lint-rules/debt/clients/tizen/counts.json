@@ -1,0 +1,54 @@
+{
+  "eslint/complexity": {
+    "clients/tizen/scripts/simulator-page.ts": 1,
+    "clients/tizen/scripts/simulator.ts": 1
+  },
+  "eslint/max-depth": {
+    "clients/tizen/scripts/slice.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "clients/tizen/scripts/simulator.ts": 1,
+    "clients/tizen/src/preview-service.cts": 2
+  },
+  "eslint/no-await-in-loop": {
+    "clients/tizen/scripts/simulator-check.ts": 5,
+    "clients/tizen/scripts/simulator.ts": 5,
+    "clients/tizen/src/preview-service.test.ts": 2
+  },
+  "eslint/no-console": {
+    "clients/tizen/src/preview-service.cts": 2
+  },
+  "eslint/no-new-func": {
+    "clients/tizen/src/preview-service.test.ts": 3
+  },
+  "kroma/no-boolean-flag-param": {
+    "clients/tizen/scripts/simulator-check.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/tizen/scripts/simulator-check.ts": 1,
+    "clients/tizen/scripts/simulator-page.ts": 7,
+    "clients/tizen/scripts/slice.ts": 1,
+    "clients/tizen/scripts/tiers.ts": 1,
+    "clients/tizen/src/device-name.test.ts": 1,
+    "clients/tizen/src/device-name.ts": 2,
+    "clients/tizen/src/preview-service.test.ts": 3
+  },
+  "typescript/no-implied-eval": {
+    "clients/tizen/src/preview-service.test.ts": 3
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "clients/tizen/src/preview-service.test.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/tizen/scripts/simulator-check.ts": 1,
+    "clients/tizen/scripts/simulator-page.ts": 5,
+    "clients/tizen/scripts/slice.ts": 1,
+    "clients/tizen/scripts/tiers.ts": 1,
+    "clients/tizen/src/device-name.test.ts": 1,
+    "clients/tizen/src/device-name.ts": 1,
+    "clients/tizen/src/preview-service.test.ts": 3
+  },
+  "unicorn/prefer-add-event-listener": {
+    "clients/tizen/scripts/simulator.ts": 3
+  }
+}

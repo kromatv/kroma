@@ -3,6 +3,7 @@
 // Off by default and free when off; turned on by the device setting or by
 // `KROMA_PERF=1` before the app boots.
 
+import { createFrameLoop } from './frame-loop';
 import { readMemory } from './perf-memory';
 
 interface Sample {
@@ -71,46 +72,11 @@ function framesReport(frames: readonly number[]) {
 /** A recorder owned by one app root or measurement run. */
 export function createPerfSampler() {
   const sample: Sample = { frames: [], responses: [] };
-  let running = false;
-  let lastFrame = 0;
+  const loop = createFrameLoop((ms) => push(sample.frames, ms));
   let pressedAt = 0;
-  let handle: number | undefined;
-
-  function tick(now: number): void {
-    if (!running) {
-      return;
-    }
-    if (lastFrame) {
-      push(sample.frames, now - lastFrame);
-    }
-    lastFrame = now;
-    handle = requestAnimationFrame(tick);
-  }
-
-  /** Idempotent. */
-  function startPerf(): void {
-    if (running) {
-      return;
-    }
-    running = true;
-    lastFrame = 0;
-    handle = requestAnimationFrame(tick);
-  }
-
-  function stopPerf(): void {
-    running = false;
-    if (handle !== undefined) {
-      cancelAnimationFrame(handle);
-    }
-    handle = undefined;
-  }
-
-  function perfRunning(): boolean {
-    return running;
-  }
 
   function markPress(): void {
-    if (running) {
+    if (loop.running()) {
       pressedAt = performance.now();
     }
   }
@@ -118,7 +84,7 @@ export function createPerfSampler() {
   /** Called by every focusable; only the first one after a press counts, the rest
    * of the render is not the viewer's wait. */
   function markFocus(): void {
-    if (!running || !pressedAt) {
+    if (!loop.running() || !pressedAt) {
       return;
     }
     push(sample.responses, performance.now() - pressedAt);
@@ -152,17 +118,18 @@ export function createPerfSampler() {
   function resetPerf(): void {
     sample.frames.length = 0;
     sample.responses.length = 0;
-    lastFrame = 0;
+    loop.forgetLast();
     pressedAt = 0;
     // Where the focus WAS is not a reading about the run that starts now.
     gridAt = null;
   }
 
   return {
-    startPerf,
-    stopPerf,
+    /** Idempotent. */
+    startPerf: loop.start,
+    stopPerf: loop.stop,
     resetPerf,
-    perfRunning,
+    perfRunning: loop.running,
     perfReport,
     markPress,
     markFocus,

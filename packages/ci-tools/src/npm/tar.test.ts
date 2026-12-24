@@ -38,6 +38,12 @@ describe('readTarball', () => {
     expect([...files.keys()]).toEqual(['x']);
   });
 
+  it('reads a name that fills its whole field', () => {
+    const name = `package/${'n'.repeat(92)}`;
+
+    expect([...readTarball(tgz(entry(name, 'x'))).keys()]).toEqual(['n'.repeat(92)]);
+  });
+
   it('joins the ustar prefix to the name', () => {
     const files = readTarball(tgz(entry('b.js', 'b', '0', 'package/deep')));
 

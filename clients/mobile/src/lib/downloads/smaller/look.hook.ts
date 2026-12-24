@@ -3,7 +3,7 @@ import type { MediaItem, PreparedDownload } from '@kromatv/client/media';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useDownloadOrder } from '../download-order.hook';
-import { askToPrepare } from '../transfer';
+import { askToPrepare } from '../transfer-order';
 
 const LOOK_AGAIN_MS = 60_000;
 

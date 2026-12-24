@@ -8,60 +8,48 @@ export interface TraceEvent {
   args?: { data?: { type?: string } };
 }
 
-// The worst task's window, in trace microseconds. A long task IS the stutter -
-// the frame the eye sees - so it deserves attribution rather than a number.
+type Span = TraceEvent & { dur: number };
+type Task = Span & { ts: number };
+
+const LONG_TASK_MS = 50;
+
+const isSpan = (e: TraceEvent): e is Span => e.ph === 'X' && e.dur != null;
+const isTask = (e: TraceEvent): e is Task => isSpan(e) && e.name === 'RunTask' && e.ts != null;
+
+/** The worst task's window, in trace microseconds. A long task IS the stutter,
+ * the frame the eye sees, so it deserves attribution rather than a number. */
 export function longestTaskWindow(events: TraceEvent[]): { start: number; end: number } | null {
-  let best: TraceEvent | null = null;
-  for (const e of events) {
-    if (e.ph !== 'X' || e.name !== 'RunTask' || e.dur == null || e.ts == null) {
-      continue;
-    }
-    if (!best || e.dur > (best.dur ?? 0)) {
-      best = e;
-    }
-  }
-  if (!best?.ts || !best.dur) {
-    return null;
-  }
-  return { start: best.ts, end: best.ts + best.dur };
+  const longest = events
+    .filter(isTask)
+    .reduce<Task | null>((best, task) => (best && best.dur >= task.dur ? best : task), null);
+  return longest?.ts && longest.dur ? { start: longest.ts, end: longest.ts + longest.dur } : null;
 }
 
-// What the Performance panel calls the summary: how long the main thread spent
-// in each kind of work, plus the long tasks that are the visible stutters.
+const KINDS = new Set([
+  'RunTask',
+  'FunctionCall',
+  'UpdateLayoutTree', // "Recalculate Style"
+  'Layout',
+  'Paint',
+  'UpdateLayerTree',
+  'CompositeLayers',
+  'ParseHTML',
+  'GCEvent',
+  'MajorGC',
+  'MinorGC',
+]);
+
+/** What the Performance panel calls the summary: how long the main thread spent
+ * in each kind of work, plus the long tasks that are the visible stutters. */
 export function traceSummary(events: TraceEvent[]): Record<string, number> {
-  const KINDS = new Set([
-    'RunTask',
-    'FunctionCall',
-    'UpdateLayoutTree', // "Recalculate Style"
-    'Layout',
-    'Paint',
-    'UpdateLayerTree',
-    'CompositeLayers',
-    'ParseHTML',
-    'GCEvent',
-    'MajorGC',
-    'MinorGC',
-  ]);
+  const spans = events.filter(isSpan);
   const out: Record<string, number> = {};
-  let longTasks = 0;
-  let longest = 0;
-  for (const e of events) {
-    if (e.ph !== 'X' || e.dur == null) {
-      continue;
-    }
-    if (e.name === 'RunTask') {
-      const ms = e.dur / 1000;
-      if (ms >= 50) {
-        longTasks += 1;
-      }
-      longest = Math.max(longest, ms);
-    }
-    if (KINDS.has(e.name)) {
-      out[e.name] = Math.round((out[e.name] ?? 0) + e.dur / 1000);
-    }
+  for (const { name, dur } of spans.filter((span) => KINDS.has(span.name))) {
+    out[name] = Math.round((out[name] ?? 0) + dur / 1000);
   }
-  out.longTasks = longTasks;
-  out.longestTaskMs = Math.round(longest);
+  const tasks = spans.filter(({ name }) => name === 'RunTask').map(({ dur }) => dur / 1000);
+  out.longTasks = tasks.filter((ms) => ms >= LONG_TASK_MS).length;
+  out.longestTaskMs = Math.round(tasks.reduce((longest, ms) => Math.max(longest, ms), 0));
   return out;
 }
 

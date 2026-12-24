@@ -26,10 +26,7 @@ function focusQueue(navigator: SpatialNavigator): FocusQueue {
       requested = true;
     },
     claim(id) {
-      if (navigator.focusedId || pending) {
-        return;
-      }
-      if (navigator.focus(id)) {
+      if (navigator.focusedId || pending || navigator.focus(id)) {
         return;
       }
       pending = id;
@@ -38,15 +35,11 @@ function focusQueue(navigator: SpatialNavigator): FocusQueue {
       if (pending === null) {
         return;
       }
-      if (!requested && navigator.focusedId) {
+      const overtaken = !requested && navigator.focusedId !== null;
+      if (overtaken || navigator.focus(pending)) {
         pending = null;
-        return;
+        requested = false;
       }
-      if (!navigator.focus(pending)) {
-        return;
-      }
-      pending = null;
-      requested = false;
     },
   };
 }

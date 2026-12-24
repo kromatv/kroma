@@ -123,7 +123,7 @@ describe('useSubtitleSelection failed tracks', () => {
   });
 
   it('forgets the failures once another item plays in place', () => {
-    const next = { ...item, id: 'ep2' } as MediaItem;
+    const next = { ...item, id: ItemId.parse('ep2') };
     const { result, rerender, unmount } = renderHook(
       ({ current }) => useSubtitleSelection(client, current, null),
       { initialProps: { current: item } },

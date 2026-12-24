@@ -1,0 +1,22 @@
+{
+  "overrides": [
+    {
+      "files": ["clients/expo-build/metro-workspace.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["clients/expo-build/atlas-report.ts", "clients/expo-build/bundle-check.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["clients/expo-build/atlas-report.ts", "clients/expo-build/bundle-check.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

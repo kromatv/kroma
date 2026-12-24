@@ -1,0 +1,120 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/bundler/src/props-docs/props-read.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/legacy/deep-tier.ts",
+        "packages/bundler/src/notices/npm-notices.test.ts",
+        "packages/bundler/src/props-docs/props-read.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/cache/virtual-cache.test.ts",
+        "packages/bundler/src/prerender/finish-build.test.ts",
+        "packages/bundler/src/props-docs/props-docs.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/bundler/src/legacy/deep-tier.test.ts"],
+      "rules": {
+        "eslint/no-new-func": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/kroma.test.ts",
+        "packages/bundler/src/legacy/deep-tier.test.ts"
+      ],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/legacy/deep-tier.ts",
+        "packages/bundler/src/prerender/finish-build.test.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/bundler/src/notices/notices.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/build-info.test.ts",
+        "packages/bundler/src/cache/virtual-cache.test.ts",
+        "packages/bundler/src/deps-without-maps.test.ts",
+        "packages/bundler/src/git-history/git-history-group.test.ts",
+        "packages/bundler/src/git-history/git-history.test.ts",
+        "packages/bundler/src/kroma.test.ts",
+        "packages/bundler/src/legacy/deep-tier.test.ts",
+        "packages/bundler/src/mdx/mdx.test.ts",
+        "packages/bundler/src/metro/mdx-transformer.test.ts",
+        "packages/bundler/src/notices/third-party-notices.test.ts",
+        "packages/bundler/src/prerender/exit-after-build.test.ts",
+        "packages/bundler/src/prerender/finish-build.test.ts",
+        "packages/bundler/src/props-docs/props-docs.test.ts",
+        "packages/bundler/src/props-docs/props-read.ts",
+        "packages/bundler/src/site/message-subset.test.ts",
+        "packages/bundler/src/site/message-subset.ts",
+        "packages/bundler/src/site/site.test.ts",
+        "packages/bundler/src/standalone/standalone-script.test.ts",
+        "packages/bundler/src/story-code/story-code-read.ts",
+        "packages/bundler/src/story-code/story-code.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/bundler/src/legacy/deep-tier.test.ts"],
+      "rules": {
+        "typescript/no-implied-eval": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/bundler/src/build-info.test.ts",
+        "packages/bundler/src/cache/virtual-cache.test.ts",
+        "packages/bundler/src/deps-without-maps.test.ts",
+        "packages/bundler/src/git-history/git-history-group.test.ts",
+        "packages/bundler/src/git-history/git-history.test.ts",
+        "packages/bundler/src/kroma.test.ts",
+        "packages/bundler/src/legacy/deep-tier.test.ts",
+        "packages/bundler/src/mdx/mdx.test.ts",
+        "packages/bundler/src/metro/mdx-transformer.test.ts",
+        "packages/bundler/src/notices/third-party-notices.test.ts",
+        "packages/bundler/src/prerender/exit-after-build.test.ts",
+        "packages/bundler/src/prerender/finish-build.test.ts",
+        "packages/bundler/src/props-docs/props-docs.test.ts",
+        "packages/bundler/src/props-docs/props-read.ts",
+        "packages/bundler/src/site/message-subset.test.ts",
+        "packages/bundler/src/site/message-subset.ts",
+        "packages/bundler/src/site/site.test.ts",
+        "packages/bundler/src/standalone/standalone-script.test.ts",
+        "packages/bundler/src/story-code/story-code-read.ts",
+        "packages/bundler/src/story-code/story-code.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

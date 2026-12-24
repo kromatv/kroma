@@ -5,6 +5,7 @@ import { finished } from '../skin/fabric';
 import { LookContext } from '../skin/look.context';
 import { ArrivedContext } from '../stage/arrived.context';
 import { useRefit } from '../stage/refit.context';
+import { unpacked } from '../stage/unpacked';
 
 /** The accessories are modelled on the resting body, and the head carries them. */
 const FROM_HEAD = [0, -0.326, 0.01] as const;
@@ -20,7 +21,7 @@ export interface ModelProps {
 }
 
 function Loaded({ src, at = ORIGIN, on = 'head' }: Readonly<ModelProps>) {
-  const { scene } = useLoader(GLTFLoader, src);
+  const { scene } = useLoader(GLTFLoader, src, unpacked);
   const look = use(LookContext);
   const model = useMemo(() => finished(scene.clone(), look), [scene, look]);
   const [x, y, z] = on === 'head' ? FROM_HEAD : ORIGIN;
