@@ -24,8 +24,8 @@
     "MOST_MACHINES": 1,
     // What those relays run, from a relay@ release. A deploy with another one updates them all.
     "RELAY_PROGRAM": {
-      "url": "https://github.com/kromatv/kroma/releases/download/relay@80745570cc7f/kroma-relay-linux-x86_64.tar.xz",
-      "sha256": "302ba7efec521dfd0c1a60ac221bdba08f26966204d9fc19182a9ba4ef7d90d5",
+      "url": "https://github.com/kromatv/kroma/releases/download/relay@19bbf6b976f2/kroma-relay-linux-x86_64.tar.xz",
+      "sha256": "f26b26d0b9d5c01ca99653bf645879f8b30e8e825916487e013f418db6d75dce",
     },
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
