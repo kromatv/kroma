@@ -174,32 +174,32 @@ impl Pool {
     fn tick(&self) {
         self.awake.swap(false, Ordering::AcqRel);
         let turns = self.idle.lock().unwrap_or_else(PoisonError::into_inner).len();
-        let mut still_running = false;
         for _ in 0..turns {
-            let next = {
-                let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
-                if idle.is_empty() {
-                    break;
-                }
-                idle.remove(0)
+            let Some(parked) = self.next_idle() else {
+                break;
             };
-            let mut parked = next;
-            match parked.instance.tick() {
-                Ok(running) => {
-                    still_running |= running;
-                    if running {
-                        parked.since = Instant::now();
-                    }
-                    parked.running = running;
-                    self.park(parked);
-                }
-                Err(error) => {
-                    self.lost(parked.role, &error);
-                }
-            }
+            self.turn(parked);
         }
-        if still_running {
-            self.awake.store(true, Ordering::Release);
+    }
+
+    fn next_idle(&self) -> Option<Parked> {
+        let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        (!idle.is_empty()).then(|| idle.remove(0))
+    }
+
+    fn turn(&self, mut parked: Parked) {
+        match parked.instance.tick() {
+            Ok(true) => {
+                self.park(parked.used(true));
+                self.awake.store(true, Ordering::Release);
+            }
+            Ok(false) => {
+                parked.running = false;
+                self.park(parked);
+            }
+            Err(error) => {
+                self.lost(parked.role, &error);
+            }
         }
     }
 
