@@ -22,6 +22,7 @@ export const Route = createFileRoute('/support')({
       title: m.support_head_title(),
       description: m.support_head_description(),
       path: '/support',
+      card: 'support',
     }),
   component: Support,
 });

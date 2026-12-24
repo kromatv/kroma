@@ -18,6 +18,7 @@ export const Route = createFileRoute('/beta/android')({
       title: m.android_beta_head_title(),
       description: m.android_beta_lead(),
       path: '/beta/android',
+      card: 'android',
     }),
   component: AndroidBeta,
 });

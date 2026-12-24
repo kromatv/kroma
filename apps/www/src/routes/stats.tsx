@@ -18,6 +18,7 @@ export const Route = createFileRoute('/stats')({
       title: m.stats_head_title(),
       description: m.stats_head_description(),
       path: '/stats',
+      card: 'stats',
     }),
   component: StatsPage,
 });

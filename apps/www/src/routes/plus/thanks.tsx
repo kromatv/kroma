@@ -17,6 +17,7 @@ export const Route = createFileRoute('/plus/thanks')({
       title: 'KROMA+',
       description: m.plus_head_description(),
       path: '/plus/thanks',
+      card: 'plus',
     }),
   component: Thanks,
 });

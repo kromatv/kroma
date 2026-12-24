@@ -6,6 +6,7 @@ export const Route = createRootRoute({
   head: () =>
     siteHead({
       appCss,
+      card: 'modules',
       title: 'KROMA Modules',
       description:
         "The module registry for KROMA: downloads, indexers, VPN, transcription and more, installed straight from your server's admin.",

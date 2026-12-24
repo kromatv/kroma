@@ -24,6 +24,7 @@ export const Route = createFileRoute('/developers')({
       title: m.dev_head_title(),
       path: '/developers',
       description: m.dev_hero_lead(),
+      card: 'modules',
     }),
   component: Developers,
 });

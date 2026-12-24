@@ -15,6 +15,7 @@ export const Route = createFileRoute('/plus/recover')({
       title: 'KROMA+',
       description: m.plus_lost_lead(),
       path: '/plus/recover',
+      card: 'plus',
     }),
   component: Recover,
 });

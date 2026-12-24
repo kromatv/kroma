@@ -15,6 +15,7 @@ export const Route = createFileRoute('/sponsor')({
       title: m.sponsor_head_title(),
       description: m.sponsor_head_description(),
       path: '/sponsor',
+      card: 'sponsor',
     }),
   component: Sponsor,
 });

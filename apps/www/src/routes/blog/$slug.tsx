@@ -29,6 +29,7 @@ export const Route = createFileRoute('/blog/$slug')({
       description: meta.excerpt,
       path: `/blog/${meta.slug}`,
       image: meta.cover,
+      card: 'blog',
       type: 'article',
     });
   },

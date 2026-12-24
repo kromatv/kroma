@@ -14,6 +14,7 @@ export const Route = createFileRoute('/plus/terms')({
       title: m.plus_terms_link(),
       description: m.plus_terms_head_description(),
       path: '/plus/terms',
+      card: 'plus',
     }),
   component: Terms,
 });

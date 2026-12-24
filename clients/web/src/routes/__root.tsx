@@ -19,6 +19,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // indicator so `env(safe-area-inset-*)` paddings (player, topbar) apply.
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { name: 'description', content: 'Your media library, everywhere.' },
+      { property: 'og:site_name', content: 'KROMA' },
+      { property: 'og:title', content: 'KROMA' },
+      { property: 'og:description', content: 'Your media library, everywhere.' },
+      { property: 'og:image', content: 'https://kroma.tv/cards/home.jpg' },
+      { name: 'twitter:card', content: 'summary_large_image' },
       { title: 'KROMA' },
     ],
     links: [
