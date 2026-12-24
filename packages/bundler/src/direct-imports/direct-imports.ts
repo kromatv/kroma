@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type ModuleShape, shapeOf } from '@kromatv/ui/vite/module-shape';
-import { type ESTree, type Plugin, parseSync } from 'vite';
+import { type Plugin, parseSync } from 'vite';
 import { originOf, type SourceIo } from './origin.ts';
 
 const SOURCE = /\.tsx?$/;
@@ -8,38 +8,52 @@ const INSTALLED = /\/node_modules\//;
 
 const isSource = (file: string) => SOURCE.test(file) && !INSTALLED.test(file);
 
-const nameOf = (node: ESTree.ModuleExportName) =>
-  node.type === 'Literal' ? node.value : node.name;
+type Module = ReturnType<typeof parseSync>['module'];
 
-type FromAnother = ESTree.ImportDeclaration | (ESTree.ExportNamedDeclaration & { source: object });
-
-const isFromAnother = (statement: ESTree.Program['body'][number]): statement is FromAnother =>
-  statement.type === 'ImportDeclaration' ||
-  (statement.type === 'ExportNamedDeclaration' && statement.source !== null);
-
+/** A name taken from another module, and what it is called here. */
 interface Asked {
   readonly name: string;
   readonly as: string;
 }
 
-function askedOne(spec: FromAnother['specifiers'][number]): Asked[] {
-  switch (spec.type) {
-    case 'ExportSpecifier':
-      return [{ name: nameOf(spec.local), as: nameOf(spec.exported) }];
-    case 'ImportSpecifier':
-      return [{ name: nameOf(spec.imported), as: spec.local.name }];
-    case 'ImportDefaultSpecifier':
-      return [{ name: 'default', as: spec.local.name }];
-    default:
-      return [];
-  }
+/** A statement that takes names from another module. */
+interface Taking {
+  readonly verb: 'import' | 'export';
+  readonly start: number;
+  readonly end: number;
+  readonly from: string;
+  readonly asked: readonly Asked[];
 }
 
-/** The names a statement asks for, or none when it asks for the whole module
- *  or only for what the module does. */
-function askedBy({ specifiers }: FromAnother): Asked[] {
-  const asked = specifiers.flatMap(askedOne);
-  return asked.length === specifiers.length ? asked : [];
+/** The names one statement takes, or none when it takes the whole module, which
+ *  has no name to follow. */
+function byName(entries: readonly { name: string | null; as: string | null }[]): Asked[] {
+  const asked = entries.flatMap(({ name, as }) => (name && as ? [{ name, as }] : []));
+  return asked.length === entries.length ? asked : [];
+}
+
+function importsIn({ staticImports }: Module): Taking[] {
+  return staticImports.map(({ start, end, moduleRequest, entries }) => {
+    const asked = entries.map(({ importName, localName }) => ({
+      name: importName.kind === 'Default' ? 'default' : importName.name,
+      as: localName.value,
+    }));
+    return { verb: 'import', start, end, from: moduleRequest.value, asked: byName(asked) };
+  });
+}
+
+// `import { a } from 'x'; export { a };` is told as an export too, at the place
+// of the import that already takes the name.
+function exportsIn({ staticExports, staticImports }: Module): Taking[] {
+  const imports = new Set(staticImports.map(({ start }) => start));
+  return staticExports.flatMap(({ start, end, entries }) => {
+    const from = imports.has(start) ? undefined : entries[0]?.moduleRequest?.value;
+    const asked = entries.map(({ importName, exportName }) => ({
+      name: importName.name,
+      as: exportName.name,
+    }));
+    return from ? [{ verb: 'export', start, end, from, asked: byName(asked) }] : [];
+  });
 }
 
 /** What replaces a statement keeps its lines, so the source map stays true. */
@@ -51,13 +65,11 @@ interface Sent {
   readonly through: readonly string[];
 }
 
-async function send(io: SourceIo, statement: FromAnother, from: string): Promise<Sent | null> {
-  const asked = askedBy(statement);
-  const file = asked.length > 0 ? await io.resolve(statement.source.value, from) : null;
+async function send(io: SourceIo, { verb, from, asked }: Taking, by: string): Promise<Sent | null> {
+  const file = await io.resolve(from, by);
   if (file === null) {
     return null;
   }
-  const verb = statement.type === 'ImportDeclaration' ? 'import' : 'export';
   const origins = await Promise.all(asked.map(({ name }) => originOf(io, { file, name })));
   const through = origins.flatMap((origin) => origin?.through ?? []);
   const lines = asked.map(({ name, as }, at) => {
@@ -69,10 +81,13 @@ async function send(io: SourceIo, statement: FromAnother, from: string): Promise
 
 /** `code` with every name it asks for sent to the file that declares it, and
  *  the files the names came through. */
-async function sendImports(io: SourceIo, code: string, file: string) {
-  const imports = parseSync('module.js', code).program.body.filter(isFromAnother);
-  const sent = await Promise.all(imports.map((statement) => send(io, statement, file)));
-  const direct = imports.reduceRight((text, { start, end }, at) => {
+async function sendNames(io: SourceIo, code: string, file: string) {
+  const { module } = parseSync('module.js', code);
+  const taking = [...importsIn(module), ...exportsIn(module)]
+    .filter(({ asked }) => asked.length > 0)
+    .sort((a, b) => b.start - a.start);
+  const sent = await Promise.all(taking.map((statement) => send(io, statement, file)));
+  const direct = taking.reduce((text, { start, end }, at) => {
     const { instead } = sent[at] ?? {};
     return instead
       ? text.slice(0, start) + asTall(text.slice(start, end), instead) + text.slice(end)
@@ -86,7 +101,7 @@ function shapesOnDisk() {
   const shapes = new Map<string, ModuleShape>();
   return {
     forget: (file: string) => void shapes.delete(file),
-    shape(file: string): ModuleShape | null {
+    shape: (file: string): ModuleShape | null => {
       if (!isSource(file)) {
         return null;
       }
@@ -116,7 +131,7 @@ export function directImports(): Plugin {
           const found = await this.resolve(specifier, from);
           return found && isSource(found.id) ? found.id : null;
         };
-        const sent = await sendImports({ shape, resolve }, code, id.split('?')[0] ?? id);
+        const sent = await sendNames({ shape, resolve }, code, id.split('?')[0] ?? id);
         for (const file of sent.through) {
           this.addWatchFile(file);
         }

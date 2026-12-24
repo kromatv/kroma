@@ -52,6 +52,18 @@ describe('directImports', () => {
     expect(await served('page.ts')).toContain('export { Text as Words } from "/text.ts"');
   });
 
+  it('sends a name that is taken, then passed on, once', async () => {
+    write(
+      'page.ts',
+      "import { Words } from './kit';\nexport const page = Words;\nexport { Words };",
+    );
+
+    const code = await served('page.ts');
+
+    expect(code).toContain('import { Text as Words } from "/text.ts";\nexport const page');
+    expect(code).toContain('export { Words };');
+  });
+
   it('leaves a whole module, an effect and a file that declares its names alone', async () => {
     write(
       'page.ts',

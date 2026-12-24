@@ -1,4 +1,5 @@
 import { type ESTree, parseSync } from 'vite';
+import { oncePerSource } from '../once-per-source.ts';
 
 /** Where a binding comes from when another module declares it. */
 export interface Reexport {
@@ -154,7 +155,7 @@ function bind(shape: ModuleShape, stmt: Statement): void {
 const lang = (file: string) => (file.endsWith('.tsx') ? 'tsx' : 'ts');
 
 /** Reads the shape of one module; a module that does not parse has none. */
-export function shapeOf(code: string, file: string): ModuleShape {
+export const shapeOf = oncePerSource((code: string, file: string): ModuleShape => {
   const shape: ModuleShape = {
     exports: new Map(),
     exportAll: [],
@@ -169,4 +170,4 @@ export function shapeOf(code: string, file: string): ModuleShape {
     }
   }
   return shape;
-}
+});
