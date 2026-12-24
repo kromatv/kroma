@@ -3310,8 +3310,6 @@
     "push.channel.mediaAvailable": "35eba14f 7e705cda mt",
     "push.channel.requestReview": "acd8f155 ac8e1c97 mt",
     "push.description": "30b955bb 79208589 mt",
-    "push.disable": "87aae924 9798dea7 mt",
-    "push.enable": "9cf99a16 de4a78db mt",
     "push.failed": "2bb9fd50 89004889 mt",
     "push.sendTest": "7ea5637d 6abae9b0 mt",
     "push.testFailed": "40186eee e6841e2a mt",

@@ -1,7 +1,6 @@
-import { createContext, type ReactNode, useCallback, useContext, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Text, type TextProps } from '#ui/components/atoms/text';
-import { ListEdge } from '#ui/components/molecules/list-row/list-group.component';
 import { sortParts } from '#ui/lib/parts/parts';
 
 interface SectionRootProps extends Omit<BoxProps, 'children'> {
@@ -13,56 +12,33 @@ interface SectionRootProps extends Omit<BoxProps, 'children'> {
   children?: ReactNode;
 }
 
-const ListInset = createContext<number | undefined>(undefined);
-
-function useListEdge() {
-  const [edges, setEdges] = useState<readonly number[]>([]);
-  const report = useCallback((edge: number | null) => {
-    setEdges((held) => (edge === null ? held.slice(1) : [...held, edge]));
-  }, []);
-  return { inset: edges[0], report };
-}
-
 function Root({ gap = 16, children, ...box }: Readonly<SectionRootProps>) {
   const [header, footer, body] = sortParts(children, Header, Footer);
-  const { inset, report } = useListEdge();
-  const content = (
-    <Box gap={gap} pt={4}>
-      {body}
-    </Box>
-  );
   return (
-    <ListEdge value={report}>
-      <ListInset value={inset}>
-        <Box gap={12} {...box}>
-          {header}
-          {footer.length > 0 ? (
-            <Box gap={8}>
-              {content}
-              <Text variant="meta" color="textDim" px={inset}>
-                {footer}
-              </Text>
-            </Box>
-          ) : (
-            content
-          )}
+    <Box gap={12} {...box}>
+      {header}
+      <Box gap={8}>
+        <Box gap={gap} pt={4}>
+          {body}
         </Box>
-      </ListInset>
-    </ListEdge>
+        {footer.length > 0 ? (
+          <Text variant="meta" color="textDim">
+            {footer}
+          </Text>
+        ) : null}
+      </Box>
+    </Box>
   );
 }
 
 const TITLE_ROOM = 120;
 
-/** The band's opening row. Over a band of rows it lines up with the rows'
- *  text rather than with the edge of their card. A `<Section.Title>` must be a
- *  DIRECT child to take what the line leaves, so that actions that fit beside
- *  it sit at the far end. */
+/** The band's opening row. A `<Section.Title>` must be a DIRECT child to take
+ *  what the line leaves, so that actions that fit beside it sit at the far end. */
 function Header({ children }: Readonly<{ children: ReactNode }>) {
-  const inset = useContext(ListInset);
   const [title, rest] = sortParts(children, Title);
   return (
-    <Box row wrap align="center" gap={12} px={inset}>
+    <Box row wrap align="center" gap={12}>
       {title.length > 0 ? (
         <Box grow={1} shrink={1} basis={0} minW={TITLE_ROOM}>
           {title}
@@ -106,8 +82,8 @@ function Footer({ children }: Readonly<{ children: ReactNode }>) {
 
 /**
  * A titled band: an overline, the content under it, and a note under the
- * content. Over a `<ListRow.Group>`, the title and the note line up with what
- * its rows lead with, their text or their icon.
+ * content. All three stand on the page's one edge, whether the content is a
+ * list, a card or a few fields.
  *
  * ```tsx
  * <Section.Root>

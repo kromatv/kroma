@@ -3288,8 +3288,6 @@
     "push.channel.mediaAvailable": "35eba14f 5cf3baab mt",
     "push.channel.requestReview": "acd8f155 72681b4b mt",
     "push.description": "30b955bb 79a0cca2 mt",
-    "push.disable": "87aae924 3951312a mt",
-    "push.enable": "9cf99a16 b048d56d mt",
     "push.failed": "2bb9fd50 f898eafe mt",
     "push.sendTest": "7ea5637d 134771ff mt",
     "push.testFailed": "40186eee 2e2660b3 mt",

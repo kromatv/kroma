@@ -159,7 +159,7 @@ A row that offers an action is that action: its press runs it, and `<ListRow.Tra
 </Scene>
 
 <Scene name="Link">
-  A row that goes somewhere draws the disclosure chevron. `href` makes it a real link on the browser targets, and a trailing glyph of its own replaces the chevron.
+  A row that goes somewhere draws the disclosure chevron. `href` makes it a real link on the browser targets, and a trailing glyph of its own replaces the chevron. `chevron` takes a glyph's name too: `chevron="selector"` says the row opens a choice rather than a page.
 
   <Box minW={320} gap={16}>
     <ListRow.Root onPress={noop}>

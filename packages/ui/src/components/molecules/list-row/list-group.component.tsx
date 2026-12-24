@@ -53,22 +53,17 @@ interface MemberProps {
   ruled: boolean;
   inset: number;
   divider: number | undefined;
-  onLead: ((at: number | null) => void) | undefined;
   children: ReactNode;
 }
 
-function Member({ ruled, inset, divider, onLead, children }: Readonly<MemberProps>) {
+function Member({ ruled, inset, divider, children }: Readonly<MemberProps>) {
   const [own, setOwn] = useState<number | null>(null);
   const lead = useMemo<Lead>(
     () => (at) => {
       setOwn(at);
-      onLead?.(at);
-      return () => {
-        setOwn(null);
-        onLead?.(null);
-      };
+      return () => setOwn(null);
     },
-    [onLead],
+    [],
   );
   return (
     <InMember value={lead}>
@@ -76,28 +71,6 @@ function Member({ ruled, inset, divider, onLead, children }: Readonly<MemberProp
       {children}
     </InMember>
   );
-}
-
-const HAIRLINE = 1;
-
-/** Where a group reports how far its first row keeps its leading content from
- * the card's outer edge, so a title or a note set over or under the card can
- * line up with it; `null` once the group is gone. A group's own rows do not
- * see it. */
-export const ListEdge = createContext<((inset: number | null) => void) | null>(null);
-
-function useFirstLead(px: number): (at: number | null) => void {
-  const report = useContext(ListEdge);
-  const [first, setFirst] = useState<number | null>(null);
-  const edge = HAIRLINE + MEMBER_INSET + (first ?? px);
-  useLayoutEffect(() => {
-    if (report === null) {
-      return undefined;
-    }
-    report(edge);
-    return () => report(null);
-  }, [report, edge]);
-  return setFirst;
 }
 
 interface ListGroupProps {
@@ -118,7 +91,6 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
   const metrics = CONTROL[shell];
   const items = Children.toArray(children);
   const slot = useMemo(() => ({ size: shell }), [shell]);
-  const onFirstLead = useFirstLead(metrics.px);
   return (
     <Frost>
       <Box
@@ -131,21 +103,18 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
         style={style}
       >
         <RingScope placement="inside" corner={metrics.radius}>
-          <ListEdge value={null}>
-            <InGroup value={slot}>
-              {items.map((child, index) => (
-                <Member
-                  key={memberKey(child, index)}
-                  ruled={index > 0}
-                  inset={metrics.px}
-                  divider={divider}
-                  onLead={index === 0 ? onFirstLead : undefined}
-                >
-                  {child}
-                </Member>
-              ))}
-            </InGroup>
-          </ListEdge>
+          <InGroup value={slot}>
+            {items.map((child, index) => (
+              <Member
+                key={memberKey(child, index)}
+                ruled={index > 0}
+                inset={metrics.px}
+                divider={divider}
+              >
+                {child}
+              </Member>
+            ))}
+          </InGroup>
         </RingScope>
       </Box>
     </Frost>
