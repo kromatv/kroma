@@ -1,6 +1,8 @@
 import { Kromie } from '@kromatv/kromies';
 import { useFrame } from '@react-three/fiber';
 import { Device } from '#site/components/devices/device.component';
+import { FilmLight } from '#site/components/things/film-light.component';
+import { ScreenGlow } from '#site/components/devices/screen-glow.component';
 import { Screen } from '#site/components/devices/screen.component';
 import { Standing } from '#site/components/devices/standing.component';
 import { Cabin } from '#site/components/offline/cabin.component';
@@ -10,9 +12,10 @@ import type { SceneFilm } from '#site/components/scene/film-scene.component';
 import { onStage } from '#site/components/scene/on-stage';
 import { useStart } from '#site/components/scene/use-start.hook';
 import { usePlayer, useShot } from '#site/components/things/use-player.hook';
+import { useReelLight } from '#site/components/things/use-reel-light.hook';
 import { TABLET } from '#site/lib/devices/plan';
 import { READER } from '#site/lib/offline/cabin';
-import { placeOf } from '#site/lib/offline/seats';
+import { lightTheTray, ON_THE_TRAY } from '#site/lib/offline/tablet';
 import type { Framings } from '#site/lib/scene/stage-view';
 
 const FRAMINGS: Framings = {
@@ -21,25 +24,22 @@ const FRAMINGS: Framings = {
   tall: { across: 1.7, tall: 2.65, middle: 0, above: 0.34, aside: 0 },
 };
 
-const ON_THE_TRAY = {
-  at: placeOf({ row: 0, seat: 1, high: 0.406, ahead: 0.42 }),
-  turn: -12,
-  lean: 11,
-  larger: 0.85,
-} as const;
-
 type OnTheTabletProps = Pick<SceneFilm, 'film' | 'begin'>;
 
 function Tablet({ film, begin }: Readonly<OnTheTabletProps>) {
   const picture = usePlayer(useShot(film), TABLET);
+  const light = useReelLight(film);
   useStart(begin);
   useFrame(() => {
+    lightTheTray(light());
     picture.play({ done: 0.2 + ((film.currentTime / 60) % 0.7) });
   });
   return (
     <Standing stand={ON_THE_TRAY}>
       <Device of="tablet" />
       <Screen outline={TABLET} picture={picture} />
+      <ScreenGlow outline={TABLET} light={light} strength={0.7} />
+      <FilmLight light={light} before={0.3} strength={5} />
     </Standing>
   );
 }

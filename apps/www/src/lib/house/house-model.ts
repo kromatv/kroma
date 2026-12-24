@@ -5,6 +5,7 @@ import { Films } from '#site/lib/house/films';
 import { BENCH, LANTERN } from '#site/lib/house/plan';
 import { RoomLight, type Sheets } from '#site/lib/house/room-light';
 import { lampMaterial, nightMaterial, posterMaterial } from '#site/lib/house/shine';
+import { TelevisionAtHome } from '#site/lib/house/television-at-home';
 import type { Stream } from '#site/lib/house/stream';
 import { streamsOf } from '#site/lib/house/streams';
 import type { Shape } from '#site/lib/house/view';
@@ -33,6 +34,7 @@ export class HouseModel extends Group {
   readonly #cables: Cables;
   readonly #room: RoomLight;
   readonly #films: Films;
+  readonly #television = new TelevisionAtHome();
 
   constructor(parts: readonly Object3D[], textures: HouseTextures, shape: Shape) {
     super();
@@ -56,7 +58,7 @@ export class HouseModel extends Group {
       const place = OUTSIDE.has(part.name) ? outside : this;
       place.add(painted(part, materials[part.name]));
     }
-    this.add(outside, this.#cables);
+    this.add(outside, this.#cables, this.#television);
   }
 
   /** Goes on, in a picture `tall` pixels high. */
@@ -66,6 +68,7 @@ export class HouseModel extends Group {
     }
     this.#films.step(seconds);
     this.#room.step(this.#films.light);
+    this.#television.step(this.#films.light);
     this.#cables.step(tall);
   }
 }

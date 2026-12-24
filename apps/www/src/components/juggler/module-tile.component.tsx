@@ -1,6 +1,16 @@
-import { useLoader } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
-import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import {
+  type BufferGeometry,
+  CanvasTexture,
+  Color,
+  ImageLoader,
+  type Mesh,
+  type MeshPhysicalMaterial,
+  SRGBColorSpace,
+  Vector3,
+} from 'three';
+import { shoneOn } from '#site/lib/scene/shafts';
 import { tileOf } from '#site/lib/scene/tile';
 
 const SIDE = 256;
@@ -19,15 +29,33 @@ function drawn(icon: HTMLImageElement): CanvasTexture {
   return texture;
 }
 
-/** The icon of a module, as something to throw. */
-export function ModuleTile({ icon }: Readonly<{ icon: string }>) {
+const PLACE = new Vector3();
+const BASE = new Color('#bcbcc2');
+
+export interface ModuleTileProps {
+  icon: string;
+  /** Whether the lamps of the stage shine on it. */
+  isLit: boolean;
+}
+
+/** The icon of a module, as something to throw. It takes the colour of the light it goes
+ *  through. */
+export function ModuleTile({ icon, isLit }: Readonly<ModuleTileProps>) {
+  const tile = useRef<Mesh<BufferGeometry, MeshPhysicalMaterial>>(null);
+  useFrame(() => {
+    if (isLit && tile.current) {
+      const { material } = tile.current;
+      shoneOn(tile.current.getWorldPosition(PLACE), material.color.setScalar(0));
+      material.color.multiplyScalar(2.2).add(BASE);
+    }
+  });
   const image = useLoader(ImageLoader, icon);
   const texture = useMemo(() => drawn(image), [image]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <mesh geometry={TILE} dispose={null}>
+    <mesh ref={tile} geometry={TILE} dispose={null}>
       <meshPhysicalMaterial
-        color="#bcbcc2"
+        color={BASE}
         map={texture}
         emissive="#ffffff"
         emissiveMap={texture}
