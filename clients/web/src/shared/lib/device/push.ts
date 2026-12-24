@@ -11,15 +11,8 @@ import type {
 } from '@kromatv/client/notifications';
 import { deviceInfo } from '@kromatv/core';
 import { b64url, createSealing, fromB64url } from '@kromatv/seal';
+import { registerWorker } from '#web/shared/lib/device/app-worker';
 import { pushKeys } from '#web/shared/lib/device/push-keys';
-
-async function register(): Promise<ServiceWorkerRegistration> {
-  const existing = await navigator.serviceWorker.getRegistration('/');
-  if (existing) {
-    return existing;
-  }
-  return navigator.serviceWorker.register('/sw.js', { scope: '/' });
-}
 
 function isIos(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -83,7 +76,7 @@ export const webPush: PushCapability = {
       throw new Error('denied');
     }
 
-    const registration = await register();
+    const registration = await registerWorker();
     // Re-subscribing with a different applicationServerKey throws, so drop any
     // stale subscription first.
     const existing = await registration.pushManager.getSubscription();

@@ -3,6 +3,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Button, Icon, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { startNewest } from '#web/shared/lib/device/app-worker';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** The routes, or the one screen an app too old for its server shows in their
@@ -35,11 +36,7 @@ function ClientOutdated({ client, server }: Readonly<{ client: string; server: s
       <Text variant="body" color="textDim" textAlign="center">
         {t('compat.howToUpdateWeb')}
       </Text>
-      <Button
-        icon="refresh"
-        label={t('compat.reload')}
-        onPress={() => globalThis.location.reload()}
-      />
+      <Button icon="refresh" label={t('compat.reload')} onPress={() => void startNewest()} />
     </Box>
   );
 }
