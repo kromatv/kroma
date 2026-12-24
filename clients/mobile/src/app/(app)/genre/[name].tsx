@@ -2,10 +2,9 @@ import { posterWidth } from '@kromatv/app';
 // One genre: every movie and show carrying it, in a poster grid with the
 // genre's hue as the header accent.
 
-import type { MediaCard, Show } from '@kromatv/client/media';
+import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import { genreLabel, genreOfSegment, hasGenre, sortTitles } from '@kromatv/core';
 import { EmptyState } from '@kromatv/ui/kit';
-import { useQuery } from '@tanstack/react-query';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import { type CardModel, movieCard, showCard } from '#mobile/components/cards';
@@ -13,12 +12,12 @@ import { PageHeader } from '#mobile/components/page-header.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
 import { Screen } from '#mobile/components/ui';
 import { UnansweredPage } from '#mobile/components/unanswered-page.component';
-import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
+import { useGenreCatalogue } from '#mobile/lib/genre-catalogue.hook';
 import { useT } from '#mobile/lib/i18n';
 import { routeParam } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
 
-function isShow(entry: MediaCard | Show): entry is Show {
+function isShow(entry: MediaCard | ShowCard): entry is ShowCard {
   return 'seasonCount' in entry;
 }
 
@@ -34,7 +33,7 @@ function GenrePage({ name }: Readonly<{ name: string }>) {
   const { width } = useWindowDimensions();
   const cardW = posterWidth(width);
 
-  const catalogue = useQuery(genreCatalogueQuery(client));
+  const catalogue = useGenreCatalogue();
 
   if (catalogue.data === undefined) {
     return <UnansweredPage lookup={catalogue} title={genreLabel(t, genre)} />;

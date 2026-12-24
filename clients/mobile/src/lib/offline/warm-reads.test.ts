@@ -1,13 +1,13 @@
 import { ShowId } from '@kromatv/client/media';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import { catalogueClient, episode, filmCard, seriesCard } from './catalogue.fixture';
 import { detailTargets, warmReads } from './warm-reads';
 
 const LISTS = {
   '/movies?view=card': [filmCard('m1', 'Dune'), filmCard('m2', 'Heat')],
   '/shows?view=card': [seriesCard('s1', 'The Office'), seriesCard('s2', 'Dark')],
-  '/shows': [seriesCard('s1', 'The Office'), seriesCard('s2', 'Dark')],
   '/my-list': ['m1', 's1'],
   '/continue': [
     { positionMs: 60_000, durationMs: 2_400_000, updatedAt: '', item: episode('s2', 1, 3) },
@@ -35,6 +35,21 @@ describe('warmReads', () => {
       expect.arrayContaining(['/movies?view=card', '/shows?view=card', '/my-list', '/continue']),
     );
     expect(asked.some((path) => path.startsWith('/home?view=card'))).toBe(true);
+  });
+
+  it('asks for a list once the one before it is in', async () => {
+    const films = deferred<unknown>();
+    const { client, asked } = catalogueClient({ ...LISTS, '/movies?view=card': films.promise });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const warming = warmReads({ client, queryClient, downloadedShows: [] });
+    await vi.waitFor(() => expect(asked).toContain('/movies?view=card'));
+    const meanwhile = [...asked];
+
+    films.resolve([]);
+    await warming;
+
+    expect(meanwhile).not.toContain('/shows?view=card');
+    expect(asked).toContain('/shows?view=card');
   });
 
   it('reads the pages of the saved film and of the shows saved, watched or downloaded', async () => {

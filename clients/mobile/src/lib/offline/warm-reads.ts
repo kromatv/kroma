@@ -1,7 +1,6 @@
 import type { ItemId, ShowId } from '@kromatv/client/media';
 import type { QueryClient as Kroma } from '@kromatv/client/query';
 import type { QueryClient, QueryExecuteOptions, QueryKey } from '@tanstack/react-query';
-import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
 import { HOME_LAYOUTS } from '#mobile/lib/home-sections';
 
 const WARM_STALE_MS = 6 * 60 * 60_000;
@@ -32,19 +31,18 @@ function warm<T, K extends QueryKey>(
   return queryClient.query({ ...options, staleTime: WARM_STALE_MS }).then(ignore, ignore);
 }
 
-function warmLists({ client, queryClient }: WarmSource): Promise<void>[] {
+function warmLists({ client, queryClient }: WarmSource): (() => Promise<void>)[] {
   return [
-    warm(queryClient, client.query.media.homeCards({ layouts: HOME_LAYOUTS })),
-    warm(queryClient, client.query.media.movieCards()),
-    warm(queryClient, client.query.media.showCards()),
-    warm(queryClient, genreCatalogueQuery(client)),
-    warm(queryClient, client.query.playback.myList()),
-    warm(queryClient, client.query.playback.continueWatching()),
-    warm(queryClient, client.query.playback.progress()),
-    warm(queryClient, client.query.playback.watched()),
-    warm(queryClient, client.query.playback.forYou()),
-    warm(queryClient, client.query.playback.reactions()),
-    warm(queryClient, client.query.notifications.list()),
+    () => warm(queryClient, client.query.media.homeCards({ layouts: HOME_LAYOUTS })),
+    () => warm(queryClient, client.query.media.movieCards()),
+    () => warm(queryClient, client.query.media.showCards()),
+    () => warm(queryClient, client.query.playback.myList()),
+    () => warm(queryClient, client.query.playback.continueWatching()),
+    () => warm(queryClient, client.query.playback.progress()),
+    () => warm(queryClient, client.query.playback.watched()),
+    () => warm(queryClient, client.query.playback.forYou()),
+    () => warm(queryClient, client.query.playback.reactions()),
+    () => warm(queryClient, client.query.notifications.list()),
   ];
 }
 
@@ -80,10 +78,11 @@ function inLanes(tasks: readonly (() => Promise<void>)[], lanes: number): Promis
 }
 
 /** Fetches what the phone needs to stay usable away from its server: every
- *  list a tab draws, then the pages of the titles most likely opened next.
+ *  list a tab draws, one after the other so a page never waits behind them all,
+ *  then the pages of the titles most likely opened next.
  *  A read answered less than six hours ago is not asked again. */
 export async function warmReads(source: WarmSource): Promise<void> {
-  await Promise.all(warmLists(source));
+  await inLanes(warmLists(source), 1);
   const { client, queryClient } = source;
   const { items, shows } = detailTargets(source);
   await inLanes(
