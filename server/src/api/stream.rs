@@ -25,12 +25,13 @@ mod download;
 mod external_subtitles;
 mod hls;
 mod hls_query;
+mod hls_wanted;
 mod native_subtitles;
 mod subtitle_track;
 
 pub(crate) use external_subtitles::convert_ahead;
 use download::{download_item, give_up_small, prepare_download, small_offer};
-use hls::{hls_file, hls_master};
+use hls::{hls_beginning, hls_file, hls_master, hls_parts};
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
 
@@ -55,6 +56,14 @@ pub fn routes() -> Router<SharedState> {
         .route(
             "/items/{id}/hls/{mode}/{anchor}/{audio}/index.m3u8",
             get(hls_master),
+        )
+        .route(
+            "/items/{id}/hls/{mode}/{anchor}/{audio}/parts.m3u8",
+            get(hls_parts),
+        )
+        .route(
+            "/items/{id}/hls/{mode}/{anchor}/{audio}/parts/first",
+            get(hls_beginning),
         )
         .route(
             "/items/{id}/hls/{mode}/{anchor}/{audio}/{file}",

@@ -11,6 +11,7 @@
 //! sharing a session.
 
 mod admission;
+mod beginning;
 mod boxes;
 mod carried;
 mod covered;
@@ -27,17 +28,20 @@ mod live;
 mod mode;
 mod naming;
 mod params;
+mod part;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
 mod restate;
 mod retime;
+mod samples;
 mod session;
 mod software;
 mod start;
 mod window;
 
 pub use admission::Refusal;
+pub use beginning::{Beginning, File};
 pub use hwaccel::{
     choose as choose_encoder, pinned_by_env as encoder_pinned_by_env, prime as prime_hwaccel,
     usable_labels as usable_encoders, Detection, Pipeline,
@@ -49,6 +53,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use key::session_key;
+use listing::Detail;
 use session::Sessions;
 
 /// What a master request asks for: the program, the stream wanted out of it, and
@@ -128,8 +133,35 @@ impl HlsEngine {
     /// start, so a player joins at that start even while the remux is still
     /// writing it, rather than at its live edge.
     pub async fn master(&self, asked: Asked<'_>) -> Result<(String, f64), Refusal> {
-        let key = session_key(asked.item_id, asked.mode, asked.anchor, asked.audio);
-        let (bytes, start) = self.sessions.master(&key, &asked).await?;
+        self.playlist(&asked, Detail::Pieces).await
+    }
+
+    /// [`Self::master`] with the opening of the film listed in parts of half a
+    /// second, which do not each begin on a keyframe.
+    pub async fn parts(&self, asked: Asked<'_>) -> Result<(String, f64), Refusal> {
+        self.playlist(&asked, Detail::Parts).await
+    }
+
+    /// What [`Self::parts`] lists, along with the first seconds of film in it.
+    pub async fn beginning(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
+        let (playlist, start) = self.playlist(&asked, Detail::Parts).await?;
+        let files = self
+            .sessions
+            .beginning(&key_of(&asked), &playlist)
+            .await
+            .ok_or(Refusal::Unavailable)?;
+        Ok(Beginning {
+            playlist,
+            start,
+            files,
+        })
+    }
+
+    async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {
+        let (bytes, start) = self
+            .sessions
+            .master(&key_of(asked), asked, detail)
+            .await?;
         let playlist = String::from_utf8(bytes).map_err(|_| Refusal::Unavailable)?;
         Ok((cut::from_its_first_segment(playlist), start))
     }
@@ -159,6 +191,10 @@ impl HlsEngine {
         let key = session_key(item_id, mode, anchor, audio);
         self.sessions.file(&key, name).await
     }
+}
+
+fn key_of(asked: &Asked<'_>) -> String {
+    session_key(asked.item_id, asked.mode, asked.anchor, asked.audio)
 }
 
 #[cfg(test)]

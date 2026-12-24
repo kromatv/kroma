@@ -6,6 +6,7 @@ import {
   type StreamAddresses,
 } from '@kromatv/core';
 import { z } from 'zod';
+import { type ShakaCushioned, startSooner } from '#web/features/playback/engine/start-sooner';
 import { clearSource } from '#web/features/playback/engine/media-source';
 import {
   answerFrom,
@@ -28,7 +29,7 @@ export interface ShakaStatsLike {
 
 /** The slice of the Shaka Player API this engine touches, typed structurally
  * rather than pulling Shaka's generated namespace types into the hook. */
-export interface ShakaPlayerLike extends ShakaPlayable {
+export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned {
   getNetworkingEngine(): ShakaNetworking | null;
   destroy(): Promise<void>;
   getStats(): ShakaStatsLike;
@@ -49,7 +50,7 @@ export interface ShakaAttachment extends FailureRoute {
   url: string;
   plan: BufferPlan;
   addresses: StreamAddresses;
-  /** The master at `url` where it has been read already. */
+  /** What Shaka plays in place of `url` where it has been read already. */
   master?: ReadMaster | null;
   shakaRef: { current: ShakaPlayerLike | null };
 }
@@ -84,13 +85,18 @@ async function startShaka(
     answerFrom(player, master);
   }
   // Shaka reports the same relative clock as hls.js, so it starts from 0 too.
-  await startShakaMaster(player, {
+  const started = startShakaMaster(player, {
     ...attachment,
+    url: master?.from ?? url,
     media: v,
     startSec: 0,
     route: attachment,
     stale,
   });
+  if (master?.startable) {
+    startSooner(player, master.startable, stale);
+  }
+  await started;
 }
 
 /** Plays an anchored master through Shaka, or through the element in a browser

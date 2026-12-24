@@ -38,6 +38,7 @@ export function useAnchoredStream(item: MovieView, held?: HeldStart): AnchoredSt
   const probe = useStreamProbe({
     itemId: item.id,
     decision: engine.decision,
+    throughShaka: engine.throughShaka,
     anchor,
     audioIndex: audio.audioIndex,
     booted: bootAnchor !== null,

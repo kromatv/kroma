@@ -25,7 +25,10 @@ export const H = {
 
 export function kromaClientStub() {
   return {
-    media: { hlsMasterUrl: (_id: string, _aac: boolean, anchor: number) => `hls://${anchor}` },
+    media: {
+      hlsMasterUrl: (_id: string, _aac: boolean, anchor: number) => `hls://${anchor}`,
+      hlsBeginningUrl: (_id: string, _aac: boolean, anchor: number) => `beginning://${anchor}`,
+    },
     refreshSession: H.refreshSession,
     route: H.route,
   };

@@ -246,3 +246,64 @@ async fn a_segment_url_is_good_forever_and_a_playlist_never_is() {
     );
     assert!(body_of(playlist).await.contains("#EXTM3U"));
 }
+
+#[tokio::test]
+async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
+    let dir = kroma_testing::temp_dir("program-beginning");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    let tracks = [audio(0, "aac")];
+    let credential = Credential::new("t", Some("tok"));
+    let wanted = Wanted {
+        input: input.to_str().unwrap(),
+        session: Session {
+            mode: COPY,
+            anchor: 0,
+            audio: 0,
+        },
+        opener: None,
+        credential: &credential,
+    };
+    let program = program(None, &tracks);
+
+    let resp = program
+        .beginning(&engine, &wanted, "/film/parts.m3u8?t=tok", Unmetered)
+        .await
+        .expect("a beginning out of a file ffmpeg can read");
+
+    assert_eq!(resp.headers().get(header::CONTENT_TYPE).unwrap(), BEGINNING);
+    assert_eq!(resp.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
+    assert_eq!(resp.headers().get("X-Hls-Start").unwrap(), "0.000");
+    assert_eq!(resp.headers().get("X-Media-Duration").unwrap(), "8.000");
+    let parts = program.parts(&engine, &wanted, Unmetered).await.expect("a playlist");
+    let playlist = body_of(parts).await;
+    let bytes = to_bytes(resp.into_body(), 1 << 24).await.expect("read the body");
+    let files = unpacked(&bytes);
+    let [first, init, film @ ..] = files.as_slice() else {
+        panic!("a playlist and an init");
+    };
+    assert_eq!(first.name, "/film/parts.m3u8?t=tok");
+    assert_eq!(String::from_utf8_lossy(&first.bytes), playlist);
+    assert_eq!(init.name, "init.mp4");
+    assert!(film.iter().all(|part| playlist.contains(&format!("{}?t=tok", part.name))));
+    assert!(film.iter().all(|part| part.seconds > 0.0 && part.bytes.starts_with(b"\0\0\0\x18styp")));
+}
+
+fn unpacked(bytes: &[u8]) -> Vec<File> {
+    let (length, rest) = bytes.split_at(4);
+    let length = u32::from_be_bytes(length.try_into().unwrap()) as usize;
+    let (contents, mut rest) = rest.split_at(length);
+    let contents: serde_json::Value = serde_json::from_slice(contents).expect("a list of files");
+    let files = contents["files"].as_array().expect("files").iter().map(|file| {
+        let (bytes, after) = rest.split_at(file["size"].as_u64().unwrap() as usize);
+        rest = after;
+        File {
+            name: file["name"].as_str().unwrap().to_string(),
+            seconds: file["seconds"].as_f64().unwrap(),
+            bytes: bytes.to_vec(),
+        }
+    });
+    let files = files.collect();
+    assert!(rest.is_empty(), "nothing the list leaves out");
+    files
+}

@@ -4,12 +4,12 @@ use super::boxes::{Child, children, first, read_u32};
 
 const BASE_DATA_OFFSET: u32 = 0x00_0001;
 const BASE_IS_MOOF: u32 = 0x02_0000;
-const DATA_OFFSET: u32 = 0x00_0001;
-const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
-const DURATION: u32 = 0x00_0100;
-const SIZE: u32 = 0x00_0200;
-const SAMPLE_FLAGS: u32 = 0x00_0400;
-const COMPOSITION: u32 = 0x00_0800;
+pub(super) const DATA_OFFSET: u32 = 0x00_0001;
+pub(super) const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
+pub(super) const DURATION: u32 = 0x00_0100;
+pub(super) const SIZE: u32 = 0x00_0200;
+pub(super) const SAMPLE_FLAGS: u32 = 0x00_0400;
+pub(super) const COMPOSITION: u32 = 0x00_0800;
 const BEFORE_COMPOSITION: [u32; 5] = [
     DATA_OFFSET,
     FIRST_SAMPLE_FLAGS,

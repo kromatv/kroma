@@ -80,6 +80,32 @@ const forMode = (mode: string, declaration: HlsMasterDeclaration) =>
 
 const ticket = (ctx: RequestContext): Query => ({ t: ctx.mediaTicket() });
 
+const sessionUrl =
+  (ctx: RequestContext, leaf: 'index.m3u8' | 'parts/first') =>
+  (
+    id: ItemId,
+    aac = false,
+    startSec = 0,
+    audio = 0,
+    declaration: HlsMasterDeclaration = {},
+  ): string => {
+    const clean = aac ? 'aac' : 'copy';
+    const mode = declaration.filter ? `aac-${declaration.filter}` : clean;
+    return ctx.url(`/items/:id/hls/:mode/:anchor/:audio/${leaf}`, {
+      params: {
+        id,
+        mode,
+        anchor: Math.max(0, Math.round(startSec)),
+        audio: Math.max(0, Math.round(audio)),
+      },
+      query: {
+        ...streamQuery(forMode(mode, declaration)),
+        ...ticket(ctx),
+        subtitle: declaration.subtitle,
+      },
+    });
+  };
+
 /** The catalogue: what the library holds, and the URLs that play it. */
 export default function mediaApi(ctx: RequestContext) {
   const artwork = artworkApi(ctx);
@@ -233,29 +259,10 @@ export default function mediaApi(ctx: RequestContext) {
     /** HLS master playlist for one continuous remux, with the `audio` track muxed
      * in. `aac=true` transcodes it to stereo AAC for runtimes that can't decode the
      * source codec via MSE; `aac=false` stream-copies it. */
-    hlsMasterUrl: (
-      id: ItemId,
-      aac = false,
-      startSec = 0,
-      audio = 0,
-      declaration: HlsMasterDeclaration = {},
-    ): string => {
-      const clean = aac ? 'aac' : 'copy';
-      const mode = declaration.filter ? `aac-${declaration.filter}` : clean;
-      return ctx.url('/items/:id/hls/:mode/:anchor/:audio/index.m3u8', {
-        params: {
-          id,
-          mode,
-          anchor: Math.max(0, Math.round(startSec)),
-          audio: Math.max(0, Math.round(audio)),
-        },
-        query: {
-          ...streamQuery(forMode(mode, declaration)),
-          ...ticket(ctx),
-          subtitle: declaration.subtitle,
-        },
-      });
-    },
+    hlsMasterUrl: sessionUrl(ctx, 'index.m3u8'),
+
+    /** The first seconds of the same remux in one answer, for `readBeginning`. */
+    hlsBeginningUrl: sessionUrl(ctx, 'parts/first'),
 
     /** WebVTT URL for the n-th embedded subtitle track. The server extracts text
      * subtitles on demand. */

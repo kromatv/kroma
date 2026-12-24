@@ -206,6 +206,62 @@ async fn a_joined_name_is_answered_with_every_segment_it_joins() {
     assert_eq!(joined, Some((alone, "video/iso.segment")));
 }
 
+#[tokio::test]
+async fn the_beginning_of_a_film_is_what_the_names_in_its_playlist_are_answered_with() {
+    let dir = kroma_testing::temp_dir("hls-beginning");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+
+    let beginning = engine
+        .beginning(asked(&input, 0))
+        .await
+        .expect("a beginning out of a file ffmpeg can read");
+
+    let (init, parts) = beginning.files.split_first().expect("the init");
+    assert_eq!((init.name.as_str(), init.seconds), ("init.mp4", 0.0));
+    assert_eq!(parts.len(), 8);
+    assert!(parts.iter().all(|part| (part.seconds - 0.5).abs() < 0.01));
+    for file in &beginning.files {
+        assert!(beginning.playlist.contains(&file.name), "{}", file.name);
+        let (bytes, _) = engine
+            .file("it1", COPY, 0, 0, &file.name)
+            .await
+            .expect("a name out of the playlist");
+        assert_eq!(file.bytes, bytes, "{}", file.name);
+    }
+}
+
+#[tokio::test]
+async fn a_player_decodes_the_same_film_out_of_the_parts_as_out_of_the_whole() {
+    let dir = kroma_testing::temp_dir("hls-parts");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+    let files = engine.beginning(asked(&input, 0)).await.expect("a beginning").files;
+    let mut whole = files[0].bytes.clone();
+    for name in ["seg_00000.m4s", "seg_00001.m4s"] {
+        whole.extend(engine.file("it1", COPY, 0, 0, name).await.expect(name).0);
+    }
+    let parts: Vec<u8> = files.into_iter().flat_map(|file| file.bytes).collect();
+
+    let decoded = decoded(dir.path(), "parts.mp4", &parts);
+
+    assert_eq!(decoded, self::decoded(dir.path(), "whole.mp4", &whole));
+    assert_eq!(decoded.lines().filter(|line| line.starts_with("0,")).count(), 100);
+}
+
+fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
+    let at = dir.join(name);
+    std::fs::write(&at, film).expect("write the film");
+    let output = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-xerror", "-i"])
+        .arg(&at)
+        .args(["-map", "0", "-f", "framemd5", "-"])
+        .output()
+        .expect("run ffmpeg");
+    assert!(output.status.success(), "ffmpeg could not read {name}");
+    String::from_utf8(output.stdout).expect("a text list")
+}
+
 fn session_dirs(root: &Path) -> usize {
     std::fs::read_dir(root.join("hls"))
         .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())

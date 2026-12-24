@@ -24,8 +24,9 @@ use super::covered::{Answer, Serving};
 use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
-use super::listing::listed;
+use super::listing::{listed, Detail};
 use super::naming::{content_type, is_safe_name, seg_span, session_dir};
+use super::part::Part;
 use super::start::{entry_before, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
@@ -118,19 +119,20 @@ impl Sessions {
         self: &Arc<Self>,
         key: &str,
         asked: &Asked<'_>,
+        detail: Detail,
     ) -> Result<(Vec<u8>, f64), Refusal> {
         let start_secs = asked.anchor as f64;
         if let Some(reused) = self.reuse(key, start_secs).await {
             reused.session.touch().await;
             self.serving.note(key, reused.answer.clone()).await;
             debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
-            return Ok((listing(&reused.session, reused.playlist).await, reused.start));
+            return Ok((listing(&reused.session, reused.playlist, detail).await, reused.start));
         }
         self.serving.forget(key).await;
         let session = self.ensure(key, asked).await?;
         let written = session.opening().await.ok_or(Refusal::Unavailable)?;
         let start = session.start.settle(key, &session.dir).await;
-        Ok((listing(&session, written.into_bytes()).await, start))
+        Ok((listing(&session, written.into_bytes(), detail).await, start))
     }
 
     /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
@@ -141,12 +143,18 @@ impl Sessions {
         }
         let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
+        if let Some(part) = Part::of_name(name) {
+            let whole = session
+                .joined(part.segment..=part.segment, answer.as_ref())
+                .await?;
+            return Some((part.out_of(&whole), content_type(name)));
+        }
         let bytes = match seg_span(name) {
             Some(span) => session.joined(span, answer.as_ref()).await?,
             None => {
                 let bytes = session.produced(name, None).await?;
                 match name.ends_with(".m3u8") {
-                    true => listing(&session, bytes).await,
+                    true => listing(&session, bytes, Detail::Pieces).await,
                     false => session.served(bytes, None, answer.as_ref()).await,
                 }
             }
@@ -230,7 +238,7 @@ impl Sessions {
         self.reap_superseded(&mut map, key, opener).await
     }
 
-    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
+    pub(super) async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
         if let Some(session) = self.inner.lock().await.get(key).cloned() {
             return Some((session, None));
         }
@@ -250,12 +258,12 @@ async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refus
 
 // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
 // playlist, and without one the playlist is never seekable VOD to a player.
-async fn listing(session: &Session, written: Vec<u8>) -> Vec<u8> {
+async fn listing(session: &Session, written: Vec<u8>, detail: Detail) -> Vec<u8> {
     let mut written = String::from_utf8_lossy(&written).into_owned();
     if session.finished().await {
         written.push_str("#EXT-X-ENDLIST\n");
     }
-    listed(&written).into_bytes()
+    listed(&written, detail).into_bytes()
 }
 
 #[cfg(test)]

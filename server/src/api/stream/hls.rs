@@ -8,17 +8,18 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use kroma_media::hls::{Refusal, StreamMode};
-use kroma_media::program::{self, Program, Session};
-use kroma_media::Credential;
+use kroma_media::program::{self, Session, Wanted};
 
 use crate::api::error::json_error;
-use crate::api::media_ticket::{opener, MediaViewer};
+use crate::api::media_ticket::MediaViewer;
 use crate::api::visibility::{self, Title};
-use crate::model::MediaItem;
 use crate::state::SharedState;
 
-use super::hls_query::HlsQuery;
-use super::{byte_sink, load_item, native_subtitles};
+use super::hls_wanted::HlsWanted;
+use super::{byte_sink, native_subtitles};
+
+const MASTER: &str = "index.m3u8";
+const PARTS: &str = "parts.m3u8";
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/index.m3u8` (mode = an audio
 /// treatment `copy`|`aac`|`aac-standard`|`aac-night`, optionally prefixed `h264-`
@@ -28,93 +29,79 @@ use super::{byte_sink, load_item, native_subtitles};
 /// URLs, so switching language means reloading with a different `audio`.
 pub async fn hls_master(
     State(state): State<SharedState>,
-    MediaViewer(viewer): MediaViewer,
-    Path((id, mode, anchor, audio)): Path<(String, String, u64, u32)>,
-    q: HlsQuery,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    headers: HeaderMap,
+    wanted: HlsWanted,
 ) -> Result<Response, Response> {
-    let asked = session_of(&mode, (anchor, audio), q.subtitle.as_deref())?;
-    let item = load_item(&state, &viewer, id)
-        .await
-        .ok_or_else(visibility::out_of_scope)?;
-    if let Some(elsewhere) = redirect(&item, asked, &q) {
-        return Ok(elsewhere);
+    if wanted.is_elsewhere() {
+        return Ok(redirect(&wanted, MASTER));
     }
-    let file = mounted_file(&item).await?;
-    let sink = byte_sink(&state, &headers, &addr);
-    let ticket = opener(&state.media_ticket_key, &headers, &q.ticket);
-    let (opener, credential) = (ticket.as_deref(), q.ticket.credential());
-    let playlist = program_of(&item)
-        .master(&state.hls, &file, asked, opener, &credential, sink)
+    let file = wanted.mounted_file().await?;
+    let Wanted {
+        input,
+        session,
+        opener,
+        credential,
+    } = wanted.over(&file);
+    let program = wanted.program();
+    let playlist = program
+        .master(&state.hls, input, session, opener, credential, wanted.sink.clone())
         .await
         .map_err(refused)?;
-    Ok(match q.subtitle.as_deref() {
-        Some(source) => native_subtitles::master(playlist, &item.id, source, asked, &credential),
+    Ok(match wanted.query.subtitle.as_deref() {
+        Some(source) => native_subtitles::master(playlist, program.id, source, session, credential),
         None => playlist,
     })
 }
 
-fn session_of(
-    mode: &str,
-    (anchor, audio): (u64, u32),
-    subtitle: Option<&str>,
-) -> Result<Session, Response> {
-    if subtitle.is_some_and(|source| !native_subtitles::valid_source(source)) {
-        return Err(json_error(
-            StatusCode::BAD_REQUEST,
-            "invalid subtitle source",
-        ));
+/// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts.m3u8` → [`hls_master`]'s
+/// playlist with the opening of the film in parts of half a second, for a player
+/// that takes parts which do not each begin on a keyframe.
+pub async fn hls_parts(
+    State(state): State<SharedState>,
+    wanted: HlsWanted,
+) -> Result<Response, Response> {
+    if wanted.is_elsewhere() {
+        return Ok(redirect(&wanted, PARTS));
     }
-    let mode =
-        StreamMode::parse(mode).ok_or_else(|| json_error(StatusCode::BAD_REQUEST, "bad mode"))?;
-    Ok(Session {
-        mode,
-        anchor,
-        audio,
-    })
+    let file = wanted.mounted_file().await?;
+    wanted
+        .program()
+        .parts(&state.hls, &wanted.over(&file), wanted.sink.clone())
+        .await
+        .map_err(refused)
 }
 
-fn program_of(item: &MediaItem) -> Program<'_> {
-    Program {
-        id: &item.id,
-        video: item.video.as_ref(),
-        audio_tracks: &item.audio_tracks,
-        duration_ms: item.duration_ms,
-    }
+/// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts/first` → [`hls_parts`]'s
+/// playlist and the first seconds of film it lists, in one answer. Never a
+/// redirect: the address of the playlist in it says which mode is played.
+pub async fn hls_beginning(
+    State(state): State<SharedState>,
+    wanted: HlsWanted,
+) -> Result<Response, Response> {
+    let file = wanted.mounted_file().await?;
+    let address = path_of(&wanted, PARTS);
+    wanted
+        .program()
+        .beginning(&state.hls, &wanted.over(&file), &address, wanted.sink.clone())
+        .await
+        .map_err(refused)
 }
 
 // Redirected rather than served here: the effective mode owns the session and
 // its segment URLs, so master and segments never disagree.
-fn redirect(item: &MediaItem, asked: Session, q: &HlsQuery) -> Option<Response> {
-    let mode = program_of(item).effective_mode(asked.mode, asked.audio, &q.decoders);
-    if mode == asked.mode {
-        return None;
-    }
-    let credential = q.ticket.credential();
-    let mut path = hls_master_path(&item.id, mode, asked.anchor, asked.audio, &credential);
-    if let Some(subtitle) = &q.subtitle {
+fn redirect(wanted: &HlsWanted, playlist: &str) -> Response {
+    let mut path = path_of(wanted, playlist);
+    if let Some(subtitle) = &wanted.query.subtitle {
         path.push(if path.contains('?') { '&' } else { '?' });
         path.push_str("subtitle=");
         path.push_str(subtitle);
     }
-    Some(Redirect::temporary(&path).into_response())
+    Redirect::temporary(&path).into_response()
 }
 
-// Offline mount / moved file: fail in one stat instead of spawning ffmpeg and
-// polling ~20s for a playlist that will never appear.
-async fn mounted_file(item: &MediaItem) -> Result<String, Response> {
-    let missing = |message| json_error(StatusCode::NOT_FOUND, message);
-    let file = item
-        .abs_path
-        .clone()
-        .ok_or_else(|| missing("no media file for item"))?;
-    let looked_for = file.clone();
-    let exists = tokio::task::spawn_blocking(move || std::path::Path::new(&looked_for).exists());
-    if exists.await.unwrap_or(false) {
-        return Ok(file);
-    }
-    Err(missing("media file unavailable (mount offline?)"))
+fn path_of(wanted: &HlsWanted, playlist: &str) -> String {
+    let credential = wanted.credential.query();
+    let folder = session_path(&wanted.item.id, wanted.session());
+    format!("{folder}/{playlist}{credential}")
 }
 
 fn refused(refusal: Refusal) -> Response {
@@ -163,20 +150,14 @@ pub async fn hls_file(
 }
 
 // Item ids are hex `short_hash`es (optionally joined by a colon), so they need no
-// escaping to sit in a path segment. The ticket is carried across because a
-// redirect drops the query and the player would arrive with no credential.
-fn hls_master_path(
-    id: &str,
-    mode: StreamMode,
-    anchor: u64,
-    audio: u32,
-    credential: &Credential,
-) -> String {
-    format!(
-        "/api/items/{id}/hls/{}/{anchor}/{audio}/index.m3u8{}",
-        mode.token(),
-        credential.query()
-    )
+// escaping to sit in a path segment.
+fn session_path(id: &str, session: Session) -> String {
+    let Session {
+        mode,
+        anchor,
+        audio,
+    } = session;
+    format!("/api/items/{id}/hls/{}/{anchor}/{audio}", mode.token())
 }
 
 #[cfg(test)]

@@ -28,6 +28,10 @@ export interface EngineChoice {
   enginePref: WebEnginePref;
   nativeHls: boolean;
   nativeSource: boolean;
+  /** Whether Shaka plays the HLS master. It is the default MSE engine; hls.js only
+   * on the explicit `remux` override, and Safari keeps native HLS unless the user
+   * picks Shaka. */
+  throughShaka: boolean;
   /** Keeps the choice for this device, and forgets a fall back to HLS. */
   pickEngine: (pref: WebEnginePref) => void;
   /** Plays this title through the HLS master, for a file the element refused. */
@@ -69,6 +73,7 @@ export function useEngineDecision(item: MovieView): EngineChoice {
     decision,
     enginePref,
     nativeHls,
+    throughShaka: !nativeHls && enginePref !== 'remux',
     nativeSource: decision.kind === 'direct' || nativeHls,
     pickEngine,
     fallBackToHls,

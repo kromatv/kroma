@@ -70,9 +70,9 @@ const H = vi.hoisted(() => {
       },
       unregisterRequestFilter: vi.fn(),
       registerResponseFilter: vi.fn(),
-      unregisterResponseFilter: vi.fn(),
     });
     retryStreaming = vi.fn(() => true);
+    isBuffering = () => true;
     errorListeners: Array<(event: { detail: unknown }) => void> = [];
     addEventListener = vi.fn((_type: string, listener: (event: { detail: unknown }) => void) => {
       this.errorListeners.push(listener);
@@ -278,12 +278,30 @@ describe('attachMediaSource HLS master via Shaka', () => {
   });
 
   it('answers Shaka with the master already read', async () => {
-    const url = 'hls:w1:true:600:2';
-    attachMediaSource(shakaOpts({ master: { url, from: url, text: '#EXTM3U' } }));
+    const from = 'https://home.test/parts.m3u8';
+    attachMediaSource(shakaOpts({ master: { from, text: '#EXTM3U' } }));
 
     await tick();
 
-    expect(H.shakaInstances[0]?.asked).toEqual(['data:application/vnd.apple.mpegurl,%23EXTM3U']);
+    const [player] = H.shakaInstances;
+    expect(player?.load).toHaveBeenCalledWith(from, 0);
+    expect(player?.asked).toEqual([expect.stringMatching(/^blob:/)]);
+  });
+
+  it('lets a film start before its cushion is in where its beginning came along', async () => {
+    const master = {
+      from: 'https://home.test/parts.m3u8',
+      text: '#EXTM3U',
+      take: async () => null,
+      startable: Promise.resolve(),
+    };
+    attachMediaSource(shakaOpts({ master }));
+
+    await tick();
+
+    expect(H.shakaInstances[0]?.configure).toHaveBeenLastCalledWith({
+      streaming: { rebufferingGoal: 0.25 },
+    });
   });
 
   it('leaves Shaka to ask for a master nobody read', async () => {

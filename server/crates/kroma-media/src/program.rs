@@ -6,8 +6,9 @@ use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::Response;
 use kroma_module_wire::{AudioStream, VideoStream};
 use serde::Deserialize;
+use serde_json::json;
 
-use crate::hls::{Asked, HlsEngine, Refusal, StreamMode};
+use crate::hls::{Asked, Beginning, File, HlsEngine, Refusal, StreamMode};
 use crate::json_error::json_error;
 use crate::stream::metered_body;
 use crate::{playlist, ByteMeter, Credential};
@@ -36,6 +37,19 @@ pub struct Session {
     pub mode: StreamMode,
     pub anchor: u64,
     pub audio: u32,
+}
+
+const BEGINNING: &str = "video/vnd.kroma.beginning";
+
+/// One session of a program over the file it plays, for one player.
+pub struct Wanted<'a> {
+    pub input: &'a str,
+    pub session: Session,
+    /// Names the player asking, so its own earlier anchor of the program is
+    /// taken back rather than left running beside the one it just asked for.
+    pub opener: Option<&'a str>,
+    /// Carried by every address in the answer.
+    pub credential: &'a Credential,
 }
 
 /// What the engine needs to know about one program to pick its mode and start
@@ -90,42 +104,116 @@ impl Program<'_> {
         credential: &Credential,
         meter: M,
     ) -> Result<Response, Refusal> {
+        let wanted = Wanted {
+            input,
+            session,
+            opener,
+            credential,
+        };
+        let (playlist, start) = engine.master(self.asked(&wanted)).await?;
+        let playlist = playlist::with_credential(&playlist, credential);
+        let answer = playlist_response(playlist, meter);
+        Ok(self.timed(answer, engine, input, start).await)
+    }
+
+    /// [`Self::master`] with the opening of the film listed in parts of half a
+    /// second.
+    pub async fn parts<M: ByteMeter>(
+        &self,
+        engine: &HlsEngine,
+        wanted: &Wanted<'_>,
+        meter: M,
+    ) -> Result<Response, Refusal> {
+        let (playlist, start) = engine.parts(self.asked(wanted)).await?;
+        let playlist = playlist::with_credential(&playlist, wanted.credential);
+        let answer = playlist_response(playlist, meter);
+        Ok(self.timed(answer, engine, wanted.input, start).await)
+    }
+
+    /// The first seconds of the film in one answer: the playlist of
+    /// [`Self::parts`], under `address`, where it is asked for from then on,
+    /// then the init and the first parts it lists. The name of each file, how
+    /// many seconds of film it holds and its size come first, as JSON behind its
+    /// own length in four bytes.
+    pub async fn beginning<M: ByteMeter>(
+        &self,
+        engine: &HlsEngine,
+        wanted: &Wanted<'_>,
+        address: &str,
+        meter: M,
+    ) -> Result<Response, Refusal> {
+        let Beginning {
+            playlist,
+            start,
+            files,
+        } = engine.beginning(self.asked(wanted)).await?;
+        let playlist = playlist::with_credential(&playlist, wanted.credential);
+        let mut all = vec![File {
+            name: address.to_string(),
+            seconds: 0.0,
+            bytes: playlist.into_bytes(),
+        }];
+        all.extend(files);
+        let answer = uncached(BEGINNING, packed(&all), meter);
+        Ok(self.timed(answer, engine, wanted.input, start).await)
+    }
+
+    fn asked<'a>(&'a self, wanted: &Wanted<'a>) -> Asked<'a> {
         let Session {
             mode,
             anchor,
             audio,
-        } = session;
-        let (body, start) = engine
-            .master(Asked {
-                item_id: self.id,
-                input,
-                opener,
-                audio,
-                mode,
-                anchor,
-                source: self.frame(),
-            })
-            .await?;
-        let body = playlist::with_credential(&body, credential);
-        let mut resp = playlist_response(body, meter);
-        // `X-Hls-Start` is the real start (the keyframe at-or-before the anchor, where
-        // `-noaccurate_seek` begins); the client needs it to align clock and subtitles.
-        insert_seconds(&mut resp, "X-Hls-Start", start);
-        // `X-Media-Duration` is the true total length in seconds: without it a
-        // client missing `durationMs` would size its slider to the growing EVENT
-        // playlist's live edge.
+        } = wanted.session;
+        Asked {
+            item_id: self.id,
+            input: wanted.input,
+            opener: wanted.opener,
+            audio,
+            mode,
+            anchor,
+            source: self.frame(),
+        }
+    }
+
+    // `X-Hls-Start` is the real start (the keyframe at-or-before the anchor, where
+    // `-noaccurate_seek` begins); the client needs it to align clock and subtitles.
+    // `X-Media-Duration` is the true total length in seconds: without it a client
+    // missing `durationMs` would size its slider to the growing EVENT playlist's
+    // live edge.
+    async fn timed(
+        &self,
+        mut answer: Response,
+        engine: &HlsEngine,
+        input: &str,
+        start: f64,
+    ) -> Response {
+        insert_seconds(&mut answer, "X-Hls-Start", start);
         let duration_ms = match self.duration_ms {
-            Some(d) => Some(d),
+            Some(known) => Some(known),
             None => engine.input_duration_ms(input).await,
         };
         if let Some(secs) = duration_ms
             .map(|ms| ms as f64 / 1000.0)
-            .filter(|s| *s > 0.0)
+            .filter(|secs| *secs > 0.0)
         {
-            insert_seconds(&mut resp, "X-Media-Duration", secs);
+            insert_seconds(&mut answer, "X-Media-Duration", secs);
         }
-        Ok(resp)
+        answer
     }
+}
+
+fn packed(files: &[File]) -> Vec<u8> {
+    let listed: Vec<_> = files
+        .iter()
+        .map(|File { name, seconds, bytes }| {
+            json!({ "name": name, "seconds": seconds, "size": bytes.len() })
+        })
+        .collect();
+    let contents = json!({ "files": listed }).to_string();
+    let length = u32::try_from(contents.len()).unwrap_or(u32::MAX);
+    let mut bytes = [&length.to_be_bytes()[..], contents.as_bytes()].concat();
+    bytes.extend(files.iter().flat_map(|file| &file.bytes));
+    bytes
 }
 
 /// A child file (init or media segment) of `session` of program `id`. A
@@ -180,9 +268,12 @@ fn insert_seconds(resp: &mut Response, name: &'static str, secs: f64) {
 }
 
 fn playlist_response<M: ByteMeter>(body: String, meter: M) -> Response {
-    let bytes = body.into_bytes();
+    uncached("application/vnd.apple.mpegurl", body.into_bytes(), meter)
+}
+
+fn uncached<M: ByteMeter>(content_type: &'static str, bytes: Vec<u8>, meter: M) -> Response {
     Response::builder()
-        .header(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")
+        .header(header::CONTENT_TYPE, content_type)
         .header(header::CONTENT_LENGTH, bytes.len())
         .header(header::CACHE_CONTROL, "no-store")
         .body(metered_body(std::io::Cursor::new(bytes), meter))
