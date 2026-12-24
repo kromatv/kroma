@@ -11,7 +11,7 @@ import { ArtFade } from './art-fade.component';
 
 const COPY_MAX = 640;
 const FADE_LEAD = 120;
-const TITLE_LEADING = 1.1;
+const TITLE_LEADING = 1.23;
 
 export interface DetailHeroProps {
   art: string | null;

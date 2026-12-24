@@ -344,7 +344,6 @@
   "admin.setupLineImport": "Plex 또는 Jellyfin에서 라이브러리, 사용자, 각 사용자의 시청 기록을 가져옵니다.",
   "admin.setupLineMedia": "영화와 시리즈가 있는 폴더를 추가합니다.",
   "admin.setupLineModules": "이 서버에서 실행할 모듈을 선택합니다.",
-  "admin.setupLineOpen": "열기",
   "admin.setupLinePeople": "가족과 친구를 초대합니다.",
   "admin.setupLinePrivacy": "이 서버가 익명 통계를 보낼지 선택합니다.",
   "admin.showRecentHome": "홈 화면에 최근 추가 항목 표시",

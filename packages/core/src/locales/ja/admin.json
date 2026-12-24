@@ -344,7 +344,6 @@
   "admin.setupLineImport": "PlexやJellyfinから、ライブラリ、ユーザー、それぞれの視聴履歴を移行します。",
   "admin.setupLineMedia": "映画やシリーズが入っているフォルダーを追加します。",
   "admin.setupLineModules": "このサーバーで使うモジュールを選択します。",
-  "admin.setupLineOpen": "開く",
   "admin.setupLinePeople": "家族や友人を招待します。",
   "admin.setupLinePrivacy": "このサーバーが匿名の統計を送信するかどうかを選択します。",
   "admin.showRecentHome": "ホーム画面に最近追加した作品を表示",

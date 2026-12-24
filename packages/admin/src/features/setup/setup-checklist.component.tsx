@@ -1,7 +1,7 @@
 import type { SetupLine, SetupState } from '@kromatv/client/setup';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Icon, IconButton, type IconName, ListRow, Row, Section } from '@kromatv/ui/kit';
+import { Box, Icon, IconButton, type IconName, ListRow, Row, Section } from '@kromatv/ui/kit';
 import { AdminLink, type AdminPath, type AdminTarget } from '#admin/shared/platform/admin-platform';
 import { useSetupChecklist } from '#admin/features/setup/use-setup-checklist.hook';
 
@@ -38,27 +38,23 @@ function ChecklistLine({ line, target, onDismiss }: Readonly<LineProps>) {
   const t = useT();
   const words = LINE[line];
   return (
-    <ListRow.Root icon={words.icon} chevron={false}>
-      <ListRow.Label>{t(words.name)}</ListRow.Label>
-      <ListRow.Hint>{t(words.hint)}</ListRow.Hint>
-      <ListRow.Trailing>
-        <Row gap={8} align="center">
-          <AdminLink {...target}>
-            <IconButton control="sm" label={t('admin.setupLineOpen')}>
-              <Icon name="arrow-right" size={15} />
-            </IconButton>
-          </AdminLink>
-          <IconButton
-            variant="ghost"
-            control="sm"
-            label={t('admin.setupLineDismiss', { name: t(words.name) })}
-            onPress={() => onDismiss(line)}
-          >
-            <Icon name="x" size={15} />
-          </IconButton>
-        </Row>
-      </ListRow.Trailing>
-    </ListRow.Root>
+    <Row align="center" pe={8}>
+      <Box flex={1} minW={0}>
+        <AdminLink {...target}>
+          <ListRow.Root icon={words.icon}>
+            <ListRow.Label>{t(words.name)}</ListRow.Label>
+            <ListRow.Hint>{t(words.hint)}</ListRow.Hint>
+          </ListRow.Root>
+        </AdminLink>
+      </Box>
+      <IconButton
+        variant="ghost"
+        label={t('admin.setupLineDismiss', { name: t(words.name) })}
+        onPress={() => onDismiss(line)}
+      >
+        <Icon name="x" size={16} />
+      </IconButton>
+    </Row>
   );
 }
 

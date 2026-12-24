@@ -351,7 +351,6 @@
   "admin.setupLineImport": "Bring the libraries, the people and what each one watched over from Plex or Jellyfin.",
   "admin.setupLineMedia": "Add the folders that hold your films and series.",
   "admin.setupLineModules": "Choose the modules this server runs.",
-  "admin.setupLineOpen": "Open",
   "admin.setupLinePeople": "Invite your family and friends.",
   "admin.setupLinePrivacy": "Choose whether this server sends anonymous statistics.",
   "admin.showRecentHome": "Show recent additions on the home screen",

@@ -372,7 +372,6 @@
   "admin.setupLineImport": "انقل المكتبات والحسابات وما شاهده كل شخص من Plex أو Jellyfin.",
   "admin.setupLineMedia": "أضف المجلدات التي تحتوي على أفلامك ومسلسلاتك.",
   "admin.setupLineModules": "اختر الوحدات التي يشغّلها هذا الخادم.",
-  "admin.setupLineOpen": "فتح",
   "admin.setupLinePeople": "ادعُ عائلتك وأصدقاءك.",
   "admin.setupLinePrivacy": "اختر ما إذا كان هذا الخادم يرسل إحصاءات مجهولة الهوية.",
   "admin.showRecentHome": "عرض الإضافات الأخيرة في الشاشة الرئيسية",

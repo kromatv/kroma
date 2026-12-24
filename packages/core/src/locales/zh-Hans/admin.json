@@ -344,7 +344,6 @@
   "admin.setupLineImport": "从 Plex 或 Jellyfin 迁移媒体库、用户以及每个人的观看记录。",
   "admin.setupLineMedia": "添加存放电影和剧集的文件夹。",
   "admin.setupLineModules": "选择此服务器运行的模块。",
-  "admin.setupLineOpen": "打开",
   "admin.setupLinePeople": "邀请家人和朋友。",
   "admin.setupLinePrivacy": "选择此服务器是否发送匿名统计。",
   "admin.showRecentHome": "在首页显示最近添加",

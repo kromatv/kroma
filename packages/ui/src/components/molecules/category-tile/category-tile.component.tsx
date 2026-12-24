@@ -45,11 +45,11 @@ const categoryTileVariants = sv({
   variants: {
     size: {
       md: {
-        label: { fontSize: textSizes.largeLabel, lineHeight: 20 },
+        label: { fontSize: textSizes.largeLabel, lineHeight: 22 },
         meta: { fontSize: textSizes.caption },
       },
       tv: {
-        label: { fontSize: textSizes.tileTitle, lineHeight: 24 },
+        label: { fontSize: textSizes.tileTitle, lineHeight: 28 },
         meta: { fontSize: textSizes.compactLabel },
       },
     },
