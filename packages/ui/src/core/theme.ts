@@ -26,6 +26,10 @@ function cascading(theme: Theme): Theme {
   });
 }
 
+function isInUse(theme: Theme, held: { active: Theme; applied: Theme }): boolean {
+  return theme === held.active && theme === held.applied;
+}
+
 /** Mutable theme state belongs to a mounted styling root. */
 export function createThemeRuntime(initial: Theme = KROMA) {
   let active: Theme = initial;
@@ -166,7 +170,7 @@ export function createThemeRuntime(initial: Theme = KROMA) {
    * Reach for `applyTheme` on a browser instead, unless pinning is the point.
    */
   function setTheme(theme: Theme, light?: Theme): void {
-    if (theme === active) {
+    if (isInUse(theme, { active, applied })) {
       return;
     }
     applied = theme;
@@ -204,10 +208,11 @@ export function createThemeRuntime(initial: Theme = KROMA) {
     // cascade, or a literal here would be the one value a ground switch under
     // this theme could not reach.
     const next = cascading(theme);
-    if (sameShape(applied, theme)) {
+    const inPlace = sameShape(applied, theme);
+    applied = theme;
+    if (inPlace) {
       return;
     }
-    applied = theme;
     active = next;
     version += 1;
     for (const listener of listeners) {

@@ -118,6 +118,29 @@ describe('useThemeAudio', () => {
     expect(a.volume).toBeCloseTo(TARGET_VOLUME, 5);
   });
 
+  it('leaves the next theme to its fade when the one before starts late', async () => {
+    memoryStorage();
+    const starts: (() => void)[] = [];
+    stubAudio(() => new Promise<void>((resolve) => starts.push(resolve)));
+    const { rerender } = renderHook(({ url }) => useThemeAudio(url), {
+      initialProps: { url: 'http://x/first.mp3' },
+    });
+    rerender({ url: 'http://x/next.mp3' });
+
+    starts[1]?.();
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(FADE_IN_MS / 2);
+    });
+    starts[0]?.();
+    await act(async () => {
+      await Promise.resolve();
+      vi.advanceTimersByTime(FADE_IN_MS / 2);
+    });
+
+    expect(audioAt(1).volume).toBeCloseTo(TARGET_VOLUME, 5);
+  });
+
   it('stays silent when the device is already muted', async () => {
     memoryStorage({ [MUTE_KEY]: '1' });
     stubAudio();

@@ -1,93 +1,95 @@
-import type { AccountPatch } from '@kromatv/client/accounts';
+import type { User } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Field, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { SettingCard } from '#web/shared/ui/page/setting-card.component';
-import { StatusText, useSave } from '#web/features/accounts/account/ui';
+import { StatusText } from '#web/features/accounts/account/ui';
+import { useProfileForm } from '#web/features/accounts/account/use-profile-form.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
+import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 
-/** The name and the address this account goes by, saved together. */
-export function ProfileSection() {
+type ProfileFormState = ReturnType<typeof useProfileForm>;
+
+interface FormProps {
+  form: ProfileFormState;
+}
+
+function SaveNote({ status, error }: Readonly<Pick<ProfileFormState, 'status' | 'error'>>) {
   const t = useT();
-  const { user, client, updateUser } = useAuth();
-  const [username, setUsername] = useState(user?.username ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
-  const save = useSave();
-
-  if (!user) {
-    return null;
+  if (status === 'saved' || status === 'error') {
+    return <StatusText status={status} error={error} />;
   }
-
-  const name = username.trim();
-  const address = email.trim();
-  const dirty = name !== user.username || address !== user.email;
-  const canSave = dirty && name.length > 0 && address.length > 0;
-
-  const submit = (e?: React.SyntheticEvent) => {
-    e?.preventDefault();
-    if (!canSave) {
-      return;
-    }
-    const patch: AccountPatch = {};
-    if (name !== user.username) {
-      patch.username = name;
-    }
-    if (address !== user.email) {
-      patch.email = address;
-    }
-    void save.run(async () => {
-      const { user: saved } = await client.accounts.update(patch);
-      updateUser({ username: saved.username, email: saved.email });
-      setUsername(saved.username);
-      setEmail(saved.email);
-    }, t('account.saveFailed'));
-  };
-
   return (
-    <form onSubmit={submit}>
+    <Text variant="meta" color="textDim">
+      {t('account.profileInfoHint')}
+    </Text>
+  );
+}
+
+function SaveBar({ form }: Readonly<FormProps>) {
+  const t = useT();
+  const saving = form.status === 'saving';
+  return (
+    <>
+      <Box flex minW={160}>
+        <SaveNote status={form.status} error={form.error} />
+      </Box>
+      <Button
+        size="sm"
+        label={saving ? t('common.saving') : t('common.save')}
+        onPress={form.submit}
+        loading={saving}
+        disabled={!form.canSave}
+      />
+    </>
+  );
+}
+
+function ProfileFields({ form: { typed, type } }: Readonly<FormProps>) {
+  const t = useT();
+  return (
+    <Box row={{ base: false, md: true }} gap={18}>
+      <Box flex>
+        <Field.Root label={t('auth.username')}>
+          <Field.Input
+            icon="at"
+            value={typed.username}
+            onValueChange={(username) => type({ username })}
+            autoComplete="nickname"
+          />
+        </Field.Root>
+      </Box>
+      <Box flex>
+        <Field.Root label={t('auth.email')}>
+          <Field.Input
+            type="email"
+            icon="mail"
+            value={typed.email}
+            onValueChange={(email) => type({ email })}
+          />
+        </Field.Root>
+      </Box>
+    </Box>
+  );
+}
+
+function ProfileForm({ user }: Readonly<{ user: User }>) {
+  const t = useT();
+  const form = useProfileForm(user);
+  return (
+    <form onSubmit={form.submit}>
       <SettingCard
         icon="user"
         title={t('account.sectionInfo')}
         description={t('account.profileInfoDesc')}
-        footer={
-          <>
-            <Box flex minW={160}>
-              {save.status === 'idle' || save.status === 'saving' ? (
-                <Text variant="meta" color="textDim">
-                  {t('account.profileInfoHint')}
-                </Text>
-              ) : (
-                <StatusText status={save.status} error={save.error} />
-              )}
-            </Box>
-            <Button
-              size="sm"
-              label={save.status === 'saving' ? t('common.saving') : t('common.save')}
-              onPress={submit}
-              loading={save.status === 'saving'}
-              disabled={!canSave}
-            />
-          </>
-        }
+        footer={<SaveBar form={form} />}
       >
-        <Box row={{ base: false, md: true }} gap={18}>
-          <Box flex>
-            <Field.Root label={t('auth.username')}>
-              <Field.Input
-                icon="at"
-                value={username}
-                onValueChange={setUsername}
-                autoComplete="nickname"
-              />
-            </Field.Root>
-          </Box>
-          <Box flex>
-            <Field.Root label={t('auth.email')}>
-              <Field.Input type="email" icon="mail" value={email} onValueChange={setEmail} />
-            </Field.Root>
-          </Box>
-        </Box>
+        <ProfileFields form={form} />
       </SettingCard>
     </form>
   );
+}
+
+/** The name and the address this account goes by, saved together. */
+export function ProfileSection() {
+  const { user } = useAuth();
+  return user ? <ProfileForm user={user} /> : null;
 }
