@@ -1,7 +1,7 @@
 import type { AudioTrack } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import { audioTrackLabel, langKey, langName, langOptions } from './lang-labels';
+import { audioTrackBrief, audioTrackLabel, langKey, langName, langOptions } from './lang-labels';
 import { PREF_LANGS } from './lang-table';
 
 const t = ((key: string) => key) as Translate;
@@ -94,9 +94,28 @@ describe('langName', () => {
   });
 });
 
-describe('audioTrackLabel', () => {
-  const track = (p: Partial<AudioTrack>): AudioTrack => p as AudioTrack;
+const track = (p: Partial<AudioTrack>): AudioTrack => p as AudioTrack;
 
+describe('audioTrackBrief', () => {
+  it('joins the name and the channels, and leaves the codec out', () => {
+    expect(audioTrackBrief(t, track({ language: 'fr', channels: 6, codec: 'eac3' }))).toBe(
+      'lang.fr · 5.1',
+    );
+  });
+
+  it('prefers a stream title over the language name', () => {
+    expect(audioTrackBrief(t, track({ title: ' Commentary ', language: 'en', channels: 2 }))).toBe(
+      'Commentary · 2.0',
+    );
+  });
+
+  it('returns undefined when only the codec is known', () => {
+    expect(audioTrackBrief(t, track({ codec: 'aac' }))).toBeUndefined();
+    expect(audioTrackBrief(t, null)).toBeUndefined();
+  });
+});
+
+describe('audioTrackLabel', () => {
   it('joins name, channel layout and upper-cased codec', () => {
     expect(audioTrackLabel(t, track({ language: 'fr', channels: 6, codec: 'eac3' }))).toBe(
       'lang.fr · 5.1 · EAC3',

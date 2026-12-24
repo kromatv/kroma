@@ -2,8 +2,8 @@ import type { Chapter } from '@kromatv/ui';
 import type { Ref } from 'react';
 import { CastPanel } from '#mobile/components/cast/cast-panel.component';
 import { useT } from '#mobile/lib/i18n';
-import { HEADER_BUTTON } from './header-button';
 import { pipSubtitle } from './native-subtitle';
+import { HEADER_BUTTON } from './player-buttons';
 import { PlayerDetails } from './player-details.component';
 import { PlayerVideo } from './player-video.component';
 import { PortraitHeader } from './portrait-header.component';
@@ -49,20 +49,21 @@ export function StageHeader({ stage: { exits, panels, casting } }: StagePart) {
   );
 }
 
-export function StageTransport({ stage }: StagePart) {
+export function StageTransport({ stage, onPip }: StagePart & Readonly<{ onPip(): void }>) {
   const { fold, toggle } = stage.presentation;
   return (
     <PortraitPlaybackStrip
       engine={stage.playback.engine}
       chapters={stage.chapters}
       tileFor={stage.tileFor}
+      onPip={onPip}
       onFullscreen={toggle}
       folded={fold !== null}
     />
   );
 }
 
-export function StageDetails({ stage, onPip }: StagePart & Readonly<{ onPip(): void }>) {
+export function StageDetails({ stage }: StagePart) {
   const { source, playback, related, exits, panels } = stage;
   const { engine, subs } = playback;
   const t = useT();
@@ -72,13 +73,12 @@ export function StageDetails({ stage, onPip }: StagePart & Readonly<{ onPip(): v
   return (
     <PlayerDetails
       item={source.item}
-      audio={audio?.label ?? t('player.noAudioTracks')}
+      audio={audio?.brief ?? t('player.noAudioTracks')}
       subtitle={subtitleLabel(subs, t)}
       rate={engine.rate}
       next={related.next}
       similar={related.similar}
       onOpenSheet={panels.openSheet}
-      onPip={onPip}
       onPlay={({ id }) => exits.goOn.playItem(id)}
       online={!source.localUri}
       onLeave={exits.leaveFor}

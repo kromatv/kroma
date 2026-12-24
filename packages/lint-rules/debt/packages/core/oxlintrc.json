@@ -200,7 +200,6 @@
       "files": [
         "packages/core/src/format/format.test.ts",
         "packages/core/src/format/format.ts",
-        "packages/core/src/i18n/lang-labels.test.ts",
         "packages/core/src/playback/player.test.ts"
       ],
       "rules": {

@@ -53,8 +53,8 @@ export function PlayerStage(props: PlayerStageProps) {
         fullscreen={fullscreen}
         fold={fold}
         header={<StageHeader stage={stage} />}
-        transport={<StageTransport stage={stage} />}
-        details={<StageDetails stage={stage} onPip={() => video.current?.startPip()} />}
+        transport={<StageTransport stage={stage} onPip={() => video.current?.startPip()} />}
+        details={<StageDetails stage={stage} />}
         video={<StageVideo stage={stage} ref={video} />}
       >
         <StagePanels stage={stage} />

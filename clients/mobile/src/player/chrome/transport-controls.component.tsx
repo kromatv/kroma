@@ -8,16 +8,14 @@ type Playing = Pick<Transport, 'playing' | 'waiting' | 'togglePlay' | 'skip'>;
 
 const FULL = {
   skip: { diameter: 56, glyph: 28 },
-  play: { diameter: 72, variant: 'primary' },
-  ink: 'accentInk',
-  spinner: 30,
+  play: 72,
+  glyph: 32,
 } as const;
 
 const COMPACT = {
-  skip: { diameter: 40, glyph: 22 },
-  play: { diameter: 56, variant: 'scrim' },
-  ink: 'text',
-  spinner: 24,
+  skip: { diameter: 44, glyph: 22 },
+  play: 60,
+  glyph: 28,
 } as const;
 
 type Size = typeof FULL | typeof COMPACT;
@@ -26,14 +24,15 @@ function PlayGlyph({
   engine: { playing, waiting },
   size,
 }: Readonly<{ engine: Playing; size: Size }>) {
-  const ink = colors[size.ink];
   if (waiting) {
-    return <Spinner size={size.spinner} color={ink} />;
+    return <Spinner size={size.glyph} color={colors.accentInk} />;
   }
-  return playing ? (
-    <Icon name="player-pause-filled" size={30} color={ink} />
-  ) : (
-    <Icon name="player-play-filled" size={32} color={ink} />
+  return (
+    <Icon
+      name={playing ? 'player-pause-filled' : 'player-play-filled'}
+      size={size.glyph}
+      color="accentInk"
+    />
   );
 }
 
@@ -60,7 +59,8 @@ export function TransportControls({
         onPress={pressed(() => engine.skip(-10))}
       />
       <IconButton
-        {...size.play}
+        variant="primary"
+        diameter={size.play}
         label={engine.playing ? t('player.pause') : t('player.play')}
         onPress={pressed(() => engine.togglePlay())}
       >

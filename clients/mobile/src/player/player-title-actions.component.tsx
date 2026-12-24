@@ -1,51 +1,45 @@
-import type { MediaItem, ShowId } from '@kromatv/client/media';
-import { Box, Button, styles, useStyles } from '@kromatv/ui/kit';
+import type { MediaItem } from '@kromatv/client/media';
 import type { Href } from 'expo-router';
 import { useDownloadAction } from '#mobile/components/download-action.hook';
+import {
+  MyListRound,
+  RateRound,
+  RoundAction,
+  RoundRow,
+} from '#mobile/components/secondary-actions.component';
 import { useT } from '#mobile/lib/i18n';
-import { spacing } from '#mobile/lib/theme';
 
-/** The pills under the title of the portrait player: Download, and on an
- * episode the way to its series. Both need the server, so a downloaded file
- * playing offline shows neither. */
+function DownloadRound({ item }: Readonly<{ item: MediaItem }>) {
+  const { offered, icon, label, onPress } = useDownloadAction(item);
+  return offered ? <RoundAction icon={icon} label={label} onPress={onPress} /> : null;
+}
+
+/** The rounds under the title of the portrait player, as on the title's page:
+ * Download, My List, then a film's rating or the way to an episode's series.
+ * All need the server, so a downloaded file playing offline shows none. */
 export function PlayerTitleActions({
   item,
   online,
   onLeave,
 }: Readonly<{ item: MediaItem; online: boolean; onLeave(href: Href): void }>) {
-  const s = useStyles(sDefinition);
-  const download = useDownloadAction(item);
-  const { showId } = item;
+  const t = useT();
+  const { id, showId } = item;
   if (!online) {
     return null;
   }
   return (
-    <Box style={s.row}>
-      <Button
-        variant="outline"
-        size="sm"
-        icon={download.icon}
-        label={download.label}
-        onPress={download.onPress}
-      />
-      {showId ? <SeriesPill showId={showId} onLeave={onLeave} /> : null}
-    </Box>
+    <RoundRow>
+      <DownloadRound item={item} />
+      <MyListRound id={id} />
+      {showId ? (
+        <RoundAction
+          icon="device-tv"
+          label={t('content.openShow')}
+          onPress={() => onLeave(`/show/${showId}`)}
+        />
+      ) : (
+        <RateRound id={id} />
+      )}
+    </RoundRow>
   );
 }
-
-function SeriesPill({ showId, onLeave }: Readonly<{ showId: ShowId; onLeave(href: Href): void }>) {
-  const t = useT();
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      icon="device-tv"
-      label={t('content.openShow')}
-      onPress={() => onLeave(`/show/${showId}`)}
-    />
-  );
-}
-
-const sDefinition = styles({
-  row: { row: true, wrap: true, gap: spacing.sm },
-});
